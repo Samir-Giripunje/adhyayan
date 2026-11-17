@@ -1,0 +1,775 @@
+{
+  "stage": {
+    "id": "p2b",
+    "title": "Classical models and workflow",
+    "outcome": [
+      "o2"
+    ],
+    "assumes": [],
+    "provides": [
+      "KNN, SVM, trees, forests, boosting",
+      "scikit-learn pipelines and tuning"
+    ],
+    "split_of": "p2"
+  },
+  "sections": [
+    {
+      "id": "classical",
+      "title": "KNN, SVM, trees, forests, boosting",
+      "rank": 1,
+      "source_ref": {
+        "source": "roadmap-ml",
+        "section": "KNN, SVM, trees, forests, boosting"
+      }
+    },
+    {
+      "id": "pipelines",
+      "title": "scikit-learn pipelines and tuning",
+      "rank": 2,
+      "source_ref": {
+        "source": "roadmap-ml",
+        "section": "scikit-learn pipelines and tuning"
+      }
+    }
+  ],
+  "topics": [
+    {
+      "id": "ml-knn",
+      "title": "k-nearest neighbours",
+      "size": "standard",
+      "est_min": 24,
+      "section": "classical",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-knn-k1",
+          "statement": "State what k-nearest neighbours is and when it applies"
+        },
+        {
+          "id": "ml-knn-k2",
+          "statement": "Work k-nearest neighbours by hand on a small example"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "k-nearest neighbours is part of train, tune and honestly evaluate linear, tree and boosted models with cross-validation"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-learning-curves",
+          "reason": "k-nearest neighbours builds on learning curves"
+        },
+        {
+          "topic": "ml-regularisation",
+          "reason": "k-nearest neighbours builds on ridge and lasso regularisation"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "knn"
+      ],
+      "uses": [
+        "learning curves",
+        "regularisation"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "8.1"
+        },
+        {
+          "source": "islp",
+          "entry": "8.1"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small k-nearest neighbours example by hand",
+        "Predict the result of k-nearest neighbours on a tricky input",
+        "Find the bug in a broken k-nearest neighbours attempt",
+        "Explain k-nearest neighbours to a teammate in three sentences",
+        "Apply k-nearest neighbours to the unit bench",
+        "Build an edge case that breaks a naive use of k-nearest neighbours"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-decision-trees",
+      "title": "Decision trees",
+      "size": "standard",
+      "est_min": 29,
+      "section": "classical",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "ml-decision-trees-k1",
+          "statement": "State what decision trees is and when it applies"
+        },
+        {
+          "id": "ml-decision-trees-k2",
+          "statement": "Implement decision trees and test it on edge cases"
+        },
+        {
+          "id": "ml-decision-trees-k3",
+          "statement": "Choose decision trees correctly and justify the choice"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Decision trees is part of train, tune and honestly evaluate linear, tree and boosted models with cross-validation"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-knn",
+          "reason": "Decision trees builds on k-nearest neighbours"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "decision trees"
+      ],
+      "uses": [
+        "knn"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "8.2"
+        },
+        {
+          "source": "islp",
+          "entry": "8.2"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small decision trees example by hand",
+        "Predict the result of decision trees on a tricky input",
+        "Find the bug in a broken decision trees attempt",
+        "Explain decision trees to a teammate in three sentences",
+        "Apply decision trees to the unit bench",
+        "Build an edge case that breaks a naive use of decision trees"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-random-forests",
+      "title": "Random forests and bagging",
+      "size": "standard",
+      "est_min": 29,
+      "section": "classical",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-random-forests-k1",
+          "statement": "State what random forests and bagging is and when it applies"
+        },
+        {
+          "id": "ml-random-forests-k2",
+          "statement": "Work random forests and bagging by hand on a small example"
+        },
+        {
+          "id": "ml-random-forests-k3",
+          "statement": "Choose random forests and bagging correctly and justify the choice"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Random forests and bagging is part of train, tune and honestly evaluate linear, tree and boosted models with cross-validation"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-decision-trees",
+          "reason": "Random forests and bagging builds on decision trees"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "random forests"
+      ],
+      "uses": [
+        "decision trees"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "8.3"
+        },
+        {
+          "source": "islp",
+          "entry": "8.3"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small random forests and bagging example by hand",
+        "Predict the result of random forests and bagging on a tricky input",
+        "Find the bug in a broken random forests and bagging attempt",
+        "Explain random forests and bagging to a teammate in three sentences",
+        "Apply random forests and bagging to the unit bench",
+        "Build an edge case that breaks a naive use of random forests and bagging"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-boosting",
+      "title": "Gradient boosting",
+      "size": "big",
+      "est_min": 38,
+      "section": "classical",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-boosting-k1",
+          "statement": "State what gradient boosting is and when it applies"
+        },
+        {
+          "id": "ml-boosting-k2",
+          "statement": "Work gradient boosting by hand on a small example"
+        },
+        {
+          "id": "ml-boosting-k3",
+          "statement": "Choose gradient boosting correctly and justify the choice"
+        },
+        {
+          "id": "ml-boosting-k4",
+          "statement": "Recognise where gradient boosting fails and what to use instead"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Gradient boosting is part of train, tune and honestly evaluate linear, tree and boosted models with cross-validation"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-random-forests",
+          "reason": "Gradient boosting builds on random forests and bagging"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "boosting"
+      ],
+      "uses": [
+        "random forests"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "8.4"
+        },
+        {
+          "source": "islp",
+          "entry": "8.4"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small gradient boosting example by hand",
+        "Predict the result of gradient boosting on a tricky input",
+        "Find the bug in a broken gradient boosting attempt",
+        "Explain gradient boosting to a teammate in three sentences",
+        "Apply gradient boosting to the unit bench",
+        "Build an edge case that breaks a naive use of gradient boosting"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-svm",
+      "title": "Support vector machines",
+      "size": "standard",
+      "est_min": 29,
+      "section": "classical",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-svm-k1",
+          "statement": "State what support vector machines is and when it applies"
+        },
+        {
+          "id": "ml-svm-k2",
+          "statement": "Work support vector machines by hand on a small example"
+        },
+        {
+          "id": "ml-svm-k3",
+          "statement": "Choose support vector machines correctly and justify the choice"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-boosting",
+          "reason": "Support vector machines builds on gradient boosting"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "svm"
+      ],
+      "uses": [
+        "boosting"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "8.5"
+        },
+        {
+          "source": "islp",
+          "entry": "8.5"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small support vector machines example by hand",
+        "Predict the result of support vector machines on a tricky input",
+        "Find the bug in a broken support vector machines attempt",
+        "Explain support vector machines to a teammate in three sentences",
+        "Apply support vector machines to the unit bench",
+        "Build an edge case that breaks a naive use of support vector machines"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-naive-bayes",
+      "title": "Naive Bayes",
+      "size": "micro",
+      "est_min": 11,
+      "section": "classical",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-naive-bayes-k1",
+          "statement": "State what naive Bayes is and when it applies"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-boosting",
+          "reason": "Naive Bayes builds on gradient boosting"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "naive bayes"
+      ],
+      "uses": [
+        "boosting"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "8.6"
+        },
+        {
+          "source": "islp",
+          "entry": "8.6"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small naive Bayes example by hand",
+        "Predict the result of naive Bayes on a tricky input",
+        "Find the bug in a broken naive Bayes attempt",
+        "Explain naive Bayes to a teammate in three sentences",
+        "Apply naive Bayes to the unit bench",
+        "Build an edge case that breaks a naive use of naive Bayes"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-kernels",
+      "title": "Kernel methods in depth",
+      "size": "standard",
+      "est_min": 26,
+      "section": "classical",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-kernels-k1",
+          "statement": "State what kernel methods in depth is and when it applies"
+        },
+        {
+          "id": "ml-kernels-k2",
+          "statement": "Work kernel methods in depth by hand on a small example"
+        },
+        {
+          "id": "ml-kernels-k3",
+          "statement": "Choose kernel methods in depth correctly and justify the choice"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-boosting",
+          "reason": "Kernel methods in depth builds on gradient boosting"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "kernels"
+      ],
+      "uses": [
+        "boosting"
+      ],
+      "sources": [
+        {
+          "source": "cs229",
+          "entry": "8.7"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small kernel methods in depth example by hand",
+        "Predict the result of kernel methods in depth on a tricky input",
+        "Find the bug in a broken kernel methods in depth attempt",
+        "Explain kernel methods in depth to a teammate in three sentences",
+        "Apply kernel methods in depth to the unit bench",
+        "Build an edge case that breaks a naive use of kernel methods in depth"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    },
+    {
+      "id": "ml-sklearn-pipelines",
+      "title": "Pipelines and ColumnTransformer",
+      "size": "standard",
+      "est_min": 23,
+      "section": "pipelines",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "ml-sklearn-pipelines-k1",
+          "statement": "State what pipelines and ColumnTransformer is and when it applies"
+        },
+        {
+          "id": "ml-sklearn-pipelines-k2",
+          "statement": "Implement pipelines and ColumnTransformer and test it on edge cases"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Pipelines and ColumnTransformer is part of train, tune and honestly evaluate linear, tree and boosted models with cross-validation"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-boosting",
+          "reason": "Pipelines and ColumnTransformer builds on gradient boosting"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "sklearn pipelines"
+      ],
+      "uses": [
+        "boosting"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "9.1"
+        },
+        {
+          "source": "islp",
+          "entry": "9.1"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small pipelines and ColumnTransformer example by hand",
+        "Predict the result of pipelines and ColumnTransformer on a tricky input",
+        "Find the bug in a broken pipelines and ColumnTransformer attempt",
+        "Explain pipelines and ColumnTransformer to a teammate in three sentences",
+        "Apply pipelines and ColumnTransformer to the unit bench",
+        "Build an edge case that breaks a naive use of pipelines and ColumnTransformer"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-hyperparam-search",
+      "title": "Hyperparameter search: grid and random",
+      "size": "standard",
+      "est_min": 23,
+      "section": "pipelines",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-hyperparam-search-k1",
+          "statement": "State what hyperparameter search: grid and random is and when it applies"
+        },
+        {
+          "id": "ml-hyperparam-search-k2",
+          "statement": "Work hyperparameter search: grid and random by hand on a small example"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Hyperparameter search: grid and random is part of train, tune and honestly evaluate linear, tree and boosted models with cross-validation"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-sklearn-pipelines",
+          "reason": "Hyperparameter search: grid and random builds on pipelines and ColumnTransformer"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "hyperparam search"
+      ],
+      "uses": [
+        "sklearn pipelines"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "9.2"
+        },
+        {
+          "source": "islp",
+          "entry": "9.2"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small hyperparameter search: grid and random example by hand",
+        "Predict the result of hyperparameter search: grid and random on a tricky input",
+        "Find the bug in a broken hyperparameter search: grid and random attempt",
+        "Explain hyperparameter search: grid and random to a teammate in three sentences",
+        "Apply hyperparameter search: grid and random to the unit bench",
+        "Build an edge case that breaks a naive use of hyperparameter search: grid and random"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-nested-cv",
+      "title": "Nested cross-validation",
+      "size": "standard",
+      "est_min": 29,
+      "section": "pipelines",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-nested-cv-k1",
+          "statement": "State what nested cross-validation is and when it applies"
+        },
+        {
+          "id": "ml-nested-cv-k2",
+          "statement": "Work nested cross-validation by hand on a small example"
+        },
+        {
+          "id": "ml-nested-cv-k3",
+          "statement": "Choose nested cross-validation correctly and justify the choice"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Nested cross-validation is part of train, tune and honestly evaluate linear, tree and boosted models with cross-validation"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-hyperparam-search",
+          "reason": "Nested cross-validation builds on hyperparameter search: grid and random"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "nested cv"
+      ],
+      "uses": [
+        "hyperparam search"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "9.3"
+        },
+        {
+          "source": "islp",
+          "entry": "9.3"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small nested cross-validation example by hand",
+        "Predict the result of nested cross-validation on a tricky input",
+        "Find the bug in a broken nested cross-validation attempt",
+        "Explain nested cross-validation to a teammate in three sentences",
+        "Apply nested cross-validation to the unit bench",
+        "Build an edge case that breaks a naive use of nested cross-validation"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-imbalance",
+      "title": "Class imbalance: weights and resampling",
+      "size": "standard",
+      "est_min": 23,
+      "section": "pipelines",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-imbalance-k1",
+          "statement": "State what class imbalance: weights and resampling is and when it applies"
+        },
+        {
+          "id": "ml-imbalance-k2",
+          "statement": "Work class imbalance: weights and resampling by hand on a small example"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Class imbalance: weights and resampling is part of train, tune and honestly evaluate linear, tree and boosted models with cross-validation"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-nested-cv",
+          "reason": "Class imbalance: weights and resampling builds on nested cross-validation"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "imbalance"
+      ],
+      "uses": [
+        "nested cv"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "9.4"
+        },
+        {
+          "source": "islp",
+          "entry": "9.4"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small class imbalance: weights and resampling example by hand",
+        "Predict the result of class imbalance: weights and resampling on a tricky input",
+        "Find the bug in a broken class imbalance: weights and resampling attempt",
+        "Explain class imbalance: weights and resampling to a teammate in three sentences",
+        "Apply class imbalance: weights and resampling to the unit bench",
+        "Build an edge case that breaks a naive use of class imbalance: weights and resampling"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-tracking",
+      "title": "Experiment tracking and reproducibility",
+      "size": "standard",
+      "est_min": 23,
+      "section": "pipelines",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-tracking-k1",
+          "statement": "State what experiment tracking and reproducibility is and when it applies"
+        },
+        {
+          "id": "ml-tracking-k2",
+          "statement": "Work experiment tracking and reproducibility by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-imbalance",
+          "reason": "Experiment tracking and reproducibility builds on class imbalance: weights and resampling"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "tracking"
+      ],
+      "uses": [
+        "imbalance"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "9.5"
+        },
+        {
+          "source": "islp",
+          "entry": "9.5"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small experiment tracking and reproducibility example by hand",
+        "Predict the result of experiment tracking and reproducibility on a tricky input",
+        "Find the bug in a broken experiment tracking and reproducibility attempt",
+        "Explain experiment tracking and reproducibility to a teammate in three sentences",
+        "Apply experiment tracking and reproducibility to the unit bench",
+        "Build an edge case that breaks a naive use of experiment tracking and reproducibility"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    }
+  ],
+  "groups": {}
+}

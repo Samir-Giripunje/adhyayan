@@ -1,0 +1,649 @@
+{
+  "stage": {
+    "id": "p4",
+    "title": "Interview performance",
+    "outcome": [
+      "o1",
+      "o4"
+    ],
+    "assumes": [],
+    "provides": [
+      "Mixed blind-pattern rounds",
+      "Interview protocol",
+      "Design a data structure"
+    ]
+  },
+  "sections": [
+    {
+      "id": "blind-rounds",
+      "title": "Mixed blind-pattern rounds",
+      "rank": 1,
+      "source_ref": {
+        "source": "roadmap-dsa",
+        "section": "Mixed blind-pattern rounds"
+      }
+    },
+    {
+      "id": "protocol",
+      "title": "Interview protocol",
+      "rank": 2,
+      "source_ref": {
+        "source": "roadmap-dsa",
+        "section": "Interview protocol"
+      }
+    },
+    {
+      "id": "design",
+      "title": "Design a data structure",
+      "rank": 3,
+      "source_ref": {
+        "source": "roadmap-dsa",
+        "section": "Design a data structure"
+      }
+    }
+  ],
+  "topics": [
+    {
+      "id": "dsa-blind-linear",
+      "title": "Blind round: arrays, windows and pointers",
+      "size": "standard",
+      "est_min": 23,
+      "section": "blind-rounds",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "dsa-blind-linear-k1",
+          "statement": "State what blind round: arrays, windows and pointers is and when it applies"
+        },
+        {
+          "id": "dsa-blind-linear-k2",
+          "statement": "Implement blind round: arrays, windows and pointers and test it on edge cases"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o1",
+          "reason": "Blind round: arrays, windows and pointers is part of recognise the pattern from an unlabelled problem"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "dsa-mst",
+          "reason": "Blind round: arrays, windows and pointers builds on minimum spanning trees"
+        },
+        {
+          "topic": "dsa-bit-tricks",
+          "reason": "Blind round: arrays, windows and pointers builds on bit tricks: masks, XOR and counting bits"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "blind linear"
+      ],
+      "uses": [
+        "mst",
+        "bit tricks"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "19.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "19.1"
+        }
+      ],
+      "problem_ideas": [
+        "Unlabelled: longest subarray with at most two distinct values",
+        "Unlabelled: minimum days to ship packages",
+        "Unlabelled: number of provinces",
+        "Unlabelled: coin change with limited coins",
+        "Name the pattern from a two-line gist",
+        "Unlabelled: next warmer day"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-blind-nonlinear",
+      "title": "Blind round: trees, graphs and DP",
+      "size": "standard",
+      "est_min": 23,
+      "section": "blind-rounds",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "dsa-blind-nonlinear-k1",
+          "statement": "State what blind round: trees, graphs and DP is and when it applies"
+        },
+        {
+          "id": "dsa-blind-nonlinear-k2",
+          "statement": "Implement blind round: trees, graphs and DP and test it on edge cases"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o1",
+          "reason": "Blind round: trees, graphs and DP is part of recognise the pattern from an unlabelled problem"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "dsa-blind-linear",
+          "reason": "Blind round: trees, graphs and DP builds on blind round: arrays, windows and pointers"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "blind nonlinear"
+      ],
+      "uses": [
+        "blind linear"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "19.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "19.2"
+        }
+      ],
+      "problem_ideas": [
+        "Unlabelled: minimum days to ship packages",
+        "Unlabelled: number of provinces",
+        "Unlabelled: coin change with limited coins",
+        "Name the pattern from a two-line gist",
+        "Unlabelled: next warmer day",
+        "Unlabelled: merge overlapping bookings"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-pattern-from-gist",
+      "title": "Recognising the pattern from the gist",
+      "size": "standard",
+      "est_min": 23,
+      "section": "blind-rounds",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "dsa-pattern-from-gist-k1",
+          "statement": "State what recognising the pattern from the gist is and when it applies"
+        },
+        {
+          "id": "dsa-pattern-from-gist-k2",
+          "statement": "Work recognising the pattern from the gist by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "dsa-blind-nonlinear",
+          "reason": "Recognising the pattern from the gist builds on blind round: trees, graphs and DP"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "pattern from gist"
+      ],
+      "uses": [
+        "blind nonlinear"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "19.3"
+        },
+        {
+          "source": "striver-a2z",
+          "entry": "19.3"
+        }
+      ],
+      "problem_ideas": [
+        "Unlabelled: number of provinces",
+        "Unlabelled: coin change with limited coins",
+        "Name the pattern from a two-line gist",
+        "Unlabelled: next warmer day",
+        "Unlabelled: merge overlapping bookings",
+        "Unlabelled: shortest path with one free edge"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "dsa-four-phases",
+      "title": "Clarify, brute force, optimise, test",
+      "size": "standard",
+      "est_min": 23,
+      "section": "protocol",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "dsa-four-phases-k1",
+          "statement": "State what clarify, brute force, optimise, test is and when it applies"
+        },
+        {
+          "id": "dsa-four-phases-k2",
+          "statement": "Work clarify, brute force, optimise, test by hand on a small example"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "Clarify, brute force, optimise, test is part of run a 45-minute interview round: clarify, brute force, optimise, test"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "dsa-blind-nonlinear",
+          "reason": "Clarify, brute force, optimise, test builds on blind round: trees, graphs and DP"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "four phases"
+      ],
+      "uses": [
+        "blind nonlinear"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "20.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "20.1"
+        }
+      ],
+      "problem_ideas": [
+        "Run the four phases on Two Sum out loud",
+        "Write clarifying questions for an ambiguous string problem",
+        "Present brute force before optimising for 3Sum",
+        "Test a solution with edge cases before the interviewer asks",
+        "Explain a time–space trade-off in one sentence",
+        "Recover after a hint without restarting"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-communicating",
+      "title": "Communicating complexity and trade-offs",
+      "size": "standard",
+      "est_min": 23,
+      "section": "protocol",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "dsa-communicating-k1",
+          "statement": "State what communicating complexity and trade-offs is and when it applies"
+        },
+        {
+          "id": "dsa-communicating-k2",
+          "statement": "Work communicating complexity and trade-offs by hand on a small example"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "Communicating complexity and trade-offs is part of run a 45-minute interview round: clarify, brute force, optimise, test"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "dsa-four-phases",
+          "reason": "Communicating complexity and trade-offs builds on clarify, brute force, optimise, test"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "communicating"
+      ],
+      "uses": [
+        "four phases"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "20.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "20.2"
+        }
+      ],
+      "problem_ideas": [
+        "Write clarifying questions for an ambiguous string problem",
+        "Present brute force before optimising for 3Sum",
+        "Test a solution with edge cases before the interviewer asks",
+        "Explain a time–space trade-off in one sentence",
+        "Recover after a hint without restarting",
+        "Run the four phases on Two Sum out loud"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-getting-unstuck",
+      "title": "Handling hints and getting unstuck",
+      "size": "standard",
+      "est_min": 20,
+      "section": "protocol",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "dsa-getting-unstuck-k1",
+          "statement": "State what handling hints and getting unstuck is and when it applies"
+        },
+        {
+          "id": "dsa-getting-unstuck-k2",
+          "statement": "Work handling hints and getting unstuck by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "dsa-communicating",
+          "reason": "Handling hints and getting unstuck builds on communicating complexity and trade-offs"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "getting unstuck"
+      ],
+      "uses": [
+        "communicating"
+      ],
+      "sources": [
+        {
+          "source": "striver-a2z",
+          "entry": "20.3"
+        }
+      ],
+      "problem_ideas": [
+        "Present brute force before optimising for 3Sum",
+        "Test a solution with edge cases before the interviewer asks",
+        "Explain a time–space trade-off in one sentence",
+        "Recover after a hint without restarting",
+        "Run the four phases on Two Sum out loud",
+        "Write clarifying questions for an ambiguous string problem"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    },
+    {
+      "id": "dsa-design-lru",
+      "title": "Design an LRU cache",
+      "size": "standard",
+      "est_min": 23,
+      "section": "design",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "dsa-design-lru-k1",
+          "statement": "State what design an LRU cache is and when it applies"
+        },
+        {
+          "id": "dsa-design-lru-k2",
+          "statement": "Implement design an LRU cache and test it on edge cases"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Design an LRU cache is part of implement the core pattern families with correct invariants"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "dsa-two-heaps",
+          "reason": "Design an LRU cache builds on two heaps for a running median"
+        },
+        {
+          "topic": "dsa-in-place",
+          "reason": "Design an LRU cache builds on arrays in place: swaps and overwrite"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "design lru"
+      ],
+      "uses": [
+        "two heaps",
+        "in place"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "21.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "21.1"
+        }
+      ],
+      "problem_ideas": [
+        "LC 146 LRU Cache",
+        "LC 981 Time Based Key-Value Store",
+        "LC 155 Min Stack",
+        "LC 232 Implement Queue using Stacks",
+        "LC 359 Logger Rate Limiter",
+        "LC 460 LFU Cache"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-design-time-kv",
+      "title": "Design a time-based key-value store",
+      "size": "standard",
+      "est_min": 23,
+      "section": "design",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "dsa-design-time-kv-k1",
+          "statement": "State what design a time-based key-value store is and when it applies"
+        },
+        {
+          "id": "dsa-design-time-kv-k2",
+          "statement": "Implement design a time-based key-value store and test it on edge cases"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Design a time-based key-value store is part of implement the core pattern families with correct invariants"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "dsa-design-lru",
+          "reason": "Design a time-based key-value store builds on design an LRU cache"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "design time kv"
+      ],
+      "uses": [
+        "design lru"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "21.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "21.2"
+        }
+      ],
+      "problem_ideas": [
+        "LC 981 Time Based Key-Value Store",
+        "LC 155 Min Stack",
+        "LC 232 Implement Queue using Stacks",
+        "LC 359 Logger Rate Limiter",
+        "LC 460 LFU Cache",
+        "LC 380 Insert Delete GetRandom O(1)"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-design-min-stack",
+      "title": "Design a min stack and a queue from stacks",
+      "size": "standard",
+      "est_min": 23,
+      "section": "design",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "dsa-design-min-stack-k1",
+          "statement": "State what design a min stack and a queue from stacks is and when it applies"
+        },
+        {
+          "id": "dsa-design-min-stack-k2",
+          "statement": "Work design a min stack and a queue from stacks by hand on a small example"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Design a min stack and a queue from stacks is part of implement the core pattern families with correct invariants"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "dsa-design-time-kv",
+          "reason": "Design a min stack and a queue from stacks builds on design a time-based key-value store"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "design min stack"
+      ],
+      "uses": [
+        "design time kv"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "21.3"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "21.3"
+        }
+      ],
+      "problem_ideas": [
+        "LC 155 Min Stack",
+        "LC 232 Implement Queue using Stacks",
+        "LC 359 Logger Rate Limiter",
+        "LC 460 LFU Cache",
+        "LC 380 Insert Delete GetRandom O(1)",
+        "LC 1146 Snapshot Array"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-design-rate-limiter",
+      "title": "Design a rate limiter's core structure",
+      "size": "standard",
+      "est_min": 23,
+      "section": "design",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "dsa-design-rate-limiter-k1",
+          "statement": "State what design a rate limiter's core structure is and when it applies"
+        },
+        {
+          "id": "dsa-design-rate-limiter-k2",
+          "statement": "Work design a rate limiter's core structure by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "dsa-design-min-stack",
+          "reason": "Design a rate limiter's core structure builds on design a min stack and a queue from stacks"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "design rate limiter"
+      ],
+      "uses": [
+        "design min stack"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "21.4"
+        },
+        {
+          "source": "striver-a2z",
+          "entry": "21.4"
+        }
+      ],
+      "problem_ideas": [
+        "LC 232 Implement Queue using Stacks",
+        "LC 359 Logger Rate Limiter",
+        "LC 460 LFU Cache",
+        "LC 380 Insert Delete GetRandom O(1)",
+        "LC 1146 Snapshot Array",
+        "LC 146 LRU Cache"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    }
+  ],
+  "groups": {}
+}

@@ -1,0 +1,1348 @@
+{
+  "stage": {
+    "id": "p2a",
+    "title": "Supervised core",
+    "outcome": [
+      "o1",
+      "o2"
+    ],
+    "assumes": [],
+    "provides": [
+      "Data prep, leakage, splits",
+      "Linear models and regularisation",
+      "Evaluating models"
+    ],
+    "split_of": "p2"
+  },
+  "sections": [
+    {
+      "id": "data-prep",
+      "title": "Data prep, leakage, splits",
+      "rank": 1,
+      "source_ref": {
+        "source": "roadmap-ml",
+        "section": "Data prep, leakage, splits"
+      }
+    },
+    {
+      "id": "linear",
+      "title": "Linear models and regularisation",
+      "rank": 2,
+      "source_ref": {
+        "source": "roadmap-ml",
+        "section": "Linear models and regularisation"
+      }
+    },
+    {
+      "id": "evaluation",
+      "title": "Evaluating models",
+      "rank": 3,
+      "source_ref": {
+        "source": "roadmap-ml",
+        "section": "Evaluating models"
+      }
+    }
+  ],
+  "topics": [
+    {
+      "id": "ml-eda",
+      "title": "Exploratory data analysis for modelling",
+      "size": "standard",
+      "est_min": 24,
+      "section": "data-prep",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-eda-k1",
+          "statement": "State what exploratory data analysis for modelling is and when it applies"
+        },
+        {
+          "id": "ml-eda-k2",
+          "statement": "Work exploratory data analysis for modelling by hand on a small example"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o1",
+          "reason": "Exploratory data analysis for modelling is part of prepare tabular data without leakage and justify each transform"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-bayes",
+          "reason": "Exploratory data analysis for modelling builds on conditional probability and Bayes' rule"
+        },
+        {
+          "topic": "ml-pandas",
+          "reason": "Exploratory data analysis for modelling builds on pandas DataFrames: select, filter, group"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "eda"
+      ],
+      "uses": [
+        "bayes",
+        "pandas"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "5.1"
+        },
+        {
+          "source": "islp",
+          "entry": "5.1"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small exploratory data analysis for modelling example by hand",
+        "Predict the result of exploratory data analysis for modelling on a tricky input",
+        "Find the bug in a broken exploratory data analysis for modelling attempt",
+        "Explain exploratory data analysis for modelling to a teammate in three sentences",
+        "Apply exploratory data analysis for modelling to the unit bench",
+        "Build an edge case that breaks a naive use of exploratory data analysis for modelling"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-imputation",
+      "title": "Missing values and imputation",
+      "size": "standard",
+      "est_min": 23,
+      "section": "data-prep",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "ml-imputation-k1",
+          "statement": "State what missing values and imputation is and when it applies"
+        },
+        {
+          "id": "ml-imputation-k2",
+          "statement": "Implement missing values and imputation and test it on edge cases"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o1",
+          "reason": "Missing values and imputation is part of prepare tabular data without leakage and justify each transform"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-eda",
+          "reason": "Missing values and imputation builds on exploratory data analysis for modelling"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "imputation"
+      ],
+      "uses": [
+        "eda"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "5.2"
+        },
+        {
+          "source": "islp",
+          "entry": "5.2"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small missing values and imputation example by hand",
+        "Predict the result of missing values and imputation on a tricky input",
+        "Find the bug in a broken missing values and imputation attempt",
+        "Explain missing values and imputation to a teammate in three sentences",
+        "Apply missing values and imputation to the unit bench",
+        "Build an edge case that breaks a naive use of missing values and imputation"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-encoding",
+      "title": "Encoding categorical features",
+      "size": "standard",
+      "est_min": 29,
+      "section": "data-prep",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-encoding-k1",
+          "statement": "State what encoding categorical features is and when it applies"
+        },
+        {
+          "id": "ml-encoding-k2",
+          "statement": "Work encoding categorical features by hand on a small example"
+        },
+        {
+          "id": "ml-encoding-k3",
+          "statement": "Choose encoding categorical features correctly and justify the choice"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o1",
+          "reason": "Encoding categorical features is part of prepare tabular data without leakage and justify each transform"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-imputation",
+          "reason": "Encoding categorical features builds on missing values and imputation"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "encoding"
+      ],
+      "uses": [
+        "imputation"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "5.3"
+        },
+        {
+          "source": "islp",
+          "entry": "5.3"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small encoding categorical features example by hand",
+        "Predict the result of encoding categorical features on a tricky input",
+        "Find the bug in a broken encoding categorical features attempt",
+        "Explain encoding categorical features to a teammate in three sentences",
+        "Apply encoding categorical features to the unit bench",
+        "Build an edge case that breaks a naive use of encoding categorical features"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-scaling",
+      "title": "Scaling and normalisation",
+      "size": "micro",
+      "est_min": 11,
+      "section": "data-prep",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-scaling-k1",
+          "statement": "State what scaling and normalisation is and when it applies"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-encoding",
+          "reason": "Scaling and normalisation builds on encoding categorical features"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "scaling"
+      ],
+      "uses": [
+        "encoding"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "5.4"
+        },
+        {
+          "source": "islp",
+          "entry": "5.4"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small scaling and normalisation example by hand",
+        "Predict the result of scaling and normalisation on a tricky input",
+        "Find the bug in a broken scaling and normalisation attempt",
+        "Explain scaling and normalisation to a teammate in three sentences",
+        "Apply scaling and normalisation to the unit bench",
+        "Build an edge case that breaks a naive use of scaling and normalisation"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-feature-eng",
+      "title": "Feature engineering basics",
+      "size": "standard",
+      "est_min": 23,
+      "section": "data-prep",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-feature-eng-k1",
+          "statement": "State what feature engineering basics is and when it applies"
+        },
+        {
+          "id": "ml-feature-eng-k2",
+          "statement": "Work feature engineering basics by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-encoding",
+          "reason": "Feature engineering basics builds on encoding categorical features"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "feature eng"
+      ],
+      "uses": [
+        "encoding"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "5.5"
+        },
+        {
+          "source": "islp",
+          "entry": "5.5"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small feature engineering basics example by hand",
+        "Predict the result of feature engineering basics on a tricky input",
+        "Find the bug in a broken feature engineering basics attempt",
+        "Explain feature engineering basics to a teammate in three sentences",
+        "Apply feature engineering basics to the unit bench",
+        "Build an edge case that breaks a naive use of feature engineering basics"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-leakage",
+      "title": "Data leakage: how it sneaks in",
+      "size": "big",
+      "est_min": 38,
+      "section": "data-prep",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-leakage-k1",
+          "statement": "State what data leakage: how it sneaks in is and when it applies"
+        },
+        {
+          "id": "ml-leakage-k2",
+          "statement": "Work data leakage: how it sneaks in by hand on a small example"
+        },
+        {
+          "id": "ml-leakage-k3",
+          "statement": "Choose data leakage: how it sneaks in correctly and justify the choice"
+        },
+        {
+          "id": "ml-leakage-k4",
+          "statement": "Recognise where data leakage: how it sneaks in fails and what to use instead"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o1",
+          "reason": "Data leakage: how it sneaks in is part of prepare tabular data without leakage and justify each transform"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-encoding",
+          "reason": "Data leakage: how it sneaks in builds on encoding categorical features"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "leakage"
+      ],
+      "uses": [
+        "encoding"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "5.6"
+        },
+        {
+          "source": "islp",
+          "entry": "5.6"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small data leakage: how it sneaks in example by hand",
+        "Predict the result of data leakage: how it sneaks in on a tricky input",
+        "Find the bug in a broken data leakage: how it sneaks in attempt",
+        "Explain data leakage: how it sneaks in to a teammate in three sentences",
+        "Apply data leakage: how it sneaks in to the unit bench",
+        "Build an edge case that breaks a naive use of data leakage: how it sneaks in"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-linear-regression",
+      "title": "Linear regression and least squares",
+      "size": "standard",
+      "est_min": 29,
+      "section": "linear",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-linear-regression-k1",
+          "statement": "State what linear regression and least squares is and when it applies"
+        },
+        {
+          "id": "ml-linear-regression-k2",
+          "statement": "Work linear regression and least squares by hand on a small example"
+        },
+        {
+          "id": "ml-linear-regression-k3",
+          "statement": "Choose linear regression and least squares correctly and justify the choice"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Linear regression and least squares is part of train, tune and honestly evaluate linear, tree and boosted models with cross-validation"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-leakage",
+          "reason": "Linear regression and least squares builds on data leakage: how it sneaks in"
+        },
+        {
+          "topic": "ml-gradient-descent",
+          "reason": "Linear regression and least squares builds on gradient descent"
+        },
+        {
+          "topic": "ml-least-squares",
+          "reason": "Linear regression and least squares builds on linear systems and least squares"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "linear regression"
+      ],
+      "uses": [
+        "leakage",
+        "gradient descent",
+        "least squares"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "6.1"
+        },
+        {
+          "source": "islp",
+          "entry": "6.1"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small linear regression and least squares example by hand",
+        "Predict the result of linear regression and least squares on a tricky input",
+        "Find the bug in a broken linear regression and least squares attempt",
+        "Explain linear regression and least squares to a teammate in three sentences",
+        "Apply linear regression and least squares to the unit bench",
+        "Build an edge case that breaks a naive use of linear regression and least squares"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-fit-gd",
+      "title": "Fitting by gradient descent",
+      "size": "standard",
+      "est_min": 29,
+      "section": "linear",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "ml-fit-gd-k1",
+          "statement": "State what fitting by gradient descent is and when it applies"
+        },
+        {
+          "id": "ml-fit-gd-k2",
+          "statement": "Implement fitting by gradient descent and test it on edge cases"
+        },
+        {
+          "id": "ml-fit-gd-k3",
+          "statement": "Choose fitting by gradient descent correctly and justify the choice"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Fitting by gradient descent is part of train, tune and honestly evaluate linear, tree and boosted models with cross-validation"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-linear-regression",
+          "reason": "Fitting by gradient descent builds on linear regression and least squares"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "fit gd"
+      ],
+      "uses": [
+        "linear regression"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "6.2"
+        },
+        {
+          "source": "islp",
+          "entry": "6.2"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small fitting by gradient descent example by hand",
+        "Predict the result of fitting by gradient descent on a tricky input",
+        "Find the bug in a broken fitting by gradient descent attempt",
+        "Explain fitting by gradient descent to a teammate in three sentences",
+        "Apply fitting by gradient descent to the unit bench",
+        "Build an edge case that breaks a naive use of fitting by gradient descent"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-logistic",
+      "title": "Logistic regression",
+      "size": "standard",
+      "est_min": 29,
+      "section": "linear",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-logistic-k1",
+          "statement": "State what logistic regression is and when it applies"
+        },
+        {
+          "id": "ml-logistic-k2",
+          "statement": "Work logistic regression by hand on a small example"
+        },
+        {
+          "id": "ml-logistic-k3",
+          "statement": "Choose logistic regression correctly and justify the choice"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Logistic regression is part of train, tune and honestly evaluate linear, tree and boosted models with cross-validation"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-fit-gd",
+          "reason": "Logistic regression builds on fitting by gradient descent"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "logistic"
+      ],
+      "uses": [
+        "fit gd"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "6.3"
+        },
+        {
+          "source": "islp",
+          "entry": "6.3"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small logistic regression example by hand",
+        "Predict the result of logistic regression on a tricky input",
+        "Find the bug in a broken logistic regression attempt",
+        "Explain logistic regression to a teammate in three sentences",
+        "Apply logistic regression to the unit bench",
+        "Build an edge case that breaks a naive use of logistic regression"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-regularisation",
+      "title": "Ridge and lasso regularisation",
+      "size": "standard",
+      "est_min": 23,
+      "section": "linear",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-regularisation-k1",
+          "statement": "State what ridge and lasso regularisation is and when it applies"
+        },
+        {
+          "id": "ml-regularisation-k2",
+          "statement": "Work ridge and lasso regularisation by hand on a small example"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Ridge and lasso regularisation is part of train, tune and honestly evaluate linear, tree and boosted models with cross-validation"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-logistic",
+          "reason": "Ridge and lasso regularisation builds on logistic regression"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "regularisation"
+      ],
+      "uses": [
+        "logistic"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "6.4"
+        },
+        {
+          "source": "islp",
+          "entry": "6.4"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small ridge and lasso regularisation example by hand",
+        "Predict the result of ridge and lasso regularisation on a tricky input",
+        "Find the bug in a broken ridge and lasso regularisation attempt",
+        "Explain ridge and lasso regularisation to a teammate in three sentences",
+        "Apply ridge and lasso regularisation to the unit bench",
+        "Build an edge case that breaks a naive use of ridge and lasso regularisation"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-poly-features",
+      "title": "Polynomial features and interactions",
+      "size": "standard",
+      "est_min": 23,
+      "section": "linear",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-poly-features-k1",
+          "statement": "State what polynomial features and interactions is and when it applies"
+        },
+        {
+          "id": "ml-poly-features-k2",
+          "statement": "Work polynomial features and interactions by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-regularisation",
+          "reason": "Polynomial features and interactions builds on ridge and lasso regularisation"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "poly features"
+      ],
+      "uses": [
+        "regularisation"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "6.5"
+        },
+        {
+          "source": "islp",
+          "entry": "6.5"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small polynomial features and interactions example by hand",
+        "Predict the result of polynomial features and interactions on a tricky input",
+        "Find the bug in a broken polynomial features and interactions attempt",
+        "Explain polynomial features and interactions to a teammate in three sentences",
+        "Apply polynomial features and interactions to the unit bench",
+        "Build an edge case that breaks a naive use of polynomial features and interactions"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-coefficients",
+      "title": "Interpreting coefficients",
+      "size": "micro",
+      "est_min": 11,
+      "section": "linear",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-coefficients-k1",
+          "statement": "State what interpreting coefficients is and when it applies"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-regularisation",
+          "reason": "Interpreting coefficients builds on ridge and lasso regularisation"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "coefficients"
+      ],
+      "uses": [
+        "regularisation"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "6.6"
+        },
+        {
+          "source": "islp",
+          "entry": "6.6"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small interpreting coefficients example by hand",
+        "Predict the result of interpreting coefficients on a tricky input",
+        "Find the bug in a broken interpreting coefficients attempt",
+        "Explain interpreting coefficients to a teammate in three sentences",
+        "Apply interpreting coefficients to the unit bench",
+        "Build an edge case that breaks a naive use of interpreting coefficients"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-glm",
+      "title": "Generalised linear models",
+      "size": "standard",
+      "est_min": 20,
+      "section": "linear",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-glm-k1",
+          "statement": "State what generalised linear models is and when it applies"
+        },
+        {
+          "id": "ml-glm-k2",
+          "statement": "Work generalised linear models by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-regularisation",
+          "reason": "Generalised linear models builds on ridge and lasso regularisation"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "glm"
+      ],
+      "uses": [
+        "regularisation"
+      ],
+      "sources": [
+        {
+          "source": "cs229",
+          "entry": "6.7"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small generalised linear models example by hand",
+        "Predict the result of generalised linear models on a tricky input",
+        "Find the bug in a broken generalised linear models attempt",
+        "Explain generalised linear models to a teammate in three sentences",
+        "Apply generalised linear models to the unit bench",
+        "Build an edge case that breaks a naive use of generalised linear models"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    },
+    {
+      "id": "ml-splits-leakage",
+      "title": "Train/validation/test splits and leakage",
+      "size": "standard",
+      "est_min": 28,
+      "section": "evaluation",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-splits-leakage-k1",
+          "statement": "Hold out a test set before any fitting decision"
+        },
+        {
+          "id": "ml-splits-leakage-k2",
+          "statement": "Fit every transform on training data only"
+        },
+        {
+          "id": "ml-splits-leakage-k3",
+          "statement": "Spot leakage through time, duplicates and target-derived features"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Train/validation/test splits and leakage is part of train, tune and honestly evaluate linear, tree and boosted models with cross-validation"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-leakage",
+          "reason": "Train/validation/test splits and leakage builds on data leakage: how it sneaks in"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "splits leakage"
+      ],
+      "uses": [
+        "leakage"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "7.1"
+        },
+        {
+          "source": "islp",
+          "entry": "7.1"
+        }
+      ],
+      "problem_ideas": [
+        "Pick a split for the loan table so no applicant appears in two folds",
+        "Show a 97%-accurate model that never flags a default",
+        "Fill a confusion matrix for 200 alerts a day and compute precision and recall",
+        "Choose PR-AUC or ROC-AUC for a 3%-positive problem and defend it",
+        "Plot a reliability diagram for an over-confident model",
+        "Run stratified 5-fold CV and report the mean and spread"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-accuracy-lies",
+      "title": "Why accuracy lies under imbalance",
+      "size": "micro",
+      "est_min": 10,
+      "section": "evaluation",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-accuracy-lies-k1",
+          "statement": "Accuracy rewards predicting the majority class under imbalance"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Why accuracy lies under imbalance is part of train, tune and honestly evaluate linear, tree and boosted models with cross-validation"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-splits-leakage",
+          "reason": "Why accuracy lies under imbalance builds on train/validation/test splits and leakage"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "accuracy lies"
+      ],
+      "uses": [
+        "splits leakage"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "7.2"
+        },
+        {
+          "source": "islp",
+          "entry": "7.2"
+        }
+      ],
+      "problem_ideas": [
+        "Show a 97%-accurate model that never flags a default",
+        "Fill a confusion matrix for 200 alerts a day and compute precision and recall",
+        "Choose PR-AUC or ROC-AUC for a 3%-positive problem and defend it",
+        "Plot a reliability diagram for an over-confident model",
+        "Run stratified 5-fold CV and report the mean and spread",
+        "Diagnose high variance from train/validation curves"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-confusion-matrix",
+      "title": "Confusion matrix, precision, recall",
+      "size": "standard",
+      "est_min": 30,
+      "section": "evaluation",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-confusion-matrix-k1",
+          "statement": "Read TP, FP, FN and TN from a confusion matrix"
+        },
+        {
+          "id": "ml-confusion-matrix-k2",
+          "statement": "Compute precision and recall"
+        },
+        {
+          "id": "ml-confusion-matrix-k3",
+          "statement": "Choose precision or recall from the cost of each error"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Confusion matrix, precision, recall is part of train, tune and honestly evaluate linear, tree and boosted models with cross-validation"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-accuracy-lies",
+          "reason": "Confusion matrix, precision, recall builds on why accuracy lies under imbalance"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "confusion matrix"
+      ],
+      "uses": [
+        "accuracy lies"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "7.3"
+        },
+        {
+          "source": "islp",
+          "entry": "7.3"
+        }
+      ],
+      "problem_ideas": [
+        "Fill a confusion matrix for 200 alerts a day and compute precision and recall",
+        "Choose PR-AUC or ROC-AUC for a 3%-positive problem and defend it",
+        "Plot a reliability diagram for an over-confident model",
+        "Run stratified 5-fold CV and report the mean and spread",
+        "Diagnose high variance from train/validation curves",
+        "Decide whether 10,000 more rows will help from a learning curve"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-f1-auc",
+      "title": "F1, and PR-AUC vs ROC-AUC",
+      "size": "standard",
+      "est_min": 28,
+      "section": "evaluation",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-f1-auc-k1",
+          "statement": "Compute F1 as the harmonic mean of precision and recall"
+        },
+        {
+          "id": "ml-f1-auc-k2",
+          "statement": "Read a PR curve and a ROC curve"
+        },
+        {
+          "id": "ml-f1-auc-k3",
+          "statement": "Prefer PR-AUC when positives are rare"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "F1, and PR-AUC vs ROC-AUC is part of train, tune and honestly evaluate linear, tree and boosted models with cross-validation"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-confusion-matrix",
+          "reason": "F1, and PR-AUC vs ROC-AUC builds on confusion matrix, precision, recall"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "f1 auc"
+      ],
+      "uses": [
+        "confusion matrix"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "7.4"
+        },
+        {
+          "source": "islp",
+          "entry": "7.4"
+        }
+      ],
+      "problem_ideas": [
+        "Choose PR-AUC or ROC-AUC for a 3%-positive problem and defend it",
+        "Plot a reliability diagram for an over-confident model",
+        "Run stratified 5-fold CV and report the mean and spread",
+        "Diagnose high variance from train/validation curves",
+        "Decide whether 10,000 more rows will help from a learning curve",
+        "Pick a split for the loan table so no applicant appears in two folds"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-calibration",
+      "title": "Log loss and calibration",
+      "size": "standard",
+      "est_min": 22,
+      "section": "evaluation",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-calibration-k1",
+          "statement": "Compute log loss for a few predictions"
+        },
+        {
+          "id": "ml-calibration-k2",
+          "statement": "Read a reliability diagram and judge calibration"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-confusion-matrix",
+          "reason": "Log loss and calibration builds on confusion matrix, precision, recall"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "calibration"
+      ],
+      "uses": [
+        "confusion matrix"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "7.5"
+        },
+        {
+          "source": "islp",
+          "entry": "7.5"
+        }
+      ],
+      "problem_ideas": [
+        "Plot a reliability diagram for an over-confident model",
+        "Run stratified 5-fold CV and report the mean and spread",
+        "Diagnose high variance from train/validation curves",
+        "Decide whether 10,000 more rows will help from a learning curve",
+        "Pick a split for the loan table so no applicant appears in two folds",
+        "Show a 97%-accurate model that never flags a default"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-cross-validation",
+      "title": "Cross-validation: k-fold, stratified, time-series",
+      "size": "standard",
+      "est_min": 26,
+      "section": "evaluation",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "ml-cross-validation-k1",
+          "statement": "Run k-fold cross-validation and average the scores"
+        },
+        {
+          "id": "ml-cross-validation-k2",
+          "statement": "Stratify folds when classes are imbalanced"
+        },
+        {
+          "id": "ml-cross-validation-k3",
+          "statement": "Split time series forward in time, never shuffled"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Cross-validation: k-fold, stratified, time-series is part of train, tune and honestly evaluate linear, tree and boosted models with cross-validation"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-splits-leakage",
+          "reason": "Cross-validation: k-fold, stratified, time-series builds on train/validation/test splits and leakage"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "cross validation"
+      ],
+      "uses": [
+        "splits leakage"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "7.6"
+        },
+        {
+          "source": "islp",
+          "entry": "7.6"
+        }
+      ],
+      "problem_ideas": [
+        "Run stratified 5-fold CV and report the mean and spread",
+        "Diagnose high variance from train/validation curves",
+        "Decide whether 10,000 more rows will help from a learning curve",
+        "Pick a split for the loan table so no applicant appears in two folds",
+        "Show a 97%-accurate model that never flags a default",
+        "Fill a confusion matrix for 200 alerts a day and compute precision and recall"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-bias-variance",
+      "title": "Overfitting and bias–variance",
+      "size": "standard",
+      "est_min": 28,
+      "section": "evaluation",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-bias-variance-k1",
+          "statement": "Recognise overfitting from train and validation scores"
+        },
+        {
+          "id": "ml-bias-variance-k2",
+          "statement": "Explain error as bias, variance and noise"
+        },
+        {
+          "id": "ml-bias-variance-k3",
+          "statement": "Pick the lever that reduces the dominant error"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Overfitting and bias–variance is part of train, tune and honestly evaluate linear, tree and boosted models with cross-validation"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-splits-leakage",
+          "reason": "Overfitting and bias–variance builds on train/validation/test splits and leakage"
+        },
+        {
+          "topic": "ml-cross-validation",
+          "reason": "Overfitting and bias–variance builds on cross-validation: k-fold, stratified, time-series"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "bias variance"
+      ],
+      "uses": [
+        "splits leakage",
+        "cross validation"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "7.7"
+        },
+        {
+          "source": "islp",
+          "entry": "7.7"
+        }
+      ],
+      "problem_ideas": [
+        "Diagnose high variance from train/validation curves",
+        "Decide whether 10,000 more rows will help from a learning curve",
+        "Pick a split for the loan table so no applicant appears in two folds",
+        "Show a 97%-accurate model that never flags a default",
+        "Fill a confusion matrix for 200 alerts a day and compute precision and recall",
+        "Choose PR-AUC or ROC-AUC for a 3%-positive problem and defend it"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-learning-curves",
+      "title": "Learning curves",
+      "size": "standard",
+      "est_min": 24,
+      "section": "evaluation",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-learning-curves-k1",
+          "statement": "Read a learning curve for high bias or high variance"
+        },
+        {
+          "id": "ml-learning-curves-k2",
+          "statement": "Decide whether more data will help from the curve"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Learning curves is part of train, tune and honestly evaluate linear, tree and boosted models with cross-validation"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-bias-variance",
+          "reason": "Learning curves builds on overfitting and bias–variance"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "learning curves"
+      ],
+      "uses": [
+        "bias variance"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "7.8"
+        },
+        {
+          "source": "islp",
+          "entry": "7.8"
+        }
+      ],
+      "problem_ideas": [
+        "Decide whether 10,000 more rows will help from a learning curve",
+        "Pick a split for the loan table so no applicant appears in two folds",
+        "Show a 97%-accurate model that never flags a default",
+        "Fill a confusion matrix for 200 alerts a day and compute precision and recall",
+        "Choose PR-AUC or ROC-AUC for a 3%-positive problem and defend it",
+        "Plot a reliability diagram for an over-confident model"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    }
+  ],
+  "groups": {}
+}

@@ -21,10 +21,10 @@ export function addCounts(...xs) {
   return out;
 }
 
-export function unitPapers(topics, archetype) {
+export function unitPapers(topics, archetype, { recognition = true } = {}) {
   const contracts = addCounts(...topics.map((t) => contractItems(t.mode, t.kcs)));
   if (archetype !== 'pattern-track') return [{ part: 'unit', counts: contracts, minutes: paperMinutes(itemMinutes(contracts)) }];
-  const partA = addCounts(contracts, { pattern_id: topics.length + 1 });
+  const partA = addCounts(contracts, { pattern_id: recognition ? topics.length + 1 : 0 });
   const partB = { code: topics.filter((t) => t.mode === 'code').length };
   return [
     { part: 'A', counts: partA, minutes: paperMinutes(itemMinutes(partA)) },

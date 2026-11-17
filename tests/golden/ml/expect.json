@@ -1,0 +1,666 @@
+{
+  "order": [
+    "ml-what-is-ml",
+    "ml-problem-types",
+    "ml-workflow",
+    "ml-when-not",
+    "ml-python-data",
+    "ml-numpy",
+    "ml-broadcasting",
+    "ml-pandas",
+    "ml-joins-reshape",
+    "ml-plotting",
+    "ml-vectors",
+    "ml-matrices",
+    "ml-least-squares",
+    "ml-eigen",
+    "ml-svd",
+    "ml-tensors",
+    "ml-derivatives",
+    "ml-gradient",
+    "ml-chain-rule",
+    "ml-gradient-descent",
+    "ml-convexity",
+    "ml-distributions",
+    "ml-expectation",
+    "ml-bayes",
+    "ml-sampling-ci",
+    "ml-hypothesis-tests",
+    "ml-mle",
+    "ml-entropy",
+    "ml-eda",
+    "ml-imputation",
+    "ml-encoding",
+    "ml-scaling",
+    "ml-feature-eng",
+    "ml-leakage",
+    "ml-linear-regression",
+    "ml-fit-gd",
+    "ml-logistic",
+    "ml-regularisation",
+    "ml-poly-features",
+    "ml-coefficients",
+    "ml-glm",
+    "ml-splits-leakage",
+    "ml-accuracy-lies",
+    "ml-confusion-matrix",
+    "ml-f1-auc",
+    "ml-calibration",
+    "ml-cross-validation",
+    "ml-bias-variance",
+    "ml-learning-curves",
+    "ml-knn",
+    "ml-decision-trees",
+    "ml-random-forests",
+    "ml-boosting",
+    "ml-svm",
+    "ml-naive-bayes",
+    "ml-kernels",
+    "ml-sklearn-pipelines",
+    "ml-hyperparam-search",
+    "ml-nested-cv",
+    "ml-imbalance",
+    "ml-tracking",
+    "ml-kmeans",
+    "ml-choosing-k",
+    "ml-hierarchical",
+    "ml-dbscan",
+    "ml-gmm",
+    "ml-pca",
+    "ml-explained-variance",
+    "ml-tsne-umap",
+    "ml-feature-selection",
+    "ml-autoencoders",
+    "ml-perceptron",
+    "ml-mlp",
+    "ml-nn-losses",
+    "ml-backprop",
+    "ml-autograd",
+    "ml-training-loop",
+    "ml-universal-approx",
+    "ml-optimisers",
+    "ml-lr-schedules",
+    "ml-init-norm",
+    "ml-dropout",
+    "ml-debug-training",
+    "ml-mixed-precision",
+    "ml-convolutions",
+    "ml-pooling-stride",
+    "ml-cnn-architectures",
+    "ml-transfer-vision",
+    "ml-augmentation",
+    "ml-detection",
+    "ml-sequence-data",
+    "ml-rnn",
+    "ml-lstm-gru",
+    "ml-seq2seq",
+    "ml-temporal-conv",
+    "ml-attention",
+    "ml-self-attention",
+    "ml-transformer-block",
+    "ml-pretraining",
+    "ml-positional",
+    "ml-efficient-attention",
+    "ml-framing",
+    "ml-monitoring",
+    "ml-track-nlp",
+    "ml-track-vision",
+    "ml-track-recsys",
+    "ml-track-tabular",
+    "ml-track-mlops",
+    "ml-nlp-finetune",
+    "ml-capstone-scope",
+    "ml-capstone-iterate",
+    "ml-capstone-walkthrough"
+  ],
+  "units": [
+    {
+      "id": "ml-u0-orientation",
+      "topics": [
+        "ml-what-is-ml",
+        "ml-problem-types",
+        "ml-workflow",
+        "ml-when-not"
+      ],
+      "route_topics": 4,
+      "kcs": 8,
+      "halfway_after": "ml-problem-types"
+    },
+    {
+      "id": "ml-u1-python",
+      "topics": [
+        "ml-python-data",
+        "ml-numpy",
+        "ml-broadcasting",
+        "ml-pandas",
+        "ml-joins-reshape",
+        "ml-plotting"
+      ],
+      "route_topics": 6,
+      "kcs": 11,
+      "halfway_after": "ml-broadcasting"
+    },
+    {
+      "id": "ml-u2-linalg",
+      "topics": [
+        "ml-vectors",
+        "ml-matrices",
+        "ml-least-squares",
+        "ml-eigen",
+        "ml-svd",
+        "ml-tensors"
+      ],
+      "route_topics": 5,
+      "kcs": 15,
+      "halfway_after": "ml-least-squares"
+    },
+    {
+      "id": "ml-u3-calculus",
+      "topics": [
+        "ml-derivatives",
+        "ml-gradient",
+        "ml-chain-rule",
+        "ml-gradient-descent",
+        "ml-convexity"
+      ],
+      "route_topics": 5,
+      "kcs": 11,
+      "halfway_after": "ml-chain-rule"
+    },
+    {
+      "id": "ml-u4-probability",
+      "topics": [
+        "ml-distributions",
+        "ml-expectation",
+        "ml-bayes",
+        "ml-sampling-ci",
+        "ml-hypothesis-tests",
+        "ml-mle",
+        "ml-entropy"
+      ],
+      "route_topics": 5,
+      "kcs": 17,
+      "halfway_after": "ml-bayes"
+    },
+    {
+      "id": "ml-u5-data-prep",
+      "topics": [
+        "ml-eda",
+        "ml-imputation",
+        "ml-encoding",
+        "ml-scaling",
+        "ml-feature-eng",
+        "ml-leakage"
+      ],
+      "route_topics": 6,
+      "kcs": 14,
+      "halfway_after": "ml-encoding"
+    },
+    {
+      "id": "ml-u6-linear",
+      "topics": [
+        "ml-linear-regression",
+        "ml-fit-gd",
+        "ml-logistic",
+        "ml-regularisation",
+        "ml-poly-features",
+        "ml-coefficients",
+        "ml-glm"
+      ],
+      "route_topics": 6,
+      "kcs": 16,
+      "halfway_after": "ml-logistic"
+    },
+    {
+      "id": "ml-u7-evaluation",
+      "topics": [
+        "ml-splits-leakage",
+        "ml-accuracy-lies",
+        "ml-confusion-matrix",
+        "ml-f1-auc",
+        "ml-calibration",
+        "ml-cross-validation",
+        "ml-bias-variance",
+        "ml-learning-curves"
+      ],
+      "route_topics": 8,
+      "kcs": 20,
+      "halfway_after": "ml-f1-auc"
+    },
+    {
+      "id": "ml-u8-classical",
+      "topics": [
+        "ml-knn",
+        "ml-decision-trees",
+        "ml-random-forests",
+        "ml-boosting",
+        "ml-svm",
+        "ml-naive-bayes",
+        "ml-kernels"
+      ],
+      "route_topics": 6,
+      "kcs": 19,
+      "halfway_after": "ml-random-forests"
+    },
+    {
+      "id": "ml-u9-pipelines",
+      "topics": [
+        "ml-sklearn-pipelines",
+        "ml-hyperparam-search",
+        "ml-nested-cv",
+        "ml-imbalance",
+        "ml-tracking"
+      ],
+      "route_topics": 5,
+      "kcs": 11,
+      "halfway_after": "ml-nested-cv"
+    },
+    {
+      "id": "ml-u10-clustering",
+      "topics": [
+        "ml-kmeans",
+        "ml-choosing-k",
+        "ml-hierarchical",
+        "ml-dbscan",
+        "ml-gmm"
+      ],
+      "route_topics": 4,
+      "kcs": 11,
+      "halfway_after": "ml-choosing-k"
+    },
+    {
+      "id": "ml-u11-reduction",
+      "topics": [
+        "ml-pca",
+        "ml-explained-variance",
+        "ml-tsne-umap",
+        "ml-feature-selection",
+        "ml-autoencoders"
+      ],
+      "route_topics": 4,
+      "kcs": 13,
+      "halfway_after": "ml-explained-variance"
+    },
+    {
+      "id": "ml-u12-nn-basics",
+      "topics": [
+        "ml-perceptron",
+        "ml-mlp",
+        "ml-nn-losses",
+        "ml-backprop",
+        "ml-autograd",
+        "ml-training-loop",
+        "ml-universal-approx"
+      ],
+      "route_topics": 6,
+      "kcs": 17,
+      "halfway_after": "ml-nn-losses"
+    },
+    {
+      "id": "ml-u13-training",
+      "topics": [
+        "ml-optimisers",
+        "ml-lr-schedules",
+        "ml-init-norm",
+        "ml-dropout",
+        "ml-debug-training",
+        "ml-mixed-precision"
+      ],
+      "route_topics": 5,
+      "kcs": 15,
+      "halfway_after": "ml-init-norm"
+    },
+    {
+      "id": "ml-u14-cnn",
+      "topics": [
+        "ml-convolutions",
+        "ml-pooling-stride",
+        "ml-cnn-architectures",
+        "ml-transfer-vision",
+        "ml-augmentation",
+        "ml-detection"
+      ],
+      "route_topics": 4,
+      "kcs": 13,
+      "halfway_after": "ml-pooling-stride"
+    },
+    {
+      "id": "ml-u15-sequence",
+      "topics": [
+        "ml-sequence-data",
+        "ml-rnn",
+        "ml-lstm-gru",
+        "ml-seq2seq",
+        "ml-temporal-conv"
+      ],
+      "route_topics": 4,
+      "kcs": 11,
+      "halfway_after": "ml-rnn"
+    },
+    {
+      "id": "ml-u16-transformers",
+      "topics": [
+        "ml-attention",
+        "ml-self-attention",
+        "ml-transformer-block",
+        "ml-pretraining",
+        "ml-positional",
+        "ml-efficient-attention"
+      ],
+      "route_topics": 4,
+      "kcs": 14,
+      "halfway_after": "ml-self-attention"
+    },
+    {
+      "id": "ml-u17-track",
+      "topics": [
+        "ml-framing",
+        "ml-monitoring",
+        "ml-track-nlp",
+        "ml-track-vision",
+        "ml-track-recsys",
+        "ml-track-tabular",
+        "ml-track-mlops",
+        "ml-nlp-finetune"
+      ],
+      "route_topics": 4,
+      "kcs": 19,
+      "halfway_after": "ml-monitoring"
+    },
+    {
+      "id": "ml-u18-capstone",
+      "topics": [
+        "ml-capstone-scope",
+        "ml-capstone-iterate",
+        "ml-capstone-walkthrough"
+      ],
+      "route_topics": 3,
+      "kcs": 7,
+      "halfway_after": "ml-capstone-iterate"
+    }
+  ],
+  "stages": [
+    {
+      "id": "p0",
+      "units": [
+        "ml-u0-orientation"
+      ],
+      "must": 2,
+      "recommended": 2,
+      "optional": 0,
+      "route_kcs": 8
+    },
+    {
+      "id": "p1",
+      "units": [
+        "ml-u1-python",
+        "ml-u2-linalg",
+        "ml-u3-calculus",
+        "ml-u4-probability"
+      ],
+      "must": 14,
+      "recommended": 7,
+      "optional": 3,
+      "route_kcs": 47
+    },
+    {
+      "id": "p2a",
+      "units": [
+        "ml-u5-data-prep",
+        "ml-u6-linear",
+        "ml-u7-evaluation"
+      ],
+      "must": 15,
+      "recommended": 5,
+      "optional": 1,
+      "route_kcs": 48
+    },
+    {
+      "id": "p2b",
+      "units": [
+        "ml-u8-classical",
+        "ml-u9-pipelines"
+      ],
+      "must": 8,
+      "recommended": 3,
+      "optional": 1,
+      "route_kcs": 27
+    },
+    {
+      "id": "p3",
+      "units": [
+        "ml-u10-clustering",
+        "ml-u11-reduction"
+      ],
+      "must": 5,
+      "recommended": 3,
+      "optional": 2,
+      "route_kcs": 19
+    },
+    {
+      "id": "p4",
+      "units": [
+        "ml-u12-nn-basics",
+        "ml-u13-training",
+        "ml-u14-cnn",
+        "ml-u15-sequence",
+        "ml-u16-transformers"
+      ],
+      "must": 14,
+      "recommended": 9,
+      "optional": 7,
+      "route_kcs": 54
+    },
+    {
+      "id": "p5",
+      "units": [
+        "ml-u17-track",
+        "ml-u18-capstone"
+      ],
+      "must": 5,
+      "recommended": 2,
+      "optional": 4,
+      "route_kcs": 18
+    }
+  ],
+  "modes": {
+    "code": {
+      "topics": 9,
+      "kcs": 22
+    },
+    "prediction": {
+      "topics": 47,
+      "kcs": 110
+    },
+    "quiz": {
+      "topics": 38,
+      "kcs": 89
+    }
+  },
+  "closed_form": [
+    {
+      "D": 60,
+      "days": 4,
+      "s": 0.4,
+      "weeks": 33.63,
+      "binding": "time"
+    },
+    {
+      "D": 60,
+      "days": 4,
+      "s": 0.35,
+      "weeks": 33.63,
+      "binding": "time"
+    },
+    {
+      "D": 60,
+      "days": 4,
+      "s": 0.3,
+      "weeks": 35.49,
+      "binding": "tests"
+    },
+    {
+      "D": 90,
+      "days": 4,
+      "s": 0.4,
+      "weeks": 22.33,
+      "binding": "time"
+    },
+    {
+      "D": 90,
+      "days": 4,
+      "s": 0.3,
+      "weeks": 23.99,
+      "binding": "tests"
+    },
+    {
+      "D": 120,
+      "days": 4,
+      "s": 0.4,
+      "weeks": 16.85,
+      "binding": "time"
+    },
+    {
+      "D": 120,
+      "days": 4,
+      "s": 0.35,
+      "weeks": 16.85,
+      "binding": "time"
+    },
+    {
+      "D": 120,
+      "days": 4,
+      "s": 0.3,
+      "weeks": 18.24,
+      "binding": "tests"
+    },
+    {
+      "D": 180,
+      "days": 4,
+      "s": 0.4,
+      "weeks": 11.47,
+      "binding": "time"
+    },
+    {
+      "D": 180,
+      "days": 4,
+      "s": 0.35,
+      "weeks": 11.47,
+      "binding": "time"
+    },
+    {
+      "D": 180,
+      "days": 4,
+      "s": 0.3,
+      "weeks": 12.5,
+      "binding": "tests"
+    }
+  ],
+  "recall_projection": [
+    {
+      "after_unit": "ml-u1-python",
+      "c": 10
+    },
+    {
+      "after_unit": "ml-u4-probability",
+      "c": 15,
+      "merged_into": "p1"
+    },
+    {
+      "after_unit": "ml-u7-evaluation",
+      "c": 20,
+      "merged_into": "p2a"
+    },
+    {
+      "after_unit": "ml-u13-training",
+      "c": 30
+    },
+    {
+      "after_unit": "ml-u18-capstone",
+      "c": 19,
+      "merged_into": "p5"
+    }
+  ],
+  "lints": [
+    {
+      "id": "L1",
+      "result": "pass",
+      "detail": "acyclic"
+    },
+    {
+      "id": "L2",
+      "result": "pass",
+      "detail": "all must topics reachable"
+    },
+    {
+      "id": "L3",
+      "result": "pass",
+      "detail": "1 group(s)"
+    },
+    {
+      "id": "L5",
+      "result": "pass",
+      "detail": "pass"
+    },
+    {
+      "id": "L6",
+      "result": "pass",
+      "detail": "pass"
+    },
+    {
+      "id": "L9",
+      "result": "pass",
+      "detail": "max 30 (p4), 94 ≤ 150"
+    },
+    {
+      "id": "L10",
+      "result": "pass",
+      "detail": "max 38 min"
+    },
+    {
+      "id": "L11",
+      "result": "pass",
+      "detail": "4/6/6/5/7/6/7/8/7/5/5/5/7/6/6/5/6/8/3 topics, 8/11/15/11/17/14/16/20/19/11/11/13/17/15/13/11/14/19/7 KCs"
+    },
+    {
+      "id": "L12",
+      "result": "pass",
+      "detail": "1/4/3/2/2/5/2 units"
+    },
+    {
+      "id": "L13",
+      "result": "pass",
+      "detail": "o1 ← 0.1 (via 5.1), 0.2 (via 5.1), 1.1 (via 5.1), 1.2 (via 5.1), 1.3 (via 5.1), 1.4 (via 5.1), 2.1 (via 5.1), 2.2 (via 5.1), 2.3 (via 5.1), 3.1 (via 5.1), 3.2 (via 5.1), 3.3 (via 5.1), 3.4 (via 5.1), 4.1 (via 5.1), 4.2 (via 5.1), 4.3 (via 5.1), 5.1, 5.2, 5.3, 5.6; o2 ← 0.1 (via 6.1), 0.2 (via 6.1), 1.1 (via 6.1), 1.2 (via 6.1), 1.3 (via 6.1), 1.4 (via 6.1), 2.1 (via 6.1), 2.2 (via 6.1), 2.3 (via 6.1), 3.1 (via 6.1), 3.2 (via 6.1), 3.3 (via 6.1), 3.4 (via 6.1), 4.1 (via 6.1), 4.2 (via 6.1), 4.3 (via 6.1), 6.1, 6.2, 6.3, 6.4, 7.1, 7.2, 7.3, 7.4, 7.6, 7.7, 7.8, 8.1, 8.2, 8.3, 8.4, 9.1, 9.2, 9.3, 9.4; o3 ← 0.1 (via 10.1), 0.2 (via 10.1), 1.1 (via 10.1), 1.2 (via 10.1), 1.3 (via 10.1), 1.4 (via 10.1), 2.1 (via 10.1), 2.2 (via 10.1), 2.3 (via 10.1), 3.1 (via 10.1), 3.2 (via 10.1), 3.3 (via 10.1), 3.4 (via 10.1), 4.1 (via 10.1), 4.2 (via 10.1), 4.3 (via 10.1), 10.1, 10.2, 10.3, 11.1, 11.2; o4 ← 0.1 (via 12.1), 0.2 (via 12.1), 1.1 (via 12.1), 1.2 (via 12.1), 1.3 (via 12.1), 1.4 (via 12.1), 2.1 (via 12.1), 2.2 (via 12.1), 2.3 (via 12.1), 3.1 (via 12.1), 3.2 (via 12.1), 3.3 (via 12.1), 3.4 (via 12.1), 4.1 (via 12.1), 4.2 (via 12.1), 4.3 (via 12.1), 12.1, 12.2, 12.3, 12.4, 13.1, 13.2, 13.3, 14.1, 14.2, 15.1, 15.2, 16.1, 16.2, 16.3; o5 ← 0.1 (via 17.1), 0.2 (via 17.1), 1.1 (via 17.1), 1.2 (via 17.1), 1.3 (via 17.1), 1.4 (via 17.1), 2.1 (via 17.1), 2.2 (via 17.1), 2.3 (via 17.1), 3.1 (via 17.1), 3.2 (via 17.1), 3.3 (via 17.1), 3.4 (via 17.1), 4.1 (via 17.1), 4.2 (via 17.1), 4.3 (via 17.1), 17.1, 17.2, 18.1, 18.2, 18.3"
+    },
+    {
+      "id": "L14",
+      "result": "pass",
+      "detail": "2 generated-only, optional and badged"
+    },
+    {
+      "id": "L15",
+      "result": "pass",
+      "detail": "pass"
+    },
+    {
+      "id": "L17",
+      "result": "pass",
+      "detail": "collapsed: p0"
+    },
+    {
+      "id": "L19",
+      "result": "pass",
+      "detail": "pass"
+    },
+    {
+      "id": "L20",
+      "result": "pass",
+      "detail": "3 sources"
+    },
+    {
+      "id": "L21",
+      "result": "pass",
+      "detail": "no claims"
+    }
+  ]
+}

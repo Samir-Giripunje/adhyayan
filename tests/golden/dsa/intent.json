@@ -1,0 +1,23 @@
+{
+  "goal_text": "DSA for interviews",
+  "pasted": [],
+  "chips": {
+    "level": "some",
+    "target": "interview",
+    "depth": "working",
+    "daily_min": 90,
+    "days": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "sat"
+    ]
+  },
+  "parsed_from": [
+    {
+      "chip": "target",
+      "phrase": "interviews"
+    }
+  ]
+}

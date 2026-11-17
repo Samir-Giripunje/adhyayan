@@ -1,0 +1,87 @@
+{
+  "goal_text": "Machine Learning",
+  "pasted": [],
+  "chips": {
+    "level": "rusty",
+    "target": "job",
+    "depth": "working",
+    "daily_min": 90,
+    "days": [
+      "mon",
+      "tue",
+      "thu",
+      "sat"
+    ]
+  },
+  "parsed_from": [
+    {
+      "chip": "target",
+      "phrase": "job"
+    }
+  ],
+  "fork": {
+    "question": "Which kind of machine learning do you want?",
+    "chosen": "applied",
+    "cards": [
+      {
+        "id": "applied",
+        "label": "Applied ML engineer",
+        "stages": [
+          "Orientation",
+          "Foundations",
+          "Supervised core",
+          "Classical models and workflow",
+          "Unsupervised",
+          "Deep learning core",
+          "Specialise and ship"
+        ],
+        "effort_h": [
+          110,
+          150
+        ]
+      },
+      {
+        "id": "theory",
+        "label": "ML theory",
+        "stages": [
+          "Probability and linear algebra",
+          "Statistical learning theory",
+          "Optimisation",
+          "Kernels and Bayesian methods"
+        ],
+        "effort_h": [
+          140,
+          200
+        ]
+      },
+      {
+        "id": "llm-apps",
+        "label": "ML for LLM apps",
+        "stages": [
+          "Foundations",
+          "Embeddings and retrieval",
+          "Prompting and evaluation",
+          "Fine-tuning basics"
+        ],
+        "effort_h": [
+          60,
+          90
+        ]
+      },
+      {
+        "id": "interview",
+        "label": "Interview-focused",
+        "stages": [
+          "Core models",
+          "Evaluation",
+          "ML system design",
+          "Mock rounds"
+        ],
+        "effort_h": [
+          50,
+          80
+        ]
+      }
+    ]
+  }
+}

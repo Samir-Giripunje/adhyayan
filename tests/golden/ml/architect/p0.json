@@ -1,0 +1,244 @@
+{
+  "stage": {
+    "id": "p0",
+    "title": "Orientation",
+    "outcome": [],
+    "assumes": [
+      "basic programming"
+    ],
+    "provides": [
+      "What ML is, problem types, workflow"
+    ]
+  },
+  "sections": [
+    {
+      "id": "orientation",
+      "title": "What ML is, problem types, workflow",
+      "rank": 1,
+      "source_ref": {
+        "source": "roadmap-ml",
+        "section": "What ML is, problem types, workflow"
+      }
+    }
+  ],
+  "topics": [
+    {
+      "id": "ml-what-is-ml",
+      "title": "What machine learning is",
+      "size": "standard",
+      "est_min": 23,
+      "section": "orientation",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-what-is-ml-k1",
+          "statement": "State what what machine learning is is and when it applies"
+        },
+        {
+          "id": "ml-what-is-ml-k2",
+          "statement": "Work what machine learning is by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "what is ml"
+      ],
+      "uses": [],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "0.1"
+        },
+        {
+          "source": "islp",
+          "entry": "0.1"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small what machine learning is example by hand",
+        "Predict the result of what machine learning is on a tricky input",
+        "Find the bug in a broken what machine learning is attempt",
+        "Explain what machine learning is to a teammate in three sentences",
+        "Apply what machine learning is to the unit bench",
+        "Build an edge case that breaks a naive use of what machine learning is"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-problem-types",
+      "title": "Supervised, unsupervised and reinforcement problems",
+      "size": "standard",
+      "est_min": 23,
+      "section": "orientation",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-problem-types-k1",
+          "statement": "State what supervised, unsupervised and reinforcement problems is and when it applies"
+        },
+        {
+          "id": "ml-problem-types-k2",
+          "statement": "Work supervised, unsupervised and reinforcement problems by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-what-is-ml",
+          "reason": "Supervised, unsupervised and reinforcement problems builds on what machine learning is"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "problem types"
+      ],
+      "uses": [
+        "what is ml"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "0.2"
+        },
+        {
+          "source": "islp",
+          "entry": "0.2"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small supervised, unsupervised and reinforcement problems example by hand",
+        "Predict the result of supervised, unsupervised and reinforcement problems on a tricky input",
+        "Find the bug in a broken supervised, unsupervised and reinforcement problems attempt",
+        "Explain supervised, unsupervised and reinforcement problems to a teammate in three sentences",
+        "Apply supervised, unsupervised and reinforcement problems to the unit bench",
+        "Build an edge case that breaks a naive use of supervised, unsupervised and reinforcement problems"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-workflow",
+      "title": "The ML workflow end to end",
+      "size": "standard",
+      "est_min": 23,
+      "section": "orientation",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-workflow-k1",
+          "statement": "State what the ML workflow end to end is and when it applies"
+        },
+        {
+          "id": "ml-workflow-k2",
+          "statement": "Work the ML workflow end to end by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-problem-types",
+          "reason": "The ML workflow end to end builds on supervised, unsupervised and reinforcement problems"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "workflow"
+      ],
+      "uses": [
+        "problem types"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "0.3"
+        },
+        {
+          "source": "islp",
+          "entry": "0.3"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small the ML workflow end to end example by hand",
+        "Predict the result of the ML workflow end to end on a tricky input",
+        "Find the bug in a broken the ML workflow end to end attempt",
+        "Explain the ML workflow end to end to a teammate in three sentences",
+        "Apply the ML workflow end to end to the unit bench",
+        "Build an edge case that breaks a naive use of the ML workflow end to end"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-when-not",
+      "title": "Where ML fails and when not to use it",
+      "size": "standard",
+      "est_min": 23,
+      "section": "orientation",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-when-not-k1",
+          "statement": "State what where ML fails and when not to use it is and when it applies"
+        },
+        {
+          "id": "ml-when-not-k2",
+          "statement": "Work where ML fails and when not to use it by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-problem-types",
+          "reason": "Where ML fails and when not to use it builds on supervised, unsupervised and reinforcement problems"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "when not"
+      ],
+      "uses": [
+        "problem types"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "0.4"
+        },
+        {
+          "source": "islp",
+          "entry": "0.4"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small where ML fails and when not to use it example by hand",
+        "Predict the result of where ML fails and when not to use it on a tricky input",
+        "Find the bug in a broken where ML fails and when not to use it attempt",
+        "Explain where ML fails and when not to use it to a teammate in three sentences",
+        "Apply where ML fails and when not to use it to the unit bench",
+        "Build an edge case that breaks a naive use of where ML fails and when not to use it"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    }
+  ],
+  "groups": {}
+}

@@ -87,6 +87,9 @@
           "boundary_reason": {
             "type": "string",
             "minLength": 1
+          },
+          "foundation": {
+            "type": "boolean"
           }
         },
         "required": [

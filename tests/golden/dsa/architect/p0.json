@@ -1,0 +1,265 @@
+{
+  "stage": {
+    "id": "p0",
+    "title": "Toolkit",
+    "outcome": [
+      "o3"
+    ],
+    "assumes": [
+      "basic Python"
+    ],
+    "provides": [
+      "Complexity, recursion, Python collections, problem routine"
+    ]
+  },
+  "sections": [
+    {
+      "id": "toolkit",
+      "title": "Complexity, recursion, Python collections, problem routine",
+      "rank": 1,
+      "source_ref": {
+        "source": "roadmap-dsa",
+        "section": "Complexity, recursion, Python collections, problem routine"
+      }
+    }
+  ],
+  "topics": [
+    {
+      "id": "dsa-big-o",
+      "title": "Big-O: time and space complexity",
+      "size": "standard",
+      "est_min": 28,
+      "section": "toolkit",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "dsa-big-o-k1",
+          "statement": "State what big-O: time and space complexity is and when it applies"
+        },
+        {
+          "id": "dsa-big-o-k2",
+          "statement": "Work big-O: time and space complexity by hand on a small example"
+        },
+        {
+          "id": "dsa-big-o-k3",
+          "statement": "Choose big-O: time and space complexity correctly and justify the choice"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o3",
+          "reason": "Big-O: time and space complexity is part of state and justify time and space complexity"
+        }
+      ],
+      "requires": [],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "big o"
+      ],
+      "uses": [],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "0.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "0.1"
+        }
+      ],
+      "problem_ideas": [
+        "Big-O of nested loops over two arrays",
+        "Fibonacci: recursion tree and call-stack depth",
+        "Counter vs dict vs defaultdict for counting",
+        "deque vs list for a queue",
+        "heapq for the k smallest",
+        "Write the four-step routine for Two Sum"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-recursion",
+      "title": "Recursion and the call stack",
+      "size": "standard",
+      "est_min": 28,
+      "section": "toolkit",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "dsa-recursion-k1",
+          "statement": "State what recursion and the call stack is and when it applies"
+        },
+        {
+          "id": "dsa-recursion-k2",
+          "statement": "Work recursion and the call stack by hand on a small example"
+        },
+        {
+          "id": "dsa-recursion-k3",
+          "statement": "Choose recursion and the call stack correctly and justify the choice"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o3",
+          "reason": "Recursion and the call stack is part of state and justify time and space complexity"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "dsa-big-o",
+          "reason": "Recursion and the call stack builds on big-O: time and space complexity"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "recursion"
+      ],
+      "uses": [
+        "big o"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "0.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "0.2"
+        }
+      ],
+      "problem_ideas": [
+        "Fibonacci: recursion tree and call-stack depth",
+        "Counter vs dict vs defaultdict for counting",
+        "deque vs list for a queue",
+        "heapq for the k smallest",
+        "Write the four-step routine for Two Sum",
+        "Space complexity of recursive DFS"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-collections",
+      "title": "Python collections for interviews",
+      "size": "standard",
+      "est_min": 23,
+      "section": "toolkit",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "dsa-collections-k1",
+          "statement": "State what python collections for interviews is and when it applies"
+        },
+        {
+          "id": "dsa-collections-k2",
+          "statement": "Work python collections for interviews by hand on a small example"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o3",
+          "reason": "Python collections for interviews is part of state and justify time and space complexity"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "dsa-recursion",
+          "reason": "Python collections for interviews builds on recursion and the call stack"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "collections"
+      ],
+      "uses": [
+        "recursion"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "0.3"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "0.3"
+        }
+      ],
+      "problem_ideas": [
+        "Counter vs dict vs defaultdict for counting",
+        "deque vs list for a queue",
+        "heapq for the k smallest",
+        "Write the four-step routine for Two Sum",
+        "Space complexity of recursive DFS",
+        "Amortised append on a Python list"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-routine",
+      "title": "A problem-solving routine",
+      "size": "micro",
+      "est_min": 10,
+      "section": "toolkit",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "dsa-routine-k1",
+          "statement": "State what a problem-solving routine is and when it applies"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "dsa-collections",
+          "reason": "A problem-solving routine builds on python collections for interviews"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "routine"
+      ],
+      "uses": [
+        "collections"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "0.4"
+        },
+        {
+          "source": "striver-a2z",
+          "entry": "0.4"
+        }
+      ],
+      "problem_ideas": [
+        "deque vs list for a queue",
+        "heapq for the k smallest",
+        "Write the four-step routine for Two Sum",
+        "Space complexity of recursive DFS",
+        "Amortised append on a Python list",
+        "Big-O of nested loops over two arrays"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    }
+  ],
+  "groups": {}
+}

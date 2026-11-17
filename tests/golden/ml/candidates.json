@@ -1,0 +1,1918 @@
+{
+  "items": [
+    {
+      "id": "ml-what-is-ml",
+      "title": "What machine learning is",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "What ML is, problem types, workflow",
+          "entry": "0.1"
+        },
+        {
+          "source": "islp",
+          "section": "What ML is, problem types, workflow",
+          "entry": "0.1"
+        }
+      ]
+    },
+    {
+      "id": "ml-problem-types",
+      "title": "Supervised, unsupervised and reinforcement problems",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "What ML is, problem types, workflow",
+          "entry": "0.2"
+        },
+        {
+          "source": "islp",
+          "section": "What ML is, problem types, workflow",
+          "entry": "0.2"
+        }
+      ]
+    },
+    {
+      "id": "ml-workflow",
+      "title": "The ML workflow end to end",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "What ML is, problem types, workflow",
+          "entry": "0.3"
+        },
+        {
+          "source": "islp",
+          "section": "What ML is, problem types, workflow",
+          "entry": "0.3"
+        }
+      ]
+    },
+    {
+      "id": "ml-when-not",
+      "title": "Where ML fails and when not to use it",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "What ML is, problem types, workflow",
+          "entry": "0.4"
+        },
+        {
+          "source": "islp",
+          "section": "What ML is, problem types, workflow",
+          "entry": "0.4"
+        }
+      ]
+    },
+    {
+      "id": "ml-python-data",
+      "title": "Python for data work",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Python, NumPy, pandas",
+          "entry": "1.1"
+        },
+        {
+          "source": "islp",
+          "section": "Python, NumPy, pandas",
+          "entry": "1.1"
+        }
+      ]
+    },
+    {
+      "id": "ml-numpy",
+      "title": "NumPy arrays and vectorisation",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Python, NumPy, pandas",
+          "entry": "1.2"
+        },
+        {
+          "source": "islp",
+          "section": "Python, NumPy, pandas",
+          "entry": "1.2"
+        }
+      ]
+    },
+    {
+      "id": "ml-broadcasting",
+      "title": "Broadcasting and array shapes",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Python, NumPy, pandas",
+          "entry": "1.3"
+        },
+        {
+          "source": "islp",
+          "section": "Python, NumPy, pandas",
+          "entry": "1.3"
+        }
+      ]
+    },
+    {
+      "id": "ml-pandas",
+      "title": "pandas DataFrames: select, filter, group",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Python, NumPy, pandas",
+          "entry": "1.4"
+        },
+        {
+          "source": "islp",
+          "section": "Python, NumPy, pandas",
+          "entry": "1.4"
+        }
+      ]
+    },
+    {
+      "id": "ml-joins-reshape",
+      "title": "Joins, reshaping and missing values",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Python, NumPy, pandas",
+          "entry": "1.5"
+        },
+        {
+          "source": "islp",
+          "section": "Python, NumPy, pandas",
+          "entry": "1.5"
+        }
+      ]
+    },
+    {
+      "id": "ml-plotting",
+      "title": "Plotting distributions and relationships",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Python, NumPy, pandas",
+          "entry": "1.6"
+        },
+        {
+          "source": "islp",
+          "section": "Python, NumPy, pandas",
+          "entry": "1.6"
+        }
+      ]
+    },
+    {
+      "id": "ml-vectors",
+      "title": "Vectors, norms and dot products",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Linear algebra",
+          "entry": "2.1"
+        },
+        {
+          "source": "islp",
+          "section": "Linear algebra",
+          "entry": "2.1"
+        }
+      ]
+    },
+    {
+      "id": "ml-matrices",
+      "title": "Matrices and matrix multiplication",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Linear algebra",
+          "entry": "2.2"
+        },
+        {
+          "source": "islp",
+          "section": "Linear algebra",
+          "entry": "2.2"
+        }
+      ]
+    },
+    {
+      "id": "ml-least-squares",
+      "title": "Linear systems and least squares",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Linear algebra",
+          "entry": "2.3"
+        },
+        {
+          "source": "islp",
+          "section": "Linear algebra",
+          "entry": "2.3"
+        }
+      ]
+    },
+    {
+      "id": "ml-eigen",
+      "title": "Eigenvalues and eigenvectors",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Linear algebra",
+          "entry": "2.4"
+        },
+        {
+          "source": "islp",
+          "section": "Linear algebra",
+          "entry": "2.4"
+        }
+      ]
+    },
+    {
+      "id": "ml-svd",
+      "title": "Matrix decompositions: SVD at a glance",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Linear algebra",
+          "entry": "2.5"
+        },
+        {
+          "source": "islp",
+          "section": "Linear algebra",
+          "entry": "2.5"
+        }
+      ]
+    },
+    {
+      "id": "ml-tensors",
+      "title": "Tensors and higher-order arrays",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "cs229",
+          "section": "Linear algebra",
+          "entry": "2.6"
+        }
+      ]
+    },
+    {
+      "id": "ml-derivatives",
+      "title": "Derivatives as rates of change",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Calculus and gradients",
+          "entry": "3.1"
+        },
+        {
+          "source": "islp",
+          "section": "Calculus and gradients",
+          "entry": "3.1"
+        }
+      ]
+    },
+    {
+      "id": "ml-gradient",
+      "title": "Partial derivatives and the gradient",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Calculus and gradients",
+          "entry": "3.2"
+        },
+        {
+          "source": "islp",
+          "section": "Calculus and gradients",
+          "entry": "3.2"
+        }
+      ]
+    },
+    {
+      "id": "ml-chain-rule",
+      "title": "The chain rule",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Calculus and gradients",
+          "entry": "3.3"
+        },
+        {
+          "source": "islp",
+          "section": "Calculus and gradients",
+          "entry": "3.3"
+        }
+      ]
+    },
+    {
+      "id": "ml-gradient-descent",
+      "title": "Gradient descent",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Calculus and gradients",
+          "entry": "3.4"
+        },
+        {
+          "source": "islp",
+          "section": "Calculus and gradients",
+          "entry": "3.4"
+        }
+      ]
+    },
+    {
+      "id": "ml-convexity",
+      "title": "Convexity and local minima",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Calculus and gradients",
+          "entry": "3.5"
+        },
+        {
+          "source": "islp",
+          "section": "Calculus and gradients",
+          "entry": "3.5"
+        }
+      ]
+    },
+    {
+      "id": "ml-distributions",
+      "title": "Random variables and distributions",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Probability and statistics",
+          "entry": "4.1"
+        },
+        {
+          "source": "islp",
+          "section": "Probability and statistics",
+          "entry": "4.1"
+        }
+      ]
+    },
+    {
+      "id": "ml-expectation",
+      "title": "Expectation, variance and covariance",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Probability and statistics",
+          "entry": "4.2"
+        },
+        {
+          "source": "islp",
+          "section": "Probability and statistics",
+          "entry": "4.2"
+        }
+      ]
+    },
+    {
+      "id": "ml-bayes",
+      "title": "Conditional probability and Bayes' rule",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Probability and statistics",
+          "entry": "4.3"
+        },
+        {
+          "source": "islp",
+          "section": "Probability and statistics",
+          "entry": "4.3"
+        }
+      ]
+    },
+    {
+      "id": "ml-sampling-ci",
+      "title": "Sampling, the CLT and confidence intervals",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Probability and statistics",
+          "entry": "4.4"
+        },
+        {
+          "source": "islp",
+          "section": "Probability and statistics",
+          "entry": "4.4"
+        }
+      ]
+    },
+    {
+      "id": "ml-hypothesis-tests",
+      "title": "Hypothesis tests and p-values",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Probability and statistics",
+          "entry": "4.5"
+        },
+        {
+          "source": "islp",
+          "section": "Probability and statistics",
+          "entry": "4.5"
+        }
+      ]
+    },
+    {
+      "id": "ml-mle",
+      "title": "Maximum likelihood estimation",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "cs229",
+          "section": "Probability and statistics",
+          "entry": "4.6"
+        }
+      ]
+    },
+    {
+      "id": "ml-entropy",
+      "title": "Information theory basics: entropy and cross-entropy",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "cs229",
+          "section": "Probability and statistics",
+          "entry": "4.7"
+        }
+      ]
+    },
+    {
+      "id": "ml-eda",
+      "title": "Exploratory data analysis for modelling",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Data prep, leakage, splits",
+          "entry": "5.1"
+        },
+        {
+          "source": "islp",
+          "section": "Data prep, leakage, splits",
+          "entry": "5.1"
+        }
+      ]
+    },
+    {
+      "id": "ml-imputation",
+      "title": "Missing values and imputation",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Data prep, leakage, splits",
+          "entry": "5.2"
+        },
+        {
+          "source": "islp",
+          "section": "Data prep, leakage, splits",
+          "entry": "5.2"
+        }
+      ]
+    },
+    {
+      "id": "ml-encoding",
+      "title": "Encoding categorical features",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Data prep, leakage, splits",
+          "entry": "5.3"
+        },
+        {
+          "source": "islp",
+          "section": "Data prep, leakage, splits",
+          "entry": "5.3"
+        }
+      ]
+    },
+    {
+      "id": "ml-scaling",
+      "title": "Scaling and normalisation",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Data prep, leakage, splits",
+          "entry": "5.4"
+        },
+        {
+          "source": "islp",
+          "section": "Data prep, leakage, splits",
+          "entry": "5.4"
+        }
+      ]
+    },
+    {
+      "id": "ml-feature-eng",
+      "title": "Feature engineering basics",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Data prep, leakage, splits",
+          "entry": "5.5"
+        },
+        {
+          "source": "islp",
+          "section": "Data prep, leakage, splits",
+          "entry": "5.5"
+        }
+      ]
+    },
+    {
+      "id": "ml-leakage",
+      "title": "Data leakage: how it sneaks in",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Data prep, leakage, splits",
+          "entry": "5.6"
+        },
+        {
+          "source": "islp",
+          "section": "Data prep, leakage, splits",
+          "entry": "5.6"
+        }
+      ]
+    },
+    {
+      "id": "ml-linear-regression",
+      "title": "Linear regression and least squares",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Linear models and regularisation",
+          "entry": "6.1"
+        },
+        {
+          "source": "islp",
+          "section": "Linear models and regularisation",
+          "entry": "6.1"
+        }
+      ]
+    },
+    {
+      "id": "ml-fit-gd",
+      "title": "Fitting by gradient descent",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Linear models and regularisation",
+          "entry": "6.2"
+        },
+        {
+          "source": "islp",
+          "section": "Linear models and regularisation",
+          "entry": "6.2"
+        }
+      ]
+    },
+    {
+      "id": "ml-logistic",
+      "title": "Logistic regression",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Linear models and regularisation",
+          "entry": "6.3"
+        },
+        {
+          "source": "islp",
+          "section": "Linear models and regularisation",
+          "entry": "6.3"
+        }
+      ]
+    },
+    {
+      "id": "ml-regularisation",
+      "title": "Ridge and lasso regularisation",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Linear models and regularisation",
+          "entry": "6.4"
+        },
+        {
+          "source": "islp",
+          "section": "Linear models and regularisation",
+          "entry": "6.4"
+        }
+      ]
+    },
+    {
+      "id": "ml-poly-features",
+      "title": "Polynomial features and interactions",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Linear models and regularisation",
+          "entry": "6.5"
+        },
+        {
+          "source": "islp",
+          "section": "Linear models and regularisation",
+          "entry": "6.5"
+        }
+      ]
+    },
+    {
+      "id": "ml-coefficients",
+      "title": "Interpreting coefficients",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Linear models and regularisation",
+          "entry": "6.6"
+        },
+        {
+          "source": "islp",
+          "section": "Linear models and regularisation",
+          "entry": "6.6"
+        }
+      ]
+    },
+    {
+      "id": "ml-glm",
+      "title": "Generalised linear models",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "cs229",
+          "section": "Linear models and regularisation",
+          "entry": "6.7"
+        }
+      ]
+    },
+    {
+      "id": "ml-splits-leakage",
+      "title": "Train/validation/test splits and leakage",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Evaluating models",
+          "entry": "7.1"
+        },
+        {
+          "source": "islp",
+          "section": "Evaluating models",
+          "entry": "7.1"
+        }
+      ]
+    },
+    {
+      "id": "ml-accuracy-lies",
+      "title": "Why accuracy lies under imbalance",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Evaluating models",
+          "entry": "7.2"
+        },
+        {
+          "source": "islp",
+          "section": "Evaluating models",
+          "entry": "7.2"
+        }
+      ]
+    },
+    {
+      "id": "ml-confusion-matrix",
+      "title": "Confusion matrix, precision, recall",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Evaluating models",
+          "entry": "7.3"
+        },
+        {
+          "source": "islp",
+          "section": "Evaluating models",
+          "entry": "7.3"
+        }
+      ]
+    },
+    {
+      "id": "ml-f1-auc",
+      "title": "F1, and PR-AUC vs ROC-AUC",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Evaluating models",
+          "entry": "7.4"
+        },
+        {
+          "source": "islp",
+          "section": "Evaluating models",
+          "entry": "7.4"
+        }
+      ]
+    },
+    {
+      "id": "ml-calibration",
+      "title": "Log loss and calibration",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Evaluating models",
+          "entry": "7.5"
+        },
+        {
+          "source": "islp",
+          "section": "Evaluating models",
+          "entry": "7.5"
+        }
+      ]
+    },
+    {
+      "id": "ml-cross-validation",
+      "title": "Cross-validation: k-fold, stratified, time-series",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Evaluating models",
+          "entry": "7.6"
+        },
+        {
+          "source": "islp",
+          "section": "Evaluating models",
+          "entry": "7.6"
+        }
+      ]
+    },
+    {
+      "id": "ml-bias-variance",
+      "title": "Overfitting and bias–variance",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Evaluating models",
+          "entry": "7.7"
+        },
+        {
+          "source": "islp",
+          "section": "Evaluating models",
+          "entry": "7.7"
+        }
+      ]
+    },
+    {
+      "id": "ml-learning-curves",
+      "title": "Learning curves",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Evaluating models",
+          "entry": "7.8"
+        },
+        {
+          "source": "islp",
+          "section": "Evaluating models",
+          "entry": "7.8"
+        }
+      ]
+    },
+    {
+      "id": "ml-knn",
+      "title": "k-nearest neighbours",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "KNN, SVM, trees, forests, boosting",
+          "entry": "8.1"
+        },
+        {
+          "source": "islp",
+          "section": "KNN, SVM, trees, forests, boosting",
+          "entry": "8.1"
+        }
+      ]
+    },
+    {
+      "id": "ml-decision-trees",
+      "title": "Decision trees",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "KNN, SVM, trees, forests, boosting",
+          "entry": "8.2"
+        },
+        {
+          "source": "islp",
+          "section": "KNN, SVM, trees, forests, boosting",
+          "entry": "8.2"
+        }
+      ]
+    },
+    {
+      "id": "ml-random-forests",
+      "title": "Random forests and bagging",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "KNN, SVM, trees, forests, boosting",
+          "entry": "8.3"
+        },
+        {
+          "source": "islp",
+          "section": "KNN, SVM, trees, forests, boosting",
+          "entry": "8.3"
+        }
+      ]
+    },
+    {
+      "id": "ml-boosting",
+      "title": "Gradient boosting",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "KNN, SVM, trees, forests, boosting",
+          "entry": "8.4"
+        },
+        {
+          "source": "islp",
+          "section": "KNN, SVM, trees, forests, boosting",
+          "entry": "8.4"
+        }
+      ]
+    },
+    {
+      "id": "ml-svm",
+      "title": "Support vector machines",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "KNN, SVM, trees, forests, boosting",
+          "entry": "8.5"
+        },
+        {
+          "source": "islp",
+          "section": "KNN, SVM, trees, forests, boosting",
+          "entry": "8.5"
+        }
+      ]
+    },
+    {
+      "id": "ml-naive-bayes",
+      "title": "Naive Bayes",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "KNN, SVM, trees, forests, boosting",
+          "entry": "8.6"
+        },
+        {
+          "source": "islp",
+          "section": "KNN, SVM, trees, forests, boosting",
+          "entry": "8.6"
+        }
+      ]
+    },
+    {
+      "id": "ml-kernels",
+      "title": "Kernel methods in depth",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "cs229",
+          "section": "KNN, SVM, trees, forests, boosting",
+          "entry": "8.7"
+        }
+      ]
+    },
+    {
+      "id": "ml-sklearn-pipelines",
+      "title": "Pipelines and ColumnTransformer",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "scikit-learn pipelines and tuning",
+          "entry": "9.1"
+        },
+        {
+          "source": "islp",
+          "section": "scikit-learn pipelines and tuning",
+          "entry": "9.1"
+        }
+      ]
+    },
+    {
+      "id": "ml-hyperparam-search",
+      "title": "Hyperparameter search: grid and random",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "scikit-learn pipelines and tuning",
+          "entry": "9.2"
+        },
+        {
+          "source": "islp",
+          "section": "scikit-learn pipelines and tuning",
+          "entry": "9.2"
+        }
+      ]
+    },
+    {
+      "id": "ml-nested-cv",
+      "title": "Nested cross-validation",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "scikit-learn pipelines and tuning",
+          "entry": "9.3"
+        },
+        {
+          "source": "islp",
+          "section": "scikit-learn pipelines and tuning",
+          "entry": "9.3"
+        }
+      ]
+    },
+    {
+      "id": "ml-imbalance",
+      "title": "Class imbalance: weights and resampling",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "scikit-learn pipelines and tuning",
+          "entry": "9.4"
+        },
+        {
+          "source": "islp",
+          "section": "scikit-learn pipelines and tuning",
+          "entry": "9.4"
+        }
+      ]
+    },
+    {
+      "id": "ml-tracking",
+      "title": "Experiment tracking and reproducibility",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "scikit-learn pipelines and tuning",
+          "entry": "9.5"
+        },
+        {
+          "source": "islp",
+          "section": "scikit-learn pipelines and tuning",
+          "entry": "9.5"
+        }
+      ]
+    },
+    {
+      "id": "ml-kmeans",
+      "title": "k-means clustering",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Clustering",
+          "entry": "10.1"
+        },
+        {
+          "source": "islp",
+          "section": "Clustering",
+          "entry": "10.1"
+        }
+      ]
+    },
+    {
+      "id": "ml-choosing-k",
+      "title": "Choosing k: elbow and silhouette",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Clustering",
+          "entry": "10.2"
+        },
+        {
+          "source": "islp",
+          "section": "Clustering",
+          "entry": "10.2"
+        }
+      ]
+    },
+    {
+      "id": "ml-hierarchical",
+      "title": "Hierarchical clustering",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Clustering",
+          "entry": "10.3"
+        },
+        {
+          "source": "islp",
+          "section": "Clustering",
+          "entry": "10.3"
+        }
+      ]
+    },
+    {
+      "id": "ml-dbscan",
+      "title": "DBSCAN and density clustering",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Clustering",
+          "entry": "10.4"
+        },
+        {
+          "source": "islp",
+          "section": "Clustering",
+          "entry": "10.4"
+        }
+      ]
+    },
+    {
+      "id": "ml-gmm",
+      "title": "Gaussian mixture models",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "cs229",
+          "section": "Clustering",
+          "entry": "10.5"
+        }
+      ]
+    },
+    {
+      "id": "ml-pca",
+      "title": "PCA from covariance to components",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Dimensionality reduction",
+          "entry": "11.1"
+        },
+        {
+          "source": "islp",
+          "section": "Dimensionality reduction",
+          "entry": "11.1"
+        }
+      ]
+    },
+    {
+      "id": "ml-explained-variance",
+      "title": "Explained variance and choosing components",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Dimensionality reduction",
+          "entry": "11.2"
+        },
+        {
+          "source": "islp",
+          "section": "Dimensionality reduction",
+          "entry": "11.2"
+        }
+      ]
+    },
+    {
+      "id": "ml-tsne-umap",
+      "title": "t-SNE and UMAP for visualisation",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Dimensionality reduction",
+          "entry": "11.3"
+        },
+        {
+          "source": "islp",
+          "section": "Dimensionality reduction",
+          "entry": "11.3"
+        }
+      ]
+    },
+    {
+      "id": "ml-feature-selection",
+      "title": "Feature selection vs extraction",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Dimensionality reduction",
+          "entry": "11.4"
+        },
+        {
+          "source": "islp",
+          "section": "Dimensionality reduction",
+          "entry": "11.4"
+        }
+      ]
+    },
+    {
+      "id": "ml-autoencoders",
+      "title": "Autoencoders as non-linear reduction",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "cs229",
+          "section": "Dimensionality reduction",
+          "entry": "11.5"
+        }
+      ]
+    },
+    {
+      "id": "ml-perceptron",
+      "title": "The perceptron and neurons",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "NN basics and backprop",
+          "entry": "12.1"
+        },
+        {
+          "source": "islp",
+          "section": "NN basics and backprop",
+          "entry": "12.1"
+        }
+      ]
+    },
+    {
+      "id": "ml-mlp",
+      "title": "Multi-layer networks and activations",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "NN basics and backprop",
+          "entry": "12.2"
+        },
+        {
+          "source": "islp",
+          "section": "NN basics and backprop",
+          "entry": "12.2"
+        }
+      ]
+    },
+    {
+      "id": "ml-nn-losses",
+      "title": "Loss functions for networks",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "NN basics and backprop",
+          "entry": "12.3"
+        },
+        {
+          "source": "islp",
+          "section": "NN basics and backprop",
+          "entry": "12.3"
+        }
+      ]
+    },
+    {
+      "id": "ml-backprop",
+      "title": "Backpropagation by hand",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "NN basics and backprop",
+          "entry": "12.4"
+        },
+        {
+          "source": "islp",
+          "section": "NN basics and backprop",
+          "entry": "12.4"
+        }
+      ]
+    },
+    {
+      "id": "ml-autograd",
+      "title": "Tensors and autograd in PyTorch",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "NN basics and backprop",
+          "entry": "12.5"
+        },
+        {
+          "source": "islp",
+          "section": "NN basics and backprop",
+          "entry": "12.5"
+        }
+      ]
+    },
+    {
+      "id": "ml-training-loop",
+      "title": "Training loop in PyTorch",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "NN basics and backprop",
+          "entry": "12.6"
+        },
+        {
+          "source": "islp",
+          "section": "NN basics and backprop",
+          "entry": "12.6"
+        }
+      ]
+    },
+    {
+      "id": "ml-universal-approx",
+      "title": "Universal approximation",
+      "aliases": [],
+      "spine": 0,
+      "refs": []
+    },
+    {
+      "id": "ml-optimisers",
+      "title": "Optimisers: SGD, momentum, Adam",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Training deep nets",
+          "entry": "13.1"
+        },
+        {
+          "source": "islp",
+          "section": "Training deep nets",
+          "entry": "13.1"
+        }
+      ]
+    },
+    {
+      "id": "ml-lr-schedules",
+      "title": "Learning rate schedules",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Training deep nets",
+          "entry": "13.2"
+        },
+        {
+          "source": "islp",
+          "section": "Training deep nets",
+          "entry": "13.2"
+        }
+      ]
+    },
+    {
+      "id": "ml-init-norm",
+      "title": "Initialisation and normalisation layers",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Training deep nets",
+          "entry": "13.3"
+        },
+        {
+          "source": "islp",
+          "section": "Training deep nets",
+          "entry": "13.3"
+        }
+      ]
+    },
+    {
+      "id": "ml-dropout",
+      "title": "Dropout and weight decay",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Training deep nets",
+          "entry": "13.4"
+        },
+        {
+          "source": "islp",
+          "section": "Training deep nets",
+          "entry": "13.4"
+        }
+      ]
+    },
+    {
+      "id": "ml-debug-training",
+      "title": "Debugging a network that does not learn",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Training deep nets",
+          "entry": "13.5"
+        },
+        {
+          "source": "islp",
+          "section": "Training deep nets",
+          "entry": "13.5"
+        }
+      ]
+    },
+    {
+      "id": "ml-mixed-precision",
+      "title": "Mixed precision and hardware",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "cs229",
+          "section": "Training deep nets",
+          "entry": "13.6"
+        }
+      ]
+    },
+    {
+      "id": "ml-convolutions",
+      "title": "Convolutions and feature maps",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "CNNs",
+          "entry": "14.1"
+        },
+        {
+          "source": "islp",
+          "section": "CNNs",
+          "entry": "14.1"
+        }
+      ]
+    },
+    {
+      "id": "ml-pooling-stride",
+      "title": "Pooling, stride and receptive fields",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "CNNs",
+          "entry": "14.2"
+        },
+        {
+          "source": "islp",
+          "section": "CNNs",
+          "entry": "14.2"
+        }
+      ]
+    },
+    {
+      "id": "ml-cnn-architectures",
+      "title": "Classic CNN architectures",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "CNNs",
+          "entry": "14.3"
+        },
+        {
+          "source": "islp",
+          "section": "CNNs",
+          "entry": "14.3"
+        }
+      ]
+    },
+    {
+      "id": "ml-transfer-vision",
+      "title": "Transfer learning for vision",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "CNNs",
+          "entry": "14.4"
+        },
+        {
+          "source": "islp",
+          "section": "CNNs",
+          "entry": "14.4"
+        }
+      ]
+    },
+    {
+      "id": "ml-augmentation",
+      "title": "Data augmentation",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "cs229",
+          "section": "CNNs",
+          "entry": "14.5"
+        }
+      ]
+    },
+    {
+      "id": "ml-detection",
+      "title": "Object detection at a glance",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "cs229",
+          "section": "CNNs",
+          "entry": "14.6"
+        }
+      ]
+    },
+    {
+      "id": "ml-sequence-data",
+      "title": "Sequence data and embeddings",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Sequence models",
+          "entry": "15.1"
+        },
+        {
+          "source": "islp",
+          "section": "Sequence models",
+          "entry": "15.1"
+        }
+      ]
+    },
+    {
+      "id": "ml-rnn",
+      "title": "RNNs and backprop through time",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Sequence models",
+          "entry": "15.2"
+        },
+        {
+          "source": "islp",
+          "section": "Sequence models",
+          "entry": "15.2"
+        }
+      ]
+    },
+    {
+      "id": "ml-lstm-gru",
+      "title": "LSTMs and GRUs",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Sequence models",
+          "entry": "15.3"
+        },
+        {
+          "source": "islp",
+          "section": "Sequence models",
+          "entry": "15.3"
+        }
+      ]
+    },
+    {
+      "id": "ml-seq2seq",
+      "title": "Sequence-to-sequence models",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Sequence models",
+          "entry": "15.4"
+        },
+        {
+          "source": "islp",
+          "section": "Sequence models",
+          "entry": "15.4"
+        }
+      ]
+    },
+    {
+      "id": "ml-temporal-conv",
+      "title": "Temporal convolutions",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "cs229",
+          "section": "Sequence models",
+          "entry": "15.5"
+        }
+      ]
+    },
+    {
+      "id": "ml-attention",
+      "title": "Attention as soft lookup",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Attention and transformers",
+          "entry": "16.1"
+        },
+        {
+          "source": "islp",
+          "section": "Attention and transformers",
+          "entry": "16.1"
+        }
+      ]
+    },
+    {
+      "id": "ml-self-attention",
+      "title": "Self-attention and multi-head attention",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Attention and transformers",
+          "entry": "16.2"
+        },
+        {
+          "source": "islp",
+          "section": "Attention and transformers",
+          "entry": "16.2"
+        }
+      ]
+    },
+    {
+      "id": "ml-transformer-block",
+      "title": "The transformer block",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Attention and transformers",
+          "entry": "16.3"
+        },
+        {
+          "source": "islp",
+          "section": "Attention and transformers",
+          "entry": "16.3"
+        }
+      ]
+    },
+    {
+      "id": "ml-pretraining",
+      "title": "Pre-training and fine-tuning",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Attention and transformers",
+          "entry": "16.4"
+        },
+        {
+          "source": "islp",
+          "section": "Attention and transformers",
+          "entry": "16.4"
+        }
+      ]
+    },
+    {
+      "id": "ml-positional",
+      "title": "Positional encodings in depth",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "cs229",
+          "section": "Attention and transformers",
+          "entry": "16.5"
+        }
+      ]
+    },
+    {
+      "id": "ml-efficient-attention",
+      "title": "Efficient attention variants",
+      "aliases": [],
+      "spine": 0,
+      "refs": []
+    },
+    {
+      "id": "ml-framing",
+      "title": "Framing an ML problem for production",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "One applied track",
+          "entry": "17.1"
+        },
+        {
+          "source": "islp",
+          "section": "One applied track",
+          "entry": "17.1"
+        }
+      ]
+    },
+    {
+      "id": "ml-monitoring",
+      "title": "Model evaluation in the wild: monitoring and drift",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "One applied track",
+          "entry": "17.2"
+        },
+        {
+          "source": "islp",
+          "section": "One applied track",
+          "entry": "17.2"
+        }
+      ]
+    },
+    {
+      "id": "ml-track-nlp",
+      "title": "Track opener: NLP with pretrained transformers",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "One applied track",
+          "entry": "17.3"
+        },
+        {
+          "source": "islp",
+          "section": "One applied track",
+          "entry": "17.3"
+        }
+      ]
+    },
+    {
+      "id": "ml-track-vision",
+      "title": "Track opener: computer vision pipelines",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "cs229",
+          "section": "One applied track",
+          "entry": "17.4"
+        }
+      ]
+    },
+    {
+      "id": "ml-track-recsys",
+      "title": "Track opener: recommender systems",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "cs229",
+          "section": "One applied track",
+          "entry": "17.5"
+        }
+      ]
+    },
+    {
+      "id": "ml-track-tabular",
+      "title": "Track opener: tabular and time-series forecasting",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "cs229",
+          "section": "One applied track",
+          "entry": "17.6"
+        }
+      ]
+    },
+    {
+      "id": "ml-track-mlops",
+      "title": "Track opener: MLOps and explainability",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "cs229",
+          "section": "One applied track",
+          "entry": "17.7"
+        }
+      ]
+    },
+    {
+      "id": "ml-nlp-finetune",
+      "title": "NLP track: fine-tuning and evaluating a text classifier",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "One applied track",
+          "entry": "17.8"
+        },
+        {
+          "source": "islp",
+          "section": "One applied track",
+          "entry": "17.8"
+        }
+      ]
+    },
+    {
+      "id": "ml-capstone-scope",
+      "title": "Capstone: scoping and baseline",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Capstone",
+          "entry": "18.1"
+        },
+        {
+          "source": "islp",
+          "section": "Capstone",
+          "entry": "18.1"
+        }
+      ]
+    },
+    {
+      "id": "ml-capstone-iterate",
+      "title": "Capstone: iterate, evaluate and explain",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Capstone",
+          "entry": "18.2"
+        },
+        {
+          "source": "islp",
+          "section": "Capstone",
+          "entry": "18.2"
+        }
+      ]
+    },
+    {
+      "id": "ml-capstone-walkthrough",
+      "title": "Capstone: the interview walk-through",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-ml",
+          "section": "Capstone",
+          "entry": "18.3"
+        },
+        {
+          "source": "islp",
+          "section": "Capstone",
+          "entry": "18.3"
+        }
+      ]
+    }
+  ]
+}

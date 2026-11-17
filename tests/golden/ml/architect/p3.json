@@ -1,0 +1,640 @@
+{
+  "stage": {
+    "id": "p3",
+    "title": "Unsupervised",
+    "outcome": [
+      "o3"
+    ],
+    "assumes": [],
+    "provides": [
+      "Clustering",
+      "Dimensionality reduction"
+    ]
+  },
+  "sections": [
+    {
+      "id": "clustering",
+      "title": "Clustering",
+      "rank": 1,
+      "source_ref": {
+        "source": "roadmap-ml",
+        "section": "Clustering"
+      }
+    },
+    {
+      "id": "reduction",
+      "title": "Dimensionality reduction",
+      "rank": 2,
+      "source_ref": {
+        "source": "roadmap-ml",
+        "section": "Dimensionality reduction"
+      }
+    }
+  ],
+  "topics": [
+    {
+      "id": "ml-kmeans",
+      "title": "k-means clustering",
+      "size": "standard",
+      "est_min": 23,
+      "section": "clustering",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "ml-kmeans-k1",
+          "statement": "State what k-means clustering is and when it applies"
+        },
+        {
+          "id": "ml-kmeans-k2",
+          "statement": "Implement k-means clustering and test it on edge cases"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o3",
+          "reason": "k-means clustering is part of find and explain structure with clustering and pca"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-least-squares",
+          "reason": "k-means clustering builds on linear systems and least squares"
+        },
+        {
+          "topic": "ml-imbalance",
+          "reason": "k-means clustering builds on class imbalance: weights and resampling"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "kmeans"
+      ],
+      "uses": [
+        "least squares",
+        "imbalance"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "10.1"
+        },
+        {
+          "source": "islp",
+          "entry": "10.1"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small k-means clustering example by hand",
+        "Predict the result of k-means clustering on a tricky input",
+        "Find the bug in a broken k-means clustering attempt",
+        "Explain k-means clustering to a teammate in three sentences",
+        "Apply k-means clustering to the unit bench",
+        "Build an edge case that breaks a naive use of k-means clustering"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-choosing-k",
+      "title": "Choosing k: elbow and silhouette",
+      "size": "micro",
+      "est_min": 11,
+      "section": "clustering",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-choosing-k-k1",
+          "statement": "State what choosing k: elbow and silhouette is and when it applies"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o3",
+          "reason": "Choosing k: elbow and silhouette is part of find and explain structure with clustering and pca"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-kmeans",
+          "reason": "Choosing k: elbow and silhouette builds on k-means clustering"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "choosing k"
+      ],
+      "uses": [
+        "kmeans"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "10.2"
+        },
+        {
+          "source": "islp",
+          "entry": "10.2"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small choosing k: elbow and silhouette example by hand",
+        "Predict the result of choosing k: elbow and silhouette on a tricky input",
+        "Find the bug in a broken choosing k: elbow and silhouette attempt",
+        "Explain choosing k: elbow and silhouette to a teammate in three sentences",
+        "Apply choosing k: elbow and silhouette to the unit bench",
+        "Build an edge case that breaks a naive use of choosing k: elbow and silhouette"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-hierarchical",
+      "title": "Hierarchical clustering",
+      "size": "standard",
+      "est_min": 29,
+      "section": "clustering",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-hierarchical-k1",
+          "statement": "State what hierarchical clustering is and when it applies"
+        },
+        {
+          "id": "ml-hierarchical-k2",
+          "statement": "Work hierarchical clustering by hand on a small example"
+        },
+        {
+          "id": "ml-hierarchical-k3",
+          "statement": "Choose hierarchical clustering correctly and justify the choice"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o3",
+          "reason": "Hierarchical clustering is part of find and explain structure with clustering and pca"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-choosing-k",
+          "reason": "Hierarchical clustering builds on choosing k: elbow and silhouette"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "hierarchical"
+      ],
+      "uses": [
+        "choosing k"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "10.3"
+        },
+        {
+          "source": "islp",
+          "entry": "10.3"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small hierarchical clustering example by hand",
+        "Predict the result of hierarchical clustering on a tricky input",
+        "Find the bug in a broken hierarchical clustering attempt",
+        "Explain hierarchical clustering to a teammate in three sentences",
+        "Apply hierarchical clustering to the unit bench",
+        "Build an edge case that breaks a naive use of hierarchical clustering"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-dbscan",
+      "title": "DBSCAN and density clustering",
+      "size": "standard",
+      "est_min": 23,
+      "section": "clustering",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-dbscan-k1",
+          "statement": "State what dBSCAN and density clustering is and when it applies"
+        },
+        {
+          "id": "ml-dbscan-k2",
+          "statement": "Work dBSCAN and density clustering by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-hierarchical",
+          "reason": "DBSCAN and density clustering builds on hierarchical clustering"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "dbscan"
+      ],
+      "uses": [
+        "hierarchical"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "10.4"
+        },
+        {
+          "source": "islp",
+          "entry": "10.4"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small dBSCAN and density clustering example by hand",
+        "Predict the result of dBSCAN and density clustering on a tricky input",
+        "Find the bug in a broken dBSCAN and density clustering attempt",
+        "Explain dBSCAN and density clustering to a teammate in three sentences",
+        "Apply dBSCAN and density clustering to the unit bench",
+        "Build an edge case that breaks a naive use of dBSCAN and density clustering"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-gmm",
+      "title": "Gaussian mixture models",
+      "size": "standard",
+      "est_min": 26,
+      "section": "clustering",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-gmm-k1",
+          "statement": "State what gaussian mixture models is and when it applies"
+        },
+        {
+          "id": "ml-gmm-k2",
+          "statement": "Work gaussian mixture models by hand on a small example"
+        },
+        {
+          "id": "ml-gmm-k3",
+          "statement": "Choose gaussian mixture models correctly and justify the choice"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-hierarchical",
+          "reason": "Gaussian mixture models builds on hierarchical clustering"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "gmm"
+      ],
+      "uses": [
+        "hierarchical"
+      ],
+      "sources": [
+        {
+          "source": "cs229",
+          "entry": "10.5"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small gaussian mixture models example by hand",
+        "Predict the result of gaussian mixture models on a tricky input",
+        "Find the bug in a broken gaussian mixture models attempt",
+        "Explain gaussian mixture models to a teammate in three sentences",
+        "Apply gaussian mixture models to the unit bench",
+        "Build an edge case that breaks a naive use of gaussian mixture models"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    },
+    {
+      "id": "ml-pca",
+      "title": "PCA from covariance to components",
+      "size": "big",
+      "est_min": 38,
+      "section": "reduction",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-pca-k1",
+          "statement": "State what pCA from covariance to components is and when it applies"
+        },
+        {
+          "id": "ml-pca-k2",
+          "statement": "Work pCA from covariance to components by hand on a small example"
+        },
+        {
+          "id": "ml-pca-k3",
+          "statement": "Choose pCA from covariance to components correctly and justify the choice"
+        },
+        {
+          "id": "ml-pca-k4",
+          "statement": "Recognise where pCA from covariance to components fails and what to use instead"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o3",
+          "reason": "PCA from covariance to components is part of find and explain structure with clustering and pca"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-hierarchical",
+          "reason": "PCA from covariance to components builds on hierarchical clustering"
+        },
+        {
+          "topic": "ml-least-squares",
+          "reason": "PCA from covariance to components builds on linear systems and least squares"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "pca"
+      ],
+      "uses": [
+        "hierarchical",
+        "least squares"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "11.1"
+        },
+        {
+          "source": "islp",
+          "entry": "11.1"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small pCA from covariance to components example by hand",
+        "Predict the result of pCA from covariance to components on a tricky input",
+        "Find the bug in a broken pCA from covariance to components attempt",
+        "Explain pCA from covariance to components to a teammate in three sentences",
+        "Apply pCA from covariance to components to the unit bench",
+        "Build an edge case that breaks a naive use of pCA from covariance to components"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-explained-variance",
+      "title": "Explained variance and choosing components",
+      "size": "standard",
+      "est_min": 23,
+      "section": "reduction",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-explained-variance-k1",
+          "statement": "State what explained variance and choosing components is and when it applies"
+        },
+        {
+          "id": "ml-explained-variance-k2",
+          "statement": "Work explained variance and choosing components by hand on a small example"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o3",
+          "reason": "Explained variance and choosing components is part of find and explain structure with clustering and pca"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-pca",
+          "reason": "Explained variance and choosing components builds on pCA from covariance to components"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "explained variance"
+      ],
+      "uses": [
+        "pca"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "11.2"
+        },
+        {
+          "source": "islp",
+          "entry": "11.2"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small explained variance and choosing components example by hand",
+        "Predict the result of explained variance and choosing components on a tricky input",
+        "Find the bug in a broken explained variance and choosing components attempt",
+        "Explain explained variance and choosing components to a teammate in three sentences",
+        "Apply explained variance and choosing components to the unit bench",
+        "Build an edge case that breaks a naive use of explained variance and choosing components"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-tsne-umap",
+      "title": "t-SNE and UMAP for visualisation",
+      "size": "standard",
+      "est_min": 29,
+      "section": "reduction",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-tsne-umap-k1",
+          "statement": "State what t-SNE and UMAP for visualisation is and when it applies"
+        },
+        {
+          "id": "ml-tsne-umap-k2",
+          "statement": "Work t-SNE and UMAP for visualisation by hand on a small example"
+        },
+        {
+          "id": "ml-tsne-umap-k3",
+          "statement": "Choose t-SNE and UMAP for visualisation correctly and justify the choice"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-explained-variance",
+          "reason": "t-SNE and UMAP for visualisation builds on explained variance and choosing components"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "tsne umap"
+      ],
+      "uses": [
+        "explained variance"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "11.3"
+        },
+        {
+          "source": "islp",
+          "entry": "11.3"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small t-SNE and UMAP for visualisation example by hand",
+        "Predict the result of t-SNE and UMAP for visualisation on a tricky input",
+        "Find the bug in a broken t-SNE and UMAP for visualisation attempt",
+        "Explain t-SNE and UMAP for visualisation to a teammate in three sentences",
+        "Apply t-SNE and UMAP for visualisation to the unit bench",
+        "Build an edge case that breaks a naive use of t-SNE and UMAP for visualisation"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-feature-selection",
+      "title": "Feature selection vs extraction",
+      "size": "standard",
+      "est_min": 23,
+      "section": "reduction",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-feature-selection-k1",
+          "statement": "State what feature selection vs extraction is and when it applies"
+        },
+        {
+          "id": "ml-feature-selection-k2",
+          "statement": "Work feature selection vs extraction by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-explained-variance",
+          "reason": "Feature selection vs extraction builds on explained variance and choosing components"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "feature selection"
+      ],
+      "uses": [
+        "explained variance"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "11.4"
+        },
+        {
+          "source": "islp",
+          "entry": "11.4"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small feature selection vs extraction example by hand",
+        "Predict the result of feature selection vs extraction on a tricky input",
+        "Find the bug in a broken feature selection vs extraction attempt",
+        "Explain feature selection vs extraction to a teammate in three sentences",
+        "Apply feature selection vs extraction to the unit bench",
+        "Build an edge case that breaks a naive use of feature selection vs extraction"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-autoencoders",
+      "title": "Autoencoders as non-linear reduction",
+      "size": "standard",
+      "est_min": 20,
+      "section": "reduction",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-autoencoders-k1",
+          "statement": "State what autoencoders as non-linear reduction is and when it applies"
+        },
+        {
+          "id": "ml-autoencoders-k2",
+          "statement": "Work autoencoders as non-linear reduction by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-explained-variance",
+          "reason": "Autoencoders as non-linear reduction builds on explained variance and choosing components"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "autoencoders"
+      ],
+      "uses": [
+        "explained variance"
+      ],
+      "sources": [
+        {
+          "source": "cs229",
+          "entry": "11.5"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small autoencoders as non-linear reduction example by hand",
+        "Predict the result of autoencoders as non-linear reduction on a tricky input",
+        "Find the bug in a broken autoencoders as non-linear reduction attempt",
+        "Explain autoencoders as non-linear reduction to a teammate in three sentences",
+        "Apply autoencoders as non-linear reduction to the unit bench",
+        "Build an edge case that breaks a naive use of autoencoders as non-linear reduction"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    }
+  ],
+  "groups": {}
+}

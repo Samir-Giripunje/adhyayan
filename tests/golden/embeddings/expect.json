@@ -1,0 +1,251 @@
+{
+  "order": [
+    "emb-keyword-gap",
+    "emb-features",
+    "emb-cosine",
+    "emb-model",
+    "emb-search",
+    "emb-contrastive",
+    "emb-pooling",
+    "emb-metrics",
+    "emb-model-choice",
+    "emb-chunking",
+    "emb-retrieval-eval",
+    "emb-exact-cost",
+    "emb-ivf",
+    "emb-hnsw",
+    "emb-compression",
+    "emb-hybrid",
+    "emb-pitfalls"
+  ],
+  "units": [
+    {
+      "id": "emb-u1-meaning",
+      "topics": [
+        "emb-keyword-gap",
+        "emb-features",
+        "emb-cosine",
+        "emb-model",
+        "emb-search"
+      ],
+      "route_topics": 5,
+      "kcs": 12,
+      "halfway_after": "emb-cosine"
+    },
+    {
+      "id": "emb-u2-retrieval",
+      "topics": [
+        "emb-contrastive",
+        "emb-pooling",
+        "emb-metrics",
+        "emb-model-choice",
+        "emb-chunking",
+        "emb-retrieval-eval"
+      ],
+      "route_topics": 6,
+      "kcs": 14,
+      "halfway_after": "emb-metrics"
+    },
+    {
+      "id": "emb-u3-scale",
+      "topics": [
+        "emb-exact-cost",
+        "emb-ivf",
+        "emb-hnsw",
+        "emb-compression",
+        "emb-hybrid",
+        "emb-pitfalls"
+      ],
+      "route_topics": 5,
+      "kcs": 14,
+      "halfway_after": "emb-hnsw"
+    }
+  ],
+  "stages": [
+    {
+      "id": "emb-core",
+      "units": [
+        "emb-u1-meaning",
+        "emb-u2-retrieval",
+        "emb-u3-scale"
+      ],
+      "must": 14,
+      "recommended": 2,
+      "optional": 1,
+      "route_kcs": 38
+    }
+  ],
+  "modes": {
+    "code": {
+      "topics": 2,
+      "kcs": 7
+    },
+    "prediction": {
+      "topics": 4,
+      "kcs": 8
+    },
+    "quiz": {
+      "topics": 10,
+      "kcs": 23
+    }
+  },
+  "closed_form": [
+    {
+      "D": 60,
+      "days": 4,
+      "s": 0.4,
+      "weeks": 6.02,
+      "binding": "time"
+    },
+    {
+      "D": 60,
+      "days": 4,
+      "s": 0.35,
+      "weeks": 6.02,
+      "binding": "time"
+    },
+    {
+      "D": 60,
+      "days": 4,
+      "s": 0.3,
+      "weeks": 6.07,
+      "binding": "tests"
+    },
+    {
+      "D": 120,
+      "days": 4,
+      "s": 0.4,
+      "weeks": 3.44,
+      "binding": "time"
+    },
+    {
+      "D": 120,
+      "days": 4,
+      "s": 0.35,
+      "weeks": 3.44,
+      "binding": "time"
+    },
+    {
+      "D": 120,
+      "days": 4,
+      "s": 0.3,
+      "weeks": 3.53,
+      "binding": "tests"
+    },
+    {
+      "D": 180,
+      "days": 4,
+      "s": 0.4,
+      "weeks": 2.61,
+      "binding": "time"
+    },
+    {
+      "D": 180,
+      "days": 4,
+      "s": 0.35,
+      "weeks": 2.61,
+      "binding": "time"
+    },
+    {
+      "D": 180,
+      "days": 4,
+      "s": 0.3,
+      "weeks": 2.69,
+      "binding": "tests"
+    }
+  ],
+  "recall_projection": [
+    {
+      "after_unit": "emb-u2-retrieval",
+      "c": 11,
+      "merged_into": "emb-core"
+    },
+    {
+      "after_unit": "emb-u3-scale",
+      "c": 5,
+      "merged_into": "emb-core"
+    }
+  ],
+  "lints": [
+    {
+      "id": "L1",
+      "result": "pass",
+      "detail": "acyclic"
+    },
+    {
+      "id": "L2",
+      "result": "pass",
+      "detail": "all must topics reachable"
+    },
+    {
+      "id": "L3",
+      "result": "pass",
+      "detail": "0 group(s)"
+    },
+    {
+      "id": "L5",
+      "result": "pass",
+      "detail": "pass"
+    },
+    {
+      "id": "L6",
+      "result": "pass",
+      "detail": "pass"
+    },
+    {
+      "id": "L9",
+      "result": "pass",
+      "detail": "max 17 (emb-core), 16 ≤ 150"
+    },
+    {
+      "id": "L10",
+      "result": "pass",
+      "detail": "max 36 min"
+    },
+    {
+      "id": "L11",
+      "result": "pass",
+      "detail": "5/6/6 topics, 12/14/14 KCs"
+    },
+    {
+      "id": "L12",
+      "result": "pass",
+      "detail": "3 units"
+    },
+    {
+      "id": "L13",
+      "result": "pass",
+      "detail": "o1 ← 1.2, 1.3; o2 ← 1.4, 1.5, 2.2, 2.3, 2.5, 2.6; o3 ← 1.1 (via 3.5), 2.4, 3.1, 3.3, 3.5; o4 ← 3.6"
+    },
+    {
+      "id": "L14",
+      "result": "pass",
+      "detail": "none generated-only"
+    },
+    {
+      "id": "L15",
+      "result": "pass",
+      "detail": "pass"
+    },
+    {
+      "id": "L17",
+      "result": "pass",
+      "detail": "collapsed: emb-core"
+    },
+    {
+      "id": "L19",
+      "result": "pass",
+      "detail": "pass"
+    },
+    {
+      "id": "L20",
+      "result": "pass",
+      "detail": "4 sources"
+    },
+    {
+      "id": "L21",
+      "result": "pass",
+      "detail": "no claims"
+    }
+  ]
+}

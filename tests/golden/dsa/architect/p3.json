@@ -1,0 +1,1432 @@
+{
+  "stage": {
+    "id": "p3",
+    "title": "Optimisation",
+    "outcome": [
+      "o2"
+    ],
+    "assumes": [],
+    "provides": [
+      "1-D DP",
+      "2-D DP",
+      "Greedy",
+      "Intervals",
+      "Math and geometry",
+      "Bit manipulation"
+    ]
+  },
+  "sections": [
+    {
+      "id": "dp-1d",
+      "title": "1-D DP",
+      "rank": 1,
+      "source_ref": {
+        "source": "roadmap-dsa",
+        "section": "1-D DP"
+      }
+    },
+    {
+      "id": "dp-2d",
+      "title": "2-D DP",
+      "rank": 2,
+      "source_ref": {
+        "source": "roadmap-dsa",
+        "section": "2-D DP"
+      }
+    },
+    {
+      "id": "greedy",
+      "title": "Greedy",
+      "rank": 3,
+      "source_ref": {
+        "source": "roadmap-dsa",
+        "section": "Greedy"
+      }
+    },
+    {
+      "id": "intervals",
+      "title": "Intervals",
+      "rank": 4,
+      "source_ref": {
+        "source": "roadmap-dsa",
+        "section": "Intervals"
+      }
+    },
+    {
+      "id": "math",
+      "title": "Math and geometry",
+      "rank": 5,
+      "source_ref": {
+        "source": "roadmap-dsa",
+        "section": "Math and geometry"
+      }
+    },
+    {
+      "id": "bits",
+      "title": "Bit manipulation",
+      "rank": 6,
+      "source_ref": {
+        "source": "roadmap-dsa",
+        "section": "Bit manipulation"
+      }
+    }
+  ],
+  "topics": [
+    {
+      "id": "dsa-memoisation",
+      "title": "From recursion to memoisation",
+      "size": "standard",
+      "est_min": 23,
+      "section": "dp-1d",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "dsa-memoisation-k1",
+          "statement": "State what from recursion to memoisation is and when it applies"
+        },
+        {
+          "id": "dsa-memoisation-k2",
+          "statement": "Implement from recursion to memoisation and test it on edge cases"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "From recursion to memoisation is part of implement the core pattern families with correct invariants"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "dsa-recursion",
+          "reason": "From recursion to memoisation builds on recursion and the call stack"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "memoisation"
+      ],
+      "uses": [
+        "recursion"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "13.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "13.1"
+        }
+      ],
+      "problem_ideas": [
+        "LC 70 Climbing Stairs",
+        "LC 746 Min Cost Climbing Stairs",
+        "LC 198 House Robber",
+        "LC 213 House Robber II",
+        "LC 5 Longest Palindromic Substring",
+        "LC 91 Decode Ways"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-tabulation",
+      "title": "Bottom-up tabulation",
+      "size": "standard",
+      "est_min": 23,
+      "section": "dp-1d",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "dsa-tabulation-k1",
+          "statement": "State what bottom-up tabulation is and when it applies"
+        },
+        {
+          "id": "dsa-tabulation-k2",
+          "statement": "Implement bottom-up tabulation and test it on edge cases"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Bottom-up tabulation is part of implement the core pattern families with correct invariants"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "dsa-memoisation",
+          "reason": "Bottom-up tabulation builds on from recursion to memoisation"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "tabulation"
+      ],
+      "uses": [
+        "memoisation"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "13.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "13.2"
+        }
+      ],
+      "problem_ideas": [
+        "LC 746 Min Cost Climbing Stairs",
+        "LC 198 House Robber",
+        "LC 213 House Robber II",
+        "LC 5 Longest Palindromic Substring",
+        "LC 91 Decode Ways",
+        "LC 322 Coin Change"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-dp-state",
+      "title": "State definition and transitions",
+      "size": "micro",
+      "est_min": 10,
+      "section": "dp-1d",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "dsa-dp-state-k1",
+          "statement": "State what state definition and transitions is and when it applies"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "State definition and transitions is part of implement the core pattern families with correct invariants"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "dsa-tabulation",
+          "reason": "State definition and transitions builds on bottom-up tabulation"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "dp state"
+      ],
+      "uses": [
+        "tabulation"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "13.3"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "13.3"
+        }
+      ],
+      "problem_ideas": [
+        "LC 198 House Robber",
+        "LC 213 House Robber II",
+        "LC 5 Longest Palindromic Substring",
+        "LC 91 Decode Ways",
+        "LC 322 Coin Change",
+        "LC 300 Longest Increasing Subsequence"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-decision-dp",
+      "title": "House Robber and decision DPs",
+      "size": "micro",
+      "est_min": 10,
+      "section": "dp-1d",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "dsa-decision-dp-k1",
+          "statement": "State what house Robber and decision DPs is and when it applies"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "House Robber and decision DPs is part of implement the core pattern families with correct invariants"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "dsa-dp-state",
+          "reason": "House Robber and decision DPs builds on state definition and transitions"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "decision dp"
+      ],
+      "uses": [
+        "dp state"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "13.4"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "13.4"
+        }
+      ],
+      "problem_ideas": [
+        "LC 213 House Robber II",
+        "LC 5 Longest Palindromic Substring",
+        "LC 91 Decode Ways",
+        "LC 322 Coin Change",
+        "LC 300 Longest Increasing Subsequence",
+        "LC 139 Word Break"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-rolling-arrays",
+      "title": "Space optimisation with rolling arrays",
+      "size": "standard",
+      "est_min": 23,
+      "section": "dp-1d",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "dsa-rolling-arrays-k1",
+          "statement": "State what space optimisation with rolling arrays is and when it applies"
+        },
+        {
+          "id": "dsa-rolling-arrays-k2",
+          "statement": "Work space optimisation with rolling arrays by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "dsa-decision-dp",
+          "reason": "Space optimisation with rolling arrays builds on house Robber and decision DPs"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "rolling arrays"
+      ],
+      "uses": [
+        "decision dp"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "13.5"
+        },
+        {
+          "source": "striver-a2z",
+          "entry": "13.5"
+        }
+      ],
+      "problem_ideas": [
+        "LC 5 Longest Palindromic Substring",
+        "LC 91 Decode Ways",
+        "LC 322 Coin Change",
+        "LC 300 Longest Increasing Subsequence",
+        "LC 139 Word Break",
+        "LC 70 Climbing Stairs"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "dsa-grid-dp",
+      "title": "Grid paths DP",
+      "size": "standard",
+      "est_min": 23,
+      "section": "dp-2d",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "dsa-grid-dp-k1",
+          "statement": "State what grid paths DP is and when it applies"
+        },
+        {
+          "id": "dsa-grid-dp-k2",
+          "statement": "Implement grid paths DP and test it on edge cases"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Grid paths DP is part of implement the core pattern families with correct invariants"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "dsa-decision-dp",
+          "reason": "Grid paths DP builds on house Robber and decision DPs"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "grid dp"
+      ],
+      "uses": [
+        "decision dp"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "14.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "14.1"
+        }
+      ],
+      "problem_ideas": [
+        "LC 62 Unique Paths",
+        "LC 1143 Longest Common Subsequence",
+        "LC 416 Partition Equal Subset Sum",
+        "LC 518 Coin Change II",
+        "LC 494 Target Sum",
+        "LC 72 Edit Distance"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-lcs",
+      "title": "Longest common subsequence",
+      "size": "standard",
+      "est_min": 23,
+      "section": "dp-2d",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "dsa-lcs-k1",
+          "statement": "State what longest common subsequence is and when it applies"
+        },
+        {
+          "id": "dsa-lcs-k2",
+          "statement": "Implement longest common subsequence and test it on edge cases"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Longest common subsequence is part of implement the core pattern families with correct invariants"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "dsa-grid-dp",
+          "reason": "Longest common subsequence builds on grid paths DP"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "lcs"
+      ],
+      "uses": [
+        "grid dp"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "14.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "14.2"
+        }
+      ],
+      "problem_ideas": [
+        "LC 1143 Longest Common Subsequence",
+        "LC 416 Partition Equal Subset Sum",
+        "LC 518 Coin Change II",
+        "LC 494 Target Sum",
+        "LC 72 Edit Distance",
+        "LC 97 Interleaving String"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-knapsack",
+      "title": "Knapsack DP",
+      "size": "micro",
+      "est_min": 10,
+      "section": "dp-2d",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "dsa-knapsack-k1",
+          "statement": "State what knapsack DP is and when it applies"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Knapsack DP is part of implement the core pattern families with correct invariants"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "dsa-lcs",
+          "reason": "Knapsack DP builds on longest common subsequence"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "knapsack"
+      ],
+      "uses": [
+        "lcs"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "14.3"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "14.3"
+        }
+      ],
+      "problem_ideas": [
+        "LC 416 Partition Equal Subset Sum",
+        "LC 518 Coin Change II",
+        "LC 494 Target Sum",
+        "LC 72 Edit Distance",
+        "LC 97 Interleaving String",
+        "LC 312 Burst Balloons"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-edit-distance",
+      "title": "Edit distance",
+      "size": "standard",
+      "est_min": 23,
+      "section": "dp-2d",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "dsa-edit-distance-k1",
+          "statement": "State what edit distance is and when it applies"
+        },
+        {
+          "id": "dsa-edit-distance-k2",
+          "statement": "Work edit distance by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "dsa-knapsack",
+          "reason": "Edit distance builds on knapsack DP"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "edit distance"
+      ],
+      "uses": [
+        "knapsack"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "14.4"
+        },
+        {
+          "source": "striver-a2z",
+          "entry": "14.4"
+        }
+      ],
+      "problem_ideas": [
+        "LC 518 Coin Change II",
+        "LC 494 Target Sum",
+        "LC 72 Edit Distance",
+        "LC 97 Interleaving String",
+        "LC 312 Burst Balloons",
+        "LC 62 Unique Paths"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "dsa-interval-dp",
+      "title": "Interval DP",
+      "size": "standard",
+      "est_min": 20,
+      "section": "dp-2d",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "dsa-interval-dp-k1",
+          "statement": "State what interval DP is and when it applies"
+        },
+        {
+          "id": "dsa-interval-dp-k2",
+          "statement": "Work interval DP by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "dsa-knapsack",
+          "reason": "Interval DP builds on knapsack DP"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "interval dp"
+      ],
+      "uses": [
+        "knapsack"
+      ],
+      "sources": [
+        {
+          "source": "striver-a2z",
+          "entry": "14.5"
+        }
+      ],
+      "problem_ideas": [
+        "LC 494 Target Sum",
+        "LC 72 Edit Distance",
+        "LC 97 Interleaving String",
+        "LC 312 Burst Balloons",
+        "LC 62 Unique Paths",
+        "LC 1143 Longest Common Subsequence"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    },
+    {
+      "id": "dsa-greedy-choice",
+      "title": "Greedy choice and exchange arguments",
+      "size": "standard",
+      "est_min": 23,
+      "section": "greedy",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "dsa-greedy-choice-k1",
+          "statement": "State what greedy choice and exchange arguments is and when it applies"
+        },
+        {
+          "id": "dsa-greedy-choice-k2",
+          "statement": "Implement greedy choice and exchange arguments and test it on edge cases"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Greedy choice and exchange arguments is part of implement the core pattern families with correct invariants"
+        }
+      ],
+      "requires": [],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "greedy choice"
+      ],
+      "uses": [],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "15.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "15.1"
+        }
+      ],
+      "problem_ideas": [
+        "LC 53 Maximum Subarray",
+        "LC 55 Jump Game",
+        "LC 45 Jump Game II",
+        "LC 134 Gas Station",
+        "LC 846 Hand of Straights",
+        "LC 1899 Merge Triplets to Form Target"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-jump-game",
+      "title": "Jump game and reachability",
+      "size": "standard",
+      "est_min": 23,
+      "section": "greedy",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "dsa-jump-game-k1",
+          "statement": "State what jump game and reachability is and when it applies"
+        },
+        {
+          "id": "dsa-jump-game-k2",
+          "statement": "Implement jump game and reachability and test it on edge cases"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Jump game and reachability is part of implement the core pattern families with correct invariants"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "dsa-greedy-choice",
+          "reason": "Jump game and reachability builds on greedy choice and exchange arguments"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "jump game"
+      ],
+      "uses": [
+        "greedy choice"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "15.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "15.2"
+        }
+      ],
+      "problem_ideas": [
+        "LC 55 Jump Game",
+        "LC 45 Jump Game II",
+        "LC 134 Gas Station",
+        "LC 846 Hand of Straights",
+        "LC 1899 Merge Triplets to Form Target",
+        "LC 763 Partition Labels"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-greedy-fails",
+      "title": "When greedy fails: counterexamples",
+      "size": "micro",
+      "est_min": 10,
+      "section": "greedy",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "dsa-greedy-fails-k1",
+          "statement": "State what when greedy fails: counterexamples is and when it applies"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "When greedy fails: counterexamples is part of implement the core pattern families with correct invariants"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "dsa-jump-game",
+          "reason": "When greedy fails: counterexamples builds on jump game and reachability"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "greedy fails"
+      ],
+      "uses": [
+        "jump game"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "15.3"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "15.3"
+        }
+      ],
+      "problem_ideas": [
+        "LC 45 Jump Game II",
+        "LC 134 Gas Station",
+        "LC 846 Hand of Straights",
+        "LC 1899 Merge Triplets to Form Target",
+        "LC 763 Partition Labels",
+        "LC 678 Valid Parenthesis String"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-gas-station",
+      "title": "Gas station and circular greedy",
+      "size": "standard",
+      "est_min": 23,
+      "section": "greedy",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "dsa-gas-station-k1",
+          "statement": "State what gas station and circular greedy is and when it applies"
+        },
+        {
+          "id": "dsa-gas-station-k2",
+          "statement": "Work gas station and circular greedy by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "dsa-greedy-fails",
+          "reason": "Gas station and circular greedy builds on when greedy fails: counterexamples"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "gas station"
+      ],
+      "uses": [
+        "greedy fails"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "15.4"
+        },
+        {
+          "source": "striver-a2z",
+          "entry": "15.4"
+        }
+      ],
+      "problem_ideas": [
+        "LC 134 Gas Station",
+        "LC 846 Hand of Straights",
+        "LC 1899 Merge Triplets to Form Target",
+        "LC 763 Partition Labels",
+        "LC 678 Valid Parenthesis String",
+        "LC 53 Maximum Subarray"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "dsa-merge-intervals",
+      "title": "Merging intervals",
+      "size": "standard",
+      "est_min": 23,
+      "section": "intervals",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "dsa-merge-intervals-k1",
+          "statement": "State what merging intervals is and when it applies"
+        },
+        {
+          "id": "dsa-merge-intervals-k2",
+          "statement": "Implement merging intervals and test it on edge cases"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Merging intervals is part of implement the core pattern families with correct invariants"
+        }
+      ],
+      "requires": [],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "merge intervals"
+      ],
+      "uses": [],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "16.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "16.1"
+        }
+      ],
+      "problem_ideas": [
+        "LC 57 Insert Interval",
+        "LC 56 Merge Intervals",
+        "LC 435 Non-overlapping Intervals",
+        "LC 252 Meeting Rooms",
+        "LC 253 Meeting Rooms II",
+        "LC 1851 Minimum Interval to Include Each Query"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-meeting-rooms",
+      "title": "Meeting rooms with a sweep",
+      "size": "standard",
+      "est_min": 23,
+      "section": "intervals",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "dsa-meeting-rooms-k1",
+          "statement": "State what meeting rooms with a sweep is and when it applies"
+        },
+        {
+          "id": "dsa-meeting-rooms-k2",
+          "statement": "Implement meeting rooms with a sweep and test it on edge cases"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Meeting rooms with a sweep is part of implement the core pattern families with correct invariants"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "dsa-merge-intervals",
+          "reason": "Meeting rooms with a sweep builds on merging intervals"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "meeting rooms"
+      ],
+      "uses": [
+        "merge intervals"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "16.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "16.2"
+        }
+      ],
+      "problem_ideas": [
+        "LC 56 Merge Intervals",
+        "LC 435 Non-overlapping Intervals",
+        "LC 252 Meeting Rooms",
+        "LC 253 Meeting Rooms II",
+        "LC 1851 Minimum Interval to Include Each Query",
+        "LC 986 Interval List Intersections"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-insert-intervals",
+      "title": "Insert and remove intervals",
+      "size": "micro",
+      "est_min": 10,
+      "section": "intervals",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "dsa-insert-intervals-k1",
+          "statement": "State what insert and remove intervals is and when it applies"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "dsa-meeting-rooms",
+          "reason": "Insert and remove intervals builds on meeting rooms with a sweep"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "insert intervals"
+      ],
+      "uses": [
+        "meeting rooms"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "16.3"
+        },
+        {
+          "source": "striver-a2z",
+          "entry": "16.3"
+        }
+      ],
+      "problem_ideas": [
+        "LC 435 Non-overlapping Intervals",
+        "LC 252 Meeting Rooms",
+        "LC 253 Meeting Rooms II",
+        "LC 1851 Minimum Interval to Include Each Query",
+        "LC 986 Interval List Intersections",
+        "LC 57 Insert Interval"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "dsa-interval-scheduling",
+      "title": "Interval scheduling maximisation",
+      "size": "standard",
+      "est_min": 20,
+      "section": "intervals",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "dsa-interval-scheduling-k1",
+          "statement": "State what interval scheduling maximisation is and when it applies"
+        },
+        {
+          "id": "dsa-interval-scheduling-k2",
+          "statement": "Work interval scheduling maximisation by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "dsa-meeting-rooms",
+          "reason": "Interval scheduling maximisation builds on meeting rooms with a sweep"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "interval scheduling"
+      ],
+      "uses": [
+        "meeting rooms"
+      ],
+      "sources": [
+        {
+          "source": "striver-a2z",
+          "entry": "16.4"
+        }
+      ],
+      "problem_ideas": [
+        "LC 252 Meeting Rooms",
+        "LC 253 Meeting Rooms II",
+        "LC 1851 Minimum Interval to Include Each Query",
+        "LC 986 Interval List Intersections",
+        "LC 57 Insert Interval",
+        "LC 56 Merge Intervals"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    },
+    {
+      "id": "dsa-matrix-rotation",
+      "title": "Matrix rotation and spiral order",
+      "size": "standard",
+      "est_min": 23,
+      "section": "math",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "dsa-matrix-rotation-k1",
+          "statement": "State what matrix rotation and spiral order is and when it applies"
+        },
+        {
+          "id": "dsa-matrix-rotation-k2",
+          "statement": "Implement matrix rotation and spiral order and test it on edge cases"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Matrix rotation and spiral order is part of implement the core pattern families with correct invariants"
+        }
+      ],
+      "requires": [],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "matrix rotation"
+      ],
+      "uses": [],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "17.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "17.1"
+        }
+      ],
+      "problem_ideas": [
+        "LC 48 Rotate Image",
+        "LC 54 Spiral Matrix",
+        "LC 73 Set Matrix Zeroes",
+        "LC 202 Happy Number",
+        "LC 66 Plus One",
+        "LC 50 Pow(x, n)"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-fast-power",
+      "title": "Fast power and modular arithmetic",
+      "size": "standard",
+      "est_min": 23,
+      "section": "math",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "dsa-fast-power-k1",
+          "statement": "State what fast power and modular arithmetic is and when it applies"
+        },
+        {
+          "id": "dsa-fast-power-k2",
+          "statement": "Implement fast power and modular arithmetic and test it on edge cases"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Fast power and modular arithmetic is part of implement the core pattern families with correct invariants"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "dsa-matrix-rotation",
+          "reason": "Fast power and modular arithmetic builds on matrix rotation and spiral order"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "fast power"
+      ],
+      "uses": [
+        "matrix rotation"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "17.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "17.2"
+        }
+      ],
+      "problem_ideas": [
+        "LC 54 Spiral Matrix",
+        "LC 73 Set Matrix Zeroes",
+        "LC 202 Happy Number",
+        "LC 66 Plus One",
+        "LC 50 Pow(x, n)",
+        "LC 43 Multiply Strings"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-geometry-counting",
+      "title": "Detecting squares and geometry counting",
+      "size": "micro",
+      "est_min": 10,
+      "section": "math",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "dsa-geometry-counting-k1",
+          "statement": "State what detecting squares and geometry counting is and when it applies"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "dsa-fast-power",
+          "reason": "Detecting squares and geometry counting builds on fast power and modular arithmetic"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "geometry counting"
+      ],
+      "uses": [
+        "fast power"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "17.3"
+        },
+        {
+          "source": "striver-a2z",
+          "entry": "17.3"
+        }
+      ],
+      "problem_ideas": [
+        "LC 73 Set Matrix Zeroes",
+        "LC 202 Happy Number",
+        "LC 66 Plus One",
+        "LC 50 Pow(x, n)",
+        "LC 43 Multiply Strings",
+        "LC 2013 Detect Squares"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "dsa-bit-tricks",
+      "title": "Bit tricks: masks, XOR and counting bits",
+      "size": "standard",
+      "est_min": 23,
+      "section": "bits",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "dsa-bit-tricks-k1",
+          "statement": "State what bit tricks: masks, XOR and counting bits is and when it applies"
+        },
+        {
+          "id": "dsa-bit-tricks-k2",
+          "statement": "Implement bit tricks: masks, XOR and counting bits and test it on edge cases"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Bit tricks: masks, XOR and counting bits is part of implement the core pattern families with correct invariants"
+        }
+      ],
+      "requires": [],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "bit tricks"
+      ],
+      "uses": [],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "18.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "entry": "18.1"
+        }
+      ],
+      "problem_ideas": [
+        "LC 136 Single Number",
+        "LC 191 Number of 1 Bits",
+        "LC 338 Counting Bits",
+        "LC 190 Reverse Bits",
+        "LC 268 Missing Number",
+        "LC 371 Sum of Two Integers"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "dsa-single-number",
+      "title": "Single number and missing number",
+      "size": "standard",
+      "est_min": 23,
+      "section": "bits",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "dsa-single-number-k1",
+          "statement": "State what single number and missing number is and when it applies"
+        },
+        {
+          "id": "dsa-single-number-k2",
+          "statement": "Implement single number and missing number and test it on edge cases"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "dsa-bit-tricks",
+          "reason": "Single number and missing number builds on bit tricks: masks, XOR and counting bits"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "single number"
+      ],
+      "uses": [
+        "bit tricks"
+      ],
+      "sources": [
+        {
+          "source": "neetcode-150",
+          "entry": "18.2"
+        },
+        {
+          "source": "striver-a2z",
+          "entry": "18.2"
+        }
+      ],
+      "problem_ideas": [
+        "LC 191 Number of 1 Bits",
+        "LC 338 Counting Bits",
+        "LC 190 Reverse Bits",
+        "LC 268 Missing Number",
+        "LC 371 Sum of Two Integers",
+        "LC 7 Reverse Integer"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "dsa-bitmask-dp",
+      "title": "Bitmask DP",
+      "size": "standard",
+      "est_min": 20,
+      "section": "bits",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "dsa-bitmask-dp-k1",
+          "statement": "State what bitmask DP is and when it applies"
+        },
+        {
+          "id": "dsa-bitmask-dp-k2",
+          "statement": "Work bitmask DP by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "dsa-bit-tricks",
+          "reason": "Bitmask DP builds on bit tricks: masks, XOR and counting bits"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "bitmask dp"
+      ],
+      "uses": [
+        "bit tricks"
+      ],
+      "sources": [
+        {
+          "source": "striver-a2z",
+          "entry": "18.3"
+        }
+      ],
+      "problem_ideas": [
+        "LC 338 Counting Bits",
+        "LC 190 Reverse Bits",
+        "LC 268 Missing Number",
+        "LC 371 Sum of Two Integers",
+        "LC 7 Reverse Integer",
+        "LC 136 Single Number"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    }
+  ],
+  "groups": {}
+}

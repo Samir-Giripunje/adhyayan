@@ -1,0 +1,1190 @@
+{
+  "entries": [
+    {
+      "id": "roadmap-ml",
+      "kind": "roadmap.sh",
+      "ref": "https://roadmap.sh/machine-learning",
+      "fetched": "2026-11-17",
+      "sha256": "1b1a7cec67527077e7de5dad35cb7f94979e2d9e18f27f112b39d55dc1376352",
+      "sections": [
+        {
+          "id": "orientation",
+          "title": "What ML is, problem types, workflow",
+          "order": 0,
+          "entries": [
+            {
+              "id": "ml-what-is-ml",
+              "title": "What machine learning is"
+            },
+            {
+              "id": "ml-problem-types",
+              "title": "Supervised, unsupervised and reinforcement problems"
+            },
+            {
+              "id": "ml-workflow",
+              "title": "The ML workflow end to end"
+            },
+            {
+              "id": "ml-when-not",
+              "title": "Where ML fails and when not to use it"
+            }
+          ]
+        },
+        {
+          "id": "python",
+          "title": "Python, NumPy, pandas",
+          "order": 1,
+          "entries": [
+            {
+              "id": "ml-python-data",
+              "title": "Python for data work"
+            },
+            {
+              "id": "ml-numpy",
+              "title": "NumPy arrays and vectorisation"
+            },
+            {
+              "id": "ml-broadcasting",
+              "title": "Broadcasting and array shapes"
+            },
+            {
+              "id": "ml-pandas",
+              "title": "pandas DataFrames: select, filter, group"
+            },
+            {
+              "id": "ml-joins-reshape",
+              "title": "Joins, reshaping and missing values"
+            },
+            {
+              "id": "ml-plotting",
+              "title": "Plotting distributions and relationships"
+            }
+          ]
+        },
+        {
+          "id": "linalg",
+          "title": "Linear algebra",
+          "order": 2,
+          "entries": [
+            {
+              "id": "ml-vectors",
+              "title": "Vectors, norms and dot products"
+            },
+            {
+              "id": "ml-matrices",
+              "title": "Matrices and matrix multiplication"
+            },
+            {
+              "id": "ml-least-squares",
+              "title": "Linear systems and least squares"
+            },
+            {
+              "id": "ml-eigen",
+              "title": "Eigenvalues and eigenvectors"
+            },
+            {
+              "id": "ml-svd",
+              "title": "Matrix decompositions: SVD at a glance"
+            }
+          ]
+        },
+        {
+          "id": "calculus",
+          "title": "Calculus and gradients",
+          "order": 3,
+          "entries": [
+            {
+              "id": "ml-derivatives",
+              "title": "Derivatives as rates of change"
+            },
+            {
+              "id": "ml-gradient",
+              "title": "Partial derivatives and the gradient"
+            },
+            {
+              "id": "ml-chain-rule",
+              "title": "The chain rule"
+            },
+            {
+              "id": "ml-gradient-descent",
+              "title": "Gradient descent"
+            },
+            {
+              "id": "ml-convexity",
+              "title": "Convexity and local minima"
+            }
+          ]
+        },
+        {
+          "id": "probability",
+          "title": "Probability and statistics",
+          "order": 4,
+          "entries": [
+            {
+              "id": "ml-distributions",
+              "title": "Random variables and distributions"
+            },
+            {
+              "id": "ml-expectation",
+              "title": "Expectation, variance and covariance"
+            },
+            {
+              "id": "ml-bayes",
+              "title": "Conditional probability and Bayes' rule"
+            },
+            {
+              "id": "ml-sampling-ci",
+              "title": "Sampling, the CLT and confidence intervals"
+            },
+            {
+              "id": "ml-hypothesis-tests",
+              "title": "Hypothesis tests and p-values"
+            }
+          ]
+        },
+        {
+          "id": "data-prep",
+          "title": "Data prep, leakage, splits",
+          "order": 5,
+          "entries": [
+            {
+              "id": "ml-eda",
+              "title": "Exploratory data analysis for modelling"
+            },
+            {
+              "id": "ml-imputation",
+              "title": "Missing values and imputation"
+            },
+            {
+              "id": "ml-encoding",
+              "title": "Encoding categorical features"
+            },
+            {
+              "id": "ml-scaling",
+              "title": "Scaling and normalisation"
+            },
+            {
+              "id": "ml-feature-eng",
+              "title": "Feature engineering basics"
+            },
+            {
+              "id": "ml-leakage",
+              "title": "Data leakage: how it sneaks in"
+            }
+          ]
+        },
+        {
+          "id": "linear",
+          "title": "Linear models and regularisation",
+          "order": 6,
+          "entries": [
+            {
+              "id": "ml-linear-regression",
+              "title": "Linear regression and least squares"
+            },
+            {
+              "id": "ml-fit-gd",
+              "title": "Fitting by gradient descent"
+            },
+            {
+              "id": "ml-logistic",
+              "title": "Logistic regression"
+            },
+            {
+              "id": "ml-regularisation",
+              "title": "Ridge and lasso regularisation"
+            },
+            {
+              "id": "ml-poly-features",
+              "title": "Polynomial features and interactions"
+            },
+            {
+              "id": "ml-coefficients",
+              "title": "Interpreting coefficients"
+            }
+          ]
+        },
+        {
+          "id": "evaluation",
+          "title": "Evaluating models",
+          "order": 7,
+          "entries": [
+            {
+              "id": "ml-splits-leakage",
+              "title": "Train/validation/test splits and leakage"
+            },
+            {
+              "id": "ml-accuracy-lies",
+              "title": "Why accuracy lies under imbalance"
+            },
+            {
+              "id": "ml-confusion-matrix",
+              "title": "Confusion matrix, precision, recall"
+            },
+            {
+              "id": "ml-f1-auc",
+              "title": "F1, and PR-AUC vs ROC-AUC"
+            },
+            {
+              "id": "ml-calibration",
+              "title": "Log loss and calibration"
+            },
+            {
+              "id": "ml-cross-validation",
+              "title": "Cross-validation: k-fold, stratified, time-series"
+            },
+            {
+              "id": "ml-bias-variance",
+              "title": "Overfitting and bias–variance"
+            },
+            {
+              "id": "ml-learning-curves",
+              "title": "Learning curves"
+            }
+          ]
+        },
+        {
+          "id": "classical",
+          "title": "KNN, SVM, trees, forests, boosting",
+          "order": 8,
+          "entries": [
+            {
+              "id": "ml-knn",
+              "title": "k-nearest neighbours"
+            },
+            {
+              "id": "ml-decision-trees",
+              "title": "Decision trees"
+            },
+            {
+              "id": "ml-random-forests",
+              "title": "Random forests and bagging"
+            },
+            {
+              "id": "ml-boosting",
+              "title": "Gradient boosting"
+            },
+            {
+              "id": "ml-svm",
+              "title": "Support vector machines"
+            },
+            {
+              "id": "ml-naive-bayes",
+              "title": "Naive Bayes"
+            }
+          ]
+        },
+        {
+          "id": "pipelines",
+          "title": "scikit-learn pipelines and tuning",
+          "order": 9,
+          "entries": [
+            {
+              "id": "ml-sklearn-pipelines",
+              "title": "Pipelines and ColumnTransformer"
+            },
+            {
+              "id": "ml-hyperparam-search",
+              "title": "Hyperparameter search: grid and random"
+            },
+            {
+              "id": "ml-nested-cv",
+              "title": "Nested cross-validation"
+            },
+            {
+              "id": "ml-imbalance",
+              "title": "Class imbalance: weights and resampling"
+            },
+            {
+              "id": "ml-tracking",
+              "title": "Experiment tracking and reproducibility"
+            }
+          ]
+        },
+        {
+          "id": "clustering",
+          "title": "Clustering",
+          "order": 10,
+          "entries": [
+            {
+              "id": "ml-kmeans",
+              "title": "k-means clustering"
+            },
+            {
+              "id": "ml-choosing-k",
+              "title": "Choosing k: elbow and silhouette"
+            },
+            {
+              "id": "ml-hierarchical",
+              "title": "Hierarchical clustering"
+            },
+            {
+              "id": "ml-dbscan",
+              "title": "DBSCAN and density clustering"
+            }
+          ]
+        },
+        {
+          "id": "reduction",
+          "title": "Dimensionality reduction",
+          "order": 11,
+          "entries": [
+            {
+              "id": "ml-pca",
+              "title": "PCA from covariance to components"
+            },
+            {
+              "id": "ml-explained-variance",
+              "title": "Explained variance and choosing components"
+            },
+            {
+              "id": "ml-tsne-umap",
+              "title": "t-SNE and UMAP for visualisation"
+            },
+            {
+              "id": "ml-feature-selection",
+              "title": "Feature selection vs extraction"
+            }
+          ]
+        },
+        {
+          "id": "nn-basics",
+          "title": "NN basics and backprop",
+          "order": 12,
+          "entries": [
+            {
+              "id": "ml-perceptron",
+              "title": "The perceptron and neurons"
+            },
+            {
+              "id": "ml-mlp",
+              "title": "Multi-layer networks and activations"
+            },
+            {
+              "id": "ml-nn-losses",
+              "title": "Loss functions for networks"
+            },
+            {
+              "id": "ml-backprop",
+              "title": "Backpropagation by hand"
+            },
+            {
+              "id": "ml-autograd",
+              "title": "Tensors and autograd in PyTorch"
+            },
+            {
+              "id": "ml-training-loop",
+              "title": "Training loop in PyTorch"
+            }
+          ]
+        },
+        {
+          "id": "training",
+          "title": "Training deep nets",
+          "order": 13,
+          "entries": [
+            {
+              "id": "ml-optimisers",
+              "title": "Optimisers: SGD, momentum, Adam"
+            },
+            {
+              "id": "ml-lr-schedules",
+              "title": "Learning rate schedules"
+            },
+            {
+              "id": "ml-init-norm",
+              "title": "Initialisation and normalisation layers"
+            },
+            {
+              "id": "ml-dropout",
+              "title": "Dropout and weight decay"
+            },
+            {
+              "id": "ml-debug-training",
+              "title": "Debugging a network that does not learn"
+            }
+          ]
+        },
+        {
+          "id": "cnn",
+          "title": "CNNs",
+          "order": 14,
+          "entries": [
+            {
+              "id": "ml-convolutions",
+              "title": "Convolutions and feature maps"
+            },
+            {
+              "id": "ml-pooling-stride",
+              "title": "Pooling, stride and receptive fields"
+            },
+            {
+              "id": "ml-cnn-architectures",
+              "title": "Classic CNN architectures"
+            },
+            {
+              "id": "ml-transfer-vision",
+              "title": "Transfer learning for vision"
+            }
+          ]
+        },
+        {
+          "id": "sequence",
+          "title": "Sequence models",
+          "order": 15,
+          "entries": [
+            {
+              "id": "ml-sequence-data",
+              "title": "Sequence data and embeddings"
+            },
+            {
+              "id": "ml-rnn",
+              "title": "RNNs and backprop through time"
+            },
+            {
+              "id": "ml-lstm-gru",
+              "title": "LSTMs and GRUs"
+            },
+            {
+              "id": "ml-seq2seq",
+              "title": "Sequence-to-sequence models"
+            }
+          ]
+        },
+        {
+          "id": "transformers",
+          "title": "Attention and transformers",
+          "order": 16,
+          "entries": [
+            {
+              "id": "ml-attention",
+              "title": "Attention as soft lookup"
+            },
+            {
+              "id": "ml-self-attention",
+              "title": "Self-attention and multi-head attention"
+            },
+            {
+              "id": "ml-transformer-block",
+              "title": "The transformer block"
+            },
+            {
+              "id": "ml-pretraining",
+              "title": "Pre-training and fine-tuning"
+            }
+          ]
+        },
+        {
+          "id": "track",
+          "title": "One applied track",
+          "order": 17,
+          "entries": [
+            {
+              "id": "ml-framing",
+              "title": "Framing an ML problem for production"
+            },
+            {
+              "id": "ml-monitoring",
+              "title": "Model evaluation in the wild: monitoring and drift"
+            },
+            {
+              "id": "ml-track-nlp",
+              "title": "Track opener: NLP with pretrained transformers"
+            },
+            {
+              "id": "ml-nlp-finetune",
+              "title": "NLP track: fine-tuning and evaluating a text classifier"
+            }
+          ]
+        },
+        {
+          "id": "capstone",
+          "title": "Capstone",
+          "order": 18,
+          "entries": [
+            {
+              "id": "ml-capstone-scope",
+              "title": "Capstone: scoping and baseline"
+            },
+            {
+              "id": "ml-capstone-iterate",
+              "title": "Capstone: iterate, evaluate and explain"
+            },
+            {
+              "id": "ml-capstone-walkthrough",
+              "title": "Capstone: the interview walk-through"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "islp",
+      "kind": "toc",
+      "ref": "An Introduction to Statistical Learning with Python (2023), table of contents",
+      "fetched": "2026-11-17",
+      "sha256": "5cf56d38f00ef790c2e2e46664dec7cf71462259e4ec700d0ed36b45bfdece2d",
+      "sections": [
+        {
+          "id": "orientation",
+          "title": "What ML is, problem types, workflow",
+          "order": 0,
+          "entries": [
+            {
+              "id": "ml-what-is-ml",
+              "title": "What machine learning is"
+            },
+            {
+              "id": "ml-problem-types",
+              "title": "Supervised, unsupervised and reinforcement problems"
+            },
+            {
+              "id": "ml-workflow",
+              "title": "The ML workflow end to end"
+            },
+            {
+              "id": "ml-when-not",
+              "title": "Where ML fails and when not to use it"
+            }
+          ]
+        },
+        {
+          "id": "python",
+          "title": "Python, NumPy, pandas",
+          "order": 1,
+          "entries": [
+            {
+              "id": "ml-python-data",
+              "title": "Python for data work"
+            },
+            {
+              "id": "ml-numpy",
+              "title": "NumPy arrays and vectorisation"
+            },
+            {
+              "id": "ml-broadcasting",
+              "title": "Broadcasting and array shapes"
+            },
+            {
+              "id": "ml-pandas",
+              "title": "pandas DataFrames: select, filter, group"
+            },
+            {
+              "id": "ml-joins-reshape",
+              "title": "Joins, reshaping and missing values"
+            },
+            {
+              "id": "ml-plotting",
+              "title": "Plotting distributions and relationships"
+            }
+          ]
+        },
+        {
+          "id": "linalg",
+          "title": "Linear algebra",
+          "order": 2,
+          "entries": [
+            {
+              "id": "ml-vectors",
+              "title": "Vectors, norms and dot products"
+            },
+            {
+              "id": "ml-matrices",
+              "title": "Matrices and matrix multiplication"
+            },
+            {
+              "id": "ml-least-squares",
+              "title": "Linear systems and least squares"
+            },
+            {
+              "id": "ml-eigen",
+              "title": "Eigenvalues and eigenvectors"
+            },
+            {
+              "id": "ml-svd",
+              "title": "Matrix decompositions: SVD at a glance"
+            }
+          ]
+        },
+        {
+          "id": "calculus",
+          "title": "Calculus and gradients",
+          "order": 3,
+          "entries": [
+            {
+              "id": "ml-derivatives",
+              "title": "Derivatives as rates of change"
+            },
+            {
+              "id": "ml-gradient",
+              "title": "Partial derivatives and the gradient"
+            },
+            {
+              "id": "ml-chain-rule",
+              "title": "The chain rule"
+            },
+            {
+              "id": "ml-gradient-descent",
+              "title": "Gradient descent"
+            },
+            {
+              "id": "ml-convexity",
+              "title": "Convexity and local minima"
+            }
+          ]
+        },
+        {
+          "id": "probability",
+          "title": "Probability and statistics",
+          "order": 4,
+          "entries": [
+            {
+              "id": "ml-distributions",
+              "title": "Random variables and distributions"
+            },
+            {
+              "id": "ml-expectation",
+              "title": "Expectation, variance and covariance"
+            },
+            {
+              "id": "ml-bayes",
+              "title": "Conditional probability and Bayes' rule"
+            },
+            {
+              "id": "ml-sampling-ci",
+              "title": "Sampling, the CLT and confidence intervals"
+            },
+            {
+              "id": "ml-hypothesis-tests",
+              "title": "Hypothesis tests and p-values"
+            }
+          ]
+        },
+        {
+          "id": "data-prep",
+          "title": "Data prep, leakage, splits",
+          "order": 5,
+          "entries": [
+            {
+              "id": "ml-eda",
+              "title": "Exploratory data analysis for modelling"
+            },
+            {
+              "id": "ml-imputation",
+              "title": "Missing values and imputation"
+            },
+            {
+              "id": "ml-encoding",
+              "title": "Encoding categorical features"
+            },
+            {
+              "id": "ml-scaling",
+              "title": "Scaling and normalisation"
+            },
+            {
+              "id": "ml-feature-eng",
+              "title": "Feature engineering basics"
+            },
+            {
+              "id": "ml-leakage",
+              "title": "Data leakage: how it sneaks in"
+            }
+          ]
+        },
+        {
+          "id": "linear",
+          "title": "Linear models and regularisation",
+          "order": 6,
+          "entries": [
+            {
+              "id": "ml-linear-regression",
+              "title": "Linear regression and least squares"
+            },
+            {
+              "id": "ml-fit-gd",
+              "title": "Fitting by gradient descent"
+            },
+            {
+              "id": "ml-logistic",
+              "title": "Logistic regression"
+            },
+            {
+              "id": "ml-regularisation",
+              "title": "Ridge and lasso regularisation"
+            },
+            {
+              "id": "ml-poly-features",
+              "title": "Polynomial features and interactions"
+            },
+            {
+              "id": "ml-coefficients",
+              "title": "Interpreting coefficients"
+            }
+          ]
+        },
+        {
+          "id": "evaluation",
+          "title": "Evaluating models",
+          "order": 7,
+          "entries": [
+            {
+              "id": "ml-splits-leakage",
+              "title": "Train/validation/test splits and leakage"
+            },
+            {
+              "id": "ml-accuracy-lies",
+              "title": "Why accuracy lies under imbalance"
+            },
+            {
+              "id": "ml-confusion-matrix",
+              "title": "Confusion matrix, precision, recall"
+            },
+            {
+              "id": "ml-f1-auc",
+              "title": "F1, and PR-AUC vs ROC-AUC"
+            },
+            {
+              "id": "ml-calibration",
+              "title": "Log loss and calibration"
+            },
+            {
+              "id": "ml-cross-validation",
+              "title": "Cross-validation: k-fold, stratified, time-series"
+            },
+            {
+              "id": "ml-bias-variance",
+              "title": "Overfitting and bias–variance"
+            },
+            {
+              "id": "ml-learning-curves",
+              "title": "Learning curves"
+            }
+          ]
+        },
+        {
+          "id": "classical",
+          "title": "KNN, SVM, trees, forests, boosting",
+          "order": 8,
+          "entries": [
+            {
+              "id": "ml-knn",
+              "title": "k-nearest neighbours"
+            },
+            {
+              "id": "ml-decision-trees",
+              "title": "Decision trees"
+            },
+            {
+              "id": "ml-random-forests",
+              "title": "Random forests and bagging"
+            },
+            {
+              "id": "ml-boosting",
+              "title": "Gradient boosting"
+            },
+            {
+              "id": "ml-svm",
+              "title": "Support vector machines"
+            },
+            {
+              "id": "ml-naive-bayes",
+              "title": "Naive Bayes"
+            }
+          ]
+        },
+        {
+          "id": "pipelines",
+          "title": "scikit-learn pipelines and tuning",
+          "order": 9,
+          "entries": [
+            {
+              "id": "ml-sklearn-pipelines",
+              "title": "Pipelines and ColumnTransformer"
+            },
+            {
+              "id": "ml-hyperparam-search",
+              "title": "Hyperparameter search: grid and random"
+            },
+            {
+              "id": "ml-nested-cv",
+              "title": "Nested cross-validation"
+            },
+            {
+              "id": "ml-imbalance",
+              "title": "Class imbalance: weights and resampling"
+            },
+            {
+              "id": "ml-tracking",
+              "title": "Experiment tracking and reproducibility"
+            }
+          ]
+        },
+        {
+          "id": "clustering",
+          "title": "Clustering",
+          "order": 10,
+          "entries": [
+            {
+              "id": "ml-kmeans",
+              "title": "k-means clustering"
+            },
+            {
+              "id": "ml-choosing-k",
+              "title": "Choosing k: elbow and silhouette"
+            },
+            {
+              "id": "ml-hierarchical",
+              "title": "Hierarchical clustering"
+            },
+            {
+              "id": "ml-dbscan",
+              "title": "DBSCAN and density clustering"
+            }
+          ]
+        },
+        {
+          "id": "reduction",
+          "title": "Dimensionality reduction",
+          "order": 11,
+          "entries": [
+            {
+              "id": "ml-pca",
+              "title": "PCA from covariance to components"
+            },
+            {
+              "id": "ml-explained-variance",
+              "title": "Explained variance and choosing components"
+            },
+            {
+              "id": "ml-tsne-umap",
+              "title": "t-SNE and UMAP for visualisation"
+            },
+            {
+              "id": "ml-feature-selection",
+              "title": "Feature selection vs extraction"
+            }
+          ]
+        },
+        {
+          "id": "nn-basics",
+          "title": "NN basics and backprop",
+          "order": 12,
+          "entries": [
+            {
+              "id": "ml-perceptron",
+              "title": "The perceptron and neurons"
+            },
+            {
+              "id": "ml-mlp",
+              "title": "Multi-layer networks and activations"
+            },
+            {
+              "id": "ml-nn-losses",
+              "title": "Loss functions for networks"
+            },
+            {
+              "id": "ml-backprop",
+              "title": "Backpropagation by hand"
+            },
+            {
+              "id": "ml-autograd",
+              "title": "Tensors and autograd in PyTorch"
+            },
+            {
+              "id": "ml-training-loop",
+              "title": "Training loop in PyTorch"
+            }
+          ]
+        },
+        {
+          "id": "training",
+          "title": "Training deep nets",
+          "order": 13,
+          "entries": [
+            {
+              "id": "ml-optimisers",
+              "title": "Optimisers: SGD, momentum, Adam"
+            },
+            {
+              "id": "ml-lr-schedules",
+              "title": "Learning rate schedules"
+            },
+            {
+              "id": "ml-init-norm",
+              "title": "Initialisation and normalisation layers"
+            },
+            {
+              "id": "ml-dropout",
+              "title": "Dropout and weight decay"
+            },
+            {
+              "id": "ml-debug-training",
+              "title": "Debugging a network that does not learn"
+            }
+          ]
+        },
+        {
+          "id": "cnn",
+          "title": "CNNs",
+          "order": 14,
+          "entries": [
+            {
+              "id": "ml-convolutions",
+              "title": "Convolutions and feature maps"
+            },
+            {
+              "id": "ml-pooling-stride",
+              "title": "Pooling, stride and receptive fields"
+            },
+            {
+              "id": "ml-cnn-architectures",
+              "title": "Classic CNN architectures"
+            },
+            {
+              "id": "ml-transfer-vision",
+              "title": "Transfer learning for vision"
+            }
+          ]
+        },
+        {
+          "id": "sequence",
+          "title": "Sequence models",
+          "order": 15,
+          "entries": [
+            {
+              "id": "ml-sequence-data",
+              "title": "Sequence data and embeddings"
+            },
+            {
+              "id": "ml-rnn",
+              "title": "RNNs and backprop through time"
+            },
+            {
+              "id": "ml-lstm-gru",
+              "title": "LSTMs and GRUs"
+            },
+            {
+              "id": "ml-seq2seq",
+              "title": "Sequence-to-sequence models"
+            }
+          ]
+        },
+        {
+          "id": "transformers",
+          "title": "Attention and transformers",
+          "order": 16,
+          "entries": [
+            {
+              "id": "ml-attention",
+              "title": "Attention as soft lookup"
+            },
+            {
+              "id": "ml-self-attention",
+              "title": "Self-attention and multi-head attention"
+            },
+            {
+              "id": "ml-transformer-block",
+              "title": "The transformer block"
+            },
+            {
+              "id": "ml-pretraining",
+              "title": "Pre-training and fine-tuning"
+            }
+          ]
+        },
+        {
+          "id": "track",
+          "title": "One applied track",
+          "order": 17,
+          "entries": [
+            {
+              "id": "ml-framing",
+              "title": "Framing an ML problem for production"
+            },
+            {
+              "id": "ml-monitoring",
+              "title": "Model evaluation in the wild: monitoring and drift"
+            },
+            {
+              "id": "ml-track-nlp",
+              "title": "Track opener: NLP with pretrained transformers"
+            },
+            {
+              "id": "ml-nlp-finetune",
+              "title": "NLP track: fine-tuning and evaluating a text classifier"
+            }
+          ]
+        },
+        {
+          "id": "capstone",
+          "title": "Capstone",
+          "order": 18,
+          "entries": [
+            {
+              "id": "ml-capstone-scope",
+              "title": "Capstone: scoping and baseline"
+            },
+            {
+              "id": "ml-capstone-iterate",
+              "title": "Capstone: iterate, evaluate and explain"
+            },
+            {
+              "id": "ml-capstone-walkthrough",
+              "title": "Capstone: the interview walk-through"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cs229",
+      "kind": "syllabus",
+      "ref": "https://cs229.stanford.edu/syllabus.html",
+      "fetched": "2026-11-17",
+      "sha256": "3a5b5e613e46b8088aca52e9985972f69eb6f381e9594ab0b957fb767e35fa5d",
+      "sections": [
+        {
+          "id": "linalg",
+          "title": "Linear algebra",
+          "order": 2,
+          "entries": [
+            {
+              "id": "ml-tensors",
+              "title": "Tensors and higher-order arrays"
+            }
+          ]
+        },
+        {
+          "id": "probability",
+          "title": "Probability and statistics",
+          "order": 4,
+          "entries": [
+            {
+              "id": "ml-mle",
+              "title": "Maximum likelihood estimation"
+            },
+            {
+              "id": "ml-entropy",
+              "title": "Information theory basics: entropy and cross-entropy"
+            }
+          ]
+        },
+        {
+          "id": "linear",
+          "title": "Linear models and regularisation",
+          "order": 6,
+          "entries": [
+            {
+              "id": "ml-glm",
+              "title": "Generalised linear models"
+            }
+          ]
+        },
+        {
+          "id": "classical",
+          "title": "KNN, SVM, trees, forests, boosting",
+          "order": 8,
+          "entries": [
+            {
+              "id": "ml-kernels",
+              "title": "Kernel methods in depth"
+            }
+          ]
+        },
+        {
+          "id": "clustering",
+          "title": "Clustering",
+          "order": 10,
+          "entries": [
+            {
+              "id": "ml-gmm",
+              "title": "Gaussian mixture models"
+            }
+          ]
+        },
+        {
+          "id": "reduction",
+          "title": "Dimensionality reduction",
+          "order": 11,
+          "entries": [
+            {
+              "id": "ml-autoencoders",
+              "title": "Autoencoders as non-linear reduction"
+            }
+          ]
+        },
+        {
+          "id": "training",
+          "title": "Training deep nets",
+          "order": 13,
+          "entries": [
+            {
+              "id": "ml-mixed-precision",
+              "title": "Mixed precision and hardware"
+            }
+          ]
+        },
+        {
+          "id": "cnn",
+          "title": "CNNs",
+          "order": 14,
+          "entries": [
+            {
+              "id": "ml-augmentation",
+              "title": "Data augmentation"
+            },
+            {
+              "id": "ml-detection",
+              "title": "Object detection at a glance"
+            }
+          ]
+        },
+        {
+          "id": "sequence",
+          "title": "Sequence models",
+          "order": 15,
+          "entries": [
+            {
+              "id": "ml-temporal-conv",
+              "title": "Temporal convolutions"
+            }
+          ]
+        },
+        {
+          "id": "transformers",
+          "title": "Attention and transformers",
+          "order": 16,
+          "entries": [
+            {
+              "id": "ml-positional",
+              "title": "Positional encodings in depth"
+            }
+          ]
+        },
+        {
+          "id": "track",
+          "title": "One applied track",
+          "order": 17,
+          "entries": [
+            {
+              "id": "ml-track-vision",
+              "title": "Track opener: computer vision pipelines"
+            },
+            {
+              "id": "ml-track-recsys",
+              "title": "Track opener: recommender systems"
+            },
+            {
+              "id": "ml-track-tabular",
+              "title": "Track opener: tabular and time-series forecasting"
+            },
+            {
+              "id": "ml-track-mlops",
+              "title": "Track opener: MLOps and explainability"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

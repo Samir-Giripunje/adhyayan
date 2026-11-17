@@ -1,0 +1,175 @@
+export default {
+  case: 'dsa',
+  course: { id: 'dsa-interviews', title: 'DSA for interviews', archetype: 'pattern-track', unit_prefix: 'dsa', first_unit: 0 },
+  prefix: 'dsa',
+  minutes: { route: { u: 10, s2: 23, s3: 28, b: 36 }, optional: { u: 10, s2: 20, s3: 26, b: 34 } },
+  intent: {
+    goal_text: 'DSA for interviews', pasted: [],
+    chips: { level: 'some', target: 'interview', depth: 'working', daily_min: 90, days: ['mon', 'tue', 'wed', 'thu', 'sat'] },
+    parsed_from: [{ chip: 'target', phrase: 'interviews' }],
+  },
+  outcomes: [
+    { id: 'o1', text: 'Recognise the pattern from an unlabelled problem', observable: 'the named pattern for an unseen problem within two minutes, before coding' },
+    { id: 'o2', text: 'Implement the core pattern families with correct invariants', observable: 'a passing solution to an unseen problem with its invariant stated' },
+    { id: 'o3', text: 'State and justify time and space complexity', observable: 'a complexity claim for a solution with a one-line justification' },
+    { id: 'o4', text: 'Run a 45-minute interview round: clarify, brute force, optimise, test', observable: 'a timed round with each of the four phases visible in the notes' },
+  ],
+  exclusions: [
+    { text: 'Competitive-programming-only structures (segment trees, FFT, suffix automata)', why: 'Rare in interviews at this level' },
+    { text: 'System design beyond a single data structure', why: 'A separate course; U21 covers data-structure design only' },
+  ],
+  sources: [
+    { id: 'roadmap-dsa', kind: 'roadmap.sh', ref: 'https://roadmap.sh/datastructures-and-algorithms', fetched: '2026-11-17' },
+    { id: 'roadmap-leetcode', kind: 'roadmap.sh', ref: 'https://roadmap.sh/leetcode', fetched: '2026-11-17' },
+    { id: 'neetcode-150', kind: 'sheet', ref: 'https://neetcode.io/practice', fetched: '2026-11-17' },
+    { id: 'blind-75', kind: 'sheet', ref: 'https://leetcode.com/discuss/general-discussion/460599/blind-75-leetcode-questions', fetched: '2026-11-17' },
+    { id: 'striver-a2z', kind: 'sheet', ref: 'https://takeuforward.org/strivers-a2z-dsa-course/', fetched: '2026-11-17' },
+  ],
+  sourcesFor: { m: ['neetcode-150', 'roadmap-dsa'], r: ['neetcode-150', 'striver-a2z'], o: ['striver-a2z'] },
+  generatedOnly: [],
+  closureStages: [],
+  stages: [
+    { id: 'p0', title: 'Toolkit', outcome: ['o3'], foundation: true, estimate: 4, assumes: ['basic Python'], units: [
+      { n: 0, section: 'toolkit', title: 'Complexity, recursion, Python collections, problem routine', serves: 'o3', topics: [
+        ['dsa-big-o', 'Big-O: time and space complexity', 'm', 's3', 'p'],
+        ['dsa-recursion', 'Recursion and the call stack', 'm', 's3', 'p'],
+        ['dsa-collections', 'Python collections for interviews', 'm', 's2', 'q'],
+        ['dsa-routine', 'A problem-solving routine', 'r', 'u', 'q']],
+        ideas: ['Big-O of nested loops over two arrays', 'Fibonacci: recursion tree and call-stack depth', 'Counter vs dict vs defaultdict for counting', 'deque vs list for a queue', 'heapq for the k smallest', 'Write the four-step routine for Two Sum', 'Space complexity of recursive DFS', 'Amortised append on a Python list'] }] },
+    { id: 'p1', title: 'Linear patterns', outcome: ['o2'], estimate: 27, assumes: [], units: [
+      { n: 1, section: 'hashing', title: 'Arrays and hashing', serves: 'o2', topics: [
+        ['dsa-hash-lookup', 'Hash maps for O(1) lookup', 'm', 's2', 'c'],
+        ['dsa-frequency', 'Frequency counting', 'm', 's2', 'c'],
+        ['dsa-prefix-sums', 'Prefix sums', 'm', 'u', 'p'],
+        ['dsa-in-place', 'Arrays in place: swaps and overwrite', 'm', 'u', 'p'],
+        ['dsa-grouping-keys', 'Encoding and grouping keys', 'r', 's2', 'p', 22]],
+        ideas: ['LC 1 Two Sum', 'LC 217 Contains Duplicate', 'LC 242 Valid Anagram', 'LC 49 Group Anagrams', 'LC 347 Top K Frequent Elements', 'LC 238 Product of Array Except Self', 'LC 36 Valid Sudoku', 'LC 128 Longest Consecutive Sequence', 'LC 271 Encode and Decode Strings', 'LC 560 Subarray Sum Equals K'] },
+      { n: 2, section: 'two-pointers', title: 'Two pointers', serves: 'o2', after: [1], topics: [
+        ['dsa-opposite-pointers', 'Opposite-end pointers on sorted arrays', 'm', 's2', 'c'],
+        ['dsa-fast-slow', 'Fast and slow pointers', 'm', 's2', 'c'],
+        ['dsa-pointers-vs-hashing', 'When two pointers beat hashing', 'm', 'u', 'p'],
+        ['dsa-partitioning', 'Partitioning with two pointers', 'r', 's2', 'p', 22]],
+        ideas: ['LC 125 Valid Palindrome', 'LC 167 Two Sum II', 'LC 15 3Sum', 'LC 11 Container With Most Water', 'LC 42 Trapping Rain Water', 'LC 26 Remove Duplicates from Sorted Array', 'LC 75 Sort Colors', 'LC 283 Move Zeroes'] },
+      { n: 3, section: 'stack', title: 'Stack and monotonic stack', serves: 'o2', topics: [
+        ['dsa-stack-matching', 'Stack for matching and undo', 'm', 's2', 'c'],
+        ['dsa-monotonic-stack', 'Monotonic stack: next greater element', 'm', 's2', 'c'],
+        ['dsa-stack-amortised', 'Stack invariants and amortised cost', 'm', 'u', 'p'],
+        ['dsa-expression-eval', 'Stack-based expression evaluation', 'r', 's2', 'p']],
+        ideas: ['LC 20 Valid Parentheses', 'LC 155 Min Stack', 'LC 150 Evaluate Reverse Polish Notation', 'LC 22 Generate Parentheses', 'LC 739 Daily Temperatures', 'LC 853 Car Fleet', 'LC 84 Largest Rectangle in Histogram', 'LC 496 Next Greater Element I'] },
+      { n: 4, section: 'binary-search', title: 'Binary search on index and on answer', serves: 'o2', after: [1], topics: [
+        ['dsa-binary-search-index', 'Binary search on a sorted index', 'm', 's2', 'c'],
+        ['dsa-binary-search-answer', 'Binary search on the answer', 'm', 's2', 'c'],
+        ['dsa-loop-invariants', 'Loop invariants and off-by-one', 'm', 'u', 'p'],
+        ['dsa-rotated-2d', 'Search in rotated and 2-D arrays', 'r', 's2', 'p']],
+        ideas: ['LC 704 Binary Search', 'LC 74 Search a 2D Matrix', 'LC 875 Koko Eating Bananas', 'LC 153 Find Minimum in Rotated Sorted Array', 'LC 33 Search in Rotated Sorted Array', 'LC 981 Time Based Key-Value Store', 'LC 4 Median of Two Sorted Arrays', 'LC 1011 Capacity To Ship Packages Within D Days'] },
+      { n: 5, section: 'sliding-window', title: 'Sliding window', serves: 'o2', after: [2, 1], bench: 'one server-latency stream and one string corpus used by every topic', topics: [
+        ['dsa-fixed-window', 'Fixed-size window, running aggregate', 'm', 'u', 'p', 12, { kcs: ['Slide a fixed window by adding the new element and removing the old one'], ideas: ['LC 121 Best Time to Buy and Sell Stock', 'Moving average of the latency stream over 60 samples', 'Max sum of any k consecutive latencies', 'Count windows whose average exceeds a threshold', 'LC 643 Maximum Average Subarray I', 'LC 1456 Maximum Number of Vowels in a Substring'] }],
+        ['dsa-variable-window', 'Variable window: expand, then shrink while invalid', 'm', 's2', 'c', 25, { kcs: ['Grow the right edge and shrink the left edge while the window is invalid', 'State the window invariant that makes each element enter and leave once'], ideas: ['LC 3 Longest Substring Without Repeating Characters', 'LC 209 Minimum Size Subarray Sum', 'Longest latency run under a budget', 'LC 1004 Max Consecutive Ones III', 'LC 904 Fruit Into Baskets', 'Shortest window with sum ≥ target on the stream'] }],
+        ['dsa-frequency-window', 'Window with a frequency map', 'm', 's2', 'c', 25, { kcs: ['Maintain counts in a hash map as the window moves', 'Track how many characters still need matching to test validity in O(1)'], ideas: ['LC 424 Longest Repeating Character Replacement', 'LC 567 Permutation in String', 'LC 76 Minimum Window Substring', 'LC 438 Find All Anagrams in a String', 'Smallest corpus window covering three keywords', 'LC 30 Substring with Concatenation of All Words'] }],
+        ['dsa-deque-window', 'Monotonic deque window', 'r', 's2', 'p', 25, { kcs: ['Keep a deque of candidate indices in decreasing value order', 'Pop expired indices from the front as the window slides'], ideas: ['LC 239 Sliding Window Maximum', 'Rolling max latency over the last 100 samples', 'LC 1438 Longest Continuous Subarray With Absolute Diff ≤ Limit', 'LC 862 Shortest Subarray with Sum at Least K', 'Rolling min of the stream for alerting', 'LC 1696 Jump Game VI'] }],
+        ['dsa-window-fails', 'When it fails: negative numbers → prefix sums', 'm', 'u', 'p', 12, { kcs: ['Shrinking breaks with negative numbers; use prefix sums with a hash map instead'], ideas: ['LC 560 Subarray Sum Equals K', 'Show a negative-number input that breaks the shrink loop', 'LC 525 Contiguous Array', 'LC 974 Subarray Sums Divisible by K', 'Explain why the window invariant needs non-negative values', 'Rewrite a broken window solution with prefix sums'] }]] },
+      { n: 6, section: 'linked-list', title: 'Linked list', serves: 'o2', topics: [
+        ['dsa-reverse-list', 'Reversing a linked list', 'm', 's2', 'c'],
+        ['dsa-merge-lists', 'Merging and splitting lists', 'm', 's2', 'c'],
+        ['dsa-dummy-heads', 'Dummy heads and pointer bookkeeping', 'm', 'u', 'p'],
+        ['dsa-list-cycles', 'Cycle detection with fast and slow pointers', 'r', 's2', 'p'],
+        ['dsa-lru-list', 'LRU cache with a doubly linked list', 'o', 's2', 'p']],
+        ideas: ['LC 206 Reverse Linked List', 'LC 21 Merge Two Sorted Lists', 'LC 143 Reorder List', 'LC 19 Remove Nth Node From End of List', 'LC 141 Linked List Cycle', 'LC 23 Merge k Sorted Lists', 'LC 2 Add Two Numbers', 'LC 25 Reverse Nodes in k-Group'] }] },
+    { id: 'p2', title: 'Trees and graphs', outcome: ['o2'], estimate: 28, assumes: [], units: [
+      { n: 7, section: 'trees', title: 'Trees: DFS, BFS, BST', serves: 'o2', after: [6, '0.2'], topics: [
+        ['dsa-tree-dfs', 'Tree traversal with DFS', 'm', 's2', 'c'],
+        ['dsa-tree-bfs', 'Level-order traversal with BFS', 'm', 's2', 'c'],
+        ['dsa-bst', 'Binary search tree properties', 'm', 's2', 'p'],
+        ['dsa-tree-recursion', 'Recursion on trees: height, diameter, balance', 'm', 'u', 'p'],
+        ['dsa-lca', 'Lowest common ancestor', 'm', 'u', 'p'],
+        ['dsa-serialise-tree', 'Serialising and rebuilding trees', 'r', 's2', 'p']],
+        ideas: ['LC 226 Invert Binary Tree', 'LC 104 Maximum Depth of Binary Tree', 'LC 543 Diameter of Binary Tree', 'LC 102 Binary Tree Level Order Traversal', 'LC 98 Validate Binary Search Tree', 'LC 235 Lowest Common Ancestor of a BST', 'LC 297 Serialize and Deserialize Binary Tree', 'LC 105 Construct Binary Tree from Preorder and Inorder'] },
+      { n: 8, section: 'tries', title: 'Tries', serves: 'o2', topics: [
+        ['dsa-trie-build', 'Building a trie', 'm', 's2', 'c'],
+        ['dsa-trie-prefix', 'Prefix search and autocomplete', 'm', 's2', 'c'],
+        ['dsa-trie-word-search', 'Word search with a trie and backtracking', 'r', 'u', 'p']],
+        ideas: ['LC 208 Implement Trie', 'LC 211 Design Add and Search Words', 'LC 212 Word Search II', 'LC 1268 Search Suggestions System', 'LC 648 Replace Words', 'LC 720 Longest Word in Dictionary', 'LC 677 Map Sum Pairs'] },
+      { n: 9, section: 'heaps', title: 'Heaps and top-k', serves: 'o2', after: [7], topics: [
+        ['dsa-heap-ops', 'Heap operations and heapq', 'm', 's2', 'c'],
+        ['dsa-top-k', 'Top-k with a bounded heap', 'm', 's2', 'c'],
+        ['dsa-two-heaps', 'Two heaps for a running median', 'm', 'u', 'p'],
+        ['dsa-k-way-merge', 'K-way merge', 'r', 's2', 'p']],
+        ideas: ['LC 703 Kth Largest Element in a Stream', 'LC 1046 Last Stone Weight', 'LC 973 K Closest Points to Origin', 'LC 215 Kth Largest Element in an Array', 'LC 621 Task Scheduler', 'LC 295 Find Median from Data Stream', 'LC 355 Design Twitter', 'LC 23 Merge k Sorted Lists'] },
+      { n: 10, section: 'backtracking', title: 'Backtracking', serves: 'o2', topics: [
+        ['dsa-subsets', 'Subsets and the decision tree', 'm', 's2', 'c'],
+        ['dsa-permutations', 'Permutations and combinations', 'm', 's2', 'c'],
+        ['dsa-pruning', 'Pruning and constraint checks', 'm', 'u', 'p'],
+        ['dsa-n-queens', 'N-Queens and board search', 'r', 's2', 'p'],
+        ['dsa-backtrack-memo', 'Backtracking with memoisation', 'o', 's2', 'p']],
+        ideas: ['LC 78 Subsets', 'LC 39 Combination Sum', 'LC 46 Permutations', 'LC 90 Subsets II', 'LC 40 Combination Sum II', 'LC 79 Word Search', 'LC 131 Palindrome Partitioning', 'LC 51 N-Queens'] },
+      { n: 11, section: 'graphs', title: 'Graphs: BFS/DFS, topological sort, union-find', serves: 'o2', topics: [
+        ['dsa-graph-traversal', 'Graph representations and BFS/DFS', 'm', 's2', 'c'],
+        ['dsa-grid-graphs', 'Grid graphs and islands', 'm', 's2', 'c'],
+        ['dsa-topo-sort', 'Topological sort', 'm', 'u', 'p'],
+        ['dsa-union-find', 'Union-find', 'm', 's2', 'p'],
+        ['dsa-directed-cycles', 'Cycle detection in directed graphs', 'r', 's2', 'p'],
+        ['dsa-bipartite', 'Bipartite checks', 'o', 's2', 'p']],
+        ideas: ['LC 200 Number of Islands', 'LC 133 Clone Graph', 'LC 695 Max Area of Island', 'LC 417 Pacific Atlantic Water Flow', 'LC 994 Rotting Oranges', 'LC 207 Course Schedule', 'LC 210 Course Schedule II', 'LC 684 Redundant Connection', 'LC 323 Number of Connected Components'] },
+      { n: 12, section: 'advanced-graphs', title: 'Advanced graphs', serves: 'o2', after: [11, 9], topics: [
+        ['dsa-dijkstra', "Dijkstra's shortest paths", 'm', 's2', 'c'],
+        ['dsa-mst', 'Minimum spanning trees', 'm', 's2', 'c'],
+        ['dsa-bellman-ford', 'Bellman-Ford and negative edges', 'r', 's2', 'p'],
+        ['dsa-a-star', 'A* search', 'o', 's2', 'p']],
+        ideas: ['LC 743 Network Delay Time', 'LC 1584 Min Cost to Connect All Points', 'LC 787 Cheapest Flights Within K Stops', 'LC 778 Swim in Rising Water', 'LC 332 Reconstruct Itinerary', 'LC 269 Alien Dictionary', 'LC 1631 Path With Minimum Effort'] }] },
+    { id: 'p3', title: 'Optimisation', outcome: ['o2'], estimate: 24, assumes: [], units: [
+      { n: 13, section: 'dp-1d', title: '1-D DP', serves: 'o2', after: ['0.2'], topics: [
+        ['dsa-memoisation', 'From recursion to memoisation', 'm', 's2', 'c'],
+        ['dsa-tabulation', 'Bottom-up tabulation', 'm', 's2', 'c'],
+        ['dsa-dp-state', 'State definition and transitions', 'm', 'u', 'p'],
+        ['dsa-decision-dp', 'House Robber and decision DPs', 'm', 'u', 'p'],
+        ['dsa-rolling-arrays', 'Space optimisation with rolling arrays', 'r', 's2', 'p']],
+        ideas: ['LC 70 Climbing Stairs', 'LC 746 Min Cost Climbing Stairs', 'LC 198 House Robber', 'LC 213 House Robber II', 'LC 5 Longest Palindromic Substring', 'LC 91 Decode Ways', 'LC 322 Coin Change', 'LC 300 Longest Increasing Subsequence', 'LC 139 Word Break'] },
+      { n: 14, section: 'dp-2d', title: '2-D DP', serves: 'o2', after: [13], topics: [
+        ['dsa-grid-dp', 'Grid paths DP', 'm', 's2', 'c'],
+        ['dsa-lcs', 'Longest common subsequence', 'm', 's2', 'c'],
+        ['dsa-knapsack', 'Knapsack DP', 'm', 'u', 'p'],
+        ['dsa-edit-distance', 'Edit distance', 'r', 's2', 'p'],
+        ['dsa-interval-dp', 'Interval DP', 'o', 's2', 'p']],
+        ideas: ['LC 62 Unique Paths', 'LC 1143 Longest Common Subsequence', 'LC 416 Partition Equal Subset Sum', 'LC 518 Coin Change II', 'LC 494 Target Sum', 'LC 72 Edit Distance', 'LC 97 Interleaving String', 'LC 312 Burst Balloons'] },
+      { n: 15, section: 'greedy', title: 'Greedy', serves: 'o2', topics: [
+        ['dsa-greedy-choice', 'Greedy choice and exchange arguments', 'm', 's2', 'c'],
+        ['dsa-jump-game', 'Jump game and reachability', 'm', 's2', 'c'],
+        ['dsa-greedy-fails', 'When greedy fails: counterexamples', 'm', 'u', 'p'],
+        ['dsa-gas-station', 'Gas station and circular greedy', 'r', 's2', 'p']],
+        ideas: ['LC 53 Maximum Subarray', 'LC 55 Jump Game', 'LC 45 Jump Game II', 'LC 134 Gas Station', 'LC 846 Hand of Straights', 'LC 1899 Merge Triplets to Form Target', 'LC 763 Partition Labels', 'LC 678 Valid Parenthesis String'] },
+      { n: 16, section: 'intervals', title: 'Intervals', serves: 'o2', topics: [
+        ['dsa-merge-intervals', 'Merging intervals', 'm', 's2', 'c'],
+        ['dsa-meeting-rooms', 'Meeting rooms with a sweep', 'm', 's2', 'c'],
+        ['dsa-insert-intervals', 'Insert and remove intervals', 'r', 'u', 'p'],
+        ['dsa-interval-scheduling', 'Interval scheduling maximisation', 'o', 's2', 'p']],
+        ideas: ['LC 57 Insert Interval', 'LC 56 Merge Intervals', 'LC 435 Non-overlapping Intervals', 'LC 252 Meeting Rooms', 'LC 253 Meeting Rooms II', 'LC 1851 Minimum Interval to Include Each Query', 'LC 986 Interval List Intersections'] },
+      { n: 17, section: 'math', title: 'Math and geometry', serves: 'o2', topics: [
+        ['dsa-matrix-rotation', 'Matrix rotation and spiral order', 'm', 's2', 'c'],
+        ['dsa-fast-power', 'Fast power and modular arithmetic', 'm', 's2', 'c'],
+        ['dsa-geometry-counting', 'Detecting squares and geometry counting', 'r', 'u', 'p']],
+        ideas: ['LC 48 Rotate Image', 'LC 54 Spiral Matrix', 'LC 73 Set Matrix Zeroes', 'LC 202 Happy Number', 'LC 66 Plus One', 'LC 50 Pow(x, n)', 'LC 43 Multiply Strings', 'LC 2013 Detect Squares'] },
+      { n: 18, section: 'bits', title: 'Bit manipulation', serves: 'o2', topics: [
+        ['dsa-bit-tricks', 'Bit tricks: masks, XOR and counting bits', 'm', 's2', 'c'],
+        ['dsa-single-number', 'Single number and missing number', 'r', 's2', 'c'],
+        ['dsa-bitmask-dp', 'Bitmask DP', 'o', 's2', 'p']],
+        ideas: ['LC 136 Single Number', 'LC 191 Number of 1 Bits', 'LC 338 Counting Bits', 'LC 190 Reverse Bits', 'LC 268 Missing Number', 'LC 371 Sum of Two Integers', 'LC 7 Reverse Integer'] }] },
+    { id: 'p4', title: 'Interview performance', outcome: ['o1', 'o4'], estimate: 10, assumes: [], units: [
+      { n: 19, section: 'blind-rounds', title: 'Mixed blind-pattern rounds', serves: 'o1', after: [12, 18], topics: [
+        ['dsa-blind-linear', 'Blind round: arrays, windows and pointers', 'm', 's2', 'c'],
+        ['dsa-blind-nonlinear', 'Blind round: trees, graphs and DP', 'm', 's2', 'c'],
+        ['dsa-pattern-from-gist', 'Recognising the pattern from the gist', 'r', 's2', 'p']],
+        ideas: ['Unlabelled: longest subarray with at most two distinct values', 'Unlabelled: minimum days to ship packages', 'Unlabelled: number of provinces', 'Unlabelled: coin change with limited coins', 'Name the pattern from a two-line gist', 'Unlabelled: next warmer day', 'Unlabelled: merge overlapping bookings', 'Unlabelled: shortest path with one free edge'] },
+      { n: 20, section: 'protocol', title: 'Interview protocol', serves: 'o4', after: [19], topics: [
+        ['dsa-four-phases', 'Clarify, brute force, optimise, test', 'm', 's2', 'q'],
+        ['dsa-communicating', 'Communicating complexity and trade-offs', 'm', 's2', 'q'],
+        ['dsa-getting-unstuck', 'Handling hints and getting unstuck', 'o', 's2', 'q']],
+        ideas: ['Run the four phases on Two Sum out loud', 'Write clarifying questions for an ambiguous string problem', 'Present brute force before optimising for 3Sum', 'Test a solution with edge cases before the interviewer asks', 'Explain a time–space trade-off in one sentence', 'Recover after a hint without restarting'] },
+      { n: 21, section: 'design', title: 'Design a data structure', serves: 'o2', after: [9, 1], topics: [
+        ['dsa-design-lru', 'Design an LRU cache', 'm', 's2', 'c'],
+        ['dsa-design-time-kv', 'Design a time-based key-value store', 'm', 's2', 'c'],
+        ['dsa-design-min-stack', 'Design a min stack and a queue from stacks', 'm', 's2', 'p'],
+        ['dsa-design-rate-limiter', "Design a rate limiter's core structure", 'r', 's2', 'p']],
+        ideas: ['LC 146 LRU Cache', 'LC 981 Time Based Key-Value Store', 'LC 155 Min Stack', 'LC 232 Implement Queue using Stacks', 'LC 359 Logger Rate Limiter', 'LC 460 LFU Cache', 'LC 380 Insert Delete GetRandom O(1)', 'LC 1146 Snapshot Array'] }] },
+  ],
+  groups: {},
+};

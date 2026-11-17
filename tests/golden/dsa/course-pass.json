@@ -1,0 +1,124 @@
+{
+  "course": {
+    "id": "dsa-interviews",
+    "title": "DSA for interviews",
+    "archetype": "pattern-track",
+    "unit_prefix": "dsa",
+    "first_unit": 0
+  },
+  "outcomes": [
+    {
+      "id": "o1",
+      "text": "Recognise the pattern from an unlabelled problem",
+      "observable": "the named pattern for an unseen problem within two minutes, before coding"
+    },
+    {
+      "id": "o2",
+      "text": "Implement the core pattern families with correct invariants",
+      "observable": "a passing solution to an unseen problem with its invariant stated"
+    },
+    {
+      "id": "o3",
+      "text": "State and justify time and space complexity",
+      "observable": "a complexity claim for a solution with a one-line justification"
+    },
+    {
+      "id": "o4",
+      "text": "Run a 45-minute interview round: clarify, brute force, optimise, test",
+      "observable": "a timed round with each of the four phases visible in the notes"
+    }
+  ],
+  "exclusions": [
+    {
+      "text": "Competitive-programming-only structures (segment trees, FFT, suffix automata)",
+      "why": "Rare in interviews at this level"
+    },
+    {
+      "text": "System design beyond a single data structure",
+      "why": "A separate course; U21 covers data-structure design only"
+    }
+  ],
+  "stages": [
+    {
+      "id": "p0",
+      "title": "Toolkit",
+      "outcome": [
+        "o3"
+      ],
+      "assumes": [
+        "basic Python"
+      ],
+      "provides": [
+        "Complexity, recursion, Python collections, problem routine"
+      ],
+      "topic_estimate": 4,
+      "foundation": true
+    },
+    {
+      "id": "p1",
+      "title": "Linear patterns",
+      "outcome": [
+        "o2"
+      ],
+      "assumes": [],
+      "provides": [
+        "Arrays and hashing",
+        "Two pointers",
+        "Stack and monotonic stack",
+        "Binary search on index and on answer",
+        "Sliding window",
+        "Linked list"
+      ],
+      "topic_estimate": 27
+    },
+    {
+      "id": "p2",
+      "title": "Trees and graphs",
+      "outcome": [
+        "o2"
+      ],
+      "assumes": [],
+      "provides": [
+        "Trees: DFS, BFS, BST",
+        "Tries",
+        "Heaps and top-k",
+        "Backtracking",
+        "Graphs: BFS/DFS, topological sort, union-find",
+        "Advanced graphs"
+      ],
+      "topic_estimate": 28
+    },
+    {
+      "id": "p3",
+      "title": "Optimisation",
+      "outcome": [
+        "o2"
+      ],
+      "assumes": [],
+      "provides": [
+        "1-D DP",
+        "2-D DP",
+        "Greedy",
+        "Intervals",
+        "Math and geometry",
+        "Bit manipulation"
+      ],
+      "topic_estimate": 24
+    },
+    {
+      "id": "p4",
+      "title": "Interview performance",
+      "outcome": [
+        "o1",
+        "o4"
+      ],
+      "assumes": [],
+      "provides": [
+        "Mixed blind-pattern rounds",
+        "Interview protocol",
+        "Design a data structure"
+      ],
+      "topic_estimate": 10
+    }
+  ]
+}

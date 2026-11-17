@@ -1,0 +1,2924 @@
+{
+  "schema": "adhy.course/1",
+  "id": "machine-learning",
+  "version": 1,
+  "title": "Machine Learning",
+  "archetype": "field",
+  "scope_class": "field",
+  "goal": {
+    "text": "Machine Learning",
+    "target": "job",
+    "level": "rusty",
+    "depth": "working",
+    "fork": {
+      "question": "Which kind of machine learning do you want?",
+      "chosen": "applied",
+      "cards": [
+        {
+          "id": "applied",
+          "label": "Applied ML engineer",
+          "stages": [
+            "Orientation",
+            "Foundations",
+            "Supervised core",
+            "Classical models and workflow",
+            "Unsupervised",
+            "Deep learning core",
+            "Specialise and ship"
+          ]
+        },
+        {
+          "id": "theory",
+          "label": "ML theory",
+          "stages": [
+            "Probability and linear algebra",
+            "Statistical learning theory",
+            "Optimisation",
+            "Kernels and Bayesian methods"
+          ]
+        },
+        {
+          "id": "llm-apps",
+          "label": "ML for LLM apps",
+          "stages": [
+            "Foundations",
+            "Embeddings and retrieval",
+            "Prompting and evaluation",
+            "Fine-tuning basics"
+          ]
+        },
+        {
+          "id": "interview",
+          "label": "Interview-focused",
+          "stages": [
+            "Core models",
+            "Evaluation",
+            "ML system design",
+            "Mock rounds"
+          ]
+        }
+      ]
+    }
+  },
+  "budget": {
+    "daily_min": 90,
+    "days": [
+      "mon",
+      "tue",
+      "thu",
+      "sat"
+    ],
+    "review_min": 23,
+    "test_share": 0.4,
+    "weekly_slot": "sat"
+  },
+  "outcomes": [
+    {
+      "id": "o1",
+      "text": "Prepare tabular data without leakage and justify each transform",
+      "observable": "a preprocessing pipeline whose every step is fitted on training folds only, with a one-line reason per transform"
+    },
+    {
+      "id": "o2",
+      "text": "Train, tune and honestly evaluate linear, tree and boosted models with cross-validation",
+      "observable": "a cross-validated comparison of three model families with a held-out test score"
+    },
+    {
+      "id": "o3",
+      "text": "Find and explain structure with clustering and PCA",
+      "observable": "a clustering and a PCA plot of a dataset with a written interpretation"
+    },
+    {
+      "id": "o4",
+      "text": "Train and debug a small neural network in PyTorch",
+      "observable": "a trained network with learning curves and one diagnosed training failure"
+    },
+    {
+      "id": "o5",
+      "text": "Explain each model in an interview, including how it fails",
+      "observable": "a recorded walk-through of a capstone model covering its assumptions and failure modes"
+    }
+  ],
+  "exclusions": [
+    {
+      "text": "Reinforcement learning beyond basics",
+      "why": "Not on the applied-engineer route"
+    },
+    {
+      "text": "Proofs beyond what the route uses",
+      "why": "Working depth proves what it applies; the rest is a depth thread"
+    },
+    {
+      "text": "MLOps beyond monitoring basics",
+      "why": "Covered only by the optional MLOps track opener"
+    },
+    {
+      "text": "LLM fine-tuning",
+      "why": "Belongs to the \"ML for LLM apps\" fork"
+    }
+  ],
+  "committed_route": {
+    "version": 1,
+    "topics": [
+      "ml-what-is-ml",
+      "ml-problem-types",
+      "ml-workflow",
+      "ml-when-not",
+      "ml-python-data",
+      "ml-numpy",
+      "ml-broadcasting",
+      "ml-pandas",
+      "ml-joins-reshape",
+      "ml-plotting",
+      "ml-vectors",
+      "ml-matrices",
+      "ml-least-squares",
+      "ml-eigen",
+      "ml-svd",
+      "ml-derivatives",
+      "ml-gradient",
+      "ml-chain-rule",
+      "ml-gradient-descent",
+      "ml-convexity",
+      "ml-distributions",
+      "ml-expectation",
+      "ml-bayes",
+      "ml-sampling-ci",
+      "ml-hypothesis-tests",
+      "ml-eda",
+      "ml-imputation",
+      "ml-encoding",
+      "ml-scaling",
+      "ml-feature-eng",
+      "ml-leakage",
+      "ml-linear-regression",
+      "ml-fit-gd",
+      "ml-logistic",
+      "ml-regularisation",
+      "ml-poly-features",
+      "ml-coefficients",
+      "ml-splits-leakage",
+      "ml-accuracy-lies",
+      "ml-confusion-matrix",
+      "ml-f1-auc",
+      "ml-calibration",
+      "ml-cross-validation",
+      "ml-bias-variance",
+      "ml-learning-curves",
+      "ml-knn",
+      "ml-decision-trees",
+      "ml-random-forests",
+      "ml-boosting",
+      "ml-svm",
+      "ml-naive-bayes",
+      "ml-sklearn-pipelines",
+      "ml-hyperparam-search",
+      "ml-nested-cv",
+      "ml-imbalance",
+      "ml-tracking",
+      "ml-kmeans",
+      "ml-choosing-k",
+      "ml-hierarchical",
+      "ml-dbscan",
+      "ml-pca",
+      "ml-explained-variance",
+      "ml-tsne-umap",
+      "ml-feature-selection",
+      "ml-perceptron",
+      "ml-mlp",
+      "ml-nn-losses",
+      "ml-backprop",
+      "ml-autograd",
+      "ml-training-loop",
+      "ml-optimisers",
+      "ml-lr-schedules",
+      "ml-init-norm",
+      "ml-dropout",
+      "ml-debug-training",
+      "ml-convolutions",
+      "ml-pooling-stride",
+      "ml-cnn-architectures",
+      "ml-transfer-vision",
+      "ml-sequence-data",
+      "ml-rnn",
+      "ml-lstm-gru",
+      "ml-seq2seq",
+      "ml-attention",
+      "ml-self-attention",
+      "ml-transformer-block",
+      "ml-pretraining",
+      "ml-framing",
+      "ml-monitoring",
+      "ml-track-nlp",
+      "ml-nlp-finetune",
+      "ml-capstone-scope",
+      "ml-capstone-iterate",
+      "ml-capstone-walkthrough"
+    ],
+    "from": {
+      "depth": "working",
+      "picks": {
+        "ml-track": "ml-track-nlp"
+      },
+      "kept_threads": [],
+      "diffs": []
+    }
+  },
+  "completion": {
+    "rule": "full-proof-or-kept",
+    "final": "final-test"
+  },
+  "sources": [
+    {
+      "id": "roadmap-ml",
+      "kind": "roadmap.sh",
+      "ref": "https://roadmap.sh/machine-learning",
+      "fetched": "2026-11-17",
+      "hash": "1b1a7cec67527077e7de5dad35cb7f94979e2d9e18f27f112b39d55dc1376352"
+    },
+    {
+      "id": "islp",
+      "kind": "toc",
+      "ref": "An Introduction to Statistical Learning with Python (2023), table of contents",
+      "fetched": "2026-11-17",
+      "hash": "5cf56d38f00ef790c2e2e46664dec7cf71462259e4ec700d0ed36b45bfdece2d"
+    },
+    {
+      "id": "cs229",
+      "kind": "syllabus",
+      "ref": "https://cs229.stanford.edu/syllabus.html",
+      "fetched": "2026-11-17",
+      "hash": "3a5b5e613e46b8088aca52e9985972f69eb6f381e9594ab0b957fb767e35fa5d"
+    }
+  ],
+  "stages": [
+    {
+      "id": "p0",
+      "title": "Orientation",
+      "outcome": [],
+      "units": [
+        "ml-u0-orientation"
+      ],
+      "exam": null,
+      "provisional": false
+    },
+    {
+      "id": "p1",
+      "title": "Foundations",
+      "outcome": [],
+      "units": [
+        "ml-u1-python",
+        "ml-u2-linalg",
+        "ml-u3-calculus",
+        "ml-u4-probability"
+      ],
+      "exam": "stage@1",
+      "provisional": true
+    },
+    {
+      "id": "p2a",
+      "title": "Supervised core",
+      "outcome": [
+        "o1",
+        "o2"
+      ],
+      "units": [
+        "ml-u5-data-prep",
+        "ml-u6-linear",
+        "ml-u7-evaluation"
+      ],
+      "exam": "stage@1",
+      "provisional": true,
+      "split_of": "p2"
+    },
+    {
+      "id": "p2b",
+      "title": "Classical models and workflow",
+      "outcome": [
+        "o2"
+      ],
+      "units": [
+        "ml-u8-classical",
+        "ml-u9-pipelines"
+      ],
+      "exam": "stage@1",
+      "provisional": true,
+      "split_of": "p2"
+    },
+    {
+      "id": "p3",
+      "title": "Unsupervised",
+      "outcome": [
+        "o3"
+      ],
+      "units": [
+        "ml-u10-clustering",
+        "ml-u11-reduction"
+      ],
+      "exam": "stage@1",
+      "provisional": true
+    },
+    {
+      "id": "p4",
+      "title": "Deep learning core",
+      "outcome": [
+        "o4"
+      ],
+      "units": [
+        "ml-u12-nn-basics",
+        "ml-u13-training",
+        "ml-u14-cnn",
+        "ml-u15-sequence",
+        "ml-u16-transformers"
+      ],
+      "exam": "stage@1",
+      "provisional": true
+    },
+    {
+      "id": "p5",
+      "title": "Specialise and ship",
+      "outcome": [
+        "o5"
+      ],
+      "units": [
+        "ml-u17-track",
+        "ml-u18-capstone"
+      ],
+      "exam": null,
+      "provisional": true
+    }
+  ],
+  "placements": {
+    "ml-what-is-ml": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "via": [
+          "ml-eda",
+          "ml-pandas",
+          "ml-broadcasting",
+          "ml-numpy",
+          "ml-python-data",
+          "ml-problem-types"
+        ],
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u0-orientation",
+      "order": 1,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-problem-types": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "via": [
+          "ml-eda",
+          "ml-pandas",
+          "ml-broadcasting",
+          "ml-numpy",
+          "ml-python-data"
+        ],
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u0-orientation",
+      "order": 2,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-workflow": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u0-orientation",
+      "order": 3,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-when-not": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u0-orientation",
+      "order": 4,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-python-data": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "via": [
+          "ml-eda",
+          "ml-pandas",
+          "ml-broadcasting",
+          "ml-numpy"
+        ],
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u1-python",
+      "order": 5,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-numpy": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "via": [
+          "ml-eda",
+          "ml-pandas",
+          "ml-broadcasting"
+        ],
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u1-python",
+      "order": 6,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-broadcasting": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "via": [
+          "ml-eda",
+          "ml-pandas"
+        ],
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u1-python",
+      "order": 7,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-pandas": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "via": [
+          "ml-eda"
+        ],
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u1-python",
+      "order": 8,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-joins-reshape": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u1-python",
+      "order": 9,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-plotting": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u1-python",
+      "order": 10,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-vectors": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "via": [
+          "ml-eda",
+          "ml-bayes",
+          "ml-expectation",
+          "ml-distributions",
+          "ml-gradient-descent",
+          "ml-chain-rule",
+          "ml-gradient",
+          "ml-derivatives",
+          "ml-least-squares",
+          "ml-matrices"
+        ],
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u2-linalg",
+      "order": 11,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-matrices": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "via": [
+          "ml-eda",
+          "ml-bayes",
+          "ml-expectation",
+          "ml-distributions",
+          "ml-gradient-descent",
+          "ml-chain-rule",
+          "ml-gradient",
+          "ml-derivatives",
+          "ml-least-squares"
+        ],
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u2-linalg",
+      "order": 12,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-least-squares": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "via": [
+          "ml-eda",
+          "ml-bayes",
+          "ml-expectation",
+          "ml-distributions",
+          "ml-gradient-descent",
+          "ml-chain-rule",
+          "ml-gradient",
+          "ml-derivatives"
+        ],
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u2-linalg",
+      "order": 13,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-eigen": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u2-linalg",
+      "order": 14,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-svd": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u2-linalg",
+      "order": 15,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-tensors": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.1433,
+        "terms": {
+          "spine": 0,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "cs229"
+        ]
+      },
+      "unit": "ml-u2-linalg",
+      "order": 16,
+      "status": "planned",
+      "badges": [
+        "syllabus"
+      ]
+    },
+    "ml-derivatives": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "via": [
+          "ml-eda",
+          "ml-bayes",
+          "ml-expectation",
+          "ml-distributions",
+          "ml-gradient-descent",
+          "ml-chain-rule",
+          "ml-gradient"
+        ],
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u3-calculus",
+      "order": 17,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-gradient": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "via": [
+          "ml-eda",
+          "ml-bayes",
+          "ml-expectation",
+          "ml-distributions",
+          "ml-gradient-descent",
+          "ml-chain-rule"
+        ],
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u3-calculus",
+      "order": 18,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-chain-rule": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "via": [
+          "ml-eda",
+          "ml-bayes",
+          "ml-expectation",
+          "ml-distributions",
+          "ml-gradient-descent"
+        ],
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u3-calculus",
+      "order": 19,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-gradient-descent": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "via": [
+          "ml-eda",
+          "ml-bayes",
+          "ml-expectation",
+          "ml-distributions"
+        ],
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u3-calculus",
+      "order": 20,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-convexity": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u3-calculus",
+      "order": 21,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-distributions": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "via": [
+          "ml-eda",
+          "ml-bayes",
+          "ml-expectation"
+        ],
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u4-probability",
+      "order": 22,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-expectation": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "via": [
+          "ml-eda",
+          "ml-bayes"
+        ],
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u4-probability",
+      "order": 23,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-bayes": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "via": [
+          "ml-eda"
+        ],
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u4-probability",
+      "order": 24,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-sampling-ci": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u4-probability",
+      "order": 25,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-hypothesis-tests": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u4-probability",
+      "order": 26,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-mle": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.1433,
+        "terms": {
+          "spine": 0,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "cs229"
+        ]
+      },
+      "unit": "ml-u4-probability",
+      "order": 27,
+      "status": "planned",
+      "badges": [
+        "syllabus"
+      ]
+    },
+    "ml-entropy": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.1433,
+        "terms": {
+          "spine": 0,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "cs229"
+        ]
+      },
+      "unit": "ml-u4-probability",
+      "order": 28,
+      "status": "planned",
+      "badges": [
+        "syllabus"
+      ]
+    },
+    "ml-eda": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u5-data-prep",
+      "order": 29,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-imputation": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u5-data-prep",
+      "order": 30,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-encoding": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u5-data-prep",
+      "order": 31,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-scaling": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u5-data-prep",
+      "order": 32,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-feature-eng": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u5-data-prep",
+      "order": 33,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-leakage": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u5-data-prep",
+      "order": 34,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-linear-regression": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u6-linear",
+      "order": 35,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-fit-gd": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u6-linear",
+      "order": 36,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-logistic": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u6-linear",
+      "order": 37,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-regularisation": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u6-linear",
+      "order": 38,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-poly-features": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u6-linear",
+      "order": 39,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-coefficients": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u6-linear",
+      "order": 40,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-glm": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.1433,
+        "terms": {
+          "spine": 0,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "cs229"
+        ]
+      },
+      "unit": "ml-u6-linear",
+      "order": 41,
+      "status": "planned",
+      "badges": [
+        "syllabus"
+      ]
+    },
+    "ml-splits-leakage": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u7-evaluation",
+      "order": 42,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-accuracy-lies": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u7-evaluation",
+      "order": 43,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-confusion-matrix": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u7-evaluation",
+      "order": 44,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-f1-auc": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u7-evaluation",
+      "order": 45,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-calibration": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u7-evaluation",
+      "order": 46,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-cross-validation": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u7-evaluation",
+      "order": 47,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-bias-variance": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u7-evaluation",
+      "order": 48,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-learning-curves": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u7-evaluation",
+      "order": 49,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-knn": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u8-classical",
+      "order": 50,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-decision-trees": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u8-classical",
+      "order": 51,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-random-forests": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u8-classical",
+      "order": 52,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-boosting": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u8-classical",
+      "order": 53,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-svm": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u8-classical",
+      "order": 54,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-naive-bayes": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u8-classical",
+      "order": 55,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-kernels": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.1433,
+        "terms": {
+          "spine": 0,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "cs229"
+        ]
+      },
+      "unit": "ml-u8-classical",
+      "order": 56,
+      "status": "planned",
+      "badges": [
+        "syllabus"
+      ]
+    },
+    "ml-sklearn-pipelines": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u9-pipelines",
+      "order": 57,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-hyperparam-search": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u9-pipelines",
+      "order": 58,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-nested-cv": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u9-pipelines",
+      "order": 59,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-imbalance": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u9-pipelines",
+      "order": 60,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-tracking": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u9-pipelines",
+      "order": 61,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-kmeans": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o3",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u10-clustering",
+      "order": 62,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-choosing-k": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o3",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u10-clustering",
+      "order": 63,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-hierarchical": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o3",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u10-clustering",
+      "order": 64,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-dbscan": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u10-clustering",
+      "order": 65,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-gmm": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.1433,
+        "terms": {
+          "spine": 0,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "cs229"
+        ]
+      },
+      "unit": "ml-u10-clustering",
+      "order": 66,
+      "status": "planned",
+      "badges": [
+        "syllabus"
+      ]
+    },
+    "ml-pca": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o3",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u11-reduction",
+      "order": 67,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-explained-variance": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o3",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u11-reduction",
+      "order": 68,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-tsne-umap": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u11-reduction",
+      "order": 69,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-feature-selection": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u11-reduction",
+      "order": 70,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-autoencoders": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.1433,
+        "terms": {
+          "spine": 0,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "cs229"
+        ]
+      },
+      "unit": "ml-u11-reduction",
+      "order": 71,
+      "status": "planned",
+      "badges": [
+        "syllabus"
+      ]
+    },
+    "ml-perceptron": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u12-nn-basics",
+      "order": 72,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-mlp": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u12-nn-basics",
+      "order": 73,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-nn-losses": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u12-nn-basics",
+      "order": 74,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-backprop": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u12-nn-basics",
+      "order": 75,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-autograd": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u12-nn-basics",
+      "order": 76,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-training-loop": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u12-nn-basics",
+      "order": 77,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-universal-approx": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "llm-only-cap",
+        "score": 0.06,
+        "terms": {
+          "spine": 0,
+          "support": 0,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": []
+      },
+      "unit": "ml-u12-nn-basics",
+      "order": 78,
+      "status": "planned",
+      "badges": [
+        "generated-only"
+      ]
+    },
+    "ml-optimisers": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u13-training",
+      "order": 79,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-lr-schedules": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u13-training",
+      "order": 80,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-init-norm": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u13-training",
+      "order": 81,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-dropout": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u13-training",
+      "order": 82,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-debug-training": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u13-training",
+      "order": 83,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-mixed-precision": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.1433,
+        "terms": {
+          "spine": 0,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "cs229"
+        ]
+      },
+      "unit": "ml-u13-training",
+      "order": 84,
+      "status": "planned",
+      "badges": [
+        "syllabus"
+      ]
+    },
+    "ml-convolutions": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u14-cnn",
+      "order": 85,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-pooling-stride": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u14-cnn",
+      "order": 86,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-cnn-architectures": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u14-cnn",
+      "order": 87,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-transfer-vision": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u14-cnn",
+      "order": 88,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-augmentation": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.1433,
+        "terms": {
+          "spine": 0,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "cs229"
+        ]
+      },
+      "unit": "ml-u14-cnn",
+      "order": 89,
+      "status": "planned",
+      "badges": [
+        "syllabus"
+      ]
+    },
+    "ml-detection": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.1433,
+        "terms": {
+          "spine": 0,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "cs229"
+        ]
+      },
+      "unit": "ml-u14-cnn",
+      "order": 90,
+      "status": "planned",
+      "badges": [
+        "syllabus"
+      ]
+    },
+    "ml-sequence-data": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u15-sequence",
+      "order": 91,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-rnn": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u15-sequence",
+      "order": 92,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-lstm-gru": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u15-sequence",
+      "order": 93,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-seq2seq": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u15-sequence",
+      "order": 94,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-temporal-conv": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.1433,
+        "terms": {
+          "spine": 0,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "cs229"
+        ]
+      },
+      "unit": "ml-u15-sequence",
+      "order": 95,
+      "status": "planned",
+      "badges": [
+        "syllabus"
+      ]
+    },
+    "ml-attention": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u16-transformers",
+      "order": 96,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-self-attention": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u16-transformers",
+      "order": 97,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-transformer-block": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u16-transformers",
+      "order": 98,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-pretraining": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u16-transformers",
+      "order": 99,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-positional": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.1433,
+        "terms": {
+          "spine": 0,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "cs229"
+        ]
+      },
+      "unit": "ml-u16-transformers",
+      "order": 100,
+      "status": "planned",
+      "badges": [
+        "syllabus"
+      ]
+    },
+    "ml-efficient-attention": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "llm-only-cap",
+        "score": 0.06,
+        "terms": {
+          "spine": 0,
+          "support": 0,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": []
+      },
+      "unit": "ml-u16-transformers",
+      "order": 101,
+      "status": "planned",
+      "badges": [
+        "generated-only"
+      ]
+    },
+    "ml-framing": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o5",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u17-track",
+      "order": 102,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-monitoring": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o5",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u17-track",
+      "order": 103,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-track-nlp": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "pick-default",
+        "score": 0.6117,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0.1,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u17-track",
+      "order": 104,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-track-vision": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.1433,
+        "terms": {
+          "spine": 0,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "cs229"
+        ]
+      },
+      "unit": "ml-u17-track",
+      "order": 105,
+      "status": "planned",
+      "badges": [
+        "syllabus"
+      ]
+    },
+    "ml-track-recsys": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.1433,
+        "terms": {
+          "spine": 0,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "cs229"
+        ]
+      },
+      "unit": "ml-u17-track",
+      "order": 106,
+      "status": "planned",
+      "badges": [
+        "syllabus"
+      ]
+    },
+    "ml-track-tabular": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.1433,
+        "terms": {
+          "spine": 0,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "cs229"
+        ]
+      },
+      "unit": "ml-u17-track",
+      "order": 107,
+      "status": "planned",
+      "badges": [
+        "syllabus"
+      ]
+    },
+    "ml-track-mlops": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.1433,
+        "terms": {
+          "spine": 0,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "cs229"
+        ]
+      },
+      "unit": "ml-u17-track",
+      "order": 108,
+      "status": "planned",
+      "badges": [
+        "syllabus"
+      ]
+    },
+    "ml-nlp-finetune": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5867,
+        "terms": {
+          "spine": 1,
+          "support": 0.6667,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u17-track",
+      "order": 109,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-capstone-scope": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o5",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u18-capstone",
+      "order": 110,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-capstone-iterate": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o5",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u18-capstone",
+      "order": 111,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    },
+    "ml-capstone-walkthrough": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o5",
+        "sources": [
+          "roadmap-ml",
+          "islp"
+        ]
+      },
+      "unit": "ml-u18-capstone",
+      "order": 112,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh",
+        "book"
+      ]
+    }
+  },
+  "groups": {
+    "ml-track": {
+      "pick": 1,
+      "of": [
+        "ml-track-nlp",
+        "ml-track-vision",
+        "ml-track-recsys",
+        "ml-track-tabular",
+        "ml-track-mlops"
+      ],
+      "default": "ml-track-nlp"
+    }
+  },
+  "cadence": {
+    "recall_thresholds": [
+      10,
+      15,
+      20,
+      30
+    ],
+    "recall_repeat": 30,
+    "small_course": false,
+    "mocks": "end",
+    "interview_rounds": false
+  },
+  "resolution": {
+    "units_cut_for": [
+      "p0"
+    ],
+    "written": []
+  },
+  "overrides": []
+}

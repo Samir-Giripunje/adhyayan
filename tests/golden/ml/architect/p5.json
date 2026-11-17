@@ -1,0 +1,695 @@
+{
+  "stage": {
+    "id": "p5",
+    "title": "Specialise and ship",
+    "outcome": [
+      "o5"
+    ],
+    "assumes": [],
+    "provides": [
+      "One applied track",
+      "Capstone"
+    ]
+  },
+  "sections": [
+    {
+      "id": "track",
+      "title": "One applied track",
+      "rank": 1,
+      "source_ref": {
+        "source": "roadmap-ml",
+        "section": "One applied track"
+      }
+    },
+    {
+      "id": "capstone",
+      "title": "Capstone",
+      "rank": 2,
+      "source_ref": {
+        "source": "roadmap-ml",
+        "section": "Capstone"
+      }
+    }
+  ],
+  "topics": [
+    {
+      "id": "ml-framing",
+      "title": "Framing an ML problem for production",
+      "size": "standard",
+      "est_min": 23,
+      "section": "track",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-framing-k1",
+          "statement": "State what framing an ML problem for production is and when it applies"
+        },
+        {
+          "id": "ml-framing-k2",
+          "statement": "Work framing an ML problem for production by hand on a small example"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o5",
+          "reason": "Framing an ML problem for production is part of explain each model in an interview, including how it fails"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-transformer-block",
+          "reason": "Framing an ML problem for production builds on the transformer block"
+        },
+        {
+          "topic": "ml-imbalance",
+          "reason": "Framing an ML problem for production builds on class imbalance: weights and resampling"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "framing"
+      ],
+      "uses": [
+        "transformer block",
+        "imbalance"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "17.1"
+        },
+        {
+          "source": "islp",
+          "entry": "17.1"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small framing an ML problem for production example by hand",
+        "Predict the result of framing an ML problem for production on a tricky input",
+        "Find the bug in a broken framing an ML problem for production attempt",
+        "Explain framing an ML problem for production to a teammate in three sentences",
+        "Apply framing an ML problem for production to the unit bench",
+        "Build an edge case that breaks a naive use of framing an ML problem for production"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-monitoring",
+      "title": "Model evaluation in the wild: monitoring and drift",
+      "size": "big",
+      "est_min": 38,
+      "section": "track",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-monitoring-k1",
+          "statement": "State what model evaluation in the wild: monitoring and drift is and when it applies"
+        },
+        {
+          "id": "ml-monitoring-k2",
+          "statement": "Work model evaluation in the wild: monitoring and drift by hand on a small example"
+        },
+        {
+          "id": "ml-monitoring-k3",
+          "statement": "Choose model evaluation in the wild: monitoring and drift correctly and justify the choice"
+        },
+        {
+          "id": "ml-monitoring-k4",
+          "statement": "Recognise where model evaluation in the wild: monitoring and drift fails and what to use instead"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o5",
+          "reason": "Model evaluation in the wild: monitoring and drift is part of explain each model in an interview, including how it fails"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-framing",
+          "reason": "Model evaluation in the wild: monitoring and drift builds on framing an ML problem for production"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "monitoring"
+      ],
+      "uses": [
+        "framing"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "17.2"
+        },
+        {
+          "source": "islp",
+          "entry": "17.2"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small model evaluation in the wild: monitoring and drift example by hand",
+        "Predict the result of model evaluation in the wild: monitoring and drift on a tricky input",
+        "Find the bug in a broken model evaluation in the wild: monitoring and drift attempt",
+        "Explain model evaluation in the wild: monitoring and drift to a teammate in three sentences",
+        "Apply model evaluation in the wild: monitoring and drift to the unit bench",
+        "Build an edge case that breaks a naive use of model evaluation in the wild: monitoring and drift"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-track-nlp",
+      "title": "Track opener: NLP with pretrained transformers",
+      "size": "standard",
+      "est_min": 23,
+      "section": "track",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-track-nlp-k1",
+          "statement": "State what track opener: NLP with pretrained transformers is and when it applies"
+        },
+        {
+          "id": "ml-track-nlp-k2",
+          "statement": "Work track opener: NLP with pretrained transformers by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-monitoring",
+          "reason": "Track opener: NLP with pretrained transformers builds on model evaluation in the wild: monitoring and drift"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "track nlp"
+      ],
+      "uses": [
+        "monitoring"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "17.3"
+        },
+        {
+          "source": "islp",
+          "entry": "17.3"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small track opener: NLP with pretrained transformers example by hand",
+        "Predict the result of track opener: NLP with pretrained transformers on a tricky input",
+        "Find the bug in a broken track opener: NLP with pretrained transformers attempt",
+        "Explain track opener: NLP with pretrained transformers to a teammate in three sentences",
+        "Apply track opener: NLP with pretrained transformers to the unit bench",
+        "Build an edge case that breaks a naive use of track opener: NLP with pretrained transformers"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-track-vision",
+      "title": "Track opener: computer vision pipelines",
+      "size": "standard",
+      "est_min": 20,
+      "section": "track",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-track-vision-k1",
+          "statement": "State what track opener: computer vision pipelines is and when it applies"
+        },
+        {
+          "id": "ml-track-vision-k2",
+          "statement": "Work track opener: computer vision pipelines by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-monitoring",
+          "reason": "Track opener: computer vision pipelines builds on model evaluation in the wild: monitoring and drift"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "track vision"
+      ],
+      "uses": [
+        "monitoring"
+      ],
+      "sources": [
+        {
+          "source": "cs229",
+          "entry": "17.4"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small track opener: computer vision pipelines example by hand",
+        "Predict the result of track opener: computer vision pipelines on a tricky input",
+        "Find the bug in a broken track opener: computer vision pipelines attempt",
+        "Explain track opener: computer vision pipelines to a teammate in three sentences",
+        "Apply track opener: computer vision pipelines to the unit bench",
+        "Build an edge case that breaks a naive use of track opener: computer vision pipelines"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    },
+    {
+      "id": "ml-track-recsys",
+      "title": "Track opener: recommender systems",
+      "size": "standard",
+      "est_min": 20,
+      "section": "track",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-track-recsys-k1",
+          "statement": "State what track opener: recommender systems is and when it applies"
+        },
+        {
+          "id": "ml-track-recsys-k2",
+          "statement": "Work track opener: recommender systems by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-monitoring",
+          "reason": "Track opener: recommender systems builds on model evaluation in the wild: monitoring and drift"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "track recsys"
+      ],
+      "uses": [
+        "monitoring"
+      ],
+      "sources": [
+        {
+          "source": "cs229",
+          "entry": "17.5"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small track opener: recommender systems example by hand",
+        "Predict the result of track opener: recommender systems on a tricky input",
+        "Find the bug in a broken track opener: recommender systems attempt",
+        "Explain track opener: recommender systems to a teammate in three sentences",
+        "Apply track opener: recommender systems to the unit bench",
+        "Build an edge case that breaks a naive use of track opener: recommender systems"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    },
+    {
+      "id": "ml-track-tabular",
+      "title": "Track opener: tabular and time-series forecasting",
+      "size": "standard",
+      "est_min": 20,
+      "section": "track",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-track-tabular-k1",
+          "statement": "State what track opener: tabular and time-series forecasting is and when it applies"
+        },
+        {
+          "id": "ml-track-tabular-k2",
+          "statement": "Work track opener: tabular and time-series forecasting by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-monitoring",
+          "reason": "Track opener: tabular and time-series forecasting builds on model evaluation in the wild: monitoring and drift"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "track tabular"
+      ],
+      "uses": [
+        "monitoring"
+      ],
+      "sources": [
+        {
+          "source": "cs229",
+          "entry": "17.6"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small track opener: tabular and time-series forecasting example by hand",
+        "Predict the result of track opener: tabular and time-series forecasting on a tricky input",
+        "Find the bug in a broken track opener: tabular and time-series forecasting attempt",
+        "Explain track opener: tabular and time-series forecasting to a teammate in three sentences",
+        "Apply track opener: tabular and time-series forecasting to the unit bench",
+        "Build an edge case that breaks a naive use of track opener: tabular and time-series forecasting"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    },
+    {
+      "id": "ml-track-mlops",
+      "title": "Track opener: MLOps and explainability",
+      "size": "standard",
+      "est_min": 20,
+      "section": "track",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-track-mlops-k1",
+          "statement": "State what track opener: MLOps and explainability is and when it applies"
+        },
+        {
+          "id": "ml-track-mlops-k2",
+          "statement": "Work track opener: MLOps and explainability by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-monitoring",
+          "reason": "Track opener: MLOps and explainability builds on model evaluation in the wild: monitoring and drift"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "track mlops"
+      ],
+      "uses": [
+        "monitoring"
+      ],
+      "sources": [
+        {
+          "source": "cs229",
+          "entry": "17.7"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small track opener: MLOps and explainability example by hand",
+        "Predict the result of track opener: MLOps and explainability on a tricky input",
+        "Find the bug in a broken track opener: MLOps and explainability attempt",
+        "Explain track opener: MLOps and explainability to a teammate in three sentences",
+        "Apply track opener: MLOps and explainability to the unit bench",
+        "Build an edge case that breaks a naive use of track opener: MLOps and explainability"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    },
+    {
+      "id": "ml-nlp-finetune",
+      "title": "NLP track: fine-tuning and evaluating a text classifier",
+      "size": "standard",
+      "est_min": 29,
+      "section": "track",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-nlp-finetune-k1",
+          "statement": "State what nLP track: fine-tuning and evaluating a text classifier is and when it applies"
+        },
+        {
+          "id": "ml-nlp-finetune-k2",
+          "statement": "Work nLP track: fine-tuning and evaluating a text classifier by hand on a small example"
+        },
+        {
+          "id": "ml-nlp-finetune-k3",
+          "statement": "Choose nLP track: fine-tuning and evaluating a text classifier correctly and justify the choice"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-track-nlp",
+          "reason": "NLP track: fine-tuning and evaluating a text classifier builds on track opener: NLP with pretrained transformers"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "nlp finetune"
+      ],
+      "uses": [
+        "track nlp"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "17.8"
+        },
+        {
+          "source": "islp",
+          "entry": "17.8"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small nLP track: fine-tuning and evaluating a text classifier example by hand",
+        "Predict the result of nLP track: fine-tuning and evaluating a text classifier on a tricky input",
+        "Find the bug in a broken nLP track: fine-tuning and evaluating a text classifier attempt",
+        "Explain nLP track: fine-tuning and evaluating a text classifier to a teammate in three sentences",
+        "Apply nLP track: fine-tuning and evaluating a text classifier to the unit bench",
+        "Build an edge case that breaks a naive use of nLP track: fine-tuning and evaluating a text classifier"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-capstone-scope",
+      "title": "Capstone: scoping and baseline",
+      "size": "micro",
+      "est_min": 11,
+      "section": "capstone",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-capstone-scope-k1",
+          "statement": "State what capstone: scoping and baseline is and when it applies"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o5",
+          "reason": "Capstone: scoping and baseline is part of explain each model in an interview, including how it fails"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-monitoring",
+          "reason": "Capstone: scoping and baseline builds on model evaluation in the wild: monitoring and drift"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "capstone scope"
+      ],
+      "uses": [
+        "monitoring"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "18.1"
+        },
+        {
+          "source": "islp",
+          "entry": "18.1"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small capstone: scoping and baseline example by hand",
+        "Predict the result of capstone: scoping and baseline on a tricky input",
+        "Find the bug in a broken capstone: scoping and baseline attempt",
+        "Explain capstone: scoping and baseline to a teammate in three sentences",
+        "Apply capstone: scoping and baseline to the unit bench",
+        "Build an edge case that breaks a naive use of capstone: scoping and baseline"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-capstone-iterate",
+      "title": "Capstone: iterate, evaluate and explain",
+      "size": "big",
+      "est_min": 38,
+      "section": "capstone",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-capstone-iterate-k1",
+          "statement": "State what capstone: iterate, evaluate and explain is and when it applies"
+        },
+        {
+          "id": "ml-capstone-iterate-k2",
+          "statement": "Work capstone: iterate, evaluate and explain by hand on a small example"
+        },
+        {
+          "id": "ml-capstone-iterate-k3",
+          "statement": "Choose capstone: iterate, evaluate and explain correctly and justify the choice"
+        },
+        {
+          "id": "ml-capstone-iterate-k4",
+          "statement": "Recognise where capstone: iterate, evaluate and explain fails and what to use instead"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o5",
+          "reason": "Capstone: iterate, evaluate and explain is part of explain each model in an interview, including how it fails"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-capstone-scope",
+          "reason": "Capstone: iterate, evaluate and explain builds on capstone: scoping and baseline"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "capstone iterate"
+      ],
+      "uses": [
+        "capstone scope"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "18.2"
+        },
+        {
+          "source": "islp",
+          "entry": "18.2"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small capstone: iterate, evaluate and explain example by hand",
+        "Predict the result of capstone: iterate, evaluate and explain on a tricky input",
+        "Find the bug in a broken capstone: iterate, evaluate and explain attempt",
+        "Explain capstone: iterate, evaluate and explain to a teammate in three sentences",
+        "Apply capstone: iterate, evaluate and explain to the unit bench",
+        "Build an edge case that breaks a naive use of capstone: iterate, evaluate and explain"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-capstone-walkthrough",
+      "title": "Capstone: the interview walk-through",
+      "size": "standard",
+      "est_min": 23,
+      "section": "capstone",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-capstone-walkthrough-k1",
+          "statement": "State what capstone: the interview walk-through is and when it applies"
+        },
+        {
+          "id": "ml-capstone-walkthrough-k2",
+          "statement": "Work capstone: the interview walk-through by hand on a small example"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o5",
+          "reason": "Capstone: the interview walk-through is part of explain each model in an interview, including how it fails"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-capstone-iterate",
+          "reason": "Capstone: the interview walk-through builds on capstone: iterate, evaluate and explain"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "capstone walkthrough"
+      ],
+      "uses": [
+        "capstone iterate"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "18.3"
+        },
+        {
+          "source": "islp",
+          "entry": "18.3"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small capstone: the interview walk-through example by hand",
+        "Predict the result of capstone: the interview walk-through on a tricky input",
+        "Find the bug in a broken capstone: the interview walk-through attempt",
+        "Explain capstone: the interview walk-through to a teammate in three sentences",
+        "Apply capstone: the interview walk-through to the unit bench",
+        "Build an edge case that breaks a naive use of capstone: the interview walk-through"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    }
+  ],
+  "groups": {
+    "ml-track": {
+      "pick": 1,
+      "of": [
+        "ml-track-nlp",
+        "ml-track-vision",
+        "ml-track-recsys",
+        "ml-track-tabular",
+        "ml-track-mlops"
+      ],
+      "default": "ml-track-nlp"
+    }
+  }
+}

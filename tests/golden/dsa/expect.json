@@ -1,0 +1,640 @@
+{
+  "order": [
+    "dsa-big-o",
+    "dsa-recursion",
+    "dsa-collections",
+    "dsa-routine",
+    "dsa-hash-lookup",
+    "dsa-frequency",
+    "dsa-prefix-sums",
+    "dsa-in-place",
+    "dsa-grouping-keys",
+    "dsa-opposite-pointers",
+    "dsa-fast-slow",
+    "dsa-pointers-vs-hashing",
+    "dsa-partitioning",
+    "dsa-stack-matching",
+    "dsa-monotonic-stack",
+    "dsa-stack-amortised",
+    "dsa-expression-eval",
+    "dsa-binary-search-index",
+    "dsa-binary-search-answer",
+    "dsa-loop-invariants",
+    "dsa-rotated-2d",
+    "dsa-fixed-window",
+    "dsa-variable-window",
+    "dsa-frequency-window",
+    "dsa-deque-window",
+    "dsa-window-fails",
+    "dsa-reverse-list",
+    "dsa-merge-lists",
+    "dsa-dummy-heads",
+    "dsa-list-cycles",
+    "dsa-lru-list",
+    "dsa-tree-dfs",
+    "dsa-tree-bfs",
+    "dsa-bst",
+    "dsa-tree-recursion",
+    "dsa-lca",
+    "dsa-serialise-tree",
+    "dsa-trie-build",
+    "dsa-trie-prefix",
+    "dsa-trie-word-search",
+    "dsa-heap-ops",
+    "dsa-top-k",
+    "dsa-two-heaps",
+    "dsa-k-way-merge",
+    "dsa-subsets",
+    "dsa-permutations",
+    "dsa-pruning",
+    "dsa-n-queens",
+    "dsa-backtrack-memo",
+    "dsa-graph-traversal",
+    "dsa-grid-graphs",
+    "dsa-topo-sort",
+    "dsa-union-find",
+    "dsa-directed-cycles",
+    "dsa-bipartite",
+    "dsa-dijkstra",
+    "dsa-mst",
+    "dsa-bellman-ford",
+    "dsa-a-star",
+    "dsa-memoisation",
+    "dsa-tabulation",
+    "dsa-dp-state",
+    "dsa-decision-dp",
+    "dsa-rolling-arrays",
+    "dsa-grid-dp",
+    "dsa-lcs",
+    "dsa-knapsack",
+    "dsa-edit-distance",
+    "dsa-interval-dp",
+    "dsa-greedy-choice",
+    "dsa-jump-game",
+    "dsa-greedy-fails",
+    "dsa-gas-station",
+    "dsa-merge-intervals",
+    "dsa-meeting-rooms",
+    "dsa-insert-intervals",
+    "dsa-interval-scheduling",
+    "dsa-matrix-rotation",
+    "dsa-fast-power",
+    "dsa-geometry-counting",
+    "dsa-bit-tricks",
+    "dsa-single-number",
+    "dsa-bitmask-dp",
+    "dsa-blind-linear",
+    "dsa-blind-nonlinear",
+    "dsa-pattern-from-gist",
+    "dsa-four-phases",
+    "dsa-communicating",
+    "dsa-getting-unstuck",
+    "dsa-design-lru",
+    "dsa-design-time-kv",
+    "dsa-design-min-stack",
+    "dsa-design-rate-limiter"
+  ],
+  "units": [
+    {
+      "id": "dsa-u0-toolkit",
+      "topics": [
+        "dsa-big-o",
+        "dsa-recursion",
+        "dsa-collections",
+        "dsa-routine"
+      ],
+      "route_topics": 4,
+      "kcs": 9,
+      "halfway_after": "dsa-recursion"
+    },
+    {
+      "id": "dsa-u1-hashing",
+      "topics": [
+        "dsa-hash-lookup",
+        "dsa-frequency",
+        "dsa-prefix-sums",
+        "dsa-in-place",
+        "dsa-grouping-keys"
+      ],
+      "route_topics": 5,
+      "kcs": 8,
+      "halfway_after": "dsa-prefix-sums"
+    },
+    {
+      "id": "dsa-u2-two-pointers",
+      "topics": [
+        "dsa-opposite-pointers",
+        "dsa-fast-slow",
+        "dsa-pointers-vs-hashing",
+        "dsa-partitioning"
+      ],
+      "route_topics": 4,
+      "kcs": 7,
+      "halfway_after": "dsa-fast-slow"
+    },
+    {
+      "id": "dsa-u3-stack",
+      "topics": [
+        "dsa-stack-matching",
+        "dsa-monotonic-stack",
+        "dsa-stack-amortised",
+        "dsa-expression-eval"
+      ],
+      "route_topics": 4,
+      "kcs": 7,
+      "halfway_after": "dsa-monotonic-stack"
+    },
+    {
+      "id": "dsa-u4-binary-search",
+      "topics": [
+        "dsa-binary-search-index",
+        "dsa-binary-search-answer",
+        "dsa-loop-invariants",
+        "dsa-rotated-2d"
+      ],
+      "route_topics": 4,
+      "kcs": 7,
+      "halfway_after": "dsa-binary-search-answer"
+    },
+    {
+      "id": "dsa-u5-sliding-window",
+      "topics": [
+        "dsa-fixed-window",
+        "dsa-variable-window",
+        "dsa-frequency-window",
+        "dsa-deque-window",
+        "dsa-window-fails"
+      ],
+      "route_topics": 5,
+      "kcs": 8,
+      "halfway_after": "dsa-frequency-window"
+    },
+    {
+      "id": "dsa-u6-linked-list",
+      "topics": [
+        "dsa-reverse-list",
+        "dsa-merge-lists",
+        "dsa-dummy-heads",
+        "dsa-list-cycles",
+        "dsa-lru-list"
+      ],
+      "route_topics": 4,
+      "kcs": 9,
+      "halfway_after": "dsa-merge-lists"
+    },
+    {
+      "id": "dsa-u7-trees",
+      "topics": [
+        "dsa-tree-dfs",
+        "dsa-tree-bfs",
+        "dsa-bst",
+        "dsa-tree-recursion",
+        "dsa-lca",
+        "dsa-serialise-tree"
+      ],
+      "route_topics": 6,
+      "kcs": 10,
+      "halfway_after": "dsa-bst"
+    },
+    {
+      "id": "dsa-u8-tries",
+      "topics": [
+        "dsa-trie-build",
+        "dsa-trie-prefix",
+        "dsa-trie-word-search"
+      ],
+      "route_topics": 3,
+      "kcs": 5,
+      "halfway_after": "dsa-trie-prefix"
+    },
+    {
+      "id": "dsa-u9-heaps",
+      "topics": [
+        "dsa-heap-ops",
+        "dsa-top-k",
+        "dsa-two-heaps",
+        "dsa-k-way-merge"
+      ],
+      "route_topics": 4,
+      "kcs": 7,
+      "halfway_after": "dsa-top-k"
+    },
+    {
+      "id": "dsa-u10-backtracking",
+      "topics": [
+        "dsa-subsets",
+        "dsa-permutations",
+        "dsa-pruning",
+        "dsa-n-queens",
+        "dsa-backtrack-memo"
+      ],
+      "route_topics": 4,
+      "kcs": 9,
+      "halfway_after": "dsa-permutations"
+    },
+    {
+      "id": "dsa-u11-graphs",
+      "topics": [
+        "dsa-graph-traversal",
+        "dsa-grid-graphs",
+        "dsa-topo-sort",
+        "dsa-union-find",
+        "dsa-directed-cycles",
+        "dsa-bipartite"
+      ],
+      "route_topics": 5,
+      "kcs": 11,
+      "halfway_after": "dsa-topo-sort"
+    },
+    {
+      "id": "dsa-u12-advanced-graphs",
+      "topics": [
+        "dsa-dijkstra",
+        "dsa-mst",
+        "dsa-bellman-ford",
+        "dsa-a-star"
+      ],
+      "route_topics": 3,
+      "kcs": 8,
+      "halfway_after": "dsa-mst"
+    },
+    {
+      "id": "dsa-u13-dp-1d",
+      "topics": [
+        "dsa-memoisation",
+        "dsa-tabulation",
+        "dsa-dp-state",
+        "dsa-decision-dp",
+        "dsa-rolling-arrays"
+      ],
+      "route_topics": 5,
+      "kcs": 8,
+      "halfway_after": "dsa-dp-state"
+    },
+    {
+      "id": "dsa-u14-dp-2d",
+      "topics": [
+        "dsa-grid-dp",
+        "dsa-lcs",
+        "dsa-knapsack",
+        "dsa-edit-distance",
+        "dsa-interval-dp"
+      ],
+      "route_topics": 4,
+      "kcs": 9,
+      "halfway_after": "dsa-lcs"
+    },
+    {
+      "id": "dsa-u15-greedy",
+      "topics": [
+        "dsa-greedy-choice",
+        "dsa-jump-game",
+        "dsa-greedy-fails",
+        "dsa-gas-station"
+      ],
+      "route_topics": 4,
+      "kcs": 7,
+      "halfway_after": "dsa-jump-game"
+    },
+    {
+      "id": "dsa-u16-intervals",
+      "topics": [
+        "dsa-merge-intervals",
+        "dsa-meeting-rooms",
+        "dsa-insert-intervals",
+        "dsa-interval-scheduling"
+      ],
+      "route_topics": 3,
+      "kcs": 7,
+      "halfway_after": "dsa-meeting-rooms"
+    },
+    {
+      "id": "dsa-u17-math",
+      "topics": [
+        "dsa-matrix-rotation",
+        "dsa-fast-power",
+        "dsa-geometry-counting"
+      ],
+      "route_topics": 3,
+      "kcs": 5,
+      "halfway_after": "dsa-fast-power"
+    },
+    {
+      "id": "dsa-u18-bits",
+      "topics": [
+        "dsa-bit-tricks",
+        "dsa-single-number",
+        "dsa-bitmask-dp"
+      ],
+      "route_topics": 2,
+      "kcs": 6,
+      "halfway_after": null
+    },
+    {
+      "id": "dsa-u19-blind-rounds",
+      "topics": [
+        "dsa-blind-linear",
+        "dsa-blind-nonlinear",
+        "dsa-pattern-from-gist"
+      ],
+      "route_topics": 3,
+      "kcs": 6,
+      "halfway_after": "dsa-blind-nonlinear"
+    },
+    {
+      "id": "dsa-u20-protocol",
+      "topics": [
+        "dsa-four-phases",
+        "dsa-communicating",
+        "dsa-getting-unstuck"
+      ],
+      "route_topics": 2,
+      "kcs": 6,
+      "halfway_after": null
+    },
+    {
+      "id": "dsa-u21-design",
+      "topics": [
+        "dsa-design-lru",
+        "dsa-design-time-kv",
+        "dsa-design-min-stack",
+        "dsa-design-rate-limiter"
+      ],
+      "route_topics": 4,
+      "kcs": 8,
+      "halfway_after": "dsa-design-time-kv"
+    }
+  ],
+  "stages": [
+    {
+      "id": "p0",
+      "units": [
+        "dsa-u0-toolkit"
+      ],
+      "must": 3,
+      "recommended": 1,
+      "optional": 0,
+      "route_kcs": 9
+    },
+    {
+      "id": "p1",
+      "units": [
+        "dsa-u1-hashing",
+        "dsa-u2-two-pointers",
+        "dsa-u3-stack",
+        "dsa-u4-binary-search",
+        "dsa-u5-sliding-window",
+        "dsa-u6-linked-list"
+      ],
+      "must": 20,
+      "recommended": 6,
+      "optional": 1,
+      "route_kcs": 44
+    },
+    {
+      "id": "p2",
+      "units": [
+        "dsa-u7-trees",
+        "dsa-u8-tries",
+        "dsa-u9-heaps",
+        "dsa-u10-backtracking",
+        "dsa-u11-graphs",
+        "dsa-u12-advanced-graphs"
+      ],
+      "must": 19,
+      "recommended": 6,
+      "optional": 3,
+      "route_kcs": 44
+    },
+    {
+      "id": "p3",
+      "units": [
+        "dsa-u13-dp-1d",
+        "dsa-u14-dp-2d",
+        "dsa-u15-greedy",
+        "dsa-u16-intervals",
+        "dsa-u17-math",
+        "dsa-u18-bits"
+      ],
+      "must": 15,
+      "recommended": 6,
+      "optional": 3,
+      "route_kcs": 36
+    },
+    {
+      "id": "p4",
+      "units": [
+        "dsa-u19-blind-rounds",
+        "dsa-u20-protocol",
+        "dsa-u21-design"
+      ],
+      "must": 7,
+      "recommended": 2,
+      "optional": 1,
+      "route_kcs": 18
+    }
+  ],
+  "modes": {
+    "code": {
+      "topics": 40,
+      "kcs": 80
+    },
+    "prediction": {
+      "topics": 41,
+      "kcs": 64
+    },
+    "quiz": {
+      "topics": 4,
+      "kcs": 7
+    }
+  },
+  "closed_form": [
+    {
+      "D": 60,
+      "days": 4,
+      "s": 0.4,
+      "weeks": 39.71,
+      "binding": "tests"
+    },
+    {
+      "D": 60,
+      "days": 4,
+      "s": 0.35,
+      "weeks": 45.24,
+      "binding": "tests"
+    },
+    {
+      "D": 60,
+      "days": 4,
+      "s": 0.3,
+      "weeks": 52.61,
+      "binding": "tests"
+    },
+    {
+      "D": 120,
+      "days": 4,
+      "s": 0.4,
+      "weeks": 20.35,
+      "binding": "tests"
+    },
+    {
+      "D": 120,
+      "days": 4,
+      "s": 0.35,
+      "weeks": 23.12,
+      "binding": "tests"
+    },
+    {
+      "D": 120,
+      "days": 4,
+      "s": 0.3,
+      "weeks": 26.81,
+      "binding": "tests"
+    },
+    {
+      "D": 180,
+      "days": 4,
+      "s": 0.4,
+      "weeks": 13.9,
+      "binding": "tests"
+    },
+    {
+      "D": 180,
+      "days": 4,
+      "s": 0.35,
+      "weeks": 15.75,
+      "binding": "tests"
+    },
+    {
+      "D": 180,
+      "days": 4,
+      "s": 0.3,
+      "weeks": 18.2,
+      "binding": "tests"
+    },
+    {
+      "D": 90,
+      "days": 5,
+      "s": 0.4,
+      "weeks": 21.64,
+      "binding": "tests"
+    },
+    {
+      "D": 90,
+      "days": 5,
+      "s": 0.3,
+      "weeks": 28.53,
+      "binding": "tests"
+    },
+    {
+      "D": 120,
+      "days": 5,
+      "s": 0.4,
+      "weeks": 16.48,
+      "binding": "tests"
+    }
+  ],
+  "recall_projection": [
+    {
+      "after_unit": "dsa-u2-two-pointers",
+      "c": 13
+    },
+    {
+      "after_unit": "dsa-u6-linked-list",
+      "c": 17,
+      "merged_into": "p1"
+    },
+    {
+      "after_unit": "dsa-u11-graphs",
+      "c": 22,
+      "merged_into": "p2"
+    },
+    {
+      "after_unit": "dsa-u21-design",
+      "c": 33,
+      "merged_into": "p4"
+    }
+  ],
+  "lints": [
+    {
+      "id": "L1",
+      "result": "pass",
+      "detail": "acyclic"
+    },
+    {
+      "id": "L2",
+      "result": "pass",
+      "detail": "all must topics reachable"
+    },
+    {
+      "id": "L3",
+      "result": "pass",
+      "detail": "0 group(s)"
+    },
+    {
+      "id": "L5",
+      "result": "pass",
+      "detail": "pass"
+    },
+    {
+      "id": "L6",
+      "result": "pass",
+      "detail": "pass"
+    },
+    {
+      "id": "L9",
+      "result": "pass",
+      "detail": "max 28 (p2), 85 ≤ 150"
+    },
+    {
+      "id": "L10",
+      "result": "pass",
+      "detail": "max 28 min"
+    },
+    {
+      "id": "L11",
+      "result": "pass",
+      "detail": "4/5/4/4/4/5/5/6/3/4/5/6/4/5/5/4/4/3/3/3/3/4 topics, 9/8/7/7/7/8/9/10/5/7/9/11/8/8/9/7/7/5/6/6/6/8 KCs"
+    },
+    {
+      "id": "L12",
+      "result": "pass",
+      "detail": "1/6/6/6/3 units"
+    },
+    {
+      "id": "L13",
+      "result": "pass",
+      "detail": "o1 ← 19.1, 19.2; o2 ← 1.1, 1.2, 1.3, 1.4, 2.1, 2.2, 2.3, 3.1, 3.2, 3.3, 4.1, 4.2, 4.3, 5.1, 5.2, 5.3, 5.5, 6.1, 6.2, 6.3, 7.1, 7.2, 7.3, 7.4, 7.5, 8.1, 8.2, 9.1, 9.2, 9.3, 10.1, 10.2, 10.3, 11.1, 11.2, 11.3, 11.4, 12.1, 12.2, 13.1, 13.2, 13.3, 13.4, 14.1, 14.2, 14.3, 15.1, 15.2, 15.3, 16.1, 16.2, 17.1, 17.2, 18.1, 21.1, 21.2, 21.3; o3 ← 0.1, 0.2, 0.3; o4 ← 20.1, 20.2"
+    },
+    {
+      "id": "L14",
+      "result": "pass",
+      "detail": "none generated-only"
+    },
+    {
+      "id": "L15",
+      "result": "pass",
+      "detail": "pass"
+    },
+    {
+      "id": "L17",
+      "result": "pass",
+      "detail": "collapsed: p0"
+    },
+    {
+      "id": "L19",
+      "result": "pass",
+      "detail": "pass"
+    },
+    {
+      "id": "L20",
+      "result": "pass",
+      "detail": "5 sources"
+    },
+    {
+      "id": "L21",
+      "result": "pass",
+      "detail": "no claims"
+    }
+  ]
+}

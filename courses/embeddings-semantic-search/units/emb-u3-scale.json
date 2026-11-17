@@ -34,6 +34,7 @@
       "order": 6
     }
   ],
+  "halfway_after": 3,
   "status": "drafted",
   "outcome": "Serve semantic search at scale: ANN indexes, compression, hybrid fusion and the failures that only show up in production.",
   "bench": {
@@ -42,7 +43,6 @@
     "description": "The help-centre vectors plus 100k synthetic neighbours, with an exact baseline for recall."
   },
   "concept_map": "flowchart TD\n  emb-exact-cost[\"3.1 Why exact search stops scaling\"]\n  emb-ivf[\"3.2 IVF: partition, then probe\"]\n  emb-hnsw[\"3.3 HNSW\"]\n  emb-compression[\"3.4 Quantisation and shorter embeddings\"]\n  emb-hybrid[\"3.5 Hybrid search, RRF and reranking\"]\n  emb-pitfalls[\"3.6 Production pitfalls\"]\n  emb-exact-cost --> emb-ivf\n  emb-exact-cost --> emb-hnsw\n  emb-exact-cost --> emb-compression\n  emb-hnsw --> emb-pitfalls",
-  "halfway_after": 3,
   "confusables": [
     [
       "emb-hnsw",

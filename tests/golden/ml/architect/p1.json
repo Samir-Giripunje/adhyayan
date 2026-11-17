@@ -1,0 +1,1411 @@
+{
+  "stage": {
+    "id": "p1",
+    "title": "Foundations",
+    "outcome": [],
+    "assumes": [],
+    "provides": [
+      "Python, NumPy, pandas",
+      "Linear algebra",
+      "Calculus and gradients",
+      "Probability and statistics"
+    ]
+  },
+  "sections": [
+    {
+      "id": "python",
+      "title": "Python, NumPy, pandas",
+      "rank": 1,
+      "source_ref": {
+        "source": "roadmap-ml",
+        "section": "Python, NumPy, pandas"
+      }
+    },
+    {
+      "id": "linalg",
+      "title": "Linear algebra",
+      "rank": 2,
+      "source_ref": {
+        "source": "roadmap-ml",
+        "section": "Linear algebra"
+      }
+    },
+    {
+      "id": "calculus",
+      "title": "Calculus and gradients",
+      "rank": 3,
+      "source_ref": {
+        "source": "roadmap-ml",
+        "section": "Calculus and gradients"
+      }
+    },
+    {
+      "id": "probability",
+      "title": "Probability and statistics",
+      "rank": 4,
+      "source_ref": {
+        "source": "roadmap-ml",
+        "section": "Probability and statistics"
+      }
+    }
+  ],
+  "topics": [
+    {
+      "id": "ml-python-data",
+      "title": "Python for data work",
+      "size": "standard",
+      "est_min": 24,
+      "section": "python",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-python-data-k1",
+          "statement": "State what python for data work is and when it applies"
+        },
+        {
+          "id": "ml-python-data-k2",
+          "statement": "Work python for data work by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-problem-types",
+          "reason": "Python for data work builds on supervised, unsupervised and reinforcement problems"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "python data"
+      ],
+      "uses": [
+        "problem types"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "1.1"
+        },
+        {
+          "source": "islp",
+          "entry": "1.1"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small python for data work example by hand",
+        "Predict the result of python for data work on a tricky input",
+        "Find the bug in a broken python for data work attempt",
+        "Explain python for data work to a teammate in three sentences",
+        "Apply python for data work to the unit bench",
+        "Build an edge case that breaks a naive use of python for data work"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-numpy",
+      "title": "NumPy arrays and vectorisation",
+      "size": "standard",
+      "est_min": 23,
+      "section": "python",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "ml-numpy-k1",
+          "statement": "State what numPy arrays and vectorisation is and when it applies"
+        },
+        {
+          "id": "ml-numpy-k2",
+          "statement": "Implement numPy arrays and vectorisation and test it on edge cases"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-python-data",
+          "reason": "NumPy arrays and vectorisation builds on python for data work"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "numpy"
+      ],
+      "uses": [
+        "python data"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "1.2"
+        },
+        {
+          "source": "islp",
+          "entry": "1.2"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small numPy arrays and vectorisation example by hand",
+        "Predict the result of numPy arrays and vectorisation on a tricky input",
+        "Find the bug in a broken numPy arrays and vectorisation attempt",
+        "Explain numPy arrays and vectorisation to a teammate in three sentences",
+        "Apply numPy arrays and vectorisation to the unit bench",
+        "Build an edge case that breaks a naive use of numPy arrays and vectorisation"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-broadcasting",
+      "title": "Broadcasting and array shapes",
+      "size": "micro",
+      "est_min": 11,
+      "section": "python",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-broadcasting-k1",
+          "statement": "State what broadcasting and array shapes is and when it applies"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-numpy",
+          "reason": "Broadcasting and array shapes builds on numPy arrays and vectorisation"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "broadcasting"
+      ],
+      "uses": [
+        "numpy"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "1.3"
+        },
+        {
+          "source": "islp",
+          "entry": "1.3"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small broadcasting and array shapes example by hand",
+        "Predict the result of broadcasting and array shapes on a tricky input",
+        "Find the bug in a broken broadcasting and array shapes attempt",
+        "Explain broadcasting and array shapes to a teammate in three sentences",
+        "Apply broadcasting and array shapes to the unit bench",
+        "Build an edge case that breaks a naive use of broadcasting and array shapes"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-pandas",
+      "title": "pandas DataFrames: select, filter, group",
+      "size": "standard",
+      "est_min": 23,
+      "section": "python",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "ml-pandas-k1",
+          "statement": "State what pandas DataFrames: select, filter, group is and when it applies"
+        },
+        {
+          "id": "ml-pandas-k2",
+          "statement": "Implement pandas DataFrames: select, filter, group and test it on edge cases"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-broadcasting",
+          "reason": "pandas DataFrames: select, filter, group builds on broadcasting and array shapes"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "pandas"
+      ],
+      "uses": [
+        "broadcasting"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "1.4"
+        },
+        {
+          "source": "islp",
+          "entry": "1.4"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small pandas DataFrames: select, filter, group example by hand",
+        "Predict the result of pandas DataFrames: select, filter, group on a tricky input",
+        "Find the bug in a broken pandas DataFrames: select, filter, group attempt",
+        "Explain pandas DataFrames: select, filter, group to a teammate in three sentences",
+        "Apply pandas DataFrames: select, filter, group to the unit bench",
+        "Build an edge case that breaks a naive use of pandas DataFrames: select, filter, group"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-joins-reshape",
+      "title": "Joins, reshaping and missing values",
+      "size": "standard",
+      "est_min": 29,
+      "section": "python",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-joins-reshape-k1",
+          "statement": "State what joins, reshaping and missing values is and when it applies"
+        },
+        {
+          "id": "ml-joins-reshape-k2",
+          "statement": "Work joins, reshaping and missing values by hand on a small example"
+        },
+        {
+          "id": "ml-joins-reshape-k3",
+          "statement": "Choose joins, reshaping and missing values correctly and justify the choice"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-pandas",
+          "reason": "Joins, reshaping and missing values builds on pandas DataFrames: select, filter, group"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "joins reshape"
+      ],
+      "uses": [
+        "pandas"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "1.5"
+        },
+        {
+          "source": "islp",
+          "entry": "1.5"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small joins, reshaping and missing values example by hand",
+        "Predict the result of joins, reshaping and missing values on a tricky input",
+        "Find the bug in a broken joins, reshaping and missing values attempt",
+        "Explain joins, reshaping and missing values to a teammate in three sentences",
+        "Apply joins, reshaping and missing values to the unit bench",
+        "Build an edge case that breaks a naive use of joins, reshaping and missing values"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-plotting",
+      "title": "Plotting distributions and relationships",
+      "size": "micro",
+      "est_min": 11,
+      "section": "python",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-plotting-k1",
+          "statement": "State what plotting distributions and relationships is and when it applies"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-pandas",
+          "reason": "Plotting distributions and relationships builds on pandas DataFrames: select, filter, group"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "plotting"
+      ],
+      "uses": [
+        "pandas"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "1.6"
+        },
+        {
+          "source": "islp",
+          "entry": "1.6"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small plotting distributions and relationships example by hand",
+        "Predict the result of plotting distributions and relationships on a tricky input",
+        "Find the bug in a broken plotting distributions and relationships attempt",
+        "Explain plotting distributions and relationships to a teammate in three sentences",
+        "Apply plotting distributions and relationships to the unit bench",
+        "Build an edge case that breaks a naive use of plotting distributions and relationships"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-vectors",
+      "title": "Vectors, norms and dot products",
+      "size": "standard",
+      "est_min": 24,
+      "section": "linalg",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-vectors-k1",
+          "statement": "State what vectors, norms and dot products is and when it applies"
+        },
+        {
+          "id": "ml-vectors-k2",
+          "statement": "Work vectors, norms and dot products by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-pandas",
+          "reason": "Vectors, norms and dot products builds on pandas DataFrames: select, filter, group"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "vectors"
+      ],
+      "uses": [
+        "pandas"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "2.1"
+        },
+        {
+          "source": "islp",
+          "entry": "2.1"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small vectors, norms and dot products example by hand",
+        "Predict the result of vectors, norms and dot products on a tricky input",
+        "Find the bug in a broken vectors, norms and dot products attempt",
+        "Explain vectors, norms and dot products to a teammate in three sentences",
+        "Apply vectors, norms and dot products to the unit bench",
+        "Build an edge case that breaks a naive use of vectors, norms and dot products"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-matrices",
+      "title": "Matrices and matrix multiplication",
+      "size": "standard",
+      "est_min": 29,
+      "section": "linalg",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-matrices-k1",
+          "statement": "State what matrices and matrix multiplication is and when it applies"
+        },
+        {
+          "id": "ml-matrices-k2",
+          "statement": "Work matrices and matrix multiplication by hand on a small example"
+        },
+        {
+          "id": "ml-matrices-k3",
+          "statement": "Choose matrices and matrix multiplication correctly and justify the choice"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-vectors",
+          "reason": "Matrices and matrix multiplication builds on vectors, norms and dot products"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "matrices"
+      ],
+      "uses": [
+        "vectors"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "2.2"
+        },
+        {
+          "source": "islp",
+          "entry": "2.2"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small matrices and matrix multiplication example by hand",
+        "Predict the result of matrices and matrix multiplication on a tricky input",
+        "Find the bug in a broken matrices and matrix multiplication attempt",
+        "Explain matrices and matrix multiplication to a teammate in three sentences",
+        "Apply matrices and matrix multiplication to the unit bench",
+        "Build an edge case that breaks a naive use of matrices and matrix multiplication"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-least-squares",
+      "title": "Linear systems and least squares",
+      "size": "big",
+      "est_min": 38,
+      "section": "linalg",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-least-squares-k1",
+          "statement": "State what linear systems and least squares is and when it applies"
+        },
+        {
+          "id": "ml-least-squares-k2",
+          "statement": "Work linear systems and least squares by hand on a small example"
+        },
+        {
+          "id": "ml-least-squares-k3",
+          "statement": "Choose linear systems and least squares correctly and justify the choice"
+        },
+        {
+          "id": "ml-least-squares-k4",
+          "statement": "Recognise where linear systems and least squares fails and what to use instead"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-matrices",
+          "reason": "Linear systems and least squares builds on matrices and matrix multiplication"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "least squares"
+      ],
+      "uses": [
+        "matrices"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "2.3"
+        },
+        {
+          "source": "islp",
+          "entry": "2.3"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small linear systems and least squares example by hand",
+        "Predict the result of linear systems and least squares on a tricky input",
+        "Find the bug in a broken linear systems and least squares attempt",
+        "Explain linear systems and least squares to a teammate in three sentences",
+        "Apply linear systems and least squares to the unit bench",
+        "Build an edge case that breaks a naive use of linear systems and least squares"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-eigen",
+      "title": "Eigenvalues and eigenvectors",
+      "size": "standard",
+      "est_min": 23,
+      "section": "linalg",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-eigen-k1",
+          "statement": "State what eigenvalues and eigenvectors is and when it applies"
+        },
+        {
+          "id": "ml-eigen-k2",
+          "statement": "Work eigenvalues and eigenvectors by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-least-squares",
+          "reason": "Eigenvalues and eigenvectors builds on linear systems and least squares"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "eigen"
+      ],
+      "uses": [
+        "least squares"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "2.4"
+        },
+        {
+          "source": "islp",
+          "entry": "2.4"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small eigenvalues and eigenvectors example by hand",
+        "Predict the result of eigenvalues and eigenvectors on a tricky input",
+        "Find the bug in a broken eigenvalues and eigenvectors attempt",
+        "Explain eigenvalues and eigenvectors to a teammate in three sentences",
+        "Apply eigenvalues and eigenvectors to the unit bench",
+        "Build an edge case that breaks a naive use of eigenvalues and eigenvectors"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-svd",
+      "title": "Matrix decompositions: SVD at a glance",
+      "size": "standard",
+      "est_min": 23,
+      "section": "linalg",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-svd-k1",
+          "statement": "State what matrix decompositions: SVD at a glance is and when it applies"
+        },
+        {
+          "id": "ml-svd-k2",
+          "statement": "Work matrix decompositions: SVD at a glance by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-least-squares",
+          "reason": "Matrix decompositions: SVD at a glance builds on linear systems and least squares"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "svd"
+      ],
+      "uses": [
+        "least squares"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "2.5"
+        },
+        {
+          "source": "islp",
+          "entry": "2.5"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small matrix decompositions: SVD at a glance example by hand",
+        "Predict the result of matrix decompositions: SVD at a glance on a tricky input",
+        "Find the bug in a broken matrix decompositions: SVD at a glance attempt",
+        "Explain matrix decompositions: SVD at a glance to a teammate in three sentences",
+        "Apply matrix decompositions: SVD at a glance to the unit bench",
+        "Build an edge case that breaks a naive use of matrix decompositions: SVD at a glance"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-tensors",
+      "title": "Tensors and higher-order arrays",
+      "size": "standard",
+      "est_min": 20,
+      "section": "linalg",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-tensors-k1",
+          "statement": "State what tensors and higher-order arrays is and when it applies"
+        },
+        {
+          "id": "ml-tensors-k2",
+          "statement": "Work tensors and higher-order arrays by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-least-squares",
+          "reason": "Tensors and higher-order arrays builds on linear systems and least squares"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "tensors"
+      ],
+      "uses": [
+        "least squares"
+      ],
+      "sources": [
+        {
+          "source": "cs229",
+          "entry": "2.6"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small tensors and higher-order arrays example by hand",
+        "Predict the result of tensors and higher-order arrays on a tricky input",
+        "Find the bug in a broken tensors and higher-order arrays attempt",
+        "Explain tensors and higher-order arrays to a teammate in three sentences",
+        "Apply tensors and higher-order arrays to the unit bench",
+        "Build an edge case that breaks a naive use of tensors and higher-order arrays"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    },
+    {
+      "id": "ml-derivatives",
+      "title": "Derivatives as rates of change",
+      "size": "micro",
+      "est_min": 11,
+      "section": "calculus",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-derivatives-k1",
+          "statement": "State what derivatives as rates of change is and when it applies"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-least-squares",
+          "reason": "Derivatives as rates of change builds on linear systems and least squares"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "derivatives"
+      ],
+      "uses": [
+        "least squares"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "3.1"
+        },
+        {
+          "source": "islp",
+          "entry": "3.1"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small derivatives as rates of change example by hand",
+        "Predict the result of derivatives as rates of change on a tricky input",
+        "Find the bug in a broken derivatives as rates of change attempt",
+        "Explain derivatives as rates of change to a teammate in three sentences",
+        "Apply derivatives as rates of change to the unit bench",
+        "Build an edge case that breaks a naive use of derivatives as rates of change"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-gradient",
+      "title": "Partial derivatives and the gradient",
+      "size": "standard",
+      "est_min": 24,
+      "section": "calculus",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-gradient-k1",
+          "statement": "State what partial derivatives and the gradient is and when it applies"
+        },
+        {
+          "id": "ml-gradient-k2",
+          "statement": "Work partial derivatives and the gradient by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-derivatives",
+          "reason": "Partial derivatives and the gradient builds on derivatives as rates of change"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "gradient"
+      ],
+      "uses": [
+        "derivatives"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "3.2"
+        },
+        {
+          "source": "islp",
+          "entry": "3.2"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small partial derivatives and the gradient example by hand",
+        "Predict the result of partial derivatives and the gradient on a tricky input",
+        "Find the bug in a broken partial derivatives and the gradient attempt",
+        "Explain partial derivatives and the gradient to a teammate in three sentences",
+        "Apply partial derivatives and the gradient to the unit bench",
+        "Build an edge case that breaks a naive use of partial derivatives and the gradient"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-chain-rule",
+      "title": "The chain rule",
+      "size": "standard",
+      "est_min": 29,
+      "section": "calculus",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-chain-rule-k1",
+          "statement": "State what the chain rule is and when it applies"
+        },
+        {
+          "id": "ml-chain-rule-k2",
+          "statement": "Work the chain rule by hand on a small example"
+        },
+        {
+          "id": "ml-chain-rule-k3",
+          "statement": "Choose the chain rule correctly and justify the choice"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-gradient",
+          "reason": "The chain rule builds on partial derivatives and the gradient"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "chain rule"
+      ],
+      "uses": [
+        "gradient"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "3.3"
+        },
+        {
+          "source": "islp",
+          "entry": "3.3"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small the chain rule example by hand",
+        "Predict the result of the chain rule on a tricky input",
+        "Find the bug in a broken the chain rule attempt",
+        "Explain the chain rule to a teammate in three sentences",
+        "Apply the chain rule to the unit bench",
+        "Build an edge case that breaks a naive use of the chain rule"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-gradient-descent",
+      "title": "Gradient descent",
+      "size": "standard",
+      "est_min": 29,
+      "section": "calculus",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "ml-gradient-descent-k1",
+          "statement": "State what gradient descent is and when it applies"
+        },
+        {
+          "id": "ml-gradient-descent-k2",
+          "statement": "Implement gradient descent and test it on edge cases"
+        },
+        {
+          "id": "ml-gradient-descent-k3",
+          "statement": "Choose gradient descent correctly and justify the choice"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-chain-rule",
+          "reason": "Gradient descent builds on the chain rule"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "gradient descent"
+      ],
+      "uses": [
+        "chain rule"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "3.4"
+        },
+        {
+          "source": "islp",
+          "entry": "3.4"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small gradient descent example by hand",
+        "Predict the result of gradient descent on a tricky input",
+        "Find the bug in a broken gradient descent attempt",
+        "Explain gradient descent to a teammate in three sentences",
+        "Apply gradient descent to the unit bench",
+        "Build an edge case that breaks a naive use of gradient descent"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-convexity",
+      "title": "Convexity and local minima",
+      "size": "standard",
+      "est_min": 23,
+      "section": "calculus",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-convexity-k1",
+          "statement": "State what convexity and local minima is and when it applies"
+        },
+        {
+          "id": "ml-convexity-k2",
+          "statement": "Work convexity and local minima by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-gradient-descent",
+          "reason": "Convexity and local minima builds on gradient descent"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "convexity"
+      ],
+      "uses": [
+        "gradient descent"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "3.5"
+        },
+        {
+          "source": "islp",
+          "entry": "3.5"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small convexity and local minima example by hand",
+        "Predict the result of convexity and local minima on a tricky input",
+        "Find the bug in a broken convexity and local minima attempt",
+        "Explain convexity and local minima to a teammate in three sentences",
+        "Apply convexity and local minima to the unit bench",
+        "Build an edge case that breaks a naive use of convexity and local minima"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-distributions",
+      "title": "Random variables and distributions",
+      "size": "big",
+      "est_min": 38,
+      "section": "probability",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-distributions-k1",
+          "statement": "State what random variables and distributions is and when it applies"
+        },
+        {
+          "id": "ml-distributions-k2",
+          "statement": "Work random variables and distributions by hand on a small example"
+        },
+        {
+          "id": "ml-distributions-k3",
+          "statement": "Choose random variables and distributions correctly and justify the choice"
+        },
+        {
+          "id": "ml-distributions-k4",
+          "statement": "Recognise where random variables and distributions fails and what to use instead"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-gradient-descent",
+          "reason": "Random variables and distributions builds on gradient descent"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "distributions"
+      ],
+      "uses": [
+        "gradient descent"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "4.1"
+        },
+        {
+          "source": "islp",
+          "entry": "4.1"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small random variables and distributions example by hand",
+        "Predict the result of random variables and distributions on a tricky input",
+        "Find the bug in a broken random variables and distributions attempt",
+        "Explain random variables and distributions to a teammate in three sentences",
+        "Apply random variables and distributions to the unit bench",
+        "Build an edge case that breaks a naive use of random variables and distributions"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-expectation",
+      "title": "Expectation, variance and covariance",
+      "size": "standard",
+      "est_min": 24,
+      "section": "probability",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-expectation-k1",
+          "statement": "State what expectation, variance and covariance is and when it applies"
+        },
+        {
+          "id": "ml-expectation-k2",
+          "statement": "Work expectation, variance and covariance by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-distributions",
+          "reason": "Expectation, variance and covariance builds on random variables and distributions"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "expectation"
+      ],
+      "uses": [
+        "distributions"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "4.2"
+        },
+        {
+          "source": "islp",
+          "entry": "4.2"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small expectation, variance and covariance example by hand",
+        "Predict the result of expectation, variance and covariance on a tricky input",
+        "Find the bug in a broken expectation, variance and covariance attempt",
+        "Explain expectation, variance and covariance to a teammate in three sentences",
+        "Apply expectation, variance and covariance to the unit bench",
+        "Build an edge case that breaks a naive use of expectation, variance and covariance"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-bayes",
+      "title": "Conditional probability and Bayes' rule",
+      "size": "standard",
+      "est_min": 29,
+      "section": "probability",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-bayes-k1",
+          "statement": "State what conditional probability and Bayes' rule is and when it applies"
+        },
+        {
+          "id": "ml-bayes-k2",
+          "statement": "Work conditional probability and Bayes' rule by hand on a small example"
+        },
+        {
+          "id": "ml-bayes-k3",
+          "statement": "Choose conditional probability and Bayes' rule correctly and justify the choice"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-expectation",
+          "reason": "Conditional probability and Bayes' rule builds on expectation, variance and covariance"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "bayes"
+      ],
+      "uses": [
+        "expectation"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "4.3"
+        },
+        {
+          "source": "islp",
+          "entry": "4.3"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small conditional probability and Bayes' rule example by hand",
+        "Predict the result of conditional probability and Bayes' rule on a tricky input",
+        "Find the bug in a broken conditional probability and Bayes' rule attempt",
+        "Explain conditional probability and Bayes' rule to a teammate in three sentences",
+        "Apply conditional probability and Bayes' rule to the unit bench",
+        "Build an edge case that breaks a naive use of conditional probability and Bayes' rule"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-sampling-ci",
+      "title": "Sampling, the CLT and confidence intervals",
+      "size": "standard",
+      "est_min": 23,
+      "section": "probability",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-sampling-ci-k1",
+          "statement": "State what sampling, the CLT and confidence intervals is and when it applies"
+        },
+        {
+          "id": "ml-sampling-ci-k2",
+          "statement": "Work sampling, the CLT and confidence intervals by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-bayes",
+          "reason": "Sampling, the CLT and confidence intervals builds on conditional probability and Bayes' rule"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "sampling ci"
+      ],
+      "uses": [
+        "bayes"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "4.4"
+        },
+        {
+          "source": "islp",
+          "entry": "4.4"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small sampling, the CLT and confidence intervals example by hand",
+        "Predict the result of sampling, the CLT and confidence intervals on a tricky input",
+        "Find the bug in a broken sampling, the CLT and confidence intervals attempt",
+        "Explain sampling, the CLT and confidence intervals to a teammate in three sentences",
+        "Apply sampling, the CLT and confidence intervals to the unit bench",
+        "Build an edge case that breaks a naive use of sampling, the CLT and confidence intervals"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-hypothesis-tests",
+      "title": "Hypothesis tests and p-values",
+      "size": "micro",
+      "est_min": 11,
+      "section": "probability",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-hypothesis-tests-k1",
+          "statement": "State what hypothesis tests and p-values is and when it applies"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-bayes",
+          "reason": "Hypothesis tests and p-values builds on conditional probability and Bayes' rule"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "hypothesis tests"
+      ],
+      "uses": [
+        "bayes"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "4.5"
+        },
+        {
+          "source": "islp",
+          "entry": "4.5"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small hypothesis tests and p-values example by hand",
+        "Predict the result of hypothesis tests and p-values on a tricky input",
+        "Find the bug in a broken hypothesis tests and p-values attempt",
+        "Explain hypothesis tests and p-values to a teammate in three sentences",
+        "Apply hypothesis tests and p-values to the unit bench",
+        "Build an edge case that breaks a naive use of hypothesis tests and p-values"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-mle",
+      "title": "Maximum likelihood estimation",
+      "size": "standard",
+      "est_min": 26,
+      "section": "probability",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-mle-k1",
+          "statement": "State what maximum likelihood estimation is and when it applies"
+        },
+        {
+          "id": "ml-mle-k2",
+          "statement": "Work maximum likelihood estimation by hand on a small example"
+        },
+        {
+          "id": "ml-mle-k3",
+          "statement": "Choose maximum likelihood estimation correctly and justify the choice"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-bayes",
+          "reason": "Maximum likelihood estimation builds on conditional probability and Bayes' rule"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "mle"
+      ],
+      "uses": [
+        "bayes"
+      ],
+      "sources": [
+        {
+          "source": "cs229",
+          "entry": "4.6"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small maximum likelihood estimation example by hand",
+        "Predict the result of maximum likelihood estimation on a tricky input",
+        "Find the bug in a broken maximum likelihood estimation attempt",
+        "Explain maximum likelihood estimation to a teammate in three sentences",
+        "Apply maximum likelihood estimation to the unit bench",
+        "Build an edge case that breaks a naive use of maximum likelihood estimation"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    },
+    {
+      "id": "ml-entropy",
+      "title": "Information theory basics: entropy and cross-entropy",
+      "size": "standard",
+      "est_min": 20,
+      "section": "probability",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-entropy-k1",
+          "statement": "State what information theory basics: entropy and cross-entropy is and when it applies"
+        },
+        {
+          "id": "ml-entropy-k2",
+          "statement": "Work information theory basics: entropy and cross-entropy by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-bayes",
+          "reason": "Information theory basics: entropy and cross-entropy builds on conditional probability and Bayes' rule"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "entropy"
+      ],
+      "uses": [
+        "bayes"
+      ],
+      "sources": [
+        {
+          "source": "cs229",
+          "entry": "4.7"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small information theory basics: entropy and cross-entropy example by hand",
+        "Predict the result of information theory basics: entropy and cross-entropy on a tricky input",
+        "Find the bug in a broken information theory basics: entropy and cross-entropy attempt",
+        "Explain information theory basics: entropy and cross-entropy to a teammate in three sentences",
+        "Apply information theory basics: entropy and cross-entropy to the unit bench",
+        "Build an edge case that breaks a naive use of information theory basics: entropy and cross-entropy"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    }
+  ],
+  "groups": {}
+}

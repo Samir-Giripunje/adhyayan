@@ -1,0 +1,1824 @@
+{
+  "stage": {
+    "id": "p4",
+    "title": "Deep learning core",
+    "outcome": [
+      "o4"
+    ],
+    "assumes": [],
+    "provides": [
+      "NN basics and backprop",
+      "Training deep nets",
+      "CNNs",
+      "Sequence models",
+      "Attention and transformers"
+    ]
+  },
+  "sections": [
+    {
+      "id": "nn-basics",
+      "title": "NN basics and backprop",
+      "rank": 1,
+      "source_ref": {
+        "source": "roadmap-ml",
+        "section": "NN basics and backprop"
+      }
+    },
+    {
+      "id": "training",
+      "title": "Training deep nets",
+      "rank": 2,
+      "source_ref": {
+        "source": "roadmap-ml",
+        "section": "Training deep nets"
+      }
+    },
+    {
+      "id": "cnn",
+      "title": "CNNs",
+      "rank": 3,
+      "source_ref": {
+        "source": "roadmap-ml",
+        "section": "CNNs"
+      }
+    },
+    {
+      "id": "sequence",
+      "title": "Sequence models",
+      "rank": 4,
+      "source_ref": {
+        "source": "roadmap-ml",
+        "section": "Sequence models"
+      }
+    },
+    {
+      "id": "transformers",
+      "title": "Attention and transformers",
+      "rank": 5,
+      "source_ref": {
+        "source": "roadmap-ml",
+        "section": "Attention and transformers"
+      }
+    }
+  ],
+  "topics": [
+    {
+      "id": "ml-perceptron",
+      "title": "The perceptron and neurons",
+      "size": "micro",
+      "est_min": 11,
+      "section": "nn-basics",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-perceptron-k1",
+          "statement": "State what the perceptron and neurons is and when it applies"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "The perceptron and neurons is part of train and debug a small neural network in pytorch"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-gradient-descent",
+          "reason": "The perceptron and neurons builds on gradient descent"
+        },
+        {
+          "topic": "ml-regularisation",
+          "reason": "The perceptron and neurons builds on ridge and lasso regularisation"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "perceptron"
+      ],
+      "uses": [
+        "gradient descent",
+        "regularisation"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "12.1"
+        },
+        {
+          "source": "islp",
+          "entry": "12.1"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small the perceptron and neurons example by hand",
+        "Predict the result of the perceptron and neurons on a tricky input",
+        "Find the bug in a broken the perceptron and neurons attempt",
+        "Explain the perceptron and neurons to a teammate in three sentences",
+        "Apply the perceptron and neurons to the unit bench",
+        "Build an edge case that breaks a naive use of the perceptron and neurons"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-mlp",
+      "title": "Multi-layer networks and activations",
+      "size": "standard",
+      "est_min": 23,
+      "section": "nn-basics",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-mlp-k1",
+          "statement": "State what multi-layer networks and activations is and when it applies"
+        },
+        {
+          "id": "ml-mlp-k2",
+          "statement": "Work multi-layer networks and activations by hand on a small example"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "Multi-layer networks and activations is part of train and debug a small neural network in pytorch"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-perceptron",
+          "reason": "Multi-layer networks and activations builds on the perceptron and neurons"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "mlp"
+      ],
+      "uses": [
+        "perceptron"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "12.2"
+        },
+        {
+          "source": "islp",
+          "entry": "12.2"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small multi-layer networks and activations example by hand",
+        "Predict the result of multi-layer networks and activations on a tricky input",
+        "Find the bug in a broken multi-layer networks and activations attempt",
+        "Explain multi-layer networks and activations to a teammate in three sentences",
+        "Apply multi-layer networks and activations to the unit bench",
+        "Build an edge case that breaks a naive use of multi-layer networks and activations"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-nn-losses",
+      "title": "Loss functions for networks",
+      "size": "standard",
+      "est_min": 23,
+      "section": "nn-basics",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-nn-losses-k1",
+          "statement": "State what loss functions for networks is and when it applies"
+        },
+        {
+          "id": "ml-nn-losses-k2",
+          "statement": "Work loss functions for networks by hand on a small example"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "Loss functions for networks is part of train and debug a small neural network in pytorch"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-mlp",
+          "reason": "Loss functions for networks builds on multi-layer networks and activations"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "nn losses"
+      ],
+      "uses": [
+        "mlp"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "12.3"
+        },
+        {
+          "source": "islp",
+          "entry": "12.3"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small loss functions for networks example by hand",
+        "Predict the result of loss functions for networks on a tricky input",
+        "Find the bug in a broken loss functions for networks attempt",
+        "Explain loss functions for networks to a teammate in three sentences",
+        "Apply loss functions for networks to the unit bench",
+        "Build an edge case that breaks a naive use of loss functions for networks"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-backprop",
+      "title": "Backpropagation by hand",
+      "size": "big",
+      "est_min": 38,
+      "section": "nn-basics",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-backprop-k1",
+          "statement": "State what backpropagation by hand is and when it applies"
+        },
+        {
+          "id": "ml-backprop-k2",
+          "statement": "Work backpropagation by hand by hand on a small example"
+        },
+        {
+          "id": "ml-backprop-k3",
+          "statement": "Choose backpropagation by hand correctly and justify the choice"
+        },
+        {
+          "id": "ml-backprop-k4",
+          "statement": "Recognise where backpropagation by hand fails and what to use instead"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "Backpropagation by hand is part of train and debug a small neural network in pytorch"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-nn-losses",
+          "reason": "Backpropagation by hand builds on loss functions for networks"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "backprop"
+      ],
+      "uses": [
+        "nn losses"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "12.4"
+        },
+        {
+          "source": "islp",
+          "entry": "12.4"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small backpropagation by hand example by hand",
+        "Predict the result of backpropagation by hand on a tricky input",
+        "Find the bug in a broken backpropagation by hand attempt",
+        "Explain backpropagation by hand to a teammate in three sentences",
+        "Apply backpropagation by hand to the unit bench",
+        "Build an edge case that breaks a naive use of backpropagation by hand"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-autograd",
+      "title": "Tensors and autograd in PyTorch",
+      "size": "standard",
+      "est_min": 29,
+      "section": "nn-basics",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-autograd-k1",
+          "statement": "State what tensors and autograd in PyTorch is and when it applies"
+        },
+        {
+          "id": "ml-autograd-k2",
+          "statement": "Work tensors and autograd in PyTorch by hand on a small example"
+        },
+        {
+          "id": "ml-autograd-k3",
+          "statement": "Choose tensors and autograd in PyTorch correctly and justify the choice"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-backprop",
+          "reason": "Tensors and autograd in PyTorch builds on backpropagation by hand"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "autograd"
+      ],
+      "uses": [
+        "backprop"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "12.5"
+        },
+        {
+          "source": "islp",
+          "entry": "12.5"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small tensors and autograd in PyTorch example by hand",
+        "Predict the result of tensors and autograd in PyTorch on a tricky input",
+        "Find the bug in a broken tensors and autograd in PyTorch attempt",
+        "Explain tensors and autograd in PyTorch to a teammate in three sentences",
+        "Apply tensors and autograd in PyTorch to the unit bench",
+        "Build an edge case that breaks a naive use of tensors and autograd in PyTorch"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-training-loop",
+      "title": "Training loop in PyTorch",
+      "size": "standard",
+      "est_min": 29,
+      "section": "nn-basics",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-training-loop-k1",
+          "statement": "State what training loop in PyTorch is and when it applies"
+        },
+        {
+          "id": "ml-training-loop-k2",
+          "statement": "Work training loop in PyTorch by hand on a small example"
+        },
+        {
+          "id": "ml-training-loop-k3",
+          "statement": "Choose training loop in PyTorch correctly and justify the choice"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-backprop",
+          "reason": "Training loop in PyTorch builds on backpropagation by hand"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "training loop"
+      ],
+      "uses": [
+        "backprop"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "12.6"
+        },
+        {
+          "source": "islp",
+          "entry": "12.6"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small training loop in PyTorch example by hand",
+        "Predict the result of training loop in PyTorch on a tricky input",
+        "Find the bug in a broken training loop in PyTorch attempt",
+        "Explain training loop in PyTorch to a teammate in three sentences",
+        "Apply training loop in PyTorch to the unit bench",
+        "Build an edge case that breaks a naive use of training loop in PyTorch"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-universal-approx",
+      "title": "Universal approximation",
+      "size": "standard",
+      "est_min": 20,
+      "section": "nn-basics",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-universal-approx-k1",
+          "statement": "State what universal approximation is and when it applies"
+        },
+        {
+          "id": "ml-universal-approx-k2",
+          "statement": "Work universal approximation by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-backprop",
+          "reason": "Universal approximation builds on backpropagation by hand"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "universal approx"
+      ],
+      "uses": [
+        "backprop"
+      ],
+      "sources": [],
+      "problem_ideas": [
+        "Work a small universal approximation example by hand",
+        "Predict the result of universal approximation on a tricky input",
+        "Find the bug in a broken universal approximation attempt",
+        "Explain universal approximation to a teammate in three sentences",
+        "Apply universal approximation to the unit bench",
+        "Build an edge case that breaks a naive use of universal approximation"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    },
+    {
+      "id": "ml-optimisers",
+      "title": "Optimisers: SGD, momentum, Adam",
+      "size": "standard",
+      "est_min": 29,
+      "section": "training",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-optimisers-k1",
+          "statement": "State what optimisers: SGD, momentum, Adam is and when it applies"
+        },
+        {
+          "id": "ml-optimisers-k2",
+          "statement": "Work optimisers: SGD, momentum, Adam by hand on a small example"
+        },
+        {
+          "id": "ml-optimisers-k3",
+          "statement": "Choose optimisers: SGD, momentum, Adam correctly and justify the choice"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "Optimisers: SGD, momentum, Adam is part of train and debug a small neural network in pytorch"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-backprop",
+          "reason": "Optimisers: SGD, momentum, Adam builds on backpropagation by hand"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "optimisers"
+      ],
+      "uses": [
+        "backprop"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "13.1"
+        },
+        {
+          "source": "islp",
+          "entry": "13.1"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small optimisers: SGD, momentum, Adam example by hand",
+        "Predict the result of optimisers: SGD, momentum, Adam on a tricky input",
+        "Find the bug in a broken optimisers: SGD, momentum, Adam attempt",
+        "Explain optimisers: SGD, momentum, Adam to a teammate in three sentences",
+        "Apply optimisers: SGD, momentum, Adam to the unit bench",
+        "Build an edge case that breaks a naive use of optimisers: SGD, momentum, Adam"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-lr-schedules",
+      "title": "Learning rate schedules",
+      "size": "standard",
+      "est_min": 23,
+      "section": "training",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-lr-schedules-k1",
+          "statement": "State what learning rate schedules is and when it applies"
+        },
+        {
+          "id": "ml-lr-schedules-k2",
+          "statement": "Work learning rate schedules by hand on a small example"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "Learning rate schedules is part of train and debug a small neural network in pytorch"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-optimisers",
+          "reason": "Learning rate schedules builds on optimisers: SGD, momentum, Adam"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "lr schedules"
+      ],
+      "uses": [
+        "optimisers"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "13.2"
+        },
+        {
+          "source": "islp",
+          "entry": "13.2"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small learning rate schedules example by hand",
+        "Predict the result of learning rate schedules on a tricky input",
+        "Find the bug in a broken learning rate schedules attempt",
+        "Explain learning rate schedules to a teammate in three sentences",
+        "Apply learning rate schedules to the unit bench",
+        "Build an edge case that breaks a naive use of learning rate schedules"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-init-norm",
+      "title": "Initialisation and normalisation layers",
+      "size": "standard",
+      "est_min": 29,
+      "section": "training",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-init-norm-k1",
+          "statement": "State what initialisation and normalisation layers is and when it applies"
+        },
+        {
+          "id": "ml-init-norm-k2",
+          "statement": "Work initialisation and normalisation layers by hand on a small example"
+        },
+        {
+          "id": "ml-init-norm-k3",
+          "statement": "Choose initialisation and normalisation layers correctly and justify the choice"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "Initialisation and normalisation layers is part of train and debug a small neural network in pytorch"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-lr-schedules",
+          "reason": "Initialisation and normalisation layers builds on learning rate schedules"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "init norm"
+      ],
+      "uses": [
+        "lr schedules"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "13.3"
+        },
+        {
+          "source": "islp",
+          "entry": "13.3"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small initialisation and normalisation layers example by hand",
+        "Predict the result of initialisation and normalisation layers on a tricky input",
+        "Find the bug in a broken initialisation and normalisation layers attempt",
+        "Explain initialisation and normalisation layers to a teammate in three sentences",
+        "Apply initialisation and normalisation layers to the unit bench",
+        "Build an edge case that breaks a naive use of initialisation and normalisation layers"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-dropout",
+      "title": "Dropout and weight decay",
+      "size": "standard",
+      "est_min": 23,
+      "section": "training",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-dropout-k1",
+          "statement": "State what dropout and weight decay is and when it applies"
+        },
+        {
+          "id": "ml-dropout-k2",
+          "statement": "Work dropout and weight decay by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-init-norm",
+          "reason": "Dropout and weight decay builds on initialisation and normalisation layers"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "dropout"
+      ],
+      "uses": [
+        "init norm"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "13.4"
+        },
+        {
+          "source": "islp",
+          "entry": "13.4"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small dropout and weight decay example by hand",
+        "Predict the result of dropout and weight decay on a tricky input",
+        "Find the bug in a broken dropout and weight decay attempt",
+        "Explain dropout and weight decay to a teammate in three sentences",
+        "Apply dropout and weight decay to the unit bench",
+        "Build an edge case that breaks a naive use of dropout and weight decay"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-debug-training",
+      "title": "Debugging a network that does not learn",
+      "size": "standard",
+      "est_min": 29,
+      "section": "training",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-debug-training-k1",
+          "statement": "State what debugging a network that does not learn is and when it applies"
+        },
+        {
+          "id": "ml-debug-training-k2",
+          "statement": "Work debugging a network that does not learn by hand on a small example"
+        },
+        {
+          "id": "ml-debug-training-k3",
+          "statement": "Choose debugging a network that does not learn correctly and justify the choice"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-init-norm",
+          "reason": "Debugging a network that does not learn builds on initialisation and normalisation layers"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "debug training"
+      ],
+      "uses": [
+        "init norm"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "13.5"
+        },
+        {
+          "source": "islp",
+          "entry": "13.5"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small debugging a network that does not learn example by hand",
+        "Predict the result of debugging a network that does not learn on a tricky input",
+        "Find the bug in a broken debugging a network that does not learn attempt",
+        "Explain debugging a network that does not learn to a teammate in three sentences",
+        "Apply debugging a network that does not learn to the unit bench",
+        "Build an edge case that breaks a naive use of debugging a network that does not learn"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-mixed-precision",
+      "title": "Mixed precision and hardware",
+      "size": "standard",
+      "est_min": 20,
+      "section": "training",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-mixed-precision-k1",
+          "statement": "State what mixed precision and hardware is and when it applies"
+        },
+        {
+          "id": "ml-mixed-precision-k2",
+          "statement": "Work mixed precision and hardware by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-init-norm",
+          "reason": "Mixed precision and hardware builds on initialisation and normalisation layers"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "mixed precision"
+      ],
+      "uses": [
+        "init norm"
+      ],
+      "sources": [
+        {
+          "source": "cs229",
+          "entry": "13.6"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small mixed precision and hardware example by hand",
+        "Predict the result of mixed precision and hardware on a tricky input",
+        "Find the bug in a broken mixed precision and hardware attempt",
+        "Explain mixed precision and hardware to a teammate in three sentences",
+        "Apply mixed precision and hardware to the unit bench",
+        "Build an edge case that breaks a naive use of mixed precision and hardware"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    },
+    {
+      "id": "ml-convolutions",
+      "title": "Convolutions and feature maps",
+      "size": "standard",
+      "est_min": 29,
+      "section": "cnn",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-convolutions-k1",
+          "statement": "State what convolutions and feature maps is and when it applies"
+        },
+        {
+          "id": "ml-convolutions-k2",
+          "statement": "Work convolutions and feature maps by hand on a small example"
+        },
+        {
+          "id": "ml-convolutions-k3",
+          "statement": "Choose convolutions and feature maps correctly and justify the choice"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "Convolutions and feature maps is part of train and debug a small neural network in pytorch"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-init-norm",
+          "reason": "Convolutions and feature maps builds on initialisation and normalisation layers"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "convolutions"
+      ],
+      "uses": [
+        "init norm"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "14.1"
+        },
+        {
+          "source": "islp",
+          "entry": "14.1"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small convolutions and feature maps example by hand",
+        "Predict the result of convolutions and feature maps on a tricky input",
+        "Find the bug in a broken convolutions and feature maps attempt",
+        "Explain convolutions and feature maps to a teammate in three sentences",
+        "Apply convolutions and feature maps to the unit bench",
+        "Build an edge case that breaks a naive use of convolutions and feature maps"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-pooling-stride",
+      "title": "Pooling, stride and receptive fields",
+      "size": "micro",
+      "est_min": 11,
+      "section": "cnn",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-pooling-stride-k1",
+          "statement": "State what pooling, stride and receptive fields is and when it applies"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "Pooling, stride and receptive fields is part of train and debug a small neural network in pytorch"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-convolutions",
+          "reason": "Pooling, stride and receptive fields builds on convolutions and feature maps"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "pooling stride"
+      ],
+      "uses": [
+        "convolutions"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "14.2"
+        },
+        {
+          "source": "islp",
+          "entry": "14.2"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small pooling, stride and receptive fields example by hand",
+        "Predict the result of pooling, stride and receptive fields on a tricky input",
+        "Find the bug in a broken pooling, stride and receptive fields attempt",
+        "Explain pooling, stride and receptive fields to a teammate in three sentences",
+        "Apply pooling, stride and receptive fields to the unit bench",
+        "Build an edge case that breaks a naive use of pooling, stride and receptive fields"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-cnn-architectures",
+      "title": "Classic CNN architectures",
+      "size": "standard",
+      "est_min": 23,
+      "section": "cnn",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-cnn-architectures-k1",
+          "statement": "State what classic CNN architectures is and when it applies"
+        },
+        {
+          "id": "ml-cnn-architectures-k2",
+          "statement": "Work classic CNN architectures by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-pooling-stride",
+          "reason": "Classic CNN architectures builds on pooling, stride and receptive fields"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "cnn architectures"
+      ],
+      "uses": [
+        "pooling stride"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "14.3"
+        },
+        {
+          "source": "islp",
+          "entry": "14.3"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small classic CNN architectures example by hand",
+        "Predict the result of classic CNN architectures on a tricky input",
+        "Find the bug in a broken classic CNN architectures attempt",
+        "Explain classic CNN architectures to a teammate in three sentences",
+        "Apply classic CNN architectures to the unit bench",
+        "Build an edge case that breaks a naive use of classic CNN architectures"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-transfer-vision",
+      "title": "Transfer learning for vision",
+      "size": "standard",
+      "est_min": 23,
+      "section": "cnn",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-transfer-vision-k1",
+          "statement": "State what transfer learning for vision is and when it applies"
+        },
+        {
+          "id": "ml-transfer-vision-k2",
+          "statement": "Work transfer learning for vision by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-pooling-stride",
+          "reason": "Transfer learning for vision builds on pooling, stride and receptive fields"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "transfer vision"
+      ],
+      "uses": [
+        "pooling stride"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "14.4"
+        },
+        {
+          "source": "islp",
+          "entry": "14.4"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small transfer learning for vision example by hand",
+        "Predict the result of transfer learning for vision on a tricky input",
+        "Find the bug in a broken transfer learning for vision attempt",
+        "Explain transfer learning for vision to a teammate in three sentences",
+        "Apply transfer learning for vision to the unit bench",
+        "Build an edge case that breaks a naive use of transfer learning for vision"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-augmentation",
+      "title": "Data augmentation",
+      "size": "standard",
+      "est_min": 20,
+      "section": "cnn",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-augmentation-k1",
+          "statement": "State what data augmentation is and when it applies"
+        },
+        {
+          "id": "ml-augmentation-k2",
+          "statement": "Work data augmentation by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-pooling-stride",
+          "reason": "Data augmentation builds on pooling, stride and receptive fields"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "augmentation"
+      ],
+      "uses": [
+        "pooling stride"
+      ],
+      "sources": [
+        {
+          "source": "cs229",
+          "entry": "14.5"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small data augmentation example by hand",
+        "Predict the result of data augmentation on a tricky input",
+        "Find the bug in a broken data augmentation attempt",
+        "Explain data augmentation to a teammate in three sentences",
+        "Apply data augmentation to the unit bench",
+        "Build an edge case that breaks a naive use of data augmentation"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    },
+    {
+      "id": "ml-detection",
+      "title": "Object detection at a glance",
+      "size": "standard",
+      "est_min": 26,
+      "section": "cnn",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-detection-k1",
+          "statement": "State what object detection at a glance is and when it applies"
+        },
+        {
+          "id": "ml-detection-k2",
+          "statement": "Work object detection at a glance by hand on a small example"
+        },
+        {
+          "id": "ml-detection-k3",
+          "statement": "Choose object detection at a glance correctly and justify the choice"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-pooling-stride",
+          "reason": "Object detection at a glance builds on pooling, stride and receptive fields"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "detection"
+      ],
+      "uses": [
+        "pooling stride"
+      ],
+      "sources": [
+        {
+          "source": "cs229",
+          "entry": "14.6"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small object detection at a glance example by hand",
+        "Predict the result of object detection at a glance on a tricky input",
+        "Find the bug in a broken object detection at a glance attempt",
+        "Explain object detection at a glance to a teammate in three sentences",
+        "Apply object detection at a glance to the unit bench",
+        "Build an edge case that breaks a naive use of object detection at a glance"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    },
+    {
+      "id": "ml-sequence-data",
+      "title": "Sequence data and embeddings",
+      "size": "standard",
+      "est_min": 23,
+      "section": "sequence",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-sequence-data-k1",
+          "statement": "State what sequence data and embeddings is and when it applies"
+        },
+        {
+          "id": "ml-sequence-data-k2",
+          "statement": "Work sequence data and embeddings by hand on a small example"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "Sequence data and embeddings is part of train and debug a small neural network in pytorch"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-init-norm",
+          "reason": "Sequence data and embeddings builds on initialisation and normalisation layers"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "sequence data"
+      ],
+      "uses": [
+        "init norm"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "15.1"
+        },
+        {
+          "source": "islp",
+          "entry": "15.1"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small sequence data and embeddings example by hand",
+        "Predict the result of sequence data and embeddings on a tricky input",
+        "Find the bug in a broken sequence data and embeddings attempt",
+        "Explain sequence data and embeddings to a teammate in three sentences",
+        "Apply sequence data and embeddings to the unit bench",
+        "Build an edge case that breaks a naive use of sequence data and embeddings"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-rnn",
+      "title": "RNNs and backprop through time",
+      "size": "standard",
+      "est_min": 29,
+      "section": "sequence",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-rnn-k1",
+          "statement": "State what rNNs and backprop through time is and when it applies"
+        },
+        {
+          "id": "ml-rnn-k2",
+          "statement": "Work rNNs and backprop through time by hand on a small example"
+        },
+        {
+          "id": "ml-rnn-k3",
+          "statement": "Choose rNNs and backprop through time correctly and justify the choice"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "RNNs and backprop through time is part of train and debug a small neural network in pytorch"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-sequence-data",
+          "reason": "RNNs and backprop through time builds on sequence data and embeddings"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "rnn"
+      ],
+      "uses": [
+        "sequence data"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "15.2"
+        },
+        {
+          "source": "islp",
+          "entry": "15.2"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small rNNs and backprop through time example by hand",
+        "Predict the result of rNNs and backprop through time on a tricky input",
+        "Find the bug in a broken rNNs and backprop through time attempt",
+        "Explain rNNs and backprop through time to a teammate in three sentences",
+        "Apply rNNs and backprop through time to the unit bench",
+        "Build an edge case that breaks a naive use of rNNs and backprop through time"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-lstm-gru",
+      "title": "LSTMs and GRUs",
+      "size": "standard",
+      "est_min": 29,
+      "section": "sequence",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-lstm-gru-k1",
+          "statement": "State what lSTMs and GRUs is and when it applies"
+        },
+        {
+          "id": "ml-lstm-gru-k2",
+          "statement": "Work lSTMs and GRUs by hand on a small example"
+        },
+        {
+          "id": "ml-lstm-gru-k3",
+          "statement": "Choose lSTMs and GRUs correctly and justify the choice"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-rnn",
+          "reason": "LSTMs and GRUs builds on rNNs and backprop through time"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "lstm gru"
+      ],
+      "uses": [
+        "rnn"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "15.3"
+        },
+        {
+          "source": "islp",
+          "entry": "15.3"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small lSTMs and GRUs example by hand",
+        "Predict the result of lSTMs and GRUs on a tricky input",
+        "Find the bug in a broken lSTMs and GRUs attempt",
+        "Explain lSTMs and GRUs to a teammate in three sentences",
+        "Apply lSTMs and GRUs to the unit bench",
+        "Build an edge case that breaks a naive use of lSTMs and GRUs"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-seq2seq",
+      "title": "Sequence-to-sequence models",
+      "size": "micro",
+      "est_min": 11,
+      "section": "sequence",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-seq2seq-k1",
+          "statement": "State what sequence-to-sequence models is and when it applies"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-rnn",
+          "reason": "Sequence-to-sequence models builds on rNNs and backprop through time"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "seq2seq"
+      ],
+      "uses": [
+        "rnn"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "15.4"
+        },
+        {
+          "source": "islp",
+          "entry": "15.4"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small sequence-to-sequence models example by hand",
+        "Predict the result of sequence-to-sequence models on a tricky input",
+        "Find the bug in a broken sequence-to-sequence models attempt",
+        "Explain sequence-to-sequence models to a teammate in three sentences",
+        "Apply sequence-to-sequence models to the unit bench",
+        "Build an edge case that breaks a naive use of sequence-to-sequence models"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-temporal-conv",
+      "title": "Temporal convolutions",
+      "size": "standard",
+      "est_min": 20,
+      "section": "sequence",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-temporal-conv-k1",
+          "statement": "State what temporal convolutions is and when it applies"
+        },
+        {
+          "id": "ml-temporal-conv-k2",
+          "statement": "Work temporal convolutions by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-rnn",
+          "reason": "Temporal convolutions builds on rNNs and backprop through time"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "temporal conv"
+      ],
+      "uses": [
+        "rnn"
+      ],
+      "sources": [
+        {
+          "source": "cs229",
+          "entry": "15.5"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small temporal convolutions example by hand",
+        "Predict the result of temporal convolutions on a tricky input",
+        "Find the bug in a broken temporal convolutions attempt",
+        "Explain temporal convolutions to a teammate in three sentences",
+        "Apply temporal convolutions to the unit bench",
+        "Build an edge case that breaks a naive use of temporal convolutions"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    },
+    {
+      "id": "ml-attention",
+      "title": "Attention as soft lookup",
+      "size": "standard",
+      "est_min": 23,
+      "section": "transformers",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-attention-k1",
+          "statement": "State what attention as soft lookup is and when it applies"
+        },
+        {
+          "id": "ml-attention-k2",
+          "statement": "Work attention as soft lookup by hand on a small example"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "Attention as soft lookup is part of train and debug a small neural network in pytorch"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-rnn",
+          "reason": "Attention as soft lookup builds on rNNs and backprop through time"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "attention"
+      ],
+      "uses": [
+        "rnn"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "16.1"
+        },
+        {
+          "source": "islp",
+          "entry": "16.1"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small attention as soft lookup example by hand",
+        "Predict the result of attention as soft lookup on a tricky input",
+        "Find the bug in a broken attention as soft lookup attempt",
+        "Explain attention as soft lookup to a teammate in three sentences",
+        "Apply attention as soft lookup to the unit bench",
+        "Build an edge case that breaks a naive use of attention as soft lookup"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-self-attention",
+      "title": "Self-attention and multi-head attention",
+      "size": "big",
+      "est_min": 38,
+      "section": "transformers",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-self-attention-k1",
+          "statement": "State what self-attention and multi-head attention is and when it applies"
+        },
+        {
+          "id": "ml-self-attention-k2",
+          "statement": "Work self-attention and multi-head attention by hand on a small example"
+        },
+        {
+          "id": "ml-self-attention-k3",
+          "statement": "Choose self-attention and multi-head attention correctly and justify the choice"
+        },
+        {
+          "id": "ml-self-attention-k4",
+          "statement": "Recognise where self-attention and multi-head attention fails and what to use instead"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "Self-attention and multi-head attention is part of train and debug a small neural network in pytorch"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-attention",
+          "reason": "Self-attention and multi-head attention builds on attention as soft lookup"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "self attention"
+      ],
+      "uses": [
+        "attention"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "16.2"
+        },
+        {
+          "source": "islp",
+          "entry": "16.2"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small self-attention and multi-head attention example by hand",
+        "Predict the result of self-attention and multi-head attention on a tricky input",
+        "Find the bug in a broken self-attention and multi-head attention attempt",
+        "Explain self-attention and multi-head attention to a teammate in three sentences",
+        "Apply self-attention and multi-head attention to the unit bench",
+        "Build an edge case that breaks a naive use of self-attention and multi-head attention"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-transformer-block",
+      "title": "The transformer block",
+      "size": "standard",
+      "est_min": 23,
+      "section": "transformers",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-transformer-block-k1",
+          "statement": "State what the transformer block is and when it applies"
+        },
+        {
+          "id": "ml-transformer-block-k2",
+          "statement": "Work the transformer block by hand on a small example"
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "The transformer block is part of train and debug a small neural network in pytorch"
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-self-attention",
+          "reason": "The transformer block builds on self-attention and multi-head attention"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "transformer block"
+      ],
+      "uses": [
+        "self attention"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "16.3"
+        },
+        {
+          "source": "islp",
+          "entry": "16.3"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small the transformer block example by hand",
+        "Predict the result of the transformer block on a tricky input",
+        "Find the bug in a broken the transformer block attempt",
+        "Explain the transformer block to a teammate in three sentences",
+        "Apply the transformer block to the unit bench",
+        "Build an edge case that breaks a naive use of the transformer block"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.9,
+        "reason": "Core to the chosen route"
+      }
+    },
+    {
+      "id": "ml-pretraining",
+      "title": "Pre-training and fine-tuning",
+      "size": "micro",
+      "est_min": 11,
+      "section": "transformers",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "ml-pretraining-k1",
+          "statement": "State what pre-training and fine-tuning is and when it applies"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-transformer-block",
+          "reason": "Pre-training and fine-tuning builds on the transformer block"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "pretraining"
+      ],
+      "uses": [
+        "transformer block"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-ml",
+          "entry": "16.4"
+        },
+        {
+          "source": "islp",
+          "entry": "16.4"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small pre-training and fine-tuning example by hand",
+        "Predict the result of pre-training and fine-tuning on a tricky input",
+        "Find the bug in a broken pre-training and fine-tuning attempt",
+        "Explain pre-training and fine-tuning to a teammate in three sentences",
+        "Apply pre-training and fine-tuning to the unit bench",
+        "Build an edge case that breaks a naive use of pre-training and fine-tuning"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Strengthens the route; worth the time"
+      }
+    },
+    {
+      "id": "ml-positional",
+      "title": "Positional encodings in depth",
+      "size": "standard",
+      "est_min": 20,
+      "section": "transformers",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-positional-k1",
+          "statement": "State what positional encodings in depth is and when it applies"
+        },
+        {
+          "id": "ml-positional-k2",
+          "statement": "Work positional encodings in depth by hand on a small example"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-transformer-block",
+          "reason": "Positional encodings in depth builds on the transformer block"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "positional"
+      ],
+      "uses": [
+        "transformer block"
+      ],
+      "sources": [
+        {
+          "source": "cs229",
+          "entry": "16.5"
+        }
+      ],
+      "problem_ideas": [
+        "Work a small positional encodings in depth example by hand",
+        "Predict the result of positional encodings in depth on a tricky input",
+        "Find the bug in a broken positional encodings in depth attempt",
+        "Explain positional encodings in depth to a teammate in three sentences",
+        "Apply positional encodings in depth to the unit bench",
+        "Build an edge case that breaks a naive use of positional encodings in depth"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    },
+    {
+      "id": "ml-efficient-attention",
+      "title": "Efficient attention variants",
+      "size": "standard",
+      "est_min": 26,
+      "section": "transformers",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "ml-efficient-attention-k1",
+          "statement": "State what efficient attention variants is and when it applies"
+        },
+        {
+          "id": "ml-efficient-attention-k2",
+          "statement": "Work efficient attention variants by hand on a small example"
+        },
+        {
+          "id": "ml-efficient-attention-k3",
+          "statement": "Choose efficient attention variants correctly and justify the choice"
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-transformer-block",
+          "reason": "Efficient attention variants builds on the transformer block"
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "efficient attention"
+      ],
+      "uses": [
+        "transformer block"
+      ],
+      "sources": [],
+      "problem_ideas": [
+        "Work a small efficient attention variants example by hand",
+        "Predict the result of efficient attention variants on a tricky input",
+        "Find the bug in a broken efficient attention variants attempt",
+        "Explain efficient attention variants to a teammate in three sentences",
+        "Apply efficient attention variants to the unit bench",
+        "Build an edge case that breaks a naive use of efficient attention variants"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment beyond the route"
+      }
+    }
+  ],
+  "groups": {}
+}

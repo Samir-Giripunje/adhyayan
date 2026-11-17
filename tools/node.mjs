@@ -28,6 +28,17 @@ export function validator() {
 
 const list = (dir, test) => (existsSync(dir) ? readdirSync(dir).filter(test).sort() : []);
 
+export function readCompileInputs(dir) {
+  const coursePass = readJson(join(dir, 'course-pass.json'));
+  return {
+    intent: readJson(join(dir, 'intent.json')),
+    coursePass,
+    architect: coursePass.stages.map((s) => readJson(join(dir, 'architect', `${s.id}.json`))),
+    sources: readJson(join(dir, 'sources.json')),
+    candidates: existsSync(join(dir, 'candidates.json')) ? readJson(join(dir, 'candidates.json')) : null,
+  };
+}
+
 export function loadCourseBundle(courseId) {
   const dir = at('courses', courseId);
   const course = readJson(join(dir, 'course.json'));
@@ -48,11 +59,12 @@ export function loadCourseBundle(courseId) {
   const migrations = list(join(dir, 'migrations'), (x) => x.endsWith('.json')).map((f) => readJson(join(dir, 'migrations', f)));
   return {
     dir, course, units, labs, topics, items, sealed, migrations,
-    architect: list(join(dir, 'architect'), (x) => x.endsWith('.json')).map((f) => readJson(join(dir, 'architect', f))),
+    architect: readJson(join(dir, 'course-pass.json')).stages.map((s) => readJson(join(dir, 'architect', `${s.id}.json`))),
     coursePass: readJson(join(dir, 'course-pass.json')),
     intent: existsSync(join(dir, 'intent.json')) ? readJson(join(dir, 'intent.json')) : null,
     sources: readJson(join(dir, 'sources.json')),
     candidates: existsSync(join(dir, 'candidates.json')) ? readJson(join(dir, 'candidates.json')) : null,
+    sketch: existsSync(join(dir, 'sketch.json')) ? readJson(join(dir, 'sketch.json')) : null,
     profiles: readJson(at('framework', 'profiles.json')),
     anchors: migrations.flatMap((m) => m.anchors.map((a) => a.new)),
   };
@@ -61,7 +73,7 @@ export function loadCourseBundle(courseId) {
 export function schemaChecks(b) {
   const checks = [
     ['course', 'course.json', b.course], ['course-pass', 'course-pass.json', b.coursePass], ['sources', 'sources.json', b.sources],
-    ...(b.intent ? [['intent', 'intent.json', b.intent]] : []), ...(b.candidates ? [['candidates', 'candidates.json', b.candidates]] : []),
+    ...(b.intent ? [['intent', 'intent.json', b.intent]] : []), ...(b.sketch ? [['sketch', 'sketch.json', b.sketch]] : []), ...(b.candidates ? [['candidates', 'candidates.json', b.candidates]] : []),
     ...b.architect.map((a) => ['architect', `architect/${a.stage.id}.json`, a]),
     ...Object.values(b.units).map((u) => ['unit', `units/${u.id}.json`, u]),
     ...Object.entries(b.labs).map(([id, l]) => ['lab', `units/${id}.lab.json`, l]),

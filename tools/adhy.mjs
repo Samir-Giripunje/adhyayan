@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { at, readJson, writeJson, sha256, loadCourseBundle, schemaChecks } from './node.mjs';
+import { existsSync } from 'node:fs';
+import { at, readJson, writeJson, sha256, loadCourseBundle, schemaChecks, readCompileInputs, validator } from './node.mjs';
 import { lint, blocking } from '../app/core/lint.js';
 import { migrateStrata } from '../app/core/migrate.js';
+import { compile } from '../app/core/compile.js';
 
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (name, dflt) => { const i = rest.indexOf(`--${name}`); return i >= 0 ? rest[i + 1] : dflt; };
@@ -48,6 +50,7 @@ function migrateStrataCmd() {
   writeJson(join(cdir, 'sources.json'), out.inputs.sources);
   writeJson(join(cdir, 'candidates.json'), out.inputs.candidates);
   writeJson(join(cdir, 'course.json'), out.course);
+  writeJson(join(cdir, 'sketch.json'), out.sketch);
   for (const u of Object.values(out.units)) writeJson(join(cdir, 'units', `${u.id}.json`), u);
   for (const [id, lab] of Object.entries(out.labs)) writeJson(join(cdir, 'units', `${id}.lab.json`), lab);
   writeJson(join(cdir, 'migrations', '1.json'), out.migration);
@@ -63,8 +66,30 @@ function migrateStrataCmd() {
   for (const r of out.review) console.log(`  ${r.item} → ${r.kc}`);
 }
 
-const COMMANDS = { validate, 'migrate-strata': migrateStrataCmd };
+function compileCmd() {
+  const dir = at(rest.find((x) => !x.startsWith('--')) || join('courses', flag('course', 'embeddings-semantic-search')));
+  const inputs = readCompileInputs(dir);
+  const out = compile(inputs);
+  const unitDir = join(dir, 'units');
+  const written = out.course.stages.flatMap((s) => s.units).filter((u) => existsSync(join(unitDir, `${u}.json`)) && readJson(join(unitDir, `${u}.json`)).status !== 'stub');
+  out.course.resolution.written = written;
+  const results = lint({ course: out.course, architect: inputs.architect }, { phases: ['S'] });
+  out.sketch.lints = results.filter((r) => r.result !== 'pass').flatMap((r) => r.failures.map((f) => ({ id: r.id, level: r.level, target: f.target })));
+  const v = validator();
+  const errors = [...v('course', out.course), ...v('sketch', out.sketch)];
+  if (errors.length) throw new Error(`compiled output fails its schema:\n${errors.join('\n')}`);
+  writeJson(join(dir, 'course.json'), out.course);
+  writeJson(join(dir, 'sketch.json'), out.sketch);
+  if (has('units')) for (const u of Object.values(out.units)) if (!existsSync(join(unitDir, `${u.id}.json`))) writeJson(join(unitDir, `${u.id}.json`), u);
+  const tiers = out.sketch.tiers;
+  console.log(`adhy compile · ${out.course.id}: ${out.course.stages.length} stages, ${Object.keys(out.units).length} units, ${Object.keys(out.course.placements).length} topics (${tiers.must} must / ${tiers.recommended} recommended / ${tiers.optional} optional), route ${out.course.committed_route.topics.length}`);
+  console.log(`forecast (estimate): ${out.sketch.forecast.median_weeks} weeks, ${out.sketch.forecast.binding} binds`);
+  for (const r of results) console.log(`  ${{ pass: '✓', warn: '!', fail: '✗' }[r.result]} ${r.id.padEnd(3)} ${r.detail}`);
+  process.exitCode = blocking(results).length ? 1 : 0;
+}
+
+const COMMANDS = { validate, 'migrate-strata': migrateStrataCmd, compile: compileCmd };
 if (!COMMANDS[cmd]) {
-  console.log('usage: node tools/adhy.mjs <validate [--course id] [--phase S,U,T] [--json] | migrate-strata [--from file] [--map file]>');
+  console.log('usage: node tools/adhy.mjs <validate [--course id] [--phase S,U,T] [--json] | migrate-strata [--from file] [--map file] | compile [dir] [--course id] [--units]>');
   process.exitCode = cmd ? 1 : 0;
 } else COMMANDS[cmd]();

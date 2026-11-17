@@ -1,0 +1,2247 @@
+{
+  "schema": "adhy.course/1",
+  "id": "dsa-interviews",
+  "version": 1,
+  "title": "DSA for interviews",
+  "archetype": "pattern-track",
+  "scope_class": "field",
+  "goal": {
+    "text": "DSA for interviews",
+    "target": "interview",
+    "level": "some",
+    "depth": "working"
+  },
+  "budget": {
+    "daily_min": 90,
+    "days": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "sat"
+    ],
+    "review_min": 23,
+    "test_share": 0.4,
+    "weekly_slot": "sat"
+  },
+  "outcomes": [
+    {
+      "id": "o1",
+      "text": "Recognise the pattern from an unlabelled problem",
+      "observable": "the named pattern for an unseen problem within two minutes, before coding"
+    },
+    {
+      "id": "o2",
+      "text": "Implement the core pattern families with correct invariants",
+      "observable": "a passing solution to an unseen problem with its invariant stated"
+    },
+    {
+      "id": "o3",
+      "text": "State and justify time and space complexity",
+      "observable": "a complexity claim for a solution with a one-line justification"
+    },
+    {
+      "id": "o4",
+      "text": "Run a 45-minute interview round: clarify, brute force, optimise, test",
+      "observable": "a timed round with each of the four phases visible in the notes"
+    }
+  ],
+  "exclusions": [
+    {
+      "text": "Competitive-programming-only structures (segment trees, FFT, suffix automata)",
+      "why": "Rare in interviews at this level"
+    },
+    {
+      "text": "System design beyond a single data structure",
+      "why": "A separate course; U21 covers data-structure design only"
+    }
+  ],
+  "committed_route": {
+    "version": 1,
+    "topics": [
+      "dsa-big-o",
+      "dsa-recursion",
+      "dsa-collections",
+      "dsa-routine",
+      "dsa-hash-lookup",
+      "dsa-frequency",
+      "dsa-prefix-sums",
+      "dsa-in-place",
+      "dsa-grouping-keys",
+      "dsa-opposite-pointers",
+      "dsa-fast-slow",
+      "dsa-pointers-vs-hashing",
+      "dsa-partitioning",
+      "dsa-stack-matching",
+      "dsa-monotonic-stack",
+      "dsa-stack-amortised",
+      "dsa-expression-eval",
+      "dsa-binary-search-index",
+      "dsa-binary-search-answer",
+      "dsa-loop-invariants",
+      "dsa-rotated-2d",
+      "dsa-fixed-window",
+      "dsa-variable-window",
+      "dsa-frequency-window",
+      "dsa-deque-window",
+      "dsa-window-fails",
+      "dsa-reverse-list",
+      "dsa-merge-lists",
+      "dsa-dummy-heads",
+      "dsa-list-cycles",
+      "dsa-tree-dfs",
+      "dsa-tree-bfs",
+      "dsa-bst",
+      "dsa-tree-recursion",
+      "dsa-lca",
+      "dsa-serialise-tree",
+      "dsa-trie-build",
+      "dsa-trie-prefix",
+      "dsa-trie-word-search",
+      "dsa-heap-ops",
+      "dsa-top-k",
+      "dsa-two-heaps",
+      "dsa-k-way-merge",
+      "dsa-subsets",
+      "dsa-permutations",
+      "dsa-pruning",
+      "dsa-n-queens",
+      "dsa-graph-traversal",
+      "dsa-grid-graphs",
+      "dsa-topo-sort",
+      "dsa-union-find",
+      "dsa-directed-cycles",
+      "dsa-dijkstra",
+      "dsa-mst",
+      "dsa-bellman-ford",
+      "dsa-memoisation",
+      "dsa-tabulation",
+      "dsa-dp-state",
+      "dsa-decision-dp",
+      "dsa-rolling-arrays",
+      "dsa-grid-dp",
+      "dsa-lcs",
+      "dsa-knapsack",
+      "dsa-edit-distance",
+      "dsa-greedy-choice",
+      "dsa-jump-game",
+      "dsa-greedy-fails",
+      "dsa-gas-station",
+      "dsa-merge-intervals",
+      "dsa-meeting-rooms",
+      "dsa-insert-intervals",
+      "dsa-matrix-rotation",
+      "dsa-fast-power",
+      "dsa-geometry-counting",
+      "dsa-bit-tricks",
+      "dsa-single-number",
+      "dsa-blind-linear",
+      "dsa-blind-nonlinear",
+      "dsa-pattern-from-gist",
+      "dsa-four-phases",
+      "dsa-communicating",
+      "dsa-design-lru",
+      "dsa-design-time-kv",
+      "dsa-design-min-stack",
+      "dsa-design-rate-limiter"
+    ],
+    "from": {
+      "depth": "working",
+      "picks": {},
+      "kept_threads": [],
+      "diffs": []
+    }
+  },
+  "completion": {
+    "rule": "full-proof-or-kept",
+    "final": "final-test"
+  },
+  "sources": [
+    {
+      "id": "roadmap-dsa",
+      "kind": "roadmap.sh",
+      "ref": "https://roadmap.sh/datastructures-and-algorithms",
+      "fetched": "2026-11-17",
+      "hash": "97a3cc061d978e38fd67634059b65d522991df3713b1722aff51bf53e2dc8a30"
+    },
+    {
+      "id": "roadmap-leetcode",
+      "kind": "roadmap.sh",
+      "ref": "https://roadmap.sh/leetcode",
+      "fetched": "2026-11-17",
+      "hash": "04ae7e3257ba422d952ba6e0ccc05e0cbee27edb6ec45be9cc93b93e21112050"
+    },
+    {
+      "id": "neetcode-150",
+      "kind": "sheet",
+      "ref": "https://neetcode.io/practice",
+      "fetched": "2026-11-17",
+      "hash": "3de117933e8b2982a42d6d530b37aa802290a7bb449b3a61a6c783636be9df55"
+    },
+    {
+      "id": "blind-75",
+      "kind": "sheet",
+      "ref": "https://leetcode.com/discuss/general-discussion/460599/blind-75-leetcode-questions",
+      "fetched": "2026-11-17",
+      "hash": "3e000e1efc1d36cc435f360419e0fe3609408e1de274c2f0b43286cf715f1efe"
+    },
+    {
+      "id": "striver-a2z",
+      "kind": "sheet",
+      "ref": "https://takeuforward.org/strivers-a2z-dsa-course/",
+      "fetched": "2026-11-17",
+      "hash": "71362be23b6577d9789fc2e6684b5c28e01c1bef8bd3435123e46858934d0854"
+    }
+  ],
+  "stages": [
+    {
+      "id": "p0",
+      "title": "Toolkit",
+      "outcome": [
+        "o3"
+      ],
+      "units": [
+        "dsa-u0-toolkit"
+      ],
+      "exam": null,
+      "provisional": false
+    },
+    {
+      "id": "p1",
+      "title": "Linear patterns",
+      "outcome": [
+        "o2"
+      ],
+      "units": [
+        "dsa-u1-hashing",
+        "dsa-u2-two-pointers",
+        "dsa-u3-stack",
+        "dsa-u4-binary-search",
+        "dsa-u5-sliding-window",
+        "dsa-u6-linked-list"
+      ],
+      "exam": "stage@1",
+      "interview_round": {
+        "minutes": 32,
+        "blueprint": "interview@1"
+      },
+      "provisional": true
+    },
+    {
+      "id": "p2",
+      "title": "Trees and graphs",
+      "outcome": [
+        "o2"
+      ],
+      "units": [
+        "dsa-u7-trees",
+        "dsa-u8-tries",
+        "dsa-u9-heaps",
+        "dsa-u10-backtracking",
+        "dsa-u11-graphs",
+        "dsa-u12-advanced-graphs"
+      ],
+      "exam": "stage@1",
+      "interview_round": {
+        "minutes": 32,
+        "blueprint": "interview@1"
+      },
+      "provisional": true
+    },
+    {
+      "id": "p3",
+      "title": "Optimisation",
+      "outcome": [
+        "o2"
+      ],
+      "units": [
+        "dsa-u13-dp-1d",
+        "dsa-u14-dp-2d",
+        "dsa-u15-greedy",
+        "dsa-u16-intervals",
+        "dsa-u17-math",
+        "dsa-u18-bits"
+      ],
+      "exam": "stage@1",
+      "interview_round": {
+        "minutes": 32,
+        "blueprint": "interview@1"
+      },
+      "provisional": true
+    },
+    {
+      "id": "p4",
+      "title": "Interview performance",
+      "outcome": [
+        "o1",
+        "o4"
+      ],
+      "units": [
+        "dsa-u19-blind-rounds",
+        "dsa-u20-protocol",
+        "dsa-u21-design"
+      ],
+      "exam": null,
+      "interview_round": {
+        "minutes": 32,
+        "blueprint": "interview@1"
+      },
+      "provisional": true
+    }
+  ],
+  "placements": {
+    "dsa-big-o": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o3",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u0-toolkit",
+      "order": 1,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-recursion": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o3",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u0-toolkit",
+      "order": 2,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-collections": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o3",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u0-toolkit",
+      "order": 3,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-routine": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u0-toolkit",
+      "order": 4,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-hash-lookup": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u1-hashing",
+      "order": 5,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-frequency": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u1-hashing",
+      "order": 6,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-prefix-sums": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u1-hashing",
+      "order": 7,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-in-place": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u1-hashing",
+      "order": 8,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-grouping-keys": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u1-hashing",
+      "order": 9,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-opposite-pointers": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u2-two-pointers",
+      "order": 10,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-fast-slow": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u2-two-pointers",
+      "order": 11,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-pointers-vs-hashing": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u2-two-pointers",
+      "order": 12,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-partitioning": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u2-two-pointers",
+      "order": 13,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-stack-matching": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u3-stack",
+      "order": 14,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-monotonic-stack": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u3-stack",
+      "order": 15,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-stack-amortised": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u3-stack",
+      "order": 16,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-expression-eval": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u3-stack",
+      "order": 17,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-binary-search-index": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u4-binary-search",
+      "order": 18,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-binary-search-answer": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u4-binary-search",
+      "order": 19,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-loop-invariants": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u4-binary-search",
+      "order": 20,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-rotated-2d": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u4-binary-search",
+      "order": 21,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-fixed-window": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u5-sliding-window",
+      "order": 22,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-variable-window": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u5-sliding-window",
+      "order": 23,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-frequency-window": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u5-sliding-window",
+      "order": 24,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-deque-window": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u5-sliding-window",
+      "order": 25,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-window-fails": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u5-sliding-window",
+      "order": 26,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-reverse-list": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u6-linked-list",
+      "order": 27,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-merge-lists": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u6-linked-list",
+      "order": 28,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-dummy-heads": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u6-linked-list",
+      "order": 29,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-list-cycles": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u6-linked-list",
+      "order": 30,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-lru-list": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.11,
+        "terms": {
+          "spine": 0,
+          "support": 0.2,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u6-linked-list",
+      "order": 31,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-tree-dfs": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u7-trees",
+      "order": 32,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-tree-bfs": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u7-trees",
+      "order": 33,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-bst": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u7-trees",
+      "order": 34,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-tree-recursion": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u7-trees",
+      "order": 35,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-lca": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u7-trees",
+      "order": 36,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-serialise-tree": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u7-trees",
+      "order": 37,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-trie-build": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u8-tries",
+      "order": 38,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-trie-prefix": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u8-tries",
+      "order": 39,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-trie-word-search": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u8-tries",
+      "order": 40,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-heap-ops": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u9-heaps",
+      "order": 41,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-top-k": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u9-heaps",
+      "order": 42,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-two-heaps": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u9-heaps",
+      "order": 43,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-k-way-merge": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u9-heaps",
+      "order": 44,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-subsets": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u10-backtracking",
+      "order": 45,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-permutations": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u10-backtracking",
+      "order": 46,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-pruning": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u10-backtracking",
+      "order": 47,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-n-queens": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u10-backtracking",
+      "order": 48,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-backtrack-memo": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.11,
+        "terms": {
+          "spine": 0,
+          "support": 0.2,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u10-backtracking",
+      "order": 49,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-graph-traversal": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u11-graphs",
+      "order": 50,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-grid-graphs": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u11-graphs",
+      "order": 51,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-topo-sort": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u11-graphs",
+      "order": 52,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-union-find": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u11-graphs",
+      "order": 53,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-directed-cycles": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u11-graphs",
+      "order": 54,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-bipartite": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.11,
+        "terms": {
+          "spine": 0,
+          "support": 0.2,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u11-graphs",
+      "order": 55,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-dijkstra": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u12-advanced-graphs",
+      "order": 56,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-mst": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u12-advanced-graphs",
+      "order": 57,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-bellman-ford": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u12-advanced-graphs",
+      "order": 58,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-a-star": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.11,
+        "terms": {
+          "spine": 0,
+          "support": 0.2,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u12-advanced-graphs",
+      "order": 59,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-memoisation": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u13-dp-1d",
+      "order": 60,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-tabulation": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u13-dp-1d",
+      "order": 61,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-dp-state": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u13-dp-1d",
+      "order": 62,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-decision-dp": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u13-dp-1d",
+      "order": 63,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-rolling-arrays": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u13-dp-1d",
+      "order": 64,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-grid-dp": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u14-dp-2d",
+      "order": 65,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-lcs": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u14-dp-2d",
+      "order": 66,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-knapsack": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u14-dp-2d",
+      "order": 67,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-edit-distance": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u14-dp-2d",
+      "order": 68,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-interval-dp": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.11,
+        "terms": {
+          "spine": 0,
+          "support": 0.2,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u14-dp-2d",
+      "order": 69,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-greedy-choice": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u15-greedy",
+      "order": 70,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-jump-game": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u15-greedy",
+      "order": 71,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-greedy-fails": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u15-greedy",
+      "order": 72,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-gas-station": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u15-greedy",
+      "order": 73,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-merge-intervals": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u16-intervals",
+      "order": 74,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-meeting-rooms": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u16-intervals",
+      "order": 75,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-insert-intervals": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u16-intervals",
+      "order": 76,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-interval-scheduling": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.11,
+        "terms": {
+          "spine": 0,
+          "support": 0.2,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u16-intervals",
+      "order": 77,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-matrix-rotation": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u17-math",
+      "order": 78,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-fast-power": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u17-math",
+      "order": 79,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-geometry-counting": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u17-math",
+      "order": 80,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-bit-tricks": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u18-bits",
+      "order": 81,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-single-number": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u18-bits",
+      "order": 82,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-bitmask-dp": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.11,
+        "terms": {
+          "spine": 0,
+          "support": 0.2,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u18-bits",
+      "order": 83,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-blind-linear": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u19-blind-rounds",
+      "order": 84,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-blind-nonlinear": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u19-blind-rounds",
+      "order": 85,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-pattern-from-gist": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u19-blind-rounds",
+      "order": 86,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-four-phases": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u20-protocol",
+      "order": 87,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-communicating": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u20-protocol",
+      "order": 88,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-getting-unstuck": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.11,
+        "terms": {
+          "spine": 0,
+          "support": 0.2,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment beyond the route"
+        },
+        "sources": [
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u20-protocol",
+      "order": 89,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    },
+    "dsa-design-lru": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u21-design",
+      "order": 90,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-design-time-kv": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u21-design",
+      "order": 91,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-design-min-stack": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "neetcode-150",
+          "roadmap-dsa"
+        ]
+      },
+      "unit": "dsa-u21-design",
+      "order": 92,
+      "status": "planned",
+      "badges": [
+        "sheet",
+        "roadmap.sh"
+      ]
+    },
+    "dsa-design-rate-limiter": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.52,
+        "terms": {
+          "spine": 1,
+          "support": 0.4,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Strengthens the route; worth the time"
+        },
+        "sources": [
+          "neetcode-150",
+          "striver-a2z"
+        ]
+      },
+      "unit": "dsa-u21-design",
+      "order": 93,
+      "status": "planned",
+      "badges": [
+        "sheet"
+      ]
+    }
+  },
+  "groups": {},
+  "cadence": {
+    "recall_thresholds": [
+      10,
+      15,
+      20,
+      30
+    ],
+    "recall_repeat": 30,
+    "small_course": false,
+    "mocks": "end+every-2-stages",
+    "interview_rounds": true
+  },
+  "resolution": {
+    "units_cut_for": [
+      "p0"
+    ],
+    "written": []
+  },
+  "overrides": []
+}

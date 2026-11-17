@@ -1,0 +1,156 @@
+{
+  "course": {
+    "id": "machine-learning",
+    "title": "Machine Learning",
+    "archetype": "field",
+    "unit_prefix": "ml",
+    "first_unit": 0
+  },
+  "outcomes": [
+    {
+      "id": "o1",
+      "text": "Prepare tabular data without leakage and justify each transform",
+      "observable": "a preprocessing pipeline whose every step is fitted on training folds only, with a one-line reason per transform"
+    },
+    {
+      "id": "o2",
+      "text": "Train, tune and honestly evaluate linear, tree and boosted models with cross-validation",
+      "observable": "a cross-validated comparison of three model families with a held-out test score"
+    },
+    {
+      "id": "o3",
+      "text": "Find and explain structure with clustering and PCA",
+      "observable": "a clustering and a PCA plot of a dataset with a written interpretation"
+    },
+    {
+      "id": "o4",
+      "text": "Train and debug a small neural network in PyTorch",
+      "observable": "a trained network with learning curves and one diagnosed training failure"
+    },
+    {
+      "id": "o5",
+      "text": "Explain each model in an interview, including how it fails",
+      "observable": "a recorded walk-through of a capstone model covering its assumptions and failure modes"
+    }
+  ],
+  "exclusions": [
+    {
+      "text": "Reinforcement learning beyond basics",
+      "why": "Not on the applied-engineer route"
+    },
+    {
+      "text": "Proofs beyond what the route uses",
+      "why": "Working depth proves what it applies; the rest is a depth thread"
+    },
+    {
+      "text": "MLOps beyond monitoring basics",
+      "why": "Covered only by the optional MLOps track opener"
+    },
+    {
+      "text": "LLM fine-tuning",
+      "why": "Belongs to the \"ML for LLM apps\" fork"
+    }
+  ],
+  "stages": [
+    {
+      "id": "p0",
+      "title": "Orientation",
+      "outcome": [],
+      "assumes": [
+        "basic programming"
+      ],
+      "provides": [
+        "What ML is, problem types, workflow"
+      ],
+      "topic_estimate": 4,
+      "foundation": true
+    },
+    {
+      "id": "p1",
+      "title": "Foundations",
+      "outcome": [],
+      "assumes": [],
+      "provides": [
+        "Python, NumPy, pandas",
+        "Linear algebra",
+        "Calculus and gradients",
+        "Probability and statistics"
+      ],
+      "topic_estimate": 24
+    },
+    {
+      "id": "p2a",
+      "title": "Supervised core",
+      "outcome": [
+        "o1",
+        "o2"
+      ],
+      "assumes": [],
+      "provides": [
+        "Data prep, leakage, splits",
+        "Linear models and regularisation",
+        "Evaluating models"
+      ],
+      "topic_estimate": 21,
+      "split_of": "p2",
+      "boundary_reason": "Evaluating models closes the core; classical model families need U5–U7 through only 2 requires edges"
+    },
+    {
+      "id": "p2b",
+      "title": "Classical models and workflow",
+      "outcome": [
+        "o2"
+      ],
+      "assumes": [],
+      "provides": [
+        "KNN, SVM, trees, forests, boosting",
+        "scikit-learn pipelines and tuning"
+      ],
+      "topic_estimate": 12,
+      "split_of": "p2",
+      "boundary_reason": "Classical model families after the evaluation toolkit"
+    },
+    {
+      "id": "p3",
+      "title": "Unsupervised",
+      "outcome": [
+        "o3"
+      ],
+      "assumes": [],
+      "provides": [
+        "Clustering",
+        "Dimensionality reduction"
+      ],
+      "topic_estimate": 10
+    },
+    {
+      "id": "p4",
+      "title": "Deep learning core",
+      "outcome": [
+        "o4"
+      ],
+      "assumes": [],
+      "provides": [
+        "NN basics and backprop",
+        "Training deep nets",
+        "CNNs",
+        "Sequence models",
+        "Attention and transformers"
+      ],
+      "topic_estimate": 28
+    },
+    {
+      "id": "p5",
+      "title": "Specialise and ship",
+      "outcome": [
+        "o5"
+      ],
+      "assumes": [],
+      "provides": [
+        "One applied track",
+        "Capstone"
+      ],
+      "topic_estimate": 11
+    }
+  ]
+}

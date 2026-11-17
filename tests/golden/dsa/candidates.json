@@ -1,0 +1,1638 @@
+{
+  "items": [
+    {
+      "id": "dsa-big-o",
+      "title": "Big-O: time and space complexity",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Complexity, recursion, Python collections, problem routine",
+          "entry": "0.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Complexity, recursion, Python collections, problem routine",
+          "entry": "0.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-recursion",
+      "title": "Recursion and the call stack",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Complexity, recursion, Python collections, problem routine",
+          "entry": "0.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Complexity, recursion, Python collections, problem routine",
+          "entry": "0.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-collections",
+      "title": "Python collections for interviews",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Complexity, recursion, Python collections, problem routine",
+          "entry": "0.3"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Complexity, recursion, Python collections, problem routine",
+          "entry": "0.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-routine",
+      "title": "A problem-solving routine",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Complexity, recursion, Python collections, problem routine",
+          "entry": "0.4"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "Complexity, recursion, Python collections, problem routine",
+          "entry": "0.4"
+        }
+      ]
+    },
+    {
+      "id": "dsa-hash-lookup",
+      "title": "Hash maps for O(1) lookup",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Arrays and hashing",
+          "entry": "1.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Arrays and hashing",
+          "entry": "1.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-frequency",
+      "title": "Frequency counting",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Arrays and hashing",
+          "entry": "1.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Arrays and hashing",
+          "entry": "1.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-prefix-sums",
+      "title": "Prefix sums",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Arrays and hashing",
+          "entry": "1.3"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Arrays and hashing",
+          "entry": "1.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-in-place",
+      "title": "Arrays in place: swaps and overwrite",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Arrays and hashing",
+          "entry": "1.4"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Arrays and hashing",
+          "entry": "1.4"
+        }
+      ]
+    },
+    {
+      "id": "dsa-grouping-keys",
+      "title": "Encoding and grouping keys",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Arrays and hashing",
+          "entry": "1.5"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "Arrays and hashing",
+          "entry": "1.5"
+        }
+      ]
+    },
+    {
+      "id": "dsa-opposite-pointers",
+      "title": "Opposite-end pointers on sorted arrays",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Two pointers",
+          "entry": "2.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Two pointers",
+          "entry": "2.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-fast-slow",
+      "title": "Fast and slow pointers",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Two pointers",
+          "entry": "2.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Two pointers",
+          "entry": "2.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-pointers-vs-hashing",
+      "title": "When two pointers beat hashing",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Two pointers",
+          "entry": "2.3"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Two pointers",
+          "entry": "2.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-partitioning",
+      "title": "Partitioning with two pointers",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Two pointers",
+          "entry": "2.4"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "Two pointers",
+          "entry": "2.4"
+        }
+      ]
+    },
+    {
+      "id": "dsa-stack-matching",
+      "title": "Stack for matching and undo",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Stack and monotonic stack",
+          "entry": "3.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Stack and monotonic stack",
+          "entry": "3.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-monotonic-stack",
+      "title": "Monotonic stack: next greater element",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Stack and monotonic stack",
+          "entry": "3.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Stack and monotonic stack",
+          "entry": "3.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-stack-amortised",
+      "title": "Stack invariants and amortised cost",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Stack and monotonic stack",
+          "entry": "3.3"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Stack and monotonic stack",
+          "entry": "3.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-expression-eval",
+      "title": "Stack-based expression evaluation",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Stack and monotonic stack",
+          "entry": "3.4"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "Stack and monotonic stack",
+          "entry": "3.4"
+        }
+      ]
+    },
+    {
+      "id": "dsa-binary-search-index",
+      "title": "Binary search on a sorted index",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Binary search on index and on answer",
+          "entry": "4.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Binary search on index and on answer",
+          "entry": "4.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-binary-search-answer",
+      "title": "Binary search on the answer",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Binary search on index and on answer",
+          "entry": "4.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Binary search on index and on answer",
+          "entry": "4.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-loop-invariants",
+      "title": "Loop invariants and off-by-one",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Binary search on index and on answer",
+          "entry": "4.3"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Binary search on index and on answer",
+          "entry": "4.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-rotated-2d",
+      "title": "Search in rotated and 2-D arrays",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Binary search on index and on answer",
+          "entry": "4.4"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "Binary search on index and on answer",
+          "entry": "4.4"
+        }
+      ]
+    },
+    {
+      "id": "dsa-fixed-window",
+      "title": "Fixed-size window, running aggregate",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Sliding window",
+          "entry": "5.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Sliding window",
+          "entry": "5.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-variable-window",
+      "title": "Variable window: expand, then shrink while invalid",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Sliding window",
+          "entry": "5.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Sliding window",
+          "entry": "5.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-frequency-window",
+      "title": "Window with a frequency map",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Sliding window",
+          "entry": "5.3"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Sliding window",
+          "entry": "5.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-deque-window",
+      "title": "Monotonic deque window",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Sliding window",
+          "entry": "5.4"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "Sliding window",
+          "entry": "5.4"
+        }
+      ]
+    },
+    {
+      "id": "dsa-window-fails",
+      "title": "When it fails: negative numbers → prefix sums",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Sliding window",
+          "entry": "5.5"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Sliding window",
+          "entry": "5.5"
+        }
+      ]
+    },
+    {
+      "id": "dsa-reverse-list",
+      "title": "Reversing a linked list",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Linked list",
+          "entry": "6.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Linked list",
+          "entry": "6.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-merge-lists",
+      "title": "Merging and splitting lists",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Linked list",
+          "entry": "6.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Linked list",
+          "entry": "6.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-dummy-heads",
+      "title": "Dummy heads and pointer bookkeeping",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Linked list",
+          "entry": "6.3"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Linked list",
+          "entry": "6.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-list-cycles",
+      "title": "Cycle detection with fast and slow pointers",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Linked list",
+          "entry": "6.4"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "Linked list",
+          "entry": "6.4"
+        }
+      ]
+    },
+    {
+      "id": "dsa-lru-list",
+      "title": "LRU cache with a doubly linked list",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "striver-a2z",
+          "section": "Linked list",
+          "entry": "6.5"
+        }
+      ]
+    },
+    {
+      "id": "dsa-tree-dfs",
+      "title": "Tree traversal with DFS",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Trees: DFS, BFS, BST",
+          "entry": "7.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Trees: DFS, BFS, BST",
+          "entry": "7.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-tree-bfs",
+      "title": "Level-order traversal with BFS",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Trees: DFS, BFS, BST",
+          "entry": "7.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Trees: DFS, BFS, BST",
+          "entry": "7.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-bst",
+      "title": "Binary search tree properties",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Trees: DFS, BFS, BST",
+          "entry": "7.3"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Trees: DFS, BFS, BST",
+          "entry": "7.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-tree-recursion",
+      "title": "Recursion on trees: height, diameter, balance",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Trees: DFS, BFS, BST",
+          "entry": "7.4"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Trees: DFS, BFS, BST",
+          "entry": "7.4"
+        }
+      ]
+    },
+    {
+      "id": "dsa-lca",
+      "title": "Lowest common ancestor",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Trees: DFS, BFS, BST",
+          "entry": "7.5"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Trees: DFS, BFS, BST",
+          "entry": "7.5"
+        }
+      ]
+    },
+    {
+      "id": "dsa-serialise-tree",
+      "title": "Serialising and rebuilding trees",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Trees: DFS, BFS, BST",
+          "entry": "7.6"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "Trees: DFS, BFS, BST",
+          "entry": "7.6"
+        }
+      ]
+    },
+    {
+      "id": "dsa-trie-build",
+      "title": "Building a trie",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Tries",
+          "entry": "8.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Tries",
+          "entry": "8.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-trie-prefix",
+      "title": "Prefix search and autocomplete",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Tries",
+          "entry": "8.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Tries",
+          "entry": "8.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-trie-word-search",
+      "title": "Word search with a trie and backtracking",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Tries",
+          "entry": "8.3"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "Tries",
+          "entry": "8.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-heap-ops",
+      "title": "Heap operations and heapq",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Heaps and top-k",
+          "entry": "9.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Heaps and top-k",
+          "entry": "9.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-top-k",
+      "title": "Top-k with a bounded heap",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Heaps and top-k",
+          "entry": "9.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Heaps and top-k",
+          "entry": "9.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-two-heaps",
+      "title": "Two heaps for a running median",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Heaps and top-k",
+          "entry": "9.3"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Heaps and top-k",
+          "entry": "9.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-k-way-merge",
+      "title": "K-way merge",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Heaps and top-k",
+          "entry": "9.4"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "Heaps and top-k",
+          "entry": "9.4"
+        }
+      ]
+    },
+    {
+      "id": "dsa-subsets",
+      "title": "Subsets and the decision tree",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Backtracking",
+          "entry": "10.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Backtracking",
+          "entry": "10.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-permutations",
+      "title": "Permutations and combinations",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Backtracking",
+          "entry": "10.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Backtracking",
+          "entry": "10.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-pruning",
+      "title": "Pruning and constraint checks",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Backtracking",
+          "entry": "10.3"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Backtracking",
+          "entry": "10.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-n-queens",
+      "title": "N-Queens and board search",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Backtracking",
+          "entry": "10.4"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "Backtracking",
+          "entry": "10.4"
+        }
+      ]
+    },
+    {
+      "id": "dsa-backtrack-memo",
+      "title": "Backtracking with memoisation",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "striver-a2z",
+          "section": "Backtracking",
+          "entry": "10.5"
+        }
+      ]
+    },
+    {
+      "id": "dsa-graph-traversal",
+      "title": "Graph representations and BFS/DFS",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Graphs: BFS/DFS, topological sort, union-find",
+          "entry": "11.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Graphs: BFS/DFS, topological sort, union-find",
+          "entry": "11.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-grid-graphs",
+      "title": "Grid graphs and islands",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Graphs: BFS/DFS, topological sort, union-find",
+          "entry": "11.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Graphs: BFS/DFS, topological sort, union-find",
+          "entry": "11.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-topo-sort",
+      "title": "Topological sort",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Graphs: BFS/DFS, topological sort, union-find",
+          "entry": "11.3"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Graphs: BFS/DFS, topological sort, union-find",
+          "entry": "11.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-union-find",
+      "title": "Union-find",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Graphs: BFS/DFS, topological sort, union-find",
+          "entry": "11.4"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Graphs: BFS/DFS, topological sort, union-find",
+          "entry": "11.4"
+        }
+      ]
+    },
+    {
+      "id": "dsa-directed-cycles",
+      "title": "Cycle detection in directed graphs",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Graphs: BFS/DFS, topological sort, union-find",
+          "entry": "11.5"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "Graphs: BFS/DFS, topological sort, union-find",
+          "entry": "11.5"
+        }
+      ]
+    },
+    {
+      "id": "dsa-bipartite",
+      "title": "Bipartite checks",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "striver-a2z",
+          "section": "Graphs: BFS/DFS, topological sort, union-find",
+          "entry": "11.6"
+        }
+      ]
+    },
+    {
+      "id": "dsa-dijkstra",
+      "title": "Dijkstra's shortest paths",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Advanced graphs",
+          "entry": "12.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Advanced graphs",
+          "entry": "12.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-mst",
+      "title": "Minimum spanning trees",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Advanced graphs",
+          "entry": "12.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Advanced graphs",
+          "entry": "12.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-bellman-ford",
+      "title": "Bellman-Ford and negative edges",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Advanced graphs",
+          "entry": "12.3"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "Advanced graphs",
+          "entry": "12.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-a-star",
+      "title": "A* search",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "striver-a2z",
+          "section": "Advanced graphs",
+          "entry": "12.4"
+        }
+      ]
+    },
+    {
+      "id": "dsa-memoisation",
+      "title": "From recursion to memoisation",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "1-D DP",
+          "entry": "13.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "1-D DP",
+          "entry": "13.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-tabulation",
+      "title": "Bottom-up tabulation",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "1-D DP",
+          "entry": "13.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "1-D DP",
+          "entry": "13.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-dp-state",
+      "title": "State definition and transitions",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "1-D DP",
+          "entry": "13.3"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "1-D DP",
+          "entry": "13.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-decision-dp",
+      "title": "House Robber and decision DPs",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "1-D DP",
+          "entry": "13.4"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "1-D DP",
+          "entry": "13.4"
+        }
+      ]
+    },
+    {
+      "id": "dsa-rolling-arrays",
+      "title": "Space optimisation with rolling arrays",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "1-D DP",
+          "entry": "13.5"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "1-D DP",
+          "entry": "13.5"
+        }
+      ]
+    },
+    {
+      "id": "dsa-grid-dp",
+      "title": "Grid paths DP",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "2-D DP",
+          "entry": "14.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "2-D DP",
+          "entry": "14.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-lcs",
+      "title": "Longest common subsequence",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "2-D DP",
+          "entry": "14.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "2-D DP",
+          "entry": "14.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-knapsack",
+      "title": "Knapsack DP",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "2-D DP",
+          "entry": "14.3"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "2-D DP",
+          "entry": "14.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-edit-distance",
+      "title": "Edit distance",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "2-D DP",
+          "entry": "14.4"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "2-D DP",
+          "entry": "14.4"
+        }
+      ]
+    },
+    {
+      "id": "dsa-interval-dp",
+      "title": "Interval DP",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "striver-a2z",
+          "section": "2-D DP",
+          "entry": "14.5"
+        }
+      ]
+    },
+    {
+      "id": "dsa-greedy-choice",
+      "title": "Greedy choice and exchange arguments",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Greedy",
+          "entry": "15.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Greedy",
+          "entry": "15.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-jump-game",
+      "title": "Jump game and reachability",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Greedy",
+          "entry": "15.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Greedy",
+          "entry": "15.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-greedy-fails",
+      "title": "When greedy fails: counterexamples",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Greedy",
+          "entry": "15.3"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Greedy",
+          "entry": "15.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-gas-station",
+      "title": "Gas station and circular greedy",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Greedy",
+          "entry": "15.4"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "Greedy",
+          "entry": "15.4"
+        }
+      ]
+    },
+    {
+      "id": "dsa-merge-intervals",
+      "title": "Merging intervals",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Intervals",
+          "entry": "16.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Intervals",
+          "entry": "16.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-meeting-rooms",
+      "title": "Meeting rooms with a sweep",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Intervals",
+          "entry": "16.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Intervals",
+          "entry": "16.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-insert-intervals",
+      "title": "Insert and remove intervals",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Intervals",
+          "entry": "16.3"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "Intervals",
+          "entry": "16.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-interval-scheduling",
+      "title": "Interval scheduling maximisation",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "striver-a2z",
+          "section": "Intervals",
+          "entry": "16.4"
+        }
+      ]
+    },
+    {
+      "id": "dsa-matrix-rotation",
+      "title": "Matrix rotation and spiral order",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Math and geometry",
+          "entry": "17.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Math and geometry",
+          "entry": "17.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-fast-power",
+      "title": "Fast power and modular arithmetic",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Math and geometry",
+          "entry": "17.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Math and geometry",
+          "entry": "17.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-geometry-counting",
+      "title": "Detecting squares and geometry counting",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Math and geometry",
+          "entry": "17.3"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "Math and geometry",
+          "entry": "17.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-bit-tricks",
+      "title": "Bit tricks: masks, XOR and counting bits",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Bit manipulation",
+          "entry": "18.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Bit manipulation",
+          "entry": "18.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-single-number",
+      "title": "Single number and missing number",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Bit manipulation",
+          "entry": "18.2"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "Bit manipulation",
+          "entry": "18.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-bitmask-dp",
+      "title": "Bitmask DP",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "striver-a2z",
+          "section": "Bit manipulation",
+          "entry": "18.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-blind-linear",
+      "title": "Blind round: arrays, windows and pointers",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Mixed blind-pattern rounds",
+          "entry": "19.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Mixed blind-pattern rounds",
+          "entry": "19.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-blind-nonlinear",
+      "title": "Blind round: trees, graphs and DP",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Mixed blind-pattern rounds",
+          "entry": "19.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Mixed blind-pattern rounds",
+          "entry": "19.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-pattern-from-gist",
+      "title": "Recognising the pattern from the gist",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Mixed blind-pattern rounds",
+          "entry": "19.3"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "Mixed blind-pattern rounds",
+          "entry": "19.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-four-phases",
+      "title": "Clarify, brute force, optimise, test",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Interview protocol",
+          "entry": "20.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Interview protocol",
+          "entry": "20.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-communicating",
+      "title": "Communicating complexity and trade-offs",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Interview protocol",
+          "entry": "20.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Interview protocol",
+          "entry": "20.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-getting-unstuck",
+      "title": "Handling hints and getting unstuck",
+      "aliases": [],
+      "spine": 0,
+      "refs": [
+        {
+          "source": "striver-a2z",
+          "section": "Interview protocol",
+          "entry": "20.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-design-lru",
+      "title": "Design an LRU cache",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Design a data structure",
+          "entry": "21.1"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Design a data structure",
+          "entry": "21.1"
+        }
+      ]
+    },
+    {
+      "id": "dsa-design-time-kv",
+      "title": "Design a time-based key-value store",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Design a data structure",
+          "entry": "21.2"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Design a data structure",
+          "entry": "21.2"
+        }
+      ]
+    },
+    {
+      "id": "dsa-design-min-stack",
+      "title": "Design a min stack and a queue from stacks",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Design a data structure",
+          "entry": "21.3"
+        },
+        {
+          "source": "roadmap-dsa",
+          "section": "Design a data structure",
+          "entry": "21.3"
+        }
+      ]
+    },
+    {
+      "id": "dsa-design-rate-limiter",
+      "title": "Design a rate limiter's core structure",
+      "aliases": [],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "neetcode-150",
+          "section": "Design a data structure",
+          "entry": "21.4"
+        },
+        {
+          "source": "striver-a2z",
+          "section": "Design a data structure",
+          "entry": "21.4"
+        }
+      ]
+    }
+  ]
+}

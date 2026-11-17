@@ -1,0 +1,219 @@
+{
+  "course": "dsa-interviews",
+  "outcomes": [
+    {
+      "id": "o1",
+      "text": "Recognise the pattern from an unlabelled problem",
+      "observable": "the named pattern for an unseen problem within two minutes, before coding"
+    },
+    {
+      "id": "o2",
+      "text": "Implement the core pattern families with correct invariants",
+      "observable": "a passing solution to an unseen problem with its invariant stated"
+    },
+    {
+      "id": "o3",
+      "text": "State and justify time and space complexity",
+      "observable": "a complexity claim for a solution with a one-line justification"
+    },
+    {
+      "id": "o4",
+      "text": "Run a 45-minute interview round: clarify, brute force, optimise, test",
+      "observable": "a timed round with each of the four phases visible in the notes"
+    }
+  ],
+  "stages": [
+    {
+      "id": "p0",
+      "title": "Toolkit",
+      "provisional": false,
+      "units": [
+        {
+          "id": "dsa-u0-toolkit",
+          "title": "Complexity, recursion, Python collections, problem routine",
+          "topics": 4
+        }
+      ]
+    },
+    {
+      "id": "p1",
+      "title": "Linear patterns",
+      "provisional": true,
+      "units": [
+        {
+          "id": "dsa-u1-hashing",
+          "title": "Arrays and hashing",
+          "topics": 5
+        },
+        {
+          "id": "dsa-u2-two-pointers",
+          "title": "Two pointers",
+          "topics": 4
+        },
+        {
+          "id": "dsa-u3-stack",
+          "title": "Stack and monotonic stack",
+          "topics": 4
+        },
+        {
+          "id": "dsa-u4-binary-search",
+          "title": "Binary search on index and on answer",
+          "topics": 4
+        },
+        {
+          "id": "dsa-u5-sliding-window",
+          "title": "Sliding window",
+          "topics": 5
+        },
+        {
+          "id": "dsa-u6-linked-list",
+          "title": "Linked list",
+          "topics": 5
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "title": "Trees and graphs",
+      "provisional": true,
+      "units": [
+        {
+          "id": "dsa-u7-trees",
+          "title": "Trees: DFS, BFS, BST",
+          "topics": 6
+        },
+        {
+          "id": "dsa-u8-tries",
+          "title": "Tries",
+          "topics": 3
+        },
+        {
+          "id": "dsa-u9-heaps",
+          "title": "Heaps and top-k",
+          "topics": 4
+        },
+        {
+          "id": "dsa-u10-backtracking",
+          "title": "Backtracking",
+          "topics": 5
+        },
+        {
+          "id": "dsa-u11-graphs",
+          "title": "Graphs: BFS/DFS, topological sort, union-find",
+          "topics": 6
+        },
+        {
+          "id": "dsa-u12-advanced-graphs",
+          "title": "Advanced graphs",
+          "topics": 4
+        }
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "Optimisation",
+      "provisional": true,
+      "units": [
+        {
+          "id": "dsa-u13-dp-1d",
+          "title": "1-D DP",
+          "topics": 5
+        },
+        {
+          "id": "dsa-u14-dp-2d",
+          "title": "2-D DP",
+          "topics": 5
+        },
+        {
+          "id": "dsa-u15-greedy",
+          "title": "Greedy",
+          "topics": 4
+        },
+        {
+          "id": "dsa-u16-intervals",
+          "title": "Intervals",
+          "topics": 4
+        },
+        {
+          "id": "dsa-u17-math",
+          "title": "Math and geometry",
+          "topics": 3
+        },
+        {
+          "id": "dsa-u18-bits",
+          "title": "Bit manipulation",
+          "topics": 3
+        }
+      ]
+    },
+    {
+      "id": "p4",
+      "title": "Interview performance",
+      "provisional": true,
+      "units": [
+        {
+          "id": "dsa-u19-blind-rounds",
+          "title": "Mixed blind-pattern rounds",
+          "topics": 3
+        },
+        {
+          "id": "dsa-u20-protocol",
+          "title": "Interview protocol",
+          "topics": 3
+        },
+        {
+          "id": "dsa-u21-design",
+          "title": "Design a data structure",
+          "topics": 4
+        }
+      ]
+    }
+  ],
+  "tiers": {
+    "must": 64,
+    "recommended": 21,
+    "optional": 8,
+    "dropped": 0
+  },
+  "out_of_scope": [
+    {
+      "title": "Competitive-programming-only structures (segment trees, FFT, suffix automata)",
+      "why": "Rare in interviews at this level"
+    },
+    {
+      "title": "System design beyond a single data structure",
+      "why": "A separate course; U21 covers data-structure design only"
+    }
+  ],
+  "sources": [
+    {
+      "id": "roadmap-dsa",
+      "badge": "roadmap.sh"
+    },
+    {
+      "id": "roadmap-leetcode",
+      "badge": "roadmap.sh"
+    },
+    {
+      "id": "neetcode-150",
+      "badge": "sheet"
+    },
+    {
+      "id": "blind-75",
+      "badge": "sheet"
+    },
+    {
+      "id": "striver-a2z",
+      "badge": "sheet"
+    }
+  ],
+  "forecast": {
+    "source": "estimate",
+    "median_weeks": 21.64,
+    "p90_weeks": 28.13,
+    "binding": "tests",
+    "by_month": []
+  },
+  "diffs": [],
+  "lints": []
+}

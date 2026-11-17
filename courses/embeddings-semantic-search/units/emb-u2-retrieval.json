@@ -34,6 +34,7 @@
       "order": 6
     }
   ],
+  "halfway_after": 3,
   "status": "drafted",
   "outcome": "Measure retrieval on labelled queries and improve it with pooling, chunking, normalisation and model choice.",
   "bench": {
@@ -42,7 +43,6 @@
     "description": "The 25-article help centre with 40 labelled queries and graded relevance."
   },
   "concept_map": "flowchart TD\n  emb-contrastive[\"2.1 Learning by contrast\"]\n  emb-pooling[\"2.2 Pooling and token limits\"]\n  emb-metrics[\"2.3 Metrics and normalisation\"]\n  emb-model-choice[\"2.4 Choosing a model\"]\n  emb-chunking[\"2.5 Chunking\"]\n  emb-retrieval-eval[\"2.6 Measuring retrieval: recall@k, MRR, nDCG\"]\n  emb-pooling --> emb-model-choice\n  emb-pooling --> emb-chunking",
-  "halfway_after": 3,
   "confusables": [],
   "capstone": {
     "prompt_md": "Build a recall@5 / MRR harness, then improve the baseline via chunking, model and normalisation.",

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { SCHEMA_NAMES, lint, blocking, LINTS } from '../../app/core/lint.js';
-import { validator, loadCourseBundle, schemaChecks, readJson, at } from '../../tools/node.mjs';
+import { validator, loadCourseBundle, schemaChecks, readJson, at, readCompileInputs } from '../../tools/node.mjs';
 
 const v = validator();
 const fixtures = readdirSync(at('tests', 'schemas'));
@@ -62,4 +62,55 @@ test('a stocked topic switches on the phase-T lints', () => {
   assert.equal(r.L8.result, 'fail');
   assert.equal(r.L18.result, 'pass');
   assert.equal(r.L23.result, 'pass');
+});
+
+const golden = () => {
+  const inputs = readCompileInputs(at('tests', 'golden', 'embeddings'));
+  return { course: structuredClone(readJson(at('tests', 'golden', 'embeddings', 'course.json'))), architect: structuredClone(inputs.architect) };
+};
+const topic = (b, id) => b.architect[0].topics.find((t) => t.id === id);
+
+const PHASE_S_FAILURES = {
+  L1: (b) => { topic(b, 'emb-features').requires.push({ topic: 'emb-cosine', reason: 'loop' }); },
+  L2: (b) => { topic(b, 'emb-search').requires.push({ topic: 'emb-not-placed', reason: 'missing' }); },
+  L3: (b) => { b.course.groups.g = { pick: 1, of: ['emb-ivf'], default: 'emb-hnsw' }; },
+  L5: (b) => { topic(b, 'emb-ivf').problem_ideas = new Array(6).fill('Same idea'); },
+  L6: (b) => { topic(b, 'emb-features').uses.push('reranker'); },
+  L9: (b) => { b.course.committed_route.topics = Array.from({ length: 151 }, (_, i) => `t-${i}`); },
+  L10: (b) => { topic(b, 'emb-keyword-gap').mode_hint = 'code'; },
+  L11: (b) => { for (const id of ['emb-cosine', 'emb-model', 'emb-search']) b.course.placements[id].unit = 'emb-u2-retrieval'; },
+  L12: (b) => { b.course.stages[0].units.push('u-x1', 'u-x2', 'u-x3', 'u-x4'); },
+  L13: (b) => { topic(b, 'emb-pitfalls').serves = []; },
+  L14: (b) => { topic(b, 'emb-hnsw').sources = []; },
+  L15: (b) => { b.course.placements['emb-search'].why = { rule: 'score', score: 0.5, sources: [] }; },
+  L17: (b) => { b.course.stages[0].exam = 'stage@1'; },
+  L19: (b) => { topic(b, 'emb-model').est_min = 20; },
+  L20: (b) => { b.course.sources = b.course.sources.slice(0, 1); },
+  L21: (b) => { b.course.placements['emb-ivf'].status = 'claimed'; },
+};
+
+test('the golden embeddings course passes every phase-S lint before mutation', () => {
+  for (const r of lint(golden(), { phases: ['S'] })) assert.equal(r.result, 'pass', `${r.id}: ${r.detail}`);
+});
+
+for (const [id, mutate] of Object.entries(PHASE_S_FAILURES)) {
+  test(`phase-S failing fixture: ${id}`, () => {
+    const b = golden();
+    mutate(b);
+    const r = lint(b, { phases: ['S'] }).find((x) => x.id === id);
+    assert.equal(r.result, LINTS[id][1] === 'warn' ? 'warn' : 'fail', `${id}: ${r.detail}`);
+    assert.ok(r.failures.length > 0);
+  });
+}
+
+test('every phase-S lint has a failing fixture', () => {
+  assert.deepEqual(Object.entries(LINTS).filter(([, x]) => x[0] === 'S').map(([id]) => id), Object.keys(PHASE_S_FAILURES));
+});
+
+test('a micro code topic fails L10 [Sol]', () => {
+  const b = golden();
+  topic(b, 'emb-exact-cost').mode_hint = 'code';
+  const r = lint(b, { phases: ['S'] }).find((x) => x.id === 'L10');
+  assert.equal(r.result, 'fail');
+  assert.match(r.failures.map((f) => f.message).join(' '), /code mode on a micro topic/);
 });

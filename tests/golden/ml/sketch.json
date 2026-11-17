@@ -1,0 +1,223 @@
+{
+  "course": "machine-learning",
+  "outcomes": [
+    {
+      "id": "o1",
+      "text": "Prepare tabular data without leakage and justify each transform",
+      "observable": "a preprocessing pipeline whose every step is fitted on training folds only, with a one-line reason per transform"
+    },
+    {
+      "id": "o2",
+      "text": "Train, tune and honestly evaluate linear, tree and boosted models with cross-validation",
+      "observable": "a cross-validated comparison of three model families with a held-out test score"
+    },
+    {
+      "id": "o3",
+      "text": "Find and explain structure with clustering and PCA",
+      "observable": "a clustering and a PCA plot of a dataset with a written interpretation"
+    },
+    {
+      "id": "o4",
+      "text": "Train and debug a small neural network in PyTorch",
+      "observable": "a trained network with learning curves and one diagnosed training failure"
+    },
+    {
+      "id": "o5",
+      "text": "Explain each model in an interview, including how it fails",
+      "observable": "a recorded walk-through of a capstone model covering its assumptions and failure modes"
+    }
+  ],
+  "stages": [
+    {
+      "id": "p0",
+      "title": "Orientation",
+      "provisional": false,
+      "units": [
+        {
+          "id": "ml-u0-orientation",
+          "title": "What ML is, problem types, workflow",
+          "topics": 4
+        }
+      ]
+    },
+    {
+      "id": "p1",
+      "title": "Foundations",
+      "provisional": true,
+      "units": [
+        {
+          "id": "ml-u1-python",
+          "title": "Python, NumPy, pandas",
+          "topics": 6
+        },
+        {
+          "id": "ml-u2-linalg",
+          "title": "Linear algebra",
+          "topics": 6
+        },
+        {
+          "id": "ml-u3-calculus",
+          "title": "Calculus and gradients",
+          "topics": 5
+        },
+        {
+          "id": "ml-u4-probability",
+          "title": "Probability and statistics",
+          "topics": 7
+        }
+      ]
+    },
+    {
+      "id": "p2a",
+      "title": "Supervised core",
+      "provisional": true,
+      "units": [
+        {
+          "id": "ml-u5-data-prep",
+          "title": "Data prep, leakage, splits",
+          "topics": 6
+        },
+        {
+          "id": "ml-u6-linear",
+          "title": "Linear models and regularisation",
+          "topics": 7
+        },
+        {
+          "id": "ml-u7-evaluation",
+          "title": "Evaluating models",
+          "topics": 8
+        }
+      ]
+    },
+    {
+      "id": "p2b",
+      "title": "Classical models and workflow",
+      "provisional": true,
+      "units": [
+        {
+          "id": "ml-u8-classical",
+          "title": "KNN, SVM, trees, forests, boosting",
+          "topics": 7
+        },
+        {
+          "id": "ml-u9-pipelines",
+          "title": "scikit-learn pipelines and tuning",
+          "topics": 5
+        }
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "Unsupervised",
+      "provisional": true,
+      "units": [
+        {
+          "id": "ml-u10-clustering",
+          "title": "Clustering",
+          "topics": 5
+        },
+        {
+          "id": "ml-u11-reduction",
+          "title": "Dimensionality reduction",
+          "topics": 5
+        }
+      ]
+    },
+    {
+      "id": "p4",
+      "title": "Deep learning core",
+      "provisional": true,
+      "units": [
+        {
+          "id": "ml-u12-nn-basics",
+          "title": "NN basics and backprop",
+          "topics": 7
+        },
+        {
+          "id": "ml-u13-training",
+          "title": "Training deep nets",
+          "topics": 6
+        },
+        {
+          "id": "ml-u14-cnn",
+          "title": "CNNs",
+          "topics": 6
+        },
+        {
+          "id": "ml-u15-sequence",
+          "title": "Sequence models",
+          "topics": 5
+        },
+        {
+          "id": "ml-u16-transformers",
+          "title": "Attention and transformers",
+          "topics": 6
+        }
+      ]
+    },
+    {
+      "id": "p5",
+      "title": "Specialise and ship",
+      "provisional": true,
+      "units": [
+        {
+          "id": "ml-u17-track",
+          "title": "One applied track",
+          "topics": 8
+        },
+        {
+          "id": "ml-u18-capstone",
+          "title": "Capstone",
+          "topics": 3
+        }
+      ]
+    }
+  ],
+  "tiers": {
+    "must": 63,
+    "recommended": 31,
+    "optional": 18,
+    "dropped": 0
+  },
+  "out_of_scope": [
+    {
+      "title": "Reinforcement learning beyond basics",
+      "why": "Not on the applied-engineer route"
+    },
+    {
+      "title": "Proofs beyond what the route uses",
+      "why": "Working depth proves what it applies; the rest is a depth thread"
+    },
+    {
+      "title": "MLOps beyond monitoring basics",
+      "why": "Covered only by the optional MLOps track opener"
+    },
+    {
+      "title": "LLM fine-tuning",
+      "why": "Belongs to the \"ML for LLM apps\" fork"
+    }
+  ],
+  "sources": [
+    {
+      "id": "roadmap-ml",
+      "badge": "roadmap.sh"
+    },
+    {
+      "id": "islp",
+      "badge": "book"
+    },
+    {
+      "id": "cs229",
+      "badge": "syllabus"
+    }
+  ],
+  "forecast": {
+    "source": "estimate",
+    "median_weeks": 22.33,
+    "p90_weeks": 29.03,
+    "binding": "time",
+    "by_month": []
+  },
+  "diffs": [],
+  "lints": []
+}

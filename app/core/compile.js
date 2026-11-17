@@ -1,4 +1,5 @@
 import { roundHalfUp } from './util.js';
+import { courseShape, components, closedForm } from './closedform.js';
 
 const WEEK = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const BADGE = { 'roadmap.sh': 'roadmap.sh', syllabus: 'syllabus', toc: 'book', sheet: 'sheet', docs: 'docs' };
@@ -35,8 +36,47 @@ export function sectionRuns(pass, order) {
   return runs;
 }
 
-export function segment(runs) {
-  return runs.map((r) => ({ section: r.section, topics: r.topics }));
+const lexLess = (a, b) => {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] < b[i];
+  return a.length < b.length;
+};
+
+export function splitRun(topics, kcsOf) {
+  const n = topics.length;
+  const pre = [0];
+  for (const t of topics) pre.push(pre[pre.length - 1] + kcsOf(t));
+  const best = new Array(n + 1).fill(null);
+  best[0] = { cost: 0, cuts: [] };
+  for (let i = 3; i <= n; i++) {
+    for (let j = Math.max(0, i - 8); j <= i - 3; j++) {
+      if (!best[j] || pre[i] - pre[j] > 25) continue;
+      const cost = best[j].cost + (i - j - 6) ** 2;
+      const cuts = j ? [...best[j].cuts, j] : [];
+      if (!best[i] || cost < best[i].cost || (cost === best[i].cost && lexLess(cuts, best[i].cuts))) best[i] = { cost, cuts };
+    }
+  }
+  if (!best[n]) return [topics];
+  const bounds = [0, ...best[n].cuts, n];
+  return bounds.slice(1).map((end, k) => topics.slice(bounds[k], end));
+}
+
+export function mergeShortRuns(runs) {
+  const out = runs.map((r) => ({ section: r.section, topics: [...r.topics] }));
+  for (let i = out.findIndex((r) => r.topics.length < 3); i >= 0 && out.length > 1; i = out.findIndex((r) => r.topics.length < 3)) {
+    const left = out[i - 1], right = out[i + 1];
+    const into = !left ? i + 1 : !right ? i - 1 : left.topics.length <= right.topics.length ? i - 1 : i + 1;
+    if (into < i) out[into].topics.push(...out[i].topics); else out[into].topics.unshift(...out[i].topics);
+    out.splice(i, 1);
+  }
+  return out;
+}
+
+export function segment(runs, kcsOf) {
+  return mergeShortRuns(runs).flatMap((r) => {
+    const kcs = r.topics.reduce((a, t) => a + kcsOf(t), 0);
+    const parts = r.topics.length > 8 || kcs > 25 ? splitRun(r.topics, kcsOf) : [r.topics];
+    return parts.map((topics) => ({ section: r.section, topics }));
+  });
 }
 
 function requiresGraph(passes) {
@@ -120,51 +160,57 @@ export function compile({ intent, coursePass, architect, sources, candidates }) 
   const meta = coursePass.course;
   const chips = intent.chips;
   const srcList = sources.entries.map((s) => ({ id: s.id, kind: s.kind, ref: s.ref, fetched: s.fetched, hash: s.sha256 }));
+  const kinds = Object.fromEntries(srcList.map((s) => [s.id, s.kind]));
   const groups = Object.assign({}, ...architect.map((p) => p.groups));
   const tiers = assignTiers(architect, { outcomes: coursePass.outcomes, groups, sources: srcList, candidates });
-  const kinds = Object.fromEntries(srcList.map((s) => [s.id, s.kind]));
+  const topicById = Object.fromEntries(architect.flatMap((p) => p.topics.map((t) => [t.id, t])));
+  const kcsOf = (id) => topicById[id].kcs.length;
+  const passOrders = architect.map((pass) => kahnOrder(pass));
+  const order = passOrders.flat();
+  const route = routeFor(chips.depth, order, tiers, groups);
+  const inRoute = new Set(route);
+  const scope = scopeClass(route.length);
+  const foundation = new Set(coursePass.stages.filter((s) => s.foundation).map((s) => s.id));
 
-  const order = [];
   const stages = [];
   const units = {};
-  const placements = {};
+  const unitOf = {};
   let unitNo = meta.first_unit ?? 1;
-  for (const pass of architect) {
-    const passOrder = kahnOrder(pass);
+  architect.forEach((pass, pi) => {
     const sectionTitle = Object.fromEntries(pass.sections.map((s) => [s.id, s.title]));
-    const cut = segment(sectionRuns(pass, passOrder));
-    const seen = {};
+    const cut = order.length <= 2 ? [{ section: pass.sections[0].id, topics: passOrders[pi] }] : segment(sectionRuns(pass, passOrders[pi]), kcsOf);
     const unitIds = cut.map((u) => {
-      seen[u.section] = (seen[u.section] || 0) + 1;
-      const n = cut.filter((x) => x.section === u.section).length;
-      const id = `${meta.unit_prefix}-u${unitNo++}-${u.section}${n > 1 ? `-${seen[u.section]}` : ''}`;
-      units[id] = { schema: 'adhy.unit/1', id, title: n > 1 ? `${sectionTitle[u.section]} (${seen[u.section]})` : sectionTitle[u.section],
-        topics: u.topics.map((t, i) => ({ id: t, tier: tiers[t].tier, order: i + 1 })), status: 'stub' };
-      for (const t of u.topics) { order.push(t); placements[t] = { unit: id }; }
+      const same = cut.filter((x) => x.section === u.section);
+      const k = same.indexOf(u) + 1;
+      const id = `${meta.unit_prefix}-u${unitNo++}-${u.section}${same.length > 1 ? `-${k}` : ''}`;
+      const routeN = u.topics.filter((t) => inRoute.has(t)).length;
+      units[id] = { schema: 'adhy.unit/1', id, title: same.length > 1 ? `${sectionTitle[u.section]} (${k})` : sectionTitle[u.section],
+        topics: u.topics.map((t, i) => ({ id: t, tier: tiers[t].tier, order: i + 1 })), halfway_after: routeN >= 3 ? Math.ceil(routeN / 2) : null, status: 'stub' };
+      for (const t of u.topics) unitOf[t] = id;
       return id;
     });
     const cp = coursePass.stages.find((s) => s.id === pass.stage.id);
-    stages.push({ id: pass.stage.id, title: pass.stage.title, outcome: pass.stage.outcome, units: unitIds, ...(cp?.split_of || pass.stage.split_of ? { split_of: cp?.split_of || pass.stage.split_of } : {}) });
-  }
+    const splitOf = cp?.split_of || pass.stage.split_of;
+    stages.push({ id: pass.stage.id, title: pass.stage.title, outcome: pass.stage.outcome, units: unitIds, ...(splitOf ? { split_of: splitOf } : {}) });
+  });
 
-  const topicById = Object.fromEntries(architect.flatMap((p) => p.topics.map((t) => [t.id, t])));
-  const route = routeFor(chips.depth, order, tiers, groups);
-  const scope = scopeClass(route.length);
+  const placements = {};
   order.forEach((id, i) => {
     const t = topicById[id];
     const tier = tiers[id];
     const badges = [...new Set(t.sources.map((s) => BADGE[kinds[s.source]]).filter(Boolean))];
     if (tier.generatedOnly && tier.tier !== 'must') badges.push('generated-only');
-    placements[id] = { topic_version: 1, tier: tier.tier, why: tier.why, unit: placements[id].unit, order: i + 1, status: 'planned', badges, ...(tier.generatedOnly && tier.tier === 'must' ? { sourcing_gap: true } : {}) };
+    placements[id] = { topic_version: 1, tier: tier.tier, why: tier.why, unit: unitOf[id], order: i + 1, status: 'planned', badges, ...(tier.generatedOnly && tier.tier === 'must' ? { sourcing_gap: true } : {}) };
   });
 
-  const finalStage = stages.length - 1;
-  for (const [i, s] of stages.entries()) {
-    s.exam = s.units.length === 1 || i === finalStage ? null : 'stage@1';
-    if (chips.target === 'interview' && scope === 'field' && i > 0) s.interview_round = { minutes: 32, blueprint: 'interview@1' };
-    s.provisional = i > 0;
-  }
-  const ordered = (s) => ({ id: s.id, title: s.title, outcome: s.outcome, units: s.units, exam: s.exam, ...(s.interview_round ? { interview_round: s.interview_round } : {}), provisional: s.provisional, ...(s.split_of ? { split_of: s.split_of } : {}) });
+  const last = stages.length - 1;
+  const stageList = stages.map((s, i) => ({
+    id: s.id, title: s.title, outcome: s.outcome, units: s.units,
+    exam: s.units.length === 1 || i === last ? null : 'stage@1',
+    ...(chips.target === 'interview' && scope === 'field' && !foundation.has(s.id) ? { interview_round: { minutes: 32, blueprint: 'interview@1' } } : {}),
+    provisional: i > 0,
+    ...(s.split_of ? { split_of: s.split_of } : {}),
+  }));
 
   const studyDays = WEEK.filter((d) => chips.days.includes(d));
   const course = {
@@ -177,14 +223,28 @@ export function compile({ intent, coursePass, architect, sources, candidates }) 
     committed_route: { version: 1, topics: route, from: { depth: chips.depth, picks: Object.fromEntries(Object.entries(groups).map(([g, v]) => [g, v.default])), kept_threads: [], diffs: [] } },
     completion: { rule: 'full-proof-or-kept', final: 'final-test' },
     sources: srcList,
-    stages: stages.map(ordered),
+    stages: stageList,
     placements,
     groups,
     cadence: { recall_thresholds: [10, 15, 20, 30], recall_repeat: 30, small_course: route.length <= 12, mocks: mocksFor(chips.target, scope), interview_rounds: chips.target === 'interview' },
-    resolution: { units_cut_for: [stages[0].id], written: [] },
+    resolution: { units_cut_for: [stageList[0].id], written: [] },
     overrides: [],
   };
-  return { course, units };
+  return { course, units, sketch: sketchFor(course, units, architect, coursePass) };
+}
+
+export function sketchFor(course, units, architect, coursePass) {
+  const tiers = { must: 0, recommended: 0, optional: 0, dropped: 0 };
+  for (const p of Object.values(course.placements)) tiers[p.tier]++;
+  const est = closedForm(components(courseShape(course, architect, coursePass)), { D: course.budget.daily_min, days: course.budget.days.length, s: course.budget.test_share });
+  return {
+    course: course.id, outcomes: course.outcomes,
+    stages: course.stages.map((s) => ({ id: s.id, title: s.title, provisional: s.provisional, units: s.units.map((u) => ({ id: u, title: units[u].title, topics: units[u].topics.length })) })),
+    tiers, out_of_scope: course.exclusions.map((e) => ({ title: e.text, why: e.why })),
+    sources: course.sources.map((s) => ({ id: s.id, badge: BADGE[s.kind] || s.kind })),
+    forecast: { source: 'estimate', median_weeks: est.weeks, p90_weeks: Math.round(est.weeks * 1.3 * 100) / 100, binding: est.binding, by_month: [] },
+    diffs: [], lints: [],
+  };
 }
 
 export function canonicalJson(x) {

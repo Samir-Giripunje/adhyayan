@@ -93,7 +93,7 @@ export function migrationInputs(strata, map, { hashes }) {
 export function migrateStrata(strata, map, { profiles, hashes }) {
   const ix = strataIndex(strata);
   const inputs = migrationInputs(strata, map, { hashes });
-  const { course, units: stubs } = compile(inputs);
+  const { course, units: stubs, sketch } = compile(inputs);
   const topicOfKc = Object.fromEntries(map.topics.flatMap((t) => t.kcs.map((k) => [k.id, t.id])));
   const mapTopic = Object.fromEntries(map.topics.map((t) => [t.id, t]));
   const label = {};
@@ -195,7 +195,7 @@ export function migrateStrata(strata, map, { profiles, hashes }) {
     const t = mapTopic[topicOfKc[q.kcs[0]]];
     for (const k of t.kcs.filter((x) => x.eq === 'new')) if ((k.cues || []).some((c) => text.includes(c.toLowerCase()))) review.push({ item: q.id, kc: k.id });
   }
-  return { inputs, course, topics, items, sealed, units, labs, migration, review };
+  return { inputs, course, sketch, topics, items, sealed, units, labs, migration, review };
 }
 
 export function migrateProgress(strata, { device, now }) {

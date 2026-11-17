@@ -1,0 +1,1221 @@
+{
+  "entries": [
+    {
+      "id": "roadmap-dsa",
+      "kind": "roadmap.sh",
+      "ref": "https://roadmap.sh/datastructures-and-algorithms",
+      "fetched": "2026-11-17",
+      "sha256": "97a3cc061d978e38fd67634059b65d522991df3713b1722aff51bf53e2dc8a30",
+      "sections": [
+        {
+          "id": "toolkit",
+          "title": "Complexity, recursion, Python collections, problem routine",
+          "order": 0,
+          "entries": [
+            {
+              "id": "dsa-big-o",
+              "title": "Big-O: time and space complexity"
+            },
+            {
+              "id": "dsa-recursion",
+              "title": "Recursion and the call stack"
+            },
+            {
+              "id": "dsa-collections",
+              "title": "Python collections for interviews"
+            }
+          ]
+        },
+        {
+          "id": "hashing",
+          "title": "Arrays and hashing",
+          "order": 1,
+          "entries": [
+            {
+              "id": "dsa-hash-lookup",
+              "title": "Hash maps for O(1) lookup"
+            },
+            {
+              "id": "dsa-frequency",
+              "title": "Frequency counting"
+            },
+            {
+              "id": "dsa-prefix-sums",
+              "title": "Prefix sums"
+            },
+            {
+              "id": "dsa-in-place",
+              "title": "Arrays in place: swaps and overwrite"
+            }
+          ]
+        },
+        {
+          "id": "two-pointers",
+          "title": "Two pointers",
+          "order": 2,
+          "entries": [
+            {
+              "id": "dsa-opposite-pointers",
+              "title": "Opposite-end pointers on sorted arrays"
+            },
+            {
+              "id": "dsa-fast-slow",
+              "title": "Fast and slow pointers"
+            },
+            {
+              "id": "dsa-pointers-vs-hashing",
+              "title": "When two pointers beat hashing"
+            }
+          ]
+        },
+        {
+          "id": "stack",
+          "title": "Stack and monotonic stack",
+          "order": 3,
+          "entries": [
+            {
+              "id": "dsa-stack-matching",
+              "title": "Stack for matching and undo"
+            },
+            {
+              "id": "dsa-monotonic-stack",
+              "title": "Monotonic stack: next greater element"
+            },
+            {
+              "id": "dsa-stack-amortised",
+              "title": "Stack invariants and amortised cost"
+            }
+          ]
+        },
+        {
+          "id": "binary-search",
+          "title": "Binary search on index and on answer",
+          "order": 4,
+          "entries": [
+            {
+              "id": "dsa-binary-search-index",
+              "title": "Binary search on a sorted index"
+            },
+            {
+              "id": "dsa-binary-search-answer",
+              "title": "Binary search on the answer"
+            },
+            {
+              "id": "dsa-loop-invariants",
+              "title": "Loop invariants and off-by-one"
+            }
+          ]
+        },
+        {
+          "id": "sliding-window",
+          "title": "Sliding window",
+          "order": 5,
+          "entries": [
+            {
+              "id": "dsa-fixed-window",
+              "title": "Fixed-size window, running aggregate"
+            },
+            {
+              "id": "dsa-variable-window",
+              "title": "Variable window: expand, then shrink while invalid"
+            },
+            {
+              "id": "dsa-frequency-window",
+              "title": "Window with a frequency map"
+            },
+            {
+              "id": "dsa-window-fails",
+              "title": "When it fails: negative numbers → prefix sums"
+            }
+          ]
+        },
+        {
+          "id": "linked-list",
+          "title": "Linked list",
+          "order": 6,
+          "entries": [
+            {
+              "id": "dsa-reverse-list",
+              "title": "Reversing a linked list"
+            },
+            {
+              "id": "dsa-merge-lists",
+              "title": "Merging and splitting lists"
+            },
+            {
+              "id": "dsa-dummy-heads",
+              "title": "Dummy heads and pointer bookkeeping"
+            }
+          ]
+        },
+        {
+          "id": "trees",
+          "title": "Trees: DFS, BFS, BST",
+          "order": 7,
+          "entries": [
+            {
+              "id": "dsa-tree-dfs",
+              "title": "Tree traversal with DFS"
+            },
+            {
+              "id": "dsa-tree-bfs",
+              "title": "Level-order traversal with BFS"
+            },
+            {
+              "id": "dsa-bst",
+              "title": "Binary search tree properties"
+            },
+            {
+              "id": "dsa-tree-recursion",
+              "title": "Recursion on trees: height, diameter, balance"
+            },
+            {
+              "id": "dsa-lca",
+              "title": "Lowest common ancestor"
+            }
+          ]
+        },
+        {
+          "id": "tries",
+          "title": "Tries",
+          "order": 8,
+          "entries": [
+            {
+              "id": "dsa-trie-build",
+              "title": "Building a trie"
+            },
+            {
+              "id": "dsa-trie-prefix",
+              "title": "Prefix search and autocomplete"
+            }
+          ]
+        },
+        {
+          "id": "heaps",
+          "title": "Heaps and top-k",
+          "order": 9,
+          "entries": [
+            {
+              "id": "dsa-heap-ops",
+              "title": "Heap operations and heapq"
+            },
+            {
+              "id": "dsa-top-k",
+              "title": "Top-k with a bounded heap"
+            },
+            {
+              "id": "dsa-two-heaps",
+              "title": "Two heaps for a running median"
+            }
+          ]
+        },
+        {
+          "id": "backtracking",
+          "title": "Backtracking",
+          "order": 10,
+          "entries": [
+            {
+              "id": "dsa-subsets",
+              "title": "Subsets and the decision tree"
+            },
+            {
+              "id": "dsa-permutations",
+              "title": "Permutations and combinations"
+            },
+            {
+              "id": "dsa-pruning",
+              "title": "Pruning and constraint checks"
+            }
+          ]
+        },
+        {
+          "id": "graphs",
+          "title": "Graphs: BFS/DFS, topological sort, union-find",
+          "order": 11,
+          "entries": [
+            {
+              "id": "dsa-graph-traversal",
+              "title": "Graph representations and BFS/DFS"
+            },
+            {
+              "id": "dsa-grid-graphs",
+              "title": "Grid graphs and islands"
+            },
+            {
+              "id": "dsa-topo-sort",
+              "title": "Topological sort"
+            },
+            {
+              "id": "dsa-union-find",
+              "title": "Union-find"
+            }
+          ]
+        },
+        {
+          "id": "advanced-graphs",
+          "title": "Advanced graphs",
+          "order": 12,
+          "entries": [
+            {
+              "id": "dsa-dijkstra",
+              "title": "Dijkstra's shortest paths"
+            },
+            {
+              "id": "dsa-mst",
+              "title": "Minimum spanning trees"
+            }
+          ]
+        },
+        {
+          "id": "dp-1d",
+          "title": "1-D DP",
+          "order": 13,
+          "entries": [
+            {
+              "id": "dsa-memoisation",
+              "title": "From recursion to memoisation"
+            },
+            {
+              "id": "dsa-tabulation",
+              "title": "Bottom-up tabulation"
+            },
+            {
+              "id": "dsa-dp-state",
+              "title": "State definition and transitions"
+            },
+            {
+              "id": "dsa-decision-dp",
+              "title": "House Robber and decision DPs"
+            }
+          ]
+        },
+        {
+          "id": "dp-2d",
+          "title": "2-D DP",
+          "order": 14,
+          "entries": [
+            {
+              "id": "dsa-grid-dp",
+              "title": "Grid paths DP"
+            },
+            {
+              "id": "dsa-lcs",
+              "title": "Longest common subsequence"
+            },
+            {
+              "id": "dsa-knapsack",
+              "title": "Knapsack DP"
+            }
+          ]
+        },
+        {
+          "id": "greedy",
+          "title": "Greedy",
+          "order": 15,
+          "entries": [
+            {
+              "id": "dsa-greedy-choice",
+              "title": "Greedy choice and exchange arguments"
+            },
+            {
+              "id": "dsa-jump-game",
+              "title": "Jump game and reachability"
+            },
+            {
+              "id": "dsa-greedy-fails",
+              "title": "When greedy fails: counterexamples"
+            }
+          ]
+        },
+        {
+          "id": "intervals",
+          "title": "Intervals",
+          "order": 16,
+          "entries": [
+            {
+              "id": "dsa-merge-intervals",
+              "title": "Merging intervals"
+            },
+            {
+              "id": "dsa-meeting-rooms",
+              "title": "Meeting rooms with a sweep"
+            }
+          ]
+        },
+        {
+          "id": "math",
+          "title": "Math and geometry",
+          "order": 17,
+          "entries": [
+            {
+              "id": "dsa-matrix-rotation",
+              "title": "Matrix rotation and spiral order"
+            },
+            {
+              "id": "dsa-fast-power",
+              "title": "Fast power and modular arithmetic"
+            }
+          ]
+        },
+        {
+          "id": "bits",
+          "title": "Bit manipulation",
+          "order": 18,
+          "entries": [
+            {
+              "id": "dsa-bit-tricks",
+              "title": "Bit tricks: masks, XOR and counting bits"
+            }
+          ]
+        },
+        {
+          "id": "blind-rounds",
+          "title": "Mixed blind-pattern rounds",
+          "order": 19,
+          "entries": [
+            {
+              "id": "dsa-blind-linear",
+              "title": "Blind round: arrays, windows and pointers"
+            },
+            {
+              "id": "dsa-blind-nonlinear",
+              "title": "Blind round: trees, graphs and DP"
+            }
+          ]
+        },
+        {
+          "id": "protocol",
+          "title": "Interview protocol",
+          "order": 20,
+          "entries": [
+            {
+              "id": "dsa-four-phases",
+              "title": "Clarify, brute force, optimise, test"
+            },
+            {
+              "id": "dsa-communicating",
+              "title": "Communicating complexity and trade-offs"
+            }
+          ]
+        },
+        {
+          "id": "design",
+          "title": "Design a data structure",
+          "order": 21,
+          "entries": [
+            {
+              "id": "dsa-design-lru",
+              "title": "Design an LRU cache"
+            },
+            {
+              "id": "dsa-design-time-kv",
+              "title": "Design a time-based key-value store"
+            },
+            {
+              "id": "dsa-design-min-stack",
+              "title": "Design a min stack and a queue from stacks"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roadmap-leetcode",
+      "kind": "roadmap.sh",
+      "ref": "https://roadmap.sh/leetcode",
+      "fetched": "2026-11-17",
+      "sha256": "04ae7e3257ba422d952ba6e0ccc05e0cbee27edb6ec45be9cc93b93e21112050",
+      "sections": []
+    },
+    {
+      "id": "neetcode-150",
+      "kind": "sheet",
+      "ref": "https://neetcode.io/practice",
+      "fetched": "2026-11-17",
+      "sha256": "3de117933e8b2982a42d6d530b37aa802290a7bb449b3a61a6c783636be9df55",
+      "sections": [
+        {
+          "id": "toolkit",
+          "title": "Complexity, recursion, Python collections, problem routine",
+          "order": 0,
+          "entries": [
+            {
+              "id": "dsa-big-o",
+              "title": "Big-O: time and space complexity"
+            },
+            {
+              "id": "dsa-recursion",
+              "title": "Recursion and the call stack"
+            },
+            {
+              "id": "dsa-collections",
+              "title": "Python collections for interviews"
+            },
+            {
+              "id": "dsa-routine",
+              "title": "A problem-solving routine"
+            }
+          ]
+        },
+        {
+          "id": "hashing",
+          "title": "Arrays and hashing",
+          "order": 1,
+          "entries": [
+            {
+              "id": "dsa-hash-lookup",
+              "title": "Hash maps for O(1) lookup"
+            },
+            {
+              "id": "dsa-frequency",
+              "title": "Frequency counting"
+            },
+            {
+              "id": "dsa-prefix-sums",
+              "title": "Prefix sums"
+            },
+            {
+              "id": "dsa-in-place",
+              "title": "Arrays in place: swaps and overwrite"
+            },
+            {
+              "id": "dsa-grouping-keys",
+              "title": "Encoding and grouping keys"
+            }
+          ]
+        },
+        {
+          "id": "two-pointers",
+          "title": "Two pointers",
+          "order": 2,
+          "entries": [
+            {
+              "id": "dsa-opposite-pointers",
+              "title": "Opposite-end pointers on sorted arrays"
+            },
+            {
+              "id": "dsa-fast-slow",
+              "title": "Fast and slow pointers"
+            },
+            {
+              "id": "dsa-pointers-vs-hashing",
+              "title": "When two pointers beat hashing"
+            },
+            {
+              "id": "dsa-partitioning",
+              "title": "Partitioning with two pointers"
+            }
+          ]
+        },
+        {
+          "id": "stack",
+          "title": "Stack and monotonic stack",
+          "order": 3,
+          "entries": [
+            {
+              "id": "dsa-stack-matching",
+              "title": "Stack for matching and undo"
+            },
+            {
+              "id": "dsa-monotonic-stack",
+              "title": "Monotonic stack: next greater element"
+            },
+            {
+              "id": "dsa-stack-amortised",
+              "title": "Stack invariants and amortised cost"
+            },
+            {
+              "id": "dsa-expression-eval",
+              "title": "Stack-based expression evaluation"
+            }
+          ]
+        },
+        {
+          "id": "binary-search",
+          "title": "Binary search on index and on answer",
+          "order": 4,
+          "entries": [
+            {
+              "id": "dsa-binary-search-index",
+              "title": "Binary search on a sorted index"
+            },
+            {
+              "id": "dsa-binary-search-answer",
+              "title": "Binary search on the answer"
+            },
+            {
+              "id": "dsa-loop-invariants",
+              "title": "Loop invariants and off-by-one"
+            },
+            {
+              "id": "dsa-rotated-2d",
+              "title": "Search in rotated and 2-D arrays"
+            }
+          ]
+        },
+        {
+          "id": "sliding-window",
+          "title": "Sliding window",
+          "order": 5,
+          "entries": [
+            {
+              "id": "dsa-fixed-window",
+              "title": "Fixed-size window, running aggregate"
+            },
+            {
+              "id": "dsa-variable-window",
+              "title": "Variable window: expand, then shrink while invalid"
+            },
+            {
+              "id": "dsa-frequency-window",
+              "title": "Window with a frequency map"
+            },
+            {
+              "id": "dsa-deque-window",
+              "title": "Monotonic deque window"
+            },
+            {
+              "id": "dsa-window-fails",
+              "title": "When it fails: negative numbers → prefix sums"
+            }
+          ]
+        },
+        {
+          "id": "linked-list",
+          "title": "Linked list",
+          "order": 6,
+          "entries": [
+            {
+              "id": "dsa-reverse-list",
+              "title": "Reversing a linked list"
+            },
+            {
+              "id": "dsa-merge-lists",
+              "title": "Merging and splitting lists"
+            },
+            {
+              "id": "dsa-dummy-heads",
+              "title": "Dummy heads and pointer bookkeeping"
+            },
+            {
+              "id": "dsa-list-cycles",
+              "title": "Cycle detection with fast and slow pointers"
+            }
+          ]
+        },
+        {
+          "id": "trees",
+          "title": "Trees: DFS, BFS, BST",
+          "order": 7,
+          "entries": [
+            {
+              "id": "dsa-tree-dfs",
+              "title": "Tree traversal with DFS"
+            },
+            {
+              "id": "dsa-tree-bfs",
+              "title": "Level-order traversal with BFS"
+            },
+            {
+              "id": "dsa-bst",
+              "title": "Binary search tree properties"
+            },
+            {
+              "id": "dsa-tree-recursion",
+              "title": "Recursion on trees: height, diameter, balance"
+            },
+            {
+              "id": "dsa-lca",
+              "title": "Lowest common ancestor"
+            },
+            {
+              "id": "dsa-serialise-tree",
+              "title": "Serialising and rebuilding trees"
+            }
+          ]
+        },
+        {
+          "id": "tries",
+          "title": "Tries",
+          "order": 8,
+          "entries": [
+            {
+              "id": "dsa-trie-build",
+              "title": "Building a trie"
+            },
+            {
+              "id": "dsa-trie-prefix",
+              "title": "Prefix search and autocomplete"
+            },
+            {
+              "id": "dsa-trie-word-search",
+              "title": "Word search with a trie and backtracking"
+            }
+          ]
+        },
+        {
+          "id": "heaps",
+          "title": "Heaps and top-k",
+          "order": 9,
+          "entries": [
+            {
+              "id": "dsa-heap-ops",
+              "title": "Heap operations and heapq"
+            },
+            {
+              "id": "dsa-top-k",
+              "title": "Top-k with a bounded heap"
+            },
+            {
+              "id": "dsa-two-heaps",
+              "title": "Two heaps for a running median"
+            },
+            {
+              "id": "dsa-k-way-merge",
+              "title": "K-way merge"
+            }
+          ]
+        },
+        {
+          "id": "backtracking",
+          "title": "Backtracking",
+          "order": 10,
+          "entries": [
+            {
+              "id": "dsa-subsets",
+              "title": "Subsets and the decision tree"
+            },
+            {
+              "id": "dsa-permutations",
+              "title": "Permutations and combinations"
+            },
+            {
+              "id": "dsa-pruning",
+              "title": "Pruning and constraint checks"
+            },
+            {
+              "id": "dsa-n-queens",
+              "title": "N-Queens and board search"
+            }
+          ]
+        },
+        {
+          "id": "graphs",
+          "title": "Graphs: BFS/DFS, topological sort, union-find",
+          "order": 11,
+          "entries": [
+            {
+              "id": "dsa-graph-traversal",
+              "title": "Graph representations and BFS/DFS"
+            },
+            {
+              "id": "dsa-grid-graphs",
+              "title": "Grid graphs and islands"
+            },
+            {
+              "id": "dsa-topo-sort",
+              "title": "Topological sort"
+            },
+            {
+              "id": "dsa-union-find",
+              "title": "Union-find"
+            },
+            {
+              "id": "dsa-directed-cycles",
+              "title": "Cycle detection in directed graphs"
+            }
+          ]
+        },
+        {
+          "id": "advanced-graphs",
+          "title": "Advanced graphs",
+          "order": 12,
+          "entries": [
+            {
+              "id": "dsa-dijkstra",
+              "title": "Dijkstra's shortest paths"
+            },
+            {
+              "id": "dsa-mst",
+              "title": "Minimum spanning trees"
+            },
+            {
+              "id": "dsa-bellman-ford",
+              "title": "Bellman-Ford and negative edges"
+            }
+          ]
+        },
+        {
+          "id": "dp-1d",
+          "title": "1-D DP",
+          "order": 13,
+          "entries": [
+            {
+              "id": "dsa-memoisation",
+              "title": "From recursion to memoisation"
+            },
+            {
+              "id": "dsa-tabulation",
+              "title": "Bottom-up tabulation"
+            },
+            {
+              "id": "dsa-dp-state",
+              "title": "State definition and transitions"
+            },
+            {
+              "id": "dsa-decision-dp",
+              "title": "House Robber and decision DPs"
+            },
+            {
+              "id": "dsa-rolling-arrays",
+              "title": "Space optimisation with rolling arrays"
+            }
+          ]
+        },
+        {
+          "id": "dp-2d",
+          "title": "2-D DP",
+          "order": 14,
+          "entries": [
+            {
+              "id": "dsa-grid-dp",
+              "title": "Grid paths DP"
+            },
+            {
+              "id": "dsa-lcs",
+              "title": "Longest common subsequence"
+            },
+            {
+              "id": "dsa-knapsack",
+              "title": "Knapsack DP"
+            },
+            {
+              "id": "dsa-edit-distance",
+              "title": "Edit distance"
+            }
+          ]
+        },
+        {
+          "id": "greedy",
+          "title": "Greedy",
+          "order": 15,
+          "entries": [
+            {
+              "id": "dsa-greedy-choice",
+              "title": "Greedy choice and exchange arguments"
+            },
+            {
+              "id": "dsa-jump-game",
+              "title": "Jump game and reachability"
+            },
+            {
+              "id": "dsa-greedy-fails",
+              "title": "When greedy fails: counterexamples"
+            },
+            {
+              "id": "dsa-gas-station",
+              "title": "Gas station and circular greedy"
+            }
+          ]
+        },
+        {
+          "id": "intervals",
+          "title": "Intervals",
+          "order": 16,
+          "entries": [
+            {
+              "id": "dsa-merge-intervals",
+              "title": "Merging intervals"
+            },
+            {
+              "id": "dsa-meeting-rooms",
+              "title": "Meeting rooms with a sweep"
+            },
+            {
+              "id": "dsa-insert-intervals",
+              "title": "Insert and remove intervals"
+            }
+          ]
+        },
+        {
+          "id": "math",
+          "title": "Math and geometry",
+          "order": 17,
+          "entries": [
+            {
+              "id": "dsa-matrix-rotation",
+              "title": "Matrix rotation and spiral order"
+            },
+            {
+              "id": "dsa-fast-power",
+              "title": "Fast power and modular arithmetic"
+            },
+            {
+              "id": "dsa-geometry-counting",
+              "title": "Detecting squares and geometry counting"
+            }
+          ]
+        },
+        {
+          "id": "bits",
+          "title": "Bit manipulation",
+          "order": 18,
+          "entries": [
+            {
+              "id": "dsa-bit-tricks",
+              "title": "Bit tricks: masks, XOR and counting bits"
+            },
+            {
+              "id": "dsa-single-number",
+              "title": "Single number and missing number"
+            }
+          ]
+        },
+        {
+          "id": "blind-rounds",
+          "title": "Mixed blind-pattern rounds",
+          "order": 19,
+          "entries": [
+            {
+              "id": "dsa-blind-linear",
+              "title": "Blind round: arrays, windows and pointers"
+            },
+            {
+              "id": "dsa-blind-nonlinear",
+              "title": "Blind round: trees, graphs and DP"
+            },
+            {
+              "id": "dsa-pattern-from-gist",
+              "title": "Recognising the pattern from the gist"
+            }
+          ]
+        },
+        {
+          "id": "protocol",
+          "title": "Interview protocol",
+          "order": 20,
+          "entries": [
+            {
+              "id": "dsa-four-phases",
+              "title": "Clarify, brute force, optimise, test"
+            },
+            {
+              "id": "dsa-communicating",
+              "title": "Communicating complexity and trade-offs"
+            }
+          ]
+        },
+        {
+          "id": "design",
+          "title": "Design a data structure",
+          "order": 21,
+          "entries": [
+            {
+              "id": "dsa-design-lru",
+              "title": "Design an LRU cache"
+            },
+            {
+              "id": "dsa-design-time-kv",
+              "title": "Design a time-based key-value store"
+            },
+            {
+              "id": "dsa-design-min-stack",
+              "title": "Design a min stack and a queue from stacks"
+            },
+            {
+              "id": "dsa-design-rate-limiter",
+              "title": "Design a rate limiter's core structure"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blind-75",
+      "kind": "sheet",
+      "ref": "https://leetcode.com/discuss/general-discussion/460599/blind-75-leetcode-questions",
+      "fetched": "2026-11-17",
+      "sha256": "3e000e1efc1d36cc435f360419e0fe3609408e1de274c2f0b43286cf715f1efe",
+      "sections": []
+    },
+    {
+      "id": "striver-a2z",
+      "kind": "sheet",
+      "ref": "https://takeuforward.org/strivers-a2z-dsa-course/",
+      "fetched": "2026-11-17",
+      "sha256": "71362be23b6577d9789fc2e6684b5c28e01c1bef8bd3435123e46858934d0854",
+      "sections": [
+        {
+          "id": "toolkit",
+          "title": "Complexity, recursion, Python collections, problem routine",
+          "order": 0,
+          "entries": [
+            {
+              "id": "dsa-routine",
+              "title": "A problem-solving routine"
+            }
+          ]
+        },
+        {
+          "id": "hashing",
+          "title": "Arrays and hashing",
+          "order": 1,
+          "entries": [
+            {
+              "id": "dsa-grouping-keys",
+              "title": "Encoding and grouping keys"
+            }
+          ]
+        },
+        {
+          "id": "two-pointers",
+          "title": "Two pointers",
+          "order": 2,
+          "entries": [
+            {
+              "id": "dsa-partitioning",
+              "title": "Partitioning with two pointers"
+            }
+          ]
+        },
+        {
+          "id": "stack",
+          "title": "Stack and monotonic stack",
+          "order": 3,
+          "entries": [
+            {
+              "id": "dsa-expression-eval",
+              "title": "Stack-based expression evaluation"
+            }
+          ]
+        },
+        {
+          "id": "binary-search",
+          "title": "Binary search on index and on answer",
+          "order": 4,
+          "entries": [
+            {
+              "id": "dsa-rotated-2d",
+              "title": "Search in rotated and 2-D arrays"
+            }
+          ]
+        },
+        {
+          "id": "sliding-window",
+          "title": "Sliding window",
+          "order": 5,
+          "entries": [
+            {
+              "id": "dsa-deque-window",
+              "title": "Monotonic deque window"
+            }
+          ]
+        },
+        {
+          "id": "linked-list",
+          "title": "Linked list",
+          "order": 6,
+          "entries": [
+            {
+              "id": "dsa-list-cycles",
+              "title": "Cycle detection with fast and slow pointers"
+            },
+            {
+              "id": "dsa-lru-list",
+              "title": "LRU cache with a doubly linked list"
+            }
+          ]
+        },
+        {
+          "id": "trees",
+          "title": "Trees: DFS, BFS, BST",
+          "order": 7,
+          "entries": [
+            {
+              "id": "dsa-serialise-tree",
+              "title": "Serialising and rebuilding trees"
+            }
+          ]
+        },
+        {
+          "id": "tries",
+          "title": "Tries",
+          "order": 8,
+          "entries": [
+            {
+              "id": "dsa-trie-word-search",
+              "title": "Word search with a trie and backtracking"
+            }
+          ]
+        },
+        {
+          "id": "heaps",
+          "title": "Heaps and top-k",
+          "order": 9,
+          "entries": [
+            {
+              "id": "dsa-k-way-merge",
+              "title": "K-way merge"
+            }
+          ]
+        },
+        {
+          "id": "backtracking",
+          "title": "Backtracking",
+          "order": 10,
+          "entries": [
+            {
+              "id": "dsa-n-queens",
+              "title": "N-Queens and board search"
+            },
+            {
+              "id": "dsa-backtrack-memo",
+              "title": "Backtracking with memoisation"
+            }
+          ]
+        },
+        {
+          "id": "graphs",
+          "title": "Graphs: BFS/DFS, topological sort, union-find",
+          "order": 11,
+          "entries": [
+            {
+              "id": "dsa-directed-cycles",
+              "title": "Cycle detection in directed graphs"
+            },
+            {
+              "id": "dsa-bipartite",
+              "title": "Bipartite checks"
+            }
+          ]
+        },
+        {
+          "id": "advanced-graphs",
+          "title": "Advanced graphs",
+          "order": 12,
+          "entries": [
+            {
+              "id": "dsa-bellman-ford",
+              "title": "Bellman-Ford and negative edges"
+            },
+            {
+              "id": "dsa-a-star",
+              "title": "A* search"
+            }
+          ]
+        },
+        {
+          "id": "dp-1d",
+          "title": "1-D DP",
+          "order": 13,
+          "entries": [
+            {
+              "id": "dsa-rolling-arrays",
+              "title": "Space optimisation with rolling arrays"
+            }
+          ]
+        },
+        {
+          "id": "dp-2d",
+          "title": "2-D DP",
+          "order": 14,
+          "entries": [
+            {
+              "id": "dsa-edit-distance",
+              "title": "Edit distance"
+            },
+            {
+              "id": "dsa-interval-dp",
+              "title": "Interval DP"
+            }
+          ]
+        },
+        {
+          "id": "greedy",
+          "title": "Greedy",
+          "order": 15,
+          "entries": [
+            {
+              "id": "dsa-gas-station",
+              "title": "Gas station and circular greedy"
+            }
+          ]
+        },
+        {
+          "id": "intervals",
+          "title": "Intervals",
+          "order": 16,
+          "entries": [
+            {
+              "id": "dsa-insert-intervals",
+              "title": "Insert and remove intervals"
+            },
+            {
+              "id": "dsa-interval-scheduling",
+              "title": "Interval scheduling maximisation"
+            }
+          ]
+        },
+        {
+          "id": "math",
+          "title": "Math and geometry",
+          "order": 17,
+          "entries": [
+            {
+              "id": "dsa-geometry-counting",
+              "title": "Detecting squares and geometry counting"
+            }
+          ]
+        },
+        {
+          "id": "bits",
+          "title": "Bit manipulation",
+          "order": 18,
+          "entries": [
+            {
+              "id": "dsa-single-number",
+              "title": "Single number and missing number"
+            },
+            {
+              "id": "dsa-bitmask-dp",
+              "title": "Bitmask DP"
+            }
+          ]
+        },
+        {
+          "id": "blind-rounds",
+          "title": "Mixed blind-pattern rounds",
+          "order": 19,
+          "entries": [
+            {
+              "id": "dsa-pattern-from-gist",
+              "title": "Recognising the pattern from the gist"
+            }
+          ]
+        },
+        {
+          "id": "protocol",
+          "title": "Interview protocol",
+          "order": 20,
+          "entries": [
+            {
+              "id": "dsa-getting-unstuck",
+              "title": "Handling hints and getting unstuck"
+            }
+          ]
+        },
+        {
+          "id": "design",
+          "title": "Design a data structure",
+          "order": 21,
+          "entries": [
+            {
+              "id": "dsa-design-rate-limiter",
+              "title": "Design a rate limiter's core structure"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
