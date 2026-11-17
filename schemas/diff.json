@@ -40,7 +40,8 @@
               "rewind",
               "claim",
               "deadline",
-              "outcome"
+              "outcome",
+              "edge"
             ]
           },
           "topic": {

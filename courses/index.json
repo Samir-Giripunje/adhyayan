@@ -6,6 +6,14 @@
   "migrated": [
     "embeddings-semantic-search"
   ],
+  "findings": {
+    "system-design": 2
+  },
+  "probe_pools": {
+    "embeddings-semantic-search": [
+      "emb-pooling"
+    ]
+  },
   "forecast": [
     "embeddings-semantic-search",
     "system-design"

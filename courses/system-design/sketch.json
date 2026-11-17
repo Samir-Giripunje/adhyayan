@@ -377,6 +377,11 @@
       }
     ]
   },
-  "diffs": [],
+  "diffs": [
+    "system-design-critic-f1",
+    "system-design-critic-f2",
+    "system-design-critic-f3",
+    "system-design-critic-f4"
+  ],
   "lints": []
 }

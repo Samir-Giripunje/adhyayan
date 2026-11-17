@@ -1,0 +1,53 @@
+{
+  "sketches": [
+    {
+      "id": "embeddings-semantic-search",
+      "dir": "courses/embeddings-semantic-search",
+      "course": "embeddings-semantic-search",
+      "label": "Embeddings and semantic search",
+      "match": [
+        "embedding",
+        "semantic search",
+        "vector search",
+        "dense retrieval"
+      ],
+      "grid": true
+    },
+    {
+      "id": "ml",
+      "dir": "tests/golden/ml",
+      "fixture": true,
+      "label": "Machine Learning",
+      "match": [
+        "\\bml\\b",
+        "machine learning"
+      ],
+      "grid": true
+    },
+    {
+      "id": "dsa",
+      "dir": "tests/golden/dsa",
+      "fixture": true,
+      "label": "DSA for interviews",
+      "match": [
+        "\\bdsa\\b",
+        "data structures",
+        "algorithms",
+        "leetcode",
+        "neetcode"
+      ],
+      "grid": true
+    },
+    {
+      "id": "system-design",
+      "dir": "courses/system-design",
+      "course": "system-design",
+      "label": "System design (interview-focused)",
+      "match": [
+        "system design",
+        "systems design"
+      ],
+      "grid": true
+    }
+  ]
+}

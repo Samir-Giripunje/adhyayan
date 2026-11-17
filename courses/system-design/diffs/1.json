@@ -1,0 +1,26 @@
+{
+  "id": "system-design-critic-f1",
+  "origin": "critic",
+  "created": "2026-11-18",
+  "status": "proposed",
+  "changes": [
+    {
+      "op": "retier",
+      "topic": "sd-ip-addresses",
+      "from": "must",
+      "to": "optional",
+      "minutes_delta": -15,
+      "why": "DNS resolution, record types and DNS routing are not necessary to produce o4's diagram or justify its cache and load-balancing choices. This link makes the entire DNS lesson mandatory beyond the observable's requirements. (critic f1: Remove sd-dns's serves link to o4.)"
+    },
+    {
+      "op": "retier",
+      "topic": "sd-dns",
+      "from": "must",
+      "to": "optional",
+      "minutes_delta": -38,
+      "why": "DNS resolution, record types and DNS routing are not necessary to produce o4's diagram or justify its cache and load-balancing choices. This link makes the entire DNS lesson mandatory beyond the observable's requirements. (critic f1: Remove sd-dns's serves link to o4.)"
+    }
+  ],
+  "route_version_after": 2,
+  "forecast_delta_weeks": -0.41
+}

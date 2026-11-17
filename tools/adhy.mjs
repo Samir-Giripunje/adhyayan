@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { at, readJson, writeJson, sha256, loadCourseBundle, schemaChecks, readCompileInputs, validator } from './node.mjs';
 import { lint, blocking } from '../app/core/lint.js';
 import { migrateStrata } from '../app/core/migrate.js';
 import { compile } from '../app/core/compile.js';
+import { diffsFromFindings } from '../app/core/diffs.js';
+import { intentFor, courseIdFor } from '../app/core/intake.js';
 import { architect, fetchText, outputValidator } from './architect.mjs';
 import { makeAgent, probe } from './agent.mjs';
 import { checkTopicDir, loadTopicDir } from './stock-check.mjs';
@@ -108,6 +110,7 @@ async function architectCmd() {
   const days = flag('days')?.split(',');
   const num = (x) => (x == null ? undefined : Number(x));
   const overrides = { level: flag('level'), target: flag('target'), depth: flag('depth'), daily_min: num(flag('daily')), days };
+  if (has('dry-run')) { console.log(JSON.stringify({ goal, id: flag('id') || courseIdFor(goal), intent: intentFor(goal, overrides) }, null, 2)); return; }
   const p = await probe('claude');
   if (!p.ok) {
     console.log(`Background generation unavailable for claude: ${p.reason}`);
@@ -201,7 +204,30 @@ async function forecastCmd() {
   }
 }
 
-const COMMANDS = { validate, integrate, 'migrate-strata': migrateStrataCmd, compile: compileCmd, architect: architectCmd, forecast: forecastCmd };
+async function diffsCmd() {
+  const id = flag('course', 'system-design');
+  const dir = at('courses', id);
+  const n = flag('findings') || readdirSync(join(dir, 'findings')).map((f) => parseInt(f, 10)).filter(Number.isFinite).sort((a, b) => b - a)[0];
+  const findings = readJson(join(dir, 'findings', `${n}.json`));
+  const course = readJson(join(dir, 'course.json'));
+  const created = flag('created', new Date().toISOString().slice(0, 10));
+  const out = diffsFromFindings(readCompileInputs(dir), findings, { created, version: course.committed_route.version, prefix: `${id}-critic` });
+  const v = validator();
+  out.learner.forEach((d, i) => {
+    const errors = v('diff', d.diff);
+    if (errors.length) throw new Error(`diff ${d.diff.id} fails its schema:\n${errors.join('\n')}`);
+    writeJson(join(dir, 'diffs', `${i + 1}.json`), d.diff);
+  });
+  const sk = readJson(join(dir, 'sketch.json'));
+  sk.diffs = out.learner.map((d) => d.diff.id);
+  writeJson(join(dir, 'sketch.json'), sk);
+  const index = readJson(at('courses', 'index.json'));
+  writeJson(at('courses', 'index.json'), { ...index, findings: { ...(index.findings || {}), [id]: +n } });
+  console.log(`adhy diffs · ${id} · findings/${n}.json: ${out.learner.length} learner diffs (accept/reject in the sketch), ${out.author.length} KC fixes for adhy-author, ${out.architect.length} for the architect`);
+  for (const d of out.learner) console.log(`  ${d.diff.id}: ${d.diff.changes.map((c) => (c.op === 'retier' ? `${c.topic} ${c.from} → ${c.to}` : `${c.topic} ${Object.keys(c.from)[0]} ${Object.values(c.from)[0]} → ${Object.keys(c.to)[0]}`)).join('; ')} · route ${d.route_delta >= 0 ? '+' : ''}${d.route_delta} · ${d.diff.forecast_delta_weeks} weeks (estimate)`);
+}
+
+const COMMANDS = { diffs: diffsCmd, validate, integrate, 'migrate-strata': migrateStrataCmd, compile: compileCmd, architect: architectCmd, forecast: forecastCmd };
 if (!COMMANDS[cmd]) {
   console.log('usage: node tools/adhy.mjs <validate [--course id] [--phase S,U,T] [--json] | migrate-strata [--from file] [--map file] | compile [dir] [--course id] [--units] | architect --goal "<goal>" [--id id] [--out dir] [--critic auto|codex|claude|none] [--level|--target|--depth|--daily|--days a,b] | forecast --golden <case|all> | --course <id|all> [--seeds 101] [--grid 60,90,120,180] [--inline]>');
   process.exitCode = cmd ? 1 : 0;

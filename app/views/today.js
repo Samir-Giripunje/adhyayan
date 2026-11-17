@@ -1,5 +1,6 @@
 import { html, useEffect, useState, cx, Icon, relTime, Md } from '../lib.js';
-import { useStore, emit, setSetting, activeCourse, courseIds, todayIndex, now } from '../store.js';
+import { useStore, emit, setSetting, activeCourse, courseIds, todayIndex, now, isAdopted } from '../store.js';
+import { AdoptPrompt } from './intake.js';
 import { levelFor } from '../core/rules.js';
 import { paceLine, keepGoing, sittings, label as topicLabel } from '../core/planner.js';
 import { evidenceState, evidenceLabel } from '../core/evidence.js';
@@ -27,6 +28,7 @@ export function TodayPage() {
   const courseId = activeCourse();
   useEffect(() => setCtx({ topic: null, course: courseId, layer: null, beat: null, beatTitle: '', section: 'Today', selection: '' }), []);
   if (!courseId) return html`<div class="page"><p>No course yet.</p></div>`;
+  if (!isAdopted(courseId)) return html`<div class="page"><${AdoptPrompt} courseId=${courseId} title=${content.courses.courses[courseId].course.title} /></div>`;
   const { model, plan, done, day, fresh } = todayPlan(derived, content, courseId);
   useEffect(() => { if (fresh) recordPlan(plan); }, [fresh, plan.total, plan.D_day]);
   const E = derived.E;

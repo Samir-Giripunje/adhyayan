@@ -46,3 +46,25 @@ export function intentFor(goalText, overrides = {}) {
 export function courseIdFor(goalText) {
   return slug(goalCore(goalText));
 }
+
+export const LEVELS = ['new', 'some', 'rusty', 'strong'];
+export const TARGETS = ['interview', 'job', 'exam', 'project', 'curious'];
+export const DEPTHS = ['survey', 'working', 'deep'];
+export const BUDGETS = [30, 60, 90, 120, 180];
+export const WEEKDAYS = WEEK;
+
+export function matchCatalogue(text, entries) {
+  const t = ` ${text.toLowerCase()} `;
+  const hits = entries.map((e) => ({ e, score: e.match.reduce((a, m) => a + (new RegExp(m, 'i').test(t) ? 1 : 0), 0) })).filter((x) => x.score > 0);
+  hits.sort((a, b) => b.score - a.score || (a.e.id < b.e.id ? -1 : 1));
+  return hits[0]?.e || null;
+}
+
+const quote = (s) => `"${String(s).replace(/(["\\$`])/g, '\\$1')}"`;
+
+export function architectCommand(intent, { id, forkLabel } = {}) {
+  const goal = forkLabel ? `${intent.goal_text} (${forkLabel})` : intent.goal_text;
+  const c = intent.chips;
+  const parts = ['node tools/adhy.mjs architect', `--goal ${quote(goal)}`, ...(id ? [`--id ${id}`] : []), `--level ${c.level}`, `--target ${c.target}`, `--depth ${c.depth}`, `--daily ${c.daily_min}`, `--days ${c.days.join(',')}`];
+  return parts.join(' ');
+}

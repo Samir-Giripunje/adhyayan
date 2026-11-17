@@ -18,6 +18,7 @@ import { CoursesPage, CourseMapPage } from './views/course.js';
 import { UnitPage } from './views/unit.js';
 import { LessonPage } from './views/topic.js';
 import { KindsPage } from './views/kinds.js';
+import { IntakePage, ForkPage, SketchPage, PlacementPage } from './views/intake.js';
 
 function useRoute() {
   const [h, setH] = useState(location.hash || '#/');
@@ -172,6 +173,10 @@ function App() {
   else if (a === 'c' && c === 'u') page = html`<${UnitPage} key=${route[3]} courseId=${b} unitId=${route[3]} />`;
   else if (a === 'c' && c === 't') page = html`<${LessonPage} key=${route[3]} courseId=${b} topicId=${route[3]} />`;
   else if (a === 'c') page = html`<${CourseMapPage} key=${b} courseId=${b} />`;
+  else if (a === 'new' && b === 'fork') page = html`<${ForkPage} key=${c} id=${c} />`;
+  else if (a === 'new') page = html`<${IntakePage} />`;
+  else if (a === 'sketch') page = html`<${SketchPage} key=${b} id=${b} />`;
+  else if (a === 'placement') page = html`<${PlacementPage} key=${b} courseId=${b} />`;
   else if (a === 'kinds') page = html`<${KindsPage} />`;
   else if (a === 't') page = html`<${TopicPage} topicId=${b || content.primary} layer=${c || 'basics'} />`;
   else if (a === 'practice' || a === 'dpp') page = html`<${PracticePage} key=${route.join('/')} sub=${a === 'dpp' ? null : b} arg=${c} />`;

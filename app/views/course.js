@@ -1,5 +1,6 @@
 import { html, useState, useEffect, Md, cx, Icon } from '../lib.js';
 import { useStore } from '../store.js';
+import { evidenceState } from '../core/evidence.js';
 import { courseModel } from '../core/lint.js';
 import { unitPapers } from '../core/contracts.js';
 import { setCtx } from './tutor.js';
@@ -30,7 +31,7 @@ export function TierChip({ tier, small }) {
 }
 
 export function EvGlyph({ state = 'new' }) {
-  const g = { new: '○', learning: '○', practiced: '◐', partial: '◕', proven: '●', retained: '●', kept: '○✓' }[state];
+  const g = { new: '○', learning: '○', claimed: '◌', practiced: '◐', partial: '◕', proven: '●', retained: '●', kept: '○✓' }[state];
   return html`<span class=${cx('ev-glyph', `ev-${state}`)} title=${state === 'new' ? 'not started' : state}>${g}</span>`;
 }
 
@@ -54,7 +55,8 @@ export function CoursesPage() {
   const ids = content.courses?.ids || [];
   return html`<div class="page courses-page">
     <header class="page-head"><div class="kicker">Your courses</div><h1 class="display">What you are studying</h1>
-      <p class="lede">Each course is compiled from a goal by the architect, checked by the critic and the phase-S lints, and stocked topic by topic.</p></header>
+      <p class="lede">Each course is compiled from a goal by the architect, checked by the critic and the phase-S lints, and stocked topic by topic.</p>
+      <div class="btn-row"><a class="btn primary" href="#/new" data-testid="new-goal-btn"><${Icon} name="map" /> New goal</a></div></header>
     <div class="course-grid">${ids.map((id) => { const c = courseView(content, id); return c && html`<${CourseCard} key=${id} c=${c} />`; })}</div>
   </div>`;
 }
@@ -130,6 +132,7 @@ function StageBand({ c, st, si, zoom, collapsed, onPick, last }) {
 }
 
 function UnitBracket({ c, u, zoom, onPick }) {
+  const { derived } = useStore();
   const { model, course } = c;
   const unit = c.units[u];
   const ids = model.unitTopics[u] || [];
@@ -148,7 +151,7 @@ function UnitBracket({ c, u, zoom, onPick }) {
       const at = c.atlas[id];
       return html`<li class="tc-li">${half && route.indexOf(id) === half && html`<span class="halfway" title="Halfway application check falls due here">½</span>`}
         <button class=${cx('topic-chip', `tier-${p.tier}`, `cs-${at?.status || 'stub'}`, p.badges.includes('generated-only') && 'gen')} data-topic=${id} onClick=${() => onPick(id)} title=${`${model.label[id]} ${t.title} · ${TIER_LABEL[p.tier]} · ${t.kcs.length} KCs · ${t.est_min} min`}>
-          <${EvGlyph} /><span class="tc-label">${model.label[id]}</span><span class="tc-title">${t.title}</span><span class="tc-mode">${MODE_LABEL[t.mode]}</span></button></li>`;
+          <${EvGlyph} state=${evidenceState(derived.E, id, derived.info[id])} /><span class="tc-label">${model.label[id]}</span><span class="tc-title">${t.title}</span><span class="tc-mode">${MODE_LABEL[t.mode]}</span></button></li>`;
     })}<li class="tc-li end"><${Diamond} label=${`Unit ${unitNo(u)} test`} /></li></ol>`}
   </article>`;
 }

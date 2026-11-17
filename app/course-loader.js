@@ -62,7 +62,12 @@ export async function loadCourses() {
       ((await courseIndex()).forecast || []).includes(id) ? getJson(`${dir}/forecast.json`, true) : null,
     ]);
     const labs = Object.fromEntries((await Promise.all(units.filter((u) => u && u.status !== 'stub').map(async (u) => [u.id, await getJson(`${dir}/units/${u.id}.lab.json`, true)]))).filter(([, l]) => l));
-    courses[id] = { course, sketch, coursePass, migration, forecast, architect: architect.filter(Boolean), units: Object.fromEntries(units.filter(Boolean).map((u) => [u.id, u])), labs };
+    const idx = await courseIndex();
+    const [diffs, findings] = await Promise.all([
+      Promise.all((sketch?.diffs || []).map((_, i) => getJson(`${dir}/diffs/${i + 1}.json`, true))),
+      idx.findings?.[id] ? getJson(`${dir}/findings/${idx.findings[id]}.json`, true) : null,
+    ]);
+    courses[id] = { course, sketch, coursePass, migration, forecast, diffs: diffs.filter(Boolean), findings, architect: architect.filter(Boolean), units: Object.fromEntries(units.filter(Boolean).map((u) => [u.id, u])), labs };
     await Promise.all(Object.keys(course.placements).map(async (t) => {
       if (topics[t]) return;
       const topic = await getJson(`atlas/topics/${t}/topic.json`, true);
@@ -71,5 +76,9 @@ export async function loadCourses() {
       items[t] = topic.status === 'stub' ? [] : (await getJson(`atlas/topics/${t}/items.json`, true)) || [];
     }));
   }));
-  return { ids, courses, atlas: { topics, items }, profiles, visualSamples, admission };
+  const placement = {};
+  const pools = (await courseIndex()).probe_pools || {};
+  await Promise.all(Object.values(pools).flat().map(async (t) => { placement[t] = (await getJson(`atlas/topics/${t}/placement.json`, true)) || []; }));
+  const catalogue = (await getJson('courses/catalogue.json', true))?.sketches || [];
+  return { ids, courses, atlas: { topics, items, placement }, profiles, visualSamples, admission, catalogue };
 }

@@ -290,6 +290,25 @@ Built:
 
 Tests at this step: core +13 (`gate.test.js` 9, `gate-fixes.test.js` 4). Smoke: the Today and exam assertions were updated. The pace line now names the gate's binding constraint, and Today plans every accepted repair cut to fit P, so the exam test waits for the events it checks.
 
+## Step 8 · Intake, fork, sketch, placement
+
+| Exit test (§16) | Command | Result | Notes |
+|---|---|---|---|
+| All four load with forecasts naming their constraint | `npm run test:smoke` (`tests/smoke/intake.test.js`, "all four sketches load…", both themes) | **pass** | `#/sketch/<id>` for Embeddings, ML, DSA and System design. Each shows the gate forecast (median, p90, by-month table) labelled "model estimate", and its binding constraint ("time binds", "tests bind", …). A depth or budget edit outside the forecast grid falls back to the §14 arithmetic, labelled "estimate". |
+| "ML" shows 4 fork cards | `tests/smoke/intake.test.js` ("“ML” parses chips…") · `tests/core/placement.test.js` ("intake: …") | **pass**, light and dark | "ML for a job, 2 hours a day" pre-fills target job and 120 min, matches the ML sketch, and opens 4 cards (Applied ML engineer first, as default). Choosing it opens the sketch at 120 min with the gate's model estimate. |
+| Placement walks probed topics only | `node --test tests/core/placement.test.js` · smoke ("Embeddings placement…") | **pass** | Probe set per §2.4: System design gives 8 topics (median-depth must topic, then its deepest must parent, per stage); Embeddings gives emb-pooling (median) and emb-model (parent). Every served item belongs to a probed topic. 2/2 unaided and not "guess" claims the topic and its ancestors; a miss probes the parent (frontier); a guess never claims; a pending probe pool is skipped, not failed. ≤ 16 items, ≤ 12 minutes. The smoke test sits the 2 emb-pooling items through the UI, saves, and the map shows the claims hollow (◌). |
+| Audits keep (○✓) or un-claim (F13, F22) | `node --test tests/core/exams.test.js` (F13, F22) · `tests/core/placement.test.js` | **pass** | Placement's `placement.result` claims mint nothing (no proof, no XP) and owe one audit at the first weekly slot ≥ 3 days later (`auditsDue`, weekly@1 step 0). F13 (a wrong audit un-claims) and F22 (kept claims ○✓ count toward completion, 0 XP) still pass. |
+
+Built:
+- **Intake** (`#/new`): the goal box with live chip parsing (`parseChips`), chips for level, target, depth, daily budget, study days, sittings and an optional deadline. `matchCatalogue` maps the goal to `courses/catalogue.json` (2 live courses, 2 golden fixtures). An unmatched goal shows the exact `node tools/adhy.mjs architect …` command built from the chips (`architectCommand`); `adhy architect --dry-run` prints the intent it would run, and a core test round-trips the command through the real CLI.
+- **Fork** (`#/new/fork/<id>`): the 2–4 cards from `intent.fork` (stage list, effort), default first. A card with no compiled sketch shows its own architect command.
+- **Sketch** (`#/sketch/<id>`): outcomes with observables, stages and units (provisional dashed), tier counts with reasons on hover, sources, out of scope, lints, the forecast card (gate forecast or its grid at 60/90/120/180 min), budget honesty against a deadline, depth and budget edits as a learner diff (route count, lesson-minute delta, estimate), the critic's proposed edits with Accept/Reject (`plan.diff`), and **Adopt** (an `adopt` event: depth, budget, sittings, route version, accepted diffs). Fixtures (ML, DSA) cannot be adopted: they have no atlas stubs. Today shows an adopt prompt for a course that is not adopted; migrated courses count as adopted.
+- **Critic findings → edits** (`app/core/diffs.js`, `adhy diffs --course system-design`): System design's 11 findings classify into 4 learner diffs (f1–f3 remove `serves` links, f4 moves 3 `requires` edges to `suggests` and adds one), 5 KC wording fixes for `adhy-author`, and 2 for the architect (f8: 55-minute mocks would break L10; f9: a completion rule). Each learner diff is recomputed by the real compiler, so it lists every tier consequence: f1 drops sd-dns **and** sd-ip-addresses to optional (route −2, ≈ −0.41 weeks). Accepted retier changes rebuild the committed route in the store (`applyAcceptedDiffs`); `withDepth` does the same for a depth change.
+- **Placement** (`#/placement/<course>`, `app/core/placement.js`): one item at a time, no feedback, confidence chip, Flag this question (check mode: the doubt window is off), ≤ 16 items and 12 minutes. emb-pooling's 2-item probe pool is authored (`atlas/topics/emb-pooling/placement.json`, keys reproduced by their derivation); System design's 8 probe topics are stubs, so its placement says the probe pool is queued and offers Lesson 1.
+- The course map's topic chips now show each topic's evidence glyph (they were placeholders), including ◌ for a claim.
+
+Tests at this step: core +5 (`placement.test.js` 4, including the intake round trip through `adhy architect --dry-run`; `diffs.test.js` 1), smoke +8 (4 per theme).
+
 ## Notes for steps 7–9 (written at step 6; steps 7–9 above address them)
 
 - **The sim gate can reuse the walker.**
@@ -477,6 +496,11 @@ Tests at this step: core +13 (`gate.test.js` 9, `gate-fixes.test.js` 4). Smoke: 
 - **S7-9 · Forecast.** 101 seeds on the course's own D and days, s = min(the course's s, the row's s), K from `admission.json`. The binding constraint is the most frequent month binding from month 4 on, else over the run. The sketch also carries a grid at 60/90/120/180 min (`forecast-grid.json`).
 - **S7-10 · Where the forecast shows.** `adhy compile` reads `forecast.json` when its budget matches, so the sketch's forecast becomes `source: "gate"` ("model estimate"). Today's pace line takes month 1 and sustained topics per study day from it; otherwise it falls back to §6.3's arithmetic, labelled "estimate". The learner's test share is capped at the row's s.
 
+- **S8-1 · The catalogue.** `courses/catalogue.json` maps goal text to the four sketches. A new goal becomes an architect command (the browser cannot run the CLI); a fork card without a compiled sketch becomes a run with the card's label in the goal.
+- **S8-2 · Adopt** is an open-envelope `adopt {course, depth, budget, sittings, route_version, diffs}` event. A migrated course counts as adopted. The golden fixtures cannot be adopted.
+- **S8-3 · Placement.** The probe set uses depth in the `requires` graph. Probe items are the topic's `use: "placement"` items first, else static L2 practice items. Placement items are graded with `ctx: "placement"`: exposure only, never a rating or proof. A probe topic with no stock is skipped.
+- **S8-4 · Critic edits.** One diff per structural finding, numbered `diffs/<n>.json`, listed in `sketch.diffs`. KC wording fixes go to the author and are never the learner's call.
+
 ## Spec issues
 
 - **I1 · `Block & { id }` cannot validate (§13.6).** Strata's block definitions are closed (`additionalProperties: false`) and visual blocks already own an `id` (the widget instance). Kept Strata's `Block` byte-identical and wrapped it: `{ "id": "blk-<topic>-<nn>", "block": Block }`.
@@ -509,6 +533,7 @@ Tests at this step: core +13 (`gate.test.js` 9, `gate-fixes.test.js` 4). Smoke: 
 - **I28 · A recall exam's 14-day wait could reset (§6.5).** Its due day was recomputed from the first currently eligible topic, which moves later whenever a weekly recall retains the earlier ones; one recall exam waited 69 days. It is now anchored to the first slot on which it was due.
 - **I29 · G6's "admission(120) ⊇ admission(60) on identical state" contradicts §6.5.** The test budget's denominator includes today's D_day, so at 120 a waiting room-class paper fits and takes the day (long-paper rule), while at 60 it waits and a topic is admitted. The gate checks the invariant where both budgets plan the same papers and reports the rest.
 - **I30 · §7.2's coverage rule vs nearest-rung picking.** A KC whose unseen items sit three or more rungs below the topic pointer was never covered, so the topic was never Practiced. The coverage fill now searches every rung.
+- **I31 · No Diff op for prerequisite edges** (§13.22; §9.6 lists prerequisites as structural). Added `edge`.
 - **I32 · `Forecast` has no p90, seeds, K or source**, although §6.6 defines the forecast as median and p90; `ByMonth` has no hands-on minutes or binding. Added as optional fields.
 - **I34 · The engine's `sim/sim.mjs` cannot be imported as is:** `ts-fsrs` is not installed beside it. Shimmed (S7-1).
 - **I35 · G7's "constant behaviour" vs the stream's 12-day break.** A break lowers weekly XP by design, so G7 runs without it (S7-4).

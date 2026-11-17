@@ -3,6 +3,7 @@ import { migrateProgress, STORAGE } from './core/migrate.js';
 import { foldEvidence, RULES, evidenceState, CLOSED_TYPES } from './core/evidence.js';
 import { planModel, reviewAllowance } from './core/model.js';
 import { sFor } from './core/planner.js';
+import { applyAcceptedDiffs, withDepth } from './core/diffs.js';
 import { dayKey, dayIndex } from './core/cal.js';
 import { DAY_MS, uid, useState, useEffect } from './lib.js';
 
@@ -90,11 +91,31 @@ export function activeCourse() {
   return pick;
 }
 
+export function adoption(events, courseId) {
+  return [...events].reverse().find((e) => e.type === 'adopt' && e.course === courseId) || null;
+}
+
+export function diffStatuses(events) {
+  const out = {};
+  for (const e of events) if (e.type === 'plan.diff') out[e.diff] = e.status;
+  return out;
+}
+
+export function effectiveCourse(c, events) {
+  const a = adoption(events, c.course.id);
+  return applyAcceptedDiffs(withDepth(c.course, a?.depth), c.diffs || [], diffStatuses(events));
+}
+
+export function isAdopted(courseId) {
+  const c = content?.courses?.courses[courseId];
+  return !!c && (!!c.migration || !!adoption(state.events, courseId));
+}
+
 function buildModels() {
   const out = {};
   for (const id of courseIds()) {
     const c = content.courses.courses[id];
-    const course = c.course;
+    const course = effectiveCourse(c, state.events);
     const b = { ...course.budget, ...(state.settings.budgets?.[id] || {}) };
     const R = b.review_min ?? reviewAllowance(b.daily_min);
     const cap = sFor(content.courses.admission, b.daily_min, R);
