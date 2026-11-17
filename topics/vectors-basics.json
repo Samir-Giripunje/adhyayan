@@ -1,0 +1,124 @@
+{
+ "$schema": "../topic-schema.json",
+ "schema_version": "strata.topic/1",
+ "id": "vectors-basics",
+ "title": "Vectors & dot product",
+ "status": "stub",
+ "summary_md": "Math refresher: vectors, length, dot product. Stub topic: review items only.",
+ "kcs": [
+  {
+   "id": "kc-vec-length",
+   "statement": "A vector's length is the square root of the sum of its squared entries.",
+   "layer": "basics"
+  },
+  {
+   "id": "kc-vec-dot",
+   "statement": "The dot product multiplies matching entries and sums them; zero means perpendicular.",
+   "layer": "basics"
+  }
+ ],
+ "dpp_bank": [
+  {
+   "id": "q-vb-len",
+   "kind": "numeric",
+   "difficulty": 1,
+   "kcs": [
+    "kc-vec-length"
+   ],
+   "prompt_md": "Length of `[1, 2, 2]`?",
+   "answer": {
+    "value": 3,
+    "tolerance": 0
+   },
+   "solution_md": "$\\sqrt{1+4+4} = 3$.",
+   "est_seconds": 40
+  },
+  {
+   "id": "q-vb-dot",
+   "kind": "numeric",
+   "difficulty": 2,
+   "kcs": [
+    "kc-vec-dot"
+   ],
+   "prompt_md": "`[1, -2] · [4, 2]` = ?",
+   "answer": {
+    "value": 0,
+    "tolerance": 0
+   },
+   "solution_md": "$4 - 4 = 0$: perpendicular.",
+   "est_seconds": 70
+  },
+  {
+   "id": "q-vb-perp",
+   "kind": "mcq",
+   "difficulty": 1,
+   "kcs": [
+    "kc-vec-dot"
+   ],
+   "prompt_md": "Which pair is perpendicular?",
+   "options": [
+    {
+     "id": "a",
+     "md": "`[2, 1]` and `[-1, 2]`",
+     "why_md": "Right: $-2 + 2 = 0$.",
+     "correct": true
+    },
+    {
+     "id": "b",
+     "md": "`[1, 1]` and `[1, -2]`",
+     "why_md": "$1 - 2 = -1 \\ne 0$."
+    },
+    {
+     "id": "c",
+     "md": "`[3, 0]` and `[1, 1]`",
+     "why_md": "$3 \\ne 0$."
+    }
+   ],
+   "solution_md": "Perpendicular ⇔ dot product 0.",
+   "est_seconds": 40
+  },
+  {
+   "id": "q-vb-len2",
+   "kind": "numeric",
+   "difficulty": 1,
+   "kcs": [
+    "kc-vec-length"
+   ],
+   "prompt_md": "Length of `[0.6, 0.8]`?",
+   "answer": {
+    "value": 1,
+    "tolerance": 0.001
+   },
+   "solution_md": "$\\sqrt{0.36+0.64} = 1$: a unit vector.",
+   "est_seconds": 40
+  },
+  {
+   "id": "q-vb-scale",
+   "kind": "mcq",
+   "difficulty": 1,
+   "kcs": [
+    "kc-vec-length"
+   ],
+   "prompt_md": "Doubling every entry of a vector doubles its…",
+   "options": [
+    {
+     "id": "a",
+     "md": "length",
+     "why_md": "Right.",
+     "correct": true
+    },
+    {
+     "id": "b",
+     "md": "direction",
+     "why_md": "Direction is unchanged."
+    },
+    {
+     "id": "c",
+     "md": "number of dimensions",
+     "why_md": "Unchanged."
+    }
+   ],
+   "est_seconds": 40
+  }
+ ]
+}

@@ -1,0 +1,211 @@
+# AUTHORING: the swarm contract
+
+One topic is one file, `topics/<id>.json`, valid against [`topic-schema.json`](topic-schema.json) (JSON Schema 2020-12). The schema checks shape. This document defines quality: what an agent must write so that a learner who knows nothing walks out interview-ready. A topic is mergeable when it passes all three gates:
+
+```bash
+python3 tools/check_topic.py topics/<id>.json   # exercises execute, references resolve, questions well-formed
+# open the app → Notebook → Swarm contract       # Ajv schema validation + depth minimums, in the browser
+# verifier agent: every number has a source      # provenance.verified_claims
+```
+
+`topics/embeddings.json` is the reference implementation. When this document and the sample disagree, the document wins.
+
+---
+
+## 1. The file at a glance
+
+```jsonc
+{
+  "schema_version": "strata.topic/1",
+  "id": "embeddings", "title": "…", "subtitle": "…", "status": "draft",   // draft → reviewed after verification
+  "roadmap": { "roadmap": "ai-engineer", "node": "embeddings" },
+  "summary_md": "…", "outcomes": ["…"], "prerequisites": [{ "topic": "vectors-basics", "title": "…", "why": "…" }],
+  "kcs":            [{ "id": "kc-dot-cosine", "statement": "…one testable sentence…", "layer": "basics" }],
+  "misconceptions": [{ "id": "mc-cosine-uses-length", "wrong_belief": "…", "why_wrong_md": "…", "kcs": ["kc-dot-cosine"] }],
+  "glossary":       [{ "term": "cosine similarity", "aliases": ["cosine"], "definition_md": "…" }],
+  "layers": {
+    "basics":       { "title": "Basics: …", "goal_md": "…", "est_minutes": 40, "beats": [ /* beat */ ], "checkpoint": { "pass": 3, "questions": [ /* question */ ] } },
+    "intermediate": { … }, "advanced": { … }
+  },
+  "hands_on":   { "runtime": "pyodide-0.27", "intro_md": "…", "prelude": "python shared by all exercises", "exercises": [ /* exercise */ ] },
+  "interview":  { "intro_md": "…", "questions": [ /* interviewQuestion */ ] },
+  "real_world": { "intro_md": "…", "use_cases": […], "case_studies": […], "failure_modes": […], "tradeoffs": […] },
+  "dpp_bank":   [ /* question with "layer" */ ],
+  "proof_pool": [ /* question with "set": 1 | 2 */ ],
+  "anticipated_doubts": [ /* doubt + bridge */ ],
+  "sources": [{ "id": "…", "title": "…", "url": "…", "kind": "paper" }],
+  "provenance": { "authored_by": "…", "date": "…", "verified_claims": [{ "claim": "…", "source": "<source id>" }] }
+}
+```
+
+A **beat** is one idea: `{ "id": "b-…", "title": "…", "kcs": [...], "blocks": [...] }`. Blocks are `prose`, `predict`, `check`, `visual`, `worked_example`, `math`, `code`, `callout`, `compare` and `rewind`. The tutor adds `bridge` blocks at runtime, and the swarm never writes them.
+
+A **stub** topic (`"status": "stub"`) needs only `id`, `title`, `summary_md`, `kcs` and `dpp_bank`. Stubs exist so the DPP can review earlier topics before those topics are fully written.
+
+**Ids.** `kc-`, `mc-`, `b-`, `q-`, `v-`, `ex-`, `iq-`, `d-` prefixes, kebab-case, unique per file. Question ids are global evidence keys: **never reuse or rename an id** after a topic ships, because learners' progress is keyed on it.
+
+**Markdown fields** (`*_md`, `md`) accept a string or an array of paragraphs. Inline math is `$…$`, display math is `$$…$$`, and a glossary link is `[[term]]`. Write a literal dollar sign as `\$`.
+
+---
+
+## 2. What “ground-up” means
+
+The learner is smart and knows **nothing** about this topic. Every beat climbs the same ladder, and you may skip a rung only when the previous beat already stands on it.
+
+1. **Need.** What problem does this idea solve? Show the failure without it. (Keyword search misses *low-cost airfare*.)
+2. **Predict.** Before explaining, make the learner commit to a guess (a `predict` block). A wrong guess is the best set-up for the explanation that follows. Predictions pay no XP and never count as mistakes.
+3. **Intuition.** Plain words, one analogy, no jargon. Any new term gets a `[[glossary]]` link, and a prerequisite the learner might lack gets a collapsed `rewind` block.
+4. **Concrete by hand.** A `worked_example` with numbers small enough to compute on paper (2–3 dimensions, round values). Each step says *why* in `why_md`.
+5. **See it.** A `visual` the learner manipulates, with tasks that force the insight (section 4).
+6. **Formalise.** The definition or formula (`math` with `parts`, read symbol by symbol), then `code`.
+7. **Break it.** The misconception (`callout` with `kind: misconception`), edge cases, the limit.
+8. **Check.** At least one `check` per beat, at the level the beat taught.
+
+Hard rules:
+
+- **Never use an undefined term.** If a sentence needs a word the learner hasn't met, define it right there, link the glossary, or add a rewind.
+- **One new idea per beat.** If a beat needs two KCs, it's probably two beats.
+- **No “simply”, “obviously” or “it's easy to see”.** If it were obvious, you wouldn't be writing it.
+- **Every number in the basics layer must be computable by hand.** Advanced numbers may be large, but show the arithmetic (`10⁷ × 768 × 4 B = 30.7 GB`).
+- **Name the cartoon.** A 2-D picture of a 384-D space must say it's a teaching cartoon.
+- **Each layer builds on the one below** and refers back to it by name (“the identity from the Intermediate layer”).
+
+## 3. Minimum depth per section
+
+| Section | Minimum | Notes |
+|---|---|---|
+| Basics, Intermediate, Advanced | ≥ 4 beats each (≥ 12 total) | Basics = intuition and by-hand math; Intermediate = how it really works and how to use it well; Advanced = scale, internals, production edge cases |
+| Per layer | ≥ 1 `predict`, ≥ 1 `worked_example`, ≥ 1 `visual`, checkpoint of 4–5 questions | Checkpoint `pass` ≈ 75–80%. Checkpoint questions must not repeat beat checks verbatim |
+| Per beat | ≥ 1 `check` **or** a visual with tasks | Every KC must be checked somewhere in its layer |
+| Hands-on | ≥ 5 exercises covering ≥ 4 stages of `worked → faded → scratch → debug → build` | Each needs ≥ 2 visible tests and ≥ 1 hidden test, a `fail_md` on every test, ≥ 2 hints (except `worked`), and a solution walkthrough. Starters must fail and solutions must pass (`check_topic.py`) |
+| Interview | ≥ 6 questions across all four tiers (`screening`, `core`, `deep`, `design`) | Section 6 |
+| Real world | ≥ 3 use cases, ≥ 3 case studies, ≥ 5 failure modes, ≥ 1 trade-off table | Section 7 |
+| DPP bank | ≥ 24 items | Difficulty mix ≈ 30% ★, 35% ★★, 25% ★★★, 10% ★★★★. Every KC has ≥ 2 items. ≥ 3 numeric items and ≥ 2 predict-the-output items (questions with `code`). Every item has a fully worked `solution_md` |
+| Proof pool | set 1 ≥ 6 items covering all three layers; set 2 ≥ 5 **transfer** items | Never shown in lessons or the DPP. Set 2 changes the context (music recs instead of docs search) so it tests understanding, not recall of wording |
+| Anticipated doubts | ≥ 10, with ≥ 1 per Basics beat | Section 8 |
+
+The app's **Notebook → Swarm contract** tab computes these counts live for every loaded topic.
+
+## 4. Writing questions
+
+- **Kinds:** `mcq` (exactly one correct), `multi` (≥ 1 correct), `numeric` (`value`, `tolerance`, optional `unit`), `order` (`sequence` lists every option id), `short` (rubric + `pass`). A predict-the-output item is an `mcq` or `numeric` with a `code` snippet.
+- **Difficulty:** 1 recall · 2 apply · 3 analyse or multi-step · 4 transfer or challenge.
+- **Every option has `why_md`**, explaining the right answer and every wrong one. A learner who picks a distractor must leave knowing *why* it was tempting and why it's wrong.
+- **Distractors are misconceptions, not noise.** Tag them with `misconception: "mc-…"`. That tag drives the mistake log: three misses on the same tag form one entry, not three.
+- **Numeric items list `common_wrong`.** Predict the 1–3 wrong numbers people actually produce (the dot product instead of the cosine, precision instead of recall) and explain each one. This is the single highest-value feedback you can write.
+- `hint_md` points toward the method without giving the answer away. `solution_md` is the full working, the way a coaching DPP answer key shows it.
+- Set `est_seconds` honestly. The DPP sheet adds them up into a target time.
+
+## 5. Writing a visual spec
+
+A visual earns its place only if manipulating it produces an insight that reading would not. Write:
+
+```jsonc
+{
+  "type": "visual", "id": "v-cosine-dial", "widget": "cosine-dial",
+  "title": "The cosine dial",
+  "goal_md": "Drag the tips. Watch which numbers change with direction and which with length.",   // the insight, phrased as an invitation
+  "alt": "Two draggable arrows from the origin; a live panel shows lengths, dot product, angle, cosine and distance.",
+  "params": { "a": [2, 1], "b": [1, 2] },
+  "tasks": [
+    { "id": "t1", "prompt": "Make them perpendicular (cos ≈ 0).",
+      "when": { "all": [{ "var": "cos", "op": "between", "value": [-0.03, 0.03] }] },
+      "aha_md": "Perpendicular = no shared direction. Length was irrelevant." }
+  ],
+  "caption_md": "Optional honesty note: e.g. ‘a 2-D cartoon of a 384-D space’."
+}
+```
+
+- **Tasks are predicates over the widget's exposed variables** (registry below). Operators: `<`, `<=`, `>`, `>=`, `==`, `!=` and `between`, combined with `all` or `any`.
+- **Tasks are sequential, and count only after the learner interacts.** Task *n* is evaluated after task *n−1* is done. A task must **not** be satisfied by the initial `params`.
+- **Order tasks to stage the aha:** first “break it” (find the failure), then “fix it” (reach the goal cheaply). Each `aha_md` names the insight in one or two sentences.
+- **2–3 tasks per visual.** Every task should take under a minute.
+- **Unknown widget?** Use the id you want, and add a `storyboard` of frames (what's on screen, what the learner does, what changes). The app renders the storyboard and the widget request is queued for a widget-building agent. Never fake interactivity with a static image.
+
+**Widget registry** (live in the app under Notebook → Swarm contract):
+
+| widget | exposed vars | params |
+|---|---|---|
+| `cosine-dial` | `cos, dot, len_a, len_b, len_ratio, angle_deg, euclid, normalized, dot_minus_cos` | `a, b, showNormalize` |
+| `embedding-map` | `metric, top1, agree, query_x, query_y` | `points, query` |
+| `onehot-dense` | `stage, picked_pair, picked_sim` | n/a |
+| `contrastive` | `steps, cos_pos, max_cos_neg, loss, lr` | n/a |
+| `chunker` | `size, overlap, n_chunks, answer_intact` | `text, answer, question, size, overlap` |
+| `ivf` | `nprobe, ncells, recall, scanned_pct, missed_true_nn` | `points, cells, nprobe` |
+| `hnsw` | `ef, done, found_true_nn, distance_computations, step` | `points, M, ef` |
+| `rrf` | `k, top1` | `k` |
+| `memory-calc` | `n, dims, dtype, gb, hnsw` | `n, dims, dtype` |
+| `search-pipeline` | `step` | n/a |
+
+## 6. Writing interview questions
+
+```jsonc
+{ "id": "iq-hnsw", "tier": "deep", "difficulty": 3, "prompt": "How does HNSW work, and what do M, efConstruction and efSearch trade off?",
+  "probing_md": "What the interviewer is really checking.",
+  "model_answer_md": "A strong answer, written as spoken English, 120–250 words.",
+  "rubric": [{ "id": "r4", "point": "efSearch = query-time beam; recall vs latency", "weight": 3, "signals": ["efsearch", "ef_search", "beam", "query time"] }],
+  "wrong_answers": [{ "answer": "“It hashes vectors into buckets.”", "why_md": "That's LSH, a different family." }],
+  "follow_ups": [{ "id": "f1", "q": "Recall is low but latency has headroom. What first?", "trigger": "missed:r4", "answer_md": "…", "signals": ["efsearch", "rebuild"] }] }
+```
+
+- **Tiers.** `screening` = define it simply and correctly · `core` = trade-offs and how you'd do it · `deep` = internals, knobs, failure modes · `design` = an end-to-end system under constraints (numbers, tenancy, evaluation, operations).
+- **Rubric.** 3–6 points with weights 1–3. Weight 3 is the point whose absence fails the answer. `signals` are lower-case phrases matched at word starts (`normaliz` matches *normalize* and *normalization*). Prefix `re:` for a regex. Signals are only the offline fallback: in the real product the learner's own AI grades against `point` and quotes the sentences it credits. So write `point` for a human grader first.
+- **Follow-ups are where interviews are won.** Rules:
+  - At least 2 per question, and at least one triggered by `missed:<rubric id>`. The interviewer goes straight at the gap, so the follow-up for a missed point must **force** that point (“why not just raise M?” forces the build-time vs query-time distinction).
+  - Go one level down the same axis: *what → why → how at scale → what breaks → how you'd detect it*. Don't wander to a new topic.
+  - Include at least one quantitative follow-up per `deep` or `design` question (“ballpark the cost”, “how much RAM?”).
+  - `answer_md` is 2–4 sentences, the answer a strong candidate would actually say.
+- **Wrong answers** are the plausible-sounding ones a confident candidate gives. Each `why_md` says why an interviewer marks it down.
+
+## 7. Writing real-world material
+
+- **Use cases** map to the roadmap node's subtopics (for embeddings: search, RAG retrieval, recommendations, dedup and clustering, classification, anomaly detection). Each has a one-line concrete example.
+- **Case studies** are judgment training, not reading. Each one has:
+  - `context_md`: the situation and the symptom, with concrete scale;
+  - `pipeline`: 3–6 steps (mark the open decision with a detail like “Your call: see the decision below”);
+  - `numbers`: the back-of-envelope figures, with arithmetic in `note`;
+  - `decision`: 3–4 options with **exactly one `best`** and at least one `trap`. Every `outcome_md` says what happens in production if you choose it;
+  - `failure_modes` (ids from the catalogue), `lessons_md` (one transferable rule) and `sources`.
+- **Never invent facts about named companies.** Composite scenarios set `"archetype": true` and are labelled as such in the UI. Claims about real tools, papers or companies must cite a `sources` entry.
+- **Failure modes** use the shape symptom (what you'd see on a dashboard or in a ticket) → cause → detect (a measurement) → fix.
+
+## 8. Anticipated doubts (the tutor's grounding)
+
+For every beat, ask what a confused learner would type, in their words. Each doubt:
+
+- `match`: 2–6 lower-case phrases that signal it;
+- `answer_md`: a direct answer in ≤ 120 words;
+- `deeper_md`: the same idea **one level more basic**, built on a different analogy or a tiny worked example. It's used when the learner says “still confused”;
+- `bridge`: a self-contained block (`kind`: `rewind`, `analogy`, `worked-example`, `contrast` or `zoom-in`) that can be inserted into the lesson at the confusion point, plus a `verify` question that proves the bridge held. The verify question must test the **doubt**, not the whole beat.
+
+Doubts serve three jobs: they ground the live AI tutor (it sees them as context), they're the offline fallback when no AI is available, and they're the seed for the bridges the tutor writes at runtime (DESIGN.md § Big idea).
+
+## 9. Accuracy
+
+- Every number, date, default value and attribution goes in `provenance.verified_claims` with a source id. The verifier agent re-fetches the source and fails the merge on any mismatch.
+- Prefer primary sources: papers, official docs, the project's README. Prices and model specs drift, so say “check current docs” in the prose, and date the provenance.
+- Keep hedges where the field is uncertain (“often”, “typically”) rather than inventing precision.
+
+## 10. Swarm roles (in pipeline order)
+
+1. **Planner**: KCs (one testable sentence each), misconceptions, glossary and prerequisites, from the roadmap node and its subtopics.
+2. **Layer writers ×3**: basics → intermediate → advanced, strictly in that order. Each reads the layer below.
+3. **Visual designer**: visual blocks against the registry, plus storyboards for new widgets.
+4. **Exercise smith**: the fading ladder, verified with `tools/check_topic.py`.
+5. **Interviewer**: graded questions, rubrics, follow-ups and wrong answers.
+6. **Field engineer**: use cases, case studies, failure modes and trade-offs.
+7. **Drill master**: DPP bank and both proof sets.
+8. **Doubt anticipator**: anticipated doubts with bridges.
+9. **Verifier**: claims against sources, then `provenance`.
+10. **Validator**: schema, lint and depth minimums. It merges only a passing file and flips `status` to `reviewed` only after the verifier signs off.
+
+## 11. Merge checklist
+
+- [ ] `check_topic.py` passes (solutions pass, starters fail, no dangling KC/misconception/glossary/source refs)
+- [ ] Ajv validation passes and every depth minimum is met (Notebook → Swarm contract)
+- [ ] Every beat follows the section 2 ladder. No undefined term appears before its definition
+- [ ] Every distractor has `why_md`, and most are tagged with a misconception
+- [ ] Every visual task fails in the initial state and passes after a deliberate manipulation
+- [ ] Every interview question has a `missed:` follow-up
+- [ ] Every case study has exactly one `best` option and at least one `trap`
+- [ ] Every factual number has a verified source; composite scenarios are flagged `archetype`

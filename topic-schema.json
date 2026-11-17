@@ -1,0 +1,698 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://strata.local/schemas/topic-schema.json",
+  "title": "Strata topic",
+  "description": "One topic file = one roadmap node, filled by the agent swarm. Renders into six layers: basics, intermediate, advanced, hands-on, interview, real world. Plus DPP bank, proof pool and anticipated doubts. See AUTHORING.md for the rules that the schema cannot express.",
+  "type": "object",
+  "required": ["schema_version", "id", "title", "status", "summary_md", "kcs"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schema_version": { "const": "strata.topic/1" },
+    "id": { "$ref": "#/$defs/slug" },
+    "title": { "type": "string", "minLength": 3, "maxLength": 80 },
+    "subtitle": { "type": "string", "maxLength": 160 },
+    "status": {
+      "enum": ["stub", "draft", "sample", "reviewed"],
+      "description": "stub = only kcs + dpp_bank (review material for earlier topics). draft = swarm output not yet verified. sample = demo content. reviewed = claims verified by a human or a verifier agent."
+    },
+    "roadmap": {
+      "type": "object",
+      "required": ["roadmap", "node"],
+      "properties": {
+        "roadmap": { "$ref": "#/$defs/slug" },
+        "node": { "$ref": "#/$defs/slug" },
+        "refs": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "est_minutes": { "type": "integer", "minimum": 5 },
+    "summary_md": { "$ref": "#/$defs/md" },
+    "outcomes": { "type": "array", "items": { "type": "string" }, "minItems": 3 },
+    "prerequisites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["topic", "title", "why"],
+        "properties": {
+          "topic": { "$ref": "#/$defs/slug" },
+          "title": { "type": "string" },
+          "why": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "kcs": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["id", "statement", "layer"],
+        "properties": {
+          "id": { "$ref": "#/$defs/kcId" },
+          "statement": { "type": "string", "minLength": 10 },
+          "layer": { "$ref": "#/$defs/explainLayer" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "misconceptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "wrong_belief", "why_wrong_md", "kcs"],
+        "properties": {
+          "id": { "$ref": "#/$defs/mcId" },
+          "wrong_belief": { "type": "string" },
+          "why_wrong_md": { "$ref": "#/$defs/md" },
+          "kcs": { "type": "array", "items": { "$ref": "#/$defs/kcId" }, "minItems": 1 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "glossary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["term", "definition_md"],
+        "properties": {
+          "term": { "type": "string" },
+          "aliases": { "type": "array", "items": { "type": "string" } },
+          "definition_md": { "$ref": "#/$defs/md" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "layers": {
+      "type": "object",
+      "required": ["basics", "intermediate", "advanced"],
+      "properties": {
+        "basics": { "$ref": "#/$defs/layer" },
+        "intermediate": { "$ref": "#/$defs/layer" },
+        "advanced": { "$ref": "#/$defs/layer" }
+      },
+      "additionalProperties": false
+    },
+    "hands_on": {
+      "type": "object",
+      "required": ["runtime", "intro_md", "exercises"],
+      "properties": {
+        "runtime": { "enum": ["pyodide-0.27", "none"] },
+        "intro_md": { "$ref": "#/$defs/md" },
+        "prelude": { "type": "string", "description": "Python code run before the learner's code in every exercise (shared fixtures)." },
+        "exercises": { "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/exercise" } }
+      },
+      "additionalProperties": false
+    },
+    "interview": {
+      "type": "object",
+      "required": ["intro_md", "questions"],
+      "properties": {
+        "intro_md": { "$ref": "#/$defs/md" },
+        "questions": { "type": "array", "minItems": 4, "items": { "$ref": "#/$defs/interviewQuestion" } }
+      },
+      "additionalProperties": false
+    },
+    "real_world": {
+      "type": "object",
+      "required": ["intro_md", "use_cases", "case_studies", "failure_modes"],
+      "properties": {
+        "intro_md": { "$ref": "#/$defs/md" },
+        "use_cases": { "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/useCase" } },
+        "case_studies": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/caseStudy" } },
+        "failure_modes": { "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/failureMode" } },
+        "tradeoffs": { "type": "array", "items": { "$ref": "#/$defs/tradeoff" } },
+        "visuals": { "type": "array", "items": { "$ref": "#/$defs/block_visual" } }
+      },
+      "additionalProperties": false
+    },
+    "dpp_bank": { "type": "array", "items": { "$ref": "#/$defs/question" } },
+    "proof_pool": {
+      "type": "array",
+      "description": "Never shown in lessons or DPP. Set 1 = Proven check (next calendar day after Practiced). Set 2 = Retained check (>= 7 days after Proven).",
+      "items": { "allOf": [{ "$ref": "#/$defs/question" }, { "required": ["set"] }] }
+    },
+    "anticipated_doubts": { "type": "array", "items": { "$ref": "#/$defs/anticipatedDoubt" } },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "url"],
+        "properties": {
+          "id": { "$ref": "#/$defs/slug" },
+          "title": { "type": "string" },
+          "url": { "type": "string" },
+          "kind": { "enum": ["paper", "docs", "blog", "book", "code", "video"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "authored_by": { "type": "string" },
+        "date": { "type": "string" },
+        "verified_claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["claim", "source"],
+            "properties": { "claim": { "type": "string" }, "source": { "type": "string" } },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "not": { "const": "stub" } } } },
+      "then": { "required": ["layers", "hands_on", "interview", "real_world", "dpp_bank", "proof_pool", "anticipated_doubts", "misconceptions", "glossary", "outcomes", "sources"] }
+    },
+    {
+      "if": { "properties": { "status": { "const": "stub" } } },
+      "then": { "required": ["dpp_bank"] }
+    }
+  ],
+
+  "$defs": {
+    "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "kcId": { "type": "string", "pattern": "^kc-[a-z0-9-]+$" },
+    "mcId": { "type": "string", "pattern": "^mc-[a-z0-9-]+$" },
+    "md": {
+      "description": "Markdown. Inline math $...$, display math $$...$$, glossary links [[term]]. A string, or an array of paragraphs joined with blank lines.",
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+      ]
+    },
+    "explainLayer": { "enum": ["basics", "intermediate", "advanced"] },
+    "difficulty": { "type": "integer", "minimum": 1, "maximum": 4, "description": "1 recall, 2 apply, 3 analyse / multi-step, 4 transfer / challenge" },
+
+    "layer": {
+      "type": "object",
+      "required": ["title", "goal_md", "est_minutes", "beats", "checkpoint"],
+      "properties": {
+        "title": { "type": "string" },
+        "goal_md": { "$ref": "#/$defs/md" },
+        "est_minutes": { "type": "integer", "minimum": 5 },
+        "beats": { "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/beat" } },
+        "checkpoint": {
+          "type": "object",
+          "required": ["pass", "questions"],
+          "properties": {
+            "pass": { "type": "integer", "minimum": 1 },
+            "questions": { "type": "array", "minItems": 3, "items": { "$ref": "#/$defs/question" } }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "beat": {
+      "type": "object",
+      "required": ["id", "title", "kcs", "blocks"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^b-[a-z0-9-]+$" },
+        "title": { "type": "string" },
+        "kcs": { "type": "array", "items": { "$ref": "#/$defs/kcId" }, "minItems": 1 },
+        "est_minutes": { "type": "integer" },
+        "blocks": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/block" } }
+      },
+      "additionalProperties": false
+    },
+
+    "block": {
+      "oneOf": [
+        { "$ref": "#/$defs/block_prose" },
+        { "$ref": "#/$defs/block_predict" },
+        { "$ref": "#/$defs/block_check" },
+        { "$ref": "#/$defs/block_visual" },
+        { "$ref": "#/$defs/block_worked" },
+        { "$ref": "#/$defs/block_math" },
+        { "$ref": "#/$defs/block_code" },
+        { "$ref": "#/$defs/block_callout" },
+        { "$ref": "#/$defs/block_compare" },
+        { "$ref": "#/$defs/block_rewind" },
+        { "$ref": "#/$defs/block_bridge" }
+      ]
+    },
+    "block_prose": {
+      "type": "object", "required": ["type", "md"],
+      "properties": { "type": { "const": "prose" }, "md": { "$ref": "#/$defs/md" } },
+      "additionalProperties": false
+    },
+    "block_predict": {
+      "description": "Asked BEFORE the explanation. Never pays XP, never counts as a mistake. Purpose: make the learner commit to a guess so the explanation lands.",
+      "type": "object", "required": ["type", "question"],
+      "properties": { "type": { "const": "predict" }, "question": { "$ref": "#/$defs/question" } },
+      "additionalProperties": false
+    },
+    "block_check": {
+      "type": "object", "required": ["type", "question"],
+      "properties": { "type": { "const": "check" }, "question": { "$ref": "#/$defs/question" } },
+      "additionalProperties": false
+    },
+    "block_visual": {
+      "type": "object",
+      "required": ["type", "id", "widget", "goal_md", "alt", "tasks"],
+      "properties": {
+        "type": { "const": "visual" },
+        "id": { "type": "string", "pattern": "^v-[a-z0-9-]+$" },
+        "widget": { "type": "string", "description": "A widget id from the registry in AUTHORING.md. Unknown ids render the storyboard instead, and are queued for a widget-building agent." },
+        "params": { "type": "object" },
+        "title": { "type": "string" },
+        "goal_md": { "$ref": "#/$defs/md" },
+        "caption_md": { "$ref": "#/$defs/md" },
+        "alt": { "type": "string", "minLength": 20, "description": "What a screen-reader user should understand from the visual." },
+        "tasks": { "type": "array", "items": { "$ref": "#/$defs/visualTask" } },
+        "storyboard": {
+          "type": "array",
+          "description": "Frame-by-frame spec. Required when the widget does not exist yet.",
+          "items": {
+            "type": "object", "required": ["frame", "md"],
+            "properties": { "frame": { "type": "integer" }, "md": { "$ref": "#/$defs/md" } },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "visualTask": {
+      "type": "object",
+      "required": ["id", "prompt", "when", "aha_md"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^t[0-9]+$" },
+        "prompt": { "type": "string" },
+        "when": { "$ref": "#/$defs/predicate" },
+        "aha_md": { "$ref": "#/$defs/md" }
+      },
+      "additionalProperties": false
+    },
+    "predicate": {
+      "description": "Checked against the widget's exposed state variables (see the registry).",
+      "oneOf": [
+        {
+          "type": "object", "required": ["all"],
+          "properties": { "all": { "type": "array", "items": { "$ref": "#/$defs/condition" }, "minItems": 1 } },
+          "additionalProperties": false
+        },
+        {
+          "type": "object", "required": ["any"],
+          "properties": { "any": { "type": "array", "items": { "$ref": "#/$defs/condition" }, "minItems": 1 } },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "condition": {
+      "type": "object",
+      "required": ["var", "op", "value"],
+      "properties": {
+        "var": { "type": "string" },
+        "op": { "enum": ["<", "<=", ">", ">=", "==", "!=", "between"] },
+        "value": {}
+      },
+      "additionalProperties": false
+    },
+    "block_worked": {
+      "description": "Worked example. Steps reveal one at a time; the learner tries to predict each next step first.",
+      "type": "object", "required": ["type", "title", "problem_md", "steps", "answer_md"],
+      "properties": {
+        "type": { "const": "worked_example" },
+        "title": { "type": "string" },
+        "problem_md": { "$ref": "#/$defs/md" },
+        "steps": {
+          "type": "array", "minItems": 2,
+          "items": {
+            "type": "object", "required": ["md"],
+            "properties": { "md": { "$ref": "#/$defs/md" }, "why_md": { "$ref": "#/$defs/md" } },
+            "additionalProperties": false
+          }
+        },
+        "answer_md": { "$ref": "#/$defs/md" }
+      },
+      "additionalProperties": false
+    },
+    "block_math": {
+      "type": "object", "required": ["type", "tex", "explain_md"],
+      "properties": {
+        "type": { "const": "math" },
+        "tex": { "type": "string" },
+        "explain_md": { "$ref": "#/$defs/md" },
+        "parts": {
+          "type": "array",
+          "description": "Symbol-by-symbol reading of the formula.",
+          "items": {
+            "type": "object", "required": ["symbol", "means"],
+            "properties": { "symbol": { "type": "string" }, "means": { "type": "string" } },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "block_code": {
+      "type": "object", "required": ["type", "lang", "code"],
+      "properties": {
+        "type": { "const": "code" },
+        "lang": { "enum": ["python", "sql", "bash", "json", "text"] },
+        "code": { "type": "string" },
+        "caption_md": { "$ref": "#/$defs/md" },
+        "runnable": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "block_callout": {
+      "type": "object", "required": ["type", "kind", "md"],
+      "properties": {
+        "type": { "const": "callout" },
+        "kind": { "enum": ["misconception", "tip", "warning", "history", "analogy", "production"] },
+        "title": { "type": "string" },
+        "md": { "$ref": "#/$defs/md" },
+        "misconception": { "$ref": "#/$defs/mcId" }
+      },
+      "additionalProperties": false
+    },
+    "block_compare": {
+      "type": "object", "required": ["type", "title", "columns", "rows"],
+      "properties": {
+        "type": { "const": "compare" },
+        "title": { "type": "string" },
+        "columns": { "type": "array", "items": { "type": "string" }, "minItems": 2 },
+        "rows": { "type": "array", "items": { "type": "array", "items": { "type": "string" } }, "minItems": 1 }
+      },
+      "additionalProperties": false
+    },
+    "block_rewind": {
+      "description": "Inline refresher of a prerequisite, collapsed by default. This is how 'assume nothing' coexists with not boring people who already know it.",
+      "type": "object", "required": ["type", "title", "md"],
+      "properties": {
+        "type": { "const": "rewind" },
+        "title": { "type": "string" },
+        "prereq": { "$ref": "#/$defs/slug" },
+        "md": { "$ref": "#/$defs/md" }
+      },
+      "additionalProperties": false
+    },
+    "block_bridge": {
+      "description": "A learner-specific patch written by the tutor at runtime in response to a doubt (the Living Lesson). Same schema the swarm uses, so a bridge that holds can be proposed upstream as-is.",
+      "type": "object",
+      "required": ["type", "id", "kind", "title", "md", "anchor", "from_doubt", "verify"],
+      "properties": {
+        "type": { "const": "bridge" },
+        "id": { "type": "string", "pattern": "^br-[a-z0-9-]+$" },
+        "kind": { "enum": ["rewind", "analogy", "worked-example", "contrast", "zoom-in"] },
+        "title": { "type": "string" },
+        "md": { "$ref": "#/$defs/md" },
+        "anchor": {
+          "type": "object", "required": ["topic", "layer", "beat"],
+          "properties": {
+            "topic": { "$ref": "#/$defs/slug" },
+            "layer": { "type": "string" },
+            "beat": { "type": "string" },
+            "after_block": { "type": "integer", "minimum": -1, "description": "Insert after this block index in the beat; -1 or absent = end of beat." },
+            "quote": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "from_doubt": { "type": "string" },
+        "verify": { "$ref": "#/$defs/question" },
+        "provenance": {
+          "type": "object",
+          "properties": {
+            "agent": { "type": "string" },
+            "mocked": { "type": "boolean" },
+            "created": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+
+    "question": {
+      "type": "object",
+      "required": ["id", "kind", "difficulty", "kcs", "prompt_md"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^q-[a-z0-9-]+$" },
+        "kind": { "enum": ["mcq", "multi", "numeric", "order", "short"] },
+        "difficulty": { "$ref": "#/$defs/difficulty" },
+        "kcs": { "type": "array", "items": { "$ref": "#/$defs/kcId" }, "minItems": 1 },
+        "layer": { "$ref": "#/$defs/explainLayer" },
+        "set": { "enum": [1, 2] },
+        "prompt_md": { "$ref": "#/$defs/md" },
+        "code": { "type": "string", "description": "Snippet shown with the question. A 'predict the output' item is an mcq/numeric with code." },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["id", "md", "why_md"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z]$" },
+              "md": { "$ref": "#/$defs/md" },
+              "correct": { "type": "boolean" },
+              "why_md": { "$ref": "#/$defs/md" },
+              "misconception": { "$ref": "#/$defs/mcId" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "answer": {
+          "description": "numeric: {value, tolerance, unit?}. order: {sequence:[option ids]}. short: {rubric:[{point, signals}], pass}.",
+          "type": "object",
+          "properties": {
+            "value": { "type": "number" },
+            "tolerance": { "type": "number", "minimum": 0 },
+            "unit": { "type": "string" },
+            "sequence": { "type": "array", "items": { "type": "string" } },
+            "rubric": {
+              "type": "array",
+              "items": {
+                "type": "object", "required": ["point", "signals"],
+                "properties": { "point": { "type": "string" }, "signals": { "type": "array", "items": { "type": "string" }, "minItems": 1 } },
+                "additionalProperties": false
+              }
+            },
+            "pass": { "type": "integer", "minimum": 1 },
+            "wrong_md": { "$ref": "#/$defs/md" },
+            "common_wrong": {
+              "type": "array",
+              "items": {
+                "type": "object", "required": ["value", "why_md"],
+                "properties": { "value": { "type": "number" }, "why_md": { "$ref": "#/$defs/md" }, "misconception": { "$ref": "#/$defs/mcId" } },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "hint_md": { "$ref": "#/$defs/md" },
+        "solution_md": { "$ref": "#/$defs/md" },
+        "est_seconds": { "type": "integer", "minimum": 10 }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        { "if": { "properties": { "kind": { "enum": ["mcq", "multi", "order"] } } }, "then": { "required": ["options"] } },
+        { "if": { "properties": { "kind": { "const": "numeric" } } }, "then": { "required": ["answer"], "properties": { "answer": { "required": ["value", "tolerance"] } } } },
+        { "if": { "properties": { "kind": { "const": "order" } } }, "then": { "required": ["answer"], "properties": { "answer": { "required": ["sequence"] } } } },
+        { "if": { "properties": { "kind": { "const": "short" } } }, "then": { "required": ["answer"], "properties": { "answer": { "required": ["rubric", "pass"] } } } }
+      ]
+    },
+
+    "exercise": {
+      "type": "object",
+      "required": ["id", "title", "stage", "difficulty", "kcs", "est_minutes", "brief_md", "starter", "solution", "tests", "hints"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^ex-[a-z0-9-]+$" },
+        "title": { "type": "string" },
+        "stage": { "enum": ["worked", "faded", "scratch", "debug", "build"], "description": "The fading ladder: read-and-run, fill-the-blanks, write it, fix it, build a piece of a real system." },
+        "difficulty": { "$ref": "#/$defs/difficulty" },
+        "kcs": { "type": "array", "items": { "$ref": "#/$defs/kcId" }, "minItems": 1 },
+        "est_minutes": { "type": "integer", "minimum": 1 },
+        "brief_md": { "$ref": "#/$defs/md" },
+        "starter": { "type": "string" },
+        "solution": { "type": "string" },
+        "solution_walkthrough_md": { "$ref": "#/$defs/md" },
+        "tests": {
+          "type": "array", "minItems": 2,
+          "items": {
+            "type": "object", "required": ["id", "name", "code", "fail_md"],
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "code": { "type": "string", "description": "Python; raise AssertionError on failure. Runs in the learner's namespace." },
+              "hidden": { "type": "boolean", "description": "Hidden tests run on Submit only. The engine seals them; the prototype just hides them." },
+              "fail_md": { "$ref": "#/$defs/md" },
+              "misconception": { "$ref": "#/$defs/mcId" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "hints": { "type": "array", "items": { "$ref": "#/$defs/md" }, "minItems": 1 }
+      },
+      "additionalProperties": false
+    },
+
+    "interviewQuestion": {
+      "type": "object",
+      "required": ["id", "tier", "difficulty", "prompt", "probing_md", "model_answer_md", "rubric", "wrong_answers", "follow_ups"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^iq-[a-z0-9-]+$" },
+        "tier": { "enum": ["screening", "core", "deep", "design"] },
+        "difficulty": { "$ref": "#/$defs/difficulty" },
+        "kcs": { "type": "array", "items": { "$ref": "#/$defs/kcId" } },
+        "prompt": { "type": "string" },
+        "probing_md": { "$ref": "#/$defs/md", "description": "What the interviewer is really checking." },
+        "model_answer_md": { "$ref": "#/$defs/md" },
+        "rubric": {
+          "type": "array", "minItems": 3,
+          "items": {
+            "type": "object", "required": ["id", "point", "weight", "signals"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^r[0-9]+$" },
+              "point": { "type": "string" },
+              "weight": { "type": "integer", "minimum": 1, "maximum": 3 },
+              "signals": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "Lower-case phrases; any match counts. Prefix 're:' for a regex. The AI grader replaces this in the real product; signals are the offline fallback." }
+            },
+            "additionalProperties": false
+          }
+        },
+        "wrong_answers": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["answer", "why_md"],
+            "properties": { "answer": { "type": "string" }, "why_md": { "$ref": "#/$defs/md" } },
+            "additionalProperties": false
+          }
+        },
+        "follow_ups": {
+          "type": "array", "minItems": 2,
+          "items": {
+            "type": "object", "required": ["id", "q", "trigger", "answer_md", "signals"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^f[0-9]+$" },
+              "q": { "type": "string" },
+              "trigger": { "type": "string", "description": "'always', or 'missed:<rubric id>' to ask it when that point was missed." },
+              "answer_md": { "$ref": "#/$defs/md" },
+              "signals": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+            },
+            "additionalProperties": false
+          }
+        },
+        "est_minutes": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+
+    "useCase": {
+      "type": "object", "required": ["id", "title", "md"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "title": { "type": "string" },
+        "md": { "$ref": "#/$defs/md" },
+        "example_md": { "$ref": "#/$defs/md" }
+      },
+      "additionalProperties": false
+    },
+    "caseStudy": {
+      "type": "object",
+      "required": ["id", "title", "domain", "context_md", "pipeline", "numbers", "decision", "failure_modes", "lessons_md"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "title": { "type": "string" },
+        "domain": { "type": "string" },
+        "archetype": { "type": "boolean", "description": "true = composite scenario, not a claim about a named company." },
+        "context_md": { "$ref": "#/$defs/md" },
+        "pipeline": {
+          "type": "array", "minItems": 3,
+          "items": {
+            "type": "object", "required": ["step", "detail"],
+            "properties": { "step": { "type": "string" }, "detail": { "type": "string" } },
+            "additionalProperties": false
+          }
+        },
+        "numbers": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["label", "value"],
+            "properties": { "label": { "type": "string" }, "value": { "type": "string" }, "note": { "type": "string" } },
+            "additionalProperties": false
+          }
+        },
+        "decision": {
+          "type": "object", "required": ["prompt_md", "options"],
+          "properties": {
+            "prompt_md": { "$ref": "#/$defs/md" },
+            "options": {
+              "type": "array", "minItems": 3,
+              "items": {
+                "type": "object", "required": ["id", "md", "verdict", "outcome_md"],
+                "properties": {
+                  "id": { "type": "string", "pattern": "^[a-z]$" },
+                  "md": { "$ref": "#/$defs/md" },
+                  "verdict": { "enum": ["best", "viable", "trap"] },
+                  "outcome_md": { "$ref": "#/$defs/md" }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "failure_modes": { "type": "array", "items": { "$ref": "#/$defs/slug" } },
+        "lessons_md": { "$ref": "#/$defs/md" },
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/slug" } }
+      },
+      "additionalProperties": false
+    },
+    "failureMode": {
+      "type": "object", "required": ["id", "name", "symptom", "cause_md", "detect_md", "fix_md"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "name": { "type": "string" },
+        "symptom": { "type": "string" },
+        "cause_md": { "$ref": "#/$defs/md" },
+        "detect_md": { "$ref": "#/$defs/md" },
+        "fix_md": { "$ref": "#/$defs/md" }
+      },
+      "additionalProperties": false
+    },
+    "tradeoff": {
+      "type": "object", "required": ["id", "title", "columns", "rows"],
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "title": { "type": "string" },
+        "columns": { "type": "array", "items": { "type": "string" }, "minItems": 2 },
+        "rows": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } },
+        "verdict_md": { "$ref": "#/$defs/md" }
+      },
+      "additionalProperties": false
+    },
+
+    "anticipatedDoubt": {
+      "description": "Doubts the swarm expects at a beat. They ground the AI tutor and are the offline fallback when no AI is available.",
+      "type": "object",
+      "required": ["id", "beat", "question", "match", "answer_md", "bridge"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^d-[a-z0-9-]+$" },
+        "beat": { "type": "string", "pattern": "^b-[a-z0-9-]+$" },
+        "question": { "type": "string" },
+        "match": { "type": "array", "items": { "type": "string" }, "minItems": 2, "description": "Lower-case phrases that signal this doubt." },
+        "answer_md": { "$ref": "#/$defs/md" },
+        "deeper_md": { "$ref": "#/$defs/md", "description": "A more ground-up second attempt, used on 'still confused'." },
+        "bridge": {
+          "type": "object", "required": ["kind", "title", "md", "verify"],
+          "properties": {
+            "kind": { "enum": ["rewind", "analogy", "worked-example", "contrast", "zoom-in"] },
+            "title": { "type": "string" },
+            "md": { "$ref": "#/$defs/md" },
+            "verify": { "$ref": "#/$defs/question" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

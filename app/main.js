@@ -1,0 +1,157 @@
+import { html, render, useState, useEffect, useRef, cx, Icon } from './lib.js';
+import { loadContent } from './content.js';
+import { setContent, useStore, setSetting, onCelebrate, getState, flush } from './store.js';
+import { levelFor, weekly, LAYER_META, EVIDENCE_LABEL } from './rules.js';
+import { TodayPage } from './views/today.js';
+import { MapPage } from './views/map.js';
+import { TopicPage } from './views/lesson.js';
+import { DppPage, ProofPage } from './views/dpp.js';
+import { NotebookPage } from './views/notebook.js';
+import { TutorPanel, SelectionToolbar, termPopoverHandler } from './views/tutor.js';
+import { Modal, Ring } from './views/ui.js';
+
+function useRoute() {
+  const [h, setH] = useState(location.hash || '#/');
+  useEffect(() => { const f = () => setH(location.hash || '#/'); window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
+  return h.replace(/^#\/?/, '').split('/').filter(Boolean);
+}
+
+function applyTheme(theme) {
+  const root = document.documentElement;
+  if (theme === 'system') root.removeAttribute('data-theme');
+  else root.setAttribute('data-theme', theme);
+}
+
+function Logo() {
+  return html`<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" class="logo-bg" />
+    <path d="M7 23h18" class="st st6" /><path d="M7 19.5h18" class="st st5" /><path d="M7 16h18" class="st st4" /><path d="M7 12.5h18" class="st st3" /><path d="M7 9h18" class="st st1" /></svg>`;
+}
+
+function Header({ route }) {
+  const { derived, state, now: t } = useStore();
+  const [settings, setSettings] = useState(false);
+  const lv = levelFor(derived.xp);
+  const wk = weekly(derived, t, state.settings.weeklyTarget);
+  const at = route[0] || 'today';
+  const nav = [['today', 'Today', '#/', 'home'], ['map', 'Map', '#/map', 'map'], ['t', 'Topic', `#/t/embeddings/${derived.lastLocation?.topic === 'embeddings' ? derived.lastLocation.layer : 'basics'}`, 'layers'], ['dpp', 'DPP', '#/dpp', 'sheet'], ['notebook', 'Notebook', '#/notebook/doubts', 'book']];
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark' || (!document.documentElement.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
+  return html`<header class="topbar">
+    <a class="brand" href="#/"><${Logo} /><span>Strata</span><small>learn it from the bedrock up</small></a>
+    <nav class="mainnav">${nav.map(([id, label, href, icon]) => html`<a class=${cx(at === id || (id === 'today' && at === 'proof') ? 'on' : '')} href=${href}><${Icon} name=${icon} size=${16} /><span>${label}</span></a>`)}</nav>
+    <div class="top-right">
+      ${state.settings.clockOffsetDays ? html`<button class="chip warn" onClick=${() => setSettings(true)} title="Demo clock is ahead of real time"><${Icon} name="clock" size=${12} /> +${state.settings.clockOffsetDays}d</button>` : null}
+      ${!state.settings.plain && html`<a class="week-mini" href="#/" title=${`${wk.thisWeek}/${wk.target} study days this week · ${wk.streak}-week streak`}>${wk.days.map((d) => html`<i class=${cx(d.active && 'on', d.today && 'today')}></i>`)}<span>${wk.streak}w</span></a>
+      <a class="lv-pill" href="#/" title=${`${derived.xp} XP · ${lv.span - lv.into} to next level`}><${Ring} frac=${lv.into / lv.span} size=${26} stroke=${3}><b>${lv.level}</b></${Ring}><span>${derived.xp.toLocaleString()} XP</span></a>`}
+      <button class="icon-btn" aria-label="toggle theme" onClick=${() => { const next = dark ? 'light' : 'dark'; setSetting('theme', next); applyTheme(next); }}><${Icon} name=${dark ? 'sun' : 'moon'} /></button>
+      <button class="icon-btn" aria-label="settings" onClick=${() => setSettings(true)}><${Icon} name="gear" /></button>
+    </div>
+    ${settings && html`<${Settings} onClose=${() => setSettings(false)} />`}
+  </header>`;
+}
+
+function Settings({ onClose }) {
+  const { state } = useStore();
+  const s = state.settings;
+  return html`<${Modal} title="Settings" onClose=${onClose}>
+    <div class="settings">
+      <div class="set-row"><div><b>Theme</b><span class="small muted">Light, dark, or follow the system</span></div><div class="seg">${['system', 'light', 'dark'].map((th) => html`<button class=${cx('seg-btn', s.theme === th && 'on')} onClick=${() => { setSetting('theme', th); applyTheme(th); }}>${th}</button>`)}</div></div>
+      <div class="set-row"><div><b>Plain mode</b><span class="small muted">Hide XP, levels, streaks and celebrations. Evidence and recall stay.</span></div><label class="switch"><input type="checkbox" checked=${s.plain} onChange=${(e) => setSetting('plain', e.target.checked)} /><span></span></label></div>
+      <div class="set-row"><div><b>Weekly target</b><span class="small muted">Study days per week that count toward your streak</span></div><div class="seg">${[3, 4, 5, 6, 7].map((n) => html`<button class=${cx('seg-btn', s.weeklyTarget === n && 'on')} onClick=${() => setSetting('weeklyTarget', n)}>${n}</button>`)}</div></div>
+      <div class="set-row"><div><b>AI tutor</b><span class="small muted">Your own subscription via a local bridge. <b>Mocked in this prototype.</b></span></div><div class="seg">${[['claude-code', 'Claude Code'], ['codex', 'Codex']].map(([k, l]) => html`<button class=${cx('seg-btn', s.tutor === k && 'on')} onClick=${() => setSetting('tutor', k)}>${l}</button>`)}</div></div>
+      <div class="set-row demo"><div><b>Demo clock</b><span class="small muted">For evaluating the prototype: jump ahead to see memory fade, reviews come due, proof checks unlock and redemptions open.</span></div>
+        <div class="btn-row"><span class="chip">${s.clockOffsetDays ? `+${s.clockOffsetDays} days` : 'real time'}</span><button class="btn sm" onClick=${() => setSetting('clockOffsetDays', (s.clockOffsetDays || 0) + 1)}>+1 day</button><button class="btn sm" onClick=${() => setSetting('clockOffsetDays', (s.clockOffsetDays || 0) + 7)}>+7 days</button><button class="btn ghost sm" onClick=${() => setSetting('clockOffsetDays', 0)}>Reset</button></div></div>
+    </div>
+  </${Modal}>`;
+}
+
+function Celebrations() {
+  const { state } = useStore();
+  const [toasts, setToasts] = useState([]);
+  const [big, setBig] = useState(null);
+  const canvasRef = useRef();
+  const pend = useRef({ lines: [], timer: null });
+  useEffect(() => onCelebrate((p) => {
+    const plain = getState().settings.plain;
+    const add = (tst) => { const id = Math.random(); setToasts((x) => [...x.slice(-3), { ...tst, id }]); setTimeout(() => setToasts((x) => x.filter((y) => y.id !== id)), tst.ms || 3600); };
+    if (!plain && p.receipts.length) {
+      pend.current.lines.push(...p.receipts);
+      clearTimeout(pend.current.timer);
+      pend.current.timer = setTimeout(() => {
+        const lines = pend.current.lines; pend.current.lines = [];
+        const total = lines.reduce((s, l) => s + l.xp, 0);
+        add({ kind: 'xp', lines: lines.length > 4 ? [...lines.slice(0, 3), { xp: total - lines.slice(0, 3).reduce((s, l) => s + l.xp, 0), label: `${lines.length - 3} more items` }] : lines, total: lines.length > 1 ? total : null });
+      }, 220);
+    }
+    for (const m of p.milestones) if (!plain && !m.id.startsWith('practiced:')) add({ kind: 'ms', text: m.label, ms: 4500 });
+    if (p.layerCleared) add({ kind: 'layer', text: `${LAYER_META[p.layerCleared].name} cleared`, ms: 4200 });
+    const evd = p.evidence[0];
+    if (evd || (p.levelUp && !plain)) {
+      const id = Math.random();
+      setBig({ id, level: plain ? null : p.levelUp, evidence: evd });
+      if (!evd) setTimeout(() => setBig((b) => (b && b.id === id ? null : b)), 3800);
+      if (!plain && !matchMedia('(prefers-reduced-motion: reduce)').matches) confetti(canvasRef.current);
+    }
+  }), []);
+  return html`<div class="toasts" aria-live="polite">${toasts.map((tst) => html`<div class=${cx('toast', tst.kind)}>
+      ${tst.kind === 'xp' ? html`<div class="receipt">${tst.lines.map((l) => html`<div class="rl"><b>+${l.xp}</b><span>${l.label}</span></div>`)}${tst.total && html`<div class="rl total"><b>+${tst.total}</b><span>verified work, this batch</span></div>`}</div>` : html`<${Icon} name=${tst.kind === 'layer' ? 'layers' : 'trophy'} /><span>${tst.text}</span>`}
+    </div>`)}</div>
+    <canvas class="confetti" ref=${canvasRef}></canvas>
+    ${big && html`<div class="big-celebrate" onClick=${() => setBig(null)}>
+      <div class="big-card" onClick=${(e) => e.stopPropagation()}>
+        ${big.evidence && html`<div class="big-ev"><span class=${`badge ev-${big.evidence.kind} lg`}>${EVIDENCE_LABEL[big.evidence.kind]}</span><h2 class="display">Embeddings & semantic search</h2><p>${big.evidence.kind === 'practiced' ? 'Every explanation layer cleared and the exercises passed. Tomorrow, an unseen proof check turns this into Proven.' : big.evidence.kind === 'proven' ? 'Unseen items, a later day, no help. This one is really yours now.' : 'A week later, in new contexts, and still there. That is retention.'}</p></div>`}
+        ${big.level && html`<div class="big-lv"><span class="small muted">level up</span><div class="lv-num">${big.level}</div><p class="small muted">Levels count verified work and never go down. The Map shows what you still remember.</p></div>`}
+        <button class="btn primary" onClick=${() => setBig(null)}>Keep going</button>
+      </div>
+    </div>`}`;
+}
+
+function confetti(cv) {
+  if (!cv) return;
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const cs = getComputedStyle(document.documentElement);
+  const colors = ['--l1', '--l2', '--l3', '--l4', '--l5', '--l6'].map((v) => cs.getPropertyValue(v).trim());
+  const parts = Array.from({ length: 140 }, () => ({ x: innerWidth / 2 + (Math.random() - 0.5) * 200, y: innerHeight * 0.35, vx: (Math.random() - 0.5) * 12, vy: -Math.random() * 12 - 4, r: Math.random() * 6 + 3, c: colors[Math.floor(Math.random() * colors.length)], a: Math.random() * 6, va: (Math.random() - 0.5) * 0.3 }));
+  let frame = 0;
+  const step = () => {
+    g.clearRect(0, 0, innerWidth, innerHeight);
+    for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += 0.32; p.vx *= 0.99; p.a += p.va; g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); g.restore(); }
+    if (frame++ < 150) requestAnimationFrame(step); else g.clearRect(0, 0, innerWidth, innerHeight);
+  };
+  step();
+}
+
+function App() {
+  const route = useRoute();
+  const { content, state } = useStore();
+  useEffect(() => applyTheme(state.settings.theme), []);
+  if (!content) return null;
+  const [a, b, c] = route;
+  let page;
+  if (!a) page = html`<${TodayPage} />`;
+  else if (a === 'map') page = html`<${MapPage} />`;
+  else if (a === 't') page = html`<${TopicPage} topicId=${b || 'embeddings'} layer=${c || 'basics'} />`;
+  else if (a === 'dpp') page = html`<${DppPage} />`;
+  else if (a === 'proof') page = html`<${ProofPage} key=${`${b}:${c}`} topicId=${b} set=${c} />`;
+  else if (a === 'notebook') page = html`<${NotebookPage} tab=${b || 'doubts'} />`;
+  else page = html`<div class="page"><p>Not found. <a href="#/">Go to Today</a></p></div>`;
+  return html`<${Header} route=${route} /><div class=${cx('app-body', state.settings.plain && 'plain')}>${page}</div>
+    <footer class="foot"><span>Strata prototype · local-first · sample content: Embeddings & semantic search</span><span>Tutor responses are <b>mocked</b> · <a href="#/notebook/contract">swarm contract</a></span></footer>
+    <${TutorPanel} /><${SelectionToolbar} /><${Celebrations} />`;
+}
+
+async function boot() {
+  const root = document.getElementById('app');
+  try {
+    const content = await loadContent();
+    setContent(content);
+    termPopoverHandler();
+    render(html`<${App} />`, root);
+  } catch (e) {
+    root.innerHTML = `<div class="boot-error"><h2>Couldn't load the topic files</h2><p>${String(e.message || e)}</p><p>Run <code>python3 -m http.server 8000</code> in the prototype folder and open <a href="http://localhost:8000">http://localhost:8000</a>. Browsers block <code>fetch()</code> from <code>file://</code>.</p></div>`;
+    console.error(e);
+  }
+}
+window.addEventListener('pagehide', flush);
+boot();

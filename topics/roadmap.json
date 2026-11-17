@@ -1,0 +1,391 @@
+{
+ "schema_version": "strata.roadmap/1",
+ "id": "ai-engineer",
+ "title": "AI Engineer",
+ "source": "Flow adapted from roadmap.sh/ai-engineer (topic order and grouping). Content is Strata's own.",
+ "sections": [
+  {
+   "id": "foundations",
+   "title": "Foundations",
+   "nodes": [
+    {
+     "id": "vectors-basics",
+     "title": "Vectors & dot product",
+     "tag": "optional",
+     "status": "stub",
+     "file": "vectors-basics.json",
+     "subtopics": [
+      {
+       "title": "Vectors",
+       "tag": "core"
+      },
+      {
+       "title": "Dot product",
+       "tag": "core"
+      },
+      {
+       "title": "Norms",
+       "tag": "core"
+      }
+     ]
+    },
+    {
+     "id": "intro-ai-eng",
+     "title": "What is an AI Engineer?",
+     "tag": "core",
+     "status": "planned",
+     "subtopics": [
+      {
+       "title": "AI vs ML engineer",
+       "tag": "core"
+      },
+      {
+       "title": "Roles & responsibilities",
+       "tag": "optional"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "llm-basics",
+   "title": "LLM fundamentals",
+   "nodes": [
+    {
+     "id": "tokens",
+     "title": "Tokens & context limits",
+     "tag": "core",
+     "status": "stub",
+     "file": "tokens.json",
+     "requires": [
+      "intro-ai-eng"
+     ],
+     "subtopics": [
+      {
+       "title": "Tokenization",
+       "tag": "core"
+      },
+      {
+       "title": "Context window",
+       "tag": "core"
+      },
+      {
+       "title": "Token counting",
+       "tag": "optional"
+      }
+     ]
+    },
+    {
+     "id": "how-llms-work",
+     "title": "How LLMs work",
+     "tag": "core",
+     "status": "planned",
+     "requires": [
+      "tokens"
+     ],
+     "subtopics": [
+      {
+       "title": "Inference",
+       "tag": "core"
+      },
+      {
+       "title": "Temperature / top-p / top-k",
+       "tag": "core"
+      },
+      {
+       "title": "Training vs fine-tuning",
+       "tag": "optional"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "using-models",
+   "title": "Using pre-trained models",
+   "nodes": [
+    {
+     "id": "model-apis",
+     "title": "Model APIs",
+     "tag": "core",
+     "status": "planned",
+     "requires": [
+      "how-llms-work"
+     ],
+     "subtopics": [
+      {
+       "title": "OpenAI / Claude / Gemini APIs",
+       "tag": "core"
+      },
+      {
+       "title": "Streaming",
+       "tag": "optional"
+      },
+      {
+       "title": "Structured output",
+       "tag": "core"
+      }
+     ]
+    },
+    {
+     "id": "prompt-engineering",
+     "title": "Prompt engineering",
+     "tag": "core",
+     "status": "planned",
+     "requires": [
+      "model-apis"
+     ],
+     "subtopics": [
+      {
+       "title": "Zero/few-shot",
+       "tag": "core"
+      },
+      {
+       "title": "Chain of thought",
+       "tag": "core"
+      },
+      {
+       "title": "System prompts",
+       "tag": "core"
+      }
+     ]
+    },
+    {
+     "id": "open-source-ai",
+     "title": "Open-source models",
+     "tag": "alternative",
+     "status": "planned",
+     "requires": [
+      "model-apis"
+     ],
+     "subtopics": [
+      {
+       "title": "Hugging Face",
+       "tag": "core"
+      },
+      {
+       "title": "Ollama",
+       "tag": "optional"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "retrieval",
+   "title": "Embeddings & retrieval",
+   "nodes": [
+    {
+     "id": "embeddings",
+     "title": "Embeddings & semantic search",
+     "tag": "core",
+     "status": "sample",
+     "file": "embeddings.json",
+     "requires": [
+      "vectors-basics",
+      "tokens"
+     ],
+     "subtopics": [
+      {
+       "title": "Semantic search",
+       "tag": "core"
+      },
+      {
+       "title": "Recommendation systems",
+       "tag": "core"
+      },
+      {
+       "title": "Anomaly detection",
+       "tag": "optional"
+      },
+      {
+       "title": "Data classification",
+       "tag": "optional"
+      },
+      {
+       "title": "OpenAI / Gemini / Sentence Transformers",
+       "tag": "core"
+      }
+     ]
+    },
+    {
+     "id": "vector-databases",
+     "title": "Vector databases",
+     "tag": "core",
+     "status": "planned",
+     "requires": [
+      "embeddings"
+     ],
+     "subtopics": [
+      {
+       "title": "Indexing embeddings",
+       "tag": "core"
+      },
+      {
+       "title": "Similarity search",
+       "tag": "core"
+      },
+      {
+       "title": "Chroma · Qdrant · Pinecone · pgvector",
+       "tag": "alternative"
+      }
+     ]
+    },
+    {
+     "id": "rag",
+     "title": "RAG",
+     "tag": "core",
+     "status": "planned",
+     "requires": [
+      "vector-databases"
+     ],
+     "subtopics": [
+      {
+       "title": "Chunking",
+       "tag": "core"
+      },
+      {
+       "title": "Retrieval process",
+       "tag": "core"
+      },
+      {
+       "title": "RAG vs fine-tuning",
+       "tag": "core"
+      },
+      {
+       "title": "LangChain / LlamaIndex",
+       "tag": "alternative"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "agents",
+   "title": "Context & agents",
+   "nodes": [
+    {
+     "id": "context-engineering",
+     "title": "Context engineering",
+     "tag": "core",
+     "status": "planned",
+     "requires": [
+      "rag"
+     ],
+     "subtopics": [
+      {
+       "title": "Compaction",
+       "tag": "core"
+      },
+      {
+       "title": "Memory systems",
+       "tag": "core"
+      },
+      {
+       "title": "Context failure modes",
+       "tag": "core"
+      }
+     ]
+    },
+    {
+     "id": "ai-agents",
+     "title": "AI agents & tools",
+     "tag": "core",
+     "status": "planned",
+     "requires": [
+      "context-engineering"
+     ],
+     "subtopics": [
+      {
+       "title": "Function calling",
+       "tag": "core"
+      },
+      {
+       "title": "MCP",
+       "tag": "core"
+      },
+      {
+       "title": "Multi-agent",
+       "tag": "optional"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "production",
+   "title": "Shipping it",
+   "nodes": [
+    {
+     "id": "evals",
+     "title": "Evals & observability",
+     "tag": "core",
+     "status": "planned",
+     "requires": [
+      "ai-agents"
+     ],
+     "subtopics": [
+      {
+       "title": "Deterministic vs model-based evals",
+       "tag": "core"
+      },
+      {
+       "title": "Tracing",
+       "tag": "core"
+      },
+      {
+       "title": "RAGAS / DeepEval",
+       "tag": "alternative"
+      }
+     ]
+    },
+    {
+     "id": "ai-safety",
+     "title": "AI safety & security",
+     "tag": "core",
+     "status": "planned",
+     "requires": [
+      "model-apis"
+     ],
+     "subtopics": [
+      {
+       "title": "Prompt injection",
+       "tag": "core"
+      },
+      {
+       "title": "Moderation",
+       "tag": "optional"
+      },
+      {
+       "title": "Adversarial testing",
+       "tag": "core"
+      }
+     ]
+    },
+    {
+     "id": "multimodal",
+     "title": "Multimodal AI",
+     "tag": "optional",
+     "status": "planned",
+     "requires": [
+      "model-apis"
+     ],
+     "subtopics": [
+      {
+       "title": "Vision",
+       "tag": "core"
+      },
+      {
+       "title": "Speech-to-text",
+       "tag": "optional"
+      },
+      {
+       "title": "Text-to-speech",
+       "tag": "optional"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

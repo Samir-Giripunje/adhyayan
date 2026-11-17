@@ -1,0 +1,331 @@
+import { html, useState, useEffect, useRef, Md, cx, Icon, fmt, plain, relTime } from '../lib.js';
+import { emit, useStore, setNote, getDraft, setDraft, now } from '../store.js';
+import { LAYERS, LAYER_META, layerProgress, sectionProgress, topicEvidence, EVIDENCE_LABEL, topicHealth, kcHealth, proofAvailability } from '../rules.js';
+import { WIDGETS, evalPredicate } from '../widgets.js';
+import { Question, grade, Bar, Health, Modal } from './ui.js';
+import { setCtx, openTutor } from './tutor.js';
+import { HandsOn } from './handson.js';
+import { Interview } from './interview.js';
+import { RealWorld } from './realworld.js';
+
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export function TopicPage({ topicId, layer }) {
+  const { content, derived } = useStore();
+  const topic = content.topics[topicId];
+  const L = LAYERS.includes(layer) ? layer : 'basics';
+  useEffect(() => {
+    if (!topic) return;
+    const last = derived.lastLocation;
+    if (!last || last.topic !== topicId || last.layer !== L) emit('visit', { topic: topicId, layer: L });
+    setCtx({ topic: topicId, layer: L, beat: null, beatTitle: '', section: LAYER_META[L].name, selection: '', blockIndex: -1 });
+    window.scrollTo({ top: 0 });
+  }, [topicId, L]);
+  if (!topic) return html`<div class="page"><p>Topic not found.</p></div>`;
+  if (topic.status === 'stub') return html`<${StubTopic} topic=${topic} />`;
+  return html`<div class="topic-page">
+    <${TopicHeader} topic=${topic} />
+    <div class="topic-grid">
+      <${StrataRail} topic=${topic} layer=${L} />
+      <main class="lesson-main" data-askable>
+        ${['basics', 'intermediate', 'advanced'].includes(L) && html`<${LayerView} key=${L} topic=${topic} layer=${L} />`}
+        ${L === 'hands-on' && html`<${HandsOn} topic=${topic} />`}
+        ${L === 'interview' && html`<${Interview} topic=${topic} />`}
+        ${L === 'real-world' && html`<${RealWorld} topic=${topic} />`}
+        <${LayerNav} topic=${topic} layer=${L} />
+      </main>
+    </div>
+  </div>`;
+}
+
+function StubTopic({ topic }) {
+  return html`<div class="page narrow"><div class="card">
+    <span class="badge stub">Stub topic</span><h1 class="display">${topic.title}</h1><${Md} src=${topic.summary_md} />
+    <p>This topic only carries a review bank (${topic.dpp_bank.length} items) so the DPP can mix earlier material into today's sheet. The agent swarm fills the remaining sections with <code>topic-schema.json</code>.</p>
+    <a class="btn" href="#/map">Back to the map</a></div></div>`;
+}
+
+function TopicHeader({ topic }) {
+  const { derived, now: t } = useStore();
+  const ev = topicEvidence(derived, topic.id);
+  const h = topicHealth(derived, topic, t);
+  const proof = proofAvailability(derived, topic.id, t);
+  const [kcOpen, setKcOpen] = useState(false);
+  return html`<header class="topic-head">
+    <div class="crumbs"><a href="#/map">AI Engineer</a><span>›</span><span>Embeddings & retrieval</span></div>
+    <div class="topic-title-row">
+      <div>
+        <h1 class="display">${topic.title}</h1>
+        <p class="subtitle">${topic.subtitle}</p>
+      </div>
+      <div class="topic-badges">
+        ${topic.status === 'sample' && html`<span class="badge sample" title="Demonstration content written to show the framework end to end">Sample content</span>`}
+        <span class=${`badge ev-${ev}`}>${EVIDENCE_LABEL[ev]}</span>
+        <${Health} r=${h} label=${h == null ? 'no recall data yet' : `recall ${Math.round(h * 100)}%`} />
+      </div>
+    </div>
+    <div class="topic-meta">
+      <span><${Icon} name="clock" size=${14} /> ~${Math.round(topic.est_minutes / 60 * 10) / 10} h total</span>
+      <button class="link-btn" onClick=${() => setKcOpen(!kcOpen)}><${Icon} name="target" size=${14} /> ${topic.kcs.length} knowledge components ${kcOpen ? '▴' : '▾'}</button>
+      ${proof.open && html`<a class="btn accent sm" href=${`#/proof/${topic.id}/${proof.set}`}><${Icon} name="shield" size=${14} /> ${proof.set === 1 ? 'Proof check unlocked' : 'Retained check unlocked'}</a>`}
+    </div>
+    ${kcOpen && html`<div class="kc-grid">${topic.kcs.map((k) => html`<div class="kc-item"><${Health} r=${kcHealth(derived, k.id, t)} /><span class="kc-layer">${LAYER_META[k.layer].short}</span><span>${k.statement}</span></div>`)}</div>`}
+  </header>`;
+}
+
+function StrataRail({ topic, layer }) {
+  const { derived } = useStore();
+  const doubtsByBeat = {};
+  for (const d of derived.doubts) if (d.ctx?.beat) doubtsByBeat[d.ctx.beat] = (doubtsByBeat[d.ctx.beat] || 0) + 1;
+  return html`<nav class="strata" aria-label="Topic layers">
+    <div class="strata-cap">surface · real world</div>
+    ${[...LAYERS].reverse().map((l) => {
+      const p = sectionProgress(derived, topic, l);
+      const active = l === layer;
+      const beats = topic.layers?.[l]?.beats;
+      return html`<div class=${cx('stratum', `s-${l}`, active && 'active', p?.cleared && 'cleared')}>
+        <a class="stratum-head" href=${`#/t/${topic.id}/${l}`}>
+          <span class="stratum-n">${LAYER_META[l].n}</span>
+          <span class="stratum-name">${LAYER_META[l].short}</span>
+          ${p?.cleared ? html`<${Icon} name="check" size=${14} />` : html`<span class="stratum-pct">${Math.round((p?.frac || 0) * 100)}%</span>`}
+          <span class="stratum-fill" style=${`width:${Math.round((p?.frac || 0) * 100)}%`}></span>
+        </a>
+        ${active && beats && html`<ol class="stratum-beats">${beats.map((b, i) => html`<li class=${cx(derived.seen[topic.id]?.has(b.id) && 'seen')}><a href=${`#/t/${topic.id}/${l}`} onClick=${(e) => { e.preventDefault(); document.getElementById(b.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}><span class="bn">${LAYER_META[l].n}.${i + 1}</span>${b.title}${doubtsByBeat[b.id] ? html`<span class="doubt-dot" title="doubts raised here">${doubtsByBeat[b.id]}</span>` : null}</a></li>`)}
+          <li class="cp"><a href=${`#/t/${topic.id}/${l}`} onClick=${(e) => { e.preventDefault(); document.getElementById(`cp-${l}`)?.scrollIntoView({ behavior: 'smooth' }); }}><span class="bn">✓</span>Layer checkpoint</a></li></ol>`}
+      </div>`;
+    })}
+    <div class="strata-cap bottom">bedrock · start here</div>
+  </nav>`;
+}
+
+function LayerNav({ topic, layer }) {
+  const i = LAYERS.indexOf(layer);
+  const prev = LAYERS[i - 1], next = LAYERS[i + 1];
+  return html`<div class="layer-nav">
+    ${prev ? html`<a class="btn ghost" href=${`#/t/${topic.id}/${prev}`}><${Icon} name="back" size=${14} /> ${LAYER_META[prev].name}</a>` : html`<span></span>`}
+    ${next ? html`<a class="btn primary" href=${`#/t/${topic.id}/${next}`}>Next layer: ${LAYER_META[next].name} <${Icon} name="arrow" size=${14} /></a>` : html`<a class="btn primary" href="#/dpp">Today's DPP <${Icon} name="arrow" size=${14} /></a>`}
+  </div>`;
+}
+
+function LayerView({ topic, layer }) {
+  const { derived } = useStore();
+  const L = topic.layers[layer];
+  const p = layerProgress(derived, topic, layer);
+  const rootRef = useRef();
+  useEffect(() => {
+    const els = rootRef.current?.querySelectorAll('[data-beat]') || [];
+    const seenIo = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) {
+        const b = e.target.dataset.beat;
+        seenIo.unobserve(e.target);
+        emit('beat_seen', { topic: topic.id, layer, beat: b });
+      }
+    }, { rootMargin: '0px 0px -55% 0px', threshold: 0 });
+    const ctxIo = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) setCtx({ beat: e.target.dataset.beat, beatTitle: e.target.dataset.beatTitle, blockIndex: -1 });
+    }, { rootMargin: '-25% 0px -65% 0px' });
+    const seen = derived.seen[topic.id] || new Set();
+    els.forEach((el) => { if (!seen.has(el.dataset.beat)) seenIo.observe(el); ctxIo.observe(el); });
+    return () => { seenIo.disconnect(); ctxIo.disconnect(); };
+  }, [layer]);
+  return html`<div class="layer" ref=${rootRef}>
+    <section class=${cx('layer-intro', `s-${layer}`)}>
+      <div class="layer-kicker">Layer ${LAYER_META[layer].n} of 6 · ${LAYER_META[layer].name}</div>
+      <h2 class="display">${cap(L.title.split(': ')[1] || L.title)}</h2>
+      <${Md} src=${L.goal_md} />
+      <div class="layer-stats"><span><${Icon} name="clock" size=${14} /> ~${L.est_minutes} min</span><span>${p.seenN}/${p.beats} beats read</span><span>${p.correct}/${p.checks} checks right</span>${p.cleared && html`<span class="ok"><${Icon} name="check" size=${14} /> cleared</span>`}</div>
+    </section>
+    ${L.beats.map((b, i) => html`<${Beat} key=${b.id} beat=${b} n=${`${LAYER_META[layer].n}.${i + 1}`} topic=${topic} layer=${layer} />`)}
+    <${Checkpoint} topic=${topic} layer=${layer} cp=${L.checkpoint} />
+  </div>`;
+}
+
+function Beat({ beat, n, topic, layer }) {
+  const { derived, state, content } = useStore();
+  const noteKey = `${topic.id}:${beat.id}`;
+  const note = state.notes[noteKey];
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [draft, setDraftText] = useState(note?.text || '');
+  useEffect(() => {
+    const h = (e) => { if (e.detail.beat === beat.id) { setNoteOpen(true); setDraftText((x) => `${x ? x + '\n\n' : ''}> ${e.detail.quote}\n\n`); } };
+    window.addEventListener('strata:note', h);
+    return () => window.removeEventListener('strata:note', h);
+  }, []);
+  const bridges = Object.values(derived.bridges).filter((b) => b.block.anchor.beat === beat.id);
+  const doubts = derived.doubts.filter((d) => d.ctx?.beat === beat.id).length;
+  const items = [];
+  beat.blocks.forEach((bl, i) => {
+    items.push(html`<div class="block-wrap" data-block-index=${i} key=${i}><${Block} block=${bl} topic=${topic} layer=${layer} /></div>`);
+    for (const br of bridges.filter((x) => x.block.anchor.after_block === i)) items.push(html`<${BridgeBlock} key=${br.block.id} br=${br} topic=${topic} layer=${layer} />`);
+  });
+  for (const br of bridges.filter((x) => !(x.block.anchor.after_block >= 0 && x.block.anchor.after_block < beat.blocks.length))) items.push(html`<${BridgeBlock} key=${br.block.id} br=${br} topic=${topic} layer=${layer} />`);
+  return html`<section class="beat" id=${beat.id} data-beat=${beat.id} data-beat-title=${beat.title}>
+    <header class="beat-head">
+      <span class="beat-n">${n}</span>
+      <h3>${beat.title}</h3>
+      <div class="beat-kcs">${beat.kcs.map((k) => html`<span class="kc-tag" title=${content.kc[k]?.statement}>${k.replace('kc-', '')}</span>`)}</div>
+    </header>
+    ${items}
+    <footer class="beat-foot">
+      <button class="btn ghost sm" onClick=${() => { setCtx({ beat: beat.id, beatTitle: beat.title, blockIndex: -1 }); openTutor({}); }}><${Icon} name="doubt" size=${14} /> Doubt about this beat</button>
+      <button class=${cx('btn ghost sm', note && 'has-note')} onClick=${() => setNoteOpen(!noteOpen)}><${Icon} name="note" size=${14} /> ${note ? 'Your note' : 'Add note'}</button>
+      ${doubts > 0 && html`<span class="small muted">${doubts} doubt${doubts > 1 ? 's' : ''} raised here</span>`}
+    </footer>
+    ${noteOpen && html`<div class="note-box">
+      <textarea rows="4" placeholder="Write it in your own words. Explaining is remembering." value=${draft} onInput=${(e) => setDraftText(e.target.value)}></textarea>
+      <div class="btn-row"><button class="btn primary sm" onClick=${() => { setNote(noteKey, draft, { topic: topic.id, beat: beat.id, title: beat.title, layer }); setNoteOpen(false); }}>Save note</button><button class="btn ghost sm" onClick=${() => setNoteOpen(false)}>Close</button>${note && html`<span class="small muted">saved ${relTime(note.t, now())}</span>`}</div>
+    </div>`}
+  </section>`;
+}
+
+export function Block({ block, topic, layer }) {
+  switch (block.type) {
+    case 'prose': return html`<${Md} src=${block.md} class="prose" />`;
+    case 'predict': return html`<div class="predict-card"><${Question} q=${block.question} ctx="predict" topic=${topic.id} layer=${layer} /></div>`;
+    case 'check': return html`<${Question} q=${block.question} ctx="lesson" topic=${topic.id} layer=${layer} />`;
+    case 'visual': return html`<${VisualBlock} block=${block} topic=${topic} layer=${layer} />`;
+    case 'worked_example': return html`<${Worked} block=${block} />`;
+    case 'math': return html`<${MathBlock} block=${block} />`;
+    case 'code': return html`<${CodeBlock} block=${block} />`;
+    case 'callout': return html`<${Callout} block=${block} />`;
+    case 'compare': return html`<${Compare} title=${block.title} columns=${block.columns} rows=${block.rows} />`;
+    case 'rewind': return html`<details class="rewind"><summary><${Icon} name="rewind" size=${14} /> Rewind: ${block.title} <span class="small muted">(skip if you know this)</span></summary><${Md} src=${block.md} /></details>`;
+    default: return html`<div class="unknown-block">Unknown block type <code>${block.type}</code></div>`;
+  }
+}
+
+function VisualBlock({ block, topic, layer }) {
+  const { derived } = useStore();
+  const W = WIDGETS[block.widget];
+  const done = block.tasks.map((t) => derived.vt.has(`${block.id}:${t.id}`));
+  const next = done.indexOf(false);
+  const latest = useRef();
+  latest.current = { next, done };
+  const onState = (vars, user) => {
+    const { next: nx } = latest.current;
+    if (!user || nx < 0) return;
+    const task = block.tasks[nx];
+    if (evalPredicate(task.when, vars)) emit('visual_task', { visual: block.id, task: task.id, topic: topic.id, layer });
+  };
+  return html`<figure class="visual" id=${block.id}>
+    <div class="visual-head"><span class="visual-kicker"><${Icon} name="spark" size=${13} /> Interactive</span><h4>${block.title}</h4><${Md} src=${block.goal_md} class="visual-goal" /></div>
+    <div class="visual-stage" aria-label=${block.alt}>
+      ${W ? html`<${W.Component} params=${block.params || {}} onState=${onState} />` : html`<div class="storyboard"><p class="small">Widget <code>${block.widget}</code> isn't built yet. It's queued for a widget-building agent. The storyboard:</p>${(block.storyboard || []).map((f) => html`<div class="frame"><b>Frame ${f.frame}</b><${Md} src=${f.md} /></div>`)}</div>`}
+    </div>
+    ${block.tasks.length > 0 && html`<ol class="vtasks">${block.tasks.map((t, i) => html`<li class=${cx(done[i] && 'done', i === next && 'current', i > next && next >= 0 && 'locked')}>
+      <span class="vt-mark">${done[i] ? html`<${Icon} name="check" size=${13} />` : i + 1}</span>
+      <div><div class="vt-prompt"><${Md} src=${t.prompt} inline /></div>${done[i] && html`<div class="aha"><b>Aha:</b> <${Md} src=${t.aha_md} inline /></div>`}</div>
+      ${done[i] && html`<span class="xp-chip">+3</span>`}
+    </li>`)}</ol>`}
+    ${block.caption_md && html`<figcaption><${Md} src=${block.caption_md} inline /></figcaption>`}
+  </figure>`;
+}
+
+function Worked({ block }) {
+  const [shown, setShown] = useState(0);
+  const all = shown >= block.steps.length;
+  return html`<div class="worked">
+    <div class="worked-head"><span class="kicker"><${Icon} name="list" size=${13} /> Worked example</span><h4>${block.title}</h4></div>
+    <${Md} src=${block.problem_md} class="worked-problem" />
+    <ol class="worked-steps">${block.steps.slice(0, shown).map((s, i) => html`<li class="step-in"><${Md} src=${s.md} />${s.why_md && html`<div class="why"><${Md} src=${s.why_md} inline /></div>`}</li>`)}</ol>
+    ${!all ? html`<div class="worked-cta"><span class="small muted">Try step ${shown + 1} yourself first, then reveal.</span><button class="btn sm" onClick=${() => setShown(shown + 1)}>Reveal step ${shown + 1} of ${block.steps.length}</button>${shown === 0 && html`<button class="btn ghost sm" onClick=${() => setShown(block.steps.length)}>Show all</button>`}</div>`
+      : html`<div class="worked-answer"><${Icon} name="check" size=${14} /> <${Md} src=${block.answer_md} inline /></div>`}
+  </div>`;
+}
+
+function MathBlock({ block }) {
+  const [parts, setParts] = useState(false);
+  return html`<div class="math-block">
+    <${Md} src=${`$$${block.tex}$$`} />
+    <${Md} src=${block.explain_md} class="small-prose" />
+    ${block.parts && html`<button class="link-btn" onClick=${() => setParts(!parts)}>${parts ? 'Hide' : 'Read it'} symbol by symbol</button>
+    ${parts && html`<table class="sym-table">${block.parts.map((p) => html`<tr><td class="sym">${p.symbol}</td><td>${p.means}</td></tr>`)}</table>`}`}
+  </div>`;
+}
+
+export function CodeBlock({ block }) {
+  const ref = useRef();
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (ref.current && window.CodeMirror?.runMode && block.lang === 'python') { ref.current.textContent = ''; window.CodeMirror.runMode(block.code, 'python', ref.current); }
+  }, [block.code]);
+  return html`<figure class="code-block">
+    <div class="code-bar"><span>${block.lang}</span><button class="link-btn" onClick=${() => { navigator.clipboard?.writeText(block.code); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>${copied ? 'copied' : 'copy'}</button></div>
+    <pre class="cm-s-strata"><code ref=${ref}>${block.code}</code></pre>
+    ${block.caption_md && html`<figcaption><${Md} src=${block.caption_md} inline /></figcaption>`}
+  </figure>`;
+}
+
+const CALLOUT_ICON = { misconception: 'x', tip: 'spark', warning: 'bolt', history: 'clock', analogy: 'bridge', production: 'globe' };
+const CALLOUT_LABEL = { misconception: 'Common misconception', tip: 'Tip', warning: 'Watch out', history: 'History', analogy: 'Analogy', production: 'In production' };
+function Callout({ block }) {
+  return html`<aside class=${`callout c-${block.kind}`}>
+    <div class="callout-head"><${Icon} name=${CALLOUT_ICON[block.kind]} size=${15} /><span>${CALLOUT_LABEL[block.kind]}</span>${block.title && html`<b>${block.title}</b>`}</div>
+    <${Md} src=${block.md} />
+  </aside>`;
+}
+
+export function Compare({ title, columns, rows }) {
+  return html`<div class="compare"><div class="compare-title">${title}</div><div class="tbl-scroll"><table>
+    <thead><tr>${columns.map((c) => html`<th><${Md} src=${c} inline /></th>`)}</tr></thead>
+    <tbody>${rows.map((r) => html`<tr>${r.map((c, i) => (i === 0 ? html`<th><${Md} src=${c} inline /></th>` : html`<td><${Md} src=${c} inline /></td>`))}</tr>`)}</tbody>
+  </table></div></div>`;
+}
+
+function BridgeBlock({ br, topic, layer }) {
+  const { derived } = useStore();
+  const b = br.block;
+  const [json, setJson] = useState(false);
+  const doubt = derived.doubts.find((d) => d.id === br.doubt);
+  if (br.status === 'reverted') return html`<div class="bridge reverted" data-bridge=${b.id}><${Icon} name="undo" size=${14} /> Bridge “${b.title}” reverted <button class="link-btn" onClick=${() => emit('bridge_reapplied', { id: b.id, topic: topic.id })}>re-apply</button></div>`;
+  return html`<div class="bridge flash-in" data-bridge=${b.id}>
+    <div class="bridge-head">
+      <span class="bridge-tag"><${Icon} name="bridge" size=${14} /> Your bridge</span>
+      <span class="chip kind">${b.kind}</span>
+      <span class="small muted">patched in from your doubt${doubt?.text ? html`: <i>“${doubt.text.slice(0, 70)}”</i>` : ''} · ${b.provenance?.mocked ? 'mocked tutor' : b.provenance?.agent}</span>
+      <span class="grow"></span>
+      ${br.verified === true && html`<span class="holds"><${Icon} name="check" size=${13} /> holds</span>`}
+      <button class="icon-btn" title="View the patch (schema-valid JSON)" onClick=${() => setJson(true)}><${Icon} name="code" size=${15} /></button>
+      <button class="icon-btn" title="Revert this bridge" onClick=${() => emit('bridge_reverted', { id: b.id, topic: topic.id })}><${Icon} name="undo" size=${15} /></button>
+    </div>
+    ${b.anchor.quote && html`<blockquote class="sel-quote">${b.anchor.quote}</blockquote>`}
+    <h4>${b.title}</h4>
+    <${Md} src=${b.md} />
+    ${b.verify && html`<${Question} q=${b.verify} ctx="bridge" topic=${topic.id} layer=${layer} onResult=${(r) => emit('bridge_verify', { id: b.id, correct: r.correct, kcs: b.verify.kcs, misconception: r.misconception, topic: topic.id })} />`}
+    ${br.verified === false && html`<p class="small warn-text">The bridge didn't hold yet. Raise a follow-up doubt and the tutor will rewind one level further.</p>`}
+    ${json && html`<${Modal} title="Patch: one schema-valid block" onClose=${() => setJson(false)} wide>
+      <p class="small">This is exactly what would be committed to your study repo as <code>patches/${topic.id}/${b.id}.json</code>. It is the same <code>block_bridge</code> type the swarm uses, so a bridge that holds can be proposed upstream unchanged.</p>
+      <pre class="json">${JSON.stringify(b, null, 2)}</pre></${Modal}>`}
+  </div>`;
+}
+
+function Checkpoint({ topic, layer, cp }) {
+  const { derived } = useStore();
+  const key = `cp:${topic.id}:${layer}`;
+  const [answers, setAnswers] = useState(() => getDraft(key) || {});
+  const [graded, setGraded] = useState(false);
+  const status = derived.checkpoints[`${topic.id}:${layer}`];
+  const set = (qid, v) => { const a = { ...answers, [qid]: v }; setAnswers(a); setDraft(key, a); };
+  const results = graded ? cp.questions.map((q) => grade(q, answers[q.id]) || { correct: false }) : [];
+  const score = results.filter((r) => r.correct).length;
+  const submit = () => {
+    const rs = cp.questions.map((q) => grade(q, answers[q.id]) || { correct: false, label: '(blank)' });
+    cp.questions.forEach((q, i) => emit('answer', { qid: q.id, kind: q.kind, ctx: 'checkpoint', correct: rs[i].correct, choice: answers[q.id], kcs: q.kcs, misconception: rs[i].misconception, topic: topic.id, layer, difficulty: q.difficulty, choiceLabel: rs[i].label }));
+    const s = rs.filter((r) => r.correct).length;
+    emit('checkpoint', { topic: topic.id, layer, score: s, total: cp.questions.length, passed: s >= cp.pass });
+    setGraded(true);
+    setDraft(key, undefined);
+  };
+  const retry = () => { setAnswers({}); setGraded(false); };
+  const answered = cp.questions.filter((q) => grade(q, answers[q.id]) != null).length;
+  return html`<section class=${cx('checkpoint', status?.passed && 'passed')} id=${`cp-${layer}`}>
+    <header><span class="kicker"><${Icon} name="shield" size=${14} /> Layer checkpoint</span><h3>Pass ${cp.pass} of ${cp.questions.length} to clear ${LAYER_META[layer].name}</h3>
+      ${status?.passed && !graded ? html`<p class="ok-text"><${Icon} name="check" size=${14} /> Cleared (best ${status.best}/${cp.questions.length}). Retake any time; only first-time correct answers pay XP.</p>` : html`<p class="small muted">No hints. Answer everything, then submit. Feedback comes after, the way it would in an exam.</p>`}
+    </header>
+    ${cp.questions.map((q, i) => html`<div class="cp-q"><span class="cp-n">${i + 1}</span><${Question} q=${q} mode="sheet" value=${answers[q.id]} onChange=${(v) => set(q.id, v)} graded=${graded} compact /></div>`)}
+    <div class="cp-foot">
+      ${graded ? html`<div class=${cx('cp-score', score >= cp.pass ? 'ok' : 'bad')}><b>${score}/${cp.questions.length}</b> ${score >= cp.pass ? 'Layer cleared.' : `Need ${cp.pass}. Read the explanations, then retry.`}</div><button class="btn" onClick=${retry}>Retake</button>`
+        : html`<span class="small muted">${answered}/${cp.questions.length} answered</span><button class="btn primary" disabled=${answered < cp.questions.length} onClick=${submit}>Submit checkpoint</button>`}
+    </div>
+  </section>`;
+}

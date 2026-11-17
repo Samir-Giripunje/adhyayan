@@ -1,0 +1,180 @@
+const P = window.htmPreact;
+export const { html, render, h, useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect } = P;
+
+export const DAY_MS = 86400000;
+
+export function hashStr(s) {
+  let h1 = 2166136261;
+  for (let i = 0; i < s.length; i++) { h1 ^= s.charCodeAt(i); h1 = Math.imul(h1, 16777619); }
+  return h1 >>> 0;
+}
+
+export function rng(seed) {
+  let a = typeof seed === 'string' ? hashStr(seed) : seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function shuffle(arr, rand) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+export const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+export const fmt = (x, d = 2) => (Number.isFinite(x) ? Number(x).toFixed(d) : '—');
+export const cx = (...xs) => xs.filter(Boolean).join(' ');
+export const uid = (p = 'x') => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+export const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'x';
+
+let glossaryIndex = new Map();
+export function setGlossary(entries) {
+  glossaryIndex = new Map();
+  for (const g of entries || []) {
+    glossaryIndex.set(g.term.toLowerCase(), g);
+    for (const a of g.aliases || []) glossaryIndex.set(a.toLowerCase(), g);
+  }
+}
+export const lookupTerm = (t) => glossaryIndex.get(String(t).toLowerCase());
+
+function katexHtml(tex, display) {
+  try { return window.katex.renderToString(tex, { displayMode: display, throwOnError: false, output: 'html' }); }
+  catch { return `<code>${escapeHtml(tex)}</code>`; }
+}
+
+export function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+const mdCache = new Map();
+export function mdToHtml(src, inline = false) {
+  if (src == null) return '';
+  if (Array.isArray(src)) src = src.join('\n\n');
+  const key = (inline ? 'i:' : 'b:') + src;
+  if (mdCache.has(key)) return mdCache.get(key);
+  const slots = [];
+  const put = (htmlStr) => `\uE000${slots.push(htmlStr) - 1}\uE001`;
+  let s = src.replace(/\\\$/g, () => put('$'));
+  s = s.replace(/`[^`\n]*`/g, (m) => put(window.marked.parseInline(m)));
+  s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => put(katexHtml(t, true)));
+  s = s.replace(/\$([^$\n]+?)\$/g, (_, t) => put(katexHtml(t, false)));
+  s = s.replace(/\[\[([^\]]+)\]\]/g, (_, t) => put(`<button type="button" class="term" data-term="${escapeHtml(t)}">${escapeHtml(t)}</button>`));
+  let out = inline ? window.marked.parseInline(s) : window.marked.parse(s);
+  out = out.replace(/\uE000(\d+)\uE001/g, (_, i) => slots[+i]);
+  out = window.DOMPurify.sanitize(out, { USE_PROFILES: { html: true, mathMl: true, svg: true }, ADD_ATTR: ['data-term', 'target'] });
+  out = out.replace(/<a /g, '<a target="_blank" rel="noopener" ');
+  mdCache.set(key, out);
+  return out;
+}
+
+export function Md({ src, inline, class: klass }) {
+  const Tag = inline ? 'span' : 'div';
+  return h(Tag, { class: cx(inline ? 'md-inline' : 'md', klass), dangerouslySetInnerHTML: { __html: mdToHtml(src, inline) } });
+}
+
+export function plain(src) {
+  if (Array.isArray(src)) src = src.join(' ');
+  return String(src || '').replace(/\$\$?([^$]+)\$\$?/g, '$1').replace(/[*_`#>\[\]]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+export function signalHit(text, signal) {
+  const t = text.toLowerCase();
+  if (signal.startsWith('re:')) {
+    try { const m = new RegExp(signal.slice(3), 'i').exec(text); return m ? m.index : -1; } catch { return -1; }
+  }
+  const esc = signal.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const m = new RegExp(`(^|[^a-z0-9])${esc}`).exec(t);
+  return m ? m.index + m[1].length : -1;
+}
+
+export function sentenceAround(text, idx) {
+  if (idx < 0) return '';
+  const start = Math.max(text.lastIndexOf('.', idx - 1), text.lastIndexOf('\n', idx - 1), text.lastIndexOf('?', idx - 1)) + 1;
+  let end = text.slice(idx).search(/[.?!\n]/);
+  end = end < 0 ? text.length : idx + end + 1;
+  const s = text.slice(start, end).trim();
+  return s.length > 160 ? s.slice(0, 157) + '…' : s;
+}
+
+export function gradeRubric(text, rubric) {
+  let got = 0, total = 0;
+  const results = rubric.map((r) => {
+    total += r.weight || 1;
+    let hit = -1;
+    for (const sig of r.signals) { hit = signalHit(text, sig); if (hit >= 0) break; }
+    if (hit >= 0) got += r.weight || 1;
+    return { ...r, covered: hit >= 0, quote: hit >= 0 ? sentenceAround(text, hit) : '' };
+  });
+  return { results, coverage: total ? got / total : 0 };
+}
+
+export function relTime(t, now) {
+  const d = Math.round((now - t) / 60000);
+  if (d < 1) return 'just now';
+  if (d < 60) return `${d} min ago`;
+  const hrs = Math.round(d / 60);
+  if (hrs < 24) return `${hrs} h ago`;
+  const days = Math.round(hrs / 24);
+  return days === 1 ? 'yesterday' : `${days} days ago`;
+}
+
+export function download(filename, text, type = 'application/json') {
+  const blob = new Blob([text], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+export function Icon({ name, size = 16 }) {
+  const paths = ICONS[name] || ICONS.dot;
+  return html`<svg class="icon" width=${size} height=${size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: paths }}></svg>`;
+}
+
+const ICONS = {
+  dot: '<circle cx="12" cy="12" r="3"/>',
+  map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
+  sheet: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+  book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17.5h.01"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  check: '<path d="m5 12 5 5 9-10"/>',
+  x: '<path d="M7 7l10 10M17 7 7 17"/>',
+  play: '<path d="M7 5v14l11-7z"/>',
+  send: '<path d="M4 12 20 4l-6 16-3-7-7-1z"/>',
+  bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  flame: '<path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-6 6-6 9-1-1-2-2-2-4-2 2-2 5-2 7 0 4 4 7 8 7z"/>',
+  note: '<path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 13h8M8 17h5"/>',
+  bridge: '<path d="M3 17h18M5 17V9M19 17V9"/><path d="M3 9c3 4 15 4 18 0"/><path d="M9 17v-4M15 17v-4M12 17v-3"/>',
+  doubt: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.3A8 8 0 1 1 21 12z"/><path d="M10 10a2 2 0 1 1 2.8 1.8c-.5.2-.8.7-.8 1.2"/><path d="M12 15.5h.01"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+  upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 20h16"/>',
+  download: '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  code: '<path d="m8 8-5 4 5 4M16 8l5 4-5 4M14 4l-4 16"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
+  shield: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  rewind: '<path d="M11 19 2 12l9-7v14zM22 19l-9-7 9-7v14z"/>',
+  terminal: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3a3 3 0 0 1-3 4M7 5H4a3 3 0 0 0 3 4"/>',
+  swarm: '<circle cx="6" cy="7" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="12" cy="17" r="2"/><circle cx="12" cy="9" r="1.5"/><path d="M7.7 8.2 10.8 9M16.3 8.2 13.2 9M12 10.5V15"/>',
+};
