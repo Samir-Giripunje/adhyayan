@@ -345,7 +345,9 @@ test('pace line follows §6.3 (estimate): ≈ 1.8 then ≈ 1.4 topics a study da
 
 test('K comes from admission.json: pre-gate 6; D below 60 uses K(60)', () => {
   const adm = readJson('framework/admission.json');
-  assert.equal(kFor(adm, 30, 15), 6);
+  assert.equal(kFor(null, 30, 15), 6);
+  assert.equal(kFor({ k_by_D: [] }, 120, 30), 6);
+  assert.equal(kFor(adm, 30, 15), adm.k_by_D.find((r) => r.D === 60 && r.R === '15').k);
   assert.equal(kFor({ k_by_D: [{ D: 60, R: '15', k: 7 }, { D: 120, R: '25%', k: 9 }, { D: 120, R: '15', k: 8 }] }, 30, 15), 7);
   assert.equal(kFor({ k_by_D: [{ D: 60, R: '15', k: 7 }, { D: 120, R: '25%', k: 9 }, { D: 120, R: '15', k: 8 }] }, 150, 38), 9);
 });

@@ -49,7 +49,8 @@ for (const theme of THEMES) {
         await items.first().waitFor();
         assert.ok(await items.count() >= 3);
         for (let i = 0; i < await items.count(); i++) assert.match(await items.nth(i).locator('.pi-why').innerText(), /^WHY\s+\S/i);
-        assert.match(await s.page.getByTestId('pace').innerText(), /topics a study day.*time binds.*kept from new topics for hands-on/s);
+        assert.match(await s.page.getByTestId('pace').innerText(), /topics a study day.*(time|tests|reviews|ceiling|guard) binds?\).*kept from new topics for hands-on/s);
+        assert.match(await s.page.getByTestId('pace-source').innerText(), /model estimate: the sim gate's forecast, median of 101 runs/);
         assert.match(await s.page.locator('.plan-total').innerText(), /of 60 min planned/);
         await s.page.locator('.budget-chips .chip', { hasText: /^30$/ }).click();
         await s.page.locator('.plan-total', { hasText: 'of 30 min planned' }).waitFor();

@@ -21,16 +21,16 @@ function levelTargets(c, rung, exitPassed) {
   return out;
 }
 
-function nearestLevels(L) { return [L, L + 1, L - 1, L + 2, L - 2, L + 3].filter((x) => x >= 1 && x <= 5); }
+function nearestLevels(L, wide = false) { return (wide ? [L, L + 1, L - 1, L + 2, L - 2, L + 3, L - 3, L + 4, L - 4] : [L, L + 1, L - 1, L + 2, L - 2, L + 3]).filter((x) => x >= 1 && x <= 5); }
 
-export function pickItems(pool, targets, { seen, kcOrder, chosen = new Set(), r, allowSeen = false }) {
+export function pickItems(pool, targets, { seen, kcOrder, chosen = new Set(), r, allowSeen = false, wide = false }) {
   const picked = [];
   const kinds = new Set();
   const covered = new Set();
   const order = shuffle(pool, r).sort((a, b) => (ORIGIN_RANK[a.origin] ?? 9) - (ORIGIN_RANK[b.origin] ?? 9));
   for (const L of targets) {
     let best = null;
-    for (const lv of nearestLevels(L)) {
+    for (const lv of nearestLevels(L, wide)) {
       const cands = order.filter((x) => x.level === lv && !chosen.has(x.id) && (allowSeen || !seen.has(x.id)));
       if (!cands.length) continue;
       const need = kcOrder.find((k) => !covered.has(k) && cands.some((x) => x.kcs.includes(k)));
@@ -71,7 +71,7 @@ export function freezeSet({ id, created, day, mode = 'session', scope, model, E,
     const coveredKcs = new Set(picked.flatMap((x) => x.kcs));
     const missing = sc.kcs.filter((k) => !coveredKcs.has(k));
     if (missing.length) {
-      const fill = pickItems(pool.filter((x) => x.kcs.some((k) => missing.includes(k))), missing.map(() => rung), { seen, kcOrder: missing, chosen, r, allowSeen: false });
+      const fill = pickItems(pool.filter((x) => x.kcs.some((k) => missing.includes(k))), missing.map(() => rung), { seen, kcOrder: missing, chosen, r, allowSeen: false, wide: true });
       picked.push(...fill);
       for (const k of missing) if (!fill.some((x) => x.kcs.includes(k))) pending.push(k);
     }

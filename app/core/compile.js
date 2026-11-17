@@ -169,7 +169,7 @@ function mocksFor(target, scope) {
   return target === 'job' ? 'end' : 'end+every-2-stages';
 }
 
-export function compile({ intent, coursePass, architect, sources, candidates }) {
+export function compile({ intent, coursePass, architect, sources, candidates, forecast = null }) {
   const meta = coursePass.course;
   const chips = intent.chips;
   const srcList = sources.entries.map((s) => ({ id: s.id, kind: s.kind, ref: s.ref, fetched: s.fetched, hash: s.sha256 }));
@@ -243,10 +243,17 @@ export function compile({ intent, coursePass, architect, sources, candidates }) 
     resolution: { units_cut_for: [stageList[0].id], written: [] },
     overrides: [],
   };
-  return { course, units, sketch: sketchFor(course, units, architect, coursePass) };
+  return { course, units, sketch: sketchFor(course, units, architect, coursePass, forecast) };
 }
 
-export function sketchFor(course, units, architect, coursePass) {
+export function gateForecast(course, forecast) {
+  if (!forecast || forecast.source !== 'gate') return null;
+  const b = course.budget;
+  if (forecast.D !== b.daily_min || forecast.days !== b.days.length || forecast.s > b.test_share + 1e-9) return null;
+  return { source: 'gate', median_weeks: forecast.weeks, p90_weeks: forecast.p90_weeks, binding: forecast.binding, by_month: forecast.by_month };
+}
+
+export function sketchFor(course, units, architect, coursePass, forecast = null) {
   const tiers = { must: 0, recommended: 0, optional: 0, dropped: 0 };
   for (const p of Object.values(course.placements)) tiers[p.tier]++;
   const est = closedForm(components(courseShape(course, architect, coursePass)), { D: course.budget.daily_min, days: course.budget.days.length, s: course.budget.test_share });
@@ -255,7 +262,7 @@ export function sketchFor(course, units, architect, coursePass) {
     stages: course.stages.map((s) => ({ id: s.id, title: s.title, provisional: s.provisional, units: s.units.map((u) => ({ id: u, title: units[u].title, topics: units[u].topics.length })) })),
     tiers, out_of_scope: course.exclusions.map((e) => ({ title: e.text, why: e.why })),
     sources: course.sources.map((s) => ({ id: s.id, badge: BADGE[s.kind] || s.kind })),
-    forecast: { source: 'estimate', median_weeks: est.weeks, p90_weeks: Math.round(est.weeks * 1.3 * 100) / 100, binding: est.binding, by_month: [] },
+    forecast: gateForecast(course, forecast) || { source: 'estimate', median_weeks: est.weeks, p90_weeks: Math.round(est.weeks * 1.3 * 100) / 100, binding: est.binding, by_month: [] },
     diffs: [], lints: [],
   };
 }

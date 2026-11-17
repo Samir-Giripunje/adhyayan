@@ -20,7 +20,7 @@ No build step: plain ES modules plus pinned CDN libraries. The first load needs 
 | `tests/core/` | `node --test` unit tests; every `app/core` module has one. |
 | `tests/smoke/` | Playwright smoke tests driven from `node --test`. |
 | `schemas/` | §13 as JSON Schema 2020-12; `tests/schemas/` has a valid and an invalid fixture for each. |
-| `framework/` | Kind profiles, archetypes, admission (pre-gate), visual fallback. |
+| `framework/` | Kind profiles, archetypes, admission (written by the sim gate), visual fallback. |
 | `atlas/topics/`, `courses/` | Topics with items and sealed forms; compiled courses with their compile inputs, units and migrations. |
 | `tools/adhy.mjs` | `validate [--course id] [--phase S,U,T]` (lints plus the G1 stock report) · `migrate-strata` · `compile [dir]` (deterministic: `course.json`, `sketch.json`, phase-S lints) · `architect --goal "<goal>"` (scout → course pass → stage passes → compile → critic → validate through your own `claude`/`codex` login) · `integrate desk/jobs/<job>` (Referee: stock-check, then copy into `atlas/`). |
 | `tools/stock-check.mjs <dir>` | G0–G2 for one topic's files: schemas, §7.6 quotas, §5.1 lesson minimums, every derivation and code test re-run in `python3`. |
@@ -28,6 +28,7 @@ No build step: plain ES modules plus pinned CDN libraries. The first load needs 
 | Screens (steps 5–6) | `#/` Today: the day plan for today's budget, sittings, Keep going, Review more, pace and hands-on time · `#/practice` Abhyas: Session Sets on the L1–L5 ladder, halfway check, Forge, "Log what I studied" · `#/review` reviews · `#/test/<attempt>` exam hall · `#/analysis/<attempt>` analysis · `#/c/<course>/u/<unit>/lab` Lab. |
 | `app/core/` (steps 5–6) | `planner.js` (§6), `obligations.js` (§6.4, §8.4), `evidence.js` (§8 reducer, `adhy-core@1`), `assemble.js` (§7.2–7.3, §7.7), `ladder.js` (§7.4–7.5), `blueprint.js` (§9.2), `analysis.js` (§9.5), `fsrs.js` (ts-fsrs 6.0.0 port), `walk.js` (deterministic learner walk). |
 | Screens | `#/c` courses · `#/c/<course>` map (stages, units, tiers, why drawer, three zooms) · `#/c/<course>/u/<unit>` unit · `#/c/<course>/t/<topic>` lesson · `#/kinds` one item of every kind. |
+| `sim/` (step 7) | The sim gate (§6.6): `node sim/gate.mjs [--seeds 400] [--confirm 1000] [--g7-first 1000] [--g7-seeds 4000] [--stream-seeds 101]` runs the real planner, assembler, blueprint, analysis and evidence over the three goldens and a reference stream in worker threads, writes `framework/admission.json` and `sim/out/{gate-report.json, GATE_REPORT.md}`. It imports `mulberry` and `ASSUME` from the engine's `../../sim/sim.mjs`, read-only. |
 | `tests/golden/` | Embeddings, ML and DSA compile inputs with `course.json`, `sketch.json` and `expect.json`. ML and DSA are authored from `tools/golden/{ml,dsa}.mjs` by `node tools/golden/author.mjs`. |
 
 Everything marked **MOCK** on screen (tutor answers, interview judging, sealing) is a prototype stand-in.

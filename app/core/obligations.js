@@ -206,12 +206,13 @@ export function obligations(model, E, d, { extra = [] } = {}) {
       const fails = tp.failed.length;
       const n = papersFor(E, `retest:${id}`).length;
       const repair = E.actions.find((a) => a.target === id && a.kind === 'repair' && a.status === 'done' && a.doneDay >= (tp.lastFailDay ?? -Infinity));
-      const stuckRetest = !fails && stuckDay(tp) != null && unitHasTest(model, E, info.unit);
+      const stuckOwed = tp.setsBeforePracticed >= 2 && unitHasTest(model, E, info.unit) ? 1 : 0;
+      const stuckRetest = !fails && stuckOwed;
       const ready = fails && repair ? repair.doneDay : stuckRetest ? tp.practicedDay : null;
-      if (ready != null && n < fails + (stuckRetest ? 1 : 0) && !busy.has(`retest:${id}`)) {
+      if (ready != null && n < fails + stuckOwed && !busy.has(`retest:${id}`)) {
         const due = nextStudyDay(ready, study);
         if (due <= d) {
-          if (n >= 2) notes.push({ topic: id, text: 'fresh assessment pending: both forms are exposed; a new form is queued' });
+          if (n >= (info.forms?.retests ?? 2)) notes.push({ topic: id, text: 'fresh assessment pending: both forms are exposed; a new form is queued' });
           else list.push({ id: `retest:${id}`, obligation: `retest:${id}`, kind: 'retest', blueprint: 'retest@1', priority: PRIORITY.retest, cls: 'proof', dueDay: due, since: due, entries: [{ id, qualification: 'concept', kcs: info.kcs }], form: 'B', revision: false, why: stuckRetest ? `${info.title} was stuck and is now Practiced` : `retest after the repair of ${info.title}` });
         }
       }
@@ -221,9 +222,9 @@ export function obligations(model, E, d, { extra = [] } = {}) {
       const lastTry = tries.length ? Math.max(...tries.map((p) => p.day)) : null;
       const due = nextStudyDay(lastTry ?? tp.practicedDay, study);
       const open = tries.some((p) => p.status === 'open');
-      if (!open && tries.length < 2 && due <= d && (!info.forms || info.forms.labCheck > tries.length)) {
+      if (!open && tries.length < Math.max(2, info.forms?.labCheck ?? 2) && due <= d && (!info.forms || info.forms.labCheck > tries.length)) {
         list.push({ id: `lab:${id}`, obligation: `lab:${id}`, kind: 'lab-check', blueprint: 'lab-check@1', priority: PRIORITY['lab-check'], cls: 'proof', short: true, dueDay: due, since: due, entries: [{ id, qualification: 'code', kcs: info.kcs, code: true }], form: tries.length ? 'B' : 'A', revision: false, indivisible: true, why: `${info.title} is Practiced; its held-out code item proves the code qualification` });
-      } else if (tries.length >= 2 && !open) notes.push({ topic: id, text: 'Lab check: fresh item pending' });
+      } else if (tries.length >= Math.max(2, info.forms?.labCheck ?? 2) && !open) notes.push({ topic: id, text: 'Lab check: fresh item pending' });
     }
   }
 
@@ -273,7 +274,7 @@ function recallClass(model, E, d, slotWd, study, busy, notes) {
     const merges = unstarted <= 1;
     if (merges) notes.push({ text: `recall exam (C = ${rc.C} ≥ ${rc.K}) merges into the ${stage.last ? 'final' : `${stage.title} exam`}` });
     else if (!busy.has(`recall:${rc.i}`) && !papersFor(E, `recall:${rc.i}`).length) {
-      const since = slotOnOrAfter(Math.max(rc.reachedDay ?? d, firstEligibleDay(model, E)), slotWd);
+      const since = slotOnOrAfter(firstEligibleDay(model, E, rc.reachedDay ?? d), slotWd);
       if (since <= d && (slotToday || d > since)) out.push({ id: `recall:${rc.i}`, obligation: `recall:${rc.i}`, kind: 'recall', blueprint: 'recall@1', priority: d - since >= 7 ? PRIORITY['recall-aging'] : PRIORITY.recall, cls: 'room', dueDay: since, since, entries: [...retainedEntries(eligible), ...audits.map((id) => ({ id, qualification: 'audit', kcs: [] }))], revision: true, recallClass: true, recall: true, why: `${rc.C} topics proven since the last recall (trigger ${rc.K})` });
     }
   }
@@ -317,9 +318,16 @@ function recallClass(model, E, d, slotWd, study, busy, notes) {
   return out;
 }
 
-function firstEligibleDay(model, E) {
-  const days = model.order.map((id) => { const r = retainedQual(E.topics[id], model.info[id]); return r ? r.p + 7 : null; }).filter((x) => x != null);
-  return days.length ? Math.min(...days) : Infinity;
+function firstEligibleDay(model, E, from = -Infinity) {
+  let best = Infinity;
+  for (const id of model.order) {
+    const tp = E.topics[id];
+    if (!tp || tp.firstProofDay == null) continue;
+    const start = Math.max(tp.firstProofDay + 7, from);
+    const retained = [tp.retained.concept, tp.retained.code].filter((x) => x != null);
+    if (!retained.length || start < Math.min(...retained)) best = Math.min(best, start);
+  }
+  return best;
 }
 
 function finalEntries(model, E, d, retainedEntries, audits) {

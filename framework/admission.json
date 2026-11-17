@@ -10,48 +10,965 @@
   "k_pregate": 6,
   "hands_on_floor": 0.1,
   "cards": "per-kc",
-  "cells": [],
+  "cells": [
+    {
+      "D": 60,
+      "sittings": 1,
+      "R": "25%",
+      "s": 0.4,
+      "k": 12,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.466
+    },
+    {
+      "D": 60,
+      "sittings": 1,
+      "R": "25%",
+      "s": 0.4,
+      "k": 10,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.466
+    },
+    {
+      "D": 60,
+      "sittings": 1,
+      "R": "25%",
+      "s": 0.4,
+      "k": 8,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.466
+    },
+    {
+      "D": 60,
+      "sittings": 1,
+      "R": "25%",
+      "s": 0.4,
+      "k": 6,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.466
+    },
+    {
+      "D": 60,
+      "sittings": 1,
+      "R": "25%",
+      "s": 0.35,
+      "k": 12,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.47
+    },
+    {
+      "D": 60,
+      "sittings": 1,
+      "R": "25%",
+      "s": 0.35,
+      "k": 10,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.47
+    },
+    {
+      "D": 60,
+      "sittings": 1,
+      "R": "25%",
+      "s": 0.35,
+      "k": 8,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.47
+    },
+    {
+      "D": 60,
+      "sittings": 1,
+      "R": "25%",
+      "s": 0.35,
+      "k": 6,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.47
+    },
+    {
+      "D": 60,
+      "sittings": 1,
+      "R": "25%",
+      "s": 0.3,
+      "k": 12,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.409
+    },
+    {
+      "D": 60,
+      "sittings": 1,
+      "R": "25%",
+      "s": 0.3,
+      "k": 10,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.409
+    },
+    {
+      "D": 60,
+      "sittings": 1,
+      "R": "25%",
+      "s": 0.3,
+      "k": 8,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.409
+    },
+    {
+      "D": 60,
+      "sittings": 1,
+      "R": "25%",
+      "s": 0.3,
+      "k": 6,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.409
+    },
+    {
+      "D": 60,
+      "sittings": 1,
+      "R": "25%",
+      "s": 0.3,
+      "k": 3,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.409
+    },
+    {
+      "D": 60,
+      "sittings": 2,
+      "R": "25%",
+      "s": 0.3,
+      "k": 3,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.554
+    },
+    {
+      "D": 120,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.4,
+      "k": 12,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.001
+    },
+    {
+      "D": 120,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.4,
+      "k": 10,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.001
+    },
+    {
+      "D": 120,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.4,
+      "k": 8,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.001
+    },
+    {
+      "D": 120,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.4,
+      "k": 6,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.026
+    },
+    {
+      "D": 120,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.35,
+      "k": 12,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.009
+    },
+    {
+      "D": 120,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.35,
+      "k": 10,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.009
+    },
+    {
+      "D": 120,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.35,
+      "k": 8,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.009
+    },
+    {
+      "D": 120,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.35,
+      "k": 6,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.026
+    },
+    {
+      "D": 120,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.3,
+      "k": 12,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.872
+    },
+    {
+      "D": 120,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.3,
+      "k": 10,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.872
+    },
+    {
+      "D": 120,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.3,
+      "k": 8,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.872
+    },
+    {
+      "D": 120,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.3,
+      "k": 6,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.888
+    },
+    {
+      "D": 120,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.3,
+      "k": 3,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.13
+    },
+    {
+      "D": 120,
+      "sittings": 2,
+      "R": "15",
+      "s": 0.3,
+      "k": 3,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.24
+    },
+    {
+      "D": 120,
+      "sittings": 1,
+      "R": "25%",
+      "s": 0.4,
+      "k": 12,
+      "pass": {
+        "G2": true,
+        "G3": true,
+        "G4": true,
+        "G5": true,
+        "G6": true,
+        "G7": true
+      },
+      "g1_ratio": 1.348
+    },
+    {
+      "D": 120,
+      "sittings": 2,
+      "R": "25%",
+      "s": 0.4,
+      "k": 12,
+      "pass": {
+        "G2": true,
+        "G3": true,
+        "G4": true,
+        "G5": true,
+        "G6": true,
+        "G7": true
+      },
+      "g1_ratio": 1.484
+    },
+    {
+      "D": 180,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.4,
+      "k": 12,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.778
+    },
+    {
+      "D": 180,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.4,
+      "k": 10,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.802
+    },
+    {
+      "D": 180,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.4,
+      "k": 8,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.802
+    },
+    {
+      "D": 180,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.4,
+      "k": 6,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.877
+    },
+    {
+      "D": 180,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.35,
+      "k": 12,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.778
+    },
+    {
+      "D": 180,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.35,
+      "k": 10,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.802
+    },
+    {
+      "D": 180,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.35,
+      "k": 8,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.802
+    },
+    {
+      "D": 180,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.35,
+      "k": 6,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.877
+    },
+    {
+      "D": 180,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.3,
+      "k": 12,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.549
+    },
+    {
+      "D": 180,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.3,
+      "k": 10,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.571
+    },
+    {
+      "D": 180,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.3,
+      "k": 8,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.571
+    },
+    {
+      "D": 180,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.3,
+      "k": 6,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.64
+    },
+    {
+      "D": 180,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.3,
+      "k": 3,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 99
+    },
+    {
+      "D": 180,
+      "sittings": 2,
+      "R": "15",
+      "s": 0.3,
+      "k": 3,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 99
+    },
+    {
+      "D": 180,
+      "sittings": 1,
+      "R": "25%",
+      "s": 0.4,
+      "k": 12,
+      "pass": {
+        "G2": true,
+        "G3": true,
+        "G4": true,
+        "G5": true,
+        "G6": true,
+        "G7": true
+      },
+      "g1_ratio": 1.682
+    },
+    {
+      "D": 180,
+      "sittings": 2,
+      "R": "25%",
+      "s": 0.4,
+      "k": 12,
+      "pass": {
+        "G2": true,
+        "G3": true,
+        "G4": true,
+        "G5": true,
+        "G6": true,
+        "G7": true
+      },
+      "g1_ratio": 1.769
+    },
+    {
+      "D": 120,
+      "sittings": 1,
+      "R": "25%",
+      "s": 0.4,
+      "k": 12,
+      "pass": {
+        "G2": true,
+        "G3": true,
+        "G4": true,
+        "G5": true,
+        "G6": true,
+        "G7": false
+      },
+      "g1_ratio": 1.357
+    },
+    {
+      "D": 120,
+      "sittings": 2,
+      "R": "25%",
+      "s": 0.4,
+      "k": 12,
+      "pass": {
+        "G2": true,
+        "G3": true,
+        "G4": true,
+        "G5": true,
+        "G6": true,
+        "G7": false
+      },
+      "g1_ratio": 1.484
+    },
+    {
+      "D": 180,
+      "sittings": 1,
+      "R": "25%",
+      "s": 0.4,
+      "k": 12,
+      "pass": {
+        "G2": true,
+        "G3": true,
+        "G4": true,
+        "G5": true,
+        "G6": true,
+        "G7": false
+      },
+      "g1_ratio": 1.656
+    },
+    {
+      "D": 180,
+      "sittings": 2,
+      "R": "25%",
+      "s": 0.4,
+      "k": 12,
+      "pass": {
+        "G2": true,
+        "G3": true,
+        "G4": true,
+        "G5": true,
+        "G6": true,
+        "G7": false
+      },
+      "g1_ratio": 1.769
+    },
+    {
+      "D": 60,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.3,
+      "k": 3,
+      "pass": {
+        "G2": false,
+        "G3": true,
+        "G4": false,
+        "G5": true,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.409
+    },
+    {
+      "D": 60,
+      "sittings": 2,
+      "R": "15",
+      "s": 0.3,
+      "k": 3,
+      "pass": {
+        "G2": false,
+        "G3": true,
+        "G4": false,
+        "G5": true,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.554
+    },
+    {
+      "D": 120,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.3,
+      "k": 3,
+      "pass": {
+        "G2": false,
+        "G3": true,
+        "G4": true,
+        "G5": true,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.13
+    },
+    {
+      "D": 120,
+      "sittings": 2,
+      "R": "15",
+      "s": 0.3,
+      "k": 3,
+      "pass": {
+        "G2": false,
+        "G3": true,
+        "G4": true,
+        "G5": true,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 2.24
+    },
+    {
+      "D": 180,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.3,
+      "k": 3,
+      "pass": {
+        "G2": false,
+        "G3": true,
+        "G4": true,
+        "G5": true,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 99
+    },
+    {
+      "D": 180,
+      "sittings": 2,
+      "R": "15",
+      "s": 0.3,
+      "k": 3,
+      "pass": {
+        "G2": false,
+        "G3": true,
+        "G4": true,
+        "G5": true,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 99
+    },
+    {
+      "D": 30,
+      "sittings": 1,
+      "R": "15",
+      "s": 0.3,
+      "k": 3,
+      "pass": {
+        "G2": false,
+        "G3": false,
+        "G4": false,
+        "G5": false,
+        "G6": false,
+        "G7": false
+      },
+      "g1_ratio": 1.432,
+      "progress_only": true
+    }
+  ],
   "k_by_D": [
     {
       "D": 60,
       "R": "15",
-      "s": 0.4,
-      "k": 6
+      "s": 0.3,
+      "k": 3
+    },
+    {
+      "D": 120,
+      "R": "15",
+      "s": 0.3,
+      "k": 3
+    },
+    {
+      "D": 180,
+      "R": "15",
+      "s": 0.3,
+      "k": 3
     },
     {
       "D": 60,
       "R": "25%",
-      "s": 0.4,
-      "k": 6
-    },
-    {
-      "D": 120,
-      "R": "15",
-      "s": 0.4,
-      "k": 6
+      "s": 0.3,
+      "k": 3
     },
     {
       "D": 120,
       "R": "25%",
       "s": 0.4,
-      "k": 6
-    },
-    {
-      "D": 180,
-      "R": "15",
-      "s": 0.4,
-      "k": 6
+      "k": 12
     },
     {
       "D": 180,
       "R": "25%",
       "s": 0.4,
-      "k": 6
+      "k": 12
     }
   ],
   "validated": false,
-  "report_hash": null,
+  "report_hash": "a40a076508d60de3",
   "findings": [
-    "Pre-gate defaults (§6.6): s = 0.40 and K = 6 for every D until step 7 runs the sim gate."
+    "D 60, R 25%: no (s, K) on the ladder passed; fallback K = 3 at s = 0.30 is UNVALIDATED (one card per topic, R1, is not built).",
+    "D 120, R 15: no (s, K) on the ladder passed; fallback K = 3 at s = 0.30 is UNVALIDATED (one card per topic, R1, is not built).",
+    "D 180, R 15: no (s, K) on the ladder passed; fallback K = 3 at s = 0.30 is UNVALIDATED (one card per topic, R1, is not built).",
+    "The progress cell (D 30) fails G6’s progress clauses."
   ]
 }

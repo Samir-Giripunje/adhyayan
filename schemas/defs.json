@@ -462,6 +462,19 @@
           },
           "test_min": {
             "type": "number"
+          },
+          "hands_on_min": {
+            "type": "number"
+          },
+          "binding": {
+            "enum": [
+              "time",
+              "tests",
+              "reviews",
+              "ceiling",
+              "guard",
+              "none"
+            ]
           }
         },
         "required": [

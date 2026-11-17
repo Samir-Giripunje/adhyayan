@@ -59,6 +59,8 @@ export function CoursesPage() {
   </div>`;
 }
 
+export const forecastLabel = (f) => (f?.source === 'gate' ? 'model estimate' : 'estimate (§14 arithmetic)');
+
 function CourseCard({ c }) {
   const s = stats(c);
   const f = c.sketch?.forecast;
@@ -70,7 +72,7 @@ function CourseCard({ c }) {
     <div class="cc-stats"><div><b>${c.course.stages.length}</b><span>stage${c.course.stages.length > 1 ? 's' : ''}</span></div><div><b>${s.units}</b><span>units</span></div><div><b>${s.topics}</b><span>topics</span></div><div><b>${s.kcs}</b><span>KCs</span></div></div>
     <div class="tier-bar" title=${`${s.must} must · ${s.rec} recommended · ${s.opt} optional`}><i class="tb-must" style=${`flex:${s.must}`}></i><i class="tb-rec" style=${`flex:${s.rec}`}></i><i class="tb-opt" style=${`flex:${s.opt}`}></i></div>
     <div class="cc-foot"><span>${s.must} must · ${s.rec} rec · ${s.opt} opt</span><span>${content ? `${s.stocked} stocked · ${s.drafted} drafted` : 'skeleton: lessons not stocked yet'}</span></div>
-    ${f && html`<div class="cc-forecast"><${Icon} name="clock" size=${13} /><span>≈ ${Math.round(f.median_weeks * 10) / 10} weeks at ${c.course.budget.daily_min} min × ${c.course.budget.days.length} days · ${f.binding} binds · <i>model estimate</i></span></div>`}
+    ${f && html`<div class="cc-forecast"><${Icon} name="clock" size=${13} /><span>≈ ${Math.round(f.median_weeks * 10) / 10} weeks at ${c.course.budget.daily_min} min × ${c.course.budget.days.length} days · ${f.binding} binds · <i>${forecastLabel(f)}</i></span></div>`}
   </a>`;
 }
 
@@ -96,7 +98,7 @@ export function CourseMapPage({ courseId }) {
       </div>
       <div class="map2-stats">
         <div><b>${course.stages.length}</b><span>stages</span></div><div><b>${s.units}</b><span>units</span></div><div><b>${s.topics}</b><span>topics</span></div><div><b>${course.committed_route.topics.length}</b><span>on route</span></div>
-        ${f && html`<div class="fc"><b>≈ ${Math.round(f.median_weeks * 10) / 10} wk</b><span>${f.binding} binds · estimate</span></div>`}
+        ${f && html`<div class="fc" data-testid="map-forecast"><b>≈ ${Math.round(f.median_weeks * 10) / 10} wk</b><span>${f.p90_weeks ? `p90 ${Math.round(f.p90_weeks * 10) / 10} · ` : ''}${f.binding} binds · ${forecastLabel(f)}</span></div>`}
       </div>
     </header>
     <section class="outcomes-box">

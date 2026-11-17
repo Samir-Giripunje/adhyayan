@@ -82,6 +82,41 @@
       "minutes": 1,
       "reason": "r",
       "auto": true
+    },
+    {
+      "kind": "k",
+      "target": "t",
+      "minutes": 1,
+      "reason": "r",
+      "auto": true
+    },
+    {
+      "kind": "k",
+      "target": "t",
+      "minutes": 1,
+      "reason": "r",
+      "auto": true
+    },
+    {
+      "kind": "k",
+      "target": "t",
+      "minutes": 1,
+      "reason": "r",
+      "auto": true
+    },
+    {
+      "kind": "k",
+      "target": "t",
+      "minutes": 1,
+      "reason": "r",
+      "auto": true
+    },
+    {
+      "kind": "k",
+      "target": "t",
+      "minutes": 1,
+      "reason": "r",
+      "auto": true
     }
   ],
   "narrative_md": ""

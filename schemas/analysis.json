@@ -286,7 +286,7 @@
         "additionalProperties": false
       },
       "minItems": 0,
-      "maxItems": 3
+      "maxItems": 8
     },
     "diff": {
       "$ref": "defs.json#/$defs/Id"

@@ -32,7 +32,10 @@
       "type": "number"
     },
     "weeks": {
-      "type": "number"
+      "type": [
+        "number",
+        "null"
+      ]
     },
     "binding": {
       "enum": [
@@ -45,6 +48,62 @@
     },
     "by_month": {
       "$ref": "defs.json#/$defs/ByMonth"
+    },
+    "source": {
+      "enum": [
+        "gate",
+        "estimate"
+      ]
+    },
+    "seeds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "K": {
+      "type": "integer"
+    },
+    "R": {
+      "type": "integer"
+    },
+    "p90_weeks": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "closed_form_weeks": {
+      "type": "number"
+    },
+    "pace": {
+      "type": "object",
+      "properties": {
+        "month1": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sustained": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "month1",
+        "sustained"
+      ],
+      "additionalProperties": false
+    },
+    "retained_coverage": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "completed": {
+      "type": "string"
     }
   },
   "required": [

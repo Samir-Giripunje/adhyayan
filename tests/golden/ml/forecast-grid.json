@@ -1,0 +1,484 @@
+{
+  "forecasts": [
+    {
+      "source": "gate",
+      "seeds": 101,
+      "D": 60,
+      "days": 4,
+      "s": 0.3,
+      "h": 6,
+      "K": 3,
+      "R": 15,
+      "components": {
+        "analysis": 408,
+        "debrief": 575,
+        "final": 141,
+        "halfway": 152,
+        "hands_on": 2656,
+        "lab_checks": 232,
+        "lab_practice": 94,
+        "lessons": 2326,
+        "mocks": 5,
+        "recall": 55,
+        "repairs": 535,
+        "retests": 128,
+        "reviews": 1379,
+        "revision": 162,
+        "sets": 850,
+        "stage": 159,
+        "unit_tests": 494,
+        "weekly": 623
+      },
+      "tests": 2245,
+      "total": 8318,
+      "weeks": 50.43,
+      "p90_weeks": 53.29,
+      "closed_form_weeks": 35.49,
+      "binding": "time",
+      "pace": {
+        "month1": 0.74,
+        "sustained": 0.46
+      },
+      "by_month": [
+        {
+          "month": 1,
+          "topics_per_day": 0.74,
+          "review_min": 2,
+          "test_min": 10.33,
+          "hands_on_min": 15.21,
+          "binding": "ceiling"
+        },
+        {
+          "month": 2,
+          "topics_per_day": 0.6,
+          "review_min": 4.28,
+          "test_min": 13.24,
+          "hands_on_min": 11.06,
+          "binding": "ceiling"
+        },
+        {
+          "month": 3,
+          "topics_per_day": 0.58,
+          "review_min": 5.14,
+          "test_min": 13.92,
+          "hands_on_min": 10.1,
+          "binding": "time"
+        },
+        {
+          "month": 4,
+          "topics_per_day": 0.56,
+          "review_min": 6.1,
+          "test_min": 13.68,
+          "hands_on_min": 10.4,
+          "binding": "time"
+        },
+        {
+          "month": 5,
+          "topics_per_day": 0.55,
+          "review_min": 7.62,
+          "test_min": 11.68,
+          "hands_on_min": 12.89,
+          "binding": "time"
+        },
+        {
+          "month": 6,
+          "topics_per_day": 0.45,
+          "review_min": 7.4,
+          "test_min": 14.33,
+          "hands_on_min": 12,
+          "binding": "time"
+        },
+        {
+          "month": 7,
+          "topics_per_day": 0.5,
+          "review_min": 7.48,
+          "test_min": 13.68,
+          "hands_on_min": 12.47,
+          "binding": "time"
+        },
+        {
+          "month": 8,
+          "topics_per_day": 0.49,
+          "review_min": 8.36,
+          "test_min": 10.61,
+          "hands_on_min": 14.24,
+          "binding": "time"
+        },
+        {
+          "month": 9,
+          "topics_per_day": 0.47,
+          "review_min": 9.27,
+          "test_min": 8.41,
+          "hands_on_min": 16.01,
+          "binding": "reviews"
+        },
+        {
+          "month": 10,
+          "topics_per_day": 0.46,
+          "review_min": 9.31,
+          "test_min": 8.07,
+          "hands_on_min": 17.99,
+          "binding": "reviews"
+        },
+        {
+          "month": 11,
+          "topics_per_day": 0.42,
+          "review_min": 9.46,
+          "test_min": 8.35,
+          "hands_on_min": 19.26,
+          "binding": "reviews"
+        },
+        {
+          "month": 12,
+          "topics_per_day": 0.35,
+          "review_min": 9.25,
+          "test_min": 10,
+          "hands_on_min": 19.1,
+          "binding": "reviews"
+        },
+        {
+          "month": 13,
+          "topics_per_day": 0.25,
+          "review_min": 8.65,
+          "test_min": 16.47,
+          "hands_on_min": 17.41,
+          "binding": "tests"
+        },
+        {
+          "month": 14,
+          "topics_per_day": 0.08,
+          "review_min": 7.82,
+          "test_min": 26.36,
+          "hands_on_min": 16.2,
+          "binding": "tests"
+        },
+        {
+          "month": 15,
+          "topics_per_day": 0,
+          "review_min": 2,
+          "test_min": 55,
+          "hands_on_min": 0,
+          "binding": "reviews"
+        }
+      ],
+      "retained_coverage": 0.999,
+      "completed": "101/101"
+    },
+    {
+      "source": "gate",
+      "seeds": 101,
+      "D": 90,
+      "days": 4,
+      "s": 0.3,
+      "h": 9,
+      "K": 3,
+      "R": 23,
+      "components": {
+        "analysis": 421,
+        "debrief": 373,
+        "final": 143,
+        "halfway": 152,
+        "hands_on": 3147,
+        "lab_checks": 222,
+        "lab_practice": 25,
+        "lessons": 2304,
+        "mocks": 39,
+        "recall": 40,
+        "repairs": 519,
+        "retests": 126,
+        "reviews": 1070,
+        "revision": 159,
+        "sets": 832,
+        "stage": 221,
+        "unit_tests": 494,
+        "weekly": 569
+      },
+      "tests": 2275,
+      "total": 7709,
+      "weeks": 32.71,
+      "p90_weeks": 34.43,
+      "closed_form_weeks": 23.99,
+      "binding": "ceiling",
+      "pace": {
+        "month1": 0.99,
+        "sustained": 0.73
+      },
+      "by_month": [
+        {
+          "month": 1,
+          "topics_per_day": 0.99,
+          "review_min": 3.03,
+          "test_min": 12.69,
+          "hands_on_min": 31.3,
+          "binding": "ceiling"
+        },
+        {
+          "month": 2,
+          "topics_per_day": 0.81,
+          "review_min": 4.92,
+          "test_min": 19.97,
+          "hands_on_min": 25.47,
+          "binding": "ceiling"
+        },
+        {
+          "month": 3,
+          "topics_per_day": 0.79,
+          "review_min": 6.9,
+          "test_min": 18.81,
+          "hands_on_min": 25.79,
+          "binding": "ceiling"
+        },
+        {
+          "month": 4,
+          "topics_per_day": 0.72,
+          "review_min": 8.75,
+          "test_min": 19.52,
+          "hands_on_min": 25.29,
+          "binding": "ceiling"
+        },
+        {
+          "month": 5,
+          "topics_per_day": 0.75,
+          "review_min": 9.26,
+          "test_min": 20.46,
+          "hands_on_min": 23.49,
+          "binding": "ceiling"
+        },
+        {
+          "month": 6,
+          "topics_per_day": 0.83,
+          "review_min": 11.31,
+          "test_min": 16.25,
+          "hands_on_min": 20.43,
+          "binding": "ceiling"
+        },
+        {
+          "month": 7,
+          "topics_per_day": 0.84,
+          "review_min": 12.18,
+          "test_min": 15.04,
+          "hands_on_min": 21.87,
+          "binding": "ceiling"
+        },
+        {
+          "month": 8,
+          "topics_per_day": 0.51,
+          "review_min": 12.05,
+          "test_min": 20.32,
+          "hands_on_min": 27.93,
+          "binding": "tests"
+        },
+        {
+          "month": 9,
+          "topics_per_day": 0.11,
+          "review_min": 10.86,
+          "test_min": 31.51,
+          "hands_on_min": 35.69,
+          "binding": "tests"
+        },
+        {
+          "month": 10,
+          "topics_per_day": 0,
+          "review_min": 10.1,
+          "test_min": 21,
+          "hands_on_min": 55,
+          "binding": "tests"
+        }
+      ],
+      "retained_coverage": 1,
+      "completed": "101/101"
+    },
+    {
+      "source": "gate",
+      "seeds": 101,
+      "D": 120,
+      "days": 4,
+      "s": 0.4,
+      "h": 12,
+      "K": 12,
+      "R": 30,
+      "components": {
+        "analysis": 378,
+        "debrief": 258,
+        "final": 147,
+        "halfway": 152,
+        "hands_on": 2710,
+        "lab_checks": 218,
+        "lab_practice": 54,
+        "lessons": 2304,
+        "mocks": 68,
+        "recall": 46,
+        "repairs": 484,
+        "retests": 121,
+        "reviews": 864,
+        "revision": 158,
+        "sets": 822,
+        "stage": 284,
+        "unit_tests": 494,
+        "weekly": 451
+      },
+      "tests": 2207,
+      "total": 7303,
+      "weeks": 22.43,
+      "p90_weeks": 24.14,
+      "closed_form_weeks": 16.85,
+      "binding": "time",
+      "pace": {
+        "month1": 1.52,
+        "sustained": 0.88
+      },
+      "by_month": [
+        {
+          "month": 1,
+          "topics_per_day": 1.52,
+          "review_min": 4.25,
+          "test_min": 21.99,
+          "hands_on_min": 28.98,
+          "binding": "time"
+        },
+        {
+          "month": 2,
+          "topics_per_day": 1.27,
+          "review_min": 7.6,
+          "test_min": 27.85,
+          "hands_on_min": 26.34,
+          "binding": "time"
+        },
+        {
+          "month": 3,
+          "topics_per_day": 1.11,
+          "review_min": 10.32,
+          "test_min": 30.33,
+          "hands_on_min": 25.87,
+          "binding": "time"
+        },
+        {
+          "month": 4,
+          "topics_per_day": 1.13,
+          "review_min": 12.48,
+          "test_min": 22.82,
+          "hands_on_min": 29.35,
+          "binding": "time"
+        },
+        {
+          "month": 5,
+          "topics_per_day": 1.02,
+          "review_min": 13.84,
+          "test_min": 20.89,
+          "hands_on_min": 35.54,
+          "binding": "time"
+        },
+        {
+          "month": 6,
+          "topics_per_day": 0.28,
+          "review_min": 12.84,
+          "test_min": 32.39,
+          "hands_on_min": 54.05,
+          "binding": "tests"
+        },
+        {
+          "month": 7,
+          "topics_per_day": 0,
+          "review_min": 11.85,
+          "test_min": 37.2,
+          "hands_on_min": 65.98,
+          "binding": "tests"
+        }
+      ],
+      "retained_coverage": 1,
+      "completed": "101/101"
+    },
+    {
+      "source": "gate",
+      "seeds": 101,
+      "D": 180,
+      "days": 4,
+      "s": 0.4,
+      "h": 18,
+      "K": 12,
+      "R": 45,
+      "components": {
+        "analysis": 347,
+        "debrief": 218,
+        "final": 149,
+        "halfway": 152,
+        "hands_on": 5760,
+        "lab_checks": 218,
+        "lab_practice": 49,
+        "lessons": 2303,
+        "mocks": 44,
+        "recall": 48,
+        "repairs": 477,
+        "retests": 124,
+        "reviews": 803,
+        "revision": 157,
+        "sets": 830,
+        "stage": 335,
+        "unit_tests": 494,
+        "weekly": 361
+      },
+      "tests": 2120,
+      "total": 7109,
+      "weeks": 19.29,
+      "p90_weeks": 21,
+      "closed_form_weeks": 11.47,
+      "binding": "tests",
+      "pace": {
+        "month1": 1.79,
+        "sustained": 0.94
+      },
+      "by_month": [
+        {
+          "month": 1,
+          "topics_per_day": 1.79,
+          "review_min": 5.05,
+          "test_min": 25.78,
+          "hands_on_min": 73.94,
+          "binding": "tests"
+        },
+        {
+          "month": 2,
+          "topics_per_day": 1.52,
+          "review_min": 9.55,
+          "test_min": 33.69,
+          "hands_on_min": 67.09,
+          "binding": "tests"
+        },
+        {
+          "month": 3,
+          "topics_per_day": 1.28,
+          "review_min": 12.45,
+          "test_min": 30.93,
+          "hands_on_min": 75.53,
+          "binding": "tests"
+        },
+        {
+          "month": 4,
+          "topics_per_day": 1.22,
+          "review_min": 14.69,
+          "test_min": 24.24,
+          "hands_on_min": 82.18,
+          "binding": "tests"
+        },
+        {
+          "month": 5,
+          "topics_per_day": 0.55,
+          "review_min": 14,
+          "test_min": 30.43,
+          "hands_on_min": 103.57,
+          "binding": "tests"
+        },
+        {
+          "month": 6,
+          "topics_per_day": 0.12,
+          "review_min": 13.47,
+          "test_min": 36.89,
+          "hands_on_min": 116.84,
+          "binding": "tests"
+        }
+      ],
+      "retained_coverage": 1,
+      "completed": "101/101"
+    }
+  ]
+}

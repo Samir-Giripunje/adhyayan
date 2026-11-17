@@ -37,7 +37,7 @@ export function makeWalker({ model, items, sealed = {}, admission = null, learne
   };
 
   function graded(ctx, it, ref, extraFields = {}) {
-    const a = answer(ctx, it, extraFields);
+    const a = answer(ctx, it, { ...extraFields, ref });
     return emit('graded', { item: it.id, version: it.version, family: it.family, kind: it.kind, cls: it.class, level: it.level, topic: it.topic, kcs: extraFields.kcs || it.kcs, ctx, ref, slot: extraFields.slot ?? null, correct: a.blank ? false : a.correct, blank: a.blank, first: extraFields.first ?? true, assisted: a.assisted, revealed: false, confidence: a.confidence, hints: 0, seconds: a.seconds, misconception: a.correct ? null : (it.options || []).find((o) => !o.correct && o.misconception)?.misconception || null, ...(extraFields.extra ? { extra: true } : {}) });
   }
 
@@ -156,7 +156,8 @@ export function makeWalker({ model, items, sealed = {}, admission = null, learne
     emit('plan.day', { D_day: plan.D_day, R: plan.R, R_day: plan.R_day, s: plan.s, h: plan.h, K: plan.K, items: plan.items.map((x) => ({ kind: x.kind, ref: String(x.ref), min: x.min, why: x.why })), admitted: plan.admitted, binding: plan.binding, deferred_min: plan.deferredMin });
     for (const h of plan.held) if (!E.holds.some((x) => x.kc === h.kc && x.slot === dateOf(h.slot))) emit('hold', { kc: h.kc, topic: h.topic, slot: dateOf(h.slot) });
     let lastAttempt = null;
-    for (const it of plan.items) {
+    const run = learner.execute ? learner.execute(plan, day, E) : plan.items.map((it) => ({ it, min: it.min }));
+    for (const { it, min } of run) {
       switch (it.kind) {
         case 'review': for (const r of reviewSession(model, E, items, it.kcs)) if (r.item) graded('review', r.item, 'reviews', { kcs: [r.kc] }); break;
         case 'revision': emit('revision.done', { ref: it.ref, minutes: it.min }); break;
@@ -166,7 +167,7 @@ export function makeWalker({ model, items, sealed = {}, admission = null, learne
         case 'repair': emit('repair.done', { attempt: it.action.attempt, index: it.action.index, minutes: it.min }); break;
         case 'learn': doLearn(it); break;
         case 'set': doSet(it, day, plan); break;
-        case 'hands-on': doHandsOn(it, day); break;
+        case 'hands-on': doHandsOn(min === it.min ? it : { ...it, min }, day); break;
         case 'lab-practice': { const code = practicePool(items, it.topic, { includeCode: true }).find((x) => x.class === 'code' && x.kind === 'code' && !E.topics[it.topic]?.seenItems.has(x.id)) || practicePool(items, it.topic, { includeCode: true }).find((x) => x.class === 'code'); if (code) graded('lab', code, `lab:${it.topic}`); emit('handson.done', { unit: model.info[it.topic].unit, ref: it.topic, kind: 'code-practice', minutes: it.min }); break; }
         case 'debrief': break;
         default: break;

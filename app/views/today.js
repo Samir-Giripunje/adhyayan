@@ -12,6 +12,13 @@ import { LogStudied } from './practice.js';
 import { setCtx } from './tutor.js';
 
 const CHIPS = [30, 60, 90, 120, 180];
+
+export function gatePace(f, model) {
+  if (!f || f.source !== 'gate' || f.D !== model.budget.D || f.days !== model.budget.study.size || Math.abs(f.s - model.budget.s) > 1e-9) return null;
+  const late = f.by_month.filter((m) => m.month >= 4);
+  const reviews = Math.round(Math.max(0, ...(late.length ? late : f.by_month).map((m) => m.review_min)));
+  return { month1: f.pace.month1, sustained: f.pace.sustained ?? f.pace.month1, binds: f.binding, reviews, gate: true, seeds: f.seeds, weeks: f.weeks, p90: f.p90_weeks };
+}
 const KIND_ICON = { review: 'clock', revision: 'note', paper: 'shield', analysis: 'target', halfway: 'layers', repair: 'bridge', learn: 'book', set: 'sheet', 'lab-practice': 'code', 'hands-on': 'terminal', debrief: 'check' };
 const BINDING = { time: 'time binds', ceiling: 'the KC ceiling binds', forecast: 'the 14-day review forecast binds', guard: 'the evidence guard binds', 'guard-floor': 'opened by the guard floor', 'first-topic': 'first-topic rule', closed: 'new topics closed' };
 
@@ -35,7 +42,7 @@ export function TodayPage() {
   const [sit] = sittings({ items: plan.items.filter((it) => !doneSet.has(`${it.kind}:${it.ref}`)) }, [chip]);
   const inSitting = new Set((sit?.items || []).map((x) => `${x.kind}:${x.ref}`));
   const unit = currentUnit(model, E);
-  const pace = paceLine(model.budget.D, model.budget.R, model.budget.s, plan.K, plan.h);
+  const pace = gatePace(content.courses.courses[courseId]?.forecast, model) || paceLine(model.budget.D, model.budget.R, model.budget.s, plan.K, plan.h);
   const kg = keepGoing(plan, doneSet);
   const sittingDone = [...inSitting].every((k) => doneSet.has(k) || k === 'debrief:debrief');
   const moreNote = plan.notes.find((n) => n.kind === 'review-more');
@@ -90,8 +97,8 @@ export function TodayPage() {
       <aside class="today2-side">
         <section class="card coming-up"><h3><${Icon} name="clock" /> Coming up</h3><ul class="cu-list">${comingUp(model, E, day).map((x) => html`<li><span class="diamond mini"><i></i></span><span>${x}</span></li>`)}</ul></section>
         <section class="card pace-card" data-testid="pace"><h3><${Icon} name="flame" /> Pace</h3>
-          <p class="pace-line">this month ≈ <b>${pace.month1}</b> topics a study day · ≈ <b>${pace.sustained}</b> from month 4 (${pace.binds} binds) · <b>${plan.h}</b> min kept from new topics for hands-on · reviews grow to ≈ ${pace.reviews} min</p>
-          <p class="small muted">${model.budget.D} min × ${model.budget.study.size} days · reviews ≤ ${plan.R} (today ${plan.R_day}) · tests ${Math.round(plan.s * 100)}% · K ${plan.K}. A model estimate (§6.3) until the sim gate measures it.</p>
+          <p class="pace-line">this month ≈ <b>${pace.month1}</b> topics a study day · ≈ <b>${pace.sustained}</b> from month 4 (${pace.binds}${['tests', 'reviews'].includes(pace.binds) ? ' bind' : ' binds'}) · <b>${plan.h}</b> min kept from new topics for hands-on · reviews grow to ≈ ${pace.reviews} min</p>
+          <p class="small muted" data-testid="pace-source">${model.budget.D} min × ${model.budget.study.size} days · reviews ≤ ${plan.R} (today ${plan.R_day}) · tests ${Math.round(plan.s * 100)}% · K ${plan.K}. ${pace.gate ? `A model estimate: the sim gate's forecast, median of ${pace.seeds} runs (≈ ${pace.weeks} weeks, p90 ${pace.p90}).` : 'An estimate (§6.3 arithmetic): no gate forecast for this budget yet.'}</p>
           <p class="small hands-on-line"><${Icon} name="terminal" size=${13} /> Hands-on time today: floor <b>${plan.h}</b> min${plan.items.find((x) => x.kind === 'hands-on') ? ` · planned ${plan.items.find((x) => x.kind === 'hands-on').min}` : ''}. Lab first, then Field and Interview; never sets or tests.</p></section>
         <section class="card"><h3><${Icon} name="note" /> Studied elsewhere?</h3><p class="small muted">A video, a book chapter, a course. Logging adds those topics to practice scope; it is never evidence.</p><button class="btn sm" data-testid="log-open" onClick=${() => setLogOpen(true)}>Log what I studied</button></section>
         ${!plainMode && html`<section class="card receipts"><h3><${Icon} name="bolt" /> Receipts</h3>${derived.ledger.length === 0 ? html`<p class="small muted">Every XP you earn appears here with the reason it was paid.</p>` : html`<ul class="receipt-list">${[...derived.ledger].reverse().slice(0, 6).map((r) => html`<li><b>+${r.xp}</b><span>${r.label}</span><small>${relTime(r.t, now())}</small></li>`)}</ul>`}</section>`}

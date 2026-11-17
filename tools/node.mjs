@@ -36,6 +36,7 @@ export function readCompileInputs(dir) {
     architect: coursePass.stages.map((s) => readJson(join(dir, 'architect', `${s.id}.json`))),
     sources: readJson(join(dir, 'sources.json')),
     candidates: existsSync(join(dir, 'candidates.json')) ? readJson(join(dir, 'candidates.json')) : null,
+    forecast: existsSync(join(dir, 'forecast.json')) ? readJson(join(dir, 'forecast.json')) : null,
   };
 }
 

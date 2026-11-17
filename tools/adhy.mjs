@@ -105,6 +105,9 @@ async function architectCmd() {
   if (!goal) throw new Error('architect needs --goal "<goal>"');
   const criticVendor = flag('critic', 'auto');
   const log = (m) => console.log(m);
+  const days = flag('days')?.split(',');
+  const num = (x) => (x == null ? undefined : Number(x));
+  const overrides = { level: flag('level'), target: flag('target'), depth: flag('depth'), daily_min: num(flag('daily')), days };
   const p = await probe('claude');
   if (!p.ok) {
     console.log(`Background generation unavailable for claude: ${p.reason}`);
@@ -121,12 +124,10 @@ async function architectCmd() {
     log(`probe · critic on ${vendor}${cp.ok ? '' : ` (codex unavailable: ${cp.reason?.slice(0, 120)})`}`);
     critic = makeAgent({ vendor, validate: outputValidator(), log, effort: flag('critic-effort', 'high'), cacheDir: at('desk', 'cache') });
   }
-  const days = flag('days')?.split(',');
-  const num = (x) => (x == null ? undefined : Number(x));
   const out = flag('out');
   const r = await architect({
     goal, courseId: flag('id'), outDir: out ? at(out) : undefined, writeAtlas: !out, roadmap: flag('roadmap'),
-    overrides: { level: flag('level'), target: flag('target'), depth: flag('depth'), daily_min: num(flag('daily')), days },
+    overrides,
     agent: makeAgent({ vendor: 'claude', validate: outputValidator(), log, model: flag('model'), cacheDir: at('desk', 'cache') }), critic, fetchText, log,
     maxLintRounds: num(flag('lint-rounds')) ?? 2, maxCriticRounds: num(flag('critic-rounds')) ?? 2,
   });
@@ -159,8 +160,49 @@ function integrate() {
   process.exitCode = bad ? 1 : 0;
 }
 
-const COMMANDS = { validate, integrate, 'migrate-strata': migrateStrataCmd, compile: compileCmd, architect: architectCmd };
+async function forecastCmd() {
+  const [{ makePool, inlinePool }, { forecast }, { loadGolden, loadCourseDir }, { gateForecast }] = await Promise.all([import('../sim/pool.mjs'), import('../sim/forecast.mjs'), import('../sim/harness.mjs'), import('../app/core/compile.js')]);
+  const admission = readJson(at('framework', 'admission.json'));
+  const goldens = flag('golden') === 'all' ? ['embeddings', 'ml', 'dsa'] : flag('golden') ? flag('golden').split(',') : [];
+  const index = readJson(at('courses', 'index.json'));
+  const courses = flag('course') === 'all' ? index.courses : flag('course') ? flag('course').split(',') : [];
+  if (!goldens.length && !courses.length) throw new Error('adhy forecast needs --golden <case|all> or --course <id|all>');
+  const pool = has('inline') ? await inlinePool() : makePool();
+  const seeds = +flag('seeds', 101);
+  const v = validator();
+  try {
+    for (const [kind, id] of [...goldens.map((g) => ['golden', g]), ...courses.map((c) => ['course', c])]) {
+      const src = kind === 'golden' ? loadGolden(id) : loadCourseDir(id);
+      const t0 = Date.now();
+      const f = await forecast({ srcKey: kind === 'golden' ? id : `course:${id}`, src, budget: src.course.budget, admission, pool, seeds });
+      const errors = v('forecast', f);
+      if (errors.length) throw new Error(`forecast for ${id} fails its schema:\n${errors.join('\n')}`);
+      const dir = kind === 'golden' ? at('tests', 'golden', id) : at('courses', id);
+      writeJson(join(dir, 'forecast.json'), f);
+      if (kind === 'golden') writeJson(join(dir, 'sketch.json'), compile(readCompileInputs(dir)).sketch);
+      else { const sk = readJson(join(dir, 'sketch.json')); sk.forecast = gateForecast(src.course, f) || sk.forecast; writeJson(join(dir, 'sketch.json'), sk); }
+      if (flag('grid')) {
+        const grid = [];
+        for (const D of flag('grid').split(',').map(Number)) {
+          const g = D === f.D ? f : await forecast({ srcKey: kind === 'golden' ? id : `course:${id}`, src, budget: { ...src.course.budget, daily_min: D, review_min: Math.max(15, Math.round(0.25 * D)) }, admission, pool, seeds });
+          const ge = v('forecast', g);
+          if (ge.length) throw new Error(`grid forecast ${id} @ ${D} fails its schema:\n${ge.join('\n')}`);
+          grid.push(g);
+          console.log(`  grid ${id} @ ${D} min: ${g.weeks} weeks (p90 ${g.p90_weeks}), binding: ${g.binding}, month 1 ${g.pace.month1}, sustained ${g.pace.sustained}`);
+        }
+        writeJson(join(dir, 'forecast-grid.json'), { forecasts: grid });
+      }
+      console.log(`adhy forecast · ${id}: ${f.weeks} weeks (p90 ${f.p90_weeks}) at ${f.D} × ${f.days}, s ${f.s}, K ${f.K}; binding: ${f.binding}; month 1 ${f.pace.month1} topics/study day, sustained ${f.pace.sustained}; tests ${f.tests} of ${f.total} min; closed form ${f.closed_form_weeks}; ${f.completed} seeds completed · ${((Date.now() - t0) / 1000).toFixed(1)} s · model estimate`);
+    }
+  } finally { await pool.close(); }
+  if (courses.length) {
+    const next = { ...index, forecast: [...new Set([...(index.forecast || []), ...courses])] };
+    writeJson(at('courses', 'index.json'), next);
+  }
+}
+
+const COMMANDS = { validate, integrate, 'migrate-strata': migrateStrataCmd, compile: compileCmd, architect: architectCmd, forecast: forecastCmd };
 if (!COMMANDS[cmd]) {
-  console.log('usage: node tools/adhy.mjs <validate [--course id] [--phase S,U,T] [--json] | migrate-strata [--from file] [--map file] | compile [dir] [--course id] [--units] | architect --goal "<goal>" [--id id] [--out dir] [--critic auto|codex|claude|none] [--level|--target|--depth|--daily|--days a,b]>');
+  console.log('usage: node tools/adhy.mjs <validate [--course id] [--phase S,U,T] [--json] | migrate-strata [--from file] [--map file] | compile [dir] [--course id] [--units] | architect --goal "<goal>" [--id id] [--out dir] [--critic auto|codex|claude|none] [--level|--target|--depth|--daily|--days a,b] | forecast --golden <case|all> | --course <id|all> [--seeds 101] [--grid 60,90,120,180] [--inline]>');
   process.exitCode = cmd ? 1 : 0;
 } else Promise.resolve(COMMANDS[cmd]()).catch((e) => { console.error(e.stack || e); process.exitCode = 1; });

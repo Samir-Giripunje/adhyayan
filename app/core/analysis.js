@@ -78,7 +78,7 @@ export function proposeActions({ paper, losses, byTopic, model }) {
     const a = ACTION[r.cause];
     out.push({ kind: a.kind, target: r.topic, minutes: a.minutes, reason: `${r.cause}: ${a.text}`, auto: true });
   }
-  const trimmed = out.slice(0, 3);
+  const trimmed = out.slice(0, Math.max(3, failed.length));
   const total = trimmed.reduce((s, a) => s + a.minutes, 0);
   if (total > 30) for (const a of trimmed) if (!a.retest) a.auto = false;
   return trimmed;

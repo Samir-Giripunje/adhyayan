@@ -70,10 +70,10 @@ for (const theme of THEMES) {
         assert.ok((actions.match(/\n\d? ?(repair|pacing|drill|review)\b/g) || []).length <= 3);
         await s.page.getByTestId('finish-analysis').click();
         await s.page.goto(`${s.page.url().split('#')[0]}#/`);
-        await s.page.locator('.plan-item.k-repair').waitFor();
-        assert.match(await s.page.locator('.plan-item.k-repair .pi-why').innerText(), /contract not passed/);
+        await s.page.locator('.plan-item.k-repair').first().waitFor();
+        assert.match(await s.page.locator('.plan-item.k-repair .pi-why').first().innerText(), /contract not passed/);
         assertNoErrors(s.errors);
-        await s.page.waitForFunction(() => JSON.parse(localStorage.getItem('adhy.progress.v1')).events.some((e) => e.type === 'analysis.done'));
+        await s.page.waitForFunction(() => { const evs = JSON.parse(localStorage.getItem('adhy.progress.v1')).events; return ['paper.flag', 'review.pass', 'analysis.confirm'].every((t) => evs.some((e) => e.type === t)) && evs.filter((e) => e.type === 'analysis.done').length >= 2; });
         const events = await s.page.evaluate(() => JSON.parse(localStorage.getItem('adhy.progress.v1')).events);
         for (const t of ['paper.created', 'paper.started', 'paper.submitted', 'paper.flag', 'review.pass', 'analysis.confirm']) assert.ok(events.some((e) => e.type === t), `${t}: ${events.length} events, last ${events.slice(-8).map((e) => `${e.type}@${e.dev}`).join(',')}`);
         assert.ok(!events.some((e) => e.type === 'doubt' && JSON.stringify(e).includes('emb-model/test')), 'no doubt was sent during the paper');

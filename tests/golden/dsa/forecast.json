@@ -1,0 +1,108 @@
+{
+  "source": "gate",
+  "seeds": 101,
+  "D": 90,
+  "days": 5,
+  "s": 0.3,
+  "h": 9,
+  "K": 3,
+  "R": 23,
+  "components": {
+    "analysis": 587,
+    "debrief": 385,
+    "final": 156,
+    "halfway": 160,
+    "hands_on": 3316,
+    "lab_checks": 1002,
+    "lab_practice": 178,
+    "lessons": 1701,
+    "mocks": 185,
+    "recall": 156,
+    "repairs": 524,
+    "retests": 93,
+    "reviews": 782,
+    "revision": 169,
+    "sets": 688,
+    "stage": 260,
+    "unit_tests": 360,
+    "weekly": 606
+  },
+  "tests": 3405,
+  "total": 7992,
+  "weeks": 27.14,
+  "p90_weeks": 28.71,
+  "closed_form_weeks": 28.53,
+  "binding": "tests",
+  "pace": {
+    "month1": 0.99,
+    "sustained": 0.56
+  },
+  "by_month": [
+    {
+      "month": 1,
+      "topics_per_day": 0.99,
+      "review_min": 2.13,
+      "test_min": 20.03,
+      "hands_on_min": 27.58,
+      "binding": "ceiling"
+    },
+    {
+      "month": 2,
+      "topics_per_day": 0.72,
+      "review_min": 4.48,
+      "test_min": 27.41,
+      "hands_on_min": 26.04,
+      "binding": "tests"
+    },
+    {
+      "month": 3,
+      "topics_per_day": 0.7,
+      "review_min": 5.77,
+      "test_min": 28.01,
+      "hands_on_min": 25.2,
+      "binding": "tests"
+    },
+    {
+      "month": 4,
+      "topics_per_day": 0.68,
+      "review_min": 6.62,
+      "test_min": 26.3,
+      "hands_on_min": 26.24,
+      "binding": "ceiling"
+    },
+    {
+      "month": 5,
+      "topics_per_day": 0.65,
+      "review_min": 7.75,
+      "test_min": 29.62,
+      "hands_on_min": 23.06,
+      "binding": "tests"
+    },
+    {
+      "month": 6,
+      "topics_per_day": 0.54,
+      "review_min": 8.23,
+      "test_min": 25.67,
+      "hands_on_min": 28.94,
+      "binding": "tests"
+    },
+    {
+      "month": 7,
+      "topics_per_day": 0.27,
+      "review_min": 8.14,
+      "test_min": 28.57,
+      "hands_on_min": 35.36,
+      "binding": "tests"
+    },
+    {
+      "month": 8,
+      "topics_per_day": 0,
+      "review_min": 7.59,
+      "test_min": 41.61,
+      "hands_on_min": 33.67,
+      "binding": "tests"
+    }
+  ],
+  "retained_coverage": 1,
+  "completed": "101/101"
+}

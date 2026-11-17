@@ -26,6 +26,14 @@ export function kFor(admission, D, R) {
   return row ? row.k : PRE_GATE_K;
 }
 
+export function sFor(admission, D, R) {
+  if (!admission?.k_by_D?.length) return admission?.s_pregate ?? 0.4;
+  const Dg = Math.max(60, D);
+  const rows = admission.k_by_D.filter((r) => r.D <= Dg).sort((a, b) => b.D - a.D);
+  const rClass = R >= roundHalfUp(0.25 * D) && R > 15 ? '25%' : '15';
+  return (rows.find((r) => r.R === rClass) || rows[0])?.s ?? 0.4;
+}
+
 export function trailing(E, day, n = 14) {
   let test = 0, studiedD = 0, studiedMin = 0, handsOn = 0, days = 0;
   for (let d = day - n + 1; d <= day; d++) {
@@ -432,9 +440,10 @@ export function planDay({ model, E, day, D_day, admission, reviewMore = 0, extra
   const repairs = E.actions.filter((a) => a.status === 'accepted' && a.minutes).sort((a, b) => a.day - b.day);
   let repairMin = 0;
   for (const a of repairs) {
-    if (repairMin + a.minutes > P || a.minutes > b) continue;
-    repairMin += a.minutes;
-    reserve({ kind: 'repair', ref: `${a.attempt}#${a.index}`, action: a, min: a.minutes, why: a.reason });
+    const m = Math.min(a.minutes, P - repairMin, Math.floor(b));
+    if (m < Math.min(a.minutes, 5)) continue;
+    repairMin += m;
+    reserve({ kind: 'repair', ref: `${a.attempt}#${a.index}`, action: a, min: m, why: m < a.minutes ? `${a.reason} (cut to ${m} min: repairs ≤ P = ${P} today)` : a.reason });
   }
 
   const admittedToday = [...(today.admitted || [])];

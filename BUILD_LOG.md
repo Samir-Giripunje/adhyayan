@@ -1,7 +1,7 @@
 # Adhyayan build log
 
 Spec: `council/ADHYAYAN_SPEC.md` v0.4.1, §16. Base: `prototypes/opus/` (Strata), copied unchanged in the first commit.
-Phase A covers steps 0–2 and Phase B steps 3–4. Commands run from `prototypes/adhyayan/`.
+Phase A covers steps 0–2, Phase B steps 3–4, Phase C steps 5–6 and Phase D steps 7–9. Commands run from `prototypes/adhyayan/`.
 
 ## Step 0 · Seams
 
@@ -217,7 +217,80 @@ Built:
 
 Tests at this step: core 215/215 (16 new in `exams.test.js`). Smoke 66/66 (2 new: the exam hall in both themes). Two store changes came with the smoke tests: saves are now throttled to every 120 ms, where a constant re-render used to keep postponing them, and save failures show as page errors in the smoke harness.
 
-## Notes for steps 7–9
+## Step 7 · Sim gate and forecast
+
+| Exit test (§16) | Command | Result | Notes |
+|---|---|---|---|
+| Every evaluated cell, plus the control and progress cells, reported with G1 (ratio) and G2–G7, its binding constraint and each row's chosen (s, K) | `node sim/gate.mjs --seeds 400 --confirm 1000 --g7-first 1000 --g7-seeds 4000 --stream-seeds 101` → `sim/out/GATE_REPORT.md`, `sim/out/gate-report.json` | **pass** (reported) | Report `a40a076508d60de3`, 35.6 min on 7 worker threads. 50 evaluated cells (46 on the lazy ladder at 400 seeds per course, plus 4 confirmations at 1,000), 6 controls (K 3, R 15, s 0.30) and the progress cell. Each cell lists G1 per course, G2–G7 (✓ / ✗ / partial / not evaluated), the reasons it failed, and the ML binding in month 1 and sustained. |
+| The progress cell passes G6's progress clauses | same report · DSA re-run on its own (the lazy cell stopped at ML) | **fail** | D 30, 1 sitting, R 15, s 0.30, K(60) = 3. Every seed of every course completes within 3 × A, invariants hold, and p90 ÷ median is ≤ 1.12. But 10 consecutive study days without an admission, proof or Retained occur in ML 6/400 seeds and DSA 15/400 (Embeddings 0). They are slow, not stuck: an 18-minute Lab check waiting for a longer day (the simulated learner never presses [Later]), repeated failed Lab checks, closures after a deferred review, and the guard waiting while the opened unit's last topic is Practiced. Before step 7's fixes these were real deadlocks (I26, I27). |
+| `admission.json` monotone and read by Today | `tests/core/gate.test.js`, `tests/core/planner.test.js` | **pass** | K by D at R 15: 3, 3, 3; at R 25%: 3, 12, 12 (no lift needed). `validated: false`. Today's planner reads K and the row's s (the learner's share is capped at it). `report_hash` pins the committed report. |
+| Three `forecast.json` goldens; the sketch says "model estimate" | `node tools/adhy.mjs forecast --golden all --grid 60,90,120,180` · `tests/core/gate.test.js` · `tests/core/golden.test.js` · smoke | **pass** | 101 seeded runs each, deterministic: the embeddings forecast reproduces byte for byte in a test. `adhy compile` reads `forecast.json`, so the golden `sketch.json` files carry `source: "gate"`, and the sketch, map, course card and Today say "model estimate". The live courses got forecasts too (`--course all`). |
+| Exits whatever the outcome, with findings for the user | the gate | **pass** | It exited 0 with `validated: false` and four findings (below). |
+
+**The gate's findings**
+
+| Row (D, R) | Chosen s, K | Why |
+|---|---|---|
+| 60, 15 (= 25% of 60) | 0.30, 3 · **unvalidated** | No rung passes. ML ends 6–8% of study days with a deferred review (G2 ≤ 5%; 5.1% even at 100% attendance) and has 10-study-day stalls where deferral keeps admission closed (G6). K never binds at D 60: all 13 rungs give the same ML result. |
+| 120, 15 | 0.30, 3 · **unvalidated** | ML deferral 10–13%, G1 ≈ 2.0: R = 15 binds reviews at D ≥ 120, as §6.3 predicts. |
+| 180, 15 | 0.30, 3 · **unvalidated** | ML deferral 11–15%; at K 3 some ML seeds do not finish within 3 × A. |
+| 120, 25% (R 30) | **0.40, 12** | Passes G2–G7 at the first rung, with 1 and 2 sittings, confirmed at 1,000 seeds. |
+| 180, 25% (R 45) | **0.40, 12** | Same. |
+
+So **s = 0.40 passes where R is 25% of D and D ≥ 120, at K = 12 (the first K tried).** D = 60 passes nothing (R must be 15 there), so it falls to the spec's last resort, K 3 at s 0.30, marked unvalidated; one card per topic (R1), the step before it, is not built. Between grid points the next lower D applies, so **D = 90 also inherits K 3, s 0.30**, which makes K the binding constraint at 90 minutes.
+
+Measured pace (the 52-week reference stream of 6-topic units, catch-up off, 95% attendance, one 12-day break):
+
+| D, R (s, K) | Topics per study day, month 1 | Sustained (months 4+) | Binds | Deferral, weeks 14–26 · 40–52 |
+|---|---|---|---|---|
+| 60, 15 (0.30, 3) | 0.77 | 0.48 | ceiling, then reviews | 11.1% · 19.8% |
+| 120, 15 (0.30, 3) | 1.04 | 0.48 | ceiling, then reviews | 14.8% · 22.8% |
+| **120, 30 (0.40, 12)** | **1.59** | **1.06** | time | 4.0% · 13.5% |
+| 180, 15 (0.30, 3) | 1.04 | 0.48 | ceiling, then reviews | 14.4% · 23.8% |
+| **180, 45 (0.40, 12)** | **1.86** | **1.44** | tests | 1.9% · 5.5% |
+
+§6.3's targets are 1.8 / 1.4 at 2 h and 2.9 / 2.1 at 3 h. Measured: 1.59 / 1.06 at 2 h and 1.86 / 1.44 at 3 h. At 2 h time binds as predicted, but each topic costs more than §6.3's 35.2 + tests minutes. At 3 h **tests** bind, through evidence latency: the unit test comes the study day after every topic is Practiced, a retest needs a repair first, the debt rule holds unit N+2 behind a pending retest of unit N, and only one long paper fits a day. FP §9.3's catch-up-on deferral was 1.8% / 8.4%; with catch-up off, R = 25% is near it, and R = 15 is not.
+
+Forecasts against §14 (median, with p90 in brackets):
+
+| Course, budget | Gate forecast | §14 | Closed form at the forecast's s | Binds |
+|---|---|---|---|---|
+| Embeddings 60 × 4 | 7.0 wk (7.9) | ≈ 6 | 6.07 (s 0.30) | ceiling (K 3) |
+| ML 90 × 4 | 32.7 wk (34.4) | ≈ 22.3 | 23.99 (s 0.30) | ceiling (K 3, inherited from the D 60 row) |
+| DSA 90 × 5 | 27.1 wk (28.7) | ≈ 21.6 | 28.53 (s 0.30) | tests |
+| ML 4 × 120 | 22.4 wk (24.1) | ≈ 16.8 | 16.85 | time |
+| ML 4 × 180 | 19.3 wk (21.0) | ≈ 11.4 | 11.47 | tests |
+| DSA 5 × 120 | 19.6 wk (21.0) | ≈ 16.4 | 16.48 | tests |
+| System design 90 × 5 (stubs, unlimited stock assumed) | 30.4 wk (33.6) | ≈ 20.1 (step 3's estimate) | 23.51 | ceiling |
+
+G1 (gate ÷ closed form) at the passing cells: Embeddings 1.16–1.48, ML 1.35–1.77, DSA 1.21–1.57. Above 1.25 nearly everywhere, so per §6.6 **the closed-form constants should be corrected**. They miss lesson overruns, absences, second sittings, the latency of the evidence path and the debt rule. The gate's numbers are what the learner now sees.
+
+Also reported:
+- **G4's 14-day rule.** Room-class papers never waited more than 13 days for the test budget. Their total delay is longer, though: a mock is priority 7 and only one long paper fits a day, so mocks waited up to 31–49 days in ML and 63–118 in DSA. Stage and recall exams waited too. If "waits > 14 days" means total delay, G4 fails for ML and DSA in every row.
+- **Guard and proof path.** The guard floor opened units 154–564 times per 400 DSA seeds; room-class papers ran as proof path in up to 439. ML rarely needs either.
+- **G6 monotonicity.** 71,162 checks; 0 violations where both budgets plan the same papers; 44 where a larger D_day lets a room-class paper run instead (I29).
+- **G7** passes everywhere it ran. Weekly XP rises (slope +12.3 to +17.3 XP a week), and the worst 4-week mean sits 0.002% below the best (margins 5.2–14.7 SD).
+- **Retained coverage** (G5) is 100% of eligible topics.
+- In the four cells later confirmed at 1,000 seeds, the 400-seed rows show a by-kind breakdown of late room papers that counts 1,000 seeds (the breakdown shared the cached tally). The gated values are unaffected; fixed for future runs.
+
+**Engine bugs the gate found and fixed** (each has a failing-then-passing test in `tests/core/gate-fixes.test.js`, or a schema change):
+1. A KC whose remaining stock sat three or more rungs below the pointer was never covered, so its topic was never Practiced: the walk stalled forever (I30).
+2. With 4 or more failed topics in one paper, the 4th had no repair, so no retest, and the debt rule froze the course (I25).
+3. A stuck topic's retest could never fall due (I26).
+4. At D 30 a 12-minute repair never fit P = 10: a deadlock (I27).
+5. A recall exam's 14-day wait slid with eligibility, and one waited 69 days (I28).
+
+Harness bugs fixed on the way: the unlimited-stock flag let the planner keep scheduling an empty Lab check after the stock ran out; a once-drawn random stream clustered its code topics (S7-4); and closure detection counted forecast and ceiling stops (S7-6).
+
+Built:
+- `sim/gate.mjs` (the ladder, decision rule, controls, progress cell, streams, `admission.json`, reports); `sim/harness.mjs` (golden, course and stream sources, unlimited stock, the §6.6 learner, one seeded run through the real walker with every G6 check); `sim/criteria.mjs` (mergeable aggregates, G1–G6 evaluation, G7 with batches and margins); `sim/worker.mjs`, `sim/pool.mjs`, `sim/jobs.mjs` (worker threads and an in-process pool); `sim/forecast.mjs`; `sim/report.mjs`; `sim/engine.mjs` with the `ts-fsrs` shim.
+- `adhy forecast` (goldens, courses, a 60/90/120/180 grid); `forecast.json` beside the three goldens and both live courses; `compile` folds a matching gate forecast into the sketch.
+- The walker gained a learner `execute(plan)` hook (sittings, overruns, skipped items), and the learner sees the set or paper it answers.
+- Today's pace line uses the gate forecast, labelled "model estimate", and the planner caps the learner's share at the row's s (`sFor`).
+
+Tests at this step: core +13 (`gate.test.js` 9, `gate-fixes.test.js` 4). Smoke: the Today and exam assertions were updated. The pace line now names the gate's binding constraint, and Today plans every accepted repair cut to fit P, so the exam test waits for the events it checks.
+
+## Notes for steps 7–9 (written at step 6; steps 7–9 above address them)
 
 - **The sim gate can reuse the walker.**
   - `makeWalker({ model, items, sealed, learner, admission, extra })` in `app/core/walk.js` drives the real planner, assembler, blueprint, analysis and evidence day by day. `courseComplete()` gives completion.
@@ -380,6 +453,30 @@ Tests at this step: core 215/215 (16 new in `exams.test.js`). Smoke 66/66 (2 new
   - Wrappers, audits and failures pay 0.
   - Marks are +1 / 0 per item, never negative.
 
+- **S7-1 · The engine import.** `sim/gate.mjs` imports `mulberry` and `ASSUME` from the engine's `sim/sim.mjs`, read-only. That module imports `ts-fsrs`, which is not installed beside it, so `sim/engine.mjs` maps `ts-fsrs` to a shim over `app/core/fsrs.js` (the port checked on 36,000 transitions) with `module.registerHooks`. Cards live in the real evidence reducer; the engine's `sched` is never used.
+- **S7-2 · Unlimited stock** (`gateStock`). Per topic: practice items per KC × rung (8 at L1–L2, 4 at L3–L4), integration items, form A plus 8 fresh B contracts, 24 Lab-check items, 8 transfer contracts. Retest and Lab-check limits now come from the stock (`forms.retests`, `forms.labCheck`); real stock keeps 2. Topics run as `stocked`.
+- **S7-3 · The learner model, mapped.**
+  - Exit tickets and halfway checks draw from `ASSUME.quiz`; retries are right at 0.85.
+  - "Practiced after the first set with p = 0.85, else the next" is scripted per topic: a failing first set gets just enough wrong first items to fail Practiced (b), so the next set passes.
+  - Unit-test and retest contracts pass per topic at 0.80 / 0.85; a fail is 2 wrong items (1 when the contract has ≤ 2). Retained contracts pass at 0.80.
+  - Lab checks pass at 0.72, `ASSUME.code`'s first-submit plus later-submit share; help ends a check. A practice code item passes at 0.97, assisted 0.25 of the time.
+  - Reviews, sampled, audit and mock items are right with the KC's retrievability.
+  - Lessons take `est_min` × LogNormal(0, 0.25); papers take planned × U(0.8, 1.0). An overrun trims hands-on first, then drops sets and lessons from the end (a dropped lesson returns unadmitted).
+  - Two sittings split the plan with `sittings(plan, [D/2, D/2])`; the second is skipped at p = 0.15. Days are attended at p = 0.95.
+  - Each seed starts on a uniform weekday. Study days are Mon, Tue, Thu and Sat (the engine's `studyDays`); the weekly slot is Sat.
+- **S7-4 · The reference stream.** Balanced blocks of 20 topics: exactly 15/45/30/10% micro/std-2/std-3/big (2.35 KCs), 10% code, 40% quiz, 50% prediction. Units of 6, stages of 4 units with stage exams, a chain of requires. A once-drawn random stream clustered its few code topics in the same weeks for every seed and made weekly XP dip by 8%; that was composition, not the economy. The 12-day break applies to the 52-week report runs; G7 is "constant behaviour" and runs without it.
+- **S7-5 · Mocks and interview rounds** are item-less sampled papers, injected when their stages' unit tests are done: ML one 90-minute mock at the end; DSA 60-minute mocks after every second non-foundation stage and at the end, and a 32-minute interview round after each non-foundation stage.
+- **S7-6 · Measures.**
+  - G2 pools study days from adoption to completion + 4 weeks. The age of a deferred KC is the run of consecutive study days it stays deferred.
+  - G3 pools seeds by day offset and takes the peak 28-day window in which at least half the seeds are active.
+  - G4 pools the trailing share over pre-completion study days. The unit wait counts study days from the test's due day to its first part. "No room-class paper waits > 14 days" is read as §6.5's wait for the test budget; the total delay (including days lost to a higher-priority long paper) is reported beside it.
+  - G6's monotonicity is checked every 7th study day for seeds ≤ 40 and gated only where both budgets plan the same papers (I29); the raw count is reported.
+  - The 10-day stall counts as progress any admission, concept or code proof, Lab-check pass, kept claim, Retained, or sat part of the final. The 3-day closure counts `closed`/`guard` days that plan no route work and meet none of the clause's exceptions.
+- **S7-7 · G7.** 1,000 seeds first, extended to the spec's 4,000 when any margin is under 4 SE, in either direction. (a) on 2-week means in month 1, (b) on 4-week rolling means with 10 disjoint batches, (c) the slope over weeks 2–26.
+- **S7-8 · The ladder.** A rung must pass both sittings. G7 runs only after both pass G2–G6 on all three courses. At D = 60 both R classes are 15, so the row is evaluated once.
+- **S7-9 · Forecast.** 101 seeds on the course's own D and days, s = min(the course's s, the row's s), K from `admission.json`. The binding constraint is the most frequent month binding from month 4 on, else over the run. The sketch also carries a grid at 60/90/120/180 min (`forecast-grid.json`).
+- **S7-10 · Where the forecast shows.** `adhy compile` reads `forecast.json` when its budget matches, so the sketch's forecast becomes `source: "gate"` ("model estimate"). Today's pace line takes month 1 and sustained topics per study day from it; otherwise it falls back to §6.3's arithmetic, labelled "estimate". The learner's test share is capped at the row's s.
+
 ## Spec issues
 
 - **I1 · `Block & { id }` cannot validate (§13.6).** Strata's block definitions are closed (`additionalProperties: false`) and visual blocks already own an `id` (the widget instance). Kept Strata's `Block` byte-identical and wrapped it: `{ "id": "blk-<topic>-<nn>", "block": Block }`.
@@ -406,3 +503,12 @@ Tests at this step: core 215/215 (16 new in `exams.test.js`). Smoke 66/66 (2 new
 - **I22 · The longer-day offer has no figure** for split papers (F19, §6.4 "≥ 3 parts"). It proposes paper + debrief + reviews + revision (S6-10).
 - **I23 · F34's "starts the next study day"**, when the mock does not wait, is read as "the first study day it is due".
 - **I24 · "Flags become doubts with context" (§8.7) has no event.** Flags are listed on the analysis page, where "Ask about it" opens the tutor with the item, which is allowed after submit.
+- **I25 · "≤ 3 actions" vs "failed topics always produce a retest action" (§9.5).** With 4 or more failed topics in one paper, the 4th got no repair, so it was never retested and the debt rule froze the course. Every failed topic now keeps its repair → retest; other actions fill up to 3. `Analysis.actions` allows 8.
+- **I26 · A stuck topic's retest (§6.4) could never fall due.** `stuckDay` exists only before Practiced, inside a branch that requires Practiced. A stuck topic now owes one retest once its unit has been tested, and a failed stuck retest is followed by another after its repair.
+- **I27 · P = ⌊D/3⌋ is 10 at D = 30 (§6.1), but a repair is 12 minutes (§9.5).** The repair never fit, its retest never fell due, and the debt rule stopped the course: the progress cell's deadlock. A repair now runs cut to what is left under P.
+- **I28 · A recall exam's 14-day wait could reset (§6.5).** Its due day was recomputed from the first currently eligible topic, which moves later whenever a weekly recall retains the earlier ones; one recall exam waited 69 days. It is now anchored to the first slot on which it was due.
+- **I29 · G6's "admission(120) ⊇ admission(60) on identical state" contradicts §6.5.** The test budget's denominator includes today's D_day, so at 120 a waiting room-class paper fits and takes the day (long-paper rule), while at 60 it waits and a topic is admitted. The gate checks the invariant where both budgets plan the same papers and reports the rest.
+- **I30 · §7.2's coverage rule vs nearest-rung picking.** A KC whose unseen items sit three or more rungs below the topic pointer was never covered, so the topic was never Practiced. The coverage fill now searches every rung.
+- **I32 · `Forecast` has no p90, seeds, K or source**, although §6.6 defines the forecast as median and p90; `ByMonth` has no hands-on minutes or binding. Added as optional fields.
+- **I34 · The engine's `sim/sim.mjs` cannot be imported as is:** `ts-fsrs` is not installed beside it. Shimmed (S7-1).
+- **I35 · G7's "constant behaviour" vs the stream's 12-day break.** A break lowers weekly XP by design, so G7 runs without it (S7-4).
