@@ -1,0 +1,39 @@
+{
+  "schema": "adhy.unit/1",
+  "id": "ml-u9-trees-ensembles",
+  "title": "Decision Trees and Ensembles",
+  "topics": [
+    {
+      "id": "ml-decision-trees",
+      "tier": "must",
+      "order": 1
+    },
+    {
+      "id": "ml-tree-depth-overfitting",
+      "tier": "must",
+      "order": 2
+    },
+    {
+      "id": "ml-bagging-ensembles",
+      "tier": "must",
+      "order": 3
+    },
+    {
+      "id": "ml-random-forest",
+      "tier": "must",
+      "order": 4
+    },
+    {
+      "id": "ml-gradient-boosting",
+      "tier": "must",
+      "order": 5
+    },
+    {
+      "id": "ml-choosing-model-family",
+      "tier": "must",
+      "order": 6
+    }
+  ],
+  "halfway_after": 3,
+  "status": "stub"
+}

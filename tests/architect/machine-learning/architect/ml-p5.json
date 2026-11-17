@@ -1,0 +1,725 @@
+{
+  "stage": {
+    "id": "ml-p5",
+    "title": "Unsupervised Learning and Dimensionality Reduction",
+    "outcome": [
+      "o2"
+    ],
+    "assumes": [
+      "eigenvector",
+      "variance",
+      "standardization",
+      "unsupervised learning",
+      "feature scaling"
+    ],
+    "provides": [
+      "clustering",
+      "k-means",
+      "hierarchical clustering",
+      "gaussian mixture model",
+      "silhouette score",
+      "dimensionality reduction",
+      "principal component analysis",
+      "explained variance"
+    ]
+  },
+  "sections": [
+    {
+      "id": "clustering",
+      "title": "Clustering: Finding Groups Without Labels",
+      "rank": 1,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "clustering"
+      }
+    },
+    {
+      "id": "dim-reduction",
+      "title": "Dimensionality Reduction and PCA",
+      "rank": 2,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "dimensionality-reduction"
+      }
+    }
+  ],
+  "topics": [
+    {
+      "id": "ml-clustering-basics",
+      "title": "What Clustering Is and Why Scaling Matters",
+      "size": "standard",
+      "est_min": 20,
+      "section": "clustering",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-clustering-definition",
+          "statement": "Clustering groups unlabeled examples so that examples in the same cluster are more similar to each other, under a chosen distance, than to examples in other clusters; there is no label to check the groups against."
+        },
+        {
+          "id": "kc-clustering-scaling",
+          "statement": "Distance-based clustering on unscaled features is dominated by the feature with the largest numeric range, so features are standardized before clustering."
+        }
+      ],
+      "serves": [],
+      "requires": [],
+      "suggests": [
+        "ml-feature-scaling",
+        "ml-knn"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "clustering",
+        "cluster",
+        "hard clustering"
+      ],
+      "uses": [
+        "unsupervised learning",
+        "euclidean distance",
+        "standardization",
+        "feature"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "clustering/clustering"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "what-is-unsupervised-learning/what-is-unsupervised-learning"
+        }
+      ],
+      "problem_ideas": [
+        "Customer data with income in dollars (20k–200k) and age in years (18–80): predict which feature dominates Euclidean distance before scaling and compute two example distances",
+        "Given four 2-D points, group them into two clusters by eye and justify with pairwise distances",
+        "Pick which business questions are clustering problems: churn prediction, customer segmentation, fraud labels, grouping news articles",
+        "Explain why there is no accuracy score for a clustering of unlabeled shoppers",
+        "Recompute distances after standardizing a 3-row toy dataset and see the nearest neighbour change",
+        "A team clusters server logs and gets one giant cluster; diagnose that bytes-transferred was left unscaled"
+      ],
+      "depth_threads": [
+        {
+          "kind": "adjacent",
+          "title": "Distance choices: Euclidean, Manhattan and cosine for clustering"
+        }
+      ],
+      "lens": {
+        "score": 0.6,
+        "reason": "Segmentation questions come up in ML interviews and case studies; knowing that scaling changes clusters is a common check."
+      }
+    },
+    {
+      "id": "ml-k-means",
+      "title": "K-Means: Centroids, Inertia and Initialization",
+      "size": "big",
+      "est_min": 38,
+      "section": "clustering",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "kc-kmeans-lloyd",
+          "statement": "K-means alternates two steps until assignments stop changing: assign each point to its nearest centroid, then move each centroid to the mean of its assigned points."
+        },
+        {
+          "id": "kc-kmeans-inertia",
+          "statement": "K-means minimizes inertia, the sum of squared distances from each point to its assigned centroid, and no iteration increases inertia."
+        },
+        {
+          "id": "kc-kmeans-init",
+          "statement": "K-means converges to a local optimum that depends on the initial centroids, so k-means++ seeding and several restarts are used and the lowest-inertia run is kept."
+        },
+        {
+          "id": "kc-kmeans-shape",
+          "statement": "K-means favors roughly spherical, similarly sized clusters and fails on elongated or non-convex shapes such as two concentric rings."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-clustering-basics",
+          "reason": "K-means steps are stated in terms of clusters and Euclidean distance on scaled features."
+        }
+      ],
+      "suggests": [
+        "ml-descriptive-stats"
+      ],
+      "confusable_with": [
+        "ml-knn",
+        "ml-gaussian-mixture"
+      ],
+      "introduces": [
+        "k-means",
+        "centroid",
+        "inertia",
+        "k-means++"
+      ],
+      "uses": [
+        "clustering",
+        "cluster",
+        "euclidean distance",
+        "mean"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "clustering/exclusive"
+        }
+      ],
+      "problem_ideas": [
+        "Write a pure-Python function that runs one assignment-and-update step of k-means on a list of 2-D points",
+        "Trace k-means by hand on 6 points on a number line with initial centroids 1 and 2 until it converges",
+        "Compute the inertia of a given 2-cluster assignment of 5 points",
+        "Show two different initializations on the same data that converge to different final inertias",
+        "Predict what k-means with k=2 does to two concentric rings of points",
+        "Explain to a colleague the difference between the k in k-means and the k in k-nearest neighbors",
+        "Implement k-means++ seeding: choose the next centroid with probability proportional to squared distance"
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Why each Lloyd step cannot increase inertia"
+        },
+        {
+          "kind": "implementation",
+          "title": "Mini-batch k-means for millions of points"
+        },
+        {
+          "kind": "edge",
+          "title": "Empty clusters and how libraries handle them"
+        }
+      ],
+      "lens": {
+        "score": 0.75,
+        "reason": "K-means is the clustering algorithm interviewers ask you to explain or code from scratch."
+      }
+    },
+    {
+      "id": "ml-choosing-k",
+      "title": "Choosing k: The Elbow Method and Silhouette Score",
+      "size": "standard",
+      "est_min": 28,
+      "section": "clustering",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-elbow-method",
+          "statement": "Inertia always decreases as k grows, so k is chosen at the elbow where adding a cluster stops reducing inertia substantially, not at the minimum inertia."
+        },
+        {
+          "id": "kc-silhouette-formula",
+          "statement": "A point's silhouette is (b − a) / max(a, b), where a is its mean distance to the other points in its own cluster and b is its mean distance to the points of the nearest other cluster."
+        },
+        {
+          "id": "kc-silhouette-interpret",
+          "statement": "The silhouette score averages point silhouettes over the dataset and ranges from −1 to 1: values near 1 mean well-separated clusters and negative values suggest points assigned to the wrong cluster."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-k-means",
+          "reason": "The elbow method reads the inertia curve that k-means produces."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "silhouette score",
+        "elbow method"
+      ],
+      "uses": [
+        "k-means",
+        "inertia",
+        "cluster"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "clustering/exclusive"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "clustering/clustering"
+        }
+      ],
+      "problem_ideas": [
+        "Given inertia values for k=1..8 (1000, 520, 300, 270, 250, 235, 225, 218), pick the elbow and justify it",
+        "Compute a point's silhouette when a = 2 and b = 5, then when a = 4 and b = 3",
+        "Explain why choosing the k with the lowest inertia always picks k = n",
+        "Silhouette scores for k=2,3,4 are 0.41, 0.58, 0.37: pick k and state what 0.58 means",
+        "A point has silhouette −0.2: describe where it sits and what that suggests",
+        "Marketing wants exactly 5 segments but silhouette peaks at 3: draft the trade-off you would present"
+      ],
+      "depth_threads": [
+        {
+          "kind": "adjacent",
+          "title": "Davies-Bouldin and Calinski-Harabasz indices"
+        },
+        {
+          "kind": "edge",
+          "title": "Why silhouette favors convex clusters"
+        }
+      ],
+      "lens": {
+        "score": 0.6,
+        "reason": "Choosing k is the follow-up question after any k-means answer in an interview."
+      }
+    },
+    {
+      "id": "ml-hierarchical-clustering",
+      "title": "Hierarchical Clustering, Linkage and Dendrograms",
+      "size": "standard",
+      "est_min": 28,
+      "section": "clustering",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-agglomerative",
+          "statement": "Agglomerative clustering starts with every point as its own cluster and repeatedly merges the two closest clusters until a single cluster remains."
+        },
+        {
+          "id": "kc-linkage",
+          "statement": "Linkage defines the distance between clusters: single linkage uses the closest pair of points, complete linkage the farthest pair, average linkage the mean pairwise distance, and Ward linkage the increase in within-cluster variance."
+        },
+        {
+          "id": "kc-dendrogram-cut",
+          "statement": "Cutting a dendrogram at a chosen height yields a flat clustering, so the number of clusters need not be fixed before running hierarchical clustering."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-clustering-basics",
+          "reason": "Merging rules are defined over clusters and point distances."
+        }
+      ],
+      "suggests": [
+        "ml-k-means"
+      ],
+      "confusable_with": [
+        "ml-k-means"
+      ],
+      "introduces": [
+        "hierarchical clustering",
+        "agglomerative clustering",
+        "linkage",
+        "dendrogram"
+      ],
+      "uses": [
+        "cluster",
+        "variance",
+        "euclidean distance"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "clustering/hierarchical"
+        }
+      ],
+      "problem_ideas": [
+        "Run single-linkage agglomerative clustering by hand on 5 points on a line and draw the merge order",
+        "Compute single, complete and average linkage distances between clusters {1,2} and {6,9}",
+        "Read a dendrogram and state how many clusters a cut at height 4 produces",
+        "Explain why single linkage chains long thin clusters together",
+        "Choose between k-means and hierarchical clustering for 500 product categories where a taxonomy view is wanted",
+        "Estimate why naive agglomerative clustering on 1 million points is impractical (pairwise distance count)"
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Memory and time cost of agglomerative clustering"
+        },
+        {
+          "kind": "adjacent",
+          "title": "Divisive (top-down) hierarchical clustering"
+        }
+      ],
+      "lens": {
+        "score": 0.45,
+        "reason": "Asked less than k-means, but linkage and dendrogram questions appear in data scientist screens."
+      }
+    },
+    {
+      "id": "ml-gaussian-mixture",
+      "title": "Gaussian Mixture Models and Soft Clustering",
+      "size": "standard",
+      "est_min": 28,
+      "section": "clustering",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-gmm-model",
+          "statement": "A gaussian mixture model assumes the data come from k normal distributions, each with its own mean, covariance and mixing weight."
+        },
+        {
+          "id": "kc-gmm-soft",
+          "statement": "A gaussian mixture model gives each point a probability of belonging to each component (soft clustering), whereas k-means assigns each point to exactly one cluster."
+        },
+        {
+          "id": "kc-gmm-em",
+          "statement": "Gaussian mixture models are fit with expectation-maximization: the E-step computes each point's responsibilities for the components and the M-step re-estimates means, covariances and weights from those responsibilities."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-k-means",
+          "reason": "Soft clustering is taught by contrast with k-means hard assignments."
+        },
+        {
+          "topic": "ml-distributions",
+          "reason": "Each component is a normal distribution."
+        }
+      ],
+      "suggests": [
+        "ml-bayes-theorem"
+      ],
+      "confusable_with": [
+        "ml-k-means"
+      ],
+      "introduces": [
+        "gaussian mixture model",
+        "soft clustering",
+        "expectation-maximization",
+        "responsibility"
+      ],
+      "uses": [
+        "normal distribution",
+        "posterior",
+        "k-means",
+        "hard clustering",
+        "cluster"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "clustering/probabilistic"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "clustering/overlapping"
+        }
+      ],
+      "problem_ideas": [
+        "A point has responsibilities 0.7 and 0.3 for two components: state its hard assignment and what the 0.3 tells you",
+        "Name a data shape (elongated ellipses) where a GMM fits better than k-means and explain why",
+        "Do one E-step by hand for a 1-D point with two equal-weight normal components of known mean and variance",
+        "Explain which k-means step corresponds to the M-step of EM",
+        "Customer segmentation where shoppers belong partly to two segments: argue for soft clustering",
+        "Count the parameters of a 3-component GMM in 2-D with full covariance"
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Why EM never decreases the likelihood"
+        },
+        {
+          "kind": "adjacent",
+          "title": "Choosing the number of components with BIC"
+        }
+      ],
+      "lens": {
+        "score": 0.45,
+        "reason": "Shows up as the 'soft k-means' follow-up and links clustering to probability, which interviewers like."
+      }
+    },
+    {
+      "id": "ml-dimensionality-reduction",
+      "title": "The Curse of Dimensionality and Reducing Features",
+      "size": "standard",
+      "est_min": 20,
+      "section": "dim-reduction",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-curse-dimensionality",
+          "statement": "As the number of features grows, data become sparse and distances between points become nearly equal, which hurts distance-based methods such as k-nearest neighbors and k-means."
+        },
+        {
+          "id": "kc-selection-vs-extraction",
+          "statement": "Dimensionality reduction either selects a subset of the original features (feature selection) or builds new features as combinations of them (feature extraction, as in PCA)."
+        }
+      ],
+      "serves": [],
+      "requires": [],
+      "suggests": [
+        "ml-feature-selection",
+        "ml-k-means"
+      ],
+      "confusable_with": [
+        "ml-feature-selection"
+      ],
+      "introduces": [
+        "dimensionality reduction",
+        "curse of dimensionality",
+        "feature extraction"
+      ],
+      "uses": [
+        "feature selection",
+        "k-nearest neighbors",
+        "k-means",
+        "feature"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "dimensionality-reduction/dimensionality-reduction"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "introduction/dimensionality-reduction"
+        }
+      ],
+      "problem_ideas": [
+        "Estimate how many points are needed to keep 10 per cell when each of d features is cut into 10 bins, for d = 1, 3, 10",
+        "Explain why k-nearest neighbors accuracy drops after adding 500 random noise features",
+        "Classify methods as selection or extraction: lasso, PCA, variance threshold, autoencoder",
+        "A model has 10,000 sparse text features and 2,000 rows: list two reasons to reduce dimensions",
+        "Argue when you would prefer selection over extraction because stakeholders need interpretable features",
+        "Predict the ratio of nearest to farthest distance for random points as dimension grows"
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Distance concentration in high dimensions"
+        }
+      ],
+      "lens": {
+        "score": 0.55,
+        "reason": "The curse of dimensionality is a standard conceptual interview question."
+      }
+    },
+    {
+      "id": "ml-pca",
+      "title": "Principal Component Analysis: Directions of Max Variance",
+      "size": "big",
+      "est_min": 38,
+      "section": "dim-reduction",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-pca-center",
+          "statement": "PCA centers each feature to mean zero before finding components, and features on different scales should also be standardized, otherwise the largest-variance feature dominates the first component."
+        },
+        {
+          "id": "kc-pca-direction",
+          "statement": "The first principal component is the unit direction along which the projected data have maximum variance; each later component maximizes variance while staying orthogonal to the earlier ones."
+        },
+        {
+          "id": "kc-pca-eigen",
+          "statement": "The principal components are the eigenvectors of the data's covariance matrix, and each eigenvalue equals the variance of the data along its component."
+        },
+        {
+          "id": "kc-pca-project",
+          "statement": "Projecting centered data X of shape n × d onto the top k components W of shape d × k gives the reduced data XW of shape n × k."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-eigenvectors",
+          "reason": "Components are defined as covariance eigenvectors."
+        },
+        {
+          "topic": "ml-dimensionality-reduction",
+          "reason": "PCA is introduced as the main feature extraction method."
+        }
+      ],
+      "suggests": [
+        "ml-svd",
+        "ml-matrix-multiplication"
+      ],
+      "confusable_with": [
+        "ml-svd"
+      ],
+      "introduces": [
+        "principal component analysis",
+        "principal component",
+        "covariance matrix",
+        "projection"
+      ],
+      "uses": [
+        "eigenvector",
+        "eigenvalue",
+        "variance",
+        "standardization",
+        "matrix multiplication",
+        "dimensionality reduction",
+        "feature extraction"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "dimensionality-reduction/principal-component-analysis"
+        }
+      ],
+      "problem_ideas": [
+        "Given a 2×2 covariance matrix [[4,2],[2,3]], identify which eigenvector is the first principal component",
+        "Data of shape 1000 × 50 projected to 10 components: state the shapes of W and the result",
+        "Predict the first component for height in cm and weight in kg without standardization, then with it",
+        "Project the centered point (2, 1) onto the unit component (0.8, 0.6) and compute the coordinate",
+        "Explain why the second component must be orthogonal to the first",
+        "Eigenvalues 5, 2, 0.5: state the variance of the data along each component",
+        "Show that forgetting to center data changes the first direction found"
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "PCA via SVD of the centered data matrix"
+        },
+        {
+          "kind": "mechanism",
+          "title": "Reconstruction error and what PCA throws away"
+        }
+      ],
+      "lens": {
+        "score": 0.75,
+        "reason": "PCA is the dimensionality reduction method nearly every ML interview asks about, often with eigenvector follow-ups."
+      }
+    },
+    {
+      "id": "ml-explained-variance",
+      "title": "Explained Variance and Choosing the Number of Components",
+      "size": "standard",
+      "est_min": 20,
+      "section": "dim-reduction",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-explained-variance-ratio",
+          "statement": "A principal component's explained variance ratio is its eigenvalue divided by the sum of all eigenvalues."
+        },
+        {
+          "id": "kc-choose-components",
+          "statement": "The number of components is commonly chosen as the smallest k whose cumulative explained variance ratio reaches a target such as 95%, or at the bend of a scree plot."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-pca",
+          "reason": "Ratios are computed from PCA eigenvalues."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "explained variance",
+        "explained variance ratio",
+        "scree plot"
+      ],
+      "uses": [
+        "principal component",
+        "eigenvalue",
+        "principal component analysis"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "dimensionality-reduction/principal-component-analysis"
+        }
+      ],
+      "problem_ideas": [
+        "Eigenvalues 6, 3, 0.6, 0.4: compute each explained variance ratio and the cumulative total",
+        "Find the smallest k reaching 90% cumulative explained variance for a given list of ratios",
+        "Read a scree plot and name the bend",
+        "Explain why 95% explained variance does not guarantee 95% of the predictive signal is kept",
+        "784-pixel images where 150 components keep 95% variance: compute the compression factor",
+        "A colleague keeps all components 'to be safe': explain what PCA then does to the data"
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "Explained variance on standardized vs raw features"
+        }
+      ],
+      "lens": {
+        "score": 0.6,
+        "reason": "Computing explained variance by hand is a common quick numeric interview check."
+      }
+    },
+    {
+      "id": "ml-pca-in-practice",
+      "title": "PCA in Pipelines, Its Limits and t-SNE",
+      "size": "standard",
+      "est_min": 28,
+      "section": "dim-reduction",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-pca-fit-train",
+          "statement": "In a scikit-learn pipeline, PCA is fit on the training folds only, and its n_components can be tuned as a hyperparameter alongside the model's."
+        },
+        {
+          "id": "kc-pca-limits",
+          "statement": "PCA is linear and ignores labels: it keeps high-variance directions, which can discard a low-variance direction that best separates the classes, and its components are harder to interpret than the original features."
+        },
+        {
+          "id": "kc-tsne-viz",
+          "statement": "t-SNE makes nonlinear 2-D maps for visualizing clusters, but it has no transform for new data and its cluster sizes and between-cluster distances are not meaningful, so it is not used as a pipeline preprocessing step."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-pca",
+          "reason": "Covers how PCA itself behaves inside a pipeline."
+        },
+        {
+          "topic": "ml-sklearn-pipeline",
+          "reason": "Fitting PCA on training folds only relies on pipeline mechanics."
+        }
+      ],
+      "suggests": [
+        "ml-tuning-pipelines",
+        "ml-data-leakage"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "t-sne"
+      ],
+      "uses": [
+        "principal component analysis",
+        "scikit-learn pipeline",
+        "hyperparameter",
+        "data leakage",
+        "training set",
+        "explained variance"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "dimensionality-reduction/principal-component-analysis"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "scikit-learn/data-preparation"
+        }
+      ],
+      "problem_ideas": [
+        "Spot the leak: PCA fit on the full dataset before cross-validation; rewrite the pipeline",
+        "Write a parameter grid that tunes n_components over [5, 10, 20] and logistic regression C together",
+        "Two classes differ only along a low-variance axis: predict what PCA to 1 component does to accuracy",
+        "A t-SNE plot shows two clusters far apart: state what you can and cannot conclude",
+        "Decide between PCA and lasso when a regulator requires per-feature explanations",
+        "Explain why you cannot apply a fitted t-SNE to tomorrow's new records",
+        "Compare training time of a model before and after PCA on 1,000 correlated features"
+      ],
+      "depth_threads": [
+        {
+          "kind": "adjacent",
+          "title": "UMAP vs t-SNE for visualization"
+        },
+        {
+          "kind": "adjacent",
+          "title": "Kernel PCA for nonlinear structure"
+        }
+      ],
+      "lens": {
+        "score": 0.6,
+        "reason": "Using PCA correctly in a pipeline and knowing when not to use it is what job tasks and interviews check."
+      }
+    }
+  ],
+  "groups": {}
+}

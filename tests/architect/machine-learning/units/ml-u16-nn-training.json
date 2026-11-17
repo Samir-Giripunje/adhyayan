@@ -1,0 +1,39 @@
+{
+  "schema": "adhy.unit/1",
+  "id": "ml-u16-nn-training",
+  "title": "Training Deep Networks: Optimizers and Regularization",
+  "topics": [
+    {
+      "id": "ml-mini-batch-epochs",
+      "tier": "must",
+      "order": 1
+    },
+    {
+      "id": "ml-momentum-adam",
+      "tier": "recommended",
+      "order": 2
+    },
+    {
+      "id": "ml-vanishing-gradients",
+      "tier": "must",
+      "order": 3
+    },
+    {
+      "id": "ml-batch-normalization",
+      "tier": "recommended",
+      "order": 4
+    },
+    {
+      "id": "ml-dropout-weight-decay",
+      "tier": "recommended",
+      "order": 5
+    },
+    {
+      "id": "ml-diagnosing-training",
+      "tier": "optional",
+      "order": 6
+    }
+  ],
+  "halfway_after": 3,
+  "status": "stub"
+}

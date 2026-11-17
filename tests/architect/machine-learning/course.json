@@ -1,0 +1,2679 @@
+{
+  "schema": "adhy.course/1",
+  "id": "machine-learning",
+  "version": 1,
+  "title": "Machine Learning for the Job: From Data to Deep Learning",
+  "archetype": "field",
+  "scope_class": "field",
+  "goal": {
+    "text": "Machine Learning",
+    "target": "job",
+    "level": "some",
+    "depth": "working",
+    "fork": {
+      "question": "\"Machine Learning\" covers a lot. Which path fits the job you're aiming for?",
+      "chosen": "ml-engineer-core",
+      "cards": [
+        {
+          "id": "ml-engineer-core",
+          "label": "Job-ready ML engineer: classical ML plus deep learning",
+          "stages": [
+            "Math and Python Foundations for ML",
+            "Data Preparation and the ML Workflow",
+            "Supervised Learning Models",
+            "Model Evaluation, Validation and Tuning",
+            "Unsupervised Learning and Dimensionality Reduction",
+            "Neural Networks and PyTorch",
+            "Deep Learning Architectures: CNNs, RNNs and Transformers",
+            "Applied ML and Case Interviews"
+          ]
+        },
+        {
+          "id": "classical-ds",
+          "label": "Classical ML / data scientist track (tabular models, no deep learning)",
+          "stages": [
+            "Math and Python Foundations for ML",
+            "Data Preparation and the ML Workflow",
+            "Supervised Learning Models",
+            "Model Evaluation, Validation and Tuning",
+            "Unsupervised Learning and Dimensionality Reduction",
+            "Applied ML and Case Interviews"
+          ]
+        },
+        {
+          "id": "deep-learning-focus",
+          "label": "Deep learning focus (neural nets, CNNs, transformers)",
+          "stages": [
+            "Math and Python Foundations for ML",
+            "Data Preparation and the ML Workflow",
+            "Neural Networks and PyTorch",
+            "Deep Learning Architectures: CNNs, RNNs and Transformers",
+            "Applied ML and Case Interviews"
+          ]
+        },
+        {
+          "id": "full-roadmap",
+          "label": "Full roadmap, including reinforcement learning and generative models",
+          "stages": [
+            "Math and Python Foundations for ML",
+            "Data Preparation and the ML Workflow",
+            "Supervised Learning Models",
+            "Model Evaluation, Validation and Tuning",
+            "Unsupervised Learning and Dimensionality Reduction",
+            "Neural Networks and PyTorch",
+            "Deep Learning Architectures: CNNs, RNNs and Transformers",
+            "Generative Models: Autoencoders and GANs",
+            "Reinforcement Learning",
+            "Applied ML and Case Interviews"
+          ]
+        }
+      ]
+    }
+  },
+  "budget": {
+    "daily_min": 90,
+    "days": [
+      "mon",
+      "tue",
+      "thu",
+      "sat"
+    ],
+    "review_min": 23,
+    "test_share": 0.4,
+    "weekly_slot": "sat"
+  },
+  "outcomes": [
+    {
+      "id": "o1",
+      "text": "Build a leakage-free data preparation pipeline",
+      "observable": "Given a raw tabular dataset, produce a scikit-learn pipeline that cleans, encodes and scales features, fitting every transform on the training split only"
+    },
+    {
+      "id": "o2",
+      "text": "Train, tune and compare classical models",
+      "observable": "For a stated tabular problem, fit at least three model families with cross-validated hyperparameter search and justify the chosen model in a short written comparison"
+    },
+    {
+      "id": "o3",
+      "text": "Choose and compute evaluation metrics that match the business cost",
+      "observable": "From a confusion matrix or prediction list, compute precision, recall, F1, ROC-AUC or RMSE by hand and pick the right metric and threshold for an imbalanced scenario"
+    },
+    {
+      "id": "o4",
+      "text": "Explain and implement neural network training",
+      "observable": "Derive the gradient-descent update for a small model, trace backpropagation through a two-layer network, and write a working PyTorch training loop with validation"
+    },
+    {
+      "id": "o5",
+      "text": "Select deep learning architectures for a data type",
+      "observable": "For image, sequence and text tasks, name the suitable architecture (CNN, LSTM, transformer), compute output shapes or parameter counts, and state its main limitation"
+    },
+    {
+      "id": "o6",
+      "text": "Run an end-to-end ML case interview under time",
+      "observable": "In 45 minutes, frame a product problem as an ML task, propose features, model, offline and online metrics, and name failure modes such as drift and leakage"
+    }
+  ],
+  "exclusions": [
+    {
+      "text": "Reinforcement learning (Q-learning, DQN, policy gradients, actor-critic)",
+      "why": "Rarely needed in general ML engineering jobs; a specialist track of its own"
+    },
+    {
+      "text": "Generative models in depth (GANs, VAEs, diffusion)",
+      "why": "Advanced research-heavy topics beyond what most ML job roles assess"
+    },
+    {
+      "text": "TensorFlow/Keras",
+      "why": "The course teaches one deep learning framework (PyTorch); concepts transfer directly"
+    },
+    {
+      "text": "LLM fine-tuning, prompt engineering and RAG systems",
+      "why": "A separate applied-LLM course; here transformers are covered as an architecture only"
+    },
+    {
+      "text": "Production MLOps infrastructure (Kubernetes, feature stores, model serving stacks)",
+      "why": "Deployment tooling is a separate course; only deployment risks are covered in the case interview"
+    },
+    {
+      "text": "Discrete mathematics and classical NLP preprocessing (stemming, lemmatization)",
+      "why": "Low payoff for modern ML job work compared with linear algebra, calculus and embeddings"
+    },
+    {
+      "text": "Python programming from scratch",
+      "why": "Learner level is 'some'; basic Python syntax and data structures are assumed"
+    }
+  ],
+  "committed_route": {
+    "version": 1,
+    "topics": [
+      "ml-vectors-dot-product",
+      "ml-matrix-multiplication",
+      "ml-matrix-inverse",
+      "ml-derivatives",
+      "ml-chain-rule",
+      "ml-gradient",
+      "ml-probability-basics",
+      "ml-descriptive-stats",
+      "ml-random-variables",
+      "ml-distributions",
+      "ml-inferential-stats",
+      "ml-numpy-arrays",
+      "ml-pandas-dataframes",
+      "ml-what-is-ml",
+      "ml-types-of-ml",
+      "ml-data-sources-formats",
+      "ml-train-test-split",
+      "ml-missing-values",
+      "ml-categorical-encoding",
+      "ml-feature-scaling",
+      "ml-feature-engineering",
+      "ml-sklearn-estimator-api",
+      "ml-data-leakage",
+      "ml-sklearn-pipeline",
+      "ml-linear-regression",
+      "ml-mse-normal-equation",
+      "ml-gradient-descent",
+      "ml-overfitting-underfitting",
+      "ml-regularization",
+      "ml-logistic-regression",
+      "ml-knn",
+      "ml-naive-bayes",
+      "ml-decision-trees",
+      "ml-tree-depth-overfitting",
+      "ml-bagging-ensembles",
+      "ml-random-forest",
+      "ml-gradient-boosting",
+      "ml-choosing-model-family",
+      "ml-confusion-matrix-accuracy",
+      "ml-precision-recall",
+      "ml-f1-score",
+      "ml-decision-threshold",
+      "ml-roc-auc",
+      "ml-log-loss",
+      "ml-regression-metrics",
+      "ml-validation-set",
+      "ml-bias-variance",
+      "ml-k-fold-cv",
+      "ml-hyperparameter-search",
+      "ml-tuning-pipelines",
+      "ml-class-imbalance",
+      "ml-pr-curve",
+      "ml-threshold-business-cost",
+      "ml-clustering-basics",
+      "ml-k-means",
+      "ml-choosing-k",
+      "ml-dimensionality-reduction",
+      "ml-pca",
+      "ml-perceptron",
+      "ml-mlp-forward-pass",
+      "ml-activation-functions",
+      "ml-softmax-cross-entropy",
+      "ml-backpropagation",
+      "ml-mini-batch-epochs",
+      "ml-momentum-adam",
+      "ml-vanishing-gradients",
+      "ml-batch-normalization",
+      "ml-dropout-weight-decay",
+      "ml-pytorch-tensors",
+      "ml-autograd",
+      "ml-nn-module-dataloader",
+      "ml-pytorch-training-loop",
+      "ml-convolution",
+      "ml-padding-stride",
+      "ml-pooling",
+      "ml-cnn-architecture",
+      "ml-image-classification",
+      "ml-transfer-learning",
+      "ml-tokenization",
+      "ml-embeddings",
+      "ml-rnn",
+      "ml-lstm",
+      "ml-attention",
+      "ml-self-attention",
+      "ml-multi-head-attention",
+      "ml-transformer",
+      "ml-choosing-architecture",
+      "ml-problem-framing",
+      "ml-baseline-model",
+      "ml-offline-online-metrics",
+      "ml-ab-testing",
+      "ml-feature-importance",
+      "ml-shap-values",
+      "ml-error-analysis",
+      "ml-data-drift",
+      "ml-recommendation-systems",
+      "ml-case-interview-framework",
+      "ml-case-fraud-detection"
+    ],
+    "from": {
+      "depth": "working",
+      "picks": {},
+      "kept_threads": [],
+      "diffs": []
+    }
+  },
+  "completion": {
+    "rule": "full-proof-or-kept",
+    "final": "final-test"
+  },
+  "sources": [
+    {
+      "id": "roadmap-machine-learning",
+      "kind": "roadmap.sh",
+      "ref": "https://roadmap.sh/machine-learning",
+      "fetched": "2026-11-17",
+      "hash": "67c8b90cee2a639b657d5cce3d8d5c994700bd77c6e3a3c43938506b7ed49efa"
+    },
+    {
+      "id": "ml-interviews",
+      "kind": "syllabus",
+      "ref": "https://raw.githubusercontent.com/alirezadir/Machine-Learning-Interviews/main/README.md",
+      "fetched": "2026-11-17",
+      "hash": "63e72c605945e2b2296612ce96bda3eee576404412b27e8ade91eaf42da124ea"
+    }
+  ],
+  "stages": [
+    {
+      "id": "ml-p1",
+      "title": "Math and Python Foundations for ML",
+      "outcome": [
+        "o1",
+        "o4"
+      ],
+      "units": [
+        "ml-u0-linear-algebra",
+        "ml-u1-calculus",
+        "ml-u2-prob-stats",
+        "ml-u3-numpy-pandas"
+      ],
+      "exam": "stage@1",
+      "provisional": false
+    },
+    {
+      "id": "ml-p2",
+      "title": "Data Preparation and the ML Workflow",
+      "outcome": [
+        "o1",
+        "o6"
+      ],
+      "units": [
+        "ml-u4-workflow",
+        "ml-u5-features",
+        "ml-u6-pipelines"
+      ],
+      "exam": "stage@1",
+      "provisional": true
+    },
+    {
+      "id": "ml-p3",
+      "title": "Supervised Learning Models",
+      "outcome": [
+        "o2",
+        "o4"
+      ],
+      "units": [
+        "ml-u7-linear-models",
+        "ml-u8-classifiers",
+        "ml-u9-trees-ensembles"
+      ],
+      "exam": "stage@1",
+      "provisional": true
+    },
+    {
+      "id": "ml-p4",
+      "title": "Model Evaluation, Validation and Tuning",
+      "outcome": [
+        "o2",
+        "o3"
+      ],
+      "units": [
+        "ml-u10-metrics",
+        "ml-u11-validation-tuning",
+        "ml-u12-imbalance-cost"
+      ],
+      "exam": "stage@1",
+      "provisional": true
+    },
+    {
+      "id": "ml-p5",
+      "title": "Unsupervised Learning and Dimensionality Reduction",
+      "outcome": [
+        "o2"
+      ],
+      "units": [
+        "ml-u13-clustering",
+        "ml-u14-dim-reduction"
+      ],
+      "exam": "stage@1",
+      "provisional": true
+    },
+    {
+      "id": "ml-p6",
+      "title": "Neural Networks and PyTorch",
+      "outcome": [
+        "o4"
+      ],
+      "units": [
+        "ml-u15-nn-basics",
+        "ml-u16-nn-training",
+        "ml-u17-pytorch"
+      ],
+      "exam": "stage@1",
+      "provisional": true
+    },
+    {
+      "id": "ml-p7",
+      "title": "Deep Learning Architectures: CNNs, RNNs and Transformers",
+      "outcome": [
+        "o5"
+      ],
+      "units": [
+        "ml-u18-cnns",
+        "ml-u19-sequences",
+        "ml-u20-attention"
+      ],
+      "exam": "stage@1",
+      "provisional": true
+    },
+    {
+      "id": "ml-p8",
+      "title": "Applied ML and Case Interviews",
+      "outcome": [
+        "o3",
+        "o6"
+      ],
+      "units": [
+        "ml-u21-framing",
+        "ml-u22-explain-monitor",
+        "ml-u23-case-interviews"
+      ],
+      "exam": null,
+      "provisional": true
+    }
+  ],
+  "placements": {
+    "ml-vectors-dot-product": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u0-linear-algebra",
+      "order": 1,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-matrix-multiplication": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u0-linear-algebra",
+      "order": 2,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-matrix-inverse": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "via": [
+          "ml-mse-normal-equation"
+        ],
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u0-linear-algebra",
+      "order": 3,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-eigenvectors": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.3883,
+        "terms": {
+          "spine": 0.4,
+          "support": 0.3333,
+          "fanout": 0.3,
+          "lens": 0.55,
+          "lens_reason": "Needed to understand PCA later; a common conceptual interview question."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u0-linear-algebra",
+      "order": 4,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-svd": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.2633,
+        "terms": {
+          "spine": 0.4,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.3,
+          "lens_reason": "Enrichment: good to recognise, rarely required on the job."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u0-linear-algebra",
+      "order": 5,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-derivatives": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u1-calculus",
+      "order": 6,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-chain-rule": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u1-calculus",
+      "order": 7,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-gradient": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u1-calculus",
+      "order": 8,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-probability-basics": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "via": [
+          "ml-decision-trees"
+        ],
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u2-prob-stats",
+      "order": 9,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-bayes-theorem": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.3483,
+        "terms": {
+          "spine": 0.4,
+          "support": 0.3333,
+          "fanout": 0.1,
+          "lens": 0.6,
+          "lens_reason": "A favourite interview puzzle and the intuition behind imbalanced metrics."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u2-prob-stats",
+      "order": 10,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-descriptive-stats": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u2-prob-stats",
+      "order": 11,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-random-variables": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o6",
+        "via": [
+          "ml-ab-testing",
+          "ml-inferential-stats",
+          "ml-distributions"
+        ],
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u2-prob-stats",
+      "order": 12,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-distributions": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o6",
+        "via": [
+          "ml-ab-testing",
+          "ml-inferential-stats"
+        ],
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u2-prob-stats",
+      "order": 13,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-inferential-stats": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o6",
+        "via": [
+          "ml-ab-testing"
+        ],
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u2-prob-stats",
+      "order": 14,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-numpy-arrays": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u3-numpy-pandas",
+      "order": 15,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-broadcasting": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.3333,
+        "terms": {
+          "spine": 0.4,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.65,
+          "lens_reason": "Broadcasting bugs are silent; knowing the rule saves hours of debugging."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u3-numpy-pandas",
+      "order": 16,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-pandas-dataframes": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u3-numpy-pandas",
+      "order": 17,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-data-visualization": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.2733,
+        "terms": {
+          "spine": 0.4,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.35,
+          "lens_reason": "Quick exploratory plots help, but interviews rarely test them."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u3-numpy-pandas",
+      "order": 18,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-what-is-ml": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u4-workflow",
+      "order": 19,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-types-of-ml": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o6",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u4-workflow",
+      "order": 20,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-engineer-workflow": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.3033,
+        "terms": {
+          "spine": 0.4,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.5,
+          "lens_reason": "Useful for 'walk me through a project' questions; light on testable detail."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u4-workflow",
+      "order": 21,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-data-sources-formats": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.4633,
+        "terms": {
+          "spine": 1,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.4,
+          "lens_reason": "Practical day-one knowledge; rarely the focus of interviews."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u4-workflow",
+      "order": 22,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-train-test-split": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u4-workflow",
+      "order": 23,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-missing-values": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u5-features",
+      "order": 24,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-categorical-encoding": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u5-features",
+      "order": 25,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-feature-scaling": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u5-features",
+      "order": 26,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-feature-engineering": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o6",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u5-features",
+      "order": 27,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-feature-selection": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.3033,
+        "terms": {
+          "spine": 0.4,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.5,
+          "lens_reason": "Comes up as a follow-up question; less central than cleaning and leakage."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u5-features",
+      "order": 28,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-sklearn-estimator-api": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u6-pipelines",
+      "order": 29,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-data-leakage": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u6-pipelines",
+      "order": 30,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-sklearn-pipeline": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u6-pipelines",
+      "order": 31,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-linear-regression": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u7-linear-models",
+      "order": 32,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-mse-normal-equation": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u7-linear-models",
+      "order": 33,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-gradient-descent": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u7-linear-models",
+      "order": 34,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-polynomial-regression": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.3033,
+        "terms": {
+          "spine": 0.4,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.5,
+          "lens_reason": "A clean way to see nonlinearity and overfitting; occasionally asked directly."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u7-linear-models",
+      "order": 35,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-overfitting-underfitting": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u7-linear-models",
+      "order": 36,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-regularization": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u7-linear-models",
+      "order": 37,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-logistic-regression": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u8-classifiers",
+      "order": 38,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-knn": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "via": [
+          "ml-choosing-model-family"
+        ],
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u8-classifiers",
+      "order": 39,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-naive-bayes": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.4733,
+        "terms": {
+          "spine": 1,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.45,
+          "lens_reason": "A fast text-classification baseline that interviewers use to test Bayes reasoning."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u8-classifiers",
+      "order": 40,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-svm-margin": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.3383,
+        "terms": {
+          "spine": 0.4,
+          "support": 0.3333,
+          "fanout": 0.1,
+          "lens": 0.55,
+          "lens_reason": "Margins and C come up in interviews even though SVMs are less used in production."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u8-classifiers",
+      "order": 41,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-svm-kernels": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.2933,
+        "terms": {
+          "spine": 0.4,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.45,
+          "lens_reason": "Kernel trick is a classic interview concept; rarely your production choice."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u8-classifiers",
+      "order": 42,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-decision-trees": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u9-trees-ensembles",
+      "order": 43,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-tree-depth-overfitting": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "via": [
+          "ml-bagging-ensembles"
+        ],
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u9-trees-ensembles",
+      "order": 44,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-bagging-ensembles": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u9-trees-ensembles",
+      "order": 45,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-random-forest": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u9-trees-ensembles",
+      "order": 46,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-gradient-boosting": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u9-trees-ensembles",
+      "order": 47,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-choosing-model-family": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u9-trees-ensembles",
+      "order": 48,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-confusion-matrix-accuracy": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o3",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u10-metrics",
+      "order": 49,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-precision-recall": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o3",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u10-metrics",
+      "order": 50,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-f1-score": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o3",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u10-metrics",
+      "order": 51,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-decision-threshold": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o3",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u10-metrics",
+      "order": 52,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-roc-auc": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o3",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u10-metrics",
+      "order": 53,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-log-loss": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "via": [
+          "ml-pytorch-training-loop",
+          "ml-softmax-cross-entropy"
+        ],
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u10-metrics",
+      "order": 54,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-regression-metrics": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o3",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u10-metrics",
+      "order": 55,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-validation-set": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u11-validation-tuning",
+      "order": 56,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-bias-variance": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5533,
+        "terms": {
+          "spine": 1,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.85,
+          "lens_reason": "A classic interview question and the lens for diagnosing any underperforming model."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u11-validation-tuning",
+      "order": 57,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-k-fold-cv": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u11-validation-tuning",
+      "order": 58,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-hyperparameter-search": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u11-validation-tuning",
+      "order": 59,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-tuning-pipelines": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o2",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u11-validation-tuning",
+      "order": 60,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-class-imbalance": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o3",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u12-imbalance-cost",
+      "order": 61,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-pr-curve": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o3",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u12-imbalance-cost",
+      "order": 62,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-threshold-business-cost": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o3",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u12-imbalance-cost",
+      "order": 63,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-clustering-basics": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.6033,
+        "terms": {
+          "spine": 1,
+          "support": 0.3333,
+          "fanout": 0.4,
+          "lens": 0.6,
+          "lens_reason": "Segmentation questions come up in ML interviews and case studies; knowing that scaling changes clusters is a common check."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u13-clustering",
+      "order": 64,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-k-means": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.4033,
+        "terms": {
+          "spine": 0.4,
+          "support": 0.3333,
+          "fanout": 0.2,
+          "lens": 0.75,
+          "lens_reason": "K-means is the clustering algorithm interviewers ask you to explain or code from scratch."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u13-clustering",
+      "order": 65,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-choosing-k": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5033,
+        "terms": {
+          "spine": 1,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Choosing k is the follow-up question after any k-means answer in an interview."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u13-clustering",
+      "order": 66,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-hierarchical-clustering": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.2933,
+        "terms": {
+          "spine": 0.4,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.45,
+          "lens_reason": "Asked less than k-means, but linkage and dendrogram questions appear in data scientist screens."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u13-clustering",
+      "order": 67,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-gaussian-mixture": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.2933,
+        "terms": {
+          "spine": 0.4,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.45,
+          "lens_reason": "Shows up as the 'soft k-means' follow-up and links clustering to probability, which interviewers like."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u13-clustering",
+      "order": 68,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-dimensionality-reduction": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5683,
+        "terms": {
+          "spine": 1,
+          "support": 0.3333,
+          "fanout": 0.3,
+          "lens": 0.55,
+          "lens_reason": "The curse of dimensionality is a standard conceptual interview question."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u14-dim-reduction",
+      "order": 69,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-pca": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.4033,
+        "terms": {
+          "spine": 0.4,
+          "support": 0.3333,
+          "fanout": 0.2,
+          "lens": 0.75,
+          "lens_reason": "PCA is the dimensionality reduction method nearly every ML interview asks about, often with eigenvector follow-ups."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u14-dim-reduction",
+      "order": 70,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-explained-variance": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.3233,
+        "terms": {
+          "spine": 0.4,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Computing explained variance by hand is a common quick numeric interview check."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u14-dim-reduction",
+      "order": 71,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-pca-in-practice": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.3233,
+        "terms": {
+          "spine": 0.4,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Using PCA correctly in a pipeline and knowing when not to use it is what job tasks and interviews check."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u14-dim-reduction",
+      "order": 72,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-perceptron": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.4833,
+        "terms": {
+          "spine": 1,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.5,
+          "lens_reason": "Interviewers use it as a warm-up, and XOR is the classic reason hidden layers exist."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u15-nn-basics",
+      "order": 73,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-mlp-forward-pass": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u15-nn-basics",
+      "order": 74,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-activation-functions": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "via": [
+          "ml-backpropagation"
+        ],
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u15-nn-basics",
+      "order": 75,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-softmax-cross-entropy": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "via": [
+          "ml-pytorch-training-loop"
+        ],
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u15-nn-basics",
+      "order": 76,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-backpropagation": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u15-nn-basics",
+      "order": 77,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-mini-batch-epochs": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u16-nn-training",
+      "order": 78,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-momentum-adam": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5233,
+        "terms": {
+          "spine": 1,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.7,
+          "lens_reason": "\"How does Adam work?\" is a frequent interview question, and you choose an optimizer in every project."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u16-nn-training",
+      "order": 79,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-vanishing-gradients": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o5",
+        "via": [
+          "ml-lstm",
+          "ml-rnn"
+        ],
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u16-nn-training",
+      "order": 80,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-batch-normalization": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5033,
+        "terms": {
+          "spine": 1,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Common in CNN interviews, and a frequent source of train/eval bugs."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u16-nn-training",
+      "order": 81,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-dropout-weight-decay": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5133,
+        "terms": {
+          "spine": 1,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.65,
+          "lens_reason": "These are the go-to fixes when your network overfits, and interviewers ask about them often."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u16-nn-training",
+      "order": 82,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-diagnosing-training": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.3433,
+        "terms": {
+          "spine": 0.4,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.7,
+          "lens_reason": "Debugging training is daily ML engineering work and a common scenario question."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u16-nn-training",
+      "order": 83,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-pytorch-tensors": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "via": [
+          "ml-autograd"
+        ],
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u17-pytorch",
+      "order": 84,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-autograd": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u17-pytorch",
+      "order": 85,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-nn-module-dataloader": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u17-pytorch",
+      "order": 86,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-pytorch-training-loop": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o4",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u17-pytorch",
+      "order": 87,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-convolution": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o5",
+        "via": [
+          "ml-padding-stride"
+        ],
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u18-cnns",
+      "order": 88,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-padding-stride": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o5",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u18-cnns",
+      "order": 89,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-pooling": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o5",
+        "via": [
+          "ml-cnn-architecture"
+        ],
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u18-cnns",
+      "order": 90,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-cnn-architecture": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o5",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u18-cnns",
+      "order": 91,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-image-classification": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5383,
+        "terms": {
+          "spine": 1,
+          "support": 0.3333,
+          "fanout": 0.1,
+          "lens": 0.65,
+          "lens_reason": "Image classification is the canonical CNN task used in applied ML discussions."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u18-cnns",
+      "order": 92,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-transfer-learning": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5433,
+        "terms": {
+          "spine": 1,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.8,
+          "lens_reason": "Most real image projects start from a pretrained model, so this is a frequent practical interview question."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u18-cnns",
+      "order": 93,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-tokenization": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o5",
+        "via": [
+          "ml-transformer",
+          "ml-embeddings"
+        ],
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u19-sequences",
+      "order": 94,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-embeddings": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o5",
+        "via": [
+          "ml-transformer"
+        ],
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u19-sequences",
+      "order": 95,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-rnn": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o5",
+        "via": [
+          "ml-lstm"
+        ],
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u19-sequences",
+      "order": 96,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-lstm": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o5",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u19-sequences",
+      "order": 97,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-gru": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.3033,
+        "terms": {
+          "spine": 0.4,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.5,
+          "lens_reason": "GRU vs LSTM is a common short comparison question, usually asked alongside LSTMs."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u19-sequences",
+      "order": 98,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-attention": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o5",
+        "via": [
+          "ml-transformer",
+          "ml-multi-head-attention",
+          "ml-self-attention"
+        ],
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u20-attention",
+      "order": 99,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-self-attention": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o5",
+        "via": [
+          "ml-transformer",
+          "ml-multi-head-attention"
+        ],
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u20-attention",
+      "order": 100,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-multi-head-attention": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o5",
+        "via": [
+          "ml-transformer"
+        ],
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u20-attention",
+      "order": 101,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-transformer": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o5",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u20-attention",
+      "order": 102,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-choosing-architecture": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o5",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u20-attention",
+      "order": 103,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-problem-framing": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o6",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u21-framing",
+      "order": 104,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-baseline-model": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o6",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u21-framing",
+      "order": 105,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-offline-online-metrics": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o6",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u21-framing",
+      "order": 106,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-ab-testing": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o6",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u21-framing",
+      "order": 107,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-feature-importance": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5283,
+        "terms": {
+          "spine": 1,
+          "support": 0.3333,
+          "fanout": 0.1,
+          "lens": 0.6,
+          "lens_reason": "Explaining what drives a model is a common follow-up question and a quick leakage detector."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u22-explain-monitor",
+      "order": 108,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-shap-values": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.4933,
+        "terms": {
+          "spine": 1,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.55,
+          "lens_reason": "SHAP is the explainability tool most ML teams use; knowing its additivity is a frequent interview check."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u22-explain-monitor",
+      "order": 109,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-error-analysis": {
+      "topic_version": 1,
+      "tier": "recommended",
+      "why": {
+        "rule": "score",
+        "score": 0.5033,
+        "terms": {
+          "spine": 1,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.6,
+          "lens_reason": "Naming slice failures and feedback loops makes a case answer stand out."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u22-explain-monitor",
+      "order": 110,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-data-drift": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o6",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u22-explain-monitor",
+      "order": 111,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-recommendation-systems": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o6",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u23-case-interviews",
+      "order": 112,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-collaborative-filtering": {
+      "topic_version": 1,
+      "tier": "optional",
+      "why": {
+        "rule": "score",
+        "score": 0.3333,
+        "terms": {
+          "spine": 0.4,
+          "support": 0.3333,
+          "fanout": 0,
+          "lens": 0.65,
+          "lens_reason": "Collaborative filtering is the classic recommender building block interviewers probe."
+        },
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u23-case-interviews",
+      "order": 113,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-case-interview-framework": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o6",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u23-case-interviews",
+      "order": 114,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    },
+    "ml-case-fraud-detection": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o3",
+        "sources": [
+          "roadmap-machine-learning"
+        ]
+      },
+      "unit": "ml-u23-case-interviews",
+      "order": 115,
+      "status": "planned",
+      "badges": [
+        "roadmap.sh"
+      ]
+    }
+  },
+  "groups": {},
+  "cadence": {
+    "recall_thresholds": [
+      10,
+      15,
+      20,
+      30
+    ],
+    "recall_repeat": 30,
+    "small_course": false,
+    "mocks": "end",
+    "interview_rounds": false
+  },
+  "resolution": {
+    "units_cut_for": [
+      "ml-p1"
+    ],
+    "written": []
+  },
+  "overrides": []
+}

@@ -6,6 +6,8 @@ import { at, readJson, writeJson, sha256, loadCourseBundle, schemaChecks, readCo
 import { lint, blocking } from '../app/core/lint.js';
 import { migrateStrata } from '../app/core/migrate.js';
 import { compile } from '../app/core/compile.js';
+import { architect, fetchText, outputValidator } from './architect.mjs';
+import { makeAgent, probe } from './agent.mjs';
 
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (name, dflt) => { const i = rest.indexOf(`--${name}`); return i >= 0 ? rest[i + 1] : dflt; };
@@ -19,6 +21,7 @@ function validate() {
   const results = lint(bundle, { phases });
   const blockers = blocking(results);
   const schemaErrors = schema.filter((s) => s.errors.length);
+
   if (has('json')) {
     console.log(JSON.stringify({ course: courseId, schema, lints: results, blocking: blockers.length }, null, 2));
   } else {
@@ -80,7 +83,7 @@ function compileCmd() {
   if (errors.length) throw new Error(`compiled output fails its schema:\n${errors.join('\n')}`);
   writeJson(join(dir, 'course.json'), out.course);
   writeJson(join(dir, 'sketch.json'), out.sketch);
-  if (has('units')) for (const u of Object.values(out.units)) if (!existsSync(join(unitDir, `${u.id}.json`))) writeJson(join(unitDir, `${u.id}.json`), u);
+  if (has('units')) for (const u of Object.values(out.units)) if (!existsSync(join(unitDir, `${u.id}.json`)) || readJson(join(unitDir, `${u.id}.json`)).status === 'stub') writeJson(join(unitDir, `${u.id}.json`), u);
   const tiers = out.sketch.tiers;
   console.log(`adhy compile · ${out.course.id}: ${out.course.stages.length} stages, ${Object.keys(out.units).length} units, ${Object.keys(out.course.placements).length} topics (${tiers.must} must / ${tiers.recommended} recommended / ${tiers.optional} optional), route ${out.course.committed_route.topics.length}`);
   console.log(`forecast (estimate): ${out.sketch.forecast.median_weeks} weeks, ${out.sketch.forecast.binding} binds`);
@@ -88,8 +91,47 @@ function compileCmd() {
   process.exitCode = blocking(results).length ? 1 : 0;
 }
 
-const COMMANDS = { validate, 'migrate-strata': migrateStrataCmd, compile: compileCmd };
+async function architectCmd() {
+  const goal = flag('goal');
+  if (!goal) throw new Error('architect needs --goal "<goal>"');
+  const criticVendor = flag('critic', 'auto');
+  const log = (m) => console.log(m);
+  const p = await probe('claude');
+  if (!p.ok) {
+    console.log(`Background generation unavailable for claude: ${p.reason}`);
+    console.log('Headless refused: open Claude Code in desk/ and run the adhy-scout, adhy-architect and adhy-critic skills interactively (/adhy-work arrives in step 10).');
+    process.exitCode = 2;
+    return;
+  }
+  log(`probe · claude headless ok (${p.model})`);
+  let critic = null;
+  if (criticVendor !== 'none') {
+    const want = criticVendor === 'auto' ? 'codex' : criticVendor;
+    const cp = want === 'codex' ? await probe('codex') : { ok: true };
+    const vendor = cp.ok ? want : 'claude';
+    log(`probe · critic on ${vendor}${cp.ok ? '' : ` (codex unavailable: ${cp.reason?.slice(0, 120)})`}`);
+    critic = makeAgent({ vendor, validate: outputValidator(), log, effort: flag('critic-effort', 'high'), cacheDir: at('desk', 'cache') });
+  }
+  const days = flag('days')?.split(',');
+  const num = (x) => (x == null ? undefined : Number(x));
+  const out = flag('out');
+  const r = await architect({
+    goal, courseId: flag('id'), outDir: out ? at(out) : undefined, writeAtlas: !out, roadmap: flag('roadmap'),
+    overrides: { level: flag('level'), target: flag('target'), depth: flag('depth'), daily_min: num(flag('daily')), days },
+    agent: makeAgent({ vendor: 'claude', validate: outputValidator(), log, model: flag('model'), cacheDir: at('desk', 'cache') }), critic, fetchText, log,
+    maxLintRounds: num(flag('lint-rounds')) ?? 2, maxCriticRounds: num(flag('critic-rounds')) ?? 2,
+  });
+  const rep = r.report;
+  console.log(`\nadhy architect · ${rep.course}: ${rep.shape.stages} stages, ${rep.shape.units} units, ${rep.shape.topics} topics (${rep.shape.tiers.must}/${rep.shape.tiers.recommended}/${rep.shape.tiers.optional}), route ${rep.shape.route}, scope ${rep.shape.scope}`);
+  for (const l of rep.lints) console.log(`  ${{ pass: '✓', warn: '!', fail: '✗' }[l.result]} ${l.id.padEnd(3)} ${l.detail}`);
+  console.log(`tokens: in ${rep.tokens.input} + cache read ${rep.tokens.cache_read} + cache write ${rep.tokens.cache_write}, out ${rep.tokens.output} · ${rep.minutes} min · ${rep.calls.length} calls`);
+  if (rep.gap) { console.log(`GAP (${rep.gap.kind}):`); for (const g of rep.gap.failures || rep.gap.findings) console.log(`  ${g.id} ${g.target}: ${g.message || g.claim}`); }
+  if (rep.schema_errors.length) console.log(`schema errors:\n  ${rep.schema_errors.join('\n  ')}`);
+  process.exitCode = rep.gap || rep.schema_errors.length ? 1 : 0;
+}
+
+const COMMANDS = { validate, 'migrate-strata': migrateStrataCmd, compile: compileCmd, architect: architectCmd };
 if (!COMMANDS[cmd]) {
-  console.log('usage: node tools/adhy.mjs <validate [--course id] [--phase S,U,T] [--json] | migrate-strata [--from file] [--map file] | compile [dir] [--course id] [--units]>');
+  console.log('usage: node tools/adhy.mjs <validate [--course id] [--phase S,U,T] [--json] | migrate-strata [--from file] [--map file] | compile [dir] [--course id] [--units] | architect --goal "<goal>" [--id id] [--out dir] [--critic auto|codex|claude|none] [--level|--target|--depth|--daily|--days a,b]>');
   process.exitCode = cmd ? 1 : 0;
-} else COMMANDS[cmd]();
+} else Promise.resolve(COMMANDS[cmd]()).catch((e) => { console.error(e.stack || e); process.exitCode = 1; });

@@ -1,0 +1,355 @@
+{
+  "course": {
+    "id": "machine-learning",
+    "title": "Machine Learning for the Job: From Data to Deep Learning",
+    "archetype": "field",
+    "unit_prefix": "ml",
+    "first_unit": 0
+  },
+  "outcomes": [
+    {
+      "id": "o1",
+      "text": "Build a leakage-free data preparation pipeline",
+      "observable": "Given a raw tabular dataset, produce a scikit-learn pipeline that cleans, encodes and scales features, fitting every transform on the training split only"
+    },
+    {
+      "id": "o2",
+      "text": "Train, tune and compare classical models",
+      "observable": "For a stated tabular problem, fit at least three model families with cross-validated hyperparameter search and justify the chosen model in a short written comparison"
+    },
+    {
+      "id": "o3",
+      "text": "Choose and compute evaluation metrics that match the business cost",
+      "observable": "From a confusion matrix or prediction list, compute precision, recall, F1, ROC-AUC or RMSE by hand and pick the right metric and threshold for an imbalanced scenario"
+    },
+    {
+      "id": "o4",
+      "text": "Explain and implement neural network training",
+      "observable": "Derive the gradient-descent update for a small model, trace backpropagation through a two-layer network, and write a working PyTorch training loop with validation"
+    },
+    {
+      "id": "o5",
+      "text": "Select deep learning architectures for a data type",
+      "observable": "For image, sequence and text tasks, name the suitable architecture (CNN, LSTM, transformer), compute output shapes or parameter counts, and state its main limitation"
+    },
+    {
+      "id": "o6",
+      "text": "Run an end-to-end ML case interview under time",
+      "observable": "In 45 minutes, frame a product problem as an ML task, propose features, model, offline and online metrics, and name failure modes such as drift and leakage"
+    }
+  ],
+  "exclusions": [
+    {
+      "text": "Reinforcement learning (Q-learning, DQN, policy gradients, actor-critic)",
+      "why": "Rarely needed in general ML engineering jobs; a specialist track of its own"
+    },
+    {
+      "text": "Generative models in depth (GANs, VAEs, diffusion)",
+      "why": "Advanced research-heavy topics beyond what most ML job roles assess"
+    },
+    {
+      "text": "TensorFlow/Keras",
+      "why": "The course teaches one deep learning framework (PyTorch); concepts transfer directly"
+    },
+    {
+      "text": "LLM fine-tuning, prompt engineering and RAG systems",
+      "why": "A separate applied-LLM course; here transformers are covered as an architecture only"
+    },
+    {
+      "text": "Production MLOps infrastructure (Kubernetes, feature stores, model serving stacks)",
+      "why": "Deployment tooling is a separate course; only deployment risks are covered in the case interview"
+    },
+    {
+      "text": "Discrete mathematics and classical NLP preprocessing (stemming, lemmatization)",
+      "why": "Low payoff for modern ML job work compared with linear algebra, calculus and embeddings"
+    },
+    {
+      "text": "Python programming from scratch",
+      "why": "Learner level is 'some'; basic Python syntax and data structures are assumed"
+    }
+  ],
+  "stages": [
+    {
+      "id": "ml-p1",
+      "title": "Math and Python Foundations for ML",
+      "outcome": [
+        "o1",
+        "o4"
+      ],
+      "assumes": [
+        "python syntax",
+        "python functions",
+        "lists and dictionaries",
+        "high-school algebra"
+      ],
+      "provides": [
+        "vector",
+        "matrix",
+        "dot product",
+        "matrix multiplication",
+        "eigenvector",
+        "derivative",
+        "partial derivative",
+        "chain rule",
+        "gradient",
+        "probability",
+        "conditional probability",
+        "bayes' theorem",
+        "random variable",
+        "normal distribution",
+        "mean",
+        "variance",
+        "standard deviation",
+        "numpy array",
+        "broadcasting",
+        "pandas dataframe"
+      ],
+      "topic_estimate": 16,
+      "foundation": true
+    },
+    {
+      "id": "ml-p2",
+      "title": "Data Preparation and the ML Workflow",
+      "outcome": [
+        "o1",
+        "o6"
+      ],
+      "assumes": [
+        "numpy array",
+        "pandas dataframe",
+        "mean",
+        "standard deviation",
+        "vector"
+      ],
+      "provides": [
+        "supervised learning",
+        "unsupervised learning",
+        "feature",
+        "label",
+        "training set",
+        "test set",
+        "train/test split",
+        "data leakage",
+        "missing value imputation",
+        "one-hot encoding",
+        "feature scaling",
+        "standardization",
+        "feature engineering",
+        "scikit-learn estimator",
+        "scikit-learn pipeline"
+      ],
+      "topic_estimate": 12
+    },
+    {
+      "id": "ml-p3",
+      "title": "Supervised Learning Models",
+      "outcome": [
+        "o2",
+        "o4"
+      ],
+      "assumes": [
+        "gradient",
+        "partial derivative",
+        "matrix multiplication",
+        "probability",
+        "feature",
+        "label",
+        "training set",
+        "test set",
+        "feature scaling",
+        "scikit-learn estimator"
+      ],
+      "provides": [
+        "linear regression",
+        "mean squared error",
+        "gradient descent",
+        "learning rate",
+        "overfitting",
+        "underfitting",
+        "regularization",
+        "ridge regression",
+        "lasso",
+        "logistic regression",
+        "sigmoid",
+        "k-nearest neighbors",
+        "support vector machine",
+        "decision tree",
+        "gini impurity",
+        "random forest",
+        "gradient boosting",
+        "ensemble"
+      ],
+      "topic_estimate": 16
+    },
+    {
+      "id": "ml-p4",
+      "title": "Model Evaluation, Validation and Tuning",
+      "outcome": [
+        "o2",
+        "o3"
+      ],
+      "assumes": [
+        "logistic regression",
+        "linear regression",
+        "overfitting",
+        "train/test split",
+        "data leakage",
+        "scikit-learn pipeline"
+      ],
+      "provides": [
+        "bias-variance tradeoff",
+        "confusion matrix",
+        "accuracy",
+        "precision",
+        "recall",
+        "f1 score",
+        "roc curve",
+        "roc-auc",
+        "log loss",
+        "rmse",
+        "decision threshold",
+        "class imbalance",
+        "k-fold cross-validation",
+        "validation set",
+        "hyperparameter",
+        "grid search",
+        "random search"
+      ],
+      "topic_estimate": 13
+    },
+    {
+      "id": "ml-p5",
+      "title": "Unsupervised Learning and Dimensionality Reduction",
+      "outcome": [
+        "o2"
+      ],
+      "assumes": [
+        "eigenvector",
+        "variance",
+        "standardization",
+        "unsupervised learning",
+        "feature scaling"
+      ],
+      "provides": [
+        "clustering",
+        "k-means",
+        "hierarchical clustering",
+        "gaussian mixture model",
+        "silhouette score",
+        "dimensionality reduction",
+        "principal component analysis",
+        "explained variance"
+      ],
+      "topic_estimate": 8
+    },
+    {
+      "id": "ml-p6",
+      "title": "Neural Networks and PyTorch",
+      "outcome": [
+        "o4"
+      ],
+      "assumes": [
+        "chain rule",
+        "gradient descent",
+        "learning rate",
+        "logistic regression",
+        "sigmoid",
+        "mean squared error",
+        "log loss",
+        "overfitting",
+        "validation set",
+        "regularization"
+      ],
+      "provides": [
+        "perceptron",
+        "multi-layer perceptron",
+        "forward propagation",
+        "backpropagation",
+        "activation function",
+        "relu",
+        "softmax",
+        "cross-entropy loss",
+        "sgd with momentum",
+        "adam optimizer",
+        "mini-batch",
+        "epoch",
+        "dropout",
+        "batch normalization",
+        "vanishing gradients",
+        "pytorch tensor",
+        "autograd",
+        "training loop"
+      ],
+      "topic_estimate": 14
+    },
+    {
+      "id": "ml-p7",
+      "title": "Deep Learning Architectures: CNNs, RNNs and Transformers",
+      "outcome": [
+        "o5"
+      ],
+      "assumes": [
+        "multi-layer perceptron",
+        "backpropagation",
+        "softmax",
+        "cross-entropy loss",
+        "vanishing gradients",
+        "pytorch tensor",
+        "training loop",
+        "dot product"
+      ],
+      "provides": [
+        "convolution",
+        "padding",
+        "stride",
+        "pooling",
+        "convolutional neural network",
+        "transfer learning",
+        "image classification",
+        "recurrent neural network",
+        "lstm",
+        "gru",
+        "tokenization",
+        "embedding",
+        "attention",
+        "self-attention",
+        "multi-head attention",
+        "transformer"
+      ],
+      "topic_estimate": 15
+    },
+    {
+      "id": "ml-p8",
+      "title": "Applied ML and Case Interviews",
+      "outcome": [
+        "o3",
+        "o6"
+      ],
+      "assumes": [
+        "data leakage",
+        "feature engineering",
+        "gradient boosting",
+        "precision",
+        "recall",
+        "roc-auc",
+        "k-fold cross-validation",
+        "embedding",
+        "transformer"
+      ],
+      "provides": [
+        "ml problem framing",
+        "offline metric",
+        "online metric",
+        "a/b test",
+        "baseline model",
+        "feature importance",
+        "shap values",
+        "recommendation system",
+        "collaborative filtering",
+        "data drift",
+        "ml case interview"
+      ],
+      "topic_estimate": 10
+    }
+  ]
+}

@@ -1,0 +1,1265 @@
+{
+  "stage": {
+    "id": "ml-p4",
+    "title": "Model Evaluation, Validation and Tuning",
+    "outcome": [
+      "o2",
+      "o3"
+    ],
+    "assumes": [
+      "logistic regression",
+      "linear regression",
+      "overfitting",
+      "train/test split",
+      "data leakage",
+      "scikit-learn pipeline"
+    ],
+    "provides": [
+      "bias-variance tradeoff",
+      "confusion matrix",
+      "accuracy",
+      "precision",
+      "recall",
+      "f1 score",
+      "roc curve",
+      "roc-auc",
+      "log loss",
+      "rmse",
+      "decision threshold",
+      "class imbalance",
+      "k-fold cross-validation",
+      "validation set",
+      "hyperparameter",
+      "grid search",
+      "random search"
+    ]
+  },
+  "sections": [
+    {
+      "id": "metrics",
+      "title": "Classification and Regression Metrics",
+      "rank": 1,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "metrics-to-evaluate"
+      }
+    },
+    {
+      "id": "validation-tuning",
+      "title": "Validation, Cross-Validation and Hyperparameter Tuning",
+      "rank": 2,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "validation-techniques"
+      }
+    },
+    {
+      "id": "imbalance-cost",
+      "title": "Imbalanced Data and Cost-Aware Thresholds",
+      "rank": 3
+    }
+  ],
+  "topics": [
+    {
+      "id": "ml-confusion-matrix-accuracy",
+      "title": "The Confusion Matrix and Accuracy",
+      "size": "standard",
+      "est_min": 28,
+      "section": "metrics",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-confusion-matrix-cells",
+          "statement": "A binary confusion matrix crosses actual label with predicted label into four counts: true positives, false positives, false negatives and true negatives."
+        },
+        {
+          "id": "kc-accuracy-formula",
+          "statement": "Accuracy = (TP + TN) / (TP + TN + FP + FN), the fraction of all predictions that are correct."
+        },
+        {
+          "id": "kc-accuracy-paradox",
+          "statement": "On data with 99% negatives, a model that always predicts negative scores 99% accuracy while finding zero positives, so accuracy misleads on imbalanced data."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o3",
+          "reason": "Every classification metric in o3 is computed from confusion-matrix counts."
+        }
+      ],
+      "requires": [],
+      "suggests": [],
+      "confusable_with": [
+        "ml-precision-recall"
+      ],
+      "introduces": [
+        "confusion matrix",
+        "true positive",
+        "false positive",
+        "false negative",
+        "true negative",
+        "accuracy"
+      ],
+      "uses": [
+        "classification task",
+        "label",
+        "prediction"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "metrics-to-evaluate/confusion-matrix"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "metrics-to-evaluate/accuracy"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "what-is-model-evaluation/what-is-model-evaluation"
+        }
+      ],
+      "problem_ideas": [
+        "Given 1,000 emails with 50 spam, a filter flags 60 of which 40 are spam: fill in all four confusion-matrix cells.",
+        "Compute accuracy from a confusion matrix with TP=30, FP=10, FN=20, TN=940 and explain why it looks good.",
+        "A fraud model that always says 'legit' on 0.5% fraud data: what is its accuracy and how many frauds does it catch?",
+        "Swap which class is called 'positive' in a matrix and show which cells move.",
+        "Read a 3-class confusion matrix and identify the most common confusion between two classes.",
+        "Write a function that builds a 2x2 confusion matrix from lists of true and predicted labels."
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "Multiclass confusion matrices and normalising by row"
+        },
+        {
+          "kind": "history",
+          "title": "Where 'confusion matrix' came from in signal detection"
+        }
+      ],
+      "lens": {
+        "score": 0.9,
+        "reason": "Interviewers routinely hand you a confusion matrix and ask what it tells you."
+      }
+    },
+    {
+      "id": "ml-precision-recall",
+      "title": "Precision and Recall",
+      "size": "standard",
+      "est_min": 28,
+      "section": "metrics",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-precision-formula",
+          "statement": "Precision = TP / (TP + FP): of everything predicted positive, the fraction that is actually positive."
+        },
+        {
+          "id": "kc-recall-formula",
+          "statement": "Recall = TP / (TP + FN): of all actual positives, the fraction the model found."
+        },
+        {
+          "id": "kc-precision-vs-recall-cost",
+          "statement": "Favour precision when false positives are costly (flagging real email as spam) and recall when false negatives are costly (missing a cancer in screening)."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o3",
+          "reason": "o3 requires computing precision and recall by hand and choosing between them by cost."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-confusion-matrix-accuracy",
+          "reason": "Both formulas are defined on TP, FP and FN counts."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [
+        "ml-confusion-matrix-accuracy",
+        "ml-f1-score"
+      ],
+      "introduces": [
+        "precision",
+        "recall"
+      ],
+      "uses": [
+        "confusion matrix",
+        "true positive",
+        "false positive",
+        "false negative"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "why-is-it-important/precision"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "why-is-it-important/recall"
+        }
+      ],
+      "problem_ideas": [
+        "A cancer screen finds 45 of 50 tumours and raises 200 false alarms: compute precision and recall.",
+        "For a content-moderation model, argue whether precision or recall matters more for auto-removal versus human review queues.",
+        "Two models: A has P=0.9, R=0.4; B has P=0.6, R=0.8. Pick one for fraud alerts reviewed by a 3-person team.",
+        "Show that predicting everything positive gives recall 1.0 and compute its precision at 2% prevalence.",
+        "Given a confusion matrix, compute precision and recall for the negative class as well.",
+        "A recommendation 'top 10' list: interpret precision@10 when 3 of 10 items are clicked."
+      ],
+      "depth_threads": [
+        {
+          "kind": "adjacent",
+          "title": "Sensitivity and specificity in medical testing"
+        }
+      ],
+      "lens": {
+        "score": 0.95,
+        "reason": "Precision versus recall is one of the most asked ML interview questions."
+      }
+    },
+    {
+      "id": "ml-f1-score",
+      "title": "F1 Score and Multiclass Averaging",
+      "size": "standard",
+      "est_min": 28,
+      "section": "metrics",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-f1-formula",
+          "statement": "F1 = 2·P·R / (P + R), the harmonic mean of precision and recall."
+        },
+        {
+          "id": "kc-f1-harmonic-penalty",
+          "statement": "The harmonic mean is pulled toward the smaller value: P = 1.0 and R = 0.1 give F1 ≈ 0.18, while their arithmetic mean is 0.55."
+        },
+        {
+          "id": "kc-macro-micro-f1",
+          "statement": "Macro-F1 averages per-class F1 scores equally so rare classes count as much as common ones; micro-F1 pools TP, FP and FN across classes and equals accuracy for single-label multiclass problems."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o3",
+          "reason": "o3 lists computing F1 by hand from a confusion matrix."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-precision-recall",
+          "reason": "F1 is defined from precision and recall."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [
+        "ml-precision-recall"
+      ],
+      "introduces": [
+        "f1 score",
+        "harmonic mean",
+        "macro average",
+        "micro average"
+      ],
+      "uses": [
+        "precision",
+        "recall",
+        "accuracy"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "metrics-to-evaluate/f1-score"
+        }
+      ],
+      "problem_ideas": [
+        "Compute F1 for P=0.8, R=0.5 and compare with the arithmetic mean.",
+        "Find the recall needed to reach F1=0.75 when precision is fixed at 0.9.",
+        "A 3-class problem with one rare class: compute macro-F1 and micro-F1 and explain the gap.",
+        "Show a degenerate classifier with high accuracy but macro-F1 near 0.33.",
+        "When would an F-beta with beta=2 be preferred over F1? Pick for a missed-defect inspection system.",
+        "Write a function returning per-class, macro and micro F1 from label lists."
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "F-beta and why the harmonic mean"
+        }
+      ],
+      "lens": {
+        "score": 0.8,
+        "reason": "F1 is the default single-number summary for imbalanced classifiers in job tasks."
+      }
+    },
+    {
+      "id": "ml-decision-threshold",
+      "title": "Decision Thresholds and the Precision-Recall Tradeoff",
+      "size": "standard",
+      "est_min": 20,
+      "section": "metrics",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-threshold-rule",
+          "statement": "A probabilistic classifier predicts positive when its score is at or above the decision threshold; scikit-learn's predict for binary logistic regression uses 0.5 on the predicted probability."
+        },
+        {
+          "id": "kc-threshold-direction",
+          "statement": "Raising the threshold produces fewer positive predictions, so recall stays the same or falls while precision usually rises."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o3",
+          "reason": "o3 requires picking a threshold for an imbalanced scenario."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-precision-recall",
+          "reason": "The tradeoff is stated in terms of precision and recall."
+        }
+      ],
+      "suggests": [
+        "ml-logistic-regression"
+      ],
+      "confusable_with": [
+        "ml-threshold-business-cost"
+      ],
+      "introduces": [
+        "decision threshold",
+        "precision-recall tradeoff"
+      ],
+      "uses": [
+        "logistic regression",
+        "sigmoid",
+        "probability",
+        "precision",
+        "recall"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "metrics-to-evaluate/metrics-to-evaluate"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "classification/logistic-regression"
+        }
+      ],
+      "problem_ideas": [
+        "Given 10 scores and labels, compute precision and recall at thresholds 0.3, 0.5 and 0.7.",
+        "A churn model at 0.5 flags too few customers for the retention team's capacity of 500/week: what do you change?",
+        "Show a case where raising the threshold lowers precision.",
+        "Explain why predict() and predict_proba() >= 0.5 agree for logistic regression.",
+        "Pick the threshold giving at least 90% recall from a table of thresholds.",
+        "Explain why a threshold of 0.5 is arbitrary for a model trained on 2% positives."
+      ],
+      "depth_threads": [
+        {
+          "kind": "implementation",
+          "title": "TunedThresholdClassifierCV in scikit-learn"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "Choosing a threshold is how metrics turn into a shipped decision."
+      }
+    },
+    {
+      "id": "ml-roc-auc",
+      "title": "ROC Curves and ROC-AUC",
+      "size": "standard",
+      "est_min": 28,
+      "section": "metrics",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "kc-roc-axes",
+          "statement": "A ROC curve plots true positive rate (recall) against false positive rate = FP / (FP + TN) as the decision threshold sweeps from high to low."
+        },
+        {
+          "id": "kc-auc-ranking",
+          "statement": "With both classes present, ROC-AUC = P(score of a random positive > score of a random negative) + 0.5·P(their scores are tied); 0.5 is random ranking and 1.0 is perfect."
+        },
+        {
+          "id": "kc-auc-threshold-free",
+          "statement": "ROC-AUC depends only on the ordering of scores, so it ignores the threshold and is unchanged by any strictly increasing transformation of the scores."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o3",
+          "reason": "o3 lists computing ROC-AUC from a prediction list."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-decision-threshold",
+          "reason": "The curve is traced by sweeping the threshold."
+        },
+        {
+          "topic": "ml-confusion-matrix-accuracy",
+          "reason": "FPR is defined on FP and TN counts."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [
+        "ml-pr-curve",
+        "ml-log-loss"
+      ],
+      "introduces": [
+        "roc curve",
+        "roc-auc",
+        "true positive rate",
+        "false positive rate"
+      ],
+      "uses": [
+        "decision threshold",
+        "recall",
+        "false positive",
+        "true negative"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "metrics-to-evaluate/roc-auc"
+        }
+      ],
+      "problem_ideas": [
+        "Write a pure-Python function computing ROC-AUC by counting positive-negative pairs ranked correctly (ties count 0.5).",
+        "Plot the ROC points by hand for 6 scored examples.",
+        "Square all scores of a model (all in [0, 1]): what happens to its ROC-AUC and to its accuracy at 0.5?",
+        "A model has ROC-AUC 0.3: what simple change makes it 0.7?",
+        "Compare two ROC curves that cross: which model for a low-FPR requirement?",
+        "Compute TPR and FPR at one threshold from a confusion matrix."
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "AUC and the Mann-Whitney U statistic"
+        }
+      ],
+      "lens": {
+        "score": 0.9,
+        "reason": "ROC-AUC is the standard ranking metric in interviews and model reports."
+      }
+    },
+    {
+      "id": "ml-log-loss",
+      "title": "Log Loss: Scoring Predicted Probabilities",
+      "size": "standard",
+      "est_min": 28,
+      "section": "metrics",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-log-loss-formula",
+          "statement": "Binary log loss = −mean[y·ln(p) + (1 − y)·ln(1 − p)], where p is the predicted probability of the positive class."
+        },
+        {
+          "id": "kc-log-loss-confident-errors",
+          "statement": "Log loss punishes confident mistakes heavily: a positive given p = 0.01 costs −ln(0.01) ≈ 4.6, while p = 0.9 costs about 0.105."
+        },
+        {
+          "id": "kc-log-loss-vs-accuracy",
+          "statement": "Log loss scores probability quality, not thresholded labels, so two models with equal accuracy can have very different log loss."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-logistic-regression",
+          "reason": "Log loss is the loss logistic regression minimises over its predicted probabilities."
+        }
+      ],
+      "suggests": [
+        "ml-roc-auc"
+      ],
+      "confusable_with": [
+        "ml-roc-auc"
+      ],
+      "introduces": [
+        "log loss"
+      ],
+      "uses": [
+        "probability",
+        "logistic regression",
+        "accuracy"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "why-is-it-important/log-loss"
+        }
+      ],
+      "problem_ideas": [
+        "Compute log loss for 4 predictions by hand.",
+        "What is the log loss of always predicting 0.5? Compare with a model at 0.69.",
+        "Show two models with 100% accuracy but different log loss.",
+        "Explain why clipping probabilities to [1e-15, 1 − 1e-15] is needed.",
+        "A model predicts p=0.999 for an example that is negative: compute its contribution.",
+        "Which metric would you report for a click-probability model used for bid pricing, and why?"
+      ],
+      "depth_threads": [
+        {
+          "kind": "adjacent",
+          "title": "Calibration curves and the Brier score"
+        }
+      ],
+      "lens": {
+        "score": 0.7,
+        "reason": "Needed whenever predicted probabilities are used directly, such as pricing or ranking."
+      }
+    },
+    {
+      "id": "ml-regression-metrics",
+      "title": "Regression Metrics: RMSE, MAE and R²",
+      "size": "standard",
+      "est_min": 28,
+      "section": "metrics",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-rmse-mae",
+          "statement": "RMSE = sqrt(mean of squared residuals) and MAE = mean of absolute residuals; both are in the units of the target."
+        },
+        {
+          "id": "kc-rmse-outlier-sensitivity",
+          "statement": "RMSE is always ≥ MAE and grows much more than MAE when a single residual is large, so RMSE is the more outlier-sensitive metric."
+        },
+        {
+          "id": "kc-r-squared",
+          "statement": "R² = 1 − SS_res / SS_tot; R² = 0 means no better than predicting the mean, and R² can be negative on held-out data when the model is worse than the mean."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o3",
+          "reason": "o3 lists computing RMSE by hand."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-mse-normal-equation",
+          "reason": "RMSE is the square root of mean squared error."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "rmse",
+        "mae",
+        "r-squared"
+      ],
+      "uses": [
+        "residual",
+        "mean squared error",
+        "mean",
+        "outlier",
+        "linear regression"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "regression/regression"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "metrics-to-evaluate/metrics-to-evaluate"
+        }
+      ],
+      "problem_ideas": [
+        "Residuals [2, -1, 0, 3]: compute RMSE and MAE.",
+        "Add one residual of 20 to that list and compare how much each metric moves.",
+        "House-price model with RMSE $40k on prices averaging $400k: is it good? What baseline do you compare with?",
+        "Compute R² when the model's SS_res equals SS_tot, and when it is twice SS_tot.",
+        "Choose between RMSE and MAE for delivery-time prediction where rare long delays matter.",
+        "Explain why RMSE in log-price space corresponds to relative error."
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "MAPE and why it breaks near zero targets"
+        }
+      ],
+      "lens": {
+        "score": 0.8,
+        "reason": "Every regression task in a job reports RMSE or MAE against a baseline."
+      }
+    },
+    {
+      "id": "ml-validation-set",
+      "title": "Hyperparameters and the Validation Set",
+      "size": "standard",
+      "est_min": 20,
+      "section": "validation-tuning",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-hyperparameter-definition",
+          "statement": "A hyperparameter is a setting chosen before training, such as max depth, regularization strength or k in k-nearest neighbors, rather than learned by fit."
+        },
+        {
+          "id": "kc-validation-vs-test",
+          "statement": "Hyperparameters and models are chosen on a validation set and the test set is scored once at the end, because selecting on the test set makes its score optimistically biased."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Hyperparameter search in o2 needs a held-out set distinct from the test set."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-train-test-split",
+          "reason": "The validation set is a further split of the training data."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [
+        "ml-k-fold-cv"
+      ],
+      "introduces": [
+        "hyperparameter",
+        "validation set",
+        "train/validation/test split"
+      ],
+      "uses": [
+        "training set",
+        "test set",
+        "train/test split",
+        "max depth",
+        "regularization strength",
+        "k-nearest neighbors"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "validation-techniques/validation-techniques"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "scikit-learn/train-test-data"
+        }
+      ],
+      "problem_ideas": [
+        "Classify each as parameter or hyperparameter: tree split thresholds, max_depth, logistic coefficients, C, learning rate.",
+        "A teammate tried 50 configs and reports the best test score: explain why it is optimistic.",
+        "Split 10,000 rows 60/20/20 and state what each part is used for.",
+        "Your validation score is 0.92 and test is 0.84: list possible causes.",
+        "Choose a split for 300 rows and justify using cross-validation instead.",
+        "Describe what to retrain on after picking hyperparameters."
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "Adaptive overfitting to a public leaderboard"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "Separating validation from test is basic hygiene every reviewer checks."
+      }
+    },
+    {
+      "id": "ml-bias-variance",
+      "title": "The Bias-Variance Tradeoff and Learning Curves",
+      "size": "standard",
+      "est_min": 28,
+      "section": "validation-tuning",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-bias-variance-decomposition",
+          "statement": "Expected squared test error decomposes into bias² + variance + irreducible error; the irreducible part is noise no model can remove."
+        },
+        {
+          "id": "kc-bias-variance-diagnosis",
+          "statement": "High training and validation error with a small gap indicates high bias; low training error with a much higher validation error indicates high variance."
+        },
+        {
+          "id": "kc-bias-variance-fixes",
+          "statement": "High variance is reduced by more data, stronger regularization or a simpler model; high bias is reduced by richer features, a more complex model or weaker regularization, and a learning curve shows whether more data will help."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-validation-set",
+          "reason": "Diagnosis compares training error with validation error."
+        },
+        {
+          "topic": "ml-overfitting-underfitting",
+          "reason": "The tradeoff formalises overfitting and underfitting."
+        }
+      ],
+      "suggests": [
+        "ml-regularization"
+      ],
+      "confusable_with": [
+        "ml-overfitting-underfitting"
+      ],
+      "introduces": [
+        "bias-variance tradeoff",
+        "irreducible error",
+        "learning curve"
+      ],
+      "uses": [
+        "overfitting",
+        "underfitting",
+        "model complexity",
+        "regularization",
+        "validation set"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "what-is-model-evaluation/what-is-model-evaluation"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "validation-techniques/validation-techniques"
+        }
+      ],
+      "problem_ideas": [
+        "Train RMSE 2.1, validation RMSE 9.8: diagnose and propose two fixes.",
+        "Train accuracy 71%, validation 70%, human-level 95%: diagnose.",
+        "How does increasing k in kNN move bias and variance?",
+        "Read a learning curve where curves have converged at a high error: will more data help?",
+        "Explain why a random forest reduces variance relative to a single deep tree.",
+        "Sketch how increasing Ridge alpha changes training and validation error."
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Deriving the decomposition for squared error"
+        },
+        {
+          "kind": "frontier",
+          "title": "Double descent in overparameterised models"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "A classic interview question and the lens for diagnosing any underperforming model."
+      }
+    },
+    {
+      "id": "ml-k-fold-cv",
+      "title": "K-Fold Cross-Validation and Its Variants",
+      "size": "big",
+      "est_min": 38,
+      "section": "validation-tuning",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "kc-k-fold-procedure",
+          "statement": "K-fold cross-validation splits data into k folds, trains on k − 1 and validates on the held-out fold k times, so every row is validated exactly once; report the mean and standard deviation of the k scores."
+        },
+        {
+          "id": "kc-stratified-k-fold",
+          "statement": "Stratified k-fold keeps each fold's class proportions close to the full dataset's, and scikit-learn uses it by default when cv is an integer and the estimator is a classifier."
+        },
+        {
+          "id": "kc-loocv",
+          "statement": "Leave-one-out cross-validation is k = n: it needs n fits, so it is only practical for small datasets and gives a high-variance estimate."
+        },
+        {
+          "id": "kc-time-group-cv",
+          "statement": "Time-ordered data needs forward-chaining splits (TimeSeriesSplit) and data with repeated entities needs GroupKFold; plain shuffled k-fold leaks future or same-entity rows into validation."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "o2 requires cross-validated comparison of model families."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-validation-set",
+          "reason": "Cross-validation generalises the single validation split."
+        }
+      ],
+      "suggests": [
+        "ml-data-leakage"
+      ],
+      "confusable_with": [
+        "ml-validation-set"
+      ],
+      "introduces": [
+        "k-fold cross-validation",
+        "fold",
+        "stratified k-fold",
+        "leave-one-out cross-validation",
+        "time series split",
+        "group k-fold"
+      ],
+      "uses": [
+        "validation set",
+        "stratified split",
+        "time-based split",
+        "data leakage",
+        "training set"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "validation-techniques/k-fold-cross-validation"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "validation-techniques/loocv"
+        }
+      ],
+      "problem_ideas": [
+        "Write a pure-Python generator yielding (train_idx, val_idx) for k-fold on n rows, handling n not divisible by k.",
+        "How many model fits for 5-fold CV over 12 configurations? For LOOCV on 500 rows?",
+        "Scores [0.81, 0.79, 0.95, 0.80, 0.78]: what does the outlier fold suggest?",
+        "Medical data with several scans per patient: choose a CV scheme and explain the leak otherwise.",
+        "Sales forecasting: explain why shuffled 5-fold overstates accuracy.",
+        "With 2% positives and 10 folds, what goes wrong without stratification?"
+      ],
+      "depth_threads": [
+        {
+          "kind": "implementation",
+          "title": "Repeated and shuffled k-fold for stabler estimates"
+        },
+        {
+          "kind": "edge",
+          "title": "Purging and embargo gaps in financial time series CV"
+        }
+      ],
+      "lens": {
+        "score": 0.95,
+        "reason": "Cross-validation is how every model comparison you present on the job is trusted."
+      }
+    },
+    {
+      "id": "ml-hyperparameter-search",
+      "title": "Grid Search and Random Search",
+      "size": "standard",
+      "est_min": 28,
+      "section": "validation-tuning",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-grid-search-cost",
+          "statement": "Grid search evaluates every combination, so 4 values × 3 values with 5-fold CV costs 4 × 3 × 5 = 60 fits."
+        },
+        {
+          "id": "kc-random-search-advantage",
+          "statement": "Random search samples a fixed number of configurations from distributions; for the same budget it tries more distinct values of each hyperparameter, so it usually beats grid search when only a few hyperparameters matter."
+        },
+        {
+          "id": "kc-log-scale-search",
+          "statement": "Scale-type hyperparameters such as learning rate or regularization strength should be searched on a log scale, e.g. 1e-4 to 1e-1, not evenly spaced."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "o2 requires cross-validated hyperparameter search."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-k-fold-cv",
+          "reason": "Each configuration is scored by k-fold cross-validation."
+        },
+        {
+          "topic": "ml-validation-set",
+          "reason": "The thing being searched is the hyperparameter."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "grid search",
+        "random search",
+        "search space"
+      ],
+      "uses": [
+        "hyperparameter",
+        "k-fold cross-validation",
+        "learning rate",
+        "regularization strength",
+        "max depth"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "scikit-learn/tuning"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "scikit-learn/model-selection"
+        }
+      ],
+      "problem_ideas": [
+        "Count fits for a grid of 5 C values × 4 gamma values × 3 kernels with 5-fold CV.",
+        "With a budget of 9 runs and one important hyperparameter, compare distinct values tried by a 3×3 grid vs random search.",
+        "Design a search space for gradient boosting: learning rate, n_estimators, max_depth.",
+        "Best C landed on the edge of the grid: what do you do next?",
+        "Why is C in [0.001, 0.01, 0.1, 1, 10] better than [1, 2, 3, 4, 5]?",
+        "Estimate wall-clock time for a 60-fit search where one fit takes 40 seconds on 4 cores."
+      ],
+      "depth_threads": [
+        {
+          "kind": "frontier",
+          "title": "Bayesian optimisation and successive halving"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "Tuning with a sensible budget is a daily ML engineering task."
+      }
+    },
+    {
+      "id": "ml-tuning-pipelines",
+      "title": "Tuning a Whole Pipeline Without Leakage",
+      "size": "standard",
+      "est_min": 28,
+      "section": "validation-tuning",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-search-over-pipeline",
+          "statement": "Passing the whole pipeline (preprocessing plus model) to GridSearchCV refits imputers and scalers inside each training fold; preprocessing the full dataset before cross-validation leaks validation-fold statistics."
+        },
+        {
+          "id": "kc-pipeline-param-names",
+          "statement": "Pipeline hyperparameters are addressed as step__param, e.g. 'model__C' or 'prep__num__imputer__strategy', so preprocessing choices can be searched along with model settings."
+        },
+        {
+          "id": "kc-best-score-optimism",
+          "statement": "The best cross-validation score from a search is optimistically biased because it is the maximum over many configurations; report final performance on an untouched test set or with nested cross-validation."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "o2's tuned models must be searched inside the pipeline to stay leakage-free."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-hyperparameter-search",
+          "reason": "Builds on GridSearchCV and RandomizedSearchCV usage."
+        },
+        {
+          "topic": "ml-sklearn-pipeline",
+          "reason": "The search wraps a pipeline and its named steps."
+        }
+      ],
+      "suggests": [
+        "ml-data-leakage"
+      ],
+      "confusable_with": [
+        "ml-data-leakage"
+      ],
+      "introduces": [
+        "nested cross-validation"
+      ],
+      "uses": [
+        "scikit-learn pipeline",
+        "column transformer",
+        "grid search",
+        "k-fold cross-validation",
+        "data leakage",
+        "feature scaling",
+        "missing value imputation",
+        "test set"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "scikit-learn/model-selection"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "scikit-learn/tuning"
+        }
+      ],
+      "problem_ideas": [
+        "Spot the leak: StandardScaler fit on X, then cross_val_score on the scaled X.",
+        "Write the param_grid keys for a pipeline with steps 'prep' and 'clf' tuning imputer strategy and SVM C.",
+        "Best CV score 0.91 after 200 configs, test 0.87: explain without assuming a bug.",
+        "Sketch nested CV: what runs in the inner loop and what in the outer?",
+        "Feature selection done before CV improved scores by 8 points: explain why that is suspicious.",
+        "Decide what to refit on after search and what refit=True does."
+      ],
+      "depth_threads": [
+        {
+          "kind": "implementation",
+          "title": "Caching transformers in pipelines during search"
+        }
+      ],
+      "lens": {
+        "score": 0.9,
+        "reason": "Leakage during tuning is the most common silent bug in take-home assignments."
+      }
+    },
+    {
+      "id": "ml-class-imbalance",
+      "title": "Handling Class Imbalance",
+      "size": "standard",
+      "est_min": 28,
+      "section": "imbalance-cost",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-imbalance-definition",
+          "statement": "Class imbalance means one class is much rarer than another, such as 1% fraud; splits and folds should be stratified so each keeps the rare-class fraction."
+        },
+        {
+          "id": "kc-class-weights",
+          "statement": "Class weights make errors on the rare class cost more in the loss; class_weight='balanced' sets each class weight inversely proportional to its frequency without changing the data."
+        },
+        {
+          "id": "kc-resample-inside-folds",
+          "statement": "Oversampling, undersampling or SMOTE must be applied only to the training fold; resampling before the split puts copies of rows in validation and inflates scores."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o3",
+          "reason": "o3 requires handling an imbalanced scenario."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-confusion-matrix-accuracy",
+          "reason": "Motivated by the accuracy paradox on rare classes."
+        },
+        {
+          "topic": "ml-k-fold-cv",
+          "reason": "Resampling rules are stated relative to training folds."
+        }
+      ],
+      "suggests": [
+        "ml-tuning-pipelines"
+      ],
+      "confusable_with": [
+        "ml-threshold-business-cost"
+      ],
+      "introduces": [
+        "class imbalance",
+        "class weights",
+        "oversampling",
+        "undersampling",
+        "smote"
+      ],
+      "uses": [
+        "accuracy",
+        "stratified k-fold",
+        "k-fold cross-validation",
+        "data leakage",
+        "training set"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "why-is-it-important/why-is-it-important"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "preprocessing-techniques/preprocessing-techniques"
+        }
+      ],
+      "problem_ideas": [
+        "Compute 'balanced' class weights for 9,800 negatives and 200 positives.",
+        "A team oversampled before train/test split and got F1 0.97: explain the result.",
+        "Compare undersampling to 50/50 with class weights for a 10M-row dataset with 0.1% positives.",
+        "After oversampling, predicted probabilities are too high: why, and how to fix?",
+        "Choose metrics to report for a 1:1000 imbalanced problem.",
+        "Pick between collecting more positives and resampling for a defect detector."
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "Probability recalibration after resampling"
+        }
+      ],
+      "lens": {
+        "score": 0.9,
+        "reason": "Fraud, churn and defect jobs are almost all imbalanced problems."
+      }
+    },
+    {
+      "id": "ml-pr-curve",
+      "title": "Precision-Recall Curves vs ROC Under Imbalance",
+      "size": "standard",
+      "est_min": 20,
+      "section": "imbalance-cost",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-pr-curve-baseline",
+          "statement": "A precision-recall curve plots precision against recall over thresholds; its no-skill baseline is the positive rate (e.g. 0.01), unlike the ROC diagonal at 0.5."
+        },
+        {
+          "id": "kc-roc-optimism-imbalance",
+          "statement": "Under heavy imbalance ROC-AUC can be high while precision is low, because false positive rate divides by the huge negative count; average precision (PR-AUC) exposes this."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o3",
+          "reason": "o3 requires choosing the right metric for an imbalanced scenario."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-roc-auc",
+          "reason": "Contrasted directly with ROC-AUC."
+        },
+        {
+          "topic": "ml-class-imbalance",
+          "reason": "The comparison is about imbalanced data."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [
+        "ml-roc-auc"
+      ],
+      "introduces": [
+        "precision-recall curve",
+        "average precision"
+      ],
+      "uses": [
+        "precision",
+        "recall",
+        "roc-auc",
+        "false positive rate",
+        "class imbalance"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "metrics-to-evaluate/roc-auc"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "why-is-it-important/precision"
+        }
+      ],
+      "problem_ideas": [
+        "1,000 positives and 999,000 negatives: FPR of 1% at recall 0.8 — compute precision.",
+        "ROC-AUC 0.96 but average precision 0.12: explain to a product manager.",
+        "State the average precision of a random model at 5% prevalence.",
+        "Choose between two models: higher ROC-AUC vs higher PR-AUC for a fraud queue.",
+        "Sketch PR curves for a perfect, a random and a typical model.",
+        "Explain why PR-AUC values cannot be compared across datasets with different prevalence."
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Why linear interpolation on PR curves is wrong"
+        }
+      ],
+      "lens": {
+        "score": 0.75,
+        "reason": "Knowing when ROC-AUC misleads distinguishes strong candidates."
+      }
+    },
+    {
+      "id": "ml-threshold-business-cost",
+      "title": "Setting Thresholds from Business Costs",
+      "size": "standard",
+      "est_min": 28,
+      "section": "imbalance-cost",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-expected-cost",
+          "statement": "Assign costs to errors and compute total cost = FP·c_FP + FN·c_FN; choose the threshold that minimises it rather than maximising accuracy."
+        },
+        {
+          "id": "kc-cost-threshold-formula",
+          "statement": "For calibrated probabilities, predicting positive is cheaper when p > c_FP / (c_FP + c_FN); if a false negative costs 9 times a false positive, the threshold is 0.1."
+        },
+        {
+          "id": "kc-threshold-on-validation",
+          "statement": "The threshold is tuned on validation data or out-of-fold predictions, never on the test set, so the test score stays an unbiased estimate."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o3",
+          "reason": "o3 requires picking a metric and threshold that match business cost."
+        },
+        {
+          "outcome": "o6",
+          "reason": "Case interviews expect translating error costs into a decision threshold."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-decision-threshold",
+          "reason": "Builds on how the threshold controls predictions."
+        },
+        {
+          "topic": "ml-validation-set",
+          "reason": "The threshold is chosen on validation data."
+        }
+      ],
+      "suggests": [
+        "ml-log-loss"
+      ],
+      "confusable_with": [
+        "ml-decision-threshold",
+        "ml-class-imbalance"
+      ],
+      "introduces": [
+        "cost matrix",
+        "expected cost"
+      ],
+      "uses": [
+        "decision threshold",
+        "false positive",
+        "false negative",
+        "validation set",
+        "test set",
+        "k-fold cross-validation",
+        "probability"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "what-is-model-evaluation/what-is-model-evaluation"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "metrics-to-evaluate/confusion-matrix"
+        }
+      ],
+      "problem_ideas": [
+        "A missed fraud costs $500, a manual review costs $5: compute the cost-optimal threshold.",
+        "From a table of thresholds with FP and FN counts, pick the cheapest.",
+        "Loan default model: FN costs $10k, FP loses $1k of profit; set the threshold and compare with 0.5.",
+        "Explain why the formula fails if the model's probabilities are not calibrated.",
+        "Capacity constraint: only 200 reviews per day — choose the threshold by rank instead of cost.",
+        "A teammate tuned the threshold on test data: describe the consequence and the fix."
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Bayes-optimal decisions from a cost matrix"
+        },
+        {
+          "kind": "adjacent",
+          "title": "Profit curves and uplift"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "Turning model scores into a cost-aware decision is what business stakeholders actually need."
+      }
+    }
+  ],
+  "groups": {}
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "adhy.unit/1",
+  "id": "ml-u3-numpy-pandas",
+  "title": "NumPy and Pandas",
+  "topics": [
+    {
+      "id": "ml-numpy-arrays",
+      "tier": "must",
+      "order": 1
+    },
+    {
+      "id": "ml-broadcasting",
+      "tier": "optional",
+      "order": 2
+    },
+    {
+      "id": "ml-pandas-dataframes",
+      "tier": "must",
+      "order": 3
+    },
+    {
+      "id": "ml-data-visualization",
+      "tier": "optional",
+      "order": 4
+    }
+  ],
+  "halfway_after": null,
+  "status": "stub"
+}

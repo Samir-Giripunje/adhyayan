@@ -1,0 +1,39 @@
+{
+  "schema": "adhy.unit/1",
+  "id": "ml-u18-cnns",
+  "title": "Convolutional Neural Networks for Images",
+  "topics": [
+    {
+      "id": "ml-convolution",
+      "tier": "must",
+      "order": 1
+    },
+    {
+      "id": "ml-padding-stride",
+      "tier": "must",
+      "order": 2
+    },
+    {
+      "id": "ml-pooling",
+      "tier": "must",
+      "order": 3
+    },
+    {
+      "id": "ml-cnn-architecture",
+      "tier": "must",
+      "order": 4
+    },
+    {
+      "id": "ml-image-classification",
+      "tier": "recommended",
+      "order": 5
+    },
+    {
+      "id": "ml-transfer-learning",
+      "tier": "recommended",
+      "order": 6
+    }
+  ],
+  "halfway_after": 3,
+  "status": "stub"
+}

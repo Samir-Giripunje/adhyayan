@@ -1,0 +1,92 @@
+{
+  "goal_text": "Machine Learning",
+  "pasted": [],
+  "chips": {
+    "level": "some",
+    "target": "job",
+    "depth": "working",
+    "daily_min": 90,
+    "days": [
+      "mon",
+      "tue",
+      "thu",
+      "sat"
+    ]
+  },
+  "parsed_from": [],
+  "fork": {
+    "question": "\"Machine Learning\" covers a lot. Which path fits the job you're aiming for?",
+    "chosen": "ml-engineer-core",
+    "cards": [
+      {
+        "id": "ml-engineer-core",
+        "label": "Job-ready ML engineer: classical ML plus deep learning",
+        "stages": [
+          "Math and Python Foundations for ML",
+          "Data Preparation and the ML Workflow",
+          "Supervised Learning Models",
+          "Model Evaluation, Validation and Tuning",
+          "Unsupervised Learning and Dimensionality Reduction",
+          "Neural Networks and PyTorch",
+          "Deep Learning Architectures: CNNs, RNNs and Transformers",
+          "Applied ML and Case Interviews"
+        ],
+        "effort_h": [
+          70,
+          95
+        ]
+      },
+      {
+        "id": "classical-ds",
+        "label": "Classical ML / data scientist track (tabular models, no deep learning)",
+        "stages": [
+          "Math and Python Foundations for ML",
+          "Data Preparation and the ML Workflow",
+          "Supervised Learning Models",
+          "Model Evaluation, Validation and Tuning",
+          "Unsupervised Learning and Dimensionality Reduction",
+          "Applied ML and Case Interviews"
+        ],
+        "effort_h": [
+          45,
+          62
+        ]
+      },
+      {
+        "id": "deep-learning-focus",
+        "label": "Deep learning focus (neural nets, CNNs, transformers)",
+        "stages": [
+          "Math and Python Foundations for ML",
+          "Data Preparation and the ML Workflow",
+          "Neural Networks and PyTorch",
+          "Deep Learning Architectures: CNNs, RNNs and Transformers",
+          "Applied ML and Case Interviews"
+        ],
+        "effort_h": [
+          48,
+          65
+        ]
+      },
+      {
+        "id": "full-roadmap",
+        "label": "Full roadmap, including reinforcement learning and generative models",
+        "stages": [
+          "Math and Python Foundations for ML",
+          "Data Preparation and the ML Workflow",
+          "Supervised Learning Models",
+          "Model Evaluation, Validation and Tuning",
+          "Unsupervised Learning and Dimensionality Reduction",
+          "Neural Networks and PyTorch",
+          "Deep Learning Architectures: CNNs, RNNs and Transformers",
+          "Generative Models: Autoencoders and GANs",
+          "Reinforcement Learning",
+          "Applied ML and Case Interviews"
+        ],
+        "effort_h": [
+          100,
+          135
+        ]
+      }
+    ]
+  }
+}

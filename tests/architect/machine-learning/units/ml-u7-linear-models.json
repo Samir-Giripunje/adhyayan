@@ -1,0 +1,39 @@
+{
+  "schema": "adhy.unit/1",
+  "id": "ml-u7-linear-models",
+  "title": "Linear Regression, Gradient Descent and Regularization",
+  "topics": [
+    {
+      "id": "ml-linear-regression",
+      "tier": "must",
+      "order": 1
+    },
+    {
+      "id": "ml-mse-normal-equation",
+      "tier": "must",
+      "order": 2
+    },
+    {
+      "id": "ml-gradient-descent",
+      "tier": "must",
+      "order": 3
+    },
+    {
+      "id": "ml-polynomial-regression",
+      "tier": "optional",
+      "order": 4
+    },
+    {
+      "id": "ml-overfitting-underfitting",
+      "tier": "must",
+      "order": 5
+    },
+    {
+      "id": "ml-regularization",
+      "tier": "must",
+      "order": 6
+    }
+  ],
+  "halfway_after": 3,
+  "status": "stub"
+}

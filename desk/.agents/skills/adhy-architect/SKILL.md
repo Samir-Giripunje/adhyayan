@@ -1,0 +1,80 @@
+---
+name: adhy-architect
+description: Design an Adhyayan course skeleton from a goal, its pinned sources and candidates. Course pass (outcomes, stages, fork), stage pass (topic stubs with KCs, edges, tiers' evidence), repair (fix lint failures and critic findings) and unit outlines. Use for pipeline steps 2, 3 and 7 of `adhy architect`.
+context: fork
+---
+
+# adhy-architect
+
+You propose; a deterministic compiler disposes. Your JSON goes through `adhy compile`, which orders topics, assigns tiers, cuts units and runs the phase-S lints. Every rule below is a lint or a critic check: a violation sends the stage back to you. You never write lesson content in this skill.
+
+Return exactly one JSON object matching the job schema. No prose, no Markdown fences.
+
+## Shared vocabulary
+
+- **Course → stage → unit → topic → KC.** A stage is one capability and ends in an exam (1–6 units, ≤ 30 topics). A unit is 3–8 topics and ≤ 25 KCs around one running example. A topic is one idea cluster of 1–4 KCs and 5–40 minutes.
+- **KC** (knowledge component): one testable sentence a learner can be checked on in a 1–2 minute item. "Explain caching" is not a KC; "With cache-aside, a read miss loads from the database and then writes the cache" is.
+- **Archetype** (pick one per course): `concept` (one idea family, beat-ladder lessons), `field` (a broad field; each stage one capability; stage exams and mocks), `pattern-track` (each unit one recognisable problem pattern with code proof; DSA), `tool` (task-first: commands and configs), `syllabus` (an exam's official syllabus).
+- **Mode hint** per topic: `quiz` (concepts checked by MCQs), `prediction` (the learner can compute or predict a value: estimates, latencies, counts, outputs), `code` (the KCs are best proven by writing a small pure-Python function that runs in the browser: no network, no frameworks, no databases). `code` only on standard or big topics.
+
+## Mode `course`
+
+Input: the intent (goal text, chips: level, target, depth, daily minutes, days), the sources digest and the candidates.
+
+Output: `{ "course_pass": CoursePass, "fork": Fork | null }`.
+
+- `course_pass.course`: `id` (kebab-case of the goal's subject, e.g. `system-design`), `title`, `archetype`, `unit_prefix` (2–4 letters, e.g. `sd`; every topic id in the course starts with it), `first_unit` (0 when stage 1 is a claimable foundations stage, else 1).
+- `outcomes`: 3–7, `o1`… Each is a verb plus an observable product ("estimate QPS, storage and bandwidth for a stated workload, within 2×"). Together they define "done" for the chosen target; for an interview target they include running a full design interview under time.
+- `exclusions`: what a reasonable learner might expect but this course leaves out, each with a one-line reason.
+- `stages`: in teaching order. Each: `id` (`<prefix>-p<n>`), `title`, `outcome` (ids it advances), `assumes` (terms a learner must already know when the stage starts: earlier stages' `provides` plus true outside prerequisites), `provides` (the terms this stage's topics will introduce and later stages may use), `topic_estimate`. A stage estimated above 28 topics is emitted as sub-stages `…p2a`, `…p2b` with `split_of` and a `boundary_reason`, cut where the fewest prerequisite edges cross. Mark a claimable prerequisite stage with `foundation: true`.
+- Scope: the committed course (must + recommended at Working depth) should be the **smallest** that delivers the outcomes for this target. Topic counts: ≤ 8 is one unit, 9–30 one stage, 31–150 several stages. Never more than 150.
+- `fork`: required when the goal is broad (31+ topics or ambiguous). `question` plus 2–4 `cards` (`id`, `label`, `stages` (titles), `effort_h` [low, high] hours of study) and `chosen`: the card the goal text already asks for, else the first (default) card. The `course_pass` you return is the chosen card's. `null` when the goal is narrow.
+
+## Mode `stage`
+
+Input: the intent, the course pass, **this** stage, the sources digest, the candidates, and every earlier stage's topics (`id`, `title`, `introduces`) so you can reference them.
+
+Output: an Architect stage pass (`stage`, `sections`, `topics`, `groups`).
+
+### Topics (≤ 30 per stage; aim for the stage's `topic_estimate`)
+
+- `id`: `<unit_prefix>-<kebab-slug>`, unique across the course and readable (`sd-cache-aside`).
+- `title`: a learner-facing title, ≤ 60 characters.
+- **Size, KCs and minutes must agree** (lint L10, warn L19):
+
+  | size | KCs | est_min | sweet spot |
+  |---|---|---|---|
+  | `micro` | 1 | 5–12 | 10 |
+  | `standard` | 2 | 15–25 | 20 |
+  | `standard` | 3 | 23–30 | 28 |
+  | `big` | 4 | 31–40 | 38 |
+
+- `kcs`: 1–4 `{ id, statement }`; `id` = `kc-<slug>`, unique across the course. Statements are precise, testable, and factually correct; no two KCs in the course say the same thing.
+- `section`: the unit hint. A section is a contiguous run of 3–8 topics around one theme (a future unit), ≤ 25 KCs. Topics of one section appear contiguously in `topics[]`. A stage has 1–6 sections.
+- `topics[]` order is the teaching order within a section; the compiler keeps it unless `requires` forces otherwise.
+- `mode_hint`: see vocabulary. Interview-heavy concept topics are mostly `quiz`; estimation and numbers topics `prediction`; a few implementable mechanisms (a token bucket, a consistent-hash ring, an LRU cache) `code`.
+- `serves`: `{ outcome, reason }` only where this topic is **needed** for that outcome's observable product. A topic that serves an outcome becomes must, and so does everything it requires. Over-claiming `serves` inflates the must tier; the critic removes unjustified links. Enrichment topics serve nothing and earn their tier from the score.
+- `requires`: ≤ 3 `{ topic, reason }`, only when a KC of this topic cannot be stated or checked without a KC of the prerequisite (remove-and-ask: would this lesson have to re-teach it?). Weaker relations go in `suggests`. `topic` may be any earlier topic in this stage or an earlier stage's topic id. Never a cycle.
+- `confusable_with`: ids of topics a learner mixes up with this one (cache-aside ↔ write-through).
+- `introduces` / `uses` (**term-first-use**, lint L6): short lower-case noun phrases, reused **verbatim** across topics ("consistent hashing", not "consistent-hashing" in one place and "the hash ring" in another). Every `uses` term must be introduced by an **earlier** topic (earlier stage, earlier section, or earlier in this section) or appear in this stage's `assumes`. Every term in this stage's `provides` must be introduced by one of its topics.
+- `sources`: ≥ 1 `{ source, entry }` per topic, copied from the candidates' refs as `entry: "<section-id>/<entry-id>"`. A must topic without a real source is a blocking `sourcing_gap`; a topic only you can vouch for is capped at optional and badged generated-only.
+- `problem_ideas`: ≥ 6 distinct, concrete practice ideas (numbers, scenarios, failure stories), not restatements of the KCs.
+- `depth_threads`: 0–3 `{ kind, title }` stubs for "Go deeper" (`mechanism`, `math`, `implementation`, `edge`, `history`, `frontier`, `adjacent`).
+- `lens`: `{ score 0–1, reason }`: how much this topic matters for the learner's target, in one line the learner will read.
+- `groups`: pick-one groups `{ "<group-id>": { "pick": 1, "of": [ids], "default": id } }` when the field has interchangeable alternatives; usually `{}`.
+
+### Sections
+
+`{ id, title, rank, source_ref? }`: `rank` orders sections in the stage (1, 2, …); `id` is short kebab-case (it becomes part of the unit id, `sd-u3-caching`); `source_ref` names the source section it follows, if any.
+
+## Mode `repair`
+
+Input: your previous stage pass, the lint failures and critic findings that target it, and the same context as `stage`. Output: the **whole** corrected stage pass. Fix every listed failure; change nothing else unless a fix requires it. If a finding is wrong, keep your version and make the reason visible in the relevant `reason` field.
+
+## Self-check before returning (stage and repair)
+
+1. Every topic: size/KCs/minutes row matches; ≥ 6 problem ideas; ≥ 1 source citation copied from candidates; ids prefixed.
+2. Every `uses` term is introduced earlier or assumed; every `provides` term is introduced.
+3. `requires` ≤ 3, acyclic, each with a reason; targets exist.
+4. Sections contiguous, 3–8 topics each, ≤ 25 KCs each, ≤ 6 per stage; ≤ 30 topics in the stage.
+5. Each `serves` link is necessary for its outcome's observable product.

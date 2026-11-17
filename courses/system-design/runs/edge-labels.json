@@ -1,0 +1,147 @@
+{
+  "labelled_by": "builder (Opus 5.5), remove-and-ask test of spec §4.4; for the learner to re-label",
+  "sample": "20 of 148 requires edges: sorted by \"to<from\", every 7.4th (deterministic)",
+  "edges": [
+    {
+      "from": "sd-requirements",
+      "to": "sd-api-design",
+      "reason": "Endpoints are derived one-for-one from functional requirements",
+      "label": true,
+      "note": "The dependent topic's KCs use the prerequisite's KC directly."
+    },
+    {
+      "from": "sd-qps-estimate",
+      "to": "sd-bottlenecks",
+      "reason": "Saturation is judged against peak QPS",
+      "label": true,
+      "note": "The dependent topic's KCs use the prerequisite's KC directly."
+    },
+    {
+      "from": "sd-quorum",
+      "to": "sd-case-kv-store",
+      "reason": "The tunable consistency KC applies R + W > N.",
+      "label": true,
+      "note": "The dependent topic's KCs use the prerequisite's KC directly."
+    },
+    {
+      "from": "sd-sagas",
+      "to": "sd-case-payment-system",
+      "reason": "Multi-step order and charge flows are coordinated as sagas.",
+      "label": false,
+      "note": "None of the payment KCs (idempotency key, double-entry ledger, reconciliation, timeout = unknown) uses a saga; suggests at most. The critic flagged it too (findings/2.json f4)."
+    },
+    {
+      "from": "sd-relational-acid",
+      "to": "sd-case-ticket-booking",
+      "reason": "Seat claims rely on transactional conditional updates.",
+      "label": true,
+      "note": "Borderline: the conditional UPDATE relies on single-statement atomicity, which the ACID lesson teaches."
+    },
+    {
+      "from": "sd-relational-acid",
+      "to": "sd-change-data-capture",
+      "reason": "The outbox depends on atomic transactions",
+      "label": true,
+      "note": "The dependent topic's KCs use the prerequisite's KC directly."
+    },
+    {
+      "from": "sd-sharding-strategies",
+      "to": "sd-consistent-hashing",
+      "reason": "Consistent hashing is taught as the fix for hash-based sharding's remapping",
+      "label": true,
+      "note": "The dependent topic's KCs use the prerequisite's KC directly."
+    },
+    {
+      "from": "sd-normalization",
+      "to": "sd-denormalization",
+      "reason": "Denormalization is defined as deliberately undoing normalization; the lesson needs it as the baseline",
+      "label": true,
+      "note": "The dependent topic's KCs use the prerequisite's KC directly."
+    },
+    {
+      "from": "sd-partitioning-basics",
+      "to": "sd-event-streaming",
+      "reason": "Partitions and partition keys of the log reuse partitioning",
+      "label": false,
+      "note": "Log partitions and partition keys can be defined inside the streaming lesson; database partitioning helps but would not have to be re-taught. Suggests."
+    },
+    {
+      "from": "sd-rest",
+      "to": "sd-graphql",
+      "reason": "GraphQL's benefit is stated as a contrast with over-fetching across REST endpoints.",
+      "label": true,
+      "note": "The dependent topic's KCs use the prerequisite's KC directly."
+    },
+    {
+      "from": "sd-nosql-base",
+      "to": "sd-key-value-store",
+      "reason": "Key-value stores are introduced as one NoSQL family",
+      "label": false,
+      "note": "The key-value KCs (lookup by key, no field queries, fit) can be stated without BASE; the edge is a taxonomy link. Suggests."
+    },
+    {
+      "from": "sd-case-chat",
+      "to": "sd-mock-chat",
+      "reason": "The mock applies that design under time.",
+      "label": true,
+      "note": "The dependent topic's KCs use the prerequisite's KC directly."
+    },
+    {
+      "from": "sd-availability-series-parallel",
+      "to": "sd-mock-unseen-prompt",
+      "reason": "Computing the critical-path availability needs the series and parallel formulas.",
+      "label": true,
+      "note": "The dependent topic's KCs use the prerequisite's KC directly."
+    },
+    {
+      "from": "sd-http",
+      "to": "sd-polling-long-polling",
+      "reason": "Both techniques are patterns of HTTP request/response",
+      "label": true,
+      "note": "The dependent topic's KCs use the prerequisite's KC directly."
+    },
+    {
+      "from": "sd-cache-aside",
+      "to": "sd-read-write-through",
+      "reason": "Read-through and write-through are defined by contrast with who loads the data in cache-aside",
+      "label": true,
+      "note": "Borderline: the lesson is framed as a contrast with cache-aside (who loads on a miss), so it would re-teach it without the edge."
+    },
+    {
+      "from": "sd-sync-async-replication",
+      "to": "sd-replication-lag",
+      "reason": "Lag only arises with asynchronous shipping to followers",
+      "label": true,
+      "note": "The dependent topic's KCs use the prerequisite's KC directly."
+    },
+    {
+      "from": "sd-cdn",
+      "to": "sd-scale-to-millions",
+      "reason": "The tier-load KC uses the CDN hit ratio.",
+      "label": true,
+      "note": "The dependent topic's KCs use the prerequisite's KC directly."
+    },
+    {
+      "from": "sd-sharding-strategies",
+      "to": "sd-shard-key",
+      "reason": "Choosing a key presupposes knowing how keys map to shards",
+      "label": true,
+      "note": "The dependent topic's KCs use the prerequisite's KC directly."
+    },
+    {
+      "from": "sd-shard-key",
+      "to": "sd-storage-design-choice",
+      "reason": "The routine must name and justify a shard key",
+      "label": true,
+      "note": "The dependent topic's KCs use the prerequisite's KC directly."
+    },
+    {
+      "from": "sd-interview-framework",
+      "to": "sd-timed-walkthrough",
+      "reason": "The budget allocates time across the framework's steps",
+      "label": true,
+      "note": "The dependent topic's KCs use the prerequisite's KC directly."
+    }
+  ],
+  "precision": 0.85
+}

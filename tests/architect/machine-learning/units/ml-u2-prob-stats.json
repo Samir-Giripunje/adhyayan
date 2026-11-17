@@ -1,0 +1,39 @@
+{
+  "schema": "adhy.unit/1",
+  "id": "ml-u2-prob-stats",
+  "title": "Probability and Statistics",
+  "topics": [
+    {
+      "id": "ml-probability-basics",
+      "tier": "must",
+      "order": 1
+    },
+    {
+      "id": "ml-bayes-theorem",
+      "tier": "optional",
+      "order": 2
+    },
+    {
+      "id": "ml-descriptive-stats",
+      "tier": "must",
+      "order": 3
+    },
+    {
+      "id": "ml-random-variables",
+      "tier": "must",
+      "order": 4
+    },
+    {
+      "id": "ml-distributions",
+      "tier": "must",
+      "order": 5
+    },
+    {
+      "id": "ml-inferential-stats",
+      "tier": "must",
+      "order": 6
+    }
+  ],
+  "halfway_after": 3,
+  "status": "stub"
+}

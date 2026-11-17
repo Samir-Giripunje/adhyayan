@@ -1,0 +1,1273 @@
+{
+  "stage": {
+    "id": "ml-p7",
+    "title": "Deep Learning Architectures: CNNs, RNNs and Transformers",
+    "outcome": [
+      "o5"
+    ],
+    "assumes": [
+      "multi-layer perceptron",
+      "backpropagation",
+      "softmax",
+      "cross-entropy loss",
+      "vanishing gradients",
+      "pytorch tensor",
+      "training loop",
+      "dot product"
+    ],
+    "provides": [
+      "convolution",
+      "padding",
+      "stride",
+      "pooling",
+      "convolutional neural network",
+      "transfer learning",
+      "image classification",
+      "recurrent neural network",
+      "lstm",
+      "gru",
+      "tokenization",
+      "embedding",
+      "attention",
+      "self-attention",
+      "multi-head attention",
+      "transformer"
+    ]
+  },
+  "sections": [
+    {
+      "id": "cnns",
+      "title": "Convolutional Neural Networks for Images",
+      "rank": 1,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "convolutional-neural-network"
+      }
+    },
+    {
+      "id": "sequences",
+      "title": "Tokens, Embeddings and Recurrent Networks",
+      "rank": 2,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "recurrent-neural-networks"
+      }
+    },
+    {
+      "id": "attention",
+      "title": "Attention, Transformers and Choosing an Architecture",
+      "rank": 3,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "attention-mechanisms"
+      }
+    }
+  ],
+  "topics": [
+    {
+      "id": "ml-convolution",
+      "title": "Convolution: Kernels and Feature Maps",
+      "size": "standard",
+      "est_min": 20,
+      "section": "cnns",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "kc-conv-sliding-dot",
+          "statement": "A 2D convolution slides a kernel over the input and at each position outputs the dot product of the kernel with the overlapping input patch (deep learning libraries compute this as cross-correlation, without flipping the kernel)."
+        },
+        {
+          "id": "kc-conv-feature-map",
+          "statement": "Each convolution kernel produces one feature map whose values are large where the input locally matches the kernel's pattern, e.g. a vertical-edge kernel responds strongly on vertical edges."
+        }
+      ],
+      "serves": [],
+      "requires": [],
+      "suggests": [
+        "ml-vectors-dot-product"
+      ],
+      "confusable_with": [
+        "ml-pooling"
+      ],
+      "introduces": [
+        "convolution",
+        "convolution kernel",
+        "feature map"
+      ],
+      "uses": [
+        "dot product",
+        "matrix"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "dimensionality-reduction/convolution"
+        }
+      ],
+      "problem_ideas": [
+        "Implement conv2d(image, kernel) in pure Python on nested lists with no padding and stride 1",
+        "Apply a 3×3 Sobel vertical-edge kernel to a 5×5 image containing a vertical bar and predict which output cells are largest",
+        "Compute a single output value of a 3×3 kernel over a given 3×3 patch by hand",
+        "Explain why a kernel of all 1/9 values blurs an image",
+        "Given an output feature map, decide which of three candidate kernels produced it",
+        "Show that flipping a kernel changes the output of cross-correlation for an asymmetric kernel"
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Convolution vs cross-correlation and why the flip does not matter for learned kernels"
+        },
+        {
+          "kind": "implementation",
+          "title": "im2col: turning convolution into one matrix multiplication"
+        }
+      ],
+      "lens": {
+        "score": 0.8,
+        "reason": "Every CNN question in an ML interview starts from what a kernel does to an image patch."
+      }
+    },
+    {
+      "id": "ml-padding-stride",
+      "title": "Padding, Stride and Conv Output Size",
+      "size": "standard",
+      "est_min": 26,
+      "section": "cnns",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-conv-output-size",
+          "statement": "The output spatial size of a convolution is floor((n + 2p − k) / s) + 1 for input size n, padding p, kernel size k and stride s."
+        },
+        {
+          "id": "kc-same-valid-padding",
+          "statement": "With stride 1, 'same' padding p = (k − 1)/2 for an odd kernel size k keeps output size equal to input size, while 'valid' padding (p = 0) shrinks each dimension by k − 1."
+        },
+        {
+          "id": "kc-stride-downsample",
+          "statement": "A stride of 2 roughly halves each spatial dimension of the feature map, cutting the computation of later layers by about a factor of four."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o5",
+          "reason": "o5 asks the learner to compute CNN output shapes, which needs the output-size formula."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-convolution",
+          "reason": "Output size is defined by how the kernel slides over the input."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [
+        "ml-pooling"
+      ],
+      "introduces": [
+        "padding",
+        "stride",
+        "same padding",
+        "valid padding"
+      ],
+      "uses": [
+        "convolution",
+        "convolution kernel",
+        "feature map"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "dimensionality-reduction/padding"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "convolutional-neural-network/strides"
+        }
+      ],
+      "problem_ideas": [
+        "Compute the output size of a 224×224 input with a 7×7 kernel, stride 2, padding 3",
+        "Find the padding that keeps a 32×32 input at 32×32 with a 5×5 kernel and stride 1",
+        "Trace shapes through three conv layers on a 64×64 input with mixed strides",
+        "Spot the configuration whose formula gives a non-integer before flooring and say what PyTorch does",
+        "Estimate how many multiply-adds a stride-2 layer saves compared with stride 1",
+        "Debug a model that crashes at the dense layer because the flattened size was miscomputed"
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "Dilated convolutions and their effective kernel size"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "Shape arithmetic is the most common hands-on CNN interview question."
+      }
+    },
+    {
+      "id": "ml-pooling",
+      "title": "Max and Average Pooling",
+      "size": "standard",
+      "est_min": 18,
+      "section": "cnns",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-max-pool-output",
+          "statement": "2×2 max pooling with stride 2 keeps the maximum of each non-overlapping 2×2 window, halving height and width while leaving the number of channels unchanged."
+        },
+        {
+          "id": "kc-pooling-no-params",
+          "statement": "Pooling layers have no learnable parameters and make the representation less sensitive to small translations of the input."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-padding-stride",
+          "reason": "Pooling output size uses the same window-and-stride formula."
+        }
+      ],
+      "suggests": [
+        "ml-convolution"
+      ],
+      "confusable_with": [
+        "ml-padding-stride",
+        "ml-convolution"
+      ],
+      "introduces": [
+        "pooling",
+        "max pooling",
+        "average pooling"
+      ],
+      "uses": [
+        "feature map",
+        "stride"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "convolutional-neural-network/pooling"
+        }
+      ],
+      "problem_ideas": [
+        "Apply 2×2 max pooling to a given 4×4 feature map and write the 2×2 result",
+        "Apply average pooling to the same map and compare which preserves a single bright pixel",
+        "Compute the output shape of max pooling on a 64-channel 28×28 feature map",
+        "Count the learnable parameters in a network after adding three pooling layers",
+        "Shift an input by one pixel and check whether the max-pooled output changes",
+        "Explain why global average pooling can replace a large flatten-plus-dense head"
+      ],
+      "depth_threads": [
+        {
+          "kind": "history",
+          "title": "Why modern CNNs often replace pooling with strided convolutions"
+        }
+      ],
+      "lens": {
+        "score": 0.6,
+        "reason": "Pooling is a quick shape-and-parameters check that shows up inside larger CNN questions."
+      }
+    },
+    {
+      "id": "ml-cnn-architecture",
+      "title": "Building a CNN: Channels, Parameters, Receptive Field",
+      "size": "big",
+      "est_min": 38,
+      "section": "cnns",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-conv-param-count",
+          "statement": "A conv layer with C_in input channels and C_out kernels of size k×k with biases has C_out·(k·k·C_in + 1) parameters, independent of the image's height and width."
+        },
+        {
+          "id": "kc-parameter-sharing",
+          "statement": "Because one kernel's weights are reused at every spatial position (parameter sharing), a conv layer has far fewer parameters than a dense layer on the same image and detects a pattern wherever it appears."
+        },
+        {
+          "id": "kc-receptive-field",
+          "statement": "Stacking layers grows the receptive field: two 3×3 stride-1 conv layers together see a 5×5 region of the input, so deeper layers respond to larger, more abstract patterns."
+        },
+        {
+          "id": "kc-cnn-layout",
+          "statement": "A typical classification CNN stacks conv–ReLU–pooling blocks that shrink spatial size while increasing channels, then flattens or global-average-pools into dense layers ending in a softmax over classes."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o5",
+          "reason": "o5 requires computing CNN parameter counts and naming the CNN as the image architecture."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-padding-stride",
+          "reason": "Tracing a CNN's shapes needs the conv output-size formula."
+        },
+        {
+          "topic": "ml-pooling",
+          "reason": "The conv–ReLU–pooling block layout includes pooling."
+        }
+      ],
+      "suggests": [
+        "ml-mlp-forward-pass"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "convolutional neural network",
+        "channel",
+        "parameter sharing",
+        "receptive field",
+        "flatten"
+      ],
+      "uses": [
+        "convolution",
+        "convolution kernel",
+        "padding",
+        "stride",
+        "pooling",
+        "parameter count",
+        "dense layer",
+        "relu",
+        "softmax"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "convolutional-neural-network/convolutional-neural-network"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "deep-learning-architectures/deep-learning-architectures"
+        }
+      ],
+      "problem_ideas": [
+        "Count parameters of a Conv2d(3, 64, kernel_size=3) layer",
+        "Compare parameters of a dense layer from a 32×32×3 image to 100 units with a 3×3 conv producing 100 channels",
+        "Compute the receptive field after three 3×3 stride-1 layers and after adding a stride-2 layer",
+        "Fill in a shape table for a LeNet-style network on 28×28 grayscale digits",
+        "Explain why two 3×3 convs are preferred over one 5×5 conv (parameters and nonlinearity)",
+        "Find the bug in a CNN definition where in_channels of layer 2 does not match out_channels of layer 1"
+      ],
+      "depth_threads": [
+        {
+          "kind": "history",
+          "title": "From LeNet to AlexNet, VGG and ResNet skip connections"
+        },
+        {
+          "kind": "mechanism",
+          "title": "1×1 convolutions as channel mixers"
+        }
+      ],
+      "lens": {
+        "score": 0.9,
+        "reason": "Parameter counts and receptive field are what interviewers use to test real CNN understanding."
+      }
+    },
+    {
+      "id": "ml-image-classification",
+      "title": "Image Classification and Data Augmentation",
+      "size": "standard",
+      "est_min": 20,
+      "section": "cnns",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-image-classification-setup",
+          "statement": "Image classification maps an image tensor of shape (channels, height, width) to a single label, training the CNN with cross-entropy loss on the softmax of its logits."
+        },
+        {
+          "id": "kc-data-augmentation",
+          "statement": "Data augmentation applies random label-preserving transforms such as flips, crops and colour jitter to training images only, reducing overfitting without collecting new data."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-cnn-architecture",
+          "reason": "The classifier being trained is a CNN with a softmax head."
+        }
+      ],
+      "suggests": [
+        "ml-pytorch-training-loop"
+      ],
+      "confusable_with": [
+        "ml-transfer-learning"
+      ],
+      "introduces": [
+        "image classification",
+        "data augmentation"
+      ],
+      "uses": [
+        "convolutional neural network",
+        "softmax",
+        "logits",
+        "cross-entropy loss",
+        "training loop",
+        "overfitting",
+        "pytorch tensor"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "introduction/image-classification"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "applications-of-cnns/applications-of-cnns"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "introduction/image-video-recognition"
+        }
+      ],
+      "problem_ideas": [
+        "Decide whether a horizontal flip is label-preserving for cats-vs-dogs and for digit recognition (6 vs 9)",
+        "Spot the bug where augmentation was also applied to the test set",
+        "Given train accuracy 99% and val accuracy 70% on 2,000 images, choose between more epochs and augmentation",
+        "Write the tensor shape of a batch of 32 RGB 224×224 images in PyTorch order",
+        "Distinguish image classification from segmentation and detection by their outputs",
+        "Pick augmentations for chest X-rays where left-right orientation matters"
+      ],
+      "depth_threads": [
+        {
+          "kind": "adjacent",
+          "title": "Object detection and image segmentation outputs"
+        }
+      ],
+      "lens": {
+        "score": 0.65,
+        "reason": "Image classification is the canonical CNN task used in applied ML discussions."
+      }
+    },
+    {
+      "id": "ml-transfer-learning",
+      "title": "Transfer Learning and Fine-tuning Pretrained Models",
+      "size": "standard",
+      "est_min": 26,
+      "section": "cnns",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-transfer-learning-why",
+          "statement": "Transfer learning reuses a model pretrained on a large dataset such as ImageNet because its early layers learn generic features like edges and textures that carry over to new image tasks."
+        },
+        {
+          "id": "kc-feature-extract-vs-finetune",
+          "statement": "With little labelled data, freeze the pretrained layers and train only a new output head; with more data, also fine-tune the later layers using a small learning rate."
+        },
+        {
+          "id": "kc-replace-head",
+          "statement": "To adapt a pretrained classifier, replace its final dense layer with one whose output size equals the new task's number of classes."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-image-classification",
+          "reason": "The pretrained model and new head are image classifiers."
+        }
+      ],
+      "suggests": [
+        "ml-autograd"
+      ],
+      "confusable_with": [
+        "ml-image-classification"
+      ],
+      "introduces": [
+        "transfer learning",
+        "pretrained model",
+        "fine-tuning",
+        "frozen layers"
+      ],
+      "uses": [
+        "convolutional neural network",
+        "image classification",
+        "dense layer",
+        "learning rate",
+        "requires_grad"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "applications-of-cnns/applications-of-cnns"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "deep-learning-libraries/pytorch"
+        }
+      ],
+      "problem_ideas": [
+        "Choose freeze-vs-fine-tune for 500 labelled factory-defect images",
+        "Count trainable parameters after freezing a ResNet-18 backbone and adding a 10-class head",
+        "Explain why a learning rate of 0.1 during fine-tuning destroyed pretrained accuracy",
+        "Decide whether ImageNet pretraining helps on satellite images vs medical X-rays",
+        "Write which PyTorch flag freezes a layer and what the optimizer must receive",
+        "Diagnose a fine-tuned model that performs worse than the frozen baseline on 200 images"
+      ],
+      "depth_threads": [
+        {
+          "kind": "frontier",
+          "title": "Self-supervised pretraining as the source of transferable features"
+        }
+      ],
+      "lens": {
+        "score": 0.8,
+        "reason": "Most real image projects start from a pretrained model, so this is a frequent practical interview question."
+      }
+    },
+    {
+      "id": "ml-tokenization",
+      "title": "Tokenization: Turning Text into Token Ids",
+      "size": "standard",
+      "est_min": 18,
+      "section": "sequences",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "kc-tokenization-ids",
+          "statement": "Tokenization splits text into tokens and maps each token to an integer id in a fixed vocabulary; these ids, not raw characters, are what a neural network receives."
+        },
+        {
+          "id": "kc-subword-tokenization",
+          "statement": "Subword tokenization (such as BPE or WordPiece) splits rare words into frequent pieces, keeping the vocabulary bounded while avoiding out-of-vocabulary tokens."
+        }
+      ],
+      "serves": [],
+      "requires": [],
+      "suggests": [],
+      "confusable_with": [
+        "ml-embeddings"
+      ],
+      "introduces": [
+        "tokenization",
+        "token",
+        "vocabulary",
+        "subword tokenization",
+        "out-of-vocabulary token"
+      ],
+      "uses": [
+        "feature"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "natural-language-processing/tokenization"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "natural-language-processing/natural-language-processing"
+        }
+      ],
+      "problem_ideas": [
+        "Write build_vocab(texts) and encode(text, vocab) in pure Python with an <unk> id for unknown words",
+        "Count how many tokens map to <unk> when a word-level vocab built on news text meets tweets",
+        "Split 'unhappiness' into plausible subword pieces and explain the benefit",
+        "Compare vocabulary size of word-level vs character-level tokenization on a 1M-word corpus",
+        "Explain why the same tokenizer must be used at training and inference time",
+        "Pad a batch of three token-id sequences of different lengths to equal length"
+      ],
+      "depth_threads": [
+        {
+          "kind": "mechanism",
+          "title": "How byte-pair encoding merges frequent pairs"
+        }
+      ],
+      "lens": {
+        "score": 0.6,
+        "reason": "Any text model question begins with how text becomes ids."
+      }
+    },
+    {
+      "id": "ml-embeddings",
+      "title": "Embeddings: Dense Vectors for Tokens",
+      "size": "standard",
+      "est_min": 26,
+      "section": "sequences",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-embedding-lookup",
+          "statement": "An embedding layer is a learnable table of shape (vocabulary size, embedding dimension); looking up a token id returns its row, which equals multiplying the token's one-hot vector by the table."
+        },
+        {
+          "id": "kc-embedding-params",
+          "statement": "An embedding table has vocabulary size × embedding dimension parameters, so a 50,000-token vocabulary with dimension 300 holds 15 million parameters."
+        },
+        {
+          "id": "kc-cosine-similarity",
+          "statement": "Cosine similarity, the dot product divided by the product of the two vector norms, ranges from −1 to 1 and is high for trained embeddings of related words."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-tokenization",
+          "reason": "Embedding lookup is indexed by token ids from a vocabulary."
+        }
+      ],
+      "suggests": [
+        "ml-vectors-dot-product",
+        "ml-categorical-encoding"
+      ],
+      "confusable_with": [
+        "ml-tokenization"
+      ],
+      "introduces": [
+        "embedding",
+        "embedding table",
+        "cosine similarity"
+      ],
+      "uses": [
+        "token",
+        "vocabulary",
+        "one-hot encoding",
+        "dot product",
+        "vector norm",
+        "parameter count"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "natural-language-processing/embeddings"
+        }
+      ],
+      "problem_ideas": [
+        "Compute cosine similarity of two given 3-dimensional embedding vectors",
+        "Count parameters of an embedding table for a 30,000-token vocab at dimension 512",
+        "Show that one-hot × table returns the same row as indexing",
+        "Explain why one-hot encoding a 50,000-word vocabulary is a poor input for a dense layer",
+        "Rank three words by similarity to 'king' from a small embedding table",
+        "Use embeddings for a high-cardinality categorical feature like user id in a tabular model"
+      ],
+      "depth_threads": [
+        {
+          "kind": "history",
+          "title": "word2vec and the king − man + woman analogy"
+        }
+      ],
+      "lens": {
+        "score": 0.75,
+        "reason": "Embeddings underpin text models and recommendation systems, both common in ML case interviews."
+      }
+    },
+    {
+      "id": "ml-rnn",
+      "title": "Recurrent Neural Networks and Their Limits",
+      "size": "standard",
+      "est_min": 28,
+      "section": "sequences",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-rnn-recurrence",
+          "statement": "An RNN updates a hidden state h_t = tanh(W_x·x_t + W_h·h_{t−1} + b) using the same weights at every time step, so one network handles sequences of any length."
+        },
+        {
+          "id": "kc-bptt",
+          "statement": "RNNs are trained with backpropagation through time: the network is unrolled across the sequence and gradients flow backward through every time step."
+        },
+        {
+          "id": "kc-rnn-long-range",
+          "statement": "Because backpropagation through time multiplies by the recurrent weights at every step, a plain RNN's gradients vanish or explode over long sequences, so it struggles to learn long-range dependencies."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-vanishing-gradients",
+          "reason": "The RNN's main limitation is explained as vanishing and exploding gradients."
+        }
+      ],
+      "suggests": [
+        "ml-embeddings",
+        "ml-backpropagation"
+      ],
+      "confusable_with": [
+        "ml-lstm"
+      ],
+      "introduces": [
+        "recurrent neural network",
+        "hidden state",
+        "backpropagation through time"
+      ],
+      "uses": [
+        "embedding",
+        "tanh",
+        "vanishing gradients",
+        "exploding gradients",
+        "gradient clipping",
+        "backpropagation"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "recurrent-neural-networks/recurrent-neural-networks"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "recurrent-neural-networks/rnn"
+        }
+      ],
+      "problem_ideas": [
+        "Run two steps of a scalar RNN with given weights by hand and report h_2",
+        "Count parameters of an RNN layer with input size 100 and hidden size 128",
+        "Estimate how a gradient scaled by 0.9 per step shrinks after 50 steps",
+        "Explain why an RNN cannot process time steps in parallel during training",
+        "Pick gradient clipping or a smaller learning rate for a loss that suddenly becomes NaN",
+        "Choose many-to-one vs many-to-many RNN setups for sentiment vs part-of-speech tagging"
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Eigenvalues of the recurrent weight matrix and gradient decay"
+        }
+      ],
+      "lens": {
+        "score": 0.7,
+        "reason": "Interviewers still ask why RNNs struggle, as the motivation for LSTMs and transformers."
+      }
+    },
+    {
+      "id": "ml-lstm",
+      "title": "LSTM: Cell State and Gates",
+      "size": "standard",
+      "est_min": 28,
+      "section": "sequences",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-lstm-cell-state",
+          "statement": "An LSTM adds a cell state updated additively, c_t = f_t ⊙ c_{t−1} + i_t ⊙ g_t, which lets gradients flow across many steps and mitigates vanishing gradients."
+        },
+        {
+          "id": "kc-lstm-gates",
+          "statement": "The LSTM's forget, input and output gates are sigmoid outputs between 0 and 1 that control how much cell state to keep, how much new information to write, and how much to expose as the hidden state."
+        },
+        {
+          "id": "kc-lstm-params",
+          "statement": "An LSTM layer with input size x, hidden size h and one bias per block has 4·(h·(x + h) + h) parameters, because it learns four weight blocks: three gates plus the candidate."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o5",
+          "reason": "o5 requires naming the LSTM for sequence tasks and computing its parameter count."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-rnn",
+          "reason": "The LSTM is defined as a fix to the plain RNN's hidden-state update."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [
+        "ml-gru",
+        "ml-rnn"
+      ],
+      "introduces": [
+        "lstm",
+        "cell state",
+        "gate",
+        "forget gate"
+      ],
+      "uses": [
+        "recurrent neural network",
+        "hidden state",
+        "sigmoid",
+        "tanh",
+        "vanishing gradients",
+        "parameter count"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "recurrent-neural-networks/lstm"
+        }
+      ],
+      "problem_ideas": [
+        "Compute c_t given f_t = 0.9, c_{t−1} = 2, i_t = 0.5, g_t = −1",
+        "Count parameters of an LSTM with input 50 and hidden 64",
+        "Predict what happens to memory if the forget gate is stuck at 0",
+        "Explain why an additive cell-state update helps gradients more than repeated multiplication",
+        "Choose an LSTM over a plain RNN for a sensor stream with 500-step dependencies",
+        "Note why PyTorch's LSTM parameter count is 4h larger than the textbook formula (two bias vectors)"
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "Bidirectional and stacked LSTMs"
+        }
+      ],
+      "lens": {
+        "score": 0.75,
+        "reason": "LSTM gates are a classic interview explanation question for sequence models."
+      }
+    },
+    {
+      "id": "ml-gru",
+      "title": "GRU: A Lighter Gated Recurrent Unit",
+      "size": "standard",
+      "est_min": 18,
+      "section": "sequences",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-gru-gates",
+          "statement": "A GRU merges cell and hidden state and uses two gates: an update gate that blends the old state with the candidate state and a reset gate that controls how much past state feeds the candidate."
+        },
+        {
+          "id": "kc-gru-vs-lstm",
+          "statement": "With three weight blocks instead of four, a GRU has about 3/4 the parameters of an LSTM of the same sizes, trains faster, and often performs comparably."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-lstm",
+          "reason": "The GRU is taught and compared as a simplification of the LSTM."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [
+        "ml-lstm"
+      ],
+      "introduces": [
+        "gru",
+        "update gate",
+        "reset gate"
+      ],
+      "uses": [
+        "lstm",
+        "gate",
+        "hidden state",
+        "parameter count"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "recurrent-neural-networks/gru"
+        }
+      ],
+      "problem_ideas": [
+        "Count parameters of a GRU and an LSTM, both with input 32 and hidden 64, and compute the ratio",
+        "Compute h_t when the update gate is 1 and when it is 0",
+        "Pick GRU or LSTM for an on-device keyword spotter with tight memory",
+        "Match each GRU gate to its closest LSTM counterpart",
+        "Explain what a reset gate near 0 does to the candidate state",
+        "Decide whether a 3% accuracy gap justifies an LSTM's extra cost in a latency-bound service"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.5,
+        "reason": "GRU vs LSTM is a common short comparison question, usually asked alongside LSTMs."
+      }
+    },
+    {
+      "id": "ml-attention",
+      "title": "Attention: Queries, Keys and Values",
+      "size": "standard",
+      "est_min": 26,
+      "section": "attention",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-seq2seq-bottleneck",
+          "statement": "A basic RNN encoder-decoder compresses the whole input into one fixed-size final hidden state, a bottleneck that degrades translation of long sentences and motivated attention."
+        },
+        {
+          "id": "kc-attention-weighted-sum",
+          "statement": "Attention scores each key against the current query, turns the scores into attention weights that sum to 1 with softmax, and outputs the weighted sum of the values."
+        },
+        {
+          "id": "kc-qkv-roles",
+          "statement": "In attention, the query is what the current position is looking for, the keys are what each position offers for matching, and the values are the content mixed into the output."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-rnn",
+          "reason": "The motivation is the RNN encoder's fixed-size hidden state."
+        },
+        {
+          "topic": "ml-softmax-cross-entropy",
+          "reason": "Attention weights are a softmax over scores."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [
+        "ml-self-attention"
+      ],
+      "introduces": [
+        "attention",
+        "query",
+        "key",
+        "value",
+        "attention weights",
+        "sequence-to-sequence"
+      ],
+      "uses": [
+        "recurrent neural network",
+        "hidden state",
+        "softmax",
+        "dot product"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "attention-mechanisms/attention-mechanisms"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "natural-language-processing/attention-models"
+        }
+      ],
+      "problem_ideas": [
+        "Given a query and three keys, compute dot-product scores, softmax weights and the weighted sum of values",
+        "Predict the output when one score is far larger than the others",
+        "Explain why translation quality of a no-attention seq2seq drops for 50-word sentences",
+        "Read an attention heatmap from a translation model and say which source word each target word used",
+        "Map query, key and value onto a search-engine analogy",
+        "Check that attention weights for one query sum to 1"
+      ],
+      "depth_threads": [
+        {
+          "kind": "history",
+          "title": "Bahdanau additive attention vs Luong dot-product attention"
+        }
+      ],
+      "lens": {
+        "score": 0.75,
+        "reason": "Attention is the bridge from RNNs to transformers and a staple interview concept."
+      }
+    },
+    {
+      "id": "ml-self-attention",
+      "title": "Scaled Dot-Product Self-Attention",
+      "size": "big",
+      "est_min": 38,
+      "section": "attention",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "kc-scaled-dot-product",
+          "statement": "Scaled dot-product attention computes softmax(QKᵀ / √d_k)·V, dividing by √d_k so large dot products do not saturate the softmax and shrink its gradients."
+        },
+        {
+          "id": "kc-self-attention-qkv",
+          "statement": "In self-attention the queries, keys and values all come from the same sequence through three learned projection matrices, so each token can attend directly to every other token."
+        },
+        {
+          "id": "kc-attention-quadratic",
+          "statement": "For a sequence of n tokens, self-attention builds an n×n score matrix, so its time and memory cost grow quadratically with sequence length."
+        },
+        {
+          "id": "kc-causal-mask",
+          "statement": "A causal mask sets the scores of future positions to −∞ before the softmax, so each token attends only to itself and earlier tokens, as next-token generation requires."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-attention",
+          "reason": "Self-attention applies the query-key-value weighted sum within one sequence."
+        }
+      ],
+      "suggests": [
+        "ml-matrix-multiplication"
+      ],
+      "confusable_with": [
+        "ml-attention",
+        "ml-multi-head-attention"
+      ],
+      "introduces": [
+        "self-attention",
+        "scaled dot-product attention",
+        "causal mask"
+      ],
+      "uses": [
+        "query",
+        "key",
+        "value",
+        "attention weights",
+        "softmax",
+        "matrix multiplication",
+        "transpose"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "attention-mechanisms/self-attention"
+        }
+      ],
+      "problem_ideas": [
+        "Implement self_attention(Q, K, V, causal) in pure Python on nested lists, including the √d_k scaling and mask",
+        "Compute the 3×3 attention weight matrix for three 2-dimensional tokens by hand",
+        "Estimate memory for the score matrix of a 4,096-token sequence with 16-bit floats",
+        "Show what happens to softmax outputs when d_k = 512 and scaling is omitted",
+        "Write the mask matrix for a 4-token causal sequence",
+        "Explain why reversing token order permutes self-attention outputs the same way"
+      ],
+      "depth_threads": [
+        {
+          "kind": "frontier",
+          "title": "Efficient attention: FlashAttention and sparse or linear variants"
+        },
+        {
+          "kind": "math",
+          "title": "Why dot products grow like √d_k for random vectors"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "Writing out self-attention is one of the most asked deep learning interview exercises."
+      }
+    },
+    {
+      "id": "ml-multi-head-attention",
+      "title": "Multi-Head Attention",
+      "size": "standard",
+      "est_min": 20,
+      "section": "attention",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-multi-head-split",
+          "statement": "Multi-head attention runs h attention heads in parallel, each on a d_model/h-dimensional projection, concatenates their outputs and applies an output projection, letting heads specialise in different relationships."
+        },
+        {
+          "id": "kc-mha-params",
+          "statement": "A multi-head attention layer with model dimension d has four d×d projection matrices (query, key, value and output), about 4d² weights regardless of the number of heads."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-self-attention",
+          "reason": "Each head is one scaled dot-product self-attention."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [
+        "ml-self-attention"
+      ],
+      "introduces": [
+        "multi-head attention",
+        "attention head"
+      ],
+      "uses": [
+        "self-attention",
+        "scaled dot-product attention",
+        "parameter count",
+        "matrix multiplication"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "attention-mechanisms/multi-head-attention"
+        }
+      ],
+      "problem_ideas": [
+        "Compute the per-head dimension for d_model = 768 with 12 heads",
+        "Count weights in a multi-head attention layer with d = 512 with and without biases",
+        "Show that going from 8 to 16 heads leaves the parameter count unchanged",
+        "Write the tensor shapes through split-heads and concatenate for batch 2, length 10, d 64, 4 heads",
+        "Explain what one head attending to the previous token might be useful for",
+        "Decide whether d_model = 500 with 8 heads is a valid configuration"
+      ],
+      "depth_threads": [
+        {
+          "kind": "frontier",
+          "title": "Grouped-query and multi-query attention for faster inference"
+        }
+      ],
+      "lens": {
+        "score": 0.7,
+        "reason": "Head dimension and parameter counts are common follow-ups to a self-attention question."
+      }
+    },
+    {
+      "id": "ml-transformer",
+      "title": "The Transformer Block, Encoders and Decoders",
+      "size": "big",
+      "est_min": 38,
+      "section": "attention",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-positional-encoding",
+          "statement": "Self-attention ignores token order, so transformers add positional encodings (sinusoidal or learned) to the token embeddings to supply word-order information."
+        },
+        {
+          "id": "kc-transformer-block",
+          "statement": "A transformer block applies multi-head self-attention and then a position-wise feed-forward network, each wrapped in a residual connection and layer normalization, which normalises across each token's features rather than across the batch."
+        },
+        {
+          "id": "kc-encoder-decoder-variants",
+          "statement": "Encoder-only transformers such as BERT read the whole input bidirectionally for understanding tasks, while decoder-only transformers such as GPT use a causal mask to generate text one token at a time."
+        },
+        {
+          "id": "kc-transformer-parallel",
+          "statement": "Unlike an RNN, a transformer processes all positions of a training sequence in parallel instead of step by step, which makes training on large datasets with GPUs much faster."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o5",
+          "reason": "o5 requires naming the transformer for text tasks and stating its structure and limitation."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-multi-head-attention",
+          "reason": "The transformer block is built around multi-head self-attention."
+        },
+        {
+          "topic": "ml-embeddings",
+          "reason": "Positional encodings are added to token embeddings, so the lesson needs token ids mapped to embedding vectors (ml-embeddings brings ml-tokenization with it)."
+        }
+      ],
+      "suggests": [
+        "ml-batch-normalization"
+      ],
+      "confusable_with": [
+        "ml-rnn"
+      ],
+      "introduces": [
+        "transformer",
+        "positional encoding",
+        "residual connection",
+        "layer normalization",
+        "encoder-only model",
+        "decoder-only model"
+      ],
+      "uses": [
+        "multi-head attention",
+        "self-attention",
+        "causal mask",
+        "embedding",
+        "token",
+        "dense layer",
+        "batch normalization",
+        "recurrent neural network"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "attention-mechanisms/transformers"
+        }
+      ],
+      "problem_ideas": [
+        "Predict a transformer's output if positional encodings are removed and the input is shuffled",
+        "Choose encoder-only or decoder-only for sentiment classification vs text generation",
+        "Explain why layer normalization is used instead of batch normalization for variable-length text",
+        "Draw the data flow of one block with both residual connections",
+        "Estimate the feed-forward parameters of a block with d = 768 and inner size 3,072",
+        "Compare wall-clock training of an LSTM and a transformer on 512-token sequences"
+      ],
+      "depth_threads": [
+        {
+          "kind": "history",
+          "title": "Attention Is All You Need and the original encoder-decoder"
+        },
+        {
+          "kind": "adjacent",
+          "title": "Vision transformers: images as patch tokens"
+        }
+      ],
+      "lens": {
+        "score": 0.9,
+        "reason": "Transformers dominate modern ML, and their block structure is a near-certain interview topic."
+      }
+    },
+    {
+      "id": "ml-choosing-architecture",
+      "title": "Choosing an Architecture for Images, Sequences and Text",
+      "size": "standard",
+      "est_min": 26,
+      "section": "attention",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-arch-by-data-type",
+          "statement": "Sensible defaults by data type: CNNs or pretrained vision models for images, gradient-boosted trees for tabular data, transformers for text, and LSTMs or GRUs for small or streaming sequence tasks."
+        },
+        {
+          "id": "kc-inductive-bias",
+          "statement": "A CNN's inductive bias of locality and parameter sharing makes it data-efficient on images, whereas a transformer assumes less and usually needs more data or pretraining to match it."
+        },
+        {
+          "id": "kc-arch-limitations",
+          "statement": "Standard limitations to name: an RNN cannot parallelise across time steps, a transformer's context length is capped by attention memory, and a CNN needs depth or pooling to capture global context."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o5",
+          "reason": "o5's product is naming the suitable architecture per data type and its main limitation."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-transformer",
+          "reason": "The comparison needs the transformer's structure and costs."
+        },
+        {
+          "topic": "ml-cnn-architecture",
+          "reason": "The comparison needs the CNN's receptive field and parameter sharing."
+        },
+        {
+          "topic": "ml-lstm",
+          "reason": "The comparison needs the gated RNN as the sequence option."
+        }
+      ],
+      "suggests": [
+        "ml-transfer-learning",
+        "ml-choosing-model-family"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "inductive bias"
+      ],
+      "uses": [
+        "convolutional neural network",
+        "lstm",
+        "gru",
+        "transformer",
+        "gradient boosting",
+        "parameter sharing",
+        "receptive field",
+        "transfer learning",
+        "pretrained model"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "deep-learning-architectures/deep-learning-architectures"
+        }
+      ],
+      "problem_ideas": [
+        "Choose an architecture for classifying 10,000 product photos into 50 categories and justify it",
+        "Choose for predicting next-hour energy load from 2 years of hourly readings on a microcontroller",
+        "Choose for routing customer-support emails into 12 queues",
+        "Argue whether a transformer or gradient boosting fits a 30-column tabular churn dataset",
+        "Name the main limitation of your choice for a 20,000-token legal document classifier",
+        "Critique a proposal to train a vision transformer from scratch on 3,000 images"
+      ],
+      "depth_threads": [
+        {
+          "kind": "frontier",
+          "title": "Foundation models and when to fine-tune instead of choosing an architecture"
+        }
+      ],
+      "lens": {
+        "score": 0.95,
+        "reason": "This is exactly the question asked in ML interviews: which model for this data, and what breaks."
+      }
+    }
+  ],
+  "groups": {}
+}

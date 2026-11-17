@@ -1,0 +1,82 @@
+{
+  "artifact": {
+    "path": "courses/machine-learning/architect",
+    "sha256": "cecd97704a8518cf0f5a7856ae94d084df49225eb9f9eb319c0b1136d75f6784"
+  },
+  "reviewer": {
+    "role": "adhy-critic",
+    "vendor": "codex"
+  },
+  "items": [
+    {
+      "id": "f1",
+      "severity": "blocking",
+      "target": "ml-recommendation-systems",
+      "claim": "The o6 serves link makes a specialist application mandatory because it is allegedly a frequent interview prompt. The observable requires framing a product problem, not designing a recommender.",
+      "fix": "Remove the o6 serves link and retain recommendation systems as enrichment."
+    },
+    {
+      "id": "f2",
+      "severity": "blocking",
+      "target": "ml-ab-testing",
+      "claim": "The o6 serves rationale adds a requirement to design an online experiment. The observable requires proposing online metrics, which does not require significance testing, sample-size calculations or peeking rules.",
+      "fix": "Remove the o6 serves link. Keep A/B testing available as recommended enrichment without making its statistical prerequisites mandatory through this link."
+    },
+    {
+      "id": "f3",
+      "severity": "blocking",
+      "target": "ml-offline-online-metrics",
+      "claim": "The o3 observable concerns computing prediction metrics and selecting a metric and threshold from error costs. Distinguishing historical evaluation from live product measurement is unnecessary for that observable.",
+      "fix": "Remove the o3 serves link and retain the o6 serves link."
+    },
+    {
+      "id": "f4",
+      "severity": "blocking",
+      "target": "ml-pandas-dataframes",
+      "claim": "The NumPy prerequisite is justified by implementation backing and shared terminology, rather than knowledge needed for these KCs. DataFrame structure, loc/iloc, missing-value counts and groupby can be taught without teaching NumPy arrays first.",
+      "fix": "Change the ml-numpy-arrays edge from requires to suggests."
+    },
+    {
+      "id": "f5",
+      "severity": "blocking",
+      "target": "ml-log-loss",
+      "claim": "Computing log loss from labels and predicted probabilities does not require learning logistic regression. The current edge unnecessarily requires a particular model and its training derivation before a model-independent metric.",
+      "fix": "Change the ml-logistic-regression edge from requires to suggests; require ml-probability-basics for the probability interpretation."
+    },
+    {
+      "id": "f6",
+      "severity": "blocking",
+      "target": "kc-eigen-symmetric",
+      "claim": "“A real symmetric matrix has real eigenvalues and mutually orthogonal eigenvectors” incorrectly implies that arbitrary eigenvectors are orthogonal. Eigenvectors belonging to a repeated eigenvalue need not be orthogonal.",
+      "fix": "Replace the KC with: “A real symmetric matrix has real eigenvalues and admits an orthonormal eigenbasis. Eigenvectors associated with distinct eigenvalues are orthogonal.”"
+    },
+    {
+      "id": "f7",
+      "severity": "blocking",
+      "target": "kc-regularization-needs-scaling",
+      "claim": "“Features measured in small units are penalised unfairly” confuses measurement units with numerical feature scale. Using a smaller physical unit increases numerical feature values and reduces the coefficient needed for the same effect.",
+      "fix": "Replace the KC with: “For comparable predictive effects, features with smaller numerical scales need larger coefficients and therefore incur larger L1/L2 penalties. Standardizing features makes the penalty more comparable across features.”"
+    },
+    {
+      "id": "f8",
+      "severity": "blocking",
+      "target": "kc-roc-optimism-imbalance",
+      "claim": "“Average precision (PR-AUC)” conflates two calculations. Average precision weights precision by recall increments; trapezoidal area under the precision-recall curve can produce a different value.",
+      "fix": "Replace the final clause with: “Inspect the precision-recall curve and report average precision, the sum of precision weighted by recall increments; distinguish this from trapezoidal PR-AUC.”"
+    },
+    {
+      "id": "f9",
+      "severity": "warn",
+      "target": "ml-mse-normal-equation",
+      "claim": "Bundling MSE with the normal equation makes matrix inversion mandatory for the gradient-descent outcome. The gradient derivation needs MSE but does not use an inverse or a closed-form solver.",
+      "fix": "Split this into an MSE topic retaining the o4 link and an optional normal-equation topic. Move the matrix-inverse prerequisite to the latter and point gradient descent, regularization and regression metrics at the MSE topic."
+    },
+    {
+      "id": "f10",
+      "severity": "warn",
+      "target": "ml-pytorch-training-loop",
+      "claim": "A quiz on training-loop steps provides weak preparation for o4's requirement to write a working loop. The supplied topics contain no integrated exercise that runs and validates the learner's PyTorch implementation.",
+      "fix": "Add a required implementation exercise in an explicitly supported PyTorch runtime: define a model, train it, validate without gradient recording and reload the best checkpoint. Retain the quiz for conceptual checks."
+    }
+  ]
+}

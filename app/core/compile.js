@@ -103,7 +103,20 @@ function pathTo(graph, from, to) {
   return path;
 }
 
-export function assignTiers(passes, { outcomes, groups, sources, candidates }) {
+export function citedSpine(topicSources, roadmaps) {
+  let best = 0;
+  for (const { source, entry } of topicSources) {
+    const src = roadmaps.find((r) => r.id === source);
+    if (!src) continue;
+    const [sec, ent] = entry.includes('/') ? entry.split('/') : [null, entry];
+    const hit = src.sections.filter((x) => !sec || x.id === sec).flatMap((x) => x.entries).find((e) => e.id === ent);
+    if (hit?.edge_kind === 'solid') return 1;
+    if (hit) best = 0.4;
+  }
+  return best;
+}
+
+export function assignTiers(passes, { outcomes, groups, sources, candidates, roadmaps = [] }) {
   const graph = requiresGraph(passes);
   const ordered = passes.flatMap((p) => p.topics.map((t) => t.id));
   const realKinds = new Set(sources.filter((s) => s.kind !== 'model-prior').map((s) => s.id));
@@ -132,7 +145,7 @@ export function assignTiers(passes, { outcomes, groups, sources, candidates }) {
       out[id] = { tier: 'must', why, generatedOnly };
       continue;
     }
-    const terms = { spine: spine[id] ?? 0, support: r4(real.length / Math.max(3, nReal)), fanout: r4(Math.min(1, graph.requiredBy[id].size / 10)), lens: t.lens.score, lens_reason: t.lens.reason };
+    const terms = { spine: spine[id] ?? citedSpine(t.sources, roadmaps), support: r4(real.length / Math.max(3, nReal)), fanout: r4(Math.min(1, graph.requiredBy[id].size / 10)), lens: t.lens.score, lens_reason: t.lens.reason };
     const score = 0.30 * terms.spine + 0.25 * (real.length / Math.max(3, nReal)) + 0.25 * Math.min(1, graph.requiredBy[id].size / 10) + 0.20 * terms.lens;
     const why = { rule: 'score', score: r4(score), terms, sources: srcIds };
     if (generatedOnly) out[id] = { tier: 'optional', why: { ...why, rule: 'llm-only-cap' }, generatedOnly };
@@ -162,7 +175,7 @@ export function compile({ intent, coursePass, architect, sources, candidates }) 
   const srcList = sources.entries.map((s) => ({ id: s.id, kind: s.kind, ref: s.ref, fetched: s.fetched, hash: s.sha256 }));
   const kinds = Object.fromEntries(srcList.map((s) => [s.id, s.kind]));
   const groups = Object.assign({}, ...architect.map((p) => p.groups));
-  const tiers = assignTiers(architect, { outcomes: coursePass.outcomes, groups, sources: srcList, candidates });
+  const tiers = assignTiers(architect, { outcomes: coursePass.outcomes, groups, sources: srcList, candidates, roadmaps: sources.entries.filter((s) => s.kind === 'roadmap.sh') });
   const topicById = Object.fromEntries(architect.flatMap((p) => p.topics.map((t) => [t.id, t])));
   const kcsOf = (id) => topicById[id].kcs.length;
   const passOrders = architect.map((pass) => kahnOrder(pass));

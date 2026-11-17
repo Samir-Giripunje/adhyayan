@@ -1,0 +1,1067 @@
+{
+  "stage": {
+    "id": "ml-p2",
+    "title": "Data Preparation and the ML Workflow",
+    "outcome": [
+      "o1",
+      "o6"
+    ],
+    "assumes": [
+      "numpy array",
+      "pandas dataframe",
+      "mean",
+      "standard deviation",
+      "vector"
+    ],
+    "provides": [
+      "supervised learning",
+      "unsupervised learning",
+      "feature",
+      "label",
+      "training set",
+      "test set",
+      "train/test split",
+      "data leakage",
+      "missing value imputation",
+      "one-hot encoding",
+      "feature scaling",
+      "standardization",
+      "feature engineering",
+      "scikit-learn estimator",
+      "scikit-learn pipeline"
+    ]
+  },
+  "sections": [
+    {
+      "id": "workflow",
+      "title": "What ML Is and the ML Workflow",
+      "rank": 1,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "types-of-machine-learning"
+      }
+    },
+    {
+      "id": "features",
+      "title": "Cleaning, Encoding and Engineering Features",
+      "rank": 2,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "introduction"
+      }
+    },
+    {
+      "id": "pipelines",
+      "title": "Scikit-learn Estimators, Leakage and Pipelines",
+      "rank": 3,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "scikit-learn"
+      }
+    }
+  ],
+  "topics": [
+    {
+      "id": "ml-what-is-ml",
+      "title": "What Machine Learning Is: Models, Features, Labels",
+      "size": "standard",
+      "est_min": 20,
+      "section": "workflow",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-ml-learns-from-data",
+          "statement": "A machine learning model is a function whose parameters are fitted from example data rather than written as hand-coded rules, so that it can make predictions on new inputs."
+        },
+        {
+          "id": "kc-feature-vs-label",
+          "statement": "A feature is an input column the model sees at prediction time; a label is the target value the model is trained to predict, and it must not be available as an input."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o1",
+          "reason": "A data preparation pipeline acts on features and keeps the label separate; the learner must tell them apart."
+        }
+      ],
+      "requires": [],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "machine learning",
+        "model",
+        "feature",
+        "label",
+        "prediction"
+      ],
+      "uses": [
+        "vector"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "what-is-machine-learning/what-is-machine-learning"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "introduction/introduction"
+        }
+      ],
+      "problem_ideas": [
+        "For a house-price dataset with columns sqft, bedrooms, zip_code, sale_price, name the label and the features.",
+        "Decide whether a spam filter should be rule-based or learned, given 2 million labelled emails and fast-changing spam tactics.",
+        "Spot the problem: a churn model uses 'cancellation_date' as a feature.",
+        "Rewrite a hand-coded fraud rule ('amount > 5000 and new account') as a learning problem: what are the rows, features and label?",
+        "Given a CSV of 10 rows, write each row as a feature vector plus a label.",
+        "Classify five product requests as 'needs ML' or 'a SQL query is enough'."
+      ],
+      "depth_threads": [
+        {
+          "kind": "history",
+          "title": "From expert systems to learned models"
+        }
+      ],
+      "lens": {
+        "score": 0.7,
+        "reason": "Interviewers expect you to name features and labels precisely before anything else."
+      }
+    },
+    {
+      "id": "ml-types-of-ml",
+      "title": "Supervised, Unsupervised and Other Learning Types",
+      "size": "standard",
+      "est_min": 25,
+      "section": "workflow",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-supervised-vs-unsupervised",
+          "statement": "Supervised learning fits a model on examples that have labels; unsupervised learning finds structure such as clusters in data with no labels."
+        },
+        {
+          "id": "kc-classification-vs-regression-task",
+          "statement": "A supervised task is a classification task when the label is a discrete category and a regression task when the label is a continuous number."
+        },
+        {
+          "id": "kc-semi-self-supervised",
+          "statement": "Semi-supervised learning combines a small labelled set with a large unlabelled set, while self-supervised learning creates labels from the data itself, such as predicting a masked word."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o6",
+          "reason": "Framing a product problem in a case interview starts with naming the learning type and task type."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-what-is-ml",
+          "reason": "The types are defined by whether labels exist, which needs the feature/label distinction."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "supervised learning",
+        "unsupervised learning",
+        "classification task",
+        "regression task",
+        "semi-supervised learning",
+        "self-supervised learning"
+      ],
+      "uses": [
+        "label",
+        "feature",
+        "model"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "types-of-machine-learning/types-of-machine-learning"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "types-of-machine-learning/supervised-learning"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "types-of-machine-learning/unsupervised-learning"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "types-of-machine-learning/semi-supervised-learning"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "types-of-machine-learning/self-supervised-learning"
+        }
+      ],
+      "problem_ideas": [
+        "Label each of eight tasks (predict delivery time, segment customers, flag fraud, ...) as classification, regression or unsupervised.",
+        "Predicting a star rating from 1 to 5: argue for classification or regression and name the cost of each choice.",
+        "You have 500 labelled X-rays and 200,000 unlabelled ones: which learning type fits?",
+        "Explain how next-word prediction gives a language model labels for free.",
+        "Turn 'group our users by behaviour' into an unsupervised problem statement.",
+        "A label is 'days until churn', capped at 90: which task type, and what goes wrong at the cap?"
+      ],
+      "depth_threads": [
+        {
+          "kind": "adjacent",
+          "title": "Where reinforcement learning fits and why this course skips it"
+        }
+      ],
+      "lens": {
+        "score": 0.75,
+        "reason": "Naming the task type is the first sentence of every ML case answer."
+      }
+    },
+    {
+      "id": "ml-engineer-workflow",
+      "title": "The ML Engineer Role and the ML Workflow",
+      "size": "micro",
+      "est_min": 10,
+      "section": "workflow",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-ml-workflow-steps",
+          "statement": "The ML workflow runs in order: frame the problem, collect data, prepare features, train, evaluate on held-out data, deploy and monitor; an ML engineer owns this whole loop, not only training."
+        }
+      ],
+      "serves": [],
+      "requires": [],
+      "suggests": [
+        "ml-types-of-ml"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "ml engineer",
+        "ml workflow"
+      ],
+      "uses": [
+        "model",
+        "feature"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "introduction/what-is-an-ml-engineer"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "introduction/ml-engineer-vs-ai-engineer"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "introduction/skills-and-responsibilities"
+        }
+      ],
+      "problem_ideas": [
+        "Order seven shuffled workflow steps for a churn project.",
+        "A model scores well offline but fails in production: which workflow step was skipped?",
+        "Split responsibilities between a data scientist, an ML engineer and an AI engineer for an LLM chatbot.",
+        "Estimate what share of a 6-week project goes to data preparation versus training.",
+        "Read a job ad and map each bullet to a workflow step.",
+        "Name the step where a stale feature definition would first be caught."
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.5,
+        "reason": "Useful for 'walk me through a project' questions; light on testable detail."
+      }
+    },
+    {
+      "id": "ml-data-sources-formats",
+      "title": "Data Sources and Formats: CSV, JSON, Parquet",
+      "size": "standard",
+      "est_min": 18,
+      "section": "workflow",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-csv-vs-parquet",
+          "statement": "CSV is row-oriented plain text with no stored types, while Parquet is a compressed columnar format that stores column types, so reading a few columns from a large Parquet file is much faster."
+        },
+        {
+          "id": "kc-json-nested-flatten",
+          "statement": "JSON records can be nested, so they must be flattened into columns (for example with pandas json_normalize) before they fit a tabular feature matrix."
+        }
+      ],
+      "serves": [],
+      "requires": [],
+      "suggests": [
+        "ml-engineer-workflow"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "data source",
+        "csv",
+        "json",
+        "parquet"
+      ],
+      "uses": [
+        "pandas dataframe"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "data-sources/data-sources"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "data-formats/data-formats"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "data-sources/csv"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "data-formats/parquet"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "data-sources/json"
+        }
+      ],
+      "problem_ideas": [
+        "A 20 GB CSV takes 4 minutes to load but you need 3 of its 120 columns: what format change helps and why?",
+        "A zip code '02134' loads from CSV as 2134: explain and fix.",
+        "Flatten an API response with a nested 'address' object into dataframe columns.",
+        "Choose a format for a daily 50-million-row event log read by analysts.",
+        "Predict the dtypes pandas infers for a CSV column containing '1', '2', 'N/A'.",
+        "List three data sources for a food-delivery ETA model and their freshness."
+      ],
+      "depth_threads": [
+        {
+          "kind": "implementation",
+          "title": "Why columnar storage speeds up feature reads"
+        }
+      ],
+      "lens": {
+        "score": 0.4,
+        "reason": "Practical day-one knowledge; rarely the focus of interviews."
+      }
+    },
+    {
+      "id": "ml-train-test-split",
+      "title": "Train/Test Split and Generalization",
+      "size": "standard",
+      "est_min": 28,
+      "section": "workflow",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "kc-why-hold-out",
+          "statement": "A model is judged on a test set it never saw during training, because training-set performance overstates how well it generalizes to new data."
+        },
+        {
+          "id": "kc-stratified-split",
+          "statement": "A stratified split keeps each class's proportion the same in the training set and the test set, which matters when one class is rare."
+        },
+        {
+          "id": "kc-time-based-split",
+          "statement": "For data ordered in time, the split must put earlier rows in the training set and later rows in the test set; a random shuffle would let the model train on the future."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o1",
+          "reason": "Fitting transforms on the training split only requires creating the split correctly first."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-what-is-ml",
+          "reason": "Splitting rows into features and labels for train and test needs the feature/label distinction."
+        }
+      ],
+      "suggests": [
+        "ml-types-of-ml"
+      ],
+      "confusable_with": [
+        "ml-data-leakage"
+      ],
+      "introduces": [
+        "training set",
+        "test set",
+        "train/test split",
+        "generalization",
+        "stratified split",
+        "time-based split"
+      ],
+      "uses": [
+        "feature",
+        "label",
+        "model",
+        "numpy array"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "scikit-learn/train-test-data"
+        }
+      ],
+      "problem_ideas": [
+        "Write a function that shuffles indices with a seed and returns an 80/20 split.",
+        "With 1,000 rows and 2% positives, how many positives can a random 20% test set end up with? Compare with a stratified split.",
+        "Write a stratified split function for a list of labels.",
+        "A sales forecast is split randomly and scores suspiciously well: explain why.",
+        "Write a time-based split given a list of timestamps and a cutoff date.",
+        "A dataset has 5 rows per customer: why should all of a customer's rows land on the same side?"
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "Group splits when rows share a user"
+        }
+      ],
+      "lens": {
+        "score": 0.9,
+        "reason": "Every evaluation and leakage question starts from how you split."
+      }
+    },
+    {
+      "id": "ml-missing-values",
+      "title": "Handling Missing Values",
+      "size": "standard",
+      "est_min": 25,
+      "section": "features",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "kc-imputation-strategies",
+          "statement": "Missing value imputation fills gaps with a statistic such as the mean, the median (robust to outliers) or the most frequent category, while dropping rows loses data and can bias the sample."
+        },
+        {
+          "id": "kc-imputer-fit-on-train",
+          "statement": "The imputation statistic must be computed on the training set only and then reused to fill the test set."
+        },
+        {
+          "id": "kc-missing-indicator",
+          "statement": "Adding a binary missing indicator column preserves the signal when the fact that a value is missing itself predicts the label."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o1",
+          "reason": "Imputation is a required cleaning step in the leakage-free pipeline."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-train-test-split",
+          "reason": "The fit-on-train rule cannot be stated without the training/test split."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "missing value",
+        "missing value imputation",
+        "missing indicator"
+      ],
+      "uses": [
+        "pandas dataframe",
+        "mean",
+        "median",
+        "outlier",
+        "training set",
+        "test set",
+        "feature",
+        "label"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "introduction/data-cleaning"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "preprocessing-techniques/preprocessing-techniques"
+        }
+      ],
+      "problem_ideas": [
+        "Write a median imputer with fit and transform functions over lists containing None.",
+        "Incomes [30, 35, 40, None, 2000] (in thousands): compute mean and median fill values and pick one.",
+        "Dropping rows with any missing value removes 40% of a loan dataset: name the bias risk.",
+        "'Income not reported' correlates with default: design the features.",
+        "A test-set column is entirely missing at prediction time: what does a train-fitted imputer output?",
+        "Choose a strategy for a categorical 'browser' column with 3% missing."
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "Missing completely at random vs not at random"
+        }
+      ],
+      "lens": {
+        "score": 0.8,
+        "reason": "Messy data handling is asked in nearly every take-home and screen."
+      }
+    },
+    {
+      "id": "ml-categorical-encoding",
+      "title": "Encoding Categorical Features",
+      "size": "standard",
+      "est_min": 25,
+      "section": "features",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "kc-one-hot-encoding",
+          "statement": "One-hot encoding turns a categorical feature with k categories into k binary columns, exactly one of which is 1 for each row."
+        },
+        {
+          "id": "kc-ordinal-encoding-when",
+          "statement": "Ordinal encoding maps categories to integers and suits only ordered categories such as small < medium < large; on unordered categories it invents a false order for linear models."
+        },
+        {
+          "id": "kc-unseen-and-high-cardinality",
+          "statement": "A category that appears only in the test set must be handled explicitly (for example ignored as all zeros), and a high cardinality feature such as user ID makes one-hot encoding produce too many sparse columns."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o1",
+          "reason": "Encoding categories is a named step of the required pipeline."
+        }
+      ],
+      "requires": [],
+      "suggests": [
+        "ml-missing-values"
+      ],
+      "confusable_with": [
+        "ml-feature-scaling"
+      ],
+      "introduces": [
+        "categorical feature",
+        "one-hot encoding",
+        "ordinal encoding",
+        "high cardinality"
+      ],
+      "uses": [
+        "feature",
+        "training set",
+        "test set",
+        "pandas dataframe"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "scikit-learn/data-preparation"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "preprocessing-techniques/preprocessing-techniques"
+        }
+      ],
+      "problem_ideas": [
+        "Write a one-hot encoder whose fit learns categories from training data and whose transform ignores unseen ones.",
+        "How many columns does one-hot encoding of colour {red, green, blue} plus size {S, M, L, XL} produce?",
+        "Encode education level and city: pick ordinal or one-hot for each and justify.",
+        "A zip-code feature has 30,000 values: estimate the one-hot width and propose an alternative.",
+        "The test set contains a new country 'NZ': predict what a train-fitted encoder does.",
+        "Show why encoding {cat:0, dog:1, bird:2} misleads a linear regression."
+      ],
+      "depth_threads": [
+        {
+          "kind": "adjacent",
+          "title": "Target encoding and its leakage risk"
+        }
+      ],
+      "lens": {
+        "score": 0.8,
+        "reason": "Encoding choices are a common screening question for tabular roles."
+      }
+    },
+    {
+      "id": "ml-feature-scaling",
+      "title": "Feature Scaling: Standardization and Min-Max",
+      "size": "standard",
+      "est_min": 28,
+      "section": "features",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "kc-standardization-formula",
+          "statement": "Standardization rescales a feature to (x − mean) / standard deviation, using the training set's mean and standard deviation, giving training values mean 0 and standard deviation 1."
+        },
+        {
+          "id": "kc-min-max-scaling",
+          "statement": "Min-max scaling maps a feature to (x − min) / (max − min), so training values fall in [0, 1], but a single outlier squeezes all other values into a narrow range."
+        },
+        {
+          "id": "kc-which-models-need-scaling",
+          "statement": "Feature scaling matters for distance- and gradient-based models such as k-nearest neighbours, SVMs and regularized linear models, and has no effect on tree-based models' splits."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o1",
+          "reason": "Scaling is a named pipeline step and the classic leakage example."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-train-test-split",
+          "reason": "The KCs specify that scaling statistics come from the training set."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [
+        "ml-categorical-encoding"
+      ],
+      "introduces": [
+        "feature scaling",
+        "standardization",
+        "min-max scaling"
+      ],
+      "uses": [
+        "mean",
+        "standard deviation",
+        "z-score",
+        "outlier",
+        "training set",
+        "feature"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "introduction/feature-scaling-normalization"
+        }
+      ],
+      "problem_ideas": [
+        "Write a standard scaler with fit and transform for a list of numbers.",
+        "Training ages [20, 30, 40]: standardize a test age of 50 by hand.",
+        "Incomes [20k, 30k, 40k, 2M]: compute min-max values and comment on the squeeze.",
+        "Predict which of kNN, random forest and ridge regression changes its predictions after scaling.",
+        "Distances in kNN with age (years) and income (dollars) unscaled: which feature dominates?",
+        "A test value lies above the training max: what does min-max scaling output?"
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Why scaling speeds up gradient descent on elongated loss surfaces"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "Asked often, and the standard way interviewers probe leakage awareness."
+      }
+    },
+    {
+      "id": "ml-feature-engineering",
+      "title": "Feature Engineering: Creating Useful Features",
+      "size": "standard",
+      "est_min": 20,
+      "section": "features",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-domain-derived-features",
+          "statement": "Feature engineering creates new features from raw columns, such as ratios, date parts, counts or interaction features, to expose patterns a model cannot easily learn from the raw inputs."
+        },
+        {
+          "id": "kc-log-transform-skew",
+          "statement": "A log transform compresses a right-skewed positive feature such as income or price, reducing the influence of extreme values on linear models."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o6",
+          "reason": "Proposing features is an explicit step of the case interview product."
+        }
+      ],
+      "requires": [],
+      "suggests": [
+        "ml-categorical-encoding",
+        "ml-feature-scaling"
+      ],
+      "confusable_with": [
+        "ml-feature-selection"
+      ],
+      "introduces": [
+        "feature engineering",
+        "interaction feature",
+        "log transform"
+      ],
+      "uses": [
+        "feature",
+        "label",
+        "outlier",
+        "model"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "introduction/feature-engineering"
+        }
+      ],
+      "problem_ideas": [
+        "From a raw timestamp column, list five features a delivery-time model could use.",
+        "Propose three features for credit default from loan amount, income and existing debt.",
+        "Compute log10 of prices [10, 100, 1,000, 100,000] and describe the change in spread.",
+        "Design 'transactions in last 24h' for fraud and name the timing pitfall.",
+        "Why might price_per_sqft help a linear model more than price and sqft separately?",
+        "A ride-share churn case: propose features from trip history in 3 minutes."
+      ],
+      "depth_threads": [
+        {
+          "kind": "adjacent",
+          "title": "Learned features versus hand-crafted features in deep learning"
+        }
+      ],
+      "lens": {
+        "score": 0.75,
+        "reason": "Feature ideas are where case interviews separate candidates."
+      }
+    },
+    {
+      "id": "ml-feature-selection",
+      "title": "Feature Selection: Filter, Wrapper, Embedded",
+      "size": "standard",
+      "est_min": 20,
+      "section": "features",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-why-select-features",
+          "statement": "Feature selection removes irrelevant or redundant features to reduce overfitting risk, training cost and maintenance, unlike feature engineering which adds features."
+        },
+        {
+          "id": "kc-filter-wrapper-embedded",
+          "statement": "Filter methods score features independently of any model (for example by correlation or variance), wrapper methods search subsets by retraining a model, and embedded methods select during training (for example lasso zeroing coefficients)."
+        }
+      ],
+      "serves": [],
+      "requires": [],
+      "suggests": [
+        "ml-feature-engineering"
+      ],
+      "confusable_with": [
+        "ml-feature-engineering"
+      ],
+      "introduces": [
+        "feature selection",
+        "filter method",
+        "wrapper method",
+        "embedded method"
+      ],
+      "uses": [
+        "feature",
+        "label",
+        "model",
+        "variance"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "introduction/feature-selection"
+        }
+      ],
+      "problem_ideas": [
+        "A column has the same value in 99.9% of rows: which filter removes it?",
+        "Two features are 0.98 correlated: what to do and why.",
+        "Recursive elimination over 50 features: estimate the number of model fits.",
+        "Classify five techniques as filter, wrapper or embedded.",
+        "Selecting features on the full dataset before splitting: what goes wrong?",
+        "Argue whether to drop 200 low-importance features from a production model."
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "Selection bias when features are chosen before cross-validation"
+        }
+      ],
+      "lens": {
+        "score": 0.5,
+        "reason": "Comes up as a follow-up question; less central than cleaning and leakage."
+      }
+    },
+    {
+      "id": "ml-sklearn-estimator-api",
+      "title": "The Scikit-learn Estimator API: fit, transform, predict",
+      "size": "standard",
+      "est_min": 20,
+      "section": "pipelines",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-estimator-fit-predict",
+          "statement": "Every scikit-learn estimator learns its state from data in fit(X, y), and a predictor then outputs predictions with predict(X), where X is a 2-D array of shape (n_samples, n_features)."
+        },
+        {
+          "id": "kc-transformer-fit-transform",
+          "statement": "A scikit-learn transformer such as StandardScaler learns statistics in fit and applies them in transform; fit_transform is used on the training set, and only transform on the test set."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o1",
+          "reason": "The pipeline is built from estimators and transformers with this exact API."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-train-test-split",
+          "reason": "The fit-on-train, transform-on-test convention needs the split."
+        }
+      ],
+      "suggests": [
+        "ml-feature-scaling"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "scikit-learn estimator",
+        "scikit-learn transformer",
+        "fit method",
+        "transform method",
+        "predict method"
+      ],
+      "uses": [
+        "model",
+        "numpy array",
+        "array shape",
+        "training set",
+        "test set",
+        "prediction"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "scikit-learn/scikit-learn"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "scikit-learn/data-loading"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "scikit-learn/prediction"
+        }
+      ],
+      "problem_ideas": [
+        "Predict the error when passing a 1-D array of 100 values to fit.",
+        "Order the calls for scaling then fitting a classifier on train and scoring on test.",
+        "Spot the bug: scaler.fit_transform(X_test).",
+        "Which attributes (ending in '_') exist on a StandardScaler after fit?",
+        "Classify ten scikit-learn classes as transformer, predictor or both.",
+        "Write the shape of X after selecting 4 columns from a 1,000-row dataframe."
+      ],
+      "depth_threads": [
+        {
+          "kind": "implementation",
+          "title": "Writing a custom transformer with BaseEstimator"
+        }
+      ],
+      "lens": {
+        "score": 0.8,
+        "reason": "Fluency with fit/transform/predict is assumed in every practical ML job."
+      }
+    },
+    {
+      "id": "ml-data-leakage",
+      "title": "Data Leakage: Target Leakage and Contamination",
+      "size": "big",
+      "est_min": 38,
+      "section": "pipelines",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-leakage-definition",
+          "statement": "Data leakage is when information unavailable at real prediction time reaches the model during training, producing evaluation scores that are too optimistic."
+        },
+        {
+          "id": "kc-target-leakage",
+          "statement": "Target leakage occurs when a feature is computed from or after the label, such as 'refund_issued' in a model predicting fraud."
+        },
+        {
+          "id": "kc-train-test-contamination",
+          "statement": "Train-test contamination occurs when preprocessing such as scaling or imputation is fitted on the full dataset before splitting, letting test-set statistics leak into training."
+        },
+        {
+          "id": "kc-leakage-red-flags",
+          "statement": "A near-perfect validation score, or one feature with overwhelming importance, is a red flag for leakage and calls for checking when each feature becomes available."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o1",
+          "reason": "Leakage-free preparation is the stated product of o1."
+        },
+        {
+          "outcome": "o6",
+          "reason": "Naming leakage as a failure mode is required in the case interview."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-train-test-split",
+          "reason": "Contamination is defined relative to the training/test boundary."
+        },
+        {
+          "topic": "ml-sklearn-estimator-api",
+          "reason": "Contamination examples hinge on where fit is called."
+        }
+      ],
+      "suggests": [
+        "ml-feature-scaling",
+        "ml-missing-values"
+      ],
+      "confusable_with": [
+        "ml-train-test-split"
+      ],
+      "introduces": [
+        "data leakage",
+        "target leakage",
+        "train-test contamination"
+      ],
+      "uses": [
+        "training set",
+        "test set",
+        "train/test split",
+        "feature",
+        "label",
+        "standardization",
+        "missing value imputation",
+        "fit method",
+        "time-based split"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "scikit-learn/train-test-data"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "scikit-learn/data-preparation"
+        }
+      ],
+      "problem_ideas": [
+        "A hospital readmission model hits 0.99 AUC; its top feature is 'discharge_followup_scheduled'. Diagnose.",
+        "Find the leak in a 6-line script that scales X then calls train_test_split.",
+        "Classify five features for a loan-default model as safe or leaking by when they become known.",
+        "Duplicated customer rows appear in both train and test: is it leakage, and what fix applies?",
+        "Compute how much a test mean of 60 shifts a scaler fitted on combined train (mean 50) and test data in a 80/20 split.",
+        "A churn model's accuracy drops from 95% offline to 70% live: list leakage hypotheses."
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "Leakage through time windows and aggregated features"
+        },
+        {
+          "kind": "history",
+          "title": "Famous Kaggle leaks"
+        }
+      ],
+      "lens": {
+        "score": 0.95,
+        "reason": "The single most probed data-prep failure in ML interviews."
+      }
+    },
+    {
+      "id": "ml-sklearn-pipeline",
+      "title": "Scikit-learn Pipelines and ColumnTransformer",
+      "size": "big",
+      "est_min": 38,
+      "section": "pipelines",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-pipeline-chains-steps",
+          "statement": "A scikit-learn pipeline chains transformers and a final estimator, so calling fit runs fit_transform on each step in order using only the data passed in, and predict applies the fitted transforms before predicting."
+        },
+        {
+          "id": "kc-column-transformer",
+          "statement": "A column transformer applies different preprocessing to different column groups, such as imputation and standardization on numeric columns and one-hot encoding on categorical ones, then concatenates the outputs."
+        },
+        {
+          "id": "kc-pipeline-prevents-contamination",
+          "statement": "Because a pipeline refits every transform inside each training fold, wrapping preprocessing in a pipeline prevents train-test contamination during evaluation."
+        },
+        {
+          "id": "kc-pipeline-output-width",
+          "statement": "The output width of a column transformer equals the sum of each branch's output columns, for example 3 scaled numeric columns plus a 4-category one-hot column gives 7 columns."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o1",
+          "reason": "The observable product of o1 is a scikit-learn pipeline."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-sklearn-estimator-api",
+          "reason": "Pipelines compose estimators via fit/transform."
+        },
+        {
+          "topic": "ml-data-leakage",
+          "reason": "The KC on preventing contamination needs the leakage definition."
+        },
+        {
+          "topic": "ml-categorical-encoding",
+          "reason": "Output-width computations need one-hot encoding's column count."
+        }
+      ],
+      "suggests": [
+        "ml-missing-values",
+        "ml-feature-scaling"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "scikit-learn pipeline",
+        "column transformer"
+      ],
+      "uses": [
+        "scikit-learn estimator",
+        "scikit-learn transformer",
+        "missing value imputation",
+        "standardization",
+        "one-hot encoding",
+        "train-test contamination",
+        "categorical feature",
+        "training set"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "scikit-learn/data-preparation"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "preprocessing-techniques/preprocessing-techniques"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "scikit-learn/scikit-learn"
+        }
+      ],
+      "problem_ideas": [
+        "Predict the output width for 5 numeric columns plus categoricals with 3, 7 and 2 categories.",
+        "Sketch a pipeline for the Titanic data: which columns go to which branch?",
+        "Predict what happens when a pipeline with OneHotEncoder meets an unseen category with handle_unknown='ignore'.",
+        "Rewrite a leaky script (manual scaling then fit) as a single pipeline.",
+        "Given a pipeline, list the order of fit and transform calls during fit and during predict.",
+        "A column transformer drops columns not listed: predict the output when remainder is left at its default."
+      ],
+      "depth_threads": [
+        {
+          "kind": "implementation",
+          "title": "Persisting a fitted pipeline for serving"
+        },
+        {
+          "kind": "edge",
+          "title": "Getting feature names out of a column transformer"
+        }
+      ],
+      "lens": {
+        "score": 0.9,
+        "reason": "Take-home assignments are graded on a clean, leakage-free pipeline."
+      }
+    }
+  ],
+  "groups": {}
+}

@@ -1,0 +1,67 @@
+{
+  "schema": "adhy.topic/2",
+  "id": "sd-latency-throughput",
+  "version": 1,
+  "title": "Latency, throughput and bandwidth",
+  "size": "standard",
+  "est_min": 28,
+  "kcs": [
+    {
+      "id": "kc-latency-vs-throughput",
+      "version": 1,
+      "statement": "Latency is the time one operation takes (e.g. 50 ms per request) and throughput is the number of operations completed per unit time (e.g. 2,000 requests per second); a system should maximise throughput while keeping latency acceptable."
+    },
+    {
+      "id": "kc-bandwidth",
+      "version": 1,
+      "statement": "Bandwidth is the maximum data rate a link can carry (e.g. 1 Gbps); throughput is the rate actually achieved, which is at most the bandwidth."
+    },
+    {
+      "id": "kc-littles-law",
+      "version": 1,
+      "statement": "Little's law: requests in flight = throughput × latency, so a server handling 200 requests per second at 50 ms average latency has about 10 requests in progress at once."
+    }
+  ],
+  "mode_hint": "prediction",
+  "requires": [],
+  "suggests": [
+    "sd-client-server"
+  ],
+  "confusable_with": [
+    "sd-latency-numbers"
+  ],
+  "introduces": [
+    "latency",
+    "throughput",
+    "bandwidth",
+    "little's law",
+    "tail latency"
+  ],
+  "uses": [
+    "client",
+    "server"
+  ],
+  "problem_ideas": [
+    "A worker pool of 50 threads, each request takes 100 ms: what is the maximum throughput?",
+    "Batching writes raises throughput from 1k to 10k/s but p99 latency from 5 ms to 40 ms; when is that acceptable?",
+    "How long does a 1 GB file take over a 100 Mbps link at full bandwidth?",
+    "A service gets 3,000 req/s at 20 ms; how many concurrent requests must it hold?",
+    "Average latency is 30 ms but p99 is 2 s; explain why users still complain.",
+    "A link is 1 Gbps but uploads reach 200 Mbps; name two reasons throughput is below bandwidth."
+  ],
+  "sources": [
+    {
+      "source": "sd-primer",
+      "entry": "latency-vs-throughput/latency-vs-throughput"
+    },
+    {
+      "source": "awesome-sd",
+      "entry": "core-concepts/latency-vs-throughput-vs-bandwidth"
+    },
+    {
+      "source": "roadmap-system-design",
+      "entry": "latency-vs-throughput/latency-vs-throughput"
+    }
+  ],
+  "status": "stub"
+}

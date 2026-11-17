@@ -1,0 +1,84 @@
+{
+  "schema": "adhy.topic/2",
+  "id": "sd-dns",
+  "version": 1,
+  "title": "DNS: resolving names and routing users",
+  "size": "big",
+  "est_min": 38,
+  "kcs": [
+    {
+      "id": "kc-dns-resolution",
+      "version": 1,
+      "statement": "To resolve a domain name, a DNS resolver queries a root server, then the TLD server (e.g. for .com), then the domain's authoritative server, which returns the IP address."
+    },
+    {
+      "id": "kc-dns-records",
+      "version": 1,
+      "statement": "An A record maps a name to an IPv4 address, AAAA to an IPv6 address, CNAME aliases one name to another name, and NS names the domain's authoritative servers."
+    },
+    {
+      "id": "kc-dns-caching",
+      "version": 1,
+      "statement": "DNS answers are cached by browsers, operating systems and resolvers for the record's time-to-live, so a changed record reaches users only after cached copies expire."
+    },
+    {
+      "id": "kc-dns-routing",
+      "version": 1,
+      "statement": "An authoritative DNS server can return different IP addresses per query (weighted round robin, latency-based or geolocation-based) to spread users across servers or send them to the nearest region."
+    }
+  ],
+  "mode_hint": "quiz",
+  "requires": [
+    "sd-ip-addresses"
+  ],
+  "suggests": [
+    "sd-tcp-udp"
+  ],
+  "confusable_with": [],
+  "introduces": [
+    "dns",
+    "dns resolver",
+    "authoritative dns server",
+    "dns record",
+    "dns caching",
+    "dns-based routing"
+  ],
+  "uses": [
+    "ip address",
+    "ipv4",
+    "ipv6",
+    "client",
+    "server"
+  ],
+  "problem_ideas": [
+    "Order the servers queried for a cold lookup of shop.example.com.",
+    "You migrate servers and change the A record, but users hit the old IP for an hour: what was the record's TTL likely to be, and what should you have done beforehand?",
+    "Which record type points www.example.com to example.cdnprovider.net?",
+    "Design DNS for an app with servers in us-east and eu-west so European users go to eu-west.",
+    "With weighted round robin at 3:1 over two regions, what fraction of 10,000 lookups go to each?",
+    "A region goes down but clients keep resolving to it for minutes: explain why, and why a low TTL helps."
+  ],
+  "sources": [
+    {
+      "source": "karan-sd",
+      "entry": "how-dns-works/how-dns-works"
+    },
+    {
+      "source": "karan-sd",
+      "entry": "record-types/record-types"
+    },
+    {
+      "source": "karan-sd",
+      "entry": "dns-caching/dns-caching"
+    },
+    {
+      "source": "sd-primer",
+      "entry": "domain-name-system/latency-based"
+    },
+    {
+      "source": "sd-primer",
+      "entry": "domain-name-system/geolocation-based"
+    }
+  ],
+  "status": "stub"
+}

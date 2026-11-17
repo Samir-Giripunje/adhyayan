@@ -1,0 +1,70 @@
+{
+  "schema": "adhy.topic/2",
+  "id": "sd-http",
+  "version": 1,
+  "title": "HTTP: requests, methods and status codes",
+  "size": "standard",
+  "est_min": 28,
+  "kcs": [
+    {
+      "id": "kc-http-request-response",
+      "version": 1,
+      "statement": "HTTP is a stateless request/response protocol: a request carries a method, a path, headers and an optional body, and the response carries a status code, headers and a body. HTTP/1.1 and HTTP/2 usually run over TCP, while HTTP/3 runs over QUIC on UDP."
+    },
+    {
+      "id": "kc-http-methods",
+      "version": 1,
+      "statement": "GET reads a resource, POST creates or submits, PUT replaces, PATCH partially updates and DELETE removes; GET, PUT and DELETE are idempotent (repeating them has the same effect) while POST is not."
+    },
+    {
+      "id": "kc-http-status-codes",
+      "version": 1,
+      "statement": "Status code classes are 2xx success (200, 201), 3xx redirection (301, 302), 4xx client error (400, 401, 404, 429 too many requests) and 5xx server error (500, 503)."
+    }
+  ],
+  "mode_hint": "quiz",
+  "requires": [],
+  "suggests": [
+    "sd-tcp-udp",
+    "sd-client-server"
+  ],
+  "confusable_with": [
+    "sd-https-tls"
+  ],
+  "introduces": [
+    "http",
+    "http method",
+    "http status code",
+    "http header"
+  ],
+  "uses": [
+    "tcp",
+    "udp",
+    "client",
+    "server",
+    "application layer"
+  ],
+  "problem_ideas": [
+    "Pick the method for: fetch a profile, upload a new photo, change only the bio, remove a comment.",
+    "A client retries a timed-out POST /payments; what could go wrong that would not happen with PUT?",
+    "Which status code should a URL shortener return on redirect, and why 301 vs 302 matters for analytics?",
+    "Return codes for: missing auth token, rate limit exceeded, server overloaded, resource not found.",
+    "Write the raw request line and two headers for fetching /users/42 as JSON.",
+    "HTTP is stateless, yet you stay logged in; explain where the state lives."
+  ],
+  "sources": [
+    {
+      "source": "sd-primer",
+      "entry": "communication/hypertext-transfer-protocol-http"
+    },
+    {
+      "source": "awesome-sd",
+      "entry": "networking-fundamentals/http-https"
+    },
+    {
+      "source": "roadmap-system-design",
+      "entry": "communication/communication"
+    }
+  ],
+  "status": "stub"
+}

@@ -1,0 +1,24 @@
+{
+  "schema": "adhy.unit/1",
+  "id": "ml-u12-imbalance-cost",
+  "title": "Imbalanced Data and Cost-Aware Thresholds",
+  "topics": [
+    {
+      "id": "ml-class-imbalance",
+      "tier": "must",
+      "order": 1
+    },
+    {
+      "id": "ml-pr-curve",
+      "tier": "must",
+      "order": 2
+    },
+    {
+      "id": "ml-threshold-business-cost",
+      "tier": "must",
+      "order": 3
+    }
+  ],
+  "halfway_after": 2,
+  "status": "stub"
+}

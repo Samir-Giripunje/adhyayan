@@ -1,0 +1,24 @@
+{
+  "schema": "adhy.unit/1",
+  "id": "ml-u6-pipelines",
+  "title": "Scikit-learn Estimators, Leakage and Pipelines",
+  "topics": [
+    {
+      "id": "ml-sklearn-estimator-api",
+      "tier": "must",
+      "order": 1
+    },
+    {
+      "id": "ml-data-leakage",
+      "tier": "must",
+      "order": 2
+    },
+    {
+      "id": "ml-sklearn-pipeline",
+      "tier": "must",
+      "order": 3
+    }
+  ],
+  "halfway_after": 2,
+  "status": "stub"
+}

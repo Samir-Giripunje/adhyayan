@@ -1,0 +1,60 @@
+{
+  "schema": "adhy.topic/2",
+  "id": "sd-client-server",
+  "version": 1,
+  "title": "Client-server and three-tier architecture",
+  "size": "standard",
+  "est_min": 20,
+  "kcs": [
+    {
+      "id": "kc-client-server-roles",
+      "version": 1,
+      "statement": "In client-server architecture the client initiates each request and the server waits for requests, processes them and returns a response; many clients share one server's resources."
+    },
+    {
+      "id": "kc-three-tier",
+      "version": 1,
+      "statement": "A three-tier architecture separates the presentation tier (client), the application tier (business logic) and the data tier (database), so each tier can be changed and scaled independently."
+    }
+  ],
+  "mode_hint": "quiz",
+  "requires": [],
+  "suggests": [
+    "sd-http"
+  ],
+  "confusable_with": [],
+  "introduces": [
+    "client-server architecture",
+    "three-tier architecture",
+    "application tier",
+    "data tier"
+  ],
+  "uses": [
+    "client",
+    "server",
+    "database query"
+  ],
+  "problem_ideas": [
+    "Label each box in a diagram of a to-do app (browser, API server, PostgreSQL) with its tier.",
+    "A team puts SQL queries directly in the mobile app; name two problems this two-tier design causes.",
+    "Given a 3-tier shop, which tier do you add machines to when checkout logic becomes CPU-bound?",
+    "Can a server also be a client? Trace an API server calling a payment provider.",
+    "Classify a peer-to-peer file-sharing app vs a web email client: which is client-server?",
+    "A spreadsheet desktop app stores files locally: which tiers collapse into one?"
+  ],
+  "sources": [
+    {
+      "source": "awesome-sd",
+      "entry": "architectural-patterns/client-server-architecture"
+    },
+    {
+      "source": "karan-sd",
+      "entry": "types-of-n-tier-architectures/3-tier-architecture"
+    },
+    {
+      "source": "karan-sd",
+      "entry": "types-of-n-tier-architectures/types-of-n-tier-architectures"
+    }
+  ],
+  "status": "stub"
+}

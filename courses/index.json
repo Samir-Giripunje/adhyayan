@@ -1,3 +1,9 @@
 {
-  "courses": ["embeddings-semantic-search"]
+  "courses": [
+    "embeddings-semantic-search",
+    "system-design"
+  ],
+  "migrated": [
+    "embeddings-semantic-search"
+  ]
 }

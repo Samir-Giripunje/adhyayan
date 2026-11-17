@@ -1,0 +1,1037 @@
+{
+  "stage": {
+    "id": "ml-p8",
+    "title": "Applied ML and Case Interviews",
+    "outcome": [
+      "o3",
+      "o6"
+    ],
+    "assumes": [
+      "data leakage",
+      "feature engineering",
+      "gradient boosting",
+      "precision",
+      "recall",
+      "roc-auc",
+      "k-fold cross-validation",
+      "embedding",
+      "transformer"
+    ],
+    "provides": [
+      "ml problem framing",
+      "offline metric",
+      "online metric",
+      "a/b test",
+      "baseline model",
+      "feature importance",
+      "shap values",
+      "recommendation system",
+      "collaborative filtering",
+      "data drift",
+      "ml case interview"
+    ]
+  },
+  "sections": [
+    {
+      "id": "framing",
+      "title": "Framing Problems and Measuring Success",
+      "rank": 1,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "what-is-model-evaluation"
+      }
+    },
+    {
+      "id": "explain-monitor",
+      "title": "Explaining, Debugging and Monitoring Models",
+      "rank": 2,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "explainable-ai"
+      }
+    },
+    {
+      "id": "case-interviews",
+      "title": "Recommenders and Full Case Interviews",
+      "rank": 3,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "introduction"
+      }
+    }
+  ],
+  "topics": [
+    {
+      "id": "ml-problem-framing",
+      "title": "Framing a Product Problem as an ML Task",
+      "size": "standard",
+      "est_min": 28,
+      "section": "framing",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-framing-objective-to-label",
+          "statement": "ML problem framing turns a business objective into a prediction target (label), a set of features available at prediction time, and the product decision that will use the prediction."
+        },
+        {
+          "id": "kc-framing-proxy-label",
+          "statement": "When the true objective (e.g. long-term satisfaction) cannot be observed directly, a proxy label such as a click or 30-day retention is used, and the gap between proxy and objective must be named as a risk."
+        },
+        {
+          "id": "kc-framing-when-not-ml",
+          "statement": "ML is a poor fit when a simple rule already meets the requirement or when errors cannot be tolerated and there is no fallback; a supervised approach additionally needs usable labels or a defensible proxy, and without them unsupervised or self-supervised approaches must be judged separately against the actual objective."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o6",
+          "reason": "The case interview opens by framing the product problem as an ML task; without this step the rest of the answer has no target."
+        }
+      ],
+      "requires": [],
+      "suggests": [
+        "ml-engineer-workflow",
+        "ml-types-of-ml"
+      ],
+      "confusable_with": [
+        "ml-case-interview-framework"
+      ],
+      "introduces": [
+        "ml problem framing",
+        "proxy label"
+      ],
+      "uses": [
+        "label",
+        "feature",
+        "classification task",
+        "regression task",
+        "prediction",
+        "supervised learning",
+        "unsupervised learning",
+        "self-supervised learning"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "introduction/skills-and-responsibilities"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "what-is-machine-learning/what-is-machine-learning"
+        }
+      ],
+      "problem_ideas": [
+        "Frame 'reduce customer churn for a music streaming app' as a label, prediction time and action",
+        "Pick a proxy label for 'users enjoy the news feed' and name two ways it can mislead",
+        "Decide whether a 3-rule spam filter that already catches 98% of spam should be replaced by a model",
+        "Classify five product asks as classification, regression, ranking or 'not ML'",
+        "Spot the feature that is not available at prediction time in a loan-default framing",
+        "Rewrite a vague goal 'use AI for support tickets' into a concrete prediction task with a decision",
+        "A team has no labelled fraud cases yet; decide between collecting labels, a proxy label, or an unsupervised anomaly approach"
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "When the proxy label becomes the goal: Goodhart's law in recommender metrics"
+        },
+        {
+          "kind": "adjacent",
+          "title": "Ranking vs classification framings for search and feeds"
+        }
+      ],
+      "lens": {
+        "score": 0.95,
+        "reason": "Every ML case interview starts here, and weak framing is the most common reason candidates fail."
+      }
+    },
+    {
+      "id": "ml-baseline-model",
+      "title": "Baselines: Beat the Simple Model First",
+      "size": "standard",
+      "est_min": 20,
+      "section": "framing",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-baseline-majority-accuracy",
+          "statement": "A majority-class baseline on a dataset with 95% negatives scores 95% accuracy, so a model's accuracy is meaningful only when compared with that baseline."
+        },
+        {
+          "id": "kc-baseline-complexity-ladder",
+          "statement": "Start with a trivial baseline (predict the mean or the majority class), then a heuristic or linear model, and add complexity such as gradient boosting only when it beats the simpler model on the validation metric."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o6",
+          "reason": "Case answers must propose a baseline before a complex model and justify the step up."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-confusion-matrix-accuracy",
+          "reason": "The majority-class KC is stated in terms of accuracy."
+        }
+      ],
+      "suggests": [
+        "ml-problem-framing",
+        "ml-choosing-model-family"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "baseline model",
+        "heuristic baseline"
+      ],
+      "uses": [
+        "accuracy",
+        "class imbalance",
+        "mean",
+        "rmse",
+        "gradient boosting",
+        "validation set",
+        "model family"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "scikit-learn/model-selection"
+        }
+      ],
+      "problem_ideas": [
+        "Compute the accuracy of always predicting 'not fraud' when 0.3% of transactions are fraud",
+        "Compute the RMSE of predicting the mean house price for five given prices",
+        "A gradient boosting model gets 0.71 ROC-AUC and logistic regression 0.70; argue which to ship given latency",
+        "Propose a heuristic baseline for 'predict next-week sales' (last week's value) and say what it misses",
+        "A model reports 92% accuracy on a 90/10 dataset; decide whether it is good",
+        "Order four candidate models into a complexity ladder for a tabular churn problem"
+      ],
+      "depth_threads": [
+        {
+          "kind": "implementation",
+          "title": "scikit-learn DummyClassifier and DummyRegressor strategies"
+        }
+      ],
+      "lens": {
+        "score": 0.8,
+        "reason": "Interviewers expect a baseline before any fancy model; it also catches inflated metrics."
+      }
+    },
+    {
+      "id": "ml-offline-online-metrics",
+      "title": "Offline vs Online Metrics and Guardrails",
+      "size": "standard",
+      "est_min": 28,
+      "section": "framing",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-offline-vs-online-metric",
+          "statement": "An offline metric (e.g. ROC-AUC, RMSE) is computed on held-out historical data before deployment; an online metric (e.g. click-through rate, revenue per session) is measured on live users after deployment."
+        },
+        {
+          "id": "kc-offline-online-mismatch",
+          "statement": "An offline gain can fail to show up online because live data differs from historical data, because the model's own predictions change user behaviour, or because the proxy label is misaligned with the business objective."
+        },
+        {
+          "id": "kc-guardrail-metric",
+          "statement": "A guardrail metric (e.g. latency, unsubscribe rate) must not regress when a new model launches, even if the primary online metric improves."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o6",
+          "reason": "The case interview observable explicitly requires proposing offline and online metrics."
+        },
+        {
+          "outcome": "o3",
+          "reason": "Choosing a metric that matches business cost requires knowing which metrics can be measured offline and which only online."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-problem-framing",
+          "reason": "The mismatch KC relies on the proxy label introduced in framing."
+        }
+      ],
+      "suggests": [
+        "ml-roc-auc",
+        "ml-regression-metrics"
+      ],
+      "confusable_with": [
+        "ml-ab-testing"
+      ],
+      "introduces": [
+        "offline metric",
+        "online metric",
+        "guardrail metric"
+      ],
+      "uses": [
+        "roc-auc",
+        "rmse",
+        "proxy label",
+        "test set"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "what-is-model-evaluation/what-is-model-evaluation"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "why-is-it-important/why-is-it-important"
+        }
+      ],
+      "problem_ideas": [
+        "Sort ten metrics (NDCG, CTR, log loss, watch time, p99 latency...) into offline, online or guardrail",
+        "A ranking model gains 3% offline NDCG but CTR is flat; list three explanations",
+        "Choose one offline and one online metric for a food-delivery ETA model",
+        "Pick guardrails for a new ad-ranking model that raises revenue",
+        "Explain why a fraud model's online precision is lower than its test-set precision",
+        "Design a metric hierarchy (north star, primary, guardrails) for a job-recommendation feed"
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "Counterfactual (off-policy) evaluation from logged data"
+        }
+      ],
+      "lens": {
+        "score": 0.9,
+        "reason": "Separating offline from online metrics is a scored item in almost every ML system design round."
+      }
+    },
+    {
+      "id": "ml-ab-testing",
+      "title": "A/B Testing a New Model",
+      "size": "standard",
+      "est_min": 28,
+      "section": "framing",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-ab-random-assignment",
+          "statement": "An A/B test randomly assigns users to a control group (current model) and a treatment group (new model), so a difference in the online metric can be attributed to the model change."
+        },
+        {
+          "id": "kc-ab-significance-sample-size",
+          "statement": "A lift such as 10.0% vs 10.5% conversion is significant only if the confidence interval of the difference excludes zero; because standard error shrinks with 1/sqrt(n), halving the detectable effect needs about four times the sample."
+        },
+        {
+          "id": "kc-ab-peeking",
+          "statement": "Checking results repeatedly and stopping as soon as they look significant (peeking) inflates the false positive rate above the nominal 5%."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o6",
+          "reason": "Case answers must say how the new model is validated online, which is an A/B test."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-offline-online-metrics",
+          "reason": "An A/B test measures an online metric."
+        },
+        {
+          "topic": "ml-inferential-stats",
+          "reason": "Significance is judged with standard error and confidence intervals."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [
+        "ml-offline-online-metrics"
+      ],
+      "introduces": [
+        "a/b test",
+        "control group",
+        "treatment group",
+        "minimum detectable effect"
+      ],
+      "uses": [
+        "online metric",
+        "confidence interval",
+        "standard error",
+        "sample"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "types-of-machine-learning/inferential-statistics"
+        }
+      ],
+      "problem_ideas": [
+        "Given 20,000 users per arm and 10.0% vs 10.6% conversion, compute the standard error and decide significance",
+        "Estimate how many more users are needed to detect a 0.25-point lift instead of 0.5",
+        "A team stops a test on day 2 when p = 0.04; explain what went wrong",
+        "Users switch devices and land in both arms; describe the bias",
+        "Choose the randomization unit (user, session, request) for a search-ranking test",
+        "A test wins on CTR but loses on the latency guardrail; write the ship/no-ship call"
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Power analysis and the sample-size formula"
+        },
+        {
+          "kind": "adjacent",
+          "title": "Interleaving experiments for ranking models"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "Interviewers ask how you would launch and validate a model; A/B testing is the standard answer."
+      }
+    },
+    {
+      "id": "ml-feature-importance",
+      "title": "Feature Importance: Permutation and Impurity",
+      "size": "standard",
+      "est_min": 20,
+      "section": "explain-monitor",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-permutation-importance",
+          "statement": "Permutation importance is the drop in a validation metric when one feature's values are randomly shuffled, which breaks that feature's link to the label."
+        },
+        {
+          "id": "kc-importance-pitfalls",
+          "statement": "Impurity-based importance from tree ensembles is biased toward high-cardinality features, and correlated features share importance between them, so neither method measures a causal effect."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-random-forest",
+          "reason": "Impurity-based importance is defined on tree ensembles."
+        }
+      ],
+      "suggests": [
+        "ml-feature-selection",
+        "ml-gradient-boosting"
+      ],
+      "confusable_with": [
+        "ml-shap-values",
+        "ml-feature-selection"
+      ],
+      "introduces": [
+        "feature importance",
+        "permutation importance",
+        "impurity-based importance"
+      ],
+      "uses": [
+        "random forest",
+        "gradient boosting",
+        "validation set",
+        "high cardinality",
+        "coefficient"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "explainable-ai/explainable-ai"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "introduction/feature-selection"
+        }
+      ],
+      "problem_ideas": [
+        "Validation AUC is 0.82; after shuffling 'account_age' it is 0.74; compute its permutation importance",
+        "A user_id column tops impurity importance; explain why and what to do",
+        "Two near-duplicate features each get low permutation importance; explain the result",
+        "A stakeholder reads importance as 'raising this feature raises churn'; correct them",
+        "Choose between coefficients and permutation importance for an unscaled linear model",
+        "Use feature importance to spot a leaky feature in a hospital readmission model"
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "Drop-column importance vs permutation importance"
+        }
+      ],
+      "lens": {
+        "score": 0.6,
+        "reason": "Explaining what drives a model is a common follow-up question and a quick leakage detector."
+      }
+    },
+    {
+      "id": "ml-shap-values",
+      "title": "SHAP Values: Explaining One Prediction",
+      "size": "standard",
+      "est_min": 20,
+      "section": "explain-monitor",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-shap-additivity",
+          "statement": "For one prediction, the SHAP values plus the base value (the model's average output) add up to that prediction, e.g. base 0.20 + 0.15 − 0.05 = 0.30."
+        },
+        {
+          "id": "kc-shap-local-global",
+          "statement": "SHAP values give a local explanation of a single prediction; averaging their absolute values over a dataset gives a global feature-importance ranking."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-feature-importance",
+          "reason": "The local-vs-global KC contrasts SHAP with global feature importance."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [
+        "ml-feature-importance"
+      ],
+      "introduces": [
+        "shap values",
+        "local explanation",
+        "base value"
+      ],
+      "uses": [
+        "feature importance",
+        "prediction"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "explainable-ai/explainable-ai"
+        }
+      ],
+      "problem_ideas": [
+        "Base value 0.12, SHAP values +0.30, −0.04, +0.02: compute the predicted probability",
+        "Given a prediction of 0.65 and three of four SHAP values, find the missing one",
+        "Explain to a loan applicant why they were rejected using a SHAP waterfall",
+        "Rank features globally from a table of SHAP values for five rows",
+        "Say why a SHAP explanation of a leaky model still looks convincing",
+        "Decide whether SHAP or permutation importance answers 'why was this transaction flagged?'"
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Shapley values from cooperative game theory"
+        },
+        {
+          "kind": "implementation",
+          "title": "TreeSHAP and why it is fast for tree ensembles"
+        }
+      ],
+      "lens": {
+        "score": 0.55,
+        "reason": "SHAP is the explainability tool most ML teams use; knowing its additivity is a frequent interview check."
+      }
+    },
+    {
+      "id": "ml-error-analysis",
+      "title": "Error Analysis, Slices and Feedback Loops",
+      "size": "standard",
+      "est_min": 20,
+      "section": "explain-monitor",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-slice-evaluation",
+          "statement": "Computing the metric per slice (e.g. by country, device, new vs returning users) exposes subgroups where the model fails even when the overall metric looks good."
+        },
+        {
+          "id": "kc-feedback-loop",
+          "statement": "A feedback loop occurs when a model's predictions shape its future training labels, e.g. a recommender only observes clicks on items it chose to show, so it keeps reinforcing its own past choices."
+        }
+      ],
+      "serves": [],
+      "requires": [],
+      "suggests": [
+        "ml-confusion-matrix-accuracy",
+        "ml-offline-online-metrics"
+      ],
+      "confusable_with": [
+        "ml-data-drift"
+      ],
+      "introduces": [
+        "error analysis",
+        "slice-based evaluation",
+        "feedback loop"
+      ],
+      "uses": [
+        "recall",
+        "precision",
+        "label"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "metrics-to-evaluate/metrics-to-evaluate"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "what-is-model-evaluation/what-is-model-evaluation"
+        }
+      ],
+      "problem_ideas": [
+        "Overall recall is 0.85 but 0.40 for new users; compute what share of errors new users cause",
+        "Pick three slices to check for a speech-recognition model",
+        "Explain how a predictive-policing model can create a feedback loop",
+        "Propose an exploration strategy that weakens a recommender's feedback loop",
+        "Group 20 misclassified examples into error categories and decide what to fix first",
+        "A credit model looks fine overall but fails one region; list data causes to investigate"
+      ],
+      "depth_threads": [
+        {
+          "kind": "adjacent",
+          "title": "Fairness metrics across demographic slices"
+        }
+      ],
+      "lens": {
+        "score": 0.6,
+        "reason": "Naming slice failures and feedback loops makes a case answer stand out."
+      }
+    },
+    {
+      "id": "ml-data-drift",
+      "title": "Data Drift, Concept Drift and Monitoring",
+      "size": "standard",
+      "est_min": 28,
+      "section": "explain-monitor",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-data-vs-concept-drift",
+          "statement": "Data drift is a change in the input distribution P(X) between training and serving; concept drift is a change in P(y|X), so the same inputs now map to different labels."
+        },
+        {
+          "id": "kc-training-serving-skew",
+          "statement": "Training-serving skew occurs when a feature is computed differently in the training pipeline than at serving time, and it hurts live performance even with no drift."
+        },
+        {
+          "id": "kc-drift-monitoring",
+          "statement": "Drift is monitored by comparing serving feature distributions to a training reference (e.g. population stability index) and by tracking performance once delayed labels arrive, with retraining triggered when a threshold is crossed."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o6",
+          "reason": "The case interview observable requires naming drift as a failure mode and how to detect it."
+        }
+      ],
+      "requires": [],
+      "suggests": [
+        "ml-offline-online-metrics",
+        "ml-error-analysis"
+      ],
+      "confusable_with": [
+        "ml-error-analysis",
+        "ml-data-leakage"
+      ],
+      "introduces": [
+        "data drift",
+        "concept drift",
+        "training-serving skew",
+        "population stability index",
+        "model monitoring"
+      ],
+      "uses": [
+        "feature",
+        "label",
+        "online metric",
+        "training set"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "introduction/skills-and-responsibilities"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "validation-techniques/validation-techniques"
+        }
+      ],
+      "problem_ideas": [
+        "Classify scenarios (new phone model, pandemic changes buying, unit change in a feature) as data drift, concept drift or skew",
+        "Average basket size moves from 3.1 to 4.8 items; decide whether to retrain",
+        "A feature uses a 7-day window in training but 1 day in serving; predict the effect",
+        "Design a monitoring dashboard for a fraud model with 30-day label delay",
+        "Choose a retraining cadence for a demand forecast versus a face-recognition model",
+        "Explain why ROC-AUC on live data cannot be computed on day one"
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Population stability index and KL divergence"
+        },
+        {
+          "kind": "implementation",
+          "title": "Feature stores as a fix for training-serving skew"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "Drift and skew are the standard 'what goes wrong after launch' answer in ML interviews."
+      }
+    },
+    {
+      "id": "ml-recommendation-systems",
+      "title": "Recommendation Systems: Two-Stage Design",
+      "size": "standard",
+      "est_min": 28,
+      "section": "case-interviews",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-recsys-two-stage",
+          "statement": "Large-scale recommenders use cheap candidate generation to cut millions of items down to hundreds, then a ranking model scores those candidates with richer features."
+        },
+        {
+          "id": "kc-recsys-implicit-feedback",
+          "statement": "Most recommenders learn from implicit feedback (clicks, watch time, purchases) rather than explicit ratings; a non-click is not a confirmed dislike, so negatives are noisy."
+        },
+        {
+          "id": "kc-recsys-cold-start",
+          "statement": "The cold-start problem is the lack of interaction history for a new user or new item, usually handled with popularity, onboarding questions or item content features."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o6",
+          "reason": "Recommendation is the most frequent product prompt in ML case interviews."
+        }
+      ],
+      "requires": [],
+      "suggests": [
+        "ml-embeddings",
+        "ml-problem-framing"
+      ],
+      "confusable_with": [
+        "ml-collaborative-filtering"
+      ],
+      "introduces": [
+        "recommendation system",
+        "candidate generation",
+        "ranking stage",
+        "implicit feedback",
+        "cold start"
+      ],
+      "uses": [
+        "embedding",
+        "feature",
+        "label"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "introduction/recommendation-systems"
+        }
+      ],
+      "problem_ideas": [
+        "A catalog has 10M videos and ranking costs 1 ms per item; compute why scoring all items is infeasible",
+        "Split a video recommender's features into candidate-generation vs ranking features",
+        "Choose labels from implicit signals for a podcast app and name their biases",
+        "Design a cold-start flow for a new user on a fashion marketplace",
+        "Explain why 'did not click' is a weak negative label",
+        "Sketch a two-stage recommender for 'people you may know'"
+      ],
+      "depth_threads": [
+        {
+          "kind": "implementation",
+          "title": "Approximate nearest neighbour search for candidate retrieval"
+        },
+        {
+          "kind": "frontier",
+          "title": "Two-tower models and transformer-based sequential recommenders"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "Recommender design shows up in most ML system design interviews."
+      }
+    },
+    {
+      "id": "ml-collaborative-filtering",
+      "title": "Collaborative Filtering and Matrix Factorization",
+      "size": "big",
+      "est_min": 38,
+      "section": "case-interviews",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "kc-cf-user-item-matrix",
+          "statement": "Collaborative filtering predicts a user's interest in an item from the interactions of similar users or items in the user-item matrix, without using item content."
+        },
+        {
+          "id": "kc-cf-item-similarity",
+          "statement": "Item-based collaborative filtering scores two items' similarity as the cosine similarity of their columns in the user-item matrix and recommends items most similar to those the user liked."
+        },
+        {
+          "id": "kc-matrix-factorization",
+          "statement": "Matrix factorization learns a user embedding and an item embedding so that the predicted rating is their dot product, trained by minimizing squared error on the observed entries only."
+        },
+        {
+          "id": "kc-cf-vs-content-based",
+          "statement": "Collaborative filtering cannot score an item with no interactions, while content-based filtering can because it ranks items by similarity of their features to items the user liked."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-recommendation-systems",
+          "reason": "Cold start and implicit feedback are needed to state the CF limitations."
+        },
+        {
+          "topic": "ml-embeddings",
+          "reason": "Matrix factorization and item similarity use embeddings and cosine similarity."
+        }
+      ],
+      "suggests": [
+        "ml-vectors-dot-product",
+        "ml-svd"
+      ],
+      "confusable_with": [
+        "ml-recommendation-systems"
+      ],
+      "introduces": [
+        "collaborative filtering",
+        "user-item matrix",
+        "matrix factorization",
+        "content-based filtering"
+      ],
+      "uses": [
+        "cold start",
+        "embedding",
+        "cosine similarity",
+        "dot product",
+        "mean squared error"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "introduction/recommendation-systems"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "natural-language-processing/embeddings"
+        }
+      ],
+      "problem_ideas": [
+        "Write a function computing cosine similarity between two item rating vectors with missing entries as 0",
+        "Given a 4x5 user-item matrix, return the top-2 items to recommend to user 3 with item-based CF",
+        "Compute a predicted rating from user embedding [0.5, 1.2] and item embedding [2.0, 0.5]",
+        "Write one SGD update for a user and an item factor on a single observed rating",
+        "Explain why unobserved entries are excluded from the matrix factorization loss",
+        "Decide CF vs content-based for a news site where articles live for 6 hours"
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Alternating least squares for matrix factorization"
+        },
+        {
+          "kind": "history",
+          "title": "The Netflix Prize and what it taught about factorization"
+        }
+      ],
+      "lens": {
+        "score": 0.65,
+        "reason": "Collaborative filtering is the classic recommender building block interviewers probe."
+      }
+    },
+    {
+      "id": "ml-case-interview-framework",
+      "title": "The ML Case Interview: A 45-Minute Framework",
+      "size": "standard",
+      "est_min": 28,
+      "section": "case-interviews",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-case-structure",
+          "statement": "A 45-minute ML case interview runs: clarify and frame, data and labels, features, baseline and model, offline and online evaluation, then deployment and monitoring, with a rough time budget for each step."
+        },
+        {
+          "id": "kc-case-clarifying-questions",
+          "statement": "Clarifying questions about scale, latency budget, label availability and the business objective come first because their answers decide the model family and the metrics."
+        },
+        {
+          "id": "kc-case-failure-modes",
+          "statement": "A strong case answer names concrete failure modes, such as target leakage from post-outcome features, data drift, feedback loops and class imbalance, and gives a mitigation for each."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o6",
+          "reason": "This is the structure the learner uses to run the full case interview under time."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-problem-framing",
+          "reason": "The framework's first step is ML problem framing."
+        },
+        {
+          "topic": "ml-offline-online-metrics",
+          "reason": "The evaluation step needs offline and online metrics."
+        },
+        {
+          "topic": "ml-data-drift",
+          "reason": "The failure-mode KC relies on data drift and monitoring."
+        }
+      ],
+      "suggests": [
+        "ml-baseline-model",
+        "ml-ab-testing",
+        "ml-error-analysis"
+      ],
+      "confusable_with": [
+        "ml-problem-framing"
+      ],
+      "introduces": [
+        "ml case interview",
+        "case framework"
+      ],
+      "uses": [
+        "ml problem framing",
+        "baseline model",
+        "offline metric",
+        "online metric",
+        "a/b test",
+        "data drift",
+        "feedback loop",
+        "target leakage",
+        "class imbalance",
+        "model family"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "introduction/what-is-an-ml-engineer"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "introduction/skills-and-responsibilities"
+        }
+      ],
+      "problem_ideas": [
+        "Allocate 45 minutes across the six framework steps for a search-ranking prompt",
+        "List five clarifying questions for 'build a model to detect toxic comments'",
+        "Critique a transcript where the candidate jumps to a transformer in minute 2",
+        "Name three failure modes and mitigations for an ETA prediction service",
+        "Turn 'predict which users will upgrade to premium' into a full one-page case outline",
+        "Spot the leaky feature in a candidate's churn feature list"
+      ],
+      "depth_threads": [
+        {
+          "kind": "adjacent",
+          "title": "How ML case rounds differ across product, research and platform roles"
+        }
+      ],
+      "lens": {
+        "score": 1,
+        "reason": "This is the exact format of the ML case round you are training for."
+      }
+    },
+    {
+      "id": "ml-case-fraud-detection",
+      "title": "Worked Case: Designing a Fraud Detector",
+      "size": "big",
+      "est_min": 38,
+      "section": "case-interviews",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-fraud-delayed-labels",
+          "statement": "Fraud labels come from chargebacks that arrive weeks after the transaction, so a fraud model needs a time-based split and must be evaluated on transactions old enough to have final labels."
+        },
+        {
+          "id": "kc-fraud-metric-choice",
+          "statement": "At a 0.1% fraud rate accuracy is useless and ROC-AUC can look high while precision is poor, so the precision-recall curve or recall at a fixed precision is the right offline metric."
+        },
+        {
+          "id": "kc-fraud-cost-threshold",
+          "statement": "If a missed fraud costs $500 and blocking a good transaction costs $5, flagging is worth it when p × 500 > (1 − p) × 5, i.e. when the predicted fraud probability exceeds about 1%."
+        },
+        {
+          "id": "kc-fraud-velocity-features",
+          "statement": "Velocity features such as 'transactions on this card in the last hour' are strong fraud signals but must be computed using only events before the transaction time to avoid leakage."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o3",
+          "reason": "Picking a metric and threshold for an imbalanced, cost-asymmetric problem is the o3 observable."
+        },
+        {
+          "outcome": "o6",
+          "reason": "A full worked case is the rehearsal for running one under time."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-case-interview-framework",
+          "reason": "The worked case follows the framework step by step."
+        },
+        {
+          "topic": "ml-threshold-business-cost",
+          "reason": "The threshold KC uses the cost matrix and expected cost."
+        },
+        {
+          "topic": "ml-pr-curve",
+          "reason": "The metric KC relies on precision-recall curves under imbalance."
+        }
+      ],
+      "suggests": [
+        "ml-class-imbalance",
+        "ml-data-drift"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "velocity feature",
+        "delayed labels"
+      ],
+      "uses": [
+        "time-based split",
+        "precision-recall curve",
+        "roc-auc",
+        "expected cost",
+        "decision threshold",
+        "target leakage",
+        "feature engineering",
+        "class imbalance"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "metrics-to-evaluate/metrics-to-evaluate"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "why-is-it-important/precision"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "why-is-it-important/recall"
+        }
+      ],
+      "problem_ideas": [
+        "With miss cost $200 and false-alarm cost $2, compute the break-even probability threshold",
+        "From 1,000,000 transactions with 1,000 frauds, compute precision when the model flags 5,000 and catches 800",
+        "Explain why a random split overstates fraud performance and propose a split",
+        "List five velocity features and the time cutoff each must respect",
+        "Fraudsters adapt within weeks; describe the drift signal and retraining plan",
+        "Run the full fraud case in 45 minutes and grade it against the framework checklist"
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "Adversarial drift: when fraudsters react to the model"
+        },
+        {
+          "kind": "adjacent",
+          "title": "Graph features for fraud rings"
+        }
+      ],
+      "lens": {
+        "score": 0.9,
+        "reason": "Fraud detection is a top case prompt and tests metrics, thresholds and leakage all at once."
+      }
+    }
+  ],
+  "groups": {}
+}

@@ -1,0 +1,72 @@
+{
+  "schema": "adhy.topic/2",
+  "id": "sd-tcp-udp",
+  "version": 1,
+  "title": "TCP vs UDP and the transport layer",
+  "size": "standard",
+  "est_min": 28,
+  "kcs": [
+    {
+      "id": "kc-tcp-reliable",
+      "version": 1,
+      "statement": "TCP is connection-oriented: a three-way handshake (SYN, SYN-ACK, ACK) opens a connection, and TCP then delivers bytes in order, retransmitting segments that are not acknowledged."
+    },
+    {
+      "id": "kc-udp-connectionless",
+      "version": 1,
+      "statement": "UDP sends independent datagrams with no handshake, ordering or retransmission, trading reliability for lower latency; it suits live video and voice calls, online games and DNS lookups."
+    },
+    {
+      "id": "kc-osi-l4-l7",
+      "version": 1,
+      "statement": "In the OSI model TCP and UDP are layer 4 (transport) and HTTP is layer 7 (application); a component working at layer 4 sees only IP addresses and ports, while one at layer 7 can read URLs, headers and cookies."
+    }
+  ],
+  "mode_hint": "quiz",
+  "requires": [
+    "sd-ip-addresses"
+  ],
+  "suggests": [],
+  "confusable_with": [],
+  "introduces": [
+    "tcp",
+    "udp",
+    "three-way handshake",
+    "osi model",
+    "transport layer",
+    "application layer",
+    "port"
+  ],
+  "uses": [
+    "ip address",
+    "client",
+    "server"
+  ],
+  "problem_ideas": [
+    "Pick TCP or UDP for: bank transfer API, live sports stream, multiplayer game position updates, file upload.",
+    "A client 75 ms away opens a new TCP connection per request: how much latency does the handshake add each time?",
+    "A video call drops 2% of packets over UDP; describe what the user sees vs what TCP would do.",
+    "Which layer must a router work at to send /images/* to one server pool and /api/* to another?",
+    "Why does DNS mostly use UDP but fall back to TCP for large responses?",
+    "Explain head-of-line blocking when one TCP segment is lost in a chat stream."
+  ],
+  "sources": [
+    {
+      "source": "sd-primer",
+      "entry": "communication/transmission-control-protocol-tcp"
+    },
+    {
+      "source": "sd-primer",
+      "entry": "communication/user-datagram-protocol-udp"
+    },
+    {
+      "source": "karan-sd",
+      "entry": "tcp-vs-udp/tcp-vs-udp"
+    },
+    {
+      "source": "karan-sd",
+      "entry": "layers/transport"
+    }
+  ],
+  "status": "stub"
+}

@@ -1,0 +1,1064 @@
+{
+  "entries": [
+    {
+      "id": "roadmap-machine-learning",
+      "kind": "roadmap.sh",
+      "ref": "https://roadmap.sh/machine-learning",
+      "fetched": "2026-11-17",
+      "sha256": "67c8b90cee2a639b657d5cce3d8d5c994700bd77c6e3a3c43938506b7ed49efa",
+      "sections": [
+        {
+          "id": "introduction",
+          "title": "Introduction",
+          "order": 1,
+          "entries": [
+            {
+              "id": "introduction",
+              "title": "Introduction",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "what-is-an-ml-engineer",
+              "title": "What is an ML Engineer?",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "ml-engineer-vs-ai-engineer",
+              "title": "ML Engineer vs AI Engineer",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "skills-and-responsibilities",
+              "title": "Skills and Responsibilities",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "data-cleaning",
+              "title": "Data Cleaning",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "feature-engineering",
+              "title": "Feature Engineering",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "feature-scaling-normalization",
+              "title": "Feature Scaling & Normalization",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "dimensionality-reduction",
+              "title": "Dimensionality Reduction",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "feature-selection",
+              "title": "Feature Selection",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "image-video-recognition",
+              "title": "Image & Video Recognition",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "image-classification",
+              "title": "Image Classification",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "image-segmentation",
+              "title": "Image Segmentation",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "recommendation-systems",
+              "title": "Recommendation Systems",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "calculus",
+          "title": "Calculus",
+          "order": 2,
+          "entries": [
+            {
+              "id": "calculus",
+              "title": "Calculus",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "derivatives-partial-derivatives",
+              "title": "Derivatives, Partial Derivatives",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "chain-rule-of-derivation",
+              "title": "Chain rule of derivation",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "gradient-jacobian-hessian",
+              "title": "Gradient, Jacobian, Hessian",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "other-data-formats",
+              "title": "Other Data Formats",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "linear-algebra",
+          "title": "Linear Algebra",
+          "order": 3,
+          "entries": [
+            {
+              "id": "linear-algebra",
+              "title": "Linear Algebra",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "matrix-matrix-operations",
+              "title": "Matrix & Matrix Operations",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "scalars-vectors-tensors",
+              "title": "Scalars, Vectors, Tensors",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "singular-value-decomposition",
+              "title": "Singular Value Decomposition",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "determinants-inverse-of-matrix",
+              "title": "Determinants, inverse of Matrix",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "eigenvalues-diagonalization",
+              "title": "Eigenvalues, Diagonalization",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "discrete-mathematics",
+          "title": "Discrete Mathematics",
+          "order": 4,
+          "entries": [
+            {
+              "id": "discrete-mathematics",
+              "title": "Discrete Mathematics",
+              "edge_kind": "solid"
+            }
+          ]
+        },
+        {
+          "id": "python",
+          "title": "Python",
+          "order": 5,
+          "entries": [
+            {
+              "id": "python",
+              "title": "Python",
+              "edge_kind": "solid"
+            }
+          ]
+        },
+        {
+          "id": "probability",
+          "title": "Probability",
+          "order": 6,
+          "entries": [
+            {
+              "id": "probability",
+              "title": "Probability",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "basics-of-probability",
+              "title": "Basics of Probability",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "bayes-theorem",
+              "title": "Bayes Theorem",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "random-variances-pdfs",
+              "title": "Random Variances, PDFs",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "types-of-distribution",
+              "title": "Types of Distribution",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "numpy",
+              "title": "Numpy",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "pandas",
+              "title": "Pandas",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "statistics",
+          "title": "Statistics",
+          "order": 7,
+          "entries": [
+            {
+              "id": "statistics",
+              "title": "Statistics",
+              "edge_kind": "solid"
+            }
+          ]
+        },
+        {
+          "id": "object-oriented-programming",
+          "title": "Object Oriented Programming",
+          "order": 8,
+          "entries": [
+            {
+              "id": "object-oriented-programming",
+              "title": "Object Oriented Programming",
+              "edge_kind": "solid"
+            }
+          ]
+        },
+        {
+          "id": "basic-syntax",
+          "title": "Basic Syntax",
+          "order": 9,
+          "entries": [
+            {
+              "id": "basic-syntax",
+              "title": "Basic Syntax",
+              "edge_kind": "solid"
+            }
+          ]
+        },
+        {
+          "id": "essential-libraries",
+          "title": "Essential libraries",
+          "order": 10,
+          "entries": [
+            {
+              "id": "essential-libraries",
+              "title": "Essential libraries",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "matplotlib",
+              "title": "Matplotlib",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "seaborn",
+              "title": "Seaborn",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "data-sources",
+          "title": "Data Sources",
+          "order": 11,
+          "entries": [
+            {
+              "id": "data-sources",
+              "title": "Data Sources",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "databases-sql-no-sql",
+              "title": "Databases (SQL, No-SQL)",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "internet",
+              "title": "Internet",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "mobile-apps",
+              "title": "Mobile Apps",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "csv",
+              "title": "CSV",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "json",
+              "title": "JSON",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "data-formats",
+          "title": "Data Formats",
+          "order": 12,
+          "entries": [
+            {
+              "id": "data-formats",
+              "title": "Data Formats",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "apis",
+              "title": "APIs",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "iot",
+              "title": "IoT",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "excel",
+              "title": "Excel",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "parquet",
+              "title": "Parquet",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "preprocessing-techniques",
+          "title": "Preprocessing Techniques",
+          "order": 13,
+          "entries": [
+            {
+              "id": "preprocessing-techniques",
+              "title": "Preprocessing Techniques",
+              "edge_kind": "solid"
+            }
+          ]
+        },
+        {
+          "id": "what-is-machine-learning",
+          "title": "What is Machine Learning?",
+          "order": 14,
+          "entries": [
+            {
+              "id": "what-is-machine-learning",
+              "title": "What is Machine Learning?",
+              "edge_kind": "solid"
+            }
+          ]
+        },
+        {
+          "id": "types-of-machine-learning",
+          "title": "Types of Machine Learning",
+          "order": 15,
+          "entries": [
+            {
+              "id": "types-of-machine-learning",
+              "title": "Types of Machine Learning",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "basic-concepts",
+              "title": "Basic concepts",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "descriptive-statistics",
+              "title": "Descriptive Statistics",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "graphs-charts",
+              "title": "Graphs & Charts",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "inferential-statistics",
+              "title": "Inferential Statistics",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "supervised-learning",
+              "title": "Supervised Learning",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "unsupervised-learning",
+              "title": "Unsupervised Learning",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "semi-supervised-learning",
+              "title": "Semi-supervised Learning",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "self-supervised-learning",
+              "title": "Self-supervised Learning",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "reinforcement-learning",
+              "title": "Reinforcement Learning",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "scikit-learn",
+          "title": "Scikit-learn",
+          "order": 16,
+          "entries": [
+            {
+              "id": "scikit-learn",
+              "title": "Scikit-learn",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "data-loading",
+              "title": "Data Loading",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "train-test-data",
+              "title": "Train - Test Data",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "data-preparation",
+              "title": "Data Preparation",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "model-selection",
+              "title": "Model Selection",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "tuning",
+              "title": "Tuning",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "prediction",
+              "title": "Prediction",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "what-is-supervised-learning",
+          "title": "What is Supervised Learning?",
+          "order": 17,
+          "entries": [
+            {
+              "id": "what-is-supervised-learning",
+              "title": "What is Supervised Learning?",
+              "edge_kind": "solid"
+            }
+          ]
+        },
+        {
+          "id": "classification",
+          "title": "Classification",
+          "order": 18,
+          "entries": [
+            {
+              "id": "classification",
+              "title": "Classification",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "k-nearest-neighbors-knn",
+              "title": "K-Nearest Neighbors (KNN)",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "logistic-regression",
+              "title": "Logistic Regression",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "support-vector-machines",
+              "title": "Support Vector Machines",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "decision-trees-random-forest",
+              "title": "Decision Trees, Random Forest",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "gradient-boosting-machines",
+              "title": "Gradient Boosting Machines",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "regression",
+          "title": "Regression",
+          "order": 19,
+          "entries": [
+            {
+              "id": "regression",
+              "title": "Regression",
+              "edge_kind": "solid"
+            }
+          ]
+        },
+        {
+          "id": "what-is-unsupervised-learning",
+          "title": "What is Unsupervised Learning?",
+          "order": 20,
+          "entries": [
+            {
+              "id": "what-is-unsupervised-learning",
+              "title": "What is Unsupervised Learning?",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "ridge",
+              "title": "Ridge",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "clustering",
+          "title": "Clustering",
+          "order": 21,
+          "entries": [
+            {
+              "id": "clustering",
+              "title": "Clustering",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "exclusive",
+              "title": "Exclusive",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "overlapping",
+              "title": "Overlapping",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "hierarchical",
+              "title": "Hierarchical",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "probabilistic",
+              "title": "Probabilistic",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "dimensionality-reduction",
+          "title": "Dimensionality Reduction",
+          "order": 22,
+          "entries": [
+            {
+              "id": "dimensionality-reduction",
+              "title": "Dimensionality Reduction",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "linear-regression",
+              "title": "Linear Regression",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "polynomial-regression",
+              "title": "Polynomial Regression",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "lasso",
+              "title": "Lasso",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "elasticnet-regularization",
+              "title": "ElasticNet Regularization",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "principal-component-analysis",
+              "title": "Principal Component Analysis",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "autoencoders",
+              "title": "Autoencoders",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "convolution",
+              "title": "Convolution",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "padding",
+              "title": "Padding",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "what-is-reinforcement-learning",
+          "title": "What is Reinforcement Learning?",
+          "order": 23,
+          "entries": [
+            {
+              "id": "what-is-reinforcement-learning",
+              "title": "What is Reinforcement Learning?",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "deep-q-networks",
+              "title": "Deep-Q Networks",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "policy-gradient",
+              "title": "Policy Gradient",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "actor-critic-methods",
+              "title": "Actor-Critic Methods",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "q-learning",
+              "title": "Q-Learning",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "what-is-model-evaluation",
+          "title": "What is Model Evaluation?",
+          "order": 24,
+          "entries": [
+            {
+              "id": "what-is-model-evaluation",
+              "title": "What is Model Evaluation?",
+              "edge_kind": "solid"
+            }
+          ]
+        },
+        {
+          "id": "why-is-it-important",
+          "title": "Why is it important?",
+          "order": 25,
+          "entries": [
+            {
+              "id": "why-is-it-important",
+              "title": "Why is it important?",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "precision",
+              "title": "Precision",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "recall",
+              "title": "Recall",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "log-loss",
+              "title": "Log Loss",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "metrics-to-evaluate",
+          "title": "Metrics to Evaluate",
+          "order": 26,
+          "entries": [
+            {
+              "id": "metrics-to-evaluate",
+              "title": "Metrics to Evaluate",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "accuracy",
+              "title": "Accuracy",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "f1-score",
+              "title": "F1-Score",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "roc-auc",
+              "title": "ROC-AUC",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "confusion-matrix",
+              "title": "Confusion Matrix",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "validation-techniques",
+          "title": "Validation Techniques",
+          "order": 27,
+          "entries": [
+            {
+              "id": "validation-techniques",
+              "title": "Validation Techniques",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "variables-and-data-types",
+              "title": "Variables and Data Types",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "data-structures",
+              "title": "Data Structures",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "loops",
+              "title": "Loops",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "conditionals",
+              "title": "Conditionals",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "exceptions",
+              "title": "Exceptions",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "functions-builtin-functions",
+              "title": "Functions, Builtin Functions",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "k-fold-cross-validation",
+              "title": "K-Fold Cross Validation",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "loocv",
+              "title": "LOOCV",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "neural-network-nn-basics",
+          "title": "Neural Network (NN) Basics",
+          "order": 28,
+          "entries": [
+            {
+              "id": "neural-network-nn-basics",
+              "title": "Neural Network (NN) Basics",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "perceptron-multi-layer-perceptrons",
+              "title": "Perceptron, Multi-layer Perceptrons",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "forward-propagation",
+              "title": "Forward propagation",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "back-propagation",
+              "title": "Back Propagation",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "activation-functions",
+              "title": "Activation Functions",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "loss-functions",
+              "title": "Loss Functions",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "deep-learning-libraries",
+          "title": "Deep Learning Libraries",
+          "order": 29,
+          "entries": [
+            {
+              "id": "deep-learning-libraries",
+              "title": "Deep Learning Libraries",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "keras",
+              "title": "Keras",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "pytorch",
+              "title": "PyTorch",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "deep-learning-architectures",
+          "title": "Deep Learning Architectures",
+          "order": 30,
+          "entries": [
+            {
+              "id": "deep-learning-architectures",
+              "title": "Deep Learning Architectures",
+              "edge_kind": "solid"
+            }
+          ]
+        },
+        {
+          "id": "convolutional-neural-network",
+          "title": "Convolutional Neural Network",
+          "order": 31,
+          "entries": [
+            {
+              "id": "convolutional-neural-network",
+              "title": "Convolutional Neural Network",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "pooling",
+              "title": "Pooling",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "strides",
+              "title": "Strides",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "recurrent-neural-networks",
+          "title": "Recurrent Neural Networks",
+          "order": 32,
+          "entries": [
+            {
+              "id": "recurrent-neural-networks",
+              "title": "Recurrent Neural Networks",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "rnn",
+              "title": "RNN",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "gru",
+              "title": "GRU",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "lstm",
+              "title": "LSTM",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "applications-of-cnns",
+          "title": "Applications of CNNs",
+          "order": 33,
+          "entries": [
+            {
+              "id": "applications-of-cnns",
+              "title": "Applications of CNNs",
+              "edge_kind": "solid"
+            }
+          ]
+        },
+        {
+          "id": "attention-mechanisms",
+          "title": "Attention Mechanisms",
+          "order": 34,
+          "entries": [
+            {
+              "id": "attention-mechanisms",
+              "title": "Attention Mechanisms",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "tensorflow",
+              "title": "TensorFlow",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "scikit-learn",
+              "title": "Scikit-learn",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "self-attention",
+              "title": "Self-Attention",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "transformers",
+              "title": "Transformers",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "multi-head-attention",
+              "title": "Multi-head Attention",
+              "edge_kind": "dashed"
+            }
+          ]
+        },
+        {
+          "id": "autoencoders",
+          "title": "Autoencoders",
+          "order": 35,
+          "entries": [
+            {
+              "id": "autoencoders",
+              "title": "Autoencoders",
+              "edge_kind": "solid"
+            }
+          ]
+        },
+        {
+          "id": "generative-adversarial-networks",
+          "title": "Generative Adversarial Networks",
+          "order": 36,
+          "entries": [
+            {
+              "id": "generative-adversarial-networks",
+              "title": "Generative Adversarial Networks",
+              "edge_kind": "solid"
+            }
+          ]
+        },
+        {
+          "id": "explainable-ai",
+          "title": "Explainable AI",
+          "order": 37,
+          "entries": [
+            {
+              "id": "explainable-ai",
+              "title": "Explainable AI",
+              "edge_kind": "solid"
+            }
+          ]
+        },
+        {
+          "id": "natural-language-processing",
+          "title": "Natural Language Processing",
+          "order": 38,
+          "entries": [
+            {
+              "id": "natural-language-processing",
+              "title": "Natural Language Processing",
+              "edge_kind": "solid"
+            },
+            {
+              "id": "tokenization",
+              "title": "Tokenization",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "lemmatization",
+              "title": "Lemmatization",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "embeddings",
+              "title": "Embeddings",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "attention-models",
+              "title": "Attention Models",
+              "edge_kind": "dashed"
+            },
+            {
+              "id": "stemming",
+              "title": "Stemming",
+              "edge_kind": "dashed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ml-interviews",
+      "kind": "syllabus",
+      "ref": "https://raw.githubusercontent.com/alirezadir/Machine-Learning-Interviews/main/README.md",
+      "fetched": "2026-11-17",
+      "sha256": "63e72c605945e2b2296612ce96bda3eee576404412b27e8ade91eaf42da124ea",
+      "sections": [
+        {
+          "id": "news",
+          "title": "News",
+          "order": 1,
+          "entries": [
+            {
+              "id": "news",
+              "title": "News"
+            },
+            {
+              "id": "aimlinterviews-1-1-coaching-mock-intervi",
+              "title": "AIMLInterviews 1:1 Coaching & Mock Interviews"
+            }
+          ]
+        },
+        {
+          "id": "ai-tutor-with-mcp",
+          "title": "AI Tutor with MCP",
+          "order": 2,
+          "entries": [
+            {
+              "id": "ai-tutor-with-mcp",
+              "title": "AI Tutor with MCP"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "schema": "adhy.unit/1",
+  "id": "sd-u0-request-path",
+  "title": "The request path: addresses, transport, DNS and HTTP",
+  "topics": [
+    {
+      "id": "sd-client-server",
+      "tier": "optional",
+      "order": 1
+    },
+    {
+      "id": "sd-ip-addresses",
+      "tier": "must",
+      "order": 2
+    },
+    {
+      "id": "sd-tcp-udp",
+      "tier": "optional",
+      "order": 3
+    },
+    {
+      "id": "sd-dns",
+      "tier": "must",
+      "order": 4
+    },
+    {
+      "id": "sd-http",
+      "tier": "must",
+      "order": 5
+    },
+    {
+      "id": "sd-https-tls",
+      "tier": "optional",
+      "order": 6
+    }
+  ],
+  "halfway_after": 2,
+  "status": "stub"
+}

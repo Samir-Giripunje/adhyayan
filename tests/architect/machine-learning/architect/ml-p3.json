@@ -1,0 +1,1404 @@
+{
+  "stage": {
+    "id": "ml-p3",
+    "title": "Supervised Learning Models",
+    "outcome": [
+      "o2",
+      "o4"
+    ],
+    "assumes": [
+      "gradient",
+      "partial derivative",
+      "matrix multiplication",
+      "probability",
+      "feature",
+      "label",
+      "training set",
+      "test set",
+      "feature scaling",
+      "scikit-learn estimator"
+    ],
+    "provides": [
+      "linear regression",
+      "mean squared error",
+      "gradient descent",
+      "learning rate",
+      "overfitting",
+      "underfitting",
+      "regularization",
+      "ridge regression",
+      "lasso",
+      "logistic regression",
+      "sigmoid",
+      "k-nearest neighbors",
+      "support vector machine",
+      "decision tree",
+      "gini impurity",
+      "random forest",
+      "gradient boosting",
+      "ensemble"
+    ]
+  },
+  "sections": [
+    {
+      "id": "linear-models",
+      "title": "Linear Regression, Gradient Descent and Regularization",
+      "rank": 1,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "regression"
+      }
+    },
+    {
+      "id": "classifiers",
+      "title": "Classifiers: Logistic Regression, kNN, Naive Bayes, SVM",
+      "rank": 2,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "classification"
+      }
+    },
+    {
+      "id": "trees-ensembles",
+      "title": "Decision Trees and Ensembles",
+      "rank": 3,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "classification"
+      }
+    }
+  ],
+  "topics": [
+    {
+      "id": "ml-linear-regression",
+      "title": "Linear Regression: Coefficients, Intercept, Residuals",
+      "size": "standard",
+      "est_min": 20,
+      "section": "linear-models",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-linreg-prediction",
+          "statement": "Linear regression predicts y_hat = w·x + b, so each coefficient w_j is the change in the prediction per one-unit increase in feature j with the other features held fixed."
+        },
+        {
+          "id": "kc-linreg-residual",
+          "statement": "A residual is y − y_hat for one example; linear regression chooses w and b to make the residuals small across the training set."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Linear regression is the first model family fitted and compared on regression problems."
+        },
+        {
+          "outcome": "o4",
+          "reason": "The gradient-descent derivation in o4 is done on this small model."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-vectors-dot-product",
+          "reason": "The prediction is defined as a dot product of weights and features."
+        }
+      ],
+      "suggests": [
+        "ml-what-is-ml"
+      ],
+      "confusable_with": [
+        "ml-logistic-regression"
+      ],
+      "introduces": [
+        "linear regression",
+        "coefficient",
+        "intercept",
+        "residual"
+      ],
+      "uses": [
+        "feature",
+        "label",
+        "vector",
+        "dot product",
+        "regression task",
+        "training set"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "dimensionality-reduction/linear-regression"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "regression/regression"
+        }
+      ],
+      "problem_ideas": [
+        "House price model y = 50,000 + 120·sqft: predict a 1,500 sqft home and interpret the 120.",
+        "Given w = [2, −1], b = 3 and x = [4, 5], compute y_hat.",
+        "Compute the residuals for three listed (y, y_hat) pairs and say which example is fitted worst.",
+        "A coefficient on 'years of experience' is negative in a salary model with 'age' also present; explain 'held fixed'.",
+        "Change the units of a feature from metres to centimetres and predict what happens to its coefficient.",
+        "Sketch a scatter plot with a fitted line and mark which vertical gaps are residuals.",
+        "Decide whether an intercept of 0 makes sense for predicting delivery time from distance."
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Linear regression as maximum likelihood under Gaussian noise"
+        },
+        {
+          "kind": "edge",
+          "title": "Multicollinearity and unstable coefficients"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "Every ML interview starts from linear regression; it anchors loss, gradients and regularization."
+      }
+    },
+    {
+      "id": "ml-mse-normal-equation",
+      "title": "Mean Squared Error and the Normal Equation",
+      "size": "standard",
+      "est_min": 20,
+      "section": "linear-models",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-mse-definition",
+          "statement": "Mean squared error is the average of squared residuals, (1/n)·Σ(y_i − y_hat_i)², so one residual of 10 costs as much as one hundred residuals of 1."
+        },
+        {
+          "id": "kc-normal-equation",
+          "statement": "The normal equation w = (XᵀX)⁻¹Xᵀy gives the exact least-squares weights in one step, but it needs XᵀX to be invertible and costs roughly O(d³) in the number of features d."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "MSE is the loss whose gradient the learner derives for the gradient-descent update."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-linear-regression",
+          "reason": "MSE is defined over the residuals of a linear regression."
+        },
+        {
+          "topic": "ml-matrix-inverse",
+          "reason": "The normal equation uses the matrix inverse and transpose."
+        }
+      ],
+      "suggests": [
+        "ml-matrix-multiplication"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "mean squared error",
+        "loss function",
+        "normal equation"
+      ],
+      "uses": [
+        "linear regression",
+        "residual",
+        "matrix multiplication",
+        "matrix inverse",
+        "transpose"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "regression/regression"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "neural-network-nn-basics/loss-functions"
+        }
+      ],
+      "problem_ideas": [
+        "Compute MSE for residuals [1, −2, 3, 0].",
+        "Two models: one with residuals all 2, one with three 0s and one 4; compute both MSEs and pick the lower.",
+        "Solve the normal equation by hand for a 2-point, 1-feature dataset with intercept.",
+        "Explain why the normal equation fails when two features are exact copies of each other.",
+        "Estimate whether the normal equation is practical for 100,000 one-hot features.",
+        "A single outlier with residual 50 appears; predict its effect on MSE versus mean absolute error."
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Deriving the normal equation by setting the gradient to zero"
+        },
+        {
+          "kind": "adjacent",
+          "title": "Huber loss and robustness to outliers"
+        }
+      ],
+      "lens": {
+        "score": 0.75,
+        "reason": "MSE is the default regression loss and you will be asked to write it and its gradient."
+      }
+    },
+    {
+      "id": "ml-gradient-descent",
+      "title": "Gradient Descent and the Learning Rate",
+      "size": "standard",
+      "est_min": 28,
+      "section": "linear-models",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "kc-gd-update-rule",
+          "statement": "Gradient descent repeats w ← w − η·∇L(w), stepping against the gradient of the loss, where η is the learning rate."
+        },
+        {
+          "id": "kc-gd-mse-gradient",
+          "statement": "For linear regression with MSE, the gradient with respect to the weights is (2/n)·Xᵀ(Xw − y), the feature-weighted average of residuals."
+        },
+        {
+          "id": "kc-gd-learning-rate-effect",
+          "statement": "A learning rate that is too large makes the loss oscillate or diverge, while one that is too small makes convergence very slow; plotting loss per iteration shows which case you are in."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "o4 asks the learner to derive and apply the gradient-descent update for a small model."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-mse-normal-equation",
+          "reason": "The update is derived from the MSE loss."
+        },
+        {
+          "topic": "ml-gradient",
+          "reason": "The update rule steps along the gradient."
+        }
+      ],
+      "suggests": [
+        "ml-chain-rule"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "gradient descent",
+        "learning rate",
+        "convergence"
+      ],
+      "uses": [
+        "gradient",
+        "partial derivative",
+        "mean squared error",
+        "loss function",
+        "linear regression"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "calculus/gradient-jacobian-hessian"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "regression/regression"
+        }
+      ],
+      "problem_ideas": [
+        "Write a pure-Python function that runs 100 gradient-descent steps for y = w·x + b on five points.",
+        "With w = 0, η = 0.1 and data (1, 2), (2, 4), compute w after one step.",
+        "Given loss curves for η = 0.001, 0.1 and 2.0, match each curve to its learning rate.",
+        "Minimise f(w) = w² starting at w = 5 with η = 1.1 and predict whether it converges.",
+        "Explain why unscaled features (age vs income) slow gradient descent down.",
+        "Choose a stopping rule: fixed iterations, loss change below 1e-6, or gradient norm below a tolerance.",
+        "Verify your analytic gradient against a numerical gradient on a tiny dataset."
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Convexity and why linear regression has one minimum"
+        },
+        {
+          "kind": "implementation",
+          "title": "Batch versus stochastic gradient descent"
+        }
+      ],
+      "lens": {
+        "score": 0.95,
+        "reason": "Gradient descent is the training engine for almost every model you will build, including neural networks."
+      }
+    },
+    {
+      "id": "ml-polynomial-regression",
+      "title": "Polynomial Features for Nonlinear Relationships",
+      "size": "standard",
+      "est_min": 20,
+      "section": "linear-models",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-poly-features-linear",
+          "statement": "Polynomial regression adds features such as x² and x³ and then fits ordinary linear regression, so the model stays linear in its weights while the fitted curve is nonlinear in x."
+        },
+        {
+          "id": "kc-poly-feature-count",
+          "statement": "Degree-d polynomial features on many inputs include all interaction terms, so the feature count grows combinatorially (2 inputs at degree 2 give x1, x2, x1², x1·x2, x2²)."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-linear-regression",
+          "reason": "Polynomial regression is linear regression on expanded features."
+        }
+      ],
+      "suggests": [
+        "ml-feature-engineering"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "polynomial features"
+      ],
+      "uses": [
+        "linear regression",
+        "feature engineering",
+        "interaction feature"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "dimensionality-reduction/polynomial-regression"
+        }
+      ],
+      "problem_ideas": [
+        "List the degree-2 features for inputs (a, b) and count them.",
+        "Count degree-3 polynomial features for 10 inputs (without bias).",
+        "Fit-by-eye: which degree best matches a U-shaped scatter of fuel use vs speed?",
+        "Explain why polynomial features of x = 1000 need scaling before gradient descent.",
+        "Decide whether a degree-2 model is 'linear regression' and justify.",
+        "Predict y for x = 3 from y = 1 + 2x − 0.5x²."
+      ],
+      "depth_threads": [
+        {
+          "kind": "adjacent",
+          "title": "Splines as a smoother alternative to high-degree polynomials"
+        }
+      ],
+      "lens": {
+        "score": 0.5,
+        "reason": "A clean way to see nonlinearity and overfitting; occasionally asked directly."
+      }
+    },
+    {
+      "id": "ml-overfitting-underfitting",
+      "title": "Overfitting and Underfitting",
+      "size": "standard",
+      "est_min": 20,
+      "section": "linear-models",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-overfit-signature",
+          "statement": "Overfitting shows as low training error with much higher error on held-out validation data; underfitting shows as high error on both the training data and the validation data."
+        },
+        {
+          "id": "kc-complexity-curve",
+          "statement": "As model complexity grows (e.g., polynomial degree), training error keeps falling while validation error commonly falls and then rises; complexity is chosen near the validation-error minimum, and the test set is used only once, after selection, to estimate final performance."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Justifying a chosen model requires diagnosing over- and underfitting from training and validation errors without touching the test set."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-train-test-split",
+          "reason": "The diagnosis compares error on training data with error on held-out data, and the test set's role as a final, untouched check comes from the split."
+        }
+      ],
+      "suggests": [
+        "ml-polynomial-regression"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "overfitting",
+        "underfitting",
+        "model complexity"
+      ],
+      "uses": [
+        "training set",
+        "test set",
+        "generalization",
+        "polynomial features"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "scikit-learn/model-selection"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "what-is-model-evaluation/what-is-model-evaluation"
+        }
+      ],
+      "problem_ideas": [
+        "Train MSE 0.01, validation MSE 4.2: diagnose and propose two fixes.",
+        "Train accuracy 62%, validation accuracy 61% on a task where humans get 95%: diagnose.",
+        "Given a table of training and validation errors for degrees 1–10, pick the best degree, then say when the test set gets used.",
+        "A teammate tried 10 degrees and picked the one with the lowest test error; explain why the reported test score is now optimistic.",
+        "Would adding more training data help an overfit model, an underfit model, or both?",
+        "A tree memorises 100% of 200 training rows; predict its validation behaviour.",
+        "Name three ways to increase model complexity and three to decrease it."
+      ],
+      "depth_threads": [
+        {
+          "kind": "frontier",
+          "title": "Double descent in overparameterised models"
+        }
+      ],
+      "lens": {
+        "score": 0.9,
+        "reason": "Diagnosing overfitting is the most common follow-up question in ML interviews."
+      }
+    },
+    {
+      "id": "ml-regularization",
+      "title": "Regularization: Ridge, Lasso and Elastic Net",
+      "size": "standard",
+      "est_min": 28,
+      "section": "linear-models",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-regularization-penalty",
+          "statement": "Regularization adds a penalty on weight size to the loss (ridge: α·Σw², lasso: α·Σ|w|); a larger α shrinks weights more, trading training fit for less overfitting."
+        },
+        {
+          "id": "kc-lasso-sparsity",
+          "statement": "Lasso (L1) can drive some coefficients exactly to zero and so performs feature selection, while ridge (L2) shrinks coefficients toward zero but rarely makes them exactly zero; elastic net mixes both penalties."
+        },
+        {
+          "id": "kc-regularization-needs-scaling",
+          "statement": "Because the penalty treats all weights alike, features must be standardized before ridge or lasso, or features measured in small units are penalised unfairly."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "The regularization strength is a key hyperparameter tuned when comparing linear models."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-overfitting-underfitting",
+          "reason": "Regularization is motivated and evaluated as a fix for overfitting."
+        },
+        {
+          "topic": "ml-mse-normal-equation",
+          "reason": "The penalty is added to the MSE loss."
+        }
+      ],
+      "suggests": [
+        "ml-feature-scaling",
+        "ml-feature-selection"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "regularization",
+        "ridge regression",
+        "lasso",
+        "elastic net",
+        "regularization strength"
+      ],
+      "uses": [
+        "overfitting",
+        "linear regression",
+        "mean squared error",
+        "loss function",
+        "standardization"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "what-is-unsupervised-learning/ridge"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "dimensionality-reduction/lasso"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "dimensionality-reduction/elasticnet-regularization"
+        }
+      ],
+      "problem_ideas": [
+        "Compute the ridge loss for MSE 3.0, weights [2, −1] and α = 0.5.",
+        "200 features, 50 believed useful: choose ridge or lasso and justify.",
+        "Two highly correlated features: predict how ridge versus lasso distribute weight.",
+        "α goes from 0.001 to 1000: describe train and test error at each end.",
+        "A teammate fits lasso on raw income (dollars) and age (years); explain the bug.",
+        "Read a coefficient path plot and name the first feature lasso drops."
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Why the L1 diamond produces sparse solutions"
+        },
+        {
+          "kind": "math",
+          "title": "Ridge as a closed-form fix for a singular XᵀX"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "Ridge vs lasso is a staple interview question and a daily tuning knob."
+      }
+    },
+    {
+      "id": "ml-logistic-regression",
+      "title": "Logistic Regression and the Sigmoid",
+      "size": "big",
+      "est_min": 38,
+      "section": "classifiers",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-sigmoid-function",
+          "statement": "The sigmoid σ(z) = 1/(1 + e^(−z)) maps any real z to (0, 1), with σ(0) = 0.5, and logistic regression outputs P(y = 1 | x) = σ(w·x + b)."
+        },
+        {
+          "id": "kc-logistic-log-odds",
+          "statement": "Logistic regression models the log-odds log(p/(1 − p)) as linear in the features, so a one-unit increase in feature j multiplies the odds by e^(w_j)."
+        },
+        {
+          "id": "kc-logistic-decision-boundary",
+          "statement": "Predicting class 1 when p ≥ 0.5 is equivalent to w·x + b ≥ 0, so logistic regression's decision boundary is a straight line (hyperplane) in feature space."
+        },
+        {
+          "id": "kc-logistic-training",
+          "statement": "Logistic regression has no closed-form solution; it is fitted by minimising the negative log-likelihood with gradient descent, whose gradient is (1/n)·Σ(σ(w·x_i + b) − y_i)·x_i."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Logistic regression is the standard linear classifier fitted and compared on tabular problems."
+        },
+        {
+          "outcome": "o4",
+          "reason": "Its sigmoid and gradient are the building blocks of the two-layer network traced in o4."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-linear-regression",
+          "reason": "Logistic regression reuses the linear score w·x + b."
+        },
+        {
+          "topic": "ml-gradient-descent",
+          "reason": "Training uses the gradient-descent update."
+        }
+      ],
+      "suggests": [
+        "ml-probability-basics"
+      ],
+      "confusable_with": [
+        "ml-linear-regression",
+        "ml-svm-margin"
+      ],
+      "introduces": [
+        "logistic regression",
+        "sigmoid",
+        "log-odds",
+        "decision boundary",
+        "one-vs-rest"
+      ],
+      "uses": [
+        "probability",
+        "classification task",
+        "dot product",
+        "gradient descent",
+        "linear regression"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "classification/logistic-regression"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "classification/classification"
+        }
+      ],
+      "problem_ideas": [
+        "Compute σ(2), σ(−2) and σ(0) to two decimals.",
+        "w = [0.8, −0.5], b = −1, x = [3, 2]: compute P(y = 1) and the predicted class.",
+        "A coefficient of 0.69 on 'has_premium': state the odds multiplier.",
+        "Draw the decision boundary for w = [1, 1], b = −4 on a 2D plot.",
+        "Perform one gradient step by hand on two examples with η = 0.1.",
+        "Explain why using MSE with a linear model for 0/1 labels is a poor idea.",
+        "Extend a binary logistic model to 3 classes with one-vs-rest: how many models?"
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Deriving the negative log-likelihood gradient"
+        },
+        {
+          "kind": "edge",
+          "title": "Perfect separation and exploding weights"
+        }
+      ],
+      "lens": {
+        "score": 0.95,
+        "reason": "The default classification baseline in industry and the bridge to neural networks."
+      }
+    },
+    {
+      "id": "ml-knn",
+      "title": "k-Nearest Neighbors",
+      "size": "standard",
+      "est_min": 28,
+      "section": "classifiers",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "kc-knn-prediction",
+          "statement": "k-nearest neighbors stores the training set and predicts a query's label by majority vote (classification) or average (regression) of the k closest training points, usually by Euclidean distance."
+        },
+        {
+          "id": "kc-knn-k-tradeoff",
+          "statement": "In kNN a small k (e.g., 1) gives a jagged boundary that overfits, while a large k smooths the boundary and can underfit."
+        },
+        {
+          "id": "kc-knn-scaling-cost",
+          "statement": "kNN needs feature scaling because distances are dominated by large-range features, and naive prediction costs O(n·d) per query because it compares against every training point."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-vectors-dot-product",
+          "reason": "Distance between points uses the vector norm."
+        },
+        {
+          "topic": "ml-overfitting-underfitting",
+          "reason": "The choice of k is explained as an overfitting/underfitting trade-off."
+        }
+      ],
+      "suggests": [
+        "ml-feature-scaling"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "k-nearest neighbors",
+        "euclidean distance",
+        "lazy learner"
+      ],
+      "uses": [
+        "vector norm",
+        "feature scaling",
+        "overfitting",
+        "underfitting",
+        "classification task"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "classification/k-nearest-neighbors-knn"
+        }
+      ],
+      "problem_ideas": [
+        "Write a pure-Python knn_predict(train, query, k) using Euclidean distance and majority vote.",
+        "Classify a query point by hand from six labelled 2D points with k = 1 and k = 3.",
+        "Features: income (0–200,000) and age (0–100); show which feature dominates the distance unscaled.",
+        "Estimate prediction time for 10 million rows and 50 features per query.",
+        "Choose an odd or even k for binary classification and explain ties.",
+        "Predict how kNN with k = n behaves on any query."
+      ],
+      "depth_threads": [
+        {
+          "kind": "implementation",
+          "title": "KD-trees and approximate nearest neighbor search"
+        },
+        {
+          "kind": "edge",
+          "title": "The curse of dimensionality for distance-based models"
+        }
+      ],
+      "lens": {
+        "score": 0.6,
+        "reason": "Simple and often asked; also the intuition behind similarity search used later."
+      }
+    },
+    {
+      "id": "ml-naive-bayes",
+      "title": "Naive Bayes Classifiers",
+      "size": "standard",
+      "est_min": 20,
+      "section": "classifiers",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-nb-posterior",
+          "statement": "Naive Bayes classifies by picking the class that maximises P(y)·Π P(x_j | y), applying Bayes' theorem under the assumption that features are conditionally independent given the class."
+        },
+        {
+          "id": "kc-nb-smoothing",
+          "statement": "Without Laplace smoothing, a feature value never seen with a class gives P(x_j | y) = 0 and zeroes the whole product; adding a pseudo-count (e.g., +1) prevents this."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-bayes-theorem",
+          "reason": "The classifier is Bayes' theorem applied per class."
+        }
+      ],
+      "suggests": [
+        "ml-probability-basics"
+      ],
+      "confusable_with": [
+        "ml-logistic-regression"
+      ],
+      "introduces": [
+        "naive bayes",
+        "laplace smoothing"
+      ],
+      "uses": [
+        "bayes' theorem",
+        "conditional probability",
+        "independence",
+        "prior",
+        "likelihood",
+        "posterior"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "classification/classification"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "probability/bayes-theorem"
+        }
+      ],
+      "problem_ideas": [
+        "Spam filter: P(spam) = 0.3, P('free' | spam) = 0.4, P('free' | ham) = 0.05; classify an email containing 'free'.",
+        "Compute the unnormalised scores for two classes with two binary features from a count table.",
+        "A word never appears in training spam; show the zero-probability failure and fix it with +1 smoothing.",
+        "Name a dataset where the independence assumption is badly violated.",
+        "Explain why naive Bayes still ranks well even when its probabilities are poorly calibrated.",
+        "Compare training cost of naive Bayes and kNN on 1 million documents."
+      ],
+      "depth_threads": [
+        {
+          "kind": "implementation",
+          "title": "Log-probabilities to avoid underflow"
+        }
+      ],
+      "lens": {
+        "score": 0.45,
+        "reason": "A fast text-classification baseline that interviewers use to test Bayes reasoning."
+      }
+    },
+    {
+      "id": "ml-svm-margin",
+      "title": "Support Vector Machines: Margins and C",
+      "size": "standard",
+      "est_min": 20,
+      "section": "classifiers",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-svm-max-margin",
+          "statement": "A linear support vector machine picks the separating hyperplane w·x + b = 0 with the largest margin to the nearest training points, and only those points (the support vectors) determine the boundary."
+        },
+        {
+          "id": "kc-svm-c-parameter",
+          "statement": "In a soft-margin SVM, the C parameter trades margin width for training errors: large C penalises misclassifications heavily (narrow margin, risk of overfitting), small C allows more violations (wider margin, stronger regularization)."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-vectors-dot-product",
+          "reason": "The separating hyperplane is defined by w·x + b = 0 and the margin width 2/||w|| uses the vector norm."
+        }
+      ],
+      "suggests": [
+        "ml-logistic-regression",
+        "ml-regularization"
+      ],
+      "confusable_with": [
+        "ml-logistic-regression"
+      ],
+      "introduces": [
+        "support vector machine",
+        "separating hyperplane",
+        "margin",
+        "support vector",
+        "soft margin"
+      ],
+      "uses": [
+        "decision boundary",
+        "dot product",
+        "vector norm",
+        "overfitting",
+        "regularization"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "classification/support-vector-machines"
+        }
+      ],
+      "problem_ideas": [
+        "Given a 2D plot with three candidate separating lines, pick the max-margin one.",
+        "Remove a non-support-vector point: does the boundary change?",
+        "Data with one mislabelled outlier: predict the boundary for C = 1000 vs C = 0.01.",
+        "Explain why SVM outputs are not probabilities out of the box.",
+        "Compare what logistic regression and SVM each optimise in one sentence each.",
+        "Given margin width 2/||w||, compute the margin for w = [3, 4]."
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Hinge loss and the primal SVM objective"
+        }
+      ],
+      "lens": {
+        "score": 0.55,
+        "reason": "Margins and C come up in interviews even though SVMs are less used in production."
+      }
+    },
+    {
+      "id": "ml-svm-kernels",
+      "title": "Kernels and Nonlinear SVMs",
+      "size": "standard",
+      "est_min": 20,
+      "section": "classifiers",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-kernel-trick",
+          "statement": "The kernel trick replaces dot products with a kernel function K(x, x') that equals a dot product in a higher-dimensional feature space, letting an SVM learn nonlinear boundaries without building those features."
+        },
+        {
+          "id": "kc-rbf-gamma",
+          "statement": "The RBF kernel K(x, x') = exp(−γ·||x − x'||²) gives local, curved boundaries; larger γ makes each point's influence narrower and the boundary wigglier, raising the risk of overfitting."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-svm-margin",
+          "reason": "Kernels extend the linear max-margin classifier."
+        }
+      ],
+      "suggests": [
+        "ml-polynomial-regression"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "kernel trick",
+        "rbf kernel"
+      ],
+      "uses": [
+        "support vector machine",
+        "dot product",
+        "vector norm",
+        "polynomial features",
+        "overfitting"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "classification/support-vector-machines"
+        }
+      ],
+      "problem_ideas": [
+        "Compute the RBF kernel value for x = [0, 0], x' = [1, 1], γ = 0.5.",
+        "Concentric-circle data: choose linear or RBF SVM and explain.",
+        "Grid of (C, γ) results: identify the overfit corner.",
+        "Explain why kernel SVM training becomes impractical beyond ~100,000 rows.",
+        "Show that (x·x')² corresponds to degree-2 polynomial features for 2D x.",
+        "Predict the boundary as γ → 0."
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Mercer's condition: which functions are valid kernels"
+        }
+      ],
+      "lens": {
+        "score": 0.45,
+        "reason": "Kernel trick is a classic interview concept; rarely your production choice."
+      }
+    },
+    {
+      "id": "ml-decision-trees",
+      "title": "Decision Trees and Gini Impurity",
+      "size": "standard",
+      "est_min": 28,
+      "section": "trees-ensembles",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "kc-gini-formula",
+          "statement": "Gini impurity of a node is 1 − Σ p_k² over class proportions p_k: 0 for a pure node and 0.5 for a 50/50 binary node."
+        },
+        {
+          "id": "kc-tree-split-choice",
+          "statement": "A decision tree greedily chooses the feature and threshold whose split gives the largest drop from the parent's impurity to the size-weighted average impurity of the children (entropy-based information gain works the same way)."
+        },
+        {
+          "id": "kc-tree-properties",
+          "statement": "Decision trees split on one feature at a time with thresholds, so they need no feature scaling and produce axis-aligned, piecewise-constant predictions."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Trees are the base learner of the forest and boosting families compared in o2."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-probability-basics",
+          "reason": "Impurity is computed from class proportions as probabilities."
+        }
+      ],
+      "suggests": [
+        "ml-types-of-ml"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "decision tree",
+        "gini impurity",
+        "entropy",
+        "information gain",
+        "split"
+      ],
+      "uses": [
+        "probability",
+        "feature",
+        "classification task",
+        "feature scaling"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "classification/decision-trees-random-forest"
+        }
+      ],
+      "problem_ideas": [
+        "Write a pure-Python gini(labels) and best_split(xs, ys) for one numeric feature.",
+        "Compute Gini for a node with 8 positives and 2 negatives.",
+        "Parent 10/10 split into (8/2) and (2/8): compute the weighted impurity decrease.",
+        "Explain why rescaling a feature by 1000 leaves the tree unchanged.",
+        "Draw the prediction surface of a depth-2 tree on two features.",
+        "Loan approval: trace a 3-level tree to classify an applicant."
+      ],
+      "depth_threads": [
+        {
+          "kind": "implementation",
+          "title": "How CART handles categorical features and missing values"
+        },
+        {
+          "kind": "math",
+          "title": "Gini vs entropy: when do they disagree?"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "Trees power the strongest tabular models; split computation is a common whiteboard task."
+      }
+    },
+    {
+      "id": "ml-tree-depth-overfitting",
+      "title": "Controlling Tree Depth to Prevent Overfitting",
+      "size": "micro",
+      "est_min": 10,
+      "section": "trees-ensembles",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-tree-depth-control",
+          "statement": "An unrestricted decision tree can keep splitting until every leaf is pure and memorise the training set; limits such as max depth, min samples per leaf, or pruning reduce this overfitting."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-decision-trees",
+          "reason": "Depth control applies to the tree-growing procedure."
+        }
+      ],
+      "suggests": [
+        "ml-overfitting-underfitting"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "max depth",
+        "pruning"
+      ],
+      "uses": [
+        "decision tree",
+        "overfitting",
+        "underfitting"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "classification/decision-trees-random-forest"
+        }
+      ],
+      "problem_ideas": [
+        "A tree with 100% train and 70% validation accuracy: name two parameters to change.",
+        "Max depth 20 on 500 rows: estimate the maximum leaf count and why it overfits.",
+        "Pick min_samples_leaf for a 1-million-row dataset versus a 300-row one.",
+        "Explain why a depth-1 tree (stump) underfits most real problems.",
+        "Read a training/validation accuracy table across depths 1–15 and choose a depth.",
+        "Describe cost-complexity pruning in two sentences."
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.6,
+        "reason": "Depth limits are the first knobs you tune on any tree model."
+      }
+    },
+    {
+      "id": "ml-bagging-ensembles",
+      "title": "Ensembles and Bagging",
+      "size": "standard",
+      "est_min": 20,
+      "section": "trees-ensembles",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-bootstrap-sample",
+          "statement": "A bootstrap sample draws n rows with replacement from n, so about (1 − 1/n)^n ≈ 36.8% of rows are left out of each sample."
+        },
+        {
+          "id": "kc-bagging-variance",
+          "statement": "Bagging trains an ensemble of models on different bootstrap samples and averages (or votes) their predictions, which mainly reduces variance and helps most for unstable, high-variance models such as deep trees."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Bagging explains why random forests outperform a single tree when comparing families."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-tree-depth-overfitting",
+          "reason": "Bagging is motivated as a fix for overfit, high-variance deep trees."
+        }
+      ],
+      "suggests": [
+        "ml-random-variables"
+      ],
+      "confusable_with": [
+        "ml-gradient-boosting"
+      ],
+      "introduces": [
+        "ensemble",
+        "bagging",
+        "bootstrap sample"
+      ],
+      "uses": [
+        "decision tree",
+        "overfitting",
+        "variance",
+        "mean"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "classification/decision-trees-random-forest"
+        }
+      ],
+      "problem_ideas": [
+        "Compute the chance a given row is excluded from a bootstrap sample of n = 10.",
+        "Five classifiers vote 3–2 for class A: give the ensemble prediction.",
+        "Three independent models are each 70% accurate: compute majority-vote accuracy.",
+        "Explain why bagging linear regression helps far less than bagging deep trees.",
+        "If all ensemble members are identical, what does averaging gain?",
+        "Estimate training time for 100 bagged trees on 4 CPU cores versus 1."
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Variance of an average of correlated models"
+        }
+      ],
+      "lens": {
+        "score": 0.7,
+        "reason": "Ensembling is how tabular models win; bagging vs boosting is a frequent question."
+      }
+    },
+    {
+      "id": "ml-random-forest",
+      "title": "Random Forests",
+      "size": "standard",
+      "est_min": 28,
+      "section": "trees-ensembles",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-rf-feature-subsampling",
+          "statement": "A random forest is bagged decision trees where each split considers only a random subset of features (max_features), which decorrelates the trees so averaging reduces variance more."
+        },
+        {
+          "id": "kc-rf-oob",
+          "statement": "Out-of-bag error scores each training row using only the trees whose bootstrap sample excluded it, giving a validation estimate without a separate holdout."
+        },
+        {
+          "id": "kc-rf-more-trees",
+          "statement": "Adding more trees to a random forest does not cause overfitting; the error levels off and extra trees only cost time, so tuning focuses on max_features and tree depth."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Random forest is one of the three model families fitted and tuned in o2."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-bagging-ensembles",
+          "reason": "A random forest is bagging plus feature subsampling."
+        }
+      ],
+      "suggests": [
+        "ml-decision-trees"
+      ],
+      "confusable_with": [
+        "ml-gradient-boosting"
+      ],
+      "introduces": [
+        "random forest",
+        "feature subsampling",
+        "out-of-bag error"
+      ],
+      "uses": [
+        "ensemble",
+        "bagging",
+        "bootstrap sample",
+        "decision tree",
+        "max depth"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "classification/decision-trees-random-forest"
+        }
+      ],
+      "problem_ideas": [
+        "With 16 features, compute the default sqrt rule for features considered per split.",
+        "One feature is extremely predictive: explain how feature subsampling stops every tree from looking alike.",
+        "OOB score 0.84 vs test score 0.83: what does this tell you?",
+        "Going from 200 to 2,000 trees changes accuracy 0.1%: decide whether it's worth it.",
+        "Churn dataset with 50 features: list the three hyperparameters you would tune first.",
+        "Explain why a random forest cannot extrapolate a price trend beyond the training range."
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "Extremely randomized trees"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "A robust, low-tuning tabular baseline you will use and defend in interviews."
+      }
+    },
+    {
+      "id": "ml-gradient-boosting",
+      "title": "Gradient Boosting Machines",
+      "size": "big",
+      "est_min": 38,
+      "section": "trees-ensembles",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-gbm-residual-fitting",
+          "statement": "Gradient boosting builds shallow trees sequentially, each fitted to the negative gradient of the loss for the current ensemble, which for squared error is simply the current residuals."
+        },
+        {
+          "id": "kc-gbm-shrinkage",
+          "statement": "A boosted model predicts F(x) = F0 + η·Σ tree_m(x); a smaller learning rate η (shrinkage) needs more trees but usually generalises better."
+        },
+        {
+          "id": "kc-gbm-overfits-with-trees",
+          "statement": "Unlike a random forest, gradient boosting can overfit as trees are added, so the number of trees is tuned, typically with early stopping on a validation split."
+        },
+        {
+          "id": "kc-bagging-vs-boosting",
+          "statement": "Bagging trains models independently in parallel and mainly reduces variance; boosting trains models sequentially to correct earlier errors and mainly reduces bias."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "Gradient boosting (XGBoost/LightGBM style) is usually the strongest tabular family in o2's comparison."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-decision-trees",
+          "reason": "Each boosting stage is a regression tree."
+        },
+        {
+          "topic": "ml-gradient-descent",
+          "reason": "Boosting is gradient descent in function space with a learning rate."
+        },
+        {
+          "topic": "ml-bagging-ensembles",
+          "reason": "The KC contrasting bagging and boosting needs bagging."
+        }
+      ],
+      "suggests": [
+        "ml-random-forest"
+      ],
+      "confusable_with": [
+        "ml-random-forest",
+        "ml-bagging-ensembles"
+      ],
+      "introduces": [
+        "gradient boosting",
+        "boosting",
+        "shrinkage",
+        "early stopping"
+      ],
+      "uses": [
+        "decision tree",
+        "residual",
+        "gradient",
+        "learning rate",
+        "ensemble",
+        "bagging",
+        "overfitting"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "classification/gradient-boosting-machines"
+        }
+      ],
+      "problem_ideas": [
+        "F0 = 10, η = 0.1, three trees predict 5, 3, −2 for x: compute F(x).",
+        "Targets [12, 15, 9] with F0 = mean: compute the residuals the first tree fits.",
+        "Learning rate 0.3 with 100 trees vs 0.03 with 1,000 trees: predict which generalises better.",
+        "Validation loss bottoms at tree 340 of 2,000: explain early stopping.",
+        "Explain to a PM why boosting beat the random forest on a fraud dataset.",
+        "Name the hyperparameters XGBoost/LightGBM tune most often and what each controls.",
+        "Noisy labels: predict whether bagging or boosting is more hurt."
+      ],
+      "depth_threads": [
+        {
+          "kind": "implementation",
+          "title": "Histogram splits in LightGBM and XGBoost"
+        },
+        {
+          "kind": "history",
+          "title": "From AdaBoost to gradient boosting"
+        }
+      ],
+      "lens": {
+        "score": 0.95,
+        "reason": "Gradient boosting wins most tabular ML jobs and Kaggle problems; expect deep questions."
+      }
+    },
+    {
+      "id": "ml-choosing-model-family",
+      "title": "Choosing a Model Family for Tabular Data",
+      "size": "standard",
+      "est_min": 28,
+      "section": "trees-ensembles",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-linear-family-tradeoffs",
+          "statement": "Linear and logistic regression train fast and give interpretable coefficients, but they need scaled features and miss nonlinear effects and interactions unless those are engineered."
+        },
+        {
+          "id": "kc-tree-ensemble-tradeoffs",
+          "statement": "Tree ensembles handle mixed feature scales, nonlinearity and interactions automatically and are usually the strongest choice on tabular data, at the cost of interpretability and larger models."
+        },
+        {
+          "id": "kc-distance-kernel-scaling",
+          "statement": "kNN and kernel SVMs scale poorly with dataset size (kNN prediction is O(n·d) per query; kernel SVM training grows roughly between O(n²) and O(n³)), so they suit small-to-medium datasets."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "o2 requires a written justification of the chosen model among several families."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-gradient-boosting",
+          "reason": "The comparison needs boosting's strengths and costs."
+        },
+        {
+          "topic": "ml-logistic-regression",
+          "reason": "Linear models are one side of the comparison."
+        },
+        {
+          "topic": "ml-knn",
+          "reason": "The scaling KC compares kNN cost."
+        }
+      ],
+      "suggests": [
+        "ml-svm-kernels",
+        "ml-random-forest"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "model family"
+      ],
+      "uses": [
+        "linear regression",
+        "logistic regression",
+        "k-nearest neighbors",
+        "support vector machine",
+        "random forest",
+        "gradient boosting",
+        "feature scaling",
+        "interaction feature"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "scikit-learn/model-selection"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "what-is-supervised-learning/what-is-supervised-learning"
+        }
+      ],
+      "problem_ideas": [
+        "Credit scoring with a regulator demanding explanations: pick a family and defend it.",
+        "5 million rows, 40 mixed-type features: rank kNN, RBF SVM and LightGBM by feasibility.",
+        "800 rows, 10 numeric features: choose three families to compare.",
+        "Write a 4-sentence model comparison from a table of three models' scores and training times.",
+        "A logistic model underperforms on a clearly nonlinear target: give two fixes.",
+        "Latency budget of 2 ms per prediction: which families are at risk?"
+      ],
+      "depth_threads": [
+        {
+          "kind": "frontier",
+          "title": "Why deep learning still trails boosting on many tabular benchmarks"
+        }
+      ],
+      "lens": {
+        "score": 0.9,
+        "reason": "Defending a model choice is exactly what job interviews and real projects ask of you."
+      }
+    }
+  ],
+  "groups": {}
+}

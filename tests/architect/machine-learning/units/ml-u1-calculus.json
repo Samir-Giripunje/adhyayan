@@ -1,0 +1,24 @@
+{
+  "schema": "adhy.unit/1",
+  "id": "ml-u1-calculus",
+  "title": "Calculus for Optimization",
+  "topics": [
+    {
+      "id": "ml-derivatives",
+      "tier": "must",
+      "order": 1
+    },
+    {
+      "id": "ml-chain-rule",
+      "tier": "must",
+      "order": 2
+    },
+    {
+      "id": "ml-gradient",
+      "tier": "must",
+      "order": 3
+    }
+  ],
+  "halfway_after": 2,
+  "status": "stub"
+}

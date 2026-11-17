@@ -1,0 +1,34 @@
+{
+  "schema": "adhy.unit/1",
+  "id": "ml-u4-workflow",
+  "title": "What ML Is and the ML Workflow",
+  "topics": [
+    {
+      "id": "ml-what-is-ml",
+      "tier": "must",
+      "order": 1
+    },
+    {
+      "id": "ml-types-of-ml",
+      "tier": "must",
+      "order": 2
+    },
+    {
+      "id": "ml-engineer-workflow",
+      "tier": "optional",
+      "order": 3
+    },
+    {
+      "id": "ml-data-sources-formats",
+      "tier": "recommended",
+      "order": 4
+    },
+    {
+      "id": "ml-train-test-split",
+      "tier": "must",
+      "order": 5
+    }
+  ],
+  "halfway_after": 2,
+  "status": "stub"
+}

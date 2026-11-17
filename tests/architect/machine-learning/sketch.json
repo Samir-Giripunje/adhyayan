@@ -1,0 +1,274 @@
+{
+  "course": "machine-learning",
+  "outcomes": [
+    {
+      "id": "o1",
+      "text": "Build a leakage-free data preparation pipeline",
+      "observable": "Given a raw tabular dataset, produce a scikit-learn pipeline that cleans, encodes and scales features, fitting every transform on the training split only"
+    },
+    {
+      "id": "o2",
+      "text": "Train, tune and compare classical models",
+      "observable": "For a stated tabular problem, fit at least three model families with cross-validated hyperparameter search and justify the chosen model in a short written comparison"
+    },
+    {
+      "id": "o3",
+      "text": "Choose and compute evaluation metrics that match the business cost",
+      "observable": "From a confusion matrix or prediction list, compute precision, recall, F1, ROC-AUC or RMSE by hand and pick the right metric and threshold for an imbalanced scenario"
+    },
+    {
+      "id": "o4",
+      "text": "Explain and implement neural network training",
+      "observable": "Derive the gradient-descent update for a small model, trace backpropagation through a two-layer network, and write a working PyTorch training loop with validation"
+    },
+    {
+      "id": "o5",
+      "text": "Select deep learning architectures for a data type",
+      "observable": "For image, sequence and text tasks, name the suitable architecture (CNN, LSTM, transformer), compute output shapes or parameter counts, and state its main limitation"
+    },
+    {
+      "id": "o6",
+      "text": "Run an end-to-end ML case interview under time",
+      "observable": "In 45 minutes, frame a product problem as an ML task, propose features, model, offline and online metrics, and name failure modes such as drift and leakage"
+    }
+  ],
+  "stages": [
+    {
+      "id": "ml-p1",
+      "title": "Math and Python Foundations for ML",
+      "provisional": false,
+      "units": [
+        {
+          "id": "ml-u0-linear-algebra",
+          "title": "Linear Algebra for ML",
+          "topics": 5
+        },
+        {
+          "id": "ml-u1-calculus",
+          "title": "Calculus for Optimization",
+          "topics": 3
+        },
+        {
+          "id": "ml-u2-prob-stats",
+          "title": "Probability and Statistics",
+          "topics": 6
+        },
+        {
+          "id": "ml-u3-numpy-pandas",
+          "title": "NumPy and Pandas",
+          "topics": 4
+        }
+      ]
+    },
+    {
+      "id": "ml-p2",
+      "title": "Data Preparation and the ML Workflow",
+      "provisional": true,
+      "units": [
+        {
+          "id": "ml-u4-workflow",
+          "title": "What ML Is and the ML Workflow",
+          "topics": 5
+        },
+        {
+          "id": "ml-u5-features",
+          "title": "Cleaning, Encoding and Engineering Features",
+          "topics": 5
+        },
+        {
+          "id": "ml-u6-pipelines",
+          "title": "Scikit-learn Estimators, Leakage and Pipelines",
+          "topics": 3
+        }
+      ]
+    },
+    {
+      "id": "ml-p3",
+      "title": "Supervised Learning Models",
+      "provisional": true,
+      "units": [
+        {
+          "id": "ml-u7-linear-models",
+          "title": "Linear Regression, Gradient Descent and Regularization",
+          "topics": 6
+        },
+        {
+          "id": "ml-u8-classifiers",
+          "title": "Classifiers: Logistic Regression, kNN, Naive Bayes, SVM",
+          "topics": 5
+        },
+        {
+          "id": "ml-u9-trees-ensembles",
+          "title": "Decision Trees and Ensembles",
+          "topics": 6
+        }
+      ]
+    },
+    {
+      "id": "ml-p4",
+      "title": "Model Evaluation, Validation and Tuning",
+      "provisional": true,
+      "units": [
+        {
+          "id": "ml-u10-metrics",
+          "title": "Classification and Regression Metrics",
+          "topics": 7
+        },
+        {
+          "id": "ml-u11-validation-tuning",
+          "title": "Validation, Cross-Validation and Hyperparameter Tuning",
+          "topics": 5
+        },
+        {
+          "id": "ml-u12-imbalance-cost",
+          "title": "Imbalanced Data and Cost-Aware Thresholds",
+          "topics": 3
+        }
+      ]
+    },
+    {
+      "id": "ml-p5",
+      "title": "Unsupervised Learning and Dimensionality Reduction",
+      "provisional": true,
+      "units": [
+        {
+          "id": "ml-u13-clustering",
+          "title": "Clustering: Finding Groups Without Labels",
+          "topics": 5
+        },
+        {
+          "id": "ml-u14-dim-reduction",
+          "title": "Dimensionality Reduction and PCA",
+          "topics": 4
+        }
+      ]
+    },
+    {
+      "id": "ml-p6",
+      "title": "Neural Networks and PyTorch",
+      "provisional": true,
+      "units": [
+        {
+          "id": "ml-u15-nn-basics",
+          "title": "Neural Network Basics: Neurons to Backpropagation",
+          "topics": 5
+        },
+        {
+          "id": "ml-u16-nn-training",
+          "title": "Training Deep Networks: Optimizers and Regularization",
+          "topics": 6
+        },
+        {
+          "id": "ml-u17-pytorch",
+          "title": "PyTorch: Tensors, Autograd and the Training Loop",
+          "topics": 4
+        }
+      ]
+    },
+    {
+      "id": "ml-p7",
+      "title": "Deep Learning Architectures: CNNs, RNNs and Transformers",
+      "provisional": true,
+      "units": [
+        {
+          "id": "ml-u18-cnns",
+          "title": "Convolutional Neural Networks for Images",
+          "topics": 6
+        },
+        {
+          "id": "ml-u19-sequences",
+          "title": "Tokens, Embeddings and Recurrent Networks",
+          "topics": 5
+        },
+        {
+          "id": "ml-u20-attention",
+          "title": "Attention, Transformers and Choosing an Architecture",
+          "topics": 5
+        }
+      ]
+    },
+    {
+      "id": "ml-p8",
+      "title": "Applied ML and Case Interviews",
+      "provisional": true,
+      "units": [
+        {
+          "id": "ml-u21-framing",
+          "title": "Framing Problems and Measuring Success",
+          "topics": 4
+        },
+        {
+          "id": "ml-u22-explain-monitor",
+          "title": "Explaining, Debugging and Monitoring Models",
+          "topics": 4
+        },
+        {
+          "id": "ml-u23-case-interviews",
+          "title": "Recommenders and Full Case Interviews",
+          "topics": 4
+        }
+      ]
+    }
+  ],
+  "tiers": {
+    "must": 81,
+    "recommended": 17,
+    "optional": 17,
+    "dropped": 0
+  },
+  "out_of_scope": [
+    {
+      "title": "Reinforcement learning (Q-learning, DQN, policy gradients, actor-critic)",
+      "why": "Rarely needed in general ML engineering jobs; a specialist track of its own"
+    },
+    {
+      "title": "Generative models in depth (GANs, VAEs, diffusion)",
+      "why": "Advanced research-heavy topics beyond what most ML job roles assess"
+    },
+    {
+      "title": "TensorFlow/Keras",
+      "why": "The course teaches one deep learning framework (PyTorch); concepts transfer directly"
+    },
+    {
+      "title": "LLM fine-tuning, prompt engineering and RAG systems",
+      "why": "A separate applied-LLM course; here transformers are covered as an architecture only"
+    },
+    {
+      "title": "Production MLOps infrastructure (Kubernetes, feature stores, model serving stacks)",
+      "why": "Deployment tooling is a separate course; only deployment risks are covered in the case interview"
+    },
+    {
+      "title": "Discrete mathematics and classical NLP preprocessing (stemming, lemmatization)",
+      "why": "Low payoff for modern ML job work compared with linear algebra, calculus and embeddings"
+    },
+    {
+      "title": "Python programming from scratch",
+      "why": "Learner level is 'some'; basic Python syntax and data structures are assumed"
+    }
+  ],
+  "sources": [
+    {
+      "id": "roadmap-machine-learning",
+      "badge": "roadmap.sh"
+    },
+    {
+      "id": "ml-interviews",
+      "badge": "syllabus"
+    }
+  ],
+  "forecast": {
+    "source": "estimate",
+    "median_weeks": 25.85,
+    "p90_weeks": 33.61,
+    "binding": "time",
+    "by_month": []
+  },
+  "diffs": [],
+  "lints": [
+    {
+      "id": "L20",
+      "level": "warn",
+      "target": "machine-learning"
+    }
+  ]
+}

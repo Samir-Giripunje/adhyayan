@@ -47,7 +47,11 @@ const SCREENS = [
     const table = page.locator('.contract-table').first();
     await table.locator('.ok-text').first().waitFor();
     assert.doesNotMatch(await table.innerText(), /errors/);
-    assert.equal(await page.getByTestId('blocking-count').innerText(), '0 blocking');
+    const n = readJson('courses/index.json').courses.length;
+    await page.getByTestId('blocking-count').nth(n - 1).waitFor({ timeout: 30000 });
+    const counts = await page.getByTestId('blocking-count').allInnerTexts();
+    assert.equal(counts.length, n);
+    assert.ok(counts.every((t) => t === '0 blocking'), counts.join(', '));
   }],
   ['Settings', '#/', async (page) => {
     await page.getByRole('button', { name: 'settings' }).click();

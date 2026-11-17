@@ -1,0 +1,1294 @@
+{
+  "stage": {
+    "id": "ml-p1",
+    "title": "Math and Python Foundations for ML",
+    "outcome": [
+      "o1",
+      "o4"
+    ],
+    "assumes": [
+      "python syntax",
+      "python functions",
+      "lists and dictionaries",
+      "high-school algebra"
+    ],
+    "provides": [
+      "vector",
+      "matrix",
+      "dot product",
+      "matrix multiplication",
+      "eigenvector",
+      "derivative",
+      "partial derivative",
+      "chain rule",
+      "gradient",
+      "probability",
+      "conditional probability",
+      "bayes' theorem",
+      "random variable",
+      "normal distribution",
+      "mean",
+      "variance",
+      "standard deviation",
+      "numpy array",
+      "broadcasting",
+      "pandas dataframe"
+    ]
+  },
+  "sections": [
+    {
+      "id": "linear-algebra",
+      "title": "Linear Algebra for ML",
+      "rank": 1,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "linear-algebra"
+      }
+    },
+    {
+      "id": "calculus",
+      "title": "Calculus for Optimization",
+      "rank": 2,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "calculus"
+      }
+    },
+    {
+      "id": "prob-stats",
+      "title": "Probability and Statistics",
+      "rank": 3,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "probability"
+      }
+    },
+    {
+      "id": "numpy-pandas",
+      "title": "NumPy and Pandas",
+      "rank": 4,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "essential-libraries"
+      }
+    }
+  ],
+  "topics": [
+    {
+      "id": "ml-vectors-dot-product",
+      "title": "Vectors, Norms and the Dot Product",
+      "size": "standard",
+      "est_min": 28,
+      "section": "linear-algebra",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-vector-as-feature-list",
+          "statement": "A vector is an ordered list of n numbers; in ML the n feature values of one example form a vector in n-dimensional space."
+        },
+        {
+          "id": "kc-dot-product-compute",
+          "statement": "The dot product of two equal-length vectors is the sum of their element-wise products, e.g. [1,2,3]·[4,5,6] = 32, and it is zero when the vectors are orthogonal."
+        },
+        {
+          "id": "kc-l2-norm",
+          "statement": "The Euclidean (L2) norm of a vector is the square root of its dot product with itself, so ||[3,4]|| = 5."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "A layer's pre-activation is a dot product of weights and inputs; tracing backprop needs it."
+        }
+      ],
+      "requires": [],
+      "suggests": [
+        "ml-matrix-multiplication"
+      ],
+      "confusable_with": [
+        "ml-matrix-multiplication"
+      ],
+      "introduces": [
+        "vector",
+        "dot product",
+        "vector norm"
+      ],
+      "uses": [
+        "high-school algebra"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "linear-algebra/linear-algebra"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "linear-algebra/scalars-vectors-tensors"
+        }
+      ],
+      "problem_ideas": [
+        "Compute [2,-1,3]·[4,0,1] and say whether the vectors are orthogonal",
+        "Write a house as a vector of (sqft, bedrooms, age) and state its dimension",
+        "Find the L2 norm of [1,2,2] and the distance between [1,1] and [4,5]",
+        "Predict a linear score w·x for weights [0.5,-2] and features [10,3]",
+        "Choose k so that [1,k] is orthogonal to [3,6]",
+        "Explain why the dot product of two user-preference vectors grows when tastes align"
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Cosine similarity as a normalized dot product"
+        },
+        {
+          "kind": "adjacent",
+          "title": "Scalars, vectors, matrices and tensors as ranks"
+        }
+      ],
+      "lens": {
+        "score": 0.8,
+        "reason": "Every model you'll train computes dot products; interviewers expect fluency."
+      }
+    },
+    {
+      "id": "ml-matrix-multiplication",
+      "title": "Matrices, Transpose and Matrix Multiplication",
+      "size": "standard",
+      "est_min": 28,
+      "section": "linear-algebra",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-matmul-shape-rule",
+          "statement": "An (m×n) matrix times an (n×p) matrix gives an (m×p) matrix; the product is undefined when the inner dimensions differ."
+        },
+        {
+          "id": "kc-matmul-entry-dot",
+          "statement": "Entry (i, j) of AB is the dot product of row i of A with column j of B."
+        },
+        {
+          "id": "kc-matmul-not-commutative",
+          "statement": "Matrix multiplication is associative but not commutative: AB ≠ BA in general, and (AB)ᵀ = BᵀAᵀ."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "Forward and backward passes of a two-layer network are matrix products whose shapes must be tracked."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-vectors-dot-product",
+          "reason": "Each entry of a matrix product is defined as a dot product."
+        }
+      ],
+      "suggests": [
+        "ml-numpy-arrays"
+      ],
+      "confusable_with": [
+        "ml-vectors-dot-product"
+      ],
+      "introduces": [
+        "matrix",
+        "matrix multiplication",
+        "transpose"
+      ],
+      "uses": [
+        "vector",
+        "dot product"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "linear-algebra/matrix-matrix-operations"
+        }
+      ],
+      "problem_ideas": [
+        "Give the shape of a (32×784) batch times a (784×128) weight matrix",
+        "Multiply [[1,2],[3,4]] by [[0,1],[1,0]] and then in the other order",
+        "Decide which of (3×2)(3×2), (3×2)(2×5), (2×5)(3×2) are defined",
+        "Write XW + b for 100 examples, 4 features, 3 outputs and give each shape",
+        "Compute the transpose of a 2×3 matrix and its product with the original",
+        "Find the bug when a weight matrix of shape (10×64) is applied to inputs of shape (32×10)"
+      ],
+      "depth_threads": [
+        {
+          "kind": "implementation",
+          "title": "Why GPUs are fast at matrix multiplication"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "Shape errors are the most common deep learning bug; this lesson prevents them."
+      }
+    },
+    {
+      "id": "ml-matrix-inverse",
+      "title": "Determinant and Matrix Inverse",
+      "size": "micro",
+      "est_min": 10,
+      "section": "linear-algebra",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-inverse-determinant",
+          "statement": "A square matrix A has an inverse A⁻¹ with A·A⁻¹ = I exactly when its determinant is non-zero; for the 2×2 matrix [[a,b],[c,d]] the determinant is ad − bc."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-matrix-multiplication",
+          "reason": "The inverse is defined through a matrix product equal to the identity."
+        }
+      ],
+      "suggests": [
+        "ml-eigenvectors"
+      ],
+      "confusable_with": [
+        "ml-svd"
+      ],
+      "introduces": [
+        "identity matrix",
+        "matrix inverse",
+        "determinant"
+      ],
+      "uses": [
+        "matrix",
+        "matrix multiplication"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "linear-algebra/determinants-inverse-of-matrix"
+        }
+      ],
+      "problem_ideas": [
+        "Compute the determinant of [[4,2],[6,3]] and say if it is invertible",
+        "Find the inverse of [[2,0],[0,5]]",
+        "Explain why duplicated feature columns make XᵀX singular",
+        "Check that [[1,2],[3,4]] times its inverse gives the identity",
+        "Choose c so that [[1,c],[2,6]] has no inverse",
+        "Say what a determinant of zero means geometrically for a 2D transform"
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "Near-singular matrices and numerical instability"
+        }
+      ],
+      "lens": {
+        "score": 0.4,
+        "reason": "Useful for the normal equation and collinearity, rarely asked directly."
+      }
+    },
+    {
+      "id": "ml-eigenvectors",
+      "title": "Eigenvalues and Eigenvectors",
+      "size": "standard",
+      "est_min": 20,
+      "section": "linear-algebra",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-eigen-definition",
+          "statement": "A non-zero vector v is an eigenvector of a square matrix A with eigenvalue λ when Av = λv: A only scales v along its own line."
+        },
+        {
+          "id": "kc-eigen-symmetric",
+          "statement": "A real symmetric matrix has real eigenvalues and mutually orthogonal eigenvectors, which PCA later relies on."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-matrix-multiplication",
+          "reason": "Checking Av = λv requires multiplying a matrix by a vector."
+        }
+      ],
+      "suggests": [
+        "ml-svd"
+      ],
+      "confusable_with": [
+        "ml-svd"
+      ],
+      "introduces": [
+        "eigenvector",
+        "eigenvalue"
+      ],
+      "uses": [
+        "matrix",
+        "vector",
+        "matrix multiplication"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "linear-algebra/eigenvalues-diagonalization"
+        }
+      ],
+      "problem_ideas": [
+        "Verify that [1,1] is an eigenvector of [[2,1],[1,2]] and give its eigenvalue",
+        "Find the eigenvalues of the diagonal matrix [[3,0],[0,-1]]",
+        "Decide whether [1,2] is an eigenvector of [[1,1],[0,2]]",
+        "Explain what an eigenvalue of 0 says about a matrix's invertibility",
+        "Show the two eigenvectors of a given symmetric 2×2 matrix are orthogonal",
+        "Describe which direction a stretch-by-3-along-x transform leaves unchanged"
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Diagonalization A = QΛQ⁻¹"
+        },
+        {
+          "kind": "adjacent",
+          "title": "Power iteration and PageRank"
+        }
+      ],
+      "lens": {
+        "score": 0.55,
+        "reason": "Needed to understand PCA later; a common conceptual interview question."
+      }
+    },
+    {
+      "id": "ml-svd",
+      "title": "Singular Value Decomposition",
+      "size": "micro",
+      "est_min": 10,
+      "section": "linear-algebra",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-svd-factorization",
+          "statement": "Singular value decomposition factors any m×n matrix as A = UΣVᵀ with orthogonal U and V and non-negative singular values on Σ's diagonal; keeping the k largest gives the best rank-k approximation."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-matrix-multiplication",
+          "reason": "SVD is stated as a product of three matrices with a transpose."
+        }
+      ],
+      "suggests": [
+        "ml-eigenvectors"
+      ],
+      "confusable_with": [
+        "ml-eigenvectors"
+      ],
+      "introduces": [
+        "singular value decomposition"
+      ],
+      "uses": [
+        "matrix",
+        "transpose",
+        "matrix multiplication"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "linear-algebra/singular-value-decomposition"
+        }
+      ],
+      "problem_ideas": [
+        "Give the shapes of U, Σ and Vᵀ for a 100×20 matrix",
+        "Say why SVD works for non-square matrices but eigendecomposition does not",
+        "Estimate storage saved by a rank-10 approximation of a 1000×500 matrix",
+        "Explain singular values [10, 5, 0.01] in terms of effective rank",
+        "Link low-rank SVD to compressing an image",
+        "Describe how SVD underlies latent factors in recommendations"
+      ],
+      "depth_threads": [
+        {
+          "kind": "adjacent",
+          "title": "SVD as the engine of PCA in scikit-learn"
+        }
+      ],
+      "lens": {
+        "score": 0.3,
+        "reason": "Enrichment: good to recognise, rarely required on the job."
+      }
+    },
+    {
+      "id": "ml-derivatives",
+      "title": "Derivatives and Partial Derivatives",
+      "size": "standard",
+      "est_min": 20,
+      "section": "calculus",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-derivative-slope",
+          "statement": "The derivative f'(x) is the instantaneous rate of change of f at x; for f(x) = x² it is 2x, so the slope at x = 3 is 6."
+        },
+        {
+          "id": "kc-partial-derivative",
+          "statement": "A partial derivative ∂f/∂x differentiates a multi-variable function with respect to one variable while holding the others constant; for f(x,y) = x²y, ∂f/∂x = 2xy."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "Deriving the gradient-descent update needs partial derivatives of the loss."
+        }
+      ],
+      "requires": [],
+      "suggests": [
+        "ml-chain-rule"
+      ],
+      "confusable_with": [
+        "ml-gradient"
+      ],
+      "introduces": [
+        "derivative",
+        "partial derivative"
+      ],
+      "uses": [
+        "high-school algebra"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "calculus/calculus"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "calculus/derivatives-partial-derivatives"
+        }
+      ],
+      "problem_ideas": [
+        "Differentiate 3x³ − 2x + 7 and evaluate at x = 1",
+        "Find ∂/∂w and ∂/∂b of (wx + b − y)² with x, y fixed",
+        "Say where f(x) = (x − 4)² has zero slope and why that is the minimum",
+        "Compute ∂f/∂y for f(x,y) = x²y + 5y",
+        "Estimate the derivative of x² at 3 from f(3.01) and f(3)",
+        "Explain the sign of the derivative of a loss that rises as w grows"
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Derivatives of exp and log used in ML losses"
+        }
+      ],
+      "lens": {
+        "score": 0.8,
+        "reason": "Training any model is following derivatives; you will derive updates in interviews."
+      }
+    },
+    {
+      "id": "ml-chain-rule",
+      "title": "The Chain Rule and Computation Graphs",
+      "size": "standard",
+      "est_min": 20,
+      "section": "calculus",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-chain-rule-composition",
+          "statement": "For a composition y = f(g(x)), dy/dx = f'(g(x))·g'(x); e.g. d/dx (3x + 1)² = 2(3x + 1)·3."
+        },
+        {
+          "id": "kc-chain-rule-graph",
+          "statement": "In a computation graph, the derivative of the output with respect to an input is the product of local derivatives along each path, summed over all paths: the idea backpropagation automates."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "Tracing backpropagation through a two-layer network is repeated application of the chain rule."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-derivatives",
+          "reason": "The chain rule composes local derivatives and partial derivatives."
+        }
+      ],
+      "suggests": [
+        "ml-gradient"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "chain rule",
+        "computation graph"
+      ],
+      "uses": [
+        "derivative",
+        "partial derivative"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "calculus/chain-rule-of-derivation"
+        }
+      ],
+      "problem_ideas": [
+        "Differentiate (2x² + 1)³",
+        "Differentiate log(1 + x²) using the chain rule",
+        "Draw the graph for L = (wx + b − y)² and compute dL/dw at w=2, x=1, b=0, y=1",
+        "Find dz/dx when z = u·v, u = x², v = 3x by summing two paths",
+        "Spot the missing factor in a wrong derivative of sin(5x)",
+        "Compute dL/dx through three chained functions with local slopes 2, -1 and 0.5"
+      ],
+      "depth_threads": [
+        {
+          "kind": "mechanism",
+          "title": "Forward-mode vs reverse-mode differentiation"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "The single calculus idea behind backprop; asked in nearly every DL interview."
+      }
+    },
+    {
+      "id": "ml-gradient",
+      "title": "The Gradient and Numerical Gradient Checks",
+      "size": "standard",
+      "est_min": 28,
+      "section": "calculus",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "kc-gradient-vector",
+          "statement": "The gradient ∇f is the vector of all partial derivatives of f; for f(x,y) = x² + 3y it is (2x, 3)."
+        },
+        {
+          "id": "kc-gradient-steepest-ascent",
+          "statement": "The gradient points in the direction of steepest increase of f, so a small step along −∇f decreases f fastest."
+        },
+        {
+          "id": "kc-finite-difference-gradient",
+          "statement": "A partial derivative can be checked numerically with the central difference (f(x+h) − f(x−h)) / 2h for a small h such as 1e-5."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "The gradient-descent update w ← w − η∇L is built directly on the gradient."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-derivatives",
+          "reason": "The gradient is assembled from partial derivatives."
+        },
+        {
+          "topic": "ml-vectors-dot-product",
+          "reason": "The gradient is a vector and its direction is the core KC."
+        }
+      ],
+      "suggests": [
+        "ml-chain-rule"
+      ],
+      "confusable_with": [
+        "ml-derivatives"
+      ],
+      "introduces": [
+        "gradient",
+        "numerical gradient"
+      ],
+      "uses": [
+        "partial derivative",
+        "derivative",
+        "vector"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "calculus/gradient-jacobian-hessian"
+        }
+      ],
+      "problem_ideas": [
+        "Compute ∇f for f(x,y) = x²y + y³ at (1, 2)",
+        "Write numerical_grad(f, x, h) for a list x and compare with an analytic gradient",
+        "Take one step of size 0.1 against the gradient of x² + y² from (3, 4)",
+        "Decide which of four direction vectors decreases f fastest",
+        "Debug a gradient check that disagrees by 100× because h is too large",
+        "Find where the gradient of (x−1)² + (y+2)² is zero"
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Jacobian and Hessian matrices"
+        },
+        {
+          "kind": "edge",
+          "title": "Saddle points where the gradient is zero"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "Gradient checks and gradient intuition are everyday tools in ML engineering."
+      }
+    },
+    {
+      "id": "ml-probability-basics",
+      "title": "Probability, Conditional Probability, Independence",
+      "size": "standard",
+      "est_min": 28,
+      "section": "prob-stats",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-probability-axioms",
+          "statement": "A probability lies in [0, 1], the probabilities of all outcomes of a sample space sum to 1, and P(not A) = 1 − P(A)."
+        },
+        {
+          "id": "kc-conditional-probability",
+          "statement": "Conditional probability is P(A|B) = P(A and B) / P(B), the probability of A once B is known to have happened."
+        },
+        {
+          "id": "kc-independence",
+          "statement": "Events A and B are independent exactly when P(A and B) = P(A)·P(B), equivalently P(A|B) = P(A)."
+        }
+      ],
+      "serves": [],
+      "requires": [],
+      "suggests": [
+        "ml-bayes-theorem"
+      ],
+      "confusable_with": [
+        "ml-bayes-theorem"
+      ],
+      "introduces": [
+        "probability",
+        "sample space",
+        "conditional probability",
+        "independence"
+      ],
+      "uses": [
+        "high-school algebra"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "probability/probability"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "probability/basics-of-probability"
+        }
+      ],
+      "problem_ideas": [
+        "Find P(at least one six) in two dice rolls",
+        "From a 2×2 table of clicks by device, compute P(click | mobile)",
+        "Decide whether 'rain' and 'umbrella sale' with given counts are independent",
+        "Compute P(both emails are spam) when spam rate is 0.2 and emails are independent",
+        "Spot the error in P(A|B) = P(A and B)/P(A)",
+        "Give P(not churn) when P(churn) = 0.07"
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "Conditional independence in Naive Bayes"
+        }
+      ],
+      "lens": {
+        "score": 0.6,
+        "reason": "Probabilistic outputs and metrics later all rest on these rules."
+      }
+    },
+    {
+      "id": "ml-bayes-theorem",
+      "title": "Bayes' Theorem and Base Rates",
+      "size": "standard",
+      "est_min": 20,
+      "section": "prob-stats",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-bayes-formula",
+          "statement": "Bayes' theorem states P(A|B) = P(B|A)·P(A) / P(B), turning a likelihood and a prior into a posterior."
+        },
+        {
+          "id": "kc-base-rate",
+          "statement": "With a rare condition an accurate test still gives a low posterior: prevalence 1%, sensitivity 99% and false-positive rate 5% give P(disease | positive) ≈ 0.17."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-probability-basics",
+          "reason": "Bayes' theorem is derived from conditional probability."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [
+        "ml-probability-basics"
+      ],
+      "introduces": [
+        "bayes' theorem",
+        "prior",
+        "likelihood",
+        "posterior"
+      ],
+      "uses": [
+        "conditional probability",
+        "probability"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "probability/bayes-theorem"
+        }
+      ],
+      "problem_ideas": [
+        "Compute P(fraud | flagged) with 0.5% fraud, 90% detection, 2% false flags",
+        "Find P(spam | word 'free') from given word frequencies",
+        "Explain why a 99%-accurate test is misleading for a 1-in-10,000 disease",
+        "Update a prior of 0.3 after evidence with likelihood ratio 4",
+        "Name prior, likelihood and posterior in a spam-filter sentence",
+        "Compute P(B) by total probability before applying Bayes"
+      ],
+      "depth_threads": [
+        {
+          "kind": "adjacent",
+          "title": "Naive Bayes classifiers"
+        }
+      ],
+      "lens": {
+        "score": 0.6,
+        "reason": "A favourite interview puzzle and the intuition behind imbalanced metrics."
+      }
+    },
+    {
+      "id": "ml-descriptive-stats",
+      "title": "Mean, Median, Variance and Standard Deviation",
+      "size": "standard",
+      "est_min": 28,
+      "section": "prob-stats",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-mean-median",
+          "statement": "The mean is the sum divided by the count and is pulled by outliers; the median is the middle sorted value and is robust: for [1,2,3,4,100] the mean is 22 and the median is 3."
+        },
+        {
+          "id": "kc-variance-std",
+          "statement": "Variance is the average squared deviation from the mean and standard deviation is its square root in the data's units; [2,4,4,4,5,5,7,9] has population variance 4 and standard deviation 2."
+        },
+        {
+          "id": "kc-z-score",
+          "statement": "A z-score (x − mean) / standard deviation counts how many standard deviations a value lies from the mean; with mean 50 and standard deviation 10, x = 70 has z = 2."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o1",
+          "reason": "Imputing with median or mean and scaling features need these statistics."
+        }
+      ],
+      "requires": [],
+      "suggests": [
+        "ml-broadcasting"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "mean",
+        "median",
+        "variance",
+        "standard deviation",
+        "z-score",
+        "outlier"
+      ],
+      "uses": [
+        "high-school algebra"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "statistics/statistics"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "types-of-machine-learning/basic-concepts"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "types-of-machine-learning/descriptive-statistics"
+        }
+      ],
+      "problem_ideas": [
+        "Compute mean and median salary when one CEO earns 100× the rest",
+        "Find the standard deviation of [10, 12, 14]",
+        "Choose mean or median to impute a skewed income column",
+        "Give the z-score of a 190 cm height with mean 175 and standard deviation 7.5",
+        "Predict how standard deviation changes when every value is multiplied by 3",
+        "Flag outliers with |z| > 3 in a short list"
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "Population vs sample variance (n vs n − 1)"
+        }
+      ],
+      "lens": {
+        "score": 0.75,
+        "reason": "Used daily in data cleaning, scaling and sanity checks."
+      }
+    },
+    {
+      "id": "ml-random-variables",
+      "title": "Random Variables, PMFs, PDFs and Expectation",
+      "size": "standard",
+      "est_min": 20,
+      "section": "prob-stats",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-discrete-continuous-rv",
+          "statement": "A random variable maps outcomes to numbers; a discrete one has a probability mass function whose values sum to 1, a continuous one has a probability density function whose total area is 1, and P(X = x) = 0 for any single x."
+        },
+        {
+          "id": "kc-expected-value",
+          "statement": "The expected value E[X] = Σ x·P(x) is the long-run mean of a random variable; a fair six-sided die has E[X] = 3.5."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-probability-basics",
+          "reason": "PMFs and PDFs assign probabilities that must obey the basic axioms."
+        }
+      ],
+      "suggests": [
+        "ml-distributions"
+      ],
+      "confusable_with": [
+        "ml-distributions"
+      ],
+      "introduces": [
+        "random variable",
+        "probability density function",
+        "expected value"
+      ],
+      "uses": [
+        "probability",
+        "mean"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "probability/random-variances-pdfs"
+        }
+      ],
+      "problem_ideas": [
+        "Compute E[X] for a bet paying 10 with p = 0.1 and −1 otherwise",
+        "Decide whether a table of values 0.2, 0.5, 0.4 is a valid PMF",
+        "Explain why a density can exceed 1 while probabilities cannot",
+        "Classify click count, session length and device type as discrete or continuous",
+        "Compute expected revenue per user from a purchase-amount PMF",
+        "Find P(0 ≤ X ≤ 0.5) for a uniform density on [0, 2]"
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Variance as E[(X − E[X])²]"
+        }
+      ],
+      "lens": {
+        "score": 0.5,
+        "reason": "Model outputs and losses are expectations over random variables."
+      }
+    },
+    {
+      "id": "ml-distributions",
+      "title": "Normal, Bernoulli, Binomial and Uniform",
+      "size": "standard",
+      "est_min": 20,
+      "section": "prob-stats",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-normal-68-95",
+          "statement": "A normal distribution is defined by its mean μ and standard deviation σ; about 68%, 95% and 99.7% of values fall within 1, 2 and 3σ of μ."
+        },
+        {
+          "id": "kc-common-distributions",
+          "statement": "Bernoulli models one yes/no trial with success probability p (mean p, variance p(1−p)); binomial counts successes in n such trials (mean np); uniform gives equal density across an interval."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-random-variables",
+          "reason": "Distributions are described as PMFs and PDFs of random variables."
+        }
+      ],
+      "suggests": [
+        "ml-inferential-stats"
+      ],
+      "confusable_with": [
+        "ml-random-variables"
+      ],
+      "introduces": [
+        "normal distribution",
+        "bernoulli distribution",
+        "binomial distribution",
+        "uniform distribution"
+      ],
+      "uses": [
+        "random variable",
+        "mean",
+        "standard deviation",
+        "variance"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "probability/types-of-distribution"
+        }
+      ],
+      "problem_ideas": [
+        "With latency ~ N(200 ms, 20 ms), estimate the share above 240 ms",
+        "Give the mean and variance of a Bernoulli click with p = 0.03",
+        "Expected conversions in 1,000 visits at a 2% rate",
+        "Pick a distribution for coin flips, heights and a random initial weight",
+        "Find the interval holding 95% of IQ scores with μ = 100, σ = 15",
+        "Explain why a binomial with large n looks normal"
+      ],
+      "depth_threads": [
+        {
+          "kind": "adjacent",
+          "title": "Poisson and exponential distributions for counts and waits"
+        }
+      ],
+      "lens": {
+        "score": 0.55,
+        "reason": "Weight initialisation, noise and click models all assume these distributions."
+      }
+    },
+    {
+      "id": "ml-inferential-stats",
+      "title": "Sampling, Standard Error and Confidence Intervals",
+      "size": "micro",
+      "est_min": 10,
+      "section": "prob-stats",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-standard-error",
+          "statement": "A sample mean estimates the population mean with standard error σ/√n, so quadrupling the sample size halves it; a 95% confidence interval is roughly mean ± 1.96 standard errors."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-distributions",
+          "reason": "The 1.96 factor comes from the normal distribution."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [
+        "ml-descriptive-stats"
+      ],
+      "introduces": [
+        "sample",
+        "standard error",
+        "confidence interval"
+      ],
+      "uses": [
+        "mean",
+        "standard deviation",
+        "normal distribution"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "types-of-machine-learning/inferential-statistics"
+        }
+      ],
+      "problem_ideas": [
+        "Compute the standard error with σ = 20 and n = 400",
+        "Give a 95% interval for mean basket 50 with standard error 2",
+        "How many samples halve a standard error of 4",
+        "Decide if two model accuracies 0.81 ± 0.02 and 0.83 ± 0.02 clearly differ",
+        "Explain standard deviation vs standard error to a PM",
+        "Estimate the uncertainty of a test-set accuracy of 0.9 on 100 examples"
+      ],
+      "depth_threads": [
+        {
+          "kind": "adjacent",
+          "title": "Hypothesis tests and p-values"
+        }
+      ],
+      "lens": {
+        "score": 0.35,
+        "reason": "Helpful when comparing models and reading A/B tests later."
+      }
+    },
+    {
+      "id": "ml-numpy-arrays",
+      "title": "NumPy Arrays, Shapes and Vectorized Operations",
+      "size": "standard",
+      "est_min": 28,
+      "section": "numpy-pandas",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-ndarray-shape-dtype",
+          "statement": "A numpy array holds elements of one dtype in an n-dimensional grid described by its shape; np.zeros((3, 4)).shape is (3, 4) and its ndim is 2."
+        },
+        {
+          "id": "kc-vectorized-ops",
+          "statement": "Arithmetic on numpy arrays is element-wise and vectorized (a * b multiplies matching elements), while a @ b performs matrix multiplication."
+        },
+        {
+          "id": "kc-axis-reductions",
+          "statement": "Reductions take an axis: for X of shape (100, 5), X.mean(axis=0) returns 5 per-column means and X.mean(axis=1) returns 100 per-row means."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o1",
+          "reason": "scikit-learn transforms take and return numpy arrays whose shapes must be read correctly."
+        }
+      ],
+      "requires": [],
+      "suggests": [
+        "ml-matrix-multiplication"
+      ],
+      "confusable_with": [
+        "ml-pandas-dataframes"
+      ],
+      "introduces": [
+        "numpy array",
+        "array shape",
+        "axis",
+        "vectorization"
+      ],
+      "uses": [
+        "vector",
+        "matrix",
+        "matrix multiplication",
+        "mean"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "probability/numpy"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "essential-libraries/essential-libraries"
+        }
+      ],
+      "problem_ideas": [
+        "Predict the shape of np.arange(12).reshape(3, 4).T",
+        "Predict the output of a * b vs a @ b for two 2×2 arrays",
+        "Give X.sum(axis=0).shape for X of shape (64, 10)",
+        "Rewrite a Python loop computing squared errors as one numpy expression",
+        "Predict the dtype of np.array([1, 2.5, 3])",
+        "Find the bug when X.mean(axis=1) was used for per-feature means"
+      ],
+      "depth_threads": [
+        {
+          "kind": "implementation",
+          "title": "Why vectorized code is 100× faster than Python loops"
+        }
+      ],
+      "lens": {
+        "score": 0.8,
+        "reason": "Every ML library speaks numpy arrays; daily job skill."
+      }
+    },
+    {
+      "id": "ml-broadcasting",
+      "title": "NumPy Broadcasting Rules",
+      "size": "standard",
+      "est_min": 20,
+      "section": "numpy-pandas",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-broadcast-rule",
+          "statement": "Broadcasting compares shapes from the trailing dimension; two dimensions are compatible when equal or when one is 1, so (100, 5) and (5,) combine but (100, 5) and (100,) do not."
+        },
+        {
+          "id": "kc-broadcast-standardize",
+          "statement": "(X − X.mean(axis=0)) / X.std(axis=0) rescales every column of X to mean 0 and standard deviation 1 at once by broadcasting the per-column statistics across rows."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-numpy-arrays",
+          "reason": "Broadcasting rules are stated on array shapes and axis reductions."
+        }
+      ],
+      "suggests": [
+        "ml-descriptive-stats"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "broadcasting"
+      ],
+      "uses": [
+        "numpy array",
+        "array shape",
+        "axis",
+        "mean",
+        "standard deviation"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "probability/numpy"
+        }
+      ],
+      "problem_ideas": [
+        "Predict the result shape of (8, 1, 3) + (4, 3)",
+        "Decide whether (100, 5) − (100,) raises an error and fix it with reshape",
+        "Add a bias vector of shape (10,) to activations of shape (32, 10)",
+        "Compute the pairwise difference matrix of a length-4 vector via broadcasting",
+        "Predict the output of np.array([[1],[2]]) * np.array([10, 20])",
+        "Find the silent bug when subtracting row means without keepdims"
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "Silent broadcasting bugs that produce wrong shapes"
+        }
+      ],
+      "lens": {
+        "score": 0.65,
+        "reason": "Broadcasting bugs are silent; knowing the rule saves hours of debugging."
+      }
+    },
+    {
+      "id": "ml-pandas-dataframes",
+      "title": "Pandas DataFrames: Select, Inspect, Group",
+      "size": "standard",
+      "est_min": 28,
+      "section": "numpy-pandas",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-dataframe-structure",
+          "statement": "A pandas DataFrame is a table of named columns, each a Series with its own dtype, sharing one row index; df.shape gives (rows, columns)."
+        },
+        {
+          "id": "kc-loc-iloc",
+          "statement": "df.loc selects by labels and boolean masks (df.loc[df.age > 30, 'income']) while df.iloc selects by integer position; loc slices include the end label and iloc slices exclude the end position."
+        },
+        {
+          "id": "kc-missing-groupby",
+          "statement": "df.isna().sum() counts missing values per column, and df.groupby('city')['price'].mean() averages one column within each group."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o1",
+          "reason": "Raw tabular datasets are loaded, inspected and split as DataFrames before the pipeline."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-numpy-arrays",
+          "reason": "DataFrame columns are numpy-backed and share dtype and shape ideas."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [
+        "ml-numpy-arrays"
+      ],
+      "introduces": [
+        "pandas dataframe",
+        "series",
+        "boolean mask",
+        "groupby"
+      ],
+      "uses": [
+        "numpy array",
+        "mean"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "probability/pandas"
+        }
+      ],
+      "problem_ideas": [
+        "Predict the rows returned by df.loc[2:4] vs df.iloc[2:4]",
+        "Count missing values per column on a 5-row toy table",
+        "Select income for customers older than 30 in one expression",
+        "Compute average price per city with groupby on a small table",
+        "Find the bug in df[df.age > 30]['income'] = 0 (chained assignment)",
+        "Give df.shape after dropping rows with any missing value"
+      ],
+      "depth_threads": [
+        {
+          "kind": "implementation",
+          "title": "Merging and joining DataFrames"
+        }
+      ],
+      "lens": {
+        "score": 0.8,
+        "reason": "Most job data arrives as a DataFrame; this is where every project starts."
+      }
+    },
+    {
+      "id": "ml-data-visualization",
+      "title": "Choosing Plots: Histograms, Scatter, Box Plots",
+      "size": "micro",
+      "est_min": 10,
+      "section": "numpy-pandas",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-choose-plot",
+          "statement": "Use a histogram for one numeric variable's distribution, a scatter plot for the relation between two numeric variables, and a box plot to compare distributions and spot outliers across categories."
+        }
+      ],
+      "serves": [],
+      "requires": [],
+      "suggests": [
+        "ml-pandas-dataframes"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "histogram",
+        "scatter plot",
+        "box plot"
+      ],
+      "uses": [
+        "pandas dataframe",
+        "outlier"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "essential-libraries/matplotlib"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "essential-libraries/seaborn"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "types-of-machine-learning/graphs-charts"
+        }
+      ],
+      "problem_ideas": [
+        "Pick a plot to check whether income is skewed",
+        "Pick a plot to see if price rises with square footage",
+        "Compare delivery times across 4 cities with one plot",
+        "Read the median and outliers off a described box plot",
+        "Explain why a histogram with 3 bins hides a bimodal distribution",
+        "Choose a plot to compare predicted vs actual values of a regressor"
+      ],
+      "depth_threads": [
+        {
+          "kind": "adjacent",
+          "title": "Pair plots and correlation heatmaps in seaborn"
+        }
+      ],
+      "lens": {
+        "score": 0.35,
+        "reason": "Quick exploratory plots help, but interviews rarely test them."
+      }
+    }
+  ],
+  "groups": {}
+}

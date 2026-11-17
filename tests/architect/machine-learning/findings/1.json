@@ -1,0 +1,96 @@
+{
+  "artifact": {
+    "path": "courses/machine-learning/architect",
+    "sha256": "731e61ef2c3d1abb03581c16c7365cf2fbbb15e250a3cfd320104b7e5d77bfa2"
+  },
+  "reviewer": {
+    "role": "adhy-critic",
+    "vendor": "codex"
+  },
+  "items": [
+    {
+      "id": "f1",
+      "severity": "blocking",
+      "target": "ml-p5",
+      "claim": "The three PCA topics invent a requirement that o2's model comparison include dimensionality reduction. Training and comparing three model families does not require PCA.",
+      "fix": "Remove the o2 serves links from ml-pca, ml-explained-variance and ml-pca-in-practice, then recompute tiers."
+    },
+    {
+      "id": "f2",
+      "severity": "blocking",
+      "target": "o6",
+      "claim": "The serves rationales for ml-ab-testing and ml-recommendation-systems add requirements absent from o6. Proposing online metrics does not require designing an A/B test, and a general product case need not involve recommendations.",
+      "fix": "Remove the o6 serves links from ml-ab-testing and ml-recommendation-systems, then recompute tiers."
+    },
+    {
+      "id": "f3",
+      "severity": "blocking",
+      "target": "o3",
+      "claim": "The o3 links from ml-class-imbalance and ml-offline-online-metrics overstate the observable: choosing metrics and thresholds from predictions does not require class weighting, resampling or live experimentation concepts. The imbalance context is already taught by the accuracy paradox and precision-recall lessons.",
+      "fix": "Remove these two o3 serves links. Change ml-pr-curve's requires edge to ml-class-imbalance into suggests, retaining the rare-positive context already introduced in ml-confusion-matrix-accuracy."
+    },
+    {
+      "id": "f4",
+      "severity": "blocking",
+      "target": "ml-tuning-pipelines",
+      "claim": "The o1 link makes hyperparameter search a prerequisite for producing a leakage-free preparation pipeline. The o1 observable requires fitting transforms on the training split, without requiring tuning or cross-validation.",
+      "fix": "Remove the o1 serves link and retain the o2 link."
+    },
+    {
+      "id": "f5",
+      "severity": "blocking",
+      "target": "ml-svm-margin",
+      "claim": "Neither SVM KC needs logistic regression: margins, support vectors and C can be taught directly using hyperplanes and regularization. The requires rationale cites a contrast that the KCs do not actually make.",
+      "fix": "Change the ml-logistic-regression edge from requires to suggests; introduce the separating hyperplane directly in the SVM lesson."
+    },
+    {
+      "id": "f6",
+      "severity": "blocking",
+      "target": "ml-transformer",
+      "claim": "The positional-encoding KC assumes token embeddings, but the required prerequisite chain never teaches them. Learners following only required topics can reach transformers without learning how token IDs become vectors.",
+      "fix": "Add requires: ml-embeddings to ml-transformer; its existing prerequisite supplies ml-tokenization."
+    },
+    {
+      "id": "f7",
+      "severity": "blocking",
+      "target": "ml-overfitting-underfitting",
+      "claim": "The instruction that \"the best model sits near the test-error minimum\" teaches selection on the test set. This contradicts ml-validation-set and contaminates the final evaluation.",
+      "fix": "Use training and validation errors for diagnosis and complexity selection throughout this topic and its serves rationale. Describe the U-shaped validation curve as a common pattern, and reserve the test set for final evaluation after selection."
+    },
+    {
+      "id": "f8",
+      "severity": "blocking",
+      "target": "kc-vanishing-cause",
+      "claim": "The claim that sigmoid makes the gradient \"shrink by at least 4× per layer\" ignores the weight matrices in each layer's Jacobian. Sigmoid derivatives alone do not establish the stated bound.",
+      "fix": "Replace the KC with: Backpropagation multiplies layer Jacobians containing both weights and activation derivatives; repeated small Jacobian norms can make gradients vanish, while large norms can make them explode. Sigmoid saturation contributes small derivatives but does not by itself guarantee fourfold shrinkage per layer."
+    },
+    {
+      "id": "f9",
+      "severity": "blocking",
+      "target": "ml-roc-auc",
+      "claim": "The ranking definition omits ties, and \"unchanged by any monotonic rescaling\" includes transformations that reverse rankings or introduce ties. Both errors can change the hand-computed answer required by o3.",
+      "fix": "Define ROC-AUC as P(score_positive > score_negative) + 0.5·P(scores tied), assuming both classes are present. State invariance under strictly increasing score transformations."
+    },
+    {
+      "id": "f10",
+      "severity": "blocking",
+      "target": "kc-framing-when-not-ml",
+      "claim": "Calling a problem unsuitable for ML \"when no labels exist or can be collected\" incorrectly rules out unsupervised and self-supervised learning. It contradicts the learning types taught earlier.",
+      "fix": "Restrict the label requirement to supervised learning: a supervised approach is unsuitable without usable labels or a defensible proxy; assess unsupervised or self-supervised approaches against the actual objective separately."
+    },
+    {
+      "id": "f11",
+      "severity": "blocking",
+      "target": "kc-checkpoint-best",
+      "claim": "Saving and restoring the best checkpoint does not \"implement early stopping\" because it never stops training.",
+      "fix": "State that saving and restoring the lowest-validation-loss checkpoint implements best-checkpoint selection. Add that early stopping terminates training after validation loss fails to improve by a specified minimum amount for a specified patience."
+    },
+    {
+      "id": "f12",
+      "severity": "blocking",
+      "target": "o4",
+      "claim": "All PyTorch lessons use prediction or quiz mode, leaving no executable task for the required working training loop with validation. Recognition and tracing alone cannot establish this implementation observable.",
+      "fix": "Add a required practical assessment in a runtime supporting PyTorch: have the learner write and execute a training loop with gradient clearing, updates, validation and best-checkpoint restoration, and verify its behavior. Keep browser-only conceptual exercises separate from this executable assessment."
+    }
+  ]
+}

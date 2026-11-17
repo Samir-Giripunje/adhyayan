@@ -6,9 +6,14 @@ const getJson = async (path, optional = false) => {
   return r.json();
 };
 
+let index = null;
+const courseIndex = async () => (index ||= (await getJson('courses/index.json', true)) || { courses: [] });
+
 export async function courseIds() {
-  return (await getJson('courses/index.json', true))?.courses || [];
+  return (await courseIndex()).courses;
 }
+
+const migrated = async (id) => ((await courseIndex()).migrated || []).includes(id);
 
 export async function loadCourseBundle(id) {
   const dir = `courses/${id}`;
@@ -16,7 +21,7 @@ export async function loadCourseBundle(id) {
   const unitIds = course.stages.flatMap((s) => s.units);
   const [coursePass, sources, candidates, intent, profiles, migration] = await Promise.all([
     getJson(`${dir}/course-pass.json`), getJson(`${dir}/sources.json`), getJson(`${dir}/candidates.json`, true), getJson(`${dir}/intent.json`, true),
-    getJson('framework/profiles.json'), getJson(`${dir}/migrations/1.json`, true)]);
+    getJson('framework/profiles.json'), (await migrated(id)) ? getJson(`${dir}/migrations/1.json`) : null]);
   const architect = await Promise.all(course.stages.map((s) => getJson(`${dir}/architect/${s.id}.json`)));
   const units = Object.fromEntries((await Promise.all(unitIds.map((u) => getJson(`${dir}/units/${u}.json`, true)))).filter(Boolean).map((u) => [u.id, u]));
   const topics = {}, items = {}, sealed = {};

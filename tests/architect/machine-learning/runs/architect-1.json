@@ -1,0 +1,517 @@
+{
+  "goal": "Machine Learning",
+  "course": "machine-learning",
+  "started": "2026-11-17T15:01:41.340Z",
+  "minutes": 40.83,
+  "agent": "claude",
+  "critic": "codex",
+  "scout": {
+    "roadmap": "roadmap-machine-learning",
+    "proposed": [
+      {
+        "id": "ml-interviews",
+        "ref": "https://raw.githubusercontent.com/alirezadir/Machine-Learning-Interviews/main/README.md",
+        "status": 200,
+        "sections": 2,
+        "kept": true,
+        "why": "A widely used ML job-interview prep curriculum. It adds things the roadmap lacks: ML system design (problem framing, feature engineering, training pipelines, serving and monitoring), ML breadth questions, coding rounds and behavioral prep for ML engineer roles."
+      }
+    ],
+    "dropped_refs": []
+  },
+  "rounds": [
+    {
+      "kind": "compile",
+      "blocking": 0,
+      "lints": [
+        "L20 warn"
+      ]
+    },
+    {
+      "kind": "critic",
+      "blocking": 12,
+      "warn": 0
+    },
+    {
+      "kind": "compile",
+      "blocking": 0,
+      "lints": [
+        "L20 warn"
+      ]
+    },
+    {
+      "kind": "critic",
+      "blocking": 8,
+      "warn": 2
+    }
+  ],
+  "gap": {
+    "kind": "critic",
+    "findings": [
+      {
+        "id": "f1",
+        "severity": "blocking",
+        "target": "ml-recommendation-systems",
+        "claim": "The o6 serves link makes a specialist application mandatory because it is allegedly a frequent interview prompt. The observable requires framing a product problem, not designing a recommender.",
+        "fix": "Remove the o6 serves link and retain recommendation systems as enrichment."
+      },
+      {
+        "id": "f2",
+        "severity": "blocking",
+        "target": "ml-ab-testing",
+        "claim": "The o6 serves rationale adds a requirement to design an online experiment. The observable requires proposing online metrics, which does not require significance testing, sample-size calculations or peeking rules.",
+        "fix": "Remove the o6 serves link. Keep A/B testing available as recommended enrichment without making its statistical prerequisites mandatory through this link."
+      },
+      {
+        "id": "f3",
+        "severity": "blocking",
+        "target": "ml-offline-online-metrics",
+        "claim": "The o3 observable concerns computing prediction metrics and selecting a metric and threshold from error costs. Distinguishing historical evaluation from live product measurement is unnecessary for that observable.",
+        "fix": "Remove the o3 serves link and retain the o6 serves link."
+      },
+      {
+        "id": "f4",
+        "severity": "blocking",
+        "target": "ml-pandas-dataframes",
+        "claim": "The NumPy prerequisite is justified by implementation backing and shared terminology, rather than knowledge needed for these KCs. DataFrame structure, loc/iloc, missing-value counts and groupby can be taught without teaching NumPy arrays first.",
+        "fix": "Change the ml-numpy-arrays edge from requires to suggests."
+      },
+      {
+        "id": "f5",
+        "severity": "blocking",
+        "target": "ml-log-loss",
+        "claim": "Computing log loss from labels and predicted probabilities does not require learning logistic regression. The current edge unnecessarily requires a particular model and its training derivation before a model-independent metric.",
+        "fix": "Change the ml-logistic-regression edge from requires to suggests; require ml-probability-basics for the probability interpretation."
+      },
+      {
+        "id": "f6",
+        "severity": "blocking",
+        "target": "kc-eigen-symmetric",
+        "claim": "“A real symmetric matrix has real eigenvalues and mutually orthogonal eigenvectors” incorrectly implies that arbitrary eigenvectors are orthogonal. Eigenvectors belonging to a repeated eigenvalue need not be orthogonal.",
+        "fix": "Replace the KC with: “A real symmetric matrix has real eigenvalues and admits an orthonormal eigenbasis. Eigenvectors associated with distinct eigenvalues are orthogonal.”"
+      },
+      {
+        "id": "f7",
+        "severity": "blocking",
+        "target": "kc-regularization-needs-scaling",
+        "claim": "“Features measured in small units are penalised unfairly” confuses measurement units with numerical feature scale. Using a smaller physical unit increases numerical feature values and reduces the coefficient needed for the same effect.",
+        "fix": "Replace the KC with: “For comparable predictive effects, features with smaller numerical scales need larger coefficients and therefore incur larger L1/L2 penalties. Standardizing features makes the penalty more comparable across features.”"
+      },
+      {
+        "id": "f8",
+        "severity": "blocking",
+        "target": "kc-roc-optimism-imbalance",
+        "claim": "“Average precision (PR-AUC)” conflates two calculations. Average precision weights precision by recall increments; trapezoidal area under the precision-recall curve can produce a different value.",
+        "fix": "Replace the final clause with: “Inspect the precision-recall curve and report average precision, the sum of precision weighted by recall increments; distinguish this from trapezoidal PR-AUC.”"
+      }
+    ]
+  },
+  "schema_errors": [],
+  "shape": {
+    "stages": 8,
+    "units": 24,
+    "topics": 115,
+    "route": 81,
+    "tiers": {
+      "must": 81,
+      "recommended": 0,
+      "optional": 34,
+      "dropped": 0
+    },
+    "scope": "field"
+  },
+  "lints": [
+    {
+      "id": "L1",
+      "result": "pass",
+      "detail": "acyclic"
+    },
+    {
+      "id": "L2",
+      "result": "pass",
+      "detail": "all must topics reachable"
+    },
+    {
+      "id": "L3",
+      "result": "pass",
+      "detail": "0 group(s)"
+    },
+    {
+      "id": "L5",
+      "result": "pass",
+      "detail": "pass"
+    },
+    {
+      "id": "L6",
+      "result": "pass",
+      "detail": "pass"
+    },
+    {
+      "id": "L9",
+      "result": "pass",
+      "detail": "max 18 (ml-p1), 81 ≤ 150"
+    },
+    {
+      "id": "L10",
+      "result": "pass",
+      "detail": "max 38 min"
+    },
+    {
+      "id": "L11",
+      "result": "pass",
+      "detail": "5/3/6/4/5/5/3/6/5/6/7/5/3/5/4/5/6/4/6/5/5/4/4/4 topics, 10/7/13/9/11/13/10/14/13/16/20/15/8/15/11/15/14/11/16/13/16/11/9/14 KCs"
+    },
+    {
+      "id": "L12",
+      "result": "pass",
+      "detail": "4/3/3/3/2/3/3/3 units"
+    },
+    {
+      "id": "L13",
+      "result": "pass",
+      "detail": "o1 ← 2.3, 3.1, 3.3, 4.1, 4.5, 5.1, 5.2, 5.3, 6.1, 6.2, 6.3; o2 ← 0.3 (via 7.6), 2.1 (via 9.1), 7.1, 7.5, 7.6, 8.1, 8.2 (via 9.6), 9.1, 9.2 (via 9.3), 9.3, 9.4, 9.5, 9.6, 11.1, 11.3, 11.4, 11.5; o3 ← 0.3 (via 10.7), 10.1, 10.2, 10.3, 10.4, 10.5, 10.7, 12.1, 12.2, 12.3, 21.3, 23.4; o4 ← 0.1, 0.2, 0.3 (via 7.2), 1.1, 1.2, 1.3, 7.1, 7.2, 7.3, 8.1, 10.6 (via 17.4), 15.2, 15.3 (via 15.5), 15.4 (via 17.4), 15.5, 16.1, 17.1 (via 17.2), 17.2, 17.3, 17.4; o5 ← 0.3 (via 20.4), 10.6 (via 20.4), 15.3 (via 19.4), 15.4 (via 20.4), 16.3 (via 19.4), 18.1 (via 18.2), 18.2, 18.3 (via 18.4), 18.4, 19.1 (via 20.4), 19.2 (via 20.4), 19.3 (via 19.4), 19.4, 20.1 (via 20.4), 20.2 (via 20.4), 20.3 (via 20.4), 20.4, 20.5; o6 ← 2.1 (via 21.4), 2.4 (via 21.4), 2.5 (via 21.4), 2.6 (via 21.4), 4.2, 5.4, 6.2, 12.3, 21.1, 21.2, 21.3, 21.4, 22.4, 23.1, 23.3, 23.4"
+    },
+    {
+      "id": "L14",
+      "result": "pass",
+      "detail": "none generated-only"
+    },
+    {
+      "id": "L15",
+      "result": "pass",
+      "detail": "pass"
+    },
+    {
+      "id": "L17",
+      "result": "pass",
+      "detail": "none"
+    },
+    {
+      "id": "L19",
+      "result": "pass",
+      "detail": "pass"
+    },
+    {
+      "id": "L20",
+      "result": "warn",
+      "detail": "2 sources"
+    },
+    {
+      "id": "L21",
+      "result": "pass",
+      "detail": "no claims"
+    }
+  ],
+  "tokens": {
+    "input": 107940,
+    "cache_read": 119072,
+    "cache_write": 477036,
+    "output": 258725
+  },
+  "calls": [
+    {
+      "job": "scout-propose",
+      "skill": "adhy-scout",
+      "mode": "propose",
+      "vendor": "claude",
+      "attempt": 1,
+      "ok": true,
+      "ms": 11215,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input": 2,
+        "cache_read": 1595,
+        "cache_write": 1512,
+        "output": 680
+      }
+    },
+    {
+      "job": "scout-map",
+      "skill": "adhy-scout",
+      "mode": "map",
+      "vendor": "claude",
+      "attempt": 1,
+      "ok": true,
+      "ms": 90703,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input": 2,
+        "cache_read": 1657,
+        "cache_write": 6683,
+        "output": 12979
+      }
+    },
+    {
+      "job": "course-pass",
+      "skill": "adhy-architect",
+      "mode": "course",
+      "vendor": "claude",
+      "attempt": 1,
+      "ok": true,
+      "ms": 39544,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input": 2,
+        "cache_read": 4835,
+        "cache_write": 6230,
+        "output": 4388
+      }
+    },
+    {
+      "job": "stage-ml-p1",
+      "skill": "adhy-architect",
+      "mode": "stage",
+      "vendor": "claude",
+      "attempt": 1,
+      "ok": true,
+      "ms": 162033,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input": 2,
+        "cache_read": 5553,
+        "cache_write": 21587,
+        "output": 19475
+      }
+    },
+    {
+      "job": "stage-ml-p2",
+      "skill": "adhy-architect",
+      "mode": "stage",
+      "vendor": "claude",
+      "attempt": 1,
+      "ok": true,
+      "ms": 119492,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input": 2,
+        "cache_read": 5553,
+        "cache_write": 23022,
+        "output": 13283
+      }
+    },
+    {
+      "job": "stage-ml-p3",
+      "skill": "adhy-architect",
+      "mode": "stage",
+      "vendor": "claude",
+      "attempt": 1,
+      "ok": true,
+      "ms": 172281,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input": 2,
+        "cache_read": 5553,
+        "cache_write": 24251,
+        "output": 19931
+      }
+    },
+    {
+      "job": "stage-ml-p4",
+      "skill": "adhy-architect",
+      "mode": "stage",
+      "vendor": "claude",
+      "attempt": 1,
+      "ok": true,
+      "ms": 184662,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input": 2,
+        "cache_read": 5553,
+        "cache_write": 25611,
+        "output": 21293
+      }
+    },
+    {
+      "job": "stage-ml-p5",
+      "skill": "adhy-architect",
+      "mode": "stage",
+      "vendor": "claude",
+      "attempt": 1,
+      "ok": true,
+      "ms": 105596,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input": 2,
+        "cache_read": 5553,
+        "cache_write": 26786,
+        "output": 12451
+      }
+    },
+    {
+      "job": "stage-ml-p6",
+      "skill": "adhy-architect",
+      "mode": "stage",
+      "vendor": "claude",
+      "attempt": 1,
+      "ok": true,
+      "ms": 284320,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input": 4,
+        "cache_read": 38796,
+        "cache_write": 27690,
+        "output": 21751
+      }
+    },
+    {
+      "job": "stage-ml-p7",
+      "skill": "adhy-architect",
+      "mode": "stage",
+      "vendor": "claude",
+      "attempt": 1,
+      "ok": true,
+      "ms": 174214,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input": 2,
+        "cache_read": 5553,
+        "cache_write": 29002,
+        "output": 21167
+      }
+    },
+    {
+      "job": "stage-ml-p8",
+      "skill": "adhy-architect",
+      "mode": "stage",
+      "vendor": "claude",
+      "attempt": 1,
+      "ok": true,
+      "ms": 142606,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input": 2,
+        "cache_read": 5553,
+        "cache_write": 30311,
+        "output": 16010
+      }
+    },
+    {
+      "job": "repair-ml-p5-2",
+      "skill": "adhy-architect",
+      "mode": "repair",
+      "vendor": "claude",
+      "attempt": 1,
+      "ok": true,
+      "ms": 53603,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input": 2,
+        "cache_read": 5553,
+        "cache_write": 36537,
+        "output": 7793
+      }
+    },
+    {
+      "job": "repair-ml-p4-2",
+      "skill": "adhy-architect",
+      "mode": "repair",
+      "vendor": "claude",
+      "attempt": 1,
+      "ok": true,
+      "ms": 87280,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input": 2,
+        "cache_read": 5553,
+        "cache_write": 42008,
+        "output": 13182
+      }
+    },
+    {
+      "job": "repair-ml-p3-2",
+      "skill": "adhy-architect",
+      "mode": "repair",
+      "vendor": "claude",
+      "attempt": 1,
+      "ok": true,
+      "ms": 107360,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input": 2,
+        "cache_read": 5553,
+        "cache_write": 42302,
+        "output": 15654
+      }
+    },
+    {
+      "job": "repair-ml-p7-2",
+      "skill": "adhy-architect",
+      "mode": "repair",
+      "vendor": "claude",
+      "attempt": 1,
+      "ok": true,
+      "ms": 89373,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input": 2,
+        "cache_read": 5553,
+        "cache_write": 45373,
+        "output": 13296
+      }
+    },
+    {
+      "job": "repair-ml-p6-2",
+      "skill": "adhy-architect",
+      "mode": "repair",
+      "vendor": "claude",
+      "attempt": 1,
+      "ok": true,
+      "ms": 95284,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input": 2,
+        "cache_read": 5553,
+        "cache_write": 44596,
+        "output": 14182
+      }
+    },
+    {
+      "job": "repair-ml-p8-2",
+      "skill": "adhy-architect",
+      "mode": "repair",
+      "vendor": "claude",
+      "attempt": 1,
+      "ok": true,
+      "ms": 75901,
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input": 2,
+        "cache_read": 5553,
+        "cache_write": 43535,
+        "output": 10745
+      }
+    },
+    {
+      "job": "critic-1",
+      "skill": "adhy-critic",
+      "mode": "review",
+      "vendor": "codex",
+      "attempt": 1,
+      "ok": true,
+      "ms": 295892,
+      "model": "codex:gpt-6.1-sol",
+      "usage": {
+        "input": 53890,
+        "cache_read": 0,
+        "cache_write": 0,
+        "output": 14009
+      }
+    },
+    {
+      "job": "critic-2",
+      "skill": "adhy-critic",
+      "mode": "review",
+      "vendor": "codex",
+      "attempt": 1,
+      "ok": true,
+      "ms": 155379,
+      "model": "codex:gpt-6.1-sol",
+      "usage": {
+        "input": 54014,
+        "cache_read": 0,
+        "cache_write": 0,
+        "output": 6456
+      }
+    }
+  ]
+}

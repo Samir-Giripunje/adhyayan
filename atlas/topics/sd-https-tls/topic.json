@@ -1,0 +1,74 @@
+{
+  "schema": "adhy.topic/2",
+  "id": "sd-https-tls",
+  "version": 1,
+  "title": "HTTPS, TLS and where encryption ends",
+  "size": "standard",
+  "est_min": 25,
+  "kcs": [
+    {
+      "id": "kc-tls-handshake",
+      "version": 1,
+      "statement": "HTTPS is HTTP over TLS: the TLS handshake authenticates the server with a certificate signed by a trusted certificate authority and agrees on session keys, after which traffic is encrypted with fast symmetric encryption."
+    },
+    {
+      "id": "kc-tls-termination",
+      "version": 1,
+      "statement": "With TLS termination an edge proxy decrypts HTTPS and forwards plain or re-encrypted HTTP to backends, centralising certificates and saving backend CPU."
+    },
+    {
+      "id": "kc-mtls",
+      "version": 1,
+      "statement": "Mutual TLS (mTLS) also authenticates the client with its own certificate, and is used to secure service-to-service traffic inside a system."
+    }
+  ],
+  "mode_hint": "quiz",
+  "requires": [
+    "sd-http"
+  ],
+  "suggests": [],
+  "confusable_with": [
+    "sd-http"
+  ],
+  "introduces": [
+    "https",
+    "tls",
+    "tls handshake",
+    "certificate",
+    "tls termination",
+    "mtls"
+  ],
+  "uses": [
+    "http",
+    "tcp",
+    "client",
+    "server"
+  ],
+  "problem_ideas": [
+    "List what an attacker on café Wi-Fi can see for an HTTP vs an HTTPS request to bank.com/transfer.",
+    "Your 40 backend servers each manage certificates; propose a simpler layout.",
+    "A client 100 ms away needs TCP plus a TLS 1.3 handshake before the first byte: estimate the setup round trips and time.",
+    "Why does TLS use asymmetric crypto only during the handshake?",
+    "An internal payments service must accept calls only from the orders service: which mechanism fits?",
+    "A certificate expires at midnight; describe what users see and how to prevent it."
+  ],
+  "sources": [
+    {
+      "source": "karan-sd",
+      "entry": "tls/tls"
+    },
+    {
+      "source": "karan-sd",
+      "entry": "ssl/why-was-ssl-so-important"
+    },
+    {
+      "source": "karan-sd",
+      "entry": "mtls/mtls"
+    },
+    {
+      "source": "karan-sd",
+      "entry": "mtls/why-use-mtls"
+    }
+  ],
+  "status": "stub"
+}

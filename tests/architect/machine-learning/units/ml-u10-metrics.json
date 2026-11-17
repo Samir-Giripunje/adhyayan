@@ -1,0 +1,44 @@
+{
+  "schema": "adhy.unit/1",
+  "id": "ml-u10-metrics",
+  "title": "Classification and Regression Metrics",
+  "topics": [
+    {
+      "id": "ml-confusion-matrix-accuracy",
+      "tier": "must",
+      "order": 1
+    },
+    {
+      "id": "ml-precision-recall",
+      "tier": "must",
+      "order": 2
+    },
+    {
+      "id": "ml-f1-score",
+      "tier": "must",
+      "order": 3
+    },
+    {
+      "id": "ml-decision-threshold",
+      "tier": "must",
+      "order": 4
+    },
+    {
+      "id": "ml-roc-auc",
+      "tier": "must",
+      "order": 5
+    },
+    {
+      "id": "ml-log-loss",
+      "tier": "must",
+      "order": 6
+    },
+    {
+      "id": "ml-regression-metrics",
+      "tier": "must",
+      "order": 7
+    }
+  ],
+  "halfway_after": 4,
+  "status": "stub"
+}

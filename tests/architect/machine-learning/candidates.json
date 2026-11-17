@@ -1,0 +1,1866 @@
+{
+  "items": [
+    {
+      "id": "ml-engineer-role",
+      "title": "The ML Engineer Role",
+      "aliases": [
+        "ML engineer vs AI engineer",
+        "ML engineer skills"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "introduction",
+          "entry": "what-is-an-ml-engineer"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "introduction",
+          "entry": "ml-engineer-vs-ai-engineer"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "introduction",
+          "entry": "skills-and-responsibilities"
+        }
+      ]
+    },
+    {
+      "id": "what-is-ml",
+      "title": "What is Machine Learning",
+      "aliases": [
+        "ML overview"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "introduction",
+          "entry": "introduction"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "what-is-machine-learning",
+          "entry": "what-is-machine-learning"
+        }
+      ]
+    },
+    {
+      "id": "types-of-ml",
+      "title": "Types of Machine Learning",
+      "aliases": [
+        "learning paradigms"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "types-of-machine-learning",
+          "entry": "types-of-machine-learning"
+        }
+      ]
+    },
+    {
+      "id": "derivatives",
+      "title": "Derivatives and Partial Derivatives",
+      "aliases": [
+        "calculus for ML",
+        "differentiation"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "calculus",
+          "entry": "calculus"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "calculus",
+          "entry": "derivatives-partial-derivatives"
+        }
+      ]
+    },
+    {
+      "id": "chain-rule",
+      "title": "Chain Rule",
+      "aliases": [
+        "chain rule of differentiation"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "calculus",
+          "entry": "chain-rule-of-derivation"
+        }
+      ]
+    },
+    {
+      "id": "gradient-jacobian-hessian",
+      "title": "Gradient, Jacobian and Hessian",
+      "aliases": [
+        "multivariable derivatives"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "calculus",
+          "entry": "gradient-jacobian-hessian"
+        }
+      ]
+    },
+    {
+      "id": "vectors-tensors",
+      "title": "Scalars, Vectors and Tensors",
+      "aliases": [
+        "linear algebra basics"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "linear-algebra",
+          "entry": "linear-algebra"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "linear-algebra",
+          "entry": "scalars-vectors-tensors"
+        }
+      ]
+    },
+    {
+      "id": "matrix-operations",
+      "title": "Matrices and Matrix Operations",
+      "aliases": [
+        "matrix multiplication",
+        "transpose"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "linear-algebra",
+          "entry": "matrix-matrix-operations"
+        }
+      ]
+    },
+    {
+      "id": "determinants-inverse",
+      "title": "Determinants and Matrix Inverse",
+      "aliases": [
+        "matrix inversion"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "linear-algebra",
+          "entry": "determinants-inverse-of-matrix"
+        }
+      ]
+    },
+    {
+      "id": "eigenvalues",
+      "title": "Eigenvalues and Diagonalization",
+      "aliases": [
+        "eigenvectors",
+        "eigendecomposition"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "linear-algebra",
+          "entry": "eigenvalues-diagonalization"
+        }
+      ]
+    },
+    {
+      "id": "svd",
+      "title": "Singular Value Decomposition",
+      "aliases": [
+        "SVD"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "linear-algebra",
+          "entry": "singular-value-decomposition"
+        }
+      ]
+    },
+    {
+      "id": "discrete-math",
+      "title": "Discrete Mathematics",
+      "aliases": [
+        "sets, logic, graphs"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "discrete-mathematics",
+          "entry": "discrete-mathematics"
+        }
+      ]
+    },
+    {
+      "id": "probability-basics",
+      "title": "Basics of Probability",
+      "aliases": [
+        "probability theory"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "probability",
+          "entry": "probability"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "probability",
+          "entry": "basics-of-probability"
+        }
+      ]
+    },
+    {
+      "id": "bayes-theorem",
+      "title": "Bayes' Theorem",
+      "aliases": [
+        "conditional probability",
+        "Bayes rule"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "probability",
+          "entry": "bayes-theorem"
+        }
+      ]
+    },
+    {
+      "id": "random-variables",
+      "title": "Random Variables and PDFs",
+      "aliases": [
+        "probability density function",
+        "PMF"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "probability",
+          "entry": "random-variances-pdfs"
+        }
+      ]
+    },
+    {
+      "id": "distributions",
+      "title": "Probability Distributions",
+      "aliases": [
+        "normal distribution",
+        "binomial",
+        "Poisson"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "probability",
+          "entry": "types-of-distribution"
+        }
+      ]
+    },
+    {
+      "id": "statistics-basics",
+      "title": "Statistics Basic Concepts",
+      "aliases": [
+        "statistics fundamentals"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "statistics",
+          "entry": "statistics"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "types-of-machine-learning",
+          "entry": "basic-concepts"
+        }
+      ]
+    },
+    {
+      "id": "descriptive-statistics",
+      "title": "Descriptive Statistics",
+      "aliases": [
+        "mean, median, variance"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "types-of-machine-learning",
+          "entry": "descriptive-statistics"
+        }
+      ]
+    },
+    {
+      "id": "inferential-statistics",
+      "title": "Inferential Statistics",
+      "aliases": [
+        "hypothesis testing",
+        "confidence intervals"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "types-of-machine-learning",
+          "entry": "inferential-statistics"
+        }
+      ]
+    },
+    {
+      "id": "python-basics",
+      "title": "Python Basic Syntax",
+      "aliases": [
+        "variables, loops, conditionals"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "python",
+          "entry": "python"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "basic-syntax",
+          "entry": "basic-syntax"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "validation-techniques",
+          "entry": "variables-and-data-types"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "validation-techniques",
+          "entry": "loops"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "validation-techniques",
+          "entry": "conditionals"
+        }
+      ]
+    },
+    {
+      "id": "python-functions",
+      "title": "Python Functions and Built-ins",
+      "aliases": [
+        "builtin functions"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "validation-techniques",
+          "entry": "functions-builtin-functions"
+        }
+      ]
+    },
+    {
+      "id": "python-data-structures",
+      "title": "Python Data Structures",
+      "aliases": [
+        "lists, dicts, sets, tuples"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "validation-techniques",
+          "entry": "data-structures"
+        }
+      ]
+    },
+    {
+      "id": "python-exceptions",
+      "title": "Python Exceptions",
+      "aliases": [
+        "error handling",
+        "try/except"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "validation-techniques",
+          "entry": "exceptions"
+        }
+      ]
+    },
+    {
+      "id": "oop",
+      "title": "Object Oriented Programming in Python",
+      "aliases": [
+        "OOP",
+        "classes"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "object-oriented-programming",
+          "entry": "object-oriented-programming"
+        }
+      ]
+    },
+    {
+      "id": "numpy",
+      "title": "NumPy",
+      "aliases": [
+        "numerical arrays",
+        "essential libraries"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "probability",
+          "entry": "numpy"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "essential-libraries",
+          "entry": "essential-libraries"
+        }
+      ]
+    },
+    {
+      "id": "pandas",
+      "title": "Pandas",
+      "aliases": [
+        "DataFrames"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "probability",
+          "entry": "pandas"
+        }
+      ]
+    },
+    {
+      "id": "data-visualization",
+      "title": "Data Visualization with Matplotlib and Seaborn",
+      "aliases": [
+        "graphs and charts",
+        "plotting"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "essential-libraries",
+          "entry": "matplotlib"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "essential-libraries",
+          "entry": "seaborn"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "types-of-machine-learning",
+          "entry": "graphs-charts"
+        }
+      ]
+    },
+    {
+      "id": "data-sources",
+      "title": "Data Sources",
+      "aliases": [
+        "data collection",
+        "web scraping",
+        "IoT data"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "data-sources",
+          "entry": "data-sources"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "data-sources",
+          "entry": "internet"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "data-sources",
+          "entry": "mobile-apps"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "data-formats",
+          "entry": "iot"
+        }
+      ]
+    },
+    {
+      "id": "databases",
+      "title": "Databases (SQL and NoSQL)",
+      "aliases": [
+        "SQL",
+        "NoSQL"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "data-sources",
+          "entry": "databases-sql-no-sql"
+        }
+      ]
+    },
+    {
+      "id": "apis-data",
+      "title": "Fetching Data from APIs",
+      "aliases": [
+        "REST APIs"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "data-formats",
+          "entry": "apis"
+        }
+      ]
+    },
+    {
+      "id": "data-formats",
+      "title": "Data Formats (CSV, JSON, Parquet, Excel)",
+      "aliases": [
+        "file formats"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "data-formats",
+          "entry": "data-formats"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "data-sources",
+          "entry": "csv"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "data-sources",
+          "entry": "json"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "data-formats",
+          "entry": "parquet"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "data-formats",
+          "entry": "excel"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "calculus",
+          "entry": "other-data-formats"
+        }
+      ]
+    },
+    {
+      "id": "data-cleaning",
+      "title": "Data Cleaning and Preprocessing",
+      "aliases": [
+        "missing values",
+        "data preparation",
+        "preprocessing techniques"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "introduction",
+          "entry": "data-cleaning"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "preprocessing-techniques",
+          "entry": "preprocessing-techniques"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "scikit-learn",
+          "entry": "data-preparation"
+        }
+      ]
+    },
+    {
+      "id": "feature-engineering",
+      "title": "Feature Engineering",
+      "aliases": [
+        "encoding categorical features"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "introduction",
+          "entry": "feature-engineering"
+        }
+      ]
+    },
+    {
+      "id": "feature-scaling",
+      "title": "Feature Scaling and Normalization",
+      "aliases": [
+        "standardization",
+        "min-max scaling"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "introduction",
+          "entry": "feature-scaling-normalization"
+        }
+      ]
+    },
+    {
+      "id": "feature-selection",
+      "title": "Feature Selection",
+      "aliases": [
+        "filter/wrapper methods"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "introduction",
+          "entry": "feature-selection"
+        }
+      ]
+    },
+    {
+      "id": "dimensionality-reduction",
+      "title": "Dimensionality Reduction",
+      "aliases": [
+        "curse of dimensionality"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "introduction",
+          "entry": "dimensionality-reduction"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "dimensionality-reduction",
+          "entry": "dimensionality-reduction"
+        }
+      ]
+    },
+    {
+      "id": "pca",
+      "title": "Principal Component Analysis",
+      "aliases": [
+        "PCA"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "dimensionality-reduction",
+          "entry": "principal-component-analysis"
+        }
+      ]
+    },
+    {
+      "id": "supervised-learning",
+      "title": "Supervised Learning",
+      "aliases": [
+        "labeled learning"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "types-of-machine-learning",
+          "entry": "supervised-learning"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "what-is-supervised-learning",
+          "entry": "what-is-supervised-learning"
+        }
+      ]
+    },
+    {
+      "id": "unsupervised-learning",
+      "title": "Unsupervised Learning",
+      "aliases": [
+        "unlabeled learning"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "types-of-machine-learning",
+          "entry": "unsupervised-learning"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "what-is-unsupervised-learning",
+          "entry": "what-is-unsupervised-learning"
+        }
+      ]
+    },
+    {
+      "id": "semi-supervised-learning",
+      "title": "Semi-supervised Learning",
+      "aliases": [],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "types-of-machine-learning",
+          "entry": "semi-supervised-learning"
+        }
+      ]
+    },
+    {
+      "id": "self-supervised-learning",
+      "title": "Self-supervised Learning",
+      "aliases": [
+        "pretext tasks",
+        "contrastive learning"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "types-of-machine-learning",
+          "entry": "self-supervised-learning"
+        }
+      ]
+    },
+    {
+      "id": "scikit-learn",
+      "title": "Scikit-learn Workflow",
+      "aliases": [
+        "sklearn",
+        "fit/predict API",
+        "data loading"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "scikit-learn",
+          "entry": "scikit-learn"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "attention-mechanisms",
+          "entry": "scikit-learn"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "scikit-learn",
+          "entry": "data-loading"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "scikit-learn",
+          "entry": "prediction"
+        }
+      ]
+    },
+    {
+      "id": "train-test-split",
+      "title": "Train/Test Split",
+      "aliases": [
+        "holdout set"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "scikit-learn",
+          "entry": "train-test-data"
+        }
+      ]
+    },
+    {
+      "id": "model-selection",
+      "title": "Model Selection",
+      "aliases": [
+        "choosing a model"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "scikit-learn",
+          "entry": "model-selection"
+        }
+      ]
+    },
+    {
+      "id": "hyperparameter-tuning",
+      "title": "Hyperparameter Tuning",
+      "aliases": [
+        "grid search",
+        "random search"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "scikit-learn",
+          "entry": "tuning"
+        }
+      ]
+    },
+    {
+      "id": "classification",
+      "title": "Classification",
+      "aliases": [
+        "classifiers"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "classification",
+          "entry": "classification"
+        }
+      ]
+    },
+    {
+      "id": "knn",
+      "title": "K-Nearest Neighbors",
+      "aliases": [
+        "KNN"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "classification",
+          "entry": "k-nearest-neighbors-knn"
+        }
+      ]
+    },
+    {
+      "id": "logistic-regression",
+      "title": "Logistic Regression",
+      "aliases": [
+        "sigmoid classifier"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "classification",
+          "entry": "logistic-regression"
+        }
+      ]
+    },
+    {
+      "id": "svm",
+      "title": "Support Vector Machines",
+      "aliases": [
+        "SVM",
+        "kernel trick"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "classification",
+          "entry": "support-vector-machines"
+        }
+      ]
+    },
+    {
+      "id": "decision-trees",
+      "title": "Decision Trees",
+      "aliases": [
+        "CART",
+        "Gini impurity"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "classification",
+          "entry": "decision-trees-random-forest"
+        }
+      ]
+    },
+    {
+      "id": "random-forest",
+      "title": "Random Forest",
+      "aliases": [
+        "bagging"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "classification",
+          "entry": "decision-trees-random-forest"
+        }
+      ]
+    },
+    {
+      "id": "gradient-boosting",
+      "title": "Gradient Boosting Machines",
+      "aliases": [
+        "GBM",
+        "XGBoost",
+        "LightGBM"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "classification",
+          "entry": "gradient-boosting-machines"
+        }
+      ]
+    },
+    {
+      "id": "regression",
+      "title": "Regression",
+      "aliases": [
+        "regression models"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "regression",
+          "entry": "regression"
+        }
+      ]
+    },
+    {
+      "id": "linear-regression",
+      "title": "Linear Regression",
+      "aliases": [
+        "ordinary least squares",
+        "OLS"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "dimensionality-reduction",
+          "entry": "linear-regression"
+        }
+      ]
+    },
+    {
+      "id": "polynomial-regression",
+      "title": "Polynomial Regression",
+      "aliases": [],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "dimensionality-reduction",
+          "entry": "polynomial-regression"
+        }
+      ]
+    },
+    {
+      "id": "regularization",
+      "title": "Regularization (Ridge, Lasso, ElasticNet)",
+      "aliases": [
+        "L1 regularization",
+        "L2 regularization",
+        "ridge regression",
+        "lasso regression"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "what-is-unsupervised-learning",
+          "entry": "ridge"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "dimensionality-reduction",
+          "entry": "lasso"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "dimensionality-reduction",
+          "entry": "elasticnet-regularization"
+        }
+      ]
+    },
+    {
+      "id": "clustering",
+      "title": "Clustering",
+      "aliases": [
+        "cluster analysis"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "clustering",
+          "entry": "clustering"
+        }
+      ]
+    },
+    {
+      "id": "exclusive-clustering",
+      "title": "Exclusive Clustering (K-Means)",
+      "aliases": [
+        "k-means",
+        "hard clustering"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "clustering",
+          "entry": "exclusive"
+        }
+      ]
+    },
+    {
+      "id": "overlapping-clustering",
+      "title": "Overlapping Clustering",
+      "aliases": [
+        "fuzzy c-means",
+        "soft clustering"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "clustering",
+          "entry": "overlapping"
+        }
+      ]
+    },
+    {
+      "id": "hierarchical-clustering",
+      "title": "Hierarchical Clustering",
+      "aliases": [
+        "agglomerative clustering",
+        "dendrogram"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "clustering",
+          "entry": "hierarchical"
+        }
+      ]
+    },
+    {
+      "id": "probabilistic-clustering",
+      "title": "Probabilistic Clustering",
+      "aliases": [
+        "Gaussian mixture models",
+        "GMM"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "clustering",
+          "entry": "probabilistic"
+        }
+      ]
+    },
+    {
+      "id": "reinforcement-learning",
+      "title": "Reinforcement Learning",
+      "aliases": [
+        "RL",
+        "MDP"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "types-of-machine-learning",
+          "entry": "reinforcement-learning"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "what-is-reinforcement-learning",
+          "entry": "what-is-reinforcement-learning"
+        }
+      ]
+    },
+    {
+      "id": "q-learning",
+      "title": "Q-Learning",
+      "aliases": [
+        "temporal difference learning"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "what-is-reinforcement-learning",
+          "entry": "q-learning"
+        }
+      ]
+    },
+    {
+      "id": "dqn",
+      "title": "Deep Q-Networks",
+      "aliases": [
+        "DQN"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "what-is-reinforcement-learning",
+          "entry": "deep-q-networks"
+        }
+      ]
+    },
+    {
+      "id": "policy-gradient",
+      "title": "Policy Gradient",
+      "aliases": [
+        "REINFORCE"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "what-is-reinforcement-learning",
+          "entry": "policy-gradient"
+        }
+      ]
+    },
+    {
+      "id": "actor-critic",
+      "title": "Actor-Critic Methods",
+      "aliases": [
+        "A2C",
+        "PPO"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "what-is-reinforcement-learning",
+          "entry": "actor-critic-methods"
+        }
+      ]
+    },
+    {
+      "id": "model-evaluation",
+      "title": "Model Evaluation",
+      "aliases": [
+        "evaluation metrics"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "what-is-model-evaluation",
+          "entry": "what-is-model-evaluation"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "why-is-it-important",
+          "entry": "why-is-it-important"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "metrics-to-evaluate",
+          "entry": "metrics-to-evaluate"
+        }
+      ]
+    },
+    {
+      "id": "accuracy",
+      "title": "Accuracy",
+      "aliases": [],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "metrics-to-evaluate",
+          "entry": "accuracy"
+        }
+      ]
+    },
+    {
+      "id": "confusion-matrix",
+      "title": "Confusion Matrix",
+      "aliases": [
+        "true/false positives"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "metrics-to-evaluate",
+          "entry": "confusion-matrix"
+        }
+      ]
+    },
+    {
+      "id": "precision-recall",
+      "title": "Precision and Recall",
+      "aliases": [
+        "sensitivity",
+        "positive predictive value"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "why-is-it-important",
+          "entry": "precision"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "why-is-it-important",
+          "entry": "recall"
+        }
+      ]
+    },
+    {
+      "id": "f1-score",
+      "title": "F1-Score",
+      "aliases": [
+        "F-measure"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "metrics-to-evaluate",
+          "entry": "f1-score"
+        }
+      ]
+    },
+    {
+      "id": "roc-auc",
+      "title": "ROC-AUC",
+      "aliases": [
+        "ROC curve",
+        "area under curve"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "metrics-to-evaluate",
+          "entry": "roc-auc"
+        }
+      ]
+    },
+    {
+      "id": "log-loss",
+      "title": "Log Loss",
+      "aliases": [
+        "cross-entropy loss",
+        "binary cross-entropy"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "why-is-it-important",
+          "entry": "log-loss"
+        }
+      ]
+    },
+    {
+      "id": "validation-techniques",
+      "title": "Validation Techniques",
+      "aliases": [
+        "cross-validation"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "validation-techniques",
+          "entry": "validation-techniques"
+        }
+      ]
+    },
+    {
+      "id": "k-fold-cv",
+      "title": "K-Fold Cross Validation",
+      "aliases": [
+        "stratified k-fold"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "validation-techniques",
+          "entry": "k-fold-cross-validation"
+        }
+      ]
+    },
+    {
+      "id": "loocv",
+      "title": "Leave-One-Out Cross Validation",
+      "aliases": [
+        "LOOCV"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "validation-techniques",
+          "entry": "loocv"
+        }
+      ]
+    },
+    {
+      "id": "perceptron-mlp",
+      "title": "Perceptron and Multi-layer Perceptrons",
+      "aliases": [
+        "MLP",
+        "feedforward neural network",
+        "neural network basics"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "neural-network-nn-basics",
+          "entry": "neural-network-nn-basics"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "neural-network-nn-basics",
+          "entry": "perceptron-multi-layer-perceptrons"
+        }
+      ]
+    },
+    {
+      "id": "forward-propagation",
+      "title": "Forward Propagation",
+      "aliases": [
+        "forward pass"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "neural-network-nn-basics",
+          "entry": "forward-propagation"
+        }
+      ]
+    },
+    {
+      "id": "backpropagation",
+      "title": "Backpropagation",
+      "aliases": [
+        "backward pass"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "neural-network-nn-basics",
+          "entry": "back-propagation"
+        }
+      ]
+    },
+    {
+      "id": "activation-functions",
+      "title": "Activation Functions",
+      "aliases": [
+        "ReLU",
+        "sigmoid",
+        "tanh",
+        "softmax"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "neural-network-nn-basics",
+          "entry": "activation-functions"
+        }
+      ]
+    },
+    {
+      "id": "loss-functions",
+      "title": "Loss Functions",
+      "aliases": [
+        "cost function",
+        "MSE"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "neural-network-nn-basics",
+          "entry": "loss-functions"
+        }
+      ]
+    },
+    {
+      "id": "pytorch",
+      "title": "PyTorch",
+      "aliases": [
+        "deep learning libraries",
+        "torch"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "deep-learning-libraries",
+          "entry": "deep-learning-libraries"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "deep-learning-libraries",
+          "entry": "pytorch"
+        }
+      ]
+    },
+    {
+      "id": "tensorflow-keras",
+      "title": "TensorFlow and Keras",
+      "aliases": [
+        "tf.keras"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "attention-mechanisms",
+          "entry": "tensorflow"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "deep-learning-libraries",
+          "entry": "keras"
+        }
+      ]
+    },
+    {
+      "id": "dl-architectures",
+      "title": "Deep Learning Architectures Overview",
+      "aliases": [
+        "network architectures"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "deep-learning-architectures",
+          "entry": "deep-learning-architectures"
+        }
+      ]
+    },
+    {
+      "id": "cnn",
+      "title": "Convolutional Neural Networks",
+      "aliases": [
+        "CNN",
+        "ConvNet"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "convolutional-neural-network",
+          "entry": "convolutional-neural-network"
+        }
+      ]
+    },
+    {
+      "id": "convolution",
+      "title": "Convolution, Padding and Strides",
+      "aliases": [
+        "kernels",
+        "filters"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "dimensionality-reduction",
+          "entry": "convolution"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "dimensionality-reduction",
+          "entry": "padding"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "convolutional-neural-network",
+          "entry": "strides"
+        }
+      ]
+    },
+    {
+      "id": "pooling",
+      "title": "Pooling",
+      "aliases": [
+        "max pooling",
+        "average pooling"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "convolutional-neural-network",
+          "entry": "pooling"
+        }
+      ]
+    },
+    {
+      "id": "image-classification",
+      "title": "Image Classification and Recognition",
+      "aliases": [
+        "image recognition",
+        "video recognition",
+        "applications of CNNs"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "introduction",
+          "entry": "image-video-recognition"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "introduction",
+          "entry": "image-classification"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "applications-of-cnns",
+          "entry": "applications-of-cnns"
+        }
+      ]
+    },
+    {
+      "id": "image-segmentation",
+      "title": "Image Segmentation",
+      "aliases": [
+        "semantic segmentation",
+        "U-Net"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "introduction",
+          "entry": "image-segmentation"
+        }
+      ]
+    },
+    {
+      "id": "rnn",
+      "title": "Recurrent Neural Networks",
+      "aliases": [
+        "RNN",
+        "sequence models"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "recurrent-neural-networks",
+          "entry": "recurrent-neural-networks"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "recurrent-neural-networks",
+          "entry": "rnn"
+        }
+      ]
+    },
+    {
+      "id": "lstm",
+      "title": "LSTM",
+      "aliases": [
+        "long short-term memory"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "recurrent-neural-networks",
+          "entry": "lstm"
+        }
+      ]
+    },
+    {
+      "id": "gru",
+      "title": "GRU",
+      "aliases": [
+        "gated recurrent unit"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "recurrent-neural-networks",
+          "entry": "gru"
+        }
+      ]
+    },
+    {
+      "id": "attention",
+      "title": "Attention Mechanisms",
+      "aliases": [
+        "attention models",
+        "Bahdanau attention"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "attention-mechanisms",
+          "entry": "attention-mechanisms"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "natural-language-processing",
+          "entry": "attention-models"
+        }
+      ]
+    },
+    {
+      "id": "self-attention",
+      "title": "Self-Attention",
+      "aliases": [
+        "scaled dot-product attention"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "attention-mechanisms",
+          "entry": "self-attention"
+        }
+      ]
+    },
+    {
+      "id": "multi-head-attention",
+      "title": "Multi-head Attention",
+      "aliases": [],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "attention-mechanisms",
+          "entry": "multi-head-attention"
+        }
+      ]
+    },
+    {
+      "id": "transformers",
+      "title": "Transformers",
+      "aliases": [
+        "transformer architecture"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "attention-mechanisms",
+          "entry": "transformers"
+        }
+      ]
+    },
+    {
+      "id": "autoencoders",
+      "title": "Autoencoders",
+      "aliases": [
+        "VAE",
+        "encoder-decoder"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "autoencoders",
+          "entry": "autoencoders"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "section": "dimensionality-reduction",
+          "entry": "autoencoders"
+        }
+      ]
+    },
+    {
+      "id": "gans",
+      "title": "Generative Adversarial Networks",
+      "aliases": [
+        "GAN",
+        "generator and discriminator"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "generative-adversarial-networks",
+          "entry": "generative-adversarial-networks"
+        }
+      ]
+    },
+    {
+      "id": "explainable-ai",
+      "title": "Explainable AI",
+      "aliases": [
+        "XAI",
+        "SHAP",
+        "LIME",
+        "model interpretability"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "explainable-ai",
+          "entry": "explainable-ai"
+        }
+      ]
+    },
+    {
+      "id": "nlp",
+      "title": "Natural Language Processing",
+      "aliases": [
+        "NLP",
+        "text processing"
+      ],
+      "spine": 1,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "natural-language-processing",
+          "entry": "natural-language-processing"
+        }
+      ]
+    },
+    {
+      "id": "tokenization",
+      "title": "Tokenization",
+      "aliases": [
+        "subword tokenization",
+        "BPE"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "natural-language-processing",
+          "entry": "tokenization"
+        }
+      ]
+    },
+    {
+      "id": "stemming",
+      "title": "Stemming",
+      "aliases": [
+        "Porter stemmer"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "natural-language-processing",
+          "entry": "stemming"
+        }
+      ]
+    },
+    {
+      "id": "lemmatization",
+      "title": "Lemmatization",
+      "aliases": [
+        "text normalization"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "natural-language-processing",
+          "entry": "lemmatization"
+        }
+      ]
+    },
+    {
+      "id": "embeddings",
+      "title": "Embeddings",
+      "aliases": [
+        "word embeddings",
+        "word2vec",
+        "vector representations"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "natural-language-processing",
+          "entry": "embeddings"
+        }
+      ]
+    },
+    {
+      "id": "recommendation-systems",
+      "title": "Recommendation Systems",
+      "aliases": [
+        "collaborative filtering",
+        "content-based filtering"
+      ],
+      "spine": 0.4,
+      "refs": [
+        {
+          "source": "roadmap-machine-learning",
+          "section": "introduction",
+          "entry": "recommendation-systems"
+        }
+      ]
+    }
+  ]
+}

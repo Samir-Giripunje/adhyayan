@@ -1,0 +1,34 @@
+{
+  "schema": "adhy.unit/1",
+  "id": "ml-u19-sequences",
+  "title": "Tokens, Embeddings and Recurrent Networks",
+  "topics": [
+    {
+      "id": "ml-tokenization",
+      "tier": "must",
+      "order": 1
+    },
+    {
+      "id": "ml-embeddings",
+      "tier": "must",
+      "order": 2
+    },
+    {
+      "id": "ml-rnn",
+      "tier": "must",
+      "order": 3
+    },
+    {
+      "id": "ml-lstm",
+      "tier": "must",
+      "order": 4
+    },
+    {
+      "id": "ml-gru",
+      "tier": "optional",
+      "order": 5
+    }
+  ],
+  "halfway_after": 2,
+  "status": "stub"
+}

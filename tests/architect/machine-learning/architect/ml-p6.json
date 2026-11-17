@@ -1,0 +1,1242 @@
+{
+  "stage": {
+    "id": "ml-p6",
+    "title": "Neural Networks and PyTorch",
+    "outcome": [
+      "o4"
+    ],
+    "assumes": [
+      "chain rule",
+      "gradient descent",
+      "learning rate",
+      "logistic regression",
+      "sigmoid",
+      "mean squared error",
+      "log loss",
+      "overfitting",
+      "validation set",
+      "regularization"
+    ],
+    "provides": [
+      "perceptron",
+      "multi-layer perceptron",
+      "forward propagation",
+      "backpropagation",
+      "activation function",
+      "relu",
+      "softmax",
+      "cross-entropy loss",
+      "sgd with momentum",
+      "adam optimizer",
+      "mini-batch",
+      "epoch",
+      "dropout",
+      "batch normalization",
+      "vanishing gradients",
+      "pytorch tensor",
+      "autograd",
+      "training loop"
+    ]
+  },
+  "sections": [
+    {
+      "id": "nn-basics",
+      "title": "Neural Network Basics: Neurons to Backpropagation",
+      "rank": 1,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "neural-network-nn-basics"
+      }
+    },
+    {
+      "id": "nn-training",
+      "title": "Training Deep Networks: Optimizers and Regularization",
+      "rank": 2,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "neural-network-nn-basics"
+      }
+    },
+    {
+      "id": "pytorch",
+      "title": "PyTorch: Tensors, Autograd and the Training Loop",
+      "rank": 3,
+      "source_ref": {
+        "source": "roadmap-machine-learning",
+        "section": "deep-learning-libraries"
+      }
+    }
+  ],
+  "topics": [
+    {
+      "id": "ml-perceptron",
+      "title": "The Perceptron and Linear Separability",
+      "size": "standard",
+      "est_min": 20,
+      "section": "nn-basics",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "kc-perceptron-rule",
+          "statement": "A perceptron outputs 1 if w·x + b > 0 and 0 otherwise, and on each example updates w ← w + η(y − ŷ)x and b ← b + η(y − ŷ), so weights change only on misclassified examples."
+        },
+        {
+          "id": "kc-perceptron-xor",
+          "statement": "A single perceptron can only represent linearly separable functions: its learning rule converges when the data are linearly separable, and it can never learn XOR."
+        }
+      ],
+      "serves": [],
+      "requires": [],
+      "suggests": [
+        "ml-logistic-regression"
+      ],
+      "confusable_with": [
+        "ml-logistic-regression"
+      ],
+      "introduces": [
+        "perceptron",
+        "perceptron learning rule",
+        "linear separability"
+      ],
+      "uses": [
+        "dot product",
+        "decision boundary",
+        "learning rate"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "neural-network-nn-basics/perceptron-multi-layer-perceptrons"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "neural-network-nn-basics/neural-network-nn-basics"
+        }
+      ],
+      "problem_ideas": [
+        "Write perceptron_step(w, b, x, y, lr) and train it on the AND truth table until it makes zero errors",
+        "Hand-trace three updates with w=[0,0], b=0, lr=1 on points (1,1,+), (−1,−1,−), (1,−1,−)",
+        "Run the perceptron on XOR for 100 epochs and report the error count each epoch to show it never reaches zero",
+        "Given w=[2,−1], b=−1, classify the points (1,0), (0,1), (1,1)",
+        "Explain why the perceptron's step output makes gradient descent impossible, while logistic regression's sigmoid allows it",
+        "Plot the decision boundary line before and after one update on a misclassified point"
+      ],
+      "depth_threads": [
+        {
+          "kind": "history",
+          "title": "Rosenblatt, Minsky–Papert and the first AI winter"
+        },
+        {
+          "kind": "math",
+          "title": "The perceptron convergence theorem and its margin bound"
+        }
+      ],
+      "lens": {
+        "score": 0.5,
+        "reason": "Interviewers use it as a warm-up, and XOR is the classic reason hidden layers exist."
+      }
+    },
+    {
+      "id": "ml-mlp-forward-pass",
+      "title": "Multi-layer Perceptrons and Forward Propagation",
+      "size": "standard",
+      "est_min": 28,
+      "section": "nn-basics",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-mlp-layer-compute",
+          "statement": "A dense layer computes h = f(Wx + b), where W has shape (n_out, n_in); forward propagation applies the layers in order, from the input to the output."
+        },
+        {
+          "id": "kc-mlp-param-count",
+          "statement": "A dense layer with n_in inputs and n_out outputs has n_in·n_out + n_out parameters; for example, 784→128 has 100,480."
+        },
+        {
+          "id": "kc-mlp-batch-shapes",
+          "statement": "For a batch X of shape (batch, n_in), a dense layer outputs X·Wᵀ + b with shape (batch, n_out), and the bias is broadcast across rows."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "Tracing backpropagation through a two-layer network starts from the forward-pass values and shapes."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-matrix-multiplication",
+          "reason": "The layer computation Wx + b and its shape rules are matrix multiplication."
+        }
+      ],
+      "suggests": [
+        "ml-perceptron",
+        "ml-broadcasting"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "multi-layer perceptron",
+        "neuron",
+        "hidden layer",
+        "dense layer",
+        "forward propagation",
+        "parameter count"
+      ],
+      "uses": [
+        "matrix multiplication",
+        "vector",
+        "array shape",
+        "broadcasting"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "neural-network-nn-basics/perceptron-multi-layer-perceptrons"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "neural-network-nn-basics/forward-propagation"
+        }
+      ],
+      "problem_ideas": [
+        "Count the parameters of a 784→256→128→10 MLP",
+        "Compute by hand the forward pass of a 2→2→1 network with given weights and ReLU",
+        "Give the output shape when a batch of 32 inputs of size 20 passes through layers 20→64→3",
+        "Find the bug: W has shape (n_in, n_out) but the code computes W @ x",
+        "Pick a hidden width so that a 100→h→10 network has under 10,000 parameters",
+        "Show that a 2-2-1 MLP with hand-picked weights computes XOR"
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "The universal approximation theorem: what it does and doesn't promise"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "Shape and parameter-count questions come up in almost every deep learning interview."
+      }
+    },
+    {
+      "id": "ml-activation-functions",
+      "title": "Activation Functions: ReLU, Sigmoid and Tanh",
+      "size": "standard",
+      "est_min": 28,
+      "section": "nn-basics",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-activation-nonlinearity",
+          "statement": "Without nonlinear activations, any stack of linear layers collapses to a single linear map, so depth adds no expressive power."
+        },
+        {
+          "id": "kc-relu-def",
+          "statement": "ReLU(z) = max(0, z) has derivative 1 for z > 0 and 0 for z < 0; a unit whose pre-activation stays negative gets zero gradient and stops learning (dying ReLU)."
+        },
+        {
+          "id": "kc-sigmoid-tanh-saturation",
+          "statement": "Sigmoid outputs values in (0, 1) and its derivative peaks at 0.25; tanh outputs values in (−1, 1), is zero-centred and its derivative peaks at 1; both saturate (derivative near 0) for large |z|, so ReLU is the default for hidden layers."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-mlp-forward-pass",
+          "reason": "Activations are defined as the f in each hidden layer's h = f(Wx + b)."
+        }
+      ],
+      "suggests": [
+        "ml-logistic-regression"
+      ],
+      "confusable_with": [
+        "ml-softmax-cross-entropy"
+      ],
+      "introduces": [
+        "activation function",
+        "relu",
+        "tanh",
+        "dying relu",
+        "saturation"
+      ],
+      "uses": [
+        "sigmoid",
+        "hidden layer",
+        "multi-layer perceptron",
+        "derivative"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "neural-network-nn-basics/activation-functions"
+        }
+      ],
+      "problem_ideas": [
+        "Compute ReLU, sigmoid and tanh and their derivatives at z = −2, 0 and 3",
+        "Multiply out W2(W1x) to show that two linear layers equal one",
+        "Predict what happens to a ReLU unit with bias −100 and small weights",
+        "Pick an output activation for regression, binary classification and multiclass classification",
+        "Compute sigmoid'(5) and explain why training slows down",
+        "Compare Leaky ReLU with ReLU at z = −3 with slope 0.01"
+      ],
+      "depth_threads": [
+        {
+          "kind": "adjacent",
+          "title": "GELU and SiLU in modern transformers"
+        }
+      ],
+      "lens": {
+        "score": 0.8,
+        "reason": "Interviewers often ask why we need nonlinearity and why ReLU is the default."
+      }
+    },
+    {
+      "id": "ml-softmax-cross-entropy",
+      "title": "Softmax, Logits and Cross-Entropy Loss",
+      "size": "standard",
+      "est_min": 28,
+      "section": "nn-basics",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-softmax-def",
+          "statement": "Softmax maps logits z to probabilities p_i = e^{z_i} / Σ_j e^{z_j}, which sum to 1; adding the same constant to every logit leaves them unchanged, which is why implementations subtract max(z) for numerical stability."
+        },
+        {
+          "id": "kc-cross-entropy-value",
+          "statement": "Cross-entropy loss for one example is −log of the probability assigned to the true class: p = 0.5 gives 0.693, p = 0.9 gives 0.105, and p near 0 makes the loss blow up."
+        },
+        {
+          "id": "kc-softmax-ce-gradient",
+          "statement": "For softmax followed by cross-entropy, the gradient of the loss with respect to the logits is p − y, where y is the one-hot true label."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-log-loss",
+          "reason": "Cross-entropy is the multiclass generalisation of log loss and reuses its −log p scoring."
+        }
+      ],
+      "suggests": [
+        "ml-logistic-regression"
+      ],
+      "confusable_with": [
+        "ml-log-loss",
+        "ml-activation-functions"
+      ],
+      "introduces": [
+        "logits",
+        "softmax",
+        "cross-entropy loss"
+      ],
+      "uses": [
+        "log loss",
+        "sigmoid",
+        "one-hot encoding",
+        "multi-layer perceptron"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "neural-network-nn-basics/loss-functions"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "neural-network-nn-basics/activation-functions"
+        }
+      ],
+      "problem_ideas": [
+        "Compute softmax of logits [2, 1, 0] to three decimals",
+        "Show softmax([1000, 1001]) overflows when computed naively, and fix it by subtracting the max",
+        "Compute the cross-entropy when the true class gets probability 0.2, 0.5 and 0.99",
+        "Compute the gradient p − y for logits [2, 1, 0] with true class 1",
+        "Explain why MSE on softmax outputs trains slower than cross-entropy for classification",
+        "Show that two-class softmax equals a sigmoid of the logit difference"
+      ],
+      "depth_threads": [
+        {
+          "kind": "math",
+          "title": "Cross-entropy as KL divergence plus entropy"
+        },
+        {
+          "kind": "edge",
+          "title": "Label smoothing and overconfident networks"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "You'll use the classification loss in every training loop, and computing p − y by hand is a classic interview question."
+      }
+    },
+    {
+      "id": "ml-backpropagation",
+      "title": "Backpropagation Through a Two-Layer Network",
+      "size": "big",
+      "est_min": 38,
+      "section": "nn-basics",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "kc-backprop-chain",
+          "statement": "Backpropagation computes dL/dw for every weight by applying the chain rule backward from the loss through the computation graph, reusing each node's upstream gradient, at a cost of the same order as one forward pass."
+        },
+        {
+          "id": "kc-backprop-dense-grads",
+          "statement": "For z = Wx + b with upstream gradient δ = dL/dz, the gradients are dL/dW = δxᵀ, dL/db = δ and dL/dx = Wᵀδ."
+        },
+        {
+          "id": "kc-backprop-activation-gate",
+          "statement": "Through an elementwise activation h = f(z), the gradient is dL/dz = dL/dh ⊙ f′(z), so ReLU passes the gradient only where z > 0."
+        },
+        {
+          "id": "kc-backprop-gradient-check",
+          "statement": "A backprop implementation is verified by comparing each analytic gradient with the centred difference (L(w+ε) − L(w−ε)) / 2ε; a relative error around 1e-7 indicates a correct implementation."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "The outcome asks the learner to trace backpropagation through a two-layer network."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-mlp-forward-pass",
+          "reason": "Backward gradients reuse the cached forward values x, z and h."
+        },
+        {
+          "topic": "ml-activation-functions",
+          "reason": "The activation-gate step needs f′(z) for ReLU and sigmoid."
+        },
+        {
+          "topic": "ml-chain-rule",
+          "reason": "Backpropagation is the chain rule applied over a computation graph."
+        }
+      ],
+      "suggests": [
+        "ml-softmax-cross-entropy",
+        "ml-gradient"
+      ],
+      "confusable_with": [
+        "ml-autograd",
+        "ml-gradient-descent"
+      ],
+      "introduces": [
+        "backpropagation",
+        "upstream gradient"
+      ],
+      "uses": [
+        "chain rule",
+        "computation graph",
+        "forward propagation",
+        "gradient",
+        "numerical gradient",
+        "relu",
+        "cross-entropy loss"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "neural-network-nn-basics/back-propagation"
+        }
+      ],
+      "problem_ideas": [
+        "Implement forward and backward for a 2→2→1 ReLU network with MSE in pure Python and return all gradients",
+        "Hand-trace backprop for x=[1,2], given W1, W2 and target 1, filling in a table of every intermediate gradient",
+        "Write a gradient checker and use it to catch a planted bug in which dL/db is missing",
+        "Compute the shapes of dL/dW1 and dL/dW2 for a 10→5→3 network with a batch of 4",
+        "Explain why backprop costs about 2–3 forward passes, not one pass per weight",
+        "Compute how many ReLU units pass any gradient when the pre-activations are [−1, 0.5, 2, −3]"
+      ],
+      "depth_threads": [
+        {
+          "kind": "mechanism",
+          "title": "Reverse-mode vs forward-mode automatic differentiation"
+        },
+        {
+          "kind": "implementation",
+          "title": "Building a micrograd-style scalar autodiff engine"
+        }
+      ],
+      "lens": {
+        "score": 0.95,
+        "reason": "This is the core of the o4 outcome; interviewers ask candidates to derive or trace it on a whiteboard."
+      }
+    },
+    {
+      "id": "ml-mini-batch-epochs",
+      "title": "Mini-batches, Epochs and Stochastic Gradient Descent",
+      "size": "standard",
+      "est_min": 20,
+      "section": "nn-training",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-epoch-iterations",
+          "statement": "One epoch is one full pass over the training set; with N examples and batch size B there are ceil(N/B) iterations (parameter updates) per epoch."
+        },
+        {
+          "id": "kc-minibatch-noise",
+          "statement": "A mini-batch gradient is a noisy, unbiased estimate of the full-batch gradient: smaller batches give cheaper, noisier updates, batch size 1 is pure stochastic gradient descent, and batch size N is full-batch gradient descent."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "A working training loop iterates over mini-batches for a number of epochs."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-gradient-descent",
+          "reason": "Mini-batch SGD changes only how the gradient in the gradient descent update is estimated."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [
+        "ml-gradient-descent"
+      ],
+      "introduces": [
+        "mini-batch",
+        "batch size",
+        "epoch",
+        "iteration",
+        "stochastic gradient descent"
+      ],
+      "uses": [
+        "gradient descent",
+        "learning rate",
+        "training set",
+        "gradient"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "neural-network-nn-basics/neural-network-nn-basics"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "deep-learning-libraries/pytorch"
+        }
+      ],
+      "problem_ideas": [
+        "Compute the updates per epoch and total updates for N=50,000, B=128, 20 epochs",
+        "Predict which loss curve is noisier: batch size 8 or batch size 1024",
+        "Estimate an epoch's time if one batch of 256 takes 40 ms and N = 1.2M",
+        "Explain why examples are shuffled each epoch, with an example where the data are sorted by label",
+        "Compute the size of the last batch when N=1000 and B=64",
+        "Give a common rule of thumb for adjusting the learning rate when the batch size doubles"
+      ],
+      "depth_threads": [
+        {
+          "kind": "frontier",
+          "title": "Large-batch training and the linear scaling rule"
+        }
+      ],
+      "lens": {
+        "score": 0.8,
+        "reason": "Epoch and batch arithmetic comes up in every real training run and in many interview estimates."
+      }
+    },
+    {
+      "id": "ml-momentum-adam",
+      "title": "Optimizers: SGD with Momentum and Adam",
+      "size": "standard",
+      "est_min": 28,
+      "section": "nn-training",
+      "mode_hint": "code",
+      "kcs": [
+        {
+          "id": "kc-momentum-update",
+          "statement": "SGD with momentum keeps a velocity v ← βv + g and updates w ← w − ηv (β ≈ 0.9), which damps oscillation across steep directions and accelerates along consistent ones."
+        },
+        {
+          "id": "kc-adam-update",
+          "statement": "Adam keeps exponential moving averages of the gradient (m, β1 = 0.9) and of the squared gradient (v, β2 = 0.999), bias-corrects both, and updates w ← w − η·m̂/(√v̂ + ε), giving each parameter its own step size."
+        },
+        {
+          "id": "kc-optimizer-defaults",
+          "statement": "Adam's per-parameter step is roughly η regardless of gradient scale, which makes lr = 1e-3 a robust default; well-tuned SGD with momentum often generalises as well or better on vision tasks."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-mini-batch-epochs",
+          "reason": "Both optimizers are defined as modifications of the stochastic gradient descent step."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [
+        "ml-mini-batch-epochs"
+      ],
+      "introduces": [
+        "sgd with momentum",
+        "adam optimizer",
+        "adaptive learning rate"
+      ],
+      "uses": [
+        "stochastic gradient descent",
+        "learning rate",
+        "gradient"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "neural-network-nn-basics/neural-network-nn-basics"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "calculus/gradient-jacobian-hessian"
+        }
+      ],
+      "problem_ideas": [
+        "Implement momentum_step(w, v, g, lr, beta) and run it on f(w) = w² from w=5",
+        "Implement adam_step with bias correction and compute its first update for g = 0.001 and for g = 1000",
+        "Hand-compute three momentum steps with constant gradient g=1, β=0.9, η=0.1",
+        "Compare SGD and momentum on an elongated bowl f = 10x² + y² and count the steps to converge",
+        "Explain what goes wrong in Adam's first steps without bias correction",
+        "Pick an optimizer and learning rate for fine-tuning a pretrained CNN, and justify the choice"
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "AdamW: why decoupled weight decay differs from L2 in Adam"
+        },
+        {
+          "kind": "adjacent",
+          "title": "Learning rate schedules: step decay, cosine and warmup"
+        }
+      ],
+      "lens": {
+        "score": 0.7,
+        "reason": "\"How does Adam work?\" is a frequent interview question, and you choose an optimizer in every project."
+      }
+    },
+    {
+      "id": "ml-vanishing-gradients",
+      "title": "Vanishing and Exploding Gradients, Weight Initialization",
+      "size": "standard",
+      "est_min": 28,
+      "section": "nn-training",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-vanishing-cause",
+          "statement": "Backpropagation multiplies one Jacobian per layer, each combining the layer's weights and its activation derivatives; when these factors repeatedly have norm below 1 the gradient shrinks geometrically (vanishes) and early layers barely learn. Sigmoid saturation contributes small derivatives (at most 0.25), but the weights also matter, so sigmoid alone does not guarantee a fixed shrink factor per layer."
+        },
+        {
+          "id": "kc-exploding-clipping",
+          "statement": "When the per-layer factors exceed 1, gradients explode and the loss becomes NaN; gradient clipping rescales the gradient vector whenever its norm exceeds a chosen threshold."
+        },
+        {
+          "id": "kc-init-he-xavier",
+          "statement": "Initializing all weights to zero keeps neurons symmetric so they never differentiate; Xavier/Glorot initialization (variance 2/(n_in + n_out)) suits tanh and sigmoid, and He initialization (variance 2/n_in) suits ReLU, keeping activation variance stable across layers."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-backpropagation",
+          "reason": "The vanishing effect is a product of per-layer backprop factors."
+        }
+      ],
+      "suggests": [
+        "ml-activation-functions"
+      ],
+      "confusable_with": [
+        "ml-batch-normalization"
+      ],
+      "introduces": [
+        "vanishing gradients",
+        "exploding gradients",
+        "gradient clipping",
+        "weight initialization"
+      ],
+      "uses": [
+        "backpropagation",
+        "sigmoid",
+        "relu",
+        "activation function",
+        "variance",
+        "vector norm"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "neural-network-nn-basics/activation-functions"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "neural-network-nn-basics/back-propagation"
+        }
+      ],
+      "problem_ideas": [
+        "Assuming each layer contributes a factor of 0.25, compute the gradient scale after 5, 10 and 20 layers and say which layers effectively stop learning",
+        "Clip the gradient [3, 4] to max norm 1 and give the result",
+        "Compute the He init standard deviation for a layer with 512 inputs",
+        "Predict what a network initialised with all zeros learns after 100 steps",
+        "Diagnose a loss that turns to NaN at step 300 of RNN training, and propose two fixes",
+        "Show with a one-unit-per-layer chain that sigmoid layers with weight 8 can keep the per-layer factor above 1, so weights as well as activations decide vanishing"
+      ],
+      "depth_threads": [
+        {
+          "kind": "mechanism",
+          "title": "Residual connections as gradient highways"
+        }
+      ],
+      "lens": {
+        "score": 0.75,
+        "reason": "A standard interview topic, and it explains why ReLU, careful initialization and ResNets exist."
+      }
+    },
+    {
+      "id": "ml-batch-normalization",
+      "title": "Batch Normalization",
+      "size": "standard",
+      "est_min": 20,
+      "section": "nn-training",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-batchnorm-compute",
+          "statement": "Batch normalization standardizes each feature over the mini-batch, x̂ = (x − μ_B)/√(σ²_B + ε), and then applies a learnable scale γ and shift β."
+        },
+        {
+          "id": "kc-batchnorm-train-eval",
+          "statement": "At inference, batch normalization uses running averages of the mean and variance collected during training rather than batch statistics; it permits higher learning rates but behaves poorly with very small batches."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-mini-batch-epochs",
+          "reason": "Its statistics are computed per mini-batch."
+        }
+      ],
+      "suggests": [
+        "ml-feature-scaling",
+        "ml-vanishing-gradients"
+      ],
+      "confusable_with": [
+        "ml-dropout-weight-decay",
+        "ml-feature-scaling"
+      ],
+      "introduces": [
+        "batch normalization",
+        "running statistics"
+      ],
+      "uses": [
+        "mini-batch",
+        "standardization",
+        "mean",
+        "variance",
+        "hidden layer"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "neural-network-nn-basics/neural-network-nn-basics"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "deep-learning-architectures/deep-learning-architectures"
+        }
+      ],
+      "problem_ideas": [
+        "Batch-normalize the values [2, 4, 6, 8] with γ=1, β=0 by hand",
+        "Count the learnable parameters of BatchNorm on 64 channels",
+        "Explain why validation accuracy collapses when a BN model is evaluated in train mode with batch size 1",
+        "Contrast BN with input standardization done in a scikit-learn pipeline",
+        "Explain why γ and β let the network undo the normalization if it needs to",
+        "Pick between batch norm and layer norm for a batch-size-2 setting"
+      ],
+      "depth_threads": [
+        {
+          "kind": "adjacent",
+          "title": "Layer normalization in transformers"
+        }
+      ],
+      "lens": {
+        "score": 0.6,
+        "reason": "Common in CNN interviews, and a frequent source of train/eval bugs."
+      }
+    },
+    {
+      "id": "ml-dropout-weight-decay",
+      "title": "Regularizing Networks: Dropout and Weight Decay",
+      "size": "standard",
+      "est_min": 20,
+      "section": "nn-training",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-dropout-mechanism",
+          "statement": "During training, dropout zeroes each unit with probability p and (in inverted dropout) scales the surviving units by 1/(1 − p); at inference dropout is turned off, so expected activations match."
+        },
+        {
+          "id": "kc-weight-decay",
+          "statement": "Weight decay is L2 regularization of network weights: each update also shrinks the weights toward zero in proportion to the decay coefficient λ."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-mlp-forward-pass",
+          "reason": "Dropout acts on hidden-layer activations during the forward pass."
+        }
+      ],
+      "suggests": [
+        "ml-regularization",
+        "ml-overfitting-underfitting"
+      ],
+      "confusable_with": [
+        "ml-batch-normalization",
+        "ml-regularization"
+      ],
+      "introduces": [
+        "dropout",
+        "weight decay"
+      ],
+      "uses": [
+        "overfitting",
+        "regularization",
+        "ridge regression",
+        "hidden layer",
+        "neuron"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "neural-network-nn-basics/neural-network-nn-basics"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "deep-learning-architectures/deep-learning-architectures"
+        }
+      ],
+      "problem_ideas": [
+        "With p = 0.2, compute the scaled value of a surviving activation of 1.5",
+        "Compute the expected number of active units in a 512-unit layer with p = 0.5",
+        "Explain why predictions vary between calls when dropout is accidentally left on at test time",
+        "Apply one SGD step with weight decay λ = 0.01, η = 0.1, w = 2, g = 0",
+        "Choose between more dropout and more data when the train/validation gap is large",
+        "Relate weight decay to ridge regression's penalty term"
+      ],
+      "depth_threads": [
+        {
+          "kind": "frontier",
+          "title": "Monte Carlo dropout for uncertainty estimates"
+        }
+      ],
+      "lens": {
+        "score": 0.65,
+        "reason": "These are the go-to fixes when your network overfits, and interviewers ask about them often."
+      }
+    },
+    {
+      "id": "ml-diagnosing-training",
+      "title": "Reading Training Curves and Debugging Training",
+      "size": "standard",
+      "est_min": 20,
+      "section": "nn-training",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-training-curve-read",
+          "statement": "Training loss falling while validation loss rises signals overfitting (stop at the minimum validation loss or add regularization); both losses high and flat signals underfitting."
+        },
+        {
+          "id": "kc-lr-symptoms",
+          "statement": "A learning rate that is too high makes the loss oscillate or diverge to NaN, and one that is too low makes it fall very slowly; a healthy model should be able to overfit one small batch to near-zero loss."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-mini-batch-epochs",
+          "reason": "Curves are read per epoch and per iteration."
+        }
+      ],
+      "suggests": [
+        "ml-bias-variance",
+        "ml-dropout-weight-decay"
+      ],
+      "confusable_with": [
+        "ml-bias-variance"
+      ],
+      "introduces": [
+        "training curve",
+        "single-batch overfit test"
+      ],
+      "uses": [
+        "learning rate",
+        "overfitting",
+        "underfitting",
+        "validation set",
+        "early stopping",
+        "epoch"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "neural-network-nn-basics/loss-functions"
+        }
+      ],
+      "problem_ideas": [
+        "Given train and validation loss per epoch, name the epoch where early stopping would stop",
+        "Diagnose a loss that jumps between 2.3 and NaN",
+        "Explain what it means when a model can't overfit 32 examples, and list three likely bugs",
+        "Classify four sketched curve pairs as overfit, underfit, LR too high or healthy",
+        "Explain why validation loss below training loss can happen with dropout",
+        "Choose the next experiment after a curve plateaus at a loss of 0.69 for binary classification"
+      ],
+      "depth_threads": [
+        {
+          "kind": "implementation",
+          "title": "A learning-rate range test"
+        }
+      ],
+      "lens": {
+        "score": 0.7,
+        "reason": "Debugging training is daily ML engineering work and a common scenario question."
+      }
+    },
+    {
+      "id": "ml-pytorch-tensors",
+      "title": "PyTorch Tensors, Shapes and Devices",
+      "size": "standard",
+      "est_min": 20,
+      "section": "pytorch",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-tensor-basics",
+          "statement": "A PyTorch tensor is an n-dimensional array like a NumPy array with a dtype and a device; operations require operands on the same device, and torch.from_numpy shares memory with the source array."
+        },
+        {
+          "id": "kc-tensor-shapes",
+          "statement": "Tensor shape rules follow NumPy: (B, n) @ (n, m) gives (B, m), broadcasting aligns trailing dimensions, and view/reshape and unsqueeze change the shape without changing the element count."
+        }
+      ],
+      "serves": [],
+      "requires": [
+        {
+          "topic": "ml-numpy-arrays",
+          "reason": "Tensors reuse NumPy's shape, axis and vectorized-operation model."
+        }
+      ],
+      "suggests": [
+        "ml-broadcasting"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "pytorch tensor",
+        "dtype",
+        "device"
+      ],
+      "uses": [
+        "numpy array",
+        "array shape",
+        "broadcasting",
+        "matrix multiplication"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "deep-learning-libraries/pytorch"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "linear-algebra/scalars-vectors-tensors"
+        }
+      ],
+      "problem_ideas": [
+        "Predict the shape of torch.randn(32, 10) @ torch.randn(10, 4)",
+        "Predict the result shape of (8, 1, 5) + (3, 1) or say it is an error",
+        "Find the bug: the model is on cuda but the input batch is on cpu",
+        "Give the shape after x.view(4, -1) when x has 24 elements",
+        "Predict what happens to a tensor after the NumPy array it came from via from_numpy is modified",
+        "Choose float32 vs int64 for image pixels and for class labels fed to the loss"
+      ],
+      "depth_threads": [
+        {
+          "kind": "implementation",
+          "title": "Strides, contiguity and why view sometimes fails"
+        }
+      ],
+      "lens": {
+        "score": 0.75,
+        "reason": "Shape bugs are the most common PyTorch errors you'll hit on the job."
+      }
+    },
+    {
+      "id": "ml-autograd",
+      "title": "Autograd: How PyTorch Computes Gradients",
+      "size": "standard",
+      "est_min": 28,
+      "section": "pytorch",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-autograd-backward",
+          "statement": "Tensors with requires_grad=True record the operations applied to them in a dynamic computation graph; loss.backward() fills each leaf tensor's .grad with dL/dleaf."
+        },
+        {
+          "id": "kc-grad-accumulation",
+          "statement": "PyTorch accumulates into .grad across backward calls, so gradients must be zeroed (optimizer.zero_grad()) every iteration; otherwise successive gradients are summed."
+        },
+        {
+          "id": "kc-no-grad",
+          "statement": "Inside torch.no_grad() no graph is recorded, which saves memory during evaluation and manual weight updates; tensor.detach() returns a tensor cut off from the graph."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "A working PyTorch training loop depends on backward(), zeroing gradients and no_grad evaluation."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-pytorch-tensors",
+          "reason": "Autograd operates on tensors and their requires_grad flag."
+        },
+        {
+          "topic": "ml-backpropagation",
+          "reason": "Autograd automates the backpropagation already derived by hand."
+        }
+      ],
+      "suggests": [
+        "ml-chain-rule"
+      ],
+      "confusable_with": [
+        "ml-backpropagation"
+      ],
+      "introduces": [
+        "autograd",
+        "requires_grad",
+        "gradient accumulation"
+      ],
+      "uses": [
+        "pytorch tensor",
+        "computation graph",
+        "backpropagation",
+        "gradient"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "deep-learning-libraries/pytorch"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "neural-network-nn-basics/back-propagation"
+        }
+      ],
+      "problem_ideas": [
+        "For x = 3 with requires_grad, y = x**2 + 2*x, predict x.grad after y.backward()",
+        "Predict x.grad after calling backward twice without zeroing",
+        "Explain why w -= lr * w.grad raises an error outside no_grad",
+        "Find the memory leak: appending loss (not loss.item()) to a list every step",
+        "Predict whether .grad is populated for a non-leaf intermediate tensor",
+        "Use gradient accumulation deliberately to simulate batch size 128 with 4 steps of 32"
+      ],
+      "depth_threads": [
+        {
+          "kind": "mechanism",
+          "title": "Dynamic graphs vs static graphs"
+        }
+      ],
+      "lens": {
+        "score": 0.85,
+        "reason": "Understanding autograd turns PyTorch errors from mysteries into one-line fixes."
+      }
+    },
+    {
+      "id": "ml-nn-module-dataloader",
+      "title": "nn.Module, Datasets and DataLoaders",
+      "size": "standard",
+      "est_min": 20,
+      "section": "pytorch",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-nn-module",
+          "statement": "A PyTorch model subclasses nn.Module, defines layers in __init__ and the computation in forward; model.parameters() yields every learnable tensor for the optimizer, and nn.Linear(in, out) stores a weight of shape (out, in) and a bias of shape (out)."
+        },
+        {
+          "id": "kc-dataloader",
+          "statement": "A Dataset implements __len__ and __getitem__; a DataLoader wraps it to yield mini-batches of batch_size, with shuffle=True for training and shuffle=False for validation."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "The training loop the outcome asks for needs a model defined as an nn.Module and data fed by DataLoaders."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-pytorch-tensors",
+          "reason": "Modules and loaders produce and consume tensors."
+        },
+        {
+          "topic": "ml-mini-batch-epochs",
+          "reason": "A DataLoader's job is to yield mini-batches each epoch."
+        },
+        {
+          "topic": "ml-mlp-forward-pass",
+          "reason": "The forward method implements an MLP's forward propagation."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "nn.module",
+        "dataset",
+        "dataloader"
+      ],
+      "uses": [
+        "pytorch tensor",
+        "mini-batch",
+        "multi-layer perceptron",
+        "forward propagation",
+        "dense layer"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "deep-learning-libraries/pytorch"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "deep-learning-libraries/deep-learning-libraries"
+        }
+      ],
+      "problem_ideas": [
+        "Count the parameters of nn.Sequential(nn.Linear(20, 64), nn.ReLU(), nn.Linear(64, 3))",
+        "Find the bug: layers stored in a plain Python list are missing from model.parameters()",
+        "Predict the number of batches from DataLoader(ds of 1000, batch_size=64, drop_last=True)",
+        "Write the Dataset __getitem__ for a pandas DataFrame of features and labels",
+        "Explain why the validation loader shouldn't shuffle when you save per-example predictions",
+        "Choose where the softmax belongs: inside forward or in the loss"
+      ],
+      "depth_threads": [
+        {
+          "kind": "implementation",
+          "title": "num_workers, pin_memory and input pipeline bottlenecks"
+        }
+      ],
+      "lens": {
+        "score": 0.8,
+        "reason": "This is the standard way to structure PyTorch code in any team codebase."
+      }
+    },
+    {
+      "id": "ml-pytorch-training-loop",
+      "title": "Writing a PyTorch Training Loop with Validation",
+      "size": "big",
+      "est_min": 38,
+      "section": "pytorch",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-loop-steps",
+          "statement": "Each training iteration runs the forward pass, computes the loss, then optimizer.zero_grad(), loss.backward() and optimizer.step(); omitting zero_grad or step silently breaks training."
+        },
+        {
+          "id": "kc-loop-validation",
+          "statement": "After each epoch, validation runs under model.eval() and torch.no_grad(), which disables dropout and uses batch-norm running statistics, and model.train() is called again before the next epoch."
+        },
+        {
+          "id": "kc-ce-logits",
+          "statement": "nn.CrossEntropyLoss expects raw logits and integer class indices, because it applies log-softmax internally; applying softmax in the model first is a bug that weakens the gradients."
+        },
+        {
+          "id": "kc-checkpoint-best",
+          "statement": "Saving the model's state_dict whenever validation loss improves and reloading that checkpoint before the final test evaluation is best-checkpoint selection; early stopping additionally ends training once validation loss has failed to improve by at least a minimum delta for a set number of epochs (the patience)."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "The outcome's observable product is a working PyTorch training loop with validation."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "ml-autograd",
+          "reason": "The loop's backward and zero_grad steps are autograd operations."
+        },
+        {
+          "topic": "ml-nn-module-dataloader",
+          "reason": "The loop iterates over a DataLoader and calls the model and its parameters."
+        },
+        {
+          "topic": "ml-softmax-cross-entropy",
+          "reason": "Choosing and feeding the loss correctly needs logits and cross-entropy."
+        }
+      ],
+      "suggests": [
+        "ml-diagnosing-training",
+        "ml-momentum-adam"
+      ],
+      "confusable_with": [],
+      "introduces": [
+        "training loop",
+        "train mode",
+        "eval mode",
+        "checkpoint",
+        "best-checkpoint selection",
+        "patience"
+      ],
+      "uses": [
+        "nn.module",
+        "dataloader",
+        "autograd",
+        "cross-entropy loss",
+        "logits",
+        "epoch",
+        "validation set",
+        "dropout",
+        "batch normalization",
+        "adam optimizer",
+        "early stopping"
+      ],
+      "sources": [
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "deep-learning-libraries/pytorch"
+        },
+        {
+          "source": "roadmap-machine-learning",
+          "entry": "neural-network-nn-basics/loss-functions"
+        }
+      ],
+      "problem_ideas": [
+        "Put eight shuffled loop statements in the correct order",
+        "Spot three bugs in a loop that never calls model.eval(), applies softmax before CrossEntropyLoss and omits zero_grad",
+        "Predict the effect of calling optimizer.step() before loss.backward()",
+        "Write the validation block that returns the average loss and accuracy over a loader",
+        "Given a table of validation losses, patience 3 and min delta 0.01, name the epoch where training stops and the checkpoint that gets restored",
+        "Adapt the loop for binary classification with BCEWithLogitsLoss and float labels"
+      ],
+      "depth_threads": [
+        {
+          "kind": "implementation",
+          "title": "Mixed precision and gradient scaling"
+        },
+        {
+          "kind": "adjacent",
+          "title": "Experiment tracking and reproducible seeds"
+        }
+      ],
+      "lens": {
+        "score": 0.95,
+        "reason": "Writing this loop correctly is the hands-on skill the o4 outcome checks and that take-home assignments test."
+      }
+    }
+  ],
+  "groups": {}
+}

@@ -1,0 +1,64 @@
+{
+  "schema": "adhy.topic/2",
+  "id": "sd-ip-addresses",
+  "version": 1,
+  "title": "IP addresses: IPv4, IPv6, public and private",
+  "size": "standard",
+  "est_min": 15,
+  "kcs": [
+    {
+      "id": "kc-ipv4-ipv6",
+      "version": 1,
+      "statement": "An IPv4 address is 32 bits (about 4.3 billion addresses, written like 203.0.113.7) and an IPv6 address is 128 bits (written in hexadecimal groups); IPv6 exists because IPv4 addresses ran out."
+    },
+    {
+      "id": "kc-public-private-ip",
+      "version": 1,
+      "statement": "Public IP addresses are routable on the internet, while private ranges (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) are only routable inside a network and reach the internet through NAT."
+    }
+  ],
+  "mode_hint": "quiz",
+  "requires": [],
+  "suggests": [
+    "sd-dns"
+  ],
+  "confusable_with": [],
+  "introduces": [
+    "ip address",
+    "ipv4",
+    "ipv6",
+    "private ip address",
+    "nat"
+  ],
+  "uses": [
+    "client",
+    "server"
+  ],
+  "problem_ideas": [
+    "Classify 10.2.3.4, 172.20.0.1, 172.32.0.1 and 8.8.8.8 as public or private.",
+    "How many times more addresses does IPv6 have than IPv4? Express as a power of two.",
+    "Your database servers sit in 10.0.0.0/16: can a laptop on the internet reach them directly? Why is that good?",
+    "Two home laptops both show 192.168.1.5; explain why there is no conflict.",
+    "A server's dynamic public IP changes after reboot and clients break; what fixes it?",
+    "Estimate how many hosts fit in a /24 private subnet."
+  ],
+  "sources": [
+    {
+      "source": "karan-sd",
+      "entry": "versions/ipv4"
+    },
+    {
+      "source": "karan-sd",
+      "entry": "versions/ipv6"
+    },
+    {
+      "source": "karan-sd",
+      "entry": "types/private"
+    },
+    {
+      "source": "awesome-sd",
+      "entry": "networking-fundamentals/ip-addresses"
+    }
+  ],
+  "status": "stub"
+}
