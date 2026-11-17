@@ -47,6 +47,7 @@ const SCREENS = [
     const table = page.locator('.contract-table').first();
     await table.locator('.ok-text').first().waitFor();
     assert.doesNotMatch(await table.innerText(), /errors/);
+    assert.equal(await page.getByTestId('blocking-count').innerText(), '0 blocking');
   }],
   ['Settings', '#/', async (page) => {
     await page.getByRole('button', { name: 'settings' }).click();
@@ -62,8 +63,37 @@ const SCREENS = [
 
 const app = useApp();
 
+const LEGACY = {
+  format: 'strata.progress/1', created: 1763550000000, notes: {}, drafts: {},
+  settings: { theme: 'system', plain: false, weeklyTarget: 4, clockOffsetDays: 0, tutor: 'claude-code', reducedMotion: false },
+  events: [
+    { id: 'ev-1', t: 1763550000000, type: 'answer', rules: 'strata-core@1', qid: 'q-cp1-cos', kind: 'numeric', ctx: 'checkpoint', correct: true, kcs: ['kc-dot-cosine'], topic: topic.id },
+    { id: 'ev-2', t: 1763550001000, type: 'exercise_submit', rules: 'strata-core@1', ex: 'ex-cosine-faded', passed: true, est: 8, kcs: ['kc-dot-cosine'], topic: topic.id, results: [] },
+  ],
+};
+
 for (const theme of THEMES) {
   describe(`smoke · ${theme}`, () => {
+    test('Strata progress imports into adhy.progress.v1 once, keeping the original key', async () => {
+      const context = await app.browser.newContext({ colorScheme: theme });
+      await context.addInitScript((legacy) => { if (!localStorage.getItem('strata.progress.v1')) localStorage.setItem('strata.progress.v1', legacy); }, JSON.stringify(LEGACY));
+      const page = await context.newPage();
+      try {
+        await page.goto(`${app.base}/index.html#/`);
+        await page.locator('.lv-pill').waitFor();
+        assert.match(await page.locator('.lv-pill').innerText(), /45 XP/);
+        await page.reload();
+        await page.locator('.lv-pill').waitFor();
+        const stored = await page.evaluate(() => ({ adhy: JSON.parse(localStorage.getItem('adhy.progress.v1')), strata: localStorage.getItem('strata.progress.v1') }));
+        assert.equal(stored.adhy.format, 'adhy.progress/1');
+        assert.equal(stored.adhy.events.length, 2);
+        assert.equal(stored.adhy.legacy.key, 'strata.progress.v1');
+        assert.equal(stored.strata, JSON.stringify(LEGACY));
+      } finally {
+        await context.close();
+      }
+    });
+
     for (const [name, hash, check] of SCREENS) {
       test(name, async () => {
         const s = await openScreen(app, theme, hash);

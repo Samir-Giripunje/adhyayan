@@ -35,7 +35,7 @@ function Header({ route }) {
   const { derived, state, content, now: t } = useStore();
   const [settings, setSettings] = useState(false);
   const lv = levelFor(derived.xp);
-  const wk = weekly(derived, t, state.settings.weeklyTarget);
+  const wk = weekly(derived, t, state.settings.weekly_target);
   const at = route[0] || 'today';
   const nav = [['today', 'Today', '#/', 'home'], ['map', 'Map', '#/map', 'map'], ['t', 'Topic', `#/t/${content.primary}/${derived.lastLocation?.topic === content.primary ? derived.lastLocation.layer : 'basics'}`, 'layers'], ['dpp', 'DPP', '#/dpp', 'sheet'], ['notebook', 'Notebook', '#/notebook/doubts', 'book']];
   const dark = document.documentElement.getAttribute('data-theme') === 'dark' || (!document.documentElement.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -43,7 +43,7 @@ function Header({ route }) {
     <a class="brand" href="#/" aria-label="Adhyayan"><${Logo} /><span>Adhyayan</span><small class="wordmark-deva" lang="hi">अध्ययन</small></a>
     <nav class="mainnav">${nav.map(([id, label, href, icon]) => html`<a class=${cx(at === id || (id === 'today' && at === 'proof') ? 'on' : '')} href=${href}><${Icon} name=${icon} size=${16} /><span>${label}</span></a>`)}</nav>
     <div class="top-right">
-      ${state.settings.clockOffsetDays ? html`<button class="chip warn" onClick=${() => setSettings(true)} title="Demo clock is ahead of real time"><${Icon} name="clock" size=${12} /> +${state.settings.clockOffsetDays}d</button>` : null}
+      ${state.settings.clock_offset_days ? html`<button class="chip warn" onClick=${() => setSettings(true)} title="Demo clock is ahead of real time"><${Icon} name="clock" size=${12} /> +${state.settings.clock_offset_days}d</button>` : null}
       ${!state.settings.plain && html`<a class="week-mini" href="#/" title=${`${wk.thisWeek}/${wk.target} study days this week · ${wk.streak}-week streak`}>${wk.days.map((d) => html`<i class=${cx(d.active && 'on', d.today && 'today')}></i>`)}<span>${wk.streak}w</span></a>
       <a class="lv-pill" href="#/" title=${`${derived.xp} XP · ${lv.span - lv.into} to next level`}><${Ring} frac=${lv.into / lv.span} size=${26} stroke=${3}><b>${lv.level}</b></${Ring}><span>${derived.xp.toLocaleString()} XP</span></a>`}
       <button class="icon-btn" aria-label="toggle theme" onClick=${() => { const next = dark ? 'light' : 'dark'; setSetting('theme', next); applyTheme(next); }}><${Icon} name=${dark ? 'sun' : 'moon'} /></button>
@@ -60,10 +60,10 @@ function Settings({ onClose }) {
     <div class="settings">
       <div class="set-row"><div><b>Theme</b><span class="small muted">Light, dark, or follow the system</span></div><div class="seg">${['system', 'light', 'dark'].map((th) => html`<button class=${cx('seg-btn', s.theme === th && 'on')} onClick=${() => { setSetting('theme', th); applyTheme(th); }}>${th}</button>`)}</div></div>
       <div class="set-row"><div><b>Plain mode</b><span class="small muted">Hide XP, levels, streaks and celebrations. Evidence and recall stay.</span></div><label class="switch"><input type="checkbox" checked=${s.plain} onChange=${(e) => setSetting('plain', e.target.checked)} /><span></span></label></div>
-      <div class="set-row"><div><b>Weekly target</b><span class="small muted">Study days per week that count toward your streak</span></div><div class="seg">${[3, 4, 5, 6, 7].map((n) => html`<button class=${cx('seg-btn', s.weeklyTarget === n && 'on')} onClick=${() => setSetting('weeklyTarget', n)}>${n}</button>`)}</div></div>
+      <div class="set-row"><div><b>Weekly target</b><span class="small muted">Study days per week that count toward your streak</span></div><div class="seg">${[3, 4, 5, 6, 7].map((n) => html`<button class=${cx('seg-btn', s.weekly_target === n && 'on')} onClick=${() => setSetting('weekly_target', n)}>${n}</button>`)}</div></div>
       <div class="set-row"><div><b>AI tutor</b><span class="small muted">Your own subscription via a local bridge. <b>Mocked in this prototype.</b></span></div><div class="seg">${[['claude-code', 'Claude Code'], ['codex', 'Codex']].map(([k, l]) => html`<button class=${cx('seg-btn', s.tutor === k && 'on')} onClick=${() => setSetting('tutor', k)}>${l}</button>`)}</div></div>
       <div class="set-row demo"><div><b>Demo clock</b><span class="small muted">For evaluating the prototype: jump ahead to see memory fade, reviews come due, proof checks unlock and redemptions open.</span></div>
-        <div class="btn-row"><span class="chip">${s.clockOffsetDays ? `+${s.clockOffsetDays} days` : 'real time'}</span><button class="btn sm" onClick=${() => setSetting('clockOffsetDays', (s.clockOffsetDays || 0) + 1)}>+1 day</button><button class="btn sm" onClick=${() => setSetting('clockOffsetDays', (s.clockOffsetDays || 0) + 7)}>+7 days</button><button class="btn ghost sm" onClick=${() => setSetting('clockOffsetDays', 0)}>Reset</button></div></div>
+        <div class="btn-row"><span class="chip">${s.clock_offset_days ? `+${s.clock_offset_days} days` : 'real time'}</span><button class="btn sm" onClick=${() => setSetting('clock_offset_days', (s.clock_offset_days || 0) + 1)}>+1 day</button><button class="btn sm" onClick=${() => setSetting('clock_offset_days', (s.clock_offset_days || 0) + 7)}>+7 days</button><button class="btn ghost sm" onClick=${() => setSetting('clock_offset_days', 0)}>Reset</button></div></div>
     </div>
   </${Modal}>`;
 }

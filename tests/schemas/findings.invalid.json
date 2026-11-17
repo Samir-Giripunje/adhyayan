@@ -1,0 +1,20 @@
+{
+  "artifact": {
+    "path": "courses/demo/course.json",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "reviewer": {
+    "role": "critic",
+    "vendor": "codex"
+  },
+  "items": [
+    {
+      "id": "f1",
+      "severity": "fatal",
+      "rule": "L19",
+      "target": "t-a",
+      "claim": "est_min looks low",
+      "fix": "raise to 10"
+    }
+  ]
+}

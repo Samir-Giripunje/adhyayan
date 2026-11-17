@@ -1,0 +1,76 @@
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import Ajv2020 from 'ajv/dist/2020.js';
+import { createValidator, SCHEMA_NAMES } from '../app/core/lint.js';
+import { canonicalJson } from '../app/core/compile.js';
+
+export const ROOT = fileURLToPath(new URL('../', import.meta.url));
+export const at = (...p) => join(ROOT, ...p);
+export const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
+export const sha256 = (x) => createHash('sha256').update(x).digest('hex');
+
+export function writeJson(p, data) {
+  mkdirSync(dirname(p), { recursive: true });
+  writeFileSync(p, canonicalJson(data));
+}
+
+export function loadSchemas() {
+  return Object.fromEntries(SCHEMA_NAMES.map((n) => [n, readJson(at('schemas', `${n}.json`))]));
+}
+
+let cached = null;
+export function validator() {
+  cached ||= createValidator(Ajv2020, loadSchemas(), readJson(at('topic-schema.json')));
+  return cached;
+}
+
+const list = (dir, test) => (existsSync(dir) ? readdirSync(dir).filter(test).sort() : []);
+
+export function loadCourseBundle(courseId) {
+  const dir = at('courses', courseId);
+  const course = readJson(join(dir, 'course.json'));
+  const units = {}, labs = {};
+  for (const f of list(join(dir, 'units'), (x) => x.endsWith('.json'))) {
+    const data = readJson(join(dir, 'units', f));
+    if (f.endsWith('.lab.json')) labs[f.replace('.lab.json', '')] = data; else units[data.id] = data;
+  }
+  const topics = {}, items = {}, sealed = {};
+  for (const id of Object.keys(course.placements)) {
+    const tdir = at('atlas', 'topics', id);
+    if (!existsSync(join(tdir, 'topic.json'))) continue;
+    topics[id] = readJson(join(tdir, 'topic.json'));
+    if (existsSync(join(tdir, 'items.json'))) items[id] = readJson(join(tdir, 'items.json'));
+    const forms = Object.fromEntries(list(join(tdir, 'sealed'), (x) => x.endsWith('.json')).map((f) => [f.replace('.json', ''), readJson(join(tdir, 'sealed', f))]));
+    if (Object.values(forms).some((x) => x.length)) sealed[id] = forms;
+  }
+  const migrations = list(join(dir, 'migrations'), (x) => x.endsWith('.json')).map((f) => readJson(join(dir, 'migrations', f)));
+  return {
+    dir, course, units, labs, topics, items, sealed, migrations,
+    architect: list(join(dir, 'architect'), (x) => x.endsWith('.json')).map((f) => readJson(join(dir, 'architect', f))),
+    coursePass: readJson(join(dir, 'course-pass.json')),
+    intent: existsSync(join(dir, 'intent.json')) ? readJson(join(dir, 'intent.json')) : null,
+    sources: readJson(join(dir, 'sources.json')),
+    candidates: existsSync(join(dir, 'candidates.json')) ? readJson(join(dir, 'candidates.json')) : null,
+    profiles: readJson(at('framework', 'profiles.json')),
+    anchors: migrations.flatMap((m) => m.anchors.map((a) => a.new)),
+  };
+}
+
+export function schemaChecks(b) {
+  const checks = [
+    ['course', 'course.json', b.course], ['course-pass', 'course-pass.json', b.coursePass], ['sources', 'sources.json', b.sources],
+    ...(b.intent ? [['intent', 'intent.json', b.intent]] : []), ...(b.candidates ? [['candidates', 'candidates.json', b.candidates]] : []),
+    ...b.architect.map((a) => ['architect', `architect/${a.stage.id}.json`, a]),
+    ...Object.values(b.units).map((u) => ['unit', `units/${u.id}.json`, u]),
+    ...Object.entries(b.labs).map(([id, l]) => ['lab', `units/${id}.lab.json`, l]),
+    ...b.migrations.map((m, i) => ['migration', `migrations/${i + 1}.json`, m]),
+    ...Object.values(b.topics).map((t) => ['topic', `atlas/topics/${t.id}/topic.json`, t]),
+    ...Object.entries(b.items).map(([id, x]) => ['items', `atlas/topics/${id}/items.json`, x]),
+    ...Object.entries(b.sealed).flatMap(([id, forms]) => Object.entries(forms).map(([f, x]) => ['items', `atlas/topics/${id}/sealed/${f}.json`, x])),
+    ['profiles', 'framework/profiles.json', b.profiles],
+  ];
+  const v = validator();
+  return checks.map(([schema, path, data]) => ({ schema, path, errors: v(schema, data) }));
+}

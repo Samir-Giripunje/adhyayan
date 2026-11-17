@@ -1,0 +1,67 @@
+{
+  "stage": {
+    "id": "st",
+    "title": "Stage",
+    "outcome": [
+      "o1"
+    ],
+    "assumes": [],
+    "provides": []
+  },
+  "sections": [
+    {
+      "id": "x",
+      "title": "X",
+      "rank": 1
+    }
+  ],
+  "topics": [
+    {
+      "id": "t-a",
+      "title": "A",
+      "size": "micro",
+      "est_min": 8,
+      "section": "x",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-a",
+          "statement": "A holds."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o1",
+          "reason": "needed"
+        }
+      ],
+      "requires": [],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "a"
+      ],
+      "uses": [],
+      "sources": [
+        {
+          "source": "s1",
+          "entry": "a"
+        }
+      ],
+      "problem_ideas": [
+        "i1",
+        "i2",
+        "i3",
+        "i4",
+        "i5",
+        "i6"
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.5,
+        "reason": "fits"
+      }
+    }
+  ],
+  "groups": {}
+}

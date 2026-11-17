@@ -1,0 +1,43 @@
+{
+  "id": "neetcode-150",
+  "title": "NeetCode 150",
+  "source_url": "https://neetcode.io/practice",
+  "version": "2024",
+  "fetched": "2026-11-17",
+  "categories": [
+    "Arrays"
+  ],
+  "problems": [
+    {
+      "key": "lc:two-sum",
+      "title": "Two Sum",
+      "url": "https://leetcode.com/problems/two-sum/",
+      "platform": "leetcode",
+      "number": 1,
+      "difficulty_label": "Easy",
+      "lists": [
+        {
+          "id": "neetcode-150",
+          "version": "2024",
+          "section": "Arrays",
+          "pos": 1
+        }
+      ],
+      "patterns": [
+        "hashing"
+      ],
+      "topics": [
+        "dsa-hash-lookup"
+      ],
+      "rung": 2,
+      "est_min": 15,
+      "gist": "find two numbers summing to target",
+      "hints": [
+        "h1",
+        "h2",
+        "h3"
+      ],
+      "text_policy": "link-only"
+    }
+  ]
+}

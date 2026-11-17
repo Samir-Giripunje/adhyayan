@@ -1,0 +1,339 @@
+{
+  "schema": "adhy.topic/2",
+  "id": "emb-features",
+  "version": 1,
+  "title": "Describing things with numbers",
+  "size": "standard",
+  "est_min": 19,
+  "kcs": [
+    {
+      "id": "kc-vectors-as-features",
+      "version": 2,
+      "statement": "A vector is a list of feature values that describes a thing."
+    },
+    {
+      "id": "kc-features-define-similarity",
+      "version": 1,
+      "statement": "The features you choose decide what “similar” means."
+    }
+  ],
+  "mode_hint": "quiz",
+  "mode": "quiz",
+  "requires": [],
+  "suggests": [
+    "emb-keyword-gap"
+  ],
+  "confusable_with": [],
+  "introduces": [
+    "feature vector",
+    "dimension"
+  ],
+  "uses": [
+    "vector"
+  ],
+  "misconceptions": [],
+  "glossary": [
+    {
+      "term": "vector",
+      "md": "An ordered list of numbers, e.g. `[0.2, 0.9]`. Can be drawn as an arrow from the origin."
+    },
+    {
+      "term": "dimension",
+      "md": "One position in a vector. A 384-dimensional vector has 384 numbers."
+    },
+    {
+      "term": "magnitude",
+      "md": "A vector's length: $\\sqrt{\\sum a_i^2}$."
+    },
+    {
+      "term": "dot product",
+      "md": "Multiply matching positions and add: $a\\cdot b = \\sum a_i b_i$."
+    },
+    {
+      "term": "cosine similarity",
+      "md": "$\\frac{a\\cdot b}{\\|a\\|\\|b\\|}$: the cosine of the angle between two vectors. −1 to 1; ignores length."
+    },
+    {
+      "term": "embedding",
+      "md": "A vector produced by a model to represent an input so that similar inputs land close together."
+    },
+    {
+      "term": "embedding model",
+      "md": "A model that maps an input to a fixed-length embedding vector."
+    }
+  ],
+  "parts": [
+    {
+      "id": "emb-features-p1",
+      "title": "Describing things with numbers",
+      "beats": [
+        {
+          "id": "b-features",
+          "title": "Describing things with numbers",
+          "kcs": [
+            "kc-vectors-as-features"
+          ],
+          "est_minutes": 9,
+          "blocks": [
+            {
+              "id": "blk-emb-features-01",
+              "block": {
+                "type": "prose",
+                "md": [
+                  "Forget text for a minute. Let's describe **animals** with numbers, and pick two properties:",
+                  "- **size**, from 0 (tiny) to 1 (huge)\n- **tameness**, from 0 (wild) to 1 (lives on your sofa)",
+                  "A puppy is small and tame: `[0.2, 0.9]`. A wolf is bigger and wild: `[0.6, 0.1]`. Each animal is now a **list of numbers**, which mathematicians call a [[vector]]. Each position in the list is a [[dimension]]. Two numbers = two dimensions = a point on a flat sheet of paper."
+                ]
+              }
+            },
+            {
+              "id": "blk-emb-features-02",
+              "block": {
+                "type": "rewind",
+                "title": "Vectors in 60 seconds",
+                "md": [
+                  "A **vector** is an ordered list of numbers, such as `[0.2, 0.9]`. Order matters: `[0.2, 0.9]` and `[0.9, 0.2]` are different vectors.",
+                  "You can draw a 2-number vector as an arrow from the origin `(0, 0)` to the point `(0.2, 0.9)`. A 3-number vector is a point in 3-D space. A 384-number vector is a point in 384-D space. You can't picture it, but the arithmetic is exactly the same.",
+                  "**Distance** between two points (the straight-line, Euclidean distance) is $\\sqrt{(x_1-x_2)^2 + (y_1-y_2)^2}$: Pythagoras."
+                ],
+                "prereq": "vectors-basics"
+              }
+            },
+            {
+              "id": "blk-emb-features-03",
+              "block": {
+                "type": "worked_example",
+                "title": "Who is closest to the puppy?",
+                "problem_md": "Using `[size, tameness]`: puppy `[0.2, 0.9]`, dog `[0.5, 0.9]`, kitten `[0.1, 0.95]`, wolf `[0.6, 0.1]`. Which animal is nearest to the puppy by straight-line distance?",
+                "steps": [
+                  {
+                    "md": "puppy → dog: $\\sqrt{(0.2-0.5)^2 + (0.9-0.9)^2} = \\sqrt{0.09} = 0.30$",
+                    "why_md": "Subtract coordinate by coordinate, square, add, square-root."
+                  },
+                  {
+                    "md": "puppy → kitten: $\\sqrt{(0.1)^2 + (0.05)^2} = \\sqrt{0.0125} \\approx 0.11$"
+                  },
+                  {
+                    "md": "puppy → wolf: $\\sqrt{(0.4)^2 + (0.8)^2} = \\sqrt{0.80} \\approx 0.89$"
+                  },
+                  {
+                    "md": "Surprise: the **kitten** is closest, not the dog. Our two features say nothing about *species*.",
+                    "why_md": "Similarity is only as good as the features. That is the single most important idea on this page."
+                  },
+                  {
+                    "md": "Add a third feature, **canine** (1 or 0): puppy `[0.2, 0.9, 1]`, dog `[0.5, 0.9, 1]`, kitten `[0.1, 0.95, 0]`. Now puppy → dog is still 0.30, but puppy → kitten becomes $\\sqrt{0.0125 + 1} \\approx 1.01$.",
+                    "why_md": "One more dimension fixed the notion of “similar”."
+                  }
+                ],
+                "answer_md": "With `[size, tameness, canine]`, the dog is nearest. **Which features you have decides what “similar” means.** Embedding models get their power by *learning* hundreds of features instead of us hand-picking two or three."
+              }
+            },
+            {
+              "id": "blk-emb-features-04",
+              "block": {
+                "type": "visual",
+                "id": "v-onehot",
+                "widget": "onehot-dense",
+                "title": "Why not just number the words?",
+                "goal_md": "See why giving each word its own slot (one-hot) makes every pair of words equally unrelated, and how dense feature vectors fix that.",
+                "alt": "A step-through with four stages. A one-hot table where every word pair has similarity 0, then hand-made feature vectors, then learned unlabeled dimensions, then the scale of real models. A similarity heatmap updates at each stage.",
+                "tasks": [
+                  {
+                    "id": "t1",
+                    "prompt": "In the **hand-made features** stage, click the heat-map cell pairing **puppy** with the word most similar to it.",
+                    "when": {
+                      "all": [
+                        {
+                          "var": "stage",
+                          "op": "==",
+                          "value": 1
+                        },
+                        {
+                          "var": "picked_pair",
+                          "op": "==",
+                          "value": "dog|puppy"
+                        }
+                      ]
+                    },
+                    "aha_md": "dog wins: puppy and dog share *animal* and *canine*. kitten shares only *animal* and *young*. In one-hot space that same cell was 0."
+                  },
+                  {
+                    "id": "t2",
+                    "prompt": "Go to the **learned dimensions** stage and find a pair whose similarity is negative.",
+                    "when": {
+                      "all": [
+                        {
+                          "var": "stage",
+                          "op": ">=",
+                          "value": 2
+                        },
+                        {
+                          "var": "picked_sim",
+                          "op": "<",
+                          "value": 0
+                        }
+                      ]
+                    },
+                    "aha_md": "Learned dimensions can be negative, so cosine can be negative too. The numbers have no names: no one told the model what d1 means."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "blk-emb-features-05",
+              "block": {
+                "type": "check",
+                "question": {
+                  "id": "q-onehot-sim",
+                  "kind": "mcq",
+                  "difficulty": 1,
+                  "kcs": [
+                    "kc-vectors-as-features"
+                  ],
+                  "prompt_md": "With **one-hot** vectors (each word gets its own dimension set to 1, all others 0), what is the similarity between *dog* and *puppy*?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "md": "0: they share no non-zero dimension",
+                      "why_md": "Right. Their dot product is 0, so one-hot vectors say *dog* is as unrelated to *puppy* as to *spreadsheet*. One-hot encodes identity, not meaning.",
+                      "correct": true
+                    },
+                    {
+                      "id": "b",
+                      "md": "High, because they are related words",
+                      "why_md": "One-hot vectors know nothing about relations. Each word has its own private dimension, so every pair of different words has dot product 0."
+                    },
+                    {
+                      "id": "c",
+                      "md": "1, because both vectors have length 1",
+                      "why_md": "Equal length isn't the same as pointing the same way. The vectors are perpendicular, so the similarity is 0."
+                    }
+                  ],
+                  "est_seconds": 40
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "exit_ticket": [],
+  "recap": {
+    "pitfall": "One-hot features make every pair equally far apart; similarity only exists in the features you chose."
+  },
+  "depth_threads": [],
+  "anticipated_doubts": [
+    {
+      "id": "d-what-dimension",
+      "beat": "b-features",
+      "question": "What exactly is a dimension?",
+      "match": [
+        "what is a dimension",
+        "dimension mean",
+        "what are dimensions",
+        "dimensions",
+        "384"
+      ],
+      "answer_md": "A dimension is one **position** in the list. `[0.2, 0.9]` has 2 dimensions: position 1 and position 2. In our animal example, each position had a name (size, tameness). In a learned embedding, each of the 384 positions is a number the model uses, but no human named them.",
+      "deeper_md": "Think of a spreadsheet row describing a house: `[bedrooms, area, age]` is a 3-D vector, and each column is a dimension. An embedding is a row with 384 columns whose headers are blank. You can still compare rows; you just can't read the headers.",
+      "bridge": {
+        "kind": "rewind",
+        "title": "Dimension = one column",
+        "md": [
+          "| | size | tameness | canine |\n|---|---|---|---|\n| puppy | 0.2 | 0.9 | 1 |\n| wolf | 0.6 | 0.1 | 1 |",
+          "Each **column** is a dimension, and each **row** is a vector. A real embedding has the same shape with 384–3,072 columns and **no headers**: the model learned what the columns are for. You never read a single column; you compare whole rows."
+        ],
+        "verify": {
+          "id": "q-br-dim",
+          "kind": "mcq",
+          "difficulty": 1,
+          "kcs": [
+            "kc-embedding-def",
+            "kc-vectors-as-features"
+          ],
+          "prompt_md": "A 1,536-dimensional embedding is:",
+          "options": [
+            {
+              "id": "a",
+              "md": "A list of 1,536 numbers",
+              "why_md": "Right.",
+              "correct": true
+            },
+            {
+              "id": "b",
+              "md": "1,536 separate vectors",
+              "why_md": "It's one vector with 1,536 entries."
+            },
+            {
+              "id": "c",
+              "md": "A text split into 1,536 words",
+              "why_md": "Dimensions aren't words."
+            }
+          ],
+          "est_seconds": 40
+        }
+      }
+    },
+    {
+      "id": "d-onehot-zero",
+      "beat": "b-features",
+      "question": "Why is one-hot similarity always zero?",
+      "match": [
+        "one-hot",
+        "one hot",
+        "onehot",
+        "why zero",
+        "always zero"
+      ],
+      "answer_md": "In one-hot encoding every word gets its **own** dimension: *dog* = `[1,0,0,…]`, *puppy* = `[0,1,0,…]`. Any two different words have their 1s in different places, so every product in the dot product is 0. One-hot vectors are all perpendicular, so they can't express “a bit similar”.",
+      "deeper_md": "It's like giving every person a unique locker number. Locker 17 and locker 18 aren't “similar people” because the numbers are close. The number is just an ID. Dense vectors describe *properties*, and properties can overlap.",
+      "bridge": {
+        "kind": "worked-example",
+        "title": "One-hot dot product, by hand",
+        "md": [
+          "Vocabulary: dog, puppy, car. One-hot vectors: dog `[1,0,0]`, puppy `[0,1,0]`, car `[0,0,1]`.",
+          "dog · puppy = 1·0 + 0·1 + 0·0 = **0**. dog · car = **0**. Every pair is 0.",
+          "Dense version with `[animal, young]`: dog `[1, 0.2]`, puppy `[1, 0.9]`, car `[0, 0.1]`. Then dog · puppy = 1 + 0.18 = **1.18** and dog · car = **0.02**. Shared properties produce similarity."
+        ],
+        "verify": {
+          "id": "q-br-onehot",
+          "kind": "numeric",
+          "difficulty": 1,
+          "kcs": [
+            "kc-vectors-as-features"
+          ],
+          "prompt_md": "With dense `[animal, young]`: kitten `[1, 0.95]`, puppy `[1, 0.9]`. Their dot product? (3 decimals)",
+          "answer": {
+            "value": 1.855,
+            "tolerance": 0.005
+          },
+          "solution_md": "$1\\cdot1 + 0.95\\cdot0.9 = 1 + 0.855 = 1.855$.",
+          "est_seconds": 40
+        }
+      }
+    }
+  ],
+  "problem_ideas": [
+    "Describe five animals with three hand-picked features and find each one's nearest neighbour",
+    "Change one feature's scale and watch the neighbours change",
+    "Explain why one-hot vectors make dog and puppy as different as dog and truck",
+    "Pick features that make two support tickets similar for routing",
+    "Count the dimensions of a feature vector for a product catalogue",
+    "Argue which of two feature sets better captures ‘similar recipes’"
+  ],
+  "sources": [
+    {
+      "source": "roadmap-ai-engineer",
+      "entry": "what-are-embeddings"
+    },
+    {
+      "source": "strata-pack",
+      "entry": "basics/b-features"
+    }
+  ],
+  "provenance": {
+    "origin": "static"
+  },
+  "status": "drafted"
+}

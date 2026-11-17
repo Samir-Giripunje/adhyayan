@@ -1,0 +1,20 @@
+{
+  "schema": "adhy.archetype/1",
+  "id": "concept",
+  "unit_is": "3–8 topics",
+  "set_share": 0,
+  "lesson_shape": [
+    "predict"
+  ],
+  "practice_sources": [
+    "ladder-stock"
+  ],
+  "unit_test": [
+    "unit-test@1"
+  ],
+  "recall": {
+    "labels_hidden": false,
+    "stage_exams": false
+  },
+  "code_from": 2
+}

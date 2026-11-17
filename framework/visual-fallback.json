@@ -1,0 +1,8 @@
+{
+  "schema": "adhy.visual-fallback/1",
+  "map": {
+    "hnsw-graph": "graph",
+    "pipeline": "flow",
+    "loss-landscape": "plot"
+  }
+}

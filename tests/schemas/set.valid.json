@@ -1,0 +1,33 @@
+{
+  "id": "set-1",
+  "created": "2026-11-17T10:00:00Z",
+  "scope": {
+    "mode": "session",
+    "topics": [
+      {
+        "id": "t-a",
+        "version": 1,
+        "kcs": [
+          "kc-a"
+        ],
+        "c_t": 3
+      }
+    ]
+  },
+  "minutes": 5,
+  "seed": 7,
+  "items": [
+    {
+      "item": "t-a/set-1",
+      "version": 1,
+      "hash": "h1",
+      "slot": "current",
+      "reason": "first set"
+    }
+  ],
+  "pending_coverage": [],
+  "rungs_at_start": {
+    "t-a": 1
+  },
+  "status": "open"
+}

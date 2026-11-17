@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/visual-fallback.json",
+  "title": "Visual fallback · framework/visual-fallback.json · adhy.visual-fallback/1 (§13.24)",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "adhy.visual-fallback/1"
+    },
+    "map": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "enum": [
+          "flow",
+          "trace-table",
+          "array",
+          "tree",
+          "compare",
+          "graph",
+          "matrix",
+          "plot",
+          "calc",
+          "timeline"
+        ]
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "map"
+  ],
+  "additionalProperties": false
+}

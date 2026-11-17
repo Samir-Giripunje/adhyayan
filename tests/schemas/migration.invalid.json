@@ -1,0 +1,60 @@
+{
+  "from": {
+    "topic": "old",
+    "schema": "strata.topic/1",
+    "version": "1"
+  },
+  "kcs": [
+    {
+      "old": "kc-a",
+      "new": [
+        {
+          "id": "kc-a",
+          "eq": "identical"
+        }
+      ]
+    }
+  ],
+  "topics": [
+    {
+      "beat": "b-a",
+      "topic": "t-a",
+      "unit": "demo-u1-x"
+    }
+  ],
+  "items": [
+    {
+      "id": "q-a",
+      "kcs_new": [
+        "kc-a"
+      ],
+      "use_new": "exit"
+    }
+  ],
+  "anchors": [
+    {
+      "old": {
+        "topic": "old",
+        "layer": "basics",
+        "beat": "b-a",
+        "after_block": 0
+      },
+      "new": {
+        "topic": "t-a",
+        "block": "block-1"
+      }
+    }
+  ],
+  "keys": [
+    {
+      "legacy": "q:q-a",
+      "new": "quiz:t-a:1"
+    }
+  ],
+  "storage": {
+    "from_key": "strata.progress.v1",
+    "from_format": "strata.progress/1",
+    "to_key": "adhy.progress.v1",
+    "to_format": "adhy.progress/1"
+  }
+}

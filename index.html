@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="app/styles.css" />
   <script>
     try {
-      var s = JSON.parse(localStorage.getItem('strata.progress.v1') || '{}').settings || {};
+      var s = JSON.parse(localStorage.getItem('adhy.progress.v1') || localStorage.getItem('strata.progress.v1') || '{}').settings || {};
       if (s.theme && s.theme !== 'system') document.documentElement.setAttribute('data-theme', s.theme);
     } catch (e) {}
   </script>

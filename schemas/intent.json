@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/intent.json",
+  "title": "Intent · desk/intake/intent.json · adhy.intent/1 (§13.16)",
+  "type": "object",
+  "properties": {
+    "goal_text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pasted": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "syllabus",
+              "toc",
+              "jd",
+              "roadmap",
+              "list"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "$ref": "defs.json#/$defs/Sha256"
+          }
+        },
+        "required": [
+          "kind",
+          "path",
+          "sha256"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "chips": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "$ref": "defs.json#/$defs/Level"
+        },
+        "target": {
+          "$ref": "defs.json#/$defs/Target"
+        },
+        "depth": {
+          "$ref": "defs.json#/$defs/Depth"
+        },
+        "daily_min": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 300
+        },
+        "days": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.json#/$defs/Weekday"
+          },
+          "minItems": 1,
+          "maxItems": 7,
+          "uniqueItems": true
+        },
+        "review_min": {
+          "type": "integer",
+          "minimum": 15
+        },
+        "test_share": {
+          "type": "number",
+          "minimum": 0.3,
+          "maximum": 0.4
+        },
+        "deadline": {
+          "$ref": "defs.json#/$defs/Date"
+        }
+      },
+      "required": [
+        "level",
+        "target",
+        "depth",
+        "daily_min",
+        "days"
+      ],
+      "additionalProperties": false
+    },
+    "parsed_from": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "chip": {
+            "type": "string",
+            "minLength": 1
+          },
+          "phrase": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "chip",
+          "phrase"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "fork": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "defs.json#/$defs/Id"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "stages": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              },
+              "effort_h": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "stages",
+              "effort_h"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 2,
+          "maxItems": 4
+        },
+        "chosen": {
+          "$ref": "defs.json#/$defs/Id"
+        }
+      },
+      "required": [
+        "question",
+        "cards"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "goal_text",
+    "pasted",
+    "chips",
+    "parsed_from"
+  ],
+  "additionalProperties": false
+}

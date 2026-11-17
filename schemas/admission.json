@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/admission.json",
+  "title": "Admission · framework/admission.json · adhy.admission/1 (§13.14)",
+  "type": "object",
+  "properties": {
+    "rule": {
+      "const": "forecast"
+    },
+    "horizon_days": {
+      "const": 14
+    },
+    "s_ladder": {
+      "const": [
+        0.4,
+        0.35,
+        0.3
+      ]
+    },
+    "s_pregate": {
+      "const": 0.4
+    },
+    "k_pregate": {
+      "const": 6
+    },
+    "hands_on_floor": {
+      "const": 0.1
+    },
+    "cards": {
+      "enum": [
+        "per-kc",
+        "per-topic"
+      ]
+    },
+    "cells": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "D": {
+            "enum": [
+              30,
+              60,
+              120,
+              180
+            ]
+          },
+          "sittings": {
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "R": {
+            "enum": [
+              "15",
+              "25%"
+            ]
+          },
+          "s": {
+            "enum": [
+              0.3,
+              0.35,
+              0.4
+            ]
+          },
+          "k": {
+            "enum": [
+              3,
+              6,
+              8,
+              10,
+              12
+            ]
+          },
+          "pass": {
+            "type": "object",
+            "properties": {
+              "G2": {
+                "type": "boolean"
+              },
+              "G3": {
+                "type": "boolean"
+              },
+              "G4": {
+                "type": "boolean"
+              },
+              "G5": {
+                "type": "boolean"
+              },
+              "G6": {
+                "type": "boolean"
+              },
+              "G7": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "G2",
+              "G3",
+              "G4",
+              "G5",
+              "G6",
+              "G7"
+            ],
+            "additionalProperties": false
+          },
+          "g1_ratio": {
+            "type": "number"
+          },
+          "progress_only": {
+            "const": true
+          }
+        },
+        "required": [
+          "D",
+          "sittings",
+          "R",
+          "s",
+          "k",
+          "pass",
+          "g1_ratio"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "k_by_D": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "D": {
+            "enum": [
+              60,
+              120,
+              180
+            ]
+          },
+          "R": {
+            "enum": [
+              "15",
+              "25%"
+            ]
+          },
+          "s": {
+            "type": "number"
+          },
+          "k": {
+            "type": "integer"
+          },
+          "lifted_from": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "D",
+          "R",
+          "s",
+          "k"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "validated": {
+      "type": "boolean"
+    },
+    "report_hash": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "rule",
+    "horizon_days",
+    "s_ladder",
+    "s_pregate",
+    "k_pregate",
+    "hands_on_floor",
+    "cards",
+    "cells",
+    "k_by_D",
+    "validated",
+    "report_hash",
+    "findings"
+  ],
+  "additionalProperties": false
+}

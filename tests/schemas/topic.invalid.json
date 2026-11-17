@@ -1,0 +1,58 @@
+{
+  "schema": "adhy.topic/2",
+  "id": "t-a",
+  "version": 1,
+  "title": "A",
+  "size": "micro",
+  "est_min": 8,
+  "kcs": [
+    {
+      "id": "k0",
+      "version": 1,
+      "statement": "s"
+    },
+    {
+      "id": "k1",
+      "version": 1,
+      "statement": "s"
+    },
+    {
+      "id": "k2",
+      "version": 1,
+      "statement": "s"
+    },
+    {
+      "id": "k3",
+      "version": 1,
+      "statement": "s"
+    },
+    {
+      "id": "k4",
+      "version": 1,
+      "statement": "s"
+    }
+  ],
+  "mode_hint": "quiz",
+  "requires": [],
+  "suggests": [],
+  "confusable_with": [],
+  "introduces": [
+    "a"
+  ],
+  "uses": [],
+  "problem_ideas": [
+    "i1",
+    "i2",
+    "i3",
+    "i4",
+    "i5",
+    "i6"
+  ],
+  "sources": [
+    {
+      "source": "s1",
+      "entry": "a"
+    }
+  ],
+  "status": "stub"
+}

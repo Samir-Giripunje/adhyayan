@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/job.json",
+  "title": "Job spec · desk/jobs/<id>/spec.json · adhy.job/1 (§13.13)",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "defs.json#/$defs/Id"
+    },
+    "role": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "type": "string",
+      "minLength": 1
+    },
+    "course": {
+      "$ref": "defs.json#/$defs/Id"
+    },
+    "unit": {
+      "$ref": "defs.json#/$defs/Id"
+    },
+    "topic": {
+      "$ref": "defs.json#/$defs/Id"
+    },
+    "inputs": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "$ref": "defs.json#/$defs/Sha256"
+          }
+        },
+        "required": [
+          "path",
+          "sha256"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "out": {
+      "type": "string",
+      "pattern": "^desk/jobs/[a-z0-9-]+/out/"
+    },
+    "schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "gates": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "lease_min": {
+      "enum": [
+        20,
+        10
+      ]
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2
+    },
+    "background_ok": {
+      "type": "boolean"
+    },
+    "created": {
+      "$ref": "defs.json#/$defs/DateTime"
+    }
+  },
+  "required": [
+    "id",
+    "role",
+    "kind",
+    "inputs",
+    "out",
+    "schema",
+    "gates",
+    "lease_min",
+    "priority",
+    "attempt",
+    "background_ok",
+    "created"
+  ],
+  "additionalProperties": false
+}

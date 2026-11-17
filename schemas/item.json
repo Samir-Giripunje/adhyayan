@@ -1,0 +1,443 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/item.json",
+  "title": "Item · atlas/topics/<id>/items.json and sealed/<form>.json · adhy.item/1 (§13.7)",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "defs.json#/$defs/ItemId"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "family": {
+      "$ref": "defs.json#/$defs/Id"
+    },
+    "kind": {
+      "$ref": "defs.json#/$defs/Kind"
+    },
+    "class": {
+      "$ref": "defs.json#/$defs/ItemClass"
+    },
+    "scaffold": {
+      "enum": [
+        "worked",
+        "faded",
+        "independent"
+      ]
+    },
+    "level": {
+      "$ref": "defs.json#/$defs/Rung"
+    },
+    "topic": {
+      "$ref": "defs.json#/$defs/Id"
+    },
+    "kcs": {
+      "type": "array",
+      "items": {
+        "$ref": "defs.json#/$defs/Id"
+      },
+      "minItems": 1,
+      "maxItems": 3
+    },
+    "use": {
+      "enum": [
+        "check",
+        "exit",
+        "set",
+        "test",
+        "transfer",
+        "lab-check",
+        "placement"
+      ]
+    },
+    "origin": {
+      "enum": [
+        "static",
+        "frozen",
+        "generated",
+        "curated-ref"
+      ]
+    },
+    "seal": {
+      "enum": [
+        "public",
+        "sealed"
+      ]
+    },
+    "form": {
+      "enum": [
+        "A",
+        "B"
+      ]
+    },
+    "est_seconds": {
+      "type": "number",
+      "minimum": 1
+    },
+    "prompt_md": {
+      "type": "string",
+      "minLength": 1
+    },
+    "context_md": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+$"
+          },
+          "md": {
+            "type": "string",
+            "minLength": 1
+          },
+          "correct": {
+            "type": "boolean"
+          },
+          "why_md": {
+            "type": "string",
+            "minLength": 1
+          },
+          "misconception": {
+            "$ref": "defs.json#/$defs/Id"
+          }
+        },
+        "required": [
+          "id",
+          "md",
+          "why_md"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 2
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "tolerance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "unit": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value",
+            "tolerance"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "sequence": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "sequence"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "rows": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "rows"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "cells": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "cells"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "time": {
+              "type": "string",
+              "minLength": 1
+            },
+            "space": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "time",
+            "space"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "common_wrong": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": {},
+          "kind": {
+            "enum": [
+              "slip",
+              "misconception"
+            ]
+          },
+          "tag": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "why_md": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "value",
+          "kind",
+          "why_md"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "derivation": {
+      "type": "object",
+      "properties": {
+        "lang": {
+          "const": "python"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "lang",
+        "code"
+      ],
+      "additionalProperties": false
+    },
+    "parts": {
+      "type": "array",
+      "items": {
+        "$ref": "#"
+      },
+      "minItems": 1
+    },
+    "tests": {
+      "type": "object",
+      "properties": {
+        "visible": {},
+        "held_out_ref": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "visible",
+        "held_out_ref"
+      ],
+      "additionalProperties": false
+    },
+    "mutants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tag": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "tag",
+          "ref"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "rubric": {
+      "$ref": "defs.json#/$defs/Rubric"
+    },
+    "hints": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "solution_md": {
+      "type": "string"
+    },
+    "labels": {
+      "type": "object",
+      "properties": {
+        "pattern": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "hide_in_mixed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "hide_in_mixed"
+      ],
+      "additionalProperties": false
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "enum": [
+            "static",
+            "generated",
+            "frozen",
+            "migrated"
+          ]
+        },
+        "from": {
+          "type": "string"
+        },
+        "job": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "origin"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "version",
+    "family",
+    "kind",
+    "class",
+    "scaffold",
+    "level",
+    "topic",
+    "kcs",
+    "use",
+    "origin",
+    "seal",
+    "est_seconds",
+    "prompt_md",
+    "hints",
+    "solution_md",
+    "provenance"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "seal": {
+            "const": "sealed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "form"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "single",
+              "multi",
+              "assert_reason",
+              "case",
+              "pattern_id"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "options"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "passage"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "parts"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "design",
+              "explain"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "rubric"
+        ]
+      }
+    }
+  ]
+}

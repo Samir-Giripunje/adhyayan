@@ -1,0 +1,146 @@
+{
+  "schema": "adhy.course/1",
+  "id": "demo",
+  "version": 1,
+  "title": "Demo",
+  "archetype": "concept",
+  "scope_class": "topic",
+  "goal": {
+    "text": "Learn demo",
+    "target": "curious",
+    "level": "new",
+    "depth": "working"
+  },
+  "budget": {
+    "daily_min": 60,
+    "days": [
+      "mon",
+      "wed"
+    ],
+    "review_min": 15,
+    "test_share": 0.4,
+    "weekly_slot": "wed"
+  },
+  "outcomes": [
+    {
+      "id": "o1",
+      "text": "Do the thing",
+      "observable": "a thing done"
+    }
+  ],
+  "exclusions": [],
+  "committed_route": {
+    "version": 1,
+    "topics": [
+      "t-a",
+      "t-b",
+      "t-c"
+    ],
+    "from": {
+      "depth": "working",
+      "picks": {},
+      "kept_threads": [],
+      "diffs": []
+    }
+  },
+  "completion": {
+    "rule": "full-proof-or-kept",
+    "final": "final-test"
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "kind": "docs",
+      "ref": "https://example.org",
+      "fetched": "2026-11-17",
+      "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ],
+  "stages": [
+    {
+      "id": "st",
+      "title": "Stage",
+      "outcome": [
+        "o1"
+      ],
+      "units": [
+        "demo-u1-x"
+      ],
+      "exam": null,
+      "provisional": false
+    }
+  ],
+  "placements": {
+    "t-a": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "sources": [
+          "s1"
+        ]
+      },
+      "unit": "demo-u1-x",
+      "order": 1,
+      "status": "planned",
+      "badges": [
+        "docs"
+      ]
+    },
+    "t-b": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "sources": [
+          "s1"
+        ]
+      },
+      "unit": "demo-u1-x",
+      "order": 2,
+      "status": "planned",
+      "badges": [
+        "docs"
+      ]
+    },
+    "t-c": {
+      "topic_version": 1,
+      "tier": "must",
+      "why": {
+        "rule": "outcome-closure",
+        "outcome": "o1",
+        "sources": [
+          "s1"
+        ]
+      },
+      "unit": "demo-u1-x",
+      "order": 3,
+      "status": "planned",
+      "badges": [
+        "docs"
+      ]
+    }
+  },
+  "groups": {},
+  "cadence": {
+    "recall_thresholds": [
+      10,
+      15,
+      20,
+      30
+    ],
+    "recall_repeat": 30,
+    "small_course": true,
+    "mocks": "none",
+    "interview_rounds": false
+  },
+  "resolution": {
+    "units_cut_for": [
+      "st"
+    ],
+    "written": []
+  },
+  "overrides": []
+}

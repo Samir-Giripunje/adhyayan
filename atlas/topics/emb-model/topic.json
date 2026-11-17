@@ -1,0 +1,324 @@
+{
+  "schema": "adhy.topic/2",
+  "id": "emb-model",
+  "version": 1,
+  "title": "What an embedding model is",
+  "size": "standard",
+  "est_min": 25,
+  "kcs": [
+    {
+      "id": "kc-embedding-def",
+      "version": 2,
+      "statement": "An embedding model maps input to a fixed-length vector so that similar meanings land close together."
+    },
+    {
+      "id": "kc-embedding-same-model",
+      "version": 1,
+      "statement": "Vectors are comparable only within one model."
+    },
+    {
+      "id": "kc-embedding-dims-opaque",
+      "version": 1,
+      "statement": "Single dimensions of an embedding carry no readable meaning."
+    }
+  ],
+  "mode_hint": "quiz",
+  "mode": "quiz",
+  "requires": [
+    "emb-cosine"
+  ],
+  "suggests": [],
+  "confusable_with": [],
+  "introduces": [
+    "embedding",
+    "embedding model"
+  ],
+  "uses": [
+    "cosine similarity"
+  ],
+  "misconceptions": [
+    {
+      "id": "mc-dims-are-meaningful",
+      "statement": "Each embedding dimension is a human-readable feature like ‘is_animal’.",
+      "tags": [
+        "kc-embedding-def"
+      ]
+    },
+    {
+      "id": "mc-mix-models",
+      "statement": "Vectors from different models (or versions) are comparable if the dimensions match.",
+      "tags": [
+        "kc-embedding-def",
+        "kc-model-choice"
+      ]
+    }
+  ],
+  "glossary": [],
+  "parts": [
+    {
+      "id": "emb-model-p1",
+      "title": "What an embedding model actually is",
+      "beats": [
+        {
+          "id": "b-embedding",
+          "title": "What an embedding model actually is",
+          "kcs": [
+            "kc-embedding-def"
+          ],
+          "est_minutes": 8,
+          "blocks": [
+            {
+              "id": "blk-emb-model-01",
+              "block": {
+                "type": "prose",
+                "md": [
+                  "An [[embedding model]] is a function that turns text into a vector:",
+                  "`embed(\"cheap flights to Goa\") → [0.021, −0.113, 0.064, … ]`",
+                  "That output vector is the text's **embedding**. Four properties matter:",
+                  "1. **Fixed length.** A given model always outputs the same number of dimensions, whether you give it 3 words or 300. `all-MiniLM-L6-v2` outputs 384 numbers. OpenAI's `text-embedding-3-small` outputs 1,536 by default.\n2. **Similar meaning → nearby vectors.** The model was *trained* so that this holds (next layer: how).\n3. **Same model on both sides.** A query and a document are only comparable if the same model embedded both. Each model invents its own coordinate system.\n4. **The numbers have no names.** Unlike our `[size, tameness]` example, dimension 17 of a real model does not mean anything a human can name."
+                ]
+              }
+            },
+            {
+              "id": "blk-emb-model-02",
+              "block": {
+                "type": "code",
+                "lang": "python",
+                "code": "from sentence_transformers import SentenceTransformer\n\nmodel = SentenceTransformer(\"sentence-transformers/all-MiniLM-L6-v2\")\nvecs = model.encode(\n    [\"cheap flights to Goa\", \"low-cost airfare to Goa\", \"cheap hotels in Goa\"],\n    normalize_embeddings=True,          # make every vector length 1\n)\nprint(vecs.shape)      # (3, 384): 3 texts, 384 numbers each\nprint(vecs @ vecs.T)   # all pairwise cosine similarities (because length = 1)",
+                "caption_md": "What this looks like for real, on your own machine. Run it and check which pair scores highest. All three are about cheap travel to Goa, so expect all the scores to be fairly high. The **ordering** is the interesting part, and it is exactly what you will measure in Hands-on."
+              }
+            },
+            {
+              "id": "blk-emb-model-03",
+              "block": {
+                "type": "visual",
+                "id": "v-meaning-map",
+                "widget": "embedding-map",
+                "title": "A meaning map",
+                "goal_md": "A 2-D cartoon of an embedding space. Drag the **query** pin and watch its nearest neighbours change. Switch the metric between cosine and Euclidean.",
+                "alt": "A scatter of 17 words in four clusters (animals, vehicles, food, finance) around an origin. A draggable query pin draws lines to its top-3 neighbours, and a side panel lists their scores.",
+                "tasks": [
+                  {
+                    "id": "t1",
+                    "prompt": "Drag the query until **kitten** is the top-1 result under cosine.",
+                    "when": {
+                      "all": [
+                        {
+                          "var": "metric",
+                          "op": "==",
+                          "value": "cosine"
+                        },
+                        {
+                          "var": "top1",
+                          "op": "==",
+                          "value": "kitten"
+                        }
+                      ]
+                    },
+                    "aha_md": "Under cosine, only the **angle** from the origin matters. You can slide far out along kitten's direction and it stays #1."
+                  },
+                  {
+                    "id": "t2",
+                    "prompt": "Find a query position where cosine and Euclidean **disagree** about the top-1 result.",
+                    "when": {
+                      "all": [
+                        {
+                          "var": "agree",
+                          "op": "==",
+                          "value": 0
+                        }
+                      ]
+                    },
+                    "aha_md": "The two metrics disagree when the vectors have different lengths. Euclidean favours whatever is physically near, cosine favours whatever is in the same direction. Normalize everything to length 1 and they always agree (Intermediate layer)."
+                  }
+                ],
+                "caption_md": "Real embeddings have hundreds of dimensions. A 2-D picture is a teaching cartoon, not a faithful projection."
+              }
+            },
+            {
+              "id": "blk-emb-model-04",
+              "block": {
+                "type": "callout",
+                "kind": "misconception",
+                "md": "Researchers *can* sometimes find directions that correlate with a concept, but individual coordinates of a modern embedding are not human-labelled features. Never write logic like “if dimension 17 is high, the text is about sport.”",
+                "title": "“Each dimension is a feature like ‘is_animal’”",
+                "misconception": "mc-dims-are-meaningful"
+              }
+            },
+            {
+              "id": "blk-emb-model-05",
+              "block": {
+                "type": "check",
+                "question": {
+                  "id": "q-embed-length",
+                  "kind": "mcq",
+                  "difficulty": 1,
+                  "kcs": [
+                    "kc-embedding-def"
+                  ],
+                  "prompt_md": "You embed a 5-word query and a 500-word article with the same model. What is true of the two vectors?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "md": "They have the same number of dimensions",
+                      "why_md": "Right. Output length is fixed by the model, not by the input. That's what makes them comparable with a dot product.",
+                      "correct": true
+                    },
+                    {
+                      "id": "b",
+                      "md": "The article's vector has 100× more dimensions",
+                      "why_md": "If lengths differed you couldn't compute a dot product at all. Every input maps to the same fixed size."
+                    },
+                    {
+                      "id": "c",
+                      "md": "The article's vector is more accurate because it has more information",
+                      "why_md": "More text doesn't mean a more accurate vector. Long inputs can even blur together several topics (Intermediate layer: dilution and truncation).",
+                      "misconception": "mc-embed-whole-doc"
+                    }
+                  ],
+                  "est_seconds": 40
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "exit_ticket": [
+    "q-cp1-fixed"
+  ],
+  "recap": {
+    "pitfall": "Never compare vectors that came from two different models."
+  },
+  "depth_threads": [],
+  "anticipated_doubts": [
+    {
+      "id": "d-why-1536",
+      "beat": "b-embedding",
+      "question": "Why 1,536 dimensions? Is more always better?",
+      "match": [
+        "1536",
+        "why so many",
+        "more dimensions",
+        "how many dimensions",
+        "bigger better",
+        "3072"
+      ],
+      "answer_md": "The size is a design choice by the model's creators: more dimensions give more capacity to separate meanings, and cost more memory and compute. Beyond a point the returns shrink. Models trained Matryoshka-style even let you keep only the first 256 dimensions with modest loss. Choose by measuring on your data, not by size.",
+      "deeper_md": "Describe people by 2 numbers (height, age) and you'll confuse lots of them. With 50 numbers it's much rarer. With 5,000 you're paying to store detail that doesn't help you tell people apart. Dimensions behave the same way: capacity with diminishing returns, and a real cost.",
+      "bridge": {
+        "kind": "contrast",
+        "title": "More dimensions = more capacity, not more accuracy",
+        "md": [
+          "- **Cost grows linearly**: memory = N × d × 4 bytes, and search time scales with d.\n- **Quality grows sub-linearly** and depends on the training more than on d.\n- OpenAI's docs note that `text-embedding-3-large` cut to **256** dimensions still beats `ada-002` at **1,536** on MTEB.",
+          "Rule: shortlist models, measure recall@k on your own labelled queries at a few dimension settings, and pick the smallest setting that meets the bar."
+        ],
+        "verify": {
+          "id": "q-br-1536",
+          "kind": "mcq",
+          "difficulty": 2,
+          "kcs": [
+            "kc-model-choice"
+          ],
+          "prompt_md": "Model A (384-d) and model B (1,536-d) score the same recall@10 on your eval. You should usually pick:",
+          "options": [
+            {
+              "id": "a",
+              "md": "A: same quality, 4× less memory and faster search",
+              "why_md": "Right.",
+              "correct": true
+            },
+            {
+              "id": "b",
+              "md": "B: more dimensions are more future-proof",
+              "why_md": "You'd pay 4× forever for nothing measurable.",
+              "misconception": "mc-bigger-dims-better"
+            },
+            {
+              "id": "c",
+              "md": "Either: dimensions don't affect cost",
+              "why_md": "Memory and compute scale with d."
+            }
+          ],
+          "est_seconds": 70
+        }
+      }
+    },
+    {
+      "id": "d-embedding-vs-llm",
+      "beat": "b-embedding",
+      "question": "Is an embedding model the same as an LLM like ChatGPT?",
+      "match": [
+        "llm",
+        "chatgpt",
+        "gpt",
+        "same as",
+        "generate text",
+        "language model"
+      ],
+      "answer_md": "Related, but different jobs. A generative LLM outputs **text**, token by token. An embedding model outputs **one vector** that summarizes the input. Both are usually transformers, and some embedders are even built from LLMs, but an embedder is trained (often contrastively) so that its vectors place similar meanings close together. In RAG you use both: the embedder **finds** passages and the LLM **reads** them to answer.",
+      "deeper_md": "Think of a library. The embedding model is the catalogue system that knows which shelf every book sits on, so similar books sit together. The LLM is the librarian who reads the books you fetched and writes you an answer.",
+      "bridge": {
+        "kind": "contrast",
+        "title": "Embedder vs generator",
+        "md": "| | Embedding model | Generative LLM |\n|---|---|---|\n| Output | one fixed-length vector | text, token by token |\n| Trained to | place similar meanings close | predict the next token (plus tuning) |\n| In RAG | **finds** the passages | **reads** them and answers |\n| Cost per call | tiny | much larger |",
+        "verify": {
+          "id": "q-br-llm",
+          "kind": "mcq",
+          "difficulty": 1,
+          "kcs": [
+            "kc-embedding-def",
+            "kc-search-pipeline"
+          ],
+          "prompt_md": "In a RAG system, which component decides **which passages** the LLM gets to read?",
+          "options": [
+            {
+              "id": "a",
+              "md": "The retriever: an embedding model plus a vector search",
+              "why_md": "Right.",
+              "correct": true
+            },
+            {
+              "id": "b",
+              "md": "The LLM itself",
+              "why_md": "The LLM only sees what retrieval hands it."
+            },
+            {
+              "id": "c",
+              "md": "The tokenizer",
+              "why_md": "The tokenizer only splits text into tokens."
+            }
+          ],
+          "est_seconds": 40
+        }
+      }
+    }
+  ],
+  "problem_ideas": [
+    "Embed five sentences and find the two closest by cosine",
+    "Explain why a 384-dimension vector has no ‘topic’ dimension",
+    "Predict what happens when queries use model B and documents model A",
+    "Compare the length of embeddings for a word, a sentence and a paragraph",
+    "Sketch where paraphrases and unrelated sentences land on a 2-D projection",
+    "Explain an embedding to a product manager in three sentences"
+  ],
+  "sources": [
+    {
+      "source": "roadmap-ai-engineer",
+      "entry": "what-are-embeddings"
+    },
+    {
+      "source": "strata-pack",
+      "entry": "basics/b-embedding"
+    },
+    {
+      "source": "sentence-transformers",
+      "entry": "semantic-textual-similarity"
+    }
+  ],
+  "provenance": {
+    "origin": "static"
+  },
+  "status": "drafted"
+}

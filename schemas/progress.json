@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/progress.json",
+  "title": "Progress (prototype store) · localStorage adhy.progress.v1 · adhy.progress/1 (§13.23)",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "adhy.progress/1"
+    },
+    "device": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "event.json"
+      }
+    },
+    "cards": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "$ref": "defs.json#/$defs/FsrsCard"
+      }
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "theme": {
+          "enum": [
+            "system",
+            "light",
+            "dark"
+          ]
+        },
+        "plain": {
+          "type": "boolean"
+        },
+        "clock_offset_days": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "worker": {
+          "enum": [
+            "on",
+            "off"
+          ]
+        },
+        "weekly_target": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7
+        },
+        "tutor": {
+          "enum": [
+            "claude-code",
+            "codex"
+          ]
+        },
+        "reduced_motion": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "theme",
+        "plain",
+        "clock_offset_days",
+        "worker"
+      ],
+      "additionalProperties": false
+    },
+    "notes": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object"
+      }
+    },
+    "drafts": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "legacy": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "const": "strata.progress.v1"
+        },
+        "imported_at": {
+          "$ref": "defs.json#/$defs/DateTime"
+        }
+      },
+      "required": [
+        "key",
+        "imported_at"
+      ],
+      "additionalProperties": false
+    },
+    "created": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "format",
+    "device",
+    "events",
+    "cards",
+    "settings"
+  ],
+  "additionalProperties": false
+}

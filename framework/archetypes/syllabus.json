@@ -1,0 +1,28 @@
+{
+  "schema": "adhy.archetype/1",
+  "id": "syllabus",
+  "unit_is": "one syllabus chapter",
+  "set_share": 0.35,
+  "lesson_shape": [
+    "predict",
+    "intuition",
+    "by-hand",
+    "visual",
+    "formal-or-code",
+    "misconception",
+    "check"
+  ],
+  "practice_sources": [
+    "ladder-stock",
+    "forge",
+    "past-paper-style"
+  ],
+  "unit_test": [
+    "chapter-test@1"
+  ],
+  "recall": {
+    "labels_hidden": false,
+    "stage_exams": true
+  },
+  "code_from": 2
+}

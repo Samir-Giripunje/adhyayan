@@ -1,0 +1,310 @@
+{
+  "schema": "adhy.topic/2",
+  "id": "emb-search",
+  "version": 1,
+  "title": "Semantic search in four moves",
+  "size": "standard",
+  "est_min": 18,
+  "kcs": [
+    {
+      "id": "kc-search-pipeline",
+      "version": 2,
+      "statement": "Embed documents offline, embed the query with the same model, rank by similarity, return the top-k."
+    },
+    {
+      "id": "kc-search-offline-online",
+      "version": 1,
+      "statement": "Which steps run once and which run per query, and what each costs."
+    }
+  ],
+  "mode_hint": "prediction",
+  "mode": "prediction",
+  "requires": [
+    "emb-model",
+    "emb-cosine"
+  ],
+  "suggests": [],
+  "confusable_with": [],
+  "introduces": [
+    "semantic search",
+    "top-k"
+  ],
+  "uses": [
+    "embedding model",
+    "cosine similarity"
+  ],
+  "misconceptions": [],
+  "glossary": [
+    {
+      "term": "semantic search",
+      "md": "Search by meaning: rank documents by the similarity of their embeddings to the query's embedding."
+    },
+    {
+      "term": "top-k",
+      "md": "The k highest-scoring results."
+    },
+    {
+      "term": "chunk",
+      "md": "A passage cut from a document that is embedded and retrieved as a unit."
+    }
+  ],
+  "parts": [
+    {
+      "id": "emb-search-p1",
+      "title": "Semantic search in four moves",
+      "beats": [
+        {
+          "id": "b-search",
+          "title": "Semantic search in four moves",
+          "kcs": [
+            "kc-search-pipeline"
+          ],
+          "est_minutes": 8,
+          "blocks": [
+            {
+              "id": "blk-emb-search-01",
+              "block": {
+                "type": "prose",
+                "md": [
+                  "Now assemble the pieces into [[semantic search]]:",
+                  "**Offline, once:** (1) split your documents into passages (*chunks*), (2) embed every chunk, and store the vectors next to their chunk IDs.",
+                  "**Online, per query:** (3) embed the query with **the same model**, (4) score every stored vector against it (cosine), sort, and return the [[top-k]].",
+                  "That's it. Everything in the Intermediate and Advanced layers is about doing these four moves *well*: what to embed, which model to use, how to score fast at scale, and how to measure whether it works."
+                ]
+              }
+            },
+            {
+              "id": "blk-emb-search-02",
+              "block": {
+                "type": "visual",
+                "id": "v-pipeline",
+                "widget": "search-pipeline",
+                "title": "The pipeline, step by step",
+                "goal_md": "Step through indexing and querying. Watch a document turn into a vector and a query find its nearest neighbours.",
+                "alt": "A two-lane diagram. The offline lane goes from documents to chunks to vectors to the index. The online lane goes from query to vector to similarity scores to top-k. A step button highlights each stage and shows example data.",
+                "tasks": [
+                  {
+                    "id": "t1",
+                    "prompt": "Step through the whole pipeline to the final ranked results.",
+                    "when": {
+                      "all": [
+                        {
+                          "var": "step",
+                          "op": ">=",
+                          "value": 6
+                        }
+                      ]
+                    },
+                    "aha_md": "Notice that the expensive part (embedding every document) happens once, offline. Per query you embed one short text and do a fast vector lookup."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "blk-emb-search-03",
+              "block": {
+                "type": "worked_example",
+                "title": "Rank three help articles by hand",
+                "problem_md": "Three help articles have 3-D toy embeddings: **D1** *Reset your password* `[0.9, 0.1, 0.0]`, **D2** *Track your parcel* `[0.0, 0.2, 0.95]`, **D3** *Update your billing card* `[0.1, 0.95, 0.1]`. The query *can't log in* embeds to `[0.8, 0.0, 0.1]`. Rank the articles.",
+                "steps": [
+                  {
+                    "md": "Query length: $\\sqrt{0.8^2 + 0^2 + 0.1^2} = \\sqrt{0.65} \\approx 0.806$"
+                  },
+                  {
+                    "md": "D1: dot $= 0.72$, length $\\approx 0.906$, cosine $\\approx \\dfrac{0.72}{0.806 \\times 0.906} \\approx 0.986$"
+                  },
+                  {
+                    "md": "D2: dot $= 0.095$, length $\\approx 0.971$, cosine $\\approx 0.121$"
+                  },
+                  {
+                    "md": "D3: dot $= 0.09$, length $\\approx 0.960$, cosine $\\approx 0.116$",
+                    "why_md": "D2 and D3 are close. Small toy vectors make near-ties common, and real systems see them too."
+                  }
+                ],
+                "answer_md": "Ranking: **D1 (0.99)** ≫ D2 (0.12) > D3 (0.12). *Can't log in* shares no words with *Reset your password*, and it still finds it. That's semantic search."
+              }
+            },
+            {
+              "id": "blk-emb-search-04",
+              "block": {
+                "type": "check",
+                "question": {
+                  "id": "q-pipeline-order",
+                  "kind": "order",
+                  "difficulty": 2,
+                  "kcs": [
+                    "kc-search-pipeline"
+                  ],
+                  "prompt_md": "Put the semantic-search steps in order, starting from the first thing you do.",
+                  "options": [
+                    {
+                      "id": "a",
+                      "md": "Embed the query",
+                      "why_md": "Online step: happens per query, with the same model as the documents."
+                    },
+                    {
+                      "id": "b",
+                      "md": "Split documents into chunks",
+                      "why_md": "Offline step 1: decide the units you will retrieve."
+                    },
+                    {
+                      "id": "c",
+                      "md": "Return the top-k chunks",
+                      "why_md": "The last step: sort by score and cut."
+                    },
+                    {
+                      "id": "d",
+                      "md": "Embed every chunk and store the vectors",
+                      "why_md": "Offline step 2: done once, ahead of time."
+                    },
+                    {
+                      "id": "e",
+                      "md": "Score the query vector against stored vectors",
+                      "why_md": "Online: cosine (or dot) against the index."
+                    }
+                  ],
+                  "answer": {
+                    "sequence": [
+                      "b",
+                      "d",
+                      "a",
+                      "e",
+                      "c"
+                    ]
+                  },
+                  "est_seconds": 70
+                }
+              }
+            },
+            {
+              "id": "blk-emb-search-05",
+              "block": {
+                "type": "check",
+                "question": {
+                  "id": "q-mixed-models",
+                  "kind": "mcq",
+                  "difficulty": 2,
+                  "kcs": [
+                    "kc-search-pipeline",
+                    "kc-embedding-def"
+                  ],
+                  "prompt_md": "Your documents were embedded with model **A** last year. A new teammate embeds queries with model **B**, which has the same dimension count. What happens?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "md": "Results are effectively random",
+                      "why_md": "Right. Each model learns its own coordinate system. Same length doesn't mean same space: dimension 5 in A has nothing to do with dimension 5 in B.",
+                      "correct": true
+                    },
+                    {
+                      "id": "b",
+                      "md": "It works, just slightly worse",
+                      "why_md": "It isn't “slightly worse”. Cross-model similarity scores have no meaning.",
+                      "misconception": "mc-mix-models"
+                    },
+                    {
+                      "id": "c",
+                      "md": "It works because both are 768-dimensional",
+                      "why_md": "Matching dimension counts only means the arithmetic runs. The meanings of the axes don't line up.",
+                      "misconception": "mc-mix-models"
+                    }
+                  ],
+                  "est_seconds": 70
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "exit_ticket": [
+    "q-cp1-same"
+  ],
+  "recap": {
+    "template": "chunk → embed (offline) · embed query → rank → top-k (per query)",
+    "pitfall": "Embedding the query with a different model than the documents silently breaks ranking."
+  },
+  "depth_threads": [],
+  "anticipated_doubts": [
+    {
+      "id": "d-same-model",
+      "beat": "b-search",
+      "question": "Why must the query use the same model as the documents?",
+      "match": [
+        "same model",
+        "different model",
+        "why same",
+        "mix models",
+        "another model"
+      ],
+      "answer_md": "Every model invents its own coordinate system while training. In model A, dimension 5 might partly track “finance-ness”; in model B, dimension 5 tracks something unrelated. Comparing a vector from A with one from B is like comparing GPS coordinates with street addresses. Both are locations, in incompatible systems.",
+      "deeper_md": "Two cartographers each draw a map of the same city, with different scales, orientations and origins. A point at (3, 4) on map A and (3, 4) on map B are different places. Embeddings from different models are maps by different cartographers.",
+      "bridge": {
+        "kind": "analogy",
+        "title": "Two maps, one city",
+        "md": [
+          "Each embedding model is a **map of meaning**. Train two models and you get two maps of the same city, rotated, stretched and shifted differently.",
+          "- Points on the **same** map: distances mean something.\n- A point from map A against a point on map B: the number is meaningless, even when both maps use 1,536 coordinates.",
+          "So: **one index, one model, one version**. Store the `model_id` with every vector."
+        ],
+        "verify": {
+          "id": "q-br-samemodel",
+          "kind": "mcq",
+          "difficulty": 2,
+          "kcs": [
+            "kc-embedding-def",
+            "kc-production-pitfalls"
+          ],
+          "prompt_md": "You re-train your embedding model on new data (same architecture, same 768 dims). Existing index vectors:",
+          "options": [
+            {
+              "id": "a",
+              "md": "Must be re-embedded: retraining produces a new space",
+              "why_md": "Right. Even the same architecture lands in a different coordinate system after retraining.",
+              "correct": true
+            },
+            {
+              "id": "b",
+              "md": "Are still valid, since the architecture is unchanged",
+              "why_md": "Weights changed, so the map changed.",
+              "misconception": "mc-mix-models"
+            },
+            {
+              "id": "c",
+              "md": "Need only re-normalization",
+              "why_md": "Normalizing doesn't align two spaces."
+            }
+          ],
+          "est_seconds": 70
+        }
+      }
+    }
+  ],
+  "problem_ideas": [
+    "Trace a query through the four moves on the help-centre bench",
+    "Estimate per-query cost for 10k documents with exact ranking",
+    "Decide which step must be redone when an article changes",
+    "Predict the top-3 for a query given a small similarity table",
+    "Find the bug when queries are embedded with a different model",
+    "Explain why top-k is cut after ranking, not before"
+  ],
+  "sources": [
+    {
+      "source": "roadmap-ai-engineer",
+      "entry": "semantic-search"
+    },
+    {
+      "source": "strata-pack",
+      "entry": "basics/b-search"
+    },
+    {
+      "source": "sentence-transformers",
+      "entry": "semantic-search"
+    }
+  ],
+  "provenance": {
+    "origin": "static"
+  },
+  "status": "drafted"
+}

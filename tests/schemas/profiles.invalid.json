@@ -1,0 +1,14 @@
+{
+  "schema": "adhy.profiles/1",
+  "paper_factor": 0.85,
+  "analysis_share": 0.25,
+  "kinds": {
+    "single": {
+      "class": "mcq",
+      "minutes": 1,
+      "xp_est": 1,
+      "renderer": "hologram",
+      "match": "key"
+    }
+  }
+}

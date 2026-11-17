@@ -1,0 +1,34 @@
+[
+  {
+    "id": "q-proof1-cos",
+    "version": 1,
+    "family": "q-proof1-cos",
+    "kind": "numeric",
+    "class": "predict",
+    "scaffold": "independent",
+    "level": 2,
+    "topic": "emb-cosine",
+    "kcs": [
+      "kc-dot-cosine"
+    ],
+    "use": "test",
+    "origin": "static",
+    "seal": "sealed",
+    "form": "A",
+    "est_seconds": 75,
+    "prompt_md": "Cosine similarity of `[1, 2, 2]` and `[2, 1, 2]`? (3 decimals)",
+    "answer": {
+      "value": 0.889,
+      "tolerance": 0.005
+    },
+    "hints": [
+      "Which idea applies? Cosine similarity = dot product ÷ (‖a‖ ‖b‖).",
+      "Dot $= 2 + 2 + 4 = 8$."
+    ],
+    "solution_md": "Dot $= 2 + 2 + 4 = 8$. Both lengths are $3$. Cosine $= 8/9 \\approx 0.889$.",
+    "provenance": {
+      "origin": "migrated",
+      "from": "embeddings@strata"
+    }
+  }
+]

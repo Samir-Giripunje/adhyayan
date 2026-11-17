@@ -1,0 +1,486 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/course.json",
+  "title": "Course · courses/<id>/course.json · adhy.course/1 (§13.2)",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "adhy.course/1"
+    },
+    "id": {
+      "$ref": "defs.json#/$defs/Id"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "archetype": {
+      "$ref": "defs.json#/$defs/Archetype"
+    },
+    "scope_class": {
+      "enum": [
+        "topic",
+        "chapter",
+        "field"
+      ]
+    },
+    "goal": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "$ref": "defs.json#/$defs/Target"
+        },
+        "level": {
+          "$ref": "defs.json#/$defs/Level"
+        },
+        "depth": {
+          "$ref": "defs.json#/$defs/Depth"
+        },
+        "fork": {
+          "$ref": "defs.json#/$defs/Fork"
+        }
+      },
+      "required": [
+        "text",
+        "target",
+        "level",
+        "depth"
+      ],
+      "additionalProperties": false
+    },
+    "budget": {
+      "type": "object",
+      "properties": {
+        "daily_min": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 300
+        },
+        "days": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.json#/$defs/Weekday"
+          },
+          "minItems": 1,
+          "maxItems": 7,
+          "uniqueItems": true
+        },
+        "review_min": {
+          "type": "integer",
+          "minimum": 15
+        },
+        "test_share": {
+          "type": "number",
+          "minimum": 0.3,
+          "maximum": 0.4
+        },
+        "weekly_slot": {
+          "$ref": "defs.json#/$defs/Weekday"
+        },
+        "deadline": {
+          "$ref": "defs.json#/$defs/Date"
+        }
+      },
+      "required": [
+        "daily_min",
+        "days",
+        "review_min",
+        "test_share",
+        "weekly_slot"
+      ],
+      "additionalProperties": false
+    },
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "$ref": "defs.json#/$defs/Outcome"
+      },
+      "minItems": 1,
+      "maxItems": 7
+    },
+    "exclusions": {
+      "type": "array",
+      "items": {
+        "$ref": "defs.json#/$defs/Exclusion"
+      }
+    },
+    "committed_route": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "uniqueItems": true
+        },
+        "from": {
+          "type": "object",
+          "properties": {
+            "depth": {
+              "$ref": "defs.json#/$defs/Depth"
+            },
+            "picks": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "defs.json#/$defs/Id"
+              },
+              "additionalProperties": {
+                "$ref": "defs.json#/$defs/Id"
+              }
+            },
+            "kept_threads": {
+              "type": "array",
+              "items": {
+                "$ref": "defs.json#/$defs/Id"
+              }
+            },
+            "diffs": {
+              "type": "array",
+              "items": {
+                "$ref": "defs.json#/$defs/Id"
+              }
+            }
+          },
+          "required": [
+            "depth",
+            "picks",
+            "kept_threads",
+            "diffs"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "version",
+        "topics",
+        "from"
+      ],
+      "additionalProperties": false
+    },
+    "completion": {
+      "type": "object",
+      "properties": {
+        "rule": {
+          "const": "full-proof-or-kept"
+        },
+        "final": {
+          "const": "final-test"
+        }
+      },
+      "required": [
+        "rule",
+        "final"
+      ],
+      "additionalProperties": false
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "kind": {
+            "$ref": "defs.json#/$defs/SourceKind"
+          },
+          "ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fetched": {
+            "$ref": "defs.json#/$defs/Date"
+          },
+          "hash": {
+            "$ref": "defs.json#/$defs/Sha256"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "ref",
+          "fetched",
+          "hash"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Stage"
+      },
+      "minItems": 1
+    },
+    "placements": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "defs.json#/$defs/Id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/Placement"
+      }
+    },
+    "groups": {
+      "$ref": "defs.json#/$defs/Groups"
+    },
+    "cadence": {
+      "type": "object",
+      "properties": {
+        "recall_thresholds": {
+          "const": [
+            10,
+            15,
+            20,
+            30
+          ]
+        },
+        "recall_repeat": {
+          "const": 30
+        },
+        "small_course": {
+          "type": "boolean"
+        },
+        "mocks": {
+          "enum": [
+            "none",
+            "end",
+            "end+every-2-stages"
+          ]
+        },
+        "interview_rounds": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "recall_thresholds",
+        "recall_repeat",
+        "small_course",
+        "mocks",
+        "interview_rounds"
+      ],
+      "additionalProperties": false
+    },
+    "resolution": {
+      "type": "object",
+      "properties": {
+        "units_cut_for": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.json#/$defs/Id"
+          }
+        },
+        "written": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.json#/$defs/Id"
+          }
+        }
+      },
+      "required": [
+        "units_cut_for",
+        "written"
+      ],
+      "additionalProperties": false
+    },
+    "overrides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "$ref": "defs.json#/$defs/Date"
+          },
+          "op": {
+            "enum": [
+              "claim",
+              "skip",
+              "tier",
+              "add",
+              "remove",
+              "reorder",
+              "study-anyway"
+            ]
+          },
+          "topic": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "value": {},
+          "why": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "at",
+          "op",
+          "why"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "version",
+    "title",
+    "archetype",
+    "scope_class",
+    "goal",
+    "budget",
+    "outcomes",
+    "exclusions",
+    "committed_route",
+    "completion",
+    "sources",
+    "stages",
+    "placements",
+    "groups",
+    "cadence",
+    "resolution",
+    "overrides"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Placement": {
+      "type": "object",
+      "properties": {
+        "topic_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tier": {
+          "$ref": "defs.json#/$defs/Tier"
+        },
+        "why": {
+          "$ref": "defs.json#/$defs/Why"
+        },
+        "unit": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "planned",
+            "claimed",
+            "kept",
+            "skipped"
+          ]
+        },
+        "badges": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "roadmap.sh",
+              "syllabus",
+              "book",
+              "sheet",
+              "docs",
+              "generated-only"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "sourcing_gap": {
+          "const": true
+        }
+      },
+      "required": [
+        "topic_version",
+        "tier",
+        "why",
+        "unit",
+        "order",
+        "status",
+        "badges"
+      ],
+      "additionalProperties": false
+    },
+    "Stage": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.json#/$defs/Id"
+          }
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "minItems": 1,
+          "maxItems": 6
+        },
+        "exam": {
+          "oneOf": [
+            {
+              "$ref": "defs.json#/$defs/BlueprintId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "interview_round": {
+          "type": "object",
+          "properties": {
+            "minutes": {
+              "type": "integer",
+              "minimum": 30,
+              "maximum": 45
+            },
+            "blueprint": {
+              "$ref": "defs.json#/$defs/BlueprintId"
+            }
+          },
+          "required": [
+            "minutes",
+            "blueprint"
+          ],
+          "additionalProperties": false
+        },
+        "provisional": {
+          "type": "boolean"
+        },
+        "split_of": {
+          "$ref": "defs.json#/$defs/Id"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "outcome",
+        "units",
+        "exam",
+        "provisional"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

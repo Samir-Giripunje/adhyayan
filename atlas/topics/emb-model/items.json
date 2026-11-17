@@ -1,0 +1,94 @@
+[
+  {
+    "id": "q-cp1-fixed",
+    "version": 1,
+    "family": "q-cp1-fixed",
+    "kind": "single",
+    "class": "mcq",
+    "scaffold": "independent",
+    "level": 1,
+    "topic": "emb-model",
+    "kcs": [
+      "kc-embedding-def"
+    ],
+    "use": "exit",
+    "origin": "static",
+    "seal": "public",
+    "est_seconds": 60,
+    "prompt_md": "What does “a 384-dimensional embedding model” guarantee?",
+    "options": [
+      {
+        "id": "a",
+        "md": "Every input becomes exactly 384 numbers",
+        "correct": true,
+        "why_md": "Right. The output length is fixed by the model."
+      },
+      {
+        "id": "b",
+        "md": "It understands 384 topics",
+        "why_md": "Dimensions aren't topics.",
+        "misconception": "mc-dims-are-meaningful"
+      },
+      {
+        "id": "c",
+        "md": "It accepts at most 384 words",
+        "why_md": "That's the input limit, a separate number (often 256–8,192 tokens)."
+      }
+    ],
+    "hints": [
+      "Which idea applies? An embedding model maps input to a fixed-length vector so that similar meanings land close together.",
+      "Right."
+    ],
+    "solution_md": "Right. The output length is fixed by the model.",
+    "provenance": {
+      "origin": "migrated",
+      "from": "embeddings@strata"
+    }
+  },
+  {
+    "id": "q-dpp-b7",
+    "version": 1,
+    "family": "q-dpp-b7",
+    "kind": "single",
+    "class": "mcq",
+    "scaffold": "independent",
+    "level": 1,
+    "topic": "emb-model",
+    "kcs": [
+      "kc-embedding-def"
+    ],
+    "use": "set",
+    "origin": "static",
+    "seal": "public",
+    "est_seconds": 60,
+    "prompt_md": "Which statement about embedding dimensions is correct?",
+    "options": [
+      {
+        "id": "a",
+        "md": "A given model always outputs the same number of dimensions",
+        "correct": true,
+        "why_md": "Right."
+      },
+      {
+        "id": "b",
+        "md": "Dimension 1 always encodes sentiment",
+        "why_md": "Learned dimensions have no fixed human meaning.",
+        "misconception": "mc-dims-are-meaningful"
+      },
+      {
+        "id": "c",
+        "md": "Longer texts get more dimensions",
+        "why_md": "Output size is fixed by the model."
+      }
+    ],
+    "hints": [
+      "Which idea applies? An embedding model maps input to a fixed-length vector so that similar meanings land close together.",
+      "Fixed output size is what lets you compare any query with any document by dot product."
+    ],
+    "solution_md": "Fixed output size is what lets you compare any query with any document by dot product.",
+    "provenance": {
+      "origin": "migrated",
+      "from": "embeddings@strata"
+    }
+  }
+]

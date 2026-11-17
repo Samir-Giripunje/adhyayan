@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/course-pass.json",
+  "title": "Course pass · courses/<c>/course-pass.json · adhy.course-pass/1 (§13.19)",
+  "type": "object",
+  "properties": {
+    "course": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "archetype": {
+          "$ref": "defs.json#/$defs/Archetype"
+        },
+        "unit_prefix": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "first_unit": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "archetype",
+        "unit_prefix"
+      ],
+      "additionalProperties": false
+    },
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "$ref": "defs.json#/$defs/Outcome"
+      },
+      "minItems": 1,
+      "maxItems": 7
+    },
+    "exclusions": {
+      "type": "array",
+      "items": {
+        "$ref": "defs.json#/$defs/Exclusion"
+      }
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "outcome": {
+            "type": "array",
+            "items": {
+              "$ref": "defs.json#/$defs/Id"
+            }
+          },
+          "assumes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "provides": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "topic_estimate": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "split_of": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "boundary_reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "outcome",
+          "assumes",
+          "provides",
+          "topic_estimate"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "course",
+    "outcomes",
+    "exclusions",
+    "stages"
+  ],
+  "additionalProperties": false
+}

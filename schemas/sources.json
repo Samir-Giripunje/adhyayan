@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/sources.json",
+  "title": "Sources · courses/<c>/sources.json · adhy.sources/1 (§13.17)",
+  "type": "object",
+  "properties": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "kind": {
+            "$ref": "defs.json#/$defs/SourceKind"
+          },
+          "ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fetched": {
+            "$ref": "defs.json#/$defs/Date"
+          },
+          "sha256": {
+            "$ref": "defs.json#/$defs/Sha256"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "defs.json#/$defs/Id"
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "order": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "$ref": "defs.json#/$defs/Id"
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "edge_kind": {
+                        "enum": [
+                          "solid",
+                          "dashed"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "title"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "order",
+                "entries"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "ref",
+          "fetched",
+          "sha256",
+          "sections"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "entries"
+  ],
+  "additionalProperties": false
+}

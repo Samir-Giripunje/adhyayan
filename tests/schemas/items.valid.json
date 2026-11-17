@@ -1,0 +1,41 @@
+[
+  {
+    "id": "t-a/exit-1",
+    "version": 1,
+    "family": "t-a-exit",
+    "kind": "single",
+    "class": "mcq",
+    "scaffold": "independent",
+    "level": 1,
+    "topic": "t-a",
+    "kcs": [
+      "kc-a"
+    ],
+    "use": "exit",
+    "origin": "static",
+    "seal": "public",
+    "est_seconds": 60,
+    "prompt_md": "Which?",
+    "options": [
+      {
+        "id": "a",
+        "md": "Yes",
+        "correct": true,
+        "why_md": "Right."
+      },
+      {
+        "id": "b",
+        "md": "No",
+        "why_md": "Wrong."
+      }
+    ],
+    "hints": [
+      "Think.",
+      "Look again."
+    ],
+    "solution_md": "Yes.",
+    "provenance": {
+      "origin": "static"
+    }
+  }
+]

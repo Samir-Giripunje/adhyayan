@@ -1,0 +1,17 @@
+{
+  "items": [
+    {
+      "id": "t-a",
+      "title": "A",
+      "aliases": [],
+      "spine": 0.7,
+      "refs": [
+        {
+          "source": "s1",
+          "section": "x",
+          "entry": "a"
+        }
+      ]
+    }
+  ]
+}

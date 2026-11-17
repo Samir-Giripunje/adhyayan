@@ -1,0 +1,300 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/architect.json",
+  "title": "Architect stage pass · courses/<c>/architect/<stage>.json · adhy.architect/1 (§13.3)",
+  "type": "object",
+  "properties": {
+    "stage": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.json#/$defs/Id"
+          }
+        },
+        "assumes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "provides": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "split_of": {
+          "$ref": "defs.json#/$defs/Id"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "outcome",
+        "assumes",
+        "provides"
+      ],
+      "additionalProperties": false
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rank": {
+            "type": "integer"
+          },
+          "source_ref": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "$ref": "defs.json#/$defs/Id"
+              },
+              "section": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "source",
+              "section"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "rank"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "topics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "size": {
+            "$ref": "defs.json#/$defs/Size"
+          },
+          "est_min": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "section": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "mode_hint": {
+            "$ref": "defs.json#/$defs/Mode"
+          },
+          "kcs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "defs.json#/$defs/Id"
+                },
+                "statement": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "id",
+                "statement"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 4
+          },
+          "serves": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "outcome": {
+                  "$ref": "defs.json#/$defs/Id"
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "outcome",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "requires": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "topic": {
+                  "$ref": "defs.json#/$defs/Id"
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "topic",
+                "reason"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 0,
+            "maxItems": 3
+          },
+          "suggests": {
+            "type": "array",
+            "items": {
+              "$ref": "defs.json#/$defs/Id"
+            }
+          },
+          "confusable_with": {
+            "type": "array",
+            "items": {
+              "$ref": "defs.json#/$defs/Id"
+            }
+          },
+          "introduces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "uses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "defs.json#/$defs/Source"
+            }
+          },
+          "problem_ideas": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 6
+          },
+          "depth_threads": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "mechanism",
+                    "math",
+                    "implementation",
+                    "edge",
+                    "history",
+                    "frontier",
+                    "adjacent"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "kind",
+                "title"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "lens": {
+            "type": "object",
+            "properties": {
+              "score": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "score",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "size",
+          "est_min",
+          "section",
+          "mode_hint",
+          "kcs",
+          "serves",
+          "requires",
+          "suggests",
+          "confusable_with",
+          "introduces",
+          "uses",
+          "sources",
+          "problem_ideas",
+          "depth_threads",
+          "lens"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 30
+    },
+    "groups": {
+      "$ref": "defs.json#/$defs/Groups"
+    }
+  },
+  "required": [
+    "stage",
+    "sections",
+    "topics",
+    "groups"
+  ],
+  "additionalProperties": false
+}

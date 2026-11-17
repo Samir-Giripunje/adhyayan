@@ -1,0 +1,63 @@
+{
+  "order": [
+    "t-a",
+    "t-b",
+    "t-c"
+  ],
+  "units": [
+    {
+      "id": "demo-u1-x",
+      "topics": [
+        "t-a",
+        "t-b",
+        "t-c"
+      ],
+      "route_topics": 3,
+      "kcs": 4,
+      "halfway_after": "t-b"
+    }
+  ],
+  "stages": [
+    {
+      "id": "st",
+      "units": [
+        "demo-u1-x"
+      ],
+      "must": 3,
+      "recommended": 0,
+      "optional": 0,
+      "route_kcs": 4
+    }
+  ],
+  "modes": {
+    "code": {
+      "topics": 0,
+      "kcs": 0
+    },
+    "prediction": {
+      "topics": 1,
+      "kcs": 1
+    },
+    "quiz": {
+      "topics": 2,
+      "kcs": 3
+    }
+  },
+  "closed_form": [
+    {
+      "D": 60,
+      "days": 4,
+      "s": 0.4,
+      "weeks": 2.1,
+      "binding": "time"
+    }
+  ],
+  "recall_projection": [],
+  "lints": [
+    {
+      "id": "L10",
+      "result": "pass",
+      "detail": "max 20 min"
+    }
+  ]
+}

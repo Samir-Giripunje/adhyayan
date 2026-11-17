@@ -1,0 +1,38 @@
+{
+  "schema": "adhy.topic/2",
+  "id": "t-a",
+  "version": 1,
+  "title": "A",
+  "size": "micro",
+  "est_min": 8,
+  "kcs": [
+    {
+      "id": "kc-a",
+      "version": 1,
+      "statement": "A holds."
+    }
+  ],
+  "mode_hint": "quiz",
+  "requires": [],
+  "suggests": [],
+  "confusable_with": [],
+  "introduces": [
+    "a"
+  ],
+  "uses": [],
+  "problem_ideas": [
+    "i1",
+    "i2",
+    "i3",
+    "i4",
+    "i5",
+    "i6"
+  ],
+  "sources": [
+    {
+      "source": "s1",
+      "entry": "a"
+    }
+  ],
+  "status": "stub"
+}

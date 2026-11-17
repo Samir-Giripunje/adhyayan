@@ -1,0 +1,59 @@
+{
+  "attempt": "att-1",
+  "paper_kind": "unit",
+  "score": {
+    "correct": 3,
+    "items": 4,
+    "attempted": 4,
+    "minutes": 5
+  },
+  "coverage": {
+    "full": [
+      "t-a"
+    ],
+    "sampled": []
+  },
+  "by_topic": [
+    {
+      "topic": "t-a",
+      "n": 4,
+      "correct": 3,
+      "wrong": 1,
+      "skipped": 0,
+      "time_ratio": 0.9,
+      "evidence_change": "proven"
+    }
+  ],
+  "by_rung": {
+    "1": {
+      "n": 4,
+      "correct": 3
+    }
+  },
+  "by_kind": {
+    "single": {
+      "n": 4,
+      "correct": 3
+    }
+  },
+  "review_pass": [
+    {
+      "item": "t-a/test-1",
+      "correct": true
+    }
+  ],
+  "losses": [
+    {
+      "item": "t-a/test-1",
+      "suggested": "silly",
+      "signals": {
+        "reattempt": true,
+        "recall": 0.9,
+        "time_ratio": 0.5,
+        "confidence": "sure"
+      }
+    }
+  ],
+  "actions": [],
+  "narrative_md": ""
+}

@@ -1,0 +1,92 @@
+[
+  {
+    "id": "q-cp1-why",
+    "version": 1,
+    "family": "q-cp1-why",
+    "kind": "single",
+    "class": "mcq",
+    "scaffold": "independent",
+    "level": 1,
+    "topic": "emb-keyword-gap",
+    "kcs": [
+      "kc-keyword-limits"
+    ],
+    "use": "exit",
+    "origin": "static",
+    "seal": "public",
+    "est_seconds": 60,
+    "prompt_md": "Which sentence best explains why keyword search misses *low-cost airfare* for the query *cheap flights*?",
+    "options": [
+      {
+        "id": "a",
+        "md": "It compares strings, and the two phrases share no strings",
+        "correct": true,
+        "why_md": "Right. No shared tokens means no match, even though the meaning is the same."
+      },
+      {
+        "id": "b",
+        "md": "The index is too small",
+        "why_md": "Index size has nothing to do with it. The words simply differ."
+      },
+      {
+        "id": "c",
+        "md": "It ranks by popularity",
+        "why_md": "Ranking signals don't help when there is no match to begin with."
+      }
+    ],
+    "hints": [
+      "Which idea applies? Keyword matching compares strings, so it misses paraphrases and is fooled by shared words with a different intent.",
+      "Right."
+    ],
+    "solution_md": "Right. No shared tokens means no match, even though the meaning is the same.",
+    "provenance": {
+      "origin": "migrated",
+      "from": "embeddings@strata"
+    }
+  },
+  {
+    "id": "q-dpp-b1",
+    "version": 1,
+    "family": "q-dpp-b1",
+    "kind": "single",
+    "class": "mcq",
+    "scaffold": "independent",
+    "level": 1,
+    "topic": "emb-keyword-gap",
+    "kcs": [
+      "kc-keyword-limits"
+    ],
+    "use": "set",
+    "origin": "static",
+    "seal": "public",
+    "est_seconds": 60,
+    "prompt_md": "Which pair would plain keyword matching **fail** to connect?",
+    "options": [
+      {
+        "id": "a",
+        "md": "*car insurance quote* ↔ *auto insurance quote*",
+        "correct": true,
+        "why_md": "Right. *car* and *auto* are different strings, so only *insurance quote* overlaps, and a better-matching wrong doc can outrank it."
+      },
+      {
+        "id": "b",
+        "md": "*E1234 error* ↔ *What does E1234 mean?*",
+        "why_md": "These share the exact token `E1234`. Keyword search handles this well."
+      },
+      {
+        "id": "c",
+        "md": "*reset password* ↔ *password reset steps*",
+        "why_md": "Both words are shared, just reordered. Bag-of-words matching catches it."
+      }
+    ],
+    "hints": [
+      "Which idea applies? Keyword matching compares strings, so it misses paraphrases and is fooled by shared words with a different intent.",
+      "Keyword search compares strings."
+    ],
+    "solution_md": "Keyword search compares strings. Synonyms (*car*/*auto*) share no characters, so the match depends on whatever other words happen to overlap.",
+    "provenance": {
+      "origin": "migrated",
+      "from": "embeddings@strata"
+    }
+  }
+]

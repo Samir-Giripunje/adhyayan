@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/forecast.json",
+  "title": "Golden forecast · tests/golden/<case>/forecast.json (§13.24)",
+  "type": "object",
+  "properties": {
+    "D": {
+      "type": "integer"
+    },
+    "days": {
+      "type": "integer"
+    },
+    "s": {
+      "type": "number"
+    },
+    "h": {
+      "type": "integer"
+    },
+    "components": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "tests": {
+      "type": "number"
+    },
+    "total": {
+      "type": "number"
+    },
+    "weeks": {
+      "type": "number"
+    },
+    "binding": {
+      "enum": [
+        "time",
+        "tests",
+        "reviews",
+        "ceiling",
+        "guard"
+      ]
+    },
+    "by_month": {
+      "$ref": "defs.json#/$defs/ByMonth"
+    }
+  },
+  "required": [
+    "D",
+    "days",
+    "s",
+    "h",
+    "components",
+    "tests",
+    "total",
+    "weeks",
+    "binding",
+    "by_month"
+  ],
+  "additionalProperties": false
+}

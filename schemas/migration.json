@@ -1,0 +1,240 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/migration.json",
+  "title": "Migration and anchors · courses/<c>/migrations/<n>.json · adhy.migration/1 (§13.15)",
+  "type": "object",
+  "properties": {
+    "from": {
+      "type": "object",
+      "properties": {
+        "topic": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "schema": {
+          "const": "strata.topic/1"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "topic",
+        "schema",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "kcs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "old": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "new": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "defs.json#/$defs/Id"
+                },
+                "eq": {
+                  "enum": [
+                    "identical",
+                    "narrowed",
+                    "new"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "eq"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "old",
+          "new"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "topics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "beat": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "topic": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "unit": {
+            "$ref": "defs.json#/$defs/Id"
+          }
+        },
+        "required": [
+          "beat",
+          "topic",
+          "unit"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "defs.json#/$defs/ItemId"
+          },
+          "kcs_new": {
+            "type": "array",
+            "items": {
+              "$ref": "defs.json#/$defs/Id"
+            },
+            "minItems": 1
+          },
+          "use_new": {
+            "enum": [
+              "check",
+              "exit",
+              "set",
+              "test",
+              "transfer",
+              "lab-check",
+              "placement",
+              "lab",
+              "interview",
+              "case",
+              "visual"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kcs_new",
+          "use_new"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "anchors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "old": {
+            "type": "object",
+            "properties": {
+              "topic": {
+                "$ref": "defs.json#/$defs/Id"
+              },
+              "layer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "beat": {
+                "$ref": "defs.json#/$defs/Id"
+              },
+              "after_block": {
+                "type": "integer",
+                "minimum": -1
+              }
+            },
+            "required": [
+              "topic",
+              "layer",
+              "beat"
+            ],
+            "additionalProperties": false
+          },
+          "new": {
+            "type": "object",
+            "properties": {
+              "topic": {
+                "$ref": "defs.json#/$defs/Id"
+              },
+              "block": {
+                "$ref": "defs.json#/$defs/BlockId"
+              }
+            },
+            "required": [
+              "topic",
+              "block"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "old",
+          "new"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "keys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "legacy": {
+            "type": "string",
+            "minLength": 1
+          },
+          "new": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "legacy",
+          "new"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "storage": {
+      "type": "object",
+      "properties": {
+        "from_key": {
+          "const": "strata.progress.v1"
+        },
+        "from_format": {
+          "const": "strata.progress/1"
+        },
+        "to_key": {
+          "const": "adhy.progress.v1"
+        },
+        "to_format": {
+          "const": "adhy.progress/1"
+        }
+      },
+      "required": [
+        "from_key",
+        "from_format",
+        "to_key",
+        "to_format"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "from",
+    "kcs",
+    "topics",
+    "items",
+    "anchors",
+    "keys",
+    "storage"
+  ],
+  "additionalProperties": false
+}

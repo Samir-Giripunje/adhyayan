@@ -1,0 +1,28 @@
+{
+  "course": {
+    "id": "demo",
+    "title": "Demo",
+    "archetype": "concept",
+    "unit_prefix": "demo"
+  },
+  "outcomes": [
+    {
+      "id": "o1",
+      "text": "Do",
+      "observable": "done"
+    }
+  ],
+  "exclusions": [],
+  "stages": [
+    {
+      "id": "st",
+      "title": "Stage",
+      "outcome": [
+        "o1"
+      ],
+      "assumes": [],
+      "provides": [],
+      "topic_estimate": 0
+    }
+  ]
+}

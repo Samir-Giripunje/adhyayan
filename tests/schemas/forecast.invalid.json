@@ -1,0 +1,14 @@
+{
+  "D": 60,
+  "days": 4,
+  "s": 0.4,
+  "h": 6,
+  "components": {
+    "unit_tests": 33
+  },
+  "tests": 40,
+  "total": 150,
+  "weeks": 2.1,
+  "binding": "luck",
+  "by_month": []
+}

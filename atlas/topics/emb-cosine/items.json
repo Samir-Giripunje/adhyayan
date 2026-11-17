@@ -1,0 +1,309 @@
+[
+  {
+    "id": "q-cp1-cos",
+    "version": 1,
+    "family": "q-cp1-cos",
+    "kind": "numeric",
+    "class": "predict",
+    "scaffold": "independent",
+    "level": 2,
+    "topic": "emb-cosine",
+    "kcs": [
+      "kc-dot-cosine"
+    ],
+    "use": "exit",
+    "origin": "static",
+    "seal": "public",
+    "est_seconds": 75,
+    "prompt_md": "Cosine similarity of `[1, 0]` and `[1, 1]`? (2 decimals)",
+    "answer": {
+      "value": 0.71,
+      "tolerance": 0.01
+    },
+    "common_wrong": [
+      {
+        "value": 1,
+        "kind": "slip",
+        "why_md": "The dot product is 1, but the lengths are 1 and √2, so divide: 1/√2 ≈ 0.71."
+      }
+    ],
+    "hints": [
+      "Which idea applies? Cosine similarity = dot product ÷ (‖a‖ ‖b‖).",
+      "Dot $= 1$."
+    ],
+    "solution_md": "Dot $= 1$. Lengths $1$ and $\\sqrt2$. Cosine $= 1/\\sqrt2 \\approx 0.71$ (a 45° angle).",
+    "provenance": {
+      "origin": "migrated",
+      "from": "embeddings@strata"
+    }
+  },
+  {
+    "id": "q-dpp-b2",
+    "version": 1,
+    "family": "q-dpp-b2",
+    "kind": "numeric",
+    "class": "predict",
+    "scaffold": "independent",
+    "level": 1,
+    "topic": "emb-cosine",
+    "kcs": [
+      "kc-dot-cosine"
+    ],
+    "use": "set",
+    "origin": "static",
+    "seal": "public",
+    "est_seconds": 75,
+    "prompt_md": "Dot product of `[2, -1, 3]` and `[1, 4, 2]`?",
+    "answer": {
+      "value": 4,
+      "tolerance": 0
+    },
+    "common_wrong": [
+      {
+        "value": 12,
+        "kind": "slip",
+        "why_md": "Don't drop the sign: −1 × 4 = −4."
+      }
+    ],
+    "hints": [
+      "Which idea applies? Cosine similarity = dot product ÷ (‖a‖ ‖b‖).",
+      "$2\\cdot1 + (-1)\\cdot4 + 3\\cdot2 = 2 - 4 + 6 = 4$."
+    ],
+    "solution_md": "$2\\cdot1 + (-1)\\cdot4 + 3\\cdot2 = 2 - 4 + 6 = 4$.",
+    "provenance": {
+      "origin": "migrated",
+      "from": "embeddings@strata"
+    }
+  },
+  {
+    "id": "q-dpp-b3",
+    "version": 1,
+    "family": "q-dpp-b3",
+    "kind": "numeric",
+    "class": "predict",
+    "scaffold": "independent",
+    "level": 1,
+    "topic": "emb-cosine",
+    "kcs": [
+      "kc-dot-cosine"
+    ],
+    "use": "set",
+    "origin": "static",
+    "seal": "public",
+    "est_seconds": 75,
+    "prompt_md": "Length (magnitude) of `[6, 8]`?",
+    "answer": {
+      "value": 10,
+      "tolerance": 0
+    },
+    "hints": [
+      "Which idea applies? Cosine similarity = dot product ÷ (‖a‖ ‖b‖).",
+      "$\\sqrt{36 + 64} = \\sqrt{100} = 10$."
+    ],
+    "solution_md": "$\\sqrt{36 + 64} = \\sqrt{100} = 10$.",
+    "provenance": {
+      "origin": "migrated",
+      "from": "embeddings@strata"
+    }
+  },
+  {
+    "id": "q-dpp-b4",
+    "version": 1,
+    "family": "q-dpp-b4",
+    "kind": "numeric",
+    "class": "predict",
+    "scaffold": "independent",
+    "level": 2,
+    "topic": "emb-cosine",
+    "kcs": [
+      "kc-dot-cosine"
+    ],
+    "use": "set",
+    "origin": "static",
+    "seal": "public",
+    "est_seconds": 75,
+    "prompt_md": "Cosine similarity of `[2, 1]` and `[1, 3]`? (3 decimals)",
+    "answer": {
+      "value": 0.707,
+      "tolerance": 0.005
+    },
+    "hints": [
+      "Which idea applies? Cosine similarity = dot product ÷ (‖a‖ ‖b‖).",
+      "Dot $= 2 + 3 = 5$."
+    ],
+    "solution_md": "Dot $= 2 + 3 = 5$. Lengths $\\sqrt5$ and $\\sqrt{10}$. Cosine $= 5/\\sqrt{50} = 1/\\sqrt2 \\approx 0.707$.",
+    "provenance": {
+      "origin": "migrated",
+      "from": "embeddings@strata"
+    }
+  },
+  {
+    "id": "q-dpp-b5",
+    "version": 1,
+    "family": "q-dpp-b5",
+    "kind": "single",
+    "class": "mcq",
+    "scaffold": "independent",
+    "level": 1,
+    "topic": "emb-cosine",
+    "kcs": [
+      "kc-dot-cosine"
+    ],
+    "use": "set",
+    "origin": "static",
+    "seal": "public",
+    "est_seconds": 60,
+    "prompt_md": "Predict the output:",
+    "code": "v = [3, 4]\nn = sum(x * x for x in v) ** 0.5\nprint([x / n for x in v])",
+    "options": [
+      {
+        "id": "a",
+        "md": "`[0.6, 0.8]`",
+        "correct": true,
+        "why_md": "Right. The length is 5, and each coordinate is divided by 5."
+      },
+      {
+        "id": "b",
+        "md": "`[3, 4]`",
+        "why_md": "The code divides by `n`, so the values change."
+      },
+      {
+        "id": "c",
+        "md": "`[0.75, 1.0]`",
+        "why_md": "That divides by 4 (the max), not by the length 5."
+      }
+    ],
+    "hints": [
+      "Which idea applies? Cosine similarity = dot product ÷ (‖a‖ ‖b‖).",
+      "`n = sqrt(9 + 16) = 5`, so the output is `[3/5, 4/5] = [0.6, 0.8]`: a unit vector in the same direction."
+    ],
+    "solution_md": "`n = sqrt(9 + 16) = 5`, so the output is `[3/5, 4/5] = [0.6, 0.8]`: a unit vector in the same direction.",
+    "provenance": {
+      "origin": "migrated",
+      "from": "embeddings@strata"
+    }
+  },
+  {
+    "id": "q-dpp-b6",
+    "version": 1,
+    "family": "q-dpp-b6",
+    "kind": "single",
+    "class": "mcq",
+    "scaffold": "independent",
+    "level": 1,
+    "topic": "emb-cosine",
+    "kcs": [
+      "kc-dot-cosine"
+    ],
+    "use": "set",
+    "origin": "static",
+    "seal": "public",
+    "est_seconds": 60,
+    "prompt_md": "What does a cosine similarity of **0** mean geometrically?",
+    "options": [
+      {
+        "id": "a",
+        "md": "The vectors are perpendicular",
+        "correct": true,
+        "why_md": "Right. The dot product is 0 and the angle is 90°."
+      },
+      {
+        "id": "b",
+        "md": "One of the vectors is zero",
+        "why_md": "A zero vector makes cosine *undefined*, not 0."
+      },
+      {
+        "id": "c",
+        "md": "The vectors are opposite",
+        "why_md": "Opposite directions give −1.",
+        "misconception": "mc-cosine-range-01"
+      }
+    ],
+    "hints": [
+      "Which idea applies? Cosine similarity = dot product ÷ (‖a‖ ‖b‖).",
+      "$\\cos 90° = 0$."
+    ],
+    "solution_md": "$\\cos 90° = 0$. Perpendicular vectors share no direction.",
+    "provenance": {
+      "origin": "migrated",
+      "from": "embeddings@strata"
+    }
+  },
+  {
+    "id": "q-dpp-b10",
+    "version": 1,
+    "family": "q-dpp-b10",
+    "kind": "numeric",
+    "class": "predict",
+    "scaffold": "independent",
+    "level": 2,
+    "topic": "emb-cosine",
+    "kcs": [
+      "kc-dot-cosine"
+    ],
+    "use": "set",
+    "origin": "static",
+    "seal": "public",
+    "est_seconds": 75,
+    "prompt_md": "Cosine similarity of `[1, 1, 0]` and `[1, 0, 1]`?",
+    "answer": {
+      "value": 0.5,
+      "tolerance": 0.01
+    },
+    "hints": [
+      "Which idea applies? Cosine similarity = dot product ÷ (‖a‖ ‖b‖).",
+      "Dot $= 1$."
+    ],
+    "solution_md": "Dot $= 1$. Both lengths are $\\sqrt2$. Cosine $= 1/2 = 0.5$ (60°).",
+    "provenance": {
+      "origin": "migrated",
+      "from": "embeddings@strata"
+    }
+  },
+  {
+    "id": "q-dpp-i11",
+    "version": 1,
+    "family": "q-dpp-i11",
+    "kind": "single",
+    "class": "mcq",
+    "scaffold": "independent",
+    "level": 2,
+    "topic": "emb-cosine",
+    "kcs": [
+      "kc-dot-cosine"
+    ],
+    "use": "set",
+    "origin": "static",
+    "seal": "public",
+    "est_seconds": 60,
+    "prompt_md": "Predict the output (note the vector lengths):",
+    "code": "a = [1, 2, 3]\nb = [1, 1]\nprint(sum(x * y for x, y in zip(a, b)))",
+    "options": [
+      {
+        "id": "a",
+        "md": "`3`",
+        "correct": true,
+        "why_md": "Right. `zip` stops at the shorter list, so the 3rd coordinate is silently dropped: 1·1 + 2·1 = 3."
+      },
+      {
+        "id": "b",
+        "md": "An error",
+        "why_md": "Python's `zip` doesn't raise on mismatched lengths. That's why production code checks lengths explicitly."
+      },
+      {
+        "id": "c",
+        "md": "`6`",
+        "why_md": "That would need a third pair, but zip stopped after two."
+      }
+    ],
+    "hints": [
+      "Which idea applies? Cosine similarity = dot product ÷ (‖a‖ ‖b‖).",
+      "zip pairs (1,1) and (2,1), giving 1 + 2 = 3."
+    ],
+    "solution_md": "zip pairs (1,1) and (2,1), giving 1 + 2 = 3. Mixed-dimension vectors (e.g. from two different models) fail silently like this, so validate dimensions.",
+    "provenance": {
+      "origin": "migrated",
+      "from": "embeddings@strata"
+    }
+  }
+]

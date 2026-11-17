@@ -1,0 +1,522 @@
+{
+  "schema": "adhy.topic/2",
+  "id": "emb-cosine",
+  "version": 1,
+  "title": "Dot product and cosine",
+  "size": "big",
+  "est_min": 36,
+  "kcs": [
+    {
+      "id": "kc-dot-cosine",
+      "version": 2,
+      "statement": "Cosine similarity = dot product ÷ (‖a‖ ‖b‖)."
+    },
+    {
+      "id": "kc-cosine-range",
+      "version": 1,
+      "statement": "Cosine lies in [−1, 1]; 0 means orthogonal."
+    },
+    {
+      "id": "kc-cosine-length-invariant",
+      "version": 1,
+      "statement": "Scaling a vector by a positive number leaves its cosine unchanged."
+    },
+    {
+      "id": "kc-cosine-by-hand",
+      "version": 1,
+      "statement": "Compute the cosine of two small vectors by hand."
+    }
+  ],
+  "mode_hint": "code",
+  "mode": "code",
+  "requires": [
+    "emb-features"
+  ],
+  "suggests": [],
+  "confusable_with": [],
+  "introduces": [
+    "cosine similarity",
+    "magnitude"
+  ],
+  "uses": [
+    "dot product",
+    "feature vector"
+  ],
+  "misconceptions": [
+    {
+      "id": "mc-cosine-uses-length",
+      "statement": "Longer vectors (bigger numbers) are more similar.",
+      "tags": [
+        "kc-dot-cosine"
+      ]
+    },
+    {
+      "id": "mc-cosine-range-01",
+      "statement": "Cosine similarity is a 0–1 percentage or probability.",
+      "tags": [
+        "kc-dot-cosine"
+      ]
+    }
+  ],
+  "glossary": [],
+  "parts": [
+    {
+      "id": "emb-cosine-p1",
+      "title": "Measuring closeness: dot product and cosine",
+      "beats": [
+        {
+          "id": "b-cosine",
+          "title": "Measuring closeness: dot product and cosine",
+          "kcs": [
+            "kc-dot-cosine"
+          ],
+          "est_minutes": 11,
+          "blocks": [
+            {
+              "id": "blk-emb-cosine-01",
+              "block": {
+                "type": "predict",
+                "question": {
+                  "id": "q-predict-length",
+                  "kind": "mcq",
+                  "difficulty": 1,
+                  "kcs": [
+                    "kc-dot-cosine"
+                  ],
+                  "prompt_md": "Two arrows point in exactly the same direction: `a = [1, 0]` and `b = [3, 0]`. `b` is three times longer. Measured by **direction**, how similar are they?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "md": "Identical: same direction",
+                      "why_md": "Right. If we only care about direction, length doesn't matter. Cosine similarity is built on exactly this idea.",
+                      "correct": true
+                    },
+                    {
+                      "id": "b",
+                      "md": "Less similar than `a` is to itself, because `b` is longer",
+                      "why_md": "That would be measuring length, not direction. Keep this guess in mind: it is the most common confusion in this topic.",
+                      "misconception": "mc-cosine-uses-length"
+                    },
+                    {
+                      "id": "c",
+                      "md": "Can't tell without more dimensions",
+                      "why_md": "Two dimensions are enough to compare directions."
+                    }
+                  ],
+                  "est_seconds": 40
+                }
+              }
+            },
+            {
+              "id": "blk-emb-cosine-02",
+              "block": {
+                "type": "prose",
+                "md": [
+                  "We need a single number that says **how much two vectors point the same way**. Build it in two steps.",
+                  "**Step 1, the dot product.** Multiply matching positions and add them up: $a \\cdot b = a_1 b_1 + a_2 b_2 + \\dots + a_n b_n$. For `[1, 2]` and `[3, 4]` that is $1\\cdot3 + 2\\cdot4 = 11$. When both vectors have big numbers in the *same* positions, the products are big and positive. When one is positive where the other is negative, the products cancel out.",
+                  "**Step 2, remove length.** The dot product also grows when vectors get longer, which we don't want. The [[magnitude]] of a vector is $\\|a\\| = \\sqrt{a_1^2 + \\dots + a_n^2}$. Divide by both magnitudes and only direction is left. That ratio is the [[cosine similarity]]."
+                ]
+              }
+            },
+            {
+              "id": "blk-emb-cosine-03",
+              "block": {
+                "type": "math",
+                "tex": "\\cos\\theta \\;=\\; \\frac{a \\cdot b}{\\|a\\|\\,\\|b\\|} \\;=\\; \\frac{\\sum_i a_i b_i}{\\sqrt{\\sum_i a_i^2}\\,\\sqrt{\\sum_i b_i^2}}",
+                "explain_md": "Geometry gives the same quantity: $a\\cdot b = \\|a\\|\\|b\\|\\cos\\theta$, where $\\theta$ is the angle between the arrows. So cosine similarity **is** the cosine of the angle between them.",
+                "parts": [
+                  {
+                    "symbol": "θ",
+                    "means": "the angle between the two arrows"
+                  },
+                  {
+                    "symbol": "a · b",
+                    "means": "dot product: multiply position by position, then add"
+                  },
+                  {
+                    "symbol": "‖a‖",
+                    "means": "length (magnitude) of a"
+                  },
+                  {
+                    "symbol": "result",
+                    "means": "1 = same direction · 0 = perpendicular · −1 = opposite"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "blk-emb-cosine-04",
+              "block": {
+                "type": "worked_example",
+                "title": "Cosine of [1, 2] and [2, 1]",
+                "problem_md": "Compute the cosine similarity of $a = [1, 2]$ and $b = [2, 1]$.",
+                "steps": [
+                  {
+                    "md": "Dot product: $1\\cdot2 + 2\\cdot1 = 4$"
+                  },
+                  {
+                    "md": "Lengths: $\\|a\\| = \\sqrt{1+4} = \\sqrt5$ and $\\|b\\| = \\sqrt5$"
+                  },
+                  {
+                    "md": "Divide: $\\dfrac{4}{\\sqrt5\\cdot\\sqrt5} = \\dfrac45 = 0.8$",
+                    "why_md": "√5 · √5 = 5. Writing it as a fraction keeps the arithmetic exact."
+                  },
+                  {
+                    "md": "Angle: $\\theta = \\arccos(0.8) \\approx 36.9°$",
+                    "why_md": "Optional, but it connects the number to the picture."
+                  }
+                ],
+                "answer_md": "**0.8**: fairly similar directions, about 37° apart."
+              }
+            },
+            {
+              "id": "blk-emb-cosine-05",
+              "block": {
+                "type": "visual",
+                "id": "v-cosine-dial",
+                "widget": "cosine-dial",
+                "title": "The cosine dial",
+                "goal_md": "Drag the two arrow tips. Watch which numbers change when you change **direction** and which change when you only change **length**.",
+                "alt": "Two draggable arrows from the origin on a grid. A live panel shows each vector, its length, the dot product, the angle, cosine similarity and Euclidean distance.",
+                "tasks": [
+                  {
+                    "id": "t1",
+                    "prompt": "Make the vectors perpendicular: cosine ≈ 0 (between −0.03 and 0.03).",
+                    "when": {
+                      "all": [
+                        {
+                          "var": "cos",
+                          "op": "between",
+                          "value": [
+                            -0.03,
+                            0.03
+                          ]
+                        }
+                      ]
+                    },
+                    "aha_md": "Perpendicular means the dot product is 0, so the vectors share nothing. Note that their lengths are irrelevant."
+                  },
+                  {
+                    "id": "t2",
+                    "prompt": "Make them point in opposite directions: cosine below −0.95.",
+                    "when": {
+                      "all": [
+                        {
+                          "var": "cos",
+                          "op": "<",
+                          "value": -0.95
+                        }
+                      ]
+                    },
+                    "aha_md": "Opposite directions give −1. Text embeddings rarely reach this in practice (the Intermediate layer explains why), but the math allows it."
+                  },
+                  {
+                    "id": "t3",
+                    "prompt": "Keep cosine above 0.95 while making one arrow at least 3× longer than the other.",
+                    "when": {
+                      "all": [
+                        {
+                          "var": "cos",
+                          "op": ">",
+                          "value": 0.95
+                        },
+                        {
+                          "var": "len_ratio",
+                          "op": ">=",
+                          "value": 3
+                        }
+                      ]
+                    },
+                    "aha_md": "Cosine didn't move while the dot product and the distance changed a lot. Cosine is **blind to length**, and that is exactly why it's the default for comparing meaning."
+                  }
+                ],
+                "params": {
+                  "a": [
+                    2,
+                    1
+                  ],
+                  "b": [
+                    1,
+                    2
+                  ]
+                }
+              }
+            },
+            {
+              "id": "blk-emb-cosine-06",
+              "block": {
+                "type": "callout",
+                "kind": "misconception",
+                "md": "Cosine similarity is **not** a probability and is **not** limited to 0…1. It ranges from −1 to 1. And scaling a vector (doubling every number) does not change its cosine with anything.",
+                "title": "“Cosine is a percentage, and bigger vectors are more similar”",
+                "misconception": "mc-cosine-range-01"
+              }
+            },
+            {
+              "id": "blk-emb-cosine-07",
+              "block": {
+                "type": "check",
+                "question": {
+                  "id": "q-cos-34-43",
+                  "kind": "numeric",
+                  "difficulty": 2,
+                  "kcs": [
+                    "kc-dot-cosine"
+                  ],
+                  "prompt_md": "Compute the cosine similarity of `[3, 4]` and `[4, 3]`. Give a decimal.",
+                  "answer": {
+                    "value": 0.96,
+                    "tolerance": 0.005,
+                    "common_wrong": [
+                      {
+                        "value": 24,
+                        "why_md": "24 is the dot product. You still need to divide by the lengths (5 × 5 = 25)."
+                      },
+                      {
+                        "value": 1,
+                        "why_md": "They aren't the same direction: `[3,4]` and `[4,3]` are mirror images about the diagonal."
+                      }
+                    ]
+                  },
+                  "hint_md": "Dot product first, then each length is a 3-4-5 triangle.",
+                  "solution_md": "Dot product $= 3\\cdot4 + 4\\cdot3 = 24$. Lengths: $\\sqrt{9+16} = 5$ each. Cosine $= 24/25 = 0.96$.",
+                  "est_seconds": 70
+                }
+              }
+            },
+            {
+              "id": "blk-emb-cosine-08",
+              "block": {
+                "type": "check",
+                "question": {
+                  "id": "q-cos-scaled",
+                  "kind": "mcq",
+                  "difficulty": 1,
+                  "kcs": [
+                    "kc-dot-cosine"
+                  ],
+                  "prompt_md": "What is the cosine similarity of `[1, 2]` and `[10, 20]`?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "md": "1",
+                      "why_md": "Right. `[10, 20]` is `[1, 2]` scaled by 10, so it points the same way. Cosine ignores length.",
+                      "correct": true
+                    },
+                    {
+                      "id": "b",
+                      "md": "0.1",
+                      "why_md": "That would be a length ratio. Cosine compares only direction.",
+                      "misconception": "mc-cosine-uses-length"
+                    },
+                    {
+                      "id": "c",
+                      "md": "50",
+                      "why_md": "50 is the dot product ($1\\cdot10 + 2\\cdot20$). Divide by the lengths ($\\sqrt5 \\cdot \\sqrt{500} = 50$) to get 1."
+                    }
+                  ],
+                  "est_seconds": 40
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "exit_ticket": [
+    "q-cp1-cos"
+  ],
+  "recap": {
+    "formula": "cos(a, b) = a·b ÷ (‖a‖ ‖b‖)",
+    "pitfall": "Cosine ignores length; an unnormalised dot product does not."
+  },
+  "depth_threads": [],
+  "anticipated_doubts": [
+    {
+      "id": "d-dot-meaning",
+      "beat": "b-cosine",
+      "question": "Why does multiply-and-add measure similarity?",
+      "match": [
+        "why multiply",
+        "dot product mean",
+        "why does dot",
+        "multiply and add",
+        "what is dot product",
+        "dot product"
+      ],
+      "answer_md": "Each product $a_i b_i$ is big and positive when **both** vectors are large in the same position, which means agreement. Opposite signs give a negative product, which means disagreement. Adding the products up gives a total agreement score across all positions.",
+      "deeper_md": "Try it with ratings. Two friends rate 3 films from −2 to +2: you `[2, −1, 1]`, your friend `[2, −2, 0]`. Multiply film by film: `4, 2, 0`. Both loved film 1 (+4), and both disliked film 2 (+2). Total 6: you agree. Now take someone with the opposite taste, `[−2, 1, −1]`: `−4, −1, −1` = −6. The dot product is “sum of agreements”.",
+      "bridge": {
+        "kind": "analogy",
+        "title": "Dot product = total agreement",
+        "md": [
+          "Think of each dimension as a **question** both vectors answer, such as *“how much about animals?”*.",
+          "- Both answer strongly yes: a large positive product, strong agreement.\n- One says yes and the other says no: a negative product, disagreement.\n- Either one says “don't care” (≈ 0): a product near 0, no evidence either way.",
+          "The dot product sums the agreement over all the questions. Cosine then divides out how *loud* each vector is (its length), so only the agreement pattern is left."
+        ],
+        "verify": {
+          "id": "q-br-dot",
+          "kind": "mcq",
+          "difficulty": 1,
+          "kcs": [
+            "kc-dot-cosine"
+          ],
+          "prompt_md": "Film ratings: you `[2, 0, -1]`, a friend `[1, 0, -2]`. Do you agree?",
+          "options": [
+            {
+              "id": "a",
+              "md": "Yes: dot = 2 + 0 + 2 = 4 > 0",
+              "why_md": "Right. You both like film 1 and both dislike film 3.",
+              "correct": true
+            },
+            {
+              "id": "b",
+              "md": "No: the numbers are different",
+              "why_md": "Agreement is about sign and direction, not identical numbers."
+            },
+            {
+              "id": "c",
+              "md": "Can't tell without lengths",
+              "why_md": "The sign of the dot product already tells you whether the direction broadly agrees. Lengths only scale it."
+            }
+          ],
+          "est_seconds": 40
+        }
+      }
+    },
+    {
+      "id": "d-why-not-euclid",
+      "beat": "b-cosine",
+      "question": "Why cosine and not just distance?",
+      "match": [
+        "why cosine",
+        "why not euclid",
+        "why not distance",
+        "euclidean",
+        "cosine instead",
+        "cosine vs"
+      ],
+      "answer_md": "Distance mixes **direction** and **length**, and for meaning we usually want direction only. A long text and a short text about the same thing can have vectors of different lengths that point the same way. Cosine sees them as identical; Euclidean distance sees them as far apart. Once all vectors are normalized to length 1 the two give the same ranking, which is why many systems normalize and then use whichever the database computes fastest.",
+      "deeper_md": "Picture two arrows from the centre of a clock, both pointing at 3 o'clock, one 2 cm long and one 10 cm long. They mean “3 o'clock” equally. Distance says they're 8 cm apart; cosine says they're identical. For meaning, the direction is what matters.",
+      "bridge": {
+        "kind": "contrast",
+        "title": "Cosine vs distance on one picture",
+        "md": [
+          "Two arrows point the same way, `[1, 1]` and `[4, 4]`:",
+          "- **Cosine** = 1.0: identical direction.\n- **Euclidean distance** = $\\sqrt{3^2+3^2} \\approx 4.24$: “far apart”.",
+          "Normalize both to length 1 and they become the same point, so the distance is 0. With unit vectors, $\\|a-b\\|^2 = 2 - 2\\cos\\theta$, so both metrics rank identically."
+        ],
+        "verify": {
+          "id": "q-br-euclid",
+          "kind": "mcq",
+          "difficulty": 1,
+          "kcs": [
+            "kc-dot-cosine",
+            "kc-metrics-normalization"
+          ],
+          "prompt_md": "`a = [2, 0]`, `b = [5, 0]`. Which statement is true?",
+          "options": [
+            {
+              "id": "a",
+              "md": "Cosine = 1, but the Euclidean distance is 3",
+              "why_md": "Right. Same direction, different lengths.",
+              "correct": true
+            },
+            {
+              "id": "b",
+              "md": "Both say the vectors are identical",
+              "why_md": "Distance sees a 3-unit gap."
+            },
+            {
+              "id": "c",
+              "md": "Cosine = 0.4 (2/5)",
+              "why_md": "Cosine ignores length.",
+              "misconception": "mc-cosine-uses-length"
+            }
+          ],
+          "est_seconds": 40
+        }
+      }
+    },
+    {
+      "id": "d-negative-cos",
+      "beat": "b-cosine",
+      "question": "What does a negative cosine mean for text?",
+      "match": [
+        "negative cosine",
+        "negative similarity",
+        "below zero",
+        "less than 0",
+        "minus"
+      ],
+      "answer_md": "Mathematically, it means the vectors point in broadly opposite directions. With most text embedding models you rarely see strongly negative values, because the vectors tend to occupy a narrow cone of the space, so even unrelated texts score above 0. Don't read −0.1 as “opposite meaning”. Read scores **relative to the model's typical range**.",
+      "deeper_md": "Opposite *meaning* (love/hate) usually isn't opposite *direction*: *I love this* and *I hate this* share a topic and a structure, so they often score fairly high. Embeddings capture what is being talked about more than what stance is taken.",
+      "bridge": {
+        "kind": "zoom-in",
+        "title": "Negative cosine ≠ opposite meaning",
+        "md": [
+          "Two facts to keep apart:",
+          "1. **Geometry:** cosine < 0 means an angle above 90°, so the arrows point away from each other.\n2. **Text models:** embeddings usually cluster in a narrow cone, so most pairs score above 0, and *love/hate* sentences can score **high** because they share a topic.",
+          "If you need sentiment, use a sentiment model or a classifier on the embeddings. Raw cosine won't give you that."
+        ],
+        "verify": {
+          "id": "q-br-negcos",
+          "kind": "mcq",
+          "difficulty": 2,
+          "kcs": [
+            "kc-dot-cosine",
+            "kc-embedding-def"
+          ],
+          "prompt_md": "*“The movie was great”* vs *“The movie was terrible”* with a typical text embedder. Expect:",
+          "options": [
+            {
+              "id": "a",
+              "md": "A fairly high positive cosine: same topic, same structure",
+              "why_md": "Right. Embeddings capture what is being discussed more than the stance.",
+              "correct": true
+            },
+            {
+              "id": "b",
+              "md": "Close to −1, because the meanings are opposite",
+              "why_md": "Opposite stance rarely means opposite direction.",
+              "misconception": "mc-similar-means-relevant"
+            },
+            {
+              "id": "c",
+              "md": "Exactly 0",
+              "why_md": "Unlikely. Both are about a movie's quality."
+            }
+          ],
+          "est_seconds": 70
+        }
+      }
+    }
+  ],
+  "problem_ideas": [
+    "Compute the cosine of [1, 2, 2] and [2, 4, 4] and explain the result",
+    "Find a pair of 2-D vectors with cosine exactly 0",
+    "Show that doubling a vector leaves its cosine with any other vector unchanged",
+    "Implement cosine_sim in plain Python and test it on orthogonal and opposite vectors",
+    "Rank three short documents for a query vector by cosine by hand",
+    "Explain when cosine and dot product give different rankings"
+  ],
+  "sources": [
+    {
+      "source": "roadmap-ai-engineer",
+      "entry": "performing-similarity-search"
+    },
+    {
+      "source": "strata-pack",
+      "entry": "basics/b-cosine"
+    },
+    {
+      "source": "sentence-transformers",
+      "entry": "semantic-textual-similarity"
+    }
+  ],
+  "provenance": {
+    "origin": "static"
+  },
+  "status": "drafted"
+}

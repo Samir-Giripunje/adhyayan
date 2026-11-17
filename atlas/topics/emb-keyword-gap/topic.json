@@ -1,0 +1,234 @@
+{
+  "schema": "adhy.topic/2",
+  "id": "emb-keyword-gap",
+  "version": 1,
+  "title": "Why keyword search misses meaning",
+  "size": "micro",
+  "est_min": 8,
+  "kcs": [
+    {
+      "id": "kc-keyword-limits",
+      "version": 1,
+      "statement": "Keyword matching compares strings, so it misses paraphrases and is fooled by shared words with a different intent."
+    }
+  ],
+  "mode_hint": "quiz",
+  "mode": "quiz",
+  "requires": [],
+  "suggests": [],
+  "confusable_with": [],
+  "introduces": [
+    "keyword search",
+    "paraphrase"
+  ],
+  "uses": [],
+  "misconceptions": [
+    {
+      "id": "mc-keyword-is-enough",
+      "statement": "If the words match, the meaning matches (and vice versa).",
+      "tags": [
+        "kc-keyword-limits"
+      ]
+    }
+  ],
+  "glossary": [],
+  "parts": [
+    {
+      "id": "emb-keyword-gap-p1",
+      "title": "The problem: computers compare strings, not meaning",
+      "beats": [
+        {
+          "id": "b-why",
+          "title": "The problem: computers compare strings, not meaning",
+          "kcs": [
+            "kc-keyword-limits"
+          ],
+          "est_minutes": 6,
+          "blocks": [
+            {
+              "id": "blk-emb-keyword-gap-01",
+              "block": {
+                "type": "predict",
+                "question": {
+                  "id": "q-predict-goa",
+                  "kind": "mcq",
+                  "difficulty": 1,
+                  "kcs": [
+                    "kc-keyword-limits"
+                  ],
+                  "prompt_md": "A travel site's search uses plain **keyword matching**: it ranks articles by how many query words they contain. A user types **cheap flights to Goa**. Which article ranks first?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "md": "“Low-cost airfare deals for Goa”",
+                      "why_md": "It shares only one word with the query: *Goa*. *Cheap* and *low-cost* are different strings, and so are *flights* and *airfare*.",
+                      "misconception": "mc-keyword-is-enough"
+                    },
+                    {
+                      "id": "b",
+                      "md": "“Cheap hotels in Goa”",
+                      "why_md": "Right. It shares two words (*cheap*, *Goa*), so it beats the article the user actually wanted. Keyword search counts matching strings. It has no idea that flights ≠ hotels or that cheap ≈ low-cost.",
+                      "correct": true
+                    },
+                    {
+                      "id": "c",
+                      "md": "They tie",
+                      "why_md": "They don't tie: *Cheap hotels in Goa* matches two query words and the airfare article matches one."
+                    }
+                  ],
+                  "est_seconds": 40
+                }
+              }
+            },
+            {
+              "id": "blk-emb-keyword-gap-02",
+              "block": {
+                "type": "prose",
+                "md": [
+                  "A computer compares text the way you would compare two passwords: character by character. *cheap* and *low-cost* share no characters, so to a keyword search they are as unrelated as *cheap* and *volcano*.",
+                  "This is called the **vocabulary mismatch problem**. In a classic study (Furnas et al., 1987), two people picked the same main word for the same object less than 20% of the time. Your users will describe the same need in words your documents don't contain."
+                ]
+              }
+            },
+            {
+              "id": "blk-emb-keyword-gap-03",
+              "block": {
+                "type": "prose",
+                "md": [
+                  "What we actually want is a way to place pieces of text somewhere, so that **text with similar meaning sits close together**: *cheap flights* next to *low-cost airfare*, *cheap hotels* a little further away, and *volcano eruption* far off.",
+                  "If we can turn each piece of text into a **position**, then “find similar meaning” becomes “find the nearest positions”. Computers are very good at that. The rest of this topic builds that idea from zero."
+                ]
+              }
+            },
+            {
+              "id": "blk-emb-keyword-gap-04",
+              "block": {
+                "type": "callout",
+                "kind": "misconception",
+                "md": "Matching words is not matching meaning. Keyword search fails in **both** directions: it misses paraphrases (*low-cost airfare*), and it is fooled by shared words with a different intent (*cheap hotels*).",
+                "title": "“If the words match, the meaning matches”",
+                "misconception": "mc-keyword-is-enough"
+              }
+            },
+            {
+              "id": "blk-emb-keyword-gap-05",
+              "block": {
+                "type": "check",
+                "question": {
+                  "id": "q-why-keyword-strength",
+                  "kind": "mcq",
+                  "difficulty": 2,
+                  "kcs": [
+                    "kc-keyword-limits"
+                  ],
+                  "prompt_md": "Keyword search is still the best tool for one of these queries. Which one?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "md": "`how do I stop my account being charged every month`",
+                      "why_md": "This is a paraphrase-heavy question. The docs probably say *cancel subscription*, so meaning-based search wins here."
+                    },
+                    {
+                      "id": "b",
+                      "md": "`E1234`, an error code copied from a log",
+                      "why_md": "Right. An exact identifier has no synonyms, and you want the documents containing exactly that string. Meaning-based search can blur `E1234` with `E1243`. That's why production systems often combine both (the Advanced layer covers hybrid search).",
+                      "correct": true
+                    },
+                    {
+                      "id": "c",
+                      "md": "`laptop won't turn on after it got wet`",
+                      "why_md": "This is a natural-language description. The docs may say *liquid damage* and *power issues*, which a keyword match would miss."
+                    }
+                  ],
+                  "hint_md": "Which query has no synonyms?",
+                  "est_seconds": 70
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "exit_ticket": [
+    "q-cp1-why"
+  ],
+  "recap": {
+    "pitfall": "Synonym lists only cover the pairs someone wrote down; matching meaning needs a representation, not a longer list."
+  },
+  "depth_threads": [],
+  "anticipated_doubts": [
+    {
+      "id": "d-synonym-list",
+      "beat": "b-why",
+      "question": "Why not just add a synonym list to keyword search?",
+      "match": [
+        "synonym",
+        "thesaurus",
+        "why not just",
+        "keyword search",
+        "stemming"
+      ],
+      "answer_md": "Teams do. Synonym lists and stemming are real, useful tools. But they only cover the pairs someone thought to write down, they ignore context (*bank* the river vs *bank* the lender), and they can't handle paraphrases where no single word maps to another (*my parcel never showed up* ↔ *delivery not received*). Embeddings learn these relationships from billions of examples instead of a hand-maintained list.",
+      "deeper_md": "Try writing the synonym list for *“I can't get into my account”*. You'd need *log in*, *sign in*, *access*, *locked out*, *password*, *credentials*, *2FA*… and every phrasing people invent tomorrow. A synonym list is a lookup table, so it can only match what's already in the table. An embedding model has *learned a space* where new phrasings land near old ones even though nobody listed them.",
+      "bridge": {
+        "kind": "contrast",
+        "title": "Synonym list vs learned meaning",
+        "md": [
+          "| | Synonym list | Embedding |\n|---|---|---|\n| Built by | people, by hand | a model, from data |\n| Covers | pairs someone wrote down | phrasings never seen before |\n| Context | none (*bank* = *bank*) | some (contextual models) |\n| Exact codes, names | perfect | blurry |",
+          "That last row is why production systems keep keyword search *and* add embeddings. The Advanced layer calls this **hybrid search**."
+        ],
+        "verify": {
+          "id": "q-br-synonyms",
+          "kind": "mcq",
+          "difficulty": 1,
+          "kcs": [
+            "kc-keyword-limits"
+          ],
+          "prompt_md": "A user types *“my parcel never showed up”*. The help article is titled *“Delivery not received”*. Which approach can connect them without anyone having anticipated this exact phrasing?",
+          "options": [
+            {
+              "id": "a",
+              "md": "A hand-written synonym list",
+              "why_md": "Only if someone listed *showed up ↔ received*, and the next user will phrase it differently again."
+            },
+            {
+              "id": "b",
+              "md": "Embedding-based semantic search",
+              "why_md": "Right. A learned space places new phrasings near related ones without a hand-written list.",
+              "correct": true
+            },
+            {
+              "id": "c",
+              "md": "Stemming (*parcels → parcel*)",
+              "why_md": "Stemming only normalizes word endings. *showed up* and *received* share no stem."
+            }
+          ],
+          "est_seconds": 40
+        }
+      }
+    }
+  ],
+  "problem_ideas": [
+    "Find two help-centre queries that share no words with the article that answers them",
+    "Explain why “car insurance quote” misses “auto insurance quote”",
+    "Rank three articles for “cheap flights to Goa” by shared words and spot the wrong winner",
+    "Show a shared word that fools keyword ranking into the wrong intent",
+    "List three paraphrases a synonym list would miss",
+    "Decide when exact keyword match beats meaning (error codes, SKUs)"
+  ],
+  "sources": [
+    {
+      "source": "roadmap-ai-engineer",
+      "entry": "what-are-embeddings"
+    },
+    {
+      "source": "strata-pack",
+      "entry": "basics/b-why"
+    }
+  ],
+  "provenance": {
+    "origin": "static"
+  },
+  "status": "drafted"
+}

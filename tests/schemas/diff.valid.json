@@ -1,0 +1,18 @@
+{
+  "id": "d1",
+  "origin": "learner",
+  "created": "2026-11-17",
+  "status": "proposed",
+  "changes": [
+    {
+      "op": "retier",
+      "topic": "t-a",
+      "from": "must",
+      "to": "optional",
+      "minutes_delta": -8,
+      "why": "already known"
+    }
+  ],
+  "route_version_after": 2,
+  "forecast_delta_weeks": -0.1
+}

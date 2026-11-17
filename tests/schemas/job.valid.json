@@ -1,0 +1,22 @@
+{
+  "id": "job-1",
+  "role": "author",
+  "kind": "lesson",
+  "topic": "t-a",
+  "inputs": {
+    "stub": {
+      "path": "atlas/topics/t-a/topic.json",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "out": "desk/jobs/job-1/out/topic.json",
+  "schema": "adhy.topic/2",
+  "gates": [
+    "G0"
+  ],
+  "lease_min": 20,
+  "priority": 1,
+  "attempt": 0,
+  "background_ok": true,
+  "created": "2026-11-17T10:00:00Z"
+}

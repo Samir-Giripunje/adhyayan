@@ -1,0 +1,57 @@
+{
+  "rule": "forecast",
+  "horizon_days": 14,
+  "s_ladder": [
+    0.4,
+    0.35,
+    0.3
+  ],
+  "s_pregate": 0.4,
+  "k_pregate": 6,
+  "hands_on_floor": 0.1,
+  "cards": "per-kc",
+  "cells": [],
+  "k_by_D": [
+    {
+      "D": 60,
+      "R": "15",
+      "s": 0.4,
+      "k": 6
+    },
+    {
+      "D": 60,
+      "R": "25%",
+      "s": 0.4,
+      "k": 6
+    },
+    {
+      "D": 120,
+      "R": "15",
+      "s": 0.4,
+      "k": 6
+    },
+    {
+      "D": 120,
+      "R": "25%",
+      "s": 0.4,
+      "k": 6
+    },
+    {
+      "D": 180,
+      "R": "15",
+      "s": 0.4,
+      "k": 6
+    },
+    {
+      "D": 180,
+      "R": "25%",
+      "s": 0.4,
+      "k": 6
+    }
+  ],
+  "validated": false,
+  "report_hash": null,
+  "findings": [
+    "Pre-gate defaults (§6.6): s = 0.40 and K = 6 for every D until step 7 runs the sim gate."
+  ]
+}

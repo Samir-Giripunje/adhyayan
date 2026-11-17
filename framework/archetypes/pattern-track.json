@@ -1,0 +1,30 @@
+{
+  "schema": "adhy.archetype/1",
+  "id": "pattern-track",
+  "unit_is": "one pattern, 3–6 pattern topics",
+  "set_share": 0.5,
+  "lesson_shape": [
+    "signals",
+    "template-and-invariant",
+    "trace",
+    "complexity",
+    "pitfalls",
+    "when-it-fails",
+    "check"
+  ],
+  "practice_sources": [
+    "warm-ups",
+    "curated-problems",
+    "generated-variant",
+    "blind-pattern"
+  ],
+  "unit_test": [
+    "unit-test-a@1",
+    "unit-test-b@1"
+  ],
+  "recall": {
+    "labels_hidden": true,
+    "stage_exams": true
+  },
+  "code_from": 1
+}

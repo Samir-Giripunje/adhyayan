@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/set.json",
+  "title": "Set manifest · adhy.set/1 (§13.9)",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "defs.json#/$defs/Id"
+    },
+    "created": {
+      "$ref": "defs.json#/$defs/DateTime"
+    },
+    "scope": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "session",
+            "today",
+            "unit",
+            "pick"
+          ]
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "defs.json#/$defs/Id"
+              },
+              "version": {
+                "type": "integer"
+              },
+              "kcs": {
+                "type": "array",
+                "items": {
+                  "$ref": "defs.json#/$defs/Id"
+                }
+              },
+              "c_t": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "id",
+              "version",
+              "kcs",
+              "c_t"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "mode",
+        "topics"
+      ],
+      "additionalProperties": false
+    },
+    "minutes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "$ref": "defs.json#/$defs/ItemId"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "hash": {
+            "type": "string",
+            "minLength": 1
+          },
+          "slot": {
+            "enum": [
+              "current",
+              "interleave",
+              "stretch",
+              "halfway"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "item",
+          "version",
+          "hash",
+          "slot",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "pending_coverage": {
+      "type": "array",
+      "items": {
+        "$ref": "defs.json#/$defs/Id"
+      }
+    },
+    "rungs_at_start": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "defs.json#/$defs/Id"
+      },
+      "additionalProperties": {
+        "$ref": "defs.json#/$defs/Rung"
+      }
+    },
+    "status": {
+      "enum": [
+        "open",
+        "submitted",
+        "abandoned"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "created",
+    "scope",
+    "minutes",
+    "seed",
+    "items",
+    "pending_coverage",
+    "rungs_at_start",
+    "status"
+  ],
+  "additionalProperties": false
+}

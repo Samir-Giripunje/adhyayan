@@ -1,0 +1,70 @@
+{
+  "schema": "adhy.unit/1",
+  "id": "emb-u1-meaning",
+  "title": "Meaning as vectors",
+  "topics": [
+    {
+      "id": "emb-keyword-gap",
+      "tier": "must",
+      "order": 1
+    },
+    {
+      "id": "emb-features",
+      "tier": "must",
+      "order": 2
+    },
+    {
+      "id": "emb-cosine",
+      "tier": "must",
+      "order": 3
+    },
+    {
+      "id": "emb-model",
+      "tier": "must",
+      "order": 4
+    },
+    {
+      "id": "emb-search",
+      "tier": "must",
+      "order": 5
+    }
+  ],
+  "status": "drafted",
+  "outcome": "Rank documents by meaning: features, cosine, embedding models and the four moves of semantic search.",
+  "bench": {
+    "id": "help-centre-25",
+    "title": "25-article help centre",
+    "description": "A 25-article help centre with real sentence-embedding vectors and 10 labelled queries."
+  },
+  "concept_map": "flowchart TD\n  emb-keyword-gap[\"1.1 Why keyword search misses meaning\"]\n  emb-features[\"1.2 Describing things with numbers\"]\n  emb-cosine[\"1.3 Dot product and cosine\"]\n  emb-model[\"1.4 What an embedding model is\"]\n  emb-search[\"1.5 Semantic search in four moves\"]\n  emb-features --> emb-cosine\n  emb-cosine --> emb-model\n  emb-model --> emb-search\n  emb-cosine --> emb-search",
+  "halfway_after": 3,
+  "confusables": [],
+  "capstone": {
+    "prompt_md": "Rank 5 articles by hand, then code top-k cosine and beat the keyword baseline on 10 labelled queries.",
+    "uses": [
+      "emb-keyword-gap",
+      "emb-features",
+      "emb-cosine",
+      "emb-model",
+      "emb-search"
+    ]
+  },
+  "lab": {
+    "exercises": [
+      "ex-cosine-worked",
+      "ex-cosine-faded",
+      "ex-topk"
+    ],
+    "checks": []
+  },
+  "interview": [],
+  "cases": [],
+  "tests": {
+    "unit": "unit-test@1",
+    "forms": [
+      "A",
+      "B"
+    ]
+  },
+  "est_min": 106
+}

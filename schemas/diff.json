@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/diff.json",
+  "title": "Diff · courses/<c>/diffs/<n>.json · adhy.diff/1 (§13.22)",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "defs.json#/$defs/Id"
+    },
+    "origin": {
+      "enum": [
+        "learner",
+        "analysis",
+        "critic",
+        "expand"
+      ]
+    },
+    "created": {
+      "$ref": "defs.json#/$defs/Date"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "accepted",
+        "edited",
+        "rejected"
+      ]
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "enum": [
+              "add",
+              "remove",
+              "move",
+              "retier",
+              "rewind",
+              "claim",
+              "deadline",
+              "outcome"
+            ]
+          },
+          "topic": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "from": {},
+          "to": {},
+          "minutes_delta": {
+            "type": "number"
+          },
+          "why": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "op",
+          "minutes_delta",
+          "why"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "route_version_after": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "forecast_delta_weeks": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "id",
+    "origin",
+    "created",
+    "status",
+    "changes",
+    "route_version_after",
+    "forecast_delta_weeks"
+  ],
+  "additionalProperties": false
+}

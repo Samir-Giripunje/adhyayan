@@ -1,0 +1,477 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/defs.json",
+  "title": "Adhyayan shared definitions (§13.0)",
+  "$defs": {
+    "Id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "ItemId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9/-]*$"
+    },
+    "BlueprintId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*(@[0-9]+)?$"
+    },
+    "BlockId": {
+      "type": "string",
+      "pattern": "^blk-[a-z0-9][a-z0-9-]*-[0-9]{2,}$"
+    },
+    "Date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "DateTime": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T"
+    },
+    "Sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "Rung": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "Tier": {
+      "enum": [
+        "must",
+        "recommended",
+        "optional"
+      ]
+    },
+    "Mode": {
+      "enum": [
+        "code",
+        "prediction",
+        "quiz"
+      ]
+    },
+    "Size": {
+      "enum": [
+        "micro",
+        "standard",
+        "big"
+      ]
+    },
+    "Kind": {
+      "enum": [
+        "single",
+        "multi",
+        "numeric",
+        "passage",
+        "assert_reason",
+        "match",
+        "order",
+        "predict_output",
+        "trace",
+        "complexity",
+        "estimate",
+        "pattern_id",
+        "case",
+        "debug",
+        "code",
+        "design",
+        "explain"
+      ]
+    },
+    "ItemClass": {
+      "enum": [
+        "mcq",
+        "predict",
+        "code",
+        "judged",
+        "parts"
+      ]
+    },
+    "Weekday": {
+      "enum": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+      ]
+    },
+    "Target": {
+      "enum": [
+        "interview",
+        "job",
+        "exam",
+        "project",
+        "curious"
+      ]
+    },
+    "Level": {
+      "enum": [
+        "new",
+        "some",
+        "rusty",
+        "strong"
+      ]
+    },
+    "Depth": {
+      "enum": [
+        "survey",
+        "working",
+        "deep"
+      ]
+    },
+    "Archetype": {
+      "enum": [
+        "concept",
+        "field",
+        "pattern-track",
+        "tool",
+        "syllabus"
+      ]
+    },
+    "SourceKind": {
+      "enum": [
+        "roadmap.sh",
+        "syllabus",
+        "toc",
+        "sheet",
+        "docs",
+        "pack",
+        "model-prior"
+      ]
+    },
+    "Cause": {
+      "enum": [
+        "disputed",
+        "time",
+        "misconception",
+        "forgot",
+        "silly",
+        "concept-gap",
+        "unknown"
+      ]
+    },
+    "Source": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "entry": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "source",
+        "entry"
+      ],
+      "additionalProperties": false
+    },
+    "Rubric": {
+      "type": "object",
+      "properties": {
+        "criteria": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "defs.json#/$defs/Id"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              },
+              "weight": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "id",
+              "text",
+              "weight"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "quotes_required": {
+          "const": true
+        }
+      },
+      "required": [
+        "criteria",
+        "quotes_required"
+      ],
+      "additionalProperties": false
+    },
+    "Why": {
+      "type": "object",
+      "properties": {
+        "rule": {
+          "enum": [
+            "outcome-closure",
+            "score",
+            "pick-default",
+            "llm-only-cap",
+            "learner"
+          ]
+        },
+        "outcome": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "via": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.json#/$defs/Id"
+          }
+        },
+        "score": {
+          "type": "number"
+        },
+        "terms": {
+          "type": "object",
+          "properties": {
+            "spine": {
+              "type": "number"
+            },
+            "support": {
+              "type": "number"
+            },
+            "fanout": {
+              "type": "number"
+            },
+            "lens": {
+              "type": "number"
+            },
+            "lens_reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "spine",
+            "support",
+            "fanout",
+            "lens",
+            "lens_reason"
+          ],
+          "additionalProperties": false
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.json#/$defs/Id"
+          }
+        }
+      },
+      "required": [
+        "rule",
+        "sources"
+      ],
+      "additionalProperties": false
+    },
+    "FsrsCard": {
+      "type": "object",
+      "properties": {
+        "due": {
+          "$ref": "defs.json#/$defs/DateTime"
+        },
+        "stability": {
+          "type": "number"
+        },
+        "difficulty": {
+          "type": "number"
+        },
+        "elapsed_days": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scheduled_days": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "learning_steps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lapses": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "state": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "last_review": {
+          "$ref": "defs.json#/$defs/DateTime"
+        }
+      },
+      "required": [
+        "due",
+        "stability",
+        "difficulty",
+        "elapsed_days",
+        "scheduled_days",
+        "learning_steps",
+        "reps",
+        "lapses",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "Outcome": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observable": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "observable"
+      ],
+      "additionalProperties": false
+    },
+    "Exclusion": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "why": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "text",
+        "why"
+      ],
+      "additionalProperties": false
+    },
+    "Fork": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string",
+          "minLength": 1
+        },
+        "chosen": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "cards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "defs.json#/$defs/Id"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "stages": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "stages"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 2,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "question",
+        "chosen",
+        "cards"
+      ],
+      "additionalProperties": false
+    },
+    "Groups": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "defs.json#/$defs/Id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "pick": {
+            "const": 1
+          },
+          "of": {
+            "type": "array",
+            "items": {
+              "$ref": "defs.json#/$defs/Id"
+            },
+            "minItems": 1
+          },
+          "default": {
+            "$ref": "defs.json#/$defs/Id"
+          }
+        },
+        "required": [
+          "pick",
+          "of",
+          "default"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "ByMonth": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "topics_per_day": {
+            "type": "number"
+          },
+          "review_min": {
+            "type": "number"
+          },
+          "test_min": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "month",
+          "topics_per_day",
+          "review_min",
+          "test_min"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

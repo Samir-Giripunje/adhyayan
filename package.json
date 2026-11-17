@@ -11,6 +11,7 @@
     "test:smoke": "node --test --test-concurrency=1 \"tests/smoke/**/*.test.js\""
   },
   "devDependencies": {
+    "ajv": "8.17.1",
     "playwright": "1.48.2"
   }
 }

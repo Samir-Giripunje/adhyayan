@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/sheet.json",
+  "title": "Sheet · sheets/<id>.json · adhy.sheet/1 (§13.12)",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "defs.json#/$defs/Id"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_url": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "fetched": {
+      "$ref": "defs.json#/$defs/Date"
+    },
+    "categories": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z]+:[a-z0-9-]+$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "platform": {
+            "type": "string",
+            "minLength": 1
+          },
+          "number": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "difficulty_label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "lists": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "defs.json#/$defs/Id"
+                },
+                "version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "section": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "pos": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "id",
+                "version",
+                "section",
+                "pos"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          },
+          "patterns": {
+            "type": "array",
+            "items": {
+              "$ref": "defs.json#/$defs/Id"
+            }
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "defs.json#/$defs/Id"
+            }
+          },
+          "rung": {
+            "$ref": "defs.json#/$defs/Rung"
+          },
+          "est_min": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "gist": {
+            "type": "string",
+            "pattern": "^\\S+(\\s+\\S+){0,11}$"
+          },
+          "hints": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "text_policy": {
+            "const": "link-only"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "url",
+          "platform",
+          "number",
+          "difficulty_label",
+          "lists",
+          "patterns",
+          "topics",
+          "rung",
+          "est_min",
+          "gist",
+          "hints",
+          "text_policy"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "source_url",
+    "version",
+    "fetched",
+    "categories",
+    "problems"
+  ],
+  "additionalProperties": false
+}

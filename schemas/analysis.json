@@ -1,0 +1,312 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/analysis.json",
+  "title": "Analysis · adhy.analysis/1 (§13.11)",
+  "type": "object",
+  "properties": {
+    "attempt": {
+      "$ref": "defs.json#/$defs/Id"
+    },
+    "paper_kind": {
+      "type": "string",
+      "minLength": 1
+    },
+    "score": {
+      "type": "object",
+      "properties": {
+        "correct": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "items": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "attempted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minutes": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "correct",
+        "items",
+        "attempted",
+        "minutes"
+      ],
+      "additionalProperties": false
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "full": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.json#/$defs/Id"
+          }
+        },
+        "sampled": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.json#/$defs/Id"
+          }
+        }
+      },
+      "required": [
+        "full",
+        "sampled"
+      ],
+      "additionalProperties": false
+    },
+    "by_topic": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "correct": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "wrong": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "time_ratio": {
+            "type": "number"
+          },
+          "evidence_change": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic",
+          "n",
+          "correct",
+          "wrong",
+          "skipped",
+          "time_ratio",
+          "evidence_change"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "by_rung": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[1-5]$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "n": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "correct": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "n",
+          "correct"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "by_kind": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "defs.json#/$defs/Kind"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "n": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "correct": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "n",
+          "correct"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "review_pass": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "$ref": "defs.json#/$defs/ItemId"
+          },
+          "correct": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "item",
+          "correct"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "losses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "$ref": "defs.json#/$defs/ItemId"
+          },
+          "suggested": {
+            "$ref": "defs.json#/$defs/Cause"
+          },
+          "confirmed": {
+            "$ref": "defs.json#/$defs/Cause"
+          },
+          "signals": {
+            "type": "object",
+            "properties": {
+              "tag": {
+                "$ref": "defs.json#/$defs/Id"
+              },
+              "reattempt": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "recall": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "time_ratio": {
+                "type": "number"
+              },
+              "confidence": {
+                "enum": [
+                  "sure",
+                  "think",
+                  "guess"
+                ]
+              }
+            },
+            "required": [
+              "reattempt",
+              "recall",
+              "time_ratio",
+              "confidence"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "item",
+          "suggested",
+          "signals"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "recognition": {
+      "type": "object",
+      "properties": {
+        "accuracy": {
+          "type": "number"
+        },
+        "by_pattern": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "additionalProperties": {
+            "type": "number"
+          }
+        }
+      },
+      "required": [
+        "accuracy",
+        "by_pattern"
+      ],
+      "additionalProperties": false
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "target": {
+            "type": "string"
+          },
+          "minutes": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "auto": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "target",
+          "minutes",
+          "reason",
+          "auto"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 3
+    },
+    "diff": {
+      "$ref": "defs.json#/$defs/Id"
+    },
+    "narrative_md": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "attempt",
+    "paper_kind",
+    "score",
+    "coverage",
+    "by_topic",
+    "by_rung",
+    "by_kind",
+    "review_pass",
+    "losses",
+    "actions",
+    "narrative_md"
+  ],
+  "additionalProperties": false
+}

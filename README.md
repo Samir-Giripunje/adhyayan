@@ -19,6 +19,10 @@ No build step: plain ES modules plus pinned CDN libraries. The first load needs 
 | `topics/` | Strata content, rendered through `app/core/legacy.js`. |
 | `tests/core/` | `node --test` unit tests; every `app/core` module has one. |
 | `tests/smoke/` | Playwright smoke tests driven from `node --test`. |
+| `schemas/` | §13 as JSON Schema 2020-12; `tests/schemas/` has a valid and an invalid fixture for each. |
+| `framework/` | Kind profiles, archetypes, admission (pre-gate), visual fallback. |
+| `atlas/topics/`, `courses/` | Topics with items and sealed forms; compiled courses with their compile inputs, units and migrations. |
+| `tools/adhy.mjs` | `validate [--course id] [--phase S,U,T]` · `migrate-strata`. |
 
 Everything marked **MOCK** on screen (tutor answers, interview judging, sealing) is a prototype stand-in.
 Strata's own docs (`DESIGN.md`, `AUTHORING.md`) describe the base this grew from.

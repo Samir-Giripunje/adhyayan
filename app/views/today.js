@@ -10,7 +10,7 @@ export function TodayPage() {
   useEffect(() => setCtx({ topic: content.primary, layer: null, beat: null, beatTitle: '', section: 'Today', selection: '' }), []);
   const day = today();
   const lv = levelFor(derived.xp);
-  const wk = weekly(derived, t, state.settings.weeklyTarget);
+  const wk = weekly(derived, t, state.settings.weekly_target);
   const quests = todayQuests(derived, content, t, day);
   const topic = content.topics[content.primary];
   const ev = topicEvidence(derived, topic.id);
@@ -29,7 +29,7 @@ export function TodayPage() {
   return html`<div class="page today">
     <section class="today-hero">
       <div>
-        <div class="kicker">${new Date(t).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${state.settings.clockOffsetDays ? html` · <span class="demo-clock">demo clock +${state.settings.clockOffsetDays}d</span>` : ''}</div>
+        <div class="kicker">${new Date(t).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${state.settings.clock_offset_days ? html` · <span class="demo-clock">demo clock +${state.settings.clock_offset_days}d</span>` : ''}</div>
         <h1 class="display">${greet}.</h1>
         <p class="lede">${derived.ledger.length === 0 ? html`Start at the bedrock: <a href=${`#/t/${topic.id}/basics`}>${topic.title}, Layer 1</a>. Every layer is built on the one below.` : html`${quests.length} things worth doing today, in order. Each has a reason.`}</p>
       </div>

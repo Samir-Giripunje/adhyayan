@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/archetype.json",
+  "title": "Archetype · framework/archetypes/<a>.json · adhy.archetype/1 (§13.24)",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "adhy.archetype/1"
+    },
+    "id": {
+      "$ref": "defs.json#/$defs/Archetype"
+    },
+    "unit_is": {
+      "type": "string",
+      "minLength": 1
+    },
+    "set_share": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1
+    },
+    "lesson_shape": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "practice_sources": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "unit_test": {
+      "type": "array",
+      "items": {
+        "$ref": "defs.json#/$defs/BlueprintId"
+      },
+      "minItems": 1
+    },
+    "recall": {
+      "type": "object",
+      "properties": {
+        "labels_hidden": {
+          "type": "boolean"
+        },
+        "stage_exams": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "labels_hidden",
+        "stage_exams"
+      ],
+      "additionalProperties": false
+    },
+    "code_from": {
+      "$ref": "defs.json#/$defs/Rung"
+    },
+    "kinds_allowed": {
+      "type": "array",
+      "items": {
+        "$ref": "defs.json#/$defs/Kind"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "unit_is",
+    "set_share",
+    "lesson_shape",
+    "practice_sources",
+    "unit_test",
+    "recall",
+    "code_from"
+  ],
+  "additionalProperties": false
+}

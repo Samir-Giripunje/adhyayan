@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/profiles.json",
+  "title": "Profiles · framework/profiles.json · adhy.profiles/1 (§13.24)",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "adhy.profiles/1"
+    },
+    "paper_factor": {
+      "const": 0.85
+    },
+    "analysis_share": {
+      "const": 0.25
+    },
+    "kinds": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "defs.json#/$defs/Kind"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "class": {
+            "$ref": "defs.json#/$defs/ItemClass"
+          },
+          "minutes": {
+            "type": "number"
+          },
+          "xp_est": {
+            "type": "number"
+          },
+          "renderer": {
+            "enum": [
+              "choice",
+              "value",
+              "order",
+              "match",
+              "grid",
+              "parts",
+              "code",
+              "text"
+            ]
+          },
+          "match": {
+            "enum": [
+              "key",
+              "tolerance",
+              "sequence",
+              "rows",
+              "cells",
+              "tests",
+              "rubric"
+            ]
+          },
+          "min_rung": {
+            "$ref": "defs.json#/$defs/Rung"
+          },
+          "band": {
+            "type": "array",
+            "items": {
+              "$ref": "defs.json#/$defs/Rung"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "required": [
+          "class",
+          "minutes",
+          "xp_est",
+          "renderer",
+          "match"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "paper_factor",
+    "analysis_share",
+    "kinds"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "q-proof1-same-model",
+    "version": 1,
+    "family": "q-proof1-same-model",
+    "kind": "single",
+    "class": "mcq",
+    "scaffold": "independent",
+    "level": 2,
+    "topic": "emb-search",
+    "kcs": [
+      "kc-search-pipeline",
+      "kc-embedding-def"
+    ],
+    "use": "test",
+    "origin": "static",
+    "seal": "sealed",
+    "form": "A",
+    "est_seconds": 60,
+    "prompt_md": "A colleague proposes embedding queries with a newer, “compatible” 1,536-d model while the index stays on the old 1,536-d model. You say:",
+    "options": [
+      {
+        "id": "a",
+        "md": "No: different models mean different spaces. Re-embed the corpus first",
+        "correct": true,
+        "why_md": "Right."
+      },
+      {
+        "id": "b",
+        "md": "Fine, the dimensions match",
+        "why_md": "Equal dimensions don't make the spaces compatible.",
+        "misconception": "mc-mix-models"
+      },
+      {
+        "id": "c",
+        "md": "Fine if we use Euclidean distance",
+        "why_md": "The metric can't align two spaces."
+      }
+    ],
+    "hints": [
+      "Which idea applies? Embed documents offline, embed the query with the same model, rank by similarity, return the top-k.",
+      "Right."
+    ],
+    "solution_md": "Right.",
+    "provenance": {
+      "origin": "migrated",
+      "from": "embeddings@strata"
+    }
+  }
+]

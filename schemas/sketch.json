@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/sketch.json",
+  "title": "Sketch · courses/<c>/sketch.json · adhy.sketch/1 (§13.20)",
+  "type": "object",
+  "properties": {
+    "course": {
+      "$ref": "defs.json#/$defs/Id"
+    },
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "$ref": "defs.json#/$defs/Outcome"
+      },
+      "minItems": 1,
+      "maxItems": 7
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provisional": {
+            "type": "boolean"
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "defs.json#/$defs/Id"
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "topics": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "topics"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "provisional",
+          "units"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "tiers": {
+      "type": "object",
+      "properties": {
+        "must": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recommended": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "optional": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dropped": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "must",
+        "recommended",
+        "optional",
+        "dropped"
+      ],
+      "additionalProperties": false
+    },
+    "out_of_scope": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "why": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "title",
+          "why"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "badge": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "badge"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "forecast": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "enum": [
+            "estimate",
+            "gate"
+          ]
+        },
+        "median_weeks": {
+          "type": "number"
+        },
+        "p90_weeks": {
+          "type": "number"
+        },
+        "binding": {
+          "enum": [
+            "time",
+            "tests",
+            "reviews",
+            "ceiling",
+            "guard"
+          ]
+        },
+        "by_month": {
+          "$ref": "defs.json#/$defs/ByMonth"
+        }
+      },
+      "required": [
+        "source",
+        "median_weeks",
+        "p90_weeks",
+        "binding",
+        "by_month"
+      ],
+      "additionalProperties": false
+    },
+    "budget_note": {
+      "type": "string"
+    },
+    "diffs": {
+      "type": "array",
+      "items": {
+        "$ref": "defs.json#/$defs/Id"
+      }
+    },
+    "lints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^L[0-9]+$"
+          },
+          "level": {
+            "enum": [
+              "block",
+              "warn"
+            ]
+          },
+          "target": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "level",
+          "target"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "course",
+    "outcomes",
+    "stages",
+    "tiers",
+    "out_of_scope",
+    "sources",
+    "forecast",
+    "diffs",
+    "lints"
+  ],
+  "additionalProperties": false
+}

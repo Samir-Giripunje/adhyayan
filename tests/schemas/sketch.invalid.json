@@ -1,0 +1,53 @@
+{
+  "course": "demo",
+  "outcomes": [
+    {
+      "id": "o1",
+      "text": "Do",
+      "observable": "done"
+    }
+  ],
+  "stages": [
+    {
+      "id": "st",
+      "title": "Stage",
+      "provisional": false,
+      "units": [
+        {
+          "id": "demo-u1-x",
+          "title": "X",
+          "topics": 3
+        }
+      ]
+    }
+  ],
+  "tiers": {
+    "must": 3,
+    "recommended": 0,
+    "optional": 0,
+    "dropped": 0
+  },
+  "out_of_scope": [],
+  "sources": [
+    {
+      "id": "s1",
+      "badge": "docs"
+    }
+  ],
+  "forecast": {
+    "source": "guess",
+    "median_weeks": 2.5,
+    "p90_weeks": 3,
+    "binding": "time",
+    "by_month": [
+      {
+        "month": 1,
+        "topics_per_day": 1.2,
+        "review_min": 6,
+        "test_min": 12
+      }
+    ]
+  },
+  "diffs": [],
+  "lints": []
+}

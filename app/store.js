@@ -1,36 +1,52 @@
 import { fold, levelFor, RULES_VERSION, dayKey } from './core/rules.js';
+import { migrateProgress, STORAGE } from './core/migrate.js';
 import { DAY_MS, uid, useState, useEffect } from './lib.js';
 
-const KEY = 'strata.progress.v1';
-const FORMAT = 'strata.progress/1';
+const KEY = STORAGE.to_key;
+const FORMAT = STORAGE.to_format;
+const newDevice = () => uid('dev');
 
 const defaults = () => ({
   format: FORMAT,
+  device: newDevice(),
+  seq: 0,
   created: Date.now(),
   events: [],
+  cards: {},
   notes: {},
   drafts: {},
-  settings: { theme: 'system', plain: false, weeklyTarget: 4, clockOffsetDays: 0, tutor: 'claude-code', reducedMotion: false },
+  settings: { theme: 'system', plain: false, clock_offset_days: 0, worker: 'on', weekly_target: 4, tutor: 'claude-code', reduced_motion: false },
 });
+
+function hydrate(s) {
+  const d = defaults();
+  return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) } };
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      return s.format === FORMAT ? hydrate(s) : defaults();
+    }
+    const legacy = localStorage.getItem(STORAGE.from_key);
+    if (legacy) {
+      const migrated = hydrate(migrateProgress(JSON.parse(legacy), { device: newDevice(), now: Date.now() }));
+      localStorage.setItem(KEY, JSON.stringify(migrated));
+      return migrated;
+    }
+  } catch (e) {
+    console.warn('progress load failed', e);
+  }
+  return defaults();
+}
 
 let state = load();
 let content = null;
 let derived = null;
 const subs = new Set();
 const celebrationSubs = new Set();
-
-function load() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return defaults();
-    const s = JSON.parse(raw);
-    if (s.format !== FORMAT) return defaults();
-    const d = defaults();
-    return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) } };
-  } catch {
-    return defaults();
-  }
-}
 
 let saveTimer = null;
 let dirty = false;
@@ -53,7 +69,7 @@ window.addEventListener('storage', (e) => {
   notify();
 });
 
-export const now = () => Date.now() + (state.settings.clockOffsetDays || 0) * DAY_MS;
+export const now = () => Date.now() + (state.settings.clock_offset_days || 0) * DAY_MS;
 export const today = () => dayKey(now());
 
 export function setContent(c) { content = c; recompute(); }
@@ -78,7 +94,9 @@ export function useStore() {
 }
 
 export function emit(type, payload = {}) {
-  const ev = { id: uid('ev'), t: now(), type, rules: RULES_VERSION, ...payload };
+  const t = now();
+  state.seq = (state.seq || 0) + 1;
+  const ev = { v: 1, id: uid('ev'), dev: state.device, seq: state.seq, ts: t, day: dayKey(t), t, type, rules: RULES_VERSION, ...payload };
   const before = derived;
   state.events.push(ev);
   recompute();
@@ -104,7 +122,7 @@ function celebrate(before, after, ev) {
 export function setSetting(k, v) {
   state.settings[k] = v;
   persist();
-  if (k === 'clockOffsetDays') recompute();
+  if (k === 'clock_offset_days') recompute();
   notify();
 }
 
@@ -128,10 +146,10 @@ export function exportProgress() {
 }
 
 export function importProgress(text) {
-  const s = JSON.parse(text);
-  if (s.format !== FORMAT || !Array.isArray(s.events)) throw new Error(`Not a ${FORMAT} file`);
-  const d = defaults();
-  state = { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) } };
+  let s = JSON.parse(text);
+  if (s.format === STORAGE.from_format) s = migrateProgress(s, { device: state.device, now: Date.now() });
+  if (s.format !== FORMAT || !Array.isArray(s.events)) throw new Error(`Not a ${FORMAT} or ${STORAGE.from_format} file`);
+  state = hydrate(s);
   delete state.exported;
   forceSave();
   recompute();
@@ -142,7 +160,7 @@ export function importProgress(text) {
 export function resetProgress() {
   const keep = state.settings;
   state = defaults();
-  state.settings = { ...keep, clockOffsetDays: 0 };
+  state.settings = { ...keep, clock_offset_days: 0 };
   forceSave();
   recompute();
   notify();

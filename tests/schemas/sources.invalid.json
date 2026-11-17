@@ -1,0 +1,24 @@
+{
+  "entries": [
+    {
+      "id": "s1",
+      "kind": "docs",
+      "ref": "https://example.org",
+      "fetched": "2026-11-17",
+      "sha256": "not-a-hash",
+      "sections": [
+        {
+          "id": "x",
+          "title": "X",
+          "order": 1,
+          "entries": [
+            {
+              "id": "a",
+              "title": "A"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

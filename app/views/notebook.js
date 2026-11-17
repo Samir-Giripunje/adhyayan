@@ -3,6 +3,8 @@ import { emit, useStore, exportProgress, importProgress, resetProgress, now } fr
 import { LAYER_META } from '../core/rules.js';
 import { validators } from '../content.js';
 import { topicStats, AUTHORING_MINIMUMS } from '../core/legacy.js';
+import { lint, blocking } from '../core/lint.js';
+import { courseIds, loadCourseBundle, browserValidator } from '../course-loader.js';
 import { WIDGETS } from '../widgets.js';
 import { Empty, Modal } from './ui.js';
 import { setCtx, jumpToBridge, openTutor } from './tutor.js';
@@ -143,6 +145,7 @@ function Contract() {
       ${rows.map((r) => html`<tr><td>${r.t.title} <code>${r.t.id}.json</code></td><td><span class="chip">${r.t.status}</span></td><td>${r.ok === null ? 'validator unavailable (offline?)' : r.ok ? html`<span class="ok-text"><${Icon} name="check" size=${13} /> valid</span>` : html`<span class="bad-text">${r.errors.length} errors</span><pre class="json small">${r.errors.slice(0, 6).map((e) => `${e.instancePath} ${e.message}`).join('\n')}</pre>`}</td></tr>`)}
       ${content.loadErrors.map((e) => html`<tr><td><code>${e.file}</code></td><td>—</td><td class="bad-text">${e.error}</td></tr>`)}
     </tbody></table>
+    <${CourseValidation} />
     <h3>Depth minimums for a full topic (from AUTHORING.md)</h3>
     <table class="contract-table"><thead><tr><th>Rule</th><th>Minimum</th><th>${sample.title}</th></tr></thead><tbody>
       ${AUTHORING_MINIMUMS.map((m) => html`<tr><td>${m.label}</td><td>${m.min}</td><td class=${st[m.key] >= m.min ? 'ok-text' : 'bad-text'}>${st[m.key]} ${st[m.key] >= m.min ? '✓' : '✗'}</td></tr>`)}
@@ -153,4 +156,30 @@ function Contract() {
       ${Object.entries(WIDGETS).map(([id, w]) => html`<tr><td><code>${id}</code></td><td class="small">${Object.entries(w.vars).map(([k, d]) => html`<div><code>${k}</code>: ${d}</div>`)}</td><td class="small">${w.params}</td></tr>`)}
     </tbody></table>
   </div>`;
+}
+
+function CourseValidation() {
+  const [report, setReport] = useState(null);
+  useEffect(() => {
+    (async () => {
+      const v = await browserValidator();
+      const out = [];
+      for (const id of await courseIds()) {
+        const b = await loadCourseBundle(id);
+        const schemaErrors = [['course', b.course], ...Object.values(b.units).map((u) => ['unit', u]), ...Object.values(b.topics).map((t) => ['topic', t])].flatMap(([k, d]) => v(k, d));
+        const results = lint(b);
+        out.push({ id, title: b.course.title, results, blocking: blocking(results).length, schemaErrors });
+      }
+      setReport(out);
+    })().catch((e) => setReport({ error: String(e.message || e) }));
+  }, []);
+  if (!report) return html`<p class="small muted">Validating courses…</p>`;
+  if (report.error) return html`<p class="bad-text">${report.error}</p>`;
+  return html`<div data-testid="course-validation">${report.map((r) => html`
+    <h3>Course validation: ${r.title}</h3>
+    <p class="small muted">The same <code>app/core/lint.js</code> that <code>node tools/adhy.mjs validate</code> runs: schema shape, then lints L1–L23 by phase.</p>
+    <p><b class=${r.blocking || r.schemaErrors.length ? 'bad-text' : 'ok-text'} data-testid="blocking-count">${r.blocking} blocking</b> · ${r.schemaErrors.length} schema errors</p>
+    <table class="contract-table"><thead><tr><th>Lint</th><th>Phase</th><th>Result</th><th>Detail</th></tr></thead><tbody>
+      ${r.results.map((x) => html`<tr><td><code>${x.id}</code> ${x.rule}</td><td>${x.phase}</td><td class=${x.result === 'fail' ? 'bad-text' : x.result === 'pass' ? 'ok-text' : 'muted'}>${x.result}</td><td class="small">${x.detail}</td></tr>`)}
+    </tbody></table>`)}</div>`;
 }

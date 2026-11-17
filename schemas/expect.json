@@ -1,0 +1,266 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/expect.json",
+  "title": "Golden expectations · tests/golden/<case>/expect.json (§13.24)",
+  "type": "object",
+  "properties": {
+    "order": {
+      "type": "array",
+      "items": {
+        "$ref": "defs.json#/$defs/Id"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "units": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "defs.json#/$defs/Id"
+            },
+            "minItems": 1
+          },
+          "route_topics": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "kcs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "halfway_after": {
+            "oneOf": [
+              {
+                "$ref": "defs.json#/$defs/Id"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "topics",
+          "route_topics",
+          "kcs",
+          "halfway_after"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "defs.json#/$defs/Id"
+            },
+            "minItems": 1
+          },
+          "must": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recommended": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "optional": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "route_kcs": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "units",
+          "must",
+          "recommended",
+          "optional",
+          "route_kcs"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "modes": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "object",
+          "properties": {
+            "topics": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "kcs": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "topics",
+            "kcs"
+          ],
+          "additionalProperties": false
+        },
+        "prediction": {
+          "type": "object",
+          "properties": {
+            "topics": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "kcs": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "topics",
+            "kcs"
+          ],
+          "additionalProperties": false
+        },
+        "quiz": {
+          "type": "object",
+          "properties": {
+            "topics": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "kcs": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "topics",
+            "kcs"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "code",
+        "prediction",
+        "quiz"
+      ],
+      "additionalProperties": false
+    },
+    "closed_form": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "D": {
+            "type": "integer"
+          },
+          "days": {
+            "type": "integer"
+          },
+          "s": {
+            "type": "number"
+          },
+          "weeks": {
+            "type": "number"
+          },
+          "binding": {
+            "enum": [
+              "time",
+              "tests"
+            ]
+          }
+        },
+        "required": [
+          "D",
+          "days",
+          "s",
+          "weeks",
+          "binding"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "recall_projection": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "after_unit": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "c": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "merged_into": {
+            "$ref": "defs.json#/$defs/Id"
+          }
+        },
+        "required": [
+          "after_unit",
+          "c"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "lints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^L[0-9]+$"
+          },
+          "result": {
+            "enum": [
+              "pass",
+              "warn",
+              "fail"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "result",
+          "detail"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "order",
+    "units",
+    "stages",
+    "modes",
+    "closed_form",
+    "recall_projection",
+    "lints"
+  ],
+  "additionalProperties": false
+}

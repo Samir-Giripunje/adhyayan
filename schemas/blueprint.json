@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/blueprint.json",
+  "title": "Blueprint · adhy.blueprint/1 (§13.8)",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "defs.json#/$defs/BlueprintId"
+    },
+    "kind": {
+      "enum": [
+        "unit",
+        "retest",
+        "lab-check",
+        "weekly",
+        "recall",
+        "stage",
+        "final",
+        "mock",
+        "interview",
+        "placement"
+      ]
+    },
+    "scope_rule": {
+      "type": "string",
+      "minLength": 1
+    },
+    "contracts": {
+      "enum": [
+        "concept",
+        "code",
+        "retained",
+        "sampled",
+        "mixed"
+      ]
+    },
+    "budget_class": {
+      "enum": [
+        "protected",
+        "proof",
+        "room"
+      ]
+    },
+    "level_shares": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[1-5]$"
+      },
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "l4_max_share": {
+      "type": "number"
+    },
+    "kinds_min_distinct": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "classes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "order": {
+      "enum": [
+        "easy-first",
+        "shuffled"
+      ]
+    },
+    "labels_hidden": {
+      "type": "boolean"
+    },
+    "older_share_min": {
+      "type": "number"
+    },
+    "sampled_max_share": {
+      "type": "number"
+    },
+    "audit_claims": {
+      "type": "boolean"
+    },
+    "forms": {
+      "enum": [
+        1,
+        2
+      ]
+    },
+    "split": {
+      "const": "by-topic"
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "scope_rule",
+    "contracts",
+    "budget_class",
+    "kinds_min_distinct",
+    "sections",
+    "order",
+    "labels_hidden",
+    "audit_claims",
+    "forms",
+    "split"
+  ],
+  "additionalProperties": false
+}

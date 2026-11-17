@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/lab.json",
+  "title": "Lab · courses/<c>/units/<u>.lab.json · adhy.lab/1 (§13.24)",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "adhy.lab/1"
+    },
+    "exercises": {
+      "type": "array",
+      "items": {
+        "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/exercise"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "exercises"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,21 @@
+{
+  "id": "unit-test@1",
+  "kind": "unit",
+  "scope_rule": "route topics of the unit",
+  "contracts": "concept",
+  "budget_class": "proof",
+  "kinds_min_distinct": 4,
+  "sections": [
+    {
+      "name": "A",
+      "classes": [
+        "mcq"
+      ]
+    }
+  ],
+  "order": "easy-first",
+  "labels_hidden": false,
+  "audit_claims": false,
+  "forms": 3,
+  "split": "by-topic"
+}

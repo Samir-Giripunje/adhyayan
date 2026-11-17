@@ -1,0 +1,27 @@
+{
+  "schema": "adhy.archetype/1",
+  "id": "tool",
+  "unit_is": "one task or milestone",
+  "set_share": 0.4,
+  "lesson_shape": [
+    "goal",
+    "command",
+    "what-happened",
+    "why",
+    "pitfall",
+    "check"
+  ],
+  "practice_sources": [
+    "labs",
+    "predict-output",
+    "debug"
+  ],
+  "unit_test": [
+    "unit-test@1"
+  ],
+  "recall": {
+    "labels_hidden": false,
+    "stage_exams": false
+  },
+  "code_from": 1
+}

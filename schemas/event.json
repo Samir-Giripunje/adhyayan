@@ -1,0 +1,1536 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/event.json",
+  "title": "Ledger event · engine envelope {v,id,dev,seq,ts,day} (§13.10)",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "study.encounter"
+        },
+        "topic": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "topic_version": {
+          "type": "integer"
+        },
+        "part": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "kcs": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.json#/$defs/Id"
+          }
+        },
+        "minutes": {
+          "type": "number"
+        },
+        "source": {
+          "const": "lesson"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "topic",
+        "topic_version",
+        "part",
+        "kcs",
+        "minutes",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "study.claim"
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "minItems": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "const": "external"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "topics",
+        "text",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "plan.day"
+        },
+        "D_day": {
+          "type": "integer"
+        },
+        "R": {
+          "type": "integer"
+        },
+        "R_day": {
+          "type": "integer"
+        },
+        "s": {
+          "type": "number"
+        },
+        "h": {
+          "type": "integer"
+        },
+        "K": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "minLength": 1
+              },
+              "ref": {
+                "type": "string"
+              },
+              "min": {
+                "type": "number"
+              },
+              "why": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "kind",
+              "ref",
+              "min",
+              "why"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "admitted": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.json#/$defs/Id"
+          }
+        },
+        "binding": {
+          "enum": [
+            "time",
+            "ceiling",
+            "forecast",
+            "guard",
+            "guard-floor",
+            "first-topic",
+            "closed"
+          ]
+        },
+        "deferred_min": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "D_day",
+        "R",
+        "R_day",
+        "s",
+        "h",
+        "K",
+        "items",
+        "admitted",
+        "binding",
+        "deferred_min"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "plan.sitting"
+        },
+        "T_s": {
+          "type": "integer"
+        },
+        "from_item": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "to_item": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "T_s",
+        "from_item",
+        "to_item"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "keep_going"
+        },
+        "minutes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "minutes"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "review.more"
+        },
+        "n": {
+          "type": "integer"
+        },
+        "minutes": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "n",
+        "minutes"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "hold"
+        },
+        "kc": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "topic": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "slot": {
+          "$ref": "defs.json#/$defs/Date"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "kc",
+        "topic",
+        "slot"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "budget.change"
+        },
+        "D_day": {
+          "type": "integer"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "D_day",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "set.frozen"
+        },
+        "manifest": {
+          "$ref": "set.json"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "manifest"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "set.submitted"
+        },
+        "set": {
+          "$ref": "defs.json#/$defs/Id"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "set"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "paper.created"
+        },
+        "attempt": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "blueprint": {
+          "$ref": "defs.json#/$defs/BlueprintId"
+        },
+        "manifest": {
+          "type": "object",
+          "properties": {
+            "topics": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "$ref": "defs.json#/$defs/Id"
+                  },
+                  "qualification": {
+                    "enum": [
+                      "concept",
+                      "code",
+                      "retained",
+                      "sampled",
+                      "audit"
+                    ]
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "defs.json#/$defs/ItemId"
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "qualification",
+                  "items"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "partition": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "defs.json#/$defs/Id"
+                }
+              }
+            }
+          },
+          "required": [
+            "topics",
+            "partition"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "attempt",
+        "blueprint",
+        "manifest"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "paper.started"
+        },
+        "attempt": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "part": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "attempt",
+        "part"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "paper.submitted"
+        },
+        "attempt": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "part": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "answered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blanks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minutes": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "attempt",
+        "part",
+        "answered",
+        "blanks",
+        "minutes"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "paper.flag"
+        },
+        "attempt": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "item": {
+          "$ref": "defs.json#/$defs/ItemId"
+        },
+        "reason": {
+          "enum": [
+            "unclear",
+            "wrong",
+            "broken",
+            "other"
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "attempt",
+        "item",
+        "reason",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "review.pass"
+        },
+        "attempt": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "item": {
+          "$ref": "defs.json#/$defs/ItemId"
+        },
+        "correct": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "attempt",
+        "item",
+        "correct"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "analysis.confirm"
+        },
+        "attempt": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "item": {
+          "$ref": "defs.json#/$defs/ItemId"
+        },
+        "cause": {
+          "$ref": "defs.json#/$defs/Cause"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "attempt",
+        "item",
+        "cause"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "ladder.move"
+        },
+        "topic": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "from": {
+          "$ref": "defs.json#/$defs/Rung"
+        },
+        "to": {
+          "$ref": "defs.json#/$defs/Rung"
+        },
+        "why": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "topic",
+        "from",
+        "to",
+        "why"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "plan.diff"
+        },
+        "diff": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "status": {
+          "enum": [
+            "proposed",
+            "accepted",
+            "edited",
+            "rejected"
+          ]
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "diff",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "override"
+        },
+        "op": {
+          "type": "string",
+          "minLength": 1
+        },
+        "topic": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "why": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "op",
+        "topic",
+        "why"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "placement.result"
+        },
+        "topic": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "result": {
+          "enum": [
+            "claimed",
+            "frontier",
+            "gap"
+          ]
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "topic",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "claim.audit"
+        },
+        "topic": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "result": {
+          "enum": [
+            "kept",
+            "unclaimed"
+          ]
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "topic",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "bank.attempt"
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z]+:[a-z0-9-]+$"
+        },
+        "minutes": {
+          "type": "number"
+        },
+        "predicted": {
+          "type": "object",
+          "properties": {
+            "pattern": {
+              "type": "string"
+            },
+            "complexity": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "pattern",
+            "complexity"
+          ],
+          "additionalProperties": false
+        },
+        "outcome": {
+          "enum": [
+            "solved-clean",
+            "solved-hint-1",
+            "solved-hint-2",
+            "solved-hint-3",
+            "looked-up",
+            "gave-up"
+          ]
+        },
+        "recognised_at_glance": {
+          "type": "boolean"
+        },
+        "pattern_learned": {
+          "type": "string"
+        },
+        "seen_before": {
+          "type": "boolean"
+        },
+        "evidence": {
+          "enum": [
+            "self-reported",
+            "local-verified"
+          ]
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "key",
+        "minutes",
+        "predicted",
+        "outcome",
+        "recognised_at_glance",
+        "pattern_learned",
+        "seen_before",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "job.state"
+        },
+        "job": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "state": {
+          "enum": [
+            "queued",
+            "leased",
+            "submitted",
+            "validating",
+            "accepted",
+            "rejected",
+            "blocked",
+            "expired"
+          ]
+        },
+        "background": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "job",
+        "state",
+        "background"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "worker.state"
+        },
+        "state": {
+          "enum": [
+            "on",
+            "off",
+            "unavailable"
+          ]
+        },
+        "cli": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "state",
+        "cli"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "migration.applied"
+        },
+        "migration": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "migration"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "description": "A Strata event carried in the envelope after the step-1 store migration (strata-core@1 reducer).",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "type": "string",
+          "not": {
+            "enum": [
+              "study.encounter",
+              "study.claim",
+              "plan.day",
+              "plan.sitting",
+              "keep_going",
+              "review.more",
+              "hold",
+              "budget.change",
+              "set.frozen",
+              "set.submitted",
+              "paper.created",
+              "paper.started",
+              "paper.submitted",
+              "paper.flag",
+              "review.pass",
+              "analysis.confirm",
+              "ladder.move",
+              "plan.diff",
+              "override",
+              "placement.result",
+              "claim.audit",
+              "bank.attempt",
+              "job.state",
+              "worker.state",
+              "migration.applied"
+            ]
+          }
+        },
+        "t": {
+          "type": "number"
+        },
+        "rules": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "t"
+      ],
+      "additionalProperties": true
+    }
+  ]
+}

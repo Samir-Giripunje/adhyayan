@@ -1,0 +1,145 @@
+[
+  {
+    "id": "q-cp1-same",
+    "version": 1,
+    "family": "q-cp1-same",
+    "kind": "single",
+    "class": "mcq",
+    "scaffold": "independent",
+    "level": 1,
+    "topic": "emb-search",
+    "kcs": [
+      "kc-search-pipeline"
+    ],
+    "use": "exit",
+    "origin": "static",
+    "seal": "public",
+    "est_seconds": 60,
+    "prompt_md": "Why must queries and documents be embedded by the same model?",
+    "options": [
+      {
+        "id": "a",
+        "md": "Each model has its own coordinate system, so vectors from different models aren't comparable",
+        "correct": true,
+        "why_md": "Right."
+      },
+      {
+        "id": "b",
+        "md": "For licensing reasons",
+        "why_md": "There's a real technical reason: the vector spaces don't line up."
+      },
+      {
+        "id": "c",
+        "md": "It's only needed if the dimensions differ",
+        "why_md": "Even with equal dimensions, the spaces don't line up.",
+        "misconception": "mc-mix-models"
+      }
+    ],
+    "hints": [
+      "Which idea applies? Embed documents offline, embed the query with the same model, rank by similarity, return the top-k.",
+      "Right."
+    ],
+    "solution_md": "Right.",
+    "provenance": {
+      "origin": "migrated",
+      "from": "embeddings@strata"
+    }
+  },
+  {
+    "id": "q-dpp-b8",
+    "version": 1,
+    "family": "q-dpp-b8",
+    "kind": "order",
+    "class": "mcq",
+    "scaffold": "independent",
+    "level": 1,
+    "topic": "emb-search",
+    "kcs": [
+      "kc-search-pipeline"
+    ],
+    "use": "set",
+    "origin": "static",
+    "seal": "public",
+    "est_seconds": 60,
+    "prompt_md": "Order the **online** (per-query) steps of semantic search.",
+    "options": [
+      {
+        "id": "a",
+        "md": "Sort by score and keep the top-k",
+        "why_md": "Last."
+      },
+      {
+        "id": "b",
+        "md": "Embed the query with the index's model",
+        "why_md": "First."
+      },
+      {
+        "id": "c",
+        "md": "Score the query vector against stored vectors",
+        "why_md": "Second."
+      }
+    ],
+    "answer": {
+      "sequence": [
+        "b",
+        "c",
+        "a"
+      ]
+    },
+    "hints": [
+      "Which idea applies? Embed documents offline, embed the query with the same model, rank by similarity, return the top-k.",
+      "Embed → score → sort and cut."
+    ],
+    "solution_md": "Embed → score → sort and cut. Chunking and document embedding happen offline, ahead of time.",
+    "provenance": {
+      "origin": "migrated",
+      "from": "embeddings@strata"
+    }
+  },
+  {
+    "id": "q-dpp-b9",
+    "version": 1,
+    "family": "q-dpp-b9",
+    "kind": "single",
+    "class": "mcq",
+    "scaffold": "independent",
+    "level": 2,
+    "topic": "emb-search",
+    "kcs": [
+      "kc-search-pipeline"
+    ],
+    "use": "set",
+    "origin": "static",
+    "seal": "public",
+    "est_seconds": 60,
+    "prompt_md": "Predict the output:",
+    "code": "scores = {\"a\": 0.91, \"b\": 0.42, \"c\": 0.91}\nprint(sorted(scores, key=lambda d: (-scores[d], d))[:2])",
+    "options": [
+      {
+        "id": "a",
+        "md": "`['a', 'c']`",
+        "correct": true,
+        "why_md": "Right. a and c tie at 0.91; the tie is broken by id, so a comes first."
+      },
+      {
+        "id": "b",
+        "md": "`['a', 'b']`",
+        "why_md": "b scores 0.42, lower than c."
+      },
+      {
+        "id": "c",
+        "md": "`['c', 'a']`",
+        "why_md": "Ties go to the alphabetically smaller id because of the `d` in the sort key."
+      }
+    ],
+    "hints": [
+      "Which idea applies? Embed documents offline, embed the query with the same model, rank by similarity, return the top-k.",
+      "The key sorts by descending score, then ascending id: a (0.91), c (0.91), b (0.42)."
+    ],
+    "solution_md": "The key sorts by descending score, then ascending id: a (0.91), c (0.91), b (0.42). Taking the first two gives `['a', 'c']`.",
+    "provenance": {
+      "origin": "migrated",
+      "from": "embeddings@strata"
+    }
+  }
+]
