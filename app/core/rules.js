@@ -1,4 +1,4 @@
-import { DAY_MS, clamp } from './lib.js';
+import { DAY_MS, clamp } from './util.js';
 
 export const RULES_VERSION = 'strata-core@1';
 export const LAYERS = ['basics', 'intermediate', 'advanced', 'hands-on', 'interview', 'real-world'];

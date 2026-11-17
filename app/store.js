@@ -1,4 +1,4 @@
-import { fold, levelFor, RULES_VERSION, dayKey } from './rules.js';
+import { fold, levelFor, RULES_VERSION, dayKey } from './core/rules.js';
 import { DAY_MS, uid, useState, useEffect } from './lib.js';
 
 const KEY = 'strata.progress.v1';

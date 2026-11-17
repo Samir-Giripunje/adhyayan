@@ -1,7 +1,7 @@
 import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
 import { emit, useStore, getDraft, setDraft, getDerived } from '../store.js';
 import { runPython, pyStatus, onPyStatus, warmPython } from '../runner.js';
-import { dayIndex } from '../rules.js';
+import { dayIndex } from '../core/rules.js';
 import { Diff, Modal } from './ui.js';
 import { setCtx } from './tutor.js';
 
@@ -68,7 +68,7 @@ function Workspace({ ex, topic, prelude }) {
     const code = getDraft(draftKey) ?? ex.starter;
     if (window.CodeMirror && hostRef.current) {
       const cm = window.CodeMirror(hostRef.current, {
-        value: code, mode: 'python', lineNumbers: true, indentUnit: 4, tabSize: 4, viewportMargin: Infinity, theme: 'strata',
+        value: code, mode: 'python', lineNumbers: true, indentUnit: 4, tabSize: 4, viewportMargin: Infinity, theme: 'adhy',
         extraKeys: { Tab: (c) => c.replaceSelection('    '), 'Cmd-Enter': () => runRef.current(false), 'Ctrl-Enter': () => runRef.current(false), 'Shift-Cmd-Enter': () => runRef.current(true), 'Shift-Ctrl-Enter': () => runRef.current(true) },
       });
       cm.on('change', () => setDraft(draftKey, cm.getValue()));

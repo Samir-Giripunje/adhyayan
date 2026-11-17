@@ -1,35 +1,9 @@
 const P = window.htmPreact;
 export const { html, render, h, useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect } = P;
+export * from './core/util.js';
 
-export const DAY_MS = 86400000;
-
-export function hashStr(s) {
-  let h1 = 2166136261;
-  for (let i = 0; i < s.length; i++) { h1 ^= s.charCodeAt(i); h1 = Math.imul(h1, 16777619); }
-  return h1 >>> 0;
-}
-
-export function rng(seed) {
-  let a = typeof seed === 'string' ? hashStr(seed) : seed >>> 0;
-  return () => {
-    a |= 0; a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-export function shuffle(arr, rand) {
-  const a = arr.slice();
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
-
-export const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-export const fmt = (x, d = 2) => (Number.isFinite(x) ? Number(x).toFixed(d) : '—');
 export const cx = (...xs) => xs.filter(Boolean).join(' ');
 export const uid = (p = 'x') => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-export const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'x';
 
 let glossaryIndex = new Map();
 export function setGlossary(entries) {
@@ -74,52 +48,6 @@ export function mdToHtml(src, inline = false) {
 export function Md({ src, inline, class: klass }) {
   const Tag = inline ? 'span' : 'div';
   return h(Tag, { class: cx(inline ? 'md-inline' : 'md', klass), dangerouslySetInnerHTML: { __html: mdToHtml(src, inline) } });
-}
-
-export function plain(src) {
-  if (Array.isArray(src)) src = src.join(' ');
-  return String(src || '').replace(/\$\$?([^$]+)\$\$?/g, '$1').replace(/[*_`#>\[\]]/g, '').replace(/\s+/g, ' ').trim();
-}
-
-export function signalHit(text, signal) {
-  const t = text.toLowerCase();
-  if (signal.startsWith('re:')) {
-    try { const m = new RegExp(signal.slice(3), 'i').exec(text); return m ? m.index : -1; } catch { return -1; }
-  }
-  const esc = signal.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const m = new RegExp(`(^|[^a-z0-9])${esc}`).exec(t);
-  return m ? m.index + m[1].length : -1;
-}
-
-export function sentenceAround(text, idx) {
-  if (idx < 0) return '';
-  const start = Math.max(text.lastIndexOf('.', idx - 1), text.lastIndexOf('\n', idx - 1), text.lastIndexOf('?', idx - 1)) + 1;
-  let end = text.slice(idx).search(/[.?!\n]/);
-  end = end < 0 ? text.length : idx + end + 1;
-  const s = text.slice(start, end).trim();
-  return s.length > 160 ? s.slice(0, 157) + '…' : s;
-}
-
-export function gradeRubric(text, rubric) {
-  let got = 0, total = 0;
-  const results = rubric.map((r) => {
-    total += r.weight || 1;
-    let hit = -1;
-    for (const sig of r.signals) { hit = signalHit(text, sig); if (hit >= 0) break; }
-    if (hit >= 0) got += r.weight || 1;
-    return { ...r, covered: hit >= 0, quote: hit >= 0 ? sentenceAround(text, hit) : '' };
-  });
-  return { results, coverage: total ? got / total : 0 };
-}
-
-export function relTime(t, now) {
-  const d = Math.round((now - t) / 60000);
-  if (d < 1) return 'just now';
-  if (d < 60) return `${d} min ago`;
-  const hrs = Math.round(d / 60);
-  if (hrs < 24) return `${hrs} h ago`;
-  const days = Math.round(hrs / 24);
-  return days === 1 ? 'yesterday' : `${days} days ago`;
 }
 
 export function download(filename, text, type = 'application/json') {

@@ -1,7 +1,7 @@
 import { html, useState, useEffect, Md, cx, Icon } from '../lib.js';
 import { useStore } from '../store.js';
-import { topicEvidence, EVIDENCE_LABEL, topicHealth, healthTier, LAYERS, LAYER_META, sectionProgress, kcHealth } from '../rules.js';
-import { topicStats } from '../content.js';
+import { topicEvidence, EVIDENCE_LABEL, topicHealth, healthTier, LAYERS, LAYER_META, sectionProgress, kcHealth } from '../core/rules.js';
+import { topicStats } from '../core/legacy.js';
 import { Ring, Bar, Health, Modal } from './ui.js';
 import { setCtx } from './tutor.js';
 
@@ -85,7 +85,7 @@ function Drawer({ node, onClose, onSwarm }) {
 
 function SwarmModal({ node, onClose }) {
   const { content } = useStore();
-  const st = topicStats(content.topics.embeddings);
+  const st = topicStats(content.topics[content.primary]);
   const steps = [
     ['Planner', `drafts kcs[], misconceptions[] and the glossary for “${node.title}” from the roadmap node and its subtopics`],
     ['Layer writers ×3', 'fill basics → intermediate → advanced beats (prose, predict, worked examples, visuals, checks, checkpoint), each layer reading the one below'],
@@ -99,7 +99,7 @@ function SwarmModal({ node, onClose }) {
   ];
   return html`<${Modal} title=${`Swarm: ${node.title}`} onClose=${onClose} wide>
     <p>The swarm isn't wired into this prototype. This is the contract it would follow (see <code>AUTHORING.md</code>):</p>
-    <pre class="cmd">$ strata swarm fill ai-engineer/${node.id} --schema topic-schema.json</pre>
+    <pre class="cmd">$ adhy swarm fill ai-engineer/${node.id} --schema topic-schema.json</pre>
     <ol class="swarm-steps">${steps.map(([who, what]) => html`<li><b>${who}</b><span>${what}</span></li>`)}</ol>
     <p class="small muted">For scale, the sample topic contains ${st.beats} beats, ${st.checks} checks, ${st.visuals} interactive visuals, ${st.exercises} exercises, ${st.interview} interview questions, ${st.cases} case studies, ${st.dpp} DPP items, ${st.proof} proof items and ${st.doubts} anticipated doubts.</p>
   </${Modal}>`;

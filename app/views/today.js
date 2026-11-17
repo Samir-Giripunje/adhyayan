@@ -1,39 +1,18 @@
 import { html, useEffect, Md, cx, Icon, relTime, plain } from '../lib.js';
 import { useStore, today } from '../store.js';
-import { levelFor, weekly, weakestKcs, dueKcs, topicEvidence, EVIDENCE_LABEL, proofAvailability, practicedStatus, LAYERS, LAYER_META, sectionProgress, dayIndex } from '../rules.js';
+import { levelFor, weekly, weakestKcs, dueKcs, topicEvidence, EVIDENCE_LABEL, proofAvailability, practicedStatus, LAYER_META } from '../core/rules.js';
+import { todayQuests } from '../core/quests.js';
 import { Ring, Bar, Health } from './ui.js';
 import { setCtx } from './tutor.js';
 
-export function plan(derived, content, t, day) {
-  const out = [];
-  const topic = content.topics.embeddings;
-  const sheet = derived.dpp[day];
-  const due = dueKcs(derived, t).length;
-  if (!sheet?.submitted) out.push({ icon: 'sheet', title: "Clear today's DPP", why: due ? `${due} knowledge component${due > 1 ? 's are' : ' is'} due for review, mixed with today's topic` : 'Mixed practice on what you studied most recently, warm-up to challenge', href: '#/dpp', cta: sheet ? 'Continue sheet' : 'Open sheet' });
-  const proof = proofAvailability(derived, topic.id, t);
-  if (proof.open) out.push({ icon: 'shield', title: proof.set === 1 ? 'Take the proof check' : 'Take the retained check', why: proof.reason, href: `#/proof/${topic.id}/${proof.set}`, cta: 'Start check', hot: true });
-  const redeem = (topic.hands_on?.exercises || []).find((e) => { const s = derived.ex[e.id]; return s && (s.status === 'assisted' || s.status === 'revealed-passed') && dayIndex(t) - dayIndex(s.passT) >= 2; });
-  if (redeem) out.push({ icon: 'undo', title: `Redeem “${redeem.title}”`, why: 'You passed it with help 2+ days ago. Solve it alone now to earn the deferred XP.', href: `#/t/${topic.id}/hands-on`, cta: 'Redo it' });
-  const nextLayer = LAYERS.find((l) => !sectionProgress(derived, topic, l)?.cleared);
-  if (nextLayer) {
-    const L = topic.layers[nextLayer];
-    const seen = derived.seen[topic.id] || new Set();
-    const nb = L?.beats.find((b) => !seen.has(b.id));
-    out.push({ icon: 'layers', title: `${LAYER_META[nextLayer].name}${nb ? `: ${nb.title}` : ''}`, why: `Next layer up the stack for ${topic.title}`, href: `#/t/${topic.id}/${nextLayer}`, cta: 'Continue' });
-  }
-  const open = derived.doubts.filter((d) => d.status === 'open');
-  if (open.length) out.push({ icon: 'doubt', title: `Resolve a doubt: “${(open[0].text || 'highlighted text').slice(0, 48)}”`, why: 'Open doubts become bridges, and a bridge that holds becomes a review item', href: '#/notebook/doubts', cta: 'Open' });
-  return out.slice(0, 3);
-}
-
 export function TodayPage() {
   const { derived, content, state, now: t } = useStore();
-  useEffect(() => setCtx({ topic: 'embeddings', layer: null, beat: null, beatTitle: '', section: 'Today', selection: '' }), []);
+  useEffect(() => setCtx({ topic: content.primary, layer: null, beat: null, beatTitle: '', section: 'Today', selection: '' }), []);
   const day = today();
   const lv = levelFor(derived.xp);
   const wk = weekly(derived, t, state.settings.weeklyTarget);
-  const quests = plan(derived, content, t, day);
-  const topic = content.topics.embeddings;
+  const quests = todayQuests(derived, content, t, day);
+  const topic = content.topics[content.primary];
   const ev = topicEvidence(derived, topic.id);
   const ps = practicedStatus(derived, topic.id, content);
   const weak = weakestKcs(derived, t, 5);
@@ -52,7 +31,7 @@ export function TodayPage() {
       <div>
         <div class="kicker">${new Date(t).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${state.settings.clockOffsetDays ? html` · <span class="demo-clock">demo clock +${state.settings.clockOffsetDays}d</span>` : ''}</div>
         <h1 class="display">${greet}.</h1>
-        <p class="lede">${derived.ledger.length === 0 ? html`Start at the bedrock: <a href="#/t/embeddings/basics">Embeddings, Layer 1</a>. Every layer is built on the one below.` : html`${quests.length} things worth doing today, in order. Each has a reason.`}</p>
+        <p class="lede">${derived.ledger.length === 0 ? html`Start at the bedrock: <a href=${`#/t/${topic.id}/basics`}>${topic.title}, Layer 1</a>. Every layer is built on the one below.` : html`${quests.length} things worth doing today, in order. Each has a reason.`}</p>
       </div>
       ${!plainMode && html`<div class="level-card">
         <${Ring} frac=${lv.into / lv.span} size=${92} stroke=${7}><b class="lv">${lv.level}</b><small>level</small></${Ring}>

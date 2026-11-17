@@ -1,7 +1,8 @@
 import { html, useState, useEffect, useRef, Md, cx, Icon, uid, slug, plain, lookupTerm, relTime } from '../lib.js';
 import { emit, useStore, getContent, getDerived, now } from '../store.js';
 import { validators } from '../content.js';
-import { LAYER_META } from '../rules.js';
+import { LAYER_META } from '../core/rules.js';
+import { matchDoubt } from '../core/doubt.js';
 
 let ctx = { route: '', topic: null, layer: null, beat: null, beatTitle: '', section: '', selection: '', blockIndex: -1 };
 const ctxSubs = new Set();
@@ -20,24 +21,6 @@ function useCtx() {
 
 const bus = new EventTarget();
 export function openTutor(detail = {}) { bus.dispatchEvent(new CustomEvent('open', { detail })); }
-
-const STOP = new Set('the a an is are of to in and or why what how does do i my it this that for on with be not can you me we vs'.split(' '));
-const words = (s) => s.toLowerCase().match(/[a-z0-9@.-]+/g)?.filter((w) => !STOP.has(w) && w.length > 1) || [];
-
-export function matchDoubt(text, c, topic) {
-  if (!topic?.anticipated_doubts) return null;
-  const t = `${text} ${c.selection || ''}`.toLowerCase();
-  const tw = new Set(words(t));
-  let best = null, bestS = 0;
-  for (const d of topic.anticipated_doubts) {
-    let s = 0;
-    for (const m of d.match) if (t.includes(m)) s += 2 + m.length / 12;
-    s += words(d.question).filter((w) => tw.has(w)).length * 0.6;
-    if (d.beat === c.beat) s += 0.8;
-    if (s > bestS) { bestS = s; best = d; }
-  }
-  return bestS >= 2 ? best : null;
-}
 
 function beatOf(c, content) {
   const b = c.beat && content.beats[c.beat];
@@ -91,7 +74,7 @@ function fallbackBridge(text, c, content) {
 
 export function answerFor(text, c) {
   const content = getContent();
-  const topic = content.topics[c.topic] || content.topics.embeddings;
+  const topic = content.topics[c.topic] || content.topics[content.primary];
   const d = matchDoubt(text, c, topic);
   if (d) return { matched: d.id, answer: (c.selection ? `You highlighted *“${c.selection.slice(0, 120)}${c.selection.length > 120 ? '…' : ''}”*.\n\n` : '') + (Array.isArray(d.answer_md) ? d.answer_md.join('\n\n') : d.answer_md) };
   return { matched: null, answer: fallbackAnswer(text, c, content) };
@@ -100,7 +83,7 @@ export function answerFor(text, c) {
 export function buildBridge(doubt) {
   const content = getContent();
   const c = doubt.ctx;
-  const topic = content.topics[c.topic] || content.topics.embeddings;
+  const topic = content.topics[c.topic] || content.topics[content.primary];
   const ad = doubt.matched && topic.anticipated_doubts.find((x) => x.id === doubt.matched);
   const src = ad ? ad.bridge : fallbackBridge(doubt.text, c, content);
   const beat = c.beat || ad?.beat;
@@ -146,7 +129,7 @@ function DoubtMessage({ d, fresh }) {
   const bridge = live.bridge && derived.bridges[live.bridge];
   const deeper = () => {
     const content = getContent();
-    const topic = content.topics[live.ctx.topic] || content.topics.embeddings;
+    const topic = content.topics[live.ctx.topic] || content.topics[content.primary];
     const ad = live.matched && topic.anticipated_doubts.find((x) => x.id === live.matched);
     const answer = ad?.deeper_md ? (Array.isArray(ad.deeper_md) ? ad.deeper_md.join('\n\n') : ad.deeper_md) : `Let's go one level more basic.\n\n${fallbackAnswer(live.text, live.ctx, content)}`;
     emit('doubt_followup', { doubt: live.id, answer, topic: live.ctx.topic });
@@ -225,7 +208,7 @@ export function TutorPanel() {
   }, []);
   useEffect(() => { if (threadRef.current) threadRef.current.scrollTop = threadRef.current.scrollHeight; }, [derived?.doubts.length, open, freshId]);
   if (!content || !derived) return null;
-  const topic = content.topics[c.topic] || content.topics.embeddings;
+  const topic = content.topics[c.topic] || content.topics[content.primary];
   const open_n = derived.doubts.filter((x) => x.status === 'open').length;
   const suggestions = (topic.anticipated_doubts || []).filter((d) => !c.beat || d.beat === c.beat).slice(0, 3);
   const sugg = suggestions.length ? suggestions : (topic.anticipated_doubts || []).slice(0, 3);
@@ -302,7 +285,7 @@ export function SelectionToolbar() {
     setPos(null);
   };
   const note = () => {
-    window.dispatchEvent(new CustomEvent('strata:note', { detail: { beat: pos.beat, quote: pos.text } }));
+    window.dispatchEvent(new CustomEvent('adhy:note', { detail: { beat: pos.beat, quote: pos.text } }));
     window.getSelection()?.removeAllRanges();
     setPos(null);
   };

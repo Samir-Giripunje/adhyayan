@@ -1,6 +1,6 @@
 import { html, useState, useEffect, useRef, Md, cx, Icon, gradeRubric } from '../lib.js';
 import { emit, useStore, getDraft, setDraft } from '../store.js';
-import { XP } from '../rules.js';
+import { XP } from '../core/rules.js';
 import { Diff, Bar, pct } from './ui.js';
 import { setCtx } from './tutor.js';
 

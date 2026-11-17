@@ -1,5 +1,5 @@
 import { html, useState, useEffect, useRef, useMemo, fmt, cx, clamp, Icon } from './lib.js';
-import * as A from './algos.js';
+import * as A from './core/algos.js';
 
 function svgPoint(svg, e) {
   const pt = svg.createSVGPoint();
@@ -472,22 +472,3 @@ export const WIDGETS = {
   'memory-calc': { Component: MemoryCalc, vars: { n: 'vector count', dims: 'dimensions', dtype: '"float32" | "float16" | "int8" | "binary"', gb: 'total GB', hnsw: '1 if link overhead is on' }, params: 'n, dims, dtype' },
   'search-pipeline': { Component: SearchPipeline, vars: { step: 'current step 0–6' }, params: 'none' },
 };
-
-export function evalPredicate(when, vars) {
-  if (!when || !vars) return false;
-  const test = (c) => {
-    const v = vars[c.var];
-    if (v === undefined) return false;
-    switch (c.op) {
-      case '<': return v < c.value;
-      case '<=': return v <= c.value;
-      case '>': return v > c.value;
-      case '>=': return v >= c.value;
-      case '==': return typeof c.value === 'number' ? Math.abs(v - c.value) < 1e-9 : v === c.value;
-      case '!=': return v !== c.value;
-      case 'between': return v >= c.value[0] && v <= c.value[1];
-      default: return false;
-    }
-  };
-  return when.all ? when.all.every(test) : when.any ? when.any.some(test) : false;
-}

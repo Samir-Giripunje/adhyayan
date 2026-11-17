@@ -1,9 +1,12 @@
 import { html, useState, useEffect, useRef, Md, cx, Icon, fmt, plain, relTime } from '../lib.js';
 import { emit, useStore, setNote, getDraft, setDraft, now } from '../store.js';
-import { LAYERS, LAYER_META, layerProgress, sectionProgress, topicEvidence, EVIDENCE_LABEL, topicHealth, kcHealth, proofAvailability } from '../rules.js';
-import { WIDGETS, evalPredicate } from '../widgets.js';
-import { Question, grade, Bar, Health, Modal } from './ui.js';
+import { LAYERS, LAYER_META, layerProgress, sectionProgress, topicEvidence, EVIDENCE_LABEL, topicHealth, kcHealth, proofAvailability } from '../core/rules.js';
+import { WIDGETS } from '../widgets.js';
+import { evalPredicate } from '../core/predicate.js';
+import { grade } from '../core/grade.js';
+import { Question, Bar, Health, Modal } from './ui.js';
 import { setCtx, openTutor } from './tutor.js';
+import { crumbsFor } from '../core/legacy.js';
 import { HandsOn } from './handson.js';
 import { Interview } from './interview.js';
 import { RealWorld } from './realworld.js';
@@ -46,13 +49,14 @@ function StubTopic({ topic }) {
 }
 
 function TopicHeader({ topic }) {
-  const { derived, now: t } = useStore();
+  const { derived, content, now: t } = useStore();
+  const [rootCrumb, sectionCrumb] = crumbsFor(content.roadmap, topic.id);
   const ev = topicEvidence(derived, topic.id);
   const h = topicHealth(derived, topic, t);
   const proof = proofAvailability(derived, topic.id, t);
   const [kcOpen, setKcOpen] = useState(false);
   return html`<header class="topic-head">
-    <div class="crumbs"><a href="#/map">AI Engineer</a><span>›</span><span>Embeddings & retrieval</span></div>
+    <div class="crumbs"><a href="#/map">${rootCrumb}</a>${sectionCrumb && html`<span>›</span><span>${sectionCrumb}</span>`}</div>
     <div class="topic-title-row">
       <div>
         <h1 class="display">${topic.title}</h1>
@@ -148,8 +152,8 @@ function Beat({ beat, n, topic, layer }) {
   const [draft, setDraftText] = useState(note?.text || '');
   useEffect(() => {
     const h = (e) => { if (e.detail.beat === beat.id) { setNoteOpen(true); setDraftText((x) => `${x ? x + '\n\n' : ''}> ${e.detail.quote}\n\n`); } };
-    window.addEventListener('strata:note', h);
-    return () => window.removeEventListener('strata:note', h);
+    window.addEventListener('adhy:note', h);
+    return () => window.removeEventListener('adhy:note', h);
   }, []);
   const bridges = Object.values(derived.bridges).filter((b) => b.block.anchor.beat === beat.id);
   const doubts = derived.doubts.filter((d) => d.ctx?.beat === beat.id).length;

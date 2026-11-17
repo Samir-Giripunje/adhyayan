@@ -1,7 +1,9 @@
-import { html, useState, useEffect, Md, cx, Icon, rng, shuffle, DAY_MS } from '../lib.js';
+import { html, useState, useEffect, Md, cx, Icon } from '../lib.js';
+import { generateDpp } from '../core/dpp.js';
 import { emit, useStore, getDraft, setDraft, today, now } from '../store.js';
-import { dueKcs, retrievability, proofAvailability, dayKey, dayIndex, XP, EVIDENCE_LABEL } from '../rules.js';
-import { Question, grade, Diff, Empty } from './ui.js';
+import { proofAvailability, EVIDENCE_LABEL } from '../core/rules.js';
+import { Question, Diff, Empty } from './ui.js';
+import { grade } from '../core/grade.js';
 import { setCtx } from './tutor.js';
 
 const SECTIONS = {
@@ -10,49 +12,6 @@ const SECTIONS = {
   C: ['Section C', 'Spaced review', 'Earlier material that is due for review. Remembering it now is what makes it stick.'],
   D: ['Section D', 'Challenge', 'Multi-step. Take your time.'],
 };
-
-export function generateDpp(day, d, content) {
-  const r = rng(`dpp:${day}`);
-  const t = now();
-  const focusId = d.lastTopic && content.topics[d.lastTopic] && content.topics[d.lastTopic].status !== 'stub' ? d.lastTopic : 'embeddings';
-  const focus = content.topics[focusId];
-  const visited = d.visitedLayers[focusId] || new Set();
-  const seen = d.seen[focusId] || new Set();
-  const reachedLayer = (l) => l === 'basics' || visited.has(l) || (focus.layers?.[l]?.beats || []).some((b) => seen.has(b.id));
-  const recent = (qid) => { const s = d.q[qid]; return s && s.lastCorrect && t - s.t < 3 * DAY_MS; };
-  const used = new Set();
-  const take = (pool, n, pred) => {
-    const out = [];
-    for (const q of shuffle(pool.filter((x) => pred(x) && !used.has(x.id)), r)) { if (out.length >= n) break; out.push(q); used.add(q.id); }
-    return out;
-  };
-  const bank = (focus.dpp_bank || []).filter((q) => reachedLayer(q.layer || 'basics'));
-  const fresh = bank.filter((q) => !recent(q.id));
-  const pool = fresh.length >= 7 ? fresh : bank;
-  const items = [];
-  const push = (qs, section, extra = {}) => qs.forEach((q) => items.push({ qid: q.id, section, topic: q.topic || focusId, ...extra }));
-  push(take(pool, 2, (q) => q.difficulty === 1), 'A');
-  if (items.length < 2) push(take(pool, 2 - items.length, (q) => q.difficulty <= 2), 'A');
-  push(take(pool, 4, (q) => q.difficulty === 2 || q.difficulty === 3), 'B');
-  const due = dueKcs(d, t);
-  const allBanks = Object.values(content.topics).flatMap((tp) => (tp.dpp_bank || []).map((q) => ({ ...q, topic: tp.id })));
-  let review = 0;
-  for (const k of due) {
-    if (review >= 3) break;
-    const [q] = take(allBanks, 1, (x) => x.kcs.includes(k.id));
-    if (q) { items.push({ qid: q.id, section: 'C', topic: q.topic, review: true, reason: `${k.id.replace('kc-', '')}: recall ≈ ${Math.round(k.R * 100)}%` }); review++; }
-  }
-  const bridges = Object.values(d.bridges).filter((b) => b.verified && t - (b.verifiedT || 0) > DAY_MS && b.status === 'live');
-  for (const b of bridges.slice(0, 1)) if (review < 3) { items.push({ qid: b.block.verify.id, bridge: b.block.id, section: 'C', topic: b.block.anchor.topic, review: true, reason: 'from your bridge: re-check the doubt you resolved' }); review++; }
-  if (review === 0) {
-    const prereq = Object.values(content.topics).filter((tp) => tp.status === 'stub').flatMap((tp) => (tp.dpp_bank || []).map((q) => ({ ...q, topic: tp.id })));
-    for (const q of take(prereq, 2, () => true)) items.push({ qid: q.id, section: 'C', topic: q.topic, review: true, reason: 'prerequisite refresher (nothing due yet)' });
-  }
-  let [ch] = take(pool, 1, (q) => q.difficulty === 4);
-  if (!ch) [ch] = take(bank, 1, (q) => q.difficulty >= 3);
-  if (ch) push([ch], 'D');
-  return { items, focus: focusId };
-}
 
 function questionFor(item, content, d) {
   if (item.bridge) return d.bridges[item.bridge]?.block.verify;
@@ -64,8 +23,8 @@ export function DppPage() {
   const day = today();
   const sheet = derived.dpp[day];
   useEffect(() => {
-    setCtx({ topic: 'embeddings', layer: null, beat: null, beatTitle: '', section: "Today's DPP", selection: '' });
-    if (!sheet) { const g = generateDpp(day, derived, content); emit('dpp_open', { day, items: g.items, focus: g.focus }); }
+    setCtx({ topic: content.primary, layer: null, beat: null, beatTitle: '', section: "Today's DPP", selection: '' });
+    if (!sheet) { const g = generateDpp(day, derived, content, now()); emit('dpp_open', { day, items: g.items, focus: g.focus }); }
   }, [day]);
   if (!sheet) return html`<div class="page"><p>Preparing today's sheet…</p></div>`;
   return html`<${Sheet} key=${day} kind="dpp" day=${day} items=${sheet.items} sheet=${sheet} />`;
@@ -108,7 +67,7 @@ function Sheet({ kind, day, items, sheet, topic, set }) {
   return html`<div class="page sheet-page">
     <div class="sheet">
       <header class="sheet-head">
-        <div class="sheet-brand"><span class="sheet-code">${kind === 'dpp' ? `DPP · ${String(sheetNo).padStart(2, '0')}` : set === 1 ? 'PROOF CHECK' : 'RETAINED CHECK'}</span><h1 class="display">${kind === 'dpp' ? 'Daily Practice Problems' : `${topic.title}`}</h1><span class="small muted">${date}${kind === 'dpp' ? ` · focus: ${content.topics[sheet.focus || 'embeddings']?.title || ''}` : ''}</span></div>
+        <div class="sheet-brand"><span class="sheet-code">${kind === 'dpp' ? `DPP · ${String(sheetNo).padStart(2, '0')}` : set === 1 ? 'PROOF CHECK' : 'RETAINED CHECK'}</span><h1 class="display">${kind === 'dpp' ? 'Daily Practice Problems' : `${topic.title}`}</h1><span class="small muted">${date}${kind === 'dpp' ? ` · focus: ${content.topics[sheet.focus || content.primary]?.title || ''}` : ''}</span></div>
         <div class="sheet-clock"><div><span class="small muted">time</span><b class=${cx(elapsed > targetSec && !graded && 'over')}>${mm(elapsed)}</b></div><div><span class="small muted">target</span><b>${mm(targetSec)}</b></div>${graded && html`<div class="score-box"><span class="small muted">score</span><b>${score}/${qs.length}</b></div>`}</div>
       </header>
       ${!graded ? html`<div class="instructions">

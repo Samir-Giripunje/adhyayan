@@ -4,7 +4,7 @@ importScripts(PYODIDE + 'pyodide.js');
 const HARNESS = `
 import sys, io, json, traceback
 
-def __strata_run(prelude, code, tests):
+def __adhy_run(prelude, code, tests):
     out = io.StringIO()
     ns = {"__name__": "__main__"}
     res = {"stdout": "", "error": None, "tests": []}
@@ -49,7 +49,7 @@ onmessage = async (e) => {
   await ready;
   if (!pyodide) { postMessage({ type: 'result', id, result: { error: { type: 'RuntimeUnavailable', message: 'Python runtime failed to load (offline?)' }, tests: [], stdout: '' } }); return; }
   try {
-    const run = pyodide.globals.get('__strata_run');
+    const run = pyodide.globals.get('__adhy_run');
     const json = run(prelude || '', code, JSON.stringify(tests || []));
     run.destroy();
     postMessage({ type: 'result', id, result: JSON.parse(json) });

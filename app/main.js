@@ -1,7 +1,7 @@
 import { html, render, useState, useEffect, useRef, cx, Icon } from './lib.js';
 import { loadContent } from './content.js';
 import { setContent, useStore, setSetting, onCelebrate, getState, flush } from './store.js';
-import { levelFor, weekly, LAYER_META, EVIDENCE_LABEL } from './rules.js';
+import { levelFor, weekly, LAYER_META, EVIDENCE_LABEL } from './core/rules.js';
 import { TodayPage } from './views/today.js';
 import { MapPage } from './views/map.js';
 import { TopicPage } from './views/lesson.js';
@@ -24,19 +24,23 @@ function applyTheme(theme) {
 
 function Logo() {
   return html`<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" class="logo-bg" />
-    <path d="M7 23h18" class="st st6" /><path d="M7 19.5h18" class="st st5" /><path d="M7 16h18" class="st st4" /><path d="M7 12.5h18" class="st st3" /><path d="M7 9h18" class="st st1" /></svg>`;
+    <path d="M8 10h16" class="st st1" /><path d="M8 14h16" class="st st2" /><path d="M8 18h16" class="st st3" /><path d="M8 22h16" class="st st4" /></svg>`;
+}
+
+function MockBanner() {
+  return html`<div class="mock-banner" role="note" data-testid="mock-banner"><b>MOCK</b><span>Prototype: evidence lives in this browser (localStorage), sealing is exposure-tracked only, and tutor answers and interview judging are mocked. Authoritative proof needs the engine's Referee.</span></div>`;
 }
 
 function Header({ route }) {
-  const { derived, state, now: t } = useStore();
+  const { derived, state, content, now: t } = useStore();
   const [settings, setSettings] = useState(false);
   const lv = levelFor(derived.xp);
   const wk = weekly(derived, t, state.settings.weeklyTarget);
   const at = route[0] || 'today';
-  const nav = [['today', 'Today', '#/', 'home'], ['map', 'Map', '#/map', 'map'], ['t', 'Topic', `#/t/embeddings/${derived.lastLocation?.topic === 'embeddings' ? derived.lastLocation.layer : 'basics'}`, 'layers'], ['dpp', 'DPP', '#/dpp', 'sheet'], ['notebook', 'Notebook', '#/notebook/doubts', 'book']];
+  const nav = [['today', 'Today', '#/', 'home'], ['map', 'Map', '#/map', 'map'], ['t', 'Topic', `#/t/${content.primary}/${derived.lastLocation?.topic === content.primary ? derived.lastLocation.layer : 'basics'}`, 'layers'], ['dpp', 'DPP', '#/dpp', 'sheet'], ['notebook', 'Notebook', '#/notebook/doubts', 'book']];
   const dark = document.documentElement.getAttribute('data-theme') === 'dark' || (!document.documentElement.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
   return html`<header class="topbar">
-    <a class="brand" href="#/"><${Logo} /><span>Strata</span><small>learn it from the bedrock up</small></a>
+    <a class="brand" href="#/" aria-label="Adhyayan"><${Logo} /><span>Adhyayan</span><small class="wordmark-deva" lang="hi">अध्ययन</small></a>
     <nav class="mainnav">${nav.map(([id, label, href, icon]) => html`<a class=${cx(at === id || (id === 'today' && at === 'proof') ? 'on' : '')} href=${href}><${Icon} name=${icon} size=${16} /><span>${label}</span></a>`)}</nav>
     <div class="top-right">
       ${state.settings.clockOffsetDays ? html`<button class="chip warn" onClick=${() => setSettings(true)} title="Demo clock is ahead of real time"><${Icon} name="clock" size=${12} /> +${state.settings.clockOffsetDays}d</button>` : null}
@@ -65,7 +69,7 @@ function Settings({ onClose }) {
 }
 
 function Celebrations() {
-  const { state } = useStore();
+  const { content } = useStore();
   const [toasts, setToasts] = useState([]);
   const [big, setBig] = useState(null);
   const canvasRef = useRef();
@@ -98,7 +102,7 @@ function Celebrations() {
     <canvas class="confetti" ref=${canvasRef}></canvas>
     ${big && html`<div class="big-celebrate" onClick=${() => setBig(null)}>
       <div class="big-card" onClick=${(e) => e.stopPropagation()}>
-        ${big.evidence && html`<div class="big-ev"><span class=${`badge ev-${big.evidence.kind} lg`}>${EVIDENCE_LABEL[big.evidence.kind]}</span><h2 class="display">Embeddings & semantic search</h2><p>${big.evidence.kind === 'practiced' ? 'Every explanation layer cleared and the exercises passed. Tomorrow, an unseen proof check turns this into Proven.' : big.evidence.kind === 'proven' ? 'Unseen items, a later day, no help. This one is really yours now.' : 'A week later, in new contexts, and still there. That is retention.'}</p></div>`}
+        ${big.evidence && html`<div class="big-ev"><span class=${`badge ev-${big.evidence.kind} lg`}>${EVIDENCE_LABEL[big.evidence.kind]}</span><h2 class="display">${content.topics[big.evidence.topic]?.title}</h2><p>${big.evidence.kind === 'practiced' ? 'Every explanation layer cleared and the exercises passed. Tomorrow, an unseen proof check turns this into Proven.' : big.evidence.kind === 'proven' ? 'Unseen items, a later day, no help. This one is really yours now.' : 'A week later, in new contexts, and still there. That is retention.'}</p></div>`}
         ${big.level && html`<div class="big-lv"><span class="small muted">level up</span><div class="lv-num">${big.level}</div><p class="small muted">Levels count verified work and never go down. The Map shows what you still remember.</p></div>`}
         <button class="btn primary" onClick=${() => setBig(null)}>Keep going</button>
       </div>
@@ -131,13 +135,13 @@ function App() {
   let page;
   if (!a) page = html`<${TodayPage} />`;
   else if (a === 'map') page = html`<${MapPage} />`;
-  else if (a === 't') page = html`<${TopicPage} topicId=${b || 'embeddings'} layer=${c || 'basics'} />`;
+  else if (a === 't') page = html`<${TopicPage} topicId=${b || content.primary} layer=${c || 'basics'} />`;
   else if (a === 'dpp') page = html`<${DppPage} />`;
   else if (a === 'proof') page = html`<${ProofPage} key=${`${b}:${c}`} topicId=${b} set=${c} />`;
   else if (a === 'notebook') page = html`<${NotebookPage} tab=${b || 'doubts'} />`;
   else page = html`<div class="page"><p>Not found. <a href="#/">Go to Today</a></p></div>`;
-  return html`<${Header} route=${route} /><div class=${cx('app-body', state.settings.plain && 'plain')}>${page}</div>
-    <footer class="foot"><span>Strata prototype · local-first · sample content: Embeddings & semantic search</span><span>Tutor responses are <b>mocked</b> · <a href="#/notebook/contract">swarm contract</a></span></footer>
+  return html`<${Header} route=${route} /><${MockBanner} /><div class=${cx('app-body', state.settings.plain && 'plain')}>${page}</div>
+    <footer class="foot"><span>Adhyayan prototype · local-first · sample content: ${content.topics[content.primary]?.title}</span><span>Tutor responses are <b>mocked</b> · <a href="#/notebook/contract">swarm contract</a></span></footer>
     <${TutorPanel} /><${SelectionToolbar} /><${Celebrations} />`;
 }
 
@@ -149,7 +153,7 @@ async function boot() {
     termPopoverHandler();
     render(html`<${App} />`, root);
   } catch (e) {
-    root.innerHTML = `<div class="boot-error"><h2>Couldn't load the topic files</h2><p>${String(e.message || e)}</p><p>Run <code>python3 -m http.server 8000</code> in the prototype folder and open <a href="http://localhost:8000">http://localhost:8000</a>. Browsers block <code>fetch()</code> from <code>file://</code>.</p></div>`;
+    root.innerHTML = `<div class="boot-error"><h2>Couldn't load the course files</h2><p>${String(e.message || e)}</p><p>Run <code>python3 -m http.server 8000</code> in the prototype folder and open <a href="http://localhost:8000">http://localhost:8000</a>. Browsers block <code>fetch()</code> from <code>file://</code>.</p></div>`;
     console.error(e);
   }
 }

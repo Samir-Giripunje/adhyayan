@@ -1,7 +1,8 @@
 import { html, useState, useEffect, useRef, Md, cx, Icon, relTime, download } from '../lib.js';
 import { emit, useStore, exportProgress, importProgress, resetProgress, now } from '../store.js';
-import { LAYER_META } from '../rules.js';
-import { validators, topicStats, AUTHORING_MINIMUMS } from '../content.js';
+import { LAYER_META } from '../core/rules.js';
+import { validators } from '../content.js';
+import { topicStats, AUTHORING_MINIMUMS } from '../core/legacy.js';
 import { WIDGETS } from '../widgets.js';
 import { Empty, Modal } from './ui.js';
 import { setCtx, jumpToBridge, openTutor } from './tutor.js';
@@ -9,8 +10,8 @@ import { setCtx, jumpToBridge, openTutor } from './tutor.js';
 const TABS = [['doubts', 'Doubts'], ['mistakes', 'Mistakes'], ['notes', 'Notes'], ['bridges', 'Bridges'], ['progress', 'Save & sync'], ['contract', 'Swarm contract']];
 
 export function NotebookPage({ tab = 'doubts' }) {
-  const { derived } = useStore();
-  useEffect(() => setCtx({ topic: 'embeddings', layer: null, beat: null, beatTitle: '', section: 'Notebook', selection: '' }), []);
+  const { derived, content } = useStore();
+  useEffect(() => setCtx({ topic: content.primary, layer: null, beat: null, beatTitle: '', section: 'Notebook', selection: '' }), []);
   const counts = { doubts: derived.doubts.length, mistakes: Object.values(derived.mistakes).filter((m) => m.status === 'active').length, bridges: Object.keys(derived.bridges).length };
   return html`<div class="page notebook">
     <header class="nb-head"><div class="kicker">Notebook</div><h1 class="display">Your learning record</h1><p class="small muted">Everything here is plain data on your machine: doubts, mistakes, notes, bridges and the evidence log. Export it any time.</p></header>
@@ -74,7 +75,7 @@ function Bridges() {
   const [show, setShow] = useState(null);
   const list = Object.values(derived.bridges).sort((a, b) => b.t - a.t);
   if (!list.length) return html`<${Empty} icon="bridge" title="No bridges yet">Raise a doubt, then choose <b>Patch the lesson here</b>. The tutor writes a schema-valid block into your copy of the topic, right where you got stuck.</${Empty}>`;
-  const patchFile = (b) => JSON.stringify({ patch: 'strata.bridge/1', topic: b.block.anchor.topic, op: 'insert', path: `layers.${b.block.anchor.layer}.beats[id=${b.block.anchor.beat}].blocks[after=${b.block.anchor.after_block}]`, block: b.block, evidence: { verified: !!b.verified, from_doubt: b.doubt } }, null, 2);
+  const patchFile = (b) => JSON.stringify({ patch: 'adhy.bridge/1', topic: b.block.anchor.topic, op: 'insert', path: `layers.${b.block.anchor.layer}.beats[id=${b.block.anchor.beat}].blocks[after=${b.block.anchor.after_block}]`, block: b.block, evidence: { verified: !!b.verified, from_doubt: b.doubt } }, null, 2);
   return html`<div>
     <p class="small muted">A git-log of how your copy of each topic has grown. In the real product each line is a commit under <code>patches/</code> in your study repo. Bridges that hold can be proposed upstream, so the next learner never hits the same gap.</p>
     <ul class="patch-log">${list.map((b) => html`<li class=${cx('patch', b.status)}>
@@ -110,7 +111,7 @@ function Progress() {
       <h3>Your data</h3>
       <p>Progress is an <b>append-only event log</b> (${state.events.length} events, ${(bytes / 1024).toFixed(1)} KB) plus notes and drafts. XP, levels, mastery, doubts and bridges are all <i>recomputed</i> from that log on load, so an export is complete by construction and an import replays exactly.</p>
       <div class="btn-row">
-        <button class="btn primary" onClick=${() => download(`strata-progress-${new Date().toISOString().slice(0, 10)}.json`, exportProgress())}><${Icon} name="download" size=${14} /> Export progress</button>
+        <button class="btn primary" onClick=${() => download(`adhyayan-progress-${new Date().toISOString().slice(0, 10)}.json`, exportProgress())}><${Icon} name="download" size=${14} /> Export progress</button>
         <button class="btn" onClick=${() => fileRef.current.click()}><${Icon} name="upload" size=${14} /> Import file…</button>
         <input type="file" accept="application/json,.json" ref=${fileRef} style="display:none" onChange=${doImport} />
         <button class="btn ghost danger" onClick=${() => setConfirm(true)}>Reset everything</button>
@@ -134,7 +135,7 @@ function Contract() {
     const ok = v?.topic ? v.topic(t) : null;
     return { t, ok, errors: ok === false ? [...(v.topic.errors || [])] : [] };
   });
-  const sample = content.topics.embeddings;
+  const sample = content.topics[content.primary];
   const st = topicStats(sample);
   return html`<div class="contract">
     <p>The swarm writes topics into one JSON format (<a href="topic-schema.json" target="_blank">topic-schema.json</a>, rules in <a href="AUTHORING.md" target="_blank">AUTHORING.md</a>). This page validates every loaded topic in your browser with Ajv, the same check the swarm's validator agent runs before merging.</p>
