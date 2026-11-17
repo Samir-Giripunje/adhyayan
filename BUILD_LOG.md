@@ -187,7 +187,65 @@ Built:
 
 Tests at this step: core 199/199 (56 new: planner 21, walk 4, evidence 5, assemble 5, ladder 4, fsrs 4, cal 2, model 2, obligations 3, blueprint 4, analysis 2; the DPP and quests tests were removed with their modules). Smoke 64/64 (8 new: 4 per theme).
 
-## Notes for steps 5–6
+## Step 6 · Exams and analysis
+
+| Exit test (§16) | Command | Result | Notes |
+|---|---|---|---|
+| F3, F4, F5, F12, F13, F15, F17, F19, F20, F22, F26, F33, F34, F35, F39, F40, F42 | `node --test tests/core/exams.test.js` | **pass** (16/16) | F5 + F12, F19 + F35 and F34 + F42 share walks over synthetic courses (`synthStock`) driven to completion by the real walker. F42 also has its own exact share test: 75 ÷ 240 = 31% → "Next unit waits: tests took 31% of the last 14 days, limit 30%", then 62 ÷ 240 = 26% on the same weekday 14 days later. F15: 480 → 192; 82 + 59 = 141 runs; the 85-minute mock waits and runs as proof path after 14 days; a due unit test runs regardless. F20: retained-code pays the code award minus the concept award; no key twice. |
+| F9 | `exams.test.js` (core) · `npm run test:smoke` (`tests/smoke/exam.test.js`, both themes) | **pass** | Core: `buildContext` throws on item data while a check is open. Smoke: in the hall "Raise a doubt" is gone and "Flag this question" records `paper.flag` locally. The mocked tutor transport log carries no item id. Flags reappear on the analysis page as doubts with an "Ask about it" button. |
+| Demo clock: U1 test proves 4, fails 1 → repair → retest → Today changes; 1.3's Lab check gives Proven | `tests/core/walk.test.js` ("step 6 demo clock") · `tests/smoke/exam.test.js` | **pass** | Core: the walker's learner fails 1.4 on form A. The analysis proposes a repair, Today plans it, the form-B retest falls due ≥ 1 study day after the repair and proves 1.4, and 1.3 is Proven (code) through its Lab check. Smoke: the real U1 paper is sat through the UI (20 items, palette, mark for review, a flag). The analysis shows 4 "→ Proven" and 1.4 "not proven: retest after repair". The review pass runs before solutions, one cause is confirmed with a tap, and after "Accept and update Today" Today shows the repair. |
+| No negative marking | `grade`/`analyse` (+1 / 0 per item) · smoke ("marks (+1 / 0, never negative)") | **holds** | Blanks score 0, and time-outs are classed "time". Evidence uses per-item correctness only. Every paper header says "no negative marking". |
+
+Built:
+- **`app/core/blueprint.js`** builds the eight blueprints as `adhy.blueprint/1` objects: unit-test, retest, lab-check, weekly, recall, stage, final and mock.
+  - **Contracts.** Each full contract comes from form A, or from form B for retests and Lab-check retries. Retained contracts come from the transfer pool: concept 2 MCQs a KC or n + 1 predicts, code its transfer code item. Audits use an unseen L2 item. Recall-class papers sample transfer contexts first.
+  - **Selection.** Unseen items only; static > frozen > generated. A topic with no unseen full contract becomes "fresh assessment pending".
+  - **Order.** Sections run A mcq → B predict → C, easy → hard. Answer order is shuffled per attempt.
+- **`app/core/analysis.js`** produces the report: score, accuracy n/N, attempt rate and time; the topic table; results by rung and by kind; coverage; and a trend over the last 3 papers of that kind. Each lost item gets a suggested cause in precedence order. It proposes ≤ 3 actions ranked by marks lost × tier weight. A failed topic always gets a repair → retest, and actions over 30 minutes arrive as diffs. A labelled MOCK narrative closes the report.
+- **Exam hall.**
+  - `#/test/start/<obligation>` fetches the sealed forms for its topics on demand, assembles the paper, then freezes it with `paper.created` and `paper.meta`.
+  - `#/test/<attempt>` runs one part. Its exposure is recorded on `paper.started`, and later parts run on consecutive study days.
+  - The hall has the CBT palette (5 states), section tabs, a timer that submits at time-out, time per item, answer changes, mark for review, blanks, and confidence defaulting to "think so".
+  - **Flag this question** replaces the doubt button. **Get help** ends the attempt as assisted.
+  - A part left open on a later day is closed and graded.
+- **Analysis** (`#/analysis/<attempt>`) runs the review pass before showing solutions, then the report. A cause is confirmed with one tap. A disputed key voids the item. Flags show as doubts. Actions over 30 minutes show accept/reject (`plan.diff`). **Accept and update Today** rebuilds the plan. There is also a revision sheet page (`#/revision/<obligation>`).
+- **Evidence.**
+  - Proven (concept/prediction) needs a later day than Practiced, no help, the full contract, every KC correct (not "guess"), and ≤ 1 wrong (0 when the contract has ≤ 2 items).
+  - Proven (code) comes from the Lab check, before or after the prediction proof.
+  - Retained is earned per qualification. Kept or un-claimed claims come from the audit, failed contracts lead to retests, and voids are recorded.
+  - XP: `proof`, `proof-code`, `retained`, `retained-code` and `review`. Paper wrappers, audits and failures pay 0.
+
+Tests at this step: core 215/215 (16 new in `exams.test.js`). Smoke 66/66 (2 new: the exam hall in both themes). Two store changes came with the smoke tests: saves are now throttled to every 120 ms, where a constant re-render used to keep postponing them, and save failures show as page errors in the smoke harness.
+
+## Notes for steps 7–9
+
+- **The sim gate can reuse the walker.**
+  - `makeWalker({ model, items, sealed, learner, admission, extra })` in `app/core/walk.js` drives the real planner, assembler, blueprint, analysis and evidence day by day. `courseComplete()` gives completion.
+  - The learner hook is `learner.answer({ ctx, item, topic, day, attempt }) → { correct, confidence, seconds, assisted, blank }`. Step 7 needs a stochastic version built on `ASSUME`, with per-seed skips, second sittings and the 12-day break.
+  - `tests/core/synth.js` has `synthCourse` and `synthStock`, unlimited per-mode pools for any model. Point them at the ML and DSA goldens.
+- **What the gate reads per day.**
+  - `plan.binding`, `deferredMin`, `h`, `K`, `R_day` and `notes` (guard, floor, waits).
+  - Per day in `E.days[d]`: `studiedMin`, `testMin` and `handsOnMin`.
+  - The planner reads K through `kFor(admission, D, R)`: D below 60 uses K(60); between grid points it takes the next lower D; R snaps to its class. Today already passes `framework/admission.json`.
+- **Performance.** A synthetic 8-topic course walks to completion in ≈ 10–40 ms. Embeddings U1 at D 60 takes ≈ 120 ms cold. The hot path is `reviewForecast`, run once per admission candidate. With 94 route topics × 400 seeds × cells, cache each card's Good path per day and run seeds in worker threads.
+- **The pace line is §6.3 arithmetic** (`paceLine`, labelled an estimate). Step 7 should feed it from `adhy forecast`.
+- **Step 8 hooks.**
+  - Placement claims are `placement.result {result: "claimed"}` events. Their audits already ride weekly@1 step 0 (F13, F39, F40).
+  - The probe pool's placement items should become the audit items; the audit currently uses an unseen L2 practice item.
+  - Analysis diffs emit `plan.diff`. Structural diffs (`courses/<c>/diffs/<n>.json`, Rewind topics) are not built.
+- **Step 9 hooks.**
+  - Pattern-track unit tests need Part A plus Part B on the next study day. `contracts.unitPapers` has both shapes, but `obligations` only emits the single paper.
+  - `labels_hidden` is a blueprint flag; nothing hides labels or scores recognition yet.
+  - Sheets and the tracker are untouched. Curated problems would join hands-on time after the Lab (§10.3).
+- **Not built, by design or deferred.**
+  - Retests run as their own paper rather than riding as a section of the day's long paper (§6.4 merge b).
+  - "Not ready" postponement (§6.5) and Coach reordering are missing.
+  - Welcome-back does not pick an *easy* first review.
+  - Sittings are display slices of the day plan.
+  - Mocks and interview rounds have no stock (fixtures use item-less mock papers).
+  - The Lab-check UI path runs held-out tests in Pyodide and is not smoke-tested; the walker covers its evidence.
+
+## Notes for steps 5–6 (written at step 4; steps 5 and 6 above address them)
 
 - **Where stock lives.**
   - `items.json` is public: `set` and `exit`.
@@ -301,6 +359,27 @@ Tests at this step: core 199/199 (56 new: planner 21, walk 4, evidence 5, assemb
 - **S5-20 · Stage exams** need a sat unit test in the stage, so an all-claimed stage gets none (the ML golden's P0–P1 in F2).
 - **S5-21 · Welcome-back** is active from the first study day after a > 10-day gap until a study day's last plan has nothing deferred. During it, only one test is offered.
 
+- **S6-1 · Frozen manifest, daily parts (I16).** Topics, qualifications, items and order freeze at `paper.created`. `partition` holds the planned first part, and later parts are recorded by `paper.cut` as they are cut against the day's M. Contracts are chosen at creation. Eligibility only grows with d, so a contract never becomes ineligible before its part.
+- **S6-2 · Part minutes** are ceil(Σ item minutes ÷ 0.85) over the frozen items: MCQ 1, predict 1.25, passage part 1.25, code 15.
+- **S6-3 · Lab check.** One held-out code item passes when all its held-out tests pass within ≤ 3 submits. A failure retries with form B's item on the next study day, and after two failures the check shows "fresh item pending".
+- **S6-4 · Retests** fall due ≥ 1 study day after the repair action is done. A stuck topic's retest falls due the study day after it becomes Practiced, once its unit has been tested. Form B is used first; with both forms exposed, the retest shows "fresh assessment pending".
+- **S6-5 · Audits** use an unseen L2 practice item, falling back to a form item. Step 8's placement pool replaces this.
+- **S6-6 · Weekly recall** falls due on the slot if the slot has a held topic, an eligible topic or an audit. A missed protected paper returns its KCs to review. If it is still due, it runs later as room class.
+- **S6-7 · Merged recall.** A due recall (C ≥ K with ≤ 1 unstarted unit in the current stage) is carried by that stage's exam, or by the final in the last stage. The carrying paper is marked `meta.recall` and resets C when sat.
+- **S6-8 · Final.** It falls due on the first study day ≥ 7 days after the last unit test (or after the last audit when no unit was tested). It holds the audits, the eligible Retained contracts, and 1 sampled item for every other route topic, with one entry per topic.
+- **S6-9** A topic already inside an open paper is not offered again by another recall-class paper (F19: weekly slots during the final's parts).
+- **S6-10 · Split papers.** A paper that needs ≥ 3 parts at today's M gets the longer-day offer, which proposes paper + debrief + reviews + revision (I22).
+- **S6-11 · Causes.** "silly" is suggested when the review pass is right and needs the learner's one-tap confirmation. "forgot" uses the KC's recall at analysis time (< 0.75) for topics proven before the paper.
+- **S6-12 · Actions.** A failed topic gets `repair` (12 min, always auto-accepted, followed by its retest). Other actions are grouped by cause: time and silly once per paper, misconception and concept gap per topic. When the total passes 30 minutes, the non-retest actions arrive as diffs, which the learner accepts or rejects (`plan.diff`).
+- **S6-13 · Pauses.** Answers are saved as a draft per part. A part left open into a later day is closed and graded, with blanks classed "time".
+- **S6-14 · Mocks in the fixtures** (F15, F34) are injected obligations whose papers carry sampled topics but no items. Real mocks need stock from steps 9 and 11.
+- **S6-15 · Paper XP.**
+  - Proof pays `proof:<b>` at Proven (concept/prediction) and `proof-code:<b>` minus what `proof` paid.
+  - Retained pays `retained:<b>`, then `retained-code:<b>` (code minus concept, ≥ 0).
+  - `review:<kc>:<due>` pays for due KCs recalled in papers.
+  - Wrappers, audits and failures pay 0.
+  - Marks are +1 / 0 per item, never negative.
+
 ## Spec issues
 
 - **I1 · `Block & { id }` cannot validate (§13.6).** Strata's block definitions are closed (`additionalProperties: false`) and visual blocks already own an `id` (the widget instance). Kept Strata's `Block` byte-identical and wrapped it: `{ "id": "blk-<topic>-<nn>", "block": Block }`.
@@ -322,3 +401,8 @@ Tests at this step: core 199/199 (56 new: planner 21, walk 4, evidence 5, assemb
 - **I17 · Practiced (b) on big topics.** "Every KC ≥ 1 correct" over a 6-attempt window cannot always hold for a 4-KC topic once coverage rotates (S5-3).
 - **I18 · Progress settings are closed (§13.23).** The learner's D, days, R, s and weekly slot (§2.1) have nowhere to live. `settings.course` and `settings.budgets[course]` were added to `schemas/progress.json`.
 - **I19 · §6.3's month-1 row at D 60.** The table says 0.8, but the stated formula gives 0.9 (51 ÷ 56.95). The line's "≈ −0.1 at D = 60" guard effect is applied, and the pace line is labelled an estimate.
+- **I20 · F40 vs §7.3.** F40 says an all-placed course has "no unit test, no halfway check". Once its audit un-claims a topic, §7.3 gives that topic's unit a halfway check over it. §7.3 is implemented; the fixture's "no halfway" holds while every topic is claimed.
+- **I21 · F22 "kept claims … 0 XP".** The claim itself pays nothing. Its KCs can still earn `review:` XP when due and recalled in a test (§8.5). These are read as consistent.
+- **I22 · The longer-day offer has no figure** for split papers (F19, §6.4 "≥ 3 parts"). It proposes paper + debrief + reviews + revision (S6-10).
+- **I23 · F34's "starts the next study day"**, when the mock does not wait, is read as "the first study day it is due".
+- **I24 · "Flags become doubts with context" (§8.7) has no event.** Flags are listed on the analysis page, where "Ask about it" opens the tutor with the item, which is allowed after submit.

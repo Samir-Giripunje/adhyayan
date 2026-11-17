@@ -25,7 +25,7 @@ export async function openWith(app, theme, hash, progress, { viewport = { width:
   page.setDefaultTimeout(20000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+  page.on('console', (m) => { if (m.type() === 'error' || /save failed|load failed/.test(m.text())) errors.push(`console: ${m.text()}`); });
   await page.goto(`${app.base}/index.html${hash}`);
   await page.locator('.topbar .brand').waitFor();
   return { page, errors, close: () => context.close() };

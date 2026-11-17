@@ -1240,7 +1240,6 @@ button.chip { cursor: pointer; } button.chip:hover { border-color: var(--ink-3);
 .ladder-table th, .ladder-table td, .an-table th, .an-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .ladder-table th, .an-table th { font: 600 11.5px var(--sans); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); }
 .ovr { display: flex; gap: 4px; flex-wrap: wrap; } .ovr .chip { cursor: pointer; }
-.rung-pips i.r1 { background: var(--l1); } .rung-pips i.r2 { background: var(--l2); } .rung-pips i.r3 { background: var(--l3); } .rung-pips i.r4 { background: var(--l4); } .rung-pips i.r5 { background: var(--l5); }
 .set-page { max-width: 900px; }
 .progress-bar { height: 6px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; margin-top: 10px; }
 .progress-bar i { display: block; height: 100%; background: var(--primary); transition: width .3s; }

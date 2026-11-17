@@ -56,11 +56,11 @@ let saveTimer = null;
 let dirty = false;
 function persist() {
   dirty = true;
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(flush, 120);
+  if (!saveTimer) saveTimer = setTimeout(flush, 120);
 }
 export function flush() {
   clearTimeout(saveTimer);
+  saveTimer = null;
   if (!dirty) return;
   try { localStorage.setItem(KEY, JSON.stringify(state)); dirty = false; } catch (e) { console.warn('save failed', e); }
 }

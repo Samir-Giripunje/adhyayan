@@ -71,7 +71,7 @@ export function PracticePage({ sub, arg }) {
   return html`<div class="page abhyas" data-testid="abhyas">
     <header class="page-head"><div class="kicker">Practice</div><h1 class="display">Abhyas <span class="deva" lang="hi">अभ्यास</span></h1>
       <p class="lede">Practice follows what you studied. Each Session Set climbs five demand rungs, L1 Recognise → L5 Design; problem types vary on their own axis. No negative marking, instant feedback.</p></header>
-    ${enough && html`<div class="banner ok"><${Icon} name="check" /> <b>Enough for today.</b> Every scope topic is at L3 or above, or you have done three sets' worth on one topic. Practice stays open; extra items pay nothing.</div>`}
+    ${enough && html`<div class="banner ok"><${Icon} name="check" /><span><b>Enough for today.</b> Every scope topic is at L3 or above, or you have done three sets' worth on one topic. Practice stays open; extra items pay nothing.</span></div>`}
     <div class="abhyas-grid">
       <section class="card set-start">
         <h3><${Icon} name="sheet" /> Session Set</h3>

@@ -192,6 +192,7 @@ export function AnalysisPage({ attempt }) {
   const courseId = activeCourse();
   const model = derived.models[courseId];
   const [sealed, setSealed] = useState(null);
+  const [accepted, setAccepted] = useState({});
   useEffect(() => { if (p) fetchSealed(p.manifest.topics.map((t) => t.id)).then(setSealed); setCtx({ topic: null, section: 'Analysis', beat: null, beatTitle: '', check: false }); }, [attempt]);
   if (!p) return html`<div class="page narrow"><${Empty} icon="target" title="Analysis not found"><a href="#/">Back to Today</a></${Empty}></div>`;
   if (!sealed) return html`<div class="page"><p>Loading the analysis…</p></div>`;
@@ -202,7 +203,13 @@ export function AnalysisPage({ attempt }) {
   const lost = a._losses;
   const pendingPass = lost.filter((l) => p.reviewPass[l.item] == null && !p.voided.has(l.item));
   const tr = trend(E, p);
-  const finish = () => emit('analysis.done', { attempt, minutes: analysisMinutes(p.parts.reduce((s, x) => s + x.minutes, 0)), actions: a.actions });
+  const finish = () => {
+    const actions = a.actions.map((x, i) => (x.auto ? x : { ...x, accepted: !!accepted[i] }));
+    emitMany([
+      ...a.actions.map((x, i) => [x, i]).filter(([x]) => !x.auto).map(([, i]) => ['plan.diff', { diff: `${attempt}-a${i}`, status: accepted[i] ? 'accepted' : 'rejected' }]),
+      ['analysis.done', { attempt, minutes: analysisMinutes(p.parts.reduce((s, x) => s + x.minutes, 0)), actions }],
+    ]);
+  };
   const flags = p.flags;
   return html`<div class="page analysis-page" data-testid="analysis">
     <div class="crumbs"><a href="#/">Today</a><span>›</span><span>Analysis</span></div>
@@ -223,7 +230,8 @@ export function AnalysisPage({ attempt }) {
         ${it?.solution_md && html`<details><summary class="small">Worked solution</summary><${Md} src=${it.solution_md} /></details>`}</li>`; })}</ol></section>`}
     ${flags.length > 0 && html`<section class="card"><h3><${Icon} name="shield" /> Your flags, now doubts</h3><ul>${flags.map((f) => html`<li class="small">${f.item} · ${f.reason}${f.note ? `: ${f.note}` : ''} <button class="btn ghost sm" onClick=${() => { setCtx({ topic: lookup[f.item]?.topic, section: `Flag · ${f.item}`, item: f.item, check: false, beat: null, beatTitle: '' }); openTutor({ text: `I flagged ${f.item} (${f.reason}). ` }); }}>Ask about it</button></li>`)}</ul></section>`}
     <section class="card actions-card" data-testid="actions"><h3><${Icon} name="bridge" /> ${a.actions.length ? `${a.actions.length} action${a.actions.length > 1 ? 's' : ''}` : 'No actions'} · Today changes</h3>
-      ${a.actions.length ? html`<ol>${a.actions.map((x) => html`<li><b>${x.kind}</b> · ${model.info[x.target]?.label || ''} ${x.minutes ? `· ${x.minutes} min` : ''}<div class="small muted">${x.reason}${x.auto ? ' · auto-accepted (inside the scaffold)' : ' · arrives as a diff for you to accept'}</div></li>`)}</ol>` : html`<p class="small muted">Nothing to repair.</p>`}
+      ${a.actions.length ? html`<ol>${a.actions.map((x, i) => html`<li><b>${x.kind}</b> · ${model.info[x.target]?.label || ''} ${x.minutes ? `· ${x.minutes} min` : ''}<div class="small muted">${x.reason}${x.auto ? ' · auto-accepted (inside the scaffold)' : ''}</div>
+        ${!x.auto && !p.analysisDone && html`<label class="pick small"><input type="checkbox" checked=${!!accepted[i]} onChange=${(e) => setAccepted({ ...accepted, [i]: e.target.checked })} /> Accept this diff (it adds time beyond the 30-minute scaffold)</label>`}</li>`)}</ol>` : html`<p class="small muted">Nothing to repair.</p>`}
       <p class="small muted">${a.narrative_md.replace(/\*/g, '')}</p>
       ${p.analysisDone ? html`<p class="ok-text">Analysis done. Today’s plan has been rebuilt.</p><a class="btn primary" href="#/">See Today</a>` : html`<button class="btn primary" data-testid="finish-analysis" onClick=${finish}>Accept and update Today</button>`}
     </section>`}

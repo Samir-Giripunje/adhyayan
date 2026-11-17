@@ -246,7 +246,7 @@ export function applyEvent(E, ev, info) {
       p.analysisDay = day;
       D(E, day).testMin += ev.minutes || 0;
       studiedDay(E, ev, day, ev.minutes || 0);
-      (ev.actions || []).forEach((a, i) => E.actions.push({ ...a, attempt: ev.attempt, index: i, day, status: a.auto === false && !a.accepted ? 'proposed' : 'accepted' }));
+      (ev.actions || []).forEach((a, i) => E.actions.push({ ...a, attempt: ev.attempt, index: i, day, status: a.auto === false && !a.accepted ? 'rejected' : 'accepted' }));
       break;
     }
     case 'repair.done': {
