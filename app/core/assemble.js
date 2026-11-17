@@ -93,6 +93,10 @@ export function freezeSet({ id, created, day, mode = 'session', scope, model, E,
     const it = reviewItem(items[t] || [], kc, model.info[t].mode, E, chosen);
     if (it) { chosen.add(it.id); revLeft -= m; inter.push({ it, slot: 'interleave', topic: t, reason: `due review: ${kc}` }); }
   }
+  if (model.archetype === 'pattern-track' && inter.length < nInter) {
+    const blind = model.order.filter((t) => !scopeIds.has(t) && E.topics[t]?.studiedDay != null).flatMap((t) => practicePool(items, t).filter((x) => x.kind === 'pattern_id' && x.labels?.hide_in_mixed && !chosen.has(x.id) && !seen.has(x.id)))[0];
+    if (blind) { chosen.add(blind.id); inter.push({ it: blind, slot: 'interleave', topic: blind.topic, extra: true, reason: 'blind pattern: label hidden, name the pattern' }); }
+  }
   const confusable = [...new Set(scope.flatMap((s) => model.info[s.id]?.confusable || []))].filter((t) => !scopeIds.has(t) && model.info[t]);
   for (const t of confusable) {
     if (inter.length >= nInter) break;

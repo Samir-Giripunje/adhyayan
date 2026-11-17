@@ -19,6 +19,7 @@ import { UnitPage } from './views/unit.js';
 import { LessonPage } from './views/topic.js';
 import { KindsPage } from './views/kinds.js';
 import { IntakePage, ForkPage, SketchPage, PlacementPage } from './views/intake.js';
+import { SheetsPage } from './views/sheets.js';
 
 function useRoute() {
   const [h, setH] = useState(location.hash || '#/');
@@ -47,7 +48,7 @@ function Header({ route }) {
   const lv = levelFor(derived.xp);
   const wk = weekly(derived, t, state.settings.weekly_target);
   const at = route[0] || 'today';
-  const nav = [['today', 'Today', '#/', 'home'], ['c', 'Course', '#/c', 'map'], ['practice', 'Abhyas', '#/practice', 'sheet', 'Practice (Abhyas)'], ['kinds', 'Items', '#/kinds', 'target'], ['notebook', 'Notebook', '#/notebook/doubts', 'book']];
+  const nav = [['today', 'Today', '#/', 'home'], ['c', 'Course', '#/c', 'map'], ['practice', 'Abhyas', '#/practice', 'sheet', 'Practice (Abhyas)'], ['sheets', 'Sheets', '#/sheets', 'layers', 'Curated problems: tracker and revisits'], ['kinds', 'Items', '#/kinds', 'target'], ['notebook', 'Notebook', '#/notebook/doubts', 'book']];
   const dark = document.documentElement.getAttribute('data-theme') === 'dark' || (!document.documentElement.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
   return html`<header class="topbar">
     <a class="brand" href="#/" aria-label="Adhyayan"><${Logo} /><span>Adhyayan</span><small class="wordmark-deva" lang="hi">अध्ययन</small></a>
@@ -177,6 +178,7 @@ function App() {
   else if (a === 'new') page = html`<${IntakePage} />`;
   else if (a === 'sketch') page = html`<${SketchPage} key=${b} id=${b} />`;
   else if (a === 'placement') page = html`<${PlacementPage} key=${b} courseId=${b} />`;
+  else if (a === 'sheets') page = html`<${SheetsPage} key=${b || 'problems'} tab=${b || 'problems'} />`;
   else if (a === 'kinds') page = html`<${KindsPage} />`;
   else if (a === 't') page = html`<${TopicPage} topicId=${b || content.primary} layer=${c || 'basics'} />`;
   else if (a === 'practice' || a === 'dpp') page = html`<${PracticePage} key=${route.join('/')} sub=${a === 'dpp' ? null : b} arg=${c} />`;

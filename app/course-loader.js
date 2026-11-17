@@ -80,5 +80,6 @@ export async function loadCourses() {
   const pools = (await courseIndex()).probe_pools || {};
   await Promise.all(Object.values(pools).flat().map(async (t) => { placement[t] = (await getJson(`atlas/topics/${t}/placement.json`, true)) || []; }));
   const catalogue = (await getJson('courses/catalogue.json', true))?.sketches || [];
-  return { ids, courses, atlas: { topics, items, placement }, profiles, visualSamples, admission, catalogue };
+  const sheets = await Promise.all(((await getJson('sheets/index.json', true))?.sheets || []).map((id) => getJson(`sheets/${id}.json`)));
+  return { ids, courses, atlas: { topics, items, placement }, profiles, visualSamples, admission, catalogue, sheets };
 }

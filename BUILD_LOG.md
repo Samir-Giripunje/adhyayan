@@ -309,6 +309,38 @@ Built:
 
 Tests at this step: core +5 (`placement.test.js` 4, including the intake round trip through `adhy architect --dry-run`; `diffs.test.js` 1), smoke +8 (4 per theme).
 
+## Step 9 · Tracker and DSA
+
+| Exit test (§16) | Command | Result | Notes |
+|---|---|---|---|
+| Cross-list duplicates import as one record | `node --test tests/core/sheets.test.js` · smoke (`tests/smoke/sheets.test.js`) · `node tools/adhy.mjs sheet import <file> --list <id>` | **pass** | Blind 75 (25 problems) and NeetCode 150 (28) share 18 problems: 35 records after `mergeSheets`, one membership per list (Two Sum: Blind 75 · Array and NeetCode 150 · Arrays & Hashing). A pasted CSV adding Two Sum and Jump Game gives 36 records; Two Sum then has 3 memberships and keeps our gist and hints. |
+| Pattern named before coding | `tests/core/tracker.test.js` · smoke | **pass**, light and dark | The attempt panel will not open the problem until a pattern and a complexity are chosen. `bank.attempt` carries `predicted {pattern, complexity}`; recognition is scored against our tags per pattern; "at a glance" = right within 60 s. |
+| Revisit date shown | `tests/core/tracker.test.js` · smoke | **pass** | One FSRS card per problem (`problem:<key>`, kept in the tracker fold, never a KC card). Gave up / looked up → Again (due tomorrow); hint → Hard; clean → Good, Easy within target (15/25/40 min). The next revisit date shows after saving and on the row. Mastered = 2 clean solves ≥ 7 days apart. ≤ 3 revisits a week. |
+| A blind-pattern item later hides its label | `tests/core/tracker.test.js` · smoke | **pass** | `labelVisible`: shown in first learning (exit ticket, current set items, a problem's own first attempt), hidden in interleave and stretch slots, halfway checks, revisits and weekly/recall/stage/final/mock papers. A pattern-track Session Set interleaves one blind-pattern item from an earlier topic. In the UI, a revisited problem's label is hidden again ("pattern hidden (revisit)"). |
+| Self-reports never change evidence | `tests/core/tracker.test.js` · smoke (XP unchanged) | **pass** | Folding `bank.attempt` events and an external `study.claim` leaves topics, cards, ledger and XP identical. |
+
+Built:
+- `sheets/blind-75.json`, `sheets/neetcode-150.json` (`adhy.sheet/1`): personal-use subsets with public metadata only (title, LeetCode URL and number, difficulty label, list section and position), our pattern tags, topics mapped onto the DSA golden's pattern topics, a ≤ 12-word gist and a 3-step hint ladder in our own words. No statements, examples or editorials (`linkOnlyViolations` refuses them).
+- `app/core/sheets.js` (keys, pasted-list parser, link-only check, merge by key), `app/core/tracker.js` (attempt fold, revisit cards, mastered, ≤ 3 weekly revisits, recognition stats, list progress, `labelVisible`).
+- `#/sheets` (header: Today · Course · Abhyas · **Sheets** · …): list cards with progress, the merged record count, the at-a-glance rate; Problems (pattern hidden until named), Revisits (labels hidden), Patterns (recognition per pattern); the attempt panel (name first → open on LeetCode, timer, our hints → outcome, minutes, seen before, notes → reveal and next revisit); "Log what I studied" (a claim, never proof).
+- `adhy sheet import <file> --list <id>`: CSV or pasted lines (title, URL, difficulty, section); inherits gist, hints and tags from any list that already has the key, otherwise marks them pending for the curator.
+- `ItemCard` renders a `labels.pattern` chip or "pattern hidden: name it" by context.
+
+Not built at this step: DSA U5's content (lessons and items, MOCK per §16) and the pattern-track Part A / Part B timing. Both change DSA's obligations, which the gate ran on; they belong with the next gate re-run (notes for steps 10–11).
+
+Tests at this step: core +6 (`sheets.test.js` 2, `tracker.test.js` 4), smoke +2 (one per theme). **Totals after steps 7–9: core 239/239, smoke 76/76.**
+
+## Notes for steps 10–11
+
+- **Re-run the gate after any planner, obligations, assembler or evidence change.** `node sim/gate.mjs` (≈ 40 min on 8 cores, see the step-7 table), then `node tools/adhy.mjs forecast --golden all --grid 60,90,120,180` and `--course all --grid 60,90,120,180`. `tests/core/gate.test.js` pins `admission.json` to the committed report by hash, and the embeddings forecast reproduces byte for byte. The gate needs `sim/sim.mjs` from the engine folder (read-only) and nothing else.
+- **What the gate leaves open for the user** (findings in `sim/out/GATE_REPORT.md`): see the step-7 findings. The decision rule's next fallback, one card per topic (R1), is not built; rows that fall to K = 3 at s = 0.30 are marked unvalidated.
+- **Probe pools are a P1 job at adoption.** `probeSet(model)` names the topics: System design's 8 (sd-dns, sd-ip-addresses, sd-storage-estimate, sd-estimation-method, sd-push-pull-cdn, sd-cdn, sd-cache-invalidation-ttl, sd-cache-aside) need 2 L2 `use: "placement"` items each, written to `atlas/topics/<t>/placement.json` and listed in `courses/index.json` `probe_pools`. Audits still use an unseen L2 practice item; a probe pool of 3 per topic would let the third serve the audit.
+- **The critic's author fixes** (System design f5, f6, f7, f10, f11: KC wording) must reach `adhy-author` before those lessons are written, with KC version bumps (§8.2). f8 (mocks need 55 minutes, beyond L10's 40) needs the architect to split each mock into attempt and scoring topics; f9 asks for a completion rule on case-study breadth.
+- **Curator jobs.** Pasted sheet imports carry "pending (curator)" gists and hints when no list already has the key; `adhy-curator` fills them (own words, ≤ 12-word gist, 3 hints), never statements.
+- **DSA U5 and Part A / Part B** are not built. Part B should fall due the study day after Part A (the unit's two central code topics' Lab checks), and Part A needs a recognition section of `pattern_id` items with labels hidden (S2-3: route topics + 1). This changes DSA's test timing, so re-run the gate after it.
+- **Forecasts assume unlimited stock.** For System design (all stubs) the forecast is the pace once stocked; it does not model stocking delays or quota-outs.
+- **Intake sittings.** The chip is recorded on `adopt` but Today's sitting chips still default to the remaining budget.
+
 ## Notes for steps 7–9 (written at step 6; steps 7–9 above address them)
 
 - **The sim gate can reuse the walker.**
@@ -501,6 +533,10 @@ Tests at this step: core +5 (`placement.test.js` 4, including the intake round t
 - **S8-3 · Placement.** The probe set uses depth in the `requires` graph. Probe items are the topic's `use: "placement"` items first, else static L2 practice items. Placement items are graded with `ctx: "placement"`: exposure only, never a rating or proof. A probe topic with no stock is skipped.
 - **S8-4 · Critic edits.** One diff per structural finding, numbered `diffs/<n>.json`, listed in `sketch.diffs`. KC wording fixes go to the author and are never the learner's call.
 
+- **S9-1 · Sample sheets** are personal subsets (`version: "personal-subset-1"`), positioned within the subset.
+- **S9-2 · Revisit cards** live in the tracker fold, not in `E.kcs`; a problem is rated once per day (the day's first attempt).
+- **S9-3 · Pasted imports** inherit our gist, hints and tags by key, else carry "pending (curator)" placeholders.
+
 ## Spec issues
 
 - **I1 · `Block & { id }` cannot validate (§13.6).** Strata's block definitions are closed (`additionalProperties: false`) and visual blocks already own an `id` (the widget instance). Kept Strata's `Block` byte-identical and wrapped it: `{ "id": "blk-<topic>-<nn>", "block": Block }`.
@@ -535,5 +571,6 @@ Tests at this step: core +5 (`placement.test.js` 4, including the intake round t
 - **I30 · §7.2's coverage rule vs nearest-rung picking.** A KC whose unseen items sit three or more rungs below the topic pointer was never covered, so the topic was never Practiced. The coverage fill now searches every rung.
 - **I31 · No Diff op for prerequisite edges** (§13.22; §9.6 lists prerequisites as structural). Added `edge`.
 - **I32 · `Forecast` has no p90, seeds, K or source**, although §6.6 defines the forecast as median and p90; `ByMonth` has no hands-on minutes or binding. Added as optional fields.
+- **I33 · `Sheet.problems[].number` is required**, but pasted lists rarely carry it. Made optional.
 - **I34 · The engine's `sim/sim.mjs` cannot be imported as is:** `ts-fsrs` is not installed beside it. Shimmed (S7-1).
 - **I35 · G7's "constant behaviour" vs the stream's 12-day break.** A break lowers weekly XP by design, so G7 runs without it (S7-4).

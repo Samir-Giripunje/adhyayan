@@ -1363,3 +1363,32 @@ pre.cmd { white-space: pre-wrap; word-break: break-word; background: var(--surfa
 .ok-line { color: var(--ok); font-weight: 600; }
 @media (max-width: 760px) { .sketch-head { grid-template-columns: 1fr; } .intake-row > .kicker { min-width: 0; width: 100%; } }
 
+/* Step 9 · sheets and tracker */
+.list-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin: 12px 0 16px; }
+.list-card { display: flex; flex-direction: column; gap: 4px; text-align: left; cursor: pointer; font: inherit; color: var(--ink); }
+.list-card.on { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary) inset; }
+.list-card.stat { cursor: default; }
+.list-card.stat b { font: 600 24px/1.1 var(--serif); }
+.list-card .bar { height: 6px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+.list-card .bar i { display: block; height: 100%; background: var(--primary); }
+.sheet-tabs { margin: 4px 0 12px; }
+.sheet-tabs a { text-decoration: none; }
+.prob-list { list-style: none; padding: 0; display: grid; gap: 6px; }
+.prob-row { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--surface); }
+.prob-main { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.prob-title { font-weight: 600; color: var(--ink); }
+.prob-glyph { width: 16px; text-align: center; color: var(--ink-3); }
+.st-mastered .prob-glyph { color: var(--gold); }
+.prob-pattern { display: inline-flex; gap: 4px; flex: 1; justify-content: flex-end; }
+.prob-gist { margin: 4px 0 0 24px; }
+.chip.diff.d-easy { color: var(--ok); } .chip.diff.d-med { color: var(--rust); } .chip.diff.d-hard { color: var(--bad); }
+.chip.list-chip { font-size: 11.5px; }
+.pattern-chip { border-color: var(--primary); color: var(--primary); }
+.attempt-panel { margin: 8px 0 2px 24px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); display: grid; gap: 8px; }
+.pat-sel { font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); }
+.hint-line { margin: 2px 0; }
+.bad-text { color: var(--bad); font-weight: 600; }
+.pat-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.pat-table th, .pat-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.sheet-foot { margin-top: 16px; }
+@media (max-width: 640px) { .prob-pattern { justify-content: flex-start; flex-basis: 100%; } .attempt-panel { margin-left: 0; } }

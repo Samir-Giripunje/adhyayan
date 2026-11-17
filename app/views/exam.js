@@ -154,7 +154,7 @@ function Hall({ p, partNo, lookup, model }) {
             <button class=${cx('chip', meta[it.id]?.marked && 'on')} onClick=${() => setM(it.id, { marked: !meta[it.id]?.marked })}>◇ ${meta[it.id]?.marked ? 'Marked' : 'Mark for review'}</button></div>
           ${it.class === 'code'
             ? html`<${ItemCard} key=${it.id} item=${it} profiles=${content.courses.profiles} label="Held-out code item" optSeed=${p.attempt} onResult=${(r) => setM(it.id, { code: { correct: !!r.correct }, submits: (meta[it.id]?.submits || 0) + 1 })} />`
-            : html`<${ItemCard} key=${it.id} item=${it} embedded optSeed=${p.attempt} value=${answers[it.id] ?? emptyResponse(it)} onChange=${(v) => setAns(it.id, v)} />`}
+            : html`<${ItemCard} key=${it.id} item=${it} embedded optSeed=${p.attempt} labelCtx=${{ paperKind: p.kind, ctx: 'paper' }} value=${answers[it.id] ?? emptyResponse(it)} onChange=${(v) => setAns(it.id, v)} />`}
           <div class="conf"><span>How sure?</span>${[['sure', 'Sure'], ['think', 'Think so'], ['guess', 'Guessing']].map(([k, l]) => html`<button class=${cx('chip', (meta[it.id]?.confidence || 'think') === k && 'on')} onClick=${() => setM(it.id, { confidence: k })}>${l}</button>`)}</div>
           <div class="hall-nav"><button class="btn sm" disabled=${cur === 0} onClick=${() => stamp(cur - 1)}>← Previous</button><button class="btn ghost sm" onClick=${() => { setAns(it.id, emptyResponse(it)); }}>Clear answer</button><button class="btn sm primary" disabled=${cur >= items.length - 1} onClick=${() => stamp(cur + 1)}>Save & next →</button></div>
         </div>`}

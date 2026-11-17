@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, basename } from 'node:path';
 import { existsSync, readdirSync } from 'node:fs';
 import { at, readJson, writeJson, sha256, loadCourseBundle, schemaChecks, readCompileInputs, validator } from './node.mjs';
 import { lint, blocking } from '../app/core/lint.js';
@@ -8,6 +8,7 @@ import { migrateStrata } from '../app/core/migrate.js';
 import { compile } from '../app/core/compile.js';
 import { diffsFromFindings } from '../app/core/diffs.js';
 import { intentFor, courseIdFor } from '../app/core/intake.js';
+import { parsePastedList, linkOnlyViolations, mergeSheets } from '../app/core/sheets.js';
 import { architect, fetchText, outputValidator } from './architect.mjs';
 import { makeAgent, probe } from './agent.mjs';
 import { checkTopicDir, loadTopicDir } from './stock-check.mjs';
@@ -227,7 +228,30 @@ async function diffsCmd() {
   for (const d of out.learner) console.log(`  ${d.diff.id}: ${d.diff.changes.map((c) => (c.op === 'retier' ? `${c.topic} ${c.from} → ${c.to}` : `${c.topic} ${Object.keys(c.from)[0]} ${Object.values(c.from)[0]} → ${Object.keys(c.to)[0]}`)).join('; ')} · route ${d.route_delta >= 0 ? '+' : ''}${d.route_delta} · ${d.diff.forecast_delta_weeks} weeks (estimate)`);
 }
 
-const COMMANDS = { diffs: diffsCmd, validate, integrate, 'migrate-strata': migrateStrataCmd, compile: compileCmd, architect: architectCmd, forecast: forecastCmd };
+function sheetCmd() {
+  if (rest[0] !== 'import' || !rest[1]) throw new Error('usage: adhy sheet import <file.csv|file.txt|file.json> --list <id> [--title "…"] [--version v]');
+  const file = rest[1];
+  const list = flag('list') || basename(file).replace(/\.[^.]+$/, '');
+  const text = readFileSync(file, 'utf8');
+  const index0 = existsSync(at('sheets', 'index.json')) ? readJson(at('sheets', 'index.json')) : { sheets: [] };
+  const known = mergeSheets(index0.sheets.map((x) => readJson(at('sheets', `${x}.json`))));
+  const incoming = file.endsWith('.json') ? JSON.parse(text) : parsePastedList(text, { list, version: flag('version', '1'), title: flag('title', list), source: `file:${basename(file)}`, known });
+  const bad = linkOnlyViolations(incoming);
+  if (bad.length) throw new Error(`refused (link-only policy):\n  ${bad.join('\n  ')}`);
+  const path = at('sheets', `${incoming.id}.json`);
+  const prev = existsSync(path) ? readJson(path) : null;
+  const sheet = prev ? { ...prev, version: incoming.version, fetched: incoming.fetched, categories: [...new Set([...prev.categories, ...incoming.categories])], problems: mergeSheets([prev, incoming]).filter((r) => r.lists.some((m) => m.id === incoming.id)).map((r) => ({ ...r, lists: r.lists.filter((m) => m.id === incoming.id) })) } : incoming;
+  const errors = validator()('sheet', sheet);
+  if (errors.length) throw new Error(`sheet fails its schema:\n${errors.join('\n')}`);
+  writeJson(path, sheet);
+  const index = existsSync(at('sheets', 'index.json')) ? readJson(at('sheets', 'index.json')) : { sheets: [] };
+  if (!index.sheets.includes(sheet.id)) writeJson(at('sheets', 'index.json'), { sheets: [...index.sheets, sheet.id] });
+  const others = index.sheets.filter((x) => x !== sheet.id).map((x) => readJson(at('sheets', `${x}.json`)));
+  const shared = sheet.problems.filter((p) => others.some((o) => o.problems.some((q) => q.key === p.key))).length;
+  console.log(`adhy sheet import · ${sheet.id}: ${sheet.problems.length} problems (link-only), ${shared} already in other lists: they merge by key into one record each`);
+}
+
+const COMMANDS = { sheet: sheetCmd, diffs: diffsCmd, validate, integrate, 'migrate-strata': migrateStrataCmd, compile: compileCmd, architect: architectCmd, forecast: forecastCmd };
 if (!COMMANDS[cmd]) {
   console.log('usage: node tools/adhy.mjs <validate [--course id] [--phase S,U,T] [--json] | migrate-strata [--from file] [--map file] | compile [dir] [--course id] [--units] | architect --goal "<goal>" [--id id] [--out dir] [--critic auto|codex|claude|none] [--level|--target|--depth|--daily|--days a,b] | forecast --golden <case|all> | --course <id|all> [--seeds 101] [--grid 60,90,120,180] [--inline]>');
   process.exitCode = cmd ? 1 : 0;

@@ -1,3 +1,4 @@
+import { labelVisible } from '../core/tracker.js';
 import { html, useState, useEffect, useRef, Md, cx, Icon, rng, shuffle } from '../lib.js';
 import { gradeItem, isAnswered, emptyResponse, rendererFor, leftRows, rightChoices, COMPLEXITY_CLASSES, normBigO } from '../core/items.js';
 import { traceCells } from '../core/stock.js';
@@ -142,7 +143,7 @@ export async function fetchHeldOut(item) {
   try { const r = await fetch(`atlas/topics/${item.topic}/${file}`, { cache: 'no-cache' }); return r.ok ? (await r.json())[key] || [] : []; } catch { return []; }
 }
 
-export function ItemCard({ item, profiles, embedded, value: outerValue, onChange, result: outerResult, locked: outerLocked, onResult, extra, label, optSeed }) {
+export function ItemCard({ item, profiles, embedded, value: outerValue, onChange, result: outerResult, locked: outerLocked, onResult, extra, label, optSeed, labelCtx }) {
   const [inner, setInner] = useState(() => emptyResponse(item));
   const [res, setRes] = useState(null);
   const [hints, setHints] = useState(0);
@@ -167,6 +168,7 @@ export function ItemCard({ item, profiles, embedded, value: outerValue, onChange
   if (!R) return html`<div class="q unknown-kind" data-item=${item.id}><b>Unregistered kind ${item.kind}</b>: rejected by G0 (L23).</div>`;
   return html`<div class=${cx('q', 'item-card', `k-${item.kind}`, embedded && 'embedded', result && verdict && `is-${verdict === 'ok' ? 'right' : verdict === 'bad' ? 'wrong' : 'judged'}`)} data-item=${item.id} data-kind=${item.kind}>
     ${!embedded && html`<div class="q-head"><span class="q-kind"><${Icon} name="target" /> ${label || KIND_LABEL[item.kind]}</span><${Rung} n=${item.level} />${extra}</div>`}
+    ${item.labels?.pattern && html`<div class="pattern-label" data-testid="item-pattern">${labelVisible(item, labelCtx || {}) ? html`<span class="chip pattern-chip">Pattern: ${item.labels.pattern}</span>` : html`<span class="chip">pattern hidden: name it</span>`}</div>`}
     <${Md} src=${item.prompt_md} class="q-prompt" />
     ${item.kind === 'passage' && item.context_md && html`<div class="passage"><${Md} src=${item.context_md} /></div>`}
     ${item.kind !== 'trace' && item.kind !== 'passage' && item.context_md && html`<div class="q-context"><${Md} src=${item.context_md} /></div>`}
