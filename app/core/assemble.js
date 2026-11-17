@@ -1,0 +1,221 @@
+import { rng, shuffle, hashStr } from './util.js';
+import { firstSetItems, setMinutes, cardDueDay, kcRecall } from './evidence.js';
+import { HALFWAY_MIN } from './planner.js';
+
+const ORIGIN_RANK = { static: 0, frozen: 1, generated: 2, 'curated-ref': 3 };
+const PRACTICE_USES = new Set(['set']);
+export const itemHash = (it) => hashStr(`${it.id}@${it.version}:${it.prompt_md || ''}`).toString(16);
+
+export function practicePool(items, topic, { includeCode = false } = {}) {
+  return (items[topic] || []).filter((x) => PRACTICE_USES.has(x.use) && x.class !== 'judged' && (includeCode || x.class !== 'code'));
+}
+
+export function laterSetItems(info) { return info.size === 'micro' ? 3 : 4; }
+
+function levelTargets(c, rung, exitPassed) {
+  const out = [];
+  if (rung < 2) out.push(1);
+  const top = exitPassed && c - out.length > 1 ? 1 : 0;
+  while (out.length < c - top) out.push(rung);
+  if (top) out.push(Math.min(5, rung + 1));
+  return out;
+}
+
+function nearestLevels(L) { return [L, L + 1, L - 1, L + 2, L - 2, L + 3].filter((x) => x >= 1 && x <= 5); }
+
+export function pickItems(pool, targets, { seen, kcOrder, chosen = new Set(), r, allowSeen = false }) {
+  const picked = [];
+  const kinds = new Set();
+  const covered = new Set();
+  const order = shuffle(pool, r).sort((a, b) => (ORIGIN_RANK[a.origin] ?? 9) - (ORIGIN_RANK[b.origin] ?? 9));
+  for (const L of targets) {
+    let best = null;
+    for (const lv of nearestLevels(L)) {
+      const cands = order.filter((x) => x.level === lv && !chosen.has(x.id) && (allowSeen || !seen.has(x.id)));
+      if (!cands.length) continue;
+      const need = kcOrder.find((k) => !covered.has(k) && cands.some((x) => x.kcs.includes(k)));
+      const score = (x) => (need && x.kcs.includes(need) ? 0 : 2) + (kinds.has(x.kind) ? 1 : 0);
+      best = cands.slice().sort((a, b) => score(a) - score(b))[0];
+      break;
+    }
+    if (!best) continue;
+    chosen.add(best.id); picked.push(best); kinds.add(best.kind); best.kcs.forEach((k) => covered.add(k));
+  }
+  if (kinds.size < 2 && picked.length >= 2) {
+    const alt = order.find((x) => !chosen.has(x.id) && (allowSeen || !seen.has(x.id)) && !kinds.has(x.kind) && x.level === picked[picked.length - 1].level);
+    if (alt) { chosen.delete(picked[picked.length - 1].id); picked[picked.length - 1] = alt; chosen.add(alt.id); }
+  }
+  return picked;
+}
+
+const kcProbeOrder = (E, kcs) => kcs.slice().sort((a, b) => (E.kcs[a]?.probed ?? -Infinity) - (E.kcs[b]?.probed ?? -Infinity) || (a < b ? -1 : 1));
+
+export function freezeSet({ id, created, day, mode = 'session', scope, model, E, items, seed, S = Infinity, reviewLeft = 0, reviewedToday = new Set() }) {
+  const r = rng(String(seed));
+  const seen = E.exposure;
+  const chosen = new Set();
+  const rows = [];
+  const scopeTopics = [];
+  const pending = [];
+  const rungs = {};
+  for (const sc of scope) {
+    const info = model.info[sc.id];
+    const tp = E.topics[sc.id];
+    const first = !tp || tp.setKcs.size === 0;
+    const c = first ? firstSetItems(sc.kcs.length) : laterSetItems(info);
+    const rung = tp?.ladder?.rung ?? 2;
+    rungs[sc.id] = rung;
+    const exitPassed = tp?.exitPassedDay != null;
+    const pool = practicePool(items, sc.id).filter((x) => x.kcs.some((k) => sc.kcs.includes(k)));
+    const picked = pickItems(pool, levelTargets(c, rung, exitPassed), { seen, kcOrder: kcProbeOrder(E, sc.kcs), chosen, r });
+    const coveredKcs = new Set(picked.flatMap((x) => x.kcs));
+    const missing = sc.kcs.filter((k) => !coveredKcs.has(k));
+    if (missing.length) {
+      const fill = pickItems(pool.filter((x) => x.kcs.some((k) => missing.includes(k))), missing.map(() => rung), { seen, kcOrder: missing, chosen, r, allowSeen: false });
+      picked.push(...fill);
+      for (const k of missing) if (!fill.some((x) => x.kcs.includes(k))) pending.push(k);
+    }
+    scopeTopics.push({ id: sc.id, version: info?.version || 1, kcs: sc.kcs, c_t: c, picked, rung });
+    for (const it of picked) rows.push({ it, slot: 'current', topic: sc.id, reason: it.level > rung ? `L${it.level}: one above your rung (exit ticket passed)` : it.level < rung ? `L${it.level}: below your rung, for support` : `L${it.level}: at your rung`, level: it.level, rung });
+  }
+  const current = rows.length;
+  const nInter = Math.ceil(0.25 * current);
+  const inter = [];
+  const scopeIds = new Set(scope.map((x) => x.id));
+  let revLeft = reviewLeft;
+  const dueKcs = Object.entries(E.kcs).filter(([kc, k]) => k.card && cardDueDay(k.card) <= day && !reviewedToday.has(kc) && k.probed !== day).map(([kc]) => kc);
+  const topicOfKc = (kc) => model.order.find((t) => model.info[t]?.kcs.includes(kc));
+  for (const kc of dueKcs) {
+    if (inter.length >= nInter) break;
+    const t = topicOfKc(kc);
+    const m = model.info[t]?.mode === 'quiz' ? 1.0 : 1.3;
+    if (!t || revLeft < m) continue;
+    const it = reviewItem(items[t] || [], kc, model.info[t].mode, E, chosen);
+    if (it) { chosen.add(it.id); revLeft -= m; inter.push({ it, slot: 'interleave', topic: t, reason: `due review: ${kc}` }); }
+  }
+  const confusable = [...new Set(scope.flatMap((s) => model.info[s.id]?.confusable || []))].filter((t) => !scopeIds.has(t) && model.info[t]);
+  for (const t of confusable) {
+    if (inter.length >= nInter) break;
+    const it = practicePool(items, t).find((x) => !chosen.has(x.id) && !seen.has(x.id));
+    if (it) { chosen.add(it.id); inter.push({ it, slot: 'interleave', topic: t, extra: true, reason: `confusable with ${scope.map((s) => s.id).filter((s) => model.info[s]?.confusable?.includes(t)).join(', ')}: extra practice` }); }
+  }
+  const claimedPre = [...new Set(scope.flatMap((s) => model.info[s.id]?.requires || []))].filter((t) => E.topics[t]?.claim && model.info[t]);
+  for (const t of claimedPre) {
+    if (inter.length >= nInter) break;
+    const it = practicePool(items, t).find((x) => !chosen.has(x.id) && !seen.has(x.id));
+    if (it) { chosen.add(it.id); inter.push({ it, slot: 'interleave', topic: t, extra: true, reason: 'claimed prerequisite: extra practice' }); }
+  }
+  if (inter.length < nInter) {
+    const units = new Set(scope.map((s) => model.info[s.id]?.unit));
+    const earlier = model.order.filter((t) => model.info[t] && !units.has(model.info[t].unit) && E.topics[t]?.practicedDay != null && model.units[model.info[t].unit].index < Math.min(...[...units].map((u) => model.units[u]?.index ?? 0)));
+    const kcs = earlier.flatMap((t) => model.info[t].kcs.map((kc) => ({ t, kc, R: kcRecall(E, kc, Date.now()) ?? 1 }))).sort((a, b) => a.R - b.R || (a.kc < b.kc ? -1 : 1));
+    for (const { t, kc } of kcs) {
+      if (inter.length >= nInter) break;
+      const it = practicePool(items, t).find((x) => x.kcs.includes(kc) && !chosen.has(x.id));
+      if (it) { chosen.add(it.id); inter.push({ it, slot: 'interleave', topic: t, extra: true, reason: `lowest-recall KC from an earlier unit (${kc}): extra practice` }); }
+    }
+  }
+  const scopeKcs = new Set(scope.flatMap((s) => s.kcs));
+  const stretchPool = scope.flatMap((s) => practicePool(items, s.id)).filter((x) => !chosen.has(x.id) && !seen.has(x.id) && x.level >= 3 && x.level <= 4 && x.kcs.filter((k) => scopeKcs.has(k)).length >= 2);
+  const stretch = stretchPool.length ? [{ it: stretchPool[0], slot: 'stretch', topic: stretchPool[0].topic, reason: `integration: ${stretchPool[0].kcs.filter((k) => scopeKcs.has(k)).length} scope KCs at L${stretchPool[0].level}` }] : [];
+  let minutes = scopeTopics.reduce((a, t) => a + setMinutes(t.c_t), 0);
+  let interKeep = inter, stretchKeep = stretch;
+  if (minutes > S) {
+    interKeep = [];
+    if (minutes > S) stretchKeep = [];
+    let over = minutes - S;
+    for (const t of scopeTopics) {
+      while (over > 0 && t.picked.length > 3) {
+        const counts = {};
+        for (const x of t.picked) for (const k of x.kcs) counts[k] = (counts[k] || 0) + 1;
+        let at = -1;
+        for (let j = t.picked.length - 1; j >= 0; j--) if (t.picked[j].kcs.every((k) => counts[k] > 1)) { at = j; break; }
+        const drop = t.picked.splice(at >= 0 ? at : t.picked.length - 1, 1)[0];
+        const i = rows.findIndex((x) => x.it.id === drop.id);
+        if (i >= 0) rows.splice(i, 1);
+        t.c_t -= 1;
+        over = scopeTopics.reduce((a, x) => a + setMinutes(x.c_t), 0) - S;
+      }
+    }
+    minutes = Math.min(S, scopeTopics.reduce((a, t) => a + setMinutes(t.c_t), 0));
+  }
+  const blocked = rows.filter((x) => x.level <= x.rung).sort((a, b) => scope.findIndex((s) => s.id === a.topic) - scope.findIndex((s) => s.id === b.topic) || a.level - b.level);
+  const mixed = shuffle(rows.filter((x) => x.level > x.rung), r);
+  const ordered = [...blocked, ...mixed, ...shuffle(interKeep, r), ...stretchKeep];
+  const manifest = {
+    id, created, scope: { mode, topics: scopeTopics.map((t) => ({ id: t.id, version: t.version, kcs: t.kcs, c_t: t.c_t })) }, minutes, seed,
+    items: ordered.map((x) => ({ item: x.it.id, version: x.it.version, hash: itemHash(x.it), slot: x.slot, reason: x.reason })), pending_coverage: [...new Set(pending)], rungs_at_start: rungs, status: 'open',
+  };
+  return manifest;
+}
+
+export function reviewItem(pool, kc, mode, E, chosen = new Set()) {
+  const want = mode === 'quiz' ? 'mcq' : 'predict';
+  const cands = pool.filter((x) => (x.use === 'set' || x.use === 'exit') && x.kcs.includes(kc) && !chosen.has(x.id) && x.class !== 'judged' && x.class !== 'code' && x.class !== 'parts');
+  const by = (cls) => cands.filter((x) => x.class === cls).sort((a, b) => (E.items[a.id]?.lastDay ?? -Infinity) - (E.items[b.id]?.lastDay ?? -Infinity) || (a.id < b.id ? -1 : 1));
+  return by(want)[0] || by(want === 'mcq' ? 'predict' : 'mcq')[0] || null;
+}
+
+export function reviewSession(model, E, items, kcs) {
+  const out = [];
+  const chosen = new Set();
+  for (const kc of kcs) {
+    const t = model.order.find((x) => model.info[x]?.kcs.includes(kc));
+    if (!t) continue;
+    const it = reviewItem(items[t] || [], kc, model.info[t].mode, E, chosen);
+    if (it) { chosen.add(it.id); out.push({ kc, topic: t, item: it }); } else out.push({ kc, topic: t, item: null });
+  }
+  return out;
+}
+
+export function freezeHalfway({ id, created, unit, topics, model, E, items, seed }) {
+  const r = rng(String(seed));
+  const chosen = new Set();
+  const per = [];
+  for (const t of topics) per.push(shuffle(practicePool(items, t).filter((x) => x.level >= 2 && x.level <= 3 && !E.exposure.has(x.id)), r));
+  const picked = [];
+  const target = Math.min(7, Math.max(5, topics.length * 2));
+  for (let round = 0; picked.length < target && round < 8; round++) for (let i = 0; i < topics.length && picked.length < target; i++) {
+    const it = per[i].find((x) => !chosen.has(x.id));
+    if (it) { chosen.add(it.id); picked.push({ it, topic: topics[i], reason: `L${it.level} on ${topics[i]}` }); }
+  }
+  const allKcs = new Set(topics.flatMap((t) => model.info[t].kcs));
+  const integ = topics.flatMap((t) => practicePool(items, t)).filter((x) => !chosen.has(x.id) && !E.exposure.has(x.id) && x.level >= 3 && (x.kcs.filter((k) => allKcs.has(k)).length >= 2 || x.kind === 'passage'))[0]
+    || topics.flatMap((t) => practicePool(items, t)).find((x) => !chosen.has(x.id) && !E.exposure.has(x.id) && x.level >= 3);
+  if (integ) picked.push({ it: integ, topic: integ.topic, reason: 'integration item' });
+  return {
+    id, created, scope: { mode: 'unit', topics: topics.map((t) => ({ id: t, version: model.info[t].version || 1, kcs: model.info[t].kcs, c_t: picked.filter((p) => p.topic === t).length })) }, minutes: HALFWAY_MIN, seed,
+    items: picked.map((x) => ({ item: x.it.id, version: x.it.version, hash: itemHash(x.it), slot: 'halfway', reason: x.reason })), pending_coverage: [], rungs_at_start: Object.fromEntries(topics.map((t) => [t, E.topics[t]?.ladder?.rung ?? 2])), status: 'open',
+  };
+}
+
+export function forge({ topics, level = 'same', type = 'surprise', count = 5, model, E, items, seed }) {
+  const r = rng(String(seed));
+  const out = [];
+  for (const t of topics) {
+    const rung = E.topics[t]?.ladder?.rung ?? 2;
+    const want = level === 'harder' ? [rung + 1] : level === 'mix' ? [rung - 1, rung, rung + 1] : [rung];
+    const seenKinds = new Set([...E.exposure].map((id) => (items[t] || []).find((x) => x.id === id)?.kind).filter(Boolean));
+    let pool = (items[t] || []).filter((x) => x.use === 'set' && !E.exposure.has(x.id) && want.includes(x.level) && x.class !== 'judged');
+    if (type === 'surprise') { const fresh = pool.filter((x) => !seenKinds.has(x.kind)); if (fresh.length) pool = fresh; }
+    else pool = pool.filter((x) => x.kind === type);
+    out.push(...shuffle(pool, r).map((it) => ({ it, topic: t })));
+  }
+  const picked = out.slice(0, count);
+  if (!picked.length) return { items: [], queued: true, text: 'No unseen items at this level; queued. Generation runs when your agent is connected (/adhy-work); until then Forge serves only unseen stock.' };
+  return { items: picked.map((x) => ({ item: x.it.id, topic: x.topic, level: x.it.level, kind: x.it.kind })), queued: picked.length < count, text: picked.length < count ? `${picked.length} unseen item${picked.length > 1 ? 's' : ''} served from stock; ${count - picked.length} more queued for generation` : `${picked.length} unseen items from stock` };
+}
+
+export function matchStudied(text, model) {
+  const words = (s) => (String(s).toLowerCase().match(/[a-z0-9@+#.-]{3,}/g) || []).filter((w) => !STOP.has(w));
+  const tw = new Set(words(text).map((w) => w.slice(0, 6)));
+  const scored = model.order.map((id) => {
+    const info = model.info[id];
+    const hay = [info.title, ...(info.kcStatements || [])].join(' ');
+    const ws = [...new Set(words(hay).map((w) => w.slice(0, 6)))];
+    const hit = ws.filter((w) => tw.has(w)).length;
+    return { id, score: hit / Math.max(3, Math.min(ws.length, 8)), hit };
+  }).filter((x) => x.hit >= 2 || (x.hit >= 1 && x.score >= 0.3)).sort((a, b) => b.score - a.score || model.info[a.id].order - model.info[b.id].order);
+  return scored.slice(0, 6).map((x) => x.id);
+}
+const STOP = new Set(['the', 'and', 'for', 'with', 'what', 'how', 'why', 'that', 'this', 'from', 'into', 'about', 'today', 'studied', 'watched', 'video', 'read', 'some', 'also', 'then', 'they', 'their', 'your', 'when', 'which', 'are', 'was', 'were', 'one', 'two']);

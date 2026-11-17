@@ -73,7 +73,7 @@ export function emptyDerived() {
 }
 
 function pay(d, key, amount, label, t, kind, topic) {
-  if (amount <= 0 || d.paid.has(key)) return 0;
+  if (d.noPay || amount <= 0 || d.paid.has(key)) return 0;
   d.paid.add(key);
   d.xp += amount;
   d.ledger.push({ key, xp: amount, label, t, kind, topic });
@@ -113,8 +113,10 @@ export function fold(events, content) {
   return d;
 }
 
+export const LEGACY_RULES = 'strata-core@1';
 function apply(d, ev, content) {
-  const t = ev.t;
+  const t = ev.t ?? ev.ts;
+  d.noPay = !!ev.rules && ev.rules !== LEGACY_RULES;
   if (ev.topic) d.lastTopic = ev.topic;
   switch (ev.type) {
     case 'visit': {
@@ -345,7 +347,7 @@ export function practicedStatus(d, topicId, content) {
 }
 
 function markPracticed(d, topicId, content, t) {
-  if (d.practicedAt[topicId]) return;
+  if (d.practicedAt[topicId] || d.noPay) return;
   if (practicedStatus(d, topicId, content).practiced) {
     d.practicedAt[topicId] = t;
     d.milestones.push({ id: `practiced:${topicId}`, label: `Practiced: ${content.topics[topicId]?.title}`, t });

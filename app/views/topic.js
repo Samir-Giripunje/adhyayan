@@ -1,5 +1,5 @@
 import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
-import { emit, useStore } from '../store.js';
+import { emit, emitMany, useStore } from '../store.js';
 import { reanchor, placeBridges } from '../core/migrate.js';
 import { Block, BridgeBlock } from './lesson.js';
 import { ItemCard } from './items.js';
@@ -88,8 +88,24 @@ function Beat2({ topic, part, beat, n, bridges }) {
     ${placed.map((x) => (x.kind === 'block'
       ? html`<div class="block-wrap" key=${x.id} id=${x.id} data-block-id=${x.id} data-block-index=${byId[x.id].i}><${Block} block=${byId[x.id].block} topic=${topic} layer=${part.id} /></div>`
       : html`<${BridgeBlock} key=${x.id} br=${brById[x.id]} topic=${topic} layer=${part.id} />`))}
-    <footer class="beat-foot"><button class="btn ghost sm" onClick=${() => { setCtx({ beat: beat.id, beatTitle: beat.title, layer: part.id, blockIndex: -1, block: null }); openTutor({}); }}><${Icon} name="doubt" size=${14} /> Doubt about this beat</button></footer>
+    <footer class="beat-foot"><${BeatDone} topic=${topic} part=${part} beat=${beat} /><button class="btn ghost sm" onClick=${() => { setCtx({ beat: beat.id, beatTitle: beat.title, layer: part.id, blockIndex: -1, block: null }); openTutor({}); }}><${Icon} name="doubt" size=${14} /> Doubt about this beat</button></footer>
   </section>`;
+}
+
+function BeatDone({ topic, part, beat }) {
+  const { derived } = useStore();
+  const tp = derived.E.topics[topic.id];
+  const done = !!tp?.beats.has(beat.id);
+  const checks = beat.blocks.map((x) => x.block).filter((b) => b.type === 'check').map((b) => b.question.id);
+  const answered = !checks.length || checks.some((id) => derived.q[id]?.attempts > 0);
+  const mark = () => {
+    const evs = [['lesson.beat', { topic: topic.id, beat: beat.id, part: part.id, kcs: beat.kcs, minutes: beat.est_minutes }]];
+    const others = part.beats.filter((b) => b.id !== beat.id);
+    if (others.every((b) => tp?.beats.has(b.id)) && !tp?.parts.has(part.id)) evs.push(['study.encounter', { topic: topic.id, topic_version: topic.version, part: part.id, kcs: [...new Set(part.beats.flatMap((b) => b.kcs))], minutes: part.beats.reduce((a, b) => a + b.est_minutes, 0), source: 'lesson' }]);
+    emitMany(evs);
+  };
+  return done ? html`<span class="beat-done ok-text small"><${Icon} name="check" size=${13} /> Beat studied</span>`
+    : html`<button class="btn sm" data-testid="beat-done" disabled=${!answered} title=${answered ? 'Records this beat as encountered (§7.1)' : 'Answer this beat’s check first'} onClick=${mark}><${Icon} name="check" size=${13} /> ${answered ? 'Done with this beat' : 'Answer the check to finish this beat'}</button>`;
 }
 
 function ExitTicket({ c, topic }) {
@@ -101,8 +117,8 @@ function ExitTicket({ c, topic }) {
   const correct = slots.filter((s) => results[s.id]?.correct).length;
   return html`<section class="exit-ticket" id="exit-ticket">
     <header><span class="kicker"><${Icon} name="shield" size=${14} /> Exit ticket</span><h3>${slots.length} quick items, one per idea</h3>
-      <p class="small muted">Answer each correctly to finish the lesson (one part of Practiced, §8.1). A wrong slot retries with an unseen practice item. No XP for retries.</p></header>
-    ${slots.map((it, i) => html`<div class="cp-q" key=${it.id}><span class="cp-n">${i + 1}</span><${ItemCard} item=${it} profiles=${c.profiles} onResult=${(r, meta) => { setResults({ ...results, [it.id]: r }); emit('answer', { qid: it.id, kind: it.kind, ctx: 'exit', correct: !!r.correct, choice: meta.response, kcs: it.kcs, misconception: r.misconception, topic: topic.id, hinted: meta.hints > 0, confidence: meta.confidence, choiceLabel: r.label }); }}
+      <p class="small muted">Answer each correctly to finish the lesson (one part of Practiced, §8.1). A wrong slot retries with an unseen L1–L2 practice item; each slot pays once, when first correct.</p></header>
+    ${slots.map((it, i) => html`<div class="cp-q" key=${it.id}><span class="cp-n">${i + 1}</span><${ItemCard} item=${it} profiles=${c.profiles} onResult=${(r, meta) => { setResults({ ...results, [it.id]: r }); emit('graded', { item: it.id, version: it.version, family: it.family, kind: it.kind, cls: it.class, level: it.level, topic: topic.id, kcs: it.kcs, ctx: 'exit', ref: topic.id, slot: i + 1, correct: !!r.correct, first: true, assisted: meta.hints > 0, revealed: false, confidence: meta.confidence || 'think', hints: meta.hints, seconds: null, misconception: r.misconception || null }); }}
       extra=${results[it.id] && !results[it.id].correct && fresh(it) && html`<button class="btn sm" onClick=${() => { const f = fresh(it); setUsed(new Set([...used, f.id])); setSlots(slots.map((s) => (s.id === it.id ? f : s))); }}>Retry this slot with a fresh item</button>`} /></div>`)}
     <div class=${cx('cp-foot', correct === slots.length && 'ok')}><b>${correct}/${slots.length}</b> ${correct === slots.length ? 'Exit ticket complete.' : 'slots correct so far.'}</div>
   </section>`;
@@ -127,8 +143,8 @@ function PractiseNow({ c, topic }) {
   const [i, setI] = useState(null);
   if (!pool.length) return null;
   return html`<section class="practise-now"><div class="kicker">Practise this now</div>
-    ${i == null ? html`<p class="small muted">${pool.length} pre-built practice items, L1 → L3. Session Sets with the ladder arrive with the planner (step 5); this is extra practice: no rating, no XP.</p><button class="btn" onClick=${() => setI(0)}><${Icon} name="play" size=${13} /> Try one</button>`
-      : html`<${ItemCard} key=${pool[i].id} item=${pool[i]} profiles=${c.profiles} /><div class="btn-row"><span class="small muted">${i + 1} of ${pool.length}</span><button class="btn sm" disabled=${i >= pool.length - 1} onClick=${() => setI(i + 1)}>Next item</button><button class="btn ghost sm" onClick=${() => setI(null)}>Close</button></div>`}</section>`;
+    ${i == null ? html`<p class="small muted">${pool.length} pre-built practice items, L1 → L3. Session Sets (Abhyas) are where practice counts; this is extra practice: no rating, no XP.</p><div class="btn-row"><button class="btn" onClick=${() => setI(0)}><${Icon} name="play" size=${13} /> Try one</button><a class="btn ghost" href="#/practice">Open Abhyas</a></div>`
+      : html`<${ItemCard} key=${pool[i].id} item=${pool[i]} profiles=${c.profiles} onResult=${(r, meta) => emit('graded', { item: pool[i].id, version: pool[i].version, family: pool[i].family, kind: pool[i].kind, cls: pool[i].class, level: pool[i].level, topic: topic.id, kcs: pool[i].kcs, ctx: 'extra', ref: topic.id, slot: null, correct: r.correct == null ? null : !!r.correct, first: true, assisted: meta.hints > 0, revealed: false, confidence: meta.confidence || 'think', hints: meta.hints, seconds: null, misconception: null, extra: true })} /><div class="btn-row"><span class="small muted">${i + 1} of ${pool.length}</span><button class="btn sm" disabled=${i >= pool.length - 1} onClick=${() => setI(i + 1)}>Next item</button><button class="btn ghost sm" onClick=${() => setI(null)}>Close</button></div>`}</section>`;
 }
 
 function NextPrev({ c, id }) {

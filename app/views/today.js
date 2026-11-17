@@ -1,94 +1,135 @@
-import { html, useEffect, Md, cx, Icon, relTime, plain } from '../lib.js';
-import { useStore, today } from '../store.js';
-import { levelFor, weekly, weakestKcs, dueKcs, topicEvidence, EVIDENCE_LABEL, proofAvailability, practicedStatus, LAYER_META } from '../core/rules.js';
-import { todayQuests } from '../core/quests.js';
-import { Ring, Bar, Health } from './ui.js';
+import { html, useEffect, useState, cx, Icon, relTime, Md } from '../lib.js';
+import { useStore, emit, setSetting, activeCourse, courseIds, todayIndex, now } from '../store.js';
+import { levelFor } from '../core/rules.js';
+import { paceLine, keepGoing, sittings, label as topicLabel } from '../core/planner.js';
+import { evidenceState, evidenceLabel } from '../core/evidence.js';
+import { shortDate, nextStudyDay, slotOnOrAfter, dateOf } from '../core/cal.js';
+import { unitReady, papersFor, eligibleRetained, auditsDue, label as paperLabel } from '../core/obligations.js';
+import { todayPlan, recordPlan, itemDone, itemHref, itemTitle, KIND_TITLE, paperName } from '../plan.js';
+import { Ring } from './ui.js';
+import { EvGlyph } from './course.js';
+import { LogStudied } from './practice.js';
 import { setCtx } from './tutor.js';
 
+const CHIPS = [30, 60, 90, 120, 180];
+const KIND_ICON = { review: 'clock', revision: 'note', paper: 'shield', analysis: 'target', halfway: 'layers', repair: 'bridge', learn: 'book', set: 'sheet', 'lab-practice': 'code', 'hands-on': 'terminal', debrief: 'check' };
+const BINDING = { time: 'time binds', ceiling: 'the KC ceiling binds', forecast: 'the 14-day review forecast binds', guard: 'the evidence guard binds', 'guard-floor': 'opened by the guard floor', 'first-topic': 'first-topic rule', closed: 'new topics closed' };
+
 export function TodayPage() {
-  const { derived, content, state, now: t } = useStore();
-  useEffect(() => setCtx({ topic: content.primary, layer: null, beat: null, beatTitle: '', section: 'Today', selection: '' }), []);
-  const day = today();
+  const { derived, content, state } = useStore();
+  const courseId = activeCourse();
+  useEffect(() => setCtx({ topic: null, course: courseId, layer: null, beat: null, beatTitle: '', section: 'Today', selection: '' }), []);
+  if (!courseId) return html`<div class="page"><p>No course yet.</p></div>`;
+  const { model, plan, done, day, fresh } = todayPlan(derived, content, courseId);
+  useEffect(() => { if (fresh) recordPlan(plan); }, [fresh, plan.total, plan.D_day]);
+  const E = derived.E;
+  const D_day = plan.D_day;
   const lv = levelFor(derived.xp);
-  const wk = weekly(derived, t, state.settings.weekly_target);
-  const quests = todayQuests(derived, content, t, day);
-  const topic = content.topics[content.primary];
-  const ev = topicEvidence(derived, topic.id);
-  const ps = practicedStatus(derived, topic.id, content);
-  const weak = weakestKcs(derived, t, 5);
-  const due = dueKcs(derived, t);
-  const sheet = derived.dpp[day];
   const plainMode = state.settings.plain;
-  const hour = new Date(t).getHours();
-  const greet = hour < 5 ? 'Late night' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-  const last = derived.lastLocation;
-  const bridges = Object.values(derived.bridges);
-  const proof = proofAvailability(derived, topic.id, t);
-  const evSteps = ['learning', 'practiced', 'proven', 'retained'];
-  const evIdx = evSteps.indexOf(ev);
-  return html`<div class="page today">
-    <section class="today-hero">
-      <div>
-        <div class="kicker">${new Date(t).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${state.settings.clock_offset_days ? html` · <span class="demo-clock">demo clock +${state.settings.clock_offset_days}d</span>` : ''}</div>
-        <h1 class="display">${greet}.</h1>
-        <p class="lede">${derived.ledger.length === 0 ? html`Start at the bedrock: <a href=${`#/t/${topic.id}/basics`}>${topic.title}, Layer 1</a>. Every layer is built on the one below.` : html`${quests.length} things worth doing today, in order. Each has a reason.`}</p>
+  const [T_s, setTs] = useState(null);
+  const [logOpen, setLogOpen] = useState(false);
+  const doneSet = new Set(plan.items.filter((it) => itemDone(it, E, day)).map((it) => `${it.kind}:${it.ref}`));
+  const spent = done.reduce((a, x) => a + x.min, 0) + plan.items.filter((it) => doneSet.has(`${it.kind}:${it.ref}`)).reduce((a, x) => a + x.min, 0);
+  const remaining = Math.max(0, Math.round(D_day - spent));
+  const chip = T_s ?? Math.max(30, CHIPS.filter((c) => c <= Math.max(30, remaining)).pop() || 30);
+  const [sit] = sittings({ items: plan.items.filter((it) => !doneSet.has(`${it.kind}:${it.ref}`)) }, [chip]);
+  const inSitting = new Set((sit?.items || []).map((x) => `${x.kind}:${x.ref}`));
+  const unit = currentUnit(model, E);
+  const pace = paceLine(model.budget.D, model.budget.R, model.budget.s, plan.K, plan.h);
+  const kg = keepGoing(plan, doneSet);
+  const sittingDone = [...inSitting].every((k) => doneSet.has(k) || k === 'debrief:debrief');
+  const moreNote = plan.notes.find((n) => n.kind === 'review-more');
+  const offer = plan.notes.find((n) => n.kind === 'longer-day');
+  const setBudget = (v, reason) => { if (v !== D_day) emit('budget.change', { D_day: v, reason }); };
+  return html`<div class="page today2" data-testid="today">
+    <section class="today2-hero">
+      <div class="t2-head">
+        <div class="kicker">${shortDate(day)} · ${D_day} min, any sittings${state.settings.clock_offset_days ? html` · <span class="demo-clock">demo clock +${state.settings.clock_offset_days}d</span>` : ''}</div>
+        <h1 class="display">Today</h1>
+        <p class="t2-crumb">${courseIds().length > 1 ? html`<select class="course-pick" aria-label="course" value=${courseId} onChange=${(e) => setSetting('course', e.target.value)}>${courseIds().map((id) => html`<option value=${id}>${content.courses.courses[id].course.title}</option>`)}</select>` : model.title}${unit && html` <span class="muted">›</span> <a href=${`#/c/${courseId}/u/${unit}`}>${model.units[unit].title}</a>`}</p>
+        <div class="budget-chips" role="group" aria-label="today's budget"><span class="small muted">Today's budget</span>${CHIPS.map((c) => html`<button class=${cx('chip', c === D_day && 'on')} aria-pressed=${c === D_day} onClick=${() => setBudget(c, 'today override')}>${c}</button>`)}${D_day !== model.budget.D ? html`<button class="link-btn small" onClick=${() => setBudget(model.budget.D, 'back to the standing budget')}>reset to ${model.budget.D}</button>` : ''}</div>
       </div>
       ${!plainMode && html`<div class="level-card">
-        <${Ring} frac=${lv.into / lv.span} size=${92} stroke=${7}><b class="lv">${lv.level}</b><small>level</small></${Ring}>
-        <div><div class="xp-big">${derived.xp.toLocaleString()} <small>XP</small></div><div class="small muted">${lv.span - lv.into} XP to level ${lv.level + 1}</div><div class="small muted">XP = verified work only. Reading pays 0.</div></div>
+        <${Ring} frac=${lv.into / lv.span} size=${84} stroke=${7}><b class="lv">${lv.level}</b><small>level</small></${Ring}>
+        <div><div class="xp-big">${derived.xp.toLocaleString()} <small>XP</small></div><div class="small muted">${lv.span - lv.into} XP to level ${lv.level + 1}</div><div class="small muted">verified work only; reading pays 0</div></div>
       </div>`}
     </section>
 
-    <div class="today-grid">
-      <section class="card quests">
-        <h3><${Icon} name="target" /> Today's three</h3>
-        <ol class="quest-list">${quests.map((q, i) => html`<li class=${cx(q.hot && 'hot')}><span class="qn">${i + 1}</span><div class="q-txt"><b>${q.title}</b><span class="small muted">${q.why}</span></div><a class="btn sm ${i === 0 ? 'primary' : ''}" href=${q.href}>${q.cta}</a></li>`)}</ol>
-        <p class="small muted">Planned from your evidence log: due reviews first, then proof, then new material. Finishing a quest pays nothing by itself; the work inside it does.</p>
+    <div class="today2-grid">
+      <section class="card plan-card" aria-label="day plan">
+        <header class="plan-head"><h3><${Icon} name="list" /> Day plan</h3><span class="plan-total"><b>${Math.round(plan.total)}</b> of ${D_day} min planned · ${Math.round(spent)} done</span></header>
+        <div class="sitting-row"><span class="small muted">This sitting</span>${CHIPS.map((c) => html`<button class=${cx('chip', c === chip && 'on')} onClick=${() => { setTs(c); emit('plan.sitting', { T_s: c, from_item: 0, to_item: Math.max(0, (sit?.items.length || 1) - 1) }); }}>${c}</button>`)}</div>
+        <ol class="plan-list">
+          ${done.map((it) => html`<li class=${cx('plan-item', `k-${it.kind}`, 'done')}><span class="pi-n"><${Icon} name="check" size=${13} /></span><div class="pi-body"><div class="pi-top"><span class="pi-kind">${KIND_TITLE[it.kind]}</span><span class="pi-title">${itemTitle(it, model)}</span><span class="pi-min">${Math.round(it.min)} min</span></div></div></li>`)}
+          ${plan.items.map((it, i) => {
+            const isDone = doneSet.has(`${it.kind}:${it.ref}`);
+            const href = itemHref(it, model, E, courseId);
+            const later = !inSitting.has(`${it.kind}:${it.ref}`) && !isDone;
+            return html`<li class=${cx('plan-item', `k-${it.kind}`, isDone && 'done', later && 'later')} data-kind=${it.kind}>
+              <span class="pi-n">${isDone ? html`<${Icon} name="check" size=${13} />` : i + 1}</span>
+              <div class="pi-body">
+                <div class="pi-top"><span class="pi-kind"><${Icon} name=${KIND_ICON[it.kind]} size=${14} /> ${KIND_TITLE[it.kind]}</span><span class="pi-title">${itemTitle(it, model)}</span><span class="pi-min">${Math.round(it.min * 10) / 10} min</span></div>
+                <div class="pi-why"><span class="why-tag">why</span> ${it.why}</div>
+                ${it.kind === 'set' && html`<div class="pi-sub small muted">${it.topics.map((t) => `${model.info[t.id]?.label} · ${t.min} min`).join(' · ')}</div>`}
+              </div>
+              <div class="pi-act">${isDone ? html`<span class="ok-text small">done</span>` : it.kind === 'debrief' ? html`<button class="btn sm" onClick=${() => emit('day.closed', {})}>Close the day</button>` : href && html`<a class=${cx('btn sm', !later && 'primary')} href=${href}>${it.kind === 'learn' ? 'Open lesson' : it.kind === 'paper' ? 'Enter the hall' : 'Start'}</a>`}</div>
+            </li>`;
+          })}
+        </ol>
+        ${sittingDone && kg && remaining >= 10 && html`<div class="keep-going"><button class="btn primary" onClick=${() => { emit('keep_going', { minutes: Math.round(kg.min + (kg.setMin || 0)) }); setTs(Math.min(180, chip + 30)); }}><${Icon} name="play" size=${13} /> Keep going: ${kg.kind === 'learn' ? `${topicLabel(model, kg.topic)} · ${Math.round(kg.min)} + ${kg.setMin} min` : `${KIND_TITLE[kg.kind]} · ${Math.round(kg.min)} min`}</button></div>`}
+        ${!kg && remaining < 10 && spent >= D_day - 1 && html`<div class="keep-going"><button class="btn" onClick=${() => setBudget(D_day + 30, 'Raise today’s budget (+30 min)')}>Raise today's budget (+30 min)</button></div>`}
+        <div class="plan-notes">
+          <div class="binding-line"><span class="chip">${BINDING[plan.binding] || plan.binding}</span>${plan.guard && html`<span class="small" data-testid="guard-note">${plan.guard}</span>`}</div>
+          ${plan.notes.filter((n) => !['review-more', 'longer-day', 'guard'].includes(n.kind)).map((n) => html`<p class="small muted note-line">${n.text}</p>`)}
+          ${moreNote && html`<p class="note-line"><button class="btn sm" data-testid="review-more" onClick=${() => emit('review.more', { n: moreNote.n, minutes: Math.ceil(moreNote.minutes) })}>${moreNote.text}</button></p>`}
+          ${offer && html`<p class="note-line small" data-testid="longer-day">${offer.text.replace(/:? ?\[.*$/, '')}<button class="btn sm" onClick=${() => setBudget(Math.min(300, offer.minutes), 'a longer day for a paper')}>Make today ${offer.minutes}</button><button class="btn ghost sm" onClick=${() => emit('later', { obligation: offer.ref })}>Later</button></p>`}
+          ${plan.welcomeBack && html`<p class="small note-line"><b>Welcome back.</b> One easy review first; at most one test offer; new topics reopen after a day ends with nothing deferred.</p>`}
+        </div>
       </section>
 
-      <section class="card rhythm">
-        <h3><${Icon} name="flame" /> Weekly rhythm</h3>
-        <div class="week-dots">${wk.days.map((d, i) => html`<div class=${cx('wd', d.active && 'on', d.today && 'today', d.future && 'future')}><i></i><span>${'MTWTFSS'[i]}</span></div>`)}</div>
-        <div class="rhythm-line"><b>${wk.thisWeek}/${wk.target}</b> study days this week ${wk.met ? html`<span class="ok-text">· target met</span>` : ''}</div>
-        <div class="small muted">${wk.streak}-week streak · ${wk.totalDays} study day${wk.totalDays === 1 ? '' : 's'} in total. A day counts when you do verified work. Weeks, not days, so a missed Tuesday never resets anything.</div>
-      </section>
-
-      <section class="card dpp-card">
-        <h3><${Icon} name="sheet" /> Today's DPP</h3>
-        ${sheet?.submitted ? html`<div class="dpp-done"><b>${sheet.score}/${sheet.total}</b> submitted <span class="small muted">${relTime(sheet.t, t)}</span></div><p class="small muted">Tomorrow's sheet will re-mix whatever you missed.</p><a class="btn sm" href="#/dpp">Review solutions</a>`
-          : html`<p>${sheet ? `${sheet.items.length} problems, in progress.` : '~10 problems: warm-up, today’s topic, spaced review, one challenge.'}</p><a class="btn primary sm" href="#/dpp">${sheet ? 'Continue' : 'Start'} the sheet</a>`}
-      </section>
-
-      <section class="card evidence">
-        <h3><${Icon} name="shield" /> ${topic.title}</h3>
-        <div class="ladder-ev">${evSteps.map((s, i) => html`<div class=${cx('ev-step', i <= evIdx && 'on', i === evIdx && 'cur')}><i></i><span>${EVIDENCE_LABEL[s]}</span></div>`)}</div>
-        <div class="small muted">${ev === 'retained' ? 'Retained: it survived a week and a change of context.' : ev === 'proven' ? proof.reason : ev === 'practiced' ? proof.reason : `To reach Practiced: ${ps.layers}/3 layer checkpoints and ${ps.exercises}/${ps.needEx} exercises.`}</div>
-        ${proof.open && html`<a class="btn accent sm" href=${`#/proof/${topic.id}/${proof.set}`}>Start ${proof.set === 1 ? 'proof' : 'retained'} check</a>`}
-      </section>
-
-      <section class="card memory">
-        <h3><${Icon} name="clock" /> Memory health</h3>
-        ${weak.length === 0 ? html`<p class="small muted">Nothing studied yet. Answer checks and the platform starts tracking how well you remember each idea. It fades if you don't review.</p>`
-          : html`<ul class="kc-health">${weak.map((k) => html`<li><${Health} r=${k.R} /><span title=${content.kc[k.id]?.statement}>${k.id.replace('kc-', '')}</span><${Bar} frac=${k.R} cls=${k.R >= 0.9 ? 'ok' : k.R >= 0.8 ? 'mid' : 'bad'} /><small>${Math.round(k.R * 100)}%</small></li>`)}</ul>
-          <p class="small muted">${due.length ? `${due.length} due now. They're in today's DPP, section C.` : 'Nothing due. Recall decays on a forgetting curve; reviews are scheduled just before it drops.'}</p>`}
-      </section>
-
-      <section class="card doubts-card">
-        <h3><${Icon} name="bridge" /> Doubts & bridges</h3>
-        <div class="stat-row"><div><b>${derived.doubts.filter((d) => d.status === 'open').length}</b><span>open doubts</span></div><div><b>${bridges.filter((b) => b.status === 'live').length}</b><span>live bridges</span></div><div><b>${bridges.filter((b) => b.verified).length}</b><span>held</span></div></div>
-        <p class="small muted">Highlight any sentence in a lesson → <b>Ask tutor</b> → <b>Patch the lesson here</b>. Your copy of the topic grows exactly where you got stuck.</p>
-        ${last && html`<a class="btn sm" href=${`#/t/${last.topic}/${last.layer}`}>Back to ${LAYER_META[last.layer]?.name || 'the lesson'}</a>`}
-      </section>
-
-      ${!plainMode && html`<section class="card receipts">
-        <h3><${Icon} name="bolt" /> Receipts</h3>
-        ${derived.ledger.length === 0 ? html`<p class="small muted">Every XP you earn appears here with the reason it was paid.</p>` : html`<ul class="receipt-list">${[...derived.ledger].reverse().slice(0, 7).map((r) => html`<li><b>+${r.xp}</b><span>${r.label}</span><small>${relTime(r.t, t)}</small></li>`)}</ul>`}
-      </section>`}
-
-      ${!plainMode && derived.milestones.length > 0 && html`<section class="card milestones">
-        <h3><${Icon} name="trophy" /> Milestones</h3>
-        <ul class="ms-list">${[...derived.milestones].reverse().slice(0, 6).map((m) => html`<li><${Icon} name="trophy" size=${14} /> ${m.label}<small>${relTime(m.t, t)}</small></li>`)}</ul>
-      </section>`}
+      <aside class="today2-side">
+        <section class="card coming-up"><h3><${Icon} name="clock" /> Coming up</h3><ul class="cu-list">${comingUp(model, E, day).map((x) => html`<li><span class="diamond mini"><i></i></span><span>${x}</span></li>`)}</ul></section>
+        <section class="card pace-card" data-testid="pace"><h3><${Icon} name="flame" /> Pace</h3>
+          <p class="pace-line">this month ≈ <b>${pace.month1}</b> topics a study day · ≈ <b>${pace.sustained}</b> from month 4 (${pace.binds} binds) · <b>${plan.h}</b> min kept from new topics for hands-on · reviews grow to ≈ ${pace.reviews} min</p>
+          <p class="small muted">${model.budget.D} min × ${model.budget.study.size} days · reviews ≤ ${plan.R} (today ${plan.R_day}) · tests ${Math.round(plan.s * 100)}% · K ${plan.K}. A model estimate (§6.3) until the sim gate measures it.</p>
+          <p class="small hands-on-line"><${Icon} name="terminal" size=${13} /> Hands-on time today: floor <b>${plan.h}</b> min${plan.items.find((x) => x.kind === 'hands-on') ? ` · planned ${plan.items.find((x) => x.kind === 'hands-on').min}` : ''}. Lab first, then Field and Interview; never sets or tests.</p></section>
+        <section class="card"><h3><${Icon} name="note" /> Studied elsewhere?</h3><p class="small muted">A video, a book chapter, a course. Logging adds those topics to practice scope; it is never evidence.</p><button class="btn sm" data-testid="log-open" onClick=${() => setLogOpen(true)}>Log what I studied</button></section>
+        ${!plainMode && html`<section class="card receipts"><h3><${Icon} name="bolt" /> Receipts</h3>${derived.ledger.length === 0 ? html`<p class="small muted">Every XP you earn appears here with the reason it was paid.</p>` : html`<ul class="receipt-list">${[...derived.ledger].reverse().slice(0, 6).map((r) => html`<li><b>+${r.xp}</b><span>${r.label}</span><small>${relTime(r.t, now())}</small></li>`)}</ul>`}</section>`}
+        ${!plainMode && derived.milestones.length > 0 && html`<section class="card milestones"><h3><${Icon} name="trophy" /> Milestones</h3><ul class="ms-list">${[...derived.milestones].reverse().slice(0, 5).map((m) => html`<li><${Icon} name="trophy" size=${14} /> ${m.label}</li>`)}</ul></section>`}
+      </aside>
     </div>
+    <section class="card unit-strip"><h3><${Icon} name="layers" /> ${unit ? model.units[unit].title : 'Evidence'}</h3>
+      <ol class="ev-strip">${(unit ? model.units[unit].topics : model.order.slice(0, 6)).map((id) => html`<li><a href=${`#/c/${courseId}/t/${id}`}><${EvGlyph} state=${evidenceState(E, id, model.info[id])} /><span class="mono">${model.info[id].label}</span> ${model.info[id].title}</a><span class="small muted">${evidenceLabel(E, id, model.info[id])}</span></li>`)}</ol></section>
+    ${logOpen && html`<${LogStudied} courseId=${courseId} model=${model} onClose=${() => setLogOpen(false)} />`}
   </div>`;
+}
+
+function currentUnit(model, E) {
+  let cur = null;
+  for (const u of model.unitOrder) if (model.units[u].topics.some((id) => E.topics[id]?.lessonDay != null)) cur = u;
+  return cur || model.unitOrder[0];
+}
+
+function comingUp(model, E, day) {
+  const out = [];
+  const study = model.budget.study;
+  for (const uid of model.unitOrder) {
+    const u = model.units[uid];
+    if (!u.route.length || papersFor(E, `unit:${uid}`).length) continue;
+    if (!u.route.some((id) => E.topics[id]?.lessonDay != null)) continue;
+    const ready = unitReady(model, E, uid);
+    if (ready != null) { out.push(`${model.units[uid].title} test: ${shortDate(nextStudyDay(ready, study))}`); continue; }
+    const left = u.route.filter((id) => E.topics[id]?.practicedDay == null && !(E.topics[id]?.claim && E.topics[id].claim.audit !== 'unclaimed'));
+    out.push(`${model.units[uid].title} test: the study day after ${left.length > 1 ? `${left.length} more topics are` : `${model.info[left[0]].label} is`} Practiced`);
+    break;
+  }
+  for (const id of model.order) {
+    const tp = E.topics[id], info = model.info[id];
+    if (info?.mode === 'code' && tp?.practicedDay != null && tp.proof.code == null && tp.labPassedDay == null) out.push(`Lab check for ${info.label}: any study day now`);
+  }
+  const slot = slotOnOrAfter(day + 1, model.budget.slot);
+  const elig = model.order.filter((id) => E.topics[id] && model.info[id] && eligibleRetained(E.topics[id], model.info[id], slot));
+  const audits = auditsDue(model, E, slot);
+  out.push(`Weekly slot ${shortDate(slot)}: ${elig.length || audits.length ? `${elig.length ? `${elig.length} Retained contract${elig.length > 1 ? 's' : ''}` : ''}${elig.length && audits.length ? ' + ' : ''}${audits.length ? `${audits.length} audit${audits.length > 1 ? 's' : ''}` : ''}` : 'nothing eligible yet'}`);
+  return out;
 }

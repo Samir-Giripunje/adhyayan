@@ -10,9 +10,9 @@ const node = roadmapNodes(roadmap).find((n) => n.id === topic.id);
 
 const SCREENS = [
   ['Today', '#/', async (page) => {
-    await page.locator('.today-hero h1').waitFor();
-    await page.locator('.quests .quest-list li').first().waitFor();
-    assert.match(await page.locator('.evidence h3').innerText(), new RegExp(topic.title.slice(0, 12)));
+    await page.locator('.today2-hero h1').waitFor();
+    await page.locator('.plan-list .plan-item').first().waitFor();
+    assert.match(await page.locator('.unit-strip h3').innerText(), /Meaning as vectors/);
   }],
   ['Map', '#/map', async (page) => {
     await page.locator('.rnode', { hasText: node.title }).click();
@@ -33,11 +33,12 @@ const SCREENS = [
   ['Real world', `#/t/${topic.id}/real-world`, async (page) => {
     await page.locator('.lesson-main', { hasText: topic.real_world.case_studies[0].title }).waitFor();
   }],
-  ['DPP sheet', '#/dpp', async (page) => {
-    await page.locator('.sheet .sheet-q').first().waitFor();
+  ['Practice (Abhyas replaces the DPP)', '#/dpp', async (page) => {
+    await page.getByTestId('abhyas').waitFor();
+    assert.match(await page.locator('.mainnav a.on').innerText(), /Abhyas/);
   }],
-  ['Proof check (locked)', `#/proof/${topic.id}/1`, async (page) => {
-    assert.match(await page.locator('.empty h4').innerText(), /locked/);
+  ['Legacy proof check route', `#/proof/${topic.id}/1`, async (page) => {
+    assert.match(await page.locator('.empty h4').innerText(), /Proof checks moved/);
   }],
   ...['doubts', 'mistakes', 'notes', 'bridges', 'progress'].map((tab) => [`Notebook ${tab}`, `#/notebook/${tab}`, async (page) => {
     assert.equal(await page.locator('.tabs a.on').getAttribute('href'), `#/notebook/${tab}`);
@@ -90,7 +91,7 @@ for (const theme of THEMES) {
         await page.locator('.lv-pill').waitFor();
         const stored = await page.evaluate(() => ({ adhy: JSON.parse(localStorage.getItem('adhy.progress.v1')), strata: localStorage.getItem('strata.progress.v1') }));
         assert.equal(stored.adhy.format, 'adhy.progress/1');
-        assert.equal(stored.adhy.events.length, 2);
+        assert.equal(stored.adhy.events.filter((e) => e.rules === 'strata-core@1').length, 2, 'the import does not duplicate on reload');
         assert.equal(stored.adhy.legacy.key, 'strata.progress.v1');
         assert.equal(stored.strata, JSON.stringify(LEGACY));
       } finally {

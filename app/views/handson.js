@@ -51,7 +51,7 @@ export function HandsOn({ topic }) {
   </div>`;
 }
 
-function Workspace({ ex, topic, prelude }) {
+export function Workspace({ ex, topic, prelude }) {
   const { derived, now } = useStore();
   const st = derived.ex[ex.id] || {};
   const draftKey = `code:${ex.id}`;

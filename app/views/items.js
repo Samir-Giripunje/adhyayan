@@ -10,13 +10,13 @@ export function Rung({ n }) {
   return html`<span class="rung-pips" title=${`Rung L${n}`}>${[1, 2, 3, 4, 5].map((i) => html`<i class=${cx(i <= n && 'on', `r${i}`)}></i>`)}<small>L${n}</small></span>`;
 }
 
-export function displayOptions(item) {
-  return item.kind === 'assert_reason' ? item.options : shuffle(item.options, rng(`opts:${item.id}`));
+export function displayOptions(item, seed) {
+  return item.kind === 'assert_reason' ? item.options : shuffle(item.options, rng(seed ? `opts:${seed}:${item.id}` : `opts:${item.id}`));
 }
 
-function ChoiceR({ item, value, set, res, locked }) {
+function ChoiceR({ item, value, set, res, locked, seed }) {
   const multi = item.kind === 'multi';
-  return html`<div class="opts" role=${multi ? 'group' : 'radiogroup'}>${displayOptions(item).map((o, i) => {
+  return html`<div class="opts" role=${multi ? 'group' : 'radiogroup'}>${displayOptions(item, seed).map((o, i) => {
     const picked = multi ? (value || []).includes(o.id) : value === o.id;
     const st = res ? (o.correct ? 'right' : picked ? 'wrong' : '') : picked ? 'chosen' : '';
     return html`<div class=${cx('opt', st, picked && 'picked')}>
@@ -88,9 +88,9 @@ function GridR({ item, value, set, res, locked }) {
     })}</tr>`)}</tbody></table></div>`;
 }
 
-function PartsR({ item, value, set, res, locked }) {
+function PartsR({ item, value, set, res, locked, seed }) {
   return html`<div class="pparts">${item.parts.map((p, i) => html`<div class="ppart"><span class="part-n">${String.fromCharCode(97 + i)}</span>
-    <${ItemCard} item=${p} embedded value=${value?.[p.id]} onChange=${(v) => set({ ...value, [p.id]: v })} result=${res?.parts?.[i]?.result} locked=${locked} /></div>`)}</div>`;
+    <${ItemCard} item=${p} embedded optSeed=${seed} value=${value?.[p.id]} onChange=${(v) => set({ ...value, [p.id]: v })} result=${res?.parts?.[i]?.result} locked=${locked} /></div>`)}</div>`;
 }
 
 function CodeR({ item, value, set, locked, onCode, heldOut }) {
@@ -142,7 +142,7 @@ export async function fetchHeldOut(item) {
   try { const r = await fetch(`atlas/topics/${item.topic}/${file}`, { cache: 'no-cache' }); return r.ok ? (await r.json())[key] || [] : []; } catch { return []; }
 }
 
-export function ItemCard({ item, profiles, embedded, value: outerValue, onChange, result: outerResult, locked: outerLocked, onResult, extra, label }) {
+export function ItemCard({ item, profiles, embedded, value: outerValue, onChange, result: outerResult, locked: outerLocked, onResult, extra, label, optSeed }) {
   const [inner, setInner] = useState(() => emptyResponse(item));
   const [res, setRes] = useState(null);
   const [hints, setHints] = useState(0);
@@ -171,7 +171,7 @@ export function ItemCard({ item, profiles, embedded, value: outerValue, onChange
     ${item.kind === 'passage' && item.context_md && html`<div class="passage"><${Md} src=${item.context_md} /></div>`}
     ${item.kind !== 'trace' && item.kind !== 'passage' && item.context_md && html`<div class="q-context"><${Md} src=${item.context_md} /></div>`}
     ${item.code && !['code', 'debug'].includes(item.kind) && html`<pre class="q-code"><code>${item.code}</code></pre>`}
-    <${R} item=${item} value=${value} set=${set} res=${result} locked=${locked} onCode=${setCode} heldOut=${() => fetchHeldOut(item)} />
+    <${R} item=${item} value=${value} set=${set} res=${result} locked=${locked} seed=${optSeed} onCode=${setCode} heldOut=${() => fetchHeldOut(item)} />
     ${!embedded && !result && html`<div class="q-actions">
       ${!judged && html`<div class="conf" role="radiogroup" aria-label="confidence"><span>How sure?</span>${[['sure', 'Sure'], ['think', 'Think so'], ['guess', 'Guessing']].map(([k, l]) => html`<button class=${cx('chip', conf === k && 'on')} onClick=${() => setConf(conf === k ? null : k)}>${l}</button>`)}</div>`}
       <span class="grow"></span>

@@ -1,10 +1,14 @@
-import { fold, levelFor, RULES_VERSION, dayKey } from './core/rules.js';
+import { fold, levelFor } from './core/rules.js';
 import { migrateProgress, STORAGE } from './core/migrate.js';
+import { foldEvidence, RULES, evidenceState, CLOSED_TYPES } from './core/evidence.js';
+import { planModel } from './core/model.js';
+import { dayKey, dayIndex } from './core/cal.js';
 import { DAY_MS, uid, useState, useEffect } from './lib.js';
 
 const KEY = STORAGE.to_key;
 const FORMAT = STORAGE.to_format;
 const newDevice = () => uid('dev');
+export const RULES_VERSION = RULES;
 
 const defaults = () => ({
   format: FORMAT,
@@ -15,7 +19,7 @@ const defaults = () => ({
   cards: {},
   notes: {},
   drafts: {},
-  settings: { theme: 'system', plain: false, clock_offset_days: 0, worker: 'on', weekly_target: 4, tutor: 'claude-code', reduced_motion: false },
+  settings: { theme: 'system', plain: false, clock_offset_days: 0, worker: 'on', weekly_target: 4, tutor: 'claude-code', reduced_motion: false, course: null, budgets: {} },
 });
 
 function hydrate(s) {
@@ -71,15 +75,44 @@ window.addEventListener('storage', (e) => {
 
 export const now = () => Date.now() + (state.settings.clock_offset_days || 0) * DAY_MS;
 export const today = () => dayKey(now());
+export const todayIndex = () => dayIndex(now());
 
 export function setContent(c) { content = c; recompute(); }
 export const getContent = () => content;
 export const getState = () => state;
 export const getDerived = () => derived;
 
+export function courseIds() { return content?.courses?.ids || []; }
+export function activeCourse() {
+  const ids = courseIds();
+  const pick = state.settings.course && ids.includes(state.settings.course) ? state.settings.course : ids.find((id) => Object.keys(content.courses.courses[id].course.placements).some((t) => content.courses.atlas.topics[t]?.status !== 'stub')) || ids[0];
+  return pick;
+}
+
+function buildModels() {
+  const out = {};
+  for (const id of courseIds()) {
+    const c = content.courses.courses[id];
+    out[id] = planModel({ course: c.course, units: c.units, topics: content.courses.atlas.topics, budget: state.settings.budgets?.[id] || {} });
+  }
+  return out;
+}
+
+function legacyPaid(legacy) {
+  const paid = new Set(legacy.ledger.map((l) => l.key));
+  for (const c of Object.values(content.courses?.courses || {})) for (const k of c.migration?.keys || []) if (paid.has(k.legacy)) paid.add(k.new);
+  return paid;
+}
+
 function recompute() {
   if (!content) return;
-  derived = fold(state.events, content);
+  const legacy = fold(state.events, content);
+  const models = buildModels();
+  const info = Object.assign({}, ...Object.values(models).map((m) => m.info));
+  const E = foldEvidence(state.events, info, { paid: legacyPaid(legacy) });
+  const ledger = [...legacy.ledger, ...E.ledger].sort((a, b) => a.t - b.t);
+  const milestones = [...legacy.milestones.filter((m) => !m.id.startsWith('practiced:')), ...E.milestones].sort((a, b) => a.t - b.t);
+  derived = { ...legacy, legacyXp: legacy.xp, E, models, info, xp: legacy.xp + E.xp, ledger, milestones };
 }
 
 function notify() { for (const f of subs) f(); }
@@ -93,10 +126,16 @@ export function useStore() {
   return { state, derived, content, now: now() };
 }
 
-export function emit(type, payload = {}) {
+export function makeEvent(type, payload = {}) {
   const t = now();
   state.seq = (state.seq || 0) + 1;
-  const ev = { v: 1, id: uid('ev'), dev: state.device, seq: state.seq, ts: t, day: dayKey(t), t, type, rules: RULES_VERSION, ...payload };
+  const ev = { v: 1, id: uid('ev'), dev: state.device, seq: state.seq, ts: t, day: dayKey(t), type, ...payload };
+  if (!CLOSED_TYPES.has(type)) { ev.t = t; ev.rules = RULES; }
+  return ev;
+}
+
+export function emit(type, payload = {}) {
+  const ev = makeEvent(type, payload);
   const before = derived;
   state.events.push(ev);
   recompute();
@@ -106,23 +145,36 @@ export function emit(type, payload = {}) {
   return ev;
 }
 
+export function emitMany(list) {
+  const before = derived;
+  const out = list.map(([type, payload]) => { const ev = makeEvent(type, payload); state.events.push(ev); return ev; });
+  recompute();
+  persist();
+  celebrate(before, derived, out[out.length - 1]);
+  notify();
+  return out;
+}
+
+const RANK = { new: 0, learning: 1, claimed: 1, practiced: 2, partial: 3, kept: 3, proven: 4, retained: 5 };
 function celebrate(before, after, ev) {
   if (!before || !after) return;
   const fresh = after.ledger.slice(before.ledger.length);
   const lv0 = levelFor(before.xp).level, lv1 = levelFor(after.xp).level;
   const ms = after.milestones.filter((m) => !before.milestones.some((b) => b.id === m.id));
-  const evidence = ['practicedAt', 'provenAt', 'retainedAt'].flatMap((k) =>
-    Object.keys(after[k]).filter((tid) => !before[k][tid]).map((tid) => ({ kind: k.replace('At', ''), topic: tid })));
-  const layerCleared = ev.type === 'checkpoint' && ev.passed && !before.checkpoints[`${ev.topic}:${ev.layer}`]?.passed;
-  if (!fresh.length && lv0 === lv1 && !ms.length && !evidence.length && !layerCleared) return;
-  const payload = { receipts: fresh, levelUp: lv1 > lv0 ? lv1 : null, milestones: ms, evidence, layerCleared: layerCleared ? ev.layer : null, ev };
+  const evidence = [];
+  for (const id of Object.keys(after.E.topics)) {
+    const a = evidenceState(after.E, id, after.info[id]), b = evidenceState(before.E, id, before.info[id]);
+    if (RANK[a] > RANK[b] && ['practiced', 'partial', 'proven', 'retained', 'kept'].includes(a)) evidence.push({ kind: a, topic: id });
+  }
+  if (!fresh.length && lv0 === lv1 && !ms.length && !evidence.length) return;
+  const payload = { receipts: fresh, levelUp: lv1 > lv0 ? lv1 : null, milestones: ms, evidence, ev };
   for (const f of celebrationSubs) f(payload);
 }
 
 export function setSetting(k, v) {
   state.settings[k] = v;
   persist();
-  if (k === 'clock_offset_days') recompute();
+  if (k === 'clock_offset_days' || k === 'budgets' || k === 'course') recompute();
   notify();
 }
 
@@ -142,7 +194,7 @@ export const getDraft = (key) => state.drafts[key];
 
 export function exportProgress() {
   flush();
-  return JSON.stringify({ ...state, exported: new Date().toISOString(), rules: RULES_VERSION }, null, 2);
+  return JSON.stringify({ ...state, exported: new Date().toISOString(), rules: RULES }, null, 2);
 }
 
 export function importProgress(text) {

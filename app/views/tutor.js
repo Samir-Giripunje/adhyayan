@@ -2,7 +2,18 @@ import { html, useState, useEffect, useRef, Md, cx, Icon, uid, slug, plain, look
 import { emit, useStore, getContent, getDerived, now } from '../store.js';
 import { validators } from '../content.js';
 import { LAYER_META } from '../core/rules.js';
-import { matchDoubt } from '../core/doubt.js';
+import { matchDoubt, buildContext } from '../core/doubt.js';
+
+let checkMode = false;
+const checkSubs = new Set();
+export const transportLog = [];
+export function setCheckMode(on) { checkMode = !!on; for (const f of checkSubs) f(checkMode); if (typeof window !== 'undefined') window.__adhyTransport = transportLog; }
+export const inCheck = () => checkMode;
+function useCheckMode() {
+  const [m, setM] = useState(checkMode);
+  useEffect(() => { checkSubs.add(setM); return () => checkSubs.delete(setM); }, []);
+  return m;
+}
 
 let ctx = { route: '', topic: null, layer: null, beat: null, beatTitle: '', section: '', selection: '', blockIndex: -1 };
 const ctxSubs = new Set();
@@ -223,6 +234,7 @@ export function jumpToBridge(block) {
 export function TutorPanel() {
   const { derived, content, state } = useStore();
   const c = useCtx();
+  const check = useCheckMode();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [freshId, setFreshId] = useState(null);
@@ -239,6 +251,7 @@ export function TutorPanel() {
   }, []);
   useEffect(() => { if (threadRef.current) threadRef.current.scrollTop = threadRef.current.scrollHeight; }, [derived?.doubts.length, open, freshId]);
   if (!content || !derived) return null;
+  if (check) return null;
   const topic = topicFor(content, c.topic) || content.topics[content.primary];
   const open_n = derived.doubts.filter((x) => x.status === 'open').length;
   const suggestions = (topic.anticipated_doubts || []).filter((d) => !c.beat || d.beat === c.beat).slice(0, 3);
@@ -247,7 +260,9 @@ export function TutorPanel() {
   const send = (q) => {
     const body = (q ?? text).trim();
     if (!body && !sel) return;
-    const cc = { ...c, selection: sel };
+    if (checkMode) return;
+    const cc = buildContext({ ...c, selection: sel });
+    transportLog.push({ t: now(), text: body, ctx: cc });
     const { matched, answer } = answerFor(body, cc);
     const id = uid('doubt');
     emit('doubt', { id, text: body, ctx: cc, answer, matched, topic: cc.topic || topic.id });

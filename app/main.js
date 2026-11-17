@@ -1,11 +1,15 @@
 import { html, render, useState, useEffect, useRef, cx, Icon } from './lib.js';
 import { loadContent } from './content.js';
-import { setContent, useStore, setSetting, onCelebrate, getState, flush } from './store.js';
-import { levelFor, weekly, LAYER_META, EVIDENCE_LABEL } from './core/rules.js';
+import { setContent, useStore, setSetting, onCelebrate, getState, flush, activeCourse } from './store.js';
+import { levelFor, weekly, LAYER_META } from './core/rules.js';
+import { EVIDENCE_TEXT } from './core/evidence.js';
+import { reviewAllowance } from './core/model.js';
+import { WEEKDAYS } from './core/cal.js';
 import { TodayPage } from './views/today.js';
 import { MapPage } from './views/map.js';
 import { TopicPage } from './views/lesson.js';
-import { DppPage, ProofPage } from './views/dpp.js';
+import { PracticePage, ReviewPage, LabPage } from './views/practice.js';
+import { StartPaper, ExamHall, AnalysisPage, RevisionPage } from './views/exam.js';
 import { NotebookPage } from './views/notebook.js';
 import { TutorPanel, SelectionToolbar, termPopoverHandler } from './views/tutor.js';
 import { Modal, Ring } from './views/ui.js';
@@ -42,11 +46,11 @@ function Header({ route }) {
   const lv = levelFor(derived.xp);
   const wk = weekly(derived, t, state.settings.weekly_target);
   const at = route[0] || 'today';
-  const nav = [['today', 'Today', '#/', 'home'], ['c', 'Course', '#/c', 'map'], ['dpp', 'Practice', '#/dpp', 'sheet'], ['kinds', 'Items', '#/kinds', 'target'], ['notebook', 'Notebook', '#/notebook/doubts', 'book']];
+  const nav = [['today', 'Today', '#/', 'home'], ['c', 'Course', '#/c', 'map'], ['practice', 'Abhyas', '#/practice', 'sheet', 'Practice (Abhyas)'], ['kinds', 'Items', '#/kinds', 'target'], ['notebook', 'Notebook', '#/notebook/doubts', 'book']];
   const dark = document.documentElement.getAttribute('data-theme') === 'dark' || (!document.documentElement.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
   return html`<header class="topbar">
     <a class="brand" href="#/" aria-label="Adhyayan"><${Logo} /><span>Adhyayan</span><small class="wordmark-deva" lang="hi">अध्ययन</small></a>
-    <nav class="mainnav">${nav.map(([id, label, href, icon]) => html`<a class=${cx(at === id || (id === 'today' && at === 'proof') ? 'on' : '')} href=${href}><${Icon} name=${icon} size=${16} /><span>${label}</span></a>`)}</nav>
+    <nav class="mainnav">${nav.map(([id, label, href, icon, title]) => html`<a class=${cx(at === id || (id === 'practice' && ['review', 'dpp'].includes(at)) || (id === 'today' && ['test', 'analysis', 'revision'].includes(at)) ? 'on' : '')} href=${href} title=${title || label}><${Icon} name=${icon} size=${16} /><span>${label}</span></a>`)}</nav>
     <div class="top-right">
       ${state.settings.clock_offset_days ? html`<button class="chip warn" onClick=${() => setSettings(true)} title="Demo clock is ahead of real time"><${Icon} name="clock" size=${12} /> +${state.settings.clock_offset_days}d</button>` : null}
       ${!state.settings.plain && html`<a class="week-mini" href="#/" title=${`${wk.thisWeek}/${wk.target} study days this week · ${wk.streak}-week streak`}>${wk.days.map((d) => html`<i class=${cx(d.active && 'on', d.today && 'today')}></i>`)}<span>${wk.streak}w</span></a>
@@ -67,10 +71,33 @@ function Settings({ onClose }) {
       <div class="set-row"><div><b>Plain mode</b><span class="small muted">Hide XP, levels, streaks and celebrations. Evidence and recall stay.</span></div><label class="switch"><input type="checkbox" checked=${s.plain} onChange=${(e) => setSetting('plain', e.target.checked)} /><span></span></label></div>
       <div class="set-row"><div><b>Weekly target</b><span class="small muted">Study days per week that count toward your streak</span></div><div class="seg">${[3, 4, 5, 6, 7].map((n) => html`<button class=${cx('seg-btn', s.weekly_target === n && 'on')} onClick=${() => setSetting('weekly_target', n)}>${n}</button>`)}</div></div>
       <div class="set-row"><div><b>AI tutor</b><span class="small muted">Your own subscription via a local bridge. <b>Mocked in this prototype.</b></span></div><div class="seg">${[['claude-code', 'Claude Code'], ['codex', 'Codex']].map(([k, l]) => html`<button class=${cx('seg-btn', s.tutor === k && 'on')} onClick=${() => setSetting('tutor', k)}>${l}</button>`)}</div></div>
+      <${BudgetSettings} />
       <div class="set-row demo"><div><b>Demo clock</b><span class="small muted">For evaluating the prototype: jump ahead to see memory fade, reviews come due, proof checks unlock and redemptions open.</span></div>
         <div class="btn-row"><span class="chip">${s.clock_offset_days ? `+${s.clock_offset_days} days` : 'real time'}</span><button class="btn sm" onClick=${() => setSetting('clock_offset_days', (s.clock_offset_days || 0) + 1)}>+1 day</button><button class="btn sm" onClick=${() => setSetting('clock_offset_days', (s.clock_offset_days || 0) + 7)}>+7 days</button><button class="btn ghost sm" onClick=${() => setSetting('clock_offset_days', 0)}>Reset</button></div></div>
     </div>
   </${Modal}>`;
+}
+
+function BudgetSettings() {
+  const { state, derived } = useStore();
+  const id = activeCourse();
+  const m = derived.models[id];
+  if (!m) return null;
+  const b = state.settings.budgets?.[id] || {};
+  const D = b.daily_min ?? m.budget.D;
+  const days = b.days ?? WEEKDAYS.filter((_, i) => m.budget.study.has(i));
+  const R = b.review_min ?? reviewAllowance(D);
+  const s = b.test_share ?? m.budget.s;
+  const slot = b.weekly_slot ?? WEEKDAYS[m.budget.slot];
+  const save = (patch) => setSetting('budgets', { ...(state.settings.budgets || {}), [id]: { daily_min: D, days, test_share: s, weekly_slot: slot, ...(b.review_min != null ? { review_min: b.review_min } : {}), ...patch } });
+  const maxR = Math.max(15, Math.floor(D / 2));
+  return html`<div class="set-group" data-testid="budget-settings"><div class="kicker">Study budget · ${m.title}</div>
+    <div class="set-row"><div><b>Daily budget D</b><span class="small muted">Minutes a study day, over any sittings. Today can change it for one day.</span></div><div class="seg">${[30, 60, 90, 120, 180].map((x) => html`<button class=${cx('seg-btn', D === x && 'on')} onClick=${() => save({ daily_min: x, ...(b.review_min != null ? { review_min: Math.min(Math.max(15, Math.floor(x / 2)), Math.max(15, b.review_min)) } : {}) })}>${x}</button>`)}</div></div>
+    <div class="set-row"><div><b>Study days</b><span class="small muted">${Math.round((D * days.length) / 6) / 10} h a week, shown, never capped</span></div><div class="days-pick">${WEEKDAYS.map((w) => html`<button class=${cx('chip', days.includes(w) && 'on')} onClick=${() => { const next = days.includes(w) ? days.filter((x) => x !== w) : WEEKDAYS.filter((x) => x === w || days.includes(x)); if (next.length) save({ days: next, weekly_slot: next.includes(slot) ? slot : next[next.length - 1] }); }}>${w}</button>`)}</div></div>
+    <div class="set-row"><div><b>Review allowance R</b><span class="small muted">Default max(15, 25% of D) = ${reviewAllowance(D)}; 15 … ${maxR}. Review more stays opt-in.</span></div><div class="seg">${[...new Set([15, reviewAllowance(D), maxR])].sort((x, y) => x - y).map((x) => html`<button class=${cx('seg-btn', R === x && 'on')} onClick=${() => save({ review_min: x })}>${x}</button>`)}</div></div>
+    <div class="set-row"><div><b>Test share s</b><span class="small muted">Of studied minutes, trailing 14 days. A lower share leaves more hands-on time and a slower forecast.</span></div><div class="seg">${[0.3, 0.35, 0.4].map((x) => html`<button class=${cx('seg-btn', Math.abs(s - x) < 1e-9 && 'on')} onClick=${() => save({ test_share: x })}>${Math.round(x * 100)}%</button>`)}</div></div>
+    <div class="set-row"><div><b>Weekly slot</b><span class="small muted">The day that carries this week's test.</span></div><div class="days-pick">${days.map((w) => html`<button class=${cx('chip', slot === w && 'on')} onClick=${() => save({ weekly_slot: w })}>${w}</button>`)}</div></div>
+  </div>`;
 }
 
 function Celebrations() {
@@ -107,7 +134,7 @@ function Celebrations() {
     <canvas class="confetti" ref=${canvasRef}></canvas>
     ${big && html`<div class="big-celebrate" onClick=${() => setBig(null)}>
       <div class="big-card" onClick=${(e) => e.stopPropagation()}>
-        ${big.evidence && html`<div class="big-ev"><span class=${`badge ev-${big.evidence.kind} lg`}>${EVIDENCE_LABEL[big.evidence.kind]}</span><h2 class="display">${content.topics[big.evidence.topic]?.title}</h2><p>${big.evidence.kind === 'practiced' ? 'Every explanation layer cleared and the exercises passed. Tomorrow, an unseen proof check turns this into Proven.' : big.evidence.kind === 'proven' ? 'Unseen items, a later day, no help. This one is really yours now.' : 'A week later, in new contexts, and still there. That is retention.'}</p></div>`}
+        ${big.evidence && html`<div class="big-ev"><span class=${`badge ev-${big.evidence.kind} lg`}>${EVIDENCE_TEXT[big.evidence.kind]}</span><h2 class="display">${content.courses.atlas.topics[big.evidence.topic]?.title || content.topics[big.evidence.topic]?.title}</h2><p>${big.evidence.kind === 'practiced' ? 'Exit ticket passed and your Session Set first attempts hold up. On a later day, its unit test can make it Proven.' : big.evidence.kind === 'partial' ? 'Its prediction contract passed on unseen items. The Lab check on its held-out code item completes it.' : big.evidence.kind === 'proven' ? 'Unseen items, a later day, no help, the full contract. This one is really yours now.' : big.evidence.kind === 'kept' ? 'Your placement claim survived its audit item.' : 'A week or more later, in new contexts, and still there. That is retention.'}</p></div>`}
         ${big.level && html`<div class="big-lv"><span class="small muted">level up</span><div class="lv-num">${big.level}</div><p class="small muted">Levels count verified work and never go down. The Map shows what you still remember.</p></div>`}
         <button class="btn primary" onClick=${() => setBig(null)}>Keep going</button>
       </div>
@@ -141,13 +168,19 @@ function App() {
   if (!a) page = html`<${TodayPage} />`;
   else if (a === 'map') page = html`<${MapPage} />`;
   else if (a === 'c' && !b) page = html`<${CoursesPage} />`;
+  else if (a === 'c' && c === 'u' && route[4] === 'lab') page = html`<${LabPage} key=${route[3]} courseId=${b} unitId=${route[3]} />`;
   else if (a === 'c' && c === 'u') page = html`<${UnitPage} key=${route[3]} courseId=${b} unitId=${route[3]} />`;
   else if (a === 'c' && c === 't') page = html`<${LessonPage} key=${route[3]} courseId=${b} topicId=${route[3]} />`;
   else if (a === 'c') page = html`<${CourseMapPage} key=${b} courseId=${b} />`;
   else if (a === 'kinds') page = html`<${KindsPage} />`;
   else if (a === 't') page = html`<${TopicPage} topicId=${b || content.primary} layer=${c || 'basics'} />`;
-  else if (a === 'dpp') page = html`<${DppPage} />`;
-  else if (a === 'proof') page = html`<${ProofPage} key=${`${b}:${c}`} topicId=${b} set=${c} />`;
+  else if (a === 'practice' || a === 'dpp') page = html`<${PracticePage} key=${route.join('/')} sub=${a === 'dpp' ? null : b} arg=${c} />`;
+  else if (a === 'review') page = html`<${ReviewPage} />`;
+  else if (a === 'test' && b === 'start') page = html`<${StartPaper} key=${c} obId=${decodeURIComponent(c || '')} />`;
+  else if (a === 'test') page = html`<${ExamHall} key=${b} attempt=${b} />`;
+  else if (a === 'analysis') page = html`<${AnalysisPage} key=${b} attempt=${b} />`;
+  else if (a === 'revision') page = html`<${RevisionPage} obId=${decodeURIComponent(b || '')} />`;
+  else if (a === 'proof') page = html`<div class="page narrow"><div class="empty"><h4>Proof checks moved</h4><p>Proof now comes from unit tests in the exam hall, the study day after a unit's topics are Practiced. <a href="#/">Today</a> schedules them.</p></div></div>`;
   else if (a === 'notebook') page = html`<${NotebookPage} tab=${b || 'doubts'} />`;
   else page = html`<div class="page"><p>Not found. <a href="#/">Go to Today</a></p></div>`;
   return html`<${Header} route=${route} /><${MockBanner} /><div class=${cx('app-body', state.settings.plain && 'plain')}>${page}</div>

@@ -15,3 +15,16 @@ export function matchDoubt(text, c, topic) {
   }
   return bestS >= 2 ? best : null;
 }
+
+const ITEM_FIELDS = ['item', 'itemText', 'answer', 'key', 'options'];
+export function buildContext(ctx, { checkOpen = false } = {}) {
+  if (checkOpen) {
+    if (ITEM_FIELDS.some((f) => ctx[f] != null && ctx[f] !== '')) throw new Error('context isolation: an open check never sends item data to the tutor');
+    return { section: 'test in progress', isolated: true };
+  }
+  const out = {};
+  for (const [k, v] of Object.entries(ctx)) if (v != null && v !== '' && k !== 'check') out[k] = v;
+  return out;
+}
+
+export const flagReasons = ['unclear', 'wrong', 'broken', 'other'];

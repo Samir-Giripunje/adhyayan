@@ -48,7 +48,7 @@ export async function browserValidator() {
 
 export async function loadCourses() {
   const ids = await courseIds();
-  const [profiles, visualSamples] = await Promise.all([getJson('framework/profiles.json'), getJson('framework/visual-samples.json', true)]);
+  const [profiles, visualSamples, admission] = await Promise.all([getJson('framework/profiles.json'), getJson('framework/visual-samples.json', true), getJson('framework/admission.json', true)]);
   const courses = {};
   const topics = {}, items = {};
   await Promise.all(ids.map(async (id) => {
@@ -70,5 +70,5 @@ export async function loadCourses() {
       items[t] = topic.status === 'stub' ? [] : (await getJson(`atlas/topics/${t}/items.json`, true)) || [];
     }));
   }));
-  return { ids, courses, atlas: { topics, items }, profiles, visualSamples };
+  return { ids, courses, atlas: { topics, items }, profiles, visualSamples, admission };
 }
