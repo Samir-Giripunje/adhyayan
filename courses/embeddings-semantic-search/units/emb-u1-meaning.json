@@ -30,7 +30,7 @@
     }
   ],
   "halfway_after": 3,
-  "status": "drafted",
+  "status": "stocked",
   "outcome": "Rank documents by meaning: features, cosine, embedding models and the four moves of semantic search.",
   "bench": {
     "id": "help-centre-25",
@@ -55,7 +55,18 @@
       "ex-cosine-faded",
       "ex-topk"
     ],
-    "checks": []
+    "checks": [
+      {
+        "topic": "emb-cosine",
+        "item": "emb-cosine/lab-a",
+        "form": "A"
+      },
+      {
+        "topic": "emb-cosine",
+        "item": "emb-cosine/lab-b",
+        "form": "B"
+      }
+    ]
   },
   "interview": [],
   "cases": [],

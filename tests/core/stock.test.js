@@ -1,0 +1,92 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { stockReport, lessonReport, itemIssues, traceCells, sizeKey, QUOTA, kindCoverage } from '../../app/core/stock.js';
+import { lint } from '../../app/core/lint.js';
+import { loadCourseBundle, validator } from '../../tools/node.mjs';
+
+const profiles = JSON.parse(readFileSync(new URL('../../framework/profiles.json', import.meta.url)));
+const topic = { id: 't', size: 'micro', mode: 'quiz', kcs: [{ id: 'kc-a', version: 1, statement: 's' }], exit_ticket: ['t/exit-1', 't/exit-2'] };
+let n = 0;
+const item = (use, level, kind = 'single', extra = {}) => ({ id: `t/${use}-${++n}`, version: 1, family: `fam-${use}-${n}`, kind, class: profiles.kinds[kind].class, scaffold: 'independent', level, topic: 't', kcs: ['kc-a'], use, origin: 'static', seal: use === 'set' || use === 'exit' ? 'public' : 'sealed', est_seconds: 60, prompt_md: 'Q', hints: ['a', 'b'], solution_md: 's', provenance: { origin: 'static' }, options: [{ id: 'a', md: 'x', correct: true, why_md: 'w' }, { id: 'b', md: 'y', why_md: 'w' }, { id: 'c', md: 'z', why_md: 'w' }], ...extra });
+
+function microStock() {
+  n = 0;
+  const items = [
+    item('set', 1), item('set', 1, 'pattern_id'), item('set', 2, 'assert_reason', { options: 'abcd'.split('').map((id) => ({ id, md: id, correct: id === 'a', why_md: 'w' })) }), item('set', 2), item('set', 3, 'case'), item('set', 3, 'multi', { options: 'abcd'.split('').map((id) => ({ id, md: id, correct: id < 'c', why_md: 'w' })) }),
+    { ...item('exit', 1), id: 't/exit-1' }, { ...item('exit', 2), id: 't/exit-2' },
+  ];
+  const sealed = { A: [item('test', 2, 'single', { form: 'A' }), item('test', 2, 'single', { form: 'A' })], B: [item('test', 2, 'single', { form: 'B' }), item('test', 2, 'single', { form: 'B' })], transfer: [item('transfer', 3), item('transfer', 3)] };
+  return { items, sealed };
+}
+
+test('a fully stocked micro quiz topic meets §7.6: 2/2/2 practice, ≥ 4 kinds, 2 exit, contracts in A, B and transfer', () => {
+  const { items, sealed } = microStock();
+  const r = stockReport(topic, items, sealed, profiles);
+  assert.deepEqual(r.filter((c) => !c.ok), []);
+  assert.equal(sizeKey({ size: 'standard', kcs: [1, 2, 3] }), 'standard-3');
+  assert.deepEqual(QUOTA.big.practice, [4, 5, 5]);
+  assert.deepEqual(kindCoverage({ t: items }), ['assert_reason', 'case', 'multi', 'pattern_id', 'single']);
+});
+
+test('quota, contract, disjointness and family failures are each reported', () => {
+  const { items, sealed } = microStock();
+  const bad = stockReport(topic, items.slice(1), { A: sealed.A.slice(0, 1), B: [...sealed.B, sealed.A[0]], transfer: [{ ...sealed.transfer[0], family: items[1].family }] }, profiles);
+  const failed = bad.filter((c) => !c.ok).map((c) => c.id);
+  assert.deepEqual(failed.sort(), ['families', 'form-A', 'forms-disjoint', 'ids', 'practice', 'transfer']);
+});
+
+test('item rules: option counts, assert-reason key, match rows, trace blanks, code tests and derivations', () => {
+  n = 0;
+  assert.match(itemIssues(item('set', 1, 'single', { options: [{ id: 'a', md: 'x', correct: true, why_md: 'w' }, { id: 'b', md: 'y', correct: true, why_md: 'w' }, { id: 'c', md: 'z', why_md: 'w' }] }), profiles)[0], /exactly one correct/);
+  assert.match(itemIssues(item('set', 2, 'assert_reason'), profiles)[0], /options a–d/);
+  assert.match(itemIssues(item('set', 1, 'match', { options: [{ id: 'l1', md: 'x', why_md: 'w' }, { id: 'r1', md: 'y', why_md: 'w' }], answer: { rows: { l1: 'r9' } } }), profiles)[0], /match rows/);
+  const tr = item('set', 1, 'trace', { options: undefined, context_md: '| a | b |\n|---|---|\n| 1 | ? |', answer: { cells: { '0,0': '1' } }, derivation: { lang: 'python', code: 'answer={}' } });
+  assert.match(itemIssues(tr, profiles)[0], /\? cell/);
+  assert.deepEqual(traceCells(tr.context_md).blanks, ['0,1']);
+  assert.match(itemIssues(item('set', 2, 'code', { options: undefined }), profiles)[0], /starter code/);
+  assert.match(itemIssues(item('set', 2, 'numeric', { options: undefined, answer: { value: 1, tolerance: 0 } }), profiles)[0], /derivation/);
+  assert.match(itemIssues(item('set', 1, 'multi'), profiles).join(), /below the kind's minimum/);
+});
+
+test('G0: an item of an unregistered kind is rejected by the schema, the item rules and lint L23', () => {
+  n = 0;
+  const alien = { ...item('set', 1), kind: 'hologram' };
+  assert.ok(validator()('item', alien).some((e) => e.includes('/kind')));
+  assert.match(itemIssues(alien, profiles)[0], /no registered renderer/);
+  const bundle = loadCourseBundle('embeddings-semantic-search');
+  const id = 'emb-keyword-gap';
+  const stocked = { ...bundle, topics: { ...bundle.topics, [id]: { ...bundle.topics[id], status: 'stocked' } }, items: { ...bundle.items, [id]: [...bundle.items[id], { ...alien, id: `${id}/set-99`, topic: id }] } };
+  const l23 = lint(stocked, { phases: ['T'] }).find((r) => r.id === 'L23');
+  assert.equal(l23.result, 'fail');
+  assert.equal(l23.failures[0].target, `${id}/set-99`);
+});
+
+test('lesson minimums: parts, beats, worked examples per KC, sequential block ids, two doubts per beat', () => {
+  const blk = (i, block) => ({ id: `blk-t-${String(i).padStart(2, '0')}`, block });
+  const t = { id: 't', size: 'micro', kcs: [{ id: 'kc-a' }], introduces: ['thing'], glossary: [{ term: 'Thing', md: 'x' }], recap: { pitfall: 'p' },
+    anticipated_doubts: [{ beat: 'b-1' }, { beat: 'b-1' }],
+    parts: [{ id: 'p1', title: 'P', beats: [{ id: 'b-1', title: 'B', kcs: ['kc-a'], est_minutes: 5, blocks: [blk(1, { type: 'prose', md: 'x' }), blk(2, { type: 'worked_example' }), blk(3, { type: 'check' })] }] }] };
+  assert.deepEqual(lessonReport(t).filter((c) => !c.ok), []);
+  const broken = { ...t, anticipated_doubts: [{ beat: 'b-1' }], parts: [{ ...t.parts[0], beats: [{ ...t.parts[0].beats[0], blocks: [blk(1, { type: 'prose' }), blk(3, { type: 'check' })] }] }] };
+  assert.deepEqual(lessonReport(broken).filter((c) => !c.ok).map((c) => c.id).sort(), ['block-ids', 'doubts', 'worked']);
+});
+
+test('step 4 exit: U1 is stocked to §7.6 and §5.1 with ≥ 6 kinds, and every derivation and code test reproduces (G2)', async () => {
+  const { checkTopicDir } = await import('../../tools/stock-check.mjs');
+  const bundle = loadCourseBundle('embeddings-semantic-search');
+  const u1 = bundle.units['emb-u1-meaning'];
+  assert.equal(u1.status, 'stocked');
+  const kinds = new Set();
+  for (const { id } of u1.topics) {
+    const t = bundle.topics[id];
+    assert.equal(t.status, 'stocked', id);
+    const all = [...bundle.items[id], ...Object.values(bundle.sealed[id]).flat()];
+    all.forEach((x) => kinds.add(x.kind));
+    assert.deepEqual([...stockReport(t, bundle.items[id], bundle.sealed[id], profiles), ...lessonReport(t)].filter((c) => !c.ok), [], id);
+    const r = checkTopicDir(new URL(`../../atlas/topics/${id}`, import.meta.url).pathname);
+    assert.deepEqual([r.schema, r.python.failures], [[], []], id);
+  }
+  assert.ok(kinds.size >= 6, `${kinds.size} kinds`);
+  assert.equal(kinds.size, 17);
+});

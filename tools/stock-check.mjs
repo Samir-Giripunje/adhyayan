@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { at, readJson, validator } from './node.mjs';
+import { stockReport, lessonReport } from '../app/core/stock.js';
+
+const HARNESS = String.raw`
+import json, sys, contextlib, io
+jobs = json.load(sys.stdin)
+out = {}
+for j in jobs:
+    ns = {}
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            if j['kind'] == 'derive':
+                exec(j['code'], ns)
+                out[j['id']] = {'answer': ns.get('answer')}
+            else:
+                exec(j['setup'], ns)
+                res = []
+                for t in j['tests']:
+                    try:
+                        with contextlib.redirect_stdout(io.StringIO()):
+                            exec(t['code'], dict(ns))
+                        res.append(True)
+                    except Exception:
+                        res.append(False)
+                out[j['id']] = {'tests': res}
+    except Exception as e:
+        out[j['id']] = {'error': type(e).__name__ + ': ' + str(e)[:200]}
+print(json.dumps(out, default=str))
+`;
+
+const fence = (md) => /```python\n([\s\S]*?)```/.exec(md || '')?.[1] || '';
+
+export function pythonJobs(items, heldOut) {
+  const jobs = [];
+  const walk = (x) => {
+    if (x.derivation?.code) jobs.push({ kind: 'derive', id: `derive:${x.id}`, item: x, code: x.derivation.code });
+    for (const p of x.parts || []) walk(p);
+    if (['code', 'debug'].includes(x.kind)) {
+      const tests = [...(x.tests?.visible || []), ...(heldOut[x.id] || [])];
+      jobs.push({ kind: 'tests', id: `ref:${x.id}`, item: x, setup: fence(x.solution_md), tests });
+      jobs.push({ kind: 'tests', id: `starter:${x.id}`, item: x, setup: x.code, tests: x.tests?.visible || [] });
+    }
+  };
+  items.forEach(walk);
+  return jobs;
+}
+
+export function judge(job, r) {
+  const x = job.item;
+  if (!r || r.error) return `${job.id}: ${r?.error || 'no result'}`;
+  if (job.kind === 'derive') {
+    const a = r.answer, key = x.answer;
+    if (x.kind === 'trace') return sameCells(a, key.cells) ? null : `${job.id}: derivation gives ${JSON.stringify(a)}, key ${JSON.stringify(key.cells)}`;
+    if (typeof key.value === 'number') return Number.isFinite(Number(a)) && Math.abs(Number(a) - key.value) <= (key.tolerance || 0) + 1e-9 * Math.max(1, Math.abs(key.value)) ? null : `${job.id}: derivation gives ${a}, key ${key.value} ± ${key.tolerance}`;
+    return String(a).trim() === String(key.value).trim() ? null : `${job.id}: derivation gives ${JSON.stringify(a)}, key ${JSON.stringify(key.value)}`;
+  }
+  if (job.id.startsWith('ref:')) return r.tests.every(Boolean) && r.tests.length ? null : `${job.id}: reference fails ${r.tests.filter((t) => !t).length} of ${r.tests.length} tests`;
+  return r.tests.some((t) => !t) ? null : `${job.id}: starter passes every visible test`;
+}
+
+const sameCells = (a, b) => a && Object.keys(b).length === Object.keys(a).length && Object.entries(b).every(([k, v]) => String(a[k]) === String(v));
+
+export function runPython(jobs) {
+  if (!jobs.length) return {};
+  const r = spawnSync('python3', ['-I', '-c', HARNESS], { input: JSON.stringify(jobs.map(({ item, ...j }) => j)), encoding: 'utf8', timeout: 120e3 });
+  if (r.status !== 0) throw new Error(`python harness failed: ${r.stderr.slice(0, 500)}`);
+  return JSON.parse(r.stdout);
+}
+
+export function loadTopicDir(dir) {
+  const read = (f, d) => (existsSync(join(dir, f)) ? readJson(join(dir, f)) : d);
+  const sealedDir = join(dir, 'sealed');
+  const sealed = existsSync(sealedDir) ? Object.fromEntries(readdirSync(sealedDir).filter((f) => f.endsWith('.json')).map((f) => [f.replace('.json', ''), readJson(join(sealedDir, f))])) : {};
+  return { topic: read('topic.json', null), items: read('items.json', []), sealed, heldOut: read('held-out.json', {}) };
+}
+
+export function checkTopicDir(dir) {
+  const { topic, items, sealed, heldOut } = loadTopicDir(dir);
+  const v = validator();
+  const profiles = readJson(at('framework', 'profiles.json'));
+  const schema = [...v('topic', topic).map((e) => `topic.json ${e}`), ...v('items', items).map((e) => `items.json ${e}`),
+    ...Object.entries(sealed).flatMap(([f, x]) => v('items', x).map((e) => `sealed/${f}.json ${e}`))];
+  const all = [...items, ...Object.values(sealed).flat()];
+  const jobs = pythonJobs(all, heldOut);
+  const results = runPython(jobs);
+  const python = jobs.map((j) => judge(j, results[j.id])).filter(Boolean);
+  const stock = stockReport(topic, items, sealed, profiles);
+  const lesson = lessonReport(topic);
+  const failed = [...stock, ...lesson].filter((c) => !c.ok);
+  return { topic: topic.id, schema, stock, lesson, python: { ran: jobs.length, failures: python }, ok: !schema.length && !python.length && !failed.length };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const dirs = process.argv.slice(2).filter((x) => !x.startsWith('--'));
+  let bad = 0;
+  for (const d of dirs) {
+    const r = checkTopicDir(resolve(d));
+    if (process.argv.includes('--json')) { console.log(JSON.stringify(r, null, 2)); continue; }
+    console.log(`stock-check · ${r.topic} · ${r.ok ? 'OK' : 'FAIL'}`);
+    for (const e of r.schema.slice(0, 15)) console.log(`  ✗ schema ${e}`);
+    for (const c of [...r.stock, ...r.lesson]) console.log(`  ${c.ok ? '✓' : '✗'} ${c.id.padEnd(15)} ${c.detail}`);
+    console.log(`  ${r.python.failures.length ? '✗' : '✓'} python         ${r.python.ran} derivation/test runs${r.python.failures.length ? `\n      ${r.python.failures.join('\n      ')}` : ', all reproduce'}`);
+    if (!r.ok) bad++;
+  }
+  process.exitCode = bad ? 1 : 0;
+}

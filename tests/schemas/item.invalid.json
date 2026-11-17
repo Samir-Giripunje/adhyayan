@@ -10,7 +10,7 @@
   "kcs": [
     "kc-a"
   ],
-  "use": "exit",
+  "use": "test",
   "origin": "static",
   "seal": "sealed",
   "est_seconds": 60,

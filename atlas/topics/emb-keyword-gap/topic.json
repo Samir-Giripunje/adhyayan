@@ -29,9 +29,44 @@
       "tags": [
         "kc-keyword-limits"
       ]
+    },
+    {
+      "id": "mc-synonym-list-closes-gap",
+      "statement": "A long enough synonym list (or stemming) lets keyword search match any wording of a need.",
+      "tags": [
+        "kc-keyword-limits"
+      ]
+    },
+    {
+      "id": "mc-meaning-search-handles-codes",
+      "statement": "Meaning-based search handles exact codes, IDs and names at least as well as keyword search, so keyword search is no longer needed.",
+      "tags": [
+        "kc-keyword-limits"
+      ]
     }
   ],
-  "glossary": [],
+  "glossary": [
+    {
+      "term": "keyword search",
+      "md": "Search that ranks documents by the words they share with the query, compared as exact strings. To it, *log* and *login* are different words, and so are *cheap* and *low-cost*."
+    },
+    {
+      "term": "paraphrase",
+      "md": "A rewording that keeps the meaning: *cheap flights* ↔ *low-cost airfare*, *my parcel never showed up* ↔ *delivery not received*."
+    },
+    {
+      "term": "vocabulary mismatch problem",
+      "md": "Users and documents use different words for the same thing, so a search that matches words misses the document."
+    },
+    {
+      "term": "semantic search",
+      "md": "Search by meaning: documents are ranked by how close their meaning is to the query's, even when they share no words. The rest of this unit builds it."
+    },
+    {
+      "term": "hybrid search",
+      "md": "Running keyword search and semantic search on the same query and merging their result lists, so exact strings and reworded needs are both covered."
+    }
+  ],
   "parts": [
     {
       "id": "emb-keyword-gap-p1",
@@ -144,6 +179,120 @@
                   "est_seconds": 70
                 }
               }
+            },
+            {
+              "id": "blk-emb-keyword-gap-06",
+              "block": {
+                "type": "worked_example",
+                "title": "Ranking help articles by shared words, by hand",
+                "problem_md": [
+                  "Our help centre has 25 articles. Here are four of their titles:",
+                  "1. *Reset your password*\n2. *Account locked after too many login attempts*\n3. *Can't add a card to your account*\n4. *Track your package*",
+                  "A user types **can't log in to my account**. Rank the four titles the way plain [[keyword search]] does: give each title one point for every query word that appears in it as the exact same word. Skip little words such as *my*, *to* and *in*: they appear almost everywhere, so real keyword engines drop them or give them very little weight."
+                ],
+                "steps": [
+                  {
+                    "md": "**Query words.** *can't log in to my account* → skip *to*, *in*, *my* → **can't**, **log**, **account**.",
+                    "why_md": "Only the words that carry the request get counted."
+                  },
+                  {
+                    "md": "**Score each title.**\n\n| Title | Shared words | Score |\n|---|---|---|\n| Reset your password | none | 0 |\n| Account locked after too many login attempts | account | 1 |\n| Can't add a card to your account | can't, account | 2 |\n| Track your package | none | 0 |",
+                    "why_md": "*Account* counts as *account*: keyword engines usually ignore capital letters. But *login* does not count as *log*: it is a different word, and only the exact same word scores."
+                  },
+                  {
+                    "md": "**Rank.** *Can't add a card to your account* (2) → *Account locked after too many login attempts* (1) → *Reset your password* (0), tied with *Track your package* (0)."
+                  },
+                  {
+                    "md": "**Read the result.** The winner is about adding a payment card: a different need that happens to share *can't* and *account*. *Reset your password*, a likely fix for someone who can't log in, scores exactly the same as a parcel-tracking article: zero. The locked-account article comes second, but only because it contains *account*, not because the search understood *log in*.",
+                    "why_md": "Both failures from the callout show up on one query: fooled by shared words (the card article) and blind to different wording (the password article)."
+                  },
+                  {
+                    "md": "**Why a smarter count can't fix this.** However you weigh shared words, an article that shares none of them scores nothing. Scoring the whole article instead of its title helps only if the writer happened to use the user's words. To find *Reset your password* for *can't log in*, the search has to compare what the texts *mean*."
+                  }
+                ],
+                "answer_md": "Keyword ranking: **Can't add a card to your account (2)** → Account locked after too many login attempts (1) → Reset your password (0) = Track your package (0). The top result answers a different need, and a likely answer scores zero. Shared strings decided the order; meaning never entered the calculation."
+              }
+            },
+            {
+              "id": "blk-emb-keyword-gap-07",
+              "block": {
+                "type": "check",
+                "question": {
+                  "id": "q-check-subscription",
+                  "kind": "mcq",
+                  "difficulty": 2,
+                  "kcs": [
+                    "kc-keyword-limits"
+                  ],
+                  "prompt_md": "Same rule: one point for each query word that appears in a title, skipping little words such as *my*, *your*, *an* and *for*. A user types **stop my subscription**. Which title ranks first?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "md": "*Cancel your plan anytime*",
+                      "why_md": "It's the article the user needs, but it shares no words with the query: *stop* ≠ *cancel*, *subscription* ≠ *plan*. Score 0.",
+                      "misconception": "mc-keyword-is-enough"
+                    },
+                    {
+                      "id": "b",
+                      "md": "*Download an invoice for your subscription*",
+                      "why_md": "Right. It shares *subscription* (score 1) and wins, though downloading an invoice is a different need. The article that answers the question scores 0.",
+                      "correct": true
+                    },
+                    {
+                      "id": "c",
+                      "md": "They tie at zero",
+                      "why_md": "The invoice article contains *subscription*, so it scores 1. Only the plan article scores 0."
+                    }
+                  ],
+                  "hint_md": "The query has two real words, *stop* and *subscription*. Look for each one, exactly, in both titles.",
+                  "est_seconds": 50
+                }
+              }
+            },
+            {
+              "id": "blk-emb-keyword-gap-08",
+              "block": {
+                "type": "compare",
+                "title": "Three ways to search, and when to pick each",
+                "columns": [
+                  "",
+                  "Keyword search",
+                  "Semantic (meaning-based) search",
+                  "Hybrid search"
+                ],
+                "rows": [
+                  [
+                    "Compares",
+                    "Exact words: a shared string counts, a synonym doesn't",
+                    "Meaning: texts that mean similar things count as close, even with no shared words",
+                    "Both: runs the two searches and merges their result lists"
+                  ],
+                  [
+                    "Reworded need: *can't log in* → *Reset your password*",
+                    "Misses it, unless the words happen to overlap",
+                    "Usually finds it: this is what it's for",
+                    "Covered by its semantic side"
+                  ],
+                  [
+                    "Exact code or name: `E1234`, `ORD-58213`",
+                    "Strong: matches the exact string",
+                    "Weaker: can rank look-alike codes as close",
+                    "Covered by its keyword side"
+                  ],
+                  [
+                    "Pick it when",
+                    "Queries are exact codes, IDs or names",
+                    "People describe needs in their own words",
+                    "You get both kinds of query"
+                  ],
+                  [
+                    "Where you learn it",
+                    "This topic",
+                    "The rest of this unit",
+                    "A later topic"
+                  ]
+                ]
+              }
             }
           ]
         }
@@ -151,12 +300,29 @@
     }
   ],
   "exit_ticket": [
-    "q-cp1-why"
+    "q-cp1-why",
+    "emb-keyword-gap/exit-1"
   ],
   "recap": {
-    "pitfall": "Synonym lists only cover the pairs someone wrote down; matching meaning needs a representation, not a longer list."
+    "pitfall": "Synonym lists only cover the pairs someone wrote down; matching meaning needs a representation, not a longer list.",
+    "template": "For any query, ask two questions. Does the right article share its words? If not, keyword search misses it. Does a wrong article share more words? If so, keyword search ranks it first. Exact codes and names → keyword; reworded needs → semantic; both kinds → hybrid."
   },
-  "depth_threads": [],
+  "depth_threads": [
+    {
+      "id": "dt-keyword-weighting",
+      "kind": "mechanism",
+      "title": "How real keyword engines weigh words: rare words count more (TF-IDF and BM25)",
+      "level": 2,
+      "status": "stub"
+    },
+    {
+      "id": "dt-vocabulary-problem",
+      "kind": "history",
+      "title": "The vocabulary problem: Furnas et al. (1987) on why people name the same thing differently",
+      "level": 2,
+      "status": "stub"
+    }
+  ],
   "anticipated_doubts": [
     {
       "id": "d-synonym-list",
@@ -207,6 +373,59 @@
           "est_seconds": 40
         }
       }
+    },
+    {
+      "id": "d-why-keep-keyword",
+      "beat": "b-why",
+      "question": "If keyword search misses meaning, why does anyone still use it?",
+      "match": [
+        "still use keyword",
+        "why keep keyword",
+        "keyword search obsolete",
+        "keyword search outdated",
+        "why not only semantic",
+        "replace keyword search"
+      ],
+      "answer_md": "Because for some queries the exact string is exactly what you want. Product codes, order numbers, error codes and names have no synonyms: the user wants the documents that contain that string, and keyword search finds them precisely and cheaply. It is also easy to explain: an article matched because it contains these words. Meaning-based search is strong on reworded needs and weaker on exact strings, so many real systems run both. That combination is called **hybrid search**.",
+      "deeper_md": "Picture an agent pasting `ORD-58213` into an internal search. To keyword search it is one exact string: a document either contains it or it doesn't. A meaning-based search places the query by what it means, and `ORD-58213` doesn't *mean* much, so it can land near `ORD-58231` or near any page about orders. Keyword search isn't the wrong tool. It's the wrong tool for reworded needs.",
+      "bridge": {
+        "kind": "worked-example",
+        "title": "Two queries, two winners",
+        "md": [
+          "Same help centre, two queries:",
+          "| Query | Keyword search | Meaning-based search |\n|---|---|---|\n| `ORD-58213` | finds the page containing exactly that order number | may also rank look-alike order numbers as close |\n| *my order never came* | misses *Missing parcel? Start a claim*: no shared words | can find it: the meanings are close |",
+          "Each search wins one row. That's why many production systems keep keyword search and add meaning-based search alongside it."
+        ],
+        "verify": {
+          "id": "q-br-keep-keyword",
+          "kind": "mcq",
+          "difficulty": 2,
+          "kcs": [
+            "kc-keyword-limits"
+          ],
+          "prompt_md": "A team switches off keyword search and keeps only meaning-based search. Which kind of query is most likely to get **worse**?",
+          "options": [
+            {
+              "id": "a",
+              "md": "Exact product codes such as `KB-204X`",
+              "why_md": "Right. A code has no synonyms and little meaning; exact-string matching was what found it, and meaning-based search can blur it with look-alike codes.",
+              "correct": true
+            },
+            {
+              "id": "b",
+              "md": "Reworded questions such as *how do I stop being charged*",
+              "why_md": "These are what meaning-based search is for. They are likely to get better, not worse.",
+              "misconception": "mc-keyword-is-enough"
+            },
+            {
+              "id": "c",
+              "md": "Long, chatty descriptions of a problem",
+              "why_md": "Long descriptions in the user's own words also suit meaning-based search. They depend on meaning, not on one exact string."
+            }
+          ],
+          "est_seconds": 40
+        }
+      }
     }
   ],
   "problem_ideas": [
@@ -230,5 +449,5 @@
   "provenance": {
     "origin": "static"
   },
-  "status": "drafted"
+  "status": "stocked"
 }

@@ -277,7 +277,7 @@ function apply(d, ev, content) {
       break;
     }
     case 'bridge_applied': {
-      d.bridges[ev.block.id] = { block: ev.block, status: 'live', t, doubt: ev.doubt, verified: null, upstream: false };
+      d.bridges[ev.block.id] = { block: ev.block, ...(ev.anchor ? { anchor: ev.anchor } : {}), status: 'live', t, doubt: ev.doubt, verified: null, upstream: false };
       const x = d.doubts.find((y) => y.id === ev.doubt);
       if (x) x.bridge = ev.block.id;
       break;

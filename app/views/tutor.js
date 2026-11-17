@@ -22,9 +22,28 @@ function useCtx() {
 const bus = new EventTarget();
 export function openTutor(detail = {}) { bus.dispatchEvent(new CustomEvent('open', { detail })); }
 
+export function topicFor(content, id) {
+  return content.topics[id] || content.courses?.atlas.topics[id] || null;
+}
+
+function atlasBeat(content, c) {
+  const t = content.courses?.atlas.topics[c.topic];
+  if (!t?.parts || !c.beat) return null;
+  for (const p of t.parts) for (const b of p.beats) if (b.id === c.beat) return { topic: t, part: p, beat: b };
+  return null;
+}
+
 function beatOf(c, content) {
+  const a = atlasBeat(content, c);
+  if (a) return { ...a.beat, blocks: a.beat.blocks.map((x) => x.block) };
   const b = c.beat && content.beats[c.beat];
   return b ? b.beat : null;
+}
+
+const kcText = (content, k) => content.kc[k]?.statement || Object.values(content.courses?.atlas.topics || {}).flatMap((t) => t.kcs).find((x) => x.id === k)?.statement;
+
+export function courseOfTopic(content, topicId) {
+  return Object.values(content.courses?.courses || {}).find((c) => c.course.placements[topicId])?.course.id || null;
 }
 
 function termsIn(text) {
@@ -39,7 +58,7 @@ function termsIn(text) {
 
 function fallbackAnswer(text, c, content) {
   const beat = beatOf(c, content);
-  const kcs = (beat?.kcs || []).map((k) => content.kc[k]?.statement).filter(Boolean);
+  const kcs = (beat?.kcs || []).map((k) => kcText(content, k)).filter(Boolean);
   const terms = termsIn(`${text} ${c.selection}`);
   const parts = [];
   if (c.selection) parts.push(`You highlighted *“${c.selection.slice(0, 140)}${c.selection.length > 140 ? '…' : ''}”*.`);
@@ -52,19 +71,20 @@ function fallbackAnswer(text, c, content) {
 
 function fallbackBridge(text, c, content) {
   const beat = beatOf(c, content);
-  const topic = content.topics[c.topic];
+  const topic = topicFor(content, c.topic);
   const kcs = beat?.kcs || [];
   const terms = termsIn(`${text} ${c.selection}`);
   const checks = beat ? beat.blocks.filter((b) => b.type === 'check').map((b) => b.question) : [];
   const pool = [...checks, ...(topic?.dpp_bank || []).filter((q) => q.kcs.some((k) => kcs.includes(k)))];
-  const verify = pool[Math.floor(Math.random() * pool.length)] || topic?.dpp_bank?.[0];
+  const anyCheck = (topic?.parts || []).flatMap((p) => p.beats.flatMap((b) => b.blocks.map((x) => x.block))).find((b) => b.type === 'check')?.question;
+  const verify = pool[Math.floor(Math.random() * pool.length)] || topic?.dpp_bank?.[0] || anyCheck;
   const subject = c.selection ? c.selection.slice(0, 48) : (text.slice(0, 48) || beat?.title || 'this idea');
   return {
     kind: 'zoom-in',
     title: `Zoom in: ${subject}${subject.length >= 48 ? '…' : ''}`,
     md: [
       `**Your question:** ${text || '(about the highlighted text)'}`,
-      ...(kcs.length ? [`**The one idea to hold onto:** ${content.kc[kcs[0]]?.statement}`] : []),
+      ...(kcs.length ? [`**The one idea to hold onto:** ${kcText(content, kcs[0])}`] : []),
       ...terms.map((g) => `**${g.term}**: ${Array.isArray(g.definition_md) ? g.definition_md.join(' ') : g.definition_md}`),
       'Re-read the paragraph above with that sentence in mind, then try the check below. If it still does not click, raise a follow-up doubt: the tutor will rewind one level further.',
     ],
@@ -74,7 +94,7 @@ function fallbackBridge(text, c, content) {
 
 export function answerFor(text, c) {
   const content = getContent();
-  const topic = content.topics[c.topic] || content.topics[content.primary];
+  const topic = topicFor(content, c.topic) || content.topics[content.primary];
   const d = matchDoubt(text, c, topic);
   if (d) return { matched: d.id, answer: (c.selection ? `You highlighted *“${c.selection.slice(0, 120)}${c.selection.length > 120 ? '…' : ''}”*.\n\n` : '') + (Array.isArray(d.answer_md) ? d.answer_md.join('\n\n') : d.answer_md) };
   return { matched: null, answer: fallbackAnswer(text, c, content) };
@@ -83,13 +103,14 @@ export function answerFor(text, c) {
 export function buildBridge(doubt) {
   const content = getContent();
   const c = doubt.ctx;
-  const topic = content.topics[c.topic] || content.topics[content.primary];
+  const topic = topicFor(content, c.topic) || content.topics[content.primary];
   const ad = doubt.matched && topic.anticipated_doubts.find((x) => x.id === doubt.matched);
   const src = ad ? ad.bridge : fallbackBridge(doubt.text, c, content);
   const beat = c.beat || ad?.beat;
-  const where = content.beats[beat] || content.beats[ad?.beat];
   const n = Object.keys(getDerived().bridges).length + 1;
-  const anchor = { topic: where?.topic || topic.id, layer: where?.layer || 'basics', beat: beat || ad?.beat || topic.layers.basics.beats[0].id, after_block: Number.isInteger(c.blockIndex) ? c.blockIndex : -1 };
+  const atlas = topic.parts ? atlasBeat(content, { topic: topic.id, beat: beat || topic.parts[0].beats[0].id }) : null;
+  const where = atlas ? { topic: topic.id, layer: atlas.part.id } : content.beats[beat] || content.beats[ad?.beat];
+  const anchor = { topic: where?.topic || topic.id, layer: where?.layer || 'basics', beat: atlas ? atlas.beat.id : beat || ad?.beat || topic.layers.basics.beats[0].id, after_block: Number.isInteger(c.blockIndex) ? c.blockIndex : -1 };
   if (c.selection) anchor.quote = c.selection.slice(0, 200);
   const id = `br-${n}-${slug(src.title).slice(0, 28).replace(/-$/, '')}`;
   return {
@@ -105,12 +126,20 @@ export function buildBridge(doubt) {
   };
 }
 
+export function blockAnchor(block, content) {
+  const a = atlasBeat(content, { topic: block.anchor.topic, beat: block.anchor.beat });
+  if (!a) return null;
+  const blocks = a.beat.blocks;
+  const i = block.anchor.after_block >= 0 && block.anchor.after_block < blocks.length ? block.anchor.after_block : blocks.length - 1;
+  return { topic: a.topic.id, block: blocks[i].id };
+}
+
 function ctxLabel(c) {
   const content = getContent();
-  const t = content?.topics[c.topic];
+  const t = content && topicFor(content, c.topic);
   const bits = [];
   if (t) bits.push(t.title);
-  if (c.layer) bits.push(LAYER_META[c.layer]?.short || c.layer);
+  if (c.layer && LAYER_META[c.layer]) bits.push(LAYER_META[c.layer].short);
   if (c.beatTitle) bits.push(c.beatTitle);
   else if (c.section) bits.push(c.section);
   return bits.join(' › ') || c.section || 'Anywhere';
@@ -129,7 +158,7 @@ function DoubtMessage({ d, fresh }) {
   const bridge = live.bridge && derived.bridges[live.bridge];
   const deeper = () => {
     const content = getContent();
-    const topic = content.topics[live.ctx.topic] || content.topics[content.primary];
+    const topic = topicFor(content, live.ctx.topic) || content.topics[content.primary];
     const ad = live.matched && topic.anticipated_doubts.find((x) => x.id === live.matched);
     const answer = ad?.deeper_md ? (Array.isArray(ad.deeper_md) ? ad.deeper_md.join('\n\n') : ad.deeper_md) : `Let's go one level more basic.\n\n${fallbackAnswer(live.text, live.ctx, content)}`;
     emit('doubt_followup', { doubt: live.id, answer, topic: live.ctx.topic });
@@ -149,10 +178,11 @@ function DoubtMessage({ d, fresh }) {
     if (!ok) return;
     await wait(500);
     const where = getContent().beats[block.anchor.beat];
-    steps.push({ text: `patch → layers.${block.anchor.layer}.beats[${where?.index ?? '?'}].blocks[+${block.anchor.after_block >= 0 ? block.anchor.after_block + 1 : 'end'}]  (+1 block)`, state: 'ok' });
+    const anchor = blockAnchor(block, getContent());
+    steps.push({ text: anchor ? `patch → ${anchor.topic} after block <b>${anchor.block}</b>  (+1 block, anchored by id)` : `patch → layers.${block.anchor.layer}.beats[${where?.index ?? '?'}].blocks[+${block.anchor.after_block >= 0 ? block.anchor.after_block + 1 : 'end'}]  (+1 block)`, state: 'ok' });
     setLog([...steps]);
     await wait(450);
-    emit('bridge_applied', { block, doubt: live.id, topic: block.anchor.topic });
+    emit('bridge_applied', { block, doubt: live.id, topic: block.anchor.topic, ...(anchor ? { anchor } : {}) });
     steps.push({ text: 'hot-reload → lesson re-rendered in place. Your copy of the topic now has this bridge', state: 'ok' });
     setLog([...steps]);
     await wait(350);
@@ -178,7 +208,8 @@ function DoubtMessage({ d, fresh }) {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function jumpToBridge(block) {
-  const target = `#/t/${block.anchor.topic}/${block.anchor.layer}`;
+  const course = courseOfTopic(getContent(), block.anchor.topic);
+  const target = course && !getContent().topics[block.anchor.topic] ? `#/c/${course}/t/${block.anchor.topic}` : `#/t/${block.anchor.topic}/${block.anchor.layer}`;
   if (location.hash !== target) location.hash = target;
   let tries = 0;
   const go = () => {
@@ -208,7 +239,7 @@ export function TutorPanel() {
   }, []);
   useEffect(() => { if (threadRef.current) threadRef.current.scrollTop = threadRef.current.scrollHeight; }, [derived?.doubts.length, open, freshId]);
   if (!content || !derived) return null;
-  const topic = content.topics[c.topic] || content.topics[content.primary];
+  const topic = topicFor(content, c.topic) || content.topics[content.primary];
   const open_n = derived.doubts.filter((x) => x.status === 'open').length;
   const suggestions = (topic.anticipated_doubts || []).filter((d) => !c.beat || d.beat === c.beat).slice(0, 3);
   const sugg = suggestions.length ? suggestions : (topic.anticipated_doubts || []).slice(0, 3);

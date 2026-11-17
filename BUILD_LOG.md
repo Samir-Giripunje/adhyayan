@@ -1,7 +1,7 @@
 # Adhyayan build log
 
 Spec: `council/ADHYAYAN_SPEC.md` v0.4.1, §16. Base: `prototypes/opus/` (Strata), copied unchanged in the first commit.
-Phase A covers steps 0–2 and Phase B steps 3–4 (step 4 in progress). Commands run from `prototypes/adhyayan/`.
+Phase A covers steps 0–2 and Phase B steps 3–4. Commands run from `prototypes/adhyayan/`.
 
 ## Step 0 · Seams
 
@@ -110,6 +110,80 @@ Built:
 
 Tests at this step: core 128/128 (19 new), smoke 38/38. The Notebook contract smoke test now requires "0 blocking" for every course in `courses/index.json`.
 
+## Step 4 · Course layer and renderers
+
+| Exit test (§16) | Command | Result | Notes |
+|---|---|---|---|
+| Map shows 3 units and 17 topics | `npm run test:smoke` (`tests/smoke/course.test.js`, "Embeddings map shows 3 units and 17 topics…") | **pass**, light and dark | 3 unit brackets, 17 topic chips, 14 of them must (navy). A chip opens its why drawer ("Must: o1 …"); the Topics zoom lists 17 rows. The System design map is checked the same way against its own `course.json`. |
+| One item of every kind renders and grades (smoke, both themes) | `tests/smoke/course.test.js`, "One item of every kind renders and grades…" | **pass**, light and dark | `#/kinds` draws one real public U1 item per kind (17/17) through the 8 renderers. The test answers each through the UI with its key and asserts "correct". `code` and `debug` run the reference solution in Pyodide against visible plus held-out tests; `design` and `explain` get the MOCK rubric judge and never count toward proof. |
+| G0 rejects an unregistered kind | `tests/core/stock.test.js` ("G0: …") · smoke (same test) | **pass** | An item of kind `hologram` fails the item schema (Kind enum), the stock rules ("no registered renderer") and lint L23 (a failing fixture on a stocked topic). The renderer refuses it on screen. `app/core/items.js` maps all 17 kinds to the 8 renderers. |
+| U1 meets §7.6 with ≥ 6 kinds | `node tools/adhy.mjs validate` · `tests/core/stock.test.js` ("step 4 exit: …") | **pass** | G1: 5/5 topics meet every §7.6 quota and §5.1 lesson minimum. U1 uses all **17 kinds** (practice alone: 5, 5, 7, 6 and 7 kinds per topic). Table below. |
+| Lints that switch on for stocked topics and units | `node tools/adhy.mjs validate` | **pass**, 0 blocking | Phase T: L7 pass (5 stocked topics), L8 pass, L18 pass (96 anchors), L23 pass (17 kinds). Phase U: L16 pass (1 stocked unit: forms A and B disjoint, each holding its full contract), L4 100% × 3, L22 26, 32, 28. Phase S unchanged. |
+| G2 (beyond the exit tests): every key reproduces | `node tools/stock-check.mjs atlas/topics/<t>` · `tests/core/stock.test.js` | **pass** | 55 Python runs: every numeric, predict_output, trace and estimate derivation reproduces its key; every code item's reference passes its visible and held-out tests; every starter fails one. |
+| G3 (beyond the exit tests): blind solve | a fresh-context solver agent over 126 gradable U1 items, scored with `gradeItem` | **126/126** agree with the keys | It flagged 4 items (2 migrated, 2 new) and a position bias (58 of 67 single-answer keys were option "a"). All fixed: interpretations S4-9 and S4-10. |
+
+U1 after the top-up (status `stocked`; Lab checks `emb-cosine/lab-a` and `lab-b`):
+
+| Topic | Size · mode | Parts · beats · blocks | Doubts | Practice (L1/L2/L3) | Exit | Form A · B | Transfer | Items (migrated) |
+|---|---|---|---|---|---|---|---|---|
+| 1.1 emb-keyword-gap | micro · quiz | 1 · 1 · 8 | 2 | 6 (2/2/2) | 2 | 2 · 2 | 2 | 14 (2) |
+| 1.2 emb-features | std-2 · quiz | 1 · 2 · 13 | 5 | 11 (3/4/4) | 3 | 4 · 4 | 4 | 26 (0) |
+| 1.3 emb-cosine | big · code | 2 · 4 · 33 | 11 | 14 (4/5/5) | 4 | 6 · 6 (5 predicts + 1 Lab check each) | 6 (5 + 1 code) | 36 (9) |
+| 1.4 emb-model | std-3 · quiz | 1 · 3 · 18 | 6 | 12 (3/5/4) | 3 | 6 · 6 | 6 | 33 (2) |
+| 1.5 emb-search | std-2 · prediction | 1 · 2 · 14 | 5 | 11 (3/4/3) | 3 | 4 · 3 | 3 | 24 (4) |
+| **U1** | | 6 parts · 12 beats · 86 blocks | 29 | 54 | 15 | 22 · 21 | 21 | **133 (17 migrated, 116 new)** |
+
+E.4 plans ≈ 130 items with ≈ 114 new; U1 has 133 with 116 new. The extras are 2 judged items (`design`, `explain`) and 1 extra practice item per std-2 topic. The 7 new KCs got their own beats: 1.2 one, 1.3 three (and a second part), 1.4 two, 1.5 one. 1.1 and 1.4 gained the worked examples L7 asks for. New blocks are appended after the migrated ones. Old block ids never move, and `tests/core/migrate.test.js` now asserts this: drafted topics still equal the migration output exactly, and stocked topics keep every migrated block (id, content, order) and every migrated item (only a derivation added, or a revised version).
+
+How the top-up ran: five fresh-context subagents, one topic each, each acting as `adhy-author` then `adhy-setter` from the step-3 SKILL.md files. Each wrote only to `desk/jobs/u1-<topic>/out/` and iterated until `tools/stock-check.mjs` passed. I acted as the Referee: `node tools/adhy.mjs integrate desk/jobs/u1-<topic>` re-checks, overwrites `est_seconds` from the profiles and copies into `atlas/`. Then came the blind solve (G3) and the fixes. Harness-measured subagent tokens (input + output over every turn, so not comparable with F.3's per-call figures): 190k, 247k, 264k, 227k and 250k = 1.18M for the five topics; the solver used 100k.
+
+Built:
+- `app/course-loader.js`: `loadCourses()` reads every course in `courses/index.json`, its units, Labs, sketch, architect passes and migration, plus each placed topic's `topic.json` and public `items.json`. Sealed forms are never loaded by the UI.
+- `app/views/course.js`: the Courses index (`#/c`) and the Course map (`#/c/<course>`). The map has stage bands (dashed when provisional, collapsed for a one-stage course), unit brackets with a halfway marker and an exam diamond, and tier chips: must is solid navy, recommended is navy at 55%, optional is dashed. It also has evidence glyphs, a why drawer (tier rule, outcome and `via` path or score terms with the lens reason, requires with reasons, KCs, sources), three zooms (Stages · Units · Topics), the budget, the outcomes and the forecast labelled "estimate".
+- `app/views/unit.js`: the Unit page (`#/c/<course>/u/<unit>`). It shows the concept map, bench, capstone (L4 coverage), topics with tiers, sizes, modes and status, the halfway-check row, the unit-test paper computed from the contracts, the Lab, and Interview and Field counts.
+- `app/views/topic.js`: the Lesson (`#/c/<course>/t/<topic>`), with:
+  - a sticky parts rail;
+  - parts and beats, every block wrapped with `data-block-id`;
+  - bridges placed after their anchor block, through `placeBridges`;
+  - an exit ticket of real items that retries a wrong slot with an unseen L1–L2 practice item;
+  - a recap card, Go deeper (depth-thread stubs say "Queued until your agent is connected: run /adhy-work"), "Practise this now" (extra practice, no XP), and previous/next.
+  - A stub topic says it is queued and shows the architect's stub honestly.
+- `app/views/items.js` and `app/core/items.js`: the 8 renderers (`choice`, `value`, `order`, `match`, `grid`, `parts`, `code`, `text`) and graders for all 17 kinds:
+  - keys, tolerances and `common_wrong`, string outputs, and big-O pairs (factor order ignored);
+  - partial credit for match, trace and passage;
+  - code graded by visible tests on Run and held-out tests on Submit, in Pyodide;
+  - judged kinds through the MOCK keyword judge, with quotes;
+  - rung pips, confidence chips, and logged L2 and L3 hints.
+- `app/visuals.js`: the 10 generic visual kinds (`calc`, `flow`, `trace-table`, `array`, `tree`, `compare`, `graph`, `matrix`, `plot`, `timeline`), data-driven and registered next to Strata's 11 widgets. Each exposes state variables for task predicates. `app/core/expr.js` is the safe expression evaluator behind `calc` and `plot`. `#/kinds` shows one sample of each (`framework/visual-samples.json`), and the smoke test asserts each task is false at the start and true after one deliberate input (G6).
+- `app/core/mermaid.js`: parses the Mermaid flowchart subset the units use, generates a map for stub units from in-unit `requires`, and lays it out by longest path. Concept maps render as navy SVG with tier styling, and the source is one click away.
+- `app/core/stock.js` and `tools/stock-check.mjs`: G1 (§7.6 quotas, §5.1 lesson minimums) and the item well-formedness rules; G2 re-runs derivations and code tests in `python3`.
+- `adhy integrate` (Referee merge), and the G1 report in `adhy validate`.
+- The tutor understands atlas topics: doubts match their anticipated doubts, and a patched bridge carries `{topic, block}`.
+- Header: Today · Course · Practice · Items · Notebook.
+
+Tests: core 145/145 (17 new since step 3, and 3 Phase A tests updated for a stocked U1: lint expectations, migration append-only, the phase-T fixture moved to a drafted topic). Smoke 56/56: 38 Phase A screens plus 18 course-layer tests (9 per theme). The course-layer tests cover the courses index (both courses), the Embeddings map, the System design map (8 stages, 29 units, 134 topics), Unit 1, the lesson, bridges by block id and F8, a stub lesson, every item kind, and the 10 generic visuals. The item-kind test needs the network once for Pyodide (≈ 10–15 s per theme).
+
+## Notes for steps 5–6
+
+- **Where stock lives.**
+  - `items.json` is public: `set` and `exit`.
+  - `sealed/A.json` and `sealed/B.json` hold the unit-test forms (`test`, plus `lab-check` for code topics).
+  - `sealed/transfer.json` holds the Retained contracts.
+  - `held-out.json` holds the code tests.
+  - The UI loader (`loadCourses`) loads only public items. The exam hall must fetch sealed forms on demand and record exposure; the Node `loadCourseBundle` loads every `sealed/*.json`.
+- **Grading is pure and ready.** `app/core/items.js` provides `gradeItem(item, response, { code })` for all 17 kinds, `isAnswered`, `emptyResponse`, and `countsTowardProof` (false for judged kinds). Code items need runner results `{ visible, held, submitted }`; `ItemCard` produces them through Pyodide. Papers should seed the option shuffle per attempt, not per item (S4-9).
+- **Exit tickets and evidence.** Exit-ticket answers are Strata `answer` events with `ctx: "exit"` (S4-7). The step-5 evidence reducer should turn them, and Session Set first attempts, into Practiced (§8.1), pay `quiz:<b>:<slot>` and `first-pass:<b>`, and retire `strata-core@1`'s DPP and checkpoint payouts.
+- **U1 is fully stocked; U2 and U3 are drafted.**
+  - U1's unit test is 12 MCQs + 8 predicts → 26 min. Its Lab checks are `emb-cosine/lab-a` and `lab-b`.
+  - U2 and U3 have migrated items only, below quota, so the planner should label them "partly stocked" (E.4). Step 10 stocks U2 for real.
+  - Micro and std-2 topics rely on one-set-ahead restocks for their second set (§7.6 note). With no agent, Forge must say "queued".
+  - The halfway check (§7.3) can draw on U1's remaining L2–L3 practice items.
+- **System design is a skeleton.** Every topic is a stub and every unit status `stub`, so phase-U and phase-T lints stay pending. `resolution.units_cut_for` is stage 1. Stage 1 (`sd-p1`) is a claimable foundations stage, and units start at U0. A planner admitting System design topics must show the queued state, not a lesson. Its forecast is a model estimate (≈ 20.1 weeks at 90 × 5; step 7 replaces it).
+- **Open critic findings.** System design has 9, in `courses/system-design/findings/2.json`. They should surface in step 8's sketch as proposed diffs: the tier links and edges for the learner to accept or reject, and the KC wording fixes for the author.
+- **Architect costs before step 11.** Slice the source digest per stage, or pass only candidates (I13). Run repairs in parallel; they are independent given the earlier-stage topic list.
+- **Bridges.** Lessons in the course layer anchor bridges by block id, carried as `anchor` on `bridge_applied`; legacy bridges re-anchor through `migrations/1.json`. The doubt window works on atlas topics.
+- **Two practice routes for now.** `#/dpp` (header "Practice") is still the Strata DPP until step 5's Session Sets. "Practise this now" on a lesson is extra practice and pays nothing.
+
 ## Spec interpretations
 
 - **S0-1 · Smoke runner.** The spec pins Playwright; `@playwright/test`'s runner hangs at load in this environment (even `--list`, under Node 24 and Node 22), while the `playwright@1.48.2` library launches the cached Chromium 130 (revision 1140) fine. Smoke tests therefore drive the pinned library from `node --test`; the test file starts and stops its own `python3 -m http.server` on a free port, so nothing is left running.
@@ -162,6 +236,24 @@ Tests at this step: core 128/128 (19 new), smoke 38/38. The Notebook contract sm
 - **S3-11 · Edge labels** are the builder's own remove-and-ask judgement, stored per edge with a note. The user should re-label in step 8.
 - **S3-12 · Spine for architect-built courses.** §4.3's spine is a candidate's, but stage-pass topics carry no candidate id (I12). The compiler now uses the candidate with the same id if there is one (all three goldens, unchanged), else the best roadmap edge kind among the topic's own citations. The System design course was recompiled after the run, which moved its tiers from 81/1/52 to 81/9/44. `runs/architect-1.json` keeps the run's original figures.
 - **S3-13 · `courses/index.json` lists `migrated` courses**, so the loaders fetch `migrations/1.json` only where one exists. No 404 is probed, which S1-15 requires.
+- **S4-1 · Item answers.** `answer.value` may be a string (a `predict_output` that prints text; compared after trimming and collapsing spaces). `form` is required only for `use` test and lab-check; the transfer pool is sealed but belongs to no form (`sealed/transfer.json`).
+- **S4-2 · Item encodings the schema leaves open.**
+  - `match`: both columns live in `options`, left rows `l<n>` and right choices `r<n>`.
+  - `trace`: `context_md` holds a Markdown table whose `?` cells are the blanks, keyed `"row,col"` (0-based body rows).
+  - `code` and `debug`: visible tests are in `tests.visible`. Held-out tests are in `atlas/topics/<t>/held-out.json`, referenced as `held-out.json#<item id>`. The reference solution is a `python` fence in `solution_md`.
+  - `complexity`: two selects from the standard classes plus the item's own answers.
+- **S4-3 · Concept maps.** `unit.concept_map` stays Mermaid text. The app renders the flowchart subset (nodes, `-->`, `-.->`, edge labels) with its own parser and layered SVG, rather than the 2.5 MB Mermaid bundle: offline after first load, themed with the palette tokens, and no console noise. Stub units get a generated map from in-unit `requires`.
+- **S4-4 · Judged kinds** (`design`, `explain`) are graded by a MOCK keyword-overlap judge that quotes the learner's sentence per covered criterion. They never count toward proof (§8.1).
+- **S4-5 · §5.1 "checks in beats".** The lower bound binds (G1). The upper bound is soft (+2), because migrated beats already carry their Strata checks.
+- **S4-6 · Topic minutes belong to the compile.** A stocking job may not change `est_min` (it feeds D.1's totals and the forecast). One agent raised 1.1 from 8 to 11 minutes; it was restored.
+- **S4-7 · Exit tickets in step 4** emit the Strata `answer` event with `ctx: "exit"`, so KCs are rated and mistakes logged, but no `quiz:<b>:<slot>` XP is paid. Practiced, XP and receipts arrive with the step-5 evidence reducer. A wrong slot retries with an unseen L1–L2 practice item that shares a KC.
+- **S4-8 · Bridge anchors.** A bridge patched on a course lesson records `{topic, block}` in its `bridge_applied` event. The `block_bridge` itself keeps Strata's anchor (layer = part id) so it stays schema-valid. Legacy Strata bridges re-anchor through `migrations/1.json` (F8), and both kinds render after their block.
+- **S4-9 · Option order.** Choice options show in a deterministic per-item shuffle (seed `opts:<item id>`) with letters by display position. `assert_reason` keeps its fixed a–d. Keys stay as authored. The blind solve found the authors had put the right answer first 58 times in 67.
+- **S4-10 · Revising a migrated item** keeps its id and bumps `version` (`q-dpp-b1`, `q-dpp-b7` → v2, after the G3 flags). The migration test accepts a revised item if its KCs are unchanged. `provenance` is closed, so the reason is recorded here: b1's correct pair shared words ("insurance quote"), and b7's "always the same number of dimensions" ignored configurable output sizes.
+- **S4-11 · The bench has no data yet.** "25-article help centre with real vectors" exists only as a description, so lessons and items use small toy vectors labelled as such, with plausible article titles. A bench file (titles, vectors, 10 labelled queries) belongs to the unit-outline job.
+- **S4-12 · Lab checks for 1.3** are `classify_pair` (A) and `normalize` plus `cosine_via_unit` (B), not §8.2's example `cosine_sim`, which is the practice code item. That keeps sealed families out of practice (§7.6).
+- **S4-13 · Big-topic markers.** §5.1's mid-topic check is the last check of part 1, and its micro-exercise is a runnable `code` block. Neither has a schema field (I10).
+- **S4-14 · Navigation.** The header is Today · Course · Practice (the legacy DPP until step 5) · Items · Notebook. The legacy roadmap and Strata topic screens stay at their URLs, so the Phase A smoke tests and Today keep working.
 
 ## Spec issues
 
@@ -173,3 +265,8 @@ Tests at this step: core 128/128 (19 new), smoke 38/38. The Notebook contract sm
 - **I6 · DSA first sets (§14, 1,020)** cannot come from §7.2's m_set (micro 5, std-2 8, std-3 9 over 21 + 62 + 2 route topics = 619). It may include the pattern-track variant item, but nothing defines that. Used 619. Tests bind for DSA, so no week figure changes.
 - **I12 · Stage-pass topics have no link to their candidate (§13.3, §4.3).** The tier score's `spine` term comes from candidates, but an architect topic only cites source entries, so for any course whose topic ids differ from candidate ids the spine silently read 0. Worked around by S3-12; a `candidate` field on stage-pass topics would make the join explicit.
 - **I13 · F.3's stage-pass budget (30k input) assumes a compact source digest.** With a 248-section book among the sources, the digest alone is ≈ 100k tokens, and every stage pass and repair pays it. The spec has no rule for slicing sources per stage.
+- **I7 · `Item.answer.value` has no type (§13.7)**, and `predict_output` needs text keys. It now accepts number or string (S4-1).
+- **I8 · Transfer pools cannot satisfy "sealed ⇒ form" (§13.7, §8.2).** The pool is sealed and serves recall papers, not forms A and B. `form` is now required only for test and lab-check items.
+- **I9 · §13.7 has no fields for a match item's two columns or a trace item's grid.** Encoded through option ids and `context_md` (S4-2).
+- **I10 · §5.1's big-topic "mid-topic check" and "micro-exercise" have no schema marker**, so G1 cannot check them mechanically (S4-13).
+- **I11 · `provenance` is closed**, so a revised item cannot record why it changed (S4-10).

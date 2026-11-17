@@ -48,15 +48,17 @@ test('embeddings validates: every file matches its schema and no lint blocks for
   assert.equal(byId.L11.detail, '5/6/6 topics, 12/14/14 KCs');
   assert.equal(byId.L13.detail, 'o1 ← 1.2, 1.3; o2 ← 1.4, 1.5, 2.2, 2.3, 2.5, 2.6; o3 ← 1.1 (via 3.5), 2.4, 3.1, 3.3, 3.5; o4 ← 3.6');
   assert.equal(byId.L14.detail, 'none generated-only');
-  assert.equal(byId.L16.result, 'pending');
+  assert.equal(byId.L16.result, 'pass');
+  assert.equal(byId.L16.detail, '1 stocked unit(s)');
   assert.equal(byId.L22.detail, '26, 32, 28');
-  for (const id of ['L7', 'L8', 'L18', 'L23']) assert.equal(byId[id].result, 'pending');
+  for (const id of ['L7', 'L8', 'L18', 'L23']) assert.equal(byId[id].result, 'pass', id);
+  assert.equal(byId.L7.detail, '5 stocked topic(s)');
 });
 
-test('a stocked topic switches on the phase-T lints', () => {
+test('a topic marked stocked before its stock exists fails the phase-T lints', () => {
   const b = loadCourseBundle('embeddings-semantic-search');
-  const t = b.topics['emb-cosine'];
-  b.topics['emb-cosine'] = { ...t, status: 'stocked' };
+  const t = b.topics['emb-metrics'];
+  b.topics['emb-metrics'] = { ...t, status: 'stocked' };
   const r = Object.fromEntries(lint(b, { phases: ['T'] }).map((x) => [x.id, x]));
   assert.equal(r.L7.result, 'fail');
   assert.equal(r.L8.result, 'fail');

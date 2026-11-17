@@ -276,7 +276,7 @@ export function Compare({ title, columns, rows }) {
   </table></div></div>`;
 }
 
-function BridgeBlock({ br, topic, layer }) {
+export function BridgeBlock({ br, topic, layer }) {
   const { derived } = useStore();
   const b = br.block;
   const [json, setJson] = useState(false);

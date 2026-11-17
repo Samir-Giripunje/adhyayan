@@ -45,3 +45,30 @@ export async function browserValidator() {
   validate = createValidator(Ajv, schemas, await getJson('topic-schema.json'));
   return validate;
 }
+
+export async function loadCourses() {
+  const ids = await courseIds();
+  const [profiles, visualSamples] = await Promise.all([getJson('framework/profiles.json'), getJson('framework/visual-samples.json', true)]);
+  const courses = {};
+  const topics = {}, items = {};
+  await Promise.all(ids.map(async (id) => {
+    const dir = `courses/${id}`;
+    const course = await getJson(`${dir}/course.json`);
+    const unitIds = course.stages.flatMap((s) => s.units);
+    const [sketch, coursePass, migration, architect, units] = await Promise.all([
+      getJson(`${dir}/sketch.json`, true), getJson(`${dir}/course-pass.json`, true), (await migrated(id)) ? getJson(`${dir}/migrations/1.json`) : null,
+      Promise.all(course.stages.map((s) => getJson(`${dir}/architect/${s.id}.json`, true))),
+      Promise.all(unitIds.map((u) => getJson(`${dir}/units/${u}.json`, true))),
+    ]);
+    const labs = Object.fromEntries((await Promise.all(units.filter((u) => u && u.status !== 'stub').map(async (u) => [u.id, await getJson(`${dir}/units/${u.id}.lab.json`, true)]))).filter(([, l]) => l));
+    courses[id] = { course, sketch, coursePass, migration, architect: architect.filter(Boolean), units: Object.fromEntries(units.filter(Boolean).map((u) => [u.id, u])), labs };
+    await Promise.all(Object.keys(course.placements).map(async (t) => {
+      if (topics[t]) return;
+      const topic = await getJson(`atlas/topics/${t}/topic.json`, true);
+      if (!topic) return;
+      topics[t] = topic;
+      items[t] = topic.status === 'stub' ? [] : (await getJson(`atlas/topics/${t}/items.json`, true)) || [];
+    }));
+  }));
+  return { ids, courses, atlas: { topics, items }, profiles, visualSamples };
+}

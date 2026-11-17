@@ -17,11 +17,28 @@ const bundle = loadCourseBundle('embeddings-semantic-search');
 const D1 = { 'emb-keyword-gap': 8, 'emb-features': 19, 'emb-cosine': 36, 'emb-model': 25, 'emb-search': 18, 'emb-contrastive': 20, 'emb-pooling': 19, 'emb-metrics': 19,
   'emb-model-choice': 25, 'emb-chunking': 18, 'emb-retrieval-eval': 26, 'emb-exact-cost': 8, 'emb-ivf': 19, 'emb-hnsw': 29, 'emb-compression': 20, 'emb-hybrid': 29, 'emb-pitfalls': 28 };
 
-test('migration is deterministic and matches the committed artifacts', () => {
+const blocksOf = (t) => t.parts.flatMap((p) => p.beats.flatMap((b) => b.blocks));
+const without = (x, ...keys) => Object.fromEntries(Object.entries(x).filter(([k]) => !keys.includes(k)));
+
+test('migration is deterministic and matches the committed artifacts; stocking only appends to what it migrated', () => {
   assert.equal(canonicalJson(out.course), canonicalJson(bundle.course));
   assert.equal(canonicalJson(out.migration), canonicalJson(bundle.migrations[0]));
-  for (const [id, t] of Object.entries(out.topics)) assert.equal(canonicalJson(t), canonicalJson(bundle.topics[id]), id);
-  for (const [id, u] of Object.entries(out.units)) assert.equal(canonicalJson(u), canonicalJson(bundle.units[id]), id);
+  const unitShape = (u) => ({ ...without(u, 'status'), lab: { exercises: u.lab.exercises } });
+  for (const [id, u] of Object.entries(out.units)) assert.equal(canonicalJson(unitShape(u)), canonicalJson(unitShape(bundle.units[id])), id);
+  for (const [id, t] of Object.entries(out.topics)) {
+    const now = bundle.topics[id];
+    if (now.status !== 'stocked') { assert.equal(canonicalJson(t), canonicalJson(now), id); continue; }
+    assert.deepEqual(now.kcs, t.kcs, `${id}: KCs unchanged`);
+    const was = blocksOf(t), is = blocksOf(now);
+    assert.deepEqual(is.slice(0, was.length), was, `${id}: migrated blocks keep their ids, content and order`);
+    const items = [...(bundle.items[id] || []), ...Object.values(bundle.sealed[id] || {}).flat()];
+    for (const old of [...(out.items[id] || []), ...(out.sealed[id]?.A || []), ...(out.sealed[id]?.B || [])]) {
+      const kept = items.find((x) => x.id === old.id);
+      assert.ok(kept, `${id}: ${old.id} kept`);
+      if (kept.version > old.version) { assert.deepEqual(kept.kcs, old.kcs, `${old.id}: a revised item keeps its KCs`); continue; }
+      assert.deepEqual(without(kept, 'derivation', 'est_seconds'), without(old, 'est_seconds'), `${old.id} unchanged except its derivation`);
+    }
+  }
 });
 
 test('all 40 KCs are present: 2 identical, 15 narrowed, 23 new; 12 + 14 + 14 per unit', () => {

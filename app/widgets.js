@@ -1,5 +1,6 @@
 import { html, useState, useEffect, useRef, useMemo, fmt, cx, clamp, Icon } from './lib.js';
 import * as A from './core/algos.js';
+import { GENERIC } from './visuals.js';
 
 function svgPoint(svg, e) {
   const pt = svg.createSVGPoint();
@@ -471,4 +472,5 @@ export const WIDGETS = {
   rrf: { Component: Rrf, vars: { k: 'RRF constant', top1: 'top fused doc id' }, params: 'k' },
   'memory-calc': { Component: MemoryCalc, vars: { n: 'vector count', dims: 'dimensions', dtype: '"float32" | "float16" | "int8" | "binary"', gb: 'total GB', hnsw: '1 if link overhead is on' }, params: 'n, dims, dtype' },
   'search-pipeline': { Component: SearchPipeline, vars: { step: 'current step 0–6' }, params: 'none' },
+  ...GENERIC,
 };

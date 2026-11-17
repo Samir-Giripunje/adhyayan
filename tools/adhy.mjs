@@ -8,6 +8,8 @@ import { migrateStrata } from '../app/core/migrate.js';
 import { compile } from '../app/core/compile.js';
 import { architect, fetchText, outputValidator } from './architect.mjs';
 import { makeAgent, probe } from './agent.mjs';
+import { checkTopicDir, loadTopicDir } from './stock-check.mjs';
+import { stockReport, lessonReport, kindCoverage } from '../app/core/stock.js';
 
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (name, dflt) => { const i = rest.indexOf(`--${name}`); return i >= 0 ? rest[i + 1] : dflt; };
@@ -21,7 +23,10 @@ function validate() {
   const results = lint(bundle, { phases });
   const blockers = blocking(results);
   const schemaErrors = schema.filter((s) => s.errors.length);
-
+  const stocked = phases.includes('T') ? Object.values(bundle.topics).filter((t) => t.status === 'stocked') : [];
+  const g1 = stocked.map((t) => ({ topic: t.id, checks: [...stockReport(t, bundle.items[t.id] || [], bundle.sealed[t.id] || {}, bundle.profiles), ...lessonReport(t)] }));
+  const g1Failures = g1.flatMap((g) => g.checks.filter((c) => !c.ok).map((c) => `${g.topic} ${c.id}: ${c.detail}`));
+  const kinds = kindCoverage(Object.fromEntries(stocked.map((t) => [t.id, [...(bundle.items[t.id] || []), ...Object.values(bundle.sealed[t.id] || {}).flat()]])));
   if (has('json')) {
     console.log(JSON.stringify({ course: courseId, schema, lints: results, blocking: blockers.length }, null, 2));
   } else {
@@ -33,9 +38,13 @@ function validate() {
       console.log(`  ${mark} ${r.id.padEnd(3)} ${r.phase} ${r.result.padEnd(7)} ${r.detail}`);
       for (const f of r.failures.slice(0, 5)) console.log(`        ${f.target}: ${f.message}`);
     }
-    console.log(`blocking lints: ${blockers.length} · schema errors: ${schemaErrors.length}`);
+    if (stocked.length) {
+      console.log(`  G1 stock (§7.6, §5.1): ${stocked.length} stocked topic(s), ${g1.length - new Set(g1Failures.map((f) => f.split(' ')[0])).size} meet every quota · ${kinds.length} kinds: ${kinds.join(', ')}`);
+      for (const f of g1Failures.slice(0, 20)) console.log(`        ✗ ${f}`);
+    }
+    console.log(`blocking lints: ${blockers.length} · schema errors: ${schemaErrors.length}${stocked.length ? ` · G1 failures: ${g1Failures.length}` : ''}`);
   }
-  process.exitCode = blockers.length || schemaErrors.length ? 1 : 0;
+  process.exitCode = blockers.length || schemaErrors.length || g1Failures.length ? 1 : 0;
 }
 
 function migrateStrataCmd() {
@@ -130,7 +139,27 @@ async function architectCmd() {
   process.exitCode = rep.gap || rep.schema_errors.length ? 1 : 0;
 }
 
-const COMMANDS = { validate, 'migrate-strata': migrateStrataCmd, compile: compileCmd, architect: architectCmd };
+function integrate() {
+  const profiles = readJson(at('framework', 'profiles.json'));
+  const withSeconds = (x) => ({ ...x, est_seconds: Math.round(profiles.kinds[x.kind].minutes * 60), ...(x.parts ? { parts: x.parts.map(withSeconds) } : {}) });
+  let bad = 0;
+  for (const dir of rest.filter((x) => !x.startsWith('--'))) {
+    const out = join(at(dir), 'out');
+    const r = checkTopicDir(out);
+    if (!r.ok) { console.log(`✗ ${dir}: stock-check fails; not integrated`); bad++; continue; }
+    const { topic, items, sealed, heldOut } = loadTopicDir(out);
+    const tdir = at('atlas', 'topics', topic.id);
+    writeJson(join(tdir, 'topic.json'), topic);
+    writeJson(join(tdir, 'items.json'), items.map(withSeconds));
+    for (const [f, list] of Object.entries(sealed)) writeJson(join(tdir, 'sealed', `${f}.json`), list.map(withSeconds));
+    if (Object.keys(heldOut).length) writeJson(join(tdir, 'held-out.json'), heldOut);
+    const n = items.length + Object.values(sealed).flat().length;
+    console.log(`✓ ${topic.id}: ${topic.status}, ${n} items (${r.python.ran} derivation/test runs reproduce)`);
+  }
+  process.exitCode = bad ? 1 : 0;
+}
+
+const COMMANDS = { validate, integrate, 'migrate-strata': migrateStrataCmd, compile: compileCmd, architect: architectCmd };
 if (!COMMANDS[cmd]) {
   console.log('usage: node tools/adhy.mjs <validate [--course id] [--phase S,U,T] [--json] | migrate-strata [--from file] [--map file] | compile [dir] [--course id] [--units] | architect --goal "<goal>" [--id id] [--out dir] [--critic auto|codex|claude|none] [--level|--target|--depth|--daily|--days a,b]>');
   process.exitCode = cmd ? 1 : 0;

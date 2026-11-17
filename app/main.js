@@ -9,6 +9,11 @@ import { DppPage, ProofPage } from './views/dpp.js';
 import { NotebookPage } from './views/notebook.js';
 import { TutorPanel, SelectionToolbar, termPopoverHandler } from './views/tutor.js';
 import { Modal, Ring } from './views/ui.js';
+import { loadCourses } from './course-loader.js';
+import { CoursesPage, CourseMapPage } from './views/course.js';
+import { UnitPage } from './views/unit.js';
+import { LessonPage } from './views/topic.js';
+import { KindsPage } from './views/kinds.js';
 
 function useRoute() {
   const [h, setH] = useState(location.hash || '#/');
@@ -37,7 +42,7 @@ function Header({ route }) {
   const lv = levelFor(derived.xp);
   const wk = weekly(derived, t, state.settings.weekly_target);
   const at = route[0] || 'today';
-  const nav = [['today', 'Today', '#/', 'home'], ['map', 'Map', '#/map', 'map'], ['t', 'Topic', `#/t/${content.primary}/${derived.lastLocation?.topic === content.primary ? derived.lastLocation.layer : 'basics'}`, 'layers'], ['dpp', 'DPP', '#/dpp', 'sheet'], ['notebook', 'Notebook', '#/notebook/doubts', 'book']];
+  const nav = [['today', 'Today', '#/', 'home'], ['c', 'Course', '#/c', 'map'], ['dpp', 'Practice', '#/dpp', 'sheet'], ['kinds', 'Items', '#/kinds', 'target'], ['notebook', 'Notebook', '#/notebook/doubts', 'book']];
   const dark = document.documentElement.getAttribute('data-theme') === 'dark' || (!document.documentElement.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
   return html`<header class="topbar">
     <a class="brand" href="#/" aria-label="Adhyayan"><${Logo} /><span>Adhyayan</span><small class="wordmark-deva" lang="hi">अध्ययन</small></a>
@@ -135,20 +140,26 @@ function App() {
   let page;
   if (!a) page = html`<${TodayPage} />`;
   else if (a === 'map') page = html`<${MapPage} />`;
+  else if (a === 'c' && !b) page = html`<${CoursesPage} />`;
+  else if (a === 'c' && c === 'u') page = html`<${UnitPage} key=${route[3]} courseId=${b} unitId=${route[3]} />`;
+  else if (a === 'c' && c === 't') page = html`<${LessonPage} key=${route[3]} courseId=${b} topicId=${route[3]} />`;
+  else if (a === 'c') page = html`<${CourseMapPage} key=${b} courseId=${b} />`;
+  else if (a === 'kinds') page = html`<${KindsPage} />`;
   else if (a === 't') page = html`<${TopicPage} topicId=${b || content.primary} layer=${c || 'basics'} />`;
   else if (a === 'dpp') page = html`<${DppPage} />`;
   else if (a === 'proof') page = html`<${ProofPage} key=${`${b}:${c}`} topicId=${b} set=${c} />`;
   else if (a === 'notebook') page = html`<${NotebookPage} tab=${b || 'doubts'} />`;
   else page = html`<div class="page"><p>Not found. <a href="#/">Go to Today</a></p></div>`;
   return html`<${Header} route=${route} /><${MockBanner} /><div class=${cx('app-body', state.settings.plain && 'plain')}>${page}</div>
-    <footer class="foot"><span>Adhyayan prototype · local-first · sample content: ${content.topics[content.primary]?.title}</span><span>Tutor responses are <b>mocked</b> · <a href="#/notebook/contract">swarm contract</a></span></footer>
+    <footer class="foot"><span>Adhyayan prototype · local-first · sample content: ${content.topics[content.primary]?.title}</span><span>Tutor responses are <b>mocked</b> · <a href="#/kinds">item kinds</a> · <a href="#/notebook/contract">swarm contract</a></span></footer>
     <${TutorPanel} /><${SelectionToolbar} /><${Celebrations} />`;
 }
 
 async function boot() {
   const root = document.getElementById('app');
   try {
-    const content = await loadContent();
+    const [content, courses] = await Promise.all([loadContent(), loadCourses()]);
+    content.courses = courses;
     setContent(content);
     termPopoverHandler();
     render(html`<${App} />`, root);

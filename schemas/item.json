@@ -125,7 +125,10 @@
           "type": "object",
           "properties": {
             "value": {
-              "type": "number"
+              "type": [
+                "number",
+                "string"
+              ]
             },
             "tolerance": {
               "type": "number",
@@ -377,15 +380,27 @@
     {
       "if": {
         "properties": {
+          "use": {
+            "enum": [
+              "test",
+              "lab-check"
+            ]
+          }
+        },
+        "required": [
+          "use"
+        ]
+      },
+      "then": {
+        "required": [
+          "form",
+          "seal"
+        ],
+        "properties": {
           "seal": {
             "const": "sealed"
           }
         }
-      },
-      "then": {
-        "required": [
-          "form"
-        ]
       }
     },
     {
