@@ -225,3 +225,18 @@ test('a visible gap can be reopened once by the user: one more repair round and 
   assert.equal(readRoot(root, 'atlas', 'topics', 'emb-keyword-gap', 'topic.json').status, 'stocked', r.stdout);
   assert.throws(() => { const x = adhy(root, ['gap', 'reopen', 'emb-keyword-gap', '--course', COURSE]); if (x.status) throw new Error(x.stderr); });
 });
+
+test('a Forge set off the requested rungs is rejected by the Referee with the rungs in the note', () => {
+  const root = makeRoot({ stubTopics: [], stubUnit: false });
+  signal(root, {});
+  adhy(root, ['job', 'add', 'forge', '--course', COURSE, '--topic', 'emb-features', '--level', 'harder', '--levels', '5', '--count', '3']);
+  const next = JSON.parse(adhy(root, ['job', 'next', '--json', '--max-priority', '0']).stdout);
+  assert.equal(next.id, 'forge-emb-features');
+  assert.match(readFileSync(next.prompt, 'utf8'), /every item's level must be one of 5/);
+  const out = spawnSync('node', ['-e', `import('${join(CODE, 'tests', 'fixtures', 'fake-agent.mjs')}').then((m) => process.stdout.write(JSON.stringify(m.respond(require('fs').readFileSync(${JSON.stringify(next.prompt)}, 'utf8')))))`], { env: fakeEnv(root), encoding: 'utf8' });
+  mkdirSync(join(next.out, '..'), { recursive: true });
+  writeFileSync(next.out, out.stdout);
+  const done = adhy(root, ['job', 'done', next.id]);
+  assert.match(done.stdout, /but the learner asked for L5/, done.stdout);
+  assert.equal(readRoot(root, 'desk', 'jobs', next.id, 'state.json').state, 'queued', 'retried with the note');
+});

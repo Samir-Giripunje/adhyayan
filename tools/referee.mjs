@@ -83,7 +83,9 @@ function extraItems(job, out, { forge }) {
   const raw = (out.items || []).map((x) => ({ ...x, use: 'set', seal: 'public', forge }));
   const { items } = prepareItems(raw, { topic: t, job: job.spec.id, existing: existing.map((x) => x.id) });
   const failures = itemGates({ ...topic, exit_ticket: [] }, items, { others: [...existing, ...Object.values(readSealed(t)).flat()] });
-  const want = ins(job).request?.count;
+  const req = ins(job).request || {};
+  if (req.levels) for (const x of items) if (!req.levels.includes(x.level)) failures.push(`G1 ${x.id}: level L${x.level}, but the learner asked for L${req.levels.join('/')}`);
+  const want = req.count;
   if (want && items.length < want) failures.push(`G1 ${forge ? 'forge' : 'restock'}: ${items.length} items returned, ${want} requested`);
   return failures.length ? { failures } : { stage: { 'items.json': items } };
 }

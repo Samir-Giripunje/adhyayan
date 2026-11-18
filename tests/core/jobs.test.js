@@ -110,3 +110,12 @@ test('skill contracts: every F.2 skill exists in desk/.agents/skills, is symlink
   const hook = JSON.parse(read(code('desk', '.claude', 'settings.json'), 'utf8'));
   assert.match(hook.hooks.SessionStart[0].hooks[0].command, /job list --pending/);
 });
+
+test('Forge requests carry concrete target rungs: same, harder (rung + 1) and mix (rung ± 1), clamped to L1–L5', async () => {
+  const { forgeLevels } = await import('../../app/core/jobs.js');
+  assert.deepEqual(forgeLevels(4, 'harder'), [5]);
+  assert.deepEqual(forgeLevels(5, 'harder'), [5]);
+  assert.deepEqual(forgeLevels(1, 'mix'), [1, 2]);
+  assert.deepEqual(forgeLevels(3, 'same'), [3]);
+  assert.deepEqual(forgeLevels(undefined, 'same'), [2], 'a topic starts at L2 (S5-4)');
+});

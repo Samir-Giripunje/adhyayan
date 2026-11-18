@@ -18,7 +18,7 @@ Return one JSON object (the job schema). Use any item ids you like (`s1`, `x7`â€
 | `forms` | `{ A, B, held_out? }` | Unit-test forms: each holds the full mode contract; A and B disjoint |
 | `transfer` | `{ items, held_out? }` | The Retained contract in new contexts |
 | `probe` | `{ pools: [{ topic, items: [2 items] }] }` | Placement: exactly 2 L2 items per listed topic |
-| `forge`, `restock` | `{ items }` | Extra practice at the requested level and kinds, unlike existing stock |
+| `forge`, `restock` | `{ items }` | Extra practice: every item at one of `request.levels` (the learner's target rungs) and of `request.kinds` when given, unlike existing stock |
 | `patch` | `{ items }` | Revise each disputed item (same `id`): fix the key or the stem so exactly one answer is defensible |
 | `lab` | `{ exercises }` | The unit Lab (see below) |
 

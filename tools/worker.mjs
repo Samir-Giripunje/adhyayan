@@ -72,6 +72,10 @@ export async function startWorker({ course, scope: scopeText, concurrency = CAP,
   const beat = (extra = {}) => { writeWorker({ state: paused ? 'paused' : readWorker().want === 'off' ? 'off' : 'on', cli, critic: criticVendor, pid: process.pid, heartbeat: now(), running: running.size, ...(bridgeUrl ? { bridge: bridgeUrl } : {}), ...(paused ? { until: paused.until, reason: paused.reason } : { until: null, reason: null }), ...extra }); writeQueue(); };
   writeWorker({ want, started: now() });
   beat();
+  let stopped = false;
+  const onSignal = () => { stopped = true; log('worker · stopping: finishing running jobs'); };
+  process.once('SIGTERM', onSignal);
+  process.once('SIGINT', onSignal);
   const runOne = async (job) => {
     const id = job.spec.id;
     log(`▶ ${id} (P${job.spec.priority}, ${job.spec.role}${job.state.attempt ? `, attempt ${job.state.attempt + 1}` : ''})`);
@@ -98,6 +102,7 @@ export async function startWorker({ course, scope: scopeText, concurrency = CAP,
   };
   try {
     for (;;) {
+      if (stopped) break;
       if (paused?.fallback) { writeWorker({ state: 'unavailable', reason: 'headless refused mid-run', message: paused.reason, running: 0, heartbeat: now() }); writeQueue(); log(`worker · ${paused.reason}`); break; }
       if (paused && now() >= paused.until) { log('worker · quota reset: resuming'); paused = null; }
       if (paused && exitOnQuota && !running.size) { beat(); break; }
@@ -125,6 +130,8 @@ export async function startWorker({ course, scope: scopeText, concurrency = CAP,
     }
     await Promise.all(running.values());
   } finally {
+    process.off('SIGTERM', onSignal);
+    process.off('SIGINT', onSignal);
     server?.close();
     const w = readWorker();
     if (w.state !== 'unavailable') writeWorker({ state: paused && Number.isFinite(paused.until) ? 'paused' : 'off', running: 0, heartbeat: now(), ...(paused && Number.isFinite(paused.until) ? { until: paused.until, reason: paused.reason } : {}), bridge: null, pid: null });
@@ -152,7 +159,7 @@ export function bridge({ port, course, log = () => {} }) {
       if (req.url === '/toggle' && ['on', 'off'].includes(msg.want)) { writeWorker({ want: msg.want }); writeQueue(); log(`bridge · background stocking switched ${msg.want}`); return send(200, readWorker()); }
       if (req.url === '/signal' && msg.course) { const s = readSignal(); s[msg.course] = { ...(s[msg.course] || {}), ...msg.signal, at: Date.now() }; writeSignal(s); return send(200, { ok: true }); }
       if (req.url === '/request' && msg.kind === 'forge' && msg.topic) {
-        const j = enqueue(materialize({ kind: 'forge', course: msg.course || course, topic: msg.topic, priority: 0, request: { level: msg.level || 'same', kinds: msg.kinds || [], count: Math.min(10, msg.count || 5) } }, msg.course || course));
+        const j = enqueue(materialize({ kind: 'forge', course: msg.course || course, topic: msg.topic, priority: 0, request: { level: msg.level || 'same', ...(Array.isArray(msg.levels) ? { levels: msg.levels.map(Number).filter((x) => x >= 1 && x <= 5) } : {}), kinds: msg.kinds || [], count: Math.min(10, msg.count || 5) } }, msg.course || course));
         writeQueue();
         log(`bridge · Forge request queued as ${j.spec.id} (P0, interactive: /adhy-work runs it)`);
         return send(200, { job: j.spec.id });

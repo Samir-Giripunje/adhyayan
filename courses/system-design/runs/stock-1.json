@@ -1,0 +1,3608 @@
+{
+  "schema": "adhy.stock-run/1",
+  "course": "system-design",
+  "generated": "2026-11-18T04:31:58.617Z",
+  "totals": {
+    "calls": 126,
+    "input": 3215472,
+    "output": 748237,
+    "minutes": 126.7
+  },
+  "by_kind": {
+    "kcfix": {
+      "calls": 7,
+      "input": 41459,
+      "output": 6288,
+      "minutes": 1.8
+    },
+    "outline": {
+      "calls": 1,
+      "input": 8069,
+      "output": 2235,
+      "minutes": 0.5
+    },
+    "probe": {
+      "calls": 1,
+      "input": 11443,
+      "output": 16663,
+      "minutes": 2.6
+    },
+    "lab": {
+      "calls": 1,
+      "input": 8061,
+      "output": 14359,
+      "minutes": 2
+    },
+    "lesson": {
+      "calls": 18,
+      "input": 687817,
+      "output": 382961,
+      "minutes": 51.5
+    },
+    "sections": {
+      "calls": 1,
+      "input": 8730,
+      "output": 14374,
+      "minutes": 2.3
+    },
+    "solve": {
+      "calls": 27,
+      "input": 132868,
+      "output": 23356,
+      "minutes": 5
+    },
+    "forms": {
+      "calls": 7,
+      "input": 166330,
+      "output": 90448,
+      "minutes": 13.9
+    },
+    "stock": {
+      "calls": 6,
+      "input": 144714,
+      "output": 98327,
+      "minutes": 14.6
+    },
+    "novice": {
+      "calls": 17,
+      "input": 179032,
+      "output": 38188,
+      "minutes": 7.6
+    },
+    "review": {
+      "calls": 25,
+      "input": 1621781,
+      "output": 29875,
+      "minutes": 19.9
+    },
+    "patch": {
+      "calls": 15,
+      "input": 205168,
+      "output": 31163,
+      "minutes": 5
+    },
+    "forge": {
+      "calls": 0,
+      "input": 0,
+      "output": 0,
+      "minutes": 0
+    }
+  },
+  "by_vendor": {
+    "claude": {
+      "calls": 101,
+      "input": 1593691,
+      "output": 718362
+    },
+    "codex": {
+      "calls": 25,
+      "input": 1621781,
+      "output": 29875
+    }
+  },
+  "by_target": {
+    "sd-cache-invalidation-ttl": {
+      "calls": 1,
+      "input": 5843,
+      "output": 551,
+      "minutes": 0.2
+    },
+    "sd-case-url-shortener": {
+      "calls": 1,
+      "input": 6039,
+      "output": 1173,
+      "minutes": 0.3
+    },
+    "sd-choose-cache-strategy": {
+      "calls": 1,
+      "input": 5843,
+      "output": 620,
+      "minutes": 0.2
+    },
+    "sd-message-queues": {
+      "calls": 1,
+      "input": 5832,
+      "output": 1281,
+      "minutes": 0.3
+    },
+    "sd-mock-url-shortener": {
+      "calls": 1,
+      "input": 5995,
+      "output": 1290,
+      "minutes": 0.4
+    },
+    "sd-sync-async-replication": {
+      "calls": 1,
+      "input": 5808,
+      "output": 639,
+      "minutes": 0.2
+    },
+    "sd-u0-request-path": {
+      "calls": 3,
+      "input": 24860,
+      "output": 30968,
+      "minutes": 4.8
+    },
+    "system-design": {
+      "calls": 2,
+      "input": 19055,
+      "output": 18412,
+      "minutes": 2.9
+    },
+    "sd-client-server": {
+      "calls": 18,
+      "input": 340256,
+      "output": 77507,
+      "minutes": 14.2
+    },
+    "sd-dns": {
+      "calls": 16,
+      "input": 645324,
+      "output": 181542,
+      "minutes": 27.9
+    },
+    "sd-http": {
+      "calls": 29,
+      "input": 539746,
+      "output": 118899,
+      "minutes": 21.6
+    },
+    "sd-https-tls": {
+      "calls": 16,
+      "input": 593478,
+      "output": 129875,
+      "minutes": 21.2
+    },
+    "sd-ip-addresses": {
+      "calls": 18,
+      "input": 361317,
+      "output": 87018,
+      "minutes": 14.7
+    },
+    "sd-tcp-udp": {
+      "calls": 18,
+      "input": 656076,
+      "output": 98462,
+      "minutes": 17.8
+    }
+  },
+  "jobs": [
+    {
+      "id": "kcfix-sd-cache-invalidation-ttl",
+      "kind": "kcfix",
+      "role": "adhy-author",
+      "target": "sd-cache-invalidation-ttl",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 5843,
+      "output": 551,
+      "minutes": 0.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 5843,
+          "fresh": 2,
+          "cache_read": 0,
+          "cache_write": 5841,
+          "output": 551,
+          "seconds": 10
+        }
+      ]
+    },
+    {
+      "id": "kcfix-sd-case-url-shortener",
+      "kind": "kcfix",
+      "role": "adhy-author",
+      "target": "sd-case-url-shortener",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 6039,
+      "output": 1173,
+      "minutes": 0.3,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 6039,
+          "fresh": 2,
+          "cache_read": 0,
+          "cache_write": 6037,
+          "output": 1173,
+          "seconds": 15
+        }
+      ]
+    },
+    {
+      "id": "kcfix-sd-choose-cache-strategy",
+      "kind": "kcfix",
+      "role": "adhy-author",
+      "target": "sd-choose-cache-strategy",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 5843,
+      "output": 620,
+      "minutes": 0.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 5843,
+          "fresh": 2,
+          "cache_read": 0,
+          "cache_write": 5841,
+          "output": 620,
+          "seconds": 9
+        }
+      ]
+    },
+    {
+      "id": "kcfix-sd-message-queues",
+      "kind": "kcfix",
+      "role": "adhy-author",
+      "target": "sd-message-queues",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 5832,
+      "output": 1281,
+      "minutes": 0.3,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 5832,
+          "fresh": 2,
+          "cache_read": 0,
+          "cache_write": 5830,
+          "output": 1281,
+          "seconds": 20
+        }
+      ]
+    },
+    {
+      "id": "kcfix-sd-mock-url-shortener",
+      "kind": "kcfix",
+      "role": "adhy-author",
+      "target": "sd-mock-url-shortener",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 5995,
+      "output": 1290,
+      "minutes": 0.4,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 5995,
+          "fresh": 2,
+          "cache_read": 4338,
+          "cache_write": 1655,
+          "output": 1290,
+          "seconds": 25
+        }
+      ]
+    },
+    {
+      "id": "kcfix-sd-sync-async-replication",
+      "kind": "kcfix",
+      "role": "adhy-author",
+      "target": "sd-sync-async-replication",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 5808,
+      "output": 639,
+      "minutes": 0.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 5808,
+          "fresh": 2,
+          "cache_read": 4338,
+          "cache_write": 1468,
+          "output": 639,
+          "seconds": 9
+        }
+      ]
+    },
+    {
+      "id": "outline-sd-u0-request-path",
+      "kind": "outline",
+      "role": "adhy-architect",
+      "target": "sd-u0-request-path",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 8069,
+      "output": 2235,
+      "minutes": 0.5,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 8069,
+          "fresh": 2,
+          "cache_read": 0,
+          "cache_write": 8067,
+          "output": 2235,
+          "seconds": 28
+        }
+      ]
+    },
+    {
+      "id": "probe-system-design",
+      "kind": "probe",
+      "role": "adhy-setter",
+      "target": "system-design",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 11443,
+      "output": 16663,
+      "minutes": 2.6,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 11443,
+          "fresh": 2,
+          "cache_read": 0,
+          "cache_write": 11441,
+          "output": 16663,
+          "seconds": 153
+        }
+      ]
+    },
+    {
+      "id": "lab-sd-u0-request-path",
+      "kind": "lab",
+      "role": "adhy-setter",
+      "target": "sd-u0-request-path",
+      "priority": 4,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 8061,
+      "output": 14359,
+      "minutes": 2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 8061,
+          "fresh": 2,
+          "cache_read": 0,
+          "cache_write": 8059,
+          "output": 14359,
+          "seconds": 118
+        }
+      ]
+    },
+    {
+      "id": "lesson-sd-client-server",
+      "kind": "lesson",
+      "role": "adhy-author",
+      "target": "sd-client-server",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 12286,
+      "output": 12251,
+      "minutes": 2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 12286,
+          "fresh": 2,
+          "cache_read": 4266,
+          "cache_write": 8018,
+          "output": 12251,
+          "seconds": 122
+        }
+      ]
+    },
+    {
+      "id": "lesson-sd-dns",
+      "kind": "lesson",
+      "role": "adhy-author",
+      "target": "sd-dns",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [
+        "G0 schema /parts/0/beats/1/blocks/6/block must have required property 'md'"
+      ],
+      "calls": 2,
+      "input": 51655,
+      "output": 74129,
+      "minutes": 11.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 37361,
+          "fresh": 4,
+          "cache_read": 13257,
+          "cache_write": 24100,
+          "output": 45902,
+          "seconds": 411
+        },
+        {
+          "attempt": 2,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 14294,
+          "fresh": 2,
+          "cache_read": 4266,
+          "cache_write": 10026,
+          "output": 28227,
+          "seconds": 259
+        }
+      ]
+    },
+    {
+      "id": "lesson-sd-http",
+      "kind": "lesson",
+      "role": "adhy-author",
+      "target": "sd-http",
+      "priority": 4,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 13061,
+      "output": 20805,
+      "minutes": 3.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 13061,
+          "fresh": 2,
+          "cache_read": 4266,
+          "cache_write": 8793,
+          "output": 20805,
+          "seconds": 190
+        }
+      ]
+    },
+    {
+      "id": "lesson-sd-https-tls",
+      "kind": "lesson",
+      "role": "adhy-author",
+      "target": "sd-https-tls",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 34794,
+      "output": 40579,
+      "minutes": 6.1,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 34794,
+          "fresh": 4,
+          "cache_read": 17719,
+          "cache_write": 17071,
+          "output": 40579,
+          "seconds": 369
+        }
+      ]
+    },
+    {
+      "id": "lesson-sd-ip-addresses",
+      "kind": "lesson",
+      "role": "adhy-author",
+      "target": "sd-ip-addresses",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 12502,
+      "output": 15027,
+      "minutes": 2.3,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 12502,
+          "fresh": 2,
+          "cache_read": 0,
+          "cache_write": 12500,
+          "output": 15027,
+          "seconds": 136
+        }
+      ]
+    },
+    {
+      "id": "lesson-sd-tcp-udp",
+      "kind": "lesson",
+      "role": "adhy-author",
+      "target": "sd-tcp-udp",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 13006,
+      "output": 24170,
+      "minutes": 3.8,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 13006,
+          "fresh": 2,
+          "cache_read": 4266,
+          "cache_write": 8738,
+          "output": 24170,
+          "seconds": 229
+        }
+      ]
+    },
+    {
+      "id": "sections-sd-u0-request-path",
+      "kind": "sections",
+      "role": "adhy-author",
+      "target": "sd-u0-request-path",
+      "priority": 4,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 8730,
+      "output": 14374,
+      "minutes": 2.3,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 8730,
+          "fresh": 2,
+          "cache_read": 0,
+          "cache_write": 8728,
+          "output": 14374,
+          "seconds": 135
+        }
+      ]
+    },
+    {
+      "id": "solve-system-design",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "system-design",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 7612,
+      "output": 1749,
+      "minutes": 0.3,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 7612,
+          "fresh": 2,
+          "cache_read": 543,
+          "cache_write": 7067,
+          "output": 1749,
+          "seconds": 17
+        }
+      ]
+    },
+    {
+      "id": "forms-sd-ip-addresses",
+      "kind": "forms",
+      "role": "adhy-setter",
+      "target": "sd-ip-addresses",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 21053,
+      "output": 8358,
+      "minutes": 1.3,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 21053,
+          "fresh": 2,
+          "cache_read": 0,
+          "cache_write": 21051,
+          "output": 8358,
+          "seconds": 75
+        }
+      ]
+    },
+    {
+      "id": "stock-sd-ip-addresses",
+      "kind": "stock",
+      "role": "adhy-setter",
+      "target": "sd-ip-addresses",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 22294,
+      "output": 16035,
+      "minutes": 2.4,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 22294,
+          "fresh": 2,
+          "cache_read": 0,
+          "cache_write": 22292,
+          "output": 16035,
+          "seconds": 142
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-ip-addresses",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-ip-addresses",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 5245,
+      "output": 1088,
+      "minutes": 0.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 5245,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 4092,
+          "output": 1088,
+          "seconds": 12
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-ip-addresses-r2",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-ip-addresses",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 6449,
+      "output": 1526,
+      "minutes": 0.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 6449,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 5296,
+          "output": 1526,
+          "seconds": 15
+        }
+      ]
+    },
+    {
+      "id": "novice-sd-ip-addresses",
+      "kind": "novice",
+      "role": "adhy-critic",
+      "target": "sd-ip-addresses",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 8383,
+      "output": 2020,
+      "minutes": 0.4,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 8383,
+          "fresh": 2,
+          "cache_read": 0,
+          "cache_write": 8381,
+          "output": 2020,
+          "seconds": 23
+        }
+      ]
+    },
+    {
+      "id": "review-sd-ip-addresses",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-ip-addresses",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 88930,
+      "output": 1371,
+      "minutes": 1,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 88930,
+          "fresh": 60642,
+          "cache_read": 28288,
+          "cache_write": 0,
+          "output": 1371,
+          "seconds": 61
+        }
+      ]
+    },
+    {
+      "id": "forms-sd-http",
+      "kind": "forms",
+      "role": "adhy-setter",
+      "target": "sd-http",
+      "priority": 3,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 23333,
+      "output": 10557,
+      "minutes": 1.6,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 23333,
+          "fresh": 2,
+          "cache_read": 3606,
+          "cache_write": 19725,
+          "output": 10557,
+          "seconds": 99
+        }
+      ]
+    },
+    {
+      "id": "stock-sd-http",
+      "kind": "stock",
+      "role": "adhy-setter",
+      "target": "sd-http",
+      "priority": 4,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 24563,
+      "output": 14800,
+      "minutes": 2.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 24563,
+          "fresh": 2,
+          "cache_read": 3616,
+          "cache_write": 20945,
+          "output": 14800,
+          "seconds": 133
+        }
+      ]
+    },
+    {
+      "id": "lesson-sd-ip-addresses-r2",
+      "kind": "lesson",
+      "role": "adhy-author",
+      "target": "sd-ip-addresses",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 39315,
+      "output": 16160,
+      "minutes": 2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 39315,
+          "fresh": 2,
+          "cache_read": 4266,
+          "cache_write": 35047,
+          "output": 16160,
+          "seconds": 119
+        }
+      ]
+    },
+    {
+      "id": "patch-sd-ip-addresses",
+      "kind": "patch",
+      "role": "adhy-setter",
+      "target": "sd-ip-addresses",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 12197,
+      "output": 2878,
+      "minutes": 0.4,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 12197,
+          "fresh": 2,
+          "cache_read": 0,
+          "cache_write": 12195,
+          "output": 2878,
+          "seconds": 24
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-http",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-http",
+      "priority": 3,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 6795,
+      "output": 1202,
+      "minutes": 0.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 6795,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 5642,
+          "output": 1202,
+          "seconds": 13
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-ip-addresses-r3",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-ip-addresses",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 3180,
+      "output": 463,
+      "minutes": 0.1,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 3180,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 2027,
+          "output": 463,
+          "seconds": 7
+        }
+      ]
+    },
+    {
+      "id": "novice-sd-ip-addresses-r2",
+      "kind": "novice",
+      "role": "adhy-critic",
+      "target": "sd-ip-addresses",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 9347,
+      "output": 1953,
+      "minutes": 0.4,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 9347,
+          "fresh": 2,
+          "cache_read": 2404,
+          "cache_write": 6941,
+          "output": 1953,
+          "seconds": 21
+        }
+      ]
+    },
+    {
+      "id": "review-sd-ip-addresses-r2",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-ip-addresses",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 29355,
+      "output": 643,
+      "minutes": 0.7,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 29355,
+          "fresh": 29355,
+          "cache_read": 0,
+          "cache_write": 0,
+          "output": 643,
+          "seconds": 40
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-http-r2",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-http",
+      "priority": 4,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 7239,
+      "output": 1533,
+      "minutes": 0.3,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 7239,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 6086,
+          "output": 1533,
+          "seconds": 18
+        }
+      ]
+    },
+    {
+      "id": "novice-sd-http",
+      "kind": "novice",
+      "role": "adhy-critic",
+      "target": "sd-http",
+      "priority": 4,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 10517,
+      "output": 3027,
+      "minutes": 0.6,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 10517,
+          "fresh": 2,
+          "cache_read": 2404,
+          "cache_write": 8111,
+          "output": 3027,
+          "seconds": 36
+        }
+      ]
+    },
+    {
+      "id": "review-sd-http",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-http",
+      "priority": 4,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 30826,
+      "output": 1369,
+      "minutes": 0.9,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 30826,
+          "fresh": 30826,
+          "cache_read": 0,
+          "cache_write": 0,
+          "output": 1369,
+          "seconds": 55
+        }
+      ]
+    },
+    {
+      "id": "lesson-sd-ip-addresses-r3",
+      "kind": "lesson",
+      "role": "adhy-author",
+      "target": "sd-ip-addresses",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 43899,
+      "output": 13898,
+      "minutes": 1.6,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 43899,
+          "fresh": 2,
+          "cache_read": 4266,
+          "cache_write": 39631,
+          "output": 13898,
+          "seconds": 93
+        }
+      ]
+    },
+    {
+      "id": "patch-sd-ip-addresses-r2",
+      "kind": "patch",
+      "role": "adhy-setter",
+      "target": "sd-ip-addresses",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 11609,
+      "output": 1437,
+      "minutes": 0.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 11609,
+          "fresh": 2,
+          "cache_read": 3579,
+          "cache_write": 8028,
+          "output": 1437,
+          "seconds": 14
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-ip-addresses-r4",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-ip-addresses",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 2620,
+      "output": 200,
+      "minutes": 0.1,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-haiku-5-5",
+          "ok": true,
+          "input": 2620,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 1467,
+          "output": 200,
+          "seconds": 6
+        }
+      ]
+    },
+    {
+      "id": "forms-sd-client-server",
+      "kind": "forms",
+      "role": "adhy-setter",
+      "target": "sd-client-server",
+      "priority": 3,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 20166,
+      "output": 9970,
+      "minutes": 1.6,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 20166,
+          "fresh": 2,
+          "cache_read": 3606,
+          "cache_write": 16558,
+          "output": 9970,
+          "seconds": 99
+        }
+      ]
+    },
+    {
+      "id": "stock-sd-client-server",
+      "kind": "stock",
+      "role": "adhy-setter",
+      "target": "sd-client-server",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 21404,
+      "output": 13890,
+      "minutes": 2.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 21404,
+          "fresh": 2,
+          "cache_read": 3616,
+          "cache_write": 17786,
+          "output": 13890,
+          "seconds": 133
+        }
+      ]
+    },
+    {
+      "id": "novice-sd-ip-addresses-r3",
+      "kind": "novice",
+      "role": "adhy-critic",
+      "target": "sd-ip-addresses",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 9387,
+      "output": 2073,
+      "minutes": 0.4,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 9387,
+          "fresh": 2,
+          "cache_read": 2404,
+          "cache_write": 6981,
+          "output": 2073,
+          "seconds": 24
+        }
+      ]
+    },
+    {
+      "id": "review-sd-ip-addresses-r3",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-ip-addresses",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 29453,
+      "output": 1154,
+      "minutes": 0.8,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 29453,
+          "fresh": 29453,
+          "cache_read": 0,
+          "cache_write": 0,
+          "output": 1154,
+          "seconds": 50
+        }
+      ]
+    },
+    {
+      "id": "lesson-sd-http-r2",
+      "kind": "lesson",
+      "role": "adhy-author",
+      "target": "sd-http",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 51573,
+      "output": 19633,
+      "minutes": 2.3,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 51573,
+          "fresh": 2,
+          "cache_read": 4266,
+          "cache_write": 47305,
+          "output": 19633,
+          "seconds": 141
+        }
+      ]
+    },
+    {
+      "id": "patch-sd-http",
+      "kind": "patch",
+      "role": "adhy-setter",
+      "target": "sd-http",
+      "priority": 4,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 13844,
+      "output": 2207,
+      "minutes": 0.3,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 13844,
+          "fresh": 2,
+          "cache_read": 3579,
+          "cache_write": 10263,
+          "output": 2207,
+          "seconds": 20
+        }
+      ]
+    },
+    {
+      "id": "forms-sd-dns",
+      "kind": "forms",
+      "role": "adhy-setter",
+      "target": "sd-dns",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [
+        "G0 schema /9/answer must have required property 'value'"
+      ],
+      "calls": 2,
+      "input": 50120,
+      "output": 28147,
+      "minutes": 4.1,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 24780,
+          "fresh": 2,
+          "cache_read": 3606,
+          "cache_write": 21172,
+          "output": 14291,
+          "seconds": 126
+        },
+        {
+          "attempt": 2,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 25340,
+          "fresh": 2,
+          "cache_read": 3606,
+          "cache_write": 21732,
+          "output": 13856,
+          "seconds": 121
+        }
+      ]
+    },
+    {
+      "id": "stock-sd-dns",
+      "kind": "stock",
+      "role": "adhy-setter",
+      "target": "sd-dns",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 26012,
+      "output": 20868,
+      "minutes": 2.9,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 26012,
+          "fresh": 2,
+          "cache_read": 3616,
+          "cache_write": 22394,
+          "output": 20868,
+          "seconds": 177
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-client-server",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-client-server",
+      "priority": 3,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 5406,
+      "output": 778,
+      "minutes": 0.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 5406,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 4253,
+          "output": 778,
+          "seconds": 9
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-http-r3",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-http",
+      "priority": 4,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 2998,
+      "output": 378,
+      "minutes": 0.1,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 2998,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 1845,
+          "output": 378,
+          "seconds": 7
+        }
+      ]
+    },
+    {
+      "id": "novice-sd-http-r2",
+      "kind": "novice",
+      "role": "adhy-critic",
+      "target": "sd-http",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 11048,
+      "output": 2419,
+      "minutes": 0.5,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 11048,
+          "fresh": 2,
+          "cache_read": 2404,
+          "cache_write": 8642,
+          "output": 2419,
+          "seconds": 28
+        }
+      ]
+    },
+    {
+      "id": "review-sd-http-r2",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-http",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 30969,
+      "output": 1526,
+      "minutes": 0.9,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 30969,
+          "fresh": 30969,
+          "cache_read": 0,
+          "cache_write": 0,
+          "output": 1526,
+          "seconds": 51
+        }
+      ]
+    },
+    {
+      "id": "lesson-sd-http-r3",
+      "kind": "lesson",
+      "role": "adhy-author",
+      "target": "sd-http",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 55820,
+      "output": 20560,
+      "minutes": 2.4,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 55820,
+          "fresh": 2,
+          "cache_read": 4266,
+          "cache_write": 51552,
+          "output": 20560,
+          "seconds": 142
+        }
+      ]
+    },
+    {
+      "id": "patch-sd-http-r2",
+      "kind": "patch",
+      "role": "adhy-setter",
+      "target": "sd-http",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 14302,
+      "output": 2257,
+      "minutes": 0.4,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 14302,
+          "fresh": 2,
+          "cache_read": 3579,
+          "cache_write": 10721,
+          "output": 2257,
+          "seconds": 21
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-dns",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-dns",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 14054,
+      "output": 3195,
+      "minutes": 0.5,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 14054,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 12901,
+          "output": 3195,
+          "seconds": 27
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-http-r4",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-http",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 3009,
+      "output": 275,
+      "minutes": 0.1,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-haiku-5-5",
+          "ok": true,
+          "input": 3009,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 1856,
+          "output": 275,
+          "seconds": 7
+        }
+      ]
+    },
+    {
+      "id": "patch-sd-dns",
+      "kind": "patch",
+      "role": "adhy-setter",
+      "target": "sd-dns",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 14853,
+      "output": 1913,
+      "minutes": 0.3,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 14853,
+          "fresh": 2,
+          "cache_read": 3579,
+          "cache_write": 11272,
+          "output": 1913,
+          "seconds": 20
+        }
+      ]
+    },
+    {
+      "id": "kcfix-sd-ip-addresses",
+      "kind": "kcfix",
+      "role": "adhy-author",
+      "target": "sd-ip-addresses",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 6099,
+      "output": 734,
+      "minutes": 0.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 6099,
+          "fresh": 2,
+          "cache_read": 4338,
+          "cache_write": 1759,
+          "output": 734,
+          "seconds": 11
+        }
+      ]
+    },
+    {
+      "id": "novice-sd-http-r3",
+      "kind": "novice",
+      "role": "adhy-critic",
+      "target": "sd-http",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 11536,
+      "output": 2589,
+      "minutes": 0.5,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 11536,
+          "fresh": 2,
+          "cache_read": 2404,
+          "cache_write": 9130,
+          "output": 2589,
+          "seconds": 29
+        }
+      ]
+    },
+    {
+      "id": "stock-sd-https-tls",
+      "kind": "stock",
+      "role": "adhy-setter",
+      "target": "sd-https-tls",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 25007,
+      "output": 17530,
+      "minutes": 2.6,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 25007,
+          "fresh": 2,
+          "cache_read": 3616,
+          "cache_write": 21389,
+          "output": 17530,
+          "seconds": 156
+        }
+      ]
+    },
+    {
+      "id": "stock-sd-tcp-udp",
+      "kind": "stock",
+      "role": "adhy-setter",
+      "target": "sd-tcp-udp",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 25434,
+      "output": 15204,
+      "minutes": 2.3,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 25434,
+          "fresh": 2,
+          "cache_read": 3616,
+          "cache_write": 21816,
+          "output": 15204,
+          "seconds": 139
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-dns-r2",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-dns",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 2692,
+      "output": 390,
+      "minutes": 0.1,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-haiku-5-5",
+          "ok": true,
+          "input": 2692,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 1539,
+          "output": 390,
+          "seconds": 6
+        }
+      ]
+    },
+    {
+      "id": "novice-sd-dns",
+      "kind": "novice",
+      "role": "adhy-critic",
+      "target": "sd-dns",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 12228,
+      "output": 1924,
+      "minutes": 0.4,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 12228,
+          "fresh": 2,
+          "cache_read": 2404,
+          "cache_write": 9822,
+          "output": 1924,
+          "seconds": 22
+        }
+      ]
+    },
+    {
+      "id": "review-sd-dns",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-dns",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 187062,
+      "output": 1103,
+      "minutes": 1,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 187062,
+          "fresh": 114742,
+          "cache_read": 72320,
+          "cache_write": 0,
+          "output": 1103,
+          "seconds": 58
+        }
+      ]
+    },
+    {
+      "id": "review-sd-http-r3",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-http",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 31907,
+      "output": 1115,
+      "minutes": 0.7,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 31907,
+          "fresh": 31907,
+          "cache_read": 0,
+          "cache_write": 0,
+          "output": 1115,
+          "seconds": 44
+        }
+      ]
+    },
+    {
+      "id": "lesson-sd-dns-r2",
+      "kind": "lesson",
+      "role": "adhy-author",
+      "target": "sd-dns",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 60968,
+      "output": 20474,
+      "minutes": 2.3,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 60968,
+          "fresh": 2,
+          "cache_read": 4266,
+          "cache_write": 56700,
+          "output": 20474,
+          "seconds": 141
+        }
+      ]
+    },
+    {
+      "id": "patch-sd-http-r3",
+      "kind": "patch",
+      "role": "adhy-setter",
+      "target": "sd-http",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 14970,
+      "output": 2166,
+      "minutes": 0.4,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 14970,
+          "fresh": 2,
+          "cache_read": 3579,
+          "cache_write": 11389,
+          "output": 2166,
+          "seconds": 22
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-http-r5",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-http",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 2944,
+      "output": 290,
+      "minutes": 0.1,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-haiku-5-5",
+          "ok": true,
+          "input": 2944,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 1791,
+          "output": 290,
+          "seconds": 5
+        }
+      ]
+    },
+    {
+      "id": "review-sd-http-r4",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-http",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 31968,
+      "output": 1157,
+      "minutes": 0.7,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 31968,
+          "fresh": 31968,
+          "cache_read": 0,
+          "cache_write": 0,
+          "output": 1157,
+          "seconds": 42
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-client-server-r2",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-client-server",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 6599,
+      "output": 1081,
+      "minutes": 0.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 6599,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 5446,
+          "output": 1081,
+          "seconds": 14
+        }
+      ]
+    },
+    {
+      "id": "patch-sd-http-r4",
+      "kind": "patch",
+      "role": "adhy-setter",
+      "target": "sd-http",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 14875,
+      "output": 2319,
+      "minutes": 0.4,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 14875,
+          "fresh": 2,
+          "cache_read": 3579,
+          "cache_write": 11294,
+          "output": 2319,
+          "seconds": 22
+        }
+      ]
+    },
+    {
+      "id": "forms-sd-https-tls",
+      "kind": "forms",
+      "role": "adhy-setter",
+      "target": "sd-https-tls",
+      "priority": 3,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 25645,
+      "output": 16152,
+      "minutes": 2.6,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 25645,
+          "fresh": 2,
+          "cache_read": 3606,
+          "cache_write": 22037,
+          "output": 16152,
+          "seconds": 153
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-https-tls",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-https-tls",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 8027,
+      "output": 1885,
+      "minutes": 0.3,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 8027,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 6874,
+          "output": 1885,
+          "seconds": 19
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-http-r6",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-http",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 2943,
+      "output": 304,
+      "minutes": 0.1,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 2943,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 1790,
+          "output": 304,
+          "seconds": 6
+        }
+      ]
+    },
+    {
+      "id": "review-sd-http-r5",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-http",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 32067,
+      "output": 1111,
+      "minutes": 0.7,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 32067,
+          "fresh": 32067,
+          "cache_read": 0,
+          "cache_write": 0,
+          "output": 1111,
+          "seconds": 40
+        }
+      ]
+    },
+    {
+      "id": "patch-sd-http-r5",
+      "kind": "patch",
+      "role": "adhy-setter",
+      "target": "sd-http",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 13891,
+      "output": 1067,
+      "minutes": 0.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 13891,
+          "fresh": 2,
+          "cache_read": 3579,
+          "cache_write": 10310,
+          "output": 1067,
+          "seconds": 12
+        }
+      ]
+    },
+    {
+      "id": "novice-sd-dns-r2",
+      "kind": "novice",
+      "role": "adhy-critic",
+      "target": "sd-dns",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 12267,
+      "output": 2074,
+      "minutes": 0.4,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 12267,
+          "fresh": 2,
+          "cache_read": 2404,
+          "cache_write": 9861,
+          "output": 2074,
+          "seconds": 25
+        }
+      ]
+    },
+    {
+      "id": "review-sd-dns-r2",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-dns",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 105171,
+      "output": 1177,
+      "minutes": 0.9,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 105171,
+          "fresh": 71507,
+          "cache_read": 33664,
+          "cache_write": 0,
+          "output": 1177,
+          "seconds": 51
+        }
+      ]
+    },
+    {
+      "id": "forms-sd-tcp-udp",
+      "kind": "forms",
+      "role": "adhy-setter",
+      "target": "sd-tcp-udp",
+      "priority": 3,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 26013,
+      "output": 17264,
+      "minutes": 2.7,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 26013,
+          "fresh": 2,
+          "cache_read": 3606,
+          "cache_write": 22405,
+          "output": 17264,
+          "seconds": 165
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-tcp-udp",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-tcp-udp",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 7492,
+      "output": 1932,
+      "minutes": 0.3,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 7492,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 6339,
+          "output": 1932,
+          "seconds": 18
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-http-r7",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-http",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 2484,
+      "output": 156,
+      "minutes": 0.1,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-haiku-5-5",
+          "ok": true,
+          "input": 2484,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 1331,
+          "output": 156,
+          "seconds": 5
+        }
+      ]
+    },
+    {
+      "id": "review-sd-http-r6",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-http",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 32063,
+      "output": 1506,
+      "minutes": 0.8,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 32063,
+          "fresh": 32063,
+          "cache_read": 0,
+          "cache_write": 0,
+          "output": 1506,
+          "seconds": 48
+        }
+      ]
+    },
+    {
+      "id": "novice-sd-client-server",
+      "kind": "novice",
+      "role": "adhy-critic",
+      "target": "sd-client-server",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 7572,
+      "output": 1928,
+      "minutes": 0.4,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 7572,
+          "fresh": 2,
+          "cache_read": 2404,
+          "cache_write": 5166,
+          "output": 1928,
+          "seconds": 23
+        }
+      ]
+    },
+    {
+      "id": "review-sd-client-server",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-client-server",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 27042,
+      "output": 674,
+      "minutes": 0.6,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 27042,
+          "fresh": 27042,
+          "cache_read": 0,
+          "cache_write": 0,
+          "output": 674,
+          "seconds": 38
+        }
+      ]
+    },
+    {
+      "id": "lesson-sd-dns-r3",
+      "kind": "lesson",
+      "role": "adhy-author",
+      "target": "sd-dns",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 61468,
+      "output": 22315,
+      "minutes": 2.5,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 61468,
+          "fresh": 2,
+          "cache_read": 4266,
+          "cache_write": 57200,
+          "output": 22315,
+          "seconds": 152
+        }
+      ]
+    },
+    {
+      "id": "novice-sd-https-tls",
+      "kind": "novice",
+      "role": "adhy-critic",
+      "target": "sd-https-tls",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 11243,
+      "output": 2009,
+      "minutes": 0.4,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 11243,
+          "fresh": 2,
+          "cache_read": 2404,
+          "cache_write": 8837,
+          "output": 2009,
+          "seconds": 22
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-https-tls-r2",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-https-tls",
+      "priority": 3,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 7461,
+      "output": 1282,
+      "minutes": 0.3,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 7461,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 6308,
+          "output": 1282,
+          "seconds": 16
+        }
+      ]
+    },
+    {
+      "id": "patch-sd-tcp-udp",
+      "kind": "patch",
+      "role": "adhy-setter",
+      "target": "sd-tcp-udp",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 13906,
+      "output": 1509,
+      "minutes": 0.3,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 13906,
+          "fresh": 2,
+          "cache_read": 3579,
+          "cache_write": 10325,
+          "output": 1509,
+          "seconds": 18
+        }
+      ]
+    },
+    {
+      "id": "review-sd-https-tls",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-https-tls",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 98541,
+      "output": 1537,
+      "minutes": 0.8,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 98541,
+          "fresh": 67053,
+          "cache_read": 31488,
+          "cache_write": 0,
+          "output": 1537,
+          "seconds": 48
+        }
+      ]
+    },
+    {
+      "id": "patch-sd-client-server",
+      "kind": "patch",
+      "role": "adhy-setter",
+      "target": "sd-client-server",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 11060,
+      "output": 2574,
+      "minutes": 0.4,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 11060,
+          "fresh": 2,
+          "cache_read": 3579,
+          "cache_write": 7479,
+          "output": 2574,
+          "seconds": 27
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-tcp-udp-r2",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-tcp-udp",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 2592,
+      "output": 277,
+      "minutes": 0.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-haiku-5-5",
+          "ok": true,
+          "input": 2592,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 1439,
+          "output": 277,
+          "seconds": 11
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-client-server-r3",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-client-server",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 3314,
+      "output": 333,
+      "minutes": 0.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 3314,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 2161,
+          "output": 333,
+          "seconds": 10
+        }
+      ]
+    },
+    {
+      "id": "lesson-sd-https-tls-r2",
+      "kind": "lesson",
+      "role": "adhy-author",
+      "target": "sd-https-tls",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 53396,
+      "output": 19101,
+      "minutes": 2.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 53396,
+          "fresh": 2,
+          "cache_read": 4266,
+          "cache_write": 49128,
+          "output": 19101,
+          "seconds": 129
+        }
+      ]
+    },
+    {
+      "id": "review-sd-client-server-r2",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-client-server",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 39237,
+      "output": 962,
+      "minutes": 0.7,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 39237,
+          "fresh": 26821,
+          "cache_read": 12416,
+          "cache_write": 0,
+          "output": 962,
+          "seconds": 43
+        }
+      ]
+    },
+    {
+      "id": "novice-sd-tcp-udp",
+      "kind": "novice",
+      "role": "adhy-critic",
+      "target": "sd-tcp-udp",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 11390,
+      "output": 2607,
+      "minutes": 0.5,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 11390,
+          "fresh": 2,
+          "cache_read": 2404,
+          "cache_write": 8984,
+          "output": 2607,
+          "seconds": 30
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-tcp-udp-r3",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-tcp-udp",
+      "priority": 3,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 7118,
+      "output": 1601,
+      "minutes": 0.3,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 7118,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 5965,
+          "output": 1601,
+          "seconds": 19
+        }
+      ]
+    },
+    {
+      "id": "novice-sd-dns-r3",
+      "kind": "novice",
+      "role": "adhy-critic",
+      "target": "sd-dns",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 12817,
+      "output": 2750,
+      "minutes": 0.5,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 12817,
+          "fresh": 2,
+          "cache_read": 2404,
+          "cache_write": 10411,
+          "output": 2750,
+          "seconds": 30
+        }
+      ]
+    },
+    {
+      "id": "review-sd-dns-r3",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-dns",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 33957,
+      "output": 1083,
+      "minutes": 0.8,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 33957,
+          "fresh": 33957,
+          "cache_read": 0,
+          "cache_write": 0,
+          "output": 1083,
+          "seconds": 48
+        }
+      ]
+    },
+    {
+      "id": "lesson-sd-client-server-r2",
+      "kind": "lesson",
+      "role": "adhy-author",
+      "target": "sd-client-server",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 35765,
+      "output": 11379,
+      "minutes": 1.4,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 35765,
+          "fresh": 2,
+          "cache_read": 4266,
+          "cache_write": 31497,
+          "output": 11379,
+          "seconds": 82
+        }
+      ]
+    },
+    {
+      "id": "patch-sd-client-server-r2",
+      "kind": "patch",
+      "role": "adhy-setter",
+      "target": "sd-client-server",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 9574,
+      "output": 1321,
+      "minutes": 0.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 9574,
+          "fresh": 2,
+          "cache_read": 3579,
+          "cache_write": 5993,
+          "output": 1321,
+          "seconds": 15
+        }
+      ]
+    },
+    {
+      "id": "review-sd-tcp-udp",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-tcp-udp",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 175645,
+      "output": 1296,
+      "minutes": 1.1,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 175645,
+          "fresh": 107933,
+          "cache_read": 67712,
+          "cache_write": 0,
+          "output": 1296,
+          "seconds": 68
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-client-server-r4",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-client-server",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 2637,
+      "output": 166,
+      "minutes": 0.1,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 2637,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 1484,
+          "output": 166,
+          "seconds": 6
+        }
+      ]
+    },
+    {
+      "id": "novice-sd-https-tls-r2",
+      "kind": "novice",
+      "role": "adhy-critic",
+      "target": "sd-https-tls",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 11548,
+      "output": 2131,
+      "minutes": 0.4,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 11548,
+          "fresh": 2,
+          "cache_read": 2404,
+          "cache_write": 9142,
+          "output": 2131,
+          "seconds": 24
+        }
+      ]
+    },
+    {
+      "id": "review-sd-https-tls-r2",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-https-tls",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 100435,
+      "output": 1535,
+      "minutes": 1.1,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 100435,
+          "fresh": 68307,
+          "cache_read": 32128,
+          "cache_write": 0,
+          "output": 1535,
+          "seconds": 67
+        }
+      ]
+    },
+    {
+      "id": "novice-sd-client-server-r2",
+      "kind": "novice",
+      "role": "adhy-critic",
+      "target": "sd-client-server",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 7974,
+      "output": 2204,
+      "minutes": 0.5,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 7974,
+          "fresh": 2,
+          "cache_read": 2404,
+          "cache_write": 5568,
+          "output": 2204,
+          "seconds": 28
+        }
+      ]
+    },
+    {
+      "id": "review-sd-client-server-r3",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-client-server",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 42896,
+      "output": 813,
+      "minutes": 0.6,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 42896,
+          "fresh": 27664,
+          "cache_read": 15232,
+          "cache_write": 0,
+          "output": 813,
+          "seconds": 38
+        }
+      ]
+    },
+    {
+      "id": "lesson-sd-tcp-udp-r2",
+      "kind": "lesson",
+      "role": "adhy-author",
+      "target": "sd-tcp-udp",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 53352,
+      "output": 18049,
+      "minutes": 2.1,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 53352,
+          "fresh": 2,
+          "cache_read": 4266,
+          "cache_write": 49084,
+          "output": 18049,
+          "seconds": 124
+        }
+      ]
+    },
+    {
+      "id": "lesson-sd-https-tls-r3",
+      "kind": "lesson",
+      "role": "adhy-author",
+      "target": "sd-https-tls",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 56132,
+      "output": 20420,
+      "minutes": 2.3,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 56132,
+          "fresh": 2,
+          "cache_read": 4266,
+          "cache_write": 51864,
+          "output": 20420,
+          "seconds": 139
+        }
+      ]
+    },
+    {
+      "id": "novice-sd-tcp-udp-r2",
+      "kind": "novice",
+      "role": "adhy-critic",
+      "target": "sd-tcp-udp",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 11563,
+      "output": 2392,
+      "minutes": 0.5,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 11563,
+          "fresh": 2,
+          "cache_read": 2404,
+          "cache_write": 9157,
+          "output": 2392,
+          "seconds": 28
+        }
+      ]
+    },
+    {
+      "id": "review-sd-tcp-udp-r2",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-tcp-udp",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 44311,
+      "output": 1137,
+      "minutes": 0.8,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 44311,
+          "fresh": 31895,
+          "cache_read": 12416,
+          "cache_write": 0,
+          "output": 1137,
+          "seconds": 46
+        }
+      ]
+    },
+    {
+      "id": "patch-sd-tcp-udp-r2",
+      "kind": "patch",
+      "role": "adhy-setter",
+      "target": "sd-tcp-udp",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 16169,
+      "output": 3671,
+      "minutes": 0.6,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 16169,
+          "fresh": 2,
+          "cache_read": 3579,
+          "cache_write": 12588,
+          "output": 3671,
+          "seconds": 34
+        }
+      ]
+    },
+    {
+      "id": "novice-sd-https-tls-r3",
+      "kind": "novice",
+      "role": "adhy-critic",
+      "target": "sd-https-tls",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 11787,
+      "output": 2102,
+      "minutes": 0.4,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 11787,
+          "fresh": 2,
+          "cache_read": 2404,
+          "cache_write": 9381,
+          "output": 2102,
+          "seconds": 23
+        }
+      ]
+    },
+    {
+      "id": "review-sd-https-tls-r3",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-https-tls",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 32174,
+      "output": 866,
+      "minutes": 0.6,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 32174,
+          "fresh": 32174,
+          "cache_read": 0,
+          "cache_write": 0,
+          "output": 866,
+          "seconds": 35
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-tcp-udp-r4",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-tcp-udp",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 3416,
+      "output": 380,
+      "minutes": 0.1,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-haiku-5-5",
+          "ok": true,
+          "input": 3416,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 2263,
+          "output": 380,
+          "seconds": 6
+        }
+      ]
+    },
+    {
+      "id": "review-sd-tcp-udp-r3",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-tcp-udp",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 32001,
+      "output": 1200,
+      "minutes": 0.7,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 32001,
+          "fresh": 32001,
+          "cache_read": 0,
+          "cache_write": 0,
+          "output": 1200,
+          "seconds": 39
+        }
+      ]
+    },
+    {
+      "id": "patch-sd-http-r6",
+      "kind": "patch",
+      "role": "adhy-setter",
+      "target": "sd-http",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 13554,
+      "output": 1288,
+      "minutes": 0.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 13554,
+          "fresh": 2,
+          "cache_read": 3579,
+          "cache_write": 9973,
+          "output": 1288,
+          "seconds": 13
+        }
+      ]
+    },
+    {
+      "id": "lesson-sd-client-server-r3",
+      "kind": "lesson",
+      "role": "adhy-author",
+      "target": "sd-client-server",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 38825,
+      "output": 14011,
+      "minutes": 1.8,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 38825,
+          "fresh": 2,
+          "cache_read": 4266,
+          "cache_write": 34557,
+          "output": 14011,
+          "seconds": 105
+        }
+      ]
+    },
+    {
+      "id": "patch-sd-https-tls",
+      "kind": "patch",
+      "role": "adhy-setter",
+      "target": "sd-https-tls",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 13791,
+      "output": 1035,
+      "minutes": 0.2,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 13791,
+          "fresh": 2,
+          "cache_read": 3579,
+          "cache_write": 10210,
+          "output": 1035,
+          "seconds": 11
+        }
+      ]
+    },
+    {
+      "id": "patch-sd-tcp-udp-r3",
+      "kind": "patch",
+      "role": "adhy-setter",
+      "target": "sd-tcp-udp",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 16573,
+      "output": 3521,
+      "minutes": 0.5,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 16573,
+          "fresh": 2,
+          "cache_read": 3579,
+          "cache_write": 12992,
+          "output": 3521,
+          "seconds": 29
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-https-tls-r3",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-https-tls",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 2595,
+      "output": 277,
+      "minutes": 0.1,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 2595,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 1442,
+          "output": 277,
+          "seconds": 6
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-http-r8",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-http",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 2504,
+      "output": 167,
+      "minutes": 0.1,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-haiku-5-5",
+          "ok": true,
+          "input": 2504,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 1351,
+          "output": 167,
+          "seconds": 5
+        }
+      ]
+    },
+    {
+      "id": "review-sd-https-tls-r4",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-https-tls",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 100902,
+      "output": 1434,
+      "minutes": 0.8,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 100902,
+          "fresh": 68646,
+          "cache_read": 32256,
+          "cache_write": 0,
+          "output": 1434,
+          "seconds": 50
+        }
+      ]
+    },
+    {
+      "id": "review-sd-http-r7",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-http",
+      "priority": 1,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 32143,
+      "output": 1116,
+      "minutes": 0.6,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 32143,
+          "fresh": 32143,
+          "cache_read": 0,
+          "cache_write": 0,
+          "output": 1116,
+          "seconds": 38
+        }
+      ]
+    },
+    {
+      "id": "solve-sd-tcp-udp-r5",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-tcp-udp",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 3443,
+      "output": 448,
+      "minutes": 0.1,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 3443,
+          "fresh": 2,
+          "cache_read": 1151,
+          "cache_write": 2290,
+          "output": 448,
+          "seconds": 7
+        }
+      ]
+    },
+    {
+      "id": "review-sd-tcp-udp-r4",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-tcp-udp",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 192652,
+      "output": 1804,
+      "minutes": 0.9,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 192652,
+          "fresh": 108940,
+          "cache_read": 83712,
+          "cache_write": 0,
+          "output": 1804,
+          "seconds": 51
+        }
+      ]
+    },
+    {
+      "id": "novice-sd-client-server-r3",
+      "kind": "novice",
+      "role": "adhy-critic",
+      "target": "sd-client-server",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 8425,
+      "output": 1986,
+      "minutes": 0.4,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "claude",
+          "model": "claude-opus-5-5",
+          "ok": true,
+          "input": 8425,
+          "fresh": 2,
+          "cache_read": 2404,
+          "cache_write": 6019,
+          "output": 1986,
+          "seconds": 22
+        }
+      ]
+    },
+    {
+      "id": "review-sd-client-server-r4",
+      "kind": "review",
+      "role": "adhy-critic",
+      "target": "sd-client-server",
+      "priority": 6,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 1,
+      "input": 40074,
+      "output": 1186,
+      "minutes": 0.7,
+      "per_call": [
+        {
+          "attempt": 1,
+          "vendor": "codex",
+          "model": "codex:gpt-6.1-sol",
+          "ok": true,
+          "input": 40074,
+          "fresh": 27658,
+          "cache_read": 12416,
+          "cache_write": 0,
+          "output": 1186,
+          "seconds": 43
+        }
+      ]
+    },
+    {
+      "id": "forge-sd-ip-addresses",
+      "kind": "forge",
+      "role": "adhy-setter",
+      "target": "sd-ip-addresses",
+      "priority": 0,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 0,
+      "input": 0,
+      "output": 0,
+      "minutes": 0,
+      "per_call": []
+    },
+    {
+      "id": "solve-sd-ip-addresses-r5",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "target": "sd-ip-addresses",
+      "priority": 0,
+      "state": "accepted",
+      "rejections": [],
+      "calls": 0,
+      "input": 0,
+      "output": 0,
+      "minutes": 0,
+      "per_call": []
+    }
+  ],
+  "interactive": [
+    {
+      "file": "runs/adhy-work-1.json",
+      "input": 24,
+      "cache_read": 558719,
+      "cache_write": 142414,
+      "output": 28689,
+      "jobs": [
+        "forge-sd-ip-addresses",
+        "solve-sd-ip-addresses-r5"
+      ]
+    }
+  ]
+}

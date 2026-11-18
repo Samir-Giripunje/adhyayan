@@ -130,9 +130,15 @@ export function workerStatus(worker, now) {
   const alive = worker.heartbeat && now - worker.heartbeat < HEARTBEAT_MS;
   if (worker.state === 'unavailable') return { state: 'unavailable', label: `Background stocking unavailable for ${worker.cli}`, tone: 'warn', detail: worker.message || `${worker.reason || 'headless use refused'}: stocking runs while /adhy-work is open` };
   if (worker.state === 'paused') return { state: 'paused', label: `Background stocking · paused (quota)${worker.until ? ` until ${new Date(worker.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}`, tone: 'warn', detail: worker.reason || 'quota reached; resumes at reset' };
-  if (worker.want === 'off' || worker.state === 'off') return { state: 'off', label: 'Background stocking · off', tone: 'muted', detail: 'Switched off. Stocking runs only while /adhy-work is open.' };
-  if (!alive) return { state: 'stopped', label: 'Background stocking · not running', tone: 'muted', detail: 'The worker is not running. Start it: node tools/adhy.mjs worker' };
+  if (worker.want === 'off') return { state: 'off', label: 'Background stocking · off', tone: 'muted', detail: 'Switched off. Stocking runs only while /adhy-work is open.' };
+  if (!alive || worker.state === 'off') return { state: 'stopped', label: 'Background stocking · not running', tone: 'muted', detail: 'The worker is not running. Start it: node tools/adhy.mjs worker' };
   return { state: 'on', label: `Background stocking · on · ${worker.running || 0} running`, tone: 'ok', detail: `${worker.cli} headless, your own login; stocking only` };
+}
+
+export function forgeLevels(rung, level) {
+  const r = Math.min(5, Math.max(1, rung || 2));
+  const want = level === 'harder' ? [r + 1] : level === 'mix' ? [r - 1, r, r + 1] : [r];
+  return [...new Set(want.map((x) => Math.min(5, Math.max(1, x))))];
 }
 
 export function quarantined(events) {

@@ -1,11 +1,11 @@
 {
   "state": "off",
   "want": "on",
-  "started": 1794975088107,
+  "started": 1794976262509,
   "cli": "claude",
   "critic": "codex",
   "pid": null,
-  "heartbeat": 1794975236762,
+  "heartbeat": 1794976262612,
   "running": 0,
   "bridge": null,
   "until": null,

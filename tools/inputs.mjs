@@ -165,9 +165,9 @@ export function labInputs(unitId, courseId) {
   return { ...s, rules: { ladder: ['worked', 'faded', 'scratch', 'debug', 'build'], build: 'the build stage is the capstone, reduced to a function a learner can write in browser Python (no network, no threads)', tests: '≥ 2 per exercise; Python asserts; hidden tests run on Submit', ids: 'ex-<slug>' } };
 }
 
-export function forgeInputs(topicId, { level, kinds = [], count = 5, avoid = [] }) {
+export function forgeInputs(topicId, { level, levels, kinds = [], count = 5, avoid = [] }) {
   const t = readTopic(topicId);
-  return { topic: topicDigest(t), lesson: lessonText(t), request: { level, kinds, count, use: 'set', note: 'Forge: extra practice the learner asked for; different contexts and families from the existing stock' }, avoid: avoid.map((x) => ({ family: x.family, kind: x.kind, prompt: x.prompt_md.slice(0, 140) })), exemplars: exemplars().items };
+  return { topic: topicDigest(t), lesson: lessonText(t), request: { level, ...(levels ? { levels, rule: `every item's level must be one of ${levels.join(', ')}` } : {}), kinds, count, use: 'set', note: 'Forge: extra practice the learner asked for; different contexts and families from the existing stock' }, avoid: avoid.map((x) => ({ family: x.family, kind: x.kind, prompt: x.prompt_md.slice(0, 140) })), exemplars: exemplars().items };
 }
 
 export function kcfixInputs(topicId, fixes) {

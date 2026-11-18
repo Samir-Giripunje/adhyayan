@@ -368,16 +368,72 @@ Built:
 
 Tests at this step: core 279/279 (40 new: `jobs` 9, `stockplan` 6, `referee` 7, `vstate` 4, `worker` 13, `architect` +1; the rest updated), smoke 82/82 before the step-11 walk (6 new: `queue`, 3 per theme). The smoke harness now serves `desk/queue.json` with the bridge neutralised in every test context: an early run of the queue test reached the real running worker through the live `queue.json` and switched it off (it was switched back on within a minute; no job was lost).
 
-## Notes for steps 10–11
+## Step 11 · Live vertical slice: System design (interview-focused)
 
-- **Re-run the gate after any planner, obligations, assembler or evidence change.** `node sim/gate.mjs` (≈ 40 min on 8 cores, see the step-7 table), then `node tools/adhy.mjs forecast --golden all --grid 60,90,120,180` and `--course all --grid 60,90,120,180`. `tests/core/gate.test.js` pins `admission.json` to the committed report by hash, and the embeddings forecast reproduces byte for byte. The gate needs `sim/sim.mjs` from the engine folder (read-only) and nothing else.
-- **What the gate leaves open for the user** (findings in `sim/out/GATE_REPORT.md`): see the step-7 findings. The decision rule's next fallback, one card per topic (R1), is not built; rows that fall to K = 3 at s = 0.30 are marked unvalidated.
-- **Probe pools are a P1 job at adoption.** `probeSet(model)` names the topics: System design's 8 (sd-dns, sd-ip-addresses, sd-storage-estimate, sd-estimation-method, sd-push-pull-cdn, sd-cdn, sd-cache-invalidation-ttl, sd-cache-aside) need 2 L2 `use: "placement"` items each, written to `atlas/topics/<t>/placement.json` and listed in `courses/index.json` `probe_pools`. Audits still use an unseen L2 practice item; a probe pool of 3 per topic would let the third serve the audit.
-- **The critic's author fixes** (System design f5, f6, f7, f10, f11: KC wording) must reach `adhy-author` before those lessons are written, with KC version bumps (§8.2). f8 (mocks need 55 minutes, beyond L10's 40) needs the architect to split each mock into attempt and scoring topics; f9 asks for a completion rule on case-study breadth.
-- **Curator jobs.** Pasted sheet imports carry "pending (curator)" gists and hints when no list already has the key; `adhy-curator` fills them (own words, ≤ 12-word gist, 3 hints), never statements.
-- **DSA U5 and Part A / Part B** are not built. Part B should fall due the study day after Part A (the unit's two central code topics' Lab checks), and Part A needs a recognition section of `pattern_id` items with labels hidden (S2-3: route topics + 1). This changes DSA's test timing, so re-run the gate after it.
-- **Forecasts assume unlimited stock.** For System design (all stubs) the forecast is the pace once stocked; it does not model stocking delays or quota-outs.
-- **Intake sittings.** The chip is recorded on `adopt` but Today's sitting chips still default to the remaining budget.
+The user's goal from step 3, its skeleton adopted and validated, then stocked and studied through the user's own Claude Code login. Generation was bounded to what this step needs: unit 1 (`sd-u0-request-path`, 6 topics), the probe pool (8 topics) and the critic's KC fixes.
+
+| Exit test (§16 step 11) | Command | Result | Notes |
+|---|---|---|---|
+| (a) Adopted, validated skeleton and a stocked unit 1 | `node tools/adhy.mjs validate --course system-design` · the four worker passes · `tests/smoke/slice.test.js` (adopt) | **pass, with 3 topic gaps** | 0 blocking lints, 0 schema errors, 0 G1 failures. Every U0 topic has a lesson, practice, an exit ticket and sealed forms A and B, all through G0–G3 and the novice simulation. 3 of 6 topics are `stocked`; `sd-client-server`, `sd-tcp-udp` and `sd-http` stay `drafted` with a visible G4 gap (below), so the unit itself is `drafted`. Its Lab (5 exercises) and Interview (8) and Field (3) sections are in. |
+| (b) A studied day and a real Forge set | `tests/smoke/slice.test.js` · the live Forge walk (Playwright on the real app, the worker bridge, then `/adhy-work` through `claude -p`) | **pass** | Day 0: Today planned IP addresses (15 min) + a Session Set (8 min) + hands-on 64 min; lesson → beats → exit ticket → set → Practiced. Forge "Harder" found the rung empty and offered a request; the app sent it over the bridge (`forge-sd-ip-addresses`, P0). `/adhy-work` leased it, ran the setter in a fork, then the blind solve: 10/10 items agreed with the solver, integrated as `generated`. Forge then served 5 unseen items, each badged "generated · execution-validated"; one flag quarantined an item and the next Forge left it out. |
+| (c) An eligible check completed | `tests/smoke/slice.test.js` | **pass** | Days 1–2 studied DNS (the big topic: "first topic today, ceiling waived: 4 > 3 KCs") and HTTP with their sets; the halfway check fell due after 0.2 and 0.4. On day 5 Today planned the revision sheet and the **unit test** (18 items, 22 min): "every route topic of The request path… is Practiced". Sat in the exam hall. |
+| (d) Its analysis changes Today | `tests/smoke/slice.test.js` | **pass** | HTTP's 6 items were answered wrong on purpose. Analysis: 0.2 IP addresses 4/4 → **Proven (concept)**; 0.4 DNS 8/8 → **Proven (concept)**; 0.5 HTTP 0/6 → "not proven: retest after repair". Today then planned "Repair · HTTP 12 min: contract not passed. Restudy the named beats, then a form-B retest ≥ 1 day later" and a misconception repair (cut to fit P). |
+| (e) Quota-out and an unrecoverable gap, reported honestly | the worker with a simulated CLI · the G4 gaps | **pass** | Quota-out: the real subscription cannot be driven to quota on demand, so the test fake answered with the CLI's message ("Claude AI usage limit reached\|<epoch>") against the real repo for one queued unit-2 job. The worker paused until the parsed reset (11:01), returned the job at attempt 0 ("not counted as an attempt"), and the chip and `#/queue` read "Background stocking · paused (quota) until 11:01 AM". The simulated pause and the demo job were then removed. Gap: after its initial review plus 2 repair rounds (§11.4), the Codex critic still held blocking findings on 4 topics. All four became visible gaps (`verify.json`, `queue.json`, the queue screen, a banner on the lesson with the critic's exact corrections). As the user's action I reopened each once (`adhy gap reopen`, logged in `verify.json.reopened`): `sd-https-tls` closed and is stocked; `sd-http` (2 findings), `sd-client-server` (3) and `sd-tcp-udp` (2) remain gaps. |
+| (f) The worker stocks unit 2's core during unit 1 | `node tools/adhy.mjs stock --course system-design --dry-run --no-scope --assume-practiced sd-ip-addresses,sd-dns` | **shown, not run** (budget) | With 2 of U0's 3 route topics Practiced, the stock rule queues `outline sd-u1-speed-and-apis (P5)`, then that unit's lessons and stock (no forms). The run's scope (`sd-u0-request-path,probe,kcfix`, stored in `desk/signal.json`) keeps the worker from running it. |
+| Tokens recorded | `node tools/adhy.mjs job report --course system-design --write courses/system-design/runs/stock-1.json` · `runs/adhy-work-1.json` · `runs/i13.json` | **recorded** | Per job and per call (vendor, model, fresh, cache read, cache write, output, seconds). Summary below. |
+| Edge precision | `courses/system-design/runs/edge-labels.json` (step 3) | **0.85** (unchanged) | No skeleton edges changed in this step. |
+
+**The four worker passes.** Pass 1 (53 jobs) stopped gracefully to load two Referee fixes: null-stripping, and a round counter that the rewrite had dropped, which let `sd-http` reach 4 critic reviews. Pass 2 (19 jobs) and pass 3 (42 jobs) ran on the fixed code; pass 4 (12 jobs) ran the reopened gaps. The worker never held more than 4 leases. Two jobs needed a retry (a `null` misconception and a `null` answer); none blocked.
+
+**Tokens** (126 jobs, 126 calls; Claude Opus 5.5 headless, Codex `gpt-6.1-sol` for G4):
+
+| | Claude in (fresh + cache read + cache write) | Claude out | Codex in / out | Call time |
+|---|---|---|---|---|
+| Background worker, 126 calls | 1.59M (206 + 267k + 1.33M) | 718k | 1.62M / 30k (25 reviews) | 106 + 20 min |
+| `/adhy-work` session (Forge + solve) | 701k (24 + 559k + 142k) | 28.7k | — | 4.1 min |
+| I13 confirmation (one sliced stage pass) | 40.7k | 13.3k | — | 2.0 min |
+
+| Job kind | Jobs | Claude in / out | Codex in / out |
+|---|---|---|---|
+| lesson (incl. 11 revisions) | 17 | 688k / 383k | — |
+| stock | 6 | 145k / 98k | — |
+| forms | 6 (7 calls) | 166k / 90k | — |
+| novice | 17 | 179k / 38k | — |
+| patch | 15 | 205k / 31k | — |
+| solve | 27 | 133k / 23k | — |
+| probe pool | 1 | 11k / 17k | — |
+| Interview and Field sections | 1 | 9k / 14k | — |
+| Lab | 1 | 8k / 14k | — |
+| kcfix (8 KCs) | 7 | 41k / 6k | — |
+| unit outline | 1 | 8k / 2k | — |
+| review (G4) | 25 | — | 1,622k / 30k |
+
+| Topic | Calls | Claude in / out | Codex in / out | Status |
+|---|---|---|---|---|
+| sd-client-server (std-2, optional) | 18 | 191k / 74k | 149k / 4k | gap (3) |
+| sd-ip-addresses (std-2, must) | 18 | 214k / 84k | 148k / 3k | stocked |
+| sd-tcp-udp (std-3, optional) | 18 | 211k / 93k | 445k / 5k | gap (2) |
+| sd-dns (big, must) | 16 | 319k / 178k | 326k / 3k | stocked |
+| sd-http (std-3, must) | 29 | 318k / 110k | 222k / 9k | gap (2) |
+| sd-https-tls (std-3, optional) | 16 | 261k / 125k | 332k / 5k | stocked |
+
+Against F.3's ≈ 64k per standard topic (input + output), a standard topic here cost ≈ 270–430k Claude tokens (mostly cache) plus 150–450k Codex, and output alone ran 74–125k. The lesson is the dominant cost (≈ 20–40k output each, against F.3's 7k), and every G4 round re-sends the lesson. F.3 has no line for the critic, the novice or revision rounds.
+
+**What changed because of the gates.** The KC fixes from step 3's critic reached the author first (6 KCs → v2). The G4 critic then caught real precision errors the setter, solver and novice had all passed: IPv6's chronology (designed in anticipation of exhaustion, not after it), documentation-range addresses presented as routable, "a 404 retried unchanged cannot succeed", HTTP/1.1 body framing, cookies "sent on every request", 304 with no `Location`, "TCP guarantees every byte arrives eventually", "every machine uses all OSI layers". Two of them sat in step 3's KC statements (`kc-ipv4-ipv6`, `kc-public-private-ip`); I queued them as KC fixes by hand during pass 1, and the Referee now routes KC-level findings itself (I41). The blind solver disputed 2 items (one DNS, one TCP/UDP practice item); each was patched and agreed on re-solve. The probe pool's 16 items all agreed first time. 13 patch jobs came from the critic and 11 lesson revisions from the critic and the novice.
+
+Built in this step (beyond step 10): the step-11 walk (`tests/smoke/slice.test.js`); `adhy gap reopen`; `adhy job report`; `job next --max-priority`; Forge requests that carry concrete target rungs (`forgeLevels`), with the Referee rejecting items off them (the first live request said only "harder", and the setter wrote L2–L3 items for a learner at L4: found live, fixed, tested with the fake CLI); a gap banner on lessons; empty transfer pools written with the forms, so the exam hall never probes a 404; graceful SIGTERM for the worker.
+
+Tests at this step: core 281/281 (2 new: Forge rungs), smoke 83/83 (the step-11 walk added).
+
+## Notes for the pace phase and step 12 (written at step 11)
+
+- **The planner, admission, evidence and FSRS modules are unchanged in steps 10–11.** The generator touches only `assemble`'s inputs: practice pools are filtered by quarantine in the view layer (`servableItems`), so the sim gate's inputs are unchanged. Re-run the gate after the pace phase, as before.
+- **System design U0 has 3 visible G4 gaps** (`sd-http`, `sd-client-server`, `sd-tcp-udp`); the exact findings and the critic's corrections are in each topic's `verify.json` and on the lesson banner. `node tools/adhy.mjs gap reopen <topic>` grants one more round; or the learner reads them as errata.
+- **Stocking the next unit** is one command once you want it: `node tools/adhy.mjs stock --course system-design --scope sd-u0-request-path,sd-u1-speed-and-apis,probe,kcfix` then `node tools/adhy.mjs worker`. Expect ≈ 100–180k Claude output tokens per topic at the current gate settings (lessons and their G4 revisions dominate).
+- **Transfer pools (P2) are not stocked**; `sd-ip-addresses` and `sd-dns` are Proven in the walk only, not in the user's browser. The first real proof queues them.
+- **Remaining step-3 critic items for the architect:** f8 (split each mock into attempt and scoring topics to fit L10) and f9 (a completion rule for case-study breadth).
+- **Curator jobs** (pending sheet gists and hints) have a contract (`adhy-curator`) but no job kind yet; nothing queues them.
+- **DSA U5 and Part A / Part B** are still not built (see the step-9 notes); they change test timing, so they belong with the gate re-run.
 
 ## Notes for steps 7–9 (written at step 6; steps 7–9 above address them)
 
@@ -596,6 +652,9 @@ Tests at this step: core 279/279 (40 new: `jobs` 9, `stockplan` 6, `referee` 7, 
 - **S10-19 · Ids, minutes and provenance belong to the Referee:** `<topic>/<use>-<n>` (forms `test-a<n>`), slash-free families prefixed by the topic, `est_seconds` from profiles, `origin: generated` with the job id.
 - **S10-20 · Exemplars.** Lesson and item jobs get a shape exemplar from the stocked Embeddings U1, labelled "copy the structure, never the subject".
 - **S10-21 · The run's scope** is stored in `desk/signal.json` (`--scope sd-u0-request-path,probe,kcfix`), so a bare `node tools/adhy.mjs worker` keeps the bound; a worker leases only its own course's jobs.
+- **S11-1 · Quota-out was exercised with a simulated CLI response** (the test fake's usage-limit message) against the real repo, because a real subscription cannot be driven to quota on demand. The worker's handling is the same code path as for the real CLI's message; the pause and the demo job were removed afterwards.
+- **S11-2 · The step-11 study walk is a regression test** (`tests/smoke/slice.test.js`, light theme) over the committed content, with the demo clock advanced through Settings. The live parts that need an agent (the Forge request through the bridge, `/adhy-work`) ran once and are recorded in `runs/adhy-work-1.json`; their output (10 `forge-*` items) is committed.
+- **S11-3 · "Stocked unit 1"** is read per topic: a topic with a visible G4 gap stays `drafted` (and so does its unit) even though its lesson, practice and forms passed G0–G3 and the novice simulation. The learner can study it; the banner names the disputed points.
 
 ## Spec issues
 
@@ -645,3 +704,5 @@ Tests at this step: core 279/279 (40 new: `jobs` 9, `stockplan` 6, `referee` 7, 
 - **I44 · G4's "claims checked against cited sources"** needs source text; the scout pins tables of contents only (S10-17).
 - **I45 · §11.4's repair budget is per gate, the critic's appetite is not bounded.** The Codex critic found genuine precision issues on every U0 topic (cookie scope, HTTP/1.1 framing, 304, TCP not guaranteeing delivery, routers not running layer 7). Two rounds were not enough for 4 of 6 topics; each became a visible gap until the user reopened it (S10-11).
 - **I46 · The worker's toggle lives in the browser (`Progress.settings.worker`) and in `desk/worker.json`.** §13.23 puts it only in Progress; the worker cannot read a browser's localStorage, so the bridge carries it.
+- **I47 · Forge's level (Same · Harder · Mix, §7.7) is relative to the learner's rung**, which a setter in a fresh context cannot see. The first live request said only "harder", and the setter wrote L2–L3 items for a learner already at L4. Requests now carry concrete rungs (`forgeLevels`), and the Referee rejects items off them.
+- **I48 · Interactive jobs have no token record.** `/adhy-work` runs roles in forks inside the learner's session, so the Referee sees outputs but not tokens; the session's total comes from the CLI's own result (`runs/adhy-work-1.json`).

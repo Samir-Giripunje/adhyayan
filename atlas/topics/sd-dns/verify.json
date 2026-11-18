@@ -1,0 +1,21 @@
+{
+  "novice": {
+    "ok": true,
+    "lesson": "e133f33fda9f88617bd88cb305af785a315933967303a210d3aa744dc2eec840",
+    "job": "novice-sd-dns-r3",
+    "minor": 8
+  },
+  "review": {
+    "ok": true,
+    "content": "daf86911443831baa8621e56f13f15ca452b02d3b26a871f395ccbf8bdd26411",
+    "job": "review-sd-dns-r3",
+    "warn": [
+      "Sending each fan to the right region — worked example, step 5: “At the cost of 5 times as many lookups (300 / 60 = 5)” treats an approximate cache-refresh rate as an exact lookup count. The increase depends on query frequency; a rarely requested name may require the same number of refreshes with either TTL.",
+      "What the authoritative server stores: records — CNAME worked example: “One CNAME hop means one extra lookup” implies an unavoidable additional network query. The target address may already be cached or included in the authoritative response when the server also holds that answer."
+    ]
+  },
+  "rounds": {
+    "lesson": 2,
+    "review": 3
+  }
+}

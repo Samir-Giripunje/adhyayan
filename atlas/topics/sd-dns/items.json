@@ -1,1 +1,978 @@
-[]
+[
+  {
+    "id": "sd-dns/set-1",
+    "family": "sd-dns-dns-who-returns-ip",
+    "kind": "single",
+    "scaffold": "independent",
+    "level": 1,
+    "kcs": [
+      "kc-dns-resolution"
+    ],
+    "prompt_md": "A resolver with an empty cache looks up `www.bandhub.net`. It sends queries to several servers. **Of the servers the resolver queries**, which one replies with the IP address of `www.bandhub.net`?",
+    "options": [
+      {
+        "id": "a",
+        "md": "A root server",
+        "why_md": "A root server only knows which servers handle each TLD. It replies with a referral to the `.net` servers, not an IP address for `www.bandhub.net`.",
+        "misconception": "mc-root-knows-ip"
+      },
+      {
+        "id": "b",
+        "md": "A `.net` TLD server",
+        "why_md": "The `.net` server only knows which servers are authoritative for `bandhub.net`. It replies with a referral to them.",
+        "misconception": "mc-root-knows-ip"
+      },
+      {
+        "id": "c",
+        "md": "The authoritative DNS server for `bandhub.net`",
+        "correct": true,
+        "why_md": "Right. Only the domain's authoritative server holds its records, so only it returns the IP address."
+      },
+      {
+        "id": "d",
+        "md": "One central DNS server that stores the IP address of every name",
+        "why_md": "No such server exists. The work is split across levels: root, then TLD, then the domain's authoritative server.",
+        "misconception": "mc-dns-one-server"
+      }
+    ],
+    "hints": [
+      "Read the name from right to left: root, then the TLD, then the domain. Which level holds the domain's own records?",
+      "Root and TLD servers only send referrals (\"ask these servers\"). The last server in the chain holds the answer."
+    ],
+    "solution_md": "1. The resolver asks a root server. The reply is a referral to the `.net` TLD servers.\n2. It asks a `.net` server. The reply is a referral to the authoritative servers for `bandhub.net`.\n3. It asks the `bandhub.net` authoritative server. That server holds the A record and replies with the IP address.\n\nAnswer: **the authoritative DNS server for `bandhub.net`**.",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "set",
+    "origin": "generated",
+    "seal": "public",
+    "est_seconds": 60,
+    "provenance": {
+      "origin": "generated",
+      "job": "stock-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/set-2",
+    "family": "sd-dns-dns-match-record-types",
+    "kind": "match",
+    "scaffold": "independent",
+    "level": 1,
+    "kcs": [
+      "kc-dns-records"
+    ],
+    "prompt_md": "Gigpass needs four DNS records. Match each one (name → value) to the record type that holds it.",
+    "options": [
+      {
+        "id": "l1",
+        "md": "`api.gigpass.example` → `203.0.113.55` (an IPv4 address)",
+        "why_md": "Name → IPv4 address is an A record."
+      },
+      {
+        "id": "l2",
+        "md": "`api.gigpass.example` → `2001:db8::55` (an IPv6 address)",
+        "why_md": "Name → IPv6 address is an AAAA record."
+      },
+      {
+        "id": "l3",
+        "md": "`img.gigpass.example` → `gigpass.edgecdn.example` (an alias for another name)",
+        "why_md": "Name → another name, as an alias, is a CNAME record."
+      },
+      {
+        "id": "l4",
+        "md": "`gigpass.example` → `ns1.gigpass.example` (the domain's authoritative server)",
+        "why_md": "Domain → the names of its authoritative servers is an NS record."
+      },
+      {
+        "id": "r1",
+        "md": "CNAME",
+        "why_md": "Fits the alias `img.gigpass.example` → `gigpass.edgecdn.example`."
+      },
+      {
+        "id": "r2",
+        "md": "A",
+        "why_md": "Fits `api.gigpass.example` → `203.0.113.55` (IPv4)."
+      },
+      {
+        "id": "r3",
+        "md": "NS",
+        "why_md": "Fits `gigpass.example` → `ns1.gigpass.example`, its authoritative server."
+      },
+      {
+        "id": "r4",
+        "md": "AAAA",
+        "why_md": "Fits `api.gigpass.example` → `2001:db8::55` (IPv6)."
+      }
+    ],
+    "answer": {
+      "rows": {
+        "l1": "r2",
+        "l2": "r4",
+        "l3": "r1",
+        "l4": "r3"
+      }
+    },
+    "hints": [
+      "Look at the kind of value in each row: an IPv4 address, an IPv6 address, an alias name, or an authoritative server's name.",
+      "IPv4 → A, IPv6 → AAAA, alias name → CNAME, authoritative server → NS."
+    ],
+    "solution_md": "1. `203.0.113.55` is IPv4 (four numbers with dots): **A**.\n2. `2001:db8::55` is IPv6 (hex groups with colons): **AAAA**.\n3. `gigpass.edgecdn.example` is another name used as an alias: **CNAME**.\n4. `ns1.gigpass.example` names the domain's authoritative server: **NS**.",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "set",
+    "origin": "generated",
+    "seal": "public",
+    "est_seconds": 60,
+    "provenance": {
+      "origin": "generated",
+      "job": "stock-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/set-3",
+    "family": "sd-dns-dns-ttl-minutes",
+    "kind": "numeric",
+    "scaffold": "independent",
+    "level": 1,
+    "kcs": [
+      "kc-dns-caching"
+    ],
+    "prompt_md": "A resolver caches the A record of `www.gigpass.example`. The record's TTL is **900**. For at most how many **minutes** may the resolver reuse this copy before it must ask again?",
+    "answer": {
+      "value": 15,
+      "tolerance": 0,
+      "unit": "minutes"
+    },
+    "common_wrong": [
+      {
+        "value": 900,
+        "kind": "slip",
+        "why_md": "900 is the TTL in seconds. The question asks for minutes: 900 / 60 = 15."
+      },
+      {
+        "value": 9,
+        "kind": "slip",
+        "why_md": "TTL is in seconds, not hundreds of seconds. 900 s / 60 = 15 minutes."
+      },
+      {
+        "value": 1440,
+        "kind": "misconception",
+        "tag": "mc-dns-instant",
+        "why_md": "There is no fixed one-day propagation time. A copy lives exactly as long as its TTL."
+      }
+    ],
+    "derivation": {
+      "lang": "python",
+      "code": "ttl_seconds = 900\nanswer = ttl_seconds / 60\n"
+    },
+    "hints": [
+      "TTL is the number of seconds a cached copy may be kept.",
+      "900 seconds ÷ 60 seconds per minute."
+    ],
+    "solution_md": "1. The TTL says how many **seconds** a copy may be kept: 900 s.\n2. Convert to minutes: 900 / 60 = **15 minutes**.\n3. After that the copy expires, and the next lookup asks the authoritative server again.",
+    "version": 1,
+    "class": "predict",
+    "topic": "sd-dns",
+    "use": "set",
+    "origin": "generated",
+    "seal": "public",
+    "est_seconds": 75,
+    "provenance": {
+      "origin": "generated",
+      "job": "stock-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/set-4",
+    "family": "sd-dns-dns-order-cold-lookup",
+    "kind": "order",
+    "scaffold": "independent",
+    "level": 1,
+    "kcs": [
+      "kc-dns-resolution"
+    ],
+    "prompt_md": "A laptop and its resolver have nothing cached. Put the steps of looking up `tickets.venue.org` in order.",
+    "options": [
+      {
+        "id": "a",
+        "md": "The resolver asks the `venue.org` authoritative server and gets the IP address",
+        "why_md": "Fourth: only after the `.org` referral does the resolver know which server to ask."
+      },
+      {
+        "id": "b",
+        "md": "The laptop asks its resolver for the IP address of `tickets.venue.org`",
+        "why_md": "First: the laptop doesn't walk the chain itself. It hands the job to the resolver."
+      },
+      {
+        "id": "c",
+        "md": "The resolver asks a `.org` TLD server and gets a referral to `venue.org`'s authoritative servers",
+        "why_md": "Third: the TLD server knows which servers handle `venue.org`."
+      },
+      {
+        "id": "d",
+        "md": "The resolver asks a root server and gets a referral to the `.org` servers",
+        "why_md": "Second: with an empty cache the resolver starts at the root."
+      },
+      {
+        "id": "e",
+        "md": "The resolver returns the IP address to the laptop",
+        "why_md": "Last: the resolver hands the final answer back."
+      }
+    ],
+    "answer": {
+      "sequence": [
+        "b",
+        "d",
+        "c",
+        "a",
+        "e"
+      ]
+    },
+    "hints": [
+      "The resolver walks the name from right to left: root, then TLD, then the domain.",
+      "Laptop → resolver; resolver → root → `.org` → `venue.org` authoritative; resolver → laptop."
+    ],
+    "solution_md": "1. (b) The laptop asks the resolver.\n2. (d) The resolver asks a root server: referral to `.org`.\n3. (c) It asks a `.org` server: referral to `venue.org`'s authoritative servers.\n4. (a) It asks the `venue.org` authoritative server: the IP address.\n5. (e) It returns the address to the laptop.\n\nOrder: **b, d, c, a, e**.",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "set",
+    "origin": "generated",
+    "seal": "public",
+    "est_seconds": 60,
+    "provenance": {
+      "origin": "generated",
+      "job": "stock-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/set-5",
+    "family": "sd-dns-dns-weighted-three-regions",
+    "kind": "numeric",
+    "scaffold": "independent",
+    "level": 2,
+    "kcs": [
+      "kc-dns-routing"
+    ],
+    "prompt_md": "Gigpass runs three regions and uses weighted round robin with weights **us-east 5 : eu-west 3 : ap-south 2**. Out of **40,000** DNS lookups, how many are expected to be answered with the **eu-west** address?",
+    "answer": {
+      "value": 12000,
+      "tolerance": 0,
+      "unit": "lookups"
+    },
+    "common_wrong": [
+      {
+        "value": 15000,
+        "kind": "slip",
+        "why_md": "That is 3/8: it leaves out ap-south's weight. The total weight is 5 + 3 + 2 = 10."
+      },
+      {
+        "value": 24000,
+        "kind": "slip",
+        "why_md": "That uses 3/5, eu-west's weight over us-east's. Divide by the total weight of all three, 10."
+      },
+      {
+        "value": 13333,
+        "kind": "slip",
+        "why_md": "That splits the lookups equally three ways. Weighted round robin hands out answers in proportion to the weights."
+      }
+    ],
+    "derivation": {
+      "lang": "python",
+      "code": "weights = {'us-east': 5, 'eu-west': 3, 'ap-south': 2}\nlookups = 40000\nanswer = lookups * weights['eu-west'] / sum(weights.values())\n"
+    },
+    "hints": [
+      "Each address's share is its weight divided by the sum of all weights.",
+      "Total weight = 5 + 3 + 2 = 10, so eu-west gets 3/10 of the lookups."
+    ],
+    "solution_md": "1. Total weight = 5 + 3 + 2 = 10.\n2. eu-west's share = 3 / 10.\n3. 3/10 × 40,000 = **12,000 lookups**.\n\n(Check: us-east 20,000, ap-south 8,000; 20,000 + 12,000 + 8,000 = 40,000.)",
+    "version": 1,
+    "class": "predict",
+    "topic": "sd-dns",
+    "use": "set",
+    "origin": "generated",
+    "seal": "public",
+    "est_seconds": 75,
+    "provenance": {
+      "origin": "generated",
+      "job": "stock-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/set-6",
+    "family": "sd-dns-dns-valid-record-values",
+    "kind": "multi",
+    "scaffold": "independent",
+    "level": 2,
+    "kcs": [
+      "kc-dns-records"
+    ],
+    "prompt_md": "Each record below is written as *name  type  value*. Select every record whose value is the right kind of value for its type. Select all that apply.",
+    "options": [
+      {
+        "id": "a",
+        "md": "`shop.example.com  A  203.0.113.7`",
+        "correct": true,
+        "why_md": "Correct. An A record holds an IPv4 address, and `203.0.113.7` is IPv4."
+      },
+      {
+        "id": "b",
+        "md": "`shop.example.com  AAAA  203.0.113.7`",
+        "why_md": "Wrong. AAAA holds an IPv6 address; `203.0.113.7` is IPv4, so it belongs in an A record."
+      },
+      {
+        "id": "c",
+        "md": "`media.example.com  CNAME  example.cdnhost.net`",
+        "correct": true,
+        "why_md": "Correct. A CNAME's value is another name, here the CDN's hostname."
+      },
+      {
+        "id": "d",
+        "md": "`media.example.com  CNAME  192.0.2.9`",
+        "why_md": "Wrong. A CNAME's value is always another name, never an IP address. Use an A record for an address.",
+        "misconception": "mc-cname-to-ip"
+      },
+      {
+        "id": "e",
+        "md": "`example.com  NS  ns1.example.com`",
+        "correct": true,
+        "why_md": "Correct. An NS record names one of the domain's authoritative servers."
+      },
+      {
+        "id": "f",
+        "md": "`www.example.com  A  2001:db8::7`",
+        "why_md": "Wrong. `2001:db8::7` is IPv6, which goes in an AAAA record. An A record holds IPv4."
+      }
+    ],
+    "hints": [
+      "For each type, ask what kind of value it holds: IPv4 address, IPv6 address, or a name.",
+      "A → IPv4, AAAA → IPv6, CNAME → another name, NS → an authoritative server's name. Check every row against that."
+    ],
+    "solution_md": "1. (a) A with IPv4: valid.\n2. (b) AAAA with IPv4: invalid (should be A).\n3. (c) CNAME with a name: valid.\n4. (d) CNAME with an IP address: invalid. A CNAME never holds an address.\n5. (e) NS with a server name: valid.\n6. (f) A with IPv6: invalid (should be AAAA).\n\nAnswer: **a, c, e**.",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "set",
+    "origin": "generated",
+    "seal": "public",
+    "est_seconds": 60,
+    "provenance": {
+      "origin": "generated",
+      "job": "stock-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/set-7",
+    "family": "sd-dns-dns-ar-lower-ttl-late",
+    "kind": "assert_reason",
+    "scaffold": "independent",
+    "level": 2,
+    "kcs": [
+      "kc-dns-caching"
+    ],
+    "prompt_md": "A record has TTL 3600 s. In a single edit at 10:00:00, the team lowers its TTL to 60 s **and** changes its IP address.\n\n**Assertion (A):** Some users can still be sent to the old IP address for up to about an hour after 10:00:00.\n\n**Reason (R):** Copies cached before the edit keep the TTL they were handed out with, here 3600 s.",
+    "options": [
+      {
+        "id": "a",
+        "md": "Both true; R explains A",
+        "correct": true,
+        "why_md": "Right. A copy cached just before 10:00:00 carries TTL 3600, so it can be reused until about 11:00:00. That is exactly why A happens."
+      },
+      {
+        "id": "b",
+        "md": "Both true; R does not explain A",
+        "why_md": "R is the direct cause of A: the old copies' 3600 s TTL is what keeps the old address alive for an hour."
+      },
+      {
+        "id": "c",
+        "md": "A true; R false",
+        "why_md": "R is true. The new TTL of 60 applies only to copies fetched after the edit; old copies keep their 3600 s."
+      },
+      {
+        "id": "d",
+        "md": "A false; R true",
+        "why_md": "A is true. Lowering the TTL at the moment of the change doesn't shorten copies already cached.",
+        "misconception": "mc-dns-instant"
+      }
+    ],
+    "hints": [
+      "Judge A and R separately. Which copies does the new TTL of 60 apply to?",
+      "A copy fetched at 09:59:59 got TTL 3600, so it may be reused until about 10:59:59. That is why the TTL must be lowered one old TTL ahead."
+    ],
+    "solution_md": "1. A copy fetched just before 10:00:00 was handed out with TTL 3600.\n2. Caches reuse it until fetch time + 3600 s, about 11:00:00, whatever the authoritative server now says. So A is true.\n3. R states exactly this mechanism, and it is true.\n4. R explains A. Answer: **a**. The fix is to lower the TTL at least one old TTL (3600 s) before the change.",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "set",
+    "origin": "generated",
+    "seal": "public",
+    "est_seconds": 60,
+    "provenance": {
+      "origin": "generated",
+      "job": "stock-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/set-8",
+    "family": "sd-dns-dns-count-queries-two-names",
+    "kind": "numeric",
+    "scaffold": "independent",
+    "level": 2,
+    "kcs": [
+      "kc-dns-resolution"
+    ],
+    "prompt_md": "A laptop and its resolver start with empty caches. The laptop looks up `www.festgo.org`. One minute later it looks up `api.festgo.org`. The resolver keeps the referrals it received.\n\nCount **every** query sent for both lookups together: the laptop's queries to the resolver plus the resolver's queries to other servers.",
+    "answer": {
+      "value": 6,
+      "tolerance": 0,
+      "unit": "queries"
+    },
+    "common_wrong": [
+      {
+        "value": 8,
+        "kind": "slip",
+        "why_md": "That repeats the full chain for `api.festgo.org`. The resolver remembers that `festgo.org` is served by its authoritative servers, so it skips the root and `.org`."
+      },
+      {
+        "value": 5,
+        "kind": "slip",
+        "why_md": "That forgets the laptop's own query to the resolver for the second name: 4 + (1 + 1) = 6."
+      },
+      {
+        "value": 2,
+        "kind": "slip",
+        "why_md": "That counts only the laptop's queries. The resolver's queries to root, TLD and authoritative servers count too."
+      }
+    ],
+    "derivation": {
+      "lang": "python",
+      "code": "cold = 1 + 3  # laptop->resolver, then root, .org TLD, authoritative\nwarm = 1 + 1  # laptop->resolver, then authoritative only\nanswer = cold + warm\n"
+    },
+    "hints": [
+      "Count the cold lookup like the worked example, then ask which referrals the resolver can reuse for a second name in the same domain.",
+      "Cold: 1 + 3 = 4. Second name: the resolver goes straight to the `festgo.org` authoritative server, so 1 + 1 = 2."
+    ],
+    "solution_md": "1. Cold lookup of `www.festgo.org`: laptop → resolver (1); resolver → root, → `.org` TLD, → `festgo.org` authoritative (3). Subtotal **4**.\n2. `api.festgo.org` is a different name, so nothing has its answer cached. But the resolver remembers which servers are authoritative for `festgo.org`.\n3. Laptop → resolver (1); resolver → `festgo.org` authoritative (1). Subtotal **2**.\n4. Total = 4 + 2 = **6 queries**.",
+    "version": 1,
+    "class": "predict",
+    "topic": "sd-dns",
+    "use": "set",
+    "origin": "generated",
+    "seal": "public",
+    "est_seconds": 75,
+    "provenance": {
+      "origin": "generated",
+      "job": "stock-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/set-9",
+    "family": "sd-dns-dns-pick-policy-canary",
+    "kind": "pattern_id",
+    "scaffold": "independent",
+    "level": 2,
+    "kcs": [
+      "kc-dns-routing"
+    ],
+    "prompt_md": "Gigpass opens a new ap-south region. For the first week it wants only about **5%** of DNS answers, picked without regard to where users are, to return the ap-south address, then a larger share each week. Which DNS routing policy fits?",
+    "options": [
+      {
+        "id": "a",
+        "md": "Latency-based routing",
+        "why_md": "Latency-based routing answers with whichever region is fastest from the asker's network. It can't hold ap-south to a chosen 5% share."
+      },
+      {
+        "id": "b",
+        "md": "Weighted round robin, e.g. ap-south weight 1 and the other regions weight 19 in total",
+        "correct": true,
+        "why_md": "Right. Answers are handed out in proportion to the weights: 1 / (1 + 19) = 5%. Raising ap-south's weight shifts traffic gradually."
+      },
+      {
+        "id": "c",
+        "md": "Geolocation-based routing",
+        "why_md": "Geolocation picks the region by the asker's location, so ap-south would get everyone in its assigned places, not a chosen 5% of all answers."
+      },
+      {
+        "id": "d",
+        "md": "A CNAME from `www` to an ap-south hostname",
+        "why_md": "A CNAME is a record type, not a routing policy. It would send every lookup to ap-south, not 5%."
+      }
+    ],
+    "hints": [
+      "Which policy hands out answers in fixed proportions you choose?",
+      "Location and speed decide the region in the other two policies. Only one policy is about shares."
+    ],
+    "solution_md": "1. The goal is a chosen **share** of answers (5%), regardless of location, rising over time.\n2. Weighted round robin returns each address in a fraction $w_i / \\sum_j w_j$ of answers. Weight 1 out of a total of 20 gives 5%.\n3. Latency-based and geolocation routing pick by the asker's network or location, not by a share. A CNAME is an alias, not a policy.\n\nAnswer: **weighted round robin**.",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "set",
+    "origin": "generated",
+    "seal": "public",
+    "est_seconds": 45,
+    "provenance": {
+      "origin": "generated",
+      "job": "stock-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/set-10",
+    "family": "sd-dns-dns-case-migration-plan",
+    "kind": "case",
+    "scaffold": "independent",
+    "level": 3,
+    "kcs": [
+      "kc-dns-caching"
+    ],
+    "prompt_md": "The A record for `www.gigpass.example` has **TTL 3600 s**. At **02:00 on Saturday** Gigpass will move the site from its old server to a new IP address. The goal: after 02:00, users should be sent to the old address for **at most about a minute**, and nobody should hit a dead server. It is now Friday afternoon. What's your call?",
+    "options": [
+      {
+        "id": "a",
+        "md": "At 02:00, in one edit, lower the TTL to 60 s and change the IP address. Switch the old server off at 02:01.",
+        "why_md": "Trap. Copies cached just before 02:00 still carry TTL 3600, so some users keep getting the old address until about 03:00, and they hit a dead server after 02:01.",
+        "misconception": "mc-dns-instant"
+      },
+      {
+        "id": "b",
+        "md": "By 01:00 Saturday at the latest (one old TTL ahead), lower the TTL to 60 s. At 02:00 change the IP address. Keep the old server running for a while after 02:00.",
+        "correct": true,
+        "why_md": "Best. By 02:00 every copy with the 3600 s TTL has expired, so all copies carry TTL 60 and the old address lingers at most 60 s. Keeping the old server up covers that window."
+      },
+      {
+        "id": "c",
+        "md": "Leave the TTL at 3600 s, change the IP address at 02:00, and keep the old server running until at least 03:00.",
+        "why_md": "Viable, second-best. Nobody hits a dead server, but users can be sent to the old address for up to an hour, missing the one-minute goal."
+      }
+    ],
+    "hints": [
+      "Stale window after a change ≤ the TTL that cached copies carry. What TTL will copies carry at 02:00 under each plan?",
+      "The new TTL only applies to copies fetched after it was set. Old 3600 s copies need 3600 s to expire, so lower the TTL at least an hour ahead."
+    ],
+    "solution_md": "1. Stale window after a change ≤ the TTL of the copies already cached.\n2. Plan a: copies fetched just before 02:00 have TTL 3600, so the old address lingers until about 03:00. Switching the old server off at 02:01 strands those users. **Trap.**\n3. Plan c: safe, because the old server stays up, but the stale window is up to 3600 s. **Viable, misses the goal.**\n4. Plan b: lowering the TTL by 01:00 means every 3600 s copy has expired by 02:00. After the change, copies carry TTL 60, so the stale window is ≤ 60 s, and the old server covers it. **Best.**",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "set",
+    "origin": "generated",
+    "seal": "public",
+    "est_seconds": 60,
+    "provenance": {
+      "origin": "generated",
+      "job": "stock-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/set-11",
+    "family": "sd-dns-dns-failover-window",
+    "kind": "numeric",
+    "scaffold": "independent",
+    "level": 3,
+    "kcs": [
+      "kc-dns-routing"
+    ],
+    "prompt_md": "Gigpass uses latency-based DNS routing across regions, with a **TTL of 120 s**. The ap-south region fails at 09:00:00. The DNS provider's health checks notice **45 s** later and stop returning the ap-south address. Assume all caches honour the TTL. At most, how many **seconds after the failure** can some clients still be sent to ap-south?",
+    "answer": {
+      "value": 165,
+      "tolerance": 0,
+      "unit": "s"
+    },
+    "common_wrong": [
+      {
+        "value": 120,
+        "kind": "slip",
+        "why_md": "That counts only the TTL. For the first 45 s DNS was still handing out ap-south, and a copy fetched at 09:00:44 lives another 120 s."
+      },
+      {
+        "value": 45,
+        "kind": "slip",
+        "why_md": "That counts only the detection time. Copies already cached keep sending clients to ap-south for up to one TTL afterwards."
+      },
+      {
+        "value": 75,
+        "kind": "slip",
+        "why_md": "The delays add up rather than overlap: detection time + TTL = 45 + 120."
+      }
+    ],
+    "derivation": {
+      "lang": "python",
+      "code": "detect = 45\nttl = 120\nanswer = detect + ttl\n"
+    },
+    "hints": [
+      "Failover delay ≤ detection time + TTL.",
+      "DNS stops returning ap-south at 09:00:45. A copy fetched just before that may be reused for 120 s more."
+    ],
+    "solution_md": "1. Until 09:00:45, DNS still returns ap-south (45 s detection).\n2. A copy fetched just before 09:00:45 may be reused for 120 s, until about 09:02:45.\n3. 09:02:45 − 09:00:00 = 45 + 120 = **165 s**.",
+    "version": 1,
+    "class": "predict",
+    "topic": "sd-dns",
+    "use": "set",
+    "origin": "generated",
+    "seal": "public",
+    "est_seconds": 75,
+    "provenance": {
+      "origin": "generated",
+      "job": "stock-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/set-12",
+    "family": "sd-dns-dns-geo-sees-resolver",
+    "kind": "single",
+    "scaffold": "independent",
+    "level": 3,
+    "kcs": [
+      "kc-dns-routing"
+    ],
+    "prompt_md": "Gigpass uses geolocation DNS routing: Europe → eu-west, everywhere else → us-east. A fan in Madrid has set the laptop to use a public resolver. The resolver server that handles the fan's queries is in Virginia, USA, and it does **not** attach any part of the user's address to its queries. The fan keeps getting the us-east address. What is the most likely explanation?",
+    "options": [
+      {
+        "id": "a",
+        "md": "The geolocation database places the fan's own IP address in the USA",
+        "why_md": "The authoritative server never sees the fan's IP address here. It is queried by the resolver, so it locates the resolver.",
+        "misconception": "mc-geo-user-ip"
+      },
+      {
+        "id": "b",
+        "md": "The root server picked us-east for the fan",
+        "why_md": "Root servers only send referrals to TLD servers. They don't choose regions or return Gigpass's addresses.",
+        "misconception": "mc-root-knows-ip"
+      },
+      {
+        "id": "c",
+        "md": "The authoritative server is queried by the resolver, which is in the USA, so geolocation routes to us-east",
+        "correct": true,
+        "why_md": "Right. By default the authoritative server sees only the resolver's IP address. The resolver is in Virginia, which is outside Europe, so the answer is us-east."
+      },
+      {
+        "id": "d",
+        "md": "Weighted round robin sent the fan to us-east by chance",
+        "why_md": "Gigpass uses geolocation, not weighted round robin, and the fan gets us-east every time, not by chance."
+      }
+    ],
+    "hints": [
+      "Who actually sends the query to Gigpass's authoritative server: the laptop or the resolver?",
+      "The authoritative server locates whoever asks it. Here that is a resolver in Virginia."
+    ],
+    "solution_md": "1. The laptop asks the resolver; the **resolver** asks Gigpass's authoritative server.\n2. The resolver attaches nothing about the user, so the authoritative server sees only the resolver's IP address, located in Virginia.\n3. Virginia is outside Europe, so the geolocation rule answers us-east.\n4. DNS routing picks a region per resolver, not per person. Answer: **c**.",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "set",
+    "origin": "generated",
+    "seal": "public",
+    "est_seconds": 60,
+    "provenance": {
+      "origin": "generated",
+      "job": "stock-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/set-13",
+    "family": "sd-dns-dns-fix-cname-ip",
+    "kind": "single",
+    "scaffold": "independent",
+    "level": 3,
+    "kcs": [
+      "kc-dns-records"
+    ],
+    "prompt_md": "Gigpass wants `img.gigpass.example` served by a CDN. An engineer adds:\n\n`img.gigpass.example  CNAME  192.0.2.44`\n\nThe CDN says: \"Use our hostname `gigpass.edgecdn.example`. Our IP addresses change without notice.\" Which record should Gigpass publish instead?",
+    "options": [
+      {
+        "id": "a",
+        "md": "`img.gigpass.example  AAAA  192.0.2.44`",
+        "why_md": "AAAA holds an IPv6 address, and `192.0.2.44` is IPv4. It would also break when the CDN changes its addresses."
+      },
+      {
+        "id": "b",
+        "md": "`img.gigpass.example  CNAME  gigpass.edgecdn.example`",
+        "correct": true,
+        "why_md": "Right. A CNAME's value is another name. The CDN's own DNS then supplies the current IP address, so its changes need no edit at Gigpass."
+      },
+      {
+        "id": "c",
+        "md": "Keep `img.gigpass.example  CNAME  192.0.2.44`: a CNAME can point at an IP address",
+        "why_md": "A CNAME's value is always another name, never an IP address.",
+        "misconception": "mc-cname-to-ip"
+      },
+      {
+        "id": "d",
+        "md": "`img.gigpass.example  A  192.0.2.44`",
+        "why_md": "A valid record, but it pins today's address. The CDN changes its IP addresses without notice, so images would break."
+      },
+      {
+        "id": "e",
+        "md": "`img.gigpass.example  NS  gigpass.edgecdn.example`",
+        "why_md": "NS names a domain's authoritative servers. It does not make one name an alias of another."
+      }
+    ],
+    "hints": [
+      "Two problems to solve: a CNAME's value must be a name, and the CDN's addresses keep changing.",
+      "Which record type lets the CDN's own DNS supply the current address?"
+    ],
+    "solution_md": "1. The engineer's record is invalid: a CNAME's value must be **another name**, not an IP address.\n2. An A record for `192.0.2.44` is valid but would break when the CDN moves its servers.\n3. AAAA is for IPv6 and NS names authoritative servers, so neither fits.\n4. Publish `img.gigpass.example CNAME gigpass.edgecdn.example`. The resolver follows the alias and the CDN's authoritative server returns the current address. Answer: **b**.",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "set",
+    "origin": "generated",
+    "seal": "public",
+    "est_seconds": 60,
+    "provenance": {
+      "origin": "generated",
+      "job": "stock-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/set-14",
+    "family": "sd-dns-dns-trace-cache-timeline",
+    "kind": "trace",
+    "scaffold": "independent",
+    "level": 3,
+    "kcs": [
+      "kc-dns-caching"
+    ],
+    "prompt_md": "Gigpass's A record has **TTL 300 s**. Three laptops (A, B, C) share one resolver.\n\n- Before **09:58:00** the resolver's cache is empty.\n- At **09:58:00** laptop C asks. The resolver fetches the address `old` from the authoritative server, caches it for 300 s and hands it to C.\n- At **10:00:00** Gigpass changes its address from `old` to `new` on the authoritative server.\n\nThe resolver hands out the **remaining** TTL of its copy. Each laptop caches what it gets for that long. When a copy expires, the next lookup asks the next level again.\n\nThe table lists the later lookups in time order. Fill every `?`: write `old` or `new` for the address, and a whole number of seconds for the TTL left on the laptop's copy just after the lookup.",
+    "context_md": "| time | lookup | address the laptop gets | TTL left on the laptop's copy (s) |\n|---|---|---|---|\n| 10:01:00 | laptop A asks (nothing cached on A) | ? | ? |\n| 10:03:30 | laptop B asks (nothing cached on B) | ? | ? |\n| 10:05:00 | laptop A looks the name up again | ? | ? |",
+    "answer": {
+      "cells": {
+        "0,2": "old",
+        "0,3": "120",
+        "1,2": "new",
+        "1,3": "300",
+        "2,2": "new",
+        "2,3": "210"
+      }
+    },
+    "derivation": {
+      "lang": "python",
+      "code": "def t(h, m, s=0):\n    return h * 3600 + m * 60 + s\n\nTTL = 300\nCHANGE = t(10, 0)\nres = {'fetched': t(9, 58), 'value': 'old'}\n\ndef authoritative(now):\n    return 'new' if now >= CHANGE else 'old'\n\ndef resolver(now):\n    if now >= res['fetched'] + TTL:\n        res['fetched'] = now\n        res['value'] = authoritative(now)\n    return res['value'], res['fetched'] + TTL - now\n\nlaptops = {}\n\ndef lookup(name, now):\n    c = laptops.get(name)\n    if c and now < c['expires']:\n        return c['value'], c['expires'] - now\n    v, left = resolver(now)\n    laptops[name] = {'value': v, 'expires': now + left}\n    return v, left\n\nanswer = {}\nv, l = lookup('A', t(10, 1)); answer['0,2'] = v; answer['0,3'] = str(l)\nv, l = lookup('B', t(10, 3, 30)); answer['1,2'] = v; answer['1,3'] = str(l)\nv, l = lookup('A', t(10, 5)); answer['2,2'] = v; answer['2,3'] = str(l)\n"
+    },
+    "hints": [
+      "The resolver's copy expires at fetch time + TTL. Until then it hands out the cached value with the remaining TTL. After that it asks the authoritative server again.",
+      "Resolver copy: 09:58:00 + 300 s = 10:03:00. Laptop A's first copy expires at 10:01:00 + its remaining TTL. At 10:03:30 the resolver fetches again and gets whatever the authoritative server holds then."
+    ],
+    "solution_md": "1. The resolver fetched `old` at 09:58:00, so its copy expires at 09:58:00 + 300 s = **10:03:00**.\n2. Row 1, 10:01:00, laptop A: the resolver's copy is still valid, so A gets **old** with 10:03:00 − 10:01:00 = **120 s** left. A's copy expires at 10:03:00.\n3. Row 2, 10:03:30, laptop B: the resolver's copy has expired, so the resolver asks the authoritative server, which has held `new` since 10:00:00. B gets **new** with a fresh **300 s**. The resolver's new copy expires at 10:03:30 + 300 s = 10:08:30.\n4. Row 3, 10:05:00, laptop A again: A's own copy expired at 10:03:00, so A asks the resolver. The resolver's copy is `new` with 10:08:30 − 10:05:00 = **210 s** left.\n\nNote: laptop A was sent to the old address after the change, but never later than one TTL after it.",
+    "version": 1,
+    "class": "predict",
+    "topic": "sd-dns",
+    "use": "set",
+    "origin": "generated",
+    "seal": "public",
+    "est_seconds": 75,
+    "provenance": {
+      "origin": "generated",
+      "job": "patch-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/exit-1",
+    "family": "sd-dns-dns-root-reply",
+    "kind": "single",
+    "scaffold": "independent",
+    "level": 1,
+    "kcs": [
+      "kc-dns-resolution"
+    ],
+    "prompt_md": "A resolver with an empty cache asks a root server for the IP address of `www.ticketbay.org`. What does the root server reply?",
+    "options": [
+      {
+        "id": "a",
+        "md": "The IP address of `www.ticketbay.org`",
+        "why_md": "Root servers don't know any website's address. Only the domain's authoritative server does.",
+        "misconception": "mc-root-knows-ip"
+      },
+      {
+        "id": "b",
+        "md": "A referral to the `.org` TLD servers",
+        "correct": true,
+        "why_md": "Right. A root server only knows which servers handle each TLD."
+      },
+      {
+        "id": "c",
+        "md": "A referral straight to the authoritative servers for `ticketbay.org`",
+        "why_md": "The root doesn't know which servers handle each domain. That is the `.org` TLD server's job."
+      },
+      {
+        "id": "d",
+        "md": "\"Unknown name: ask the central DNS server that stores every name\"",
+        "why_md": "There is no central server holding every name. Each level refers the resolver to the next.",
+        "misconception": "mc-dns-one-server"
+      }
+    ],
+    "hints": [
+      "What is the only thing a root server knows?",
+      "Root servers know which servers handle each TLD, such as `.org`."
+    ],
+    "solution_md": "1. A root server only knows which servers handle each top-level domain.\n2. The TLD of `www.ticketbay.org` is `org`.\n3. So the root replies with a **referral to the `.org` TLD servers**. Those refer the resolver to `ticketbay.org`'s authoritative servers, which return the IP address.",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "exit",
+    "origin": "generated",
+    "seal": "public",
+    "est_seconds": 60,
+    "provenance": {
+      "origin": "generated",
+      "job": "stock-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/exit-2",
+    "family": "sd-dns-dns-ipv6-record-type",
+    "kind": "single",
+    "scaffold": "independent",
+    "level": 1,
+    "kcs": [
+      "kc-dns-records"
+    ],
+    "prompt_md": "Which record type maps `api.ticketbay.org` to the address `2001:db8::42`?",
+    "options": [
+      {
+        "id": "a",
+        "md": "A",
+        "why_md": "An A record holds an IPv4 address. `2001:db8::42` is IPv6."
+      },
+      {
+        "id": "b",
+        "md": "CNAME",
+        "why_md": "A CNAME maps a name to another name, never to an address.",
+        "misconception": "mc-cname-to-ip"
+      },
+      {
+        "id": "c",
+        "md": "NS",
+        "why_md": "NS names a domain's authoritative servers. It doesn't hold an address."
+      },
+      {
+        "id": "d",
+        "md": "AAAA",
+        "correct": true,
+        "why_md": "Right. AAAA (\"quad-A\") maps a name to an IPv6 address."
+      }
+    ],
+    "hints": [
+      "Is `2001:db8::42` an IPv4 or an IPv6 address?",
+      "Hex groups with colons mean IPv6. Which record type holds IPv6?"
+    ],
+    "solution_md": "1. `2001:db8::42` uses hex groups and colons, so it is an **IPv6** address.\n2. A holds IPv4; AAAA holds IPv6.\n3. Answer: **AAAA**.",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "exit",
+    "origin": "generated",
+    "seal": "public",
+    "est_seconds": 60,
+    "provenance": {
+      "origin": "generated",
+      "job": "stock-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/exit-3",
+    "family": "sd-dns-dns-stale-seconds",
+    "kind": "numeric",
+    "scaffold": "independent",
+    "level": 2,
+    "kcs": [
+      "kc-dns-caching"
+    ],
+    "prompt_md": "A resolver fetches an A record with **TTL 120 s** at **14:20:00**. The record's IP address is changed on the authoritative server at **14:21:00**. For how many seconds **after the change** can this resolver keep handing out the old address?",
+    "answer": {
+      "value": 60,
+      "tolerance": 0,
+      "unit": "s"
+    },
+    "common_wrong": [
+      {
+        "value": 120,
+        "kind": "slip",
+        "why_md": "The TTL counts from when the copy was fetched (14:20:00), not from the change. It expires at 14:22:00."
+      },
+      {
+        "value": 0,
+        "kind": "misconception",
+        "tag": "mc-dns-instant",
+        "why_md": "Changing the record updates only the authoritative server. The resolver keeps its copy until the TTL runs out."
+      },
+      {
+        "value": 180,
+        "kind": "slip",
+        "why_md": "That adds the TTL to the change time. The copy expires at fetch time + TTL = 14:22:00."
+      }
+    ],
+    "derivation": {
+      "lang": "python",
+      "code": "fetch = 14*3600 + 20*60\nchange = 14*3600 + 21*60\nttl = 120\nanswer = fetch + ttl - change\n"
+    },
+    "hints": [
+      "t_expire = t_fetch + TTL.",
+      "The copy expires at 14:20:00 + 120 s = 14:22:00. How long is that after 14:21:00?"
+    ],
+    "solution_md": "1. Expiry = fetch time + TTL = 14:20:00 + 120 s = 14:22:00.\n2. The change happened at 14:21:00.\n3. 14:22:00 − 14:21:00 = **60 s** of handing out the old address.",
+    "version": 1,
+    "class": "predict",
+    "topic": "sd-dns",
+    "use": "exit",
+    "origin": "generated",
+    "seal": "public",
+    "est_seconds": 75,
+    "provenance": {
+      "origin": "generated",
+      "job": "stock-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/exit-4",
+    "family": "sd-dns-dns-weighted-two-regions",
+    "kind": "numeric",
+    "scaffold": "independent",
+    "level": 2,
+    "kcs": [
+      "kc-dns-routing"
+    ],
+    "prompt_md": "Weighted round robin is set to **us-east 1 : eu-west 3**. Out of **8,000** DNS lookups, how many are expected to be answered with the **us-east** address?",
+    "answer": {
+      "value": 2000,
+      "tolerance": 0,
+      "unit": "lookups"
+    },
+    "common_wrong": [
+      {
+        "value": 2667,
+        "kind": "slip",
+        "why_md": "That uses 1/3, the ratio of the weights. Divide by the total weight: 1 / (1 + 3) = 1/4."
+      },
+      {
+        "value": 6000,
+        "kind": "slip",
+        "why_md": "That is eu-west's share (3/4). The question asks for us-east."
+      },
+      {
+        "value": 4000,
+        "kind": "slip",
+        "why_md": "That splits equally. Weighted round robin hands out answers in proportion to the weights."
+      }
+    ],
+    "derivation": {
+      "lang": "python",
+      "code": "w_us, w_eu = 1, 3\nlookups = 8000\nanswer = lookups * w_us / (w_us + w_eu)\n"
+    },
+    "hints": [
+      "share = weight / sum of all weights.",
+      "us-east share = 1 / (1 + 3) = 1/4."
+    ],
+    "solution_md": "1. Total weight = 1 + 3 = 4.\n2. us-east share = 1/4.\n3. 1/4 × 8,000 = **2,000 lookups** (and eu-west gets 6,000).",
+    "version": 1,
+    "class": "predict",
+    "topic": "sd-dns",
+    "use": "exit",
+    "origin": "generated",
+    "seal": "public",
+    "est_seconds": 75,
+    "provenance": {
+      "origin": "generated",
+      "job": "stock-sd-dns"
+    }
+  }
+]

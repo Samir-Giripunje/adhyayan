@@ -1,1 +1,450 @@
-[]
+[
+  {
+    "id": "sd-dns/test-b1",
+    "family": "sd-dns-dns-forms-who-returns-ip",
+    "kind": "single",
+    "scaffold": "independent",
+    "level": 1,
+    "kcs": [
+      "kc-dns-resolution"
+    ],
+    "prompt_md": "A resolver with an empty cache looks up `api.ferrolabs.io`. Which server returns the final IP address?",
+    "options": [
+      {
+        "id": "a",
+        "md": "A root server",
+        "why_md": "A root server only knows which servers handle each TLD, such as `.io`. It replies with a referral.",
+        "misconception": "mc-root-knows-ip"
+      },
+      {
+        "id": "b",
+        "md": "An `.io` TLD server",
+        "why_md": "The `.io` server only knows which servers are authoritative for `ferrolabs.io`. It replies with a referral.",
+        "misconception": "mc-root-knows-ip"
+      },
+      {
+        "id": "c",
+        "md": "The authoritative server for `ferrolabs.io`",
+        "correct": true,
+        "why_md": "Right. The domain's authoritative server holds its records and returns the address."
+      },
+      {
+        "id": "d",
+        "md": "A single central DNS server that stores every name's address",
+        "why_md": "No such server exists. Each level knows only the next level down, so no one server stores every name.",
+        "misconception": "mc-dns-one-server"
+      }
+    ],
+    "hints": [
+      "Root and TLD servers answer with referrals. Which server holds the domain's own records?",
+      "Only the domain's authoritative server knows the address."
+    ],
+    "solution_md": "The resolver asks a root server (referral to `.io`), then an `.io` TLD server (referral to `ferrolabs.io`'s authoritative servers), then the authoritative server, which returns the IP address. Answer: c.",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "test",
+    "origin": "generated",
+    "seal": "sealed",
+    "form": "B",
+    "est_seconds": 60,
+    "provenance": {
+      "origin": "generated",
+      "job": "forms-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/test-b2",
+    "family": "sd-dns-dns-forms-count-warm-tld",
+    "kind": "single",
+    "scaffold": "independent",
+    "level": 2,
+    "kcs": [
+      "kc-dns-resolution"
+    ],
+    "prompt_md": "A resolver already remembers which servers handle `.io` (from an earlier lookup of a different `.io` domain), but it has nothing cached about `ferrolabs.io`. A laptop with an empty cache asks it for `api.ferrolabs.io`. How many queries are sent in total, counting the laptop's query to the resolver?",
+    "options": [
+      {
+        "id": "a",
+        "md": "1",
+        "why_md": "That counts only the laptop's query. The resolver still has to find `ferrolabs.io`'s servers and ask one of them."
+      },
+      {
+        "id": "b",
+        "md": "2",
+        "why_md": "That skips the `.io` TLD server. The resolver doesn't yet know `ferrolabs.io`'s authoritative servers, so it needs that referral first."
+      },
+      {
+        "id": "c",
+        "md": "3",
+        "correct": true,
+        "why_md": "Right. Laptop → resolver, resolver → `.io` TLD server (referral), resolver → `ferrolabs.io` authoritative (answer)."
+      },
+      {
+        "id": "d",
+        "md": "4",
+        "why_md": "That is the cold lookup. The resolver already knows the `.io` servers, so it skips the root."
+      }
+    ],
+    "hints": [
+      "The resolver skips any level whose referral it already remembers.",
+      "It knows the `.io` servers, so it starts at the TLD: laptop → resolver, then TLD, then authoritative."
+    ],
+    "solution_md": "1. Laptop → resolver.\n2. The resolver already knows the `.io` servers, so it skips the root and asks an `.io` TLD server, which refers it to `ferrolabs.io`'s authoritative servers.\n3. Resolver → authoritative server, which returns the address.\n\nTotal: 1 + 2 = **3 queries**. Answer: c.",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "test",
+    "origin": "generated",
+    "seal": "sealed",
+    "form": "B",
+    "est_seconds": 60,
+    "provenance": {
+      "origin": "generated",
+      "job": "forms-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/test-b3",
+    "family": "sd-dns-dns-forms-referral-record-type",
+    "kind": "single",
+    "scaffold": "independent",
+    "level": 1,
+    "kcs": [
+      "kc-dns-records"
+    ],
+    "prompt_md": "In its referral, an `.io` TLD server tells the resolver which servers are authoritative for `ferrolabs.io`. Which record type carries that information?",
+    "options": [
+      {
+        "id": "a",
+        "md": "A",
+        "why_md": "An A record maps a name to an IPv4 address. The referral names the domain's authoritative servers."
+      },
+      {
+        "id": "b",
+        "md": "NS",
+        "correct": true,
+        "why_md": "Right. An NS record names a domain's authoritative servers, e.g. `ferrolabs.io NS ns1.ferrolabs.io`."
+      },
+      {
+        "id": "c",
+        "md": "CNAME",
+        "why_md": "A CNAME makes one name an alias of another. It does not say which servers are in charge of a domain."
+      },
+      {
+        "id": "d",
+        "md": "AAAA",
+        "why_md": "An AAAA record maps a name to an IPv6 address, not to the domain's servers."
+      }
+    ],
+    "hints": [
+      "Which record type's value is the name of a server that holds the domain's records?",
+      "NS = name server."
+    ],
+    "solution_md": "The referral says \"`ferrolabs.io` is handled by `ns1.ferrolabs.io`…\", which is an **NS** (name server) record: domain → names of its authoritative servers. Answer: b.",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "test",
+    "origin": "generated",
+    "seal": "sealed",
+    "form": "B",
+    "est_seconds": 60,
+    "provenance": {
+      "origin": "generated",
+      "job": "forms-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/test-b4",
+    "family": "sd-dns-dns-forms-valid-records-multi",
+    "kind": "multi",
+    "scaffold": "independent",
+    "level": 2,
+    "kcs": [
+      "kc-dns-records"
+    ],
+    "prompt_md": "Ferro Labs drafts six records. A record is **valid** here if its value is the kind of value its type requires. Select all that apply.",
+    "options": [
+      {
+        "id": "a",
+        "md": "`api.ferrolabs.io  A  198.51.100.7`",
+        "correct": true,
+        "why_md": "Valid. An A record holds an IPv4 address."
+      },
+      {
+        "id": "b",
+        "md": "`api.ferrolabs.io  AAAA  2001:db8::7`",
+        "correct": true,
+        "why_md": "Valid. An AAAA record holds an IPv6 address."
+      },
+      {
+        "id": "c",
+        "md": "`cdn.ferrolabs.io  CNAME  192.0.2.9`",
+        "why_md": "Invalid. A CNAME's value must be another name, never an IP address. Use an A record for `192.0.2.9`.",
+        "misconception": "mc-cname-to-ip"
+      },
+      {
+        "id": "d",
+        "md": "`docs.ferrolabs.io  CNAME  ferrolabs.docshost.example`",
+        "correct": true,
+        "why_md": "Valid. A CNAME aliases one name to another name."
+      },
+      {
+        "id": "e",
+        "md": "`api.ferrolabs.io  A  2001:db8::7`",
+        "why_md": "Invalid. `2001:db8::7` is an IPv6 address; it belongs in an AAAA record, not an A record."
+      },
+      {
+        "id": "f",
+        "md": "`ferrolabs.io  NS  ns1.ferrolabs.io`",
+        "correct": true,
+        "why_md": "Valid. An NS record names one of the domain's authoritative servers."
+      }
+    ],
+    "hints": [
+      "For each record, check the value: IPv4 address, IPv6 address, or a name? Then check what the type needs.",
+      "A → IPv4, AAAA → IPv6, CNAME → another name, NS → an authoritative server's name."
+    ],
+    "solution_md": "a: A with IPv4 ✓. b: AAAA with IPv6 ✓. c: CNAME with an IP address ✗. d: CNAME with a name ✓. e: A with an IPv6 address ✗. f: NS with a server name ✓. Answer: a, b, d, f.",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "test",
+    "origin": "generated",
+    "seal": "sealed",
+    "form": "B",
+    "est_seconds": 60,
+    "provenance": {
+      "origin": "generated",
+      "job": "forms-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/test-b5",
+    "family": "sd-dns-dns-forms-ar-ttl-same-moment",
+    "kind": "assert_reason",
+    "scaffold": "independent",
+    "level": 2,
+    "kcs": [
+      "kc-dns-caching"
+    ],
+    "prompt_md": "**Assertion (A):** If you lower a record's TTL from 3600 s to 60 s in the same edit that changes its IP address, every cached copy of the old address is gone within 60 s.\n\n**Reason (R):** Copies already cached keep the TTL they were handed out with until they expire.",
+    "options": [
+      {
+        "id": "a",
+        "md": "Both true; R explains A",
+        "why_md": "A is false. Copies cached before the edit still carry TTL 3600, so the old address can linger for up to an hour."
+      },
+      {
+        "id": "b",
+        "md": "Both true; R does not explain A",
+        "why_md": "A is false, and R is the reason it is false: old copies keep their 3600 s TTL."
+      },
+      {
+        "id": "c",
+        "md": "A true; R false",
+        "why_md": "Both halves are reversed. R is true (cached copies keep their TTL), and that is why A is false.",
+        "misconception": "mc-dns-instant"
+      },
+      {
+        "id": "d",
+        "md": "A false; R true",
+        "correct": true,
+        "why_md": "Right. R is true, and because of it A is false: copies fetched before the edit can serve the old address for up to 3600 s."
+      }
+    ],
+    "hints": [
+      "Judge A and R separately. What TTL do copies cached before the edit carry?",
+      "They keep the old 3600 s TTL, so the stale window is up to an hour, not 60 s. Lower the TTL one old TTL ahead instead."
+    ],
+    "solution_md": "R is true: a cached copy keeps the TTL it was handed out with. So copies fetched just before the edit carry TTL 3600 and can serve the old address for up to 3600 s after the change; A is false. The fix is to lower the TTL at least 3600 s before changing the IP. Answer: d.",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "test",
+    "origin": "generated",
+    "seal": "sealed",
+    "form": "B",
+    "est_seconds": 60,
+    "provenance": {
+      "origin": "generated",
+      "job": "forms-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/test-b6",
+    "family": "sd-dns-dns-forms-remaining-ttl",
+    "kind": "single",
+    "scaffold": "independent",
+    "level": 2,
+    "kcs": [
+      "kc-dns-caching"
+    ],
+    "prompt_md": "A resolver caches a record with TTL **300 s** at 09:00:00. At 09:03:20 a laptop asks the resolver for that name and gets the cached answer. For how many seconds may the laptop's operating system keep its copy?",
+    "options": [
+      {
+        "id": "a",
+        "md": "300 s",
+        "why_md": "The resolver hands out the **remaining** TTL, not a fresh 300 s. Its copy has already aged 200 s."
+      },
+      {
+        "id": "b",
+        "md": "200 s",
+        "why_md": "200 s is how long the resolver's copy has already been cached. The laptop gets what is left."
+      },
+      {
+        "id": "c",
+        "md": "100 s",
+        "correct": true,
+        "why_md": "Right. 09:03:20 − 09:00:00 = 200 s have passed, so 300 − 200 = 100 s remain, and that is the TTL the laptop receives."
+      },
+      {
+        "id": "d",
+        "md": "0 s: an answer from a cache can't be cached again",
+        "why_md": "The OS does cache it, for the remaining TTL. Browsers, operating systems and resolvers all keep copies."
+      }
+    ],
+    "hints": [
+      "The resolver passes on the TTL its copy has left, not the original TTL.",
+      "Elapsed = 09:03:20 − 09:00:00 = 200 s. Remaining = 300 − 200."
+    ],
+    "solution_md": "The resolver's copy was fetched at 09:00:00 and expires at 09:05:00. At 09:03:20, 200 s have passed, so it hands out the remaining **100 s**. The laptop's copy therefore expires at 09:05:00 as well. Answer: c.",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "test",
+    "origin": "generated",
+    "seal": "sealed",
+    "form": "B",
+    "est_seconds": 60,
+    "provenance": {
+      "origin": "generated",
+      "job": "forms-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/test-b7",
+    "family": "sd-dns-dns-forms-match-routing-policy",
+    "kind": "match",
+    "scaffold": "independent",
+    "level": 2,
+    "kcs": [
+      "kc-dns-routing"
+    ],
+    "prompt_md": "A video platform is choosing how its authoritative DNS picks an IP address per query. Match each goal to the policy that fits it best.",
+    "options": [
+      {
+        "id": "l1",
+        "md": "Send about 5% of lookups to a brand-new region to test it, and the rest to the existing one",
+        "why_md": "Answers handed out in proportion to set weights (e.g. 1 : 19): weighted round robin."
+      },
+      {
+        "id": "l2",
+        "md": "Answer with whichever region has the shortest measured round trip from the asker's network",
+        "why_md": "Choosing by measured round-trip time: latency-based routing."
+      },
+      {
+        "id": "l3",
+        "md": "Assign each continent to a region you chose, e.g. Europe → eu-west, Asia → ap-south",
+        "why_md": "Choosing by where the asker is located: geolocation-based routing."
+      },
+      {
+        "id": "r1",
+        "md": "Weighted round robin",
+        "why_md": "Fits l1: shares follow the weights."
+      },
+      {
+        "id": "r2",
+        "md": "Latency-based",
+        "why_md": "Fits l2: the provider measures round trips to each region."
+      },
+      {
+        "id": "r3",
+        "md": "Geolocation-based",
+        "why_md": "Fits l3: the asker's country or continent decides the region."
+      },
+      {
+        "id": "r4",
+        "md": "Always return one fixed address",
+        "why_md": "Fits none: a fixed answer can neither split traffic by share nor send users to a nearer region."
+      }
+    ],
+    "answer": {
+      "rows": {
+        "l1": "r1",
+        "l2": "r2",
+        "l3": "r3"
+      }
+    },
+    "hints": [
+      "Ask what each goal is based on: a share of lookups, a measured time, or a place.",
+      "Share → weighted; measured round trip → latency-based; country or continent → geolocation."
+    ],
+    "solution_md": "A 5% test split is a share of answers → **weighted round robin** (r1). Shortest measured round trip → **latency-based** (r2). Continent → chosen region → **geolocation-based** (r3). A fixed address (r4) meets none of the goals.",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "test",
+    "origin": "generated",
+    "seal": "sealed",
+    "form": "B",
+    "est_seconds": 60,
+    "provenance": {
+      "origin": "generated",
+      "job": "forms-sd-dns"
+    }
+  },
+  {
+    "id": "sd-dns/test-b8",
+    "family": "sd-dns-dns-forms-failover-deadline",
+    "kind": "single",
+    "scaffold": "independent",
+    "level": 3,
+    "kcs": [
+      "kc-dns-routing"
+    ],
+    "prompt_md": "A ride-hailing app routes users between two regions with DNS. Its records have TTL **120 s**. At 11:00:00 the ap-south region fails. The DNS provider notices after **45 s** and stops returning ap-south's address. Assuming every cache honours the TTL, until about when may some users still be sent to ap-south?",
+    "options": [
+      {
+        "id": "a",
+        "md": "11:00:00: users are moved the moment the region fails",
+        "why_md": "DNS first needs time to notice, and cached answers then live for up to one TTL.",
+        "misconception": "mc-dns-instant"
+      },
+      {
+        "id": "b",
+        "md": "11:00:45",
+        "why_md": "That is when DNS stops handing out ap-south. Copies fetched just before then are still reused for up to 120 s."
+      },
+      {
+        "id": "c",
+        "md": "11:02:00",
+        "why_md": "That counts only the TTL from the failure. It forgets the 45 s before DNS stops returning ap-south."
+      },
+      {
+        "id": "d",
+        "md": "11:02:45",
+        "correct": true,
+        "why_md": "Right. The last ap-south answer goes out just before 11:00:45, and a copy of it can be reused until 11:00:45 + 120 s = 11:02:45."
+      }
+    ],
+    "hints": [
+      "Failover delay ≤ detection time + TTL.",
+      "DNS stops returning ap-south at 11:00:45; add one TTL of 120 s."
+    ],
+    "solution_md": "DNS stops returning ap-south at 11:00:00 + 45 s = 11:00:45. A copy fetched just before that can be reused for up to 120 s, until 11:00:45 + 120 s = **11:02:45**. That is up to 45 + 120 = 165 s after the failure. Answer: d.",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "test",
+    "origin": "generated",
+    "seal": "sealed",
+    "form": "B",
+    "est_seconds": 60,
+    "provenance": {
+      "origin": "generated",
+      "job": "forms-sd-dns"
+    }
+  }
+]

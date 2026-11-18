@@ -1,0 +1,33 @@
+{
+  "novice": {
+    "ok": true,
+    "lesson": "0ee61c2331ddd3e6caa55e1d7159b085ef143a1901a5981995a916692f18bdce",
+    "job": "novice-sd-client-server-r3",
+    "minor": 7
+  },
+  "rounds": {
+    "review": 3,
+    "lesson": 2
+  },
+  "review": {
+    "ok": false,
+    "content": "74504b41ab9c2047df2ccff44b237b900863776a6bc3f57077ec91d2530750ae",
+    "job": "review-sd-client-server-r4",
+    "blocking": [
+      "sd-client-server/test-a2: The reason and solution define all client-server communication as client-initiated request-response. This contradicts the lesson's explanation that a server can send notifications over an established connection without a new request. Fix: Change R to: \"In a request-response exchange, the client sends the request and the server processes it and returns a response.\" Keep key a. Apply the same qualification to \"Clients start every exchange\" in exit-3 and test-b2, and to the topic KC's \"initiates each request\" formulation if it is intended to exclude server push.",
+      "sd-client-server/set-10: The solution's claim \"In a two-tier design, every installed app would break\" omits the conditions the lesson explicitly requires. A table rename affects clients whose queries use that name without a compatibility mechanism; two-tier architecture alone does not imply every app breaks. Fix: Replace the final sentence with: \"In a two-tier design, installed apps whose queries use the renamed table would need updating unless the database preserves compatibility, for example through a view under the old name.\"",
+      "sd-client-server: The recap presents \"App servers needed = peak requests per second ÷ requests per second one server handles\" as a general sizing formula, but server counts must be rounded up. For example, 3,001 requests per second at 500 per server requires 7 servers, not 6.002. Fix: Change the recap formula and calculator specification to: \"Minimum app servers needed = peak requests per second divided by per-server capacity, rounded up to the next whole number.\" Add the example 3,001 ÷ 500 = 6.002, so 7 servers are needed."
+    ]
+  },
+  "reopened": [
+    {
+      "at": "2026-11-18T04:11:05.669Z",
+      "by": "user",
+      "findings": 2,
+      "note": "maintainer: the remaining findings are factual with exact fixes; one more round before the final review"
+    }
+  ],
+  "gap": [
+    "G4 critic: 3 blocking finding(s) remain after 3 reviews"
+  ]
+}

@@ -2,7 +2,7 @@ import { html, useState, useEffect, cx, Icon } from '../lib.js';
 import { useStore, emit, setSetting, now, adoption, activeCourse, getState } from '../store.js';
 import { evidenceState } from '../core/evidence.js';
 import { practicePool } from '../core/assemble.js';
-import { workerStatus, summary as queueSummary, totals } from '../core/jobs.js';
+import { workerStatus, summary as queueSummary, totals, forgeLevels } from '../core/jobs.js';
 
 let shared = null;
 const subs = new Set();
@@ -134,21 +134,23 @@ export function QueuePage() {
 
 export function ForgeRequest({ topics, level, count, kind, courseId }) {
   const q = useQueue();
+  const { derived } = useStore();
   const bridge = bridgeOf(q);
   const [sent, setSent] = useState(null);
   const t = topics[0];
   if (!t) return null;
-  const command = `node tools/adhy.mjs job add forge --course ${courseId} --topic ${t} --level ${level} --count ${count}${kind && kind !== 'surprise' ? ` --kinds ${kind}` : ''}`;
+  const levels = forgeLevels(derived.E.topics[t]?.ladder?.rung, level);
+  const command = `node tools/adhy.mjs job add forge --course ${courseId} --topic ${t} --level ${level} --levels ${levels.join(',')} --count ${count}${kind && kind !== 'surprise' ? ` --kinds ${kind}` : ''}`;
   const send = async () => {
     let job = null, error = null;
-    if (bridge) { try { job = (await post(bridge, '/request', { kind: 'forge', course: courseId, topic: t, level, count, kinds: kind && kind !== 'surprise' ? [kind] : [] })).job; await fetchQueue(); } catch (e) { error = e.message; } }
-    emit('job.request', { kind: 'forge', topic: t, level, count, kinds: kind && kind !== 'surprise' ? [kind] : [], command, ...(job ? { job } : {}) });
+    if (bridge) { try { job = (await post(bridge, '/request', { kind: 'forge', course: courseId, topic: t, level, levels, count, kinds: kind && kind !== 'surprise' ? [kind] : [] })).job; await fetchQueue(); } catch (e) { error = e.message; } }
+    emit('job.request', { kind: 'forge', topic: t, level, levels, count, kinds: kind && kind !== 'surprise' ? [kind] : [], command, ...(job ? { job } : {}) });
     setSent({ job, error });
   };
   return html`<div class="forge-request" data-testid="forge-request">
     ${sent ? sent.job ? html`<p class="small ok-text" data-testid="forge-requested">Queued as <span class="mono">${sent.job}</span> (P0, interactive). <code>/adhy-work</code> generates it; the Referee blind-solves every item before it reaches you.</p>`
       : html`<p class="small" data-testid="forge-requested">Recorded. No worker is listening${sent.error ? ` (${sent.error})` : ''}: run this, then <code>/adhy-work</code>:</p><pre class="cmd" data-testid="forge-cmd">${command}</pre><button class="btn sm" onClick=${() => navigator.clipboard?.writeText(command)}>Copy</button>`
-      : html`<button class="btn sm" data-testid="forge-request-btn" onClick=${send}><${Icon} name="spark" size=${13} /> Request ${count} generated items for ${t}</button><span class="small muted"> Generated · execution-validated · blind-solved. Quota permitting.</span>`}
+      : html`<button class="btn sm" data-testid="forge-request-btn" onClick=${send}><${Icon} name="spark" size=${13} /> Request ${count} generated items for ${t}</button><span class="small muted"> At L${levels.join('/')}. Generated · execution-validated · blind-solved. Quota permitting.</span>`}
   </div>`;
 }
 

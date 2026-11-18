@@ -14,12 +14,12 @@ function replan(log = () => {}) {
   for (const c of adoptedCourses()) plan(c, { scope: scopeFor(c, readSignal()[c].scope), log });
 }
 
-export function leaseNext({ role, background = false, by = 'adhy-work', now = Date.now() } = {}) {
+export function leaseNext({ role, background = false, by = 'adhy-work', now = Date.now(), maxPriority = 6 } = {}) {
   const jobs = loadJobs();
   const ex = expire(jobs, now);
   ex.forEach((j, i) => { if (j !== jobs[i]) saveState(j); });
   replan();
-  const pick = pickNext(loadJobs(), { now, role, background, interactive: !background });
+  const pick = pickNext(loadJobs(), { now, role, background, interactive: !background, scope: (sp) => sp.priority <= maxPriority });
   if (!pick.job) return { job: null, reason: pick.reason };
   const job = lease(pick.job, { now, by, background });
   saveState(job);
@@ -46,7 +46,7 @@ export async function jobCmd(rest, flag, has) {
   const sub = rest[0];
   const now = Date.now();
   if (sub === 'next') {
-    const r = leaseNext({ role: flag('role'), background: has('background'), by: flag('by', 'adhy-work') });
+    const r = leaseNext({ role: flag('role'), background: has('background'), by: flag('by', 'adhy-work'), maxPriority: +flag('max-priority', 6) });
     if (has('json')) console.log(JSON.stringify(r.job ? describe(r.job) : { job: null, reason: r.reason }, null, 1));
     else console.log(r.job ? `leased ${r.job.spec.id} (${r.job.spec.role}, P${r.job.spec.priority}): prompt ${describe(r.job).prompt} → write ${describe(r.job).out}, then run: ${describe(r.job).done}` : `nothing to lease: ${r.reason}`);
     return;
@@ -78,6 +78,7 @@ export async function jobCmd(rest, flag, has) {
     const w = workerStatus(readWorker(), now);
     console.log(`Adhyayan generation queue · ${w.label} · ${q.summary.queued} queued, ${q.summary.running} running, ${q.summary.validating} validating, ${q.summary.accepted} accepted, ${q.summary.blocked} blocked`);
     for (const j of jobs) console.log(`  ${row(j)}`);
+    for (const g of q.summary.gaps.filter((x) => x.kind === 'topic')) console.log(`  GAP        ${g.topic}: ${(g.findings?.length ? `${g.findings.length} critic finding(s) still blocking` : g.gap[0])} (adhy gap reopen ${g.topic})`);
     if (has('pending') && jobs.some((j) => j.state.state === 'queued')) console.log('Run /adhy-work to work through them interactively.');
     return;
   }
@@ -112,7 +113,7 @@ export async function jobCmd(rest, flag, has) {
   if (sub === 'add') {
     const kind = rest[1];
     const course = flag('course', adoptedCourses()[0] || 'system-design');
-    const r = { kind, course, topic: flag('topic'), unit: flag('unit'), priority: kind === 'forge' ? 0 : +flag('priority', 4), request: { level: flag('level', 'same'), kinds: flag('kinds') ? flag('kinds').split(',') : [], count: +flag('count', 5) } };
+    const r = { kind, course, topic: flag('topic'), unit: flag('unit'), priority: kind === 'forge' ? 0 : +flag('priority', 4), request: { level: flag('level', 'same'), ...(flag('levels') ? { levels: flag('levels').split(',').map(Number) } : {}), kinds: flag('kinds') ? flag('kinds').split(',') : [], count: +flag('count', 5) } };
     const j = enqueue({ ...materialize(r, course), now });
     writeQueue(now);
     console.log(`queued ${j.spec.id} (P${j.spec.priority}${j.spec.background_ok ? '' : ', interactive: /adhy-work runs it'})`);

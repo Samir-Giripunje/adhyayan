@@ -1,4 +1,939 @@
 {
+  "parts": [
+    {
+      "id": "p1",
+      "title": "Addresses on the request path",
+      "beats": [
+        {
+          "id": "b-ipv4-ipv6",
+          "title": "What an IP address is: IPv4 and IPv6",
+          "kcs": [
+            "kc-ipv4-ipv6"
+          ],
+          "est_minutes": 6,
+          "blocks": [
+            {
+              "id": "blk-sd-ip-addresses-01",
+              "block": {
+                "type": "prose",
+                "md": [
+                  "A fan in Berlin types `www.stubwhistle.example` and a page appears. Somewhere in between, the fan's laptop (the **client**) sent a request to a Stubwhistle machine (a **server**) and got a reply back. Messages on a network travel in small chunks called **packets**. Every packet carries two labels: *who sent it* and *where it is going*, a bit like the sender and recipient addresses on a postal envelope.",
+                  "Those labels are [[ip address]]es. An **IP address** is a number that identifies one network interface (in practice, one device's connection) so packets can be delivered to it. *IP* stands for **Internet Protocol**, the set of rules every machine on the internet follows to send packets.",
+                  "Stubwhistle's us-east edge proxy has the address `203.0.113.10`. (Stubwhistle is an invented company, so its public addresses come from ranges reserved for documentation and examples. More on that in the next beat.) Before reading further, guess how many addresses written like that can exist."
+                ]
+              }
+            },
+            {
+              "id": "blk-sd-ip-addresses-02",
+              "block": {
+                "type": "predict",
+                "question": {
+                  "id": "q-predict-ipv4-count",
+                  "kind": "mcq",
+                  "difficulty": 1,
+                  "kcs": [
+                    "kc-ipv4-ipv6"
+                  ],
+                  "prompt_md": "An address like `203.0.113.10` is four numbers, each from 0 to 255. Roughly how many different addresses of this shape exist?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "md": "About 1,000 (four numbers up to 255, so about 4 × 255)",
+                      "correct": false,
+                      "why_md": "Adding the four numbers undercounts. Each of the four positions can vary independently, so you multiply the choices instead of adding them: 256 × 256 × 256 × 256."
+                    },
+                    {
+                      "id": "b",
+                      "md": "About 4.3 billion",
+                      "correct": true,
+                      "why_md": "Right. Each position has 256 choices, and 256 × 256 × 256 × 256 = 4,294,967,296, about 4.3 billion."
+                    },
+                    {
+                      "id": "c",
+                      "md": "Unlimited: you can always add another number",
+                      "correct": false,
+                      "why_md": "The format is fixed at exactly four numbers, each from 0 to 255. A fixed format means a fixed, finite count."
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": "blk-sd-ip-addresses-03",
+              "block": {
+                "type": "rewind",
+                "title": "Bits, binary and hexadecimal in 60 seconds",
+                "md": [
+                  "A **bit** is one binary digit: 0 or 1. With **n** bits you can write $2^n$ different patterns. 1 bit gives 2 patterns, 2 bits give 4 (00, 01, 10, 11), and 8 bits give $2^8 = 256$.",
+                  "8 bits make one **byte**. One byte can hold any whole number from 0 to 255, which is 256 values.",
+                  "**Hexadecimal** (hex) is a way of writing numbers with 16 digits: 0–9, then a–f for 10–15. One hex digit stands for exactly 4 bits, because $2^4 = 16$. So `f` = 15 = binary 1111."
+                ]
+              }
+            },
+            {
+              "id": "blk-sd-ip-addresses-04",
+              "block": {
+                "type": "prose",
+                "md": [
+                  "**IPv4** (Internet Protocol version 4) addresses are **32 bits** long. Nobody wants to read 32 zeros and ones, so we split them into four 8-bit pieces called **octets** and write each octet as a number from 0 to 255, with dots in between. This is *dotted decimal*: `203.0.113.10`.",
+                  "32 bits give $2^{32} = 4{,}294{,}967{,}296$ patterns, about 4.3 billion addresses. Some of those are reserved for special uses (you'll meet several reserved ranges in the next beat). That sounded like plenty in the 1980s. It is fewer than one per person alive today, and every phone, laptop and server wants one.",
+                  "**IPv6** (Internet Protocol version 6) was designed in the 1990s because engineers could see that IPv4's limited address space was going to run out. They were right: in 2011, years after IPv6 was designed, the central pool of unassigned IPv4 blocks ran out. IPv6 addresses are **128 bits** long, written as **eight groups of four hex digits** separated by colons. Stubwhistle's us-east proxy also has the IPv6 address `2001:db8::10` (again from a range reserved for documentation). The `::` is shorthand for \"a run of groups that are all zero\". You may drop leading zeros inside a group, and you may use `::` only once per address."
+                ]
+              }
+            },
+            {
+              "id": "blk-sd-ip-addresses-05",
+              "block": {
+                "type": "worked_example",
+                "title": "Counting bits in Stubwhistle's two addresses",
+                "problem_md": "Stubwhistle's us-east proxy has IPv4 `203.0.113.10` and IPv6 `2001:db8::10`. Count the bits in each one, count how many addresses each version allows, and work out how many times bigger the IPv6 space is.",
+                "steps": [
+                  {
+                    "md": "IPv4: `203.0.113.10` has 4 octets. 4 octets × 8 bits = **32 bits**. Each octet stays between 0 and 255, so this is a valid IPv4 address.",
+                    "why_md": "One octet is one byte, and a byte holds 0–255."
+                  },
+                  {
+                    "md": "IPv4 address count: $2^{32} = 256 \\times 256 \\times 256 \\times 256 = 4{,}294{,}967{,}296 \\approx 4.3$ billion.",
+                    "why_md": "n bits give $2^n$ patterns, and $2^{32}$ is the same as $(2^8)^4$."
+                  },
+                  {
+                    "md": "IPv6: expand `2001:db8::10`. There are 3 written groups (2001, db8, 10), so `::` stands for 8 − 3 = 5 zero groups. Pad every group to 4 hex digits: `2001:0db8:0000:0000:0000:0000:0000:0010`.",
+                    "why_md": "An IPv6 address always has 8 groups once it is fully expanded."
+                  },
+                  {
+                    "md": "IPv6 bit count: 8 groups × 4 hex digits × 4 bits = **128 bits**. Address count: $2^{128} \\approx 3.4 \\times 10^{38}$.",
+                    "why_md": "Each hex digit is 4 bits."
+                  },
+                  {
+                    "md": "Ratio: $2^{128} \\div 2^{32} = 2^{128-32} = 2^{96} \\approx 7.9 \\times 10^{28}$.",
+                    "why_md": "To divide powers of the same base, subtract the exponents. The address is 4 times longer, but the space is $2^{96}$ times bigger, not 4 times bigger."
+                  }
+                ],
+                "answer_md": "IPv4 = 32 bits, about 4.3 billion addresses. IPv6 = 128 bits, about $3.4 \\times 10^{38}$ addresses, which is $2^{96}$ times as many. Every extra bit doubles the count."
+              }
+            },
+            {
+              "id": "blk-sd-ip-addresses-06",
+              "block": {
+                "type": "visual",
+                "id": "v-bits-to-addresses",
+                "widget": "calc",
+                "title": "Bits → number of addresses",
+                "params": {
+                  "inputs": [
+                    {
+                      "name": "bits",
+                      "label": "Address length in bits",
+                      "value": 8,
+                      "step": 1,
+                      "min": 1,
+                      "max": 128
+                    }
+                  ],
+                  "outputs": [
+                    {
+                      "name": "addresses",
+                      "label": "Possible addresses (2^bits)",
+                      "expr": "2^bits",
+                      "digits": 0
+                    }
+                  ]
+                },
+                "goal_md": "Feel how quickly the address count grows as you add bits, and see why going from 32 to 128 bits ends the shortage.",
+                "alt": "A calculator with one input, the address length in bits (starting at 8), and one output showing 2 to the power of that many bits, the number of possible addresses.",
+                "tasks": [
+                  {
+                    "id": "t1",
+                    "prompt": "Find the smallest bit length that gives more than 4 billion addresses.",
+                    "when": {
+                      "all": [
+                        {
+                          "var": "addresses",
+                          "op": ">",
+                          "value": 4000000000
+                        }
+                      ]
+                    },
+                    "aha_md": "32 bits: 4,294,967,296. That is IPv4, and it is fewer addresses than there are people on Earth."
+                  },
+                  {
+                    "id": "t2",
+                    "prompt": "Set the length to IPv6's size.",
+                    "when": {
+                      "all": [
+                        {
+                          "var": "bits",
+                          "op": "==",
+                          "value": 128
+                        }
+                      ]
+                    },
+                    "aha_md": "About 3.4 × 10^38. Each extra bit doubles the count, so 96 extra bits multiply it by 2^96."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "blk-sd-ip-addresses-07",
+              "block": {
+                "type": "callout",
+                "kind": "misconception",
+                "title": "4 times the bits is not 4 times the addresses",
+                "md": "IPv6 addresses are 4 times as long as IPv4 addresses (128 vs 32 bits), but the space is not 4 times bigger. Each added bit doubles the count, so the space is $2^{96}$ times bigger. Also, IPv6 was not created to make the internet faster. It was created because IPv4's limited address space was expected to run out.",
+                "misconception": "mc-ipv6-4x"
+              }
+            },
+            {
+              "id": "blk-sd-ip-addresses-08",
+              "block": {
+                "type": "check",
+                "question": {
+                  "id": "q-ipv6-ratio",
+                  "kind": "numeric",
+                  "difficulty": 2,
+                  "kcs": [
+                    "kc-ipv4-ipv6"
+                  ],
+                  "prompt_md": "IPv6 has $2^k$ times as many addresses as IPv4. What is $k$?",
+                  "answer": {
+                    "value": 96,
+                    "tolerance": 0
+                  },
+                  "options": []
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "b-public-private",
+          "title": "Public vs private addresses and NAT",
+          "kcs": [
+            "kc-public-private-ip"
+          ],
+          "est_minutes": 6,
+          "blocks": [
+            {
+              "id": "blk-sd-ip-addresses-09",
+              "block": {
+                "type": "prose",
+                "md": [
+                  "Look at Stubwhistle's address list again. The proxies have addresses like `203.0.113.10`, but the app servers are `10.0.1.11`–`10.0.1.14` and the database is `10.0.2.5`. The fan's laptop shows `192.168.1.23`. Why do these look so different? And why haven't IPv4 addresses run out even faster, with billions of laptops online?"
+                ]
+              }
+            },
+            {
+              "id": "blk-sd-ip-addresses-10",
+              "block": {
+                "type": "predict",
+                "question": {
+                  "id": "q-predict-same-address",
+                  "kind": "mcq",
+                  "difficulty": 1,
+                  "kcs": [
+                    "kc-public-private-ip"
+                  ],
+                  "prompt_md": "Two laptops in two different homes both show the address `192.168.1.5`. What happens?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "md": "A conflict: the internet can't tell them apart, so one of them stops working",
+                      "correct": false,
+                      "why_md": "That would be true if both addresses were public. `192.168.1.5` is private, so it only has to be unique inside each home network.",
+                      "misconception": "mc-private-unique"
+                    },
+                    {
+                      "id": "b",
+                      "md": "No conflict: each address only has to be unique inside its own home network",
+                      "correct": true,
+                      "why_md": "Right. Private addresses are reused in millions of networks. Each home router presents its own, different public address to the internet."
+                    },
+                    {
+                      "id": "c",
+                      "md": "The second laptop's address is changed automatically to 192.168.1.6 across the internet",
+                      "correct": false,
+                      "why_md": "Nothing coordinates home networks with each other. They don't need to coordinate, because private addresses are not routed on the public internet."
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": "blk-sd-ip-addresses-11",
+              "block": {
+                "type": "prose",
+                "md": [
+                  "A **router** is a device that forwards packets toward their destination. A **public IP address** is one the public internet's routers will carry packets to and from. Each public address is assigned to one organisation, so it is unique worldwide.",
+                  "A [[private ip address]] comes from one of three ranges that are not routed on the public internet: internet routers do not carry packets addressed to them. Any network may use those ranges internally, so the same private address is reused in millions of homes and offices. A private address only has to be unique inside its own network.",
+                  "So nobody can send packets *directly* to a private address across the public internet. Machines inside the same network can reach it. Machines in a connected private network can too, for example a laptop on a **VPN** (virtual private network: an encrypted link that joins an outside device to the private network), when routing and access rules allow it.",
+                  "The ranges are written in **CIDR notation**: `10.0.0.0/8` means \"the first 8 bits are fixed, the rest can be anything\". With `/8` the first octet is fixed (10.x.x.x). With `/16` the first two octets are fixed (192.168.x.x). With `/12` the first octet plus the top 4 bits of the second octet are fixed. For 172.16.0.0/12, that makes the second octet range from 16 to 31. The number of addresses in a block is $2^{32 - \\text{prefix}}$."
+                ]
+              }
+            },
+            {
+              "id": "blk-sd-ip-addresses-12",
+              "block": {
+                "type": "compare",
+                "title": "The three private IPv4 ranges",
+                "columns": [
+                  "CIDR block",
+                  "First address",
+                  "Last address",
+                  "Addresses"
+                ],
+                "rows": [
+                  [
+                    "10.0.0.0/8",
+                    "10.0.0.0",
+                    "10.255.255.255",
+                    "2^24 = 16,777,216"
+                  ],
+                  [
+                    "172.16.0.0/12",
+                    "172.16.0.0",
+                    "172.31.255.255",
+                    "2^20 = 1,048,576"
+                  ],
+                  [
+                    "192.168.0.0/16",
+                    "192.168.0.0",
+                    "192.168.255.255",
+                    "2^16 = 65,536"
+                  ]
+                ]
+              }
+            },
+            {
+              "id": "blk-sd-ip-addresses-13",
+              "block": {
+                "type": "callout",
+                "kind": "warning",
+                "title": "Not private does not mean publicly routable",
+                "md": "Some addresses outside the three private ranges are also never carried across the public internet. Three examples:\n\n- **Loopback**, 127.0.0.0/8: a machine uses `127.0.0.1` to talk to itself.\n- **Link-local**, 169.254.0.0/16: addresses a device gives itself when no one hands it an address. They only work on the device's own local network segment.\n- **Documentation**, 192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24 (and 2001:db8::/32 for IPv6): reserved for examples in books and docs (RFC 5737, RFC 3849).\n\nStubwhistle is invented, so its \"public\" addresses (203.0.113.10, 198.51.100.20, 2001:db8::10) are documentation placeholders. In this course they **stand in for** real public addresses. Real internet routers would not carry them.",
+                "misconception": "mc-outside-private-is-public"
+              }
+            },
+            {
+              "id": "blk-sd-ip-addresses-14",
+              "block": {
+                "type": "prose",
+                "md": [
+                  "If a private address can't be reached across the public internet, how does the fan's laptop load Stubwhistle at all? In our examples, through [[nat]], **Network Address Translation**. A NAT device (your home router, or Stubwhistle's NAT gateway) sits between a private network and the internet. When a packet leaves, the NAT device replaces the private source address with its own public address and writes the swap in a table. When the reply comes back, it looks up the table and puts the private address back. To tell many devices apart behind one public address, it also tracks a number called a **port**. Ports are coming in the transport topic.",
+                  "NAT used this way is *outbound*: the private machine starts the conversation. It is not the only bridge. Stubwhistle's edge proxy is an **application proxy**: it has a public address, accepts the fan's request, and makes its own request to a private app server on the fan's behalf.",
+                  "NAT is also why IPv4 hasn't collapsed: a whole home or office can share one public address."
+                ]
+              }
+            },
+            {
+              "id": "blk-sd-ip-addresses-15",
+              "block": {
+                "type": "visual",
+                "id": "v-nat-trip",
+                "widget": "flow",
+                "title": "One packet's round trip through NAT",
+                "params": {
+                  "steps": [
+                    {
+                      "label": "Laptop sends: from 192.168.1.23 → to 198.51.100.20",
+                      "detail_md": "The fan's laptop addresses Stubwhistle's eu-west proxy. The source is still private."
+                    },
+                    {
+                      "label": "Home router (NAT) rewrites the source to 192.0.2.44",
+                      "detail_md": "192.0.2.44 stands for the router's public address (a documentation placeholder). The router records: this flow belongs to 192.168.1.23."
+                    },
+                    {
+                      "label": "Internet routers carry the packet to 198.51.100.20",
+                      "detail_md": "In the story, 198.51.100.20 and 192.0.2.44 stand in for real public addresses, so routers forward the packet."
+                    },
+                    {
+                      "label": "Proxy replies: from 198.51.100.20 → to 192.0.2.44",
+                      "detail_md": "The proxy never sees 192.168.1.23. It answers the public address."
+                    },
+                    {
+                      "label": "Router rewrites the destination back to 192.168.1.23 and delivers",
+                      "detail_md": "It looks up its NAT table to find which device the reply is for."
+                    }
+                  ]
+                },
+                "goal_md": "Follow where the private address is swapped for the public one and back again.",
+                "alt": "A five-step flow showing a packet leaving a laptop with a private address, being rewritten by a home NAT router to a public address, reaching Stubwhistle's proxy, and the reply being translated back.",
+                "tasks": [
+                  {
+                    "id": "t1",
+                    "prompt": "Step to the moment the private address disappears from the packet.",
+                    "when": {
+                      "all": [
+                        {
+                          "var": "step",
+                          "op": "==",
+                          "value": 1
+                        }
+                      ]
+                    },
+                    "aha_md": "The NAT router swaps 192.168.1.23 for its public 192.0.2.44, so the internet only ever sees the public address."
+                  },
+                  {
+                    "id": "t2",
+                    "prompt": "Walk to the step where the reply finds its way back to the laptop.",
+                    "when": {
+                      "all": [
+                        {
+                          "var": "step",
+                          "op": "==",
+                          "value": 4
+                        }
+                      ]
+                    },
+                    "aha_md": "The router's table is the only place that knows 192.168.1.23 asked. With outbound-only NAT like this, an outside machine that starts a new conversation finds no table entry, so its packets aren't delivered to the laptop."
+                  }
+                ]
+              }
+            },
+            {
+              "id": "blk-sd-ip-addresses-16",
+              "block": {
+                "type": "worked_example",
+                "title": "Which addresses on Stubwhistle's request path are private?",
+                "problem_md": "Classify each address as private or not private: `192.168.1.23` (fan's laptop), `198.51.100.20` (eu-west proxy), `10.0.1.11` (app server), `10.0.2.5` (database), `172.20.0.1`, `172.32.0.1`. Then say where NAT happens.",
+                "steps": [
+                  {
+                    "md": "`192.168.1.23`: starts with 192.168, so it is inside 192.168.0.0/16. **Private.**",
+                    "why_md": "/16 fixes the first two octets: 192.168."
+                  },
+                  {
+                    "md": "`10.0.1.11` and `10.0.2.5`: start with 10, so they are inside 10.0.0.0/8. **Private.**",
+                    "why_md": "/8 fixes only the first octet: 10."
+                  },
+                  {
+                    "md": "`172.20.0.1`: the first octet is 172 and the second is 20, and 16 ≤ 20 ≤ 31. **Private.** `172.32.0.1`: the second octet is 32 > 31, and it is in none of the special-use ranges you met (loopback, link-local, documentation). **Public.**",
+                    "why_md": "172.16.0.0/12 covers only 172.16.x.x through 172.31.x.x, not everything that starts with 172."
+                  },
+                  {
+                    "md": "`198.51.100.20`: it is in none of the three private ranges, so it is **not private**. But it is inside 198.51.100.0/24, a documentation range, so real internet routers would not carry it. In Stubwhistle's story it is a placeholder for the proxy's real public address, the one fans' packets would be delivered to.",
+                    "why_md": "Outside the private ranges does not automatically mean publicly routable. Check the special-use ranges too."
+                  },
+                  {
+                    "md": "NAT happens twice. On the fan's side, the home router translates 192.168.1.23 to its public address. On Stubwhistle's side, the NAT gateway translates 10.0.1.11–14 when app servers call the external payment API. Inbound fan traffic doesn't use the NAT gateway: it reaches the public edge proxy, and the proxy forwards it to the private app servers.",
+                    "why_md": "Outbound NAT lets private machines start conversations. No machine on the public internet can send packets directly to 10.0.2.5, and Stubwhistle's gateway has no inbound translation set up for it."
+                  }
+                ],
+                "answer_md": "Private: 192.168.1.23, 10.0.1.11, 10.0.2.5, 172.20.0.1. Not private: 172.32.0.1 (public) and 198.51.100.20 (a documentation placeholder standing in for Stubwhistle's public proxy address). Only the proxies need public addresses. Keeping the database private means the public internet has no direct path to it. In a design interview, this is the reason you put app servers and databases in a private subnet and expose only a load balancer or proxy."
+              }
+            },
+            {
+              "id": "blk-sd-ip-addresses-17",
+              "block": {
+                "type": "callout",
+                "kind": "misconception",
+                "title": "Not every 172 address is private",
+                "md": "The private range is 172.16.0.0/12, which is **172.16.x.x to 172.31.x.x** only. So `172.15.0.1` and `172.32.0.1` are public addresses. Check the second octet.",
+                "misconception": "mc-172-all-private"
+              }
+            },
+            {
+              "id": "blk-sd-ip-addresses-18",
+              "block": {
+                "type": "check",
+                "question": {
+                  "id": "q-classify-private",
+                  "kind": "multi",
+                  "difficulty": 2,
+                  "kcs": [
+                    "kc-public-private-ip"
+                  ],
+                  "prompt_md": "Select **every** private address.",
+                  "options": [
+                    {
+                      "id": "a",
+                      "md": "10.2.3.4",
+                      "correct": true,
+                      "why_md": "It starts with 10, so it is inside 10.0.0.0/8. Private."
+                    },
+                    {
+                      "id": "b",
+                      "md": "172.20.0.1",
+                      "correct": true,
+                      "why_md": "The second octet, 20, is between 16 and 31, so it is inside 172.16.0.0/12. Private."
+                    },
+                    {
+                      "id": "c",
+                      "md": "172.32.0.1",
+                      "correct": false,
+                      "why_md": "The second octet, 32, is above 31, so it falls outside 172.16.0.0/12. Public.",
+                      "misconception": "mc-172-all-private"
+                    },
+                    {
+                      "id": "d",
+                      "md": "8.8.8.8",
+                      "correct": false,
+                      "why_md": "It is in none of the three private ranges and none of the special-use ranges, so it is public and routable on the internet."
+                    },
+                    {
+                      "id": "e",
+                      "md": "192.168.1.23",
+                      "correct": true,
+                      "why_md": "It starts with 192.168, so it is inside 192.168.0.0/16. Private: this is the fan's laptop."
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": "blk-sd-ip-addresses-19",
+              "block": {
+                "type": "check",
+                "question": {
+                  "id": "q-not-private-not-public",
+                  "kind": "mcq",
+                  "difficulty": 2,
+                  "kcs": [
+                    "kc-public-private-ip"
+                  ],
+                  "prompt_md": "Which address is **outside** all three private ranges, yet is still **not** carried across the public internet?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "md": "127.0.0.1",
+                      "correct": true,
+                      "why_md": "Right. It is in none of the private ranges, but it is in 127.0.0.0/8, the loopback range: a machine uses it to talk to itself. Not private does not mean publicly routable."
+                    },
+                    {
+                      "id": "b",
+                      "md": "8.8.8.8",
+                      "correct": false,
+                      "why_md": "It is outside the private ranges and in none of the special-use ranges, so it is a public, routable address.",
+                      "misconception": "mc-outside-private-is-public"
+                    },
+                    {
+                      "id": "c",
+                      "md": "10.1.1.1",
+                      "correct": false,
+                      "why_md": "It is not routed on the public internet, but it is inside 10.0.0.0/8, so it is not outside the private ranges."
+                    },
+                    {
+                      "id": "d",
+                      "md": "172.32.0.1",
+                      "correct": false,
+                      "why_md": "Its second octet, 32, puts it outside 172.16.0.0/12, and it is in no special-use range, so it is public."
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": "blk-sd-ip-addresses-20",
+              "block": {
+                "type": "check",
+                "question": {
+                  "id": "q-reach-db",
+                  "kind": "mcq",
+                  "difficulty": 2,
+                  "kcs": [
+                    "kc-public-private-ip"
+                  ],
+                  "prompt_md": "Stubwhistle's database is at `10.0.2.5`. Stubwhistle's NAT gateway does outbound NAT only. Can a laptop elsewhere on the public internet send packets straight to the database?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "md": "Yes, if it knows the address",
+                      "correct": false,
+                      "why_md": "Knowing the address isn't enough. Internet routers don't carry packets addressed to private ranges, and thousands of other networks also use 10.0.2.5 internally.",
+                      "misconception": "mc-private-unique"
+                    },
+                    {
+                      "id": "b",
+                      "md": "No: private addresses aren't routed on the public internet, so there is no direct path to the database",
+                      "correct": true,
+                      "why_md": "Right. Machines inside Stubwhistle's network (such as the app servers) can reach it. A connected network or VPN could too if Stubwhistle set up routing and access rules for it, but a random laptop on the internet can't. This is not a complete security plan, but it removes direct exposure."
+                    },
+                    {
+                      "id": "c",
+                      "md": "Yes, through Stubwhistle's NAT gateway",
+                      "correct": false,
+                      "why_md": "This gateway does outbound NAT: it translates conversations that private machines start. With no inbound translation configured, it has no table entry for a conversation started from outside, so it won't forward unsolicited packets to 10.0.2.5."
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "glossary": [
+    {
+      "term": "ip address",
+      "md": "A number that identifies a device's network connection so packets can be delivered to it, e.g. `203.0.113.10` (IPv4) or `2001:db8::10` (IPv6)."
+    },
+    {
+      "term": "ipv4",
+      "md": "Internet Protocol version 4. Addresses are 32 bits, written as four 0–255 numbers with dots (`203.0.113.7`), giving $2^{32}$ ≈ 4.3 billion addresses."
+    },
+    {
+      "term": "ipv6",
+      "md": "Internet Protocol version 6. Addresses are 128 bits, written as eight groups of hex digits with colons (`2001:db8::10`, where `::` stands for a run of all-zero groups). It was created because IPv4's limited address space was expected to run out."
+    },
+    {
+      "term": "private ip address",
+      "md": "An address from 10.0.0.0/8, 172.16.0.0/12 or 192.168.0.0/16. Any network may use these internally, but they are not routed on the public internet, so each one only has to be unique within its own network."
+    },
+    {
+      "term": "nat",
+      "md": "Network Address Translation. A router or gateway swaps a private source address for its public address on outgoing packets, and swaps it back on replies, using a table. Many devices can share one public address this way."
+    }
+  ],
+  "misconceptions": [
+    {
+      "id": "mc-ipv6-4x",
+      "statement": "IPv6 has 4 times as many addresses as IPv4 because its addresses are 4 times longer (or it exists to make the internet faster).",
+      "tags": [
+        "kc-ipv4-ipv6"
+      ]
+    },
+    {
+      "id": "mc-private-unique",
+      "statement": "A private IP address must be unique worldwide and can be reached from anywhere if you know it.",
+      "tags": [
+        "kc-public-private-ip"
+      ]
+    },
+    {
+      "id": "mc-172-all-private",
+      "statement": "Every address starting with 172 is private.",
+      "tags": [
+        "kc-public-private-ip"
+      ]
+    },
+    {
+      "id": "mc-outside-private-is-public",
+      "statement": "Any address outside the three private ranges is a public address that internet routers will carry.",
+      "tags": [
+        "kc-public-private-ip"
+      ]
+    }
+  ],
+  "recap": {
+    "formula": "n bits → $2^n$ addresses. IPv4: $2^{32}$ ≈ 4.3 billion. IPv6: $2^{128}$ ≈ 3.4×10^38, which is $2^{96}$ times more. A CIDR block /p holds $2^{32-p}$ addresses (a /24 holds 256, of which 254 are usable hosts).",
+    "template": "To classify an IPv4 address: 1. Does it start with 10? Private. 2. Is it 172.x with x from 16 to 31? Private. 3. Does it start with 192.168? Private. 4. Otherwise it is not private, but before calling it publicly routable, check the special-use ranges: loopback 127.x, link-local 169.254.x, documentation 192.0.2.x, 198.51.100.x and 203.0.113.x. Private addresses are not globally routed on the public internet. In our examples, private hosts start internet connections through outbound NAT; application proxies are another option. Connected private networks or VPN clients may also reach private hosts when routing and access rules allow it.",
+    "pitfall": "172.16.0.0/12 stops at 172.31.255.255, so 172.32.0.1 is public. Not private does not mean routable: 127.0.0.1 and documentation addresses like 198.51.100.20 are neither. And two devices can share a private address without conflict when they are in different networks."
+  },
+  "anticipated_doubts": [
+    {
+      "id": "d-why-255",
+      "beat": "b-ipv4-ipv6",
+      "question": "Why does each number in an IPv4 address stop at 255?",
+      "match": [
+        "why 255",
+        "max 255",
+        "256",
+        "octet",
+        "why does it stop"
+      ],
+      "answer_md": "Each of the four numbers is one **octet**, which is 8 bits. 8 bits give $2^8 = 256$ patterns, numbered 0 to 255. So `10.0.1.256` is not a valid address.",
+      "deeper_md": "The dots are only for humans. The machine sees one 32-bit number. `203.0.113.10` is just four 8-bit chunks of that number written in decimal.",
+      "bridge": {
+        "kind": "worked-example",
+        "title": "One octet, by hand",
+        "md": [
+          "8 bits, all 0: `00000000` = 0. All 1: `11111111` = 128+64+32+16+8+4+2+1 = **255**.",
+          "So one octet covers 0–255, which is 256 values, and four octets give 256⁴ = 4,294,967,296 addresses."
+        ],
+        "verify": {
+          "id": "q-br-octet",
+          "kind": "mcq",
+          "difficulty": 1,
+          "kcs": [
+            "kc-ipv4-ipv6"
+          ],
+          "prompt_md": "Which is a valid IPv4 address?",
+          "options": [
+            {
+              "id": "a",
+              "md": "10.0.1.14",
+              "correct": true,
+              "why_md": "Right. It has four octets, each between 0 and 255."
+            },
+            {
+              "id": "b",
+              "md": "10.0.1.300",
+              "correct": false,
+              "why_md": "300 doesn't fit in 8 bits, whose maximum is 255."
+            },
+            {
+              "id": "c",
+              "md": "10.0.1",
+              "correct": false,
+              "why_md": "It has only three octets. IPv4 needs four."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d-double-colon",
+      "beat": "b-ipv4-ipv6",
+      "question": "What does the :: in 2001:db8::10 mean?",
+      "match": [
+        "double colon",
+        "::",
+        "what does :: mean",
+        "ipv6 shorthand",
+        "2001:db8"
+      ],
+      "answer_md": "`::` replaces one run of all-zero groups. A full IPv6 address has 8 groups, so `2001:db8::10` (3 groups written) hides 5 zero groups: `2001:0db8:0000:0000:0000:0000:0000:0010`.",
+      "deeper_md": "You may use `::` only once per address. Otherwise you couldn't tell how many zeros each `::` stood for. Leading zeros inside a group can also be dropped: `0db8` → `db8`.",
+      "bridge": {
+        "kind": "zoom-in",
+        "title": "Counting the hidden groups",
+        "md": [
+          "Count the groups that are written, then subtract from 8: that's how many zero groups `::` hides.",
+          "`fe80::1` → 2 written groups, so 6 zero groups: `fe80:0000:0000:0000:0000:0000:0000:0001`."
+        ],
+        "verify": {
+          "id": "q-br-colon",
+          "kind": "mcq",
+          "difficulty": 2,
+          "kcs": [
+            "kc-ipv4-ipv6"
+          ],
+          "prompt_md": "How many all-zero groups does `::` hide in `2001:db8:1::5`?",
+          "options": [
+            {
+              "id": "a",
+              "md": "4",
+              "correct": true,
+              "why_md": "Right. There are 4 written groups (2001, db8, 1, 5), and 8 − 4 = 4."
+            },
+            {
+              "id": "b",
+              "md": "5",
+              "correct": false,
+              "why_md": "That would be true with 3 written groups. Here there are 4."
+            },
+            {
+              "id": "c",
+              "md": "1",
+              "correct": false,
+              "why_md": "`::` can stand for several groups. Count them: 8 minus the written groups."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d-same-address",
+      "beat": "b-public-private",
+      "question": "How can two laptops have the same address without a conflict?",
+      "match": [
+        "same address",
+        "same ip",
+        "two laptops",
+        "conflict",
+        "192.168.1.5"
+      ],
+      "answer_md": "Both addresses are **private**, so each one only has to be unique inside its own home network. On the internet, each home appears as its router's public address, and those public addresses differ.",
+      "deeper_md": "It's like room numbers: \"Room 12\" exists in thousands of hotels. The hotel's street address (the public IP) is unique, and the receptionist (NAT) knows which room to send a reply to.",
+      "bridge": {
+        "kind": "analogy",
+        "title": "Hotel rooms and street addresses",
+        "md": [
+          "Private address = room number, which is reused in every hotel. Public address = the hotel's street address, which is unique.",
+          "Mail leaves with the hotel's address on it. The front desk (NAT) remembers which room sent it and delivers the reply there."
+        ],
+        "verify": {
+          "id": "q-br-same",
+          "kind": "mcq",
+          "difficulty": 1,
+          "kcs": [
+            "kc-public-private-ip"
+          ],
+          "prompt_md": "Two offices both use 10.0.0.7 internally. What must differ for both to use the internet at the same time?",
+          "options": [
+            {
+              "id": "a",
+              "md": "Their routers' public addresses",
+              "correct": true,
+              "why_md": "Right. Public addresses are unique worldwide. Private addresses can repeat across networks."
+            },
+            {
+              "id": "b",
+              "md": "Their private addresses",
+              "correct": false,
+              "why_md": "Private addresses can repeat across different networks."
+            },
+            {
+              "id": "c",
+              "md": "Nothing: neither office can use the internet",
+              "correct": false,
+              "why_md": "They can, through NAT on their routers."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d-not-private-public",
+      "beat": "b-public-private",
+      "question": "If an address isn't in the private ranges, is it always public?",
+      "match": [
+        "always public",
+        "not private",
+        "127.0.0.1",
+        "documentation address",
+        "special use"
+      ],
+      "answer_md": "No. Not private only means it isn't in 10/8, 172.16/12 or 192.168/16. Special-use ranges such as loopback (127.0.0.0/8), link-local (169.254.0.0/16) and documentation (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24) are not carried across the public internet either.",
+      "deeper_md": "That's why Stubwhistle's addresses like 198.51.100.20 are safe to print in a course: they are reserved for examples and will never point at someone's real server. In the story they stand in for real public addresses.",
+      "bridge": {
+        "kind": "contrast",
+        "title": "Three kinds of non-public address",
+        "md": [
+          "Private (10.0.2.5): used inside real networks and reused everywhere.",
+          "Loopback (127.0.0.1): never leaves the machine. Documentation (203.0.113.10): only for examples in text."
+        ],
+        "verify": {
+          "id": "q-br-special",
+          "kind": "mcq",
+          "difficulty": 2,
+          "kcs": [
+            "kc-public-private-ip"
+          ],
+          "prompt_md": "Which address is reserved for documentation?",
+          "options": [
+            {
+              "id": "a",
+              "md": "203.0.113.10",
+              "correct": true,
+              "why_md": "Right. It is inside 203.0.113.0/24, one of the three IPv4 documentation ranges."
+            },
+            {
+              "id": "b",
+              "md": "8.8.8.8",
+              "correct": false,
+              "why_md": "That is an ordinary public address in real use."
+            },
+            {
+              "id": "c",
+              "md": "192.168.1.23",
+              "correct": false,
+              "why_md": "That is a private address from 192.168.0.0/16, not a documentation one."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d-slash-notation",
+      "beat": "b-public-private",
+      "question": "What does the /8 or /24 after an address mean?",
+      "match": [
+        "slash",
+        "/8",
+        "/24",
+        "cidr",
+        "prefix"
+      ],
+      "answer_md": "It's **CIDR notation**: the number after the slash is how many leading bits are fixed. The remaining bits vary, so the block holds $2^{32-p}$ addresses. `10.0.0.0/8` fixes 8 bits and leaves 24 free: $2^{24}$ = 16,777,216 addresses.",
+      "deeper_md": "A /24 such as 10.0.1.0/24 leaves 8 bits free, which is 256 addresses (10.0.1.0–10.0.1.255). The first and last are reserved (network and broadcast), leaving 254 usable hosts.",
+      "bridge": {
+        "kind": "worked-example",
+        "title": "Size of Stubwhistle's /16",
+        "md": [
+          "Suppose Stubwhistle's servers live in 10.0.0.0/16. 32 − 16 = 16 free bits.",
+          "$2^{16}$ = 65,536 addresses, from 10.0.0.0 to 10.0.255.255. Both 10.0.1.11 and 10.0.2.5 are inside it."
+        ],
+        "verify": {
+          "id": "q-br-cidr",
+          "kind": "numeric",
+          "difficulty": 2,
+          "kcs": [
+            "kc-public-private-ip"
+          ],
+          "prompt_md": "How many addresses does a /24 block contain in total?",
+          "answer": {
+            "value": 256,
+            "tolerance": 0
+          },
+          "options": []
+        }
+      }
+    },
+    {
+      "id": "d-ip-changes",
+      "beat": "b-public-private",
+      "question": "What if a server's public IP changes after a reboot?",
+      "match": [
+        "ip changes",
+        "dynamic ip",
+        "static ip",
+        "after reboot",
+        "clients break"
+      ],
+      "answer_md": "Clients that stored the old address break. The fix is to give public-facing machines a **static** (fixed, reserved) public address, and to have clients use a name rather than a raw address. Turning names into addresses is DNS, coming in a later topic.",
+      "deeper_md": "This is why Stubwhistle's proxies have fixed public addresses (shown in the course as the documentation placeholders 203.0.113.10 and 198.51.100.20), while app servers behind them keep private addresses that clients never see.",
+      "bridge": {
+        "kind": "contrast",
+        "title": "Dynamic vs static public address",
+        "md": [
+          "Dynamic: the provider may hand out a different address each time the machine reconnects. That's fine for a laptop, which only starts outbound requests.",
+          "Static: the address is reserved and stays put. A server needs this, because clients must find it."
+        ],
+        "verify": {
+          "id": "q-br-static",
+          "kind": "mcq",
+          "difficulty": 2,
+          "kcs": [
+            "kc-public-private-ip"
+          ],
+          "prompt_md": "Which Stubwhistle machine most needs a fixed public address?",
+          "options": [
+            {
+              "id": "a",
+              "md": "The edge proxy",
+              "correct": true,
+              "why_md": "Right. Fans' browsers must be able to find it on the internet."
+            },
+            {
+              "id": "b",
+              "md": "The PostgreSQL database",
+              "correct": false,
+              "why_md": "It has a private address and should not be reachable directly from the public internet."
+            },
+            {
+              "id": "c",
+              "md": "The fan's laptop",
+              "correct": false,
+              "why_md": "The laptop only starts outbound requests, and NAT handles the replies."
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "depth_threads": [
+    {
+      "id": "dt-cidr-subnetting",
+      "kind": "math",
+      "title": "CIDR and subnetting: splitting 10.0.0.0/16 into per-tier subnets",
+      "level": 2,
+      "status": "stub"
+    },
+    {
+      "id": "dt-nat-ports",
+      "kind": "mechanism",
+      "title": "How NAT uses port numbers to share one public address among many devices",
+      "level": 2,
+      "status": "stub"
+    },
+    {
+      "id": "dt-dual-stack",
+      "kind": "implementation",
+      "title": "Dual stack: serving IPv4 and IPv6 side by side (A and AAAA records)",
+      "level": 3,
+      "status": "stub"
+    }
+  ],
   "schema": "adhy.topic/2",
   "id": "sd-ip-addresses",
   "version": 1,
@@ -8,13 +943,13 @@
   "kcs": [
     {
       "id": "kc-ipv4-ipv6",
-      "version": 1,
-      "statement": "An IPv4 address is 32 bits (about 4.3 billion addresses, written like 203.0.113.7) and an IPv6 address is 128 bits (written in hexadecimal groups); IPv6 exists because IPv4 addresses ran out."
+      "version": 2,
+      "statement": "An IPv4 address is 32 bits (2^32, about 4.3 billion addresses, written as four decimal numbers like 203.0.113.7), and an IPv6 address is 128 bits (written as eight groups of hexadecimal digits). IPv6 was designed because IPv4's limited address space was expected to run out."
     },
     {
       "id": "kc-public-private-ip",
-      "version": 1,
-      "statement": "Public IP addresses are routable on the internet, while private ranges (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) are only routable inside a network and reach the internet through NAT."
+      "version": 2,
+      "statement": "Public IP addresses are routed on the global internet. The RFC 1918 private ranges (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) are not, so a private host usually reaches the internet through a device that has a public address, typically outbound NAT (sometimes an application proxy)."
     }
   ],
   "mode_hint": "quiz",
@@ -60,5 +995,15 @@
       "entry": "networking-fundamentals/ip-addresses"
     }
   ],
-  "status": "stub"
+  "mode": "quiz",
+  "exit_ticket": [
+    "sd-ip-addresses/exit-1",
+    "sd-ip-addresses/exit-2",
+    "sd-ip-addresses/exit-3"
+  ],
+  "status": "stocked",
+  "provenance": {
+    "origin": "generated",
+    "job": "lesson-sd-ip-addresses-r3"
+  }
 }

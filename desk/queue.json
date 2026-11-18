@@ -1,12 +1,12 @@
 {
   "schema": "adhy.queue/1",
-  "updated": 1794975236762,
+  "updated": 1794976302940,
   "summary": {
     "queued": 0,
     "leased": 0,
     "submitted": 0,
     "validating": 0,
-    "accepted": 124,
+    "accepted": 126,
     "rejected": 0,
     "blocked": 3,
     "expired": 0,
@@ -54,23 +54,73 @@
   "worker": {
     "state": "off",
     "want": "on",
-    "started": 1794975088107,
+    "started": 1794976262509,
     "cli": "claude",
     "critic": "codex",
     "pid": null,
-    "heartbeat": 1794975236762,
+    "heartbeat": 1794976262612,
     "running": 0,
     "bridge": null,
     "until": null,
     "reason": null,
     "status": {
-      "state": "off",
-      "label": "Background stocking · off",
+      "state": "stopped",
+      "label": "Background stocking · not running",
       "tone": "muted",
-      "detail": "Switched off. Stocking runs only while /adhy-work is open."
+      "detail": "The worker is not running. Start it: node tools/adhy.mjs worker"
     }
   },
   "jobs": [
+    {
+      "id": "forge-sd-ip-addresses",
+      "kind": "forge",
+      "role": "adhy-setter",
+      "course": "system-design",
+      "unit": null,
+      "topic": "sd-ip-addresses",
+      "priority": 0,
+      "state": "accepted",
+      "attempt": 0,
+      "background": false,
+      "by": "adhy-work",
+      "created": "2026-11-18T04:24:09.176Z",
+      "updated": 1794976102265,
+      "tokens": {
+        "input": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "output": 0,
+        "calls": 0,
+        "ms": 0
+      },
+      "gap": null,
+      "note": null
+    },
+    {
+      "id": "solve-sd-ip-addresses-r5",
+      "kind": "solve",
+      "role": "adhy-solver",
+      "course": "system-design",
+      "unit": null,
+      "topic": "sd-ip-addresses",
+      "priority": 0,
+      "state": "accepted",
+      "attempt": 0,
+      "background": false,
+      "by": "adhy-work",
+      "created": "2026-11-18T04:27:49.048Z",
+      "updated": 1794976102265,
+      "tokens": {
+        "input": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "output": 0,
+        "calls": 0,
+        "ms": 0
+      },
+      "gap": null,
+      "note": null
+    },
     {
       "id": "kcfix-sd-cache-invalidation-ttl",
       "kind": "kcfix",

@@ -1,0 +1,20 @@
+{
+  "novice": {
+    "ok": true,
+    "lesson": "02c51848fe6ace7c8c05816bacc80b6b068edc1e7bce177729768668b1d66b05",
+    "job": "novice-sd-ip-addresses-r3",
+    "minor": 8
+  },
+  "review": {
+    "ok": true,
+    "content": "9942149a77f75dc63ad5f9093ee15ff27c5e234eb97858265809de253fc48250",
+    "job": "review-sd-ip-addresses-r3",
+    "warn": [
+      "sd-ip-addresses (Recap): The recap introduces \u201ca /24 holds 256, of which 254 are usable hosts\u201d without teaching why two addresses are excluded. The unexplained host-count rule adds material beyond the address-count calculation taught in the lesson."
+    ]
+  },
+  "rounds": {
+    "lesson": 0,
+    "review": 3
+  }
+}

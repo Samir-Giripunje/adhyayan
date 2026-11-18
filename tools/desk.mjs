@@ -88,7 +88,7 @@ export function writeQueue(now = Date.now()) {
   const w = readWorker();
   const rows = jobs.map((j) => ({
     id: j.spec.id, kind: j.spec.kind, role: j.spec.role, course: j.spec.course || null, unit: j.spec.unit || null, topic: j.spec.topic || null,
-    priority: j.spec.priority, state: j.state.state, attempt: j.state.attempt, background: !!j.state.background, by: j.state.by || null,
+    priority: j.spec.priority, state: j.state.state, attempt: j.state.attempt, background: !!j.state.background && j.state.state !== 'queued', by: j.state.by || null,
     created: j.spec.created, updated: j.state.history.at(-1)?.at || null, tokens: totals(j.state.usage), gap: j.state.gap || null, note: j.state.state === 'blocked' ? j.state.history.at(-2)?.note || null : null,
   })).sort((a, b) => a.priority - b.priority || String(a.created).localeCompare(String(b.created)));
   const topicGaps = [...new Set(jobs.map((j) => j.spec.topic).filter(Boolean))].flatMap((t) => { const p = at('atlas', 'topics', t, 'verify.json'); if (!existsSync(p)) return []; const v = readJson(p); return v.gap ? [{ id: `topic:${t}`, kind: 'topic', topic: t, gap: v.gap, findings: v.review?.ok === false ? v.review.blocking || [] : [] }] : []; });

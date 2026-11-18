@@ -1,0 +1,30 @@
+{
+  "novice": {
+    "ok": true,
+    "lesson": "6fc13479af0770151f96c62cd18de72ae27b12941508d1850e7f7de03338aca5",
+    "job": "novice-sd-https-tls-r3",
+    "minor": 10
+  },
+  "rounds": {
+    "review": 3,
+    "lesson": 1
+  },
+  "review": {
+    "ok": true,
+    "content": "10f2a119681fe8e806f1bb61ea29d21a9216e9297ff1e4b9ebc5c54b51518867",
+    "job": "review-sd-https-tls-r4",
+    "warn": [
+      "sd-https-tls: The lesson labels signature verification as “asymmetric encryption (public-key cryptography)” and calls the comparison “The two kinds of encryption inside TLS.” Public-key cryptography includes signatures and key agreement; these operations are not themselves encryption.",
+      "sd-https-tls/set-11: The correct option and solution guarantee a full-page security warning when the handshake signature fails. Browsers can instead display a connection or protocol error; certificate warnings and invalid handshake signatures do not necessarily produce the same interface.",
+      "sd-https-tls/set-1: The keyed option says websites have users “log in over HTTP instead,” which can suggest replacing HTTPS with unencrypted HTTP. Login is application-level authentication carried inside HTTPS, alongside server authentication by TLS."
+    ]
+  },
+  "reopened": [
+    {
+      "at": "2026-11-18T04:11:05.753Z",
+      "by": "user",
+      "findings": 1,
+      "note": "maintainer: the remaining findings are factual with exact fixes; one more round before the final review"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "novice": {
+    "ok": true,
+    "lesson": "ed436c795c980a97ed3ca995e45acb0aec90e47106ba0b8298ba661cafa3fadc",
+    "job": "novice-sd-tcp-udp-r2",
+    "minor": 10
+  },
+  "rounds": {
+    "review": 3,
+    "lesson": 1
+  },
+  "review": {
+    "ok": false,
+    "content": "97edd83ebe95f9db49c329f28988f846bb5570dc25e4dbbcc4b192f508005cb0",
+    "job": "review-sd-tcp-udp-r4",
+    "blocking": [
+      "sd-tcp-udp/test-a1: Marked option (b), “Before the first byte of the file is sent, the app and the server exchange SYN, SYN-ACK and ACK,” excludes sending data with the final ACK. This contradicts set-1's correct explanation that the final ACK can carry application data. Fix: Keep (b) marked correct, but replace it with: “In an ordinary TCP handshake, the client receives SYN-ACK before sending file data; its final ACK may carry the first file bytes.” Update the solution accordingly. See [RFC 9293, §3.5](https://www.rfc-editor.org/rfc/rfc9293.html#section-3.5).",
+      "sd-tcp-udp: The lesson's “OSI ‘presentation layer’ ≠ the presentation tier” section says “every machine uses all of them.” This is false: an intermediate IP router can forward packets without processing application-layer messages, as test-a6's solution correctly acknowledges. Fix: Replace “every machine uses all of them” with “End hosts use the layers needed for their communication; intermediate devices may process only lower layers, such as an IP router forwarding packets at layer 3.”"
+    ]
+  },
+  "reopened": [
+    {
+      "at": "2026-11-18T04:11:05.831Z",
+      "by": "user",
+      "findings": 3,
+      "note": "maintainer: the remaining findings are factual with exact fixes; one more round before the final review"
+    }
+  ],
+  "gap": [
+    "G4 critic: 2 blocking finding(s) remain after 3 reviews"
+  ]
+}
