@@ -8,6 +8,7 @@ import { courseIds, loadCourseBundle, browserValidator } from '../course-loader.
 import { WIDGETS } from '../widgets.js';
 import { Empty, Modal } from './ui.js';
 import { setCtx, jumpToBridge, openTutor } from './tutor.js';
+import { PROVIDERS } from '../core/tutor.js';
 
 const TABS = [['doubts', 'Doubts'], ['mistakes', 'Mistakes'], ['notes', 'Notes'], ['bridges', 'Bridges'], ['progress', 'Save & sync'], ['contract', 'Swarm contract']];
 
@@ -29,6 +30,7 @@ export function NotebookPage({ tab = 'doubts' }) {
   </div>`;
 }
 
+const tutorLine = (d) => [PROVIDERS[d.provider]?.label, d.model, d.usage && `${((d.usage.input || 0) + (d.usage.cache_read || 0) + (d.usage.cache_write || 0) + (d.usage.output || 0)).toLocaleString()} tokens`].filter(Boolean).join(' · ');
 const where = (c, content) => [content.topics[c?.topic]?.title, c?.layer && LAYER_META[c.layer]?.short, c?.beatTitle || c?.section].filter(Boolean).join(' › ');
 
 function Doubts() {
@@ -40,9 +42,9 @@ function Doubts() {
     <div class="seg">${['all', 'open', 'resolved'].map((x) => html`<button class=${cx('seg-btn', f === x && 'on')} onClick=${() => setF(x)}>${x}</button>`)}</div>
     <ul class="doubt-list">${list.map((d) => html`<li class=${cx('doubt-item', d.status)}>
       <div class="di-head"><span class=${cx('status-dot', d.status)}></span><b>${d.text || 'Explain the highlighted text'}</b><span class="grow"></span><small>${relTime(d.t, t)}</small></div>
-      <div class="small muted">${where(d.ctx, content)}${d.matched ? ' · matched an anticipated doubt' : ' · fallback answer'}</div>
+      <div class="small muted">${where(d.ctx, content)}${d.mocked === false ? ` · ${tutorLine(d)}` : d.matched ? ' · matched an anticipated doubt' : ' · fallback answer'}${d.disagrees ? ' · disagrees with the lesson' : ''}</div>
       ${d.ctx?.selection && html`<blockquote class="sel-quote">${d.ctx.selection}</blockquote>`}
-      <details><summary>Tutor's answer (mocked)</summary><${Md} src=${d.answer} />${d.deeper && html`<${Md} src=${d.deeper} />`}</details>
+      <details><summary>Tutor's answer${d.mocked === false ? '' : ' (mocked)'}</summary><${Md} src=${d.answer || '_No answer yet._'} />${d.deeper && html`<${Md} src=${d.deeper} />`}${(d.turns || []).map((x) => html`<p class="small"><b>Follow-up:</b> ${x.q}</p><${Md} src=${x.a || '_No answer yet._'} />`)}</details>
       <div class="btn-row">
         ${d.bridge ? html`<button class="btn sm" onClick=${() => jumpToBridge(derived.bridges[d.bridge].block)}><${Icon} name="bridge" size=${13} /> View bridge${derived.bridges[d.bridge].verified ? ' (holds)' : ''}</button>` : d.status === 'open' && html`<button class="btn sm" onClick=${() => openTutor({})}>Continue in tutor</button>`}
         ${d.status === 'open' && html`<button class="btn ghost sm" onClick=${() => emit('doubt_resolve', { doubt: d.id, by: 'self', topic: d.topic })}>Mark resolved</button>`}

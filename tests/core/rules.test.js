@@ -33,3 +33,26 @@ test('proof opens only on a later calendar day than Practiced', () => {
   assert.equal(proofAvailability(d, content.primary, T0).open, false);
   assert.equal(proofAvailability(d, content.primary, T0 + DAY_MS).open, true);
 });
+
+test('doubt history: a live answer, its follow-ups, provider, model and summed tokens; old mocked doubts stay mocked', () => {
+  const base = { t: T0, topic: content.primary };
+  const d = fold([
+    { ...base, type: 'doubt', id: 'd-old', text: 'old', ctx: {}, answer: 'mock', matched: null },
+    { ...base, type: 'doubt', id: 'd1', text: 'Why?', ctx: { beat: 'b' }, answer: null, mocked: false, provider: 'claude', model: null },
+    { ...base, type: 'doubt_reply', doubt: 'd1', turn: 0, answer: 'Because.', mocked: false, provider: 'claude', model: 'claude-opus-5-5', usage: { input: 10, cache_read: 100, output: 20 }, latency_ms: 4000, thread: 'claude:s-1', disagrees: true },
+    { ...base, type: 'doubt_ask', doubt: 'd1', text: 'And then?' },
+    { ...base, type: 'doubt_reply', doubt: 'd1', turn: 1, answer: 'Then this.', mocked: false, provider: 'claude', model: 'claude-opus-5-5', usage: { input: 5, cache_read: 200, output: 10 }, thread: 'claude:s-1' },
+    { ...base, type: 'doubt_ask', doubt: 'd1', text: 'Quota?' },
+    { ...base, type: 'doubt_reply', doubt: 'd1', turn: 2, answer: 'mocked fallback', mocked: true, provider: 'claude', reason: 'usage limit reached' },
+  ], content);
+  assert.equal(d.doubts[0].mocked, true);
+  const x = d.doubts[1];
+  assert.equal(x.answer, 'Because.');
+  assert.equal(x.mocked, false);
+  assert.equal(x.model, 'claude-opus-5-5');
+  assert.equal(x.thread, 'claude:s-1');
+  assert.equal(x.disagrees, true);
+  assert.deepEqual(x.usage, { input: 15, cache_read: 300, output: 30 });
+  assert.deepEqual(x.turns.map((y) => [y.q, y.a, y.mocked]), [['And then?', 'Then this.', false], ['Quota?', 'mocked fallback', true]]);
+  assert.equal(x.turns[1].reason, 'usage limit reached');
+});

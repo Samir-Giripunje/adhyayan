@@ -1,4 +1,5 @@
 import { DAY_MS, clamp } from './util.js';
+import { sumUsage } from './tutor.js';
 
 export const RULES_VERSION = 'strata-core@1';
 export const LAYERS = ['basics', 'intermediate', 'advanced', 'hands-on', 'interview', 'real-world'];
@@ -265,7 +266,24 @@ function apply(d, ev, content) {
       break;
     }
     case 'doubt': {
-      d.doubts.push({ id: ev.id, t, ctx: ev.ctx, text: ev.text, answer: ev.answer, matched: ev.matched, status: 'open', mocked: true, topic: ev.topic });
+      d.doubts.push({ id: ev.id, t, ctx: ev.ctx, text: ev.text, answer: ev.answer ?? null, matched: ev.matched, status: 'open', mocked: ev.mocked ?? true, topic: ev.topic, provider: ev.provider || null, model: ev.model || null, turns: [], usage: null });
+      break;
+    }
+    case 'doubt_ask': {
+      const x = d.doubts.find((y) => y.id === ev.doubt);
+      if (x) x.turns.push({ q: ev.text, a: null, t });
+      break;
+    }
+    case 'doubt_reply': {
+      const x = d.doubts.find((y) => y.id === ev.doubt);
+      if (!x) break;
+      const turn = ev.turn ? x.turns[ev.turn - 1] : null;
+      const reply = { mocked: !!ev.mocked, provider: ev.provider || null, model: ev.model || null, effort: ev.effort || null, latency_ms: ev.latency_ms ?? null, reason: ev.reason || null };
+      if (turn) Object.assign(turn, { a: ev.answer, ...reply, usage: ev.usage ? { ...ev.usage } : null });
+      else Object.assign(x, { answer: ev.answer, matched: ev.matched ?? x.matched, ...reply });
+      if (ev.thread) x.thread = ev.thread;
+      if (ev.disagrees) x.disagrees = true;
+      if (ev.usage) x.usage = sumUsage(x.usage, ev.usage);
       break;
     }
     case 'doubt_followup': {

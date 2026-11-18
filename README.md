@@ -4,13 +4,24 @@ A local-first study platform prototype, evolved from Strata (`prototypes/opus/`)
 `council/ADHYAYAN_SPEC.md` (v0.4.1). Build progress and exit-test results: [BUILD_LOG.md](BUILD_LOG.md).
 
 ```bash
-python3 -m http.server 8000      # from this folder, then open http://localhost:8000
-npm install                      # once: playwright@1.48.2 (uses the cached chromium-1140)
+npm install                      # once: playwright, ajv, and the two tutor SDKs (pinned)
+npm start                        # app + tutor bridge; open the URL it prints (http://127.0.0.1:8741/)
 npm run test:core                # node --test over tests/core/
 npm run test:smoke               # one Playwright smoke test per screen, light and dark
 ```
 
 No build step: plain ES modules plus pinned CDN libraries. The first load needs the network.
+Any static server still works (`python3 -m http.server 8741`), but then the tutor is offline and answers are mocked.
+Progress lives in the browser's localStorage, which is per origin: keep the same host and port (`npm start -- --port N` to change it).
+
+**The tutor ("Raise a doubt").** `npm start` runs the static server and a local bridge (`bridge/server.mjs`, 127.0.0.1:8765, per-launch bearer token that only the app's own origin can read, Origin and Host checked). It answers through your own subscriptions, never an API key:
+
+| Provider | Uses | Connect it |
+|---|---|---|
+| Claude | `@anthropic-ai/claude-agent-sdk` 0.3.325 (bundles Claude Code 2.1.325), tool-less: `tools: []`, no settings, MCP or skills, `dontAsk` | `claude`, then `/login` |
+| Codex | `@openai/codex-sdk` 0.170.0, read-only sandbox, approvals `never`, web search, shell, apps, plugins and your MCP servers switched off | `codex login` |
+
+Settings → **AI tutor** shows which are connected, and you pick one provider, its model (the CLI's own list; default = the CLI default) and effort. Only that provider is used for doubts, follow-ups and "Patch the lesson here". If it is not connected or out of quota, the window says so, offers a one-click switch, and answers with the labelled mock. During a test or check nothing reaches the tutor: the window is hidden and the bridge refuses any request with an open attempt or item data. Endpoints: `GET /health`, `POST /doubt` (SSE), `POST /doubt/:thread/followup` (SSE, resumes the session), `POST /bridge-patch` (a `block_bridge` validated against `topic-schema.json`). `node tools/tutor-e2e.mjs` re-runs the real end-to-end check (a few calls per connected provider).
 
 | Path | What |
 |---|---|
@@ -35,5 +46,5 @@ No build step: plain ES modules plus pinned CDN libraries. The first load needs 
 | `desk/` (step 10) | `jobs/<id>/{spec.json, state.json, inputs/, out/, staged/}` (gitignored) · `queue.json` and `worker.json` (what the header chip and `#/queue` read) · skills: all 14 `adhy-*` contracts, including `/adhy-work` and a `SessionStart` hook that lists pending jobs. The Referee (`tools/referee.mjs`) owns ids and runs G0–G6 before anything reaches `atlas/`. |
 | `tests/golden/` | Embeddings, ML and DSA compile inputs with `course.json`, `sketch.json` and `expect.json`. ML and DSA are authored from `tools/golden/{ml,dsa}.mjs` by `node tools/golden/author.mjs`. |
 
-Everything marked **MOCK** on screen (tutor answers, interview judging, sealing) is a prototype stand-in.
+Everything marked **MOCK** on screen (interview judging, sealing, and tutor answers when the tutor is offline) is a prototype stand-in.
 Strata's own docs (`DESIGN.md`, `AUTHORING.md`) describe the base this grew from.

@@ -12,6 +12,7 @@ import { PracticePage, ReviewPage, LabPage } from './views/practice.js';
 import { StartPaper, ExamHall, AnalysisPage, RevisionPage } from './views/exam.js';
 import { NotebookPage } from './views/notebook.js';
 import { TutorPanel, SelectionToolbar, termPopoverHandler } from './views/tutor.js';
+import { TutorSettings } from './views/tutor-settings.js';
 import { Modal, Ring } from './views/ui.js';
 import { loadCourses } from './course-loader.js';
 import { CoursesPage, CourseMapPage } from './views/course.js';
@@ -40,7 +41,7 @@ function Logo() {
 }
 
 function MockBanner() {
-  return html`<div class="mock-banner" role="note" data-testid="mock-banner"><b>MOCK</b><span>Prototype: evidence lives in this browser (localStorage), sealing is exposure-tracked only, and tutor answers and interview judging are mocked. Authoritative proof needs the engine's Referee.</span></div>`;
+  return html`<div class="mock-banner" role="note" data-testid="mock-banner"><b>MOCK</b><span>Prototype: evidence lives in this browser (localStorage), sealing is exposure-tracked only, interview judging is mocked, and tutor answers are mocked unless the tutor is running (<code>npm start</code>). Authoritative proof needs the engine's Referee.</span></div>`;
 }
 
 function Header({ route }) {
@@ -74,7 +75,7 @@ function Settings({ onClose }) {
       <div class="set-row"><div><b>Theme</b><span class="small muted">Light, dark, or follow the system</span></div><div class="seg">${['system', 'light', 'dark'].map((th) => html`<button class=${cx('seg-btn', s.theme === th && 'on')} onClick=${() => { setSetting('theme', th); applyTheme(th); }}>${th}</button>`)}</div></div>
       <div class="set-row"><div><b>Plain mode</b><span class="small muted">Hide XP, levels, streaks and celebrations. Evidence and recall stay.</span></div><label class="switch"><input type="checkbox" checked=${s.plain} onChange=${(e) => setSetting('plain', e.target.checked)} /><span></span></label></div>
       <div class="set-row"><div><b>Weekly target</b><span class="small muted">Study days per week that count toward your streak</span></div><div class="seg">${[3, 4, 5, 6, 7].map((n) => html`<button class=${cx('seg-btn', s.weekly_target === n && 'on')} onClick=${() => setSetting('weekly_target', n)}>${n}</button>`)}</div></div>
-      <div class="set-row"><div><b>AI tutor</b><span class="small muted">Your own subscription via a local bridge. <b>Mocked in this prototype.</b></span></div><div class="seg">${[['claude-code', 'Claude Code'], ['codex', 'Codex']].map(([k, l]) => html`<button class=${cx('seg-btn', s.tutor === k && 'on')} onClick=${() => setSetting('tutor', k)}>${l}</button>`)}</div></div>
+      <${TutorSettings} />
       <div class="set-row" data-testid="settings-worker"><${WorkerToggle} compact /></div>
       <${BudgetSettings} />
       <div class="set-row demo"><div><b>Demo clock</b><span class="small muted">For evaluating the prototype: jump ahead to see memory fade, reviews come due, proof checks unlock and redemptions open.</span></div>

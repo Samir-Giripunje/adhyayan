@@ -46,9 +46,10 @@ export function useApp() {
   return app;
 }
 
-export async function openScreen(app, theme, hash, { viewport = { width: 1280, height: 900 } } = {}) {
+export async function openScreen(app, theme, hash, { viewport = { width: 1280, height: 900 }, setup } = {}) {
   const context = await app.browser.newContext({ colorScheme: theme, viewport });
   await isolateDesk(context);
+  if (setup) await setup(context);
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   const errors = [];
@@ -63,6 +64,7 @@ export async function openScreen(app, theme, hash, { viewport = { width: 1280, h
 }
 
 export async function isolateDesk(context) {
+  await context.route('**/tutor-bridge.json', (route) => route.fulfill({ json: { url: null } }));
   await context.route('**/desk/queue.json', async (route) => {
     const r = await route.fetch();
     const q = await r.json();

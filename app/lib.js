@@ -25,11 +25,11 @@ export function escapeHtml(s) {
 }
 
 const mdCache = new Map();
-export function mdToHtml(src, inline = false) {
+export function mdToHtml(src, inline = false, cache = true) {
   if (src == null) return '';
   if (Array.isArray(src)) src = src.join('\n\n');
   const key = (inline ? 'i:' : 'b:') + src;
-  if (mdCache.has(key)) return mdCache.get(key);
+  if (cache && mdCache.has(key)) return mdCache.get(key);
   const slots = [];
   const put = (htmlStr) => `\uE000${slots.push(htmlStr) - 1}\uE001`;
   let s = src.replace(/\\\$/g, () => put('$'));
@@ -41,13 +41,13 @@ export function mdToHtml(src, inline = false) {
   out = out.replace(/\uE000(\d+)\uE001/g, (_, i) => slots[+i]);
   out = window.DOMPurify.sanitize(out, { USE_PROFILES: { html: true, mathMl: true, svg: true }, ADD_ATTR: ['data-term', 'target'] });
   out = out.replace(/<a /g, '<a target="_blank" rel="noopener" ');
-  mdCache.set(key, out);
+  if (cache) mdCache.set(key, out);
   return out;
 }
 
-export function Md({ src, inline, class: klass }) {
+export function Md({ src, inline, class: klass, nocache }) {
   const Tag = inline ? 'span' : 'div';
-  return h(Tag, { class: cx(inline ? 'md-inline' : 'md', klass), dangerouslySetInnerHTML: { __html: mdToHtml(src, inline) } });
+  return h(Tag, { class: cx(inline ? 'md-inline' : 'md', klass), dangerouslySetInnerHTML: { __html: mdToHtml(src, inline, !nocache) } });
 }
 
 export function download(filename, text, type = 'application/json') {

@@ -1,0 +1,213 @@
+import { createServer } from 'node:http';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { readFileSync, mkdirSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import Ajv2020 from 'ajv/dist/2020.js';
+import { PROVIDERS, isolationViolation, assembleBridge, bridgeProblems, patchSchema, disagrees } from '../app/core/tutor.js';
+import { TUTOR_SYSTEM, PATCH_SYSTEM, doubtPrompt, followupPrompt, patchPrompt } from './prompt.mjs';
+import { TutorError } from './env.mjs';
+
+export const DEFAULT_PORT = 8765;
+export const ROOT = fileURLToPath(new URL('../', import.meta.url));
+export const TUTOR_HOME = fileURLToPath(new URL('../desk/tutor/', import.meta.url));
+const MAX_BODY = 256 * 1024;
+const THREAD = /^(claude|codex):([A-Za-z0-9-]{8,100})$/;
+const MAX_ACTIVE = 3;
+
+export function bridgeValidator() {
+  const schema = JSON.parse(readFileSync(new URL('../topic-schema.json', import.meta.url), 'utf8'));
+  const ajv = new Ajv2020({ allErrors: true, strict: false });
+  ajv.addSchema(schema);
+  return ajv.getSchema(`${schema.$id}#/$defs/block_bridge`);
+}
+
+export function newToken() {
+  return randomBytes(24).toString('base64url');
+}
+
+export async function defaultProviders() {
+  mkdirSync(TUTOR_HOME, { recursive: true });
+  const [{ claudeProvider }, { codexProvider }] = await Promise.all([import('./claude.mjs'), import('./codex.mjs')]);
+  return { claude: claudeProvider({ cwd: TUTOR_HOME }), codex: codexProvider({ cwd: TUTOR_HOME }) };
+}
+
+export function createBridge({ providers, token, origins, version = '1', healthTtl = 60e3, now = Date.now, log = () => {} }) {
+  const allowed = new Set(origins);
+  const secret = Buffer.from(token);
+  const validate = bridgeValidator();
+  const quota = {};
+  let cache = null;
+  let pending = null;
+  let active = 0;
+
+  async function detectAll() {
+    const out = {};
+    await Promise.all(Object.entries(providers).map(async ([id, p]) => {
+      try { out[id] = await p.detect(); } catch (e) { out[id] = { connected: false, reason: String(e.message || e).slice(0, 200), models: [] }; }
+    }));
+    return out;
+  }
+
+  async function health(force = false) {
+    if (force || !cache || now() - cache.at > healthTtl) {
+      pending ||= detectAll().then((v) => { cache = { at: now(), value: v }; pending = null; return v; }, (e) => { pending = null; throw e; });
+      await pending;
+    }
+    const providersOut = {};
+    for (const [id, h] of Object.entries(cache.value)) {
+      const until = quota[id] && quota[id] > now() ? quota[id] : null;
+      providersOut[id] = { ...h, hint: PROVIDERS[id]?.connect || null, quota: until ? { resetsAt: until } : null };
+    }
+    return { ok: true, version, providers: providersOut, checked: cache.at };
+  }
+
+  const authorized = (h) => {
+    const m = /^Bearer\s+(\S+)$/.exec(h || '');
+    if (!m) return false;
+    const got = Buffer.from(m[1]);
+    return got.length === secret.length && timingSafeEqual(got, secret);
+  };
+
+  function json(res, status, body, headers = {}) {
+    res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers });
+    res.end(JSON.stringify(body));
+  }
+
+  function readBody(req) {
+    return new Promise((resolve, reject) => {
+      let size = 0;
+      const chunks = [];
+      req.on('data', (c) => { size += c.length; if (size > MAX_BODY) { reject(new TutorError('too_large', 'request too large')); req.destroy(); } else chunks.push(c); });
+      req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch { reject(new TutorError('bad_json', 'the body is not JSON')); } });
+      req.on('error', reject);
+    });
+  }
+
+  async function gate(body, providerId, cors) {
+    const why = isolationViolation(body) || isolationViolation(body.packet);
+    if (why) return [403, { code: 'exam_isolation', error: `Refused: ${why}. Nothing reaches the tutor while a test is open.` }];
+    if (!body.packet || typeof body.packet !== 'object') return [400, { code: 'bad_request', error: 'missing context packet' }];
+    if (!providers[providerId]) return [400, { code: 'bad_request', error: `unknown provider “${providerId}”` }];
+    const h = (await health()).providers[providerId];
+    if (!h.connected) return [503, { code: 'not_connected', provider: providerId, error: `${PROVIDERS[providerId].product} is not connected`, hint: h.hint }];
+    if (h.quota) return [429, { code: 'quota', provider: providerId, resetsAt: h.quota.resetsAt, error: `${PROVIDERS[providerId].label} usage limit reached` }];
+    if (active >= MAX_ACTIVE) return [429, { code: 'busy', error: 'the tutor is already answering several doubts' }];
+    return null;
+  }
+
+  function errorOf(e, providerId) {
+    const err = e instanceof TutorError ? e : new TutorError('failed', String(e?.message || e));
+    if (err.code === 'quota') quota[providerId] = err.resetsAt || now() + 30 * 60e3;
+    if (err.code === 'auth' && cache) cache.at = 0;
+    return { code: err.code, error: err.message, provider: providerId, ...(err.resetsAt ? { resetsAt: err.resetsAt } : {}) };
+  }
+
+  async function stream(req, res, cors, providerId, call, meta) {
+    res.writeHead(200, { ...cors, 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no' });
+    const send = (event, data) => { if (!res.writableEnded) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
+    const ac = new AbortController();
+    res.on('close', () => { if (!res.writableFinished) ac.abort(); });
+    send('start', { provider: providerId, ...meta });
+    active++;
+    try {
+      const r = await call(ac.signal, (text) => send('delta', { text }));
+      const thread = r.session ? `${providerId}:${r.session}` : null;
+      log(`[tutor] ${meta.kind} ${providerId} ${r.model || ''} ${(r.latency_ms / 1000).toFixed(1)}s in ${r.usage?.input ?? '?'}+${r.usage?.cache_read ?? 0} cached out ${r.usage?.output ?? '?'}`);
+      send('done', { text: r.text, thread, provider: providerId, model: r.model, effort: meta.effort || null, usage: r.usage, latency_ms: r.latency_ms, ttft_ms: r.ttft_ms, disagrees: disagrees(r.text) });
+    } catch (e) {
+      const err = errorOf(e, providerId);
+      if (err.code !== 'aborted') log(`[tutor] ${meta.kind} ${providerId} failed: ${err.code} ${err.error}`);
+      send('error', err);
+    } finally {
+      active--;
+      res.end();
+    }
+  }
+
+  async function route(req, res, cors) {
+    const url = new URL(req.url, 'http://bridge');
+    if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, await health(url.searchParams.has('refresh')), cors);
+    if (req.method !== 'POST') return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
+    const body = await readBody(req);
+    const follow = /^\/doubt\/([^/]+)\/followup$/.exec(url.pathname);
+    if (url.pathname === '/doubt' || follow) {
+      let providerId = body.provider;
+      let session = null;
+      if (follow) {
+        const m = THREAD.exec(decodeURIComponent(follow[1]));
+        if (!m) return json(res, 400, { code: 'bad_thread', error: 'unknown thread id' }, cors);
+        if (body.provider && body.provider !== m[1]) return json(res, 409, { code: 'provider_mismatch', error: `this thread belongs to ${PROVIDERS[m[1]].label}; start a new doubt to ask ${PROVIDERS[body.provider]?.label || body.provider}` }, cors);
+        [, providerId, session] = m;
+      }
+      const question = String(body.question || '').trim();
+      if (!question && !(body.packet?.selection) ) return json(res, 400, { code: 'bad_request', error: 'empty doubt' }, cors);
+      const blocked = await gate(body, providerId, cors);
+      if (blocked) return json(res, blocked[0], blocked[1], cors);
+      const p = providers[providerId];
+      const prompt = follow ? followupPrompt(question, body.packet) : doubtPrompt(body.packet, question, Array.isArray(body.history) ? body.history.slice(-6) : []);
+      return stream(req, res, cors, providerId, (signal, onDelta) => p.run({ system: TUTOR_SYSTEM, prompt, model: body.model || null, effort: body.effort || null, resume: session, signal, onDelta }), { kind: follow ? 'followup' : 'doubt', model: body.model || null, effort: body.effort || null });
+    }
+    if (url.pathname === '/bridge-patch') {
+      const providerId = body.provider;
+      const blocked = await gate(body, providerId, cors);
+      if (blocked) return json(res, blocked[0], blocked[1], cors);
+      if (!body.doubt?.id || !body.anchor || !Number.isInteger(body.n) || body.n < 1) return json(res, 400, { code: 'bad_request', error: 'a patch needs the doubt, its anchor and a bridge number' }, cors);
+      const kcIds = (body.packet.kcs || []).map((k) => k.id).filter((k) => /^kc-[a-z0-9-]+$/.test(k));
+      if (!kcIds.length) return json(res, 422, { code: 'invalid', problems: ['this spot has no knowledge components to check against'] }, cors);
+      const p = providers[providerId];
+      const ac = new AbortController();
+      res.on('close', () => { if (!res.writableFinished) ac.abort(); });
+      active++;
+      try {
+        const r = await p.run({ system: PATCH_SYSTEM, prompt: patchPrompt(body.packet, body.doubt), model: body.model || null, effort: body.effort || null, schema: patchSchema(kcIds), signal: ac.signal });
+        const meta = { usage: r.usage, latency_ms: r.latency_ms, model: r.model, provider: providerId };
+        const problems = bridgeProblems(r.structured, kcIds);
+        if (problems.length) { log(`[tutor] patch ${providerId} invalid: ${problems.join('; ')}`); return json(res, 422, { code: 'invalid', problems, ...meta }, cors); }
+        const block = assembleBridge({ out: r.structured, anchor: body.anchor, doubt: body.doubt.id, n: body.n, agent: `${PROVIDERS[providerId].label} ${r.model || ''} via local bridge`.replace(/\s+/g, ' '), created: new Date(now()).toISOString() });
+        if (!validate(block)) {
+          const errs = validate.errors.map((e) => `${e.instancePath || '/'} ${e.message}`);
+          log(`[tutor] patch ${providerId} schema-invalid: ${errs.join('; ')}`);
+          return json(res, 422, { code: 'invalid', problems: errs, ...meta }, cors);
+        }
+        log(`[tutor] patch ${providerId} ${r.model || ''} ${(r.latency_ms / 1000).toFixed(1)}s out ${r.usage?.output ?? '?'}`);
+        return json(res, 200, { block, ...meta }, cors);
+      } catch (e) {
+        const err = errorOf(e, providerId);
+        return json(res, err.code === 'quota' ? 429 : 502, err, cors);
+      } finally {
+        active--;
+      }
+    }
+    return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
+  }
+
+  const server = createServer(async (req, res) => {
+    const port = server.address()?.port;
+    if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host)) return json(res, 403, { code: 'host', error: 'host not allowed' });
+    const origin = req.headers.origin;
+    if (!origin || !allowed.has(origin)) return json(res, 403, { code: 'origin', error: 'origin not allowed' });
+    const cors = { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '600', vary: 'origin' };
+    if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
+    if (!authorized(req.headers.authorization)) return json(res, 401, { code: 'auth', error: 'missing or wrong bridge token' }, cors);
+    try { await route(req, res, cors); } catch (e) {
+      if (!res.headersSent) json(res, e instanceof TutorError && ['bad_json', 'too_large'].includes(e.code) ? 400 : 500, { code: e.code || 'error', error: String(e.message || e) }, cors);
+      else res.end();
+    }
+  });
+  server.health = health;
+  return server;
+}
+
+export function listen(server, port, host = '127.0.0.1') {
+  return new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, host, () => { server.off('error', reject); resolve(server.address().port); }); });
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
+  const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
+  const origin = arg('--origin');
+  if (!origin) { console.error('usage: node bridge/server.mjs --origin http://127.0.0.1:<app port> [--port 8765]   (npm start runs both for you)'); process.exit(2); }
+  const token = process.env.ADHY_BRIDGE_TOKEN || newToken();
+  const server = createBridge({ providers: await defaultProviders(), token, origins: [origin, origin.replace('127.0.0.1', 'localhost')], log: console.log });
+  const port = await listen(server, +arg('--port', process.env.ADHY_BRIDGE_PORT || DEFAULT_PORT));
+  console.log(`tutor bridge on http://127.0.0.1:${port} for ${origin}\ntoken: ${token}`);
+}
