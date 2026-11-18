@@ -48,6 +48,7 @@ export function useApp() {
 
 export async function openScreen(app, theme, hash, { viewport = { width: 1280, height: 900 } } = {}) {
   const context = await app.browser.newContext({ colorScheme: theme, viewport });
+  await isolateDesk(context);
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   const errors = [];
@@ -59,6 +60,14 @@ export async function openScreen(app, theme, hash, { viewport = { width: 1280, h
   await page.getByTestId('mock-banner').waitFor({ state: 'visible' });
   assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), BACKGROUND[theme]);
   return { page, errors, close: () => context.close() };
+}
+
+export async function isolateDesk(context) {
+  await context.route('**/desk/queue.json', async (route) => {
+    const r = await route.fetch();
+    const q = await r.json();
+    await route.fulfill({ response: r, json: { ...q, worker: { ...(q.worker || {}), state: 'off', bridge: null, heartbeat: 0, running: 0, status: undefined } } });
+  });
 }
 
 export function assertNoErrors(errors) {

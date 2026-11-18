@@ -3,6 +3,9 @@ import { practicePool } from './core/assemble.js';
 import { dateOf } from './core/cal.js';
 import { papersFor } from './core/obligations.js';
 import { emitMany, getDraft, setDraft, todayIndex, getState } from './store.js';
+import { quarantined, servable } from './core/jobs.js';
+
+export const servableItems = (content, events = getState().events) => servable(content.courses.atlas.items, quarantined(events));
 
 const sealedCache = {};
 export async function fetchSealed(topics) {
@@ -28,7 +31,8 @@ export function itemLookup(content, sealed = {}) {
 export const admission = (content) => content.courses.admission || null;
 
 export function stockFn(content, E) {
-  return (t) => practicePool(content.courses.atlas.items, t).filter((x) => !E.exposure.has(x.id)).length;
+  const items = servableItems(content);
+  return (t) => practicePool(items, t).filter((x) => !E.exposure.has(x.id)).length;
 }
 
 function progressToday(E, day, prev) {

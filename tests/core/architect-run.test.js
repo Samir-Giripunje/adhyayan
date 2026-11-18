@@ -24,14 +24,21 @@ test('the committed course.json is exactly what `adhy compile` produces from the
   const out = compile(readCompileInputs(dir));
   const committed = readJson(`${dir}/course.json`);
   assert.equal(canonicalJson({ ...out.course, resolution: committed.resolution }), canonicalJson(committed));
-  for (const [u, unit] of Object.entries(out.units)) assert.equal(canonicalJson(unit), canonicalJson(readJson(`${dir}/units/${u}.json`)), u);
+  for (const [u, unit] of Object.entries(out.units)) {
+    const file = readJson(`${dir}/units/${u}.json`);
+    if (committed.resolution.written.includes(u)) for (const k of ['id', 'title', 'topics', 'halfway_after']) assert.deepEqual(file[k], unit[k], `${u}.${k}`);
+    else assert.equal(canonicalJson(unit), canonicalJson(file), u);
+  }
 });
 
-test('every placed topic has an atlas stub that validates; no lesson content exists yet', () => {
+test('every placed topic outside the written units is still a validating stub; written units hold content', () => {
   const course = readJson(at('courses', ID, 'course.json'));
   const v = validator();
+  const written = new Set(Object.keys(course.placements).filter((t) => course.resolution.written.includes(course.placements[t].unit)));
   for (const id of Object.keys(course.placements)) {
     const t = readJson(at('atlas', 'topics', id, 'topic.json'));
+    assert.deepEqual(v('topic', t), [], id);
+    if (written.has(id)) continue;
     assert.equal(t.status, 'stub', id);
     assert.deepEqual(v('topic', t), [], id);
     assert.deepEqual(readJson(at('atlas', 'topics', id, 'items.json')), [], id);

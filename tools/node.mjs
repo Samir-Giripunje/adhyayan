@@ -6,8 +6,10 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import { createValidator, SCHEMA_NAMES } from '../app/core/lint.js';
 import { canonicalJson } from '../app/core/compile.js';
 
-export const ROOT = fileURLToPath(new URL('../', import.meta.url));
+export const CODE_ROOT = fileURLToPath(new URL('../', import.meta.url));
+export const ROOT = process.env.ADHY_ROOT || CODE_ROOT;
 export const at = (...p) => join(ROOT, ...p);
+export const code = (...p) => join(CODE_ROOT, ...p);
 export const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
 export const sha256 = (x) => createHash('sha256').update(x).digest('hex');
 
@@ -17,12 +19,12 @@ export function writeJson(p, data) {
 }
 
 export function loadSchemas() {
-  return Object.fromEntries(SCHEMA_NAMES.map((n) => [n, readJson(at('schemas', `${n}.json`))]));
+  return Object.fromEntries(SCHEMA_NAMES.map((n) => [n, readJson(code('schemas', `${n}.json`))]));
 }
 
 let cached = null;
 export function validator() {
-  cached ||= createValidator(Ajv2020, loadSchemas(), readJson(at('topic-schema.json')));
+  cached ||= createValidator(Ajv2020, loadSchemas(), readJson(code('topic-schema.json')));
   return cached;
 }
 

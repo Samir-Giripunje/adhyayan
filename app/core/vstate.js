@@ -1,0 +1,97 @@
+import { evalOutputs, compileExpr } from './expr.js';
+import { evalPredicate } from './predicate.js';
+
+export const GENERIC_KINDS = ['calc', 'flow', 'trace-table', 'array', 'tree', 'compare', 'graph', 'matrix', 'plot', 'timeline'];
+export const BESPOKE = ['cosine-dial', 'embedding-map', 'onehot-dense', 'contrastive', 'chunker', 'ivf', 'hnsw', 'rrf', 'memory-calc', 'search-pipeline'];
+const LIMIT = 4000;
+
+const range = (lo, hi, step) => { const out = []; for (let v = lo, k = 0; v <= hi + 1e-9 && k < 400; v += step, k++) out.push(+v.toFixed(6)); return out; };
+
+function grid(specs) {
+  const axes = specs.map((s) => {
+    const step = s.step || 1;
+    const lo = s.min ?? (s.value ?? 0) - 20 * step, hi = s.max ?? (s.value ?? 0) + 20 * step;
+    const n = Math.floor((hi - lo) / step + 1e-9) + 1;
+    if (n <= 41) return range(lo, hi, step);
+    const pick = Array.from({ length: 41 }, (_, i) => +(lo + Math.round((i * (n - 1)) / 40) * step).toFixed(6));
+    return [...new Set([...pick, s.value ?? lo])];
+  });
+  let combos = [{}];
+  specs.forEach((s, i) => {
+    const next = [];
+    for (const c of combos) for (const v of axes[i]) { next.push({ ...c, [s.name]: v }); if (next.length > LIMIT) break; }
+    combos = next;
+  });
+  return combos;
+}
+
+const countNodes = (n) => 1 + (n.children || []).reduce((a, c) => a + countNodes(c), 0);
+const maxDepth = (n) => 1 + Math.max(0, ...(n.children || []).map(maxDepth));
+
+export function visualStates(widget, params = {}) {
+  switch (widget) {
+    case 'calc': {
+      const inputs = params.inputs || [];
+      const at = (vals) => evalOutputs(params.outputs || [], vals);
+      return { initial: at(Object.fromEntries(inputs.map((i) => [i.name, i.value ?? 0]))), reachable: grid(inputs.map((i) => ({ ...i, value: i.value ?? 0 }))).map(at) };
+    }
+    case 'flow': {
+      const n = (params.steps || []).length;
+      const reach = [];
+      for (let s = 0; s < n; s++) for (let v = 1; v <= n; v++) reach.push({ step: s, visited: v });
+      return { initial: { step: -1, visited: 0 }, reachable: reach };
+    }
+    case 'trace-table': return { initial: { revealed: 0 }, reachable: range(0, (params.rows || []).length, 1).map((r) => ({ revealed: r })) };
+    case 'timeline': return { initial: { step: -1 }, reachable: range(-1, (params.events || []).length - 1, 1).map((s) => ({ step: s })) };
+    case 'array': {
+      const values = params.values || [];
+      const ptrs = params.pointers || [];
+      const vars = (p) => ({ ...p, ...Object.fromEntries(Object.entries(p).map(([k, v]) => [`value_${k}`, values[v]])) });
+      const specs = ptrs.map((p) => ({ name: p.name, min: 0, max: Math.max(0, values.length - 1), step: 1, value: p.at ?? 0 }));
+      return { initial: vars(Object.fromEntries(ptrs.map((p) => [p.name, p.at ?? 0]))), reachable: grid(specs).map(vars) };
+    }
+    case 'tree': {
+      if (!params.root) return { initial: { expanded: 0, depth: 0 }, reachable: [] };
+      const n = countNodes(params.root), d = maxDepth(params.root);
+      const reach = [];
+      for (let e = 1; e <= n; e++) for (let k = 1; k <= Math.min(d, e); k++) reach.push({ expanded: e, depth: k });
+      return { initial: { expanded: 0, depth: 0 }, reachable: reach };
+    }
+    case 'compare': {
+      const vs = params.variants || [];
+      const at = (i) => ({ variant: i, ...(vs[i]?.metrics || {}) });
+      return { initial: at(0), reachable: vs.map((_, i) => at(i)) };
+    }
+    case 'graph': {
+      const n = (params.nodes || []).length;
+      const reach = [];
+      for (let s = 0; s < n; s++) for (let v = 1; v <= n; v++) reach.push({ selected: s, visited: v });
+      return { initial: { selected: -1, visited: 0 }, reachable: reach };
+    }
+    case 'matrix': {
+      const vals = params.values || [];
+      return { initial: {}, reachable: vals.flatMap((r, i) => r.map((v, j) => ({ row: i, col: j, value: v }))) };
+    }
+    case 'plot': {
+      const sliders = params.sliders || [];
+      for (const c of params.curves || []) compileExpr(c.expr);
+      return { initial: Object.fromEntries(sliders.map((s) => [s.name, s.value])), reachable: grid(sliders) };
+    }
+    default: return null;
+  }
+}
+
+export function checkVisual(block, { bespoke = BESPOKE, fallback = {} } = {}) {
+  const issues = [];
+  const where = `visual ${block.id || block.widget}`;
+  if (bespoke.includes(block.widget)) return (block.tasks || []).length ? [] : [`${where}: no tasks`];
+  let st;
+  try { st = visualStates(block.widget, block.params); } catch (e) { return [`${where}: params do not evaluate (${e.message})`]; }
+  if (!st) return [`${where}: widget "${block.widget}" is neither registered nor a generic kind (${GENERIC_KINDS.join(', ')})${fallback[block.widget] ? `; use "${fallback[block.widget]}" (framework/visual-fallback.json) and request the widget` : ''}`];
+  if (!(block.tasks || []).length) issues.push(`${where}: no tasks`);
+  for (const t of block.tasks || []) {
+    if (evalPredicate(t.when, st.initial)) issues.push(`${where} task ${t.id}: true at the initial params (must start false)`);
+    if (!st.reachable.some((s) => evalPredicate(t.when, s))) issues.push(`${where} task ${t.id}: not reachable by any input the widget allows`);
+  }
+  return issues;
+}

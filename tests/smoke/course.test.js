@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
-import { useApp, openScreen, assertNoErrors, readJson, THEMES, ROOT } from './harness.js';
+import { useApp, openScreen, assertNoErrors, readJson, THEMES, ROOT, isolateDesk } from './harness.js';
 import { answer } from './answer.js';
 
 const EMB = 'embeddings-semantic-search';
@@ -98,6 +98,7 @@ for (const theme of THEMES) {
           { v: 1, id: 'e2', dev: 'dev-test', seq: 2, ts: 2, day: '2026-11-17', t: 2, type: 'bridge_applied', rules: 'strata-core@1', block: bridge('br-2-legacy', { topic: 'embeddings', layer: 'intermediate', beat: 'b-metrics', after_block: 3 }), doubt: 'd2', topic: 'embeddings' },
         ] };
       const context = await app.browser.newContext({ colorScheme: theme });
+      await isolateDesk(context);
       await context.addInitScript((p) => localStorage.setItem('adhy.progress.v1', p), JSON.stringify(progress));
       const page = await context.newPage();
       try {

@@ -3,13 +3,13 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync, mkdirSync
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { at, loadSchemas } from './node.mjs';
+import { code, loadSchemas } from './node.mjs';
 
 export const CLAUDE_FLAGS = ['-p', '--safe-mode', '--tools', '', '--no-session-persistence', '--output-format', 'json'];
 export const CODEX_FLAGS = ['exec', '--sandbox', 'read-only', '--ephemeral', '--skip-git-repo-check', '--json'];
 
 export function skillText(name) {
-  return readFileSync(at('desk', '.agents', 'skills', name, 'SKILL.md'), 'utf8').replace(/^---[\s\S]*?---\n/, '').trim();
+  return readFileSync(code('desk', '.agents', 'skills', name, 'SKILL.md'), 'utf8').replace(/^---[\s\S]*?---\n/, '').trim();
 }
 
 export function bundle(schema, schemas = loadSchemas()) {

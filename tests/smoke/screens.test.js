@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { useApp, openScreen, assertNoErrors, readJson, THEMES } from './harness.js';
+import { useApp, openScreen, assertNoErrors, readJson, THEMES, isolateDesk } from './harness.js';
 import { primaryTopicId, topicFiles, roadmapNodes } from '../../app/core/legacy.js';
 
 const roadmap = readJson('topics/roadmap.json');
@@ -81,6 +81,7 @@ for (const theme of THEMES) {
   describe(`smoke · ${theme}`, () => {
     test('Strata progress imports into adhy.progress.v1 once, keeping the original key', async () => {
       const context = await app.browser.newContext({ colorScheme: theme });
+      await isolateDesk(context);
       await context.addInitScript((legacy) => { if (!localStorage.getItem('strata.progress.v1')) localStorage.setItem('strata.progress.v1', legacy); }, JSON.stringify(LEGACY));
       const page = await context.newPage();
       try {

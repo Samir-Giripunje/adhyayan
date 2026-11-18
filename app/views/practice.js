@@ -5,7 +5,8 @@ import { evidenceState, evidenceLabel, practicedParts, isDue } from '../core/evi
 import { earlyExit, enoughForToday, RUNG_NAME } from '../core/ladder.js';
 import { halfwayDue, setCap, label as topicLabel } from '../core/planner.js';
 import { dateOf } from '../core/cal.js';
-import { todayPlan, itemLookup, stockFn } from '../plan.js';
+import { todayPlan, itemLookup, stockFn, servableItems } from '../plan.js';
+import { ForgeRequest, GeneratedBadge } from './queue.js';
 import { ItemCard, Rung, KIND_LABEL } from './items.js';
 import { Workspace } from './handson.js';
 import { EvGlyph } from './course.js';
@@ -58,7 +59,7 @@ export function PracticePage({ sub, arg }) {
   const start = () => {
     const id = `set-${dateOf(day)}-${Math.floor(now() / 1000) % 100000}`;
     const reviewLeft = Math.max(0, plan.R_day - (plan.items.find((x) => x.kind === 'review')?.min || 0));
-    const manifest = freezeSet({ id, created: new Date(now()).toISOString(), day, mode, scope, model, E, items: content.courses.atlas.items, seed: id, S: Math.max(5 * scope.length, S - usedToday), reviewLeft });
+    const manifest = freezeSet({ id, created: new Date(now()).toISOString(), day, mode, scope, model, E, items: servableItems(content), seed: id, S: Math.max(5 * scope.length, S - usedToday), reviewLeft });
     emit('set.frozen', { manifest });
     location.hash = `#/practice/${id}`;
   };
@@ -159,7 +160,7 @@ export function SetRunner({ model, set, ctx }) {
       return html`<li class=${cx('set-row', `slot-${row.slot}`, skipped[row.item] && 'skipped')} key=${row.item}>
         <div class="set-meta"><span class="sn">${i + 1}</span><span class=${cx('slot-chip', row.slot)}>${row.slot === 'current' ? `L${it.level}` : row.slot}</span><span class="small muted">${model.info[it.topic]?.label} · ${row.reason}</span>
           ${!prior && !results[row.item] && !skipped[row.item] && html`<button class=${cx('btn ghost sm', assisted[row.item] && 'has-note')} title="Before answering: topic context only, and it counts as help" onClick=${() => { setAssisted({ ...assisted, [row.item]: true }); setCtx({ topic: it.topic, section: `${ctx === 'halfway' ? 'Halfway check' : 'Session Set'} (counts as help)`, beat: null, beatTitle: '', item: null }); openTutor({}); }}><${Icon} name="doubt" size=${13} /> Doubt${assisted[row.item] ? ' · assisted' : ''}</button>`}</div>
-        ${skipped[row.item] ? html`<p class="small muted">Skipped: early exit moved ${model.info[it.topic]?.label} up a rung.</p>` : prior && !results[row.item] ? html`<p class="small">${prior.correct ? '✓ correct' : '✗ not quite'} (answered earlier)</p>` : html`<${ItemCard} item=${it} profiles=${content.courses.profiles} labelCtx=${{ ctx: ctx === 'halfway' ? 'mixed' : 'set', slot: row.slot }} onResult=${onResult(row, it)} />`}
+        ${skipped[row.item] ? html`<p class="small muted">Skipped: early exit moved ${model.info[it.topic]?.label} up a rung.</p>` : prior && !results[row.item] ? html`<p class="small">${prior.correct ? '✓ correct' : '✗ not quite'} (answered earlier)</p>` : html`<${ItemCard} item=${it} profiles=${content.courses.profiles} extra=${html`<${GeneratedBadge} item=${it} />`} labelCtx=${{ ctx: ctx === 'halfway' ? 'mixed' : 'set', slot: row.slot }} onResult=${onResult(row, it)} />`}
       </li>`;
     })}</ol>
     <div class="set-foot">${submitted ? html`<span class="ok-text">Set submitted.</span><a class="btn primary" href="#/">Back to Today</a>` : html`<span class="small muted">${done}/${m.items.length} answered · no negative marking</span><button class="btn primary" data-testid="submit-set" disabled=${done < m.items.length} onClick=${submit}>Submit set</button><button class="btn ghost sm" onClick=${submit}>End set early</button>`}</div>
@@ -179,7 +180,7 @@ function HalfwayPage({ model, unit, day }) {
     const due = halfwayDue(model, E, day).find((h) => h.unit === unit);
     const topics = due?.topics || model.units[unit].route.slice(0, model.units[unit].halfwayAfter || 3);
     const id = `half-${unit}-${dateOf(day)}`;
-    emit('set.frozen', { manifest: freezeHalfway({ id, created: new Date(now()).toISOString(), unit, topics, model, E, items: content.courses.atlas.items, seed: id }) });
+    emit('set.frozen', { manifest: freezeHalfway({ id, created: new Date(now()).toISOString(), unit, topics, model, E, items: servableItems(content), seed: id }) });
   }, [unit]);
   if (!existing) return html`<div class="page"><p>Preparing the halfway check…</p></div>`;
   return html`<${SetRunner} model=${model} set=${existing} ctx="halfway" />`;
@@ -241,10 +242,11 @@ function ForgeDrawer({ model, studied, onClose }) {
       <div class="forge-row"><b>Level</b><div class="seg">${[['same', 'Same'], ['harder', 'Harder'], ['mix', 'Mix']].map(([k, l]) => html`<button class=${cx('seg-btn', level === k && 'on')} onClick=${() => setLevel(k)}>${l}</button>`)}</div></div>
       <div class="forge-row"><b>Type</b><select value=${type} onChange=${(e) => setType(e.target.value)}><option value="surprise">Surprise me</option>${kinds.map((k) => html`<option value=${k}>${KIND_LABEL[k]}</option>`)}</select></div>
       <div class="forge-row"><b>Count</b><div class="seg">${[5, 10].map((n) => html`<button class=${cx('seg-btn', count === n && 'on')} onClick=${() => setCount(n)}>${n}</button>`)}</div></div>
-      <button class="btn primary" data-testid="forge-go" onClick=${() => setRes(forge({ topics, level, type, count, model, E: derived.E, items: content.courses.atlas.items, seed: now() }))}><${Icon} name="spark" size=${13} /> Forge</button>
+      <button class="btn primary" data-testid="forge-go" onClick=${() => setRes(forge({ topics, level, type, count, model, E: derived.E, items: servableItems(content), seed: now() }))}><${Icon} name="spark" size=${13} /> Forge</button>
       ${res && html`<p class=${cx('small', res.queued && 'warn-text')} data-testid="forge-result">${res.text}</p>`}
-      ${res?.items.map((x) => { const it = lookup[x.item]; return html`<div class="forge-item"><span class="chip">static · pre-built stock</span><${ItemCard} item=${it} profiles=${content.courses.profiles} onResult=${(r, meta) => emit('graded', { item: it.id, version: it.version, family: it.family, kind: it.kind, cls: it.class, level: it.level, topic: it.topic, kcs: it.kcs, ctx: 'forge', ref: 'forge', slot: null, correct: r.correct == null ? null : !!r.correct, first: true, assisted: meta.hints > 0, revealed: false, confidence: meta.confidence || 'think', hints: meta.hints, seconds: null, misconception: r.misconception || null })} /></div>`; })}
-      <p class="small muted">Forge items pay 0 XP and rate only due KCs. Generated items arrive with step 10's worker; until then nothing is invented on the fly.</p>
+      ${res?.queued && html`<${ForgeRequest} topics=${topics} level=${level} count=${count} kind=${type} courseId=${model.id} />`}
+      ${res?.items.map((x) => { const it = lookup[x.item]; return html`<div class="forge-item">${it.origin === 'generated' ? null : html`<span class="chip">${it.origin} · pre-built stock</span>`}<${ItemCard} item=${it} profiles=${content.courses.profiles} extra=${html`<${GeneratedBadge} item=${it} />`} onResult=${(r, meta) => emit('graded', { item: it.id, version: it.version, family: it.family, kind: it.kind, cls: it.class, level: it.level, topic: it.topic, kcs: it.kcs, ctx: 'forge', ref: 'forge', slot: null, correct: r.correct == null ? null : !!r.correct, first: true, assisted: meta.hints > 0, revealed: false, confidence: meta.confidence || 'think', hints: meta.hints, seconds: null, misconception: r.misconception || null })} /></div>`; })}
+      <p class="small muted">Forge serves unseen stock first and pays 0 XP (it rates only due KCs). When a rung runs dry it asks your agent for more: generated items are execution-validated and blind-solved before they reach you, carry a badge, and one flag quarantines an item.</p>
     </div>
   </${Modal}>`;
 }

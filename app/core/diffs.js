@@ -86,3 +86,15 @@ export function withDepth(course, depth) {
   out.committed_route = { ...out.committed_route, version: out.committed_route.version + 1, topics: order.filter((id) => inRoute(out.placements[id].tier)), from: { ...out.committed_route.from, depth } };
   return out;
 }
+
+export function authorFixList(author, kcOwners) {
+  const kcs = Object.keys(kcOwners).sort((a, b) => b.length - a.length);
+  const out = [];
+  for (const f of author) {
+    let rest = f.target;
+    const hits = [];
+    for (const k of kcs) if (rest.includes(k)) { hits.push(k); rest = rest.replace(k, ''); }
+    for (const kc of hits.length ? hits : []) out.push({ finding: f.finding, severity: f.severity, topic: kcOwners[kc], kc, claim: f.claim, fix: f.fix, applied: false });
+  }
+  return out;
+}

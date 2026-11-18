@@ -8,8 +8,8 @@
   "kcs": [
     {
       "id": "kc-sync-replication",
-      "version": 1,
-      "statement": "With synchronous replication the leader acknowledges a write only after a follower has stored it, so no acknowledged write is lost if the leader dies, but every write pays the follower round trip and stalls if that follower is down."
+      "version": 2,
+      "statement": "With synchronous replication the leader acknowledges a client's write only after the configured set of replicas has acknowledged it. An acknowledged write survives leader failure as long as one of those replicas still holds a durable copy and failover promotes a replica that has it. The cost is that every write waits for the slowest required acknowledgment and stalls when a required replica is unavailable."
     },
     {
       "id": "kc-async-replication",

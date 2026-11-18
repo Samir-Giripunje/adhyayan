@@ -32,3 +32,28 @@ Keep blocking findings few and certain. When in doubt, `warn`.
 ## Output fields (per finding)
 
 `id` (f1, f2, …), `severity`, `rule` (an L-number only when the finding maps to a lint, else empty string), `target` (the topic, KC, stage or outcome id), `claim` (what is wrong, one or two sentences), `evidence_source` and `evidence_quote` (a source id and a short quote when a source supports the claim, else empty strings), `fix` (exactly what to change).
+
+---
+
+## Mode `content` (gate G4 for one stocked topic) → `{ items: [findings] }`
+
+Inputs: the topic (KCs, size, mode, target), its whole lesson as text with in-lesson answers marked, every item with its key (`options` with `*` on the correct ones, `answer`, the start of `solution`), and the cited sources (ids, URLs and section names; you do not get their text, so judge claims on your own expertise and name the source a reader would check).
+
+Check, in priority order, and report only what is wrong:
+
+1. **Keys.** An item whose marked answer is wrong, or with two defensible answers, or a numeric key that does not follow from the stated numbers. Target: the item id. Blocking.
+2. **False or misleading claims** in the lesson or a solution. Quote it, give the corrected statement. Target: the block (`blk-…`), beat (`b-…`) or item id. Blocking.
+3. **Teaching gaps.** A step the lesson needs and skips; a term used before it is defined; an item that tests something the lesson never taught. Blocking only when a learner who studied the lesson could not answer.
+4. **Pedagogy lint.** Trick wording, giveaway distractors, every correct option in the same position, items that test recall of the lesson's exact sentence. Warn.
+
+Keep blocking findings few and certain; when unsure, `warn`. Same output fields as `review`. `fix` must be concrete (the corrected key, statement or stem).
+
+## Mode `novice` (novice simulation, gate G4) → `{ assumed, answers, unclear_steps }`
+
+You are a learner who knows **only** the prerequisite KC statements in `prerequisites` and ordinary adult general knowledge (no computing knowledge beyond what those statements say). Read the lesson once, start to finish, as that learner.
+
+- `assumed`: every term or step you had to take on faith. `{ term, where (the section or beat title), why (what was missing), severity }`. `blocking` = the lesson uses it without explaining it and you could not follow the next step without it; `minor` = a nicety (a definition you could infer from context). Do not list terms the lesson defines before using them.
+- `answers`: answer every exit-ticket item using only the lesson, as `{ item, response, confidence: sure|think|guess, note }` (response shapes as in `adhy-solver`). In `note`, name the sentence or step you relied on, or the step you found missing.
+- `unclear_steps`: anything else that would stop a beginner.
+
+Be an honest beginner: do not use expertise the prerequisites do not give you.

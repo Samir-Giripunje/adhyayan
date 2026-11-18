@@ -81,5 +81,6 @@ export async function loadCourses() {
   await Promise.all(Object.values(pools).flat().map(async (t) => { placement[t] = (await getJson(`atlas/topics/${t}/placement.json`, true)) || []; }));
   const catalogue = (await getJson('courses/catalogue.json', true))?.sketches || [];
   const sheets = await Promise.all(((await getJson('sheets/index.json', true))?.sheets || []).map((id) => getJson(`sheets/${id}.json`)));
-  return { ids, courses, atlas: { topics, items, placement }, profiles, visualSamples, admission, catalogue, sheets };
+  const queue = await getJson('desk/queue.json', true);
+  return { ids, courses, atlas: { topics, items, placement }, profiles, visualSamples, admission, catalogue, sheets, queue };
 }

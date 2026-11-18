@@ -103,3 +103,30 @@ test('atlas stubs validate as stub topics; job schemas are self-contained; the C
   const v = outputValidator();
   assert.ok(v({ mode: 'stage' }, { stage: {} }).length > 0);
 });
+
+test('I13: each stage pass gets only its slice of the sources and candidates; repairs run in parallel (≤ 4)', async () => {
+  const { stageContext, limit, measureStageInputs } = await import('../../tools/architect.mjs');
+  const { sliceSources, sourceDigest } = await import('../../app/core/scout.js');
+  const { skillText } = await import('../../tools/agent.mjs');
+  const { at, readJson } = await import('../../tools/node.mjs');
+  const dir = at('courses', 'system-design');
+  const cp = readJson(join(dir, 'course-pass.json')), sources = readJson(join(dir, 'sources.json')), candidates = readJson(join(dir, 'candidates.json'));
+  const caching = cp.stages.find((s) => s.id === 'sd-p4');
+  const sliced = sliceSources(sources, caching, cp);
+  assert.ok(sliced.entries.find((s) => s.id === 'roadmap-system-design').sections.some((s) => s.title === 'Caching'));
+  assert.ok(sliced.entries.find((s) => s.id === 'sd-primer').sections.some((s) => s.title === 'Cache'));
+  const book = sliced.entries.find((s) => s.id === 'karan-sd');
+  assert.equal(book.sliced_from, 248);
+  assert.ok(book.sections.length <= 24);
+  const full = stageContext({ intent: {}, coursePass: cp, sources, candidates }, caching, { slice: false });
+  const part = stageContext({ intent: {}, coursePass: cp, sources, candidates }, caching, { slice: true });
+  assert.ok(JSON.stringify(part).length < 0.5 * JSON.stringify(full).length);
+  assert.equal(JSON.stringify(sourceDigest(sources, { maxEntries: 60 })), JSON.stringify(full.sources), 'slice: false is step 3 unchanged');
+  const rows = measureStageInputs(dir, { skill: skillText('adhy-architect'), schema: jobSchemas().stage, promptFor });
+  assert.equal(rows.length, 8);
+  assert.ok(rows.every((r) => r.sliced < 0.6 * r.full), JSON.stringify(rows));
+  let live = 0, max = 0;
+  const tasks = Array.from({ length: 7 }, () => async () => { live++; max = Math.max(max, live); await new Promise((r) => setTimeout(r, 15)); live--; return 1; });
+  assert.deepEqual(await limit(4, tasks), [1, 1, 1, 1, 1, 1, 1]);
+  assert.equal(max, 4, 'seven repairs run four at a time');
+});

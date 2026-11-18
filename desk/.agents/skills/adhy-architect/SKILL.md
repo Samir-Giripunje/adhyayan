@@ -78,3 +78,15 @@ Input: your previous stage pass, the lint failures and critic findings that targ
 3. `requires` ≤ 3, acyclic, each with a reason; targets exist.
 4. Sections contiguous, 3–8 topics each, ≤ 25 KCs each, ≤ 6 per stage; ≤ 30 topics in the stage.
 5. Each `serves` link is necessary for its outcome's observable product.
+
+---
+
+## Mode `unit` (unit outline, pipeline step 7) → `{ outcome, bench, concept_map, capstone, confusables }`
+
+Inputs: the course (goal, target, depth, outcomes), the stage, the unit's compiled topics in order (title, tier, KCs, requires, introduces) and earlier units' benches.
+
+- `outcome`: one sentence, a verb plus something observable the learner can do after the unit.
+- `bench`: `{ id: <slug>, title, description }`: the **running example** every lesson in the unit is written around: one concrete, realistic system small enough to reason about by hand (name its parts, its scale and the numbers lessons will use). It must make every topic in the unit natural to teach.
+- `concept_map`: a Mermaid flowchart (`flowchart TD`), one node per unit topic with the topic id as the node id and a quoted label (`sd-dns["DNS: names to addresses"]`), `-->` for prerequisite edges, `-.->` for "helps with" links. Only nodes, edges and edge labels; no subgraphs or styles.
+- `capstone`: `{ prompt_md, uses: [topic ids] }`: one task that pulls the unit together on the bench; `uses` must include **at least 60% of the unit's must topics** (L4).
+- `confusables`: pairs of topic ids in this unit that learners mix up (they drive interleaving); may be empty.

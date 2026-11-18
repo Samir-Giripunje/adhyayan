@@ -1,6 +1,7 @@
 import { makeWalker } from '../../app/core/walk.js';
 import { loadCourse } from '../core/course-fixtures.js';
 import { dayIndex } from '../../app/core/cal.js';
+import { isolateDesk } from './harness.js';
 
 export const EMB = 'embeddings-semantic-search';
 
@@ -20,6 +21,7 @@ export function walkedProgress({ until, learner, offset = 0, maxDays = 60 }) {
 
 export async function openWith(app, theme, hash, progress, { viewport = { width: 1280, height: 900 } } = {}) {
   const context = await app.browser.newContext({ colorScheme: theme, viewport });
+  await isolateDesk(context);
   await context.addInitScript((p) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('adhy.progress.v1', p); sessionStorage.setItem('seeded', '1'); } }, JSON.stringify(progress));
   const page = await context.newPage();
   page.setDefaultTimeout(20000);

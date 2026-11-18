@@ -8,8 +8,8 @@
   "kcs": [
     {
       "id": "kc-strategy-by-ratio",
-      "version": 1,
-      "statement": "For a read-heavy workload (for example 100 reads per write) cache-aside or read-through with a TTL is the default; when a user must see their own write immediately, the design must add an explicit read-your-writes mechanism, such as routing every write through write-through or invalidating the key before acknowledging the write."
+      "version": 2,
+      "statement": "For a read-heavy workload (for example 100 reads per write), cache-aside or read-through with a TTL is the default. If a user must see their own write immediately, the design needs an explicit read-your-writes mechanism: either the user's reads go to an authoritative source that has already applied the write, or cache reads and fills check versions and reject older ones. Deleting the cache key alone does not guarantee read-your-writes."
     },
     {
       "id": "kc-strategy-statement",

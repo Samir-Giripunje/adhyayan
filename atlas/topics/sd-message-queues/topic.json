@@ -13,8 +13,8 @@
     },
     {
       "id": "kc-competing-consumers",
-      "version": 1,
-      "statement": "With competing consumers, each message in a queue is delivered to exactly one of the consumers reading it, so adding consumers increases processing throughput."
+      "version": 2,
+      "statement": "Competing consumers on one queue split its messages between them instead of each getting a copy of every message, but a message that is not acknowledged may be redelivered, possibly to a different consumer."
     },
     {
       "id": "kc-load-leveling-backlog",

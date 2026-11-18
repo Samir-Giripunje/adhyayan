@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { at, readJson, writeJson, sha256, validator, loadSchemas } from './node.mjs';
 import { bundle } from './agent.mjs';
 import { intentFor, courseIdFor } from '../app/core/intake.js';
-import { parseRoadmap, parseMarkdownToc, normaliseCandidates, citationErrors, sourceDigest } from '../app/core/scout.js';
+import { parseRoadmap, parseMarkdownToc, normaliseCandidates, citationErrors, sourceDigest, sliceSources, sliceCandidates } from '../app/core/scout.js';
 import { compile } from '../app/core/compile.js';
 import { lint, blocking, LINTS } from '../app/core/lint.js';
 
@@ -93,7 +93,20 @@ export function criticInput({ intent, coursePass, passes, course, results }) {
   };
 }
 
-function compactCandidates(candidates) {
+export function stageContext({ intent, coursePass, sources, candidates }, stage, { slice = true } = {}) {
+  const src = slice ? sliceSources(sources, stage, coursePass) : sources;
+  const cand = slice ? sliceCandidates(candidates, src, stage) : candidates;
+  return { intent, course_pass: coursePass, sources: sourceDigest(src, { maxEntries: 60 }), candidates: compactCandidates(cand), ...(slice ? { sources_note: 'Sources and candidates are sliced to this stage (I13): the sections and candidates whose titles match the stage title and what it provides. Cite only what is listed here.' } : {}) };
+}
+
+export async function limit(n, tasks) {
+  const out = [];
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(n, tasks.length) }, async () => { while (i < tasks.length) { const k = i++; out[k] = await tasks[k](); } }));
+  return out;
+}
+
+export function compactCandidates(candidates) {
   return candidates.items.map((c) => ({ id: c.id, title: c.title, spine: c.spine, refs: c.refs.map((r) => `${r.source}:${r.section}/${r.entry}`) }));
 }
 
@@ -130,7 +143,7 @@ export async function scout({ goal, intent, courseId, agent, fetchText, log, roa
   return { sources, candidates: { items }, report: { roadmap: roadmap?.id || null, proposed: fetchLog, dropped_refs: errors } };
 }
 
-export async function architect({ goal, overrides = {}, courseId: forcedId, outDir, agent, critic, fetchText, log = () => {}, maxLintRounds = 2, maxCriticRounds = 2, roadmap, writeAtlas = true }) {
+export async function architect({ goal, overrides = {}, courseId: forcedId, outDir, agent, critic, fetchText, log = () => {}, maxLintRounds = 2, maxCriticRounds = 2, roadmap, writeAtlas = true, slice = true, parallel = 4 }) {
   const t0 = Date.now();
   const intent = intentFor(goal, overrides);
   const guessId = forcedId || courseIdFor(goal);
@@ -150,11 +163,11 @@ export async function architect({ goal, overrides = {}, courseId: forcedId, outD
   log(`  ${coursePass.course.title} (${coursePass.course.archetype}), ${coursePass.stages.length} stages: ${coursePass.stages.map((s) => `${s.id} ~${s.topic_estimate}`).join(', ')}${cp.fork ? ` · fork: ${cp.fork.chosen}` : ''}`);
 
   log('3 stage passes');
-  const stageCtx = { intent, course_pass: coursePass, sources: sourceDigest(sources, { maxEntries: 60 }), candidates: compactCandidates(candidates) };
+  const ctxOf = (stage) => stageContext({ intent, coursePass, sources, candidates }, stage, { slice });
   const passes = [];
   const earlierOf = (i) => passes.slice(0, i).flatMap((p) => p.topics.map((t) => ({ id: t.id, title: t.title, introduces: t.introduces })));
   for (const [i, stage] of coursePass.stages.entries()) {
-    passes.push(await agent.run({ id: `stage-${stage.id}`, skill: 'adhy-architect', mode: 'stage', schema: jobSchemas().stage, input: { ...stageCtx, stage, earlier: earlierOf(i) } }));
+    passes.push(await agent.run({ id: `stage-${stage.id}`, skill: 'adhy-architect', mode: 'stage', schema: jobSchemas().stage, input: { ...ctxOf(stage), stage, earlier: earlierOf(i) } }));
   }
 
   const rounds = [];
@@ -169,14 +182,17 @@ export async function architect({ goal, overrides = {}, courseId: forcedId, outD
     return [...pre, ...routeFailures(results, course, passes)];
   };
   const repair = async (byStage, label) => {
-    for (const [stageId, list] of Object.entries(byStage)) {
+    const earlier = Object.fromEntries(passes.map((_, i) => [i, earlierOf(i)]));
+    const tasks = Object.entries(byStage).map(([stageId, list]) => async () => {
       const i = passes.findIndex((p) => p.stage.id === stageId);
-      if (i < 0) continue;
+      if (i < 0) return;
       const stage = coursePass.stages.find((s) => s.id === stageId);
       log(`  repair ${stageId}: ${list.length} item(s) (${label})`);
-      passes[i] = await agent.run({ id: `repair-${stageId}-${rounds.length}`, skill: 'adhy-architect', mode: 'repair', schema: jobSchemas().stage,
-        input: { ...stageCtx, stage, earlier: earlierOf(i), previous: passes[i], failures: list.filter((x) => x.message).map(({ id, target, message }) => ({ lint: id, target, message })), findings: list.filter((x) => x.claim).map(({ severity, target, claim, fix }) => ({ severity, target, claim, fix })) } });
-    }
+      const out = await agent.run({ id: `repair-${stageId}-${rounds.length}`, skill: 'adhy-architect', mode: 'repair', schema: jobSchemas().stage,
+        input: { ...ctxOf(stage), stage, earlier: earlier[i], previous: passes[i], failures: list.filter((x) => x.message).map(({ id, target, message }) => ({ lint: id, target, message })), findings: list.filter((x) => x.claim).map(({ severity, target, claim, fix }) => ({ severity, target, claim, fix })) } });
+      passes[i] = out;
+    });
+    await limit(parallel, tasks);
   };
   const group = (list) => list.reduce((a, x) => { if (x.stage) (a[x.stage] ||= []).push(x); return a; }, {});
 
@@ -262,4 +278,15 @@ export async function fetchText(url) {
 
 export function readSkeleton(dir) {
   return JSON.parse(readFileSync(join(dir, 'runs', 'architect-1.json'), 'utf8'));
+}
+
+export function measureStageInputs(dir, { skill, schema, promptFor }) {
+  const read = (f) => JSON.parse(readFileSync(join(dir, f), 'utf8'));
+  const intent = read('intent.json'), coursePass = read('course-pass.json'), sources = read('sources.json'), candidates = read('candidates.json');
+  const passes = coursePass.stages.map((s) => read(join('architect', `${s.id}.json`)));
+  const earlierOf = (i) => passes.slice(0, i).flatMap((p) => p.topics.map((t) => ({ id: t.id, title: t.title, introduces: t.introduces })));
+  return coursePass.stages.map((stage, i) => {
+    const size = (slice) => skill.length + JSON.stringify(schema).length + promptFor({ mode: 'stage', input: { ...stageContext({ intent, coursePass, sources, candidates }, stage, { slice }), stage, earlier: earlierOf(i) } }).length;
+    return { stage: stage.id, full: size(false), sliced: size(true) };
+  });
 }

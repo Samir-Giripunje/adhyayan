@@ -12,6 +12,16 @@
   "probe_pools": {
     "embeddings-semantic-search": [
       "emb-pooling"
+    ],
+    "system-design": [
+      "sd-dns",
+      "sd-ip-addresses",
+      "sd-storage-estimate",
+      "sd-estimation-method",
+      "sd-push-pull-cdn",
+      "sd-cdn",
+      "sd-cache-invalidation-ttl",
+      "sd-cache-aside"
     ]
   },
   "forecast": [

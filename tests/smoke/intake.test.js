@@ -54,7 +54,7 @@ for (const theme of THEMES) {
       } finally { await s.close(); }
     });
 
-    test('System design: the critic’s structural findings are diffs to accept or reject; adopt; the probe pool is honestly queued', async () => {
+    test('System design: the critic’s structural findings are diffs to accept or reject; adopt; placement serves the stocked probe pool', async () => {
       const s = await openScreen(app, theme, '#/c/system-design');
       try {
         await s.page.goto(`${app.base}/index.html#/sketch/system-design`);
@@ -73,8 +73,9 @@ for (const theme of THEMES) {
         assert.equal(adopt.course, 'system-design');
         assert.deepEqual(adopt.diffs, ['system-design-critic-f1']);
         await s.page.getByTestId('go-placement').click();
-        await s.page.getByTestId('placement-pending').waitFor();
-        assert.match(await s.page.getByTestId('placement-pending').innerText(), /probe pool is queued/);
+        await s.page.getByTestId('placement').waitFor();
+        const probeItem = await s.page.locator('.placement-page .item-card').getAttribute('data-item');
+        assert.match(probeItem, /^sd-[a-z0-9-]+\/placement-\d+$/, 'the first item comes from the generated probe pool (step 10)');
         assertNoErrors(s.errors);
       } finally { await s.close(); }
     });

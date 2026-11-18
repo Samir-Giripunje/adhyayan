@@ -20,6 +20,7 @@ import { LessonPage } from './views/topic.js';
 import { KindsPage } from './views/kinds.js';
 import { IntakePage, ForkPage, SketchPage, PlacementPage } from './views/intake.js';
 import { SheetsPage } from './views/sheets.js';
+import { QueuePage, QueueChip, WorkerToggle } from './views/queue.js';
 
 function useRoute() {
   const [h, setH] = useState(location.hash || '#/');
@@ -54,6 +55,7 @@ function Header({ route }) {
     <a class="brand" href="#/" aria-label="Adhyayan"><${Logo} /><span>Adhyayan</span><small class="wordmark-deva" lang="hi">अध्ययन</small></a>
     <nav class="mainnav">${nav.map(([id, label, href, icon, title]) => html`<a class=${cx(at === id || (id === 'practice' && ['review', 'dpp'].includes(at)) || (id === 'today' && ['test', 'analysis', 'revision'].includes(at)) ? 'on' : '')} href=${href} title=${title || label}><${Icon} name=${icon} size=${16} /><span>${label}</span></a>`)}</nav>
     <div class="top-right">
+      <${QueueChip} />
       ${state.settings.clock_offset_days ? html`<button class="chip warn" onClick=${() => setSettings(true)} title="Demo clock is ahead of real time"><${Icon} name="clock" size=${12} /> +${state.settings.clock_offset_days}d</button>` : null}
       ${!state.settings.plain && html`<a class="week-mini" href="#/" title=${`${wk.thisWeek}/${wk.target} study days this week · ${wk.streak}-week streak`}>${wk.days.map((d) => html`<i class=${cx(d.active && 'on', d.today && 'today')}></i>`)}<span>${wk.streak}w</span></a>
       <a class="lv-pill" href="#/" title=${`${derived.xp} XP · ${lv.span - lv.into} to next level`}><${Ring} frac=${lv.into / lv.span} size=${26} stroke=${3}><b>${lv.level}</b></${Ring}><span>${derived.xp.toLocaleString()} XP</span></a>`}
@@ -73,6 +75,7 @@ function Settings({ onClose }) {
       <div class="set-row"><div><b>Plain mode</b><span class="small muted">Hide XP, levels, streaks and celebrations. Evidence and recall stay.</span></div><label class="switch"><input type="checkbox" checked=${s.plain} onChange=${(e) => setSetting('plain', e.target.checked)} /><span></span></label></div>
       <div class="set-row"><div><b>Weekly target</b><span class="small muted">Study days per week that count toward your streak</span></div><div class="seg">${[3, 4, 5, 6, 7].map((n) => html`<button class=${cx('seg-btn', s.weekly_target === n && 'on')} onClick=${() => setSetting('weekly_target', n)}>${n}</button>`)}</div></div>
       <div class="set-row"><div><b>AI tutor</b><span class="small muted">Your own subscription via a local bridge. <b>Mocked in this prototype.</b></span></div><div class="seg">${[['claude-code', 'Claude Code'], ['codex', 'Codex']].map(([k, l]) => html`<button class=${cx('seg-btn', s.tutor === k && 'on')} onClick=${() => setSetting('tutor', k)}>${l}</button>`)}</div></div>
+      <div class="set-row" data-testid="settings-worker"><${WorkerToggle} compact /></div>
       <${BudgetSettings} />
       <div class="set-row demo"><div><b>Demo clock</b><span class="small muted">For evaluating the prototype: jump ahead to see memory fade, reviews come due, proof checks unlock and redemptions open.</span></div>
         <div class="btn-row"><span class="chip">${s.clock_offset_days ? `+${s.clock_offset_days} days` : 'real time'}</span><button class="btn sm" onClick=${() => setSetting('clock_offset_days', (s.clock_offset_days || 0) + 1)}>+1 day</button><button class="btn sm" onClick=${() => setSetting('clock_offset_days', (s.clock_offset_days || 0) + 7)}>+7 days</button><button class="btn ghost sm" onClick=${() => setSetting('clock_offset_days', 0)}>Reset</button></div></div>
@@ -180,6 +183,7 @@ function App() {
   else if (a === 'placement') page = html`<${PlacementPage} key=${b} courseId=${b} />`;
   else if (a === 'sheets') page = html`<${SheetsPage} key=${b || 'problems'} tab=${b || 'problems'} />`;
   else if (a === 'kinds') page = html`<${KindsPage} />`;
+  else if (a === 'queue') page = html`<${QueuePage} />`;
   else if (a === 't') page = html`<${TopicPage} topicId=${b || content.primary} layer=${c || 'basics'} />`;
   else if (a === 'practice' || a === 'dpp') page = html`<${PracticePage} key=${route.join('/')} sub=${a === 'dpp' ? null : b} arg=${c} />`;
   else if (a === 'review') page = html`<${ReviewPage} />`;

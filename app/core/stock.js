@@ -104,7 +104,7 @@ export function stockReport(topic, items, sealed, profiles) {
     contractCheck('form-B', B, topic, need),
     check('forms-disjoint', !shared.length, shared.length ? `shared: ${shared.join(', ')}` : 'A ∩ B = ∅'),
     ...(mode === 'code' ? [check('lab-check', labA.length >= 1 && labB.length >= 1 && [...labA, ...labB].every((x) => x.class === 'code'), `${labA.length} + ${labB.length} held-out code items`)] : []),
-    contractCheck('transfer', transfer.filter((x) => x.use === 'transfer'), topic, retained, mode === 'code' ? { code: 1 } : {}),
+    transfer.length ? contractCheck('transfer', transfer.filter((x) => x.use === 'transfer'), topic, retained, mode === 'code' ? { code: 1 } : {}) : check('transfer', true, 'transfer pool queued (P2: stocked when the topic is first proven, §11.3)'),
     check('families', !formFamilyClash.length, formFamilyClash.length ? `sealed items share a practice family: ${formFamilyClash.join(', ')}` : 'sealed families unseen in practice'),
     check('ids', new Set(ids).size === ids.length && all.every((x) => x.topic === topic.id), new Set(ids).size === ids.length ? 'unique, topic-bound' : 'duplicate ids'),
     check('items', !issues.length, issues.length ? issues.slice(0, 12).join(' · ') : `${all.length} items well formed`),

@@ -8,8 +8,8 @@
   "kcs": [
     {
       "id": "kc-ttl",
-      "version": 1,
-      "statement": "A TTL makes a cache entry expire a fixed time after it is written, so a cached value is never more than one TTL older than the write that produced it."
+      "version": 2,
+      "statement": "A fixed TTL limits how long an entry stays in the cache: at most one TTL after it was inserted or last refreshed. It bounds how far the value lags behind source writes only if the value was current when it was cached. A read from a stale replica, or a slow read whose result is written to the cache after a newer write, can break that assumption."
     },
     {
       "id": "kc-invalidation-on-write",

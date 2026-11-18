@@ -8,8 +8,8 @@
   "kcs": [
     {
       "id": "kc-mock-url-requirements",
-      "version": 1,
-      "statement": "In the URL shortener mock, the stated requirements include create, redirect and optional expiry and analytics. The non-functional requirements are low redirect latency, high availability and non-guessable codes."
+      "version": 2,
+      "statement": "In the URL shortener mock, the requirement of non-guessable codes is separate from uniqueness: codes from a counter or sequential key ranges are unique but predictable, so they do not meet it. Codes meet it when they come from a cryptographically secure random generator, are long enough that the codes in use fill only a tiny fraction of all possible codes, and are stored with an atomic insert-if-absent that retries when a code is already taken."
     },
     {
       "id": "kc-mock-url-estimates",

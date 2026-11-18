@@ -1,0 +1,102 @@
+[
+  {
+    "id": "sd-dns/placement-1",
+    "family": "sd-dns-probe-dns-ttl-change",
+    "kind": "single",
+    "scaffold": "independent",
+    "level": 2,
+    "kcs": [
+      "kc-dns-caching"
+    ],
+    "prompt_md": "At **09:00** a DNS resolver caches the A record for `shop.example`. The record's TTL is **3600 seconds**. At **09:20** you change the record to a new IP address.\n\nAssume the resolver follows the TTL and no other cache is involved. What is the **latest** time at which a user behind this resolver can still get the **old** IP?",
+    "options": [
+      {
+        "id": "a",
+        "md": "09:20. The change takes effect for every user straight away",
+        "why_md": "Changing the record on the authoritative server does not reach caches that already hold a copy. The resolver keeps serving its cached copy until that copy expires."
+      },
+      {
+        "id": "b",
+        "md": "10:20. One TTL after the record was changed",
+        "why_md": "The TTL clock starts when the resolver cached the answer (09:00), not when you edited the record."
+      },
+      {
+        "id": "c",
+        "md": "10:00. One TTL after the resolver cached the answer",
+        "correct": true,
+        "why_md": "Right. The cached copy expires at 09:00 + 3600 s = 10:00. After that, the next query goes back to the authoritative server and gets the new IP."
+      },
+      {
+        "id": "d",
+        "md": "Indefinitely, until someone restarts the resolver",
+        "why_md": "A resolver that follows the TTL drops the cached copy when the TTL runs out. It does not need a restart."
+      }
+    ],
+    "hints": [
+      "Caches keep an answer for the record's TTL, and the clock starts when the answer was cached.",
+      "The answer was cached at 09:00 with a TTL of 3600 s (1 hour), so it expires at 10:00. The edit at 09:20 does not reset that clock."
+    ],
+    "solution_md": "1. The resolver cached the answer at 09:00 with TTL 3600 s = 1 hour.\n2. The cached copy expires at 09:00 + 1 h = **10:00**.\n3. Until then the resolver keeps answering with the old IP. The 09:20 edit only changes the authoritative server's copy.\n4. After 10:00 the next lookup goes back to the authoritative server and gets the new IP.\n\nAnswer: **10:00**.",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "placement",
+    "origin": "generated",
+    "seal": "sealed",
+    "est_seconds": 60,
+    "provenance": {
+      "origin": "generated",
+      "job": "probe-system-design"
+    }
+  },
+  {
+    "id": "sd-dns/placement-2",
+    "family": "sd-dns-probe-dns-record-type-alias",
+    "kind": "single",
+    "scaffold": "independent",
+    "level": 2,
+    "kcs": [
+      "kc-dns-records"
+    ],
+    "prompt_md": "Your CDN gives you the hostname `shop.cdnprovider.net`, and the CDN changes the IP addresses behind it often. You want `www.shop.example` to always resolve to whatever `shop.cdnprovider.net` currently resolves to, without you updating any IP addresses yourself.\n\nWhich DNS record should you create for `www.shop.example`?",
+    "options": [
+      {
+        "id": "a",
+        "md": "An A record pointing at the CDN's current IPv4 address",
+        "why_md": "An A record holds a fixed IPv4 address. When the CDN changes its IPs, your record would be out of date until you edited it by hand."
+      },
+      {
+        "id": "b",
+        "md": "An NS record naming `shop.cdnprovider.net`",
+        "why_md": "An NS record names the authoritative DNS servers for a domain. `shop.cdnprovider.net` is a CDN hostname, not a name server for your domain."
+      },
+      {
+        "id": "c",
+        "md": "An AAAA record pointing at the CDN's IPv6 address",
+        "why_md": "An AAAA record is a fixed IPv6 address. It has the same problem as an A record: it does not follow the CDN's changes."
+      },
+      {
+        "id": "d",
+        "md": "A CNAME record pointing at `shop.cdnprovider.net`",
+        "correct": true,
+        "why_md": "Right. A CNAME aliases one name to another name, so resolvers look up `shop.cdnprovider.net` and get whatever IPs it currently has."
+      }
+    ],
+    "hints": [
+      "Ask whether you need to map the name to an address or to another name.",
+      "A and AAAA store fixed addresses and NS names the authoritative servers. Only one record type points a name at another name."
+    ],
+    "solution_md": "You want to point a **name** at another **name**, not at a fixed address.\n\n- A and AAAA store fixed IPv4 and IPv6 addresses, so they would go out of date whenever the CDN changes its IPs.\n- NS names the domain's authoritative servers. It is not used for this.\n- A **CNAME** aliases `www.shop.example` to `shop.cdnprovider.net`, so every lookup follows the CDN's current addresses.\n\nAnswer: **CNAME**.",
+    "version": 1,
+    "class": "mcq",
+    "topic": "sd-dns",
+    "use": "placement",
+    "origin": "generated",
+    "seal": "sealed",
+    "est_seconds": 60,
+    "provenance": {
+      "origin": "generated",
+      "job": "probe-system-design"
+    }
+  }
+]

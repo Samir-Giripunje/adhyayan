@@ -169,3 +169,33 @@ export function citationErrors(pass, sources) {
 export function sourceDigest(sources, { maxEntries = 12 } = {}) {
   return sources.entries.map((s) => ({ id: s.id, kind: s.kind, ref: s.ref, sections: s.sections.map((sec) => ({ id: sec.id, title: sec.title, entries: sec.entries.slice(0, maxEntries).map((e) => `${e.id}${e.edge_kind ? ` (${e.edge_kind})` : ''}: ${e.title}`), more: Math.max(0, sec.entries.length - maxEntries) })) }));
 }
+
+const SLICE_STOP = new Set(['the', 'and', 'for', 'with', 'from', 'into', 'that', 'this', 'what', 'when', 'how', 'why', 'are', 'its', 'their', 'your', 'can', 'one', 'two', 'use', 'using', 'used', 'system', 'systems', 'design', 'designs', 'introduction', 'overview', 'basics', 'more', 'other', 'part', 'about', 'between', 'each', 'than', 'which', 'without']);
+const stems = (s) => new Set((String(s).toLowerCase().match(/[a-z][a-z0-9]{2,}/g) || []).filter((w) => !SLICE_STOP.has(w)).map((w) => w.slice(0, 4)));
+
+export function stageText(stage) {
+  return [stage.title, ...(stage.provides || [])].join(' ');
+}
+
+export function sliceSources(sources, stage, coursePass, { share = 0.2, min = 6, max = 24 } = {}) {
+  const want = stems(stageText(stage));
+  const hits = (set) => { let n = 0; for (const w of set) if (want.has(w)) n++; return n; };
+  return {
+    entries: sources.entries.map((s) => {
+      if (s.sections.length <= min) return s;
+      const scored = s.sections.map((sec, i) => {
+        const entries = stems(sec.entries.map((e) => e.title).join(' '));
+        return { sec, i, score: 3 * hits(stems(sec.title)) + hits(entries) / Math.sqrt(Math.max(1, entries.size)) };
+      }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score || a.i - b.i);
+      const k = Math.min(max, Math.max(min, Math.round(share * s.sections.length)));
+      return { ...s, sections: scored.slice(0, k).sort((a, b) => a.i - b.i).map((x) => x.sec), sliced_from: s.sections.length };
+    }),
+  };
+}
+
+export function sliceCandidates(candidates, sliced, stage) {
+  const kept = new Set(sliced.entries.flatMap((s) => s.sections.map((sec) => `${s.id}:${sec.id}`)));
+  const want = stems(stageText(stage));
+  const inKept = (r) => kept.has(`${r.source}:${r.section}`);
+  return { items: candidates.items.filter((c) => c.refs.some(inKept) || [...stems(c.title)].filter((w) => want.has(w)).length >= 2).map((c) => ({ ...c, refs: c.refs.some(inKept) ? c.refs.filter(inKept) : c.refs.slice(0, 1) })) };
+}

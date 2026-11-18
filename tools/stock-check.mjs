@@ -14,8 +14,11 @@ for j in jobs:
     try:
         with contextlib.redirect_stdout(io.StringIO()):
             if j['kind'] == 'derive':
-                exec(j['code'], ns)
-                out[j['id']] = {'answer': ns.get('answer')}
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    exec(j['code'], ns)
+                printed = [l for l in buf.getvalue().strip().splitlines() if l.strip()]
+                out[j['id']] = {'answer': ns['answer'] if 'answer' in ns else (printed[-1].strip() if printed else None)}
             else:
                 exec(j['setup'], ns)
                 res = []

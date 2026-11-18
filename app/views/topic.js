@@ -17,7 +17,7 @@ export function bridgesFor(derived, topic, migration) {
 
 export function LessonPage({ courseId, topicId }) {
   const c = useCourse(courseId);
-  const { derived } = useStore();
+  const { derived, content } = useStore();
   useEffect(() => { window.scrollTo({ top: 0 }); }, [topicId]);
   if (!c || !c.course.placements[topicId]) return html`<div class="page"><p>Topic not found. <a href=${`#/c/${courseId}`}>Back to the map</a></p></div>`;
   const topic = c.atlas[topicId];
@@ -25,8 +25,10 @@ export function LessonPage({ courseId, topicId }) {
   useEffect(() => setCtx({ topic: topicId, course: courseId, layer: null, beat: null, beatTitle: '', block: null, section: `${c.course.title} › ${label} ${topic?.title || topicId}`, selection: '', blockIndex: -1 }), [topicId]);
   if (!topic || topic.status === 'stub') return html`<${StubLesson} c=${c} id=${topicId} />`;
   const bridges = bridgesFor(derived, topic, c.migration);
+  const gap = (content.courses.queue?.summary?.gaps || []).find((g) => g.topic === topicId);
   return html`<div class="lesson2">
     <${LessonHead} c=${c} topic=${topic} />
+    ${gap && html`<div class="banner warn gap-banner" data-testid="topic-gap"><${Icon} name="shield" /><div><b>Visible gap.</b> An independent critic still disputes ${gap.findings?.length || 'some'} point${gap.findings?.length === 1 ? '' : 's'} in this topic after the allowed repair rounds (§11.4). The lesson and items are usable; read these with care:<ul class="small">${(gap.findings?.length ? gap.findings : gap.gap).slice(0, 4).map((f) => html`<li>${f}</li>`)}</ul></div></div>`}
     <div class="lesson2-grid">
       <${PartsRail} c=${c} topic=${topic} />
       <main class="lesson-main" data-askable>

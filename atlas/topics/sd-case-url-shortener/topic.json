@@ -13,8 +13,8 @@
     },
     {
       "id": "kc-url-key-generation-service",
-      "version": 1,
-      "statement": "A key generation service hands out pre-generated unique codes (or counter ranges) to app servers. This avoids the hash collisions and check-then-insert races of hashing the long URL."
+      "version": 2,
+      "statement": "A key generation service guarantees that short codes are unique, not that they are unpredictable: codes from counter ranges come out in sequence, so anyone can guess them. When codes must be non-guessable, the service pre-generates codes from a cryptographically secure random source. Each code must be long enough that guessing a valid one is impractical. Each code is stored under a uniqueness constraint (an atomic insert-if-absent that retries on a collision), and then the code is handed out exactly once."
     },
     {
       "id": "kc-url-301-vs-302",

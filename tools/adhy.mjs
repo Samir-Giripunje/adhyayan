@@ -6,13 +6,14 @@ import { at, readJson, writeJson, sha256, loadCourseBundle, schemaChecks, readCo
 import { lint, blocking } from '../app/core/lint.js';
 import { migrateStrata } from '../app/core/migrate.js';
 import { compile } from '../app/core/compile.js';
-import { diffsFromFindings } from '../app/core/diffs.js';
+import { diffsFromFindings, authorFixList } from '../app/core/diffs.js';
 import { intentFor, courseIdFor } from '../app/core/intake.js';
 import { parsePastedList, linkOnlyViolations, mergeSheets } from '../app/core/sheets.js';
 import { architect, fetchText, outputValidator } from './architect.mjs';
 import { makeAgent, probe } from './agent.mjs';
 import { checkTopicDir, loadTopicDir } from './stock-check.mjs';
 import { stockReport, lessonReport, kindCoverage } from '../app/core/stock.js';
+import { jobCmd, stockCmd, workerCmd, gapCmd } from './jobcli.mjs';
 
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (name, dflt) => { const i = rest.indexOf(`--${name}`); return i >= 0 ? rest[i + 1] : dflt; };
@@ -103,7 +104,36 @@ function compileCmd() {
   process.exitCode = blocking(results).length ? 1 : 0;
 }
 
+async function architectMeasure() {
+  const { measureStageInputs, jobSchemas, stageContext } = await import('./architect.mjs');
+  const { skillText, promptFor } = await import('./agent.mjs');
+  const id = flag('course', 'system-design');
+  const dir = at('courses', id);
+  const run = readJson(join(dir, 'runs', 'architect-1.json'));
+  const rows = measureStageInputs(dir, { skill: skillText('adhy-architect'), schema: jobSchemas().stage, promptFor });
+  const single = rows.map((r) => ({ ...r, call: run.calls.find((c) => c.job === `stage-${r.stage}`) })).filter((r) => r.call?.usage?.input <= 2);
+  const k = single.reduce((a, r) => a + r.call.usage.input + r.call.usage.cache_read + r.call.usage.cache_write, 0) / single.reduce((a, r) => a + r.full, 0);
+  const out = { course: id, calibration: { tokens_per_char: +k.toFixed(4), from: single.map((r) => `stage-${r.stage}`) }, stages: rows.map((r) => ({ stage: r.stage, chars_full: r.full, chars_sliced: r.sliced, tokens_full_est: Math.round(r.full * k), tokens_sliced_est: Math.round(r.sliced * k), measured_step3: (({ input, cache_read, cache_write }) => input + cache_read + cache_write)(run.calls.find((c) => c.job === `stage-${r.stage}`).usage) })) };
+  out.total = { tokens_full_est: out.stages.reduce((a, r) => a + r.tokens_full_est, 0), tokens_sliced_est: out.stages.reduce((a, r) => a + r.tokens_sliced_est, 0) };
+  out.total.reduction = +(1 - out.total.tokens_sliced_est / out.total.tokens_full_est).toFixed(3);
+  if (flag('stage-only')) {
+    const stage = readJson(join(dir, 'course-pass.json')).stages.find((x) => x.id === flag('stage-only'));
+    const cp = readJson(join(dir, 'course-pass.json'));
+    const passes = cp.stages.map((x) => readJson(join(dir, 'architect', `${x.id}.json`)));
+    const i = cp.stages.indexOf(stage);
+    const agent = makeAgent({ vendor: 'claude', validate: outputValidator(), log: (m) => console.log(m) });
+    const input = { ...stageContext({ intent: readJson(join(dir, 'intent.json')), coursePass: cp, sources: readJson(join(dir, 'sources.json')), candidates: readJson(join(dir, 'candidates.json')) }, stage, { slice: true }), stage, earlier: passes.slice(0, i).flatMap((p) => p.topics.map((t) => ({ id: t.id, title: t.title, introduces: t.introduces }))) };
+    const pass = await agent.run({ id: `i13-${stage.id}`, skill: 'adhy-architect', mode: 'stage', schema: jobSchemas().stage, input });
+    const c = agent.calls.at(-1);
+    if (flag('out')) writeJson(join(flag('out'), `${stage.id}.json`), pass);
+    out.confirm = { stage: stage.id, model: c.model, usage: c.usage, input_tokens: c.usage.input + c.usage.cache_read + c.usage.cache_write, predicted: out.stages.find((r) => r.stage === stage.id).tokens_sliced_est, step3_full: out.stages.find((r) => r.stage === stage.id).measured_step3, topics: pass.topics.length, minutes: Math.round(c.ms / 600) / 100 };
+  }
+  if (flag('write')) writeJson(at(flag('write')), out);
+  console.log(JSON.stringify(out, null, 1));
+}
+
 async function architectCmd() {
+  if (has('measure')) return architectMeasure();
   const goal = flag('goal');
   if (!goal) throw new Error('architect needs --goal "<goal>"');
   const criticVendor = flag('critic', 'auto');
@@ -224,6 +254,12 @@ async function diffsCmd() {
   writeJson(join(dir, 'sketch.json'), sk);
   const index = readJson(at('courses', 'index.json'));
   writeJson(at('courses', 'index.json'), { ...index, findings: { ...(index.findings || {}), [id]: +n } });
+  const owners = Object.fromEntries(Object.keys(course.placements).flatMap((t) => (existsSync(at('atlas', 'topics', t, 'topic.json')) ? readJson(at('atlas', 'topics', t, 'topic.json')).kcs.map((k) => [k.id, t]) : [])));
+  const fixPath = join(dir, 'author-fixes.json');
+  const prev = existsSync(fixPath) ? readJson(fixPath).fixes : [];
+  const fixes = authorFixList(out.author, owners).map((f) => prev.find((p) => p.finding === f.finding && p.kc === f.kc) || f);
+  writeJson(fixPath, { schema: 'adhy.author-fixes/1', findings: `findings/${n}.json`, fixes });
+  console.log(`  author fixes → ${fixes.length} KC(s) in ${new Set(fixes.map((f) => f.topic)).size} topic(s): ${fixes.map((f) => `${f.kc} (${f.finding})`).join(', ')}`);
   console.log(`adhy diffs · ${id} · findings/${n}.json: ${out.learner.length} learner diffs (accept/reject in the sketch), ${out.author.length} KC fixes for adhy-author, ${out.architect.length} for the architect`);
   for (const d of out.learner) console.log(`  ${d.diff.id}: ${d.diff.changes.map((c) => (c.op === 'retier' ? `${c.topic} ${c.from} → ${c.to}` : `${c.topic} ${Object.keys(c.from)[0]} ${Object.values(c.from)[0]} → ${Object.keys(c.to)[0]}`)).join('; ')} · route ${d.route_delta >= 0 ? '+' : ''}${d.route_delta} · ${d.diff.forecast_delta_weeks} weeks (estimate)`);
 }
@@ -251,8 +287,8 @@ function sheetCmd() {
   console.log(`adhy sheet import · ${sheet.id}: ${sheet.problems.length} problems (link-only), ${shared} already in other lists: they merge by key into one record each`);
 }
 
-const COMMANDS = { sheet: sheetCmd, diffs: diffsCmd, validate, integrate, 'migrate-strata': migrateStrataCmd, compile: compileCmd, architect: architectCmd, forecast: forecastCmd };
+const COMMANDS = { gap: () => gapCmd(rest, flag), job: () => jobCmd(rest, flag, has), stock: () => stockCmd(rest, flag, has), worker: () => workerCmd(rest, flag, has), sheet: sheetCmd, diffs: diffsCmd, validate, integrate, 'migrate-strata': migrateStrataCmd, compile: compileCmd, architect: architectCmd, forecast: forecastCmd };
 if (!COMMANDS[cmd]) {
-  console.log('usage: node tools/adhy.mjs <validate [--course id] [--phase S,U,T] [--json] | migrate-strata [--from file] [--map file] | compile [dir] [--course id] [--units] | architect --goal "<goal>" [--id id] [--out dir] [--critic auto|codex|claude|none] [--level|--target|--depth|--daily|--days a,b] | forecast --golden <case|all> | --course <id|all> [--seeds 101] [--grid 60,90,120,180] [--inline]>');
+  console.log('usage: node tools/adhy.mjs <job next|done|run|list|show|add | stock --course id [--adopted] [--level l] [--scope u,probe,kcfix] [--dry-run] | worker [on|off|status|verify] [--course id] [--scope …] [--max-jobs n] [--port 8766] [--watch] | validate [--course id] [--phase S,U,T] [--json] | migrate-strata [--from file] [--map file] | compile [dir] [--course id] [--units] | architect --goal "<goal>" [--id id] [--out dir] [--critic auto|codex|claude|none] [--level|--target|--depth|--daily|--days a,b] | forecast --golden <case|all> | --course <id|all> [--seeds 101] [--grid 60,90,120,180] [--inline]>');
   process.exitCode = cmd ? 1 : 0;
 } else Promise.resolve(COMMANDS[cmd]()).catch((e) => { console.error(e.stack || e); process.exitCode = 1; });

@@ -1,0 +1,210 @@
+import { gradeItem, leftRows } from './items.js';
+
+const KEY_FIELDS = ['answer', 'solution_md', 'hints', 'derivation', 'common_wrong', 'rubric', 'mutants'];
+export const PREFIX = { set: 'set', exit: 'exit', transfer: 'transfer', placement: 'placement', forge: 'forge', check: 'check' };
+const slug = (s) => String(s || 'f').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'f';
+
+export function prefixFor(item) {
+  if (item.use === 'test') return `test-${String(item.form || 'a').toLowerCase()}`;
+  if (item.use === 'lab-check') return `lab-${String(item.form || 'a').toLowerCase()}`;
+  if (item.forge && item.use === 'set') return 'forge';
+  return PREFIX[item.use] || item.use;
+}
+
+export function nextNumbers(existing) {
+  const max = {};
+  for (const id of existing) {
+    const m = /\/([a-z]+(?:-[ab])?)-?(\d+)$/.exec(id);
+    if (m) max[m[1]] = Math.max(max[m[1]] || 0, +m[2]);
+  }
+  return max;
+}
+
+export function assignIds(topic, items, existingIds = []) {
+  const counters = nextNumbers(existingIds);
+  const map = {};
+  const out = items.map((x) => {
+    const p = prefixFor(x);
+    counters[p] = (counters[p] || 0) + 1;
+    const id = `${topic}/${p}${/-[ab]$/.test(p) ? '' : '-'}${counters[p]}`;
+    map[x.id] = id;
+    const fam = String(x.family || x.id);
+    const f = slug(fam.split('/').pop());
+    const family = f.startsWith(`${topic}-`) ? f : `${topic}-${f}`;
+    const parts = x.parts ? x.parts.map((q, k) => ({ ...q, id: `${id}/p${k + 1}`, topic, family, use: x.use, seal: x.seal, ...(x.form ? { form: x.form } : {}) })) : undefined;
+    return { ...x, id, family, topic, ...(parts ? { parts } : {}) };
+  });
+  return { items: out, map };
+}
+
+export function normaliseItem(x, { topic, use, seal, form, origin = 'generated', job, profiles }) {
+  const k = profiles.kinds[x.kind];
+  const clean = Object.fromEntries(Object.entries(x).filter(([key]) => !['form', 'forge', 'est_seconds', 'provenance', 'origin', 'seal', 'use', 'topic', 'version', 'class'].includes(key)));
+  const it = {
+    ...clean, version: 1, class: k?.class || x.class, topic, use, origin, seal,
+    ...(form ? { form } : {}), est_seconds: Math.round((k?.minutes ?? 1) * 60),
+    provenance: { origin, ...(job ? { job } : {}) },
+  };
+  if (it.parts) it.parts = it.parts.map((p) => normaliseItem(p, { topic, use, seal, form, origin, job, profiles }));
+  if (it.tests?.held_out_ref) it.tests = { ...it.tests, held_out_ref: `held-out.json#${it.id}` };
+  return it;
+}
+
+export function stripKeys(item) {
+  const x = Object.fromEntries(Object.entries(item).filter(([k]) => !KEY_FIELDS.includes(k) && !['provenance', 'origin', 'seal', 'family', 'version', 'est_seconds', 'labels', 'tests'].includes(k)));
+  if (x.options) x.options = x.options.map((o) => ({ id: o.id, md: o.md }));
+  if (x.parts) x.parts = x.parts.map(stripKeys);
+  return x;
+}
+
+export function stripNulls(x) {
+  if (Array.isArray(x)) return x.map(stripNulls);
+  if (!x || typeof x !== 'object') return x;
+  return Object.fromEntries(Object.entries(x).filter(([, v]) => v !== null).map(([k, v]) => [k, stripNulls(v)]));
+}
+
+const pathOf = (e) => /^(\/\S*)/.exec(e)?.[1] ?? '';
+export function focusErrors(errors, max = 12) {
+  const uniq = [...new Set(errors)];
+  const isType = (e) => /\/type must be equal to constant$/.test(e);
+  const rest = uniq.filter((e) => !isType(e));
+  const pool = rest.length ? rest : uniq;
+  const deep = pool.filter((e) => !pool.some((f) => f !== e && pathOf(f).startsWith(`${pathOf(e)}/`)));
+  const byPath = {};
+  for (const e of deep) (byPath[pathOf(e)] ||= []).push(e);
+  return Object.values(byPath).flatMap((es) => (es.length > 4 ? [`${pathOf(es[0])} does not match any block or item shape (check its "type"/"kind" and required fields: ${es.slice(0, 3).map((e) => e.slice(pathOf(e).length + 1)).join('; ')})`] : es)).slice(0, max);
+}
+
+export const SOLVABLE = new Set(['single', 'multi', 'numeric', 'passage', 'assert_reason', 'match', 'order', 'predict_output', 'trace', 'complexity', 'estimate', 'pattern_id', 'case']);
+
+export function compareSolver(items, answers) {
+  const got = Object.fromEntries((answers || []).map((a) => [a.item, a]));
+  const disagree = [], missing = [], agree = [];
+  for (const it of items.filter((x) => SOLVABLE.has(x.kind))) {
+    const a = got[it.id];
+    if (!a || a.response == null) { missing.push(it.id); continue; }
+    let r;
+    try { r = gradeItem(it, a.response); } catch { r = null; }
+    if (r?.correct) agree.push(it.id);
+    else disagree.push({ item: it.id, response: a.response, note: a.note || '', key: keyOf(it) });
+  }
+  return { agree, disagree, missing };
+}
+
+export function keyOf(it) {
+  if (it.options && !['match', 'order'].includes(it.kind)) return it.options.filter((o) => o.correct).map((o) => o.id).join(',');
+  if (it.kind === 'order') return it.answer?.sequence?.join('→');
+  if (it.kind === 'match') return JSON.stringify(it.answer?.rows);
+  if (it.kind === 'trace') return JSON.stringify(it.answer?.cells);
+  if (it.kind === 'complexity') return `${it.answer?.time} / ${it.answer?.space}`;
+  if (it.kind === 'passage') return it.parts.map(keyOf).join(' · ');
+  return JSON.stringify(it.answer?.value);
+}
+
+export function renumberBlocks(topic) {
+  let n = 0;
+  const parts = (topic.parts || []).map((p) => ({ ...p, beats: p.beats.map((b) => ({ ...b, blocks: b.blocks.map((x) => ({ id: `blk-${topic.id}-${String(++n).padStart(2, '0')}`, block: x.block || x })) })) }));
+  return { ...topic, parts };
+}
+
+export const LESSON_FIELDS = ['parts', 'recap', 'glossary', 'misconceptions', 'anticipated_doubts', 'depth_threads'];
+
+export function mergeLesson(stub, out, { job, exitTicket = [] }) {
+  const keep = ['schema', 'id', 'version', 'title', 'size', 'est_min', 'kcs', 'mode_hint', 'requires', 'suggests', 'confusable_with', 'introduces', 'uses', 'problem_ideas', 'sources'];
+  const t = {
+    ...Object.fromEntries(Object.entries(out).filter(([k]) => LESSON_FIELDS.includes(k))),
+    ...Object.fromEntries(keep.filter((k) => stub[k] !== undefined).map((k) => [k, stub[k]])),
+    mode: stub.mode_hint, exit_ticket: exitTicket, status: 'drafted', provenance: { origin: 'generated', job },
+  };
+  t.depth_threads = (t.depth_threads || []).map((d, i) => ({ ...d, id: d.id || `dt-${stub.id}-${i + 1}`, status: d.status || 'stub' }));
+  return renumberBlocks(t);
+}
+
+export function refIssues(topic, items = [], sealed = {}, heldOut = {}, { courseKcs = [], courseMcs = [] } = {}) {
+  const out = [];
+  const kcs = new Set(topic.kcs.map((k) => k.id));
+  const anyKc = new Set([...kcs, ...courseKcs]);
+  const mcs = new Set([...(topic.misconceptions || []).map((m) => m.id), ...courseMcs]);
+  const beats = new Set((topic.parts || []).flatMap((p) => p.beats.map((b) => b.id)));
+  const all = [...items, ...Object.values(sealed).flat()];
+  const ids = new Set(items.map((x) => x.id));
+  for (const id of topic.exit_ticket || []) if (!ids.has(id) || items.find((x) => x.id === id)?.use !== 'exit') out.push(`exit_ticket ${id} is not an exit item in items.json`);
+  for (const b of (topic.parts || []).flatMap((p) => p.beats)) for (const k of b.kcs) if (!kcs.has(k)) out.push(`beat ${b.id} tags unknown KC ${k}`);
+  for (const d of topic.anticipated_doubts || []) if (!beats.has(d.beat)) out.push(`doubt ${d.id} points at unknown beat ${d.beat}`);
+  const walk = (x) => {
+    if (x.topic !== topic.id) out.push(`${x.id}: topic ${x.topic} ≠ ${topic.id}`);
+    for (const k of x.kcs || []) if (!anyKc.has(k)) out.push(`${x.id}: unknown KC ${k}`);
+    if ((x.kcs || []).length && !x.kcs.some((k) => kcs.has(k))) out.push(`${x.id}: tags no KC of ${topic.id}`);
+    for (const o of x.options || []) if (o.misconception && !mcs.has(o.misconception)) out.push(`${x.id}: option ${o.id} names unknown misconception ${o.misconception}`);
+    if (['code', 'debug'].includes(x.kind) && !(heldOut[x.id] || []).length) out.push(`${x.id}: no held-out tests in held-out.json`);
+    (x.parts || []).forEach(walk);
+  };
+  all.forEach(walk);
+  return out;
+}
+
+const norm = (s) => new Set(String(s || '').toLowerCase().replace(/[`*_#>|()[\]{}.,;:!?'"]/g, ' ').split(/\s+/).filter((w) => w.length > 2 || /\d/.test(w)));
+export function jaccard(a, b) {
+  const A = norm(a), B = norm(b);
+  if (!A.size || !B.size) return 0;
+  let n = 0;
+  for (const w of A) if (B.has(w)) n++;
+  return n / (A.size + B.size - n);
+}
+
+export function itemText(x) {
+  return [x.prompt_md, x.context_md, x.code, ...(x.options || []).map((o) => o.md), ...(x.parts || []).map(itemText)].filter(Boolean).join(' ');
+}
+
+export function dedupe(fresh, existing = [], { threshold = 0.85, famous = [] } = {}) {
+  const issues = [];
+  const pool = [...existing];
+  for (const x of fresh) {
+    const tx = itemText(x);
+    const hit = pool.find((y) => jaccard(tx, itemText(y)) >= threshold);
+    if (hit) issues.push(`${x.id}: near-duplicate of ${hit.id} (G5)`);
+    if (['test', 'transfer', 'lab-check'].includes(x.use)) {
+      const name = famous.find((f) => f.length > 6 && tx.toLowerCase().includes(f.toLowerCase()));
+      if (name) issues.push(`${x.id}: names the famous problem "${name}"; famous problems stay out of proof pools (G5)`);
+    }
+    pool.push(x);
+  }
+  return issues;
+}
+
+export function lessonText(topic, { answers = false } = {}) {
+  const lines = [`# ${topic.title}`];
+  for (const p of topic.parts || []) {
+    lines.push(`\n## ${p.title}`);
+    for (const b of p.beats) {
+      lines.push(`\n### ${b.title}`);
+      for (const { block: x } of b.blocks) {
+        switch (x.type) {
+          case 'prose': case 'callout': case 'rewind': lines.push(`${x.title ? `**${x.title}** ` : ''}${x.md}`); break;
+          case 'predict': case 'check': lines.push(`[${x.type}] ${x.question.prompt_md}${(x.question.options || []).length ? `\n${x.question.options.map((o) => `- ${o.id}) ${o.md}${answers ? ` ${o.correct ? '(correct)' : ''} ${o.why_md || ''}` : ''}`).join('\n')}` : ''}`); break;
+          case 'worked_example': lines.push(`**Worked example: ${x.title}** ${x.problem_md}\n${(x.steps || []).map((s, i) => `${i + 1}. ${typeof s === 'string' ? s : s.md || s.text || JSON.stringify(s)}`).join('\n')}\nAnswer: ${x.answer_md}`); break;
+          case 'math': lines.push(`$${x.tex}$ ${x.explain_md}`); break;
+          case 'code': lines.push(`\`\`\`${x.lang}\n${x.code}\n\`\`\``); break;
+          case 'visual': lines.push(`[visual: ${x.widget}] ${x.goal_md} (${x.alt})`); break;
+          case 'compare': lines.push(`**${x.title}** | ${(x.columns || []).join(' | ')}\n${(x.rows || []).map((r) => (Array.isArray(r) ? r.join(' | ') : JSON.stringify(r))).join('\n')}`); break;
+          default: break;
+        }
+      }
+    }
+  }
+  if (topic.recap) lines.push(`\n**Recap** ${[topic.recap.formula, topic.recap.template, topic.recap.pitfall].filter(Boolean).join(' · ')}`);
+  return lines.join('\n');
+}
+
+export function routeFinding(f, { topic, staged }) {
+  const target = String(f.target || '');
+  for (const [kind, ids] of Object.entries(staged)) if (ids.some((id) => target === id || target.startsWith(`${id}/`) || id.endsWith(target))) return kind;
+  if (/^(blk-|b-|d-|mc-|kc-)/.test(target) || target === topic) return 'lesson';
+  if (/set|exit/.test(target)) return 'stock';
+  if (/test|form/.test(target)) return 'forms';
+  return 'lesson';
+}
+
+export function matchRowsOk(item) {
+  return leftRows(item).every((l) => item.answer?.rows?.[l.id]);
+}
