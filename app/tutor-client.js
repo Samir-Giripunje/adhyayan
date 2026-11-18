@@ -109,3 +109,22 @@ export async function requestPatch(body) {
   const r = await post('/bridge-patch', body);
   return r.json();
 }
+
+export async function buildStatus() {
+  if (!bridge) await refreshTutor({ force: true });
+  if (!bridge) return null;
+  try {
+    const r = await fetch(`${bridge.url}/build`, { headers: { authorization: `Bearer ${bridge.token}` }, cache: 'no-store' });
+    return r.ok ? r.json() : null;
+  } catch { return null; }
+}
+
+export async function startBuild(body) {
+  const r = await post('/build', body);
+  return r.json();
+}
+
+export async function cancelBuild() {
+  const r = await post('/build/cancel', {});
+  return r.json();
+}

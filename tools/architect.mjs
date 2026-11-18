@@ -8,6 +8,17 @@ import { compile } from '../app/core/compile.js';
 import { lint, blocking, LINTS } from '../app/core/lint.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
+
+export const ARCHITECT_VENDORS = {
+  claude: null,
+  codex: "the architect's course and stage schemas have optional fields, and Codex's strict output schema rejects them (checked with codex-cli 0.170.0)",
+};
+
+export function architectVendor(picked) {
+  const want = ARCHITECT_VENDORS[picked] === undefined ? 'claude' : picked;
+  const why = ARCHITECT_VENDORS[want];
+  return why ? { vendor: 'claude', picked: want, fallback: why } : { vendor: want, picked: want, fallback: null };
+}
 const lower = (s) => s.trim().toLowerCase();
 
 export function jobSchemas(schemas = loadSchemas()) {
@@ -253,7 +264,7 @@ export async function architect({ goal, overrides = {}, courseId: forcedId, outD
     }
     const idx = at('courses', 'index.json');
     const list = existsSync(idx) ? readJson(idx) : { courses: [] };
-    if (!list.courses.includes(id) && !outDir) { list.courses.push(id); writeJson(idx, list); }
+    if (!list.courses.includes(id) && !outDir && gap?.kind !== 'lints') { list.courses.push(id); writeJson(idx, list); }
   }
   const tokens = agent.calls.concat(critic?.calls || []).reduce((a, c) => { if (c.usage) for (const k of Object.keys(a)) a[k] += c.usage[k] || 0; return a; }, { input: 0, cache_read: 0, cache_write: 0, output: 0 });
   const report = {

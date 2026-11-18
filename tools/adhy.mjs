@@ -9,7 +9,7 @@ import { compile } from '../app/core/compile.js';
 import { diffsFromFindings, authorFixList } from '../app/core/diffs.js';
 import { intentFor, courseIdFor } from '../app/core/intake.js';
 import { parsePastedList, linkOnlyViolations, mergeSheets } from '../app/core/sheets.js';
-import { architect, fetchText, outputValidator } from './architect.mjs';
+import { architect, fetchText, outputValidator, architectVendor } from './architect.mjs';
 import { makeAgent, probe } from './agent.mjs';
 import { checkTopicDir, loadTopicDir } from './stock-check.mjs';
 import { stockReport, lessonReport, kindCoverage } from '../app/core/stock.js';
@@ -144,14 +144,16 @@ async function architectCmd() {
   const num = (x) => (x == null ? undefined : Number(x));
   const overrides = { level: flag('level'), target: flag('target'), depth: flag('depth'), daily_min: num(flag('daily')), days };
   if (has('dry-run')) { console.log(JSON.stringify({ goal, id: flag('id') || courseIdFor(goal), intent: intentFor(goal, overrides) }, null, 2)); return; }
-  const p = await probe('claude');
+  const v = architectVendor(flag('vendor', 'claude'));
+  log(`architect · author on ${v.vendor}${v.fallback ? ` (picked ${v.picked}: ${v.fallback})` : ''}`);
+  const p = await probe(v.vendor);
   if (!p.ok) {
-    console.log(`Background generation unavailable for claude: ${p.reason}`);
-    console.log('Headless refused: open Claude Code in desk/ and run the adhy-scout, adhy-architect and adhy-critic skills interactively (/adhy-work arrives in step 10).');
+    console.log(`Background generation unavailable for ${v.vendor}: ${p.reason}`);
+    console.log('Headless refused: open Claude Code in desk/ and run the adhy-scout, adhy-architect and adhy-critic skills interactively.');
     process.exitCode = 2;
     return;
   }
-  log(`probe · claude headless ok (${p.model})`);
+  log(`probe · ${v.vendor} headless ok (${p.model})`);
   let critic = null;
   if (criticVendor !== 'none') {
     const want = criticVendor === 'auto' ? 'codex' : criticVendor;
@@ -164,7 +166,7 @@ async function architectCmd() {
   const r = await architect({
     goal, courseId: flag('id'), outDir: out ? at(out) : undefined, writeAtlas: !out, roadmap: flag('roadmap'),
     overrides,
-    agent: makeAgent({ vendor: 'claude', validate: outputValidator(), log, model: flag('model'), cacheDir: at('desk', 'cache') }), critic, fetchText, log,
+    agent: makeAgent({ vendor: v.vendor, validate: outputValidator(), log, model: flag('model'), cacheDir: at('desk', 'cache') }), critic, fetchText, log,
     maxLintRounds: num(flag('lint-rounds')) ?? 2, maxCriticRounds: num(flag('critic-rounds')) ?? 2,
   });
   const rep = r.report;
@@ -291,6 +293,6 @@ function sheetCmd() {
 
 const COMMANDS = { gap: () => gapCmd(rest, flag), job: () => jobCmd(rest, flag, has), stock: () => stockCmd(rest, flag, has), worker: () => workerCmd(rest, flag, has), sheet: sheetCmd, diffs: diffsCmd, validate, integrate, 'migrate-strata': migrateStrataCmd, compile: compileCmd, architect: architectCmd, forecast: forecastCmd };
 if (!COMMANDS[cmd]) {
-  console.log('usage: node tools/adhy.mjs <job next|done|run|list|show|add | stock --course id [--adopted] [--level l] [--scope u,probe,kcfix] [--dry-run] | worker [on|off|status|verify] [--course id] [--scope …] [--max-jobs n] [--port 8766] [--watch] | validate [--course id] [--phase S,U,T] [--json] | migrate-strata [--from file] [--map file] | compile [dir] [--course id] [--units] | architect --goal "<goal>" [--id id] [--out dir] [--critic auto|codex|claude|none] [--level|--target|--depth|--daily|--days a,b] | forecast --golden <case|all> | --course <id|all> [--seeds 101] [--grid 60,90,120,180] [--inline]>');
+  console.log('usage: node tools/adhy.mjs <job next|done|run|list|show|add | stock --course id [--adopted] [--level l] [--scope u,probe,kcfix] [--dry-run] | worker [on|off|status|verify] [--course id] [--scope …] [--max-jobs n] [--port 8766] [--watch] | validate [--course id] [--phase S,U,T] [--json] | migrate-strata [--from file] [--map file] | compile [dir] [--course id] [--units] | architect --goal "<goal>" [--id id] [--out dir] [--vendor claude|codex] [--critic auto|codex|claude|none] [--level|--target|--depth|--daily|--days a,b] | forecast --golden <case|all> | --course <id|all> [--seeds 101] [--grid 60,90,120,180] [--inline]>');
   process.exitCode = cmd ? 1 : 0;
 } else Promise.resolve(COMMANDS[cmd]()).catch((e) => { console.error(e.stack || e); process.exitCode = 1; });

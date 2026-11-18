@@ -1,7 +1,8 @@
 {
   "courses": [
     "embeddings-semantic-search",
-    "system-design"
+    "system-design",
+    "python-decorators"
   ],
   "migrated": [
     "embeddings-semantic-search"

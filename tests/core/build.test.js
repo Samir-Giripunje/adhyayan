@@ -1,0 +1,155 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createBridge, listen } from '../../bridge/server.mjs';
+import { createBuilds } from '../../bridge/build.mjs';
+import { architectVendor } from '../../tools/architect.mjs';
+
+const FAKE = fileURLToPath(new URL('../fixtures/fake-adhy.mjs', import.meta.url));
+const ORIGIN = 'http://127.0.0.1:9999';
+const TOKEN = 'build-test-token-0123456789';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+
+function setup(mode = 'ok', root = mkdtempSync(join(tmpdir(), 'adhy-build-'))) {
+  mkdirSync(join(root, 'courses'), { recursive: true });
+  if (!existsSync(join(root, 'courses', 'index.json'))) writeFileSync(join(root, 'courses', 'index.json'), JSON.stringify({ courses: ['system-design'] }));
+  const lines = [];
+  const builds = createBuilds({ root, cli: [process.execPath, FAKE], env: { ...process.env, ADHY_ROOT: root, FAKE_BUILD: mode }, pollMs: 30, log: (m) => lines.push(m) });
+  const providers = { claude: { detect: async () => ({ connected: true, models: [] }) }, codex: { detect: async () => ({ connected: false, models: [] }) } };
+  const server = createBridge({ providers, token: TOKEN, origins: [ORIGIN], builds });
+  return { root, builds, lines, server };
+}
+
+async function client(server) {
+  const port = await listen(server, 0);
+  return (method, path, { body, token = TOKEN, origin = ORIGIN } = {}) => fetch(`http://127.0.0.1:${port}${path}`, {
+    method, headers: { origin, ...(token ? { authorization: `Bearer ${token}` } : {}), 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}),
+  }).then(async (r) => ({ status: r.status, body: await r.json() }));
+}
+
+async function until(call, pred, ms = 10000) {
+  const t0 = Date.now();
+  for (;;) {
+    const r = await call('GET', '/build');
+    if (pred(r.body)) return r.body;
+    if (Date.now() - t0 > ms) throw new Error(`timed out: ${JSON.stringify(r.body).slice(0, 400)}`);
+    await sleep(25);
+  }
+}
+
+test('Make my course: the bridge starts the course builder, reports outline ready then first lesson ready, logs the provider, allows one build at a time and survives a reload', async () => {
+  const { root, server, lines } = setup('ok');
+  const call = await client(server);
+  try {
+    assert.equal((await call('POST', '/build', { body: { goal: 'Python decorators' }, token: null })).status, 401, 'token required');
+    assert.equal((await call('POST', '/build', { body: { goal: 'Python decorators' }, origin: 'http://evil.example' })).status, 403, 'origin checked');
+    assert.equal((await call('POST', '/build', { body: { goal: 'System design' } })).body.code, 'exists', 'an existing course is not rebuilt');
+    const r = await call('POST', '/build', { body: { goal: 'Python decorators', provider: 'codex' } });
+    assert.equal(r.status, 202);
+    assert.equal(r.body.id, 'python-decorators');
+    assert.equal(r.body.state, 'running');
+    const busy = await call('POST', '/build', { body: { goal: 'Rust async' } });
+    assert.equal(busy.status, 409);
+    assert.equal(busy.body.code, 'busy');
+    const outline = await until(call, (b) => b.steps?.outline === 'done');
+    assert.equal(outline.steps.sources, 'done');
+    const ready = await until(call, (b) => b.state === 'ready');
+    assert.deepEqual(ready.steps, { sources: 'done', outline: 'done', lesson: 'done' });
+    assert.equal(ready.firstTopic, 't-a');
+    assert.equal(ready.unit, 'u1');
+    assert.deepEqual([ready.provider.picked, ready.provider.used], ['codex', 'claude'], 'Codex was picked, the architect ran on Claude');
+    assert.match(ready.provider.note, /strict output schema/);
+    assert.deepEqual(ready.tokens.architect, { input: 10, cache_read: 20, cache_write: 30, output: 40 });
+    const done = await until(call, (b) => b.stocking === 'done');
+    assert.deepEqual(done.tokens.stocking, { input: 2, cache_read: 100, cache_write: 50, output: 70 });
+    assert.ok(lines.some((l) => /python-decorators: architect on claude \(picked codex: /.test(l)), lines.join('\n'));
+    const reloaded = createBuilds({ root });
+    assert.equal(reloaded.status().state, 'ready', 'a fresh bridge (or a reloaded page) reads the same build');
+    assert.equal(reloaded.status().id, 'python-decorators');
+    assert.equal(JSON.parse(readFileSync(join(root, 'courses', 'index.json'), 'utf8')).courses.at(-1), 'python-decorators');
+  } finally { server.close(); }
+});
+
+test('a build can be cancelled, and a usage limit is reported plainly with its reset time', async () => {
+  const slow = setup('slow');
+  const call = await client(slow.server);
+  try {
+    await call('POST', '/build', { body: { goal: 'Python decorators' } });
+    const running = await until(call, (b) => b.pid && b.steps.sources === 'running');
+    const pid = running.pid;
+    const c = await call('POST', '/build/cancel');
+    assert.equal(c.body.state, 'cancelling');
+    const end = await until(call, (b) => b.state === 'cancelled');
+    assert.equal(end.pid, null);
+    await sleep(50);
+    assert.equal(alive(pid), false, 'the builder process is gone');
+  } finally { slow.server.close(); }
+  const q = setup('quota');
+  const qc = await client(q.server);
+  try {
+    await qc('POST', '/build', { body: { goal: 'Python decorators' } });
+    const b = await until(qc, (x) => x.state === 'quota');
+    assert.equal(b.message, 'Your AI usage limit is reached.');
+    assert.ok(b.resetsAt > Date.now() + 3000e3 && b.resetsAt < Date.now() + 3700e3, 'the reset time is parsed from the CLI message');
+  } finally { q.server.close(); }
+  const wq = setup('worker-quota');
+  const wc = await client(wq.server);
+  try {
+    await wc('POST', '/build', { body: { goal: 'Python decorators' } });
+    const b = await until(wc, (x) => x.stocking === 'paused');
+    assert.equal(b.state, 'quota', 'a limit hit before the first lesson pauses the build');
+    assert.equal(b.steps.outline, 'done');
+  } finally { wq.server.close(); }
+});
+
+test('a build that was running when Adhyayan closed reads as interrupted, not as running forever', () => {
+  const root = mkdtempSync(join(tmpdir(), 'adhy-build-'));
+  mkdirSync(join(root, 'desk'), { recursive: true });
+  writeFileSync(join(root, 'desk', 'build.json'), JSON.stringify({ id: 'x', goal: 'X', state: 'running', steps: { sources: 'running' }, pid: 999999, started: 1 }));
+  const b = createBuilds({ root }).status();
+  assert.equal(b.state, 'interrupted');
+  assert.equal(b.pid, null);
+});
+
+test('the architect runs on the provider picked in Settings when it supports it, and falls back to Claude with the reason', () => {
+  assert.deepEqual(architectVendor('claude'), { vendor: 'claude', picked: 'claude', fallback: null });
+  const c = architectVendor('codex');
+  assert.equal(c.vendor, 'claude');
+  assert.equal(c.picked, 'codex');
+  assert.match(c.fallback, /optional fields/);
+  assert.equal(architectVendor('something-else').vendor, 'claude');
+});
+
+test('an outline that keeps critic findings still goes on to the first lesson; Try again after a stop resumes at the lesson, without re-planning', async () => {
+  const g = setup('critic-gap');
+  const call = await client(g.server);
+  try {
+    await call('POST', '/build', { body: { goal: 'Python decorators' } });
+    const b = await until(call, (x) => x.state === 'ready' || x.state === 'failed');
+    assert.equal(b.state, 'ready', b.message);
+    assert.ok(g.lines.some((l) => /critic findings; they become proposed edits/.test(l)));
+  } finally { g.server.close(); }
+  const q = setup('worker-quota');
+  const qc = await client(q.server);
+  try {
+    await qc('POST', '/build', { body: { goal: 'Python decorators' } });
+    await until(qc, (x) => x.state === 'quota');
+  } finally { q.server.close(); }
+  const later = setup('ok', q.root);
+  const lc = await client(later.server);
+  try {
+    const r = await lc('POST', '/build', { body: { goal: 'Python decorators' } });
+    assert.equal(r.status, 202);
+    assert.equal(r.body.steps.outline, 'done', 'the outline is kept');
+    const b = await until(lc, (x) => x.state === 'ready');
+    assert.equal(b.resumed.length, 1);
+    assert.ok(!b.log.some((l) => /architect · author on/.test(l)), 'the architect did not run again');
+    assert.equal((await lc('POST', '/build', { body: { goal: 'Python decorators' } })).body.code, 'busy', 'still stocking in the background');
+    await until(lc, (x) => x.stocking === 'done');
+    assert.equal((await lc('POST', '/build', { body: { goal: 'Python decorators' } })).body.code, 'exists', 'a finished course is opened, not rebuilt');
+  } finally { later.server.close(); }
+});

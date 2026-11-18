@@ -31,7 +31,7 @@ export async function defaultProviders() {
   return { claude: claudeProvider({ cwd: TUTOR_HOME }), codex: codexProvider({ cwd: TUTOR_HOME }) };
 }
 
-export function createBridge({ providers, token, origins, version = '1', healthTtl = 60e3, now = Date.now, log = () => {} }) {
+export function createBridge({ providers, token, origins, version = '1', healthTtl = 60e3, now = Date.now, log = () => {}, builds = null }) {
   const allowed = new Set(origins);
   const secret = Buffer.from(token);
   const validate = bridgeValidator();
@@ -127,6 +127,15 @@ export function createBridge({ providers, token, origins, version = '1', healthT
   async function route(req, res, cors) {
     const url = new URL(req.url, 'http://bridge');
     if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, await health(url.searchParams.has('refresh')), cors);
+    if (url.pathname === '/build' || url.pathname === '/build/cancel') {
+      if (!builds) return json(res, 404, { code: 'not_found', error: 'course building is not available here' }, cors);
+      if (req.method === 'GET' && url.pathname === '/build') return json(res, 200, builds.status(), cors);
+      if (req.method !== 'POST') return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
+      if (url.pathname === '/build/cancel') return json(res, 200, builds.cancel(), cors);
+      const b = await readBody(req);
+      const r = builds.start({ goal: b.goal, id: b.id, provider: ['claude', 'codex'].includes(b.provider) ? b.provider : 'claude' });
+      return json(res, r.error || 202, r.body, cors);
+    }
     if (req.method !== 'POST') return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
     const body = await readBody(req);
     const follow = /^\/doubt\/([^/]+)\/followup$/.exec(url.pathname);
@@ -207,7 +216,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.a
   const origin = arg('--origin');
   if (!origin) { console.error('usage: node bridge/server.mjs --origin http://127.0.0.1:<app port> [--port 8765]   (npm start runs both for you)'); process.exit(2); }
   const token = process.env.ADHY_BRIDGE_TOKEN || newToken();
-  const server = createBridge({ providers: await defaultProviders(), token, origins: [origin, origin.replace('127.0.0.1', 'localhost')], log: console.log });
+  const { createBuilds } = await import('./build.mjs');
+  const server = createBridge({ providers: await defaultProviders(), token, origins: [origin, origin.replace('127.0.0.1', 'localhost')], log: console.log, builds: createBuilds({ root: ROOT, log: console.log }) });
   const port = await listen(server, +arg('--port', process.env.ADHY_BRIDGE_PORT || DEFAULT_PORT));
   console.log(`tutor bridge on http://127.0.0.1:${port} for ${origin}\ntoken: ${token}`);
 }

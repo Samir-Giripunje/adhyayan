@@ -7,3 +7,5 @@ desk/cache/
 desk/signal.json
 desk/rounds.json
 desk/tutor/
+desk/build.json
+desk/build.json.tmp

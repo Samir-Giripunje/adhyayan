@@ -3,6 +3,7 @@ import { createReadStream, statSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { extname, join, normalize, sep } from 'node:path';
 import { createBridge, defaultProviders, listen, newToken, DEFAULT_PORT, ROOT } from './server.mjs';
+import { createBuilds } from './build.mjs';
 
 export const AVOID = new Set([8000, 8031, 8080, 8090, 8766]);
 export const APP_PORT = 8741;
@@ -45,13 +46,13 @@ async function firstFree(server, from, explicit) {
   throw new Error(`no free port in ${from}–${from + 39}`);
 }
 
-export async function start({ appPort, bridgePort = DEFAULT_PORT, providers, log = console.log } = {}) {
+export async function start({ appPort, bridgePort = DEFAULT_PORT, providers, builds, log = console.log } = {}) {
   const token = newToken();
   let bridgeUrl = null;
   const app = staticServer({ bridgeInfo: () => bridgeUrl && { url: bridgeUrl, token } });
   const port = await firstFree(app, APP_PORT, appPort);
   const origins = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
-  const bridge = createBridge({ providers: providers || await defaultProviders(), token, origins, log });
+  const bridge = createBridge({ providers: providers || await defaultProviders(), token, origins, log, builds: builds === undefined ? createBuilds({ root: ROOT, log }) : builds });
   const bp = await firstFree(bridge, bridgePort, null);
   bridgeUrl = `http://127.0.0.1:${bp}`;
   const stop = () => new Promise((resolve) => { bridge.closeAllConnections?.(); app.closeAllConnections?.(); let n = 2; const done = () => { if (--n === 0) resolve(); }; bridge.close(done); app.close(done); });

@@ -77,9 +77,36 @@ export function cleanTitle(s) {
     .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{2B00}-\u{2BFF}]/gu, '').replace(/[*_`]/g, '').replace(/:\s*$/, '').replace(/\s+/g, ' ').trim();
 }
 
+const ADORN = /^([=\-~^*#"'`:+])\1{2,}\s*$/;
+
+export function underlinedToAtx(text) {
+  const lines = String(text).split('\n');
+  const order = [];
+  const out = [];
+  let fence = false;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^\s*```/.test(l)) fence = !fence;
+    const next = lines[i + 1];
+    const title = l.trim();
+    if (!fence && next && ADORN.test(next) && title && !ADORN.test(l) && !/^\s/.test(l) && next.trim().length >= title.length) {
+      const ch = next.trim()[0];
+      const over = out.length > 0 && ADORN.test(out[out.length - 1]) && out[out.length - 1].trim()[0] === ch;
+      if (over) out.pop();
+      const key = `${over ? 'o' : 'u'}${ch}`;
+      if (!order.includes(key)) order.push(key);
+      out.push(`${'#'.repeat(Math.min(6, order.indexOf(key) + 1))} ${title}`);
+      i++;
+      continue;
+    }
+    out.push(l);
+  }
+  return out.join('\n');
+}
+
 export function parseMarkdownToc(md, { maxEntries = 40 } = {}) {
-  const lines = md.split('\n');
-  const h2 = lines.some((l) => /^##\s/.test(l)) ? 2 : 1;
+  const lines = underlinedToAtx(md).split('\n');
+  const h2 = lines.filter((l) => /^#\s/.test(l)).length > 1 ? 1 : lines.some((l) => /^##\s/.test(l)) ? 2 : 1;
   const sections = [];
   let cur = null, skipping = false, fence = false;
   for (const raw of lines) {

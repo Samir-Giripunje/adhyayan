@@ -62,9 +62,14 @@ export function matchCatalogue(text, entries) {
 
 const quote = (s) => `"${String(s).replace(/(["\\$`])/g, '\\$1')}"`;
 
-export function architectCommand(intent, { id, forkLabel } = {}) {
+export function architectArgs(intent, { id, forkLabel } = {}) {
   const goal = forkLabel ? `${intent.goal_text} (${forkLabel})` : intent.goal_text;
   const c = intent.chips;
-  const parts = ['node tools/adhy.mjs architect', `--goal ${quote(goal)}`, ...(id ? [`--id ${id}`] : []), `--level ${c.level}`, `--target ${c.target}`, `--depth ${c.depth}`, `--daily ${c.daily_min}`, `--days ${c.days.join(',')}`];
-  return parts.join(' ');
+  return ['architect', '--goal', goal, ...(id ? ['--id', id] : []), '--level', c.level, '--target', c.target, '--depth', c.depth, '--daily', String(c.daily_min), '--days', c.days.join(',')];
+}
+
+export function architectCommand(intent, opts = {}) {
+  const [cmd, , goal, ...rest] = architectArgs(intent, opts);
+  const pairs = rest.filter((_, i) => i % 2 === 0).map((flag, i) => `${flag} ${rest[2 * i + 1]}`);
+  return ['node tools/adhy.mjs', cmd, `--goal ${quote(goal)}`, ...pairs].join(' ');
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRoadmap, parseMarkdownToc, spineFor, normaliseCandidates, citationErrors, cleanTitle, sourceDigest } from '../../app/core/scout.js';
+import { parseRoadmap, parseMarkdownToc, underlinedToAtx, spineFor, normaliseCandidates, citationErrors, cleanTitle, sourceDigest } from '../../app/core/scout.js';
 
 const node = (id, type, label, x, y) => ({ id, type, position: { x, y }, width: 100, height: 40, data: { label } });
 const ROADMAP = {
@@ -77,4 +77,13 @@ test('source digest truncates long sections and counts the rest', () => {
   const d = sourceDigest(SOURCES, { maxEntries: 1 });
   assert.equal(d[0].sections[1].entries.length, 1);
   assert.equal(d[0].sections[1].more, 2);
+});
+
+test('reStructuredText and setext headings count as sections (Python docs and PEPs are .rst), tables and front matter do not', () => {
+  const RST = ['PEP: 318', 'Title: Decorators for Functions and Methods', '', 'Abstract', '========', '', 'Some text.', '', 'Motivation', '==========', '', 'Why Is This So Hard?', '--------------------', '', '    indented code', '    ----', '', 'Current Syntax', '==============', '', 'Syntax Alternatives', '-------------------'].join('\n');
+  const r = parseMarkdownToc(RST);
+  assert.deepEqual(r.sections.map((x) => x.title), ['Abstract', 'Current Syntax'], 'the first adornment is the section level; Motivation is a skipped meta section');
+  assert.deepEqual(r.sections[1].entries.map((x) => x.title), ['Current Syntax', 'Syntax Alternatives']);
+  assert.deepEqual(parseMarkdownToc('Guide\n=====\n\nUsage\n-----\n\nText.').sections.map((x) => x.title), ['Usage'], 'setext: a single top heading is the document title, as with #');
+  assert.equal(underlinedToAtx('---\ntitle: x\n---\n| a | b |\n|---|---|\n'), '---\ntitle: x\n---\n| a | b |\n|---|---|\n', 'front matter and table rules are not headings');
 });
