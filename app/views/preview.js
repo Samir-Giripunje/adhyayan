@@ -12,6 +12,7 @@ const DAILY = [30, 60, 90, 120];
 const AIMS = [['survey', 'Understand', 'The essentials'], ['working', 'Use at work', 'A solid working knowledge'], ['deep', 'Interview', 'Everything, with every practice case']];
 export const minutesLabel = (m) => (m % 60 === 0 ? `${m / 60} h` : `${m} min`);
 const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+export const goalLineOf = (course) => (course.outcomes.length ? `By the end, you can ${lower(course.outcomes[course.outcomes.length - 1].text)}.` : course.goal.text);
 
 export function weeksFor(src, depth, D) {
   const { course, forecast, architect, coursePass } = src;
@@ -42,7 +43,7 @@ export function PreviewPage({ id }) {
   const first = route[0];
   const weeks = weeksFor(src, wantDepth, wantD);
   const days = course.budget.days.length;
-  const goalLine = course.outcomes.length ? `By the end, you can ${lower(course.outcomes[course.outcomes.length - 1].text)}.` : course.goal.text;
+  const goalLine = goalLineOf(course);
   const live = entry.course && content.courses.courses[entry.course];
   const started = live && adoption(getState().events, entry.course);
   const start = () => {

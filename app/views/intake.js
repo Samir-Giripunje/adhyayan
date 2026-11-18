@@ -84,7 +84,7 @@ async function fetchJson(path, optional) {
 
 export function catalogueEntry(content, id) {
   const live = content.courses.courses[id];
-  return (content.courses.catalogue || []).find((e) => e.id === id) || (live ? { id, dir: `courses/${id}`, course: id, label: live.course.title, grid: true } : null);
+  return (content.courses.catalogue || []).find((e) => e.id === id) || (live ? { id, dir: `courses/${id}`, course: id, label: live.course.title, grid: !!live.forecast } : null);
 }
 
 export function useSketchSource(id) {

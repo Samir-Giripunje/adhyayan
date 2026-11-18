@@ -6,6 +6,7 @@ import { matchCatalogue, intentFor, parseChips, courseIdFor, architectCommand } 
 import { startedCourses, nextFor, useRecordPlan, go } from '../learner.js';
 import { ProgressLine } from './you.js';
 import { setCtx } from './tutor.js';
+import { ExploreRow, shortTitle, unstarted } from './explore.js';
 
 export const DRAFT = 'adhy.intake.v1';
 export const readDraft = () => { try { return JSON.parse(sessionStorage.getItem(DRAFT)) || null; } catch { return null; } };
@@ -19,12 +20,14 @@ export function startGoal(goal, catalogue) {
   location.hash = match ? `#/preview/${match.id}` : `#/build/${courseIdFor(text)}`;
 }
 
-function GoalBox({ compact }) {
+const GOAL_IDEAS = ['SQL', 'DSA for interviews', 'Machine learning'];
+
+function GoalBox({ compact, courses = [] }) {
   const { content } = useStore();
   const [goal, setGoal] = useState('');
   const ref = useRef();
   const catalogue = content.courses.catalogue || [];
-  const examples = catalogue.filter((e) => e.course).map((e) => e.label);
+  const fill = (x) => { setGoal(x); ref.current?.focus(); };
   const submit = (e) => { e.preventDefault(); startGoal(goal, catalogue); };
   return html`<form class=${cx('goal-box-v2', compact && 'compact')} onSubmit=${submit} data-testid="goal-form">
     <label class="sr-only" for="goal-input">What do you want to learn?</label>
@@ -32,7 +35,9 @@ function GoalBox({ compact }) {
       <input id="goal-input" ref=${ref} class="goal-input" data-testid="goal-input" autocomplete="off" placeholder="e.g. System design for interviews" value=${goal} onInput=${(e) => setGoal(e.target.value)} />
       <button class=${cx('btn', compact ? '' : 'primary', 'big')} type="submit" data-testid="make-course" disabled=${!goal.trim()}>${compact ? 'Start' : 'Make my course'}</button>
     </div>
-    ${!compact && examples.length > 0 && html`<div class="examples"><span class="small muted">Try:</span>${examples.map((x) => html`<button type="button" class="chip" onClick=${() => { setGoal(x); ref.current?.focus(); }}>${x}</button>`)}</div>`}
+    ${!compact && html`<div class="examples" data-testid="examples"><span class="small muted">Try:</span>
+      ${courses.map((id) => html`<a class="chip course-chip" data-course=${id} href=${`#/preview/${id}`}><${Icon} name="book" size=${12} />${shortTitle(content.courses.courses[id].course.title)}</a>`)}
+      ${GOAL_IDEAS.map((x) => html`<button type="button" class="chip idea-chip" onClick=${() => fill(x)}>${x}</button>`)}</div>`}
   </form>`;
 }
 
@@ -40,13 +45,15 @@ export function HomePage() {
   const { content } = useStore();
   useEffect(() => setCtx({ topic: null, course: null, layer: null, beat: null, beatTitle: '', section: 'Home', selection: '' }), []);
   const ids = startedCourses();
+  const explore = unstarted(content, ids);
   if (!ids.length) {
     return html`<div class="page v2-page home first" data-testid="home-first">
       <section class="hero">
         <h1 class="display">What do you want to learn?</h1>
         <p class="lede">Type a subject. You get a step-by-step course, from the basics to interview level.</p>
-        <${GoalBox} />
+        <${GoalBox} courses=${explore} />
       </section>
+      <${ExploreRow} ids=${explore} />
     </div>`;
   }
   const [first, ...rest] = ids;
@@ -56,6 +63,7 @@ export function HomePage() {
     ${rest.length > 0 && html`<section class="other-courses"><h2 class="h-sm">Your other courses</h2>
       ${rest.map((id) => html`<${CourseRow} key=${id} courseId=${id} title=${content.courses.courses[id].course.title} />`)}</section>`}
     <section class="learn-new"><h2 class="h-sm">Learn something new</h2><${GoalBox} compact /></section>
+    <${ExploreRow} ids=${explore} />
   </div>`;
 }
 

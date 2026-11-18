@@ -125,6 +125,7 @@ function route(r) {
   if (a === 'next') return html`<${NextRedirect} courseId=${b} />`;
   if (a === 'c' && !b) { location.replace('#/you/courses'); return null; }
   if (a === 'c' && c === 't') return html`<${LessonPage} key=${d} courseId=${b} topicId=${d} />`;
+  if (a === 'sample') return html`<${LessonPage} key=${`sample/${c}`} courseId=${b} topicId=${c} sample />`;
   if (a === 'c' && c === 'u' && e === 'lab') return html`<${LabPage} key=${d} courseId=${b} unitId=${d} />`;
   if (a === 'c' && c === 'u' && isDev()) return html`<${UnitPage} key=${d} courseId=${b} unitId=${d} />`;
   if (a === 'c') return html`<${PathPage} key=${b} courseId=${b} />`;

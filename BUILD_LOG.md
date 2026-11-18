@@ -596,6 +596,19 @@ The first lesson's answer, as written by the author: "A **first-class function**
 
 Tests: `build.test.js` +5 (the endpoint through a fake `adhy` at the process boundary, `tests/fixtures/fake-adhy.mjs`: steps and tokens, provider fallback logged, one at a time, existing course, reload, interrupted, cancel kills the process, quota with its reset time, a critic gap continues, resume skips the architect), `scout.test.js` +1 (RST and setext headings), smoke `build.test.js` +3 (both themes: Home → Make my course → plain-words progress → the preview, the Settings provider sent, the jargon lint; a reload picks the build up, Stop building, the usage-limit message).
 
+## Home: explore sample courses
+
+Home showed only the goal box, so a new visitor saw nothing of what a course looks like. The existing courses now sit under it as samples.
+
+| Piece | What |
+|---|---|
+| Explore row | `app/views/explore.js`. Under the box on first-visit Home, and under "Learn something new" on returning Home: one card per course in `courses/index.json` that the learner has not started (a started course is only in Continue / Your other courses). A card shows the title (before any colon), "By the end, you can …" (the capstone outcome, cut at its first `:`, ` via ` or ` — `, two lines at most), the level path as pills, "N topics · about X weeks at 1 h/day" (`weeksFor` at 60 min, the same number the preview shows at 1 h), the first lesson, and a navy cover with a gold motif, three kinds, chosen by the course's place in the index. The whole card opens `#/preview/<id>` (stretched link); the preview already shows Start course, or Continue once started. The cards load through `useSketchSource`, so the preview opens from cache. |
+| Sample lesson | "See a sample lesson" opens `#/sample/<course>/<first topic>`: `LessonPage` with `sample`. It sets `setReadOnly(true)` in the store (`emit` and `emitMany` record nothing) and check mode (no doubt window), does not pick the course, drops bridges, notes and the selection toolbar, and ends with "See the course" (the preview) and "Back home". The quick check still grades on the page. |
+| Chips | One chip per existing course opens its preview. Idea chips (SQL, DSA for interviews, Machine learning) fill the box for Make my course. |
+| Fix | A course with no forecast (Python decorators) no longer asks for `forecast-grid.json` (a 404 in the console): the fallback catalogue entry sets `grid` only when the course has a forecast. |
+
+Calm motion only: a 3 px hover lift, none with reduced motion. The box stays the one primary action; the cards have no buttons. Tests: smoke `v2.test.js` +2 per theme (card → preview with Start course and the same 1 h estimate, then started: Continue card, gone from Explore, preview says Continue; the sample lesson's quick check answered, 0 events in memory and in storage, the course not picked, Home still a first visit), and the first-visit and returning Home tests now check the cards, the chips and their order. Core 339/339, smoke 56/56. Screenshots: `ux-review/v2/14-home-explore-{first,returning}-{light,dark}.png` (1440 px).
+
 ## Notes for the pace phase and step 12 (written at step 11)
 
 - **The planner, admission, evidence and FSRS modules are unchanged in steps 10–11.** The generator touches only `assemble`'s inputs: practice pools are filtered by quarantine in the view layer (`servableItems`), so the sim gate's inputs are unchanged. Re-run the gate after the pace phase, as before.

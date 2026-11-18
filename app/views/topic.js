@@ -1,11 +1,11 @@
-import { html, useEffect, useRef, useMemo, Md, Icon } from '../lib.js';
-import { emitMany, useStore, setSetting, setNote, getState } from '../store.js';
+import { html, useEffect, useLayoutEffect, useRef, useMemo, Md, Icon } from '../lib.js';
+import { emitMany, useStore, setSetting, setNote, getState, setReadOnly } from '../store.js';
 import { reanchor, placeBridges } from '../core/migrate.js';
 import { lessonLayout, finishEvents } from '../core/lesson.js';
 import { lessonNumber, routeTopics } from '../core/next.js';
 import { Block, BridgeBlock } from './lesson.js';
 import { useCourse } from './course.js';
-import { setCtx } from './tutor.js';
+import { setCtx, setCheckMode } from './tutor.js';
 import { practiceCount, NextLink } from './runner.js';
 import { go } from '../learner.js';
 
@@ -55,34 +55,46 @@ function Deeper({ d, topic, bridges, lessonBeat }) {
   </details>`;
 }
 
-export function LessonPage({ courseId, topicId }) {
+function useSampleMode(on) {
+  useLayoutEffect(() => {
+    if (!on) return undefined;
+    setReadOnly(true);
+    setCheckMode(true);
+    return () => { setReadOnly(false); setCheckMode(false); };
+  }, [on]);
+}
+
+export function LessonPage({ courseId, topicId, sample = false }) {
   const c = useCourse(courseId);
   const { derived, content, state } = useStore();
   const topic = c?.atlas[topicId];
   const L = useMemo(() => (topic && topic.status !== 'stub' ? lessonLayout(topic) : null), [topic]);
   const mainRef = useBeatCtx(L?.beat);
-  useEffect(() => { if (c && state.settings.course !== courseId) setSetting('course', courseId); }, [courseId]);
+  useSampleMode(sample);
+  useEffect(() => { if (!sample && c && state.settings.course !== courseId) setSetting('course', courseId); }, [courseId]);
   useEffect(() => setCtx({ topic: topicId, course: courseId, layer: null, beat: L?.beat?.id || null, beatTitle: L?.beat?.title || '', block: null, section: topic ? topic.title : topicId, selection: '', blockIndex: -1 }), [topicId]);
   useEffect(() => {
+    if (sample) return undefined;
     const h = (e) => { const key = `${topicId}:${e.detail.beat}`; const prev = getState().notes[key]?.text; setNote(key, `${prev ? `${prev}\n\n` : ''}> ${e.detail.quote}`, { topic: topicId, beat: e.detail.beat, title: topic?.title }); };
     window.addEventListener('adhy:note', h);
     return () => window.removeEventListener('adhy:note', h);
   }, [topicId]);
   if (!c || !c.course.placements[topicId]) return html`<div class="page v2-page narrow"><p>We couldn't find that lesson. <a href="#/">Go home</a></p></div>`;
   const model = derived.models[courseId];
-  const head = html`<a class="back" href=${`#/c/${courseId}`}><${Icon} name="back" size=${14} /> ${c.course.title}</a>`;
+  const preview = `#/preview/${courseId}`;
+  const head = html`<a class="back" href=${sample ? preview : `#/c/${courseId}`}><${Icon} name="back" size=${14} /> ${c.course.title}</a>`;
   if (!L) {
     const t = c.model.topics[topicId];
     return html`<div class="page v2-page narrow lesson-v2" data-testid="lesson-not-ready">${head}
       <h1 class="display">${t?.title || topicId}</h1>
       <p class="lede">This lesson isn't written yet. It's being prepared and shows up here when it's ready.</p>
       ${t?.kcs?.length > 0 && html`<p class="small muted">It will cover:</p><ul class="plain-list">${t.kcs.map((k) => html`<li>${k.statement}</li>`)}</ul>`}
-      <div class="cta-row"><${NextLink} courseId=${courseId} primary /></div></div>`;
+      <div class="cta-row">${sample ? html`<a class="btn primary big" href=${preview}>See the course</a>` : html`<${NextLink} courseId=${courseId} primary />`}</div></div>`;
   }
-  const bridges = bridgesFor(derived, topic, c.migration);
+  const bridges = sample ? [] : bridgesFor(derived, topic, c.migration);
   const known = new Set(L.beats.flatMap((b) => b.blocks.map((x) => x.id)));
   const orphans = bridges.filter((b) => !known.has(b.anchor.block));
-  const n = practiceCount(courseId, topicId);
+  const n = sample ? 0 : practiceCount(courseId, topicId);
   const tp = derived.E.topics[topicId];
   const gap = (content.courses.queue?.summary?.gaps || []).some((g) => g.topic === topicId);
   const finish = () => {
@@ -93,11 +105,12 @@ export function LessonPage({ courseId, topicId }) {
   const num = model ? lessonNumber(model, topicId) : null;
   const total = model ? routeTopics(model).length : null;
   const one = (x) => (x ? (x.md ? [] : [x]) : []);
-  return html`<div class="page v2-page lesson-v2" data-testid="lesson" data-topic=${topicId}>
+  return html`<div class=${`page v2-page lesson-v2${sample ? ' sample' : ''}`} data-testid=${sample ? 'sample-lesson-page' : 'lesson'} data-topic=${topicId}>
     ${head}
-    <header class="v2-head"><p class="kicker">${num && total ? `Topic ${num} of ${total} · ` : ''}${topic.est_min} min</p><h1 class="display">${topic.title}</h1></header>
+    <header class="v2-head"><p class="kicker">${sample ? 'Sample lesson · ' : num && total ? `Topic ${num} of ${total} · ` : ''}${topic.est_min} min</p><h1 class="display">${topic.title}</h1></header>
+    ${sample && html`<p class="sample-note small" data-testid="sample-note"><${Icon} name="eye" size=${14} /> A look inside this course. Nothing here is saved, and the course doesn't start until you choose to.</p>`}
     ${gap && html`<p class="heads-up small" data-testid="heads-up"><${Icon} name="shield" size=${14} /> Parts of this lesson are still being double-checked. If something looks off, raise a doubt.</p>`}
-    <main class="lesson-col" data-askable>
+    <main class="lesson-col" data-askable=${sample ? undefined : ''}>
       <div ref=${mainRef} data-beat=${L.beat?.id} data-beat-title=${L.beat?.title}>
         <${Section} cls="answer">${L.answer?.md ? html`<${MdItem} item=${L.answer} beat=${L.beat} topic=${topic} bridges=${bridges} />` : html`<${Blocks} list=${one(L.answer)} beat=${L.beat} topic=${topic} bridges=${bridges} />`}</${Section}>
         ${L.example && html`<${Section} title="Example">${L.example.md ? html`<${MdItem} item=${L.example} beat=${L.beat} topic=${topic} bridges=${bridges} />` : html`<${Blocks} list=${[L.example]} beat=${L.beat} topic=${topic} bridges=${bridges} />`}</${Section}>`}
@@ -109,9 +122,12 @@ export function LessonPage({ courseId, topicId }) {
       ${L.deeper.length > 0 && html`<details class="go-deeper" data-testid="go-deeper"><summary>Go deeper</summary><div class="deeper-list">${L.deeper.map((d) => html`<${Deeper} key=${d.id} d=${d} topic=${topic} bridges=${bridges} lessonBeat=${L.beat} />`)}</div></details>`}
       ${orphans.map((br) => html`<${BridgeBlock} key=${br.id} br=${br} topic=${topic} layer=${L.beat?.part} />`)}
     </main>
-    <footer class="lesson-end">
+    ${sample ? html`<footer class="lesson-end">
+      <a class="btn primary big" data-testid="sample-see-course" href=${preview}>See the course <${Icon} name="arrow" size=${15} /></a>
+      <a class="btn ghost" href="#/">Back home</a>
+    </footer>` : html`<footer class="lesson-end">
       <button class="btn primary big" data-testid="lesson-practice" onClick=${finish}>${n ? `Practice · ${n} problem${n === 1 ? '' : 's'}` : 'Done · what’s next'}</button>
       <a class="btn ghost" data-testid="save-leave" href="#/">Save and leave</a>
-    </footer>
+    </footer>`}
   </div>`;
 }

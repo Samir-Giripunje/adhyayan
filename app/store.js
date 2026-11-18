@@ -160,7 +160,11 @@ export function makeEvent(type, payload = {}) {
   return ev;
 }
 
+let readOnly = false;
+export function setReadOnly(on) { readOnly = !!on; }
+
 export function emit(type, payload = {}) {
+  if (readOnly) return null;
   const ev = makeEvent(type, payload);
   const before = derived;
   state.events.push(ev);
@@ -172,6 +176,7 @@ export function emit(type, payload = {}) {
 }
 
 export function emitMany(list) {
+  if (readOnly) return [];
   const before = derived;
   const out = list.map(([type, payload]) => { const ev = makeEvent(type, payload); state.events.push(ev); return ev; });
   recompute();
