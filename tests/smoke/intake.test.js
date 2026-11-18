@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { useApp, openScreen, assertNoErrors, readJson, THEMES } from './harness.js';
+import { useApp, openScreen, assertNoErrors, assertNoJargon, readJson, THEMES } from './harness.js';
 import { answer } from './answer.js';
 
 const app = useApp();
@@ -11,7 +11,7 @@ const probeItems = { ...Object.fromEntries(readJson('atlas/topics/emb-pooling/pl
 for (const theme of THEMES) {
   describe(`intake, fork, sketch and placement · ${theme}`, () => {
     test('“ML” parses chips, shows 4 fork cards, and its sketch carries the gate forecast naming its constraint', async () => {
-      const s = await openScreen(app, theme, '#/new');
+      const s = await openScreen(app, theme, '?dev=1#/new');
       try {
         await s.page.getByTestId('goal-box').fill('ML for a job, 2 hours a day');
         await s.page.getByTestId('intake-match').waitFor();
@@ -31,7 +31,7 @@ for (const theme of THEMES) {
     });
 
     test('all four sketches load with a forecast naming its constraint; a depth edit is a diff; a new goal shows the architect command', async () => {
-      const s = await openScreen(app, theme, '#/new');
+      const s = await openScreen(app, theme, '?dev=1#/new');
       try {
         for (const id of SKETCHES) {
           await s.page.goto(`${app.base}/index.html#/sketch/${id}`);
@@ -54,25 +54,19 @@ for (const theme of THEMES) {
       } finally { await s.close(); }
     });
 
-    test('System design: the critic’s structural findings are diffs to accept or reject; adopt; placement serves the stocked probe pool', async () => {
-      const s = await openScreen(app, theme, '#/c/system-design');
+    test('System design: Start course resolves the critic’s edits without showing them, adopts, and the path offers the quick placement check on the probe pool', async () => {
+      const s = await openScreen(app, theme, '#/preview/system-design');
       try {
-        await s.page.goto(`${app.base}/index.html#/sketch/system-design`);
-        await s.page.getByTestId('critic-diffs').waitFor();
-        const diffs = s.page.locator('.critic-card .diff-card');
-        assert.equal(await diffs.count(), 4);
-        assert.match(await s.page.getByTestId('critic-diffs').innerText(), /5 KC wording fixes[\s\S]*2 findings need an architect re-run/);
-        await diffs.nth(0).getByTestId('diff-accept').click();
-        await diffs.nth(1).getByTestId('diff-reject').click();
-        await diffs.nth(0).locator('.chip.on', { hasText: 'accepted' }).waitFor();
-        await s.page.getByTestId('adopt').click();
-        await s.page.getByTestId('go-placement').waitFor();
+        await s.page.getByTestId('preview').waitFor();
+        assert.equal(await s.page.getByText(/critic|accept|reject/i).count(), 0, 'critic edits are never shown');
+        await s.page.getByTestId('start-course').click();
+        await s.page.getByTestId('path').waitFor();
         const evs = await events(s.page, '(evs) => evs.some((e) => e.type === "adopt")');
-        assert.deepEqual(evs.filter((e) => e.type === 'plan.diff').map((e) => e.status), ['accepted', 'rejected']);
+        assert.deepEqual(evs.filter((e) => e.type === 'plan.diff').map((e) => e.status), ['rejected', 'rejected', 'rejected', 'rejected'], 'resolved by default: the compiled route stands');
         const adopt = evs.find((e) => e.type === 'adopt');
         assert.equal(adopt.course, 'system-design');
-        assert.deepEqual(adopt.diffs, ['system-design-critic-f1']);
-        await s.page.getByTestId('go-placement').click();
+        assert.deepEqual(adopt.diffs, []);
+        await s.page.getByRole('link', { name: 'Know some of this already?' }).click();
         await s.page.getByTestId('placement').waitFor();
         const probeItem = await s.page.locator('.placement-page .item-card').getAttribute('data-item');
         assert.match(probeItem, /^sd-[a-z0-9-]+\/placement-\d+$/, 'the first item comes from the generated probe pool (step 10)');
@@ -87,6 +81,7 @@ for (const theme of THEMES) {
         for (let i = 0; i < 2; i++) {
           await s.page.getByTestId('placement').waitFor();
           assert.match(await s.page.getByTestId('probe-topic').innerText(), /Pooling and token limits/);
+          await assertNoJargon(s.page, 'Placement');
           const card = s.page.locator('.item-card').first();
           const id = await card.getAttribute('data-item');
           served.push(id);
@@ -95,6 +90,7 @@ for (const theme of THEMES) {
           await s.page.getByTestId('placement-next').click();
         }
         await s.page.getByTestId('placement-done').waitFor();
+        await assertNoJargon(s.page, 'Placement result');
         assert.deepEqual(served.sort(), ['emb-pooling/placement-1', 'emb-pooling/placement-2']);
         const claims = await s.page.getByTestId('claims').innerText();
         assert.match(claims, /Pooling and token limits/);
@@ -107,7 +103,7 @@ for (const theme of THEMES) {
         assert.ok(results.length >= 3, 'claims include ancestors');
         assert.ok(evs.filter((e) => e.type === 'graded' && e.ctx === 'placement').every((e) => e.topic === 'emb-pooling'), 'only probed topics are served');
         await s.page.goto(`${app.base}/index.html#/c/embeddings-semantic-search`);
-        await s.page.locator('.ev-claimed').first().waitFor();
+        await s.page.getByTestId('path').waitFor();
         assertNoErrors(s.errors);
       } finally { await s.close(); }
     });

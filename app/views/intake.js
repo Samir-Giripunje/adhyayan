@@ -9,6 +9,7 @@ import { slotOnOrAfter, shortDate } from '../core/cal.js';
 import { ItemCard } from './items.js';
 import { forecastLabel } from './course.js';
 import { setCtx, setCheckMode } from './tutor.js';
+import { RunnerHead } from './runner.js';
 
 const DRAFT = 'adhy.intake.v1';
 const DAY_LABEL = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
@@ -81,9 +82,14 @@ async function fetchJson(path, optional) {
   return r.json();
 }
 
+export function catalogueEntry(content, id) {
+  const live = content.courses.courses[id];
+  return (content.courses.catalogue || []).find((e) => e.id === id) || (live ? { id, dir: `courses/${id}`, course: id, label: live.course.title, grid: true } : null);
+}
+
 export function useSketchSource(id) {
   const { content } = useStore();
-  const entry = (content.courses.catalogue || []).find((e) => e.id === id);
+  const entry = catalogueEntry(content, id);
   const [src, setSrc] = useState(sketchCache[id] || null);
   useEffect(() => {
     if (!entry || sketchCache[id]) return;
@@ -91,7 +97,7 @@ export function useSketchSource(id) {
       try {
       const live = entry.course && content.courses.courses[entry.course];
       const [grid, intent, course, sketch, forecast, coursePass] = await Promise.all([
-        entry.grid ? fetchJson(`${entry.dir}/forecast-grid.json`) : null,
+        entry.grid ? fetchJson(`${entry.dir}/forecast-grid.json`, true) : null,
         fetchJson(`${entry.dir}/intent.json`, true),
         live ? live.course : fetchJson(`${entry.dir}/course.json`),
         live ? live.sketch : fetchJson(`${entry.dir}/sketch.json`),
@@ -251,7 +257,6 @@ export function PlacementPage({ courseId }) {
   const [log, setLog] = useState([]);
   const [cur, setCur] = useState({ answers: [], i: 0, value: null, conf: 'think', t0: Date.now() });
   const [flag, setFlag] = useState(false);
-  const [start] = useState(Date.now());
   const [saved, setSaved] = useState(false);
   useEffect(() => { setCtx({ topic: null, layer: null, beat: null, beatTitle: '', section: 'Placement', selection: '', item: null }); setCheckMode(true); return () => setCheckMode(false); }, []);
   const items = useMemo(() => (model ? Object.fromEntries(Object.keys(model.info).map((t) => [t, [...(content.courses.atlas.placement?.[t] || []), ...(content.courses.atlas.items[t] || [])]])) : {}), [courseId]);
@@ -274,19 +279,19 @@ export function PlacementPage({ courseId }) {
     setSaved(true);
   };
   if (!st.next && !logX.some((r) => r.answers.length)) {
-    return html`<div class="page narrow placement-page" data-testid="placement-pending"><h1 class="display">Placement</h1>
-      <div class="empty"><h4>The probe pool is queued</h4><p>Placement probes ${probes.length} topics (${probes.map((p) => p.topic).join(', ')}) with 2 L2 items each. None is stocked yet: the probe pool is the first stocking job at adoption (P1), and with no agent connected nothing can be generated. Start Lesson 1 now; placement opens when the pool is stocked.</p><a class="btn primary" href="#/">Go to Today</a></div></div>`;
+    return html`<div class="page v2-page narrow placement-page" data-testid="placement-pending"><h1 class="display">Not ready yet</h1>
+      <p class="lede">The questions for this check are still being written. Start with the first lesson; you can take the check later.</p>
+      <div class="cta-row"><a class="btn primary big" href=${`#/next/${courseId}`}>Start learning</a></div></div>`;
   }
   if (!st.next) {
     const claims = placementEvents(model, st.results).filter((e) => e.result === 'claimed').map((e) => e.topic);
-    const slot = slotOnOrAfter(todayIndex() + 3, model.budget.slot);
-    return html`<div class="page narrow placement-page" data-testid="placement-done"><h1 class="display">Placement result</h1>
-      <p class="muted">${st.items} items in ${Math.round(st.seconds / 60)} min${st.stopped ? ' (stopped at the 12-minute or 16-item limit)' : ''}. Placement never mints Proven: a claim is hollow until one audit item keeps it.</p>
-      <section class="card"><h3>Claimed (${claims.length})</h3><ul class="claim-list" data-testid="claims">${claims.map((t) => html`<li><span class="ev-glyph ev-claimed">◌</span> ${model.info[t].label} ${model.info[t].title}</li>`)}</ul>
-        ${claims.length > 0 && html`<p class="small">Each claim owes one L2 audit item at the weekly slot on <b>${shortDate(slot)}</b> (the first slot ≥ 3 days away). A correct audit keeps it (○✓); a miss returns the topic to your plan.</p>`}</section>
-      ${Object.entries(st.results).filter(([, r]) => r !== 'claimed').length > 0 && html`<section class="card"><h3>Frontier</h3><ul class="small">${Object.entries(st.results).filter(([, r]) => r !== 'claimed').map(([t, r]) => html`<li>${model.info[t].label} ${model.info[t].title}: ${r === 'frontier' ? 'your frontier: start here' : 'not yet: it stays in your plan'}</li>`)}</ul></section>`}
-      ${st.pending.length > 0 && html`<p class="small muted">Probe pool queued for ${st.pending.join(', ')}: not probed.</p>`}
-      ${saved ? html`<p class="ok-line" data-testid="placement-saved">Saved. Claimed topics leave your plan until their audit.</p><a class="btn primary" href="#/">Today</a>` : html`<button class="btn primary" data-testid="placement-save" onClick=${finish}>Save the result</button>`}
+    const start = Object.entries(st.results).filter(([, r]) => r === 'frontier').map(([t]) => t);
+    return html`<div class="page v2-page narrow placement-page" data-testid="placement-done"><p class="kicker">What you already know</p>
+      <h1 class="display">${claims.length ? `You can skip ${claims.length} topic${claims.length === 1 ? '' : 's'}` : 'Start from the beginning'}</h1>
+      ${claims.length > 0 && html`<ul class="plain-list" data-testid="claims">${claims.map((t) => html`<li>${model.info[t].title}</li>`)}</ul>
+        <p class="small muted">We'll double-check each one later with a single question. Miss it, and the topic comes back into your path.</p>`}
+      ${start.length > 0 && html`<p class="small">Start here: ${start.map((t) => model.info[t].title).join(', ')}</p>`}
+      <div class="cta-row">${saved ? html`<p class="ok-text" data-testid="placement-saved">Saved.</p><a class="btn primary big" href=${`#/c/${courseId}`}>See your path</a>` : html`<button class="btn primary big" data-testid="placement-save" onClick=${finish}>${claims.length ? 'Skip these topics' : 'Continue'}</button>`}</div>
     </div>`;
   }
   const it = nextItems[cur.i];
@@ -299,20 +304,16 @@ export function PlacementPage({ courseId }) {
     if (answers.length >= PLACEMENT.perTopic) { setLog([...logX, { topic: st.next, answers }]); setCur({ answers: [], i: 0, value: null, conf: 'think', t0: Date.now() }); }
     else setCur({ answers, i: cur.i + 1, value: null, conf: 'think', t0: Date.now() });
   };
-  const elapsed = Math.round((Date.now() - start) / 60000);
-  return html`<div class="page narrow placement-page" data-testid="placement">
-    <div class="crumbs"><a href=${`#/sketch/${courseId}`}>Sketch</a><span>›</span><span>Placement</span></div>
-    <div class="placement-head"><h1 class="display">Placement</h1><span class="chip">${st.items + cur.answers.length + 1} of ≤ ${PLACEMENT.maxItems} · ${elapsed} of ≤ 12 min</span></div>
-    <p class="small muted">Probing <b data-testid="probe-topic">${model.info[st.next].label} ${model.info[st.next].title}</b>. One item at a time, no hints and no feedback until the end. Answer “guess” honestly: a guess never claims a topic.</p>
-    <${ItemCard} key=${it.id} item=${it} embedded profiles=${content.courses.profiles} optSeed=${`placement-${courseId}`} value=${value} onChange=${(v) => setCur({ ...cur, value: v })} />
-    <div class="intake-row"><span class="kicker">Confidence</span><div class="seg">${['sure', 'think', 'guess'].map((k) => html`<button class=${cx('seg-btn', cur.conf === k && 'on')} onClick=${() => setCur({ ...cur, conf: k })}>${{ sure: 'Sure', think: 'Think so', guess: 'Guess' }[k]}</button>`)}</div></div>
-    <div class="btn-row"><button class="btn primary" data-testid="placement-next" onClick=${next}>${isAnswered(it, value) ? 'Next' : 'Skip (blank)'}</button></div>
-    <button class="fab flag-fab" aria-label="Flag this question" onClick=${() => setFlag(true)}><${Icon} name="shield" size=${18} /><span>Flag this question</span></button>
-    ${flag && html`<div class="modal-back" onClick=${() => setFlag(false)}><div class="modal small-modal" onClick=${(e) => e.stopPropagation()}><h3>Flag this question</h3><p class="small">Placement is a check: the tutor cannot see this item. Your flag stays on this device.</p><div class="btn-row">${['unclear', 'wrong', 'broken', 'other'].map((r) => html`<button class="btn sm" onClick=${() => { emit('paper.flag', { attempt: `placement-${courseId}`, item: it.id, reason: r, note: '' }); setFlag(false); }}>${r}</button>`)}</div></div></div>`}
+  return html`<div class="page runner-page placement-page" data-testid="placement">
+    <${RunnerHead} title="What do you already know?" step=${st.items + cur.answers.length + 1} total=${PLACEMENT.maxItems} leave=${`#/c/${courseId}`} />
+    <p class="test-note small muted">No hints and no answers until the end. If you're guessing, say so: a guess never skips a topic.</p>
+    <article class="runner-card" data-testid="runner-card">
+      <p class="small muted" data-testid="probe-topic">${model.info[st.next].title}</p>
+      <${ItemCard} key=${it.id} item=${it} embedded profiles=${content.courses.profiles} optSeed=${`placement-${courseId}`} value=${value} onChange=${(v) => setCur({ ...cur, value: v })} />
+      <div class="pick-row"><span class="pick-label">How sure?</span><div class="seg">${['sure', 'think', 'guess'].map((k) => html`<button class=${cx('seg-btn', cur.conf === k && 'on')} onClick=${() => setCur({ ...cur, conf: k })}>${{ sure: 'Sure', think: 'Think so', guess: 'Guessing' }[k]}</button>`)}</div></div>
+      <footer class="rc-foot"><span class="grow"></span><button class="btn primary" data-testid="placement-next" onClick=${next}>${isAnswered(it, value) ? 'Next' : 'Skip'}</button></footer>
+    </article>
+    <button class="fab flag-fab" aria-label="Flag question" onClick=${() => setFlag(true)}><${Icon} name="shield" size=${18} /><span>Flag question</span></button>
+    ${flag && html`<div class="modal-back" onClick=${() => setFlag(false)}><div class="modal small-modal" onClick=${(e) => e.stopPropagation()}><h3>Flag question</h3><p class="small">Your tutor stays out of this check. We keep the flag on this device.</p><div class="btn-row">${[['unclear', 'Unclear'], ['wrong', 'Answer looks wrong'], ['broken', 'Something is broken'], ['other', 'Other']].map(([r, l]) => html`<button class="btn sm" onClick=${() => { emit('paper.flag', { attempt: `placement-${courseId}`, item: it.id, reason: r, note: '' }); setFlag(false); }}>${l}</button>`)}</div></div></div>`}
   </div>`;
 }
-
-export function AdoptPrompt({ courseId, title }) {
-  return html`<section class="card adopt-prompt" data-testid="adopt-prompt"><h3><${Icon} name="map" /> ${title} is not adopted yet</h3><p class="small">Nothing is admitted or paid before you adopt. Open its sketch to review the route, the forecast and the critic's proposed edits, then adopt.</p><a class="btn primary" href=${`#/sketch/${courseId}`}>Open the sketch</a></section>`;
-}
-

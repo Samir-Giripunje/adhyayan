@@ -1,0 +1,125 @@
+import { html, useState, useEffect, useRef, cx, Icon } from '../lib.js';
+import { useStore } from '../store.js';
+import { matchCatalogue, intentFor, parseChips, courseIdFor, architectCommand } from '../core/intake.js';
+import { startedCourses, nextFor, useRecordPlan, go } from '../learner.js';
+import { ProgressLine } from './you.js';
+import { setCtx } from './tutor.js';
+
+export const DRAFT = 'adhy.intake.v1';
+export const readDraft = () => { try { return JSON.parse(sessionStorage.getItem(DRAFT)) || null; } catch { return null; } };
+const writeDraft = (d) => { try { sessionStorage.setItem(DRAFT, JSON.stringify(d)); } catch { /* private mode */ } };
+
+export function startGoal(goal, catalogue) {
+  const text = goal.trim();
+  if (!text) return;
+  const match = matchCatalogue(text, catalogue);
+  writeDraft({ goal: text, chips: parseChips(text).chips, match: match?.id || null });
+  location.hash = match ? `#/preview/${match.id}` : `#/build/${courseIdFor(text)}`;
+}
+
+function GoalBox({ compact }) {
+  const { content } = useStore();
+  const [goal, setGoal] = useState('');
+  const ref = useRef();
+  const catalogue = content.courses.catalogue || [];
+  const examples = catalogue.filter((e) => e.course).map((e) => e.label);
+  const submit = (e) => { e.preventDefault(); startGoal(goal, catalogue); };
+  return html`<form class=${cx('goal-box-v2', compact && 'compact')} onSubmit=${submit} data-testid="goal-form">
+    <label class="sr-only" for="goal-input">What do you want to learn?</label>
+    <div class="goal-row">
+      <input id="goal-input" ref=${ref} class="goal-input" data-testid="goal-input" autocomplete="off" placeholder="e.g. System design for interviews" value=${goal} onInput=${(e) => setGoal(e.target.value)} />
+      <button class=${cx('btn', compact ? '' : 'primary', 'big')} type="submit" data-testid="make-course" disabled=${!goal.trim()}>${compact ? 'Start' : 'Make my course'}</button>
+    </div>
+    ${!compact && examples.length > 0 && html`<div class="examples"><span class="small muted">Try:</span>${examples.map((x) => html`<button type="button" class="chip" onClick=${() => { setGoal(x); ref.current?.focus(); }}>${x}</button>`)}</div>`}
+  </form>`;
+}
+
+export function HomePage() {
+  const { content } = useStore();
+  useEffect(() => setCtx({ topic: null, course: null, layer: null, beat: null, beatTitle: '', section: 'Home', selection: '' }), []);
+  const ids = startedCourses();
+  if (!ids.length) {
+    return html`<div class="page v2-page home first" data-testid="home-first">
+      <section class="hero">
+        <h1 class="display">What do you want to learn?</h1>
+        <p class="lede">Type a subject. You get a step-by-step course, from the basics to interview level.</p>
+        <${GoalBox} />
+      </section>
+    </div>`;
+  }
+  const [first, ...rest] = ids;
+  return html`<div class="page v2-page home" data-testid="home">
+    <p class="kicker">Welcome back</p>
+    <${ContinueCard} courseId=${first} title=${content.courses.courses[first].course.title} />
+    ${rest.length > 0 && html`<section class="other-courses"><h2 class="h-sm">Your other courses</h2>
+      ${rest.map((id) => html`<${CourseRow} key=${id} courseId=${id} title=${content.courses.courses[id].course.title} />`)}</section>`}
+    <section class="learn-new"><h2 class="h-sm">Learn something new</h2><${GoalBox} compact /></section>
+  </div>`;
+}
+
+export function nextLine(n) {
+  if (n.finished) return 'You have finished every topic. Reviews keep it fresh.';
+  if (!n.item) return n.later ? `Done for today. Next time: ${n.later.title}` : 'Done for today.';
+  return `Next: ${n.copy.title}${n.copy.min ? ` · ${n.copy.min} min` : ''}`;
+}
+
+export const nextButton = (n) => (n.item ? 'Continue' : n.later ? 'Keep going' : 'Open course');
+
+function ContinueCard({ courseId, title }) {
+  useStore();
+  const n = nextFor(courseId);
+  useRecordPlan(courseId, n);
+  return html`<article class="continue-card" data-testid="continue-card" data-course=${courseId}>
+    <div class="cc-head"><h1 class="display">${title}</h1><span class="small muted">${n.finished ? 'All topics done' : `Topic ${n.path.position} of ${n.path.total}`}</span></div>
+    <${ProgressLine} path=${n.path} />
+    <p class="next-line" data-testid="next-line">${nextLine(n)}</p>
+    <div class="cc-actions"><a class="btn primary big" data-testid="continue" href=${n.href} onClick=${(e) => { e.preventDefault(); go(courseId, n.href); }}>${nextButton(n)} <${Icon} name="arrow" size=${15} /></a>
+      <a class="link-quiet" href=${`#/c/${courseId}`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/c/${courseId}`); }}>See the whole path</a></div>
+  </article>`;
+}
+
+function CourseRow({ courseId, title }) {
+  useStore();
+  const n = nextFor(courseId);
+  useRecordPlan(courseId, n);
+  return html`<article class="course-row" data-course=${courseId}>
+    <div class="cr-main"><h3><a href=${`#/c/${courseId}`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/c/${courseId}`); }}>${title}</a></h3><span class="small muted">${nextLine(n)}</span></div>
+    <a class="btn" href=${n.href} onClick=${(e) => { e.preventDefault(); go(courseId, n.href); }}>${nextButton(n)}</a>
+  </article>`;
+}
+
+export function BuildPage({ id }) {
+  const draft = readDraft();
+  const goal = draft?.goal || id.replace(/-/g, ' ');
+  const [ready, setReady] = useState(false);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    let stop = false;
+    const check = async () => {
+      try { const r = await fetch('courses/index.json', { cache: 'no-cache' }); if (r.ok && (await r.json()).courses?.includes(id)) { setReady(true); return; } } catch { /* offline */ }
+      if (!stop) timer = setTimeout(check, 15000);
+    };
+    let timer = setTimeout(check, 0);
+    return () => { stop = true; clearTimeout(timer); };
+  }, [id]);
+  const cmd = architectCommand(intentFor(goal, draft?.chips || {}), { id });
+  return html`<div class="page v2-page narrow build-page" data-testid="build">
+    <a class="back" href="#/"><${Icon} name="back" size=${14} /> Home</a>
+    <h1 class="display">Let’s build “${goal}”</h1>
+    ${ready
+      ? html`<p class="lede">Your course is ready.</p><button class="btn primary big" data-testid="build-open" onClick=${() => { location.hash = `#/preview/${id}`; location.reload(); }}>See your course</button>`
+      : html`<p class="lede">There is no course for this yet, so Adhyayan writes one for you. It runs on your computer with your own Claude subscription and takes about 20 to 60 minutes.</p>
+        <ol class="build-steps">
+          <li>Find good sources on the subject</li>
+          <li>Plan the path, from the basics to advanced</li>
+          <li>Check the plan for gaps and mistakes</li>
+          <li>Your course appears here, ready to start</li>
+        </ol>
+        <p class="waiting small muted" data-testid="build-waiting"><span class="pulse" aria-hidden="true"></span> Waiting for it to start. This page checks every few seconds.</p>
+        <details class="how-to"><summary>How do I start it?</summary>
+          <p class="small">Open a terminal in the Adhyayan folder and paste this:</p>
+          <pre class="cmd">${cmd}</pre>
+          <button class="btn sm" onClick=${() => { navigator.clipboard?.writeText(cmd); setCopied(true); }}>${copied ? 'Copied' : 'Copy'}</button>
+        </details>`}
+  </div>`;
+}
