@@ -7,6 +7,7 @@ const getJson = async (path, optional = false) => {
 };
 
 let index = null;
+export const forgetCourseIndex = () => { index = null; };
 const courseIndex = async () => (index ||= (await getJson('courses/index.json', true)) || { courses: [] });
 
 export async function courseIds() {

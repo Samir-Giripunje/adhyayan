@@ -23,11 +23,12 @@ export function firstLesson(root, id) {
   return { unit, topic: inUnit.find((t) => route.has(t)) || inUnit[0] };
 }
 
-export function createBuilds({ root, cli = [process.execPath, join(root, 'tools', 'adhy.mjs')], env = subscriptionEnv(), now = Date.now, log = () => {}, pollMs = 2000 } = {}) {
+export function createBuilds({ root, cli = [process.execPath, join(root, 'tools', 'adhy.mjs')], env = subscriptionEnv(), now = Date.now, log = () => {}, pollMs = 2000, graceMs = 60e3 } = {}) {
   const file = join(root, 'desk', 'build.json');
   let cur = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
   let child = null;
   let timer = null;
+  let resumeTimer = null;
   if (cur && (LIVE.has(cur.state) || cur.stocking === 'running') && !(cur.pid && alive(cur.pid))) {
     cur = { ...cur, ...(LIVE.has(cur.state) ? { state: 'interrupted', message: 'The build stopped when Adhyayan was closed.' } : {}), stocking: cur.stocking === 'running' ? 'stopped' : cur.stocking, pid: null };
   }
@@ -96,7 +97,7 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
     set({ unit, firstTopic: topic, stocking: 'running' });
     const q = await run(['stock', '--course', cur.id, '--adopted', '--scope', scope], () => {});
     if (cur.state === 'cancelling') return;
-    if (q.code !== 0) { set({ ...failure(cur.log?.slice(-3).join(' '), 'Writing the first lesson failed to start.'), stocking: 'stopped' }); return; }
+    if (q.code !== 0) { set({ ...(cur.state === 'running' ? failure(cur.log?.slice(-3).join(' '), 'Writing the first lesson failed to start.') : {}), stocking: 'stopped' }); return; }
     const lessonReady = () => { try { return JSON.parse(readFileSync(join(root, 'atlas', 'topics', topic, 'topic.json'), 'utf8')).status !== 'stub'; } catch { return false; } };
     timer = setInterval(() => { if (cur.state === 'running' && lessonReady()) ready(); }, pollMs);
     let pausedUntil = null;
@@ -110,14 +111,31 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
     clearInterval(timer);
     if (cur.state === 'running' && lessonReady()) ready();
     if (cur.state === 'cancelling' || cur.stocking === 'stopping') { set({ ...(cur.state === 'cancelling' ? { state: 'cancelled' } : {}), stocking: 'stopped', finished: now() }); return; }
-    if (pausedUntil) { set({ stocking: 'paused', resetsAt: pausedUntil, ...(cur.state === 'running' ? { state: 'quota', message: 'Your AI usage limit is reached.' } : {}) }); return; }
+    if (pausedUntil) { set({ stocking: 'paused', resetsAt: pausedUntil, ...(cur.state === 'running' ? { state: 'quota', message: 'Your AI usage limit is reached.' } : {}) }); scheduleResume(); return; }
     if (cur.state === 'running') { set({ ...failure(cur.log?.slice(-3).join(' '), 'The first lesson could not be written.'), stocking: 'stopped' }); return; }
     set({ stocking: w.code === 0 ? 'done' : 'stopped', finished: now() });
   }
 
+  function scheduleResume() {
+    clearTimeout(resumeTimer);
+    if (!cur?.resetsAt || !(cur.state === 'quota' || (cur.state === 'ready' && cur.stocking === 'paused'))) return;
+    resumeTimer = setTimeout(resume, Math.max(0, cur.resetsAt - now()) + graceMs);
+    resumeTimer.unref?.();
+  }
+
+  function resume() {
+    if (busy()) return;
+    if (cur.state === 'quota') { log(`[build] ${cur.id}: usage limit reset, continuing`); api.start({ goal: cur.goal, id: cur.id, provider: cur.provider?.picked || 'claude' }); return; }
+    if (cur.state === 'ready' && cur.stocking === 'paused') {
+      log(`[build] ${cur.id}: usage limit reset, writing the rest of the unit`);
+      set({ resetsAt: null, log: [] });
+      stock().catch((e) => set({ stocking: 'stopped', error: String(e.message || e).slice(0, 300) }));
+    }
+  }
+
   function ready() { set({ state: 'ready', steps: { lesson: 'done' }, step: null, readyAt: now() }); log(`[build] ${cur.id}: first lesson ready (${Math.round((now() - cur.started) / 1000)} s)`); }
 
-  return {
+  const api = {
     status: () => cur || { state: 'idle' },
     start({ goal, id, provider = 'claude' }) {
       const text = String(goal || '').trim();
@@ -126,18 +144,26 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
       if (busy()) return { error: 409, body: { code: 'busy', error: 'Another course is being built. Wait for it, or stop it first.', build: cur } };
       const resume = courseExists(cid) && cur?.id === cid && cur.state !== 'ready' && cur.steps?.lesson !== 'done';
       if (courseExists(cid) && !resume) return { error: 409, body: { code: 'exists', id: cid, error: 'That course already exists.' } };
+      clearTimeout(resumeTimer);
       cur = resume
-        ? { ...cur, state: 'running', step: 'lesson', steps: { sources: 'done', outline: 'done', lesson: 'running' }, stocking: null, message: null, error: null, resumed: [...(cur.resumed || []), now()], log: [] }
+        ? { ...cur, state: 'running', resetsAt: null, step: 'lesson', steps: { sources: 'done', outline: 'done', lesson: 'running' }, stocking: null, message: null, error: null, resumed: [...(cur.resumed || []), now()], log: [] }
         : { id: cid, goal: text, state: 'running', step: 'sources', steps: { sources: 'running', outline: 'waiting', lesson: 'waiting' }, provider: { picked: provider, used: null, note: null }, stocking: null, tokens: {}, started: now(), log: [] };
       save();
       log(`[build] ${cid}: ${resume ? 'resumed at the first lesson' : 'started'} for "${text}" (picked ${provider})`);
       (async () => {
         if (resume || await architect(provider)) await stock();
         if (cur.state === 'cancelling') set({ state: 'cancelled', stocking: cur.stocking ? 'stopped' : null, finished: now() });
+        scheduleResume();
       })().catch((e) => set({ state: 'failed', message: 'Building the course failed.', error: String(e.message || e).slice(0, 300) }));
       return { body: cur };
     },
     cancel() {
+      if (cur && ['quota', 'failed', 'interrupted'].includes(cur.state) && !busy()) {
+        clearTimeout(resumeTimer);
+        set({ state: 'cancelled', stocking: cur.stocking ? 'stopped' : null, finished: now() });
+        log(`[build] ${cur.id}: dropped`);
+        return cur;
+      }
       if (!busy()) return cur || { state: 'idle' };
       const before = cur.state;
       set({ state: before === 'running' ? 'cancelling' : before, ...(before !== 'running' ? { stocking: 'stopping' } : {}) });
@@ -145,6 +171,8 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
       log(`[build] ${cur.id}: cancel requested`);
       return cur;
     },
-    async close() { clearInterval(timer); if (child) try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } },
+    async close() { clearInterval(timer); clearTimeout(resumeTimer); if (child) try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } },
   };
+  scheduleResume();
+  return api;
 }

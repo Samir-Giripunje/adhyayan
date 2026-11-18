@@ -1,23 +1,101 @@
 import { html, useState, useEffect, useRef, cx, Icon } from '../lib.js';
-import { useStore, getState } from '../store.js';
+import { useStore, getState, getContent, replaceCourses } from '../store.js';
 import { buildStatus, startBuild, cancelBuild } from '../tutor-client.js';
-import { providerOf, PROVIDERS } from '../core/tutor.js';
+import { providerOf } from '../core/tutor.js';
 import { matchCatalogue, intentFor, parseChips, courseIdFor, architectCommand } from '../core/intake.js';
+import { loadCourses, forgetCourseIndex } from '../course-loader.js';
 import { startedCourses, nextFor, useRecordPlan, go } from '../learner.js';
 import { ProgressLine } from './you.js';
 import { setCtx } from './tutor.js';
-import { ExploreRow, shortTitle, unstarted } from './explore.js';
+import { ExploreRow, ExploreCard, COVERS, shortTitle, unstarted } from './explore.js';
 
 export const DRAFT = 'adhy.intake.v1';
 export const readDraft = () => { try { return JSON.parse(sessionStorage.getItem(DRAFT)) || null; } catch { return null; } };
 const writeDraft = (d) => { try { sessionStorage.setItem(DRAFT, JSON.stringify(d)); } catch { /* private mode */ } };
 
-export function startGoal(goal, catalogue) {
+const MINE = 'adhy.mine.v1';
+export const myBuilds = () => { try { return JSON.parse(localStorage.getItem(MINE)) || []; } catch { return []; } };
+const remember = (id) => { try { localStorage.setItem(MINE, JSON.stringify([...new Set([...myBuilds(), id])])); } catch { /* private mode */ } };
+const forget = (id) => { try { localStorage.setItem(MINE, JSON.stringify(myBuilds().filter((x) => x !== id))); } catch { /* private mode */ } };
+
+const LIVE = new Set(['running', 'cancelling']);
+const SHOWN = new Set(['running', 'cancelling', 'failed', 'interrupted', 'quota']);
+let buildNow;
+let pollGen = 0;
+let pollTimer = null;
+const buildSubs = new Set();
+const setBuild = (b) => { buildNow = b; for (const f of buildSubs) f(b); };
+
+async function pollBuild() {
+  const gen = ++pollGen;
+  clearTimeout(pollTimer);
+  const b = await buildStatus();
+  if (gen !== pollGen) return;
+  setBuild(b);
+  if (buildSubs.size) pollTimer = setTimeout(pollBuild, b && (LIVE.has(b.state) || b.stocking === 'running') ? 1500 : 15000);
+}
+
+export function useBuild() {
+  const [b, set] = useState(buildNow);
+  useEffect(() => {
+    buildSubs.add(set);
+    pollBuild();
+    return () => { buildSubs.delete(set); if (!buildSubs.size) { pollGen++; clearTimeout(pollTimer); } };
+  }, []);
+  return b;
+}
+
+let refreshing = null;
+export function refreshCourses() {
+  refreshing ||= (async () => {
+    try { forgetCourseIndex(); replaceCourses(await loadCourses()); } finally { refreshing = null; }
+  })();
+  return refreshing;
+}
+
+function useCourseRefresh(b) {
+  const known = b?.id && !!getContent().courses.courses[b.id];
+  useEffect(() => { if (b?.id && b.state === 'ready' && !known) refreshCourses(); }, [b?.id, b?.state, known]);
+  useEffect(() => { if (b?.id && b.state === 'ready' && ['done', 'paused', 'stopped'].includes(b.stocking)) refreshCourses(); }, [b?.id, b?.stocking]);
+  useEffect(() => {
+    if (!(b?.state === 'ready' && b.stocking === 'running')) return undefined;
+    const t = setInterval(refreshCourses, 60e3);
+    return () => clearInterval(t);
+  }, [b?.state, b?.stocking]);
+}
+
+export async function makeCourse(text) {
+  const id = courseIdFor(text);
+  writeDraft({ goal: text, chips: parseChips(text).chips, match: null, fresh: true });
+  if (!(await buildStatus())) return { offline: true, id };
+  try {
+    const b = await startBuild({ goal: text, id, provider: providerOf(getState().settings) });
+    remember(id);
+    writeDraft({ ...readDraft(), fresh: false });
+    setBuild(b);
+    pollBuild();
+    return { ok: true, id };
+  } catch (e) {
+    if (e.code === 'exists') { remember(id); return { exists: true, id }; }
+    if (e.code === 'busy') { if (e.build) setBuild(e.build); return { busy: true, id }; }
+    return { error: e.message, id };
+  }
+}
+
+export async function startGoal(goal, catalogue) {
   const text = goal.trim();
-  if (!text) return;
+  if (!text) return null;
   const match = matchCatalogue(text, catalogue);
-  writeDraft({ goal: text, chips: parseChips(text).chips, match: match?.id || null, fresh: !match });
-  location.hash = match ? `#/preview/${match.id}` : `#/build/${courseIdFor(text)}`;
+  if (match) {
+    writeDraft({ goal: text, chips: parseChips(text).chips, match: match.id, fresh: false });
+    location.hash = `#/preview/${match.id}`;
+    return null;
+  }
+  const r = await makeCourse(text);
+  if (r.ok) location.hash = '#/';
+  else if (r.exists) { if (!getContent().courses.courses[r.id]) await refreshCourses(); location.hash = `#/preview/${r.id}`; }
+  else if (r.offline) location.hash = `#/build/${r.id}`;
+  return r;
 }
 
 const GOAL_IDEAS = ['SQL', 'DSA for interviews', 'Machine learning'];
@@ -25,16 +103,27 @@ const GOAL_IDEAS = ['SQL', 'DSA for interviews', 'Machine learning'];
 function GoalBox({ compact, courses = [] }) {
   const { content } = useStore();
   const [goal, setGoal] = useState('');
+  const [sending, setSending] = useState(false);
+  const [note, setNote] = useState(null);
   const ref = useRef();
   const catalogue = content.courses.catalogue || [];
   const fill = (x) => { setGoal(x); ref.current?.focus(); };
-  const submit = (e) => { e.preventDefault(); startGoal(goal, catalogue); };
+  const submit = async (e) => {
+    e.preventDefault();
+    setNote(null);
+    setSending(true);
+    const r = await startGoal(goal, catalogue).finally(() => setSending(false));
+    if (r?.ok) setGoal('');
+    else if (r?.busy) setNote('Another course is being built. One course is built at a time.');
+    else if (r?.error) setNote(r.error);
+  };
   return html`<form class=${cx('goal-box-v2', compact && 'compact')} onSubmit=${submit} data-testid="goal-form">
     <label class="sr-only" for="goal-input">What do you want to learn?</label>
     <div class="goal-row">
       <input id="goal-input" ref=${ref} class="goal-input" data-testid="goal-input" autocomplete="off" placeholder="e.g. System design for interviews" value=${goal} onInput=${(e) => setGoal(e.target.value)} />
-      <button class=${cx('btn', compact ? '' : 'primary', 'big')} type="submit" data-testid="make-course" disabled=${!goal.trim()}>${compact ? 'Start' : 'Make my course'}</button>
+      <button class=${cx('btn', compact ? '' : 'primary', 'big')} type="submit" data-testid="make-course" disabled=${!goal.trim() || sending}>${compact ? 'Start' : 'Make my course'}</button>
     </div>
+    ${note && html`<p class="goal-note small" data-testid="goal-note" role="status">${note}</p>`}
     ${!compact && html`<div class="examples" data-testid="examples"><span class="small muted">Try:</span>
       ${courses.map((id) => html`<a class="chip course-chip" data-course=${id} href=${`#/preview/${id}`}><${Icon} name="book" size=${12} />${shortTitle(content.courses.courses[id].course.title)}</a>`)}
       ${GOAL_IDEAS.map((x) => html`<button type="button" class="chip idea-chip" onClick=${() => fill(x)}>${x}</button>`)}</div>`}
@@ -44,8 +133,16 @@ function GoalBox({ compact, courses = [] }) {
 export function HomePage() {
   const { content } = useStore();
   useEffect(() => setCtx({ topic: null, course: null, layer: null, beat: null, beatTitle: '', section: 'Home', selection: '' }), []);
+  const b = useBuild();
+  useCourseRefresh(b);
   const ids = startedCourses();
-  const explore = unstarted(content, ids);
+  const building = b?.id && SHOWN.has(b.state) ? b : null;
+  const built = myBuilds().filter((id) => content.courses.courses[id] && !ids.includes(id) && id !== building?.id);
+  const explore = unstarted(content, ids).filter((id) => !built.includes(id) && id !== building?.id);
+  const mine = (building || built.length > 0) && html`<div class="explore-grid my-grid">
+    ${building && html`<${BuildCard} key=${building.id} b=${building} />`}
+    ${built.map((id) => html`<${ExploreCard} key=${id} courseId=${id} index=${content.courses.ids.indexOf(id)} testid="my-course-card" />`)}
+  </div>`;
   if (!ids.length) {
     return html`<div class="page v2-page home first" data-testid="home-first">
       <section class="hero">
@@ -53,6 +150,7 @@ export function HomePage() {
         <p class="lede">Type a subject. You get a step-by-step course, from the basics to interview level.</p>
         <${GoalBox} courses=${explore} />
       </section>
+      ${mine && html`<section class="my-courses" data-testid="my-courses"><h2 class="h-sm">Your courses</h2>${mine}</section>`}
       <${ExploreRow} ids=${explore} />
     </div>`;
   }
@@ -60,20 +158,72 @@ export function HomePage() {
   return html`<div class="page v2-page home" data-testid="home">
     <p class="kicker">Welcome back</p>
     <${ContinueCard} courseId=${first} title=${content.courses.courses[first].course.title} />
-    ${rest.length > 0 && html`<section class="other-courses"><h2 class="h-sm">Your other courses</h2>
-      ${rest.map((id) => html`<${CourseRow} key=${id} courseId=${id} title=${content.courses.courses[id].course.title} />`)}</section>`}
-    <section class="learn-new"><h2 class="h-sm">Learn something new</h2><${GoalBox} compact /></section>
+    ${(rest.length > 0 || mine) && html`<section class="other-courses my-courses" data-testid="my-courses"><h2 class="h-sm">Your courses</h2>
+      ${rest.map((id) => html`<${CourseRow} key=${id} courseId=${id} title=${content.courses.courses[id].course.title} />`)}${mine}</section>`}
+    <section class="learn-new"><h2 class="h-sm">Learn something new</h2><${GoalBox} compact courses=${explore} /></section>
     <${ExploreRow} ids=${explore} />
   </div>`;
 }
 
+export function buildLine(b) {
+  if (b.state === 'quota') return 'Paused — will continue when your limit resets';
+  if (b.state === 'failed' || b.state === 'interrupted') return 'Couldn’t finish building this course.';
+  if (b.state === 'cancelling') return 'Stopping…';
+  return 'Being built';
+}
+
+function BuildCard({ b }) {
+  const [asked, setAsked] = useState(false);
+  const live = LIVE.has(b.state);
+  const failed = b.state === 'failed' || b.state === 'interrupted';
+  const cancel = async () => { setAsked(true); try { setBuild(await cancelBuild()); forget(b.id); pollBuild(); } finally { setAsked(false); } };
+  const retry = async () => { setAsked(true); try { await makeCourse(b.goal); } finally { setAsked(false); } };
+  return html`<article class=${cx('explore-card build-card', `cover-${b.id.length % COVERS.length}`, live && 'live')} data-testid="build-card" data-course=${b.id} data-state=${b.state} aria-busy=${live ? 'true' : 'false'}>
+    <div class="ec-cover" aria-hidden="true">${COVERS[b.id.length % COVERS.length]}</div>
+    <div class="ec-body">
+      <h3 class="ec-title">${b.goal}</h3>
+      <p class="build-line" data-testid="build-line" role="status">${b.state === 'running' && html`<span class="build-dot" aria-hidden="true"></span>`}${buildLine(b)}${failed && html` <button class="link-btn" data-testid="build-retry" disabled=${asked} onClick=${retry}>Try again</button>`}</p>
+      ${b.state !== 'cancelling' && html`<div class="build-actions"><button class="link-quiet small" data-testid="build-cancel" disabled=${asked} onClick=${cancel}>Cancel</button></div>`}
+    </div>
+  </article>`;
+}
+
+export function BuildPage({ id }) {
+  const b = useBuild();
+  const draft = readDraft();
+  const goal = draft?.goal || id.replace(/-/g, ' ');
+  const [copied, setCopied] = useState(false);
+  const [note, setNote] = useState(null);
+  useEffect(() => {
+    if (!b) return;
+    if (b.id === id && SHOWN.has(b.state)) { location.replace('#/'); return; }
+    if (b.id === id && b.state === 'ready') { refreshCourses().then(() => location.replace(`#/preview/${id}`)); return; }
+    if (draft?.fresh && draft.goal) makeCourse(draft.goal).then((r) => { if (r.ok) location.replace('#/'); else if (r.exists) refreshCourses().then(() => location.replace(`#/preview/${id}`)); else setNote(r.busy ? 'Another course is being built. One course is built at a time.' : r.error); });
+  }, [b?.id, b?.state]);
+  const cmd = architectCommand(intentFor(goal, draft?.chips || {}), { id });
+  return html`<div class="page v2-page narrow build-page" data-testid="build">
+    <a class="back" href="#/"><${Icon} name="back" size=${14} /> Home</a>
+    <h1 class="display">${goal}</h1>
+    ${note ? html`<p class="lede" data-testid="build-note">${note}</p><a class="btn" href="#/">Back home</a>`
+      : b === null ? html`<p class="lede" data-testid="build-offline">Adhyayan makes new courses on your computer, with your own AI subscription. Start it, and this course starts building.</p>
+        <details class="how-to"><summary>How do I start it?</summary>
+          <p class="small">Open a terminal in the Adhyayan folder and run <code>npm start</code>. Or paste this to make just this course:</p>
+          <pre class="cmd">${cmd}</pre>
+          <button class="btn sm" onClick=${() => { navigator.clipboard?.writeText(cmd); setCopied(true); }}>${copied ? 'Copied' : 'Copy'}</button>
+        </details>`
+      : html`<p class="muted">One moment…</p>`}
+  </div>`;
+}
+
+
 export function nextLine(n) {
   if (n.finished) return 'You have finished every topic. Reviews keep it fresh.';
+  if (n.writing) return n.practice ? 'Your next lesson is being written. Meanwhile, practice what you have learned.' : 'Your next lesson is being written.';
   if (!n.item) return n.later ? `Done for today. Next time: ${n.later.title}` : 'Done for today.';
   return `Next: ${n.copy.title}${n.copy.min ? ` · ${n.copy.min} min` : ''}`;
 }
 
-export const nextButton = (n) => (n.item ? 'Continue' : n.later ? 'Keep going' : 'Open course');
+export const nextButton = (n) => (n.item ? 'Continue' : n.practice ? 'Practice' : n.later ? 'Keep going' : 'Open course');
 
 function ContinueCard({ courseId, title }) {
   useStore();
@@ -98,112 +248,3 @@ function CourseRow({ courseId, title }) {
   </article>`;
 }
 
-const STEP_COPY = {
-  sources: ['Find good sources on the subject', 'Sources found'],
-  outline: ['Plan the path, from the basics up', 'Outline ready'],
-  lesson: ['Write the first lesson', 'First lesson ready'],
-};
-const LIVE = new Set(['running', 'cancelling']);
-const timeOf = (ms) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-
-export function buildHeadline(b) {
-  if (!b || b.state === 'idle') return 'Ready to build';
-  if (b.state === 'ready' || b.steps?.lesson === 'done') return 'First lesson ready';
-  if (b.state === 'cancelling') return 'Stopping…';
-  if (b.state === 'cancelled') return 'Stopped';
-  if (b.state === 'quota') return 'Paused: usage limit reached';
-  if (b.state === 'failed' || b.state === 'interrupted') return 'This build stopped';
-  if (b.steps?.outline === 'done') return 'Outline ready…';
-  return 'Building your course…';
-}
-
-function providerLine(b) {
-  const used = b.provider?.used;
-  if (!used) return null;
-  const name = PROVIDERS[used]?.label || used;
-  return b.provider.note ? `Using ${name}: ${PROVIDERS[b.provider.picked]?.label || b.provider.picked} can't plan courses yet.` : `Using ${name}, your AI tutor setting.`;
-}
-
-function BuildProgress({ b, onCancel, onRetry }) {
-  const steps = ['sources', 'outline', 'lesson'];
-  const failed = ['failed', 'interrupted', 'cancelled', 'quota'].includes(b.state);
-  return html`<div class="build-live" data-testid="build-live" data-state=${b.state}>
-    <p class="lede" data-testid="build-headline">${buildHeadline(b)}</p>
-    <ol class="build-steps live">${steps.map((k) => {
-      const st = b.steps?.[k] || 'waiting';
-      return html`<li class=${cx('bstep', st)} data-step=${k} data-state=${st}><span class="bmark" aria-hidden="true">${st === 'done' ? '✓' : st === 'running' && LIVE.has(b.state) ? html`<span class="pulse"></span>` : '·'}</span> ${st === 'done' ? STEP_COPY[k][1] : STEP_COPY[k][0]}</li>`;
-    })}</ol>
-    ${providerLine(b) && html`<p class="small muted" data-testid="build-provider">${providerLine(b)}</p>`}
-    ${b.state === 'quota' && html`<p class="heads-up small" data-testid="build-quota">Your ${PROVIDERS[b.provider?.used || 'claude']?.label || 'AI'} usage limit is reached${b.resetsAt ? `; it resets at ${timeOf(b.resetsAt)}` : ''}. What's done so far is kept. Try again after that.</p>`}
-    ${(b.state === 'failed' || b.state === 'interrupted') && html`<p class="heads-up small" data-testid="build-failed">${b.message || 'Something went wrong.'}</p>`}
-    ${LIVE.has(b.state) && html`<p class="small muted">This takes a while. You can leave this page; building goes on, and this page picks up where it is.</p>`}
-    <div class="cta-row">
-      ${b.state === 'running' && html`<button class="btn ghost" data-testid="build-cancel" onClick=${onCancel}>Stop building</button>`}
-      ${failed && html`<button class="btn primary" data-testid="build-retry" onClick=${onRetry}>Try again</button>`}
-    </div>
-  </div>`;
-}
-
-export function BuildPage({ id }) {
-  const draft = readDraft();
-  const goal = draft?.goal || id.replace(/-/g, ' ');
-  const [ready, setReady] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [b, setB] = useState(undefined);
-  const [error, setError] = useState(null);
-  const mine = b && b.id === id ? b : null;
-  const open = () => { location.hash = `#/preview/${id}`; location.reload(); };
-  const begin = async () => {
-    setError(null);
-    let out = null;
-    try { out = await startBuild({ goal, id, provider: providerOf(getState().settings) }); setB(out); }
-    catch (e) { if (e.code === 'exists') setReady(true); else { setError(e.message); if (e.build) { out = e.build; setB(out); } } }
-    const d = readDraft();
-    if (d?.fresh) writeDraft({ ...d, fresh: false });
-    return out;
-  };
-  useEffect(() => {
-    let stop = false;
-    let timer;
-    const tick = async () => {
-      let s = await buildStatus();
-      if (stop) return;
-      setB(s);
-      if (s && s.id === id && (s.state === 'ready' || s.steps?.lesson === 'done')) { setTimeout(open, 900); return; }
-      if (s && !LIVE.has(s.state) && s.stocking !== 'running' && readDraft()?.fresh && readDraft()?.goal) s = (await begin()) || s;
-      if (!s) { try { const r = await fetch('courses/index.json', { cache: 'no-cache' }); if (r.ok && (await r.json()).courses?.includes(id)) { setReady(true); return; } } catch { /* offline */ } }
-      if (!stop) timer = setTimeout(tick, s && (LIVE.has(s.state) || s.stocking === 'running') ? 1500 : 15000);
-    };
-    tick();
-    return () => { stop = true; clearTimeout(timer); };
-  }, [id]);
-  const cmd = architectCommand(intentFor(goal, draft?.chips || {}), { id });
-  const other = b && b.id && b.id !== id && LIVE.has(b.state);
-  return html`<div class="page v2-page narrow build-page" data-testid="build">
-    <a class="back" href="#/"><${Icon} name="back" size=${14} /> Home</a>
-    <h1 class="display">Let’s build “${goal}”</h1>
-    ${ready
-      ? html`<p class="lede">Your course is ready.</p><button class="btn primary big" data-testid="build-open" onClick=${open}>See your course</button>`
-      : mine
-        ? html`<${BuildProgress} b=${mine} onCancel=${async () => setB(await cancelBuild())} onRetry=${begin} />`
-        : other
-          ? html`<p class="lede" data-testid="build-other">Another course is being built: “${b.goal}”. One course is built at a time.</p><a class="btn" href=${`#/build/${b.id}`}>See its progress</a>`
-          : b
-            ? html`<p class="lede">Adhyayan writes this course for you on your computer, with your own AI subscription. It takes a while: the outline first, then the first lesson.</p>
-              ${error && html`<p class="heads-up small">${error}</p>`}
-              <button class="btn primary big" data-testid="build-start" onClick=${begin}>Build this course</button>`
-            : html`<p class="lede">There is no course for this yet, so Adhyayan writes one for you. It runs on your computer with your own Claude subscription and takes about 20 to 60 minutes.</p>
-        <ol class="build-steps">
-          <li>Find good sources on the subject</li>
-          <li>Plan the path, from the basics to advanced</li>
-          <li>Check the plan for gaps and mistakes</li>
-          <li>Your course appears here, ready to start</li>
-        </ol>
-        <p class="waiting small muted" data-testid="build-waiting"><span class="pulse" aria-hidden="true"></span> ${b === undefined ? 'Checking…' : 'Waiting for it to start. This page checks every few seconds.'}</p>
-        <details class="how-to"><summary>How do I start it?</summary>
-          <p class="small">Open a terminal in the Adhyayan folder and paste this:</p>
-          <pre class="cmd">${cmd}</pre>
-          <button class="btn sm" onClick=${() => { navigator.clipboard?.writeText(cmd); setCopied(true); }}>${copied ? 'Copied' : 'Copy'}</button>
-        </details>`}
-  </div>`;
-}

@@ -82,7 +82,7 @@ export function coursePath(model, E, current = null) {
     const units = l.units.filter((u) => model.units[u]?.route.length).map((u) => ({
       id: u,
       title: model.units[u].title,
-      topics: model.units[u].route.filter((id) => model.info[id]).map((id) => ({ id, title: model.info[id].title, n: lessonNumber(model, id), state: id === cur ? 'current' : done.has(id) ? 'done' : 'todo', min: model.info[id].est_min || null })),
+      topics: model.units[u].route.filter((id) => model.info[id]).map((id) => ({ id, title: model.info[id].title, n: lessonNumber(model, id), state: id === cur ? 'current' : done.has(id) ? 'done' : 'todo', writing: !model.info[id].stocked, min: model.info[id].est_min || null })),
       test: unitTest(model, E, u),
     }));
     const topics = units.flatMap((u) => u.topics);

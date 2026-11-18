@@ -10,7 +10,7 @@ import { dateOf } from '../core/cal.js';
 import { todayPlan, itemLookup, servableItems } from '../plan.js';
 import { ItemBody } from './items.js';
 import { setCtx, onTutorOpened } from './tutor.js';
-import { courseOfTopic, metKcs, nextFor, go } from '../learner.js';
+import { courseOfTopic, metKcs, nextFor, go, practiceable } from '../learner.js';
 
 export function Dots({ level = 2 }) {
   const n = Math.max(1, Math.min(5, level));
@@ -152,7 +152,7 @@ export function practiceCount(courseId, topicId) {
   return exitRows(model, derived.E, lookup, [topicId]).length + freezeFor(courseId, [topicId], { dry: true }).items.length;
 }
 
-function startSet(courseId, topics) {
+function startSet(courseId, topics, empty = `#/next/${courseId}`) {
   const E = getDerived().E;
   const open = Object.values(E.sets).find((s) => s.status === 'open' && !s.halfway && s.manifest.scope.topics.some((t) => topics.includes(t.id)));
   if (open) return location.replace(`#/practice/${open.manifest.id}`);
@@ -160,7 +160,7 @@ function startSet(courseId, topics) {
   if (!manifest.items.length) {
     const model = getDerived().models[courseId];
     if (exitRows(model, E, itemLookup(getContent()), topics).length) return location.replace(`#/check/${courseId}/${topics[0]}`);
-    return location.replace(`#/next/${courseId}`);
+    return location.replace(empty);
   }
   emit('set.frozen', { manifest });
   location.replace(`#/practice/${manifest.id}`);
@@ -174,6 +174,16 @@ export function PracticeStart({ courseId }) {
     const topics = (set?.topics || []).map((t) => t.id).filter((t) => t && metKcs(model, derived.E, t).length);
     if (!topics.length) location.replace(`#/next/${courseId}`);
     else startSet(courseId, topics);
+  }, []);
+  return html`<div class="page v2-page narrow"><p class="muted">Getting your practice ready…</p></div>`;
+}
+
+export function DonePractice({ courseId }) {
+  useEffect(() => {
+    const { models, E } = getDerived();
+    const topics = models[courseId] ? practiceable(models[courseId], E, getContent()).slice(-3) : [];
+    if (!topics.length) location.replace(`#/c/${courseId}`);
+    else startSet(courseId, topics, `#/c/${courseId}`);
   }, []);
   return html`<div class="page v2-page narrow"><p class="muted">Getting your practice ready…</p></div>`;
 }

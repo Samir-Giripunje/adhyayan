@@ -5,8 +5,8 @@ import { isolateDesk } from './harness.js';
 
 export const EMB = 'embeddings-semantic-search';
 
-export function walkedProgress({ until, learner, offset = 0, maxDays = 60 }) {
-  const c = loadCourse(EMB);
+export function walkedProgress({ until, learner, offset = 0, maxDays = 60, course = EMB }) {
+  const c = loadCourse(course);
   const r = dayIndex(Date.now());
   const w = makeWalker({ model: c.model, items: c.items, sealed: c.sealed, learner, dev: 'smoke' });
   let d = r;
@@ -14,7 +14,7 @@ export function walkedProgress({ until, learner, offset = 0, maxDays = 60 }) {
   const target = typeof offset === 'function' ? offset(d, c.model, w.E) : d + offset;
   const progress = {
     format: 'adhy.progress/1', device: 'smoke', seq: w.log.length, created: Date.now(), events: w.log, cards: {}, notes: {}, drafts: {},
-    settings: { theme: 'system', plain: false, clock_offset_days: target - r, worker: 'on', weekly_target: 4, tutor: 'claude-code', reduced_motion: false, course: EMB, budgets: {} },
+    settings: { theme: 'system', plain: false, clock_offset_days: target - r, worker: 'on', weekly_target: 4, tutor: 'claude-code', reduced_motion: false, course, budgets: {} },
   };
   return { progress, E: w.E, model: c.model, day: target, c };
 }

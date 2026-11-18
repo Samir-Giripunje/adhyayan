@@ -1,15 +1,17 @@
 #!/usr/bin/env node
 // A fake `node tools/adhy.mjs` for the course-builder tests: same arguments, same progress lines, files in ADHY_ROOT.
-import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync, cpSync } from 'node:fs';
 import { join } from 'node:path';
 import { architectVendor } from '../../tools/architect.mjs';
+import { firstLesson } from '../../bridge/build.mjs';
 
 const root = process.env.ADHY_ROOT;
+const copyFrom = process.env.FAKE_COURSE_FROM;
 const mode = process.env.FAKE_BUILD || 'ok';
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (k) => { const i = rest.indexOf(`--${k}`); return i >= 0 ? rest[i + 1] : undefined; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const step = mode === 'slow' ? 60e3 : 40;
+const step = mode === 'slow' ? 60e3 : +(process.env.FAKE_STEP_MS || 40);
 const wj = (p, x) => { mkdirSync(join(p, '..'), { recursive: true }); writeFileSync(p, `${JSON.stringify(x, null, 2)}\n`); };
 let stopping = false;
 process.on('SIGTERM', () => { stopping = true; if (cmd !== 'worker') process.exit(143); });
@@ -18,7 +20,9 @@ if (cmd === 'architect') {
   const id = flag('id');
   const v = architectVendor(flag('vendor') || 'claude');
   console.log(`architect · author on ${v.vendor}${v.fallback ? ` (picked ${v.picked}: ${v.fallback})` : ''}`);
-  if (mode === 'quota') {
+  const once = join(root, 'desk', 'fake-quota-once');
+  if (mode === 'quota' || (mode === 'quota-once' && !existsSync(once))) {
+    if (mode === 'quota-once') wj(once, { at: Date.now() });
     console.log(`Background generation unavailable for ${v.vendor}: Claude AI usage limit reached|${Math.floor(Date.now() / 1000) + 3600}`);
     process.exit(2);
   }
@@ -28,10 +32,12 @@ if (cmd === 'architect') {
   await sleep(step);
   console.log('2 course pass');
   await sleep(step);
+  if (mode === 'fail') { console.log('GAP (lints): L13 every outcome needs a must topic'); process.exit(1); }
   console.log('3 stage passes');
   console.log('4 compile: 0 blocking ()');
-  wj(join(root, 'courses', id, 'course.json'), { id, stages: [{ id: 'p1', units: ['u1'] }], committed_route: { topics: ['t-a', 't-b'] }, placements: { 't-b': { unit: 'u1', order: 2 }, 't-a': { unit: 'u1', order: 1 } } });
-  wj(join(root, 'atlas', 'topics', 't-a', 'topic.json'), { id: 't-a', status: 'stub' });
+  if (copyFrom) cpSync(join(copyFrom, 'courses', id), join(root, 'courses', id), { recursive: true });
+  else wj(join(root, 'courses', id, 'course.json'), { id, stages: [{ id: 'p1', units: ['u1'] }], committed_route: { topics: ['t-a', 't-b'] }, placements: { 't-b': { unit: 'u1', order: 2 }, 't-a': { unit: 'u1', order: 1 } } });
+  wj(join(root, 'atlas', 'topics', firstLesson(root, id).topic, 'topic.json'), { id: firstLesson(root, id).topic, status: 'stub' });
   const idx = join(root, 'courses', 'index.json');
   const list = existsSync(idx) ? JSON.parse(readFileSync(idx, 'utf8')) : { courses: [] };
   wj(idx, { ...list, courses: [...list.courses, id] });
@@ -46,16 +52,17 @@ if (cmd === 'stock') {
 }
 if (cmd === 'worker') {
   console.log('worker · probe ok (fake-model): headless use allowed under your login');
-  console.log('▶ lesson-t-a (P1, adhy-author)');
-  await sleep(mode === 'slow-worker' ? 60e3 : 80);
+  const topic = firstLesson(root, flag('course')).topic;
+  console.log(`▶ lesson-${topic} (P1, adhy-author)`);
+  await sleep(mode === 'slow-worker' ? 60e3 : 2 * step);
   if (mode === 'worker-quota') {
     console.log(`  ⏸ quota-out: the worker pauses until ${new Date(Date.now() + 1800e3).toISOString()}`);
     process.exit(0);
   }
-  const p = join(root, 'atlas', 'topics', 't-a', 'topic.json');
+  const p = join(root, 'atlas', 'topics', topic, 'topic.json');
   wj(p, { ...JSON.parse(readFileSync(p, 'utf8')), status: 'drafted' });
-  console.log('  lesson-t-a: returned · in 2 + cache 100/50 · out 70 · 1 s');
-  console.log('  ✓ lesson-t-a: t-a: drafted, 1 beats, 6 blocks');
+  console.log(`  lesson-${topic}: returned · in 2 + cache 100/50 · out 70 · 1 s`);
+  console.log(`  ✓ lesson-${topic}: ${topic}: drafted, 1 beats, 6 blocks`);
   for (let i = 0; i < 3 && !stopping; i++) await sleep(60);
   console.log(stopping ? 'worker · stopping: finishing running jobs' : 'worker · done · 1 job(s) started');
   process.exit(0);

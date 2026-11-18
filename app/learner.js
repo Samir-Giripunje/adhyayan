@@ -2,6 +2,7 @@ import { useEffect } from './lib.js';
 import { getState, getContent, getDerived, setSetting } from './store.js';
 import { todayPlan, recordPlan, itemDone } from './plan.js';
 import { papersFor } from './core/obligations.js';
+import { nextTopics } from './core/planner.js';
 import { nextStep, stepCopy, coursePath, lessonNumber } from './core/next.js';
 
 export function metKcs(model, E, id) {
@@ -71,6 +72,8 @@ export function hrefFor(it, model, E, courseId) {
   }
 }
 
+export const practiceable = (model, E, content) => model.order.filter((id) => model.info[id].stocked && metKcs(model, E, id).length && ((content.courses.atlas.items[id] || []).length || model.info[id].exit.length));
+
 export function nextFor(courseId) {
   const derived = getDerived();
   const content = getContent();
@@ -86,8 +89,11 @@ export function nextFor(courseId) {
   const it = nextStep(items, { done: (x) => (x.kind.startsWith('open-') ? false : itemDone(x, E, day)), ready });
   const topic = it?.topic || it?.topics?.[0]?.id || it?.action?.target || null;
   const path = coursePath(model, E, it?.kind === 'learn' || it?.kind === 'set' ? topic : null);
-  const later = !it && path.current ? { title: `Lesson ${lessonNumber(model, path.current)} · ${model.info[path.current].title}`, href: `#/c/${courseId}/t/${path.current}` } : null;
-  return { model, plan, fresh, item: it, copy: it ? stepCopy(it, model) : null, href: it ? hrefFor(it, model, E, courseId) : later?.href || `#/c/${courseId}`, path, later, finished: !path.current };
+  const upcoming = nextTopics(model, E)[0];
+  const writing = !it && !!upcoming && !model.info[upcoming].stocked;
+  const practice = writing && practiceable(model, E, content).length ? `#/practice/done/${courseId}` : null;
+  const later = !it && !writing && path.current ? { title: `Lesson ${lessonNumber(model, path.current)} · ${model.info[path.current].title}`, href: `#/c/${courseId}/t/${path.current}` } : null;
+  return { model, plan, fresh, item: it, copy: it ? stepCopy(it, model) : null, href: it ? hrefFor(it, model, E, courseId) : practice || later?.href || `#/c/${courseId}`, path, later, writing, practice, finished: !path.current };
 }
 
 export function useRecordPlan(courseId, n) {

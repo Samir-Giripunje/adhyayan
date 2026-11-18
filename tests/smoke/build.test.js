@@ -1,91 +1,166 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { useApp, openScreen, assertNoErrors, assertNoJargon, THEMES } from './harness.js';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { useApp, openScreen, assertNoErrors, assertNoJargon, ROOT, THEMES } from './harness.js';
+import { walkedProgress, openWith } from './state.js';
+import { nextTopics } from '../../app/core/planner.js';
 import { createBridge, listen } from '../../bridge/server.mjs';
+import { createBuilds } from '../../bridge/build.mjs';
 
+const FAKE = fileURLToPath(new URL('../fixtures/fake-adhy.mjs', import.meta.url));
 const TOKEN = 'smoke-build-token-0123456789';
+const BUILT = 'python-decorators';
 const app = useApp();
-const servers = [];
-after(() => Promise.all(servers.map((b) => new Promise((r) => { b.closeAllConnections(); b.close(r); }))));
+const open = [];
+after(() => Promise.all(open.map(async ({ server, builds }) => {
+  await builds.close();
+  await new Promise((r) => { server.closeAllConnections(); server.close(r); });
+})));
 
-function scripted(script) {
-  let cur = { state: 'idle' };
-  let i = 0;
+async function fakeBridge(mode, { step = 1000 } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'adhy-smoke-build-'));
+  mkdirSync(join(root, 'courses'), { recursive: true });
+  writeFileSync(join(root, 'courses', 'index.json'), JSON.stringify({ courses: [] }));
+  const builds = createBuilds({ root, cli: [process.execPath, FAKE], env: { ...process.env, ADHY_ROOT: root, FAKE_BUILD: mode, FAKE_COURSE_FROM: ROOT, FAKE_STEP_MS: String(step) }, pollMs: 50 });
   const calls = [];
-  return {
-    calls,
-    status() { if (cur.state !== 'idle' && i < script.length) cur = { ...cur, ...script[i++] }; return cur; },
-    start(body) { calls.push({ start: body }); cur = { id: body.id, goal: body.goal, state: 'running', step: 'sources', steps: { sources: 'running', outline: 'waiting', lesson: 'waiting' }, provider: { picked: body.provider, used: null, note: null } }; return { body: cur }; },
-    cancel() { calls.push({ cancel: true }); cur = { ...cur, state: 'cancelled', steps: { ...cur.steps } }; i = script.length; return cur; },
-  };
-}
-
-async function bridgeWith(builds) {
+  const spy = { ...builds, start: (b) => { calls.push(b); return builds.start(b); }, cancel: () => { calls.push('cancel'); return builds.cancel(); } };
   const providers = { claude: { detect: async () => ({ connected: true, models: [] }) }, codex: { detect: async () => ({ connected: false, models: [] }) } };
-  const b = createBridge({ providers, token: TOKEN, origins: [app.base], healthTtl: 0, builds });
-  servers.push(b);
-  return `http://127.0.0.1:${await listen(b, 0)}`;
+  const server = createBridge({ providers, token: TOKEN, origins: [app.base], healthTtl: 0, builds: spy });
+  open.push({ server, builds });
+  const url = `http://127.0.0.1:${await listen(server, 0)}`;
+  const setup = async (context) => {
+    await context.route('**/tutor-bridge.json', (route) => route.fulfill({ json: { url, token: TOKEN } }));
+    await context.route('**/courses/index.json', async (route) => {
+      const r = await route.fetch();
+      const idx = await r.json();
+      const built = JSON.parse(readFileSync(join(root, 'courses', 'index.json'), 'utf8')).courses;
+      await route.fulfill({ response: r, json: { ...idx, courses: [...idx.courses.filter((id) => id !== BUILT), ...built] } });
+    });
+  };
+  return { root, builds, calls, setup };
 }
-const withBridge = (url) => (context) => context.route('**/tutor-bridge.json', (route) => route.fulfill({ json: { url, token: TOKEN } }));
 
-const STEPS = [
-  { provider: { picked: 'codex', used: 'claude', note: 'schema' } },
-  { step: 'outline', steps: { sources: 'done', outline: 'running', lesson: 'waiting' } },
-  { step: 'lesson', steps: { sources: 'done', outline: 'done', lesson: 'running' } },
-  { step: 'lesson', steps: { sources: 'done', outline: 'done', lesson: 'running' } },
-  { state: 'ready', step: null, steps: { sources: 'done', outline: 'done', lesson: 'done' } },
-];
+const make = async (page, goal) => {
+  await page.getByTestId('goal-input').fill(goal);
+  await page.getByTestId('make-course').click();
+};
+const card = (page) => page.getByTestId('build-card');
 
 for (const theme of THEMES) {
-  test(`S-build (${theme}): Make my course starts the builder over the bridge, shows plain-words progress and lands on the preview`, async () => {
-    const builds = scripted(STEPS);
-    const url = await bridgeWith(builds);
-    const s = await openScreen(app, theme, '#/', { setup: withBridge(url) });
+  test(`S-build (${theme}): Make my course goes straight back to Home, where the course shows as being built and then as a course to start`, async () => {
+    const f = await fakeBridge('ok');
+    const s = await openScreen(app, theme, '#/', { setup: f.setup });
     const { page } = s;
     try {
       await page.evaluate(async () => { const m = await import('./app/store.js'); m.setSetting('tutor', 'codex'); m.flush(); });
-      await page.getByTestId('goal-input').fill('Python decorators');
-      await page.getByTestId('make-course').click();
-      await page.getByTestId('build-live').waitFor();
-      assert.deepEqual(builds.calls[0].start, { goal: 'Python decorators', id: 'python-decorators', provider: 'codex' }, 'the Settings provider is sent');
-      await page.getByTestId('build-headline').filter({ hasText: /^(Building your course…|Outline ready…)$/ }).waitFor();
-      await assertNoJargon(page, 'Build page');
-      await page.getByTestId('build-provider').filter({ hasText: "Using Claude: Codex can't plan courses yet." }).waitFor();
-      await page.getByTestId('build-headline').filter({ hasText: 'Outline ready…' }).waitFor();
-      await page.locator('[data-step="outline"][data-state="done"]').filter({ hasText: 'Outline ready' }).waitFor();
-      await page.waitForFunction(() => location.hash === '#/preview/python-decorators', null, { timeout: 15000 });
-      assert.equal(builds.calls.filter((c) => c.start).length, 1, 'one start, even across polls');
-      assertNoErrors(s.errors.filter((e) => !/python-decorators/.test(e)));
+      await make(page, 'Python decorators');
+      await card(page).waitFor();
+      assert.equal(await page.evaluate(() => location.hash), '#/', 'no build page: Home, with the card');
+      assert.deepEqual(f.calls[0], { goal: 'Python decorators', id: BUILT, provider: 'codex' }, 'the Settings provider is sent');
+      assert.equal(await page.getByTestId('my-courses').locator('h2').textContent(), 'Your courses');
+      assert.equal(await card(page).getAttribute('data-state'), 'running');
+      assert.equal((await card(page).innerText()).replace(/\s+/g, ' ').trim(), 'Python decorators Being built Cancel', 'title, one calm line, Cancel: no steps, times or percentages');
+      assert.equal(await card(page).locator('.build-dot').count(), 1);
+      assert.equal(await page.getByTestId('explore-card').filter({ has: page.locator(`[data-course="${BUILT}"]`) }).count(), 0);
+      await assertNoJargon(page, 'Home · being built');
+      const ready = page.getByTestId('my-course-card').and(page.locator(`[data-course="${BUILT}"]`));
+      await ready.waitFor({ timeout: 20000 });
+      assert.equal(await card(page).count(), 0, 'the card became a normal course card');
+      assert.equal(await page.locator(`[data-testid="explore"] [data-course="${BUILT}"]`).count(), 0, 'your own course is not offered under Explore');
+      assert.equal(f.calls.filter((c) => c.goal).length, 1, 'one start, even across polls');
+      await ready.getByTestId('explore-open').click();
+      await page.getByTestId('start-course').click();
+      await page.getByTestId('path').waitFor();
+      const writing = page.getByTestId('being-written');
+      assert.ok(await writing.count() > 0, 'lessons not written yet are listed');
+      assert.equal((await writing.first().innerText()).split('\n').at(-1).trim(), 'Being written');
+      assert.equal(await writing.first().locator('a').count(), 0, 'an unwritten lesson does not open');
+      assert.doesNotMatch(await writing.first().innerText(), /\d+ ?min|%/);
+      await assertNoJargon(page, 'Path · being written');
+      assertNoErrors(s.errors);
     } finally { await s.close(); }
   });
 }
 
-test('S-build: the page picks up a running build after a reload, can stop it, and says a usage limit plainly', async () => {
-  const builds = scripted([{}, {}, {}, {}, {}, {}, {}, {}]);
-  const url = await bridgeWith(builds);
-  const s = await openScreen(app, 'light', '#/', { setup: withBridge(url) });
+test('S-build: the card survives a reload, one course is built at a time, and Cancel removes it', async () => {
+  const f = await fakeBridge('slow');
+  const s = await openScreen(app, 'light', '#/', { setup: f.setup });
   const { page } = s;
   try {
-    await page.getByTestId('goal-input').fill('Rust async');
-    await page.getByTestId('make-course').click();
-    await page.getByTestId('build-live').waitFor();
+    await make(page, 'Rust async');
+    await card(page).waitFor();
     await page.reload();
-    await page.getByTestId('build-live').waitFor();
-    assert.equal(builds.calls.filter((c) => c.start).length, 1, 'a reload resumes the same build, it does not start another');
-    await page.getByTestId('build-cancel').click();
-    await page.getByTestId('build-headline').filter({ hasText: 'Stopped' }).waitFor();
-    await page.getByTestId('build-retry').waitFor();
-    assert.ok(builds.calls.some((c) => c.cancel));
+    await card(page).filter({ hasText: 'Being built' }).waitFor();
+    assert.equal(f.calls.filter((c) => c.goal).length, 1, 'a reload shows the same build, it does not start another');
+    await make(page, 'Go generics');
+    await page.getByTestId('goal-note').filter({ hasText: 'Another course is being built. One course is built at a time.' }).waitFor();
+    assert.equal(await card(page).count(), 1);
+    assert.equal(await card(page).locator('.ec-title').innerText(), 'Rust async');
+    await card(page).getByTestId('build-cancel').click();
+    await card(page).waitFor({ state: 'detached' });
+    assert.ok(f.calls.includes('cancel'));
+    assert.equal(f.builds.status().state, 'cancelled');
+    assertNoErrors(s.errors.filter((e) => !/status of 409/.test(e)));
+  } finally { await s.close(); }
+});
+
+test('S-build: a failed build and a paused one each say so in one plain line', async () => {
+  const f = await fakeBridge('fail', { step: 40 });
+  const s = await openScreen(app, 'light', '#/', { setup: f.setup });
+  try {
+    await make(s.page, 'Rust async');
+    await card(s.page).and(s.page.locator('[data-state="failed"]')).waitFor();
+    assert.equal((await card(s.page).getByTestId('build-line').innerText()).replace(/\s+/g, ' '), 'Couldn’t finish building this course. Try again');
+    await assertNoJargon(s.page, 'Home · build failed');
+    await card(s.page).getByTestId('build-retry').click();
+    await s.page.waitForFunction(() => document.querySelector('[data-testid="build-card"]')?.dataset.state === 'failed');
+    assert.equal(f.calls.filter((c) => c.goal).length, 2, 'Try again starts the build again');
     assertNoErrors(s.errors);
   } finally { await s.close(); }
-  const q = scripted([{ state: 'quota', resetsAt: Date.UTC(2026, 10, 18, 16, 10), provider: { picked: 'claude', used: 'claude', note: null }, steps: { sources: 'done', outline: 'running', lesson: 'waiting' } }]);
-  const qurl = await bridgeWith(q);
-  const s2 = await openScreen(app, 'light', '#/', { setup: withBridge(qurl) });
+  const q = await fakeBridge('quota', { step: 40 });
+  const s2 = await openScreen(app, 'light', '#/', { setup: q.setup });
   try {
-    await s2.page.getByTestId('goal-input').fill('Rust async');
-    await s2.page.getByTestId('make-course').click();
-    await s2.page.getByTestId('build-quota').waitFor();
-    assert.match(await s2.page.getByTestId('build-quota').innerText(), /^Your Claude usage limit is reached; it resets at .+\. What's done so far is kept\. Try again after that\.$/);
-    await assertNoJargon(s2.page, 'Build page · quota');
+    await make(s2.page, 'Rust async');
+    await card(s2.page).and(s2.page.locator('[data-state="quota"]')).waitFor();
+    assert.equal((await card(s2.page).innerText()).replace(/\s+/g, ' ').trim(), 'Rust async Paused — will continue when your limit resets Cancel');
+    await assertNoJargon(s2.page, 'Home · paused');
+    assertNoErrors(s2.errors);
   } finally { await s2.close(); }
+});
+
+test('S-build: when the next lesson is still being written, Next offers practice on what is done', async () => {
+  const { progress, model, E } = walkedProgress({ course: 'system-design', learner: {}, until: (e, d, m) => { const c = nextTopics(m, e)[0]; return c && !m.info[c].stocked; } });
+  const upcoming = nextTopics(model, E)[0];
+  assert.equal(model.info[upcoming].stocked, false);
+  const s = await openWith(app, 'light', '#/', progress);
+  const { page } = s;
+  try {
+    await page.getByTestId('continue-card').waitFor();
+    assert.equal(await page.getByTestId('next-line').innerText(), 'Your next lesson is being written. Meanwhile, practice what you have learned.');
+    assert.match(await page.getByTestId('continue').innerText(), /^Practice/);
+    await page.goto(`${app.base}/index.html#/preview/system-design`);
+    await page.getByTestId('start-course').click();
+    await page.getByTestId('path').waitFor();
+    const next = page.getByTestId('path-next');
+    assert.equal(await next.getByTestId('next-line').innerText(), 'Your next lesson is being written. Meanwhile, practice what you have learned.');
+    await page.locator(`[data-testid="being-written"][data-topic="${upcoming}"]`).waitFor();
+    await assertNoJargon(page, 'Path · next lesson being written');
+    await next.getByTestId('continue').click();
+    await page.waitForFunction(() => /^#\/(practice\/set-|check\/)/.test(location.hash));
+    assertNoErrors(s.errors);
+  } finally { await s.close(); }
+});
+
+test('S-build: without the app running locally, the build page explains how to start it', async () => {
+  const s = await openScreen(app, 'light', '#/');
+  try {
+    await make(s.page, 'Rust async');
+    await s.page.getByTestId('build-offline').waitFor();
+    assert.equal(await s.page.evaluate(() => location.hash), '#/build/rust-async');
+    await assertNoJargon(s.page, 'Build page · offline');
+    assertNoErrors(s.errors);
+  } finally { await s.close(); }
 });

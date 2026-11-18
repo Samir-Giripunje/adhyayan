@@ -37,7 +37,7 @@ export function PathPage({ courseId }) {
     <header class="v2-head"><h1 class="display">${c.course.title}</h1><${ProgressLine} path=${n.path} /></header>
     ${!onNode && html`<section class="next-card" data-testid="path-next">
       <p class="next-line" data-testid="next-line">${nextLine(n)}</p>
-      <a class="btn primary" data-testid="continue" href=${n.href} onClick=${(e) => { e.preventDefault(); go(courseId, n.href); }}>${nextButton(n)} <${Icon} name="arrow" size=${14} /></a>
+      ${(!n.writing || n.practice) && html`<a class="btn primary" data-testid="continue" href=${n.href} onClick=${(e) => { e.preventDefault(); go(courseId, n.href); }}>${nextButton(n)} <${Icon} name="arrow" size=${14} /></a>`}
     </section>`}
     <div class="levels">${n.path.levels.map((l) => html`<${Level} key=${l.name} level=${l} courseId=${courseId} n=${n} onNode=${onNode} />`)}</div>
     <nav class="path-links">
@@ -57,9 +57,13 @@ function Level({ level, courseId, n, onNode }) {
   const all = level.done === level.total;
   const body = html`${level.units.map((u) => html`<div class="unit-block" data-unit=${u.id}>
     <h3 class="unit-title">${u.title}</h3>
-    <ol class="topic-list">${u.topics.map((t) => html`<li class=${cx('topic-node', t.state)} data-topic=${t.id}>
+    <ol class="topic-list">${u.topics.map((t) => t.writing && t.state !== 'done' ? html`<li class=${cx('topic-node', 'writing', t.state === 'current' && 'up-next')} data-topic=${t.id} data-testid="being-written">
+      <span class="tn-mark" aria-hidden="true">${MARK.todo}</span>
+      <span class="tn-title" data-content>${t.title}</span>
+      <span class="small muted tn-writing">Being written</span>
+    </li>` : html`<li class=${cx('topic-node', t.state)} data-topic=${t.id}>
       <span class="tn-mark" aria-hidden="true">${MARK[t.state]}</span>
-      <a class="tn-title" href=${`#/c/${courseId}/t/${t.id}`}>${t.title}</a>
+      <a class="tn-title" data-content href=${`#/c/${courseId}/t/${t.id}`}>${t.title}</a>
       ${t.state === 'current' && (onNode ? html`<span class="tn-next"><span class="small muted" data-testid="next-line">${n.copy.group === 'lesson' ? (n.copy.resume ? 'Pick up the lesson' : 'Lesson') : 'Practice'}${n.copy.min ? ` · ${n.copy.min} min` : ''}</span><a class="btn primary sm" data-testid="continue" href=${n.href} onClick=${(e) => { e.preventDefault(); go(courseId, n.href); }}>Continue</a></span>` : html`<span class="small muted">You are here</span>`)}
       ${t.state === 'done' && html`<span class="sr-only">done</span>`}
     </li>`)}

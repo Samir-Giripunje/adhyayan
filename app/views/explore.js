@@ -31,13 +31,13 @@ export function cardFacts(src, atlas) {
   };
 }
 
-const COVERS = [
+export const COVERS = [
   html`<svg viewBox="0 0 320 88" preserveAspectRatio="xMidYMid slice"><g class="cv-line"><path d="M40 60 L112 30 L186 54 L262 22 L300 48" /><path d="M112 30 L150 76" /><path d="M186 54 L226 80" /></g><g class="cv-node"><circle cx="40" cy="60" r="5" /><circle cx="112" cy="30" r="6" /><circle cx="186" cy="54" r="5" /><circle cx="262" cy="22" r="6" /><circle cx="300" cy="48" r="4" /><circle cx="150" cy="76" r="3.5" /><circle cx="226" cy="80" r="3.5" /></g></svg>`,
   html`<svg viewBox="0 0 320 88" preserveAspectRatio="xMidYMid slice"><g class="cv-dot">${Array.from({ length: 40 }, (_, i) => html`<circle cx=${18 + (i % 10) * 32} cy=${14 + Math.floor(i / 10) * 20} r="2" />`)}</g><g class="cv-line"><path d="M210 74 L274 18" /><path d="M210 74 L292 54" /></g><g class="cv-node"><circle cx="274" cy="18" r="5" /><circle cx="292" cy="54" r="5" /><circle cx="210" cy="74" r="3.5" /></g></svg>`,
   html`<svg viewBox="0 0 320 88" preserveAspectRatio="xMidYMid slice"><g class="cv-line"><rect x="196" y="10" width="108" height="68" rx="14" /><rect x="214" y="22" width="72" height="44" rx="10" /><rect x="232" y="34" width="36" height="20" rx="6" /></g><g class="cv-node"><circle cx="250" cy="44" r="4" /></g><g class="cv-dot"><circle cx="40" cy="30" r="2" /><circle cx="64" cy="58" r="2" /><circle cx="96" cy="26" r="2" /></g></svg>`,
 ];
 
-function ExploreCard({ courseId, index }) {
+export function ExploreCard({ courseId, index, testid = 'explore-card' }) {
   const { content } = useStore();
   const src = useSketchSource(courseId);
   const cover = index % COVERS.length;
@@ -45,7 +45,7 @@ function ExploreCard({ courseId, index }) {
   if (!src || src.error) return html`<article class=${`explore-card loading cover-${cover}`} data-course=${courseId} aria-busy="true">${head}<div class="ec-body"><h3 class="ec-title">${shortTitle(content.courses.courses[courseId].course.title)}</h3></div></article>`;
   const f = cardFacts(src, content.courses.atlas.topics);
   const href = `#/preview/${courseId}`;
-  return html`<article class=${`explore-card cover-${cover}`} data-testid="explore-card" data-course=${courseId}>
+  return html`<article class=${`explore-card cover-${cover}`} data-testid=${testid} data-course=${courseId}>
     ${head}
     <div class="ec-body">
       <h3 class="ec-title"><a class="ec-open" href=${href} data-testid="explore-open">${f.title}</a></h3>

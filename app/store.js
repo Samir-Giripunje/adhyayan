@@ -80,6 +80,7 @@ export const today = () => dayKey(now());
 export const todayIndex = () => dayIndex(now());
 
 export function setContent(c) { content = c; recompute(); }
+export function replaceCourses(courses) { content = { ...content, courses }; recompute(); notify(); }
 export const getContent = () => content;
 export const getState = () => state;
 export const getDerived = () => derived;

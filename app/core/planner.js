@@ -307,7 +307,7 @@ export function sliceLesson(info, tp, cap, { allowPartial = true, withSet = true
   return { beats: beats.map((b) => b.id), taught, exit, partial, complete, setKcs: partial ? [] : setKcs, setMin: partial ? 0 : setFor(met), remainder: rem.min - taught };
 }
 
-function nextTopics(model, E) {
+export function nextTopics(model, E) {
   return model.order.filter((id) => {
     if (!model.route.has(id)) return false;
     const tp = E.topics[id];

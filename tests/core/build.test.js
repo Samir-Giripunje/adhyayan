@@ -14,11 +14,11 @@ const TOKEN = 'build-test-token-0123456789';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
-function setup(mode = 'ok', root = mkdtempSync(join(tmpdir(), 'adhy-build-'))) {
+function setup(mode = 'ok', root = mkdtempSync(join(tmpdir(), 'adhy-build-')), opts = {}) {
   mkdirSync(join(root, 'courses'), { recursive: true });
   if (!existsSync(join(root, 'courses', 'index.json'))) writeFileSync(join(root, 'courses', 'index.json'), JSON.stringify({ courses: ['system-design'] }));
   const lines = [];
-  const builds = createBuilds({ root, cli: [process.execPath, FAKE], env: { ...process.env, ADHY_ROOT: root, FAKE_BUILD: mode }, pollMs: 30, log: (m) => lines.push(m) });
+  const builds = createBuilds({ root, cli: [process.execPath, FAKE], env: { ...process.env, ADHY_ROOT: root, FAKE_BUILD: mode }, pollMs: 30, log: (m) => lines.push(m), ...opts });
   const providers = { claude: { detect: async () => ({ connected: true, models: [] }) }, codex: { detect: async () => ({ connected: false, models: [] }) } };
   const server = createBridge({ providers, token: TOKEN, origins: [ORIGIN], builds });
   return { root, builds, lines, server };
@@ -152,4 +152,26 @@ test('an outline that keeps critic findings still goes on to the first lesson; T
     await until(lc, (x) => x.stocking === 'done');
     assert.equal((await lc('POST', '/build', { body: { goal: 'Python decorators' } })).body.code, 'exists', 'a finished course is opened, not rebuilt');
   } finally { later.server.close(); }
+});
+
+test('a build paused by a usage limit continues by itself once the limit resets, and a paused build can be dropped', async () => {
+  const later = () => Date.now() + 7200e3;
+  const q = setup('quota-once', undefined, { now: later, graceMs: 0 });
+  const call = await client(q.server);
+  try {
+    await call('POST', '/build', { body: { goal: 'Python decorators' } });
+    const b = await until(call, (x) => x.state === 'ready');
+    assert.ok(q.lines.some((l) => /usage limit reset, continuing/.test(l)), q.lines.join('\n'));
+    assert.ok(!b.resetsAt);
+    await until(call, (x) => x.stocking === 'done');
+  } finally { q.server.close(); }
+  const kept = setup('quota');
+  const kc = await client(kept.server);
+  try {
+    await kc('POST', '/build', { body: { goal: 'Python decorators' } });
+    await until(kc, (x) => x.state === 'quota');
+    const r = await kc('POST', '/build/cancel');
+    assert.equal(r.body.state, 'cancelled', 'a paused build can be dropped');
+    assert.equal(createBuilds({ root: kept.root }).status().state, 'cancelled');
+  } finally { kept.server.close(); }
 });
