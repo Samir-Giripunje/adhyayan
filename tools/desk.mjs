@@ -28,9 +28,7 @@ export function loadJobs() {
 
 export const saveState = (job) => writeJ(join(jobDir(job.spec.id), 'state.json'), job.state);
 
-export function enqueue({ kind, course, unit, topic, priority, inputs, bind = {}, id, now = Date.now() }) {
-  const jid = id || uniqueId(`${kind}-${topic || unit || course}`);
-  const dir = jobDir(jid);
+function bindInputs(jid, inputs, bind) {
   const bound = {};
   for (const [name, rel] of Object.entries(bind)) if (existsSync(at(rel))) bound[name] = { path: rel, sha256: sha256(readFileSync(at(rel), 'utf8')) };
   for (const [name, data] of Object.entries(inputs)) {
@@ -39,11 +37,25 @@ export function enqueue({ kind, course, unit, topic, priority, inputs, bind = {}
     writeAtomic(at(rel), text);
     bound[name] = { path: rel, sha256: sha256(text) };
   }
-  const spec = newSpec({ id: jid, kind, course, unit, topic, inputs: bound, priority, created: new Date(now).toISOString() });
-  writeJ(join(dir, 'spec.json'), spec);
+  return bound;
+}
+
+export const saveSpec = (spec) => writeJ(join(jobDir(spec.id), 'spec.json'), spec);
+
+export function enqueue({ kind, course, unit, topic, priority, inputs, bind = {}, id, request, now = Date.now() }) {
+  const jid = id || uniqueId(`${kind}-${topic || unit || course}`);
+  const spec = newSpec({ id: jid, kind, course, unit, topic, inputs: bindInputs(jid, inputs, bind), priority, created: new Date(now).toISOString() });
+  if (request) spec.request = request;
+  saveSpec(spec);
   const job = { spec, state: initialState(now) };
   saveState(job);
   return job;
+}
+
+export function rebind(spec, { inputs, bind = {} }) {
+  const next = { ...spec, inputs: bindInputs(spec.id, inputs, bind) };
+  saveSpec(next);
+  return next;
 }
 
 export function uniqueId(base) {

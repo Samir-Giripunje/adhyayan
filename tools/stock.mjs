@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJson } from './node.mjs';
-import { enqueue, loadJobs, loadJob, readSignal, writeQueue, readStaged } from './desk.mjs';
+import { enqueue, rebind, loadJobs, loadJob, readSignal, writeQueue, readStaged } from './desk.mjs';
 import { readTopic, readItems, readSealed, readPlacement, readVerify, courseContext, probeInputs, outlineInputs, kcfixInputs, lessonInputs, stockInputs, formsInputs, transferInputs, forgeInputs, sectionsInputs, labInputs, solveInputs, noviceInputs, reviewInputs } from './inputs.mjs';
 import { lessonSha, contentSha, unverifiedItems } from './referee.mjs';
 import { stockPlan } from '../app/core/stockplan.js';
@@ -32,7 +32,7 @@ const topicFile = (t, f = 'topic.json') => `atlas/topics/${t}/${f}`;
 
 export function materialize(r, courseId) {
   const course = r.course || courseId;
-  const base = { kind: r.kind, course, ...(r.topic ? { topic: r.topic } : {}), ...(r.unit ? { unit: r.unit } : {}), priority: r.priority };
+  const base = { kind: r.kind, course, ...(r.topic ? { topic: r.topic } : {}), ...(r.unit ? { unit: r.unit } : {}), priority: r.priority, request: { ...r, course } };
   const t = r.topic;
   switch (r.kind) {
     case 'probe': return { ...base, inputs: { inputs: probeInputs(r.topics, course) }, bind: Object.fromEntries(r.topics.map((x) => [`topic_${x}`, topicFile(x)])) };
@@ -72,6 +72,11 @@ export function materialize(r, courseId) {
     }
     default: throw new Error(`no materializer for ${r.kind}`);
   }
+}
+
+export function refreshInputs(spec) {
+  if (!spec.request) return null;
+  return rebind(spec, materialize(spec.request, spec.course));
 }
 
 export function scopeFor(courseId, scopeText) {

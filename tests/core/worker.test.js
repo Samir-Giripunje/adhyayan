@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync, spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 import { makeRoot, fakeEnv, readRoot, CODE, COURSE, U1 } from './desk-fixture.js';
 
 const ADHY = join(CODE, 'tools', 'adhy.mjs');
@@ -128,6 +129,31 @@ test('/adhy-work protocol: job next leases P0 Forge first with prompt, schema an
   const forge = readRoot(root, 'atlas', 'topics', 'emb-features', 'items.json').filter((x) => x.id.includes('/forge-'));
   assert.equal(forge.length, 3);
   assert.ok(forge.every((x) => x.origin === 'generated' && x.use === 'set' && x.provenance.job === 'forge-emb-features'));
+});
+
+test('a job whose inputs change while it runs is re-bound to the current files and re-queued once, not looped', () => {
+  const root = makeRoot({ stubTopics: [], stubUnit: false });
+  signal(root, {});
+  adhy(root, ['job', 'add', 'forge', '--course', COURSE, '--topic', 'emb-features', '--level', 'same', '--count', '3']);
+  const run = () => {
+    const next = JSON.parse(adhy(root, ['job', 'next', '--json', '--max-priority', '0']).stdout);
+    const out = spawnSync('node', ['-e', `import('${join(CODE, 'tests', 'fixtures', 'fake-agent.mjs')}').then((m) => process.stdout.write(JSON.stringify(m.respond(require('fs').readFileSync(${JSON.stringify(next.prompt)}, 'utf8')))))`], { env: fakeEnv(root), encoding: 'utf8' });
+    mkdirSync(join(next.out, '..'), { recursive: true });
+    writeFileSync(next.out, out.stdout);
+    return next;
+  };
+  const first = run();
+  const tp = join(root, 'atlas', 'topics', 'emb-features', 'topic.json');
+  writeFileSync(tp, JSON.stringify({ ...JSON.parse(readFileSync(tp, 'utf8')), est_min: 99 }, null, 2));
+  const d1 = adhy(root, ['job', 'done', first.id]);
+  assert.match(d1.stdout, /inputs changed \(topic\); re-bound and re-queued/, d1.stdout);
+  const spec = readRoot(root, 'desk', 'jobs', first.id, 'spec.json');
+  assert.equal(spec.inputs.topic.sha256, createHash('sha256').update(readFileSync(tp, 'utf8')).digest('hex'), 'bound to the file as it is now');
+  assert.equal(spec.request.topic, 'emb-features');
+  const second = run();
+  assert.equal(second.id, first.id);
+  const d2 = adhy(root, ['job', 'done', second.id]);
+  assert.match(d2.stdout, /staged for G3/, d2.stdout);
 });
 
 test('G3 disagreement: patch jobs revise the disputed item twice, then the Referee leaves a visible gap', () => {

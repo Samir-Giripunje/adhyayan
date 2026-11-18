@@ -52,7 +52,7 @@ export function topicPipeline(t, { atlas, idx, priority, forms = true }) {
   return out;
 }
 
-export function solveRequests(idx) {
+export function solveRequests(idx, formsNow = new Set()) {
   const groups = {};
   for (const j of idx.staged.values()) (groups[j.spec.topic || j.spec.course] ||= []).push(j);
   const out = [];
@@ -60,7 +60,7 @@ export function solveRequests(idx) {
     if (idx.live.has(`solve:${target}`) || idx.blocked.has(`solve:${target}`) || idx.live.has(`patch:${target}`)) continue;
     const patches = all.filter((j) => j.spec.kind === 'patch');
     const list = patches.length ? patches : all;
-    const formsInFlight = idx.live.has(`forms:${target}`) && list.some((j) => j.spec.kind === 'stock');
+    const formsInFlight = (idx.live.has(`forms:${target}`) || formsNow.has(target)) && list.some((j) => j.spec.kind === 'stock');
     if (formsInFlight) continue;
     const isTopic = list.some((j) => j.spec.topic === target);
     out.push({ kind: 'solve', ...(isTopic ? { topic: target } : {}), course: list[0].spec.course, priority: Math.min(...list.map((j) => j.spec.priority)), parents: list.map((j) => j.spec.id), reason: `G3 blind solve of staged ${[...new Set(list.map((j) => j.spec.kind))].join(', ')} items` });
@@ -111,7 +111,7 @@ export function stockPlan({ course, units = {}, atlas, jobs = [], signal = {}, p
   if (next && curRoute.length && curRoute.filter((t) => practiced.has(t)).length / curRoute.length >= 0.5) {
     if (unitJobs(next, PRIORITY.nextUnit, null)) topicsOf(next).filter((t) => route.has(t)).forEach((t) => topicPipeline(t, { atlas, idx, priority: PRIORITY.nextUnit, forms: false }).forEach(add));
   }
-  solveRequests(idx).forEach(add);
+  solveRequests(idx, new Set(out.filter((r) => r.kind === 'forms').map((r) => r.topic))).forEach(add);
   return out.sort((a, b) => a.priority - b.priority);
 }
 

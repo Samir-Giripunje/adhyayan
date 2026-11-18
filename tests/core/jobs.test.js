@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CAP, KINDS, ROLES, newSpec, initialState, pickNext, lease, expire, reject, release, stale, accept, submit, validating, summary, workerStatus, quarantined, servable, passRates, totals } from '../../app/core/jobs.js';
+import { CAP, KINDS, ROLES, newSpec, initialState, pickNext, lease, expire, reject, release, stale, unbindable, accept, submit, validating, summary, workerStatus, quarantined, servable, passRates, totals } from '../../app/core/jobs.js';
 import { validator } from '../../tools/node.mjs';
 
 const T0 = Date.parse('2026-11-18T09:00:00Z');
@@ -62,6 +62,9 @@ test('states: leased → expired → queued; rejected twice re-queues with the n
   const s = stale(lease(mk('s', 'lesson', 1), { now: T0, by: 'w' }), { now: T0, inputs: ['topic'] });
   assert.equal(s.state.state, 'queued');
   assert.equal(accept(s, { now: T0 }).state.state, 'accepted');
+  const u = unbindable(lease(mk('u', 'lesson', 1), { now: T0, by: 'w' }), { now: T0, inputs: ['topic'] });
+  assert.equal(u.state.state, 'blocked', 'a stale job that cannot be re-bound stops instead of looping');
+  assert.match(u.state.gap[0], /no request to re-bind/);
 });
 
 test('the worker chip: on · n running, off, paused (quota), unavailable (fallback message), none', () => {

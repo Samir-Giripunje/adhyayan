@@ -52,6 +52,7 @@ test('a drafted topic gets stock, then forms (≤ P3); staged items get one blin
   assert.deepEqual(r.map((x) => [x.kind, x.priority]), [['stock', 4]], 'forms wait for the practice stock, so they can avoid its families');
   r = topicPipeline(t, { atlas: atlasOf({ topics: { [t]: drafted } }), idx: jobIndex([job('stock', t, 'validating', 4)]), priority: 4 });
   assert.deepEqual(r.map((x) => [x.kind, x.priority]), [['forms', 3]]);
+  assert.deepEqual(solveRequests(jobIndex([job('stock', t, 'validating', 4)]), new Set([t])), [], 'nor in the round that requests the forms: the stock would integrate under the forms job and change its inputs');
   const staged = [job('stock', t, 'validating', 4), job('forms', t, 'queued', 3)];
   assert.deepEqual(solveRequests(jobIndex(staged)), [], 'the solve waits while the forms job is in flight, so one solve covers both');
   const both = [job('stock', t, 'validating', 4), job('forms', t, 'validating', 3)];

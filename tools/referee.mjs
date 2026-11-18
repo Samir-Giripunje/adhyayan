@@ -4,7 +4,8 @@ import { at, readJson, writeJson, sha256, validator } from './node.mjs';
 import { loadJob, loadJobs, saveState, readOut, writeStaged, readStaged, changedInputs, enqueue, writeQueue, readInputs } from './desk.mjs';
 import { pythonJobs, judge, runPython } from './stock-check.mjs';
 import { readTopic, readItems, readSealed, readPlacement, readHeldOut, readVerify, courseContext, lessonInputs } from './inputs.mjs';
-import { accept, reject, submit, validating, stale } from '../app/core/jobs.js';
+import { accept, reject, submit, validating, stale, unbindable } from '../app/core/jobs.js';
+import { refreshInputs } from './stock.mjs';
 import { assignIds, normaliseItem, mergeLesson, refIssues, compareSolver, dedupe, lessonText, stripNulls, focusErrors } from '../app/core/referee.js';
 import { stockReport, lessonReport } from '../app/core/stock.js';
 import { checkVisual } from '../app/core/vstate.js';
@@ -501,7 +502,14 @@ export function submitJob(id, { now = Date.now(), log = () => {} } = {}) {
   if (job.state.state !== 'leased') throw new Error(`${id} is ${job.state.state}; only a leased job can be submitted`);
   job = submit(job, { now });
   const changed = changedInputs(job.spec);
-  if (changed.length) { job = stale(job, { now, inputs: changed }); saveState(job); writeQueue(now); log(`↺ ${id}: inputs changed (${changed.join(', ')}); re-queued`); return job; }
+  if (changed.length) {
+    const spec = refreshInputs(job.spec);
+    job = spec ? stale({ ...job, spec }, { now, inputs: changed }) : unbindable(job, { now, inputs: changed });
+    saveState(job);
+    writeQueue(now);
+    log(spec ? `↺ ${id}: inputs changed (${changed.join(', ')}); re-bound and re-queued` : `■ blocked ${id}: inputs changed (${changed.join(', ')}) and it cannot be re-bound`);
+    return job;
+  }
   const out = readOut(id);
   job = validating(job, { now });
   let r;

@@ -108,9 +108,16 @@ export function reject(job, { now, failures }) {
 }
 
 export function stale(job, { now, inputs }) {
-  const st = push(job.state, 'queued', now, { note: `inputs changed: ${inputs.join(', ')}` });
+  const st = push(job.state, 'queued', now, { note: `inputs changed: ${inputs.join(', ')}; re-bound to the current files` });
   delete st.lease_until; delete st.by;
   return { ...job, state: st };
+}
+
+export function unbindable(job, { now, inputs }) {
+  const note = `inputs changed (${inputs.join(', ')}) while it ran, and the job has no request to re-bind from`;
+  const st = push(job.state, 'blocked', now, { note });
+  delete st.lease_until; delete st.by;
+  return { ...job, state: { ...st, gap: [note] } };
 }
 
 export function totals(usage = []) {
