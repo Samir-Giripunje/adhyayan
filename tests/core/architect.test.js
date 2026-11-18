@@ -36,7 +36,12 @@ const AGENT = (job, n) => {
   if (job.mode === 'map') return { items: ['gear', 'spring', 'lever'].map((x) => ({ id: x, title: x, aliases: [], refs: [{ source: 'roadmap-widgets', section: `${x}s`, entry: `${x}s` }, { source: 'nope', section: 'a', entry: 'b' }] })) };
   if (job.mode === 'course') return { course_pass: { course: { id: 'widgets', title: 'Widgets', archetype: 'concept', unit_prefix: 'wd', first_unit: 1 }, outcomes: ['o1', 'o2', 'o3'].map((id) => ({ id, text: `do ${id}`, observable: `a ${id}` })), exclusions: [], stages: [{ id: 'wd-p1', title: 'Widgets', outcome: ['o1', 'o2', 'o3'], assumes: [], provides: ['gear'], topic_estimate: 3 }] }, fork: null };
   if (job.mode === 'stage') return PASS(true);
-  if (job.mode === 'repair') { assert.ok(job.input.failures.some((f) => f.lint === 'L6') || job.input.findings.length); return { ...PASS(false), topics: PASS(false).topics.map((t) => (t.id === 'wd-lever' && job.input.findings.length ? { ...t, serves: [{ outcome: 'o2', reason: 'fixed' }] } : t)) }; }
+  if (job.mode === 'patch') {
+    assert.ok(job.input.failures.some((f) => f.lint === 'L6') || job.input.findings.length);
+    assert.deepEqual(job.input.topics.map((t) => t.id), job.input.editable, 'a patch sees only the topics it may change');
+    const fixed = PASS(false).topics.map((t) => (t.id === 'wd-lever' && job.input.findings.length ? { ...t, serves: [{ outcome: 'o2', reason: 'fixed' }] } : t));
+    return { topics: fixed.filter((t) => job.input.editable.includes(t.id)), remove: [] };
+  }
   throw new Error(job.mode);
 };
 const CRITIC = (job, n) => ({ items: n === 1 ? [{ id: 'f1', severity: 'blocking', rule: '', target: 'wd-lever', claim: 'serves the wrong outcome', evidence_source: '', evidence_quote: '', fix: 'serve o2' }, { id: 'f2', severity: 'warn', rule: 'L19', target: 'wd-gear', claim: 'title', evidence_source: 'roadmap-widgets', evidence_quote: 'Gears', fix: 'rename' }] : [] });
@@ -51,6 +56,7 @@ test('architect: scout pins fetched sources only, lint failures go back to the s
     assert.deepEqual(r.candidates.items.map((c) => c.spine), [1, 1, 1]);
     assert.equal(r.intent.chips.target, 'interview');
     assert.deepEqual(r.report.rounds.map((x) => `${x.kind}:${x.blocking}`), ['compile:1', 'compile:0', 'critic:1', 'compile:0', 'critic:0']);
+    assert.deepEqual(agent.calls.filter((c) => c.mode === 'patch').map((c) => c.job), ['patch-wd-p1-1', 'patch-wd-p1-3'], 'the L6 failure and the critic finding each became a patch, not a stage repair');
     assert.equal(r.report.gap, null);
     assert.deepEqual(r.report.schema_errors, []);
     assert.equal(r.passes[0].topics.find((t) => t.id === 'wd-lever').serves[0].outcome, 'o2');
@@ -67,22 +73,30 @@ test('architect: scout pins fetched sources only, lint failures go back to the s
 test('architect: lint failures that survive the repair rounds are kept and recorded, not fatal; a dangling prerequisite is dropped; only a real blocker fails', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'adhy-arch-'));
   try {
-    const stubborn = (job, n) => (job.mode === 'repair' ? PASS(true) : AGENT(job, n));
+    const patchOf = (pass) => (job) => ({ topics: pass.topics.filter((t) => job.input.editable.includes(t.id)), remove: [] });
+    const stubborn = (job, n) => (job.mode === 'patch' ? patchOf(PASS(true))(job) : AGENT(job, n));
     const r = await architect({ goal: 'Widgets', agent: fakeAgent('claude', stubborn), critic: null, fetchText, outDir: dir, writeAtlas: false, maxLintRounds: 1 });
     assert.equal(r.report.outcome, 'ready');
     assert.equal(r.report.gap, null);
     assert.deepEqual(r.report.accepted.lints.map((f) => `${f.id}:${f.target}`), ['L6:wd-spring']);
     assert.ok(existsSync(join(dir, 'course.json')));
-    const ghost = (job, n) => (['stage', 'repair'].includes(job.mode) ? { ...PASS(false), topics: PASS(false).topics.map((t) => (t.id === 'wd-lever' ? { ...t, requires: [{ topic: 'wd-ghost', reason: 'r' }] } : t)) } : AGENT(job, n));
+    const haunted = { ...PASS(false), topics: PASS(false).topics.map((t) => (t.id === 'wd-lever' ? { ...t, requires: [{ topic: 'wd-ghost', reason: 'r' }] } : t)) };
+    const ghost = (job, n) => (job.mode === 'stage' ? haunted : job.mode === 'patch' ? patchOf(haunted)(job) : AGENT(job, n));
     const g = await architect({ goal: 'Widgets', agent: fakeAgent('claude', ghost), critic: null, fetchText, outDir: dir, writeAtlas: false, maxLintRounds: 1 });
     assert.equal(g.report.outcome, 'ready');
     assert.deepEqual(g.report.accepted.dropped_requires, [{ topic: 'wd-lever', requires: 'wd-ghost' }]);
     assert.deepEqual(g.passes[0].topics.find((t) => t.id === 'wd-lever').requires, []);
-    const dup = (job, n) => (['stage', 'repair'].includes(job.mode) ? { ...PASS(false), topics: [...PASS(false).topics, PASS(false).topics[0]] } : AGENT(job, n));
+    const dup = (job, n) => (job.mode === 'stage' ? { ...PASS(false), topics: [...PASS(false).topics, PASS(false).topics[0]] } : AGENT(job, n));
     const d = await architect({ goal: 'Widgets', agent: fakeAgent('claude', dup), critic: null, fetchText, outDir: dir, writeAtlas: false, maxLintRounds: 1 });
-    assert.equal(d.report.outcome, 'failed');
-    assert.equal(d.report.gap.kind, 'lints');
-    assert.ok(d.report.gap.failures.every((f) => /^duplicate (topic|KC) id/.test(f.message)));
+    assert.equal(d.report.outcome, 'ready', 'a topic two passes both made is merged, not fatal');
+    assert.deepEqual(d.passes[0].topics.map((t) => t.id), ['wd-gear', 'wd-spring', 'wd-lever']);
+    assert.deepEqual(d.report.reconciled.map((c) => c.kind), ['duplicate']);
+    const loop = { ...PASS(false), topics: PASS(false).topics.map((t) => (t.id === 'wd-gear' ? { ...t, requires: [{ topic: 'wd-spring', reason: 'loop' }] } : t)) };
+    const cyc = (job, n) => (job.mode === 'stage' ? loop : job.mode === 'patch' ? patchOf(loop)(job) : AGENT(job, n));
+    const c = await architect({ goal: 'Widgets', agent: fakeAgent('claude', cyc), critic: null, fetchText, outDir: dir, writeAtlas: false, maxLintRounds: 1 });
+    assert.equal(c.report.outcome, 'failed', 'a cycle that survives its patch is still a real blocker');
+    assert.equal(c.report.gap.kind, 'lints');
+    assert.deepEqual(c.report.gap.failures.map((f) => [f.id, f.message]), [['L1', 'requires cycle wd-gear → wd-spring → wd-gear']]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

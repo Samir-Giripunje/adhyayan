@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // A fake `node tools/adhy.mjs` for the course-builder tests: same arguments, same progress lines, files in ADHY_ROOT.
 import { mkdirSync, writeFileSync, readFileSync, existsSync, cpSync, appendFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { architectVendor } from '../../tools/architect.mjs';
 import { firstLesson } from '../../bridge/build.mjs';
@@ -43,6 +44,12 @@ if (cmd === 'architect') {
   const idx = join(root, 'courses', 'index.json');
   const list = existsSync(idx) ? JSON.parse(readFileSync(idx, 'utf8')) : { courses: [] };
   wj(idx, { ...list, courses: [...list.courses, id] });
+  if (mode === 'early' || mode === 'early-bounded') {
+    console.log(`outline ready: ${id} · the plan is final; the last critic round runs alongside the first lesson and only records findings`);
+    console.log('5 critic (codex) · last round: its findings are recorded, not applied');
+    await sleep(25 * step);
+    appendFileSync(join(root, 'desk', 'fake-adhy-args.jsonl'), `${JSON.stringify(['architect-exit'])}\n`);
+  }
   console.log(`\nadhy architect · ${id}: 1 stages, 1 units, 2 topics (2/0/0), route 2, scope field`);
   console.log('tokens: in 10 + cache read 20 + cache write 30, out 40 · 0.1 min · 5 calls');
   if (mode === 'critic-gap') { console.log('GAP (critic):'); console.log('  f1 t-a: a serves link is not needed'); process.exit(1); }
@@ -65,7 +72,14 @@ if (cmd === 'worker') {
   wj(p, { ...JSON.parse(readFileSync(p, 'utf8')), status: 'drafted' });
   console.log(`  lesson-${topic}: returned · in 2 + cache 100/50 · out 70 · 1 s`);
   console.log(`  ✓ lesson-${topic}: ${topic}: drafted, 1 beats, 6 blocks`);
-  for (let i = 0; i < 3 && !stopping; i++) await sleep(60);
+  if (mode === 'early-bounded') {
+    await sleep(150);
+    const job = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], { stdio: 'ignore' });
+    wj(join(root, 'desk', 'fake-next-job.json'), { pid: job.pid });
+    console.log(`▶ stock-${topic} (P1, adhy-setter)`);
+    await new Promise((r) => job.on('exit', r));
+  }
+  for (let i = 0; i < (mode === 'early-bounded' ? 50 : 3) && !stopping; i++) await sleep(60);
   console.log(stopping ? 'worker · stopping: finishing running jobs' : 'worker · done · 1 job(s) started');
   process.exit(0);
 }

@@ -85,12 +85,14 @@ export function scopeFor(courseId, scopeText) {
   const parts = scopeText.split(',').map((x) => x.trim()).filter(Boolean);
   const units = new Set(parts.filter((p) => course.stages.some((s) => s.units.includes(p))));
   const kinds = new Set(parts.filter((p) => ['probe', 'kcfix', 'forge', 'solve'].includes(p)));
+  const topics = new Set(parts.filter((p) => course.placements[p]));
+  const outlines = new Set([...topics].map((t) => course.placements[t].unit));
   return (r) => {
     if (r.course && r.course !== courseId) return false;
     if (kinds.has(r.kind)) return true;
     if (r.kind === 'solve' || r.kind === 'patch') return true;
-    if (r.unit) return units.has(r.unit);
-    if (r.topic) return units.has(course.placements[r.topic]?.unit);
+    if (r.unit) return units.has(r.unit) || (r.kind === 'outline' && outlines.has(r.unit));
+    if (r.topic) return units.has(course.placements[r.topic]?.unit) || topics.has(r.topic);
     return false;
   };
 }

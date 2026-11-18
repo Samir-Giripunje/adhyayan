@@ -7,6 +7,8 @@ import { intentFor, courseIdFor } from '../app/core/intake.js';
 import { parseRoadmap, parseMarkdownToc, normaliseCandidates, citationErrors, sourceDigest, sliceSources, sliceCandidates, looksHtml, htmlToMarkdown, sourceQuality, spliceSections } from '../app/core/scout.js';
 import { compile } from '../app/core/compile.js';
 import { lint, blocking, LINTS } from '../app/core/lint.js';
+import { reconcile, stagePlan, planErrors, stageCycle, applyPatch, patchScope } from '../app/core/reconcile.js';
+import { CAP } from '../app/core/jobs.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -26,11 +28,14 @@ export function jobSchemas(schemas = loadSchemas()) {
   const b = (s) => bundle(s, schemas);
   const ref = (name, def) => b({ $ref: `${name}.json#/$defs/${def}` });
   const str = { type: 'string', minLength: 1 };
+  const stage = b(schemas.architect);
+  const plan = { type: 'array', items: { type: 'object', properties: { stage: ref('defs', 'Id'), topics: { type: 'array', minItems: 1, items: { type: 'object', properties: { id: ref('defs', 'Id'), title: str }, required: ['id', 'title'], additionalProperties: false } } }, required: ['stage', 'topics'], additionalProperties: false } };
   return {
     propose: { type: 'object', properties: { reading: str, roadmap: { type: 'string' }, urls: { type: 'array', maxItems: 4, items: { type: 'object', properties: { id: ref('defs', 'Id'), kind: { enum: ['docs', 'toc', 'syllabus', 'sheet'] }, authority: { enum: ['official', 'secondary'] }, ref: str, why: str }, required: ['id', 'kind', 'authority', 'ref', 'why'], additionalProperties: false } } }, required: ['reading', 'roadmap', 'urls'], additionalProperties: false },
     map: { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { id: str, title: str, aliases: { type: 'array', items: { type: 'string' } }, refs: { type: 'array', items: { type: 'object', properties: { source: str, section: str, entry: str }, required: ['source', 'section', 'entry'], additionalProperties: false } } }, required: ['id', 'title', 'aliases', 'refs'], additionalProperties: false } } }, required: ['items'], additionalProperties: false },
-    course: { type: 'object', properties: { course_pass: b(schemas['course-pass']), fork: { anyOf: [{ type: 'null' }, { type: 'object', properties: { question: str, chosen: ref('defs', 'Id'), cards: { type: 'array', minItems: 2, maxItems: 4, items: { type: 'object', properties: { id: ref('defs', 'Id'), label: str, stages: { type: 'array', minItems: 1, items: { type: 'string' } }, effort_h: { type: 'array', minItems: 2, maxItems: 2, items: { type: 'number' } } }, required: ['id', 'label', 'stages', 'effort_h'], additionalProperties: false } } }, required: ['question', 'chosen', 'cards'], additionalProperties: false }] } }, required: ['course_pass', 'fork'], additionalProperties: false },
-    stage: b(schemas.architect),
+    course: { type: 'object', properties: { course_pass: b(schemas['course-pass']), plan, fork: { anyOf: [{ type: 'null' }, { type: 'object', properties: { question: str, chosen: ref('defs', 'Id'), cards: { type: 'array', minItems: 2, maxItems: 4, items: { type: 'object', properties: { id: ref('defs', 'Id'), label: str, stages: { type: 'array', minItems: 1, items: { type: 'string' } }, effort_h: { type: 'array', minItems: 2, maxItems: 2, items: { type: 'number' } } }, required: ['id', 'label', 'stages', 'effort_h'], additionalProperties: false } } }, required: ['question', 'chosen', 'cards'], additionalProperties: false }] } }, required: ['course_pass', 'plan', 'fork'], additionalProperties: false },
+    stage,
+    patch: { type: 'object', properties: { topics: { type: 'array', items: stage.properties.topics.items }, remove: { type: 'array', items: ref('defs', 'Id') } }, required: ['topics', 'remove'], additionalProperties: false },
     critic: { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, severity: { type: 'string', enum: ['blocking', 'warn'] }, rule: { type: 'string' }, target: { type: 'string' }, claim: { type: 'string' }, evidence_source: { type: 'string' }, evidence_quote: { type: 'string' }, fix: { type: 'string' } }, required: ['id', 'severity', 'rule', 'target', 'claim', 'evidence_source', 'evidence_quote', 'fix'], additionalProperties: false } } }, required: ['items'], additionalProperties: false },
   };
 }
@@ -38,10 +43,28 @@ export function jobSchemas(schemas = loadSchemas()) {
 export function outputValidator() {
   const v = validator();
   return (job, out) => {
-    if (job.mode === 'course') return [...v('course-pass', out.course_pass), ...(out.fork && !out.fork.cards.some((c) => c.id === out.fork.chosen) ? ['/fork/chosen is not a card id'] : [])];
+    if (job.mode === 'course') {
+      const errors = [...v('course-pass', out.course_pass), ...(out.fork && !out.fork.cards.some((c) => c.id === out.fork.chosen) ? ['/fork/chosen is not a card id'] : [])];
+      return errors.length ? errors : planErrors(out.course_pass, out.plan);
+    }
     if (job.mode === 'stage' || job.mode === 'repair') return v('architect', out);
+    if (job.mode === 'patch') return patchErrors(v, job.input, out);
     return [];
   };
+}
+
+function patchErrors(v, input, out) {
+  const { id, title, outcome, assumes, provides } = input.stage;
+  const errors = out.topics?.length ? v('architect', { stage: { id, title, outcome, assumes, provides }, sections: input.sections, topics: out.topics, groups: {} }) : [];
+  const editable = new Set(input.editable);
+  const here = new Set(input.stage_topics.map((t) => t.id));
+  const sections = new Set(input.sections.map((s) => s.id));
+  for (const t of out.topics || []) {
+    if (here.has(t.id) && !editable.has(t.id)) errors.push(`/topics: ${t.id} is not a topic this patch may change (it may change: ${[...editable].join(', ')})`);
+    if (!sections.has(t.section)) errors.push(`/topics: ${t.id} is in section "${t.section}", which this stage does not have (${[...sections].join(', ')})`);
+  }
+  for (const x of out.remove || []) if (!editable.has(x)) errors.push(`/remove: ${x} is not a topic this patch may change`);
+  return errors;
 }
 
 export function stagePrechecks(passes, coursePass, sources, prefix) {
@@ -128,12 +151,17 @@ export function stageContext({ intent, coursePass, sources, candidates }, stage,
   return { intent, course_pass: coursePass, sources: sourceDigest(src, { maxEntries: 60 }), candidates: compactCandidates(cand), ...(slice ? { sources_note: 'Sources and candidates are sliced to this stage (I13): the sections and candidates whose titles match the stage title and what it provides. Cite only what is listed here.' } : {}) };
 }
 
-export async function limit(n, tasks) {
+export async function limit(n, tasks, order = tasks.map((_, i) => i)) {
   const out = [];
   let i = 0;
-  await Promise.all(Array.from({ length: Math.min(n, tasks.length) }, async () => { while (i < tasks.length) { const k = i++; out[k] = await tasks[k](); } }));
+  await Promise.all(Array.from({ length: Math.min(n, tasks.length) }, async () => { while (i < order.length) { const k = order[i++]; out[k] = await tasks[k](); } }));
   return out;
 }
+
+export const heaviestFirst = (stages) => stages.map((_, i) => i).sort((a, b) => (stages[b].topic_estimate || 0) - (stages[a].topic_estimate || 0) || a - b);
+
+const RECONCILED = { prefix: 'id prefix fixed', duplicate: 'duplicate topic merged', 'id-clash': 'id clash renamed', 'kc-id': 'KC id renamed', requires: 'prerequisite resolved', 'requires-dropped': 'prerequisite dropped', link: 'link resolved', 'link-dropped': 'link dropped', citation: 'citation fixed', 'citation-dropped': 'unresolved citation dropped', 'term-spelling': 'term spelling aligned', 'term-order': 'term introduced at first use' };
+const summarise = (changes) => Object.entries(changes.reduce((a, c) => ({ ...a, [c.kind]: (a[c.kind] || 0) + 1 }), {})).map(([k, n]) => `${n} ${RECONCILED[k] || k}`).join(', ');
 
 export function compactCandidates(candidates) {
   return candidates.items.map((c) => ({ id: c.id, title: c.title, spine: c.spine, refs: c.refs.map((r) => `${r.source}:${r.section}/${r.entry}`) }));
@@ -266,8 +294,11 @@ export function pruneStale(dir, { id, keep, passes, units, findings }, { atlas =
   return removed;
 }
 
-async function planCourse({ goal, overrides = {}, courseId: forcedId, outDir, agent, critic, fetchText, log = () => {}, maxLintRounds = 2, maxCriticRounds = 2, roadmap, writeAtlas = true, slice = true, parallel = 4, fresh = false }) {
+async function planCourse({ goal, overrides = {}, courseId: forcedId, outDir, agent, critic, fetchText, log = () => {}, maxLintRounds = 2, maxCriticRounds = 2, roadmap, writeAtlas = true, slice = true, parallel: want = CAP, fresh = false }) {
   const t0 = Date.now();
+  const parallel = Math.max(1, Math.min(CAP, want));
+  const timeline = {};
+  const mark = (k) => { timeline[k] = Math.round((Date.now() - t0) / 1000); };
   const intent = intentFor(goal, overrides);
   const guessId = forcedId || courseIdFor(goal);
   log(`architect · "${goal}" → ${guessId} (${JSON.stringify(intent.chips)})`);
@@ -276,6 +307,7 @@ async function planCourse({ goal, overrides = {}, courseId: forcedId, outDir, ag
   const sc = await scout({ goal, intent, courseId: guessId, agent, fetchText, log, roadmap });
   const { sources, candidates, reading } = sc;
   log(`  ${sources.entries.length} sources, ${candidates.items.length} candidates`);
+  mark('sources');
 
   log('2 course pass');
   const digest = sourceDigest(sources, { maxEntries: 0 }).map((s) => ({ id: s.id, kind: s.kind, ref: s.ref, sections: s.sections.map((x) => x.title) }));
@@ -284,29 +316,45 @@ async function planCourse({ goal, overrides = {}, courseId: forcedId, outDir, ag
   if (forcedId) coursePass.course.id = forcedId;
   if (cp.fork) intent.fork = cp.fork;
   const prefix = coursePass.course.unit_prefix;
+  const plan = stagePlan(coursePass, cp.plan);
+  const id = coursePass.course.id;
+  const dir = outDir || at('courses', id);
   log(`  ${coursePass.course.title} (${coursePass.course.archetype}), ${coursePass.stages.length} stages: ${coursePass.stages.map((s) => `${s.id} ~${s.topic_estimate}`).join(', ')}${cp.fork ? ` · fork: ${cp.fork.chosen}` : ''}`);
+  log(`  stage plan: ${plan.reduce((a, s) => a + s.topics.length, 0)} topics (${plan.map((s) => `${s.stage} ${s.topics.length}`).join(', ')})`);
+  mark('course_pass');
 
-  log('3 stage passes');
-  const ctxOf = (stage) => stageContext({ intent, coursePass, sources, candidates }, stage, { slice });
-  const passes = [];
-  const earlierOf = (i) => passes.slice(0, i).flatMap((p) => p.topics.map((t) => ({ id: t.id, title: t.title, introduces: t.introduces })));
-  for (const [i, stage] of coursePass.stages.entries()) {
-    passes.push(await agent.run({ id: `stage-${stage.id}`, skill: 'adhy-architect', mode: 'stage', schema: jobSchemas().stage, input: { ...ctxOf(stage), stage, earlier: earlierOf(i) } }));
-  }
+  log(`3 stage passes: ${coursePass.stages.length} in parallel (≤ ${parallel} at a time), each given the whole stage plan`);
+  const baseInput = (stage) => {
+    const c = stageContext({ intent, coursePass, sources, candidates }, stage, { slice });
+    return { intent: c.intent, course_pass: c.course_pass, stage, sources: c.sources, candidates: c.candidates, ...(c.sources_note ? { sources_note: c.sources_note } : {}) };
+  };
+  const stageInput = (stage) => { const { intent: i, course_pass: c, stage: s, ...rest } = baseInput(stage); return { intent: i, course_pass: c, plan, stage: s, ...rest }; };
+  const passes = await limit(parallel, coursePass.stages.map((stage) => () => agent.run({ id: `stage-${stage.id}`, skill: 'adhy-architect', mode: 'stage', schema: jobSchemas().stage, input: stageInput(stage) })), heaviestFirst(coursePass.stages));
+  mark('stage_passes');
 
   const rounds = [];
   const findingsFiles = [];
+  const reconciled = [];
   let course, sketch, units, results, pre, gap = null, latest = [];
   const kept = new Set();
   const keyOf = (f) => `${f.id}|${f.target}|${f.message || ''}`;
   const dangling = [];
+  const merge = () => {
+    const r = reconcile(passes, { plan, sources, prefix, coursePass });
+    passes.splice(0, passes.length, ...r.passes);
+    if (!r.changes.length) return;
+    reconciled.push(...r.changes);
+    log(`  reconcile: ${summarise(r.changes)}`);
+  };
   const build = () => {
+    merge();
     let out;
     try { out = compile({ intent, coursePass, architect: passes, sources, candidates }); } catch (e) {
       const cyc = /requires cycle in stage (\S+)/.exec(e.message);
       if (!cyc) throw e;
+      const loop = stageCycle(passes.find((p) => p.stage.id === cyc[1]) || { topics: [] });
       course = null; sketch = null; units = {}; results = []; pre = [];
-      latest = [{ stage: cyc[1], id: 'L1', rule: LINTS.L1[2], target: cyc[1], message: e.message }];
+      latest = [{ stage: cyc[1], id: 'L1', rule: LINTS.L1[2], target: loop?.[0] || cyc[1], message: loop ? `requires cycle ${loop.join(' → ')}` : e.message, ...(loop ? { topics: loop.slice(0, -1) } : {}) }];
       return latest.filter((f) => !kept.has(keyOf(f)));
     }
     ({ course, sketch, units } = out);
@@ -316,22 +364,94 @@ async function planCourse({ goal, overrides = {}, courseId: forcedId, outDir, ag
     latest = [...pre, ...routeFailures(results, course, passes)];
     return latest.filter((f) => !kept.has(keyOf(f)));
   };
-  const repair = async (byStage, label) => {
-    const earlier = Object.fromEntries(passes.map((_, i) => [i, earlierOf(i)]));
+  const courseTopics = (i) => passes.filter((_, j) => j !== i).flatMap((p) => p.topics.map((t) => ({ id: t.id, title: t.title, stage: p.stage.id, introduces: t.introduces })));
+  const fix = async (byStage, label) => {
     const tasks = Object.entries(byStage).map(([stageId, list]) => async () => {
       const i = passes.findIndex((p) => p.stage.id === stageId);
       if (i < 0) return;
       const stage = coursePass.stages.find((s) => s.id === stageId);
-      log(`  repair ${stageId}: ${list.length} item(s) (${label})`);
-      const out = await agent.run({ id: `repair-${stageId}-${rounds.length}`, skill: 'adhy-architect', mode: 'repair', schema: jobSchemas().stage,
-        input: { ...ctxOf(stage), stage, earlier: earlier[i], previous: passes[i], failures: list.filter((x) => x.message).map(({ id, target, message }) => ({ lint: id, target, message })), findings: list.filter((x) => x.claim).map(({ severity, target, claim, fix }) => ({ severity, target, claim, fix })) } });
-      passes[i] = out;
+      const pass = passes[i];
+      const failures = list.filter((x) => x.message).map(({ id: lintId, target, message }) => ({ lint: lintId, target, message }));
+      const findings = list.filter((x) => x.claim).map(({ severity, target, claim, fix: how }) => ({ severity, target, claim, fix: how }));
+      const scope = patchScope(list, pass);
+      if (scope.full) {
+        log(`  repair ${stageId}: ${list.length} item(s), whole stage (${[...new Set(scope.structural.map((x) => x.id))].join(', ')}) (${label})`);
+        passes[i] = await agent.run({ id: `repair-${stageId}-${rounds.length}`, skill: 'adhy-architect', mode: 'repair', schema: jobSchemas().stage, input: { ...baseInput(stage), course_topics: courseTopics(i), previous: pass, failures, findings } });
+        return;
+      }
+      log(`  patch ${stageId}: ${list.length} item(s) on ${scope.whole ? 'the stage' : [...scope.named].join(', ')} (${label})`);
+      const out = await agent.run({ id: `patch-${stageId}-${rounds.length}`, skill: 'adhy-architect', mode: 'patch', schema: jobSchemas().patch,
+        input: { ...baseInput(stage), sections: pass.sections, topics: pass.topics.filter((t) => scope.whole || scope.named.has(t.id)), editable: [...scope.editable],
+          stage_topics: pass.topics.map((t) => ({ id: t.id, title: t.title, section: t.section, introduces: t.introduces, uses: t.uses, requires: t.requires.map((r) => r.topic) })),
+          course_topics: courseTopics(i), failures, findings } });
+      passes[i] = applyPatch(passes[i], out);
     });
     await limit(parallel, tasks);
   };
   const group = (list) => list.reduce((a, x) => { if (x.stage) (a[x.stage] ||= []).push(x); return a; }, {});
 
-  let lintRounds = 0, criticRounds = 0;
+  let pruned = null;
+  const settle = () => {
+    const g = gap || (!course || !Object.keys(course.placements).length || !course.committed_route.topics.length ? { kind: 'empty', failures: [{ id: 'course', target: id, message: 'the plan has no topics' }] } : null);
+    const v = validator();
+    const schemaErrors = [...v('intent', intent), ...v('course-pass', coursePass), ...v('sources', sources), ...v('candidates', candidates), ...passes.flatMap((p) => v('architect', p)), ...(course ? [...v('course', course), ...v('sketch', sketch)] : [])];
+    const outcome = (g && g.kind !== 'critic') || schemaErrors.length ? 'failed' : 'ready';
+    const accepted = g?.kind === 'lints' || g?.kind === 'empty' ? null : {
+      generated_only: latest.filter((f) => f.sourcing).map((f) => f.target),
+      lints: latest.filter((f) => !f.sourcing).map(({ stage, id: lintId, target, message }) => ({ stage, id: lintId, target, message })),
+      dropped_requires: dangling,
+    };
+    return { gap: g, schemaErrors, outcome, accepted };
+  };
+  const writeCourse = (s) => {
+    pruned = outDir ? null : pruneStale(dir, { id, keep: new Set(s.outcome === 'ready' ? Object.keys(course.placements) : []), passes, units, findings: findingsFiles }, { atlas: writeAtlas });
+    if (!course) rmSync(join(dir, 'course.json'), { force: true });
+    writeJson(join(dir, 'intent.json'), intent);
+    writeJson(join(dir, 'sources.json'), sources);
+    writeJson(join(dir, 'candidates.json'), candidates);
+    writeJson(join(dir, 'course-pass.json'), coursePass);
+    for (const p of passes) writeJson(join(dir, 'architect', `${p.stage.id}.json`), p);
+    if (course) { writeJson(join(dir, 'course.json'), course); writeJson(join(dir, 'sketch.json'), sketch); }
+    for (const u of Object.values(units)) writeJson(join(dir, 'units', `${u.id}.json`), u);
+    findingsFiles.forEach((f, i) => writeJson(join(dir, 'findings', `${i + 1}.json`), f));
+    if (writeAtlas && s.outcome === 'ready') {
+      for (const p of passes) for (const t of p.topics) {
+        const tdir = at('atlas', 'topics', t.id);
+        if (existsSync(join(tdir, 'topic.json')) && readJson(join(tdir, 'topic.json')).status !== 'stub') throw new Error(`atlas topic ${t.id} already exists with content`);
+        writeJson(join(tdir, 'topic.json'), atlasStub(t));
+        writeJson(join(tdir, 'items.json'), []);
+        for (const f of ['A', 'B']) writeJson(join(tdir, 'sealed', `${f}.json`), []);
+      }
+      const idx = at('courses', 'index.json');
+      const list = existsSync(idx) ? readJson(idx) : { courses: [] };
+      if (!list.courses.includes(id) && !outDir) { list.courses.push(id); writeJson(idx, list); }
+    }
+    if (s.outcome === 'ready') mark('outline');
+  };
+  const writeRun = (s, extra = {}) => {
+    const tokens = agent.calls.concat(critic?.calls || []).reduce((a, c) => { if (c.usage) for (const k of Object.keys(a)) a[k] += c.usage[k] || 0; return a; }, { input: 0, cache_read: 0, cache_write: 0, output: 0 });
+    const report = {
+      goal, course: id, started: new Date(t0).toISOString(), minutes: Math.round((Date.now() - t0) / 600) / 100,
+      agent: agent.vendor, critic: critic?.vendor || null, effort: { author: agent.effort || null, critic: critic?.effort || null }, fresh,
+      outcome: s.outcome, ...extra, scout: sc.report, parallel, plan, timeline, reconciled, rounds, gap: s.gap, accepted: s.accepted, pruned, schema_errors: s.schemaErrors,
+      shape: course ? { stages: course.stages.length, units: Object.keys(units).length, topics: Object.keys(course.placements).length, route: course.committed_route.topics.length, tiers: sketch.tiers, scope: course.scope_class } : null,
+      lints: results.map((r) => ({ id: r.id, result: r.result, detail: r.detail })),
+      tokens, calls: [...agent.calls, ...(critic?.calls || [])],
+    };
+    writeJson(join(dir, 'runs', 'architect-1.json'), report);
+    return report;
+  };
+  let frozen = false;
+  const freeze = () => {
+    const s = settle();
+    if (s.outcome !== 'ready') return false;
+    writeCourse(s);
+    writeRun(s, { pending: 'the last critic round' });
+    log(`outline ready: ${id} · the plan is final; the last critic round runs alongside the first lesson and only records findings`);
+    return true;
+  };
+
+  let lintRounds = 0, criticRounds = 0, criticError = null;
   for (;;) {
     let failures = build();
     rounds.push({ kind: 'compile', blocking: failures.length, lints: results.filter((r) => r.result !== 'pass').map((r) => `${r.id} ${r.result}`) });
@@ -339,7 +459,7 @@ async function planCourse({ goal, overrides = {}, courseId: forcedId, outDir, ag
     if (failures.length) {
       if (lintRounds < maxLintRounds) {
         lintRounds++;
-        await repair(group(failures), `lint round ${lintRounds}`);
+        await fix(group(failures), `lint round ${lintRounds}`);
         continue;
       }
       const d = dropDangling(passes);
@@ -355,8 +475,18 @@ async function planCourse({ goal, overrides = {}, courseId: forcedId, outDir, ag
       log(`  kept ${failures.length} item(s) after ${lintRounds} repair round(s): ${failures.filter((f) => f.sourcing).length} must topic(s) without a source become generated-only; the rest are recorded in the run file`);
     }
     if (!critic || criticRounds >= maxCriticRounds) break;
-    log(`5 critic (${critic.vendor})`);
-    const raw = await critic.run({ id: `critic-${criticRounds + 1}`, skill: 'adhy-critic', mode: 'review', schema: jobSchemas().critic, input: criticInput({ intent, coursePass, passes, course, results }) });
+    const last = criticRounds + 1 >= maxCriticRounds;
+    if (last) frozen = freeze();
+    log(`5 critic (${critic.vendor})${last ? ' · last round: its findings are recorded, not applied' : ''}`);
+    let raw;
+    try {
+      raw = await critic.run({ id: `critic-${criticRounds + 1}`, skill: 'adhy-critic', mode: 'review', schema: jobSchemas().critic, input: criticInput({ intent, coursePass, passes, course, results }) });
+    } catch (e) {
+      if (!frozen) throw e;
+      criticError = String(e.message || e).slice(0, 300);
+      log(`  critic: the last round did not finish (${criticError.slice(0, 160)}); the outline is already final`);
+      break;
+    }
     criticRounds++;
     const artifact = JSON.stringify(passes);
     const findings = {
@@ -374,52 +504,15 @@ async function planCourse({ goal, overrides = {}, courseId: forcedId, outDir, ag
     const routed = blockers.map((b) => ({ ...b, stage: stageOfTopic[b.target] || null }));
     if (!routed.some((r) => r.stage)) { gap = { kind: 'critic', findings: blockers }; break; }
     lintRounds = 0;
-    await repair(group(routed), `critic round ${criticRounds}`);
+    await fix(group(routed), `critic round ${criticRounds}`);
   }
-  if (!gap && (!course || !Object.keys(course.placements).length || !course.committed_route.topics.length)) gap = { kind: 'empty', failures: [{ id: 'course', target: coursePass.course.id, message: 'the plan has no topics' }] };
 
-  const id = coursePass.course.id;
-  const dir = outDir || at('courses', id);
-  const v = validator();
-  const schemaErrors = [...v('intent', intent), ...v('course-pass', coursePass), ...v('sources', sources), ...v('candidates', candidates), ...passes.flatMap((p) => v('architect', p)), ...(course ? [...v('course', course), ...v('sketch', sketch)] : [])];
-  const outcome = (gap && gap.kind !== 'critic') || schemaErrors.length ? 'failed' : 'ready';
-  const accepted = gap?.kind === 'lints' || gap?.kind === 'empty' ? null : {
-    generated_only: latest.filter((f) => f.sourcing).map((f) => f.target),
-    lints: latest.filter((f) => !f.sourcing).map(({ stage, id: lintId, target, message }) => ({ stage, id: lintId, target, message })),
-    dropped_requires: dangling,
-  };
-  const pruned = outDir ? null : pruneStale(dir, { id, keep: new Set(outcome === 'ready' ? Object.keys(course.placements) : []), passes, units, findings: findingsFiles }, { atlas: writeAtlas });
-  if (!course) rmSync(join(dir, 'course.json'), { force: true });
-  writeJson(join(dir, 'intent.json'), intent);
-  writeJson(join(dir, 'sources.json'), sources);
-  writeJson(join(dir, 'candidates.json'), candidates);
-  writeJson(join(dir, 'course-pass.json'), coursePass);
-  for (const p of passes) writeJson(join(dir, 'architect', `${p.stage.id}.json`), p);
-  if (course) { writeJson(join(dir, 'course.json'), course); writeJson(join(dir, 'sketch.json'), sketch); }
-  for (const u of Object.values(units)) writeJson(join(dir, 'units', `${u.id}.json`), u);
-  findingsFiles.forEach((f, i) => writeJson(join(dir, 'findings', `${i + 1}.json`), f));
-  if (writeAtlas && outcome === 'ready') {
-    for (const p of passes) for (const t of p.topics) {
-      const tdir = at('atlas', 'topics', t.id);
-      if (existsSync(join(tdir, 'topic.json')) && readJson(join(tdir, 'topic.json')).status !== 'stub') throw new Error(`atlas topic ${t.id} already exists with content`);
-      writeJson(join(tdir, 'topic.json'), atlasStub(t));
-      writeJson(join(tdir, 'items.json'), []);
-      for (const f of ['A', 'B']) writeJson(join(tdir, 'sealed', `${f}.json`), []);
-    }
-    const idx = at('courses', 'index.json');
-    const list = existsSync(idx) ? readJson(idx) : { courses: [] };
-    if (!list.courses.includes(id) && !outDir) { list.courses.push(id); writeJson(idx, list); }
-  }
-  const tokens = agent.calls.concat(critic?.calls || []).reduce((a, c) => { if (c.usage) for (const k of Object.keys(a)) a[k] += c.usage[k] || 0; return a; }, { input: 0, cache_read: 0, cache_write: 0, output: 0 });
-  const report = {
-    goal, course: id, started: new Date(t0).toISOString(), minutes: Math.round((Date.now() - t0) / 600) / 100,
-    agent: agent.vendor, critic: critic?.vendor || null, effort: { author: agent.effort || null, critic: critic?.effort || null }, fresh,
-    outcome, scout: sc.report, rounds, gap, accepted, pruned, schema_errors: schemaErrors,
-    shape: course ? { stages: course.stages.length, units: Object.keys(units).length, topics: Object.keys(course.placements).length, route: course.committed_route.topics.length, tiers: sketch.tiers, scope: course.scope_class } : null,
-    lints: results.map((r) => ({ id: r.id, result: r.result, detail: r.detail })),
-    tokens, calls: [...agent.calls, ...(critic?.calls || [])],
-  };
-  writeJson(join(dir, 'runs', 'architect-1.json'), report);
+  const s = settle();
+  gap = s.gap;
+  if (frozen) findingsFiles.forEach((f, i) => writeJson(join(dir, 'findings', `${i + 1}.json`), f));
+  else writeCourse(s);
+  mark('done');
+  const report = writeRun(s, frozen ? { early_outline: true, ...(criticError ? { critic_error: criticError } : {}) } : {});
   return { course, sketch, units, passes, coursePass, intent, sources, candidates, results, report, dir };
 }
 

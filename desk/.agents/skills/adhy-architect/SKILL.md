@@ -1,6 +1,6 @@
 ---
 name: adhy-architect
-description: Design an Adhyayan course skeleton from a goal, its pinned sources and candidates. Course pass (outcomes, stages, fork), stage pass (topic stubs with KCs, edges, tiers' evidence), repair (fix lint failures and critic findings) and unit outlines. Use for pipeline steps 2, 3 and 7 of `adhy architect`.
+description: Design an Adhyayan course skeleton from a goal, its pinned sources and candidates. Course pass (outcomes, stages, stage plan, fork), stage pass (topic stubs with KCs, edges, tiers' evidence), patch (fix the named topics), repair (fix a whole stage) and unit outlines. Use for pipeline steps 2, 3 and 7 of `adhy architect`.
 context: fork
 ---
 
@@ -21,18 +21,25 @@ Return exactly one JSON object matching the job schema. No prose, no Markdown fe
 
 Input: the intent (goal text, chips: level, target, depth, daily minutes, days), the scout's `reading` of the goal (typos fixed, exact syllabus or exam named) when there is one, the sources digest and the candidates.
 
-Output: `{ "course_pass": CoursePass, "fork": Fork | null }`.
+Output: `{ "course_pass": CoursePass, "plan": StagePlan, "fork": Fork | null }`.
 
 - `course_pass.course`: `id` (kebab-case of the goal's subject, e.g. `system-design`), `title`, `archetype`, `unit_prefix` (2–4 letters, e.g. `sd`; every topic id in the course starts with it), `first_unit` (0 when stage 1 is a claimable foundations stage, else 1).
 - `outcomes`: 3–7, `o1`… Each is a verb plus an observable product ("estimate QPS, storage and bandwidth for a stated workload, within 2×"). Together they define "done" for the chosen target; for an interview target they include running a full design interview under time.
 - `exclusions`: what a reasonable learner might expect but this course leaves out, each with a one-line reason.
 - `stages`: in teaching order. Each: `id` (`<prefix>-p<n>`), `title`, `outcome` (ids it advances), `assumes` (terms a learner must already know when the stage starts: earlier stages' `provides` plus true outside prerequisites), `provides` (the terms this stage's topics will introduce and later stages may use), `topic_estimate`. A stage estimated above 28 topics is emitted as sub-stages `…p2a`, `…p2b` with `split_of` and a `boundary_reason`, cut where the fewest prerequisite edges cross. Mark a claimable prerequisite stage with `foundation: true`.
 - Scope: the committed course (must + recommended at Working depth) should be the **smallest** that delivers the outcomes for this target. Topic counts: ≤ 8 is one unit, 9–30 one stage, 31–150 several stages. Never more than 150.
+- `plan`: one entry per stage, `{ stage, topics: [{ id, title }] }`: the main topics that stage will introduce, in teaching order, with the ids they will have (`<unit_prefix>-<kebab-slug>`, unique across the course) and learner-facing titles. Aim for the stage's `topic_estimate`. Every stage pass then runs **at the same time** as the others and sees only this plan, so it is the contract between stages: a topic is planned in exactly one stage, a later stage refers to an earlier topic by its planned id, and a term a later stage needs is in an earlier stage's `provides`. Plan the topics the stages share (an idea two stages both need) once, in the earliest stage that teaches it.
 - `fork`: required when the goal is broad (31+ topics or ambiguous). `question` plus 2–4 `cards` (`id`, `label`, `stages` (titles), `effort_h` [low, high] hours of study) and `chosen`: the card the goal text already asks for, else the first (default) card. The `course_pass` you return is the chosen card's. `null` when the goal is narrow.
 
 ## Mode `stage`
 
-Input: the intent, the course pass, **this** stage, the sources digest, the candidates, and every earlier stage's topics (`id`, `title`, `introduces`) so you can reference them.
+Input: the intent, the course pass, the whole stage `plan`, **this** stage, and this stage's slice of the sources and candidates. The other stages are being written at the same time; the plan is all you know of them.
+
+- Write this stage's planned topics, with the planned ids and titles. You may add a topic the plan missed, or merge two planned ones, but never write a topic the plan gives to another stage.
+- Refer to an earlier stage's topic by its planned id (`requires`, `suggests`, `confusable_with`). Never require a later stage's topic.
+- A `uses` term from an earlier stage must be in that stage's `provides` (the course pass lists them); use its exact wording.
+
+A deterministic merge step runs after all stages return: it resolves a reference whose id drifted from the plan, merges a topic two stages both wrote, and moves a term's introduction to its first use. What it cannot reconcile comes back to you as a `patch`.
 
 Output: an Architect stage pass (`stage`, `sections`, `topics`, `groups`).
 
@@ -56,7 +63,7 @@ Output: an Architect stage pass (`stage`, `sections`, `topics`, `groups`).
 - `topics[]` order is the teaching order within a section; the compiler keeps it unless `requires` forces otherwise.
 - `mode_hint`: see vocabulary. Interview-heavy concept topics are mostly `quiz`; estimation and numbers topics `prediction`; a few implementable mechanisms (a token bucket, a consistent-hash ring, an LRU cache) `code`.
 - `serves`: `{ outcome, reason }` only where this topic is **needed** for that outcome's observable product. A topic that serves an outcome becomes must, and so does everything it requires. Over-claiming `serves` inflates the must tier; the critic removes unjustified links. Enrichment topics serve nothing and earn their tier from the score.
-- `requires`: ≤ 3 `{ topic, reason }`, only when a KC of this topic cannot be stated or checked without a KC of the prerequisite (remove-and-ask: would this lesson have to re-teach it?). Weaker relations go in `suggests`. `topic` may be any earlier topic in this stage or an earlier stage's topic id. Never a cycle.
+- `requires`: ≤ 3 `{ topic, reason }`, only when a KC of this topic cannot be stated or checked without a KC of the prerequisite (remove-and-ask: would this lesson have to re-teach it?). Weaker relations go in `suggests`. `topic` may be any earlier topic in this stage or an earlier stage's planned topic id. Never a cycle.
 - `confusable_with`: ids of topics a learner mixes up with this one (cache-aside ↔ write-through).
 - `introduces` / `uses` (**term-first-use**, lint L6): short lower-case noun phrases, reused **verbatim** across topics ("consistent hashing", not "consistent-hashing" in one place and "the hash ring" in another). Every `uses` term must be introduced by an **earlier** topic (earlier stage, earlier section, or earlier in this section) or appear in this stage's `assumes`. Every term in this stage's `provides` must be introduced by one of its topics.
 - `sources`: ≥ 1 `{ source, entry }` per topic, copied from the candidates' refs as `entry: "<section-id>/<entry-id>"`. Cite the closest real entry whenever one fits; a `sourcing_gap` (a must topic without a real source) goes back to you for repair. If it is still unsourced after the repair rounds, the build keeps it, writes it from general knowledge and records the gap; a non-must topic only you can vouch for is capped at optional and badged generated-only.
@@ -69,11 +76,20 @@ Output: an Architect stage pass (`stage`, `sections`, `topics`, `groups`).
 
 `{ id, title, rank, source_ref? }`: `rank` orders sections in the stage (1, 2, …); `id` is short kebab-case (it becomes part of the unit id, `sd-u3-caching`); `source_ref` names the source section it follows, if any.
 
+## Mode `patch` → `{ topics: [Topic], remove: [ids] }`
+
+The usual fix. Input: the same context as `stage` (without the plan), this stage's `sections`, the full `topics` you may change, `editable` (their ids), `stage_topics` (every topic of this stage, compact), `course_topics` (every other stage's topics: id, title, stage, introduces), and the lint `failures` and critic `findings` that name them.
+
+- Return **only** the topics you changed, each complete (every field, as in a stage pass), with the same id. A returned topic replaces the old one; nothing else in the stage changes.
+- `remove`: ids from `editable` to delete (for example two topics a finding says are one). A new topic (a new id) is allowed when a fix needs one; it goes at the end of its `section`, which must be one of `sections`.
+- Fix every listed item and nothing else. A citation must be copied from the listed sources (`entry: "<section-id>/<entry-id>"`); a prerequisite must be a topic in `stage_topics` or an earlier stage's topic in `course_topics`.
+- If a finding is wrong, keep the topic as it is (return it unchanged, or not at all) and make the reason visible in the relevant `reason` field.
+
 ## Mode `repair`
 
-Input: your previous stage pass, the lint failures and critic findings that target it, and the same context as `stage`. Output: the **whole** corrected stage pass. Fix every listed failure; change nothing else unless a fix requires it. If a finding is wrong, keep your version and make the reason visible in the relevant `reason` field.
+Only for a structural problem a patch cannot fix: a stage over 30 topics, a unit outside 3–8 topics or over 25 KCs, a stage outside 1–6 units. Input: your previous stage pass, the failures and findings that target it, `course_topics`, and the same context as `stage`. Output: the **whole** corrected stage pass. Fix every listed failure; change nothing else unless a fix requires it. If a finding is wrong, keep your version and make the reason visible in the relevant `reason` field.
 
-## Self-check before returning (stage and repair)
+## Self-check before returning (stage, patch and repair)
 
 1. Every topic: size/KCs/minutes row matches; ≥ 6 problem ideas; ≥ 1 source citation copied from candidates; ids prefixed.
 2. Every `uses` term is introduced earlier or assumed; every `provides` term is introduced.

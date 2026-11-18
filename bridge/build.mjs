@@ -13,6 +13,7 @@ const JOB_TOKENS = /^\s+(\S+): returned · in (\d+) \+ cache (\d+)\/(\d+) · out
 const PROVIDER = /^architect · author on (\w+)(?: \(picked (\w+): (.+)\))?$/;
 const UNAVAILABLE = /^Background generation unavailable for \w+: (.+)$/;
 const QUOTA_PAUSE = /quota-out: the worker pauses until (\S+)/;
+const OUTLINE = /^outline ready: (\S+)/;
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const add = (a, b) => Object.fromEntries(['input', 'cache_read', 'cache_write', 'output'].map((k) => [k, (a?.[k] || 0) + (b?.[k] || 0)]));
 
@@ -24,14 +25,14 @@ export function firstLesson(root, id) {
   return { unit, topic: inUnit.find((t) => route.has(t)) || inUnit[0] };
 }
 
-export function createBuilds({ root, cli = [process.execPath, join(root, 'tools', 'adhy.mjs')], env = subscriptionEnv(), now = Date.now, log = () => {}, pollMs = 2000, graceMs = 60e3 } = {}) {
+export function createBuilds({ root, cli = [process.execPath, join(root, 'tools', 'adhy.mjs')], env = subscriptionEnv(), now = Date.now, log = () => {}, pollMs = 2000, graceMs = 60e3, bound = null } = {}) {
   const file = join(root, 'desk', 'build.json');
   let cur = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
-  let child = null;
+  const procs = new Map();
   let timer = null;
   let resumeTimer = null;
-  if (cur && (LIVE.has(cur.state) || cur.stocking === 'running') && !(cur.pid && alive(cur.pid))) {
-    cur = { ...cur, ...(LIVE.has(cur.state) ? { state: 'interrupted', message: 'The build stopped when Adhyayan was closed.' } : {}), stocking: cur.stocking === 'running' ? 'stopped' : cur.stocking, pid: null };
+  if (cur && (LIVE.has(cur.state) || cur.stocking === 'running' || cur.finishing) && !(cur.pids || [cur.pid]).some((p) => p && alive(p))) {
+    cur = { ...cur, ...(LIVE.has(cur.state) ? { state: 'interrupted', message: 'The build stopped when Adhyayan was closed.' } : {}), stocking: cur.stocking === 'running' ? 'stopped' : cur.stocking, finishing: false, pid: null, pids: [] };
   }
   const save = () => {
     cur.updated = now();
@@ -40,14 +41,15 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
     renameSync(`${file}.tmp`, file);
   };
   const set = (patch) => { cur = { ...cur, ...patch, steps: { ...cur.steps, ...(patch.steps || {}) } }; save(); };
-  const busy = () => !!cur && (LIVE.has(cur.state) || cur.stocking === 'running');
+  const busy = () => !!cur && (LIVE.has(cur.state) || cur.stocking === 'running' || !!cur.finishing);
   const courseExists = (id) => { const p = join(root, 'courses', 'index.json'); return existsSync(p) && JSON.parse(readFileSync(p, 'utf8')).courses.includes(id); };
 
-  function run(args, onLine) {
+  const livePids = () => [...procs.values()].map((c) => c.pid);
+  function run(args, onLine, role) {
     return new Promise((resolve) => {
       const c = spawn(cli[0], [...cli.slice(1), ...args], { cwd: root, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
-      child = c;
-      set({ pid: c.pid });
+      procs.set(role, c);
+      set({ pid: c.pid, pids: livePids() });
       let tail = '';
       const feed = (buf) => {
         tail += buf;
@@ -57,8 +59,9 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
       };
       c.stdout.on('data', (d) => feed(String(d)));
       c.stderr.on('data', (d) => feed(String(d)));
-      c.on('close', (code, signal) => { if (tail) onLine(tail); child = null; set({ pid: null }); resolve({ code, signal }); });
-      c.on('error', (e) => { child = null; resolve({ code: -1, signal: null, error: e.message }); });
+      const gone = () => { if (procs.get(role) === c) procs.delete(role); set({ pid: livePids().at(-1) ?? null, pids: livePids() }); };
+      c.on('close', (code, signal) => { if (tail) onLine(tail); gone(); resolve({ code, signal }); });
+      c.on('error', (e) => { gone(); resolve({ code: -1, signal: null, error: e.message }); });
     });
   }
 
@@ -73,8 +76,15 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
 
   async function architect(provider) {
     const args = [...architectArgs(intentFor(cur.goal), { id: cur.id }), '--vendor', provider, ...effortArgs(), ...(cur.fresh ? ['--fresh'] : [])];
-    let why = '';
+    let why = '', lintGap = false, criticGap = false, early = null;
     const r = await run(args, (l) => {
+      if (/^GAP \(lints\)/.test(l)) lintGap = true;
+      if (/^GAP \(critic\)/.test(l)) criticGap = true;
+      if (OUTLINE.test(l) && !early && cur.state === 'running' && courseExists(cur.id)) {
+        log(`[build] ${cur.id}: outline ready; the first lesson starts while the architect finishes its last critic round`);
+        set({ step: 'lesson', steps: { sources: 'done', outline: 'done', lesson: 'running' }, outlineAt: now(), finishing: true });
+        early = stock().catch((e) => set({ stocking: 'stopped', error: String(e.message || e).slice(0, 300) }));
+      }
       const p = PROVIDER.exec(l);
       if (p) { set({ provider: { picked: p[2] || p[1], used: p[1], note: p[3] || null } }); log(`[build] ${cur.id}: architect on ${p[1]}${p[3] ? ` (picked ${p[2]}: ${p[3]})` : ''}`); }
       if (/^\s*1 scout/.test(l)) set({ step: 'sources', steps: { sources: 'running' } });
@@ -84,10 +94,14 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
       const u = UNAVAILABLE.exec(l);
       if (u) why = u[1];
       if (/usage limit|rate.?limit|quota/i.test(l)) why ||= l;
-    });
+    }, 'architect');
+    if (early) {
+      set({ finishing: false });
+      if (r.code !== 0 && !criticGap && cur.state !== 'cancelling' && cur.stocking !== 'stopping') log(`[build] ${cur.id}: the architect's last critic round ended with exit ${r.code}; the outline and lessons are unaffected`);
+      await early;
+      return 'early';
+    }
     if (cur.state === 'cancelling') return false;
-    const lintGap = (cur.log || []).some((l) => /^GAP \(lints\)/.test(l));
-    const criticGap = (cur.log || []).some((l) => /^GAP \(critic\)/.test(l));
     if (criticGap && courseExists(cur.id)) log(`[build] ${cur.id}: the outline kept critic findings; they become proposed edits on the preview`);
     if ((r.code !== 0 && !(criticGap && !lintGap)) || !courseExists(cur.id)) { set(failure(why || cur.log?.slice(-3).join(' ') || `exit ${r.code}`, lintGap ? "Adhyayan couldn't plan a complete course from the sources it found. Try again, or describe the goal a little differently." : 'Building the course failed. Try again, or start it from a terminal.')); return false; }
     set({ step: 'lesson', steps: { sources: 'done', outline: 'done', lesson: 'running' }, outlineAt: now() });
@@ -96,21 +110,21 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
 
   async function stock() {
     const { unit, topic } = firstLesson(root, cur.id);
-    const scope = `${unit},kcfix`;
+    const scope = bound === 'first-lesson' ? topic : `${unit},kcfix`;
     set({ unit, firstTopic: topic, stocking: 'running' });
-    const q = await run(['stock', '--course', cur.id, '--adopted', '--scope', scope], () => {});
+    const q = await run(['stock', '--course', cur.id, '--adopted', '--scope', scope], () => {}, 'stock');
     if (cur.state === 'cancelling') return;
     if (q.code !== 0) { set({ ...(cur.state === 'running' ? failure(cur.log?.slice(-3).join(' '), 'Writing the first lesson failed to start.') : {}), stocking: 'stopped' }); return; }
     const lessonReady = () => { try { return JSON.parse(readFileSync(join(root, 'atlas', 'topics', topic, 'topic.json'), 'utf8')).status !== 'stub'; } catch { return false; } };
     timer = setInterval(() => { if (cur.state === 'running' && lessonReady()) ready(); }, pollMs);
     let pausedUntil = null;
-    const w = await run(['worker', '--course', cur.id, '--scope', scope, '--port', '0', '--exit-on-quota', ...effortArgs()], (l) => {
+    const w = await run(['worker', '--course', cur.id, '--scope', scope, '--port', '0', '--exit-on-quota', ...(bound === 'first-lesson' ? ['--concurrency', '1'] : cur.finishing ? ['--concurrency', '3'] : []), ...effortArgs()], (l) => {
       const t = JOB_TOKENS.exec(l);
       if (t) set({ tokens: { ...cur.tokens, stocking: add(cur.tokens?.stocking, { input: +t[2], cache_read: +t[3], cache_write: +t[4], output: +t[5] }) } });
       const q2 = QUOTA_PAUSE.exec(l);
       if (q2) pausedUntil = Date.parse(q2[1]);
       if (cur.state === 'running' && lessonReady()) ready();
-    });
+    }, 'worker');
     clearInterval(timer);
     if (cur.state === 'running' && lessonReady()) ready();
     if (cur.state === 'cancelling' || cur.stocking === 'stopping') { set({ ...(cur.state === 'cancelling' ? { state: 'cancelled' } : {}), stocking: 'stopped', finished: now() }); return; }
@@ -127,7 +141,7 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
   }
 
   function resume() {
-    if (busy()) return;
+    if (busy()) { if (cur.finishing) { resumeTimer = setTimeout(resume, graceMs); resumeTimer.unref?.(); } return; }
     if (cur.state === 'quota') { log(`[build] ${cur.id}: usage limit reset, continuing`); api.start({ goal: cur.goal, id: cur.id, provider: cur.provider?.picked || 'claude', efforts: cur.efforts }); return; }
     if (cur.state === 'ready' && cur.stocking === 'paused') {
       log(`[build] ${cur.id}: usage limit reset, writing the rest of the unit`);
@@ -136,7 +150,20 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
     }
   }
 
-  function ready() { set({ state: 'ready', steps: { lesson: 'done' }, step: null, readyAt: now() }); log(`[build] ${cur.id}: first lesson ready (${Math.round((now() - cur.started) / 1000)} s)`); }
+  function ready() {
+    set({ state: 'ready', steps: { lesson: 'done' }, step: null, readyAt: now() });
+    log(`[build] ${cur.id}: first lesson ready (${Math.round((now() - cur.started) / 1000)} s)`);
+    if (bound !== 'first-lesson' || !procs.has('worker')) return;
+    set({ stocking: 'stopping' });
+    const w = procs.get('worker');
+    const again = setInterval(() => stop(), 200);
+    const stop = () => { if (procs.get('worker') !== w) return clearInterval(again); try { process.kill(-w.pid, 'SIGTERM'); } catch { clearInterval(again); } };
+    stop();
+    log(`[build] ${cur.id}: bounded to the first lesson, so writing stops here`);
+  }
+  const kill = () => {
+    for (const [role, c] of procs) { try { process.kill(role === 'architect' ? -c.pid : c.pid, 'SIGTERM'); } catch { /* already gone */ } }
+  };
 
   const api = {
     status: () => cur || { state: 'idle' },
@@ -161,7 +188,8 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
       save();
       log(`[build] ${cid}: ${resume ? 'resumed at the first lesson' : 'started'} for "${text}" (picked ${provider}; attempt ${attempt}${retry ? ', fresh: saved outputs from the failed attempt are not reused' : ''}; effort ${Object.entries(chosen).map(([p, e]) => `${p} ${e}`).join(', ') || 'CLI default (high)'})`);
       (async () => {
-        if (resume || await architect(provider)) await stock();
+        const planned = resume || await architect(provider);
+        if (planned === true) await stock();
         if (cur.state === 'cancelling') set({ state: 'cancelled', stocking: cur.stocking ? 'stopped' : null, finished: now() });
         scheduleResume();
       })().catch((e) => set({ state: 'failed', message: 'Building the course failed.', error: String(e.message || e).slice(0, 300) }));
@@ -177,11 +205,11 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
       if (!busy()) return cur || { state: 'idle' };
       const before = cur.state;
       set({ state: before === 'running' ? 'cancelling' : before, ...(before !== 'running' ? { stocking: 'stopping' } : {}) });
-      if (child) { try { process.kill(cur.step === 'lesson' || before !== 'running' ? child.pid : -child.pid, 'SIGTERM'); } catch { /* already gone */ } }
+      kill();
       log(`[build] ${cur.id}: cancel requested`);
       return cur;
     },
-    async close() { clearInterval(timer); clearTimeout(resumeTimer); if (child) try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } },
+    async close() { clearInterval(timer); clearTimeout(resumeTimer); for (const c of procs.values()) try { process.kill(-c.pid, 'SIGTERM'); } catch { /* gone */ } },
   };
   scheduleResume();
   return api;

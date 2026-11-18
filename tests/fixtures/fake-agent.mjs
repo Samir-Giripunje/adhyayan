@@ -74,6 +74,11 @@ export function respond(prompt) {
     const script = JSON.parse(readFileSync(process.env.FAKE_ARCHITECT, 'utf8'));
     const out = script[mode];
     if (Array.isArray(out)) return out[Math.min(out.length, bump(`architect-${mode}`)) - 1];
+    if (out?.byStage) {
+      const stage = JSON.parse(/```json\n([\s\S]*?)\n```/.exec(prompt)[1]).stage.id;
+      const list = [].concat(out.byStage[stage]);
+      return list[Math.min(list.length, bump(`architect-${mode}-${stage}`)) - 1];
+    }
     if (out) return out;
   }
   const topic = /topic ([a-z0-9-]+)\)/.exec(prompt)?.[1];

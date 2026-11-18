@@ -171,12 +171,13 @@ async function architectCmd() {
     goal, courseId: flag('id'), outDir: out ? at(out) : undefined, writeAtlas: !out, roadmap: flag('roadmap'),
     overrides, fresh,
     agent: makeAgent({ vendor: v.vendor, validate: outputValidator(), log, model: flag('model'), effort: efforts[v.vendor], cacheDir, fresh }), critic, fetchText, log,
-    maxLintRounds: num(flag('lint-rounds')) ?? 2, maxCriticRounds: num(flag('critic-rounds')) ?? 2,
+    maxLintRounds: num(flag('lint-rounds')) ?? 2, maxCriticRounds: num(flag('critic-rounds')) ?? 2, parallel: num(flag('parallel')) ?? 4,
   });
   const rep = r.report;
   console.log(rep.shape ? `\nadhy architect · ${rep.course}: ${rep.shape.stages} stages, ${rep.shape.units} units, ${rep.shape.topics} topics (${rep.shape.tiers.must}/${rep.shape.tiers.recommended}/${rep.shape.tiers.optional}), route ${rep.shape.route}, scope ${rep.shape.scope}` : `\nadhy architect · ${rep.course}: no course could be compiled`);
   for (const l of rep.lints) console.log(`  ${{ pass: '✓', warn: '!', fail: '✗' }[l.result]} ${l.id.padEnd(3)} ${l.detail}`);
   console.log(`tokens: in ${rep.tokens.input} + cache read ${rep.tokens.cache_read} + cache write ${rep.tokens.cache_write}, out ${rep.tokens.output} · ${rep.minutes} min · ${rep.calls.length} calls`);
+  console.log(`timeline (min): ${Object.entries(rep.timeline).map(([k, v]) => `${k.replace(/_/g, ' ')} ${(v / 60).toFixed(1)}`).join(' · ')}${rep.reconciled.length ? ` · reconciled ${rep.reconciled.length} item(s) without a model call` : ''}${rep.critic_error ? ` · last critic round: ${rep.critic_error.slice(0, 120)}` : ''}`);
   if (rep.gap) { console.log(`GAP (${rep.gap.kind}):`); for (const g of rep.gap.failures || rep.gap.findings) console.log(`  ${g.id} ${g.target}: ${g.message || g.claim}`); }
   const acc = rep.accepted;
   if (acc?.generated_only.length) console.log(`KEPT (no source): ${acc.generated_only.length} must topic(s) written from general knowledge, marked generated-only: ${acc.generated_only.join(', ')}`);
