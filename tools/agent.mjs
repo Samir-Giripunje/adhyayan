@@ -80,11 +80,11 @@ export function parseLoose(text) {
   try { return JSON.parse(body); } catch { return null; }
 }
 
-export async function callCodex({ system, prompt, schema, timeoutMs = 30 * 60e3, effort = 'high' }) {
+export async function callCodex({ system, prompt, schema, timeoutMs = 30 * 60e3, effort = 'high', model = null }) {
   const dir = mkdtempSync(join(tmpdir(), 'adhy-codex-'));
   try {
     writeFileSync(join(dir, 'schema.json'), JSON.stringify(schema));
-    const args = [...CODEX_FLAGS, '-c', `model_reasoning_effort="${effort}"`, '--output-schema', join(dir, 'schema.json'), '-o', join(dir, 'out.json'), '-'];
+    const args = [...CODEX_FLAGS, '-c', `model_reasoning_effort="${effort}"`, ...(model ? ['-c', `model="${model}"`] : []), '--output-schema', join(dir, 'schema.json'), '-o', join(dir, 'out.json'), '-'];
     const t0 = Date.now();
     const r = await run('codex', args, { input: `${system}\n\n---\n\n${prompt}`, timeoutMs });
     const usage = { input: 0, cache_read: 0, cache_write: 0, output: 0 };
@@ -97,7 +97,7 @@ export async function callCodex({ system, prompt, schema, timeoutMs = 30 * 60e3,
     let output = null;
     try { output = JSON.parse(readFileSync(join(dir, 'out.json'), 'utf8')); } catch { /* missing */ }
     if (r.code !== 0 || !output) return { ok: false, error: (r.stderr || r.stdout).slice(-2000), ms: Date.now() - t0 };
-    return { ok: true, output, ms: Date.now() - t0, model: `codex:${codexModel()}`, usage };
+    return { ok: true, output, ms: Date.now() - t0, model: `codex:${model || codexModel()}`, usage };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

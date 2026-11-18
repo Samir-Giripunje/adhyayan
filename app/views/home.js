@@ -8,6 +8,7 @@ import { startedCourses, nextFor, useRecordPlan, go } from '../learner.js';
 import { ProgressLine } from './you.js';
 import { setCtx } from './tutor.js';
 import { ExploreRow, ExploreCard, COVERS, shortTitle, unstarted } from './explore.js';
+import { useChange, BuildingLine } from './change.js';
 
 export const DRAFT = 'adhy.intake.v1';
 export const readDraft = () => { try { return JSON.parse(sessionStorage.getItem(DRAFT)) || null; } catch { return null; } };
@@ -231,8 +232,10 @@ function ContinueCard({ courseId, title }) {
   useStore();
   const n = nextFor(courseId);
   useRecordPlan(courseId, n);
+  const change = useChange(courseId);
   return html`<article class="continue-card" data-testid="continue-card" data-course=${courseId}>
     <div class="cc-head"><h1 class="display">${title}</h1><span class="small muted">${n.finished ? 'All topics done' : `Topic ${n.path.position} of ${n.path.total}`}</span></div>
+    <${BuildingLine} change=${change} />
     <${ProgressLine} path=${n.path} />
     <p class="next-line" data-testid="next-line">${nextLine(n)}</p>
     <div class="cc-actions"><a class="btn primary big" data-testid="continue" href=${n.href} onClick=${(e) => { e.preventDefault(); go(courseId, n.href); }}>${nextButton(n)} <${Icon} name="arrow" size=${15} /></a>
@@ -244,8 +247,9 @@ function CourseRow({ courseId, title }) {
   useStore();
   const n = nextFor(courseId);
   useRecordPlan(courseId, n);
+  const change = useChange(courseId);
   return html`<article class="course-row" data-course=${courseId}>
-    <div class="cr-main"><h3><a href=${`#/c/${courseId}`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/c/${courseId}`); }}>${title}</a></h3><span class="small muted">${nextLine(n)}</span></div>
+    <div class="cr-main"><h3><a href=${`#/c/${courseId}`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/c/${courseId}`); }}>${title}</a></h3>${change?.state === 'applying' || change?.state === 'writing' ? html`<${BuildingLine} change=${change} />` : html`<span class="small muted">${nextLine(n)}</span>`}</div>
     <a class="btn" href=${n.href} onClick=${(e) => { e.preventDefault(); go(courseId, n.href); }}>${nextButton(n)}</a>
   </article>`;
 }

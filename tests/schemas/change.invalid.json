@@ -1,0 +1,128 @@
+{
+  "schema": "adhy.change/1",
+  "id": 1,
+  "course": "system-design",
+  "created": "2026-11-18T16:55:55.042Z",
+  "status": "maybe",
+  "request": {
+    "text": "skip DNS records, deeper on caching, interview 20 Dec",
+    "files": [],
+    "links": []
+  },
+  "base": {
+    "version": 1,
+    "route": 92
+  },
+  "reply": "I will skip one lesson, add one on cache stampedes and set your interview date.",
+  "diff": {
+    "id": "learner-1",
+    "origin": "learner",
+    "created": "2026-11-18",
+    "status": "proposed",
+    "changes": [
+      {
+        "op": "remove",
+        "topic": "sd-dns-records",
+        "from": "must",
+        "to": null,
+        "minutes_delta": -6,
+        "why": "You already know DNS records."
+      },
+      {
+        "op": "add",
+        "topic": "sd-cache-stampedes-and-how-to-stop-them",
+        "from": null,
+        "to": {
+          "after": "sd-latency-throughput",
+          "unit": "sd-u1-speed-and-apis",
+          "title": "Cache stampedes and how to stop them"
+        },
+        "minutes_delta": 10,
+        "why": "You asked for it."
+      },
+      {
+        "op": "deadline",
+        "from": null,
+        "to": "2026-12-20",
+        "minutes_delta": 0,
+        "why": "Your interview is on 20 Dec."
+      }
+    ],
+    "route_version_after": 2,
+    "forecast_delta_weeks": 0.04
+  },
+  "topics": [
+    {
+      "id": "sd-cache-stampedes-and-how-to-stop-them",
+      "title": "Cache stampedes and how to stop them",
+      "size": "standard",
+      "est_min": 10,
+      "section": "speed-and-apis",
+      "mode_hint": "prediction",
+      "kcs": [
+        {
+          "id": "kc-cache-stampedes-and-how-to-sto-1",
+          "statement": "A cache stampede is many requests missing the cache at once."
+        },
+        {
+          "id": "kc-cache-stampedes-and-how-to-sto-2",
+          "statement": "Request coalescing lets one request refill a key while others wait."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o2",
+          "reason": "You asked to go further on Latency, throughput and bandwidth."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "sd-latency-throughput",
+          "reason": "It builds on this lesson."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "cache stampede"
+      ],
+      "uses": [],
+      "problem_ideas": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "sources": [
+        {
+          "source": "sd-primer",
+          "entry": "latency-vs-throughput/latency-vs-throughput"
+        },
+        {
+          "source": "awesome-sd",
+          "entry": "core-concepts/latency-vs-throughput-vs-bandwidth"
+        },
+        {
+          "source": "roadmap-system-design",
+          "entry": "latency-vs-throughput/latency-vs-throughput"
+        }
+      ],
+      "depth_threads": [],
+      "lens": {
+        "score": 0.5,
+        "reason": "Added because you asked for it."
+      },
+      "stage": "sd-p1",
+      "after": "sd-latency-throughput",
+      "unit": "sd-u1-speed-and-apis"
+    }
+  ],
+  "sections": [],
+  "cannot": [],
+  "preview": {
+    "headline": ""
+  },
+  "usage": []
+}

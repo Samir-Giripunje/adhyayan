@@ -7,6 +7,7 @@ import { nextLine, nextButton } from './home.js';
 import { ProgressLine } from './you.js';
 import { Modal } from './ui.js';
 import { setCtx } from './tutor.js';
+import { ChangeBox, BuildingLine, useChange } from './change.js';
 
 const MARK = { done: '✓', current: '●', todo: '○' };
 const TEST = { passed: 'Passed', taken: 'Taken · a retest comes later', todo: 'After the last topic' };
@@ -27,6 +28,7 @@ export function PathPage({ courseId }) {
   if (!isAdopted(courseId)) { location.replace(`#/preview/${courseId}`); return null; }
   const n = nextFor(courseId);
   useRecordPlan(courseId, n);
+  const change = useChange(courseId);
   const model = n.model;
   const onNode = !!n.item && ['learn', 'set', 'open-set'].includes(n.item.kind) && [n.item.topic, ...(n.item.topics || []).map((t) => t.id)].includes(n.path.current);
   const studied = model.order.filter((id) => metKcs(model, derived.E, id).length);
@@ -34,7 +36,7 @@ export function PathPage({ courseId }) {
   const canPlace = c.course.goal.level !== 'new' && !placed && !n.path.done && probeSet(model).some((p) => (content.courses.atlas.placement?.[p.topic] || []).length);
   return html`<div class="page v2-page path-page" data-testid="path" data-course=${courseId}>
     <a class="back" href="#/"><${Icon} name="back" size=${14} /> Home</a>
-    <header class="v2-head"><h1 class="display">${c.course.title}</h1><${ProgressLine} path=${n.path} /></header>
+    <header class="v2-head"><h1 class="display">${c.course.title}</h1><${BuildingLine} change=${change} /><${ProgressLine} path=${n.path} /></header>
     ${!onNode && html`<section class="next-card" data-testid="path-next">
       <p class="next-line" data-testid="next-line">${nextLine(n)}</p>
       ${(!n.writing || n.practice) && html`<a class="btn primary" data-testid="continue" href=${n.href} onClick=${(e) => { e.preventDefault(); go(courseId, n.href); }}>${nextButton(n)} <${Icon} name="arrow" size=${14} /></a>`}
@@ -46,6 +48,7 @@ export function PathPage({ courseId }) {
       <button class="link-quiet" onClick=${() => setPicker('log')}>Studied this elsewhere?</button>
       ${canPlace && html`<a class="link-quiet" href=${`#/placement/${courseId}`}>Know some of this already?</a>`}
     </nav>
+    <${ChangeBox} courseId=${courseId} />
     ${picker === 'practice' && html`<${Modal} title="Practice anything" onClose=${() => setPicker(null)}>
       ${studied.length ? html`<ul class="pick-topics">${studied.map((id) => html`<li><a href=${`#/practice/topic/${courseId}/${id}`}>${model.info[id].title}</a></li>`)}</ul>` : html`<p>Finish your first lesson, then you can practice any topic you have read.</p>`}</${Modal}>`}
     ${picker === 'log' && html`<${LogStudied} model=${model} onClose=${() => setPicker(null)} />`}

@@ -1,0 +1,267 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/change.json",
+  "title": "Change · courses/<c>/changes/<n>.json · adhy.change/1: one \"Change this course\" request, its plan change, preview and outcome",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "adhy.change/1"
+    },
+    "id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "course": {
+      "$ref": "defs.json#/$defs/Id"
+    },
+    "created": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "empty",
+        "accepted",
+        "rejected"
+      ]
+    },
+    "request": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "type": "string"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sha256": {
+                "$ref": "defs.json#/$defs/Sha256"
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "name",
+              "bytes",
+              "sha256"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^https?://"
+          }
+        }
+      },
+      "required": [
+        "text",
+        "files",
+        "links"
+      ],
+      "additionalProperties": false
+    },
+    "base": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "route": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "version",
+        "route"
+      ],
+      "additionalProperties": false
+    },
+    "reply": {
+      "type": "string"
+    },
+    "diff": {
+      "oneOf": [
+        {
+          "$ref": "diff.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "topics": {
+      "description": "New lessons, in the architect's stage-pass topic shape plus where they go (stage, after, unit).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "stage": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "after": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "unit": {
+            "$ref": "defs.json#/$defs/Id"
+          }
+        },
+        "required": [
+          "id",
+          "stage",
+          "after",
+          "unit"
+        ]
+      }
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "cannot": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "preview": {
+      "type": "object",
+      "properties": {
+        "headline": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "add",
+                  "remove",
+                  "move",
+                  "deadline",
+                  "section",
+                  "check"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "kind",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "minutes_delta": {
+          "type": "number"
+        },
+        "weeks_delta": {
+          "type": "number"
+        },
+        "time": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "new_lessons": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kept": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "headline",
+        "lines",
+        "minutes_delta",
+        "weeks_delta",
+        "time",
+        "new_lessons",
+        "kept"
+      ],
+      "additionalProperties": false
+    },
+    "usage": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "applied": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "writing": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.json#/$defs/Id"
+          }
+        }
+      },
+      "required": [
+        "at",
+        "version",
+        "writing"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema",
+    "id",
+    "course",
+    "created",
+    "status",
+    "request",
+    "base",
+    "reply",
+    "diff",
+    "topics",
+    "sections",
+    "cannot",
+    "preview",
+    "usage"
+  ],
+  "additionalProperties": false
+}

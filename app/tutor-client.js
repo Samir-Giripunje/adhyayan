@@ -128,3 +128,27 @@ export async function cancelBuild() {
   const r = await post('/build/cancel', {});
   return r.json();
 }
+
+export async function changeStatus(course) {
+  if (!bridge) await refreshTutor({ force: true });
+  if (!bridge) return undefined;
+  try {
+    const r = await fetch(`${bridge.url}/change?course=${encodeURIComponent(course)}`, { headers: { authorization: `Bearer ${bridge.token}` }, cache: 'no-store' });
+    return r.ok ? r.json() : undefined;
+  } catch { return undefined; }
+}
+
+export async function startChange(body) {
+  const r = await post('/change', body);
+  return r.json();
+}
+
+export async function applyCourseChange(course) {
+  const r = await post('/change/apply', { course });
+  return r.json();
+}
+
+export async function cancelCourseChange(course) {
+  const r = await post('/change/cancel', { course });
+  return r.json();
+}

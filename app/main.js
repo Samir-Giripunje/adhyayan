@@ -5,7 +5,8 @@ import { activeDays, dailyStreak } from './core/streak.js';
 import { isDev } from './dev.js';
 import { loadCourses } from './course-loader.js';
 import { TutorPanel, SelectionToolbar, termPopoverHandler } from './views/tutor.js';
-import { HomePage, BuildPage } from './views/home.js';
+import { HomePage, BuildPage, refreshCourses } from './views/home.js';
+import { onCourseUpdated } from './views/change.js';
 import { PreviewPage } from './views/preview.js';
 import { PathPage, NextRedirect } from './views/path.js';
 import { LessonPage } from './views/topic.js';
@@ -178,6 +179,7 @@ async function boot() {
     content.courses = courses;
     setContent(content);
     termPopoverHandler();
+    onCourseUpdated(() => refreshCourses());
     render(html`<${App} />`, root);
   } catch (e) {
     root.innerHTML = `<div class="boot-error"><h2>Couldn't load the course files</h2><p>${String(e.message || e)}</p><p>Run <code>npm start</code> in the prototype folder and open the address it prints. Browsers block <code>fetch()</code> from <code>file://</code>.</p></div>`;

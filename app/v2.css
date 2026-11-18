@@ -176,6 +176,28 @@ a.chip:hover { border-color: var(--ink-3); color: var(--ink); }
 .test-node .tn-mark { color: var(--gold); }
 .test-node.passed .tn-mark { color: var(--gold-fill); }
 .path-links { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 28px; }
+/* change this course */
+.change-box { margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--line); }
+.change-box .h-sm { margin: 0 0 10px; }
+.change-row { display: flex; gap: 8px; align-items: center; }
+.change-input { flex: 1; min-width: 0; font: inherit; font-size: 15px; padding: 10px 14px; border-radius: 12px; border: 1.5px solid var(--line-2); background: var(--surface); color: var(--ink); }
+.change-input:focus { outline: none; border-color: var(--primary); }
+.change-row .icon-btn { width: 40px; height: 40px; border-color: var(--line); }
+.change-files { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.change-files .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.x-btn { border: 0; background: none; color: var(--ink-3); cursor: pointer; font-size: 15px; line-height: 1; padding: 0 0 0 4px; }
+.change-form > p { margin: 8px 0 0; }
+.course-building { margin: 4px 0 8px; font-size: 14px; }
+.change-lines { list-style: none; padding: 0; margin: 4px 0 12px; display: flex; flex-direction: column; gap: 8px; }
+.change-lines .cl { display: flex; gap: 10px; align-items: baseline; line-height: 1.5; }
+.cl-mark { flex: none; width: 18px; text-align: center; font-weight: 600; color: var(--ink-3); }
+.cl-add .cl-mark, .cl-section .cl-mark { color: var(--good); }
+.cl-remove .cl-mark { color: var(--bad); }
+.cl-check .cl-mark { color: var(--warn); }
+.change-cannot ul { margin: 4px 0 10px; padding-left: 18px; }
+.change-cannot p { margin: 0; }
+.change-preview .kept { display: flex; align-items: center; gap: 6px; color: var(--good); font-weight: 500; margin: 10px 0 4px; }
+@media (max-width: 520px) { .change-row { flex-wrap: wrap; } .change-input { flex-basis: 100%; } }
 .pick-topics { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
 .pick-topics a { display: block; padding: 8px 10px; border-radius: 8px; }
 .pick-topics a:hover { background: var(--surface-2); text-decoration: none; }

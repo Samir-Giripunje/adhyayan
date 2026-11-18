@@ -11,6 +11,7 @@ export const DEFAULT_PORT = 8765;
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const TUTOR_HOME = fileURLToPath(new URL('../desk/tutor/', import.meta.url));
 const MAX_BODY = 256 * 1024;
+const MAX_CHANGE_BODY = 64 * 1024 * 1024;
 const THREAD = /^(claude|codex):([A-Za-z0-9-]{8,100})$/;
 const MAX_ACTIVE = 3;
 
@@ -31,7 +32,7 @@ export async function defaultProviders() {
   return { claude: claudeProvider({ cwd: TUTOR_HOME }), codex: codexProvider({ cwd: TUTOR_HOME }) };
 }
 
-export function createBridge({ providers, token, origins, version = '1', healthTtl = 60e3, now = Date.now, log = () => {}, builds = null }) {
+export function createBridge({ providers, token, origins, version = '1', healthTtl = 60e3, now = Date.now, log = () => {}, builds = null, changes = null }) {
   const allowed = new Set(origins);
   const secret = Buffer.from(token);
   const validate = bridgeValidator();
@@ -73,11 +74,11 @@ export function createBridge({ providers, token, origins, version = '1', healthT
     res.end(JSON.stringify(body));
   }
 
-  function readBody(req) {
+  function readBody(req, max = MAX_BODY) {
     return new Promise((resolve, reject) => {
       let size = 0;
       const chunks = [];
-      req.on('data', (c) => { size += c.length; if (size > MAX_BODY) { reject(new TutorError('too_large', 'request too large')); req.destroy(); } else chunks.push(c); });
+      req.on('data', (c) => { size += c.length; if (size > max) { reject(new TutorError('too_large', 'request too large')); req.destroy(); } else chunks.push(c); });
       req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch { reject(new TutorError('bad_json', 'the body is not JSON')); } });
       req.on('error', reject);
     });
@@ -135,6 +136,19 @@ export function createBridge({ providers, token, origins, version = '1', healthT
       if (url.pathname === '/build/cancel') return json(res, 200, builds.cancel(), cors);
       const b = await readBody(req);
       const r = builds.start({ goal: b.goal, id: b.id, provider: ['claude', 'codex'].includes(b.provider) ? b.provider : 'claude', efforts: b.efforts && typeof b.efforts === 'object' ? b.efforts : {} });
+      return json(res, r.error || 202, r.body, cors);
+    }
+    if (url.pathname === '/change' || url.pathname === '/change/apply' || url.pathname === '/change/cancel') {
+      if (!changes) return req.method === 'GET' ? json(res, 200, null, cors) : json(res, 404, { code: 'not_found', error: 'changing a course is not available here' }, cors);
+      if (req.method === 'GET' && url.pathname === '/change') return json(res, 200, changes.status(url.searchParams.get('course')), cors);
+      if (req.method !== 'POST') return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
+      const b = await readBody(req, url.pathname === '/change' ? MAX_CHANGE_BODY : MAX_BODY);
+      const course = typeof b.course === 'string' ? b.course : '';
+      if (url.pathname === '/change/apply') { const r = changes.apply({ course }); return json(res, r.error || 202, r.body, cors); }
+      if (url.pathname === '/change/cancel') return json(res, 200, changes.cancel({ course }).body, cors);
+      const provider = ['claude', 'codex'].includes(b.provider) ? b.provider : 'claude';
+      const files = Array.isArray(b.files) ? b.files.filter((f) => f && typeof f.data === 'string').map((f) => ({ name: String(f.name || 'file'), type: String(f.type || ''), data: f.data })) : [];
+      const r = changes.start({ course, text: String(b.text || ''), files, provider, model: typeof b.model === 'string' && b.model ? b.model : null, effort: typeof b.effort === 'string' ? b.effort : null, efforts: b.efforts && typeof b.efforts === 'object' ? b.efforts : {} });
       return json(res, r.error || 202, r.body, cors);
     }
     if (req.method !== 'POST') return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
@@ -218,7 +232,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.a
   if (!origin) { console.error('usage: node bridge/server.mjs --origin http://127.0.0.1:<app port> [--port 8765]   (npm start runs both for you)'); process.exit(2); }
   const token = process.env.ADHY_BRIDGE_TOKEN || newToken();
   const { createBuilds } = await import('./build.mjs');
-  const server = createBridge({ providers: await defaultProviders(), token, origins: [origin, origin.replace('127.0.0.1', 'localhost')], log: console.log, builds: createBuilds({ root: ROOT, log: console.log }) });
+  const { createChanges } = await import('./change.mjs');
+  const server = createBridge({ providers: await defaultProviders(), token, origins: [origin, origin.replace('127.0.0.1', 'localhost')], log: console.log, builds: createBuilds({ root: ROOT, log: console.log }), changes: createChanges({ root: ROOT, log: console.log }) });
   const port = await listen(server, +arg('--port', process.env.ADHY_BRIDGE_PORT || DEFAULT_PORT));
   console.log(`tutor bridge on http://127.0.0.1:${port} for ${origin}\ntoken: ${token}`);
 }

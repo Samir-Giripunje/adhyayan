@@ -73,7 +73,7 @@ export function applyAcceptedDiffs(course, diffs, statuses) {
     out.placements[ch.topic] = { ...out.placements[ch.topic], tier: ch.to, why: { ...out.placements[ch.topic].why, rule: 'learner' } };
   }
   const order = Object.entries(out.placements).sort((a, b) => a[1].order - b[1].order).map(([id]) => id);
-  out.committed_route = { ...out.committed_route, version: out.committed_route.version + 1, topics: order.filter((id) => inRoute(out.placements[id].tier)), from: { ...out.committed_route.from, diffs: [...out.committed_route.from.diffs, ...accepted.map((d) => d.id)] } };
+  out.committed_route = { ...out.committed_route, version: out.committed_route.version + 1, topics: order.filter((id) => inRoute(out.placements[id].tier) && out.placements[id].status !== 'skipped'), from: { ...out.committed_route.from, diffs: [...out.committed_route.from.diffs, ...accepted.map((d) => d.id)] } };
   return out;
 }
 
@@ -83,7 +83,7 @@ export function withDepth(course, depth) {
   out.goal.depth = depth;
   const order = Object.entries(out.placements).sort((a, b) => a[1].order - b[1].order).map(([id]) => id);
   const inRoute = (tier) => tier === 'must' || (tier === 'recommended' && depth !== 'survey') || depth === 'deep';
-  out.committed_route = { ...out.committed_route, version: out.committed_route.version + 1, topics: order.filter((id) => inRoute(out.placements[id].tier)), from: { ...out.committed_route.from, depth } };
+  out.committed_route = { ...out.committed_route, version: out.committed_route.version + 1, topics: order.filter((id) => inRoute(out.placements[id].tier) && out.placements[id].status !== 'skipped'), from: { ...out.committed_route.from, depth } };
   return out;
 }
 
