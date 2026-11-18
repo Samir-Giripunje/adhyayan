@@ -6,7 +6,9 @@ import { makeAgent } from './agent.mjs';
 import { atlasStub } from './architect.mjs';
 import { registerSections, sectionFile } from './sections.mjs';
 import { lint } from '../app/core/lint.js';
-import { digest, planChange, applyChange, previewOf, newFailures, weeksOf, reasonFor, PLAN_SCHEMA } from '../app/core/change.js';
+import { digest, planChange, attachPapers, applyChange, previewOf, newFailures, weeksOf, reasonFor, PLAN_SCHEMA } from '../app/core/change.js';
+import { importPapers, extractErrors, solveErrors } from './papers.mjs';
+import { lessonList } from './sections.mjs';
 
 export const today = () => process.env.ADHY_TODAY || new Date().toISOString().slice(0, 10);
 const dirOf = (course) => at('courses', course, 'changes');
@@ -73,28 +75,37 @@ export function finishPreview(bundle, record, day) {
   return { ...change, diff: { ...change.diff, forecast_delta_weeks: preview.weeks_delta }, status: 'proposed', preview };
 }
 
-export async function propose({ course: id, text, files = [], links = [], vendor = 'claude', model = null, effort = 'high', log = () => {}, agent: given = null }) {
+const VALIDATE = { plan: planErrors, extract: extractErrors, solve: solveErrors };
+
+export async function propose({ course: id, text, files = [], links = [], vendor = 'claude', model = null, effort = 'high', log = () => {}, agent: given = null, fetch = undefined }) {
   const day = today();
   const bundle = loadCourseBundle(id);
   const n = nextChangeId(id);
-  const agent = given || makeAgent({ vendor, model, effort, log, attempts: 2, validate: (job, out) => planErrors(out) });
-  const input = { request: text, course: digest(bundle, { today: day }), attachments: [] };
+  const make = () => makeAgent({ vendor, model, effort, log, attempts: 2, validate: (job, out) => VALIDATE[job.mode](out) });
+  const agent = given || make();
+  const solver = given || make();
+  const attachments = [...files.map((f) => ({ name: f.name, path: f.path, type: f.type })), ...links.map((url) => ({ url }))];
+  const kcsOf = (t) => (bundle.topics[t]?.kcs || []).map((k) => k.id);
+  const papers = attachments.length ? await importPapers({ attachments, lessons: lessonList(bundle), existing: (bundle.sections || []).find((s) => s.kind === 'question-bank') || null, agent, solver, today: day, log, kcsOf, ...(fetch ? { fetch } : {}) }) : null;
+  if (papers) log(`papers: ${papers.sets.length} paper(s), ${papers.questions.length} question(s), ${papers.dropped.length} duplicate(s) dropped, ${papers.questions.filter((q) => !q.check.agree).length} answer(s) disputed`);
+  const input = { request: text, course: digest(bundle, { today: day }), attachments: (papers?.sets || []).map((s) => ({ title: s.title, kind: s.kind, questions: s.questions.length, from: s.source.publisher || 'their own file' })), sections: (bundle.sections || []).map((s) => ({ kind: s.kind, title: s.title })) };
   log(`change ${n} · ${id} · plan on ${vendor}${model ? ` ${model}` : ''}${effort ? ` (effort ${effort})` : ''}`);
   const out = await agent.run({ id: `change-${id}-${n}`, skill: 'adhy-change', mode: 'plan', input, schema: PLAN_SCHEMA });
   const prefix = bundle.coursePass.course.unit_prefix;
-  const planned = planChange(bundle, out, { today: day, prefix });
+  const planned = attachPapers(planChange(bundle, out, { today: day, prefix }), bundle, papers, { today: day });
+  planned.cannot.push(...(papers?.failed || []));
   const record0 = {
     schema: 'adhy.change/1', id: n, course: id, created: new Date().toISOString(), status: 'proposed',
     request: { text, files, links }, base: { version: bundle.course.version, route: bundle.course.committed_route.topics.length },
     reply: out.reply, diff: planned.changes.length ? { id: `learner-${n}`, origin: 'learner', created: day, status: 'proposed', changes: planned.changes, route_version_after: bundle.course.committed_route.version + 1, forecast_delta_weeks: 0 } : null,
-    topics: planned.topics, sections: planned.sections, cannot: planned.cannot, preview: null, usage: agent.calls,
+    topics: planned.topics, sections: planned.sections, cannot: planned.cannot, preview: null, usage: [...agent.calls, ...(solver !== agent ? solver.calls : [])],
   };
   const record = finishPreview(bundle, record0, day);
   const errors = validator()('change', record);
   if (errors.length) throw new Error(`change record fails its schema:\n${errors.join('\n')}`);
   writeJson(fileOf(id, n), record);
   log(`change: ${n}`);
-  log(usageLine(sumUsage(agent.calls)));
+  log(usageLine(sumUsage(record.usage)));
   return record;
 }
 
@@ -122,7 +133,8 @@ export function applyRecorded({ course: id, n, log = () => {} }) {
     const f = at('atlas', 'topics', t.id, 'topic.json');
     if (existsSync(f)) throw new Error(`a lesson called ${t.id} already exists`);
   }
-  for (const s of after.sections) if (existsSync(sectionFile(id, s.id))) throw new Error(`a section called ${s.id} already exists`);
+  const newSections = new Set(record.diff.changes.filter((c) => c.op === 'add_section').map((c) => c.section));
+  for (const s of after.sections) if (newSections.has(s.id) && existsSync(sectionFile(id, s.id))) throw new Error(`a section called ${s.id} already exists`);
   for (const t of stubs) writeJson(at('atlas', 'topics', t.id, 'topic.json'), t);
   for (const s of after.sections) writeJson(sectionFile(id, s.id), { ...s, change: n });
   if (after.sections.length) registerSections(id, after.sections.map((s) => s.id));

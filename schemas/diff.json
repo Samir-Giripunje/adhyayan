@@ -43,7 +43,8 @@
               "outcome",
               "edge",
               "add_section",
-              "remove_section"
+              "remove_section",
+              "add_set"
             ]
           },
           "topic": {

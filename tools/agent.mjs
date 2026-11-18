@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
 import { code, loadSchemas } from './node.mjs';
 
 export const CLAUDE_FLAGS = ['-p', '--safe-mode', '--tools', '', '--no-session-persistence', '--output-format', 'json'];
@@ -54,8 +54,13 @@ function run(cmd, args, { input, timeoutMs }) {
   });
 }
 
-export async function callClaude({ system, prompt, schema, timeoutMs = 30 * 60e3, model, effort }) {
-  const args = [...CLAUDE_FLAGS, '--json-schema', JSON.stringify(schema), ...(system ? ['--system-prompt', system] : []), ...(model ? ['--model', model] : []), ...(effort ? ['--effort', effort] : [])];
+export function claudeArgs({ system, schema, model, effort, image = null }) {
+  const flags = image ? CLAUDE_FLAGS.map((f, i, a) => (a[i - 1] === '--tools' ? 'Read' : f)) : CLAUDE_FLAGS;
+  return [...flags, ...(image ? ['--add-dir', dirname(image)] : []), '--json-schema', JSON.stringify(schema), ...(system ? ['--system-prompt', system] : []), ...(model ? ['--model', model] : []), ...(effort ? ['--effort', effort] : [])];
+}
+
+export async function callClaude({ system, prompt, schema, timeoutMs = 30 * 60e3, model, effort, image = null }) {
+  const args = claudeArgs({ system, schema, model, effort, image });
   const t0 = Date.now();
   const r = await run('claude', args, { input: prompt, timeoutMs });
   let res = null;
@@ -80,11 +85,11 @@ export function parseLoose(text) {
   try { return JSON.parse(body); } catch { return null; }
 }
 
-export async function callCodex({ system, prompt, schema, timeoutMs = 30 * 60e3, effort = 'high', model = null }) {
+export async function callCodex({ system, prompt, schema, timeoutMs = 30 * 60e3, effort = 'high', model = null, image = null }) {
   const dir = mkdtempSync(join(tmpdir(), 'adhy-codex-'));
   try {
     writeFileSync(join(dir, 'schema.json'), JSON.stringify(schema));
-    const args = [...CODEX_FLAGS, '-c', `model_reasoning_effort="${effort}"`, ...(model ? ['-c', `model="${model}"`] : []), '--output-schema', join(dir, 'schema.json'), '-o', join(dir, 'out.json'), '-'];
+    const args = [...CODEX_FLAGS, '-c', `model_reasoning_effort="${effort}"`, ...(model ? ['-c', `model="${model}"`] : []), ...(image ? ['-i', image] : []), '--output-schema', join(dir, 'schema.json'), '-o', join(dir, 'out.json'), '-'];
     const t0 = Date.now();
     const r = await run('codex', args, { input: `${system}\n\n---\n\n${prompt}`, timeoutMs });
     const usage = { input: 0, cache_read: 0, cache_write: 0, output: 0 };
@@ -138,7 +143,7 @@ export function makeAgent({ vendor = 'claude', validate, log = () => {}, model, 
       let note = job.note || '';
       for (let attempt = 1; attempt <= attempts; attempt++) {
         log(`  ${vendor} · ${job.id} (${job.skill} ${job.mode}${effort ? `, effort ${effort}` : ''}) attempt ${attempt}…`);
-        const r = await call({ system, prompt: promptFor({ ...job, note }), schema: job.schema, model, effort });
+        const r = await call({ system, prompt: promptFor({ ...job, note }), schema: job.schema, model, effort, image: job.image || null });
         calls.push({ job: job.id, skill: job.skill, mode: job.mode, vendor, effort: effort || null, attempt, ok: r.ok, ms: r.ms, model: r.model, usage: r.usage, error: r.ok ? undefined : r.error.slice(0, 300) });
         if (!r.ok) { log(`    failed: ${r.error.slice(0, 200)}`); continue; }
         const errors = validate ? validate(job, r.output) : [];

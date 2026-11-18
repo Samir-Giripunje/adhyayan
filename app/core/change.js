@@ -167,6 +167,28 @@ function servesFor(course, anchor, unit) {
   return [stage?.outcome.find((o) => adopted.has(o)) || course.outcomes[0].id];
 }
 
+export function attachPapers(planned, bundle, papers, { today }) {
+  if (!papers?.sets.length) return planned;
+  const existing = (bundle.sections || []).find((s) => s.kind === 'question-bank');
+  let bank = planned.sections.find((s) => s.kind === 'question-bank');
+  const changes = [...planned.changes], sections = [...planned.sections];
+  const why = 'You attached these papers.';
+  if (!bank && existing) {
+    bank = { ...existing, sets: [...existing.sets], questions: [...existing.questions] };
+    sections.push(bank);
+    changes.push({ op: 'add_set', section: bank.id, from: null, to: { title: bank.title, sets: papers.sets.map((s) => s.id), questions: papers.questions.length }, minutes_delta: 0, why });
+  } else if (!bank) {
+    bank = placeSection(makeSection('question-bank', { course: bundle.course, created: today }), [...(bundle.sections || []), ...sections], { created: today });
+    sections.unshift(bank);
+    changes.push({ op: 'add_section', section: bank.id, from: null, to: { kind: 'question-bank', title: bank.title, after: 'end' }, minutes_delta: 0, why });
+  }
+  bank.sets = [...bank.sets, ...papers.sets];
+  bank.questions = [...bank.questions, ...papers.questions];
+  bank.status = 'ready';
+  for (const m of sections.filter((s) => s.kind === 'mock-exam')) if (!m.mock.from.includes(`bank:${bank.id}`)) m.mock.from = [`bank:${bank.id}`, ...m.mock.from];
+  return { ...planned, changes, sections };
+}
+
 function knownTerms(course, architect, stubs, before) {
   const known = new Set(architect.flatMap((p) => (p.stage.assumes || []).map((x) => x.toLowerCase())));
   for (const id of orderOf(course)) {
@@ -240,7 +262,7 @@ export function applyChange(bundle, change, { today }) {
     const routeN = ids.filter((id) => inRoute.has(id)).length;
     units[u] = { ...units[u], topics: ids.map((id, i) => ({ id, tier: course.placements[id].tier, order: i + 1 })), halfway_after: routeN >= 3 ? Math.ceil(routeN / 2) : null };
   }
-  const sections = (change.sections || []).filter((s) => change.diff.changes.some((c) => c.op === 'add_section' && c.section === s.id));
+  const sections = (change.sections || []).filter((s) => change.diff.changes.some((c) => (c.op === 'add_section' || c.op === 'add_set') && c.section === s.id));
   return { course, architect, units, changedUnits: [...changedUnits], newTopics, writing: newTopics.map((t) => t.id), sections, writeSections: sections.filter((s) => s.status === 'writing').map((s) => s.id) };
 }
 
@@ -291,6 +313,14 @@ export function previewOf(bundle, change, { weeksBefore, weeksAfter, titleOf }) 
     const what = !s ? '' : s.kind === 'mock-exam' ? `: ${s.mock.papers} timed paper${s.mock.papers === 1 ? '' : 's'} of up to ${s.mock.questions} questions, mixed from your course` : s.kind === 'question-bank' ? (s.sets.length ? `, with ${s.sets.length} paper${s.sets.length === 1 ? '' : 's'} and ${s.questions.length} questions` : '. Attach past papers or links to fill it') : ', written for this course';
     lines.push({ kind: 'section', text: `Adds a section at the end: “${c.to.title}”${what}.` });
   }
+  for (const c of by('add_set')) {
+    const n = c.to.sets.length;
+    lines.push({ kind: 'section', text: `Adds ${n} paper${n === 1 ? '' : 's'} (${c.to.questions} questions) to “${c.to.title}”.` });
+  }
+  const fresh = new Set(by('add_set').flatMap((c) => c.to.sets));
+  const added = (change.sections || []).filter((s) => s.kind === 'question-bank').flatMap((s) => s.questions.filter((q) => by('add_section').some((c) => c.section === s.id) || fresh.has(q.set)));
+  const disputed = added.filter((q) => !q.check.agree).length;
+  if (disputed) lines.push({ kind: 'check', text: `${disputed} answer${disputed === 1 ? ' differs' : 's differ'} from our own check. ${disputed === 1 ? 'It is' : 'They are'} marked so you can look at ${disputed === 1 ? 'it' : 'them'}.` });
   const minutes = change.diff.changes.reduce((a, c) => a + c.minutes_delta, 0);
   const weeks = Math.round((weeksAfter - weeksBefore) * 100) / 100;
   return {

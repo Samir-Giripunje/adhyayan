@@ -53,7 +53,7 @@ const op = (o) => ({ topic: null, after: null, title: null, date: null, size: nu
 
 function script(root, p) {
   const file = join(root, 'plan-script.json');
-  writeFileSync(file, JSON.stringify({ plan: { reply: 'I will skip one lesson, bring one back, add one, move one and set your exam date.', cannot: [], ops: [
+  writeFileSync(file, JSON.stringify({ extract: { bySource: { 'notes.txt': { title: 'My notes', publisher: null, year: null, kind: 'set', questions: [] } } }, plan: { reply: 'I will skip one lesson, bring one back, add one, move one and set your exam date.', cannot: [], ops: [
     op({ op: 'skip', topic: p.skip, why: 'You already know this.' }),
     op({ op: 'restore', topic: p.off, why: 'You want more depth here.' }),
     op({ op: 'add', after: p.anchor, title: 'Cache stampedes and how to stop them', size: 'standard', kcs: ['A cache stampede is many requests missing the cache at once and all hitting the database.', 'Request coalescing lets one request refill a key while the others wait for it.'], introduces: ['cache stampede', 'request coalescing'], uses: ['cache-aside', 'a term nobody taught'], ideas: ['one', 'two', 'three', 'four', 'five', 'six'], why: 'You asked to go deeper on caching.' }),
@@ -202,14 +202,15 @@ test('change bridge: one change at a time, preview then Apply, Cancel drops it, 
   try {
     assert.equal(changes.start({ course: 'nope', text: 'x' }).error, 404);
     assert.equal(changes.start({ course: SD, text: '  ' }).error, 400);
-    const s = changes.start({ course: SD, text: 'skip one, see https://example.com/paper.pdf', files: [{ name: 'notes.txt', type: 'text/plain', data: Buffer.from('my notes').toString('base64') }], provider: 'claude', effort: 'high' });
+    const s = changes.start({ course: SD, text: 'skip one', files: [{ name: 'notes.txt', type: 'text/plain', data: Buffer.from('my notes').toString('base64') }], provider: 'claude', effort: 'high' });
     assert.equal(s.body.state, 'thinking');
-    assert.deepEqual(s.body.links, ['https://example.com/paper.pdf']);
+    assert.deepEqual(s.body.links, []);
     assert.equal(readFileSync(s.body.files[0].path, 'utf8'), 'my notes', 'the learner’s own file is stored in full, outside the course');
     assert.equal(changes.start({ course: SD, text: 'again' }).error, 409, 'one change at a time');
     const ready = await until(() => ['ready', 'failed'].includes(changes.status(SD)?.state) && changes.status(SD));
     assert.equal(ready.state, 'ready', JSON.stringify(ready));
     assert.ok(ready.preview.lines.length >= 4);
+    assert.ok(ready.cannot.some((x) => /“notes\.txt”: no new questions/.test(x)), 'a file with no questions in it is reported');
     assert.ok(ready.tokens.plan.output > 0, 'tokens are tracked');
     assert.equal(changes.status('other'), null);
     changes.cancel({ course: SD });

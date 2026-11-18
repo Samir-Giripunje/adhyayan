@@ -33,7 +33,7 @@ async function fakeChanges() {
   const skip = route[2];
   const anchor = route.find((id, i) => i > 3 && Object.values(course.placements).filter((p) => p.unit === course.placements[id].unit).length < 8);
   const file = join(root, 'plan.json');
-  writeFileSync(file, JSON.stringify({ plan: { reply: 'I’ll skip that lesson, add one on cache stampedes, and set your interview date.', cannot: [], ops: [
+  writeFileSync(file, JSON.stringify({ extract: { bySource: { 'my-notes.txt': { title: 'My notes', publisher: null, year: null, kind: 'set', questions: [] } } }, plan: { reply: 'I’ll skip that lesson, add one on cache stampedes, and set your interview date.', cannot: [], ops: [
     op({ op: 'skip', topic: skip, why: 'You already know it.' }),
     op({ op: 'add', after: anchor, title: 'Cache stampedes and how to stop them', size: 'standard', kcs: ['A cache stampede is many requests missing the cache at once.', 'Request coalescing lets one request refill a key while others wait.'], introduces: ['cache stampede'], uses: [], ideas: ['1', '2', '3', '4', '5', '6'] }),
     op({ op: 'deadline', date: '2026-12-20', why: 'Your interview is on 20 Dec.' }),
@@ -97,11 +97,13 @@ for (const theme of THEMES) {
       assert.match(text, /Cache stampedes and how to stop them/);
       assert.match(text, /20 Dec 2026/);
       assert.match(await page.getByTestId('change-kept').innerText(), /Your progress is kept\./);
+      assert.match(await page.getByTestId('change-cannot').innerText(), /“my-notes\.txt”: no new questions/, 'an attachment with nothing to add is reported');
       assert.ok(await page.getByTestId('change-apply').isVisible() && await page.getByTestId('change-cancel').isVisible());
       assert.deepEqual((await primaryButtons(page)).filter((b) => b === 'Apply'), ['Apply']);
       await assertNoJargon(page, 'change preview');
       assert.ok(!existsSync(join(f.root, 'atlas', 'topics', 'sd-cache-stampedes-and-how-to-stop-them')), 'nothing changes before Apply');
       mkdirSync(SHOTS, { recursive: true });
+      await page.waitForTimeout(400);
       await page.screenshot({ path: join(SHOTS, `16-change-course-${theme}.png`) });
       await page.getByTestId('change-apply').click();
       await page.getByTestId('course-building').waitFor({ timeout: 20000 });
