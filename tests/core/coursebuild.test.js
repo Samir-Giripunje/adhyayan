@@ -135,6 +135,7 @@ test('sources (fake CLI): the scout reads the goal, rejects a junk README, asks 
     assert.deepEqual(sc.sources.entries[0].sections[1].entries.map((e) => e.title), ['Task 1.1: Explain gears', 'Gear ratios', 'Gear trains']);
     assert.ok(lines.some((l) => /1 usable source|0 usable source/.test(l) && /asking for more/.test(l)), lines.join('\n'));
     assert.deepEqual(calls().map((c) => c.mode), ['propose', 'propose', 'map'], 'two propose rounds through the CLI, then the map');
+    assert.ok(calls().every((c) => c.effort === 'high'), 'the scout runs at the build effort');
   } finally { restore(); }
 });
 

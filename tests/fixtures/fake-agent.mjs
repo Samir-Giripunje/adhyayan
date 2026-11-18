@@ -8,7 +8,7 @@ const has = (...p) => existsSync(join(SRC, ...p));
 const topicFile = (t, f) => (has('atlas', 'topics', t, f) ? read('atlas', 'topics', t, f) : null);
 
 export const HELP = {
-  claude: ['-p, --print', '--safe-mode', '--tools <tools...>', '--no-session-persistence', '--output-format <format>', '--json-schema <schema>', '--system-prompt <prompt>', '--model <model>'],
+  claude: ['-p, --print', '--safe-mode', '--tools <tools...>', '--no-session-persistence', '--output-format <format>', '--json-schema <schema>', '--system-prompt <prompt>', '--model <model>', '--effort <level>'],
   codex: ['-c, --config <key=value>', '-s, --sandbox <SANDBOX_MODE>', '--ephemeral', '--skip-git-repo-check', '--json', '--output-schema <FILE>', '-o, --output-last-message <FILE>'],
 };
 

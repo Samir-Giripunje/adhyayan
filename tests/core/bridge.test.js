@@ -114,6 +114,38 @@ test('POST /doubt streams the answer over SSE with the context packet in the pro
   assert.match(c.prompt, /## Their doubt\nWhy does the root not know the IP\?/);
 });
 
+test('effort is passed on every tutor call (doubt, follow-up, patch) and logged; a level the provider does not take is refused', async () => {
+  const lines = [];
+  const c = fakeProvider('claude');
+  const x = fakeProvider('codex');
+  const srv = createBridge({ providers: { claude: c, codex: x }, token: TOKEN, origins: [ORIGIN], healthTtl: 0, log: (m) => lines.push(m) });
+  const saved = port;
+  port = await listen(srv, 0);
+  try {
+    assert.equal((await call('POST', '/doubt', { body: { provider: 'claude', effort: 'xhigh', packet, question: 'Why?' } })).status, 200);
+    assert.equal((await call('POST', `/doubt/${encodeURIComponent('claude:sess-1234abcd')}/followup`, { body: { provider: 'claude', effort: 'max', packet, question: 'And?' } })).status, 200);
+    const anchor = { topic: 'sd-dns', layer: 'p1', beat: 'b-resolution', after_block: 2 };
+    const patch = await call('POST', '/bridge-patch', { body: { provider: 'claude', effort: 'low', packet, doubt: { id: 'd1', text: 'Why?' }, anchor, n: 1 } });
+    assert.equal(patch.status, 200, patch.text);
+    assert.equal(patch.json().effort, 'low');
+    assert.equal((await call('POST', '/doubt', { body: { provider: 'codex', effort: 'ultra', packet, question: 'Why?' } })).status, 200);
+    assert.deepEqual([...c.calls.map((a) => a.effort), ...x.calls.map((a) => a.effort)], ['xhigh', 'max', 'low', 'ultra']);
+    for (const bad of [['claude', 'ultrathink'], ['claude', 'ultra'], ['codex', 'default']]) {
+      const r = await call('POST', '/doubt', { body: { provider: bad[0], effort: bad[1], packet, question: 'Why?' } });
+      assert.equal(r.status, 400, bad.join(' '));
+      assert.equal(r.json().code, 'bad_effort');
+    }
+    assert.equal(c.calls.length + x.calls.length, 4, 'a refused effort reaches no provider');
+    assert.ok(lines.some((l) => /\[tutor\] doubt claude m1 effort xhigh /.test(l)), lines.join('\n'));
+    assert.ok(lines.some((l) => /\[tutor\] followup claude m1 effort max /.test(l)));
+    assert.ok(lines.some((l) => /\[tutor\] patch claude m1 effort low /.test(l)));
+    assert.ok(lines.some((l) => /\[tutor\] doubt codex m1 effort ultra /.test(l)));
+  } finally {
+    port = saved;
+    await new Promise((r) => { srv.closeAllConnections(); srv.close(r); });
+  }
+});
+
 test('follow-ups resume the same provider session; another provider is refused, not swapped in', async () => {
   const n = claude.calls.length;
   const r = await call('POST', `/doubt/${encodeURIComponent('claude:sess-1234abcd')}/followup`, { body: { provider: 'claude', packet, question: 'And the TLD?' } });

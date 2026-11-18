@@ -178,33 +178,37 @@ test('a build paused by a usage limit continues by itself once the limit resets,
 
 const args = (root) => readFileSync(join(root, 'desk', 'fake-adhy-args.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 
-test('Try again after a failed build is a fresh attempt (saved outputs are not reused); a usage-limit pause resumes from them', async () => {
+test('Try again after a failed build is a fresh attempt (saved outputs are not reused), with the efforts from Settings passed to the architect and the worker', async () => {
   const f = setup('fail');
   const call = await client(f.server);
   try {
-    await call('POST', '/build', { body: { goal: 'AWS Certified Cloud Practitioner CLF2' } });
+    assert.equal((await call('POST', '/build', { body: { goal: 'AWS Certified Cloud Practitioner CLF2', efforts: { claude: 'ultrathink' } } })).body.code, 'bad_effort', 'only real levels');
+    await call('POST', '/build', { body: { goal: 'AWS Certified Cloud Practitioner CLF2', efforts: { claude: 'max', codex: 'low' } } });
     const failed = await until(call, (b) => b.state === 'failed');
     assert.equal(failed.attempt, 1);
   } finally { f.server.close(); }
   const again = setup('ok', f.root);
   const ac = await client(again.server);
   try {
-    const r = await ac('POST', '/build', { body: { goal: 'AWS Certified Cloud Practitioner CLF2' } });
+    const r = await ac('POST', '/build', { body: { goal: 'AWS Certified Cloud Practitioner CLF2', efforts: { claude: 'max', codex: 'low' } } });
     assert.deepEqual([r.body.attempt, r.body.fresh], [2, true]);
     await until(ac, (b) => b.stocking === 'done');
-    const [a1, a2] = args(f.root);
+    const [a1, a2, stock, worker] = args(f.root);
     assert.equal(a1[0], 'architect');
     assert.ok(!a1.includes('--fresh'), 'the first attempt may resume from saved outputs');
-    assert.equal(a2.at(-1), '--fresh');
-    assert.ok(again.lines.some((l) => /attempt 2, fresh: saved outputs from the failed attempt are not reused/.test(l)), again.lines.join('\n'));
+    assert.deepEqual(a2.slice(-5), ['--claude-effort', 'max', '--codex-effort', 'low', '--fresh']);
+    assert.equal(stock[0], 'stock');
+    assert.deepEqual([worker[0], ...worker.slice(-4)], ['worker', '--claude-effort', 'max', '--codex-effort', 'low']);
+    assert.ok(again.lines.some((l) => /attempt 2, fresh: saved outputs from the failed attempt are not reused; effort claude max, codex low/.test(l)), again.lines.join('\n'));
   } finally { again.server.close(); }
   const q = setup('quota-once', undefined, { now: () => Date.now() + 7200e3, graceMs: 0 });
   const qc = await client(q.server);
   try {
-    await qc('POST', '/build', { body: { goal: 'Python decorators' } });
+    await qc('POST', '/build', { body: { goal: 'Python decorators', efforts: { claude: 'high' } } });
     await until(qc, (x) => x.stocking === 'done');
     const runs = args(q.root).filter((a) => a[0] === 'architect');
     assert.equal(runs.length, 2);
-    assert.ok(runs.every((a) => !a.includes('--fresh')), 'a usage-limit pause resumes from saved outputs');
+    assert.ok(runs.every((a) => !a.includes('--fresh') && a.includes('high')), 'a usage-limit pause resumes from saved outputs, at the same effort');
   } finally { q.server.close(); }
 });
+

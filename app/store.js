@@ -5,6 +5,7 @@ import { planModel, reviewAllowance } from './core/model.js';
 import { sFor } from './core/planner.js';
 import { applyAcceptedDiffs, withDepth } from './core/diffs.js';
 import { dayKey, dayIndex } from './core/cal.js';
+import { migrateEfforts } from './core/tutor.js';
 import { DAY_MS, uid, useState, useEffect } from './lib.js';
 
 const KEY = STORAGE.to_key;
@@ -21,12 +22,12 @@ const defaults = () => ({
   cards: {},
   notes: {},
   drafts: {},
-  settings: { theme: 'system', plain: false, clock_offset_days: 0, worker: 'on', weekly_target: 4, tutor: 'claude-code', reduced_motion: false, course: null, budgets: {} },
+  settings: { theme: 'system', plain: false, clock_offset_days: 0, worker: 'on', weekly_target: 4, tutor: 'claude-code', tutor_efforts: migrateEfforts(), reduced_motion: false, course: null, budgets: {} },
 });
 
 function hydrate(s) {
   const d = defaults();
-  return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}) } };
+  return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}), tutor_efforts: migrateEfforts(s.settings?.tutor_efforts) } };
 }
 
 function load() {

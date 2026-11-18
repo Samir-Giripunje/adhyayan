@@ -11,7 +11,7 @@ const ANSWER = ['The **root server** never stores `www.stubwhistle.example`. ', 
 function fakes() {
   const claude = {
     calls: [], quota: false,
-    async detect() { return { connected: true, version: '2.1.325', login: 'Claude Max (claude.ai login)', models: [{ id: 'opus', resolved: 'claude-opus-5-5', label: 'Opus 5.5', efforts: ['low', 'high'] }, { id: 'sonnet', resolved: 'claude-sonnet-5-5', label: 'Sonnet 5.5', efforts: ['low'] }], defaultModel: 'opus' }; },
+    async detect() { return { connected: true, version: '2.1.325', login: 'Claude Max (claude.ai login)', models: [{ id: 'opus', resolved: 'claude-opus-5-5', label: 'Opus 5.5', efforts: ['low', 'high'] }, { id: 'sonnet', resolved: 'claude-sonnet-5-5', label: 'Sonnet 5.5', efforts: ['low', 'medium'] }, { id: 'haiku', resolved: 'claude-haiku-4-5', label: 'Haiku 4.5', efforts: [] }], defaultModel: 'opus' }; },
     async run(a) {
       claude.calls.push(a);
       if (claude.quota) throw new TutorError('quota', 'Claude usage limit reached', { resetsAt: Date.now() + 2 * 3600e3 });
@@ -25,7 +25,7 @@ function fakes() {
   };
   const codex = {
     calls: [], connected: false,
-    async detect() { return codex.connected ? { connected: true, version: '0.170.0', login: 'ChatGPT login', models: [{ id: 'gpt-6.1-sol', label: 'GPT-6.1-Sol', efforts: ['low', 'medium'] }], defaultModel: 'gpt-6.1-sol' } : { connected: false, reason: 'not logged in', login: 'not logged in', models: [] }; },
+    async detect() { return codex.connected ? { connected: true, version: '0.170.0', login: 'ChatGPT login', models: [{ id: 'gpt-6.1-sol', label: 'GPT-6.1-Sol', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'] }, { id: 'gpt-6-luna', label: 'GPT-6-Luna', efforts: ['low', 'medium', 'high', 'xhigh', 'max'] }], defaultModel: 'gpt-6.1-sol' } : { connected: false, reason: 'not logged in', login: 'not logged in', models: [] }; },
     async run(a) { codex.calls.push(a); a.onDelta('Codex here.'); return { text: 'Codex here.', session: 'th-smoke-0001', model: 'gpt-6.1-sol', usage: { input: 10, cache_read: 0, output: 5 }, latency_ms: 10 }; },
   };
   return { claude, codex };
@@ -80,12 +80,14 @@ for (const theme of THEMES) {
       assert.match(ask.prompt, /Topic: DNS: how a name becomes an address/);
       assert.match(ask.prompt, /Why does the root server not know the IP\?/);
       assert.equal(ask.resume, null);
+      assert.equal(ask.effort, 'high', 'with nothing saved the tutor runs at high, never a "default" effort');
 
       await panel.getByRole('button', { name: 'Follow up' }).click();
       await panel.getByTestId('followup-input').fill('So who does know it?');
       await panel.getByTestId('followup-input').press('Enter');
       await panel.getByTestId('live-tag').nth(1).waitFor();
       assert.equal(fb.claude.calls[1].resume, 'sess-smoke-0001', 'the follow-up resumes the same session');
+      assert.equal(fb.claude.calls[1].effort, 'high');
       assert.match(fb.claude.calls[1].prompt, /So who does know it\?$/);
 
       await panel.getByRole('button', { name: 'Patch the lesson here' }).click();
@@ -94,6 +96,7 @@ for (const theme of THEMES) {
       assert.match(await bridge.getAttribute('data-bridge'), /^br-1-referral-not-an-answer$/);
       assert.match(await bridge.innerText(), /Claude claude-opus-5-5 via local bridge/);
       assert.equal(fb.claude.calls[2].schema.type, 'object');
+      assert.equal(fb.claude.calls[2].effort, 'high', 'the patch runs at the same effort');
 
       await page.keyboard.press('Escape');
       await page.goto(`${app.base}/index.html#/you/settings`);
@@ -102,14 +105,21 @@ for (const theme of THEMES) {
       assert.equal(await ts.getByTestId('tutor-provider-claude').getAttribute('aria-checked'), 'true');
       assert.equal(await ts.getByTestId('tutor-provider-codex').isDisabled(), true, 'an unconnected provider is greyed out');
       assert.match(await ts.getByTestId('tutor-provider-codex').innerText(), /Codex not connected — run codex login/);
-      assert.deepEqual(await ts.getByTestId('tutor-model').locator('option').allInnerTexts(), ['Default · Opus 5.5', 'Opus 5.5', 'Sonnet 5.5']);
+      assert.deepEqual(await ts.getByTestId('tutor-model').locator('option').allInnerTexts(), ['Default · Opus 5.5', 'Opus 5.5', 'Sonnet 5.5', 'Haiku 4.5']);
+      const effort = ts.getByTestId('tutor-effort');
+      assert.deepEqual(await effort.locator('button').allInnerTexts(), ['Low', 'High'], 'only the levels this model supports, and no "default"');
+      assert.deepEqual(await effort.locator('[aria-checked="true"]').allInnerTexts(), ['High']);
+      await ts.getByTestId('tutor-model').selectOption('haiku');
+      await ts.getByTestId('tutor-chip').filter({ hasText: 'Tutor: Claude · Haiku 4.5 · live' }).waitFor();
+      assert.equal(await ts.getByTestId('tutor-effort').count(), 0, 'a model without effort levels shows none');
       await ts.getByTestId('tutor-model').selectOption('sonnet');
       await ts.getByTestId('tutor-chip').filter({ hasText: 'Tutor: Claude · Sonnet 5.5 · live' }).waitFor();
-      assert.deepEqual(await ts.getByTestId('tutor-effort').locator('button').allInnerTexts(), ['default', 'low']);
-      await ts.getByTestId('tutor-effort').getByRole('button', { name: 'low' }).click();
+      assert.deepEqual(await effort.locator('button').allInnerTexts(), ['Low', 'Medium'], 'levels the model lacks are hidden');
+      assert.deepEqual(await effort.locator('[aria-checked="true"]').allInnerTexts(), ['Medium'], 'high is not offered here, so the nearest level below is used');
+      await effort.getByRole('radio', { name: 'Low' }).click();
       await page.waitForFunction(() => JSON.parse(localStorage.getItem('adhy.progress.v1') || '{}').settings?.tutor_efforts?.claude === 'low');
       const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('adhy.progress.v1')).settings);
-      assert.deepEqual([saved.tutor, saved.tutor_models, saved.tutor_efforts], ['claude-code', { claude: 'sonnet' }, { claude: 'low' }]);
+      assert.deepEqual([saved.tutor, saved.tutor_models, saved.tutor_efforts], ['claude-code', { claude: 'sonnet' }, { claude: 'low', codex: 'high' }]);
       await page.goto(`${app.base}/index.html${LESSON}`);
       await page.getByTestId('lesson').waitFor();
 
@@ -129,4 +139,27 @@ for (const theme of THEMES) {
       assertNoErrors(s.errors);
     } finally { await s.close(); }
   });
+
+  test(`S-tutor (${theme}): settings saved with the old "default" effort open as High, and Codex lists its own levels`, async () => {
+    const fb = await fakeBridge();
+    fb.codex.connected = true;
+    const old = (context) => context.addInitScript(() => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem('adhy.progress.v1', JSON.stringify({ format: 'adhy.progress/1', device: 'dev-old', seq: 0, created: 1, events: [], cards: {}, notes: {}, drafts: {}, settings: { theme: 'system', tutor: 'codex', tutor_models: {}, tutor_efforts: { claude: null, codex: 'default' } } }));
+    });
+    const s = await openScreen(app, theme, '#/you/settings', { setup: async (context) => { await withBridge(fb.url)(context); await old(context); } });
+    try {
+      const ts = s.page.getByTestId('tutor-settings');
+      await ts.getByTestId('tutor-chip').filter({ hasText: 'Tutor: Codex · GPT-6.1-Sol · live' }).waitFor();
+      const effort = ts.getByTestId('tutor-effort');
+      assert.deepEqual(await effort.locator('button').allInnerTexts(), ['Low', 'Medium', 'High', 'Extra high', 'Max', 'Ultra']);
+      assert.deepEqual(await effort.locator('[aria-checked="true"]').allInnerTexts(), ['High']);
+      await ts.getByTestId('tutor-provider-claude').click();
+      await ts.getByTestId('tutor-chip').filter({ hasText: 'Tutor: Claude · Opus 5.5 · live' }).waitFor();
+      assert.deepEqual(await ts.getByTestId('tutor-effort').locator('[aria-checked="true"]').allInnerTexts(), ['High']);
+      assertNoErrors(s.errors);
+    } finally { await s.close(); }
+  });
 }
+

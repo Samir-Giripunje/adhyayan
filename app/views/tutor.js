@@ -5,7 +5,7 @@ import { LAYER_META } from '../core/rules.js';
 import { matchDoubt, buildContext } from '../core/doubt.js';
 import { evidenceState } from '../core/evidence.js';
 import { mainEnd } from '../core/lesson.js';
-import { PROVIDERS, buildPacket, recentMistakes, isolationViolation, tutorStatus, tutorSetting, effortsOf, splitDiagrams } from '../core/tutor.js';
+import { PROVIDERS, buildPacket, recentMistakes, isolationViolation, tutorStatus, tutorSetting, splitDiagrams } from '../core/tutor.js';
 import { useTutorBridge, refreshTutor, streamTutor, requestPatch, getBridge, liveOf } from '../tutor-client.js';
 import { TutorChip, resetLabel } from './tutor-settings.js';
 import { ConceptMap } from './unit.js';
@@ -202,9 +202,7 @@ function currentStatus() {
 }
 
 function callOpts(st) {
-  const { health } = getBridge();
-  const efforts = effortsOf(health, st.provider, st.model);
-  return { provider: st.provider, model: st.model, effort: st.effort && efforts.includes(st.effort) ? st.effort : null };
+  return { provider: st.provider, model: st.model, effort: st.effort };
 }
 
 async function askLive(d, turn, path, body, mockAnswer) {

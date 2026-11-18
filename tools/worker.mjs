@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { loadJobs, loadJob, saveState, readWorker, writeWorker, writeQueue, readSignal, writeSignal, writeAtomic, outPath } from './desk.mjs';
 import { probe as probeCli } from './agent.mjs';
-import { helpFlags, runJob, classify } from './runner.mjs';
+import { helpFlags, runJob, classify, vendorFor, DEFAULT_EFFORTS } from './runner.mjs';
 import { submitJob } from './referee.mjs';
 import { plan, scopeFor, materialize } from './stock.mjs';
 import { enqueue } from './desk.mjs';
@@ -30,7 +30,7 @@ export async function verifyCli(cli, { bin } = {}) {
   return { ok: true, version: f.version, checked: f.checked };
 }
 
-export async function startWorker({ course, scope: scopeText, concurrency = CAP, maxJobs = Infinity, critic = 'codex', port = 0, watch = false, exitOnQuota = false, log = console.log, callers, probe = probeCli, pollMs = 3000 } = {}) {
+export async function startWorker({ course, scope: scopeText, concurrency = CAP, maxJobs = Infinity, critic = 'codex', port = 0, watch = false, exitOnQuota = false, log = console.log, callers, probe = probeCli, pollMs = 3000, efforts = DEFAULT_EFFORTS } = {}) {
   const now = () => Date.now();
   const cli = 'claude';
   const prev = readWorker();
@@ -64,6 +64,7 @@ export async function startWorker({ course, scope: scopeText, concurrency = CAP,
     return { status: 'fallback', kind: c.kind };
   }
   log(`worker · probe ok (${p.model}): headless use allowed under your login`);
+  log(`worker · effort: claude ${efforts.claude} · ${criticVendor} critic ${efforts[criticVendor]}`);
   const scope = scopeFor(course, scopeText);
   const running = new Map();
   let started = 0, paused = null;
@@ -78,8 +79,8 @@ export async function startWorker({ course, scope: scopeText, concurrency = CAP,
   process.once('SIGINT', onSignal);
   const runOne = async (job) => {
     const id = job.spec.id;
-    log(`▶ ${id} (P${job.spec.priority}, ${job.spec.role}${job.state.attempt ? `, attempt ${job.state.attempt + 1}` : ''})`);
-    const r = await runJob(id, { critic: criticVendor, callers });
+    log(`▶ ${id} (P${job.spec.priority}, ${job.spec.role}, ${vendorFor(job.spec.kind, criticVendor)} ${efforts[vendorFor(job.spec.kind, criticVendor)]}${job.state.attempt ? `, attempt ${job.state.attempt + 1}` : ''})`);
+    const r = await runJob(id, { critic: criticVendor, callers, efforts });
     const u = r.usage;
     log(`  ${id}: ${r.ok ? 'returned' : 'failed'} · in ${u.input} + cache ${u.cache_read}/${u.cache_write} · out ${u.output} · ${(u.ms / 1000).toFixed(0)} s`);
     if (!r.ok) {

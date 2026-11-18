@@ -658,6 +658,36 @@ Not done here: a single bad citation still costs a whole stage repair (147 s, 21
 
 Tests at this step: core 347/347 (+6), smoke 59/59.
 
+## Settings: real effort levels, default high
+
+There is no "default" effort: an effort is a level the provider's harness takes for the selected model. Settings → AI tutor now shows only those levels, starts at High, and every tutor call and every Make my course job runs at the chosen level.
+
+**What T3 Code does, and what is mirrored** (read in `pingdotgg/t3code` on main: `apps/server/src/provider/ClaudeModelCatalog.ts`, `CodexProvider.ts`, `claudeModelOptions.ts`, `orchestration-v2/Adapters/*AdapterV2.ts`, `packages/shared/src/model.ts`):
+
+| T3 Code | Here |
+|---|---|
+| Effort options per model come from the harness's own report, never a fixed list: Claude from the Agent SDK's model info (`supportsEffort`, `supportedEffortLevels`), Codex from the app-server's `model/list` (`supportedReasoningEfforts`, `defaultReasoningEffort`). | Same data, already detected token-free by the bridge: Claude `initializationResult().models[].supportedEffortLevels`, Codex `codex debug models` → `supported_reasoning_levels`. `effortsOf` now also intersects them with the levels the installed SDKs accept (`EFFORTS` in `app/core/tutor.js`), so a level the SDK can't take is never offered. |
+| Labels Low, Medium, High, Extra High, Max, Ultra. | `EFFORT_LABELS`: Low, Medium, High, Extra high, Max, Ultra (a radio group, `data-effort` = the level id). |
+| A stored choice the selected model doesn't have falls back to that model's default option. | No default exists, so it falls back to the nearest level below (`clampEffort`); a model with no levels (Haiku 4.5) shows no effort row and sends none. |
+| "ultrathink" is a prompt-injected value: T3 prefixes the prompt with `Ultrathink:` and sends no SDK effort for it. | Not offered: the Agent SDK's `EffortLevel` has no ultrathink. |
+| Effort is sent with each turn (Claude: the `effort` query option; Codex: on `turn/start`, because a resume drops the pinned effort). | Claude: `effort` on every `query()`, resumes included. Codex: `modelReasoningEffort` on every `startThread`/`resumeThread`. |
+| Subscriptions run through the harnesses: Agent SDK `query()` for Claude, `codex app-server` for Codex. | Unchanged: Agent SDK `query()` and `@openai/codex-sdk` (pinned, wraps `codex exec`), subscription-only env. |
+| Keeps a "Default" option for Claude ("`default` is not an effort, so choosing it sends none"). | Removed, as asked. |
+
+**Levels, verified against the installed packages, not memory.** Claude (`@anthropic-ai/claude-agent-sdk` 0.3.325 `EffortLevel`; `claude --help`: `--effort <level> (low, medium, high, xhigh, max)`): low, medium, high, xhigh, max. Per model on this login: Opus 5.5, Fable 5.2, Sonnet 5.5, Haiku 5.5, Opus 5/4.8/4.7, Sonnet 5, Fable 5.1/5 have all five; Opus 4.6 and Sonnet 4.6 lack xhigh; Haiku 4.5 has none. Codex (`@openai/codex-sdk` 0.170.0 `ModelReasoningEffort` = minimal … ultra, persistent; codex-cli 0.170.0 `debug models`): low, medium, high, xhigh, max, plus ultra on every listed model except the Luna ones. No listed model offers minimal or persistent, so they are not shown. `tests/core/tutor.test.js` reads both `.d.ts` files and fails if the lists drift.
+
+| Piece | What |
+|---|---|
+| Settings | `app/views/tutor-settings.js`: the selected model's levels only, High preselected, no Default. `app/store.js` `hydrate` runs `migrateEfforts`: a saved `null`, `''` or `"default"` (what the old Default button stored) becomes `high`; new installs start at `{ claude: high, codex: high }`. |
+| Tutor calls | `effortFor(health, provider, model, settings)` (saved level, clamped to the model) is what the chip status carries and what doubt, follow-up and patch send. The bridge refuses a level the provider doesn't take (400 `bad_effort`, nothing reaches the provider) and logs it (`[tutor] <kind> <provider> <model> effort <level> …`); the patch reply carries `effort`. |
+| Builds | Make my course sends `efforts: { claude, codex }` (each clamped to that provider's default model, the one builds use). The bridge validates them, keeps them for a quota resume, and passes `--claude-effort` / `--codex-effort` to `adhy architect` and `adhy worker`. The architect gives each agent its vendor's level (author, critic, and the critic's Claude fallback) and logs `effort: author claude high · critic codex high`; each call in `runs/architect-1.json` records `effort`. The worker logs `worker · effort: claude high · codex critic high` and `▶ lesson-… (P1, adhy-author, claude high)`, and each job's usage records `effort`. `claude -p` now gets `--effort` (the worker checks the flag exists, like the others); Codex already got `model_reasoning_effort`. Terminal runs default to high for both (the worker's critic was medium). |
+
+The real AWS retry above ran with these settings: both providers at high, logged per call in its run file and per job by the worker.
+
+Tests: core `tutor.test.js` +2 (the level lists equal the installed SDK types and ultrathink is absent; clamping, hidden levels, a model with none, offline, migration of "default"), `bridge.test.js` +1 (doubt, follow-up and patch carry and log the effort; ultrathink, ultra on Claude and "default" are refused before any provider runs), `build.test.js` (the fresh-retry test also checks the efforts reach the architect and the worker, and that an unknown level is refused), `worker.test.js` step 10 (`--claude-effort xhigh --codex-effort medium` reach every CLI call and every job's usage; `--effort` is a checked flag). Smoke `tutor.test.js`: Opus shows Low and High with High selected, Haiku 4.5 shows no effort row, Sonnet shows Low and Medium with Medium chosen by clamping, and the doubt, follow-up and patch run at high; +1 per theme: saved `null` / `"default"` efforts open as High, and Codex lists Low to Ultra. Smoke `build.test.js`: Make my course sends the efforts.
+
+Tests at this step: core 350/350 (+3), smoke 61/61 (+2), with the learner's AWS course on disk as well as without it.
+
 ## Notes for the pace phase and step 12 (written at step 11)
 
 - **The planner, admission, evidence and FSRS modules are unchanged in steps 10–11.** The generator touches only `assemble`'s inputs: practice pools are filtered by quarantine in the view layer (`servableItems`), so the sim gate's inputs are unchanged. Re-run the gate after the pace phase, as before.

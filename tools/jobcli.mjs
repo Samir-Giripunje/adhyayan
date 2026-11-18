@@ -7,6 +7,7 @@ import { submitJob, reopenGap } from './referee.mjs';
 import { promptOf, OUTPUT, runJob, vendorFor } from './runner.mjs';
 import { startWorker, verifyCli, failJob } from './worker.mjs';
 import { pickNext, lease, expire, totals, workerStatus, KINDS } from '../app/core/jobs.js';
+import { EFFORTS, DEFAULT_EFFORT, validEffort } from '../app/core/tutor.js';
 
 const adoptedCourses = () => Object.entries(readSignal()).filter(([, s]) => s.adopted).map(([c]) => c);
 
@@ -63,7 +64,7 @@ export async function jobCmd(rest, flag, has) {
     const id = rest[1];
     let j = loadJob(id);
     if (j.state.state === 'queued') { j = lease(j, { now, by: 'adhy job run' }); saveState(j); }
-    const r = await runJob(id, { critic: flag('critic', 'codex') });
+    const r = await runJob(id, { critic: flag('critic', 'codex'), efforts: effortFlags(flag) });
     console.log(`${id}: ${r.ok ? 'returned' : `failed (${r.failure.kind}): ${String(r.error).slice(0, 300)}`} · in ${r.usage.input} + cache ${r.usage.cache_read}/${r.usage.cache_write} · out ${r.usage.output}`);
     if (!r.ok) { failJob(id, r.error); return; }
     submitJob(id, { log: (m) => console.log(m) });
@@ -150,7 +151,17 @@ export async function workerCmd(rest, flag, has) {
     return;
   }
   const course = flag('course', adoptedCourses()[0] || 'system-design');
-  const r = await startWorker({ course, scope: flag('scope', readSignal()[course]?.scope), concurrency: +flag('concurrency', 4), maxJobs: flag('max-jobs') ? +flag('max-jobs') : Infinity, critic: flag('critic', 'codex'), port: +flag('port', 8766), watch: has('watch'), exitOnQuota: has('exit-on-quota') });
+  const r = await startWorker({ course, scope: flag('scope', readSignal()[course]?.scope), concurrency: +flag('concurrency', 4), maxJobs: flag('max-jobs') ? +flag('max-jobs') : Infinity, critic: flag('critic', 'codex'), port: +flag('port', 8766), watch: has('watch'), exitOnQuota: has('exit-on-quota'), efforts: effortFlags(flag) });
   console.log(`worker · ${r.status}${r.started != null ? ` · ${r.started} job(s) started` : ''}`);
   process.exitCode = r.status === 'done' ? 0 : r.status === 'quota' ? 4 : 3;
+}
+
+export function effortFlags(flag) {
+  const out = {};
+  for (const p of ['claude', 'codex']) {
+    const e = flag(`${p}-effort`, DEFAULT_EFFORT);
+    if (!validEffort(p, e)) throw new Error(`--${p}-effort ${e}: ${p} takes ${EFFORTS[p].join(', ')}`);
+    out[p] = e;
+  }
+  return out;
 }

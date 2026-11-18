@@ -5,6 +5,28 @@ export const PROVIDERS = {
   codex: { id: 'codex', label: 'Codex', product: 'Codex', hint: 'run `codex login`', connect: 'Run `codex login` in a terminal and sign in with ChatGPT.' },
 };
 export const PROVIDER_IDS = Object.keys(PROVIDERS);
+export const EFFORT_RANK = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
+export const EFFORTS = { claude: ['low', 'medium', 'high', 'xhigh', 'max'], codex: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'] };
+export const EFFORT_LABELS = { minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra high', max: 'Max', ultra: 'Ultra' };
+export const DEFAULT_EFFORT = 'high';
+export const validEffort = (provider, e) => (EFFORTS[provider] || []).includes(e);
+
+export function savedEffort(settings, provider) {
+  const e = settings?.tutor_efforts?.[provider];
+  return validEffort(provider, e) ? e : DEFAULT_EFFORT;
+}
+
+export function clampEffort(levels, want) {
+  if (!levels.length) return null;
+  if (levels.includes(want)) return want;
+  const rank = (x) => EFFORT_RANK.indexOf(x);
+  const below = levels.filter((l) => rank(l) <= rank(want)).sort((a, b) => rank(b) - rank(a));
+  return below[0] || [...levels].sort((a, b) => rank(a) - rank(b))[0];
+}
+
+export function migrateEfforts(efforts) {
+  return Object.fromEntries(PROVIDER_IDS.map((p) => [p, validEffort(p, efforts?.[p]) ? efforts[p] : DEFAULT_EFFORT]));
+}
 export const providerOf = (settings) => (settings?.tutor === 'codex' ? 'codex' : 'claude');
 export const tutorSetting = (provider) => (provider === 'codex' ? 'codex' : 'claude-code');
 export const otherProvider = (provider) => (provider === 'codex' ? 'claude' : 'codex');
@@ -92,7 +114,16 @@ export function modelLabel(health, provider, modelId) {
 export function effortsOf(health, provider, modelId) {
   const h = health?.providers?.[provider];
   const id = modelId || h?.defaultModel;
-  return (h?.models || []).find((x) => x.id === id)?.efforts || [];
+  const listed = (h?.models || []).find((x) => x.id === id)?.efforts || [];
+  return EFFORT_RANK.filter((e) => listed.includes(e) && validEffort(provider, e));
+}
+
+export function effortFor(health, provider, modelId, settings) {
+  const want = savedEffort(settings, provider);
+  const h = health?.providers?.[provider];
+  const id = modelId || h?.defaultModel;
+  const known = (h?.models || []).some((x) => x.id === id);
+  return known ? clampEffort(effortsOf(health, provider, modelId), want) : want;
 }
 
 export function quotaUntil(health, provider, t) {
@@ -108,7 +139,7 @@ export function tutorStatus({ bridge, health, settings, t = 0 }) {
   const provider = providerOf(settings);
   const P = PROVIDERS[provider];
   const model = settings?.tutor_models?.[provider] || null;
-  const effort = settings?.tutor_efforts?.[provider] || null;
+  const effort = effortFor(health, provider, model, settings);
   const label = modelLabel(health, provider, model);
   const other = otherProvider(provider);
   const switchTo = usable(health, other, t) ? other : null;

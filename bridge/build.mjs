@@ -3,6 +3,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, renameSync } from '
 import { join, dirname } from 'node:path';
 import { classify } from '../tools/runner.mjs';
 import { intentFor, courseIdFor, architectArgs } from '../app/core/intake.js';
+import { validEffort } from '../app/core/tutor.js';
 import { subscriptionEnv } from './env.mjs';
 
 export const STEPS = ['sources', 'outline', 'lesson'];
@@ -68,8 +69,10 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
     return { state: 'failed', message: fallback, error: String(text).slice(0, 300) };
   }
 
+  const effortArgs = () => Object.entries(cur.efforts || {}).flatMap(([p, e]) => (e ? [`--${p}-effort`, e] : []));
+
   async function architect(provider) {
-    const args = [...architectArgs(intentFor(cur.goal), { id: cur.id }), '--vendor', provider, ...(cur.fresh ? ['--fresh'] : [])];
+    const args = [...architectArgs(intentFor(cur.goal), { id: cur.id }), '--vendor', provider, ...effortArgs(), ...(cur.fresh ? ['--fresh'] : [])];
     let why = '';
     const r = await run(args, (l) => {
       const p = PROVIDER.exec(l);
@@ -101,7 +104,7 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
     const lessonReady = () => { try { return JSON.parse(readFileSync(join(root, 'atlas', 'topics', topic, 'topic.json'), 'utf8')).status !== 'stub'; } catch { return false; } };
     timer = setInterval(() => { if (cur.state === 'running' && lessonReady()) ready(); }, pollMs);
     let pausedUntil = null;
-    const w = await run(['worker', '--course', cur.id, '--scope', scope, '--port', '0', '--exit-on-quota'], (l) => {
+    const w = await run(['worker', '--course', cur.id, '--scope', scope, '--port', '0', '--exit-on-quota', ...effortArgs()], (l) => {
       const t = JOB_TOKENS.exec(l);
       if (t) set({ tokens: { ...cur.tokens, stocking: add(cur.tokens?.stocking, { input: +t[2], cache_read: +t[3], cache_write: +t[4], output: +t[5] }) } });
       const q2 = QUOTA_PAUSE.exec(l);
@@ -125,7 +128,7 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
 
   function resume() {
     if (busy()) return;
-    if (cur.state === 'quota') { log(`[build] ${cur.id}: usage limit reset, continuing`); api.start({ goal: cur.goal, id: cur.id, provider: cur.provider?.picked || 'claude' }); return; }
+    if (cur.state === 'quota') { log(`[build] ${cur.id}: usage limit reset, continuing`); api.start({ goal: cur.goal, id: cur.id, provider: cur.provider?.picked || 'claude', efforts: cur.efforts }); return; }
     if (cur.state === 'ready' && cur.stocking === 'paused') {
       log(`[build] ${cur.id}: usage limit reset, writing the rest of the unit`);
       set({ resetsAt: null, log: [] });
@@ -137,8 +140,10 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
 
   const api = {
     status: () => cur || { state: 'idle' },
-    start({ goal, id, provider = 'claude' }) {
+    start({ goal, id, provider = 'claude', efforts = {} }) {
       const text = String(goal || '').trim();
+      const bad = Object.entries(efforts || {}).find(([p, e]) => e != null && !validEffort(p, e));
+      if (bad) return { error: 400, body: { code: 'bad_effort', error: `Unknown effort “${bad[1]}” for ${bad[0]}.` } };
       if (text.length < 2 || text.length > 160) return { error: 400, body: { code: 'bad_goal', error: 'Type what you want to learn (2–160 characters).' } };
       const cid = id && /^[a-z0-9][a-z0-9-]{1,60}$/.test(id) ? id : courseIdFor(text);
       if (busy()) return { error: 409, body: { code: 'busy', error: 'Another course is being built. Wait for it, or stop it first.', build: cur } };
@@ -148,11 +153,13 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
       const same = cur?.id === cid;
       const retry = same && cur.state === 'failed';
       const attempt = same ? (cur.attempt || 1) + (retry ? 1 : 0) : 1;
+      const picked = Object.fromEntries(Object.entries(efforts || {}).filter(([, e]) => e));
+      const chosen = Object.keys(picked).length ? picked : (same && cur.efforts) || {};
       cur = resume
-        ? { ...cur, state: 'running', resetsAt: null, step: 'lesson', steps: { sources: 'done', outline: 'done', lesson: 'running' }, stocking: null, message: null, error: null, attempt, fresh: retry, resumed: [...(cur.resumed || []), now()], log: [] }
-        : { id: cid, goal: text, state: 'running', step: 'sources', steps: { sources: 'running', outline: 'waiting', lesson: 'waiting' }, provider: { picked: provider, used: null, note: null }, stocking: null, tokens: {}, attempt, fresh: retry, started: now(), log: [] };
+        ? { ...cur, state: 'running', resetsAt: null, step: 'lesson', steps: { sources: 'done', outline: 'done', lesson: 'running' }, stocking: null, message: null, error: null, attempt, fresh: retry, efforts: chosen, resumed: [...(cur.resumed || []), now()], log: [] }
+        : { id: cid, goal: text, state: 'running', step: 'sources', steps: { sources: 'running', outline: 'waiting', lesson: 'waiting' }, provider: { picked: provider, used: null, note: null }, stocking: null, tokens: {}, attempt, fresh: retry, efforts: chosen, started: now(), log: [] };
       save();
-      log(`[build] ${cid}: ${resume ? 'resumed at the first lesson' : 'started'} for "${text}" (picked ${provider}; attempt ${attempt}${retry ? ', fresh: saved outputs from the failed attempt are not reused' : ''})`);
+      log(`[build] ${cid}: ${resume ? 'resumed at the first lesson' : 'started'} for "${text}" (picked ${provider}; attempt ${attempt}${retry ? ', fresh: saved outputs from the failed attempt are not reused' : ''}; effort ${Object.entries(chosen).map(([p, e]) => `${p} ${e}`).join(', ') || 'CLI default (high)'})`);
       (async () => {
         if (resume || await architect(provider)) await stock();
         if (cur.state === 'cancelling') set({ state: 'cancelled', stocking: cur.stocking ? 'stopped' : null, finished: now() });

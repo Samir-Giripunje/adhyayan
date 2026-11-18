@@ -59,7 +59,7 @@ for (const theme of THEMES) {
       await make(page, 'Python decorators');
       await card(page).waitFor();
       assert.equal(await page.evaluate(() => location.hash), '#/', 'no build page: Home, with the card');
-      assert.deepEqual(f.calls[0], { goal: 'Python decorators', id: BUILT, provider: 'codex' }, 'the Settings provider is sent');
+      assert.deepEqual(f.calls[0], { goal: 'Python decorators', id: BUILT, provider: 'codex', efforts: { claude: 'high', codex: 'high' } }, 'the Settings provider and efforts are sent');
       assert.equal(await page.getByTestId('my-courses').locator('h2').textContent(), 'Your courses');
       assert.equal(await card(page).getAttribute('data-state'), 'running');
       assert.equal((await card(page).innerText()).replace(/\s+/g, ' ').trim(), 'Python decorators Being built Cancel', 'title, one calm line, Cancel: no steps, times or percentages');

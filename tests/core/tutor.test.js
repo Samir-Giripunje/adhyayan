@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { blockText, buildPacket, isolationViolation, tutorStatus, modelLabel, patchSchema, bridgeProblems, assembleBridge, splitDiagrams, disagrees, recentMistakes, sumUsage, providerOf, tutorSetting } from '../../app/core/tutor.js';
+import { blockText, buildPacket, isolationViolation, tutorStatus, modelLabel, patchSchema, bridgeProblems, assembleBridge, splitDiagrams, disagrees, recentMistakes, sumUsage, providerOf, tutorSetting, EFFORTS, effortsOf, effortFor, clampEffort, migrateEfforts } from '../../app/core/tutor.js';
 import { bridgeValidator } from '../../bridge/server.mjs';
 
 const dns = JSON.parse(readFileSync(new URL('../../atlas/topics/sd-dns/topic.json', import.meta.url), 'utf8'));
@@ -94,6 +94,37 @@ test('status: one provider at a time, never switched silently', () => {
   const picked = tutorStatus({ bridge: {}, health: health(), settings: { ...s, tutor_models: { claude: 'sonnet' }, tutor_efforts: { claude: 'low' } } });
   assert.equal(picked.chip, 'Tutor: Claude · Sonnet 5.5 · live');
   assert.equal(picked.effort, 'low');
+  assert.equal(live.effort, 'high', 'no saved effort means high, never "default"');
+});
+
+test('effort levels are the ones the installed SDKs and CLIs accept, per provider; ultrathink is not an effort', () => {
+  const sdk = readFileSync(new URL('../../node_modules/@anthropic-ai/claude-agent-sdk/sdk.d.ts', import.meta.url), 'utf8');
+  const claudeLevels = /export declare type EffortLevel = ([^;]+);/.exec(sdk)[1].match(/'([a-z]+)'/g).map((x) => x.slice(1, -1));
+  assert.deepEqual(EFFORTS.claude, claudeLevels);
+  assert.ok(!claudeLevels.includes('ultrathink'), 'the Agent SDK has no ultrathink effort (it is a prompt keyword)');
+  const codexSdk = readFileSync(new URL('../../node_modules/@openai/codex-sdk/dist/index.d.ts', import.meta.url), 'utf8');
+  const codexLevels = /type ModelReasoningEffort = ([^;]+);/.exec(codexSdk)[1].match(/"([a-z]+)"/g).map((x) => x.slice(1, -1));
+  for (const e of EFFORTS.codex) assert.ok(codexLevels.includes(e), `the Codex SDK takes ${e}`);
+  assert.deepEqual(EFFORTS.codex, ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'], 'the levels codex-cli 0.170.0 lists for its models (minimal and persistent are in the type but no model offers them)');
+});
+
+test('the effort shown and sent is the saved level when the model has it, else the nearest level below; a model without levels gets none', () => {
+  const h = { providers: {
+    claude: { connected: true, defaultModel: 'opus', models: [{ id: 'opus', efforts: ['low', 'medium', 'high', 'xhigh', 'max'] }, { id: 'claude-opus-4-6', efforts: ['low', 'medium', 'high', 'max'] }, { id: 'claude-haiku-4-5', efforts: [] }] },
+    codex: { connected: true, defaultModel: 'gpt-6.2-sol', models: [{ id: 'gpt-6.2-sol', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'] }, { id: 'gpt-6-luna', efforts: ['low', 'medium', 'high', 'xhigh', 'max'] }] },
+  } };
+  assert.deepEqual(effortsOf(h, 'claude', 'claude-opus-4-6'), ['low', 'medium', 'high', 'max']);
+  assert.deepEqual(effortsOf(h, 'codex', null), ['low', 'medium', 'high', 'xhigh', 'max', 'ultra']);
+  assert.deepEqual(effortsOf({ providers: { claude: { models: [{ id: 'x', efforts: ['low', 'ultrathink', 'high'] }], defaultModel: 'x' } } }, 'claude', null), ['low', 'high'], 'a level the SDK does not take is never offered');
+  assert.equal(effortFor(h, 'claude', null, {}), 'high');
+  assert.equal(effortFor(h, 'claude', 'claude-opus-4-6', { tutor_efforts: { claude: 'xhigh' } }), 'high');
+  assert.equal(effortFor(h, 'codex', 'gpt-6-luna', { tutor_efforts: { codex: 'ultra' } }), 'max');
+  assert.equal(effortFor(h, 'claude', 'claude-haiku-4-5', {}), null);
+  assert.equal(effortFor(null, 'codex', null, { tutor_efforts: { codex: 'ultra' } }), 'ultra', 'offline: the saved level');
+  assert.equal(clampEffort(['medium', 'high'], 'low'), 'medium');
+  assert.deepEqual(migrateEfforts({ claude: null, codex: 'default' }), { claude: 'high', codex: 'high' }, 'a saved "default" becomes high');
+  assert.deepEqual(migrateEfforts({ claude: 'max', codex: 'ultra' }), { claude: 'max', codex: 'ultra' });
+  assert.deepEqual(migrateEfforts(undefined), { claude: 'high', codex: 'high' });
 });
 
 test('provider settings map both ways and the default model label comes from the CLI default', () => {

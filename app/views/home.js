@@ -1,7 +1,7 @@
 import { html, useState, useEffect, useRef, cx, Icon } from '../lib.js';
 import { useStore, getState, getContent, replaceCourses } from '../store.js';
-import { buildStatus, startBuild, cancelBuild } from '../tutor-client.js';
-import { providerOf } from '../core/tutor.js';
+import { buildStatus, startBuild, cancelBuild, getBridge } from '../tutor-client.js';
+import { providerOf, effortFor, PROVIDER_IDS } from '../core/tutor.js';
 import { matchCatalogue, intentFor, parseChips, courseIdFor, architectCommand } from '../core/intake.js';
 import { loadCourses, forgetCourseIndex } from '../course-loader.js';
 import { startedCourses, nextFor, useRecordPlan, go } from '../learner.js';
@@ -69,7 +69,9 @@ export async function makeCourse(text) {
   writeDraft({ goal: text, chips: parseChips(text).chips, match: null, fresh: true });
   if (!(await buildStatus())) return { offline: true, id };
   try {
-    const b = await startBuild({ goal: text, id, provider: providerOf(getState().settings) });
+    const settings = getState().settings;
+    const efforts = Object.fromEntries(PROVIDER_IDS.map((p) => [p, effortFor(getBridge().health, p, null, settings)]));
+    const b = await startBuild({ goal: text, id, provider: providerOf(settings), efforts });
     remember(id);
     writeDraft({ ...readDraft(), fresh: false });
     setBuild(b);

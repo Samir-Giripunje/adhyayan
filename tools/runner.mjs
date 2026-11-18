@@ -68,18 +68,21 @@ export function helpFlags(cli, { bin = cli } = {}) {
   if (r.error) return { ok: false, missing: [], text: '', error: `${bin}: ${r.error.code === 'ENOENT' ? 'not installed' : r.error.message}` };
   const text = `${r.stdout}\n${r.stderr}`;
   const version = spawnSync(bin, ['--version'], { encoding: 'utf8', timeout: 30e3 }).stdout?.trim() || 'unknown';
-  const wanted = (cli === 'codex' ? [...CODEX_FLAGS.filter((f) => f.startsWith('-')), '-c', '--output-schema', '-o'] : [...CLAUDE_FLAGS.filter((f) => f.startsWith('-')), '--json-schema', '--system-prompt', '--model']);
+  const wanted = (cli === 'codex' ? [...CODEX_FLAGS.filter((f) => f.startsWith('-')), '-c', '--output-schema', '-o'] : [...CLAUDE_FLAGS.filter((f) => f.startsWith('-')), '--json-schema', '--system-prompt', '--model', '--effort']);
   const missing = [...new Set(wanted)].filter((f) => !new RegExp(`(^|[\\s,])${f.replace(/[-]/g, '\\-')}([\\s,=<]|$)`, 'm').test(text));
   return { ok: !missing.length, missing, version, checked: [...new Set(wanted)] };
 }
 
-export async function runJob(id, { critic = 'codex', model, effort, callers = { claude: callClaude, codex: callCodex }, timeoutMs } = {}) {
+export const DEFAULT_EFFORTS = { claude: 'high', codex: 'high' };
+
+export async function runJob(id, { critic = 'codex', model, efforts = DEFAULT_EFFORTS, callers = { claude: callClaude, codex: callCodex }, timeoutMs } = {}) {
   let job = loadJob(id);
   const vendor = vendorFor(job.spec.kind, critic);
   const call = callers[vendor];
-  const r = await call({ system: skillText(job.spec.role), prompt: promptOf(job), schema: OUTPUT[job.spec.kind], model, effort: effort ?? (job.spec.kind === 'review' ? 'medium' : undefined), timeoutMs });
+  const effort = efforts[vendor] || DEFAULT_EFFORTS[vendor];
+  const r = await call({ system: skillText(job.spec.role), prompt: promptOf(job), schema: OUTPUT[job.spec.kind], model, effort, timeoutMs });
   job = loadJob(id);
-  const usage = { attempt: job.state.attempt, vendor, model: r.model || null, ms: r.ms || 0, ...(r.usage || { input: 0, cache_read: 0, cache_write: 0, output: 0 }), ok: !!r.ok };
+  const usage = { attempt: job.state.attempt, vendor, effort, model: r.model || null, ms: r.ms || 0, ...(r.usage || { input: 0, cache_read: 0, cache_write: 0, output: 0 }), ok: !!r.ok };
   job.state.usage = [...(job.state.usage || []), usage];
   saveState(job);
   if (!r.ok) return { ok: false, error: r.error, failure: classify(r.error), usage };

@@ -3,7 +3,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFileSync, mkdirSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { PROVIDERS, isolationViolation, assembleBridge, bridgeProblems, patchSchema, disagrees } from '../app/core/tutor.js';
+import { PROVIDERS, isolationViolation, assembleBridge, bridgeProblems, patchSchema, disagrees, validEffort, EFFORTS } from '../app/core/tutor.js';
 import { TUTOR_SYSTEM, PATCH_SYSTEM, doubtPrompt, followupPrompt, patchPrompt } from './prompt.mjs';
 import { TutorError } from './env.mjs';
 
@@ -88,6 +88,7 @@ export function createBridge({ providers, token, origins, version = '1', healthT
     if (why) return [403, { code: 'exam_isolation', error: `Refused: ${why}. Nothing reaches the tutor while a test is open.` }];
     if (!body.packet || typeof body.packet !== 'object') return [400, { code: 'bad_request', error: 'missing context packet' }];
     if (!providers[providerId]) return [400, { code: 'bad_request', error: `unknown provider “${providerId}”` }];
+    if (body.effort != null && !validEffort(providerId, body.effort)) return [400, { code: 'bad_effort', error: `${PROVIDERS[providerId].label} takes effort ${EFFORTS[providerId].join(', ')}, not “${body.effort}”` }];
     const h = (await health()).providers[providerId];
     if (!h.connected) return [503, { code: 'not_connected', provider: providerId, error: `${PROVIDERS[providerId].product} is not connected`, hint: h.hint }];
     if (h.quota) return [429, { code: 'quota', provider: providerId, resetsAt: h.quota.resetsAt, error: `${PROVIDERS[providerId].label} usage limit reached` }];
@@ -112,11 +113,11 @@ export function createBridge({ providers, token, origins, version = '1', healthT
     try {
       const r = await call(ac.signal, (text) => send('delta', { text }));
       const thread = r.session ? `${providerId}:${r.session}` : null;
-      log(`[tutor] ${meta.kind} ${providerId} ${r.model || ''} ${(r.latency_ms / 1000).toFixed(1)}s in ${r.usage?.input ?? '?'}+${r.usage?.cache_read ?? 0} cached out ${r.usage?.output ?? '?'}`);
+      log(`[tutor] ${meta.kind} ${providerId} ${r.model || ''} effort ${meta.effort || 'model default'} ${(r.latency_ms / 1000).toFixed(1)}s in ${r.usage?.input ?? '?'}+${r.usage?.cache_read ?? 0} cached out ${r.usage?.output ?? '?'}`);
       send('done', { text: r.text, thread, provider: providerId, model: r.model, effort: meta.effort || null, usage: r.usage, latency_ms: r.latency_ms, ttft_ms: r.ttft_ms, disagrees: disagrees(r.text) });
     } catch (e) {
       const err = errorOf(e, providerId);
-      if (err.code !== 'aborted') log(`[tutor] ${meta.kind} ${providerId} failed: ${err.code} ${err.error}`);
+      if (err.code !== 'aborted') log(`[tutor] ${meta.kind} ${providerId} effort ${meta.effort || 'model default'} failed: ${err.code} ${err.error}`);
       send('error', err);
     } finally {
       active--;
@@ -133,7 +134,7 @@ export function createBridge({ providers, token, origins, version = '1', healthT
       if (req.method !== 'POST') return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
       if (url.pathname === '/build/cancel') return json(res, 200, builds.cancel(), cors);
       const b = await readBody(req);
-      const r = builds.start({ goal: b.goal, id: b.id, provider: ['claude', 'codex'].includes(b.provider) ? b.provider : 'claude' });
+      const r = builds.start({ goal: b.goal, id: b.id, provider: ['claude', 'codex'].includes(b.provider) ? b.provider : 'claude', efforts: b.efforts && typeof b.efforts === 'object' ? b.efforts : {} });
       return json(res, r.error || 202, r.body, cors);
     }
     if (req.method !== 'POST') return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
@@ -171,15 +172,15 @@ export function createBridge({ providers, token, origins, version = '1', healthT
         const r = await p.run({ system: PATCH_SYSTEM, prompt: patchPrompt(body.packet, body.doubt), model: body.model || null, effort: body.effort || null, schema: patchSchema(kcIds), signal: ac.signal });
         const meta = { usage: r.usage, latency_ms: r.latency_ms, model: r.model, provider: providerId };
         const problems = bridgeProblems(r.structured, kcIds);
-        if (problems.length) { log(`[tutor] patch ${providerId} invalid: ${problems.join('; ')}`); return json(res, 422, { code: 'invalid', problems, ...meta }, cors); }
+        if (problems.length) { log(`[tutor] patch ${providerId} effort ${body.effort || 'model default'} invalid: ${problems.join('; ')}`); return json(res, 422, { code: 'invalid', problems, ...meta }, cors); }
         const block = assembleBridge({ out: r.structured, anchor: body.anchor, doubt: body.doubt.id, n: body.n, agent: `${PROVIDERS[providerId].label} ${r.model || ''} via local bridge`.replace(/\s+/g, ' '), created: new Date(now()).toISOString() });
         if (!validate(block)) {
           const errs = validate.errors.map((e) => `${e.instancePath || '/'} ${e.message}`);
           log(`[tutor] patch ${providerId} schema-invalid: ${errs.join('; ')}`);
           return json(res, 422, { code: 'invalid', problems: errs, ...meta }, cors);
         }
-        log(`[tutor] patch ${providerId} ${r.model || ''} ${(r.latency_ms / 1000).toFixed(1)}s out ${r.usage?.output ?? '?'}`);
-        return json(res, 200, { block, ...meta }, cors);
+        log(`[tutor] patch ${providerId} ${r.model || ''} effort ${body.effort || 'model default'} ${(r.latency_ms / 1000).toFixed(1)}s out ${r.usage?.output ?? '?'}`);
+        return json(res, 200, { block, ...meta, effort: body.effort || null }, cors);
       } catch (e) {
         const err = errorOf(e, providerId);
         return json(res, err.code === 'quota' ? 429 : 502, err, cors);

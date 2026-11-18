@@ -16,10 +16,12 @@ const TWO = ['emb-keyword-gap', 'emb-features'];
 test('step 10 exit: the worker stocks topics for real through the job protocol (fake CLI): lesson → stock → forms → G3 → G4 → stocked, tokens per job', () => {
   const root = makeRoot({ stubTopics: TWO, stubUnit: false });
   signal(root, { scope: `${U1},probe` });
-  const r = adhy(root, ['worker', '--course', COURSE, '--port', '0']);
+  const r = adhy(root, ['worker', '--course', COURSE, '--port', '0', '--claude-effort', 'xhigh', '--codex-effort', 'medium']);
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /every flag present \(-p --safe-mode --tools --no-session-persistence --output-format --json-schema --system-prompt --model\)/);
+  assert.match(r.stdout, /every flag present \(-p --safe-mode --tools --no-session-persistence --output-format --json-schema --system-prompt --model --effort\)/);
   assert.match(r.stdout, /probe ok/);
+  assert.match(r.stdout, /worker · effort: claude xhigh · codex critic medium/);
+  assert.match(r.stdout, /▶ lesson-emb-features \(P1, adhy-author, claude xhigh\)/);
   for (const t of TWO) assert.equal(readRoot(root, 'atlas', 'topics', t, 'topic.json').status, 'stocked', t);
   const js = jobs(root);
   const kinds = new Set(js.map((j) => j.spec.kind));
@@ -30,6 +32,10 @@ test('step 10 exit: the worker stocks topics for real through the job protocol (
     assert.ok(j.state.history.some((h) => h.by?.startsWith('worker:')), `${j.id} leased by the background worker`);
   }
   assert.equal(js.find((j) => j.spec.kind === 'review').state.usage[0].vendor, 'codex', 'G4 critic runs on the other vendor');
+  for (const j of js) assert.equal(j.state.usage[0].effort, j.state.usage[0].vendor === 'codex' ? 'medium' : 'xhigh', `${j.id} records the effort it ran at`);
+  const sent = readFileSync(join(root, '.fake-state', 'calls.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).filter((c) => c.mode !== 'cli-probe');
+  assert.equal(sent.length, js.reduce((a, j) => a + j.state.usage.length, 0), 'one CLI call per recorded job call');
+  for (const c of sent) assert.equal(c.effort, c.cli === 'codex' ? 'medium' : 'xhigh', `${c.cli} ${c.mode} got the effort on its command line`);
   assert.ok(readRoot(root, 'atlas', 'topics', 'emb-model', 'placement.json').length === 2, 'probe pool written for the stub probe topic');
   const v = adhy(root, ['validate', '--course', COURSE]);
   assert.match(v.stdout, /blocking lints: 0 · schema errors: 0 · G1 failures: 0/, v.stdout);

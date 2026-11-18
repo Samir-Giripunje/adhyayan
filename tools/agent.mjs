@@ -54,8 +54,8 @@ function run(cmd, args, { input, timeoutMs }) {
   });
 }
 
-export async function callClaude({ system, prompt, schema, timeoutMs = 30 * 60e3, model }) {
-  const args = [...CLAUDE_FLAGS, '--json-schema', JSON.stringify(schema), ...(system ? ['--system-prompt', system] : []), ...(model ? ['--model', model] : [])];
+export async function callClaude({ system, prompt, schema, timeoutMs = 30 * 60e3, model, effort }) {
+  const args = [...CLAUDE_FLAGS, '--json-schema', JSON.stringify(schema), ...(system ? ['--system-prompt', system] : []), ...(model ? ['--model', model] : []), ...(effort ? ['--effort', effort] : [])];
   const t0 = Date.now();
   const r = await run('claude', args, { input: prompt, timeoutMs });
   let res = null;
