@@ -13,7 +13,7 @@ const finding = { type: 'object', properties: { id: str, severity: { type: 'stri
 
 export const OUTPUT = {
   probe: req({ pools: arr(req({ topic: str, items: arr() })) }),
-  outline: req({ outcome: str, bench: req({ id: str, title: str, description: str }), concept_map: str, capstone: req({ prompt_md: str, uses: arr(str) }), confusables: arr(arr(str)) }),
+  outline: req({ outcome: str, bench: req({ id: str, title: str, description: str }), case_study: { type: 'boolean' }, concept_map: str, capstone: req({ prompt_md: str, uses: arr(str) }), confusables: arr(arr(str)) }),
   kcfix: req({ kcs: arr(req({ id: str, statement: str, why: str })) }),
   lesson: req({ topic: obj }),
   stock: req({ items: arr(), exit_ticket: arr(str), held_out: obj }, ['items', 'exit_ticket']),
@@ -22,7 +22,7 @@ export const OUTPUT = {
   lab: req({ exercises: arr() }),
   sections: req({ interview: arr(), cases: arr() }),
   solve: req({ answers: arr(answer) }),
-  novice: req({ assumed: arr(req({ term: str, where: str, why: str, severity: { type: 'string', enum: ['blocking', 'minor'] } })), answers: arr(answer), unclear_steps: arr(str) }),
+  novice: req({ restated: str, answer_clear: { type: 'boolean' }, assumed: arr(req({ term: str, where: str, why: str, severity: { type: 'string', enum: ['blocking', 'minor'] } })), answers: arr(answer), unclear_steps: arr(str) }),
   review: { type: 'object', properties: { items: { type: 'array', items: finding } }, required: ['items'], additionalProperties: false },
 };
 

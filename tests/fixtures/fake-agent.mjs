@@ -46,6 +46,18 @@ function bump(name) {
   return n;
 }
 
+function fakeV2(stub, t) {
+  const term = stub.introduces[0] || stub.title;
+  const kc = stub.kcs[0].id;
+  return {
+    answer: `${term[0].toUpperCase()}${term.slice(1)} is the idea this lesson explains in one plain sentence.`,
+    example: 'One small, real example with real numbers.',
+    how: { md: 'Step one leads to step two.\n\n```text\ninput -> step -> output\n```' },
+    check: { id: 'q-fake-check', kind: 'mcq', difficulty: 1, kcs: [kc], prompt_md: 'Which statement is right?', options: [{ id: 'a', md: 'This one', correct: true, why_md: 'Right.' }, { id: 'b', md: 'That one', correct: false, why_md: 'Not this.' }] },
+    deeper: [{ title: 'An edge case', md: 'The caveat lives here.' }],
+  };
+}
+
 export function respond(prompt) {
   if (/Probe: return/.test(prompt)) return { ok: true };
   const mode = /^Mode: (\S+)/m.exec(prompt)?.[1];
@@ -54,7 +66,8 @@ export function respond(prompt) {
   const inputs = JSON.parse(/```json\n([\s\S]*?)\n```/.exec(prompt)[1]);
   const t = topic && topicFile(topic, 'topic.json');
   switch (mode) {
-    case 'lesson': return { topic: { parts: t.parts, glossary: t.glossary, misconceptions: t.misconceptions, recap: inputs.revise ? { ...t.recap, pitfall: `${t.recap.pitfall} (revision ${bump('revise')})` } : t.recap, anticipated_doubts: t.anticipated_doubts, depth_threads: t.depth_threads } };
+    case 'lesson': if (process.env.FAKE_LEGACY_LESSON) return { topic: { parts: t.parts, glossary: t.glossary, misconceptions: t.misconceptions, recap: t.recap, anticipated_doubts: t.anticipated_doubts, depth_threads: t.depth_threads } };
+      return { topic: { ...fakeV2(inputs.stub, t), glossary: inputs.stub.introduces.map((term) => ({ term, md: `What ${term} means, in one plain sentence.` })), misconceptions: t.misconceptions, recap: inputs.revise ? { ...t.recap, pitfall: `${t.recap.pitfall} (revision ${bump('revise')})` } : t.recap, anticipated_doubts: t.anticipated_doubts.slice(0, 2), depth_threads: t.depth_threads } };
     case 'stock': {
       const items = topicFile(topic, 'items.json');
       return { items: items.filter((x) => ['set', 'exit'].includes(x.use)), exit_ticket: t.exit_ticket, held_out: topicFile(topic, 'held-out.json') || {} };
@@ -86,7 +99,7 @@ export function respond(prompt) {
     }
     case 'novice': {
       const keys = byPrompt();
-      return { assumed: process.env.FAKE_NOVICE_GAP ? [{ term: 'quantum flux', where: 'beat 1', why: 'never defined', severity: 'blocking' }] : [], answers: inputs.exit_ticket.map((x) => ({ item: x.id, response: keyResponse(keys[sig(x)], x), confidence: 'sure', note: 'from the lesson' })), unclear_steps: [] };
+      return { restated: process.env.FAKE_NOVICE_UNCLEAR ? 'Something about networks?' : 'The topic in one sentence.', answer_clear: !process.env.FAKE_NOVICE_UNCLEAR, assumed: process.env.FAKE_NOVICE_GAP ? [{ term: 'quantum flux', where: 'beat 1', why: 'never defined', severity: 'blocking' }] : [], answers: inputs.exit_ticket.map((x) => ({ item: x.id, response: keyResponse(keys[sig(x)], x), confidence: 'sure', note: 'from the lesson' })), unclear_steps: [] };
     }
     case 'content': return { items: process.env.FAKE_REVIEW_BLOCK ? [{ id: 'f1', severity: 'blocking', rule: '', target: inputs.items[0].id, claim: 'the key is wrong', evidence_source: '', evidence_quote: '', fix: 'fix the key' }] : [] };
     default: throw new Error(`fake agent: unknown mode ${mode}`);

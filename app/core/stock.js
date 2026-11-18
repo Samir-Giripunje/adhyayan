@@ -1,4 +1,5 @@
 import { contractItems } from './contracts.js';
+import { isV2, v2Parts, mdText, lessonWords, hasDiagram, benchHits, WORD_CAPS, PART_CAPS } from './lesson.js';
 
 export const QUOTA = {
   micro: { practice: [2, 2, 2], exit: 2 },
@@ -113,7 +114,56 @@ export function stockReport(topic, items, sealed, profiles) {
 
 const blocksOf = (t) => (t.parts || []).flatMap((p) => p.beats.flatMap((b) => b.blocks.map((x) => ({ ...x, beat: b }))));
 
-export function lessonReport(topic) {
+const STORY_OPENER = /^\W*(imagine|picture|suppose|say (you|that)|meet\b|once\b|one day|let'?s|let us|you('re| are) (a|an|the)\b|a (fan|user|customer|shopper|developer|student|team|company|startup)\b)/i;
+const CAVEAT = /\b(unless|except|however|although|though|caveats?|edge cases?|in (some|rare|most) cases|not always|strictly speaking|technically|generally|typically|usually|mostly|often|may not|might not|can avoid|depending on|it depends|note that)\b/i;
+const sentences = (s) => mdText(s).trim().split(/(?<=[.!?])\s+(?=[A-Z`*"“(])/).filter(Boolean).length;
+const subjectTerms = (t) => [...(t.introduces || []), ...String(t.title || '').split(/[:—(]/)[0].split(/\s+(?:vs\.?|and|or)\s+|,\s*/)].map((x) => x.trim().toLowerCase()).filter((x) => x.length >= 2);
+
+export function lessonFullText(t) {
+  const q = t.check;
+  return [t.answer, t.example, t.how?.md, q?.prompt_md, ...(q?.options || []).flatMap((o) => [o.md, o.why_md]), ...(t.deeper || []).flatMap((d) => [d.title, d.md]),
+    ...(t.glossary || []).map((g) => g.md), t.recap?.pitfall, ...(t.anticipated_doubts || []).flatMap((d) => [d.question, d.answer_md, d.deeper_md, d.bridge?.md])].map(mdText).join('\n');
+}
+
+export function v2Checks(topic, { bench = [], caseStudy = false } = {}) {
+  const w = lessonWords(topic);
+  const answer = mdText(topic.answer);
+  const caveat = CAVEAT.exec(answer)?.[0];
+  const named = subjectTerms(topic).some((x) => answer.toLowerCase().includes(x));
+  const story = [answer, mdText(topic.example)].find((s) => STORY_OPENER.test(s));
+  const visual = topic.how?.visual ? 1 : 0;
+  const diagram = hasDiagram(topic.how?.md);
+  const cap = WORD_CAPS[topic.size];
+  const longDeeper = (topic.deeper || []).map((d, i) => [d.title, w.deeper[i]]).filter(([, n]) => n > PART_CAPS.deeper);
+  const hits = caseStudy ? [] : benchHits(lessonFullText(topic), bench);
+  const skeleton = JSON.stringify(topic.parts) === JSON.stringify(v2Parts(topic));
+  return [
+    check('answer', w.answer > 0 && w.answer <= PART_CAPS.answer && sentences(answer) <= 2, `answer ${w.answer} words, ${sentences(answer)} sentence(s) (need 1–${PART_CAPS.answer} words, ≤ 2 sentences)`),
+    check('answer-first', named && !story, story ? `opens with a story or scene: “${story.slice(0, 60)}…”` : named ? 'the answer names the topic' : `the answer never names the topic (${subjectTerms(topic).slice(0, 3).join(', ')})`),
+    check('answer-caveats', !caveat, caveat ? `the answer carries a caveat (“${caveat}”): move it to Go deeper` : 'no caveats in the answer'),
+    check('example', w.example > 0 && w.example <= PART_CAPS.example, `example ${w.example} words (need 1–${PART_CAPS.example})`),
+    check('how', w.how > 0 && w.how <= PART_CAPS.how && visual + (diagram ? 1 : 0) >= 1, `how it works ${w.how} words (need ≤ ${PART_CAPS.how}) with ${visual ? 'a visual' : diagram ? 'a text diagram' : 'no visual or diagram'}`),
+    check('check', !!topic.check, topic.check ? 'one quick check' : 'no quick check'),
+    check('deeper', (topic.deeper || []).length <= 3 && !longDeeper.length, longDeeper.length ? `Go deeper over ${PART_CAPS.deeper} words: ${longDeeper.map(([t, n]) => `${t} (${n})`).join(', ')}` : `${(topic.deeper || []).length} Go deeper section(s)`),
+    check('words', w.total <= cap, `${w.total} words (cap ${cap} for ${topic.size}; split a topic that needs more)`),
+    check('running-example', !hits.length, hits.length ? `names the unit's running example (${hits.join(', ')}) outside a case-study unit` : caseStudy ? 'case-study unit: a running example is allowed' : 'no running example'),
+    check('skeleton', skeleton, skeleton ? 'parts derived from the lesson fields' : 'parts are not the skeleton derived from answer/example/how/check/deeper'),
+  ];
+}
+
+export function lessonReport(topic, ctx = {}) {
+  if (isV2(topic)) {
+    const beats = (topic.parts || []).flatMap((p) => p.beats);
+    const doubts = (topic.anticipated_doubts || []).filter((d) => beats.some((b) => b.id === d.beat)).length;
+    const glossary = new Set((topic.glossary || []).map((g) => g.term.toLowerCase()));
+    const unglossed = (topic.introduces || []).filter((t) => !glossary.has(t.toLowerCase()));
+    return [
+      ...v2Checks(topic, ctx),
+      check('doubts', doubts >= 2, `${doubts} anticipated doubt(s) (need ≥ 2)`),
+      check('glossary', !unglossed.length, unglossed.length ? `no glossary entry for ${unglossed.join(', ')}` : 'every introduced term glossed'),
+      check('recap', !!topic.recap?.pitfall, 'recap with a pitfall'),
+    ];
+  }
   const L = LESSON[topic.size];
   const beats = (topic.parts || []).flatMap((p) => p.beats);
   const blocks = blocksOf(topic);

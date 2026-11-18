@@ -12,6 +12,38 @@ python3 tools/check_topic.py topics/<id>.json   # exercises execute, references 
 
 ---
 
+## 0. Lesson style: the answer-first contract (v2)
+
+**This section supersedes the lesson ladder and the lesson minimums below (§2, §3 "Basics, Intermediate, Advanced" and "Per layer") for every Adhyayan lesson.** Items, interview questions, real-world material and accuracy rules (§4–§9) still apply. The live contract is `desk/.agents/skills/adhy-author/SKILL.md`; the gates are `lessonReport` / `v2Checks` in `app/core/stock.js` (G1).
+
+A lesson answers its title the way a good teacher answers a direct question.
+
+```jsonc
+{
+  "answer":  "DNS turns a name like google.com into the IP address computers use to connect.",   // ≤ 40 words, ≤ 2 sentences
+  "example": "You type google.com. Your computer asks a DNS resolver, gets 142.250.80.46 back, and connects.",   // ≤ 80 words, one real example
+  "how":     { "md": "1. … 2. … 3. …\n\n```text\nyou → resolver → root → .com → google's server\n```", "visual": null },  // ≤ 150 words + one visual or text diagram
+  "check":   { "id": "q-…", "kind": "mcq", "options": [ /* 3, each with why_md */ ] },              // one quick check
+  "deeper":  [{ "title": "Record types", "md": "…" }]                                                // ≤ 3 collapsed sections, ≤ 250 words each
+}
+```
+
+| Rule | Gate (G1 check id) |
+|---|---|
+| The answer is present, ≤ 40 words and ≤ 2 sentences | `answer` |
+| The answer names the topic and does not open with a story or scene | `answer-first` |
+| No caveats in the answer ("usually", "unless", "except", "generally", "can avoid", "in some cases", …): they go in Go deeper | `answer-caveats` |
+| Example ≤ 80 words; how it works ≤ 150 words with one visual or text diagram; one quick check; ≤ 3 Go deeper sections of ≤ 250 words | `example`, `how`, `check`, `deeper` |
+| Whole lesson (everything the learner can read, Go deeper included) ≤ 400 / 800 / 1,200 words for micro / standard / big. A topic that needs more is split | `words` |
+| No running-example name (the unit bench, e.g. "Stubwhistle") outside a case-study unit (`unit.case_study`). Items are held to the same rule | `running-example`, item G1 |
+| `parts` is the skeleton the Referee derives from these fields (one part, one beat `b-lesson` with every KC), never hand-written | `skeleton` |
+
+Style: plain sentences of about 12–18 words; define each term in the sentence where it first appears; one concrete, real example (`google.com`, a browser, a phone), never an invented company; an analogy only when it makes the idea easier; the guess-first question is optional and never a gate. Topic minutes (`est_min`, lesson plus exit ticket) follow the architect's v2 size table: micro 5–8, standard 6–12, big 12–16.
+
+The novice simulation reads only the answer first and must restate the topic in one sentence (`answer_clear`); then it reads the whole lesson as before.
+
+---
+
 ## 1. The file at a glance
 
 ```jsonc
@@ -48,7 +80,9 @@ A **stub** topic (`"status": "stub"`) needs only `id`, `title`, `summary_md`, `k
 
 ---
 
-## 2. What “ground-up” means
+## 2. What “ground-up” means (legacy Strata lessons)
+
+*Superseded for Adhyayan lessons by §0. The ladder below is how the migrated Strata topics were written; its rungs survive as optional tools (a worked example in `how`, a predict question in Go deeper), never as a mandatory per-beat structure.*
 
 The learner is smart and knows **nothing** about this topic. Every beat climbs the same ladder, and you may skip a rung only when the previous beat already stands on it.
 
@@ -71,6 +105,8 @@ Hard rules:
 - **Each layer builds on the one below** and refers back to it by name (“the identity from the Intermediate layer”).
 
 ## 3. Minimum depth per section
+
+The lesson rows (Basics, Intermediate, Advanced; Per layer; Per beat) are legacy Strata minimums; Adhyayan lessons follow §0 instead.
 
 | Section | Minimum | Notes |
 |---|---|---|
@@ -203,7 +239,7 @@ Doubts serve three jobs: they ground the live AI tutor (it sees them as context)
 
 - [ ] `check_topic.py` passes (solutions pass, starters fail, no dangling KC/misconception/glossary/source refs)
 - [ ] Ajv validation passes and every depth minimum is met (Notebook → Swarm contract)
-- [ ] Every beat follows the section 2 ladder. No undefined term appears before its definition
+- [ ] The lesson passes §0 (answer first, caps, no running example outside a case study). No undefined term appears before its definition
 - [ ] Every distractor has `why_md`, and most are tagged with a misconception
 - [ ] Every visual task fails in the initial state and passes after a deliberate manipulation
 - [ ] Every interview question has a `missed:` follow-up

@@ -1,0 +1,61 @@
+{
+  "note": "Shape exemplar only (another course). Copy the structure and the tone, never the subject matter.",
+  "topic": {
+    "answer": "**Cosine similarity** measures how closely two vectors point the same way. It is 1 when they point the same way, 0 when they are at right angles, and −1 when they point in opposite directions.",
+    "example": "Take a = (1, 2) and b = (2, 4). The vector b is a doubled copy of a, so the two point the same way and their cosine similarity is 1, even though b is twice as long. Now take c = (2, −1). It sits at a right angle to a, so their cosine similarity is 0.",
+    "how": {
+      "md": "Cosine similarity is the dot product divided by both lengths: cos = (a · b) / (|a| × |b|).\n\n1. Multiply matching coordinates and add the results. That sum is the **dot product**, a · b.\n2. Work out each vector's **length**: the square root of the sum of its squared coordinates.\n3. Divide the dot product by the two lengths multiplied together. This removes size, so only direction is left.\n\nFor a = (1, 2) and b = (2, 4): a · b = 1×2 + 2×4 = 10. The lengths are |a| = √5 and |b| = √20, so |a| × |b| = √100 = 10. That gives 10 / 10 = 1.\n\n```text\na = (1, 2)   ──►\nb = (2, 4)   ──────►      same direction  → cos = 1\nc = (2, −1)  at a right angle to a         → cos = 0\n```"
+    },
+    "check": {
+      "id": "q-cosine-right-angle",
+      "kind": "mcq",
+      "difficulty": 1,
+      "kcs": ["kc-cosine"],
+      "prompt_md": "What is the cosine similarity of (3, 0) and (0, 5)?",
+      "options": [
+        { "id": "a", "md": "0", "correct": true, "why_md": "Right. The dot product is 3×0 + 0×5 = 0, so the cosine is 0: the vectors are at a right angle." },
+        { "id": "b", "md": "0.6", "correct": false, "why_md": "That is 3 / 5, a ratio of lengths. Cosine compares directions, and these two vectors are at a right angle." },
+        { "id": "c", "md": "1", "correct": false, "why_md": "Cosine is 1 only when the vectors point the same way. One of these points along x and the other along y." }
+      ]
+    },
+    "deeper": [
+      { "title": "Why search uses cosine, not distance", "md": "Two texts on the same subject can produce vectors of different lengths, for example a short title and a long page. Distance would call them far apart because of the length gap. Cosine ignores length, so it still scores them as similar." },
+      { "title": "Normalised vectors: cosine is just the dot product", "md": "Many embedding models scale every vector to length 1. Then |a| × |b| = 1, so cosine similarity equals the dot product. Vector databases use this to skip the division." }
+    ],
+    "glossary": [
+      { "term": "cosine similarity", "md": "A score from −1 to 1 that says how closely two vectors point the same way: the dot product divided by both lengths." },
+      { "term": "dot product", "md": "Multiply matching coordinates of two vectors and add the results: (1, 2) · (2, 4) = 1×2 + 2×4 = 10." }
+    ],
+    "misconceptions": [
+      { "id": "mc-cosine-uses-length", "statement": "A longer vector gets a higher cosine similarity.", "tags": ["kc-cosine"] }
+    ],
+    "recap": { "formula": "cos = (a · b) / (|a| × |b|)", "pitfall": "Cosine ignores length: (1, 2) and (100, 200) score exactly 1." },
+    "anticipated_doubts": [
+      {
+        "id": "d-cosine-length", "beat": "b-lesson", "question": "Doesn't a longer vector mean the two are more similar?",
+        "match": ["longer vector", "length matter", "bigger vector"],
+        "answer_md": "No. Cosine divides by both lengths, so size cancels out. (1, 2) and (100, 200) point the same way and score exactly 1.",
+        "deeper_md": "Think of two arrows on a map. One is short and one is long, but both point north-east. Cosine asks only whether they point the same way, not how long they are.",
+        "bridge": { "kind": "contrast", "title": "Same direction, different length", "md": "(1, 2) has length √5 and (100, 200) has length √50,000. Their dot product is 500, and 500 / (√5 × √50,000) = 500 / 500 = 1.",
+          "verify": { "id": "q-br-cosine-length", "kind": "mcq", "difficulty": 1, "kcs": ["kc-cosine"], "prompt_md": "Which pair has the higher cosine similarity: (1, 1) and (2, 2), or (1, 1) and (50, 50)?", "options": [
+            { "id": "a", "md": "They are equal: both pairs score 1", "correct": true, "why_md": "Right. Each pair points the same way, so length does not matter." },
+            { "id": "b", "md": "(1, 1) and (50, 50)", "correct": false, "why_md": "The longer vector does not raise the score: cosine divides by length." }
+          ] } }
+      },
+      {
+        "id": "d-cosine-negative", "beat": "b-lesson", "question": "What does a negative cosine mean?",
+        "match": ["negative cosine", "minus one", "below zero"],
+        "answer_md": "The vectors point more away from each other than towards each other. −1 means exactly opposite directions.",
+        "deeper_md": "(1, 0) and (−1, 0) point opposite ways: the dot product is −1 and both lengths are 1, so the cosine is −1.",
+        "bridge": { "kind": "worked-example", "title": "Opposite arrows", "md": "a = (1, 2), d = (−1, −2). a · d = −1 − 4 = −5, and |a| × |d| = √5 × √5 = 5. So the cosine is −5 / 5 = −1.",
+          "verify": { "id": "q-br-cosine-negative", "kind": "mcq", "difficulty": 1, "kcs": ["kc-cosine"], "prompt_md": "What is the cosine similarity of (2, 0) and (−3, 0)?", "options": [
+            { "id": "a", "md": "−1", "correct": true, "why_md": "Right. They point in exactly opposite directions." },
+            { "id": "b", "md": "0", "correct": false, "why_md": "0 is a right angle. These vectors lie on the same line, pointing opposite ways." }
+          ] } }
+      }
+    ],
+    "depth_threads": [
+      { "id": "dt-cosine-angles", "kind": "math", "title": "Where the angle comes from: the law of cosines", "level": 2, "status": "stub" }
+    ]
+  }
+}

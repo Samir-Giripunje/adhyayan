@@ -4,13 +4,11 @@
   "unit_is": "one syllabus chapter",
   "set_share": 0.35,
   "lesson_shape": [
-    "predict",
-    "intuition",
-    "by-hand",
-    "visual",
-    "formal-or-code",
-    "misconception",
-    "check"
+    "answer",
+    "example",
+    "how-it-works",
+    "check",
+    "go-deeper"
   ],
   "practice_sources": [
     "ladder-stock",

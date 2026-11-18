@@ -44,6 +44,10 @@
       ],
       "additionalProperties": false
     },
+    "case_study": {
+      "type": "boolean",
+      "description": "True when the unit is itself a design case study. Only then may its bench run through the lessons; otherwise the bench serves the capstone, Lab and Field cases only."
+    },
     "concept_map": {
       "type": "string",
       "minLength": 1

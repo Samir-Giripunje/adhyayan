@@ -517,6 +517,22 @@ Not done here:
 - "Make my course" for an unknown goal cannot start the architect from the browser. Neither bridge has an endpoint for it, so the build page polls for the result and shows the command.
 - Hands-on time (the planner's floor) still appears as a Next step after the day's lesson.
 
+## Author contract v2 (DESIGN_V2 step 8, part 1)
+
+Easy topics had been made hard: lessons opened with a story ("A fan in Berlin types www.stubwhistle.example…"), defined the thing late, put caveats up front, and DNS ran 4,160 words. The author now writes the way a good teacher answers a direct question, and the gates enforce it.
+
+| Piece | What |
+|---|---|
+| Author output | `adhy-author` mode `lesson` returns `answer` (≤ 40 words, ≤ 2 sentences) → `example` (one real example, ≤ 80) → `how` (`{ md ≤ 150 words, visual? }`, plus one widget or a ```` ```text ```` diagram) → `check` (one question) → `deeper` (≤ 3 collapsed sections, ≤ 250 words each), with glossary, misconceptions, recap, 2–4 doubts and depth threads. No `parts`: the Referee derives them (`v2Parts`: one part, one beat `b-lesson` carrying every KC, beat minutes = `est_min` − the exit ticket), so the planner, evidence, tutor packet and bridges keep working unchanged. A lesson returned in the old beat format is rejected (`G1 format`). |
+| Style rules | Plain 12–18-word sentences, every term defined where it first appears, real names (`google.com`, a browser) instead of an invented company, an analogy only when it makes the idea easier, no caveats in the answer, no locked guess-first question. Shape exemplar: `framework/lesson-exemplar.json` (cosine similarity, another course's subject). |
+| Caps | Whole lesson, Go deeper included: micro ≤ 400, standard ≤ 800, big ≤ 1,200 words. Architect size table (and lint L10) now take the v2 minutes: micro 5–8, standard 6–12, big 12–16; L19 accepts either the v1 or the v2 norm, so existing skeletons lint as before. |
+| Running example | The unit bench is now the shared scenario for the capstone, Lab and Field cases only. A unit gets `case_study: true` (new optional schema field, set by the outline job) only when it is itself a design case study; only then does the bench reach the lesson and setter inputs. |
+| G1 lints (`v2Checks`, `app/core/stock.js`) | `answer` (present, ≤ 40 words, ≤ 2 sentences) · `answer-first` (names the topic, no story or scene opener) · `answer-caveats` (no "usually / unless / except / generally / can avoid / in some cases …") · `example` · `how` (≤ 150 words with a visual or diagram) · `check` · `deeper` · `words` (cap per size) · `running-example` (no bench name outside a case-study unit) · `skeleton` (parts = the derived skeleton). Items get the same running-example rule in the Referee (`G1 <item>: names the unit's running example`). `adhy validate`, the Referee's lesson gate and `finalizeTopic` all pass the unit context. |
+| Novice and critic | The novice first reads only the answer and returns `restated` + `answer_clear`; `false` sends the lesson back like an assumed term. The critic's content mode adds a lesson-style check (warn, blocking only when it leaves an item unanswerable). Critic and novice see v2 lessons in reading order (`lessonText`: Answer, Example, How it works, Quick check, Go deeper). |
+| Docs | `AUTHORING.md` §0 (the contract and its gate ids; §2–§3's ladder and lesson minimums marked legacy), the architect's unit mode (`bench` → shared scenario, `case_study`), setter (plain contexts), coach and tutor prompts ("the lesson's own example"), archetype `lesson_shape` → answer, example, how-it-works, check, go-deeper. |
+
+Tests: `lesson.test.js` +4 (the exemplar passes and derives its skeleton; each lint fails on a crafted lesson; v2 merge and reading-order text; bench items refused outside a case study), `worker.test.js` +1 (an old-format lesson is rejected through the real worker and fake CLI; an answer the novice cannot restate goes back to the author), `lint.test.js` +1 (v2 minutes). The fake CLI now returns answer-first lessons, so the step-10 walk runs the new contract end to end.
+
 ## Notes for the pace phase and step 12 (written at step 11)
 
 - **The planner, admission, evidence and FSRS modules are unchanged in steps 10–11.** The generator touches only `assemble`'s inputs: practice pools are filtered by quarantine in the view layer (`servableItems`), so the sim gate's inputs are unchanged. Re-run the gate after the pace phase, as before.

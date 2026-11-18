@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lessonLayout, finishEvents, lessonBeats, isV2 } from '../../app/core/lesson.js';
+import { lessonLayout, finishEvents, lessonBeats, isV2, v2Parts, lessonWords, benchNames, EXIT_MIN, PART_CAPS, WORD_CAPS } from '../../app/core/lesson.js';
+import { lessonReport } from '../../app/core/stock.js';
 import { readJson } from './course-fixtures.js';
 import { validator } from '../../tools/node.mjs';
 
@@ -42,4 +43,66 @@ test('finishing a lesson records every unread beat and each part once', () => {
   assert.equal(ev.filter(([t]) => t === 'lesson.beat').length, lessonBeats(dns).length - 1);
   assert.deepEqual(ev.filter(([t]) => t === 'study.encounter').map(([, e]) => e.part), dns.parts.map((p) => p.id));
   assert.deepEqual(finishEvents(dns, { beats: new Set(lessonBeats(dns).map((b) => b.id)), parts: new Set(dns.parts.map((p) => p.id)) }), []);
+});
+
+const exemplar = readJson('framework/lesson-exemplar.json').topic;
+const v2Topic = (over = {}) => {
+  const t = { schema: 'adhy.topic/2', id: 'emb-cos', version: 1, title: 'Cosine similarity', size: 'micro', est_min: 6, kcs: [{ id: 'kc-cosine', version: 1, statement: 'Cosine similarity is the dot product divided by both lengths.' }], introduces: ['cosine similarity', 'dot product'], ...exemplar, ...over };
+  return { ...t, parts: v2Parts(t) };
+};
+const failing = (t, ctx) => lessonReport(t, ctx).filter((c) => !c.ok).map((c) => c.id);
+
+test('author contract v2: the exemplar lesson passes every G1 check, and the engine skeleton is derived from its fields', () => {
+  const t = v2Topic();
+  assert.deepEqual(failing(t, { bench: ['Stubwhistle'] }), []);
+  const [p] = t.parts;
+  assert.equal(p.beats.length, 1);
+  assert.deepEqual(p.beats[0].kcs, ['kc-cosine'], 'one beat carries every KC');
+  assert.equal(p.beats[0].est_minutes, 6 - EXIT_MIN.micro, 'beat minutes = topic minutes − the exit ticket');
+  assert.deepEqual(p.beats[0].blocks.map((x) => x.block.type), ['prose', 'prose', 'prose', 'check', 'callout', 'callout']);
+  assert.deepEqual(p.beats[0].blocks.map((x) => x.id), [1, 2, 3, 4, 5, 6].map((i) => `blk-emb-cos-0${i}`));
+  const w = lessonWords(t);
+  assert.ok(w.answer <= PART_CAPS.answer && w.total <= WORD_CAPS.micro, JSON.stringify(w));
+});
+
+test('author contract v2 lints: answer length, story openers, caveats in the answer, word caps, a running example outside a case study, skeleton drift', () => {
+  const long = `Cosine similarity ${'measures direction '.repeat(20)}.`;
+  assert.deepEqual(failing(v2Topic({ answer: long })), ['answer']);
+  assert.deepEqual(failing(v2Topic({ answer: 'Imagine two arrows on a page. Cosine similarity says how closely they point the same way.' })), ['answer-first']);
+  assert.deepEqual(failing(v2Topic({ answer: 'It is a score from −1 to 1 for two vectors.' })), ['answer-first'], 'the answer must name the topic');
+  assert.deepEqual(failing(v2Topic({ answer: 'Cosine similarity measures how closely two vectors point the same way, unless one of them is zero.' })), ['answer-caveats']);
+  assert.deepEqual(failing(v2Topic({ answer: 'Cosine similarity usually measures direction.' })), ['answer-caveats']);
+  const padded = { title: 'Padding', md: 'word '.repeat(240) };
+  assert.deepEqual(failing(v2Topic({ deeper: [padded, padded] })), ['words'], 'micro cap 400 words, Go deeper included');
+  assert.deepEqual(failing(v2Topic({ size: 'standard', est_min: 8, deeper: [padded, padded] })), [], 'the same text fits a standard topic (800)');
+  assert.deepEqual(failing(v2Topic({ size: 'standard', est_min: 8, deeper: [{ title: 'Too long', md: 'word '.repeat(260) }] })), ['deeper']);
+  assert.deepEqual(failing(v2Topic({ example: 'At Stubwhistle, a fan compares two vectors.' }), { bench: ['Stubwhistle'] }), ['running-example']);
+  assert.deepEqual(failing(v2Topic({ example: 'At Stubwhistle, a fan compares two vectors.' }), { bench: ['Stubwhistle'], caseStudy: true }), [], 'a case-study unit may run its bench through the lesson');
+  assert.deepEqual(failing(v2Topic({ how: { md: 'Divide the dot product by both lengths.' } })), ['how'], 'how it works needs one visual or text diagram');
+  const drift = v2Topic();
+  assert.deepEqual(failing({ ...drift, answer: `${drift.answer} ` }), ['skeleton'], 'parts must be re-derived whenever the fields change');
+  assert.ok(lessonReport(v2Topic({ answer: long })).find((c) => c.id === 'answer').detail.includes('need 1–40 words'));
+});
+
+test('mergeLesson takes a v2 answer: derives parts, ignores returned parts, points every doubt at the lesson beat, and lessonText shows the reading order', async () => {
+  const { mergeLesson, lessonText } = await import('../../app/core/referee.js');
+  const stub = { ...Object.fromEntries(['schema', 'id', 'version', 'title', 'size', 'est_min', 'kcs', 'mode_hint', 'requires', 'suggests', 'confusable_with', 'introduces', 'uses', 'problem_ideas', 'sources'].map((k) => [k, dns[k]])), size: 'micro', est_min: 6, kcs: [dns.kcs[0]], status: 'stub' };
+  const out = { answer: 'DNS turns a name like google.com into the IP address computers use to connect.', example: 'You type google.com and get an address back.', how: { md: 'A resolver asks for you.\n\n```text\nyou -> resolver\n```' }, check: dns.parts[0].beats[0].blocks.find((x) => x.block.type === 'check').block.question, deeper: [{ title: 'Records', md: 'A, AAAA, CNAME, NS.' }], glossary: dns.glossary, misconceptions: dns.misconceptions, recap: dns.recap, anticipated_doubts: dns.anticipated_doubts.slice(0, 2), depth_threads: dns.depth_threads, parts: dns.parts };
+  const m = mergeLesson(stub, out, { job: 'lesson-x' });
+  assert.deepEqual(m.parts, v2Parts(m));
+  assert.ok(m.anticipated_doubts.every((d) => d.beat === 'b-lesson'));
+  assert.deepEqual(validator()('topic', m), []);
+  const text = lessonText(m, { answers: true });
+  assert.ok(['## Answer', '## Example', '## How it works', '## Quick check', '## Go deeper (collapsed): Records'].every((h, i, a) => text.indexOf(h) >= 0 && (i === 0 || text.indexOf(h) > text.indexOf(a[i - 1]))), text);
+  assert.match(text, /\(correct\)/);
+});
+
+test('items that name the unit bench are refused outside a case-study unit, and the bench name comes from the unit title', async () => {
+  const { benchFailures } = await import('../../tools/referee.mjs');
+  assert.deepEqual(benchNames({ bench: { title: 'Stubwhistle: a concert-ticket booking site' } }), ['Stubwhistle']);
+  assert.deepEqual(benchNames({ bench: { title: '25-article help centre' } }), [], 'a generic bench is not a name');
+  const item = { id: 'sd-dns/set-1', prompt_md: 'A fan opens www.stubwhistle.example…', options: [{ id: 'a', md: 'x' }] };
+  assert.equal(benchFailures([item], { bench: ['Stubwhistle'] }).length, 1);
+  assert.deepEqual(benchFailures([item], { bench: ['Stubwhistle'], caseStudy: true }), []);
+  assert.deepEqual(benchFailures([{ ...item, prompt_md: 'A browser opens example.com' }], { bench: ['Stubwhistle'] }), []);
 });

@@ -1,4 +1,5 @@
 import { gradeItem, leftRows } from './items.js';
+import { isV2, v2Parts, mdText, V2_FIELDS } from './lesson.js';
 
 const KEY_FIELDS = ['answer', 'solution_md', 'hints', 'derivation', 'common_wrong', 'rubric', 'mutants'];
 export const PREFIX = { set: 'set', exit: 'exit', transfer: 'transfer', placement: 'placement', forge: 'forge', check: 'check' };
@@ -107,16 +108,18 @@ export function renumberBlocks(topic) {
   return { ...topic, parts };
 }
 
-export const LESSON_FIELDS = ['parts', 'recap', 'glossary', 'misconceptions', 'anticipated_doubts', 'depth_threads'];
+export const LESSON_FIELDS = ['parts', 'recap', 'glossary', 'misconceptions', 'anticipated_doubts', 'depth_threads', ...V2_FIELDS];
 
 export function mergeLesson(stub, out, { job, exitTicket = [] }) {
   const keep = ['schema', 'id', 'version', 'title', 'size', 'est_min', 'kcs', 'mode_hint', 'requires', 'suggests', 'confusable_with', 'introduces', 'uses', 'problem_ideas', 'sources'];
+  const v2 = isV2(out);
   const t = {
-    ...Object.fromEntries(Object.entries(out).filter(([k]) => LESSON_FIELDS.includes(k))),
+    ...Object.fromEntries(Object.entries(out).filter(([k]) => LESSON_FIELDS.includes(k) && (v2 ? k !== 'parts' : !V2_FIELDS.includes(k)))),
     ...Object.fromEntries(keep.filter((k) => stub[k] !== undefined).map((k) => [k, stub[k]])),
     mode: stub.mode_hint, exit_ticket: exitTicket, status: 'drafted', provenance: { origin: 'generated', job },
   };
   t.depth_threads = (t.depth_threads || []).map((d, i) => ({ ...d, id: d.id || `dt-${stub.id}-${i + 1}`, status: d.status || 'stub' }));
+  if (v2) return { ...t, parts: v2Parts(t), anticipated_doubts: (t.anticipated_doubts || []).map((d) => ({ ...d, beat: v2Parts(t)[0].beats[0].id })) };
   return renumberBlocks(t);
 }
 
@@ -172,7 +175,21 @@ export function dedupe(fresh, existing = [], { threshold = 0.85, famous = [] } =
   return issues;
 }
 
+function questionText(q, answers) {
+  return `${q.prompt_md}${(q.options || []).length ? `\n${q.options.map((o) => `- ${o.id}) ${o.md}${answers ? ` ${o.correct ? '(correct)' : ''} ${o.why_md || ''}` : ''}`).join('\n')}` : ''}`;
+}
+
+function v2Text(t, { answers }) {
+  const v = t.how?.visual;
+  return [`# ${t.title}`, `\n## Answer\n${mdText(t.answer)}`, t.example && `\n## Example\n${mdText(t.example)}`,
+    t.how && `\n## How it works\n${mdText(t.how.md)}${v ? `\n[visual: ${v.widget}] ${mdText(v.goal_md)} (${v.alt})` : ''}`,
+    t.check && `\n## Quick check\n[check] ${questionText(t.check, answers)}`,
+    ...(t.deeper || []).map((d) => `\n## Go deeper (collapsed): ${d.title}\n${mdText(d.md)}`),
+    t.recap && `\n**Recap** ${[t.recap.formula, t.recap.template, t.recap.pitfall].filter(Boolean).join(' · ')}`].filter(Boolean).join('\n');
+}
+
 export function lessonText(topic, { answers = false } = {}) {
+  if (isV2(topic)) return v2Text(topic, { answers });
   const lines = [`# ${topic.title}`];
   for (const p of topic.parts || []) {
     lines.push(`\n## ${p.title}`);
@@ -181,7 +198,7 @@ export function lessonText(topic, { answers = false } = {}) {
       for (const { block: x } of b.blocks) {
         switch (x.type) {
           case 'prose': case 'callout': case 'rewind': lines.push(`${x.title ? `**${x.title}** ` : ''}${x.md}`); break;
-          case 'predict': case 'check': lines.push(`[${x.type}] ${x.question.prompt_md}${(x.question.options || []).length ? `\n${x.question.options.map((o) => `- ${o.id}) ${o.md}${answers ? ` ${o.correct ? '(correct)' : ''} ${o.why_md || ''}` : ''}`).join('\n')}` : ''}`); break;
+          case 'predict': case 'check': lines.push(`[${x.type}] ${questionText(x.question, answers)}`); break;
           case 'worked_example': lines.push(`**Worked example: ${x.title}** ${x.problem_md}\n${(x.steps || []).map((s, i) => `${i + 1}. ${typeof s === 'string' ? s : s.md || s.text || JSON.stringify(s)}`).join('\n')}\nAnswer: ${x.answer_md}`); break;
           case 'math': lines.push(`$${x.tex}$ ${x.explain_md}`); break;
           case 'code': lines.push(`\`\`\`${x.lang}\n${x.code}\n\`\`\``); break;

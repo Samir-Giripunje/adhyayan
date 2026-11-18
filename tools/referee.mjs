@@ -3,11 +3,12 @@ import { join } from 'node:path';
 import { at, readJson, writeJson, sha256, validator } from './node.mjs';
 import { loadJob, loadJobs, saveState, readOut, writeStaged, readStaged, changedInputs, enqueue, writeQueue, readInputs } from './desk.mjs';
 import { pythonJobs, judge, runPython } from './stock-check.mjs';
-import { readTopic, readItems, readSealed, readPlacement, readHeldOut, readVerify, courseContext, lessonInputs } from './inputs.mjs';
+import { readTopic, readItems, readSealed, readPlacement, readHeldOut, readVerify, courseContext, lessonInputs, lessonCtx } from './inputs.mjs';
 import { accept, reject, submit, validating, stale, unbindable } from '../app/core/jobs.js';
 import { refreshInputs } from './stock.mjs';
-import { assignIds, normaliseItem, mergeLesson, refIssues, compareSolver, dedupe, lessonText, stripNulls, focusErrors } from '../app/core/referee.js';
+import { assignIds, normaliseItem, mergeLesson, refIssues, compareSolver, dedupe, lessonText, stripNulls, focusErrors, itemText } from '../app/core/referee.js';
 import { stockReport, lessonReport } from '../app/core/stock.js';
+import { isV2, benchHits } from '../app/core/lesson.js';
 import { checkVisual } from '../app/core/vstate.js';
 import { parseFlowchart } from '../app/core/mermaid.js';
 import { unitComplete } from '../app/core/stockplan.js';
@@ -57,7 +58,12 @@ function refsOf(topicId) {
   return refs;
 }
 
-function itemGates(topic, items, { heldOut = {}, others = [], checks = [], pool = items, sealed = {} }) {
+export function benchFailures(items, ctx) {
+  if (!ctx?.bench?.length || ctx.caseStudy) return [];
+  return items.flatMap((x) => benchHits(`${itemText(x)} ${x.solution_md || ''}`, ctx.bench).map((n) => `G1 ${x.id}: names the unit's running example (${n}) outside a case-study unit; use a plain real-world context`));
+}
+
+function itemGates(topic, items, { heldOut = {}, others = [], checks = [], pool = items, sealed = {}, ctx = null }) {
   const p = profiles();
   const failures = validator()('items', items).map((e) => `G0 schema ${e}`);
   for (const x of items) if (!p.kinds[x.kind]?.renderer) failures.push(`G0 ${x.id}: kind ${x.kind} has no registered renderer (L23)`);
@@ -66,6 +72,7 @@ function itemGates(topic, items, { heldOut = {}, others = [], checks = [], pool 
   if (checks.length) failures.push(...g1(stockReport(topic, pool, sealed, p), checks));
   failures.push(...g2(items, heldOut).map((m) => `G2 ${m}`));
   failures.push(...dedupe(items, others, { famous: famous() }).map((m) => `G5 ${m}`));
+  failures.push(...benchFailures(items, ctx));
   return failures;
 }
 
@@ -83,7 +90,7 @@ function extraItems(job, out, { forge }) {
   const existing = readItems(t);
   const raw = (out.items || []).map((x) => ({ ...x, use: 'set', seal: 'public', forge }));
   const { items } = prepareItems(raw, { topic: t, job: job.spec.id, existing: existing.map((x) => x.id) });
-  const failures = itemGates({ ...topic, exit_ticket: [] }, items, { others: [...existing, ...Object.values(readSealed(t)).flat()] });
+  const failures = itemGates({ ...topic, exit_ticket: [] }, items, { others: [...existing, ...Object.values(readSealed(t)).flat()], ctx: lessonCtx(t, job.spec.course) });
   const req = ins(job).request || {};
   if (req.levels) for (const x of items) if (!req.levels.includes(x.level)) failures.push(`G1 ${x.id}: level L${x.level}, but the learner asked for L${req.levels.join('/')}`);
   const want = req.count;
@@ -96,11 +103,12 @@ export const HANDLERS = {
     const t = job.spec.topic;
     const cur = readTopic(t);
     const merged = mergeLesson(cur, out.topic || {}, { job: job.spec.id, exitTicket: cur.status === 'stub' ? [] : cur.exit_ticket || [] });
+    if (!isV2(out.topic || {})) return { failures: ['G1 format: return the answer-first lesson (answer, example, how, check, deeper, plus glossary, misconceptions, recap, anticipated_doubts, depth_threads); the Referee derives parts'] };
     const failures = validator()('topic', merged).map((e) => `G0 schema ${e}`);
     if (cur.status !== 'stub' && lessonSha(merged) === lessonSha(cur)) failures.push('G4 revision: the lesson came back unchanged; apply every note');
     if (!failures.length) {
       failures.push(...refIssues(merged, cur.status === 'stub' ? [] : readItems(t)).filter((m) => !m.startsWith('exit_ticket')).map((m) => `G0 ref ${m}`));
-      failures.push(...lessonReport(merged).filter((c) => !c.ok).map((c) => `G1 ${c.id}: ${c.detail}`));
+      failures.push(...lessonReport(merged, lessonCtx(t, job.spec.course)).filter((c) => !c.ok).map((c) => `G1 ${c.id}: ${c.detail}`));
       for (const v of merged.parts.flatMap((p) => p.beats.flatMap((b) => b.blocks.filter((x) => x.block.type === 'visual').map((x) => x.block)))) failures.push(...checkVisual(v).map((m) => `G6 ${m}`));
     }
     if (failures.length) return { failures };
@@ -115,7 +123,7 @@ export const HANDLERS = {
     const { items, map, held } = prepareItems(raw, { topic: t, job: job.spec.id, existing: [], heldOut: out.held_out });
     const exit = exitRaw.map((id) => map[id]).filter(Boolean);
     const sealedNow = Object.values(readSealed(t)).flat();
-    const failures = itemGates({ ...topic, exit_ticket: exit }, items, { heldOut: held, checks: ['practice', 'kinds', 'exit', 'ids', 'items'], others: sealedNow });
+    const failures = itemGates({ ...topic, exit_ticket: exit }, items, { heldOut: held, checks: ['practice', 'kinds', 'exit', 'ids', 'items'], others: sealedNow, ctx: lessonCtx(t, job.spec.course) });
     return failures.length ? { failures } : { stage: { 'items.json': items, 'exit.json': exit, 'held-out.json': held } };
   },
 
@@ -126,7 +134,7 @@ export const HANDLERS = {
     const raw = [...(out.A || []).map((x) => ({ ...x, form: 'A' })), ...(out.B || []).map((x) => ({ ...x, form: 'B' }))].map((x) => ({ ...x, use: x.kind === 'code' ? 'lab-check' : 'test', seal: 'sealed' }));
     const { items, held } = prepareItems(raw, { topic: t, job: job.spec.id, existing: [...practice.items, ...Object.values(readSealed(t)).flat()].map((x) => x.id), heldOut: out.held_out });
     const sealed = { A: items.filter((x) => x.form === 'A'), B: items.filter((x) => x.form === 'B') };
-    const failures = itemGates({ ...topic, exit_ticket: practice.exit }, items, { heldOut: held, checks: ['form-A', 'form-B', 'forms-disjoint', 'families', 'lab-check'], pool: practice.items, sealed, others: practice.items });
+    const failures = itemGates({ ...topic, exit_ticket: practice.exit }, items, { heldOut: held, checks: ['form-A', 'form-B', 'forms-disjoint', 'families', 'lab-check'], pool: practice.items, sealed, others: practice.items, ctx: lessonCtx(t, job.spec.course) });
     return failures.length ? { failures } : { stage: { 'A.json': sealed.A, 'B.json': sealed.B, 'held-out.json': held } };
   },
 
@@ -136,7 +144,7 @@ export const HANDLERS = {
     const all = [...readItems(t), ...Object.values(readSealed(t)).flat()];
     const raw = (out.items || []).map((x) => ({ ...x, use: 'transfer', seal: 'sealed' }));
     const { items, held } = prepareItems(raw, { topic: t, job: job.spec.id, existing: all.map((x) => x.id), heldOut: out.held_out });
-    const failures = itemGates(topic, items, { heldOut: held, checks: ['transfer'], pool: readItems(t), sealed: { ...readSealed(t), transfer: items }, others: all });
+    const failures = itemGates(topic, items, { heldOut: held, checks: ['transfer'], pool: readItems(t), sealed: { ...readSealed(t), transfer: items }, others: all, ctx: lessonCtx(t, job.spec.course) });
     return failures.length ? { failures } : { stage: { 'transfer.json': items, 'held-out.json': held } };
   },
 
@@ -178,7 +186,7 @@ export const HANDLERS = {
   outline(job, out) {
     const { unit: unitOf } = courseContext(job.spec.course);
     const u = unitOf(job.spec.unit);
-    const unit = { ...u, outcome: out.outcome, bench: out.bench, concept_map: out.concept_map, capstone: out.capstone, confusables: out.confusables || [], status: 'drafted' };
+    const unit = { ...u, outcome: out.outcome, bench: out.bench, case_study: !!out.case_study, concept_map: out.concept_map, capstone: out.capstone, confusables: out.confusables || [], status: 'drafted' };
     const failures = validator()('unit', unit).map((e) => `G0 schema ${e}`);
     const must = u.topics.filter((x) => x.tier === 'must').map((x) => x.id);
     const uses = new Set(unit.capstone?.uses || []);
@@ -260,7 +268,8 @@ export const HANDLERS = {
     const topic = readTopic(job.spec.topic);
     const known = new Set([...(topic.glossary || []).map((g) => g.term.toLowerCase()), ...(i.known || []).map((x) => x.toLowerCase())]);
     const blocking = (out.assumed || []).filter((a) => a.severity === 'blocking' && !known.has(String(a.term).toLowerCase()));
-    return { verdict: { blocking, wrong: compareSolver(i.exit_full, out.answers || []).disagree, minor: (out.assumed || []).length - blocking.length, lesson: i.lesson_sha } };
+    const unclear = out.answer_clear === false ? [{ term: 'the answer', where: 'Answer', why: `after reading only the answer, the novice could not say what the topic is (restated: “${String(out.restated || '').slice(0, 200)}”)`, severity: 'blocking' }] : [];
+    return { verdict: { blocking: [...unclear, ...blocking], wrong: compareSolver(i.exit_full, out.answers || []).disagree, minor: (out.assumed || []).length - blocking.length, lesson: i.lesson_sha } };
   },
 
   review(job, out) {
@@ -424,7 +433,8 @@ function reviseLesson(t, courseId, notes, { now, log, gate }) {
   if (verifyRound(t, 'lesson') >= MAX_ROUNDS) { writeVerify(t, { gap: [...(readVerify(t).gap || []), `${gate}: still failing after ${MAX_ROUNDS} lesson revisions`] }); log(`■ ${t}: lesson gap after ${MAX_ROUNDS} revisions (${gate})`); return; }
   bumpVerifyRound(t, 'lesson');
   const topic = readTopic(t);
-  const j = enqueue({ kind: 'lesson', course: courseId, topic: t, priority: 1, now, inputs: { inputs: { ...lessonInputs(t, courseId), revise: { lesson: { parts: topic.parts, glossary: topic.glossary, recap: topic.recap, misconceptions: topic.misconceptions, anticipated_doubts: topic.anticipated_doubts, depth_threads: topic.depth_threads }, notes } } }, bind: { topic: `atlas/topics/${t}/topic.json` } });
+  const body = isV2(topic) ? { answer: topic.answer, example: topic.example, how: topic.how, check: topic.check, deeper: topic.deeper } : { parts: topic.parts };
+  const j = enqueue({ kind: 'lesson', course: courseId, topic: t, priority: 1, now, inputs: { inputs: { ...lessonInputs(t, courseId), revise: { lesson: { ...body, glossary: topic.glossary, recap: topic.recap, misconceptions: topic.misconceptions, anticipated_doubts: topic.anticipated_doubts, depth_threads: topic.depth_threads }, notes } } }, bind: { topic: `atlas/topics/${t}/topic.json` } });
   log(`↻ ${t}: lesson revision ${j.spec.id} queued after ${gate}`);
 }
 
@@ -479,7 +489,7 @@ export function finalizeTopic(t, courseId) {
   if (!items.some((x) => x.use === 'set') || !(sealed.A || []).length) return null;
   if (!v.novice?.ok || v.novice.lesson !== lessonSha(topic)) return null;
   if (!v.review?.ok || v.review.content !== contentSha(t)) return null;
-  if ([...stockReport(topic, items, sealed, profiles()), ...lessonReport(topic)].some((c) => !c.ok)) return null;
+  if ([...stockReport(topic, items, sealed, profiles()), ...lessonReport(topic, lessonCtx(t, courseId))].some((c) => !c.ok)) return null;
   writeJson(join(tdir(t), 'topic.json'), { ...topic, status: 'stocked' });
   const u = courseContext(courseId).course.placements[t]?.unit;
   const fu = u ? finalizeUnit(courseId, u) : null;

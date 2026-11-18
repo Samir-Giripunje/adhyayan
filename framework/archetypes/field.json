@@ -1,16 +1,14 @@
 {
   "schema": "adhy.archetype/1",
   "id": "field",
-  "unit_is": "3–8 topics around one bench; a stage is one capability",
+  "unit_is": "3–8 topics around one theme; a shared bench only for the capstone and Field cases; a stage is one capability",
   "set_share": 0.25,
   "lesson_shape": [
-    "predict",
-    "intuition",
-    "by-hand",
-    "visual",
-    "formal-or-code",
-    "misconception",
-    "check"
+    "answer",
+    "example",
+    "how-it-works",
+    "check",
+    "go-deeper"
   ],
   "practice_sources": [
     "ladder-stock",

@@ -185,6 +185,19 @@ test('G4 novice: an assumed term sends the lesson back with the note; after 2 re
   assert.match(readFileSync(join(root, 'desk', 'jobs', rev.id, 'inputs', 'inputs.json'), 'utf8'), /quantum flux/, 'the author sees the novice notes');
 });
 
+test('author contract v2: a lesson in the old beat format is rejected (G1 format); an answer the novice cannot restate goes back to the author', () => {
+  const legacy = makeRoot({ stubTopics: ['emb-keyword-gap'], stubUnit: false });
+  signal(legacy, { scope: U1 });
+  const r = adhy(legacy, ['worker', '--course', COURSE, '--port', '0', '--max-jobs', '1'], { FAKE_LEGACY_LESSON: '1' });
+  assert.match(r.stdout, /G1 format: return the answer-first lesson/, r.stdout);
+  assert.equal(readRoot(legacy, 'atlas', 'topics', 'emb-keyword-gap', 'topic.json').status, 'stub', 'nothing integrated');
+  const root = makeRoot({ stubTopics: ['emb-keyword-gap'], stubUnit: false });
+  signal(root, { scope: U1 });
+  const u = adhy(root, ['worker', '--course', COURSE, '--port', '0'], { FAKE_NOVICE_UNCLEAR: '1' });
+  assert.match(u.stdout, /lesson revision lesson-emb-keyword-gap-r2 queued after G4 novice/, u.stdout);
+  assert.match(readRoot(root, 'atlas', 'topics', 'emb-keyword-gap', 'verify.json').novice.notes[0], /after reading only the answer, the novice could not say what the topic is/);
+});
+
 test('critic KC fixes reach the author first: kcfix bumps the KC version and marks the fix applied', () => {
   const root = makeRoot({ stubTopics: ['emb-keyword-gap'], stubUnit: false });
   writeFileSync(join(root, 'courses', COURSE, 'author-fixes.json'), JSON.stringify({ schema: 'adhy.author-fixes/1', fixes: [{ finding: 'f1', severity: 'blocking', topic: 'emb-keyword-gap', kc: readRoot(root, 'atlas', 'topics', 'emb-keyword-gap', 'topic.json').kcs[0].id, claim: 'x', fix: 'y', applied: false }] }));

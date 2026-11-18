@@ -1,9 +1,10 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { at, code, readJson } from './node.mjs';
-import { QUOTA, LESSON, sizeKey } from '../app/core/stock.js';
+import { QUOTA, sizeKey } from '../app/core/stock.js';
 import { contractItems } from '../app/core/contracts.js';
 import { lessonText, stripKeys } from '../app/core/referee.js';
+import { benchNames, WORD_CAPS, PART_CAPS } from '../app/core/lesson.js';
 
 const tdir = (t) => at('atlas', 'topics', t);
 export const readTopic = (t) => (existsSync(join(tdir(t), 'topic.json')) ? readJson(join(tdir(t), 'topic.json')) : null);
@@ -24,15 +25,7 @@ export function exemplars() {
   const src = ['emb-keyword-gap', 'emb-features', 'emb-cosine', 'emb-model', 'emb-search'];
   const pool = src.flatMap((t) => [...readJsonCode(t, 'items.json'), ...readJsonCode(t, 'sealed/A.json')]);
   const items = EXEMPLAR_KINDS.map((k) => pool.find((x) => x.kind === k)).filter(Boolean).map(({ est_seconds, provenance, origin, ...x }) => x);
-  const f = readJsonCode('emb-features', 'topic.json');
-  const beat = f.parts[0].beats[0];
-  const lesson = {
-    note: 'Shape exemplar only (another course). Copy the structure, never the subject matter.',
-    beat: { ...beat, blocks: beat.blocks.slice(0, 9) },
-    misconceptions: f.misconceptions.slice(0, 1), glossary: f.glossary.slice(0, 2), recap: f.recap,
-    anticipated_doubts: f.anticipated_doubts.filter((d) => d.beat === beat.id).slice(0, 2), depth_threads: f.depth_threads.slice(0, 2),
-  };
-  exemplarCache = { items, lesson };
+  exemplarCache = { items };
   return exemplarCache;
 }
 function readJsonCode(t, f) {
@@ -75,21 +68,34 @@ function earlierTerms(topicId, ctx) {
   };
 }
 
-const unitBrief = (u) => (u ? { id: u.id, title: u.title, outcome: u.outcome || null, bench: u.bench || null, capstone: u.capstone?.prompt_md || null } : null);
+const unitBrief = (u, { lesson = false } = {}) => (u ? {
+  id: u.id, title: u.title, outcome: u.outcome || null, case_study: !!u.case_study,
+  ...(!lesson || u.case_study ? { bench: u.bench || null } : {}), ...(!lesson ? { capstone: u.capstone?.prompt_md || null } : {}),
+} : null);
+
+export function lessonCtx(topicId, courseId) {
+  if (!courseId) return {};
+  const ctx = courseContext(courseId);
+  const u = ctx.unit(ctx.unitOf(topicId));
+  return { bench: benchNames(u), caseStudy: !!u?.case_study };
+}
+
+export const lessonExemplar = () => readJson(code('framework', 'lesson-exemplar.json'));
 
 export function lessonInputs(topicId, courseId, { fixes = [], previous = null } = {}) {
   const ctx = courseContext(courseId);
   const stub = readTopic(topicId);
-  const L = LESSON[stub.size];
+  const u = ctx.unit(ctx.unitOf(topicId));
   return {
     stub: { ...stub, status: undefined },
     course: { id: ctx.course.id, title: ctx.course.title, target: ctx.course.goal.target, depth: ctx.course.goal.depth, outcomes: ctx.course.outcomes.map((o) => `${o.id}: ${o.text}`) },
-    unit: unitBrief(ctx.unit(ctx.unitOf(topicId))),
+    unit: unitBrief(u, { lesson: true }),
     prerequisites: prereqs(stub, ctx),
     ...earlierTerms(topicId, ctx),
-    size_rules: { size: stub.size, parts: L.parts, beats: L.beats, checks_in_beats: L.checks, standard_or_big: stub.size !== 'micro' },
+    size_rules: { size: stub.size, words_max: WORD_CAPS[stub.size], answer_words_max: PART_CAPS.answer, example_words_max: PART_CAPS.example, how_words_max: PART_CAPS.how, deeper_max: 3, deeper_words_max: PART_CAPS.deeper },
+    running_example: u?.case_study ? 'case-study unit: the unit bench may run through the lesson, after the answer' : `no running example: do not name ${benchNames(u).join(', ') || "the unit's bench"}; pick the simplest real example (a browser, google.com, a phone)`,
     fixes,
-    exemplar: exemplars().lesson,
+    exemplar: lessonExemplar(),
     ...(previous ? { previous_attempt: previous } : {}),
   };
 }
@@ -103,7 +109,7 @@ export function stockInputs(topicId, courseId) {
   const ctx = courseContext(courseId);
   const q = QUOTA[sizeKey(t)];
   return {
-    topic: topicDigest(t), lesson: lessonText(t), unit: unitBrief(ctx.unit(ctx.unitOf(topicId))),
+    topic: topicDigest(t), lesson: lessonText(t), unit: unitBrief(ctx.unit(ctx.unitOf(topicId)), { lesson: true }),
     quotas: { practice_L1_L2_L3: q.practice, exit_ticket: q.exit, kinds_in_practice_min: 4, ids: `${topicId}/set-<n> and ${topicId}/exit-<n> (the Referee renumbers)` },
     exemplars: exemplars().items,
   };

@@ -42,12 +42,14 @@ Output: an Architect stage pass (`stage`, `sections`, `topics`, `groups`).
 - `title`: a learner-facing title, ≤ 60 characters.
 - **Size, KCs and minutes must agree** (lint L10, warn L19):
 
-  | size | KCs | est_min | sweet spot |
-  |---|---|---|---|
-  | `micro` | 1 | 5–12 | 10 |
-  | `standard` | 2 | 15–25 | 20 |
-  | `standard` | 3 | 23–30 | 28 |
-  | `big` | 4 | 31–40 | 38 |
+  | size | KCs | est_min | sweet spot | lesson words |
+  |---|---|---|---|---|
+  | `micro` | 1 | 5–8 | 6 | ≤ 400 |
+  | `standard` | 2 | 6–10 | 8 | ≤ 800 |
+  | `standard` | 3 | 8–12 | 10 | ≤ 800 |
+  | `big` | 4 | 12–16 | 14 | ≤ 1,200 |
+
+  `est_min` is the answer-first lesson plus its exit ticket (practice sets are scheduled separately). An idea that needs more than a big topic's words is two topics: split it (name → address, then records and caching, then routing).
 
 - `kcs`: 1–4 `{ id, statement }`; `id` = `kc-<slug>`, unique across the course. Statements are precise, testable, and factually correct; no two KCs in the course say the same thing.
 - `section`: the unit hint. A section is a contiguous run of 3–8 topics around one theme (a future unit), ≤ 25 KCs. Topics of one section appear contiguously in `topics[]`. A stage has 1–6 sections.
@@ -81,12 +83,13 @@ Input: your previous stage pass, the lint failures and critic findings that targ
 
 ---
 
-## Mode `unit` (unit outline, pipeline step 7) → `{ outcome, bench, concept_map, capstone, confusables }`
+## Mode `unit` (unit outline, pipeline step 7) → `{ outcome, bench, case_study, concept_map, capstone, confusables }`
 
 Inputs: the course (goal, target, depth, outcomes), the stage, the unit's compiled topics in order (title, tier, KCs, requires, introduces) and earlier units' benches.
 
 - `outcome`: one sentence, a verb plus something observable the learner can do after the unit.
-- `bench`: `{ id: <slug>, title, description }`: the **running example** every lesson in the unit is written around: one concrete, realistic system small enough to reason about by hand (name its parts, its scale and the numbers lessons will use). It must make every topic in the unit natural to teach.
+- `bench`: `{ id: <slug>, title, description }`: the **shared scenario** for the unit's capstone, Lab and Field cases: one concrete, realistic system small enough to reason about by hand (name its parts, its scale and the numbers the capstone uses). Lessons do not use it: each lesson picks its own simplest real example.
+- `case_study`: `true` only when the unit is itself a design case study (design a URL shortener, a chat app). Then, and only then, the bench may run through the unit's lessons as their example.
 - `concept_map`: a Mermaid flowchart (`flowchart TD`), one node per unit topic with the topic id as the node id and a quoted label (`sd-dns["DNS: names to addresses"]`), `-->` for prerequisite edges, `-.->` for "helps with" links. Only nodes, edges and edge labels; no subgraphs or styles.
 - `capstone`: `{ prompt_md, uses: [topic ids] }`: one task that pulls the unit together on the bench; `uses` must include **at least 60% of the unit's must topics** (L4).
 - `confusables`: pairs of topic ids in this unit that learners mix up (they drive interleaving); may be empty.

@@ -13,6 +13,7 @@ import { architect, fetchText, outputValidator } from './architect.mjs';
 import { makeAgent, probe } from './agent.mjs';
 import { checkTopicDir, loadTopicDir } from './stock-check.mjs';
 import { stockReport, lessonReport, kindCoverage } from '../app/core/stock.js';
+import { benchNames } from '../app/core/lesson.js';
 import { jobCmd, stockCmd, workerCmd, gapCmd } from './jobcli.mjs';
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -28,7 +29,8 @@ function validate() {
   const blockers = blocking(results);
   const schemaErrors = schema.filter((s) => s.errors.length);
   const stocked = phases.includes('T') ? Object.values(bundle.topics).filter((t) => t.status === 'stocked') : [];
-  const g1 = stocked.map((t) => ({ topic: t.id, checks: [...stockReport(t, bundle.items[t.id] || [], bundle.sealed[t.id] || {}, bundle.profiles), ...lessonReport(t)] }));
+  const unitOf = (t) => bundle.units[bundle.course.placements[t.id]?.unit];
+  const g1 = stocked.map((t) => ({ topic: t.id, checks: [...stockReport(t, bundle.items[t.id] || [], bundle.sealed[t.id] || {}, bundle.profiles), ...lessonReport(t, { bench: benchNames(unitOf(t)), caseStudy: !!unitOf(t)?.case_study })] }));
   const g1Failures = g1.flatMap((g) => g.checks.filter((c) => !c.ok).map((c) => `${g.topic} ${c.id}: ${c.detail}`));
   const kinds = kindCoverage(Object.fromEntries(stocked.map((t) => [t.id, [...(bundle.items[t.id] || []), ...Object.values(bundle.sealed[t.id] || {}).flat()]])));
   if (has('json')) {

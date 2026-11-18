@@ -116,3 +116,14 @@ test('a micro code topic fails L10 [Sol]', () => {
   assert.equal(r.result, 'fail');
   assert.match(r.failures.map((f) => f.message).join(' '), /code mode on a micro topic/);
 });
+
+test('answer-first minutes: L10 accepts the v2 size norms (standard 6–12 min) and L19 accepts either norm', () => {
+  const b = golden();
+  const t = topic(b, 'emb-model');
+  t.est_min = t.kcs.length === 3 ? 10 : 8;
+  const r = lint(b, { phases: ['S'] });
+  assert.equal(r.find((x) => x.id === 'L10').result, 'pass', JSON.stringify(r.find((x) => x.id === 'L10').failures));
+  assert.equal(r.find((x) => x.id === 'L19').result, 'pass');
+  t.est_min = 4;
+  assert.equal(lint(b, { phases: ['S'] }).find((x) => x.id === 'L10').result, 'fail', 'below every norm');
+});

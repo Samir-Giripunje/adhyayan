@@ -1,4 +1,5 @@
 import { contractItems, addCounts, unitPapers } from './contracts.js';
+import { isV2, V2_MINUTES } from './lesson.js';
 
 export const SCHEMA_BASE = 'https://adhyayan.local/schemas/';
 export const SCHEMA_NAMES = ['defs', 'course', 'architect', 'unit', 'topic', 'item', 'items', 'blueprint', 'set', 'event', 'analysis', 'sheet', 'job', 'admission',
@@ -24,7 +25,7 @@ export const LINTS = {
   L16: ['U', 'block', 'two disjoint unit-test forms satisfy every contract'],
   L17: ['S', 'block', 'single-child levels collapse'],
   L18: ['T', 'block', 'bridge anchors reference existing block ids'],
-  L19: ['S', 'warn', 'est_min within ±25% of its size norm'],
+  L19: ['S', 'warn', 'est_min within ±25% of its size norm (v1 lessons or v2 answer-first lessons)'],
   L20: ['S', 'warn', '≥ 2 independent sources (3 for field scope)'],
   L21: ['S', 'block', 'every claimed route topic has an audit slot'],
   L22: ['U', 'warn', 'full-contract unit paper ≤ 60 planned minutes'],
@@ -42,7 +43,8 @@ export function createValidator(Ajv, schemas, strataSchema) {
   };
 }
 
-const SIZE_RULE = { micro: { kcs: [1, 1], min: [5, 12] }, standard: { kcs: [2, 3], min: [13, 30] }, big: { kcs: [4, 4], min: [31, 40] } };
+const SIZE_RULE = { micro: { kcs: [1, 1], min: [5, 12] }, standard: { kcs: [2, 3], min: [V2_MINUTES.standard[0], 30] }, big: { kcs: [4, 4], min: [V2_MINUTES.big[0], 40] } };
+const V2_NORM = { 1: 6, 2: 8, 3: 10, 4: 14 };
 const lower = (s) => s.trim().toLowerCase();
 
 export function courseModel(bundle) {
@@ -234,8 +236,8 @@ const phaseS = {
     const f = [];
     for (const id of m.order) {
       const t = m.topics[id];
-      const norm = 10 * t.kcs.length;
-      if (Math.abs(t.est_min - norm) > 0.25 * norm) f.push({ target: id, message: `${t.est_min} min vs norm ${norm}` });
+      const norms = [10 * t.kcs.length, V2_NORM[t.kcs.length]].filter(Boolean);
+      if (norms.every((norm) => Math.abs(t.est_min - norm) > 0.25 * norm)) f.push({ target: id, message: `${t.est_min} min vs norm ${norms.join(' (v1) or ')} (v2)` });
     }
     return row('L19', f, f.length ? `${f.length} outside ±25%` : 'pass');
   },
@@ -315,7 +317,7 @@ const phaseT = {
       const practice = (b.items?.[id] || []).filter((x) => x.use === 'set');
       const sealed = [...(b.sealed?.[id]?.A || []), ...(b.sealed?.[id]?.B || [])];
       for (const k of t.kcs) {
-        const worked = blocksOf(t).some((x) => x.block.type === 'worked_example' && x.beat.kcs.includes(k.id));
+        const worked = isV2(t) ? blocksOf(t).some((x) => x.beat.kcs.includes(k.id)) : blocksOf(t).some((x) => x.block.type === 'worked_example' && x.beat.kcs.includes(k.id));
         if (!worked) f.push({ target: `${id}:${k.id}`, message: 'no worked example' });
         if (!practice.some((x) => x.kcs.includes(k.id))) f.push({ target: `${id}:${k.id}`, message: 'no practice item' });
         if (!sealed.some((x) => x.kcs.includes(k.id))) f.push({ target: `${id}:${k.id}`, message: 'no sealed contract item' });

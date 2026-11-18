@@ -9,7 +9,7 @@ Input: the doubt and its context (course › unit › topic › part › block i
 
 Output: `{ answer_md, bridge?: { kind: rewind|analogy|worked-example|contrast|zoom-in, title, md, verify: <question> }, anchor: <block id> }`.
 
-- Answer the doubt at the learner's level, from the ground up, in under 150 words, using the unit's bench.
+- Answer the doubt at the learner's level: the direct answer first, in plain words, in under 150 words, using the lesson's own example.
 - Offer a bridge only when the doubt reveals a missing step. Its `verify` question checks the bridge worked; it has one right answer and a `why_md` on every option.
 - Asking before answering a practice item marks that attempt assisted; say so if the learner asks for the answer.
 - Gate: the bridge schema plus its verify question.
