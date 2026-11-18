@@ -132,7 +132,7 @@ function CodeR({ item, value, set, locked, onCode, heldOut }) {
 
 function TextR({ item, value, set, res, locked }) {
   return html`<div><textarea class="short-in" rows="7" disabled=${locked} placeholder="Answer in your own words. You will be judged against the rubric, with quotes from your answer." value=${value} onInput=${(e) => set(e.target.value)}></textarea>
-    ${res && html`<div class="rubric-out"><div class="mock-tag"><${Icon} name="terminal" size=${12} /> MOCK JUDGE · keyword overlap, not a model · judged items never count toward proof</div>
+    ${res && html`<div class="rubric-out"><div class="mock-tag"><${Icon} name="terminal" size=${12} /> Rough check by keywords, not a real grader. Written answers don't count toward your progress.</div>
       <ul class="rubric">${res.criteria.map((c) => html`<li class=${c.covered ? 'ok' : 'miss'}><${Icon} name=${c.covered ? 'check' : 'x'} size=${13} /> ${c.text} <small class="muted">(${c.weight})</small>${c.quote && html` <q>${c.quote}</q>`}</li>`)}</ul></div>`}</div>`;
 }
 
@@ -141,6 +141,21 @@ const RENDER = { choice: ChoiceR, value: ValueR, order: OrderR, match: MatchR, g
 export async function fetchHeldOut(item) {
   const [file, key] = (item.tests?.held_out_ref || '').split('#');
   try { const r = await fetch(`atlas/topics/${item.topic}/${file}`, { cache: 'no-cache' }); return r.ok ? (await r.json())[key] || [] : []; } catch { return []; }
+}
+
+export function rendererOf(item, profiles) {
+  return RENDER[rendererFor(item, profiles || { kinds: KINDS_FALLBACK }) || RENDERER_BY_KIND[item.kind]] || null;
+}
+
+export function ItemBody({ item, profiles, value, set, result, locked, seed, onCode, labelCtx }) {
+  const R = rendererOf(item, profiles);
+  if (!R) return html`<div class="q unknown-kind" data-item=${item.id}>This question can't be shown.</div>`;
+  return html`${item.labels?.pattern && html`<div class="pattern-label" data-testid="item-pattern">${labelVisible(item, labelCtx || {}) ? html`<span class="chip pattern-chip">Pattern: ${item.labels.pattern}</span>` : html`<span class="chip">Pattern hidden: name it</span>`}</div>`}
+    <div data-content><${Md} src=${item.prompt_md} class="q-prompt" />
+    ${item.kind === 'passage' && item.context_md && html`<div class="passage"><${Md} src=${item.context_md} /></div>`}
+    ${item.kind !== 'trace' && item.kind !== 'passage' && item.context_md && html`<div class="q-context"><${Md} src=${item.context_md} /></div>`}
+    ${item.code && !['code', 'debug'].includes(item.kind) && html`<pre class="q-code"><code>${item.code}</code></pre>`}
+    <${R} item=${item} value=${value} set=${set} res=${result} locked=${locked} seed=${seed} onCode=${onCode} heldOut=${() => fetchHeldOut(item)} /></div>`;
 }
 
 export function ItemCard({ item, profiles, embedded, value: outerValue, onChange, result: outerResult, locked: outerLocked, onResult, extra, label, optSeed, labelCtx }) {
@@ -179,7 +194,7 @@ export function ItemCard({ item, profiles, embedded, value: outerValue, onChange
       <span class="grow"></span>
       ${hints < 2 && item.hints && html`<button class="btn ghost sm" onClick=${() => setHints(hints + 1)} title="Hints are logged; they mark the attempt assisted">${hints ? 'Stronger hint' : 'Hint'}</button>`}
       <button class="btn primary sm" disabled=${!ready} onClick=${submit}>${judged ? 'Submit for judging' : 'Check'}</button></div>`}
-    ${!embedded && hints > 0 && !result && html`<div class="hint">${item.hints.slice(0, hints).map((h, i) => html`<div><${Icon} name="spark" /> <b>L${i + 2}</b> <${Md} src=${h} inline /></div>`)}</div>`}
+    ${!embedded && hints > 0 && !result && html`<div class="hint">${item.hints.slice(0, hints).map((h) => html`<div><${Icon} name="spark" /> <${Md} src=${h} inline /></div>`)}</div>`}
     ${!embedded && result && html`<div class=${cx('verdict', verdict)}>
       <b>${judged ? 'Judged (mock): never counts toward proof' : result.correct ? 'Correct' : result.partial != null ? `Not quite: ${Math.round(result.partial * 100)}% right` : 'Not quite'}</b>
       ${result.commonWrong && html`<${Md} src=${result.commonWrong.why_md} />`}

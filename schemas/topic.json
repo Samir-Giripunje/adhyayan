@@ -217,6 +217,61 @@
       "minItems": 1,
       "maxItems": 2
     },
+    "answer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400,
+      "description": "v2 lesson: the answer first, at most 40 words, defining the term in the sentence that uses it."
+    },
+    "example": {
+      "type": "string",
+      "minLength": 1,
+      "description": "v2 lesson: one small, real, concrete example (at most 80 words)."
+    },
+    "how": {
+      "type": "object",
+      "description": "v2 lesson: how it works, at most 150 words, plus one visual.",
+      "properties": {
+        "md": {
+          "type": "string",
+          "minLength": 1
+        },
+        "visual": {
+          "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_visual"
+        }
+      },
+      "required": [
+        "md"
+      ],
+      "additionalProperties": false
+    },
+    "check": {
+      "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/question",
+      "description": "v2 lesson: the one quick check inside the lesson."
+    },
+    "deeper": {
+      "type": "array",
+      "description": "v2 lesson: Go deeper, collapsed. Edge cases and caveats live here.",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "md": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "title",
+          "md"
+        ],
+        "additionalProperties": false
+      }
+    },
     "exit_ticket": {
       "type": "array",
       "items": {
