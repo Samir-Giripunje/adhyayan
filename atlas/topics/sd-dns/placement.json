@@ -50,53 +50,51 @@
     }
   },
   {
-    "id": "sd-dns/placement-2",
-    "family": "sd-dns-probe-dns-record-type-alias",
-    "kind": "single",
+    "id": "sd-dns/placement-3",
+    "family": "sd-dns-count-cold-queries",
+    "kind": "numeric",
     "scaffold": "independent",
     "level": 2,
     "kcs": [
-      "kc-dns-records"
+      "kc-dns-resolution"
     ],
-    "prompt_md": "Your CDN gives you the hostname `shop.cdnprovider.net`, and the CDN changes the IP addresses behind it often. You want `www.shop.example` to always resolve to whatever `shop.cdnprovider.net` currently resolves to, without you updating any IP addresses yourself.\n\nWhich DNS record should you create for `www.shop.example`?",
-    "options": [
+    "use": "placement",
+    "prompt_md": "A resolver's cache is completely empty. Counting only the queries **the resolver itself sends**, how many does it send to find the IP address of `www.example.net`? (Assume each server answers on the first try and no reply includes extra answers.)",
+    "answer": {
+      "value": 3,
+      "tolerance": 0,
+      "unit": "queries"
+    },
+    "common_wrong": [
       {
-        "id": "a",
-        "md": "An A record pointing at the CDN's current IPv4 address",
-        "why_md": "An A record holds a fixed IPv4 address. When the CDN changes its IPs, your record would be out of date until you edited it by hand."
+        "value": 4,
+        "kind": "slip",
+        "why_md": "That adds the laptop's query to the resolver. The question counts only the resolver's own queries."
       },
       {
-        "id": "b",
-        "md": "An NS record naming `shop.cdnprovider.net`",
-        "why_md": "An NS record names the authoritative DNS servers for a domain. `shop.cdnprovider.net` is a CDN hostname, not a name server for your domain."
-      },
-      {
-        "id": "c",
-        "md": "An AAAA record pointing at the CDN's IPv6 address",
-        "why_md": "An AAAA record is a fixed IPv6 address. It has the same problem as an A record: it does not follow the CDN's changes."
-      },
-      {
-        "id": "d",
-        "md": "A CNAME record pointing at `shop.cdnprovider.net`",
-        "correct": true,
-        "why_md": "Right. A CNAME aliases one name to another name, so resolvers look up `shop.cdnprovider.net` and get whatever IPs it currently has."
+        "value": 1,
+        "kind": "misconception",
+        "why_md": "No single server knows every name; the resolver must walk root → `.net` → `example.net`."
       }
     ],
+    "derivation": {
+      "lang": "python",
+      "code": "servers = ['root', '.net TLD', 'example.net authoritative']\nanswer = len(servers)\n"
+    },
     "hints": [
-      "Ask whether you need to map the name to an address or to another name.",
-      "A and AAAA store fixed addresses and NS names the authoritative servers. Only one record type points a name at another name."
+      "With an empty cache, where does the resolver have to start?",
+      "Root → `.net` TLD → `example.net`'s authoritative server."
     ],
-    "solution_md": "You want to point a **name** at another **name**, not at a fixed address.\n\n- A and AAAA store fixed IPv4 and IPv6 addresses, so they would go out of date whenever the CDN changes its IPs.\n- NS names the domain's authoritative servers. It is not used for this.\n- A **CNAME** aliases `www.shop.example` to `shop.cdnprovider.net`, so every lookup follows the CDN's current addresses.\n\nAnswer: **CNAME**.",
+    "solution_md": "1. A root server: referral to the `.net` servers.\n2. A `.net` TLD server: referral to `example.net`'s authoritative servers.\n3. `example.net`'s authoritative server: the address.\n\nThe resolver sends **3** queries.",
     "version": 1,
-    "class": "mcq",
+    "class": "predict",
     "topic": "sd-dns",
-    "use": "placement",
     "origin": "generated",
     "seal": "sealed",
-    "est_seconds": 60,
+    "est_seconds": 75,
     "provenance": {
       "origin": "generated",
-      "job": "probe-system-design"
+      "job": "reauthor-sd-u0"
     }
   }
 ]

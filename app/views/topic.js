@@ -37,15 +37,21 @@ function Blocks({ list, beat, topic, bridges }) {
     : html`<${BridgeBlock} key=${x.id} br=${brById[x.id]} topic=${topic} layer=${beat?.part} />`))}`;
 }
 
+function MdItem({ item, beat, topic, bridges }) {
+  const mine = bridges.filter((b) => b.anchor.block === item.id && b.status !== 'reverted');
+  const index = beat?.blocks.findIndex((x) => x.id === item.id) ?? -1;
+  return html`<div class="block-wrap" id=${item.id} data-block-id=${item.id} data-block-index=${index} data-content><${Md} src=${item.md} /></div>${mine.map((br) => html`<${BridgeBlock} key=${br.id} br=${br} topic=${topic} layer=${beat?.part} />`)}`;
+}
+
 function Section({ title, children, beat, cls }) {
   return html`<section class=${`ls ${cls || ''}`}>${title && html`<h2 class="ls-h">${title}</h2>`}${children}</section>`;
 }
 
-function Deeper({ d, topic, bridges }) {
+function Deeper({ d, topic, bridges, lessonBeat }) {
   const ref = useBeatCtx(d.beat);
   return html`<details class="deeper-item" ref=${ref} data-beat=${d.beat?.id} data-beat-title=${d.beat?.title}>
     <summary>${d.title}</summary>
-    <div class="deeper-body">${d.md ? html`<div data-content><${Md} src=${d.md} /></div>` : html`<${Blocks} list=${d.blocks} beat=${d.beat} topic=${topic} bridges=${bridges} />`}</div>
+    <div class="deeper-body">${d.md ? html`<${MdItem} item=${d} beat=${lessonBeat} topic=${topic} bridges=${bridges} />` : html`<${Blocks} list=${d.blocks} beat=${d.beat} topic=${topic} bridges=${bridges} />`}</div>
   </details>`;
 }
 
@@ -93,14 +99,14 @@ export function LessonPage({ courseId, topicId }) {
     ${gap && html`<p class="heads-up small" data-testid="heads-up"><${Icon} name="shield" size=${14} /> Parts of this lesson are still being double-checked. If something looks off, raise a doubt.</p>`}
     <main class="lesson-col" data-askable>
       <div ref=${mainRef} data-beat=${L.beat?.id} data-beat-title=${L.beat?.title}>
-        <${Section} cls="answer">${L.answer?.md ? html`<div data-content><${Md} src=${L.answer.md} /></div>` : html`<${Blocks} list=${one(L.answer)} beat=${L.beat} topic=${topic} bridges=${bridges} />`}</${Section}>
-        ${L.example && html`<${Section} title="Example">${L.example.md ? html`<div data-content><${Md} src=${L.example.md} /></div>` : html`<${Blocks} list=${[L.example]} beat=${L.beat} topic=${topic} bridges=${bridges} />`}</${Section}>`}
+        <${Section} cls="answer">${L.answer?.md ? html`<${MdItem} item=${L.answer} beat=${L.beat} topic=${topic} bridges=${bridges} />` : html`<${Blocks} list=${one(L.answer)} beat=${L.beat} topic=${topic} bridges=${bridges} />`}</${Section}>
+        ${L.example && html`<${Section} title="Example">${L.example.md ? html`<${MdItem} item=${L.example} beat=${L.beat} topic=${topic} bridges=${bridges} />` : html`<${Blocks} list=${[L.example]} beat=${L.beat} topic=${topic} bridges=${bridges} />`}</${Section}>`}
         ${(L.how.length > 0 || L.visual) && html`<${Section} title="How it works">
-          ${L.v2 ? L.how.map((h) => html`<div data-content><${Md} src=${h.md} /></div>`) : html`<${Blocks} list=${L.how} beat=${L.beat} topic=${topic} bridges=${bridges} />`}
+          ${L.v2 ? L.how.map((h) => html`<${MdItem} item=${h} beat=${L.beat} topic=${topic} bridges=${bridges} />`) : html`<${Blocks} list=${L.how} beat=${L.beat} topic=${topic} bridges=${bridges} />`}
           ${L.visual && html`<${Blocks} list=${[L.visual]} beat=${L.beat} topic=${topic} bridges=${bridges} />`}</${Section}>`}
         ${L.check && html`<${Section} title="Quick check" cls="check"><${Blocks} list=${[L.check]} beat=${L.beat} topic=${topic} bridges=${bridges} /></${Section}>`}
       </div>
-      ${L.deeper.length > 0 && html`<details class="go-deeper" data-testid="go-deeper"><summary>Go deeper</summary><div class="deeper-list">${L.deeper.map((d) => html`<${Deeper} key=${d.id} d=${d} topic=${topic} bridges=${bridges} />`)}</div></details>`}
+      ${L.deeper.length > 0 && html`<details class="go-deeper" data-testid="go-deeper"><summary>Go deeper</summary><div class="deeper-list">${L.deeper.map((d) => html`<${Deeper} key=${d.id} d=${d} topic=${topic} bridges=${bridges} lessonBeat=${L.beat} />`)}</div></details>`}
       ${orphans.map((br) => html`<${BridgeBlock} key=${br.id} br=${br} topic=${topic} layer=${L.beat?.part} />`)}
     </main>
     <footer class="lesson-end">

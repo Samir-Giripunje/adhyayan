@@ -79,7 +79,7 @@ export function nextFor(courseId) {
   const items = [...openWork(model, E), ...plan.items];
   const paperOf = (ref) => E.papers[ref] || papersFor(E, ref).find((p) => !p.analysisDone) || null;
   const ready = (it) => {
-    if (it.kind === 'set') return it.topics.some((t) => t.open || metKcs(model, E, t.id).length);
+    if (it.kind === 'set') return it.topics.every((t) => t.open || metKcs(model, E, t.id).length);
     if (it.kind === 'analysis') { const p = paperOf(it.ref); return !!p && p.status === 'done' && !p.analysisDone; }
     return true;
   };

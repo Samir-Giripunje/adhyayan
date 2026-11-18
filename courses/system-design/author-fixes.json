@@ -97,6 +97,18 @@
       "job": "kcfix-sd-ip-addresses",
       "statement": "Public IP addresses are routed on the global internet. The RFC 1918 private ranges (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) are not, so a private host usually reaches the internet through a device that has a public address, typically outbound NAT (sometimes an application proxy).",
       "version": 2
+    },
+    {
+      "finding": "review-sd-tcp-udp-r5:exit-3",
+      "severity": "blocking",
+      "topic": "sd-tcp-udp",
+      "kc": "kc-osi-l4-l7",
+      "claim": "A layer-4 component reads more than addresses and ports: TCP flags, sequence and acknowledgment numbers are transport-layer information too; 'sees only IP addresses and ports' is too restrictive.",
+      "fix": "A layer-4 load balancer routes using IP addresses, transport protocol and ports, and may inspect other transport-header fields. Routing by HTTP paths, headers or cookies requires application-layer inspection.",
+      "applied": true,
+      "job": "reauthor-sd-u0",
+      "statement": "In the OSI model TCP and UDP are layer 4 (transport) and HTTP is layer 7 (application); a component working at layer 4 routes using IP addresses, ports and other transport-level fields but cannot read the HTTP request, while one at layer 7 can read URLs, headers and cookies.",
+      "version": 2
     }
   ]
 }

@@ -61,12 +61,17 @@ export function lessonBeats(topic) {
 export function lessonLayout(topic) {
   const beats = lessonBeats(topic);
   if (isV2(topic)) {
+    const ids = v2Parts(topic)[0].beats[0].blocks.map((x) => x.id);
+    let k = 0;
+    const next = (on) => (on ? ids[k++] : null);
+    const answer = { md: topic.answer, id: next(true) };
+    const example = topic.example ? { md: topic.example, id: next(true) } : null;
+    const how = topic.how ? [{ md: topic.how.md, id: next(true) }] : [];
+    const visual = topic.how?.visual ? { id: next(true), block: topic.how.visual } : null;
+    const check = topic.check ? { id: next(true), block: { type: 'check', question: topic.check } } : null;
     return {
-      v2: true, beats, beat: beats[0] || null,
-      answer: { md: topic.answer }, example: topic.example ? { md: topic.example } : null,
-      how: topic.how ? [{ md: topic.how.md }] : [], visual: topic.how?.visual ? { id: 'how-visual', block: topic.how.visual } : null,
-      check: topic.check ? { id: 'check', block: { type: 'check', question: topic.check } } : null,
-      deeper: (topic.deeper || []).map((d, i) => ({ id: `deeper-${i + 1}`, title: d.title, md: d.md })),
+      v2: true, beats, beat: beats[0] || null, answer, example, how, visual, check,
+      deeper: (topic.deeper || []).map((d) => ({ id: next(true), title: d.title, md: d.md })),
     };
   }
   const [first, ...rest] = beats;
@@ -85,6 +90,8 @@ export function lessonLayout(topic) {
     deeper: [...(leftover.length ? [{ id: `${first.id}-more`, title: 'More on this', beat: first, blocks: leftover }] : []), ...rest.map((b) => ({ id: b.id, title: b.title, beat: b, blocks: b.blocks }))],
   };
 }
+
+export const mainEnd = (beat) => (beat.id === V2_BEAT ? beat.blocks.findLastIndex((x) => x.block.type !== 'callout') : beat.blocks.length - 1);
 
 export function finishEvents(topic, read) {
   const beats = lessonBeats(topic);

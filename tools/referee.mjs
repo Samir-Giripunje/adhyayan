@@ -179,7 +179,7 @@ export const HANDLERS = {
       revised.push({ ...it, version: (old.version || 1) + (i.integrated ? 1 : 0) });
     }
     failures.push(...validator()('items', revised).map((e) => `G0 schema ${e}`));
-    if (!failures.length) failures.push(...g2(revised, {}).map((m) => `G2 ${m}`));
+    if (!failures.length) failures.push(...g2(revised, {}).map((m) => `G2 ${m}`), ...benchFailures(revised, lessonCtx(job.spec.topic, job.spec.course)));
     return failures.length ? { failures } : { stage: { 'items.json': revised } };
   },
 

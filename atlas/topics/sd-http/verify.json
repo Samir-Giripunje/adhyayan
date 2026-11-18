@@ -1,21 +1,6 @@
 {
-  "novice": {
-    "ok": true,
-    "lesson": "14079adac71c1d27c524496eea226f6307c96ab87e226c7ae3513662a8ea7f90",
-    "job": "novice-sd-http-r3",
-    "minor": 12
-  },
-  "review": {
-    "ok": false,
-    "content": "016e8a94fde6293c0617cc5cba9e389878333e5b74f1d5d461f8c65bc7b4b760",
-    "job": "review-sd-http-r7",
-    "blocking": [
-      "sd-http: The worked example guarantees that repeating PUT charges exactly €160 merely because it leaves one order resource. Replacing the same resource twice does not itself prevent a payment integration from charging twice; idempotence concerns the intended effect, not every change to server state. Fix: Define idempotence as repeating an identical request having the same intended effect as sending it once; incidental effects such as logging may repeat. Before the payment comparison, explicitly assume that the server deduplicates payment execution by order ID, including at the payment provider. State that choosing PUT alone does not implement this guarantee, and apply this qualification to the payment retry check.",
-      "sd-http/set-2: The solution says, \"a 429 comes from a healthy server refusing a client.\" A 429 reports rate limiting and does not establish server health, contradicting the lesson's later explanation. Fix: Replace the final explanation with: \"r5 is unused. A 429 reports that the client has exceeded a request rate limit; it does not report server failure or establish that the server is healthy.\""
-    ]
-  },
   "rounds": {
-    "lesson": 1,
+    "lesson": 0,
     "review": 3
   },
   "reopened": [
@@ -26,7 +11,27 @@
       "note": "maintainer: the remaining findings are factual with exact fixes; one more round before the final review"
     }
   ],
-  "gap": [
-    "G4 critic: 2 blocking finding(s) remain after 3 reviews"
-  ]
+  "reauthored": {
+    "at": "2026-11-18T08:36:57.000Z",
+    "note": "answer-first rewrite (author contract v2); previous critic record superseded",
+    "previous_review": {
+      "ok": false,
+      "job": "review-sd-http-r7",
+      "blocking": 2
+    }
+  },
+  "novice": {
+    "ok": true,
+    "lesson": "0ef4df4af225a7d16da8fa6c8515e4257f8181f1bd9f00c0b4e4f00756908396",
+    "job": "novice-sd-http-r5",
+    "minor": 7
+  },
+  "review": {
+    "ok": true,
+    "content": "810de2a6b93fdcf5dfa31960cf5d3a9660ed2c82b1a01141f9457404dd5664a0",
+    "job": "review-sd-http-r10",
+    "warn": [
+      "sd-http/set-4: The stem asks whether the entire server state stays identical, but the lesson explicitly allows repeated incidental effects such as log entries. The marked answers establish identical intended effects on resources, not identical total server state. The same ambiguity appears in test-a3."
+    ]
+  }
 }

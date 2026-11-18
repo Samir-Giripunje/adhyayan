@@ -8,12 +8,12 @@
     "kcs": [
       "kc-tcp-reliable"
     ],
-    "prompt_md": "No TCP connection is open yet. A browser wants `GET /events/42` from Stubwhistle's edge proxy at `198.51.100.20:443`. Put the four steps in the order they happen, from first to last. (Ignore TLS.)",
+    "prompt_md": "A browser wants `GET /news/42` from a web server at `198.51.100.20:443`. No TCP connection between them is open yet. Put the four steps in the order they happen, from first to last. (Ignore TLS.)",
     "options": [
       {
         "id": "a",
-        "md": "Client → server: ACK, which completes the handshake. The `GET /events/42` request goes in the same segment or straight after it.",
-        "why_md": "Third. The client's ACK confirms the server's numbering and opens the connection. TCP lets this final ACK carry request data, so the request can leave with it (the lesson's timeline counts this as 'ACK + request'). If it doesn't, the request follows immediately. Either way, the step comes third."
+        "md": "Client → server: ACK, which completes the handshake. The `GET /news/42` request goes in the same segment or straight after it.",
+        "why_md": "Third. The client's ACK confirms the server's numbering and opens the connection. The request then goes out right away: the lesson's diagram shows 'ACK, then GET /' on the same leg. TCP even lets this final ACK carry the request data. Either way, this step comes third."
       },
       {
         "id": "b",
@@ -40,11 +40,11 @@
       ]
     },
     "hints": [
-      "Use the three-way handshake: the setup messages come before the request data.",
-      "SYN, then SYN-ACK, then the client's ACK, with the request riding in the same segment or right behind it. The response comes last."
+      "Use the three-way handshake: the setup messages come before the request.",
+      "SYN, then SYN-ACK, then the client's ACK, with the request in the same segment or right behind it. The response comes last."
     ],
-    "solution_md": "1. **SYN** (client): I want to connect, and my bytes start at x.\n2. **SYN-ACK** (server): I acknowledge your numbering, and mine starts at y.\n3. **ACK** (client): I acknowledge yours. The connection is now open. The final ACK can carry application data, so `GET /events/42` can travel in this same segment. If it doesn't, the request follows straight after. This is why the lesson's timeline shows 'ACK + request arrive at 225 ms'.\n4. The HTTP response (server).\n\nOrder: **c, e, a, b**.",
-    "version": 2,
+    "solution_md": "1. **SYN** (client): I want to connect, and my bytes start at x.\n2. **SYN-ACK** (server): I acknowledge your numbering, and mine starts at y.\n3. **ACK** (client): I acknowledge yours. The connection is now open, and `GET /news/42` goes out with this ACK or straight after it. This is the 'ACK, then GET /' leg in the lesson's diagram.\n4. The HTTP response (server).\n\nOrder: **c, e, a, b**.",
+    "version": 3,
     "class": "mcq",
     "topic": "sd-tcp-udp",
     "use": "set",
@@ -53,7 +53,7 @@
     "est_seconds": 60,
     "provenance": {
       "origin": "generated",
-      "job": "patch-sd-tcp-udp-r2"
+      "job": "patch-sd-tcp-udp-r4"
     }
   },
   {
@@ -148,7 +148,7 @@
     "kcs": [
       "kc-tcp-reliable"
     ],
-    "prompt_md": "A fan's phone is **60 ms one way** from Stubwhistle's edge proxy. Compared with sending the request on an already-open connection, how many **milliseconds** does opening a new TCP connection add before the response comes back? (Ignore TLS.)",
+    "prompt_md": "A user's phone is **60 ms one way** from a news website's server. Compare a request sent on a new TCP connection with the same request sent on an already-open connection. How many extra **milliseconds** does the new connection take before the response comes back? (Ignore TLS.)",
     "answer": {
       "value": 120,
       "tolerance": 0,
@@ -163,12 +163,12 @@
       {
         "value": 180,
         "kind": "slip",
-        "why_md": "That counts the final ACK as a third separate leg. The ACK travels together with the request, so only one extra round trip is added."
+        "why_md": "That counts the final ACK as a separate extra leg. The request goes out with the ACK, on the same leg, so the handshake adds only one round trip."
       },
       {
         "value": 240,
         "kind": "slip",
-        "why_md": "240 ms is the total time to the response on a new connection. The question asks for the extra compared with an open connection: 240 − 120 = 120 ms."
+        "why_md": "240 ms is the total time to the response on a new connection. The question asks for the extra time compared with an open connection: 240 − 120 = 120 ms."
       }
     ],
     "derivation": {
@@ -177,10 +177,10 @@
     },
     "hints": [
       "The handshake costs one round-trip time (RTT). Work out the RTT from the one-way latency.",
-      "RTT = 2 × 60 ms."
+      "RTT = 2 × 60 ms. Lay out the timeline for both cases and subtract."
     ],
     "solution_md": "RTT = 2 × 60 ms = 120 ms.\n\n- New connection: SYN arrives at 60 ms, SYN-ACK is back at 120 ms, ACK + request arrive at 180 ms, response is back at 240 ms.\n- Open connection: request arrives at 60 ms, response is back at 120 ms.\n\nExtra = 240 − 120 = **120 ms**, one RTT.",
-    "version": 1,
+    "version": 2,
     "class": "predict",
     "topic": "sd-tcp-udp",
     "use": "set",
@@ -189,7 +189,7 @@
     "est_seconds": 75,
     "provenance": {
       "origin": "generated",
-      "job": "stock-sd-tcp-udp"
+      "job": "patch-sd-tcp-udp-r4"
     }
   },
   {
@@ -201,11 +201,11 @@
     "kcs": [
       "kc-udp-connectionless"
     ],
-    "prompt_md": "Use the lesson's rule: UDP fits when late data is worthless, or when the exchange is one small message the client can simply ask again. Every byte must arrive complete and in order → TCP. Which of these fit **UDP** better than TCP? Select all that apply.",
+    "prompt_md": "Use the lesson's rule: UDP fits when late data is worthless, or when the exchange is one small message the client can simply ask again. If every byte must arrive complete and in order, use TCP. Which of these fit **UDP** better than TCP? Select all that apply.",
     "options": [
       {
         "id": "a",
-        "md": "Audio packets of a live voice call between two fans",
+        "md": "Audio packets of a live voice call between two friends",
         "correct": true,
         "why_md": "Late audio is worthless: a resent slice would arrive after the moment has passed. UDP keeps the call live."
       },
@@ -223,14 +223,14 @@
       },
       {
         "id": "d",
-        "md": "A DNS lookup for `static.stubwhistle.example`",
+        "md": "A DNS lookup for `example.com`",
         "correct": true,
-        "why_md": "One small question and one small answer. A handshake would double the wait, and if no answer comes the client just asks again. The answer matters, yet UDP still fits."
+        "why_md": "One small question and one small answer. A handshake would double the wait, and if no answer comes the computer just asks again. The answer matters, yet UDP still fits."
       },
       {
         "id": "e",
-        "md": "Submitting `POST /orders` to buy a ticket",
-        "why_md": "The order must arrive complete. It is an HTTP request that Stubwhistle sends over TCP.",
+        "md": "Submitting `POST /orders` to buy a concert ticket on a shopping website",
+        "why_md": "The order must arrive complete. It is an HTTP request, which travels over TCP.",
         "misconception": "mc-udp-unimportant-data"
       }
     ],
@@ -238,8 +238,8 @@
       "For each case, ask: is late data worthless, or is it one small message the client can re-ask? Or must it arrive complete?",
       "Live voice and game positions: late is worthless. DNS: one small message. The update and the order must be complete."
     ],
-    "solution_md": "- (a) Live voice: late audio is worthless → **UDP**.\n- (c) Game positions: only the newest counts → **UDP**.\n- (d) DNS lookup: one small question, retry if no answer → **UDP**, even though the answer matters.\n- (b) 200 MB update and (e) `POST /orders`: every byte must arrive in order → TCP.\n\nAnswer: a, c, d.",
-    "version": 1,
+    "solution_md": "- (a) Live voice: late audio is worthless → **UDP**.\n- (c) Game positions: only the newest counts → **UDP**.\n- (d) DNS lookup: one small question, ask again if no answer → **UDP**, even though the answer matters.\n- (b) 200 MB update and (e) `POST /orders`: every byte must arrive in order → TCP.\n\nAnswer: a, c, d.",
+    "version": 2,
     "class": "mcq",
     "topic": "sd-tcp-udp",
     "use": "set",
@@ -248,7 +248,7 @@
     "est_seconds": 60,
     "provenance": {
       "origin": "generated",
-      "job": "stock-sd-tcp-udp"
+      "job": "patch-sd-tcp-udp-r4"
     }
   },
   {
@@ -312,7 +312,7 @@
     "kcs": [
       "kc-tcp-reliable"
     ],
-    "prompt_md": "A ticket-scanner device at a venue is **30 ms one way** from Stubwhistle's proxy. It makes **12 requests** one after another and opens a **new** TCP connection for each. How many **milliseconds** do the handshakes add in total, compared with sending all 12 over one already-open connection? (Ignore TLS.)",
+    "prompt_md": "A barcode scanner in a warehouse is **30 ms one way** from the stock-control server. It makes **12 requests** one after another and opens a **new** TCP connection for each. Compared with sending all 12 over one already-open connection, how many **milliseconds** do the handshakes add in total? (Ignore TLS.)",
     "answer": {
       "value": 720,
       "tolerance": 0,
@@ -327,7 +327,7 @@
       {
         "value": 660,
         "kind": "slip",
-        "why_md": "That subtracts one handshake, but the comparison connection is already open, so all 12 handshakes are extra."
+        "why_md": "That leaves out one handshake. The comparison connection is already open, so all 12 handshakes are extra."
       },
       {
         "value": 60,
@@ -343,8 +343,8 @@
       "Extra latency from handshakes = (number of new connections) × RTT.",
       "RTT = 2 × 30 ms = 60 ms. Multiply by 12."
     ],
-    "solution_md": "RTT = 2 × 30 ms = 60 ms. Each new connection adds one RTT before its request can go. 12 new connections in sequence: 12 × 60 ms = **720 ms**. The already-open connection adds no handshake at all, so the whole 720 ms is extra.",
-    "version": 1,
+    "solution_md": "RTT = 2 × 30 ms = 60 ms. Each new connection adds one RTT before its request can go. 12 new connections in sequence: 12 × 60 ms = **720 ms**. The already-open connection needs no handshake at all, so the whole 720 ms is extra.",
+    "version": 2,
     "class": "predict",
     "topic": "sd-tcp-udp",
     "use": "set",
@@ -353,7 +353,7 @@
     "est_seconds": 75,
     "provenance": {
       "origin": "generated",
-      "job": "stock-sd-tcp-udp"
+      "job": "patch-sd-tcp-udp-r4"
     }
   },
   {
@@ -365,39 +365,39 @@
     "kcs": [
       "kc-osi-l4-l7"
     ],
-    "prompt_md": "Stubwhistle's eu-west servers sit behind a load balancer that works at **layer 4**. The team wants every request carrying the cookie `beta=1` to go to a test server. Can this load balancer do it?",
+    "prompt_md": "A shopping website's servers sit behind a load balancer that works at **layer 4**. The team wants every request carrying the cookie `beta=1` to go to a test server. Can this load balancer do it?",
     "options": [
       {
         "id": "a",
         "md": "Yes. The cookie travels in the same packets it forwards, so it can match on it.",
-        "why_md": "The bytes pass through, but a layer-4 component does not read them. It sees only IPs, ports and the protocol.",
+        "why_md": "The bytes pass through, but a layer-4 component does not read them. It works with IP addresses, ports and other transport-level fields, never the HTTP request.",
         "misconception": "mc-l4-reads-urls"
       },
       {
         "id": "b",
         "md": "Yes, because cookies identify the user, and layer 4 routes by who is connecting",
-        "why_md": "Layer 4 knows only the source IP and port, not the logged-in user. The cookie is inside the HTTP message.",
+        "why_md": "Layer 4 knows only the source IP address and port, not the logged-in user. The cookie is inside the HTTP message.",
         "misconception": "mc-l4-reads-urls"
       },
       {
         "id": "c",
-        "md": "No. The cookie is in an HTTP header at layer 7, and a layer-4 component sees only IP addresses, ports and the protocol.",
+        "md": "No. The cookie is in an HTTP header at layer 7, and a layer-4 component works with IP addresses, ports and other transport-level fields, not HTTP headers.",
         "correct": true,
         "why_md": "Right. Routing by cookie needs a component that reads the HTTP request: layer 7."
       },
       {
         "id": "d",
         "md": "No, because cookies are handled at the OSI presentation layer, which only the browser runs",
-        "why_md": "Right verdict, wrong reason. Cookies are HTTP headers (layer 7), and every machine uses all the layers. The browser being the presentation tier is a different idea.",
+        "why_md": "Right verdict, wrong reason. Cookies are HTTP headers (layer 7). The OSI presentation layer is not the browser's presentation tier; those are different ideas.",
         "misconception": "mc-osi-layer-is-tier"
       }
     ],
     "hints": [
       "List what a layer-4 component reads, then ask where the cookie lives.",
-      "A cookie is sent in an HTTP header. HTTP is layer 7. Layer 4 sees only IPs, ports and TCP/UDP."
+      "A cookie is sent in an HTTP header. HTTP is layer 7. Layer 4 works with IP addresses, ports and other transport-level fields, not HTTP."
     ],
-    "solution_md": "A layer-4 load balancer reads the outer labels only: source and destination IP, source and destination port, TCP or UDP. The cookie `beta=1` is an HTTP header, which is layer 7. A request with the cookie and one without it look the same at layer 4. So it **cannot** route by cookie; a layer-7 load balancer can. Answer: c.",
-    "version": 1,
+    "solution_md": "A layer-4 load balancer routes on transport-level facts: source and destination IP address and source and destination port (it may read other TCP header fields, but never the HTTP request). The cookie `beta=1` is an HTTP header, which is layer 7. A request with the cookie and one without it look the same at layer 4. So it **cannot** route by cookie; a layer-7 load balancer can. Answer: c.",
+    "version": 3,
     "class": "mcq",
     "topic": "sd-tcp-udp",
     "use": "set",
@@ -406,7 +406,7 @@
     "est_seconds": 60,
     "provenance": {
       "origin": "generated",
-      "job": "stock-sd-tcp-udp"
+      "job": "patch-sd-tcp-udp-r4"
     }
   },
   {
@@ -513,7 +513,7 @@
     "kcs": [
       "kc-udp-connectionless"
     ],
-    "prompt_md": "Stubwhistle adds a live **backstage audio** feed next to the stage cam: 50 audio packets per second, each a slice of sound that should play *now*. To stay close to live, the player keeps only a **small playback buffer**, much shorter than one round trip. Fans' connections have an RTT of about 200 ms and lose about 1% of packets. Which transport choice is best for the audio?",
+    "prompt_md": "A phone app streams **live audio** from a concert: 50 audio packets per second, each a slice of sound that should play *now*. To stay close to live, the player keeps only a **small playback buffer**, much shorter than one round trip. Listeners' connections have an RTT of about 200 ms and lose about 1% of packets. Which transport choice is best for the audio?",
     "options": [
       {
         "id": "a",
@@ -525,20 +525,20 @@
         "id": "b",
         "md": "UDP: play the packets that arrive, and let the player deal with the occasional lost slice",
         "correct": true,
-        "why_md": "Best. UDP delivers later datagrams without waiting for any recovery, so playback can stay close to live. About 1 slice in 100 is missing. How audible that is depends on the player's buffering and loss concealment. For live data, on time usually matters more than complete."
+        "why_md": "Best. UDP delivers later datagrams without waiting for any resend, so playback can stay close to live. About 1 slice in 100 is missing; how audible that is depends on the player. For live audio, on time matters more than complete."
       },
       {
         "id": "c",
         "md": "TCP over one long-lived connection",
-        "why_md": "Viable, second-best. There are no repeated handshakes, and TCP retransmits missing bytes and delivers what it receives in order (though the connection can still fail before every slice arrives). But TCP withholds later bytes until a lost packet is retransmitted, at least ~200 ms after the original send. The small buffer can't cover that delay, so playback may stall and fall behind live."
+        "why_md": "Viable, second-best. There are no repeated handshakes, and TCP resends missing bytes and delivers them in order. But TCP holds back later bytes until a lost segment is resent (head-of-line blocking), at least ~200 ms after the original send. The small buffer can't cover that delay, so playback may stall and fall behind live."
       }
     ],
     "hints": [
-      "Ask what a late audio slice is worth, and what TCP does with the bytes behind a lost packet.",
-      "Under TCP, recovering a loss takes at least one RTT (~200 ms), and later bytes wait for it. The buffer here is much shorter than that. Under UDP, later datagrams aren't held back. A new connection every second also adds a handshake each time."
+      "Ask what a late audio slice is worth, and what TCP does with the bytes behind a lost segment.",
+      "Under TCP, recovering a loss takes at least one RTT (~200 ms), and later bytes wait for it. The buffer here is much shorter. Under UDP, later datagrams aren't held back. A new connection every second also adds a handshake each time."
     ],
-    "solution_md": "Loss: 1% × 50 = about 0.5 lost packets per second, on average.\n\n- **UDP (b):** later datagrams reach the player without waiting for recovery. The player decides what to do about each missing slice. How audible a gap is depends on buffering and loss concealment. Playback can stay close to live. **Best.**\n- **TCP, one connection (c):** TCP delivers received bytes in order and retransmits missing bytes, but the connection can fail before all slices arrive. More importantly here, TCP withholds later bytes until the lost one is retransmitted, which takes at least ~200 ms. The playback buffer is much shorter than that, so playback may stall and drift behind live. It works, but it's second-best.\n- **TCP, new connection every second (a):** the same head-of-line waits, plus a ~200 ms handshake every second. This is the worst choice, and its reason (UDP is only for unimportant data) is a misconception.\n\n**Answer: b.**",
-    "version": 3,
+    "solution_md": "Loss: 1% × 50 = about 0.5 lost packets per second, on average.\n\n- **UDP (b):** later datagrams reach the player without waiting for a resend. The player decides what to do about each missing slice, and playback stays close to live. **Best.**\n- **TCP, one connection (c):** TCP resends missing bytes and delivers in order, but it holds back later bytes until the lost one is resent (head-of-line blocking), which takes at least ~200 ms. The playback buffer is much shorter, so playback may stall and drift behind live. It works, but it's second-best.\n- **TCP, new connection every second (a):** the same head-of-line waits, plus a ~200 ms handshake every second. This is the worst choice, and its reason (UDP is only for unimportant data) is a misconception.\n\n**Answer: b.**",
+    "version": 4,
     "class": "mcq",
     "topic": "sd-tcp-udp",
     "use": "set",
@@ -547,7 +547,7 @@
     "est_seconds": 60,
     "provenance": {
       "origin": "generated",
-      "job": "patch-sd-tcp-udp-r3"
+      "job": "patch-sd-tcp-udp-r4"
     }
   },
   {
@@ -559,13 +559,13 @@
     "kcs": [
       "kc-udp-connectionless"
     ],
-    "prompt_md": "An engineer proposes sending fans' 2 MB ticket PDFs over **plain UDP** \"because UDP is faster\". Each PDF must arrive complete or it won't open. Which statements about this plan are correct? Select all that apply.",
+    "prompt_md": "A bank's engineer proposes sending customers' 2 MB statement PDFs to its phone app over **plain UDP** \"because UDP is faster\". Each PDF must arrive complete or it won't open. Which statements about this plan are correct? Select all that apply.",
     "options": [
       {
         "id": "a",
-        "md": "Any datagram lost on the way stays lost unless Stubwhistle's own code notices and resends it",
+        "md": "Any datagram lost on the way stays lost unless the bank's own code notices and resends it",
         "correct": true,
-        "why_md": "True. UDP has no acknowledgments or retransmission."
+        "why_md": "True. UDP has no acknowledgements or resending."
       },
       {
         "id": "b",
@@ -581,8 +581,8 @@
       },
       {
         "id": "d",
-        "md": "Because UDP is faster, it is the better choice here, since speed matters to fans",
-        "why_md": "False. The PDF must be complete. Plain UDP gives up the retransmission and ordering this transfer needs; TCP is the fit.",
+        "md": "Because UDP is faster, it is the better choice here, since speed matters to customers",
+        "why_md": "False. The PDF must be complete. Plain UDP gives up the resending and ordering this transfer needs; TCP is the fit.",
         "misconception": "mc-udp-always-faster-better"
       },
       {
@@ -592,11 +592,11 @@
       }
     ],
     "hints": [
-      "Check each statement against UDP's three \"no\"s: no handshake, no retransmission, no ordering.",
+      "Check each statement against UDP's three \"no\"s: no handshake, no resending, no ordering.",
       "a, b and c each follow from one of those \"no\"s. The other two claim UDP gives something it doesn't, or that speed beats completeness here."
     ],
-    "solution_md": "UDP has no handshake (so c is true: about one RTT saved), no retransmission (a true; e false, since the checksum doesn't resend anything) and no ordering (b true). (d) is the misconception: a file that must be complete needs TCP's guarantees, and rebuilding them on top of UDP gives back most of the speed. Answer: a, b, c.",
-    "version": 1,
+    "solution_md": "UDP has no handshake (so c is true: about one RTT saved), no resending (a true; e false, since the checksum doesn't resend anything) and no ordering (b true). (d) is the misconception: a file that must be complete needs TCP's guarantees, and rebuilding them on top of UDP gives back most of the speed. Answer: a, b, c.",
+    "version": 2,
     "class": "mcq",
     "topic": "sd-tcp-udp",
     "use": "set",
@@ -605,7 +605,7 @@
     "est_seconds": 60,
     "provenance": {
       "origin": "generated",
-      "job": "stock-sd-tcp-udp"
+      "job": "patch-sd-tcp-udp-r4"
     }
   },
   {
@@ -617,32 +617,32 @@
     "kcs": [
       "kc-osi-l4-l7"
     ],
-    "prompt_md": "Stubwhistle's eu-west region needs a load balancer in front of its 4 app servers that does two things:\n\n1. spreads ordinary requests across all 4 servers;\n2. sends every request whose HTTP request carries the cookie `beta=1`, from browsers and the app alike, to server 10.0.1.14.\n\nWhich design should you pick?",
+    "prompt_md": "A shopping website runs 4 app servers (10.0.1.10 to 10.0.1.13) and a separate test server, 10.0.1.14. Customers reach it from browsers and from the company's phone app. It needs one load balancer in front that does two things:\n\n1. spreads ordinary requests across the 4 app servers;\n2. sends every request whose HTTP request carries the cookie `beta=1`, from browsers and the app alike, to the test server 10.0.1.14.\n\nWhich design should you pick?",
     "options": [
       {
         "id": "a",
         "md": "A layer-4 load balancer with a rule matching `Cookie: beta=1`",
-        "why_md": "Trap. A layer-4 balancer sees only IPs, ports and TCP/UDP. It cannot read the cookie, so the rule can't work.",
+        "why_md": "Trap. A layer-4 balancer routes on IP addresses, ports and other transport-level fields, not HTTP content. It cannot read the cookie, so the rule can't work.",
         "misconception": "mc-l4-reads-urls"
       },
       {
         "id": "b",
-        "md": "A layer-4 load balancer, and ship a beta build of the mobile app that connects to port 8443, so the balancer can split by port",
+        "md": "A layer-4 load balancer, and ship a beta build of the phone app that connects to port 8443, so the balancer can split by port",
         "why_md": "Viable, second-best. Layer 4 can split by port, so beta app users reach the test server. But it ignores the cookie: browser users with `beta=1` still land on the normal servers, and every beta client must be changed."
       },
       {
         "id": "c",
-        "md": "A layer-7 load balancer that reads the `Cookie` header and spreads the remaining requests across the 4 servers",
+        "md": "A layer-7 load balancer that reads the `Cookie` header and spreads the remaining requests across the 4 app servers",
         "correct": true,
         "why_md": "Best. Layer 7 reads URLs, headers and cookies, so it meets both requirements for every client."
       }
     ],
     "hints": [
       "Requirement 2 is about a cookie. At which layer does a cookie live, and which balancer can read it?",
-      "Cookies are HTTP headers (layer 7). Layer 4 sees only addresses and ports, so it can only split by something like a port, and that misses browser users."
+      "Cookies are HTTP headers (layer 7). Layer 4 works with addresses, ports and other transport-level fields, not HTTP content, so it can only split by something like a port, and that misses browser users."
     ],
-    "solution_md": "Spreading requests (1) works at either layer. Requirement 2 needs the `Cookie` header, which is part of the HTTP message at **layer 7**.\n\n- (c) A layer-7 balancer reads the cookie and also spreads load: **best**.\n- (b) Splitting by port at layer 4 works only for clients you change, and ignores the cookie: second-best.\n- (a) A layer-4 cookie rule is impossible; the balancer never reads HTTP.",
-    "version": 1,
+    "solution_md": "Spreading requests (1) works at either layer. Requirement 2 needs the `Cookie` header, which is part of the HTTP message at **layer 7**.\n\n- (c) A layer-7 balancer reads the cookie and also spreads load: **best**.\n- (b) Splitting by port at layer 4 works only for clients you change, and ignores the cookie: second-best.\n- (a) A layer-4 cookie rule is impossible; the balancer never reads HTTP.\n\nAnswer: c.",
+    "version": 3,
     "class": "mcq",
     "topic": "sd-tcp-udp",
     "use": "set",
@@ -651,7 +651,7 @@
     "est_seconds": 60,
     "provenance": {
       "origin": "generated",
-      "job": "stock-sd-tcp-udp"
+      "job": "patch-sd-tcp-udp-r4"
     }
   },
   {
@@ -778,8 +778,8 @@
       "Layer 4 is the transport layer. Which labels belong to transport and below?",
       "IPs (layer 3), ports and TCP/UDP (layer 4). URLs, headers and cookies are layer 7."
     ],
-    "solution_md": "A layer-4 component reads IP addresses, ports and the protocol (TCP or UDP), and nothing more. The path, headers and cookies are inside the HTTP message at layer 7. Answer: a.",
-    "version": 1,
+    "solution_md": "A layer-4 component routes using IP addresses, ports and the protocol (TCP or UDP), and may read other TCP header fields, but never the HTTP request inside. The path, headers and cookies are inside the HTTP message at layer 7. Answer: a.",
+    "version": 2,
     "class": "mcq",
     "topic": "sd-tcp-udp",
     "use": "exit",

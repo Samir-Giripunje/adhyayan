@@ -130,7 +130,7 @@
     "kcs": [
       "kc-public-private-ip"
     ],
-    "prompt_md": "A fan's laptop at the private address `192.168.1.23` loads a page from Stubwhistle's public edge proxy through the home router, which does NAT. Put the steps in order, from the first packet leaving the laptop to the reply arriving back at the laptop.",
+    "prompt_md": "A laptop on home Wi-Fi has the private address `192.168.1.23`. It loads a page from a news website's server on the public internet. The home router does NAT for every device in the home. Put the steps in order, from the first packet leaving the laptop to the reply arriving back at the laptop.",
     "options": [
       {
         "id": "a",
@@ -144,18 +144,18 @@
       },
       {
         "id": "c",
-        "md": "Stubwhistle's proxy receives the packet and replies to the router's public address",
-        "why_md": "Third. The proxy only ever sees the public address, so it sends the reply there."
+        "md": "The website's server receives the packet and replies to the router's public address",
+        "why_md": "Third. The server only ever sees the router's public address, so it sends the reply there."
       },
       {
         "id": "d",
         "md": "The laptop receives the reply",
-        "why_md": "Last. This happens after the router has restored the private address."
+        "why_md": "Last. This happens after the router has put the private address back."
       },
       {
         "id": "e",
         "md": "The home router replaces the source with its own public address and records the swap in its table",
-        "why_md": "Second. A private source address can't travel on the internet, so NAT swaps it out before the packet leaves."
+        "why_md": "Second. Internet routers don't deliver to private addresses, so NAT swaps the private source out before the packet leaves the home."
       }
     ],
     "answer": {
@@ -169,10 +169,10 @@
     },
     "hints": [
       "NAT translates twice: once when the packet goes out and once when the reply comes back.",
-      "The order is: laptop sends → router swaps private for public → proxy replies to the public address → router swaps back → laptop receives."
+      "The order is: laptop sends → router swaps private for public → server replies to the public address → router swaps back → laptop receives."
     ],
-    "solution_md": "1. (b) The laptop sends the packet from 192.168.1.23.\n2. (e) The home router replaces that private source with its public address and records the swap.\n3. (c) The proxy sees only the public address and replies to it.\n4. (a) The router looks up the swap in its table and sets the destination back to 192.168.1.23.\n5. (d) The laptop receives the reply.\n\nAnswer: b, e, c, a, d.",
-    "version": 1,
+    "solution_md": "1. (b) The laptop sends the packet from 192.168.1.23.\n2. (e) The home router replaces that private source with its own public address and records the swap in its table.\n3. (c) The website's server sees only the router's public address and replies to it.\n4. (a) The router looks up the swap in its table and sets the destination back to 192.168.1.23.\n5. (d) The laptop receives the reply.\n\nAnswer: b, e, c, a, d.",
+    "version": 2,
     "class": "mcq",
     "topic": "sd-ip-addresses",
     "use": "set",
@@ -181,7 +181,7 @@
     "est_seconds": 60,
     "provenance": {
       "origin": "generated",
-      "job": "stock-sd-ip-addresses"
+      "job": "patch-sd-ip-addresses-r3"
     }
   },
   {
@@ -398,32 +398,32 @@
     "kcs": [
       "kc-public-private-ip"
     ],
-    "prompt_md": "Stubwhistle is adding a cache server in us-east. Only Stubwhistle's app servers (`10.0.1.11`–`10.0.1.14`) will talk to it. The requirements:\n\n1. The app servers must reach it directly inside Stubwhistle's network.\n2. Nobody on the internet should be able to send packets to it.\n3. The cache must **not** have a publicly routable address, even if a firewall could block internet traffic to it. Stubwhistle keeps its scarce public IPv4 addresses for machines the internet must reach, such as the edge proxies.\n\nWhich address plan meets all three requirements?",
+    "prompt_md": "An online shop runs its servers in one data centre. Its internal network uses addresses from `10.0.0.0/8`: the app servers are `10.0.1.11`–`10.0.1.14` and the database is `10.0.2.5`, and every machine on this internal network can reach every other one directly. The shop is adding a cache server that only the app servers will talk to. The requirements:\n\n1. The app servers must reach it directly inside the shop's internal network.\n2. Nobody on the internet should be able to send packets to it.\n3. The cache must **not** have a publicly routable address, even if a firewall could block internet traffic to it. The shop keeps its scarce public IPv4 addresses for machines the internet must reach, such as its public web servers.\n\nWhich address plan meets all three requirements?",
     "options": [
       {
         "id": "a",
-        "md": "Give it a public IPv4 address and add a firewall rule that drops all traffic not coming from Stubwhistle",
+        "md": "Give it a public IPv4 address and add a firewall rule that drops all traffic not coming from the shop's own servers",
         "why_md": "Viable, but second-best. If the firewall rule is correct, it meets requirements 1 and 2. But it breaks requirement 3: the cache would have a publicly routable address, so one firewall mistake would expose it. It also uses a scarce public IPv4 address for a machine that never needs one."
       },
       {
         "id": "b",
         "md": "Give it `172.40.0.5`, an address in the private 172 range",
-        "why_md": "Trap. 172.40.0.5 is **public**, because the private block only covers 172.16.x.x to 172.31.x.x. This plan would put the cache on a routable address, which breaks requirements 2 and 3.",
+        "why_md": "Trap. 172.40.0.5 is **not** private, because the private block only covers 172.16.x.x to 172.31.x.x. Outside a reserved range like that, it is a publicly routable address, which breaks requirements 2 and 3.",
         "misconception": "mc-172-all-private"
       },
       {
         "id": "c",
-        "md": "Give it a private address such as `10.0.2.6` in Stubwhistle's internal network, next to the database",
+        "md": "Give it a private address such as `10.0.2.6` on the shop's internal network, next to the database",
         "correct": true,
-        "why_md": "Best. 10.0.2.6 is inside 10.0.0.0/8, so it is private. Internet routers refuse to forward it, so outsiders can't reach the cache (requirement 2). The address is not publicly routable (requirement 3), and the app servers reach it directly inside the network (requirement 1). The database sits at 10.0.2.5 for the same reason."
+        "why_md": "Best. 10.0.2.6 is inside 10.0.0.0/8, so it is private. Internet routers don't deliver packets to private addresses, so outsiders can't reach the cache (requirement 2). The address is not publicly routable (requirement 3), and the app servers reach it directly on the internal network (requirement 1). The database at 10.0.2.5 is private for the same reason."
       }
     ],
     "hints": [
       "Check each plan against all three requirements, and check whether each address really is private.",
-      "Requirement 3 rules out any publicly routable address, even one behind a firewall. Then check the second octet of 172.40.0.5: is it between 16 and 31?"
+      "Requirement 3 rules out any publicly routable address, even one behind a firewall. Then check the second number of 172.40.0.5: is it between 16 and 31?"
     ],
-    "solution_md": "1. Requirement 3 says the cache must not have a publicly routable address, so it needs a private address.\n2. Option (a): a public IPv4 address is publicly routable, so it breaks requirement 3, even though a correct firewall rule would meet requirements 1 and 2. Second-best.\n3. Option (b): 172.40.0.5 has a second octet of 40, which is above 31. The private block 172.16.0.0/12 only covers 172.16.x.x to 172.31.x.x, so this address is **public**. It breaks requirements 2 and 3.\n4. Option (c): 10.0.2.6 is inside 10.0.0.0/8, so it is private. Internet routers won't forward packets to it (requirements 2 and 3), and the app servers on the same internal network reach it directly (requirement 1). **All three requirements are met.**\n\nAnswer: **c**.",
-    "version": 2,
+    "solution_md": "1. Requirement 3 says the cache must not have a publicly routable address, so it needs a private address.\n2. Option (a): a public IPv4 address is publicly routable, so it breaks requirement 3, even though a correct firewall rule would meet requirements 1 and 2. Second-best.\n3. Option (b): 172.40.0.5 has 40 as its second number, which is above 31. The private block 172.16.0.0/12 only covers 172.16.x.x to 172.31.x.x, so this address is **not private**. It breaks requirements 2 and 3.\n4. Option (c): 10.0.2.6 is inside 10.0.0.0/8, so it is private. Internet routers don't deliver packets to it (requirements 2 and 3), and the app servers on the same internal network reach it directly (requirement 1). **All three requirements are met.**\n\nAnswer: **c**.",
+    "version": 3,
     "class": "mcq",
     "topic": "sd-ip-addresses",
     "use": "set",
@@ -432,7 +432,7 @@
     "est_seconds": 60,
     "provenance": {
       "origin": "generated",
-      "job": "patch-sd-ip-addresses"
+      "job": "patch-sd-ip-addresses-r3"
     }
   },
   {
@@ -444,38 +444,38 @@
     "kcs": [
       "kc-public-private-ip"
     ],
-    "prompt_md": "Stubwhistle's us-east and eu-west regions **both** number their app servers `10.0.1.11`–`10.0.1.14`. The two regions' private networks are separate: neither is connected to the other. A new engineer says this is a conflict. Which statement is correct?",
+    "prompt_md": "A video-streaming company runs two data centres, one in Virginia and one in Frankfurt. Each data centre **numbers** its app servers `10.0.1.11`–`10.0.1.14`. The two data centres' private networks are separate: neither is connected to the other. In each data centre, viewers' requests arrive at a web proxy with a public address, which forwards them to that data centre's own app servers, and the app servers all share one NAT gateway for outbound traffic. A new engineer says the repeated addresses are a conflict. Which statement is correct?",
     "options": [
       {
         "id": "a",
-        "md": "It is a conflict: every IP address must be unique worldwide, so eu-west has to renumber",
+        "md": "It is a conflict: every IP address must be unique worldwide, so the Frankfurt data centre has to renumber",
         "why_md": "Only public addresses must be unique worldwide. A private address only has to be unique inside its own network.",
         "misconception": "mc-private-unique"
       },
       {
         "id": "b",
-        "md": "It is a conflict: a fan in Berlin could be sent to the wrong region's `10.0.1.12`",
-        "why_md": "Fans can't send packets to any 10.x address, because internet routers won't forward them. Fans reach a region's public edge proxy, and that proxy forwards to its own app servers.",
+        "md": "It is a conflict: a viewer in Berlin could be sent to the wrong data centre's `10.0.1.12`",
+        "why_md": "Viewers can't send packets to any 10.x address, because internet routers don't deliver to private addresses. Viewers reach a data centre's public web proxy, and that proxy forwards to its own app servers.",
         "misconception": "mc-private-unique"
       },
       {
         "id": "c",
         "md": "There is no conflict: a private address only has to be unique inside its own network, and these are two separate networks",
         "correct": true,
-        "why_md": "Correct. Each region's 10.0.1.12 is unique inside its own network. This reuse is exactly what private ranges allow."
+        "why_md": "Correct. Each data centre's 10.0.1.12 is unique inside its own network. This reuse is exactly what private ranges allow."
       },
       {
         "id": "d",
         "md": "There is no conflict, because the NAT gateway gives each app server its own public address",
-        "why_md": "The conclusion is right but the reason is wrong. NAT lets many private devices share one public address. Also, uniqueness inside each network is what removes the conflict, not NAT."
+        "why_md": "The conclusion is right but the reason is wrong. The stem says the app servers share one NAT gateway, and NAT lets many private devices share one public address. Uniqueness inside each network is what removes the conflict, not NAT."
       }
     ],
     "hints": [
       "Who needs to tell two devices apart? Ask whether a packet could ever have to choose between the two 10.0.1.12 machines.",
       "Private addresses only have to be unique inside their own network. Packets from the internet never carry a private destination address."
     ],
-    "solution_md": "1. 10.0.1.11–14 is inside 10.0.0.0/8, so these are private addresses.\n2. A private address only has to be unique inside its own network. The regions' networks are separate, so each 10.0.1.12 is unique where it lives.\n3. Internet routers don't forward private addresses. A fan's packet goes to a region's public proxy, and that proxy forwards to its own app servers, so no packet ever has to pick between the two regions' 10.0.1.12.\n4. NAT lets many devices share one public address. It does not give each device its own public address, so (d) gives the wrong reason.\n\nAnswer: **c**.",
-    "version": 1,
+    "solution_md": "1. 10.0.1.11–14 is inside 10.0.0.0/8, so these are private addresses.\n2. A private address only has to be unique inside its own network. The two data centres' networks are separate, so each 10.0.1.12 is unique where it lives.\n3. Internet routers don't deliver to private addresses. A viewer's packet goes to a data centre's public web proxy, and that proxy forwards to its own app servers, so no packet ever has to pick between the two data centres' 10.0.1.12.\n4. NAT lets many devices share one public address, and here all the app servers share one gateway. It does not give each server its own public address, so (d) gives the wrong reason.\n\nAnswer: **c**.",
+    "version": 2,
     "class": "mcq",
     "topic": "sd-ip-addresses",
     "use": "set",
@@ -484,7 +484,7 @@
     "est_seconds": 60,
     "provenance": {
       "origin": "generated",
-      "job": "stock-sd-ip-addresses"
+      "job": "patch-sd-ip-addresses-r3"
     }
   },
   {
@@ -603,9 +603,9 @@
     "options": [
       {
         "id": "a",
-        "md": "Public, because its second octet (32) is outside 16–31",
+        "md": "Public, because it is outside the private 172.16–172.31 block and outside the special-use ranges",
         "correct": true,
-        "why_md": "Correct. The private block 172.16.0.0/12 ends at 172.31.255.255."
+        "why_md": "Correct. 172.16.0.0/12 ends at 172.31.255.255, and 172.32.10.4 is in no special-use range either, so internet routers carry it."
       },
       {
         "id": "b",
@@ -623,8 +623,8 @@
       "Look at the private block for 172 and check the range of its second octet.",
       "172.16.0.0/12 covers second octets 16 to 31 only."
     ],
-    "solution_md": "1. The first octet is 172, so check the second octet against the private block 172.16.0.0/12, which covers 172.16 to 172.31.\n2. The second octet is 32, which is greater than 31.\n3. The address is in no private range, so it is **public**. Answer: **a**.",
-    "version": 1,
+    "solution_md": "1. The first octet is 172, so check the second octet against the private block 172.16.0.0/12, which covers 172.16 to 172.31.\n2. The second octet is 32, which is greater than 31, so the address is not private.\n3. This particular address is also outside the special-use ranges (such as loopback, link-local and documentation), so it is a **public** address. Being outside the private ranges alone is not enough. Answer: **a**.",
+    "version": 2,
     "class": "mcq",
     "topic": "sd-ip-addresses",
     "use": "exit",
@@ -645,12 +645,12 @@
     "kcs": [
       "kc-public-private-ip"
     ],
-    "prompt_md": "Stubwhistle's app server `10.0.1.13` calls the external payment API through Stubwhistle's NAT gateway. What source address does the payment API see on the incoming packets?",
+    "prompt_md": "A customer at home, on a laptop with the private address `192.168.1.23`, places an order on an online shop. The shop's web proxy, which has a publicly routable address, receives customers' requests and passes them to the shop's app servers. To charge the card, the app server `10.0.1.13` calls an external payment API on the internet. That call goes out through the shop's NAT gateway, which does outbound NAT. What source address does the payment API see on the incoming packets?",
     "options": [
       {
         "id": "a",
         "md": "`10.0.1.13`, the app server's own address",
-        "why_md": "A private address can't travel on the internet. The NAT gateway replaces it before the packet leaves Stubwhistle's network.",
+        "why_md": "Internet routers don't deliver to private addresses, so a private source can't be used on the internet. The NAT gateway replaces it before the packet leaves the shop's network.",
         "misconception": "mc-private-unique"
       },
       {
@@ -661,21 +661,21 @@
       },
       {
         "id": "c",
-        "md": "`203.0.113.10`, the us-east edge proxy's address",
-        "why_md": "The edge proxy handles inbound fan traffic. Outbound calls from the app servers leave through the NAT gateway."
+        "md": "The web proxy's public address",
+        "why_md": "The web proxy handles incoming customer traffic. The stem says this outbound call leaves through the NAT gateway."
       },
       {
         "id": "d",
-        "md": "`192.168.1.23`, the fan's laptop address",
-        "why_md": "That is the fan's private address on the fan's home network. It plays no part in Stubwhistle's call to the payment API."
+        "md": "`192.168.1.23`, the customer's laptop address",
+        "why_md": "That is the customer's private address on their home network. It plays no part in the app server's call to the payment API."
       }
     ],
     "hints": [
       "What does a NAT device do to the source address of a packet that is leaving the private network?",
-      "NAT replaces the private source with its own public address. Outbound calls go through the NAT gateway, not the edge proxy."
+      "NAT replaces the private source with its own public address. This call goes through the NAT gateway, not the web proxy."
     ],
-    "solution_md": "1. 10.0.1.13 is private (it is inside 10.0.0.0/8), so it can't appear on packets that travel across the internet.\n2. The packet leaves through Stubwhistle's NAT gateway. The gateway replaces the source with its own public address and records the swap in its table.\n3. The payment API therefore sees **the NAT gateway's public address**. When the reply comes back, the gateway restores 10.0.1.13. Answer: **b**.",
-    "version": 1,
+    "solution_md": "1. 10.0.1.13 is private (it is inside 10.0.0.0/8), so it can't be used as an address on the public internet.\n2. The call leaves through the shop's NAT gateway. The gateway replaces the source with its own public address and records the swap in its table.\n3. The payment API therefore sees **the NAT gateway's public address**. When the reply comes back, the gateway restores 10.0.1.13. Answer: **b**.",
+    "version": 3,
     "class": "mcq",
     "topic": "sd-ip-addresses",
     "use": "exit",
@@ -684,7 +684,7 @@
     "est_seconds": 60,
     "provenance": {
       "origin": "generated",
-      "job": "stock-sd-ip-addresses"
+      "job": "patch-sd-ip-addresses-r3"
     }
   },
   {
@@ -802,7 +802,7 @@
     "kcs": [
       "kc-public-private-ip"
     ],
-    "prompt_md": "Using the lesson's rules, which of these addresses are public addresses that the internet's routers would carry packets to? Treat documentation ranges as documentation (not as stand-ins for real addresses). Select all that apply.",
+    "prompt_md": "Which of these addresses are public addresses that the internet's routers would carry packets to? Besides the three private ranges, internet routers also don't carry these special-use ranges: `127.0.0.0/8` (loopback: this device itself), `169.254.0.0/16` (link-local: one local network only) and `192.0.2.0/24` (documentation). Select all that apply.",
     "options": [
       {
         "id": "a",
@@ -845,7 +845,7 @@
       "172.16.0.9 is private. 169.254.x, 192.0.2.x and 127.x are special-use. That leaves two addresses that are public."
     ],
     "solution_md": "Check each address.\n\n- `169.254.10.20`: link-local, not routed.\n- `172.32.5.5`: 32 > 31, so not private and not special-use. **Public.**\n- `192.0.2.44`: documentation range, not routed.\n- `8.8.4.4`: not private and not special-use. **Public.**\n- `172.16.0.9`: inside 172.16.0.0/12, so private.\n- `127.0.0.53`: loopback, never leaves the host.\n\nNot private does not automatically mean routable. Answer: b, d.",
-    "version": 1,
+    "version": 2,
     "class": "mcq",
     "topic": "sd-ip-addresses",
     "use": "set",
@@ -866,23 +866,23 @@
     "kcs": [
       "kc-public-private-ip"
     ],
-    "prompt_md": "Two homes in different cities each give a laptop the private address `10.0.0.7`. Both laptops load Stubwhistle's page at the same moment.\n\n**Assertion (A):** Stubwhistle's edge proxy can send each reply back to the right laptop, with no address conflict.\n\n**Reason (R):** Each home router uses NAT to replace the laptop's private source address with that home's own public address, so the two requests reach Stubwhistle with different source addresses.",
+    "prompt_md": "Two homes in different cities each give a laptop the private address `10.0.0.7`. Each home's router does NAT and has its own public address. Both laptops load the same news website at the same moment.\n\n**Assertion (A):** The website's server can send each reply back to the right laptop, with no address conflict.\n\n**Reason (R):** Each home router uses NAT to replace the laptop's private source address with that home's own public address, so the two requests reach the website with different source addresses.",
     "options": [
       {
         "id": "a",
         "md": "Both true; R explains A",
         "correct": true,
-        "why_md": "Right. A private address only has to be unique inside its own network. NAT rewrites each laptop's source address to its home's public address, so Stubwhistle replies to two different public addresses, and each home router translates its reply back to 10.0.0.7."
+        "why_md": "Right. A private address only has to be unique inside its own network. NAT rewrites each laptop's source address to its home's public address, so the website replies to two different public addresses, and each home router translates its reply back to 10.0.0.7."
       },
       {
         "id": "b",
         "md": "Both true; R does not explain A",
-        "why_md": "R is exactly the mechanism behind A. Stubwhistle never sees 10.0.0.7. It sees two different public addresses, which is why the replies don't collide."
+        "why_md": "R is exactly the mechanism behind A. The website never sees 10.0.0.7. It sees two different public addresses, which is why the replies don't collide."
       },
       {
         "id": "c",
         "md": "A true; R false",
-        "why_md": "R is true. Outbound NAT on a home router swaps the private source address for the router's public address, as the lesson describes."
+        "why_md": "R is true. NAT on a home router swaps the private source address for the router's public address, as the lesson describes."
       },
       {
         "id": "d",
@@ -892,11 +892,11 @@
       }
     ],
     "hints": [
-      "Judge A and R separately. Does a private address have to be unique worldwide? What source address does Stubwhistle actually see?",
-      "A private address only has to be unique inside its own network. Each home router's NAT puts its own public address on the outgoing packets, so Stubwhistle sees two different sources."
+      "Judge A and R separately. Does a private address have to be unique worldwide? What source address does the website actually see?",
+      "A private address only has to be unique inside its own network. Each home router's NAT puts its own public address on the outgoing packets, so the website sees two different sources."
     ],
-    "solution_md": "A is true. 10.0.0.7 is a private address, and private addresses only have to be unique inside their own network, so reusing it in two homes causes no conflict.\n\nR is true. Each home router does outbound NAT: it replaces 10.0.0.7 with its own public address and records the swap.\n\nR explains A. Stubwhistle's proxy receives requests from two different public addresses and replies to each one. Each home router then looks up its table and delivers the reply to its own 10.0.0.7. Answer: (a).",
-    "version": 1,
+    "solution_md": "A is true. 10.0.0.7 is a private address, and private addresses only have to be unique inside their own network, so reusing it in two homes causes no conflict.\n\nR is true. Each home router does NAT: it replaces 10.0.0.7 with its own public address and records the swap.\n\nR explains A. The website's server receives requests from two different public addresses and replies to each one. Each home router then looks up its table and delivers the reply to its own 10.0.0.7. Answer: (a).",
+    "version": 2,
     "class": "mcq",
     "topic": "sd-ip-addresses",
     "use": "set",
@@ -905,7 +905,7 @@
     "est_seconds": 60,
     "provenance": {
       "origin": "generated",
-      "job": "forge-sd-ip-addresses"
+      "job": "patch-sd-ip-addresses-r3"
     }
   },
   {
@@ -969,32 +969,32 @@
     "kcs": [
       "kc-public-private-ip"
     ],
-    "prompt_md": "Stubwhistle is adding a report-export worker in us-east at `10.0.3.7`. Its requirements:\n\n1. It must download exchange rates from an external API on the public internet.\n2. Nothing on the public internet should have a direct path to open a connection to it.\n\nStubwhistle already runs a NAT gateway that does outbound NAT only. What's your call?",
+    "prompt_md": "An accounting company is adding a report-export worker to its private network at `10.0.3.7`. Its requirements:\n\n1. It must download exchange rates from an external API on the public internet.\n2. Nothing on the public internet should have a direct path to open a connection to it.\n3. It keeps its private address `10.0.3.7` and uses the existing gateway: no public address is added.\n\nThe company already runs a NAT gateway that does outbound NAT only (no port forwarding). What's your call?",
     "options": [
       {
         "id": "a",
         "md": "Give the worker a public address and add a firewall rule that blocks every inbound connection",
-        "why_md": "Viable, second-best. It meets both requirements while the rule holds. But the worker is now reachable in principle, so one misconfigured rule exposes it. A private address behind outbound NAT has no direct path from the internet to begin with."
+        "why_md": "Fails requirement 3: it adds a public address. It could meet requirements 1 and 2 while the firewall rule holds, but one misconfigured rule would expose the worker."
       },
       {
         "id": "b",
         "md": "Renumber the worker to `172.32.0.7`, which keeps it in a private 172 range so no NAT is needed",
-        "why_md": "Trap. 172.32.0.7 is outside 172.16.0.0/12 (it ends at 172.31.255.255), so it is a public address and not private at all. That breaks requirement 2, and the claim that no NAT is needed rests on the misconception.",
+        "why_md": "Trap. 172.32.0.7 is outside 172.16.0.0/12 (it ends at 172.31.255.255), so it is not private at all: it is a publicly routable address. That breaks requirement 2, and the claim that no NAT is needed rests on the misconception.",
         "misconception": "mc-172-all-private"
       },
       {
         "id": "c",
         "md": "Keep `10.0.3.7` and send the worker's outbound traffic through the NAT gateway",
         "correct": true,
-        "why_md": "Best. The worker opens the connection, and the NAT gateway swaps its private source address for the gateway's public address, then translates replies back, so requirement 1 is met. Private addresses aren't routed on the internet and the gateway does outbound NAT only, so nobody outside can start a connection to it. That meets requirement 2."
+        "why_md": "Best. The worker opens the connection, and the NAT gateway swaps its private source address for the gateway's public address, then translates replies back, so requirement 1 is met. Internet routers don't deliver to private addresses and the gateway does outbound NAT only, so nobody outside can start a connection to the worker. That meets requirement 2."
       }
     ],
     "hints": [
       "Test every option against both requirements. Is the worker's address private? Who starts the connection?",
       "Outbound NAT lets a private host start connections to the internet without giving the internet a path in. Also check whether 172.32 really is private."
     ],
-    "solution_md": "Requirement 1 needs an outbound path to the internet. Requirement 2 needs no inbound path from it.\n\n- Keeping `10.0.3.7` behind the outbound-only NAT gateway gives both. The worker starts the connection, and the gateway rewrites the source address and translates the replies back. Private addresses aren't routed on the public internet, so nobody outside has a direct path to the worker. **Best.**\n- A public address plus a block-all-inbound firewall rule also works, but the protection depends on one rule staying correct. **Viable.**\n- `172.32.0.7` is not private, because 172.16.0.0/12 stops at 172.31.255.255. **Trap.**\n\nAnswer: (c).",
-    "version": 1,
+    "solution_md": "Requirement 1 needs an outbound path to the internet. Requirement 2 needs no inbound path from it. Requirement 3 rules out adding a public address.\n\n- Keeping `10.0.3.7` behind the outbound-only NAT gateway gives both. The worker starts the connection, and the gateway rewrites the source address and translates the replies back. Internet routers don't deliver to private addresses, so nobody outside has a direct path to the worker. **Best.**\n- A public address plus a block-all-inbound firewall rule breaks requirement 3, and its protection would depend on one rule staying correct.\n- `172.32.0.7` is not private, because 172.16.0.0/12 stops at 172.31.255.255. **Trap.**\n\nAnswer: (c).",
+    "version": 3,
     "class": "mcq",
     "topic": "sd-ip-addresses",
     "use": "set",
@@ -1003,7 +1003,7 @@
     "est_seconds": 60,
     "provenance": {
       "origin": "generated",
-      "job": "forge-sd-ip-addresses"
+      "job": "patch-sd-ip-addresses-r3"
     }
   },
   {
@@ -1114,28 +1114,28 @@
   {
     "id": "sd-ip-addresses/forge-9",
     "family": "sd-ip-addresses-forge-predict-private-count",
-    "kind": "predict_output",
+    "kind": "numeric",
     "scaffold": "independent",
     "level": 2,
     "kcs": [
       "kc-public-private-ip"
     ],
-    "prompt_md": "This function encodes the three private ranges. What does the code print?",
-    "code": "def is_private(a):\n    o = [int(x) for x in a.split(\".\")]\n    return o[0] == 10 or (o[0] == 172 and 16 <= o[1] <= 31) or (o[0] == 192 and o[1] == 168)\n\naddrs = [\"172.15.0.1\", \"172.31.255.255\", \"192.169.1.1\", \"10.0.0.1\",\n         \"172.32.0.1\", \"192.168.0.0\", \"169.254.1.1\"]\nprint(sum(is_private(a) for a in addrs))\n",
+    "prompt_md": "How many of these addresses lie in one of the three RFC 1918 private ranges (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`)?\n\n`172.15.0.1`, `172.31.255.255`, `192.169.1.1`, `10.0.0.1`, `172.32.0.1`, `192.168.0.0`, `169.254.1.1`",
     "answer": {
-      "value": "3",
-      "tolerance": 0
+      "value": 3,
+      "tolerance": 0,
+      "unit": "addresses"
     },
     "derivation": {
       "lang": "python",
-      "code": "def is_private(a):\n    o = [int(x) for x in a.split(\".\")]\n    return o[0] == 10 or (o[0] == 172 and 16 <= o[1] <= 31) or (o[0] == 192 and o[1] == 168)\n\naddrs = [\"172.15.0.1\", \"172.31.255.255\", \"192.169.1.1\", \"10.0.0.1\",\n         \"172.32.0.1\", \"192.168.0.0\", \"169.254.1.1\"]\nanswer = str(sum(is_private(a) for a in addrs))\n"
+      "code": "def is_private(a):\n    o = [int(x) for x in a.split(\".\")]\n    return o[0] == 10 or (o[0] == 172 and 16 <= o[1] <= 31) or (o[0] == 192 and o[1] == 168)\n\naddrs = [\"172.15.0.1\", \"172.31.255.255\", \"192.169.1.1\", \"10.0.0.1\", \"172.32.0.1\", \"192.168.0.0\", \"169.254.1.1\"]\nanswer = sum(is_private(a) for a in addrs)\n"
     },
     "hints": [
-      "`sum` over True/False counts the True values. Run each address through the three checks.",
-      "172.15 and 172.32 fall outside 16–31. 192.169 is not 192.168. 169.254 matches none of the checks. Count the addresses left."
+      "Check each address against the three ranges: 10.x.x.x, 172.16–172.31.x.x and 192.168.x.x.",
+      "172.15 and 172.32 fall outside 16–31, 192.169 is not 192.168, and 169.254 is in none of the ranges. Count the rest."
     ],
-    "solution_md": "Check each address:\n\n- `172.15.0.1`: 15 < 16, so False\n- `172.31.255.255`: 31 is in 16–31, so True\n- `192.169.1.1`: 169 ≠ 168, so False\n- `10.0.0.1`: first octet 10, so True\n- `172.32.0.1`: 32 > 31, so False\n- `192.168.0.0`: 192.168, so True\n- `169.254.1.1`: no rule matches, so False (link-local is special-use, but not RFC 1918)\n\nThree True values, so it prints **3**.",
-    "version": 1,
+    "solution_md": "Check each address:\n\n- `172.15.0.1`: 15 < 16: not private\n- `172.31.255.255`: 31 is in 16–31: private\n- `192.169.1.1`: 169 ≠ 168: not private\n- `10.0.0.1`: first octet 10: private\n- `172.32.0.1`: 32 > 31: not private\n- `192.168.0.0`: 192.168: private\n- `169.254.1.1`: no rule matches: not private (link-local is special-use, but not RFC 1918)\n\nThree addresses are private: **3**.",
+    "version": 2,
     "class": "predict",
     "topic": "sd-ip-addresses",
     "use": "set",
@@ -1145,7 +1145,19 @@
     "provenance": {
       "origin": "generated",
       "job": "forge-sd-ip-addresses"
-    }
+    },
+    "common_wrong": [
+      {
+        "value": 4,
+        "kind": "misconception",
+        "why_md": "That counts `172.32.0.1` (or `172.15.0.1`) as private. Only 172.16 to 172.31 are private."
+      },
+      {
+        "value": 5,
+        "kind": "slip",
+        "why_md": "That treats every address starting with 172 as private. Only 172.16 to 172.31 are."
+      }
+    ]
   },
   {
     "id": "sd-ip-addresses/forge-10",

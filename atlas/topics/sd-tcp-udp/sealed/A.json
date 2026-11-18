@@ -18,7 +18,7 @@
       },
       {
         "id": "b",
-        "md": "Before the first byte of the file is sent, the app and the server exchange SYN, SYN-ACK and ACK",
+        "md": "In the ordinary three-way handshake, the app receives SYN-ACK before sending file bytes; its final ACK may carry the first file bytes",
         "correct": true,
         "why_md": "True. TCP is connection-oriented: the three-way handshake opens the connection before any data is sent."
       },
@@ -45,8 +45,8 @@
       "Check each statement against what TCP does: it opens a connection with a handshake, retransmits unacknowledged segments and delivers bytes in order. Then ask what it **can't** do.",
       "True: the handshake comes first, unacknowledged segments are resent, and bytes are read in order. False: delivery over a link that is dead for good, and handing later segments over before a gap is filled."
     ],
-    "solution_md": "1. No connection is open, so the SYN, SYN-ACK, ACK handshake comes first: (b) is true.\n2. Unacknowledged segments are retransmitted: (c) is true.\n3. Sequence numbers let TCP rebuild the original order, so the program reads bytes in the order they were sent: (e) is true.\n4. (d) is false. Later segments are held until the missing one arrives, so the program never sees gaps.\n5. (a) is false. If the path is dead for good, TCP eventually gives up and reports an error. It does not promise delivery.\n\n**Answer: b, c, e.**",
-    "version": 1,
+    "solution_md": "1. No connection is open, so the handshake comes first: the app sends SYN and receives SYN-ACK before any file bytes go out, and its final ACK may already carry the first bytes. (b) is true.\n2. Unacknowledged segments are retransmitted: (c) is true.\n3. Sequence numbers let TCP rebuild the original order, so the program reads bytes in the order they were sent: (e) is true.\n4. (d) is false. Later segments are held until the missing one arrives, so the program never sees gaps.\n5. (a) is false. If the path is dead for good, TCP eventually gives up and reports an error. It does not promise delivery.\n\n**Answer: b, c, e.**",
+    "version": 2,
     "class": "mcq",
     "topic": "sd-tcp-udp",
     "use": "test",
@@ -224,7 +224,7 @@
       {
         "id": "a",
         "md": "Send requests whose URL path starts with `/upload` to the upload servers",
-        "why_md": "The path is inside the HTTP request at layer 7. A layer-4 balancer sees only IPs, ports and the protocol.",
+        "why_md": "The path is inside the HTTP request at layer 7. A layer-4 balancer routes on IPs, ports and the protocol, not HTTP content.",
         "misconception": "mc-l4-reads-urls"
       },
       {
@@ -248,8 +248,8 @@
       "List what a layer-4 component can see: IP addresses, ports and the protocol. Which rule uses only those?",
       "Paths, cookies and headers are all inside the HTTP message (layer 7). Only the port-based rule uses layer-4 labels."
     ],
-    "solution_md": "1. A layer-4 component reads only the outer labels: IP addresses, ports and TCP or UDP.\n2. URL paths (a), cookies (b) and headers such as `Host` (c) are all part of the HTTP request at layer 7. A layer-4 balancer forwards those bytes without reading them.\n3. The destination port (1935 vs 443) is a layer-4 label, so rule (d) works.\n\n**Answer: d.**",
-    "version": 1,
+    "solution_md": "1. A layer-4 component routes on transport-level labels: IP addresses, ports and TCP or UDP (it may read other TCP header fields, never the HTTP request).\n2. URL paths (a), cookies (b) and headers such as `Host` (c) are all part of the HTTP request at layer 7. A layer-4 balancer forwards those bytes without reading them.\n3. The destination port (1935 vs 443) is a layer-4 label, so rule (d) works.\n\n**Answer: d.**",
+    "version": 2,
     "class": "mcq",
     "topic": "sd-tcp-udp",
     "use": "test",

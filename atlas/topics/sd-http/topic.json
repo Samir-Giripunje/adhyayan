@@ -5,714 +5,95 @@
       "title": "HTTP: requests, methods and status codes",
       "beats": [
         {
-          "id": "b-request-response",
-          "title": "One request, one response",
+          "id": "b-lesson",
+          "title": "HTTP: requests, methods and status codes",
           "kcs": [
-            "kc-http-request-response"
+            "kc-http-request-response",
+            "kc-http-methods",
+            "kc-http-status-codes"
           ],
-          "est_minutes": 9,
+          "est_minutes": 7,
           "blocks": [
             {
               "id": "blk-sd-http-01",
               "block": {
                 "type": "prose",
-                "md": "A fan types `www.stubwhistle.example/events/42` into a browser. From earlier topics you already know the first part of the trip. DNS turns the name into an IP address, for example the us-east edge proxy at `203.0.113.10`. Then the browser opens a TCP connection to that address. The connection is now open, but it only carries bytes. **What does the browser actually say, and how does the server answer?**\n\nThe answer is a shared set of rules for the conversation. That set of rules is [[http]], the HyperText Transfer Protocol. HTTP is an **application-layer** protocol: it defines what the messages *mean*, and it leaves delivering the bytes to the transport layer underneath. Every page, image and API call on Stubwhistle is an HTTP conversation."
+                "md": "**HTTP** (Hypertext Transfer Protocol) is the language browsers and apps use to talk to web servers. The client sends a **request** saying what it wants, and the server sends back a **response** with a status code and the content."
               }
             },
             {
               "id": "blk-sd-http-02",
               "block": {
-                "type": "rewind",
-                "title": "Transport, ports and layers in 60 seconds",
-                "prereq": "sd-tcp-udp",
-                "md": "- **TCP** delivers a stream of bytes reliably and in order. Before any data flows, it sets up a connection with a three-way handshake.\n- **UDP** sends independent packets (datagrams) with no connection, no delivery guarantee and no ordering.\n- A **port** is a number that picks which program on a machine gets the data. By convention, plain HTTP uses port **80** and HTTPS uses port **443**.\n- The **application layer** is the top layer, where protocols such as HTTP and DNS define the messages programs exchange. The **transport layer** (TCP, UDP) sits below it and carries those messages."
+                "type": "prose",
+                "md": "Open `en.wikipedia.org/wiki/HTTP`. On a fresh visit, the browser first looks up the site's IP address with DNS and opens a TCP connection (with TLS, for HTTPS). Then it sends a request like the first block below. Wikipedia's server answers with the second: status `200 OK`, a header saying the content is a web page, then the page itself. Ask for a page that doesn't exist and the status is `404 Not Found` instead.\n\n```text\nGET /wiki/HTTP HTTP/1.1\nHost: en.wikipedia.org\n\nHTTP/1.1 200 OK\nContent-Type: text/html; charset=UTF-8\n\n<!DOCTYPE html> …the article…\n```"
               }
             },
             {
               "id": "blk-sd-http-03",
               "block": {
-                "type": "predict",
+                "type": "prose",
+                "md": "A request has a **method** (what to do), a **path** (which resource), **headers** (extra facts, such as which site) and sometimes a **body** (data sent along). The response has a **status code**, headers and usually a body.\n\n- **GET** reads. **POST** creates or submits. **PUT** replaces. **PATCH** changes part. **DELETE** removes.\n- GET, PUT and DELETE are **idempotent**: sending the same request twice has the same intended effect as once. POST isn't: two POSTs can create two orders.\n\nThe status code's first digit is its class: **2xx** success (200, 201 created), **3xx** look elsewhere (301 moved for good, 302 for now), **4xx** a problem with the request (400 malformed, 401 not logged in, 404 not found, 429 too many requests), **5xx** the server failed (500, 503 unavailable).\n\nHTTP is **stateless**: each request stands alone. HTTP/1.1 and HTTP/2 usually run over TCP; HTTP/3 runs over QUIC, which is built on UDP.\n\n```text\nclient ── GET /wiki/HTTP ───────────► server\n       ◄── 200 OK + the page ────────\n```"
+              }
+            },
+            {
+              "id": "blk-sd-http-04",
+              "block": {
+                "type": "check",
                 "question": {
-                  "id": "q-predict-stateless",
+                  "id": "q-http-503-class",
                   "kind": "mcq",
                   "difficulty": 1,
                   "kcs": [
-                    "kc-http-request-response"
+                    "kc-http-status-codes"
                   ],
-                  "prompt_md": "The fan loads `/events/42`, reads for a minute, then clicks **Buy**, which sends a second request. Considering **only the rules of HTTP itself**, does the server know that the second request comes from the same person as the first?",
+                  "prompt_md": "A server answers a request with status `503`. What does the first digit tell you?",
                   "options": [
                     {
                       "id": "a",
-                      "md": "Yes. HTTP keeps a memory of who sent earlier requests",
-                      "correct": false,
-                      "why_md": "HTTP itself keeps no memory between requests. Every request is judged on its own content.",
-                      "misconception": "mc-http-keeps-state"
+                      "md": "The request succeeded",
+                      "why_md": "Success codes start with 2."
                     },
                     {
                       "id": "b",
-                      "md": "No. Each request stands alone, so the second request must carry something that identifies the fan",
-                      "correct": true,
-                      "why_md": "Right. HTTP is stateless. To recognise the fan, the request carries an identifier, usually in a header, and the server looks that identifier up."
+                      "md": "Something is wrong with the request",
+                      "why_md": "Request problems start with 4.",
+                      "misconception": "mc-4xx-server-fault"
                     },
                     {
                       "id": "c",
-                      "md": "Yes, because both requests came from the same IP address",
-                      "correct": false,
-                      "why_md": "Many people can share one public IP address behind NAT, and one person's IP address can change. HTTP does not treat an IP address as an identity."
+                      "md": "The server could not handle it",
+                      "correct": true,
+                      "why_md": "Right. 5xx means a server-side failure; 503 means it is unavailable right now."
                     }
                   ]
                 }
               }
             },
             {
-              "id": "blk-sd-http-04",
-              "block": {
-                "type": "prose",
-                "md": "**The shape of every exchange.** The [[client]] (the browser) sends a **request**. The [[server]] answers, and a completed exchange ends with **one final response**. (Before that final response, a server may send short *informational* responses whose codes start with 1, such as `100 Continue`. They are interim notes, and you can ignore them for now.) Then the exchange is over.\n\nA **request** has four parts:\n1. A **method**: a verb saying what the client wants done, such as `GET` (\"give me\"). The full set of methods is covered in the next beat. This verb is called the [[http method]].\n2. A **path**: which **resource** the request is about. A resource is anything the server gives a name, such as `/events/42` for event number 42.\n3. **Headers**: extra `Name: value` lines about the request. For example, `Host: www.stubwhistle.example` names the site and `Accept: application/json` names the format the client wants back. Each such line is an [[http header]].\n4. An optional **body**: data sent along with the request, such as the contents of an order form. A plain page fetch has no body.\n\nA **response** has three parts:\n1. A **status code**: a three-digit number saying how the request went, such as `200` (OK). This number is the [[http status code]], covered in the last beat.\n2. **Headers**, for example `Content-Type: application/json` saying what the body contains.\n3. An optional **body**: the page, the image or the JSON data itself, when there is something to send. Some responses have no body at all. For example, `204 No Content` means \"done, and there is nothing to send back\".\n\n**Stateless.** HTTP is *stateless*: the server is not required to remember anything about earlier requests. So how does the fan stay logged in? After login, the server gives the browser a session identifier in a `Set-Cookie` header. A **cookie** is a small named value that the browser stores for a site. The browser then sends the stored cookie back, in a `Cookie` header, on later requests that match the cookie's rules: the request must go to the cookie's domain (here `www.stubwhistle.example`) and path, the cookie must not have expired, and the cookie's security settings and the browser's own privacy policy must allow it (for example, a cookie marked `Secure` is sent only over HTTPS). For the fan clicking around Stubwhistle, that means the later requests to `www.stubwhistle.example` carry it.\n\nThe state lives in two places: in the browser, which stores the cookie, and in the server's session store or database, which maps that identifier to the fan's account. The protocol itself remembers nothing.\n\n**What carries HTTP.** HTTP needs a transport underneath it:\n- **HTTP/1.1** and **HTTP/2** usually run over **TCP**. HTTP/2 can send many requests at once over a single TCP connection, which is why Stubwhistle's roughly 20 assets per event page load over HTTP/2.\n- **HTTP/3** runs over **QUIC**. QUIC is a newer transport protocol built **on top of UDP**. It adds reliability, ordering and encryption itself instead of relying on TCP.\n\nThe method, path, headers, status code and body mean the same thing in every version. Only how they are packed and carried changes.\n\nOn the real site the request travels inside an encrypted **HTTPS** connection. HTTPS is HTTP sent through TLS encryption, which is covered in a later topic. The HTTP messages inside look exactly like the ones below."
-              }
-            },
-            {
               "id": "blk-sd-http-05",
               "block": {
-                "type": "worked_example",
-                "title": "The raw GET for event 42",
-                "problem_md": "Write the HTTP/1.1 request the browser sends to load event 42 as JSON, then a matching successful response with the body `{\"id\":42,\"name\":\"Aurora Live\"}`. Label every part, and work out the `Content-Length` header (the size of the body in bytes).",
-                "steps": [
-                  {
-                    "md": "Request line: `GET /events/42 HTTP/1.1`",
-                    "why_md": "The first line is method, then path, then protocol version, separated by spaces. GET means \"read this resource\"."
-                  },
-                  {
-                    "md": "Headers: `Host: www.stubwhistle.example` and `Accept: application/json`, followed by one **blank line**.",
-                    "why_md": "`Host` says which site is meant, because one IP address can serve many sites. `Accept` asks for JSON. The blank line marks the end of the headers. A GET has no body, so the request ends here."
-                  },
-                  {
-                    "md": "Response status line: `HTTP/1.1 200 OK`",
-                    "why_md": "The version, then the status code, then a short human-readable reason. 200 means success."
-                  },
-                  {
-                    "md": "Count the body bytes: `{` = 1, `\"id\"` = 4, `:` = 1, `42` = 2, `,` = 1, `\"name\"` = 6, `:` = 1, `\"Aurora Live\"` = 13 (2 quotes + 6 letters + 1 space + 4 letters), `}` = 1. Total: 1 + 4 + 1 + 2 + 1 + 6 + 1 + 13 + 1 = **30**.",
-                    "why_md": "Every character in this body is plain ASCII, so each character is exactly 1 byte."
-                  },
-                  {
-                    "md": "Response headers: `Content-Type: application/json` and `Content-Length: 30`, then a blank line, then the 30-byte body.",
-                    "why_md": "The headers tell the browser how to read the body and where it ends."
-                  }
-                ],
-                "answer_md": "```\nGET /events/42 HTTP/1.1\nHost: www.stubwhistle.example\nAccept: application/json\n\n```\n```\nHTTP/1.1 200 OK\nContent-Type: application/json\nContent-Length: 30\n\n{\"id\":42,\"name\":\"Aurora Live\"}\n```\nThe request has a method, a path, headers and no body. The response has a status code, headers and, in this case, a body (some responses, such as 204, have none). HTTP/2 and HTTP/3 carry these same fields in binary frames instead of text lines."
+                "type": "callout",
+                "kind": "tip",
+                "title": "Idempotent doesn't mean the same response, or a safe payment",
+                "md": "Idempotent means the same **intended effect**, not the same response. A repeated `DELETE /orders/981` may get `404` the second time, but either way the order is gone. Incidental effects such as log lines may repeat.\n\nWhen a POST times out, the client can't tell whether the server processed it, so a blind retry can create a second order. Choosing PUT doesn't fix a double charge by itself either: the server has to make the operation repeatable. A common way is an **idempotency key**: the client sends a unique key with the request, and the server records it and returns the first result if the same key arrives again."
               }
             },
             {
               "id": "blk-sd-http-06",
               "block": {
-                "type": "visual",
-                "id": "v-http-trip",
-                "widget": "flow",
-                "title": "One HTTP exchange on Stubwhistle",
-                "goal_md": "Step through one page load and see which layer does what. HTTP builds and reads the messages, and TCP (or QUIC) carries them.",
-                "alt": "A seven-step flow. The browser builds a GET request, opens a TCP connection to the proxy on port 443, sends the request, and the server reads the method and path. The server then picks a status code, builds the response, and the browser renders the body.",
-                "params": {
-                  "steps": [
-                    {
-                      "label": "Browser builds the request",
-                      "detail_md": "`GET /events/42 HTTP/1.1` plus the `Host`, `Accept` and `Cookie` headers. No body."
-                    },
-                    {
-                      "label": "Transport connection opens",
-                      "detail_md": "TCP to 203.0.113.10, port 443 (HTTPS). With HTTP/3 this would be QUIC over UDP instead."
-                    },
-                    {
-                      "label": "Request travels to the server",
-                      "detail_md": "The bytes cross the network. HTTP does not care how they are routed."
-                    },
-                    {
-                      "label": "Server reads method and path",
-                      "detail_md": "GET means read. `/events/42` names the resource. The `Cookie` header tells the server who the fan is."
-                    },
-                    {
-                      "label": "Server picks a status code",
-                      "detail_md": "The event exists, so the code is 200. If the event did not exist, it would be 404."
-                    },
-                    {
-                      "label": "Server sends the final response",
-                      "detail_md": "Status line, headers (`Content-Type`, `Content-Length`), blank line, body."
-                    },
-                    {
-                      "label": "Browser renders the body",
-                      "detail_md": "The exchange is over. The next click is a brand-new request that carries its own headers again."
-                    }
-                  ]
-                },
-                "tasks": [
-                  {
-                    "id": "t1",
-                    "prompt": "Walk to the step where the server decides how the request went.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "step",
-                          "op": "==",
-                          "value": 4
-                        }
-                      ]
-                    },
-                    "aha_md": "The status code is the server's one-number verdict. It is decided only after the server has read the method and path."
-                  },
-                  {
-                    "id": "t2",
-                    "prompt": "Walk all the way to the last step.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "step",
-                          "op": "==",
-                          "value": 6
-                        }
-                      ]
-                    },
-                    "aha_md": "After the response, the server has no obligation to remember the fan. The next request has to identify the fan again with its own Cookie header. That is what stateless means."
-                  }
-                ]
+                "type": "callout",
+                "kind": "tip",
+                "title": "Headers and codes that people mix up",
+                "md": "**Content-Length** gives the body's size in bytes, not counting the headers: a body `Hi` has `Content-Length: 2`. **401** means \"log in first\": the request has no valid credentials. **403** means \"not allowed\", even with valid credentials. **301** means the resource moved for good (plain `http://wikipedia.org/` gets a 301 to `https://wikipedia.org/`); **302** means for now. **400** means the server couldn't understand the request, for example a JSON body cut off halfway. **429** means this client has sent too many requests; it says nothing about whether the server is healthy."
               }
             },
             {
               "id": "blk-sd-http-07",
               "block": {
                 "type": "callout",
-                "kind": "misconception",
-                "title": "\"HTTP remembers that I'm logged in\"",
-                "misconception": "mc-http-keeps-state",
-                "md": "HTTP keeps no memory between requests. You stay logged in because your browser sends the stored session cookie in a `Cookie` header on later requests that match the cookie's domain and path, while it has not expired and its security settings and the browser's policy allow it. The server looks the identifier up in its own store. Delete the cookie and the very next request to Stubwhistle is a stranger's."
-              }
-            },
-            {
-              "id": "blk-sd-http-08",
-              "block": {
-                "type": "check",
-                "question": {
-                  "id": "q-request-parts",
-                  "kind": "multi",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-http-request-response"
-                  ],
-                  "prompt_md": "Which of these are parts of an HTTP **request** (not the response)? Select all that apply.",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "A method such as `POST`",
-                      "correct": true,
-                      "why_md": "Right. The method is the first item on the request line."
-                    },
-                    {
-                      "id": "b",
-                      "md": "A path such as `/orders`",
-                      "correct": true,
-                      "why_md": "Right. The path names the resource and comes right after the method."
-                    },
-                    {
-                      "id": "c",
-                      "md": "A status code such as `201`",
-                      "correct": false,
-                      "why_md": "Status codes belong to the **response**. They report how the request went, so they can only exist after the server has handled it."
-                    },
-                    {
-                      "id": "d",
-                      "md": "Headers such as `Cookie: session=ab12`",
-                      "correct": true,
-                      "why_md": "Right. Requests carry headers. This one is how a stateless protocol still identifies the fan."
-                    },
-                    {
-                      "id": "e",
-                      "md": "The UDP port number of the QUIC connection",
-                      "correct": false,
-                      "why_md": "Ports belong to the transport layer underneath HTTP, not to the HTTP message. HTTP/1.1 and HTTP/2 usually do not use UDP at all.",
-                      "misconception": "mc-http-always-tcp"
-                    }
-                  ]
-                }
-              }
-            }
-          ]
-        },
-        {
-          "id": "b-methods",
-          "title": "Methods and safe retries",
-          "kcs": [
-            "kc-http-methods"
-          ],
-          "est_minutes": 8,
-          "blocks": [
-            {
-              "id": "blk-sd-http-09",
-              "block": {
-                "type": "prose",
-                "md": "The fan clicks **Buy** for 2 tickets at €80 each. The browser sends the order, but the network is slow and nothing comes back within 30 seconds, so it gives up. Did the order go through? The client cannot tell: the request may have been lost, or the order may have been created and only the response lost. If the client simply sends the request again, will the fan pay once or twice? The answer depends on the request's **method**."
-              }
-            },
-            {
-              "id": "blk-sd-http-10",
-              "block": {
-                "type": "predict",
-                "question": {
-                  "id": "q-predict-retry",
-                  "kind": "mcq",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-http-methods"
-                  ],
-                  "prompt_md": "The first `POST /orders` actually reached the server and created an order, but the response was lost. The client sends the same `POST /orders` again. With no extra protection, how many orders may now exist?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "1. The server notices the request is the same",
-                      "correct": false,
-                      "why_md": "Nothing in plain HTTP makes the server compare a POST with earlier ones. Each POST is handled as a new submission.",
-                      "misconception": "mc-retry-always-safe"
-                    },
-                    {
-                      "id": "b",
-                      "md": "2. Each POST creates a new order",
-                      "correct": true,
-                      "why_md": "Right. POST is not idempotent, so a repeated POST can repeat the effect. Here that means two orders and a double charge."
-                    },
-                    {
-                      "id": "c",
-                      "md": "0. The second request cancels the first",
-                      "correct": false,
-                      "why_md": "HTTP has no rule that makes a repeated request undo an earlier one."
-                    }
-                  ]
-                }
-              }
-            },
-            {
-              "id": "blk-sd-http-11",
-              "block": {
-                "type": "prose",
-                "md": "An [[http method]] is the verb at the start of the request line. Five methods cover almost every API:\n\n- **GET** reads a resource and changes nothing: `GET /events/42`.\n- **POST** creates something new or submits data: `POST /orders` creates an order, and the server picks its id.\n- **PUT** **replaces** a resource with the full version in the body: `PUT /orders/981` sends the whole order.\n- **PATCH** **partially** updates a resource, sending only the fields that change: `PATCH /users/42` with `{\"bio\":\"…\"}`.\n- **DELETE** removes a resource: `DELETE /comments/7`.\n\n**Idempotent** means that sending the same request once or several times leaves the server in the same state. It is about the *effect on the server*, not about getting an identical reply.\n\n- **GET** is idempotent because reading changes nothing.\n- **PUT** is idempotent because replacing a resource with the same content twice still gives that content.\n- **DELETE** is idempotent because after the first delete the resource is gone, and deleting again changes nothing.\n- **POST** is **not** idempotent: each POST may create one more thing.\n- **PATCH** may or may not be idempotent, depending on what the patch does. \"Set bio to X\" is idempotent, while \"add 1 to the ticket count\" is not.\n\nThe practical rule follows: a client can blindly retry an idempotent request after a timeout, but not a POST.\n\nIn a design interview, you name the method for each endpoint you sketch and explain how retries of the non-idempotent ones stay safe."
-              }
-            },
-            {
-              "id": "blk-sd-http-12",
-              "block": {
-                "type": "compare",
-                "title": "The five methods at a glance",
-                "columns": [
-                  "Method",
-                  "Meaning",
-                  "Stubwhistle example",
-                  "Has a body?",
-                  "Idempotent?"
-                ],
-                "rows": [
-                  [
-                    "GET",
-                    "Read",
-                    "`GET /events/42`",
-                    "No",
-                    "Yes"
-                  ],
-                  [
-                    "POST",
-                    "Create or submit",
-                    "`POST /orders`",
-                    "Yes",
-                    "No"
-                  ],
-                  [
-                    "PUT",
-                    "Replace whole resource",
-                    "`PUT /orders/981`",
-                    "Yes",
-                    "Yes"
-                  ],
-                  [
-                    "PATCH",
-                    "Partial update",
-                    "`PATCH /users/42`",
-                    "Yes",
-                    "Not guaranteed"
-                  ],
-                  [
-                    "DELETE",
-                    "Remove",
-                    "`DELETE /orders/981`",
-                    "Usually no",
-                    "Yes"
-                  ]
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-http-13",
-              "block": {
-                "type": "worked_example",
-                "title": "Choose the method, then count the damage of a retry",
-                "problem_md": "(1) Pick a method and path for each action: fetch a profile, upload a new photo, change only the bio, remove a comment. (2) A Stubwhistle order of 2 tickets at €80 each times out and is retried once. Compare the amount charged when the order is sent as `POST /orders` and when it is sent as `PUT /orders/981`, if both attempts reach the server.",
-                "steps": [
-                  {
-                    "md": "Fetch a profile → `GET /users/42`. Upload a new photo → `POST /users/42/photos`.",
-                    "why_md": "Fetching only reads. Uploading creates a new photo whose id the server will choose, which is exactly what POST is for."
-                  },
-                  {
-                    "md": "Change only the bio → `PATCH /users/42` with body `{\"bio\":\"Live music fan\"}`. Remove a comment → `DELETE /comments/7`.",
-                    "why_md": "PATCH sends only the changed field. PUT would have to send the whole profile."
-                  },
-                  {
-                    "md": "One order costs 2 × €80 = **€160**.",
-                    "why_md": "This is the cost of the order we want."
-                  },
-                  {
-                    "md": "POST, sent twice: each POST creates an order, so there are 2 orders and the fan is charged 2 × €160 = **€320**.",
-                    "why_md": "POST is not idempotent, so the effect repeats."
-                  },
-                  {
-                    "md": "PUT, sent twice: the client chose the id 981, and both PUTs set `/orders/981` to the same 2-ticket order. Result: 1 order, **€160**.",
-                    "why_md": "PUT replaces the resource at a fixed path. Doing it twice leaves the same state."
-                  }
-                ],
-                "answer_md": "GET, POST, PATCH, DELETE for the four actions. A retried POST charges **€320** instead of €160. A retried PUT stays at **€160**, because PUT is idempotent and POST is not."
-              }
-            },
-            {
-              "id": "blk-sd-http-14",
-              "block": {
-                "type": "visual",
-                "id": "v-method-retry",
-                "widget": "compare",
-                "title": "What happens if the same request is sent twice?",
-                "goal_md": "Flip through the methods and see which one changes the server again on a repeat.",
-                "alt": "Four variants: GET, POST, PUT and DELETE. Each shows whether the method changes server state and whether sending it a second time adds another change.",
-                "params": {
-                  "variants": [
-                    {
-                      "label": "GET /events/42",
-                      "md": "Reads event 42. Sent twice, it reads twice, and nothing on the server changes.",
-                      "metrics": {
-                        "server_changes": 0,
-                        "extra_change_on_repeat": 0
-                      }
-                    },
-                    {
-                      "label": "POST /orders",
-                      "md": "Creates order 981. Sent again, it creates order 982, so the fan has two orders and two charges.",
-                      "metrics": {
-                        "server_changes": 1,
-                        "extra_change_on_repeat": 1
-                      }
-                    },
-                    {
-                      "label": "PUT /orders/981",
-                      "md": "Sets order 981 to 2 tickets. Sent again, order 981 is still 2 tickets.",
-                      "metrics": {
-                        "server_changes": 1,
-                        "extra_change_on_repeat": 0
-                      }
-                    },
-                    {
-                      "label": "DELETE /orders/981",
-                      "md": "Removes order 981. Sent again, the order is still gone. The reply may be 404 this time, but the server state is the same.",
-                      "metrics": {
-                        "server_changes": 1,
-                        "extra_change_on_repeat": 0
-                      }
-                    }
-                  ]
-                },
-                "tasks": [
-                  {
-                    "id": "t1",
-                    "prompt": "Find the method where a repeat makes another change.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "extra_change_on_repeat",
-                          "op": "==",
-                          "value": 1
-                        }
-                      ]
-                    },
-                    "aha_md": "Only POST. That is why a blind retry of `POST /orders` can double-charge the fan."
-                  },
-                  {
-                    "id": "t2",
-                    "prompt": "Find a method that changes the server but is still safe to repeat.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "server_changes",
-                          "op": "==",
-                          "value": 1
-                        },
-                        {
-                          "var": "extra_change_on_repeat",
-                          "op": "==",
-                          "value": 0
-                        }
-                      ]
-                    },
-                    "aha_md": "PUT and DELETE both change state, yet repeating them adds nothing. Idempotent does not mean read-only."
-                  }
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-http-15",
-              "block": {
-                "type": "callout",
-                "kind": "misconception",
-                "title": "\"Idempotent means I get the same response every time\"",
-                "misconception": "mc-idempotent-same-response",
-                "md": "The first `DELETE /orders/981` may return 200 and the second 404, because the order is already gone. The *responses* differ, but the *server state* after one call and after two calls is the same: no order 981. Idempotence is about state, not replies."
-              }
-            },
-            {
-              "id": "blk-sd-http-16",
-              "block": {
-                "type": "callout",
-                "kind": "production",
-                "title": "Making POST retries safe",
-                "md": "A common pattern for payments and orders is an **idempotency key**. The client generates a unique id for one purchase attempt and sends it in a header, for example `Idempotency-Key: 7f3c…`. It reuses the same id on every retry. The server stores the keys it has already processed and returns the original result instead of creating a second order."
-              }
-            },
-            {
-              "id": "blk-sd-http-17",
-              "block": {
-                "type": "check",
-                "question": {
-                  "id": "q-payment-retry",
-                  "kind": "mcq",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-http-methods"
-                  ],
-                  "prompt_md": "A client's `POST /payments` times out and the client retries it automatically. What can go wrong that would **not** happen if the request were `PUT /payments/p-555` with the same full body?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "The payment may be created twice, because POST is not idempotent",
-                      "correct": true,
-                      "why_md": "Right. If the first POST reached the server, the retry creates a second payment. A PUT to a fixed path sets the same payment twice, which leaves one payment."
-                    },
-                    {
-                      "id": "b",
-                      "md": "The retry will be rejected with a 4xx because POSTs cannot be repeated",
-                      "correct": false,
-                      "why_md": "HTTP does not forbid repeating a POST. The danger is exactly that the server happily processes it again."
-                    },
-                    {
-                      "id": "c",
-                      "md": "Nothing. Any request is safe to retry after a timeout",
-                      "correct": false,
-                      "why_md": "Only idempotent requests are safe to retry blindly. POST is not idempotent.",
-                      "misconception": "mc-retry-always-safe"
-                    },
-                    {
-                      "id": "d",
-                      "md": "The PUT would also double-charge, because it changes server state",
-                      "correct": false,
-                      "why_md": "Changing state is not the same as repeating an effect. Replacing `/payments/p-555` with the same body twice still leaves one payment.",
-                      "misconception": "mc-idempotent-same-response"
-                    }
-                  ]
-                }
-              }
-            }
-          ]
-        },
-        {
-          "id": "b-status-codes",
-          "title": "Status codes: the server's verdict",
-          "kcs": [
-            "kc-http-status-codes"
-          ],
-          "est_minutes": 8,
-          "blocks": [
-            {
-              "id": "blk-sd-http-18",
-              "block": {
-                "type": "prose",
-                "md": "Stubwhistle's response can mean very different things. The page might have loaded, or the event URL might have moved. The fan's session might have expired, the fan might be refreshing too fast, or the servers might be overloaded. Browsers, mobile apps, retry logic and monitoring dashboards must all react differently, and they decide from **one number** at the start of the response."
-              }
-            },
-            {
-              "id": "blk-sd-http-19",
-              "block": {
-                "type": "predict",
-                "question": {
-                  "id": "q-predict-moved",
-                  "kind": "mcq",
-                  "difficulty": 1,
-                  "kcs": [
-                    "kc-http-status-codes"
-                  ],
-                  "prompt_md": "Stubwhistle retired the URL `/events/aurora-2025`; the event now lives at `/events/42`. Guess: which family of codes tells the browser \"go look over there\"?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "2xx",
-                      "correct": false,
-                      "why_md": "2xx means the request succeeded right here. The content is no longer at this URL, so this would be the wrong verdict."
-                    },
-                    {
-                      "id": "b",
-                      "md": "3xx",
-                      "correct": true,
-                      "why_md": "Right. 3xx is the redirection class, and redirect codes such as 301 and 302 point the client to another URL."
-                    },
-                    {
-                      "id": "c",
-                      "md": "4xx",
-                      "correct": false,
-                      "why_md": "A 4xx such as 404 would say \"not found\" and strand the fan. The content does exist, just at a new address."
-                    }
-                  ]
-                }
-              }
-            },
-            {
-              "id": "blk-sd-http-20",
-              "block": {
-                "type": "prose",
-                "md": "An [[http status code]] is a three-digit number on the response's first line. **The first digit gives the class**, so you can read the general meaning even of a code you have never seen. (Codes starting with 1 are the informational interim responses mentioned in the first beat; final responses use the four classes below.)\n\nFirst, one word we need. A **cache** is a stored copy of a response that a browser can reuse instead of asking the server again.\n\n- **2xx: success.** `200 OK` means here is what you asked for. `201 Created` means a new resource was made, which is the usual reply to a successful POST.\n- **3xx: redirection.** Codes such as 301 and 302 normally come with a `Location` header that names the redirect target, the URL to go to instead. `301 Moved Permanently` means the resource has moved for good. `302 Found` means the move is temporary, so clients should keep using the original URL in future. Other 3xx codes behave differently. For example, `304 Not Modified` gives no new URL; it tells the client it may reuse the copy it already has in its cache.\n- **4xx: client error.** The response classifies the problem as being in the request. Many 4xx codes mean the client must fix the request or its credentials before trying again:\n  - `400 Bad Request`: the request is malformed.\n  - `401 Unauthorized`: the client is not authenticated, for example a missing or expired login.\n  - `404 Not Found`: no such resource.\n  - `429 Too Many Requests`: the client is sending too fast. This one is temporary: the **same** request may succeed after the client waits. The response may include a `Retry-After` header saying how many seconds to wait, and a well-behaved client respects it.\n- **5xx: server error.** The response reports that the server failed to handle a request that may be fine. `500 Internal Server Error` means something broke inside the server. `503 Service Unavailable` means the server is overloaded or down for now.\n\nThe split between 4xx and 5xx tells you **which side the response points to**: 4xx classifies it as a client error, 5xx reports a server error. That classification guides investigation, but it does not prove the root cause: a server misconfiguration or an application bug can also produce 4xx responses. It also matters for retries: a 503 or a 429 may succeed if tried again later, while resending a 400 or a 401 unchanged will normally fail the same way.\n\n**Redirects and caching.** Browsers may cache a 301 by default, so they can later go straight to the new URL. A 302 is cached only when the response's headers explicitly allow it. The `Cache-Control` response header controls this: `Cache-Control: no-store` tells the browser never to store the response."
-              }
-            },
-            {
-              "id": "blk-sd-http-21",
-              "block": {
-                "type": "compare",
-                "title": "Stubwhistle's status codes",
-                "columns": [
-                  "Situation on Stubwhistle",
-                  "Code",
-                  "Class"
-                ],
-                "rows": [
-                  [
-                    "`GET /events/42` finds the event",
-                    "200 OK",
-                    "2xx success"
-                  ],
-                  [
-                    "`POST /orders` creates an order",
-                    "201 Created",
-                    "2xx success"
-                  ],
-                  [
-                    "Retired event URL",
-                    "301 Moved Permanently",
-                    "3xx redirection"
-                  ],
-                  [
-                    "Expired session on Buy",
-                    "401 Unauthorized",
-                    "4xx client error"
-                  ],
-                  [
-                    "Event id that does not exist",
-                    "404 Not Found",
-                    "4xx client error"
-                  ],
-                  [
-                    "Fan refreshes the on-sale page in a flood",
-                    "429 Too Many Requests",
-                    "4xx client error"
-                  ],
-                  [
-                    "3,000 req/s overwhelms the app servers",
-                    "503 Service Unavailable",
-                    "5xx server error"
-                  ],
-                  [
-                    "Bug in the checkout code",
-                    "500 Internal Server Error",
-                    "5xx server error"
-                  ]
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-http-22",
-              "block": {
-                "type": "worked_example",
-                "title": "Decode, then choose: four situations and a URL shortener",
-                "problem_md": "(1) Give the status code for each: a request with no auth token, a client over its rate limit, an overloaded server, and a request for an id that does not exist. (2) A URL shortener redirects `sho.rt/abc` to a long URL and wants to count every click. Which redirect should it return, and with what caching header?",
-                "steps": [
-                  {
-                    "md": "No auth token: the client did not prove who it is. The problem is in the request, so 4xx, and specifically **401**.",
-                    "why_md": "Decide the class first (is this a client error or a server error?), then the exact code. Resending the same request without a token will fail again; the client must log in first."
-                  },
-                  {
-                    "md": "Over the rate limit: the client is sending too fast, which is again a problem with the client's requests, so **429**.",
-                    "why_md": "The server is refusing this client's excess requests on purpose. Unlike 401, the same request may succeed after waiting, for as long as `Retry-After` says if it is present."
-                  },
-                  {
-                    "md": "Overloaded server: the request is fine but the server cannot serve it now, so 5xx, specifically **503**.",
-                    "why_md": "5xx reports a server error, and this failure is temporary."
-                  },
-                  {
-                    "md": "Unknown id: the resource does not exist, so **404**.",
-                    "why_md": "The request was well formed, but it names something that is not there."
-                  },
-                  {
-                    "md": "Shortener: browsers may cache a **301** by default and later go straight to the long URL without asking the shortener, so those clicks are never counted. A **302** says the move is temporary and is not cached by default, but it *can* be cached if headers allow it. So the shortener returns **302** with a `Location` header naming the long URL, together with `Cache-Control: no-store`, which tells the browser never to store the redirect. Then each click goes back to the shortener and can be counted.",
-                    "why_md": "Choosing 302 alone does not guarantee every visit reaches the shortener; the status code says \"temporary\", and the caching header makes sure no stored copy is reused."
-                  }
-                ],
-                "answer_md": "401, 429, 503, 404. The shortener should return **302 with `Cache-Control: no-store`** if it wants accurate click counts, and 301 if it prefers fewer hits and is happy for browsers to remember the target. The first digit tells you the class: 2 success, 3 redirection, 4 client error, 5 server error."
-              }
-            },
-            {
-              "id": "blk-sd-http-23",
-              "block": {
-                "type": "callout",
-                "kind": "misconception",
-                "title": "\"Every error code means the server broke\"",
-                "misconception": "mc-4xx-server-fault",
-                "md": "4xx and 5xx both mean the request failed, but they classify the failure differently. 4xx classifies a response as a client error, such as a 401 for a missing login or a 429 for too many requests. 5xx reports a server error. These classes guide investigation but do not prove system health or root cause: a server misconfiguration or an application bug can also produce 4xx responses, so an unexpected rise in 4xx is worth investigating too. A sensible starting rule for Stubwhistle: page the on-call engineer when 5xx responses rise, such as 503s during an overloaded on-sale, rather than for each user's typo that returns 404."
-              }
-            },
-            {
-              "id": "blk-sd-http-24",
-              "block": {
-                "type": "check",
-                "question": {
-                  "id": "q-code-mapping",
-                  "kind": "mcq",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-http-status-codes"
-                  ],
-                  "prompt_md": "In order, give the codes for: (1) the fan's session expired and they click **Buy**; (2) the fan floods the on-sale page with refreshes; (3) all app servers are overloaded during a big on-sale.",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "401, 429, 503",
-                      "correct": true,
-                      "why_md": "Right. An expired login is an authentication failure (4xx, 401). Too many requests is 429. A temporarily overloaded server is a server error (5xx, 503)."
-                    },
-                    {
-                      "id": "b",
-                      "md": "404, 429, 500",
-                      "correct": false,
-                      "why_md": "The order resource is not missing; the fan simply is not authenticated, so 401. And overload is the temporary unavailability that 503 means, while 500 is a generic internal failure."
-                    },
-                    {
-                      "id": "c",
-                      "md": "401, 503, 429",
-                      "correct": false,
-                      "why_md": "The last two are swapped. The refresh flood is excess requests from the client, so a client error (4xx, 429). Overload is a server error (5xx, 503).",
-                      "misconception": "mc-4xx-server-fault"
-                    },
-                    {
-                      "id": "d",
-                      "md": "302, 429, 503",
-                      "correct": false,
-                      "why_md": "A 302 redirect does not report a failure. An expired session should be reported as 401. A site may later redirect the browser to a login page, but the condition itself is an authentication failure."
-                    }
-                  ]
-                }
+                "kind": "tip",
+                "title": "How a stateless protocol keeps you logged in",
+                "md": "HTTP itself remembers nothing between requests. After you log in, the server gives the browser a **cookie**, a small token. The browser sends it back with later requests to that site, and the server looks it up to know who you are. The memory lives in the cookie and on the server, not in HTTP."
               }
             }
           ]
@@ -720,34 +101,85 @@
       ]
     }
   ],
+  "answer": "**HTTP** (Hypertext Transfer Protocol) is the language browsers and apps use to talk to web servers. The client sends a **request** saying what it wants, and the server sends back a **response** with a status code and the content.",
+  "example": "Open `en.wikipedia.org/wiki/HTTP`. On a fresh visit, the browser first looks up the site's IP address with DNS and opens a TCP connection (with TLS, for HTTPS). Then it sends a request like the first block below. Wikipedia's server answers with the second: status `200 OK`, a header saying the content is a web page, then the page itself. Ask for a page that doesn't exist and the status is `404 Not Found` instead.\n\n```text\nGET /wiki/HTTP HTTP/1.1\nHost: en.wikipedia.org\n\nHTTP/1.1 200 OK\nContent-Type: text/html; charset=UTF-8\n\n<!DOCTYPE html> …the article…\n```",
+  "how": {
+    "md": "A request has a **method** (what to do), a **path** (which resource), **headers** (extra facts, such as which site) and sometimes a **body** (data sent along). The response has a **status code**, headers and usually a body.\n\n- **GET** reads. **POST** creates or submits. **PUT** replaces. **PATCH** changes part. **DELETE** removes.\n- GET, PUT and DELETE are **idempotent**: sending the same request twice has the same intended effect as once. POST isn't: two POSTs can create two orders.\n\nThe status code's first digit is its class: **2xx** success (200, 201 created), **3xx** look elsewhere (301 moved for good, 302 for now), **4xx** a problem with the request (400 malformed, 401 not logged in, 404 not found, 429 too many requests), **5xx** the server failed (500, 503 unavailable).\n\nHTTP is **stateless**: each request stands alone. HTTP/1.1 and HTTP/2 usually run over TCP; HTTP/3 runs over QUIC, which is built on UDP.\n\n```text\nclient ── GET /wiki/HTTP ───────────► server\n       ◄── 200 OK + the page ────────\n```"
+  },
+  "check": {
+    "id": "q-http-503-class",
+    "kind": "mcq",
+    "difficulty": 1,
+    "kcs": [
+      "kc-http-status-codes"
+    ],
+    "prompt_md": "A server answers a request with status `503`. What does the first digit tell you?",
+    "options": [
+      {
+        "id": "a",
+        "md": "The request succeeded",
+        "why_md": "Success codes start with 2."
+      },
+      {
+        "id": "b",
+        "md": "Something is wrong with the request",
+        "why_md": "Request problems start with 4.",
+        "misconception": "mc-4xx-server-fault"
+      },
+      {
+        "id": "c",
+        "md": "The server could not handle it",
+        "correct": true,
+        "why_md": "Right. 5xx means a server-side failure; 503 means it is unavailable right now."
+      }
+    ]
+  },
+  "deeper": [
+    {
+      "title": "Idempotent doesn't mean the same response, or a safe payment",
+      "md": "Idempotent means the same **intended effect**, not the same response. A repeated `DELETE /orders/981` may get `404` the second time, but either way the order is gone. Incidental effects such as log lines may repeat.\n\nWhen a POST times out, the client can't tell whether the server processed it, so a blind retry can create a second order. Choosing PUT doesn't fix a double charge by itself either: the server has to make the operation repeatable. A common way is an **idempotency key**: the client sends a unique key with the request, and the server records it and returns the first result if the same key arrives again."
+    },
+    {
+      "title": "Headers and codes that people mix up",
+      "md": "**Content-Length** gives the body's size in bytes, not counting the headers: a body `Hi` has `Content-Length: 2`. **401** means \"log in first\": the request has no valid credentials. **403** means \"not allowed\", even with valid credentials. **301** means the resource moved for good (plain `http://wikipedia.org/` gets a 301 to `https://wikipedia.org/`); **302** means for now. **400** means the server couldn't understand the request, for example a JSON body cut off halfway. **429** means this client has sent too many requests; it says nothing about whether the server is healthy."
+    },
+    {
+      "title": "How a stateless protocol keeps you logged in",
+      "md": "HTTP itself remembers nothing between requests. After you log in, the server gives the browser a **cookie**, a small token. The browser sends it back with later requests to that site, and the server looks it up to know who you are. The memory lives in the cookie and on the server, not in HTTP."
+    }
+  ],
   "glossary": [
     {
       "term": "http",
-      "md": "HyperText Transfer Protocol: a stateless, application-layer request/response protocol. A client sends a request (method, path, headers, optional body), and a completed exchange ends with one final response (status code, headers, optional body), sometimes preceded by informational 1xx responses. HTTP/1.1 and HTTP/2 usually run over TCP, and HTTP/3 runs over QUIC on UDP."
+      "md": "Hypertext Transfer Protocol: the request–response protocol browsers and apps use to talk to web servers."
     },
     {
       "term": "http method",
-      "md": "The verb at the start of a request saying what the client wants done: GET (read), POST (create or submit), PUT (replace), PATCH (partially update), DELETE (remove)."
+      "md": "The verb at the start of a request that says what to do: GET, POST, PUT, PATCH or DELETE."
     },
     {
       "term": "http status code",
-      "md": "A three-digit number on the response's first line. The first digit is the class: 1xx informational (interim), 2xx success, 3xx redirection, 4xx client error, 5xx server error."
+      "md": "The three-digit number at the start of a response. Its first digit is the class: 2xx success, 3xx redirection, 4xx client error, 5xx server error."
     },
     {
       "term": "http header",
-      "md": "A `Name: value` line in a request or response that carries extra information, such as `Host: www.stubwhistle.example`, `Content-Type: application/json`, `Cookie: session=ab12` or `Cache-Control: no-store`."
+      "md": "A `Name: value` line in a request or response that carries extra facts, such as `Host`, `Content-Type` or a cookie."
     },
     {
       "term": "idempotent",
-      "md": "A request is idempotent if sending it once or several times leaves the server in the same state. GET, PUT and DELETE are idempotent, and POST is not."
+      "md": "A request is idempotent when sending it twice has the same intended effect on the server as sending it once."
     },
     {
       "term": "stateless",
-      "md": "Each request is handled on its own, and the protocol keeps no memory of earlier requests. Any continuity, such as a login, must be carried by the requests themselves, usually as a cookie or token header."
+      "md": "Each request stands alone: the protocol keeps no memory of earlier requests."
+    },
+    {
+      "term": "tcp",
+      "md": "Transmission Control Protocol: delivers a stream of bytes reliably and in order between two programs."
     },
     {
       "term": "quic",
-      "md": "A transport protocol built on top of UDP that provides reliable, ordered, encrypted streams. HTTP/3 runs over QUIC."
+      "md": "A transport protocol built on UDP that gives HTTP/3 reliable, encrypted streams."
     }
   ],
   "misconceptions": [
@@ -788,247 +220,49 @@
     }
   ],
   "recap": {
-    "formula": "Request = `METHOD /path VERSION` + headers + optional body. Final response = `VERSION CODE reason` + headers + optional body. Code class = first digit: 2 success · 3 redirection · 4 client error · 5 server error.",
-    "template": "1. Name the resource as a path. 2. Pick the method: GET read, POST create, PUT replace, PATCH partial update, DELETE remove. 3. Ask whether a retry is safe: GET, PUT and DELETE are idempotent, and POST needs an idempotency key. 4. Choose the status code by class first (client error or server error?), then the exact code. 5. Decide whether a retry can help: fix the request for most 4xx, wait (respecting Retry-After) for 429 and 503.",
-    "pitfall": "Blindly retrying a timed-out POST can repeat its effect, for example a second order and a double charge. Idempotent requests do not have this problem."
+    "pitfall": "Retrying a POST after a timeout can create a second order: only idempotent requests, or ones with an idempotency key, are safe to repeat."
   },
   "anticipated_doubts": [
     {
-      "id": "d-stateless-login",
-      "beat": "b-request-response",
-      "question": "If HTTP is stateless, how do I stay logged in?",
-      "match": [
-        "stay logged in",
-        "stateless but logged in",
-        "how does login work",
-        "where is the state",
-        "cookie"
-      ],
-      "answer_md": "The state lives outside the protocol. After login, the server sends `Set-Cookie: session=ab12`. Your browser stores it and adds `Cookie: session=ab12` to later requests that match the cookie's domain and path, as long as it has not expired and its security settings and the browser's policy allow it. The server looks up `ab12` in its session store or database to find your account.",
-      "deeper_md": "Some APIs use a token in an `Authorization` header instead of a cookie. The idea is the same: each request carries its own proof of identity, so any app server behind the proxy can handle it. This is one reason stateless HTTP makes adding servers easy.",
-      "bridge": {
-        "kind": "worked-example",
-        "title": "Two requests, one fan",
-        "md": "Request 1: `POST /login` with a username and password. Response: `200 OK` plus `Set-Cookie: session=ab12`.\n\nRequest 2: `POST /orders` to the same site, `www.stubwhistle.example`, so the browser attaches `Cookie: session=ab12`. The server looks up `ab12`, finds fan #7, and creates the order for fan #7.\n\nIf request 2 arrives without the cookie (for example, the cookie expired or was deleted), the server has no way to know who it is and answers `401`.",
-        "verify": {
-          "id": "q-br-cookie",
-          "kind": "mcq",
-          "difficulty": 1,
-          "kcs": [
-            "kc-http-request-response"
-          ],
-          "prompt_md": "Where does a logged-in fan's identity travel on each later request to Stubwhistle?",
-          "options": [
-            {
-              "id": "a",
-              "md": "In a header, such as `Cookie`, attached by the browser to requests that match the cookie's rules",
-              "correct": true,
-              "why_md": "Right. The request itself carries it, because HTTP remembers nothing."
-            },
-            {
-              "id": "b",
-              "md": "In the status code",
-              "correct": false,
-              "why_md": "Status codes are in responses and report outcomes. They do not identify anyone."
-            },
-            {
-              "id": "c",
-              "md": "Nowhere. The server remembers the connection",
-              "correct": false,
-              "why_md": "HTTP is stateless, so the server does not identify a user by remembering the connection."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-http-vs-https",
-      "beat": "b-request-response",
-      "question": "Is HTTPS a different protocol from HTTP?",
-      "match": [
-        "https",
-        "difference between http and https",
-        "what does the s mean",
-        "is https different",
-        "secure http"
-      ],
-      "answer_md": "HTTPS is the same HTTP messages (methods, headers, status codes) sent inside an encrypted TLS connection, usually on port 443 instead of 80. Everything in this topic applies unchanged. A later topic covers how TLS does the encryption.",
-      "deeper_md": "On Stubwhistle, the edge proxy decrypts the TLS layer, reads the plain HTTP request inside, and forwards it to an app server. The details come in the TLS topic.",
-      "bridge": {
-        "kind": "contrast",
-        "title": "Same letter, different envelope",
-        "md": "Think of HTTP as the letter and TLS as a sealed envelope. With `http://` the letter travels in a postcard anyone on the path can read. With `https://` the same letter travels sealed. The letter's wording is identical either way.",
-        "verify": {
-          "id": "q-br-https",
-          "kind": "mcq",
-          "difficulty": 1,
-          "kcs": [
-            "kc-http-request-response"
-          ],
-          "prompt_md": "In an HTTPS request for `/events/42`, which method and status code would you expect for a successful page load?",
-          "options": [
-            {
-              "id": "a",
-              "md": "GET and 200, the same as plain HTTP",
-              "correct": true,
-              "why_md": "Right. HTTPS carries ordinary HTTP messages, just encrypted."
-            },
-            {
-              "id": "b",
-              "md": "HTTPS uses its own methods, such as SGET",
-              "correct": false,
-              "why_md": "No such methods exist. The HTTP methods are unchanged."
-            },
-            {
-              "id": "c",
-              "md": "There are no status codes in HTTPS",
-              "correct": false,
-              "why_md": "The response inside TLS still has a status line with a code."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-http3-udp",
-      "beat": "b-request-response",
-      "question": "How can HTTP/3 use UDP if UDP can lose packets?",
-      "match": [
-        "http/3",
-        "http3 udp",
-        "quic",
-        "udp unreliable",
-        "why udp"
-      ],
-      "answer_md": "HTTP/3 does not use bare UDP. It uses QUIC, a transport built on top of UDP. QUIC adds what UDP lacks: it resends lost packets, keeps streams in order and encrypts everything. UDP just carries QUIC's packets.",
-      "deeper_md": "Building on UDP let QUIC's designers put the reliability logic in the application and operating-system libraries instead of waiting for TCP changes everywhere. A lost packet in one QUIC stream does not hold up the other streams, which can happen to HTTP/2 streams sharing one TCP connection.",
-      "bridge": {
-        "kind": "zoom-in",
-        "title": "The stack for each version",
-        "md": "- HTTP/1.1 → TCP → IP\n- HTTP/2 → TCP → IP\n- HTTP/3 → QUIC → UDP → IP\n\nHTTP's methods, headers and status codes are the same in all three. Only the layers underneath change.",
-        "verify": {
-          "id": "q-br-http3",
-          "kind": "mcq",
-          "difficulty": 1,
-          "kcs": [
-            "kc-http-request-response"
-          ],
-          "prompt_md": "Which transport stack carries HTTP/3?",
-          "options": [
-            {
-              "id": "a",
-              "md": "QUIC on UDP",
-              "correct": true,
-              "why_md": "Right. QUIC supplies reliability and ordering, and UDP carries QUIC's packets."
-            },
-            {
-              "id": "b",
-              "md": "TCP",
-              "correct": false,
-              "why_md": "That is HTTP/1.1 and HTTP/2.",
-              "misconception": "mc-http-always-tcp"
-            },
-            {
-              "id": "c",
-              "md": "Bare UDP with no reliability",
-              "correct": false,
-              "why_md": "QUIC adds reliability and ordering on top of UDP."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-response-no-body",
-      "beat": "b-request-response",
-      "question": "Does every response have a body?",
-      "match": [
-        "response without body",
-        "no body",
-        "204",
-        "empty response",
-        "does every response have a body"
-      ],
-      "answer_md": "No. A response always has a status code and headers, but the body is optional. `204 No Content` means success with nothing to send back, for example after a successful delete.",
-      "deeper_md": "A completed exchange also ends with one *final* response, but the server may send informational 1xx responses first, such as `100 Continue`. These are interim notes, not the answer.",
-      "bridge": {
-        "kind": "contrast",
-        "title": "Two successful responses",
-        "md": "`GET /events/42` → `200 OK` with a 30-byte JSON body.\n\n`DELETE /comments/7` → `204 No Content` with headers and no body. Both are successes; only one needs to send data back.",
-        "verify": {
-          "id": "q-br-nobody",
-          "kind": "mcq",
-          "difficulty": 1,
-          "kcs": [
-            "kc-http-request-response"
-          ],
-          "prompt_md": "Which part can a response legitimately leave out?",
-          "options": [
-            {
-              "id": "a",
-              "md": "The body",
-              "correct": true,
-              "why_md": "Right. A 204, for example, has no body."
-            },
-            {
-              "id": "b",
-              "md": "The status code",
-              "correct": false,
-              "why_md": "Every response starts with a status line that contains the code."
-            },
-            {
-              "id": "c",
-              "md": "The method",
-              "correct": false,
-              "why_md": "Responses never carry a method; the method belongs to the request."
-            }
-          ]
-        }
-      }
-    },
-    {
       "id": "d-put-vs-patch",
-      "beat": "b-methods",
-      "question": "What is the difference between PUT and PATCH?",
+      "beat": "b-lesson",
+      "question": "What's the difference between PUT and PATCH?",
       "match": [
         "put vs patch",
-        "put or patch",
-        "difference put patch",
-        "when to use patch",
-        "partial update"
+        "put and patch",
+        "difference put",
+        "patch"
       ],
-      "answer_md": "PUT sends the **whole** resource and replaces what is there. PATCH sends **only the changes**. To change only the bio, PATCH sends `{\"bio\":\"…\"}`. A PUT would need the full profile, and any field left out could be wiped.",
-      "deeper_md": "PUT is idempotent by definition. PATCH is idempotent only if the patch sets values (\"bio = X\"), not if it changes them relative to the current value (\"tickets + 1\").",
+      "answer_md": "PUT sends the whole new version of a resource and replaces it. PATCH sends only the fields to change.",
+      "deeper_md": "`PUT /users/7` with `{\"name\": \"Asha\", \"city\": \"Pune\"}` replaces the whole user. `PATCH /users/7` with `{\"city\": \"Pune\"}` changes only the city.",
       "bridge": {
         "kind": "contrast",
-        "title": "Same goal, two bodies",
-        "md": "Profile: `{\"name\":\"Ana\",\"city\":\"Berlin\",\"bio\":\"old\"}`.\n\n- `PUT /users/42` with body `{\"name\":\"Ana\",\"city\":\"Berlin\",\"bio\":\"new\"}` (the whole profile).\n- `PATCH /users/42` with body `{\"bio\":\"new\"}` (only the change).\n\nIf you PUT `{\"bio\":\"new\"}` alone, the server replaces the profile with just that, and name and city are lost.",
+        "title": "Replace vs change part",
+        "md": "PUT: \"here is the whole thing, store exactly this\". Sending it twice leaves the same result. PATCH: \"change these fields\".",
         "verify": {
-          "id": "q-br-patch",
+          "id": "q-br-put-patch",
           "kind": "mcq",
-          "difficulty": 2,
+          "difficulty": 1,
           "kcs": [
             "kc-http-methods"
           ],
-          "prompt_md": "You want to change only a user's city. Which request fits best?",
+          "prompt_md": "You want to change only a user's email address and send just that field. Which method fits?",
           "options": [
             {
               "id": "a",
-              "md": "`PATCH /users/42` with `{\"city\":\"Lyon\"}`",
+              "md": "PATCH",
               "correct": true,
-              "why_md": "Right. PATCH is for partial updates."
+              "why_md": "Right. PATCH changes part of a resource."
             },
             {
               "id": "b",
-              "md": "`PUT /users/42` with `{\"city\":\"Lyon\"}`",
-              "correct": false,
-              "why_md": "PUT replaces the whole resource, so the other fields would be dropped."
+              "md": "PUT",
+              "why_md": "PUT replaces the whole resource with what you send."
             },
             {
               "id": "c",
-              "md": "`POST /users/42` with `{\"city\":\"Lyon\"}`",
-              "correct": false,
-              "why_md": "POST is for creating or submitting. It is not the standard way to update a known resource."
+              "md": "GET",
+              "why_md": "GET only reads."
             }
           ]
         }
@@ -1036,193 +270,91 @@
     },
     {
       "id": "d-delete-twice",
-      "beat": "b-methods",
-      "question": "Why is DELETE idempotent if the second call returns 404?",
+      "beat": "b-lesson",
+      "question": "If DELETE is idempotent, why did the second DELETE return 404?",
       "match": [
         "delete twice",
-        "delete idempotent",
-        "second delete 404",
-        "different response",
-        "why is delete idempotent"
+        "second delete",
+        "404 after delete",
+        "idempotent response"
       ],
-      "answer_md": "Idempotence is about the **server's state**, not the reply. After one DELETE, order 981 is gone. After two, it is still gone. The second reply may be 404, but nothing more changed.",
-      "deeper_md": "Compare it with POST: after one POST there is one new order, and after two there are two. The state differs, so POST is not idempotent.",
+      "answer_md": "Idempotent is about the effect on the server, not the response. After either request the resource is gone; the second one just reports there was nothing left to delete.",
+      "deeper_md": "Compare the server's state, not the replies: after one DELETE, no order 981; after two DELETEs, still no order 981. Same state, so DELETE is idempotent.",
       "bridge": {
         "kind": "worked-example",
-        "title": "Count the orders",
-        "md": "Start: orders {980, 981}.\n\n- `DELETE /orders/981` → 200, orders {980}.\n- `DELETE /orders/981` again → 404, orders {980}.\n\nThe state is the same after 1 call or 2, so DELETE is idempotent.\n\n- `POST /orders` → orders {980, 982}.\n- `POST /orders` again → {980, 982, 983}.\n\nThe state differs, so POST is not idempotent.",
+        "title": "Same state, different replies",
+        "md": "`DELETE /orders/981` → 200, the order is removed. `DELETE /orders/981` again → 404, nothing to remove. The state after both: no order 981.",
         "verify": {
-          "id": "q-br-delete",
+          "id": "q-br-delete-twice",
           "kind": "mcq",
           "difficulty": 2,
           "kcs": [
             "kc-http-methods"
           ],
-          "prompt_md": "Idempotent means that repeating a request…",
+          "prompt_md": "Which request, sent twice, could leave the server in a different state than sending it once?",
           "options": [
             {
               "id": "a",
-              "md": "leaves the server in the same state as sending it once",
+              "md": "`POST /orders` with the same body",
               "correct": true,
-              "why_md": "Right. Idempotence is defined by the server state after one call versus several."
+              "why_md": "Right. Each POST can create a new order."
             },
             {
               "id": "b",
-              "md": "always returns the same status code",
-              "correct": false,
-              "why_md": "DELETE can return 200 and then 404 and still be idempotent.",
+              "md": "`DELETE /orders/5`",
+              "why_md": "After one or two deletes, order 5 is gone either way.",
               "misconception": "mc-idempotent-same-response"
             },
             {
               "id": "c",
-              "md": "never changes anything on the server",
-              "correct": false,
-              "why_md": "PUT and DELETE change state and are still idempotent. Only safe methods such as GET change nothing."
+              "md": "`GET /orders/5`",
+              "why_md": "GET only reads; it doesn't change the server's state."
             }
           ]
         }
       }
     },
     {
-      "id": "d-401-vs-403",
-      "beat": "b-status-codes",
-      "question": "What is the difference between 401 and 403?",
+      "id": "d-http3-udp",
+      "beat": "b-lesson",
+      "question": "How can HTTP/3 be reliable if it runs on UDP?",
       "match": [
-        "401 vs 403",
-        "401 or 403",
-        "forbidden",
-        "unauthorized meaning",
-        "not logged in code"
+        "http/3",
+        "http3",
+        "quic",
+        "udp reliable"
       ],
-      "answer_md": "401 means \"I don't know who you are\": authentication is missing or expired, so logging in may fix it. 403 Forbidden means \"I know who you are, and you're not allowed\": logging in again will not help. An expired Stubwhistle session is 401.",
-      "deeper_md": "The name \"Unauthorized\" for 401 is a historical mislabel. It really means unauthenticated. Both are 4xx because they classify the problem as being in the request rather than reporting a server error.",
+      "answer_md": "QUIC adds reliability on top of UDP: it numbers the data, acknowledges it and resends what's lost, much like TCP does.",
+      "deeper_md": "UDP only carries the packets. QUIC, running inside the program, does the ordering and resending, and it does so per stream, so one lost packet holds up only its own stream.",
       "bridge": {
-        "kind": "analogy",
-        "title": "The venue door",
-        "md": "401: the bouncer asks for your ticket and you have none (or it has expired), so you need to get a ticket. 403: you show a valid ticket, but it is for the balcony and you are trying to enter backstage, so a new ticket of the same kind will not help.",
+        "kind": "zoom-in",
+        "title": "Reliability moved up a layer",
+        "md": "TCP's reliability lives in the operating system. QUIC usually lives in the application, as a library, and uses plain UDP packets underneath.",
         "verify": {
-          "id": "q-br-401",
+          "id": "q-br-http3",
           "kind": "mcq",
-          "difficulty": 2,
+          "difficulty": 1,
           "kcs": [
-            "kc-http-status-codes"
+            "kc-http-request-response"
           ],
-          "prompt_md": "A request arrives with no login token at all. Which code fits?",
+          "prompt_md": "Which transport does HTTP/3 run over?",
           "options": [
             {
               "id": "a",
-              "md": "401",
+              "md": "QUIC, on top of UDP",
               "correct": true,
-              "why_md": "Right. The client is not authenticated."
+              "why_md": "Right."
             },
             {
               "id": "b",
-              "md": "503",
-              "correct": false,
-              "why_md": "503 reports a server error (temporarily unavailable), but the problem described here is a missing token in the request.",
-              "misconception": "mc-4xx-server-fault"
+              "md": "TCP",
+              "why_md": "HTTP/1.1 and HTTP/2 usually use TCP; HTTP/3 does not.",
+              "misconception": "mc-http-always-tcp"
             },
             {
               "id": "c",
-              "md": "404",
-              "correct": false,
-              "why_md": "The resource may exist. The problem is the missing identity."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-301-vs-302",
-      "beat": "b-status-codes",
-      "question": "Why does it matter whether a redirect is 301 or 302?",
-      "match": [
-        "301 vs 302",
-        "301 or 302",
-        "permanent redirect",
-        "temporary redirect",
-        "redirect analytics"
-      ],
-      "answer_md": "A 301 says the move is permanent, and browsers may cache it by default, so next time they skip the old URL. A 302 says the move is temporary and is not cached by default, though headers can allow caching it. For a retired Stubwhistle event URL, 301 is right. For a click-counting shortener, use 302 with `Cache-Control: no-store` so no browser reuses a stored redirect and every click comes back.",
-      "deeper_md": "Caching a 301 saves a round trip on later visits. The cost is that the redirecting server stops seeing those visits, and changing the target later will not reach browsers that cached the old one.",
-      "bridge": {
-        "kind": "analogy",
-        "title": "Change-of-address card vs a note on the door",
-        "md": "301 is a change-of-address card: you update your address book and stop visiting the old house. 302 is a note on the door saying \"today we're next door\": normally you check the old house again next time. `Cache-Control: no-store` is the note adding \"don't write this down\", so nobody keeps a copy.",
-        "verify": {
-          "id": "q-br-redirect",
-          "kind": "mcq",
-          "difficulty": 2,
-          "kcs": [
-            "kc-http-status-codes"
-          ],
-          "prompt_md": "A URL shortener wants to count every click. Which response fits best?",
-          "options": [
-            {
-              "id": "a",
-              "md": "302 with `Cache-Control: no-store`",
-              "correct": true,
-              "why_md": "Right. 302 marks the move as temporary, and `no-store` stops browsers from reusing a stored redirect, so each click reaches the shortener."
-            },
-            {
-              "id": "b",
-              "md": "301",
-              "correct": false,
-              "why_md": "Browsers may cache a 301 by default and skip the shortener on later clicks."
-            },
-            {
-              "id": "c",
-              "md": "200 with the long URL in the body",
-              "correct": false,
-              "why_md": "That is not a redirect, so the browser would not follow it automatically."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-retry-4xx",
-      "beat": "b-status-codes",
-      "question": "Can retrying ever help after a 4xx?",
-      "match": [
-        "retry 4xx",
-        "retry after 429",
-        "retry-after",
-        "should i retry",
-        "4xx retry"
-      ],
-      "answer_md": "Sometimes. For most 4xx codes, such as 400 or 401, resending the same request fails again; the client must fix the request or log in. A 429 is different: the same request may succeed after waiting, and a `Retry-After` header, if present, says how long.",
-      "deeper_md": "Good clients also wait longer between each retry of a 429 or 503, so that many clients retrying at once do not overload the server again.",
-      "bridge": {
-        "kind": "contrast",
-        "title": "Three failures, three reactions",
-        "md": "- `400 Bad Request` → fix the request; resending it unchanged fails again.\n- `429 Too Many Requests` with `Retry-After: 10` → wait 10 seconds, then the same request may succeed.\n- `503 Service Unavailable` → a server error; trying again later may succeed.",
-        "verify": {
-          "id": "q-br-retry4xx",
-          "kind": "mcq",
-          "difficulty": 2,
-          "kcs": [
-            "kc-http-status-codes"
-          ],
-          "prompt_md": "Which response could succeed if the **unchanged** request is sent again after a wait?",
-          "options": [
-            {
-              "id": "a",
-              "md": "429 Too Many Requests",
-              "correct": true,
-              "why_md": "Right. A rate limit is temporary; after the wait the same request may be accepted."
-            },
-            {
-              "id": "b",
-              "md": "400 Bad Request",
-              "correct": false,
-              "why_md": "The request itself is malformed, so sending it unchanged fails the same way."
-            },
-            {
-              "id": "c",
-              "md": "401 Unauthorized with no login token",
-              "correct": false,
-              "why_md": "Without credentials the request is refused every time; the client must log in first."
+              "md": "Plain UDP with no extra protocol",
+              "why_md": "UDP alone resends nothing; QUIC adds that."
             }
           ]
         }
@@ -1245,10 +377,10 @@
       "status": "stub"
     },
     {
-      "id": "dt-cookies-tokens",
+      "id": "dt-state",
       "kind": "adjacent",
       "title": "Where the state lives: cookies, session stores and bearer tokens",
-      "level": 3,
+      "level": 2,
       "status": "stub"
     }
   ],
@@ -1257,7 +389,7 @@
   "version": 1,
   "title": "HTTP: requests, methods and status codes",
   "size": "standard",
-  "est_min": 28,
+  "est_min": 10,
   "kcs": [
     {
       "id": "kc-http-request-response",
@@ -1325,9 +457,9 @@
     "sd-http/exit-2",
     "sd-http/exit-3"
   ],
-  "status": "drafted",
+  "status": "stocked",
   "provenance": {
     "origin": "generated",
-    "job": "lesson-sd-http-r3"
+    "job": "reauthor-sd-u0"
   }
 }

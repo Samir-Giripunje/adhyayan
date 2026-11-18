@@ -1,23 +1,7 @@
 {
-  "novice": {
-    "ok": true,
-    "lesson": "6fc13479af0770151f96c62cd18de72ae27b12941508d1850e7f7de03338aca5",
-    "job": "novice-sd-https-tls-r3",
-    "minor": 10
-  },
   "rounds": {
-    "review": 3,
-    "lesson": 1
-  },
-  "review": {
-    "ok": true,
-    "content": "10f2a119681fe8e806f1bb61ea29d21a9216e9297ff1e4b9ebc5c54b51518867",
-    "job": "review-sd-https-tls-r4",
-    "warn": [
-      "sd-https-tls: The lesson labels signature verification as “asymmetric encryption (public-key cryptography)” and calls the comparison “The two kinds of encryption inside TLS.” Public-key cryptography includes signatures and key agreement; these operations are not themselves encryption.",
-      "sd-https-tls/set-11: The correct option and solution guarantee a full-page security warning when the handshake signature fails. Browsers can instead display a connection or protocol error; certificate warnings and invalid handshake signatures do not necessarily produce the same interface.",
-      "sd-https-tls/set-1: The keyed option says websites have users “log in over HTTP instead,” which can suggest replacing HTTPS with unencrypted HTTP. Login is application-level authentication carried inside HTTPS, alongside server authentication by TLS."
-    ]
+    "lesson": 0,
+    "review": 3
   },
   "reopened": [
     {
@@ -26,5 +10,29 @@
       "findings": 1,
       "note": "maintainer: the remaining findings are factual with exact fixes; one more round before the final review"
     }
-  ]
+  ],
+  "reauthored": {
+    "at": "2026-11-18T08:36:57.000Z",
+    "note": "answer-first rewrite (author contract v2); previous critic record superseded",
+    "previous_review": {
+      "ok": true,
+      "job": "review-sd-https-tls-r4",
+      "blocking": 0
+    }
+  },
+  "novice": {
+    "ok": true,
+    "lesson": "6123c93ddc8f504245cc4923af2fd4c0649520573b896541104be5838b901ecf",
+    "job": "novice-sd-https-tls-r6",
+    "minor": 7
+  },
+  "review": {
+    "ok": true,
+    "content": "c480db6bca75fe6b546684b200e63dfc102523b661992c5cdd372caab222869b",
+    "job": "review-sd-https-tls-r7",
+    "warn": [
+      "sd-https-tls/set-7: The solution says, \"The ClientHello carries at most the site's name.\" ClientHello also carries TLS versions, algorithms and other handshake fields, as the lesson itself explains.",
+      "sd-https-tls/test-a3: The solution says certificate copies drop from 30 to 3, \"and so do renewals.\" Thirty deployments of the same certificate do not necessarily require thirty separate certificate renewals; renewal and deployment are different operations."
+    ]
+  }
 }

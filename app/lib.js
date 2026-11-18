@@ -32,11 +32,14 @@ export function mdToHtml(src, inline = false, cache = true) {
   if (cache && mdCache.has(key)) return mdCache.get(key);
   const slots = [];
   const put = (htmlStr) => `\uE000${slots.push(htmlStr) - 1}\uE001`;
-  let s = src.replace(/\\\$/g, () => put('$'));
-  s = s.replace(/`[^`\n]*`/g, (m) => put(window.marked.parseInline(m)));
-  s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => put(katexHtml(t, true)));
-  s = s.replace(/\$([^$\n]+?)\$/g, (_, t) => put(katexHtml(t, false)));
-  s = s.replace(/\[\[([^\]]+)\]\]/g, (_, t) => put(`<button type="button" class="term" data-term="${escapeHtml(t)}">${escapeHtml(t)}</button>`));
+  const prose = (t) => {
+    let s = t.replace(/\\\$/g, () => put('$'));
+    s = s.replace(/`[^`\n]*`/g, (m) => put(window.marked.parseInline(m)));
+    s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_, x) => put(katexHtml(x, true)));
+    s = s.replace(/\$([^$\n]+?)\$/g, (_, x) => put(katexHtml(x, false)));
+    return s.replace(/\[\[([^\]]+)\]\]/g, (_, x) => put(`<button type="button" class="term" data-term="${escapeHtml(x)}">${escapeHtml(x)}</button>`));
+  };
+  const s = src.split(/(^```[^\n]*\n[\s\S]*?^```[ \t]*$)/m).map((part, i) => (i % 2 ? part : prose(part))).join('');
   let out = inline ? window.marked.parseInline(s) : window.marked.parse(s);
   out = out.replace(/\uE000(\d+)\uE001/g, (_, i) => slots[+i]);
   out = window.DOMPurify.sanitize(out, { USE_PROFILES: { html: true, mathMl: true, svg: true }, ADD_ATTR: ['data-term', 'target'] });

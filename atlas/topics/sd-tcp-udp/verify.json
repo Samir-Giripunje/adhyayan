@@ -1,22 +1,7 @@
 {
-  "novice": {
-    "ok": true,
-    "lesson": "ed436c795c980a97ed3ca995e45acb0aec90e47106ba0b8298ba661cafa3fadc",
-    "job": "novice-sd-tcp-udp-r2",
-    "minor": 10
-  },
   "rounds": {
-    "review": 3,
-    "lesson": 1
-  },
-  "review": {
-    "ok": false,
-    "content": "97edd83ebe95f9db49c329f28988f846bb5570dc25e4dbbcc4b192f508005cb0",
-    "job": "review-sd-tcp-udp-r4",
-    "blocking": [
-      "sd-tcp-udp/test-a1: Marked option (b), “Before the first byte of the file is sent, the app and the server exchange SYN, SYN-ACK and ACK,” excludes sending data with the final ACK. This contradicts set-1's correct explanation that the final ACK can carry application data. Fix: Keep (b) marked correct, but replace it with: “In an ordinary TCP handshake, the client receives SYN-ACK before sending file data; its final ACK may carry the first file bytes.” Update the solution accordingly. See [RFC 9293, §3.5](https://www.rfc-editor.org/rfc/rfc9293.html#section-3.5).",
-      "sd-tcp-udp: The lesson's “OSI ‘presentation layer’ ≠ the presentation tier” section says “every machine uses all of them.” This is false: an intermediate IP router can forward packets without processing application-layer messages, as test-a6's solution correctly acknowledges. Fix: Replace “every machine uses all of them” with “End hosts use the layers needed for their communication; intermediate devices may process only lower layers, such as an IP router forwarding packets at layer 3.”"
-    ]
+    "lesson": 1,
+    "review": 3
   },
   "reopened": [
     {
@@ -26,7 +11,27 @@
       "note": "maintainer: the remaining findings are factual with exact fixes; one more round before the final review"
     }
   ],
-  "gap": [
-    "G4 critic: 2 blocking finding(s) remain after 3 reviews"
-  ]
+  "reauthored": {
+    "at": "2026-11-18T08:36:57.000Z",
+    "note": "answer-first rewrite (author contract v2); previous critic record superseded",
+    "previous_review": {
+      "ok": false,
+      "job": "review-sd-tcp-udp-r4",
+      "blocking": 2
+    }
+  },
+  "novice": {
+    "ok": true,
+    "lesson": "fa9307ddf53a677918d0395b9e65fc311f72e09bd43c43cea9003cc339014ae4",
+    "job": "novice-sd-tcp-udp-r4",
+    "minor": 9
+  },
+  "review": {
+    "ok": true,
+    "content": "4ac7996b903bc4a9c72a52854776dddd533a5b5ff18f231ff80fbcf422cec65b",
+    "job": "review-sd-tcp-udp-r7",
+    "warn": [
+      "sd-tcp-udp: Assessed material is taught only inside collapsed Go deeper sections. This includes connection failure, head-of-line blocking, layers 2 and 3, and the distinction between OSI layers and system tiers."
+    ]
+  }
 }

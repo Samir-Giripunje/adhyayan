@@ -5,709 +5,96 @@
       "title": "HTTPS, TLS and where encryption ends",
       "beats": [
         {
-          "id": "b-handshake",
-          "title": "From readable HTTP to encrypted HTTPS",
+          "id": "b-lesson",
+          "title": "HTTPS, TLS and where encryption ends",
           "kcs": [
-            "kc-tls-handshake"
+            "kc-tls-handshake",
+            "kc-tls-termination",
+            "kc-mtls"
           ],
-          "est_minutes": 9,
+          "est_minutes": 7,
           "blocks": [
             {
               "id": "blk-sd-https-tls-01",
               "block": {
                 "type": "prose",
-                "md": "A Stubwhistle fan in Berlin is sitting in a café on the café's Wi-Fi. She clicks **Buy**, and her browser sends `POST /orders` with her session cookie in a header and her card details in the body.\n\nOn the network, her request travels as small chunks of data called **packets**. Each packet is labelled with the sender's and the receiver's IP address. Her laptop sends the packets over the Wi-Fi radio to the café's router, and the router passes them on towards Stubwhistle.\n\nHTTP itself does not encrypt these bytes. An observer who can capture the unencrypted IP traffic, for example the café router, can read the request and the response: the method, the path, every header (including her session cookie) and the whole body. Because the router sits on the path, it could also change the bytes before passing them on. Whether **another Wi-Fi user** can read her packets depends on the Wi-Fi's own protections, such as Wi-Fi encryption and settings that stop customers' devices from seeing each other's traffic.\n\nIn this lesson, **the observer** means anyone who can see her IP packets after the Wi-Fi radio protection has been removed, such as the café router. This topic is about closing that hole, and about **where** the protection stops inside Stubwhistle."
+                "md": "**HTTPS** is HTTP sent through **TLS** (Transport Layer Security), an encrypted connection. TLS proves to your browser that it is talking to the real site, then encrypts everything, so others on the network can't read or alter it unnoticed."
               }
             },
             {
               "id": "blk-sd-https-tls-02",
               "block": {
-                "type": "rewind",
-                "title": "TCP and HTTP in 60 seconds",
-                "prereq": "sd-http",
-                "md": "- **HTTP** is the request/response language. A request has a method (`GET`, `POST`), a path (`/orders`), headers and an optional body. A response has a status code (`200`, `201`), headers and a body.\n- HTTP/1.1 and HTTP/2 run over **TCP**, which carries a reliable stream of bytes between two machines. Before any data flows, TCP does a **three-way handshake**: the client sends SYN, the server answers SYN-ACK, and the client sends ACK. So one full trip there and back happens before the client can send its first data.\n- The newer HTTP/3 does not use TCP. It runs over **QUIC**, a protocol built on UDP.\n- A **port** is a number that picks which program on a machine receives the traffic. Plain HTTP uses port 80 by default, and HTTPS uses port 443.\n\nNeither HTTP nor TCP encrypts anything. They just carry bytes."
+                "type": "prose",
+                "md": "Open `https://en.wikipedia.org` on café Wi-Fi. Before any HTTP is sent, your browser and Wikipedia's server run a TLS handshake. The server presents a certificate for `*.wikipedia.org`, issued by Let's Encrypt, a certificate authority your browser trusts. From then on, the page address, your cookies and the page itself travel encrypted."
               }
             },
             {
               "id": "blk-sd-https-tls-03",
               "block": {
-                "type": "predict",
-                "question": {
-                  "id": "q-predict-shared-key",
-                  "kind": "mcq",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-tls-handshake"
-                  ],
-                  "prompt_md": "To scramble the traffic, the browser and Stubwhistle need a **shared secret key**. But they have never met, and an observer on the path (such as the café router) sees every message they exchange. Can they still agree on a key the observer doesn't learn?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "No. Any key sent across the network is seen by the observer, so it's impossible.",
-                      "correct": false,
-                      "why_md": "It feels that way, but the key is never sent. Each side sends only a public value, and some math lets both sides compute the same secret from those values. Someone who sees only the public values can't compute it."
-                    },
-                    {
-                      "id": "b",
-                      "md": "Yes. Each side sends a public value, and math lets both compute the same secret that an onlooker can't compute.",
-                      "correct": true,
-                      "why_md": "Right. This key exchange is the heart of the TLS handshake. You'll see below that the server must also prove who it is, or the 'other side' could be the attacker."
-                    },
-                    {
-                      "id": "c",
-                      "md": "Only if Stubwhistle's secret key was installed in the browser in advance.",
-                      "correct": false,
-                      "why_md": "Browsers can't ship a secret for every website in the world. The browser does ship something in advance, a list of trusted certificate authorities, but that list is for checking identity. It is not a shared secret."
-                    }
-                  ]
-                }
+                "type": "prose",
+                "md": "**The handshake** runs once per new connection (over TCP, right after TCP's own):\n\n1. The browser sends **ClientHello**: the TLS versions and settings it supports.\n2. The server replies **ServerHello**, choosing the settings, then sends its **certificate**: \"this **public key** belongs to wikipedia.org\", signed by a **certificate authority** (CA) the browser trusts. Only the site holds the matching **private key**.\n3. The browser checks the signature and the name; the server proves it holds the private key, and both sides agree on **session keys** for this connection.\n\nThen HTTP travels encrypted with fast **symmetric encryption** (one shared key).\n\n**Where encryption ends.** An **edge proxy** in front of the app servers often finishes TLS (**TLS termination**), keeping certificates in one place. Behind it, traffic goes on as plain HTTP or is encrypted again.\n\n**mTLS** (mutual TLS) makes the client present a certificate too, so a company's services can prove who's calling.\n\n```text\nbrowser ══ TLS ══► edge proxy ── plain or re-encrypted ──► app servers\n```"
               }
             },
             {
               "id": "blk-sd-https-tls-04",
               "block": {
-                "type": "prose",
-                "md": "**Encryption** scrambles data with a **key** so that only someone holding the right key can unscramble it. There are two families:\n\n- [[symmetric encryption]]: the **same** key locks and unlocks. It is fast, so it suits large amounts of data. Its problem: both sides must already share the key.\n- [[asymmetric encryption]] (public-key cryptography): each party has a **key pair**. The **public key** can be given to anyone; the matching **private key** is never shared. Anyone can check a signature made with the private key by using the public key, and only the holder of the private key could have made that signature. It needs no shared secret, but it is much slower.\n\n[[tls]] (Transport Layer Security) uses both, each for what it is good at. [[https]] is simply **HTTP over TLS**: the same methods, paths, headers and status codes, but the bytes are encrypted on the wire. An `https://` URL defaults to port 443.\n\n**This lesson models HTTPS using HTTP/1.1 or HTTP/2 over TCP.** There, TLS sits between TCP and HTTP: it takes HTTP's bytes, encrypts them, and hands them to TCP. (HTTP/3 instead runs over QUIC, which has TLS 1.3 built into it, so there is no separate TCP handshake. The ideas below about certificates, keys and termination still apply.)\n\nRight after the TCP handshake, the browser and server run the [[tls handshake]], a short exchange of messages with three jobs:\n\n1. **Agree on settings**: which TLS version and which encryption algorithms to use.\n2. **Authenticate the server**: prove that the machine answering really is `www.stubwhistle.example`, not an attacker pretending to be it.\n3. **Agree on session keys**: each side sends a public key-exchange value, and both compute the same secret [[session key]]s, which never travel over the network.\n\nAfter the handshake, every HTTP byte is encrypted with fast **symmetric** encryption using those session keys."
+                "type": "check",
+                "question": {
+                  "id": "q-tls-cert-proves",
+                  "kind": "mcq",
+                  "difficulty": 1,
+                  "kcs": [
+                    "kc-tls-handshake"
+                  ],
+                  "prompt_md": "Your browser accepts a site's certificate. What has it checked?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "md": "That the site is honest and safe to buy from",
+                      "why_md": "A certificate says who you are talking to, not whether they are honest.",
+                      "misconception": "mc-padlock-trustworthy"
+                    },
+                    {
+                      "id": "b",
+                      "md": "That a trusted CA vouches the key belongs to this site's name, and the server holds the private key",
+                      "correct": true,
+                      "why_md": "Right. That is what proves you reached the real site."
+                    },
+                    {
+                      "id": "c",
+                      "md": "That you are logged in to the site",
+                      "why_md": "Ordinary TLS proves the server's identity only. Your login happens inside the encrypted connection.",
+                      "misconception": "mc-tls-authenticates-client"
+                    }
+                  ]
+                }
               }
             },
             {
               "id": "blk-sd-https-tls-05",
               "block": {
-                "type": "prose",
-                "md": "Job 2 uses a [[certificate]]: a small digital document that says *\"the public key inside belongs to `www.stubwhistle.example`\"*. It contains the domain name(s), the server's public key, validity dates (not before / not after), and the name of whoever issued it. The issuer is a [[certificate authority]] (CA), an organisation that checks the site really controls the domain and then **signs** the certificate with the CA's own private key.\n\nYour browser and operating system ship with a list of CAs they trust (the **trust store**). During the handshake the browser checks three things:\n\n1. The CA's signature is valid and leads back to a CA in the trust store.\n2. The name in the certificate matches the name in the URL, `www.stubwhistle.example`.\n3. Today's date is within the validity dates.\n\nThe certificate itself is public, so anyone could copy it. That's why the server must also **sign the handshake with its private key**. Only the real owner of the certificate's key can produce that signature. If any check fails, the browser stops and shows a full-page security warning instead of the site."
+                "type": "callout",
+                "kind": "tip",
+                "title": "What HTTPS hides, and what it doesn't",
+                "md": "TLS hides the request path, headers, cookies, body and status code. It does not hide the server's IP address, the port (443), how much data flows or when. The site's name usually leaks too, through the DNS lookup and the name the browser sends at the start of the handshake.\n\nOnly the handshake uses public-key cryptography, to check the certificate's signature and agree on keys; the data itself uses the symmetric session keys. A copied certificate is useless without its private key, because the handshake makes the server prove it holds that key."
               }
             },
             {
               "id": "blk-sd-https-tls-06",
               "block": {
-                "type": "compare",
-                "title": "The two kinds of encryption inside TLS",
-                "columns": [
-                  "",
-                  "Asymmetric (public/private key pair)",
-                  "Symmetric (one shared key)"
-                ],
-                "rows": [
-                  [
-                    "Keys",
-                    "Public key shared with anyone; private key kept secret",
-                    "Both sides hold the same secret key"
-                  ],
-                  [
-                    "Speed",
-                    "Much slower",
-                    "Fast"
-                  ],
-                  [
-                    "Needs a shared secret first?",
-                    "No",
-                    "Yes"
-                  ],
-                  [
-                    "What TLS uses it for",
-                    "The handshake: proving the server's identity and agreeing on session keys",
-                    "Every HTTP byte after the handshake"
-                  ]
-                ]
+                "type": "callout",
+                "kind": "tip",
+                "title": "Round trips for a new HTTPS connection over TCP",
+                "md": "Over TCP, the TCP handshake takes one round trip, TLS 1.3's takes one more, and the request and response take a third. With a 40 ms round-trip time, the first byte of the response arrives after about 3 × 40 = 120 ms. Reusing an open connection skips both handshakes. HTTP/3 runs TLS 1.3 inside QUIC over UDP and sets up the connection and the encryption together in one round trip."
               }
             },
             {
               "id": "blk-sd-https-tls-07",
               "block": {
-                "type": "visual",
-                "id": "v-tls-handshake",
-                "widget": "flow",
-                "title": "One HTTPS connection to www.stubwhistle.example (HTTP/1.1 or HTTP/2 over TCP), step by step",
-                "params": {
-                  "steps": [
-                    {
-                      "label": "TCP three-way handshake",
-                      "detail_md": "SYN, SYN-ACK, ACK to port 443. Costs one round trip. Nothing is encrypted yet. (HTTP/3 over QUIC has no separate TCP step.)"
-                    },
-                    {
-                      "label": "ClientHello",
-                      "detail_md": "The browser lists the TLS versions and encryption algorithms it supports, sends its key-exchange value, and names the site it wants (`www.stubwhistle.example`)."
-                    },
-                    {
-                      "label": "ServerHello",
-                      "detail_md": "The server picks the version and algorithm and sends its own key-exchange value. Both sides can now compute the same session keys. The keys themselves never cross the network."
-                    },
-                    {
-                      "label": "Certificate + signature + Finished",
-                      "detail_md": "The server sends its certificate and signs the handshake with its private key, proving it owns the certificate. In TLS 1.3 this part is already encrypted."
-                    },
-                    {
-                      "label": "Browser checks the certificate",
-                      "detail_md": "CA signature chains to a trusted CA? Name matches `www.stubwhistle.example`? Within its validity dates? If any answer is no, the browser shows a warning and stops."
-                    },
-                    {
-                      "label": "Client Finished + encrypted HTTP request",
-                      "detail_md": "`GET /events/42` leaves the browser, encrypted with the symmetric session key. In TLS 1.3 this happens one round trip after the ClientHello."
-                    },
-                    {
-                      "label": "Encrypted HTTP response",
-                      "detail_md": "`200 OK` and the page come back encrypted with the session keys. An observer at the café router sees only scrambled bytes."
-                    }
-                  ]
-                },
-                "goal_md": "See the order of the handshake: identity is proved and keys are agreed before any HTTP data is sent.",
-                "alt": "A seven-step flow of an HTTPS connection over TCP: TCP handshake, ClientHello, ServerHello, certificate and signature, the browser's certificate check, then the encrypted HTTP request and response.",
-                "tasks": [
-                  {
-                    "id": "t1",
-                    "prompt": "Walk to the step where the server proves it really owns the certificate.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "step",
-                          "op": "==",
-                          "value": 3
-                        }
-                      ]
-                    },
-                    "aha_md": "Sending the certificate isn't enough, since anyone can copy it. The signature made with the private key is the proof."
-                  },
-                  {
-                    "id": "t2",
-                    "prompt": "Walk to the first step where any HTTP data (method, path) is sent.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "step",
-                          "op": "==",
-                          "value": 5
-                        }
-                      ]
-                    },
-                    "aha_md": "HTTP only starts after the keys are agreed and the certificate is checked, so the path `/events/42` is never sent in readable form."
-                  },
-                  {
-                    "id": "t3",
-                    "prompt": "Walk to the last step.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "step",
-                          "op": "==",
-                          "value": 6
-                        }
-                      ]
-                    },
-                    "aha_md": "From here on, every request on this connection reuses the same session keys. The slow handshake was paid once."
-                  }
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-https-tls-08",
-              "block": {
-                "type": "worked_example",
-                "title": "What can an observer at the café router see?",
-                "problem_md": "The fan's browser sends `POST /orders` to Stubwhistle's eu-west server at public IPv4 `198.51.100.20`. Her session cookie is in a header and her card details are in the body. The observer can capture her IP packets after Wi-Fi decryption: think of the café router, which must handle every packet to forward it. List what this observer can read with plain **HTTP**, then with **HTTPS**.",
-                "steps": [
-                  {
-                    "md": "**HTTP (port 80):** everything. The observer sees the destination IP `198.51.100.20` and port 80, the request line `POST /orders`, the `Host: www.stubwhistle.example` header, the session cookie, the card details in the body, and the `201` response.",
-                    "why_md": "HTTP sends bytes as written. The Wi-Fi protection, if any, only covered the radio hop and was removed at the router, so nothing scrambles the bytes from there on."
-                  },
-                  {
-                    "md": "**HTTPS, outside the encryption:** the destination IP `198.51.100.20` and port 443, plus the name `www.stubwhistle.example`, which usually leaks through the DNS lookup and through the name the browser sends in its ClientHello. The observer also sees roughly how many bytes flow, and when.",
-                    "why_md": "Routers need the IP and port to deliver the packets, so those can't be encrypted. The name is sent before the keys exist."
-                  },
-                  {
-                    "md": "**HTTPS, inside the encryption:** the method `POST`, the path `/orders`, every header (the cookie too), the body and the status code. All of this is unreadable to the observer.",
-                    "why_md": "These are HTTP bytes, and TLS encrypts all HTTP bytes with the session keys, all the way from the browser to the server that ends the TLS connection."
-                  },
-                  {
-                    "md": "**Tampering:** with HTTPS, if the router changes any encrypted byte, the receiver detects it and rejects it. With HTTP, a change goes unnoticed.",
-                    "why_md": "TLS also checks that the data arrived unchanged, not just that it is secret."
-                  }
-                ],
-                "answer_md": "With HTTPS the observer learns **which site** (IP, port 443, usually the hostname) and **how much** traffic, but not **what**: no method, path, cookie, card number or status code. With HTTP the observer learns everything and can also change it."
-              }
-            },
-            {
-              "id": "blk-sd-https-tls-09",
-              "block": {
                 "type": "callout",
-                "kind": "misconception",
-                "title": "The padlock doesn't mean the site is honest",
-                "misconception": "mc-padlock-trustworthy",
-                "md": "A valid certificate proves one thing: whoever you're talking to controls the domain name in the URL. A phishing site at `tix1y-tickets.com` can get a perfectly valid certificate for `tix1y-tickets.com`. HTTPS keeps your traffic private and unchanged on the way to that site. It says nothing about whether the site is honest."
-              }
-            },
-            {
-              "id": "blk-sd-https-tls-10",
-              "block": {
-                "type": "prose",
-                "md": "Security costs time before the first byte. A **[[round-trip time]]** (RTT) is how long one message takes to reach the server plus the reply to come back. With HTTP/1.1 or HTTP/2 over TCP, a brand-new connection needs the TCP handshake and then the TLS handshake before the browser can send `GET /events/42`."
-              }
-            },
-            {
-              "id": "blk-sd-https-tls-11",
-              "block": {
-                "type": "worked_example",
-                "title": "Setup time for a fresh HTTPS connection over TCP",
-                "problem_md": "A fan's RTT to Stubwhistle is 100 ms. The browser uses **HTTP/1.1 or HTTP/2 over TCP**, with a **TLS 1.3** handshake, on a new connection. When does the HTTP request leave, and when does the first byte of the response arrive? Ignore DNS and assume the server answers instantly.",
-                "steps": [
-                  {
-                    "md": "TCP: SYN goes out, SYN-ACK comes back. That is **1 RTT = 100 ms**. The client then sends ACK and, right behind it, its ClientHello.",
-                    "why_md": "The client may send data right after its ACK, so the ACK doesn't cost an extra round trip."
-                  },
-                  {
-                    "md": "TLS 1.3: ClientHello goes out; ServerHello, certificate, signature and Finished come back. That is **1 more RTT**, so we're at 100 + 100 = **200 ms**.",
-                    "why_md": "TLS 1.3 completes its full handshake in one round trip."
-                  },
-                  {
-                    "md": "At 200 ms the client sends its Finished message together with the encrypted `GET /events/42`. The response needs **1 more RTT**: 200 + 100 = **300 ms**.",
-                    "why_md": "The request still has to travel there and the response has to travel back."
-                  },
-                  {
-                    "md": "Compare: an older TLS 1.2 full handshake takes 2 round trips, giving 100 + 200 + 100 = **400 ms**.",
-                    "why_md": "This is one reason newer TLS versions and reusing open connections matter. (HTTP/3 over QUIC folds the transport and TLS setup together, so its count is different; this example covers TCP only.)"
-                  }
-                ],
-                "answer_md": "Over TCP with TLS 1.3, the request leaves after **2 RTTs (200 ms)** and the first response byte arrives after **3 RTTs (300 ms)**. Later requests on the same connection skip both handshakes and need only 1 RTT each."
-              }
-            },
-            {
-              "id": "blk-sd-https-tls-12",
-              "block": {
-                "type": "check",
-                "question": {
-                  "id": "q-setup-rtt",
-                  "kind": "numeric",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-tls-handshake"
-                  ],
-                  "prompt_md": "A fan's RTT to Stubwhistle's eu-west server is 80 ms. On a new connection using **HTTP/2 over TCP** with a TLS 1.3 handshake, how many milliseconds pass before the first byte of the HTTP response arrives? Ignore DNS and server processing time.",
-                  "answer": {
-                    "value": 240,
-                    "tolerance": 0,
-                    "unit": "ms"
-                  },
-                  "solution_md": "TCP handshake 1 RTT, TLS 1.3 handshake 1 RTT, then the request and its response 1 RTT: 3 × 80 = 240 ms."
-                }
-              }
-            },
-            {
-              "id": "blk-sd-https-tls-13",
-              "block": {
-                "type": "check",
-                "question": {
-                  "id": "q-why-symmetric",
-                  "kind": "mcq",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-tls-handshake"
-                  ],
-                  "prompt_md": "Why does TLS use asymmetric (public/private key) cryptography only during the handshake, and symmetric encryption for the HTTP data afterwards?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "Asymmetric crypto needs no shared secret but is much slower, so TLS uses it only to prove identity and agree on session keys, then switches to fast symmetric encryption.",
-                      "correct": true,
-                      "why_md": "Right. Each tool does the job it is good at: asymmetric solves the 'we've never met' problem, and symmetric moves the bulk data quickly."
-                    },
-                    {
-                      "id": "b",
-                      "md": "Asymmetric encryption is less secure, so TLS stops using it as soon as possible.",
-                      "correct": false,
-                      "misconception": "mc-asymmetric-for-all-data",
-                      "why_md": "Security isn't the reason. The reason is speed: asymmetric operations are much slower, which would make every page load expensive."
-                    },
-                    {
-                      "id": "c",
-                      "md": "Symmetric encryption doesn't need keys, so it is simpler after the handshake.",
-                      "correct": false,
-                      "why_md": "Symmetric encryption does need a key: the same key on both sides. Agreeing on that key safely is exactly what the handshake is for."
-                    },
-                    {
-                      "id": "d",
-                      "md": "The certificate expires as soon as the handshake ends.",
-                      "correct": false,
-                      "why_md": "A certificate is valid for weeks or months, according to its validity dates. It is checked once per handshake, and it doesn't expire per connection."
-                    }
-                  ]
-                }
-              }
-            }
-          ]
-        },
-        {
-          "id": "b-termination",
-          "title": "TLS termination: where encryption ends",
-          "kcs": [
-            "kc-tls-termination"
-          ],
-          "est_minutes": 7,
-          "blocks": [
-            {
-              "id": "blk-sd-https-tls-14",
-              "block": {
-                "type": "prose",
-                "md": "Stubwhistle has 4 app servers per region, 8 in total, on private addresses such as `10.0.1.11`. The fan's browser never talks to them directly. It connects to one public machine per region: `198.51.100.20` in eu-west, and `203.0.113.10` / `2001:db8::10` in us-east.\n\nThat machine is an [[edge proxy]]: a server at the edge of Stubwhistle's network that accepts every incoming connection from the internet and forwards each request to one of the app servers behind it (the **backends**), then passes the response back. So which machine should hold the `www.stubwhistle.example` certificate and its private key, and do the TLS work?"
-              }
-            },
-            {
-              "id": "blk-sd-https-tls-15",
-              "block": {
-                "type": "predict",
-                "question": {
-                  "id": "q-predict-cert-home",
-                  "kind": "mcq",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-tls-termination"
-                  ],
-                  "prompt_md": "Imagine Stubwhistle grows to 40 app servers. Where would you put the `www.stubwhistle.example` certificate and private key?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "A copy on each of the 40 app servers",
-                      "correct": false,
-                      "why_md": "It works, but that means 40 copies of the private key to protect and 40 places to renew before expiry. Miss one and some users see a security warning."
-                    },
-                    {
-                      "id": "b",
-                      "md": "Only on the edge proxies, which decrypt and forward to the app servers",
-                      "correct": true,
-                      "why_md": "Right, that's TLS termination. The key lives on a handful of machines, and the app servers skip the handshake work."
-                    },
-                    {
-                      "id": "c",
-                      "md": "On the database, because it stores the important data",
-                      "correct": false,
-                      "why_md": "Browsers never connect to the database. The certificate must sit on the machine the browser's TLS connection actually reaches."
-                    }
-                  ]
-                }
-              }
-            },
-            {
-              "id": "blk-sd-https-tls-16",
-              "block": {
-                "type": "prose",
-                "md": "With [[tls termination]], the edge proxy is the end of the browser's TLS connection. It holds the certificate and private key, completes the handshake with the browser, and **decrypts** the request. It then forwards the request to a backend in one of two ways:\n\n- **Plain HTTP** over Stubwhistle's private network. This is simplest, but anyone who gets inside that network can read the traffic.\n- **Re-encrypted**: the proxy opens a separate TLS connection to the backend. The data is encrypted on every hop, but the backends do TLS work again.\n\nWhat termination buys you:\n\n1. **Certificates in one place.** A few proxies hold the key and need renewing, not every backend.\n2. **Less backend CPU.** The proxy does the expensive handshakes with browsers, so the app servers spend their CPU on building pages and orders.\n3. **The proxy can read HTTP.** Once decrypted, it can see the path and headers and route `/events/42` differently from `/orders`.\n\nThe alternative is **TLS passthrough**: the proxy forwards the encrypted bytes unopened, and each backend does its own TLS. The proxy then can't see paths or headers."
-              }
-            },
-            {
-              "id": "blk-sd-https-tls-17",
-              "block": {
-                "type": "visual",
-                "id": "v-termination-layouts",
-                "widget": "compare",
-                "title": "Three ways to lay out TLS in Stubwhistle us-east (1 proxy, 4 app servers)",
-                "params": {
-                  "variants": [
-                    {
-                      "label": "Passthrough: each app server does TLS",
-                      "md": "The proxy forwards encrypted bytes. All 4 app servers hold the `www.stubwhistle.example` private key and do every handshake. The proxy can't read paths.",
-                      "metrics": {
-                        "copies of the www.stubwhistle.example private key": 4,
-                        "app servers do TLS work (1 = yes)": 1,
-                        "hops carrying readable HTTP": 0
-                      }
-                    },
-                    {
-                      "label": "Terminate at the edge, plain HTTP inside",
-                      "md": "The proxy decrypts. It forwards plain HTTP over the private network to `10.0.1.11-14`. One key copy, no backend TLS work, but the inside hop is readable.",
-                      "metrics": {
-                        "copies of the www.stubwhistle.example private key": 1,
-                        "app servers do TLS work (1 = yes)": 0,
-                        "hops carrying readable HTTP": 1
-                      }
-                    },
-                    {
-                      "label": "Terminate and re-encrypt",
-                      "md": "The proxy decrypts, reads the path, then opens a new TLS connection to the app server. That connection uses an internal certificate, not the public one, so there is still only one copy of the `www.stubwhistle.example` private key.",
-                      "metrics": {
-                        "copies of the www.stubwhistle.example private key": 1,
-                        "app servers do TLS work (1 = yes)": 1,
-                        "hops carrying readable HTTP": 0
-                      }
-                    }
-                  ]
-                },
-                "goal_md": "Compare where the private key lives, who does TLS work, and which hops are readable in each layout.",
-                "alt": "A three-way comparison of TLS layouts for Stubwhistle us-east: passthrough to each app server, termination with plain HTTP inside, and termination with re-encryption, each with metrics for key copies, backend TLS work and readable hops.",
-                "tasks": [
-                  {
-                    "id": "t1",
-                    "prompt": "Open the layout with exactly one copy of the www.stubwhistle.example private key and no TLS work on the app servers.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "variant",
-                          "op": "==",
-                          "value": 1
-                        }
-                      ]
-                    },
-                    "aha_md": "Termination with plain HTTP inside is the cheapest layout. The price is one readable hop inside Stubwhistle's network."
-                  },
-                  {
-                    "id": "t2",
-                    "prompt": "Open the layout where no hop carries readable HTTP and the www.stubwhistle.example private key still lives in one place.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "variant",
-                          "op": "==",
-                          "value": 2
-                        }
-                      ]
-                    },
-                    "aha_md": "Re-encrypting keeps the public certificate centralised and encrypts every hop. The app servers pay for some TLS work again."
-                  }
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-https-tls-18",
-              "block": {
-                "type": "worked_example",
-                "title": "40 backends, 40 certificates: simplify it",
-                "problem_md": "A company runs 40 backend servers, and each one holds its own copy of the public certificate and private key for its site. Certificates must be renewed before their \"not after\" date. Propose a simpler layout and count what changes. Assume 2 edge proxies, one per region, like Stubwhistle.",
-                "steps": [
-                  {
-                    "md": "**Today:** 40 servers × 1 certificate = **40** copies of the private key, and 40 renewals per renewal cycle. If any one is forgotten, users routed to that server see a security warning.",
-                    "why_md": "Each machine that finishes a browser's TLS handshake needs the certificate and private key."
-                  },
-                  {
-                    "md": "**Proposal:** terminate TLS at the 2 edge proxies. Copies of the private key: 40 → **2**. Renewals per cycle: 40 → 2.",
-                    "why_md": "Only the machines the browser's TLS connection reaches need the public certificate."
-                  },
-                  {
-                    "md": "**Backend CPU:** browser handshakes on the backends drop to **0**. The proxies do all of them.",
-                    "why_md": "The app servers now receive already-decrypted HTTP."
-                  },
-                  {
-                    "md": "**Choose the inside hop:** plain HTTP if the private network is trusted, or re-encrypt with internal certificates if traffic inside must stay encrypted (for example, card data).",
-                    "why_md": "Termination moves where encryption ends. It doesn't remove the need to decide what happens after that point."
-                  }
-                ],
-                "answer_md": "Terminate TLS at the edge proxies: **2** copies of the private key instead of **40**, no browser handshakes on the backends, and the proxies can route by path. Then choose plain or re-encrypted HTTP for the hop inside."
-              }
-            },
-            {
-              "id": "blk-sd-https-tls-19",
-              "block": {
-                "type": "callout",
-                "kind": "misconception",
-                "title": "Termination is not end-to-end encryption",
-                "misconception": "mc-termination-is-end-to-end",
-                "md": "When the browser shows `https://www.stubwhistle.example`, its encrypted connection ends at the **edge proxy**. If the proxy forwards plain HTTP, the request from the proxy to `10.0.1.11` is readable by anyone who can watch Stubwhistle's internal network. Ask \"where does TLS end?\" whenever you see a proxy."
-              }
-            },
-            {
-              "id": "blk-sd-https-tls-20",
-              "block": {
-                "type": "callout",
-                "kind": "production",
-                "title": "In a design interview",
-                "md": "When you draw a load balancer or proxy in front of app servers, say in one sentence that it terminates TLS, and whether the hop to the backends is plain or re-encrypted."
-              }
-            },
-            {
-              "id": "blk-sd-https-tls-21",
-              "block": {
-                "type": "check",
-                "question": {
-                  "id": "q-termination-hop",
-                  "kind": "mcq",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-tls-termination"
-                  ],
-                  "prompt_md": "Stubwhistle's eu-west edge proxy terminates TLS for `www.stubwhistle.example` and forwards **plain HTTP** to app server `10.0.1.11`. Which statement is true?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "The request from the proxy to `10.0.1.11` is readable by anyone who can watch Stubwhistle's private network.",
-                      "correct": true,
-                      "why_md": "Right. The browser's TLS connection ends at the proxy. After that, the hop is plain HTTP unless the proxy re-encrypts."
-                    },
-                    {
-                      "id": "b",
-                      "md": "The app server must hold the `www.stubwhistle.example` private key to read the request.",
-                      "correct": false,
-                      "why_md": "The proxy already decrypted the request. The app server receives plain HTTP and needs no public certificate or key."
-                    },
-                    {
-                      "id": "c",
-                      "md": "The traffic stays encrypted all the way to `10.0.1.11` because the URL starts with https.",
-                      "correct": false,
-                      "misconception": "mc-termination-is-end-to-end",
-                      "why_md": "The `https://` describes the browser's connection only, and that connection ends at the proxy. What happens next is Stubwhistle's choice."
-                    },
-                    {
-                      "id": "d",
-                      "md": "The proxy can't see the path `/events/42`, so it can't route by path.",
-                      "correct": false,
-                      "why_md": "That describes TLS passthrough. A terminating proxy decrypts the request, so it can read the path and headers."
-                    }
-                  ]
-                }
-              }
-            }
-          ]
-        },
-        {
-          "id": "b-mtls",
-          "title": "mTLS: proving the client too",
-          "kcs": [
-            "kc-mtls"
-          ],
-          "est_minutes": 6,
-          "blocks": [
-            {
-              "id": "blk-sd-https-tls-22",
-              "block": {
-                "type": "prose",
-                "md": "When the fan buys a ticket, the order code on Stubwhistle's app servers calls an **internal payment service** to charge her card. That payment service should obey only Stubwhistle's own app servers. If an attacker gets onto one other machine inside the network, that machine must not be able to send \"charge this card\" requests."
-              }
-            },
-            {
-              "id": "blk-sd-https-tls-23",
-              "block": {
-                "type": "predict",
-                "question": {
-                  "id": "q-predict-who-client",
-                  "kind": "mcq",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-mtls"
-                  ],
-                  "prompt_md": "In the ordinary HTTPS handshake you just saw, how does the **server** learn who the client is?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "It doesn't: only the server shows a certificate. Any client that connects gets an encrypted connection.",
-                      "correct": true,
-                      "why_md": "Right. Ordinary TLS authenticates the server only. Websites identify users later, inside HTTP (a login, a session cookie), not in the handshake."
-                    },
-                    {
-                      "id": "b",
-                      "md": "The client's certificate is checked automatically in every HTTPS connection.",
-                      "correct": false,
-                      "misconception": "mc-tls-authenticates-client",
-                      "why_md": "In ordinary HTTPS the client sends no certificate. The fan's laptop has no certificate for Stubwhistle to check."
-                    },
-                    {
-                      "id": "c",
-                      "md": "The client's IP address proves its identity.",
-                      "correct": false,
-                      "why_md": "TLS doesn't use IP addresses as identity, and addresses aren't a cryptographic proof of who is sending."
-                    }
-                  ]
-                }
-              }
-            },
-            {
-              "id": "blk-sd-https-tls-24",
-              "block": {
-                "type": "prose",
-                "md": "[[mtls]] (mutual TLS) adds the missing half. In the handshake, the server **also asks the client for a certificate**. The client sends its certificate and signs the handshake with its own private key. Now **both** sides check each other's certificate, and the connection goes ahead only if both checks pass.\n\nInside a company, these certificates usually come from an **internal CA** that the company runs itself. Every service gets a certificate naming it (for example `orders` or `payments`), and every service trusts only that internal CA. The payment service can then go one step further: \"accept only clients whose certificate says `orders`.\"\n\nThat's why mTLS is used for **service-to-service** traffic inside a system. Public websites rarely use it with browsers, because ordinary users don't have certificates. They log in instead."
-              }
-            },
-            {
-              "id": "blk-sd-https-tls-25",
-              "block": {
-                "type": "compare",
-                "title": "TLS vs mTLS",
-                "columns": [
-                  "",
-                  "Ordinary TLS (HTTPS to a website)",
-                  "Mutual TLS (mTLS)"
-                ],
-                "rows": [
-                  [
-                    "Who shows a certificate",
-                    "The server only",
-                    "The server and the client"
-                  ],
-                  [
-                    "What the server learns about the client",
-                    "Nothing from TLS itself (users log in over HTTP)",
-                    "The client's identity from its certificate"
-                  ],
-                  [
-                    "Typical issuer",
-                    "Public CA trusted by browsers",
-                    "Often an internal CA run by the company"
-                  ],
-                  [
-                    "Stubwhistle example",
-                    "Browser → edge proxy for www.stubwhistle.example",
-                    "App server → internal payment service"
-                  ]
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-https-tls-26",
-              "block": {
-                "type": "worked_example",
-                "title": "Two callers knock on the payment service",
-                "problem_md": "The payment service uses mTLS. It trusts only Stubwhistle's internal CA and accepts only clients whose certificate names `orders`. Trace (1) app server `10.0.1.11` calling it, and (2) an attacker's program on a hacked internal machine calling it.",
-                "steps": [
-                  {
-                    "md": "**Call 1, server side:** the app server opens TLS to the payment service and checks the payment service's certificate. It is signed by the internal CA, names `payments` and is in date. ✔",
-                    "why_md": "This is the ordinary TLS half: the caller makes sure it is talking to the real payment service."
-                  },
-                  {
-                    "md": "**Call 1, client side:** the payment service asks for a client certificate. The app server sends its certificate, which names `orders`, and signs the handshake with its private key. The payment service checks the internal CA signature, the dates and the name `orders`. ✔ The connection opens, and the encrypted `POST` charge request goes through.",
-                    "why_md": "This is the 'mutual' half: the server checks the client."
-                  },
-                  {
-                    "md": "**Call 2:** the attacker's program has no certificate signed by the internal CA, or it has a copied certificate without the matching private key, so it can't produce the signature. The payment service rejects the handshake, and no HTTP request is ever processed.",
-                    "why_md": "A copied certificate is useless without its private key, just like on the public web."
-                  }
-                ],
-                "answer_md": "Only the caller that holds an internal-CA certificate naming `orders`, **and** the matching private key, gets through. Both directions are authenticated and the traffic is encrypted."
-              }
-            },
-            {
-              "id": "blk-sd-https-tls-27",
-              "block": {
-                "type": "check",
-                "question": {
-                  "id": "q-payments-mechanism",
-                  "kind": "mcq",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-mtls"
-                  ],
-                  "prompt_md": "An internal payments service must accept calls **only** from the orders service, and the calls must be encrypted. Which mechanism fits?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "mTLS: the orders service presents a certificate from the internal CA, and payments accepts only certificates naming `orders`.",
-                      "correct": true,
-                      "why_md": "Right. mTLS proves the caller's identity in the handshake and encrypts the traffic."
-                    },
-                    {
-                      "id": "b",
-                      "md": "Ordinary HTTPS from orders to payments",
-                      "correct": false,
-                      "misconception": "mc-tls-authenticates-client",
-                      "why_md": "Ordinary TLS proves only who payments is. Any internal machine could still open an encrypted connection to payments."
-                    },
-                    {
-                      "id": "c",
-                      "md": "TLS termination at the edge proxy",
-                      "correct": false,
-                      "why_md": "Termination is about browser traffic arriving from the internet. It does nothing to authenticate calls between two internal services."
-                    },
-                    {
-                      "id": "d",
-                      "md": "Switch the call from HTTP/1.1 to HTTP/2",
-                      "correct": false,
-                      "why_md": "The HTTP version changes how requests are carried, not who is allowed to send them."
-                    }
-                  ]
-                }
+                "kind": "tip",
+                "title": "Terminate, re-encrypt or pass through?",
+                "md": "To route requests by path, a proxy has to decrypt them, so it terminates TLS. If data such as card numbers must be encrypted on every hop, the proxy opens a second TLS connection to the app server (re-encryption). A proxy that only passes TLS through to the app servers can't read paths at all.\n\nBrowsers rarely use mTLS, because every user would need their own certificate installed; users log in with passwords inside HTTPS instead. Between services, a company's own CA can issue certificates automatically."
               }
             }
           ]
@@ -715,58 +102,98 @@
       ]
     }
   ],
+  "answer": "**HTTPS** is HTTP sent through **TLS** (Transport Layer Security), an encrypted connection. TLS proves to your browser that it is talking to the real site, then encrypts everything, so others on the network can't read or alter it unnoticed.",
+  "example": "Open `https://en.wikipedia.org` on café Wi-Fi. Before any HTTP is sent, your browser and Wikipedia's server run a TLS handshake. The server presents a certificate for `*.wikipedia.org`, issued by Let's Encrypt, a certificate authority your browser trusts. From then on, the page address, your cookies and the page itself travel encrypted.",
+  "how": {
+    "md": "**The handshake** runs once per new connection (over TCP, right after TCP's own):\n\n1. The browser sends **ClientHello**: the TLS versions and settings it supports.\n2. The server replies **ServerHello**, choosing the settings, then sends its **certificate**: \"this **public key** belongs to wikipedia.org\", signed by a **certificate authority** (CA) the browser trusts. Only the site holds the matching **private key**.\n3. The browser checks the signature and the name; the server proves it holds the private key, and both sides agree on **session keys** for this connection.\n\nThen HTTP travels encrypted with fast **symmetric encryption** (one shared key).\n\n**Where encryption ends.** An **edge proxy** in front of the app servers often finishes TLS (**TLS termination**), keeping certificates in one place. Behind it, traffic goes on as plain HTTP or is encrypted again.\n\n**mTLS** (mutual TLS) makes the client present a certificate too, so a company's services can prove who's calling.\n\n```text\nbrowser ══ TLS ══► edge proxy ── plain or re-encrypted ──► app servers\n```"
+  },
+  "check": {
+    "id": "q-tls-cert-proves",
+    "kind": "mcq",
+    "difficulty": 1,
+    "kcs": [
+      "kc-tls-handshake"
+    ],
+    "prompt_md": "Your browser accepts a site's certificate. What has it checked?",
+    "options": [
+      {
+        "id": "a",
+        "md": "That the site is honest and safe to buy from",
+        "why_md": "A certificate says who you are talking to, not whether they are honest.",
+        "misconception": "mc-padlock-trustworthy"
+      },
+      {
+        "id": "b",
+        "md": "That a trusted CA vouches the key belongs to this site's name, and the server holds the private key",
+        "correct": true,
+        "why_md": "Right. That is what proves you reached the real site."
+      },
+      {
+        "id": "c",
+        "md": "That you are logged in to the site",
+        "why_md": "Ordinary TLS proves the server's identity only. Your login happens inside the encrypted connection.",
+        "misconception": "mc-tls-authenticates-client"
+      }
+    ]
+  },
+  "deeper": [
+    {
+      "title": "What HTTPS hides, and what it doesn't",
+      "md": "TLS hides the request path, headers, cookies, body and status code. It does not hide the server's IP address, the port (443), how much data flows or when. The site's name usually leaks too, through the DNS lookup and the name the browser sends at the start of the handshake.\n\nOnly the handshake uses public-key cryptography, to check the certificate's signature and agree on keys; the data itself uses the symmetric session keys. A copied certificate is useless without its private key, because the handshake makes the server prove it holds that key."
+    },
+    {
+      "title": "Round trips for a new HTTPS connection over TCP",
+      "md": "Over TCP, the TCP handshake takes one round trip, TLS 1.3's takes one more, and the request and response take a third. With a 40 ms round-trip time, the first byte of the response arrives after about 3 × 40 = 120 ms. Reusing an open connection skips both handshakes. HTTP/3 runs TLS 1.3 inside QUIC over UDP and sets up the connection and the encryption together in one round trip."
+    },
+    {
+      "title": "Terminate, re-encrypt or pass through?",
+      "md": "To route requests by path, a proxy has to decrypt them, so it terminates TLS. If data such as card numbers must be encrypted on every hop, the proxy opens a second TLS connection to the app server (re-encryption). A proxy that only passes TLS through to the app servers can't read paths at all.\n\nBrowsers rarely use mTLS, because every user would need their own certificate installed; users log in with passwords inside HTTPS instead. Between services, a company's own CA can issue certificates automatically."
+    }
+  ],
   "glossary": [
     {
       "term": "https",
-      "md": "HTTP over TLS: the same requests and responses as HTTP, but encrypted and with the server authenticated. Default port 443. Usually carried over TCP (HTTP/1.1, HTTP/2), or over QUIC for HTTP/3."
+      "md": "HTTP sent through a TLS connection, so it is encrypted and the server is authenticated."
     },
     {
       "term": "tls",
-      "md": "Transport Layer Security: the protocol that authenticates the server, agrees on session keys and then encrypts the data and checks it wasn't changed. With HTTP/1.1 and HTTP/2 it sits between TCP and HTTP; in HTTP/3, TLS 1.3 is built into QUIC."
+      "md": "Transport Layer Security: authenticates the server with a certificate, agrees on session keys, then encrypts the connection."
     },
     {
       "term": "tls handshake",
-      "md": "The message exchange at the start of a TLS connection. It agrees on settings, authenticates the server with its certificate and agrees on session keys. Over TCP it runs after the TCP handshake; in TLS 1.3 it takes one round trip."
+      "md": "The setup at the start of a TLS connection: the server's certificate is checked and both sides agree on session keys. TLS 1.3 needs one round trip."
     },
     {
       "term": "certificate",
-      "md": "A signed digital document binding a domain name (or service name) to a public key, with validity dates and the issuer's name. A certificate authority signs it."
-    },
-    {
-      "term": "tls termination",
-      "md": "Ending the client's TLS connection at an edge proxy, which decrypts the traffic and forwards it to backends as plain HTTP or over a new TLS connection."
-    },
-    {
-      "term": "mtls",
-      "md": "Mutual TLS: TLS in which the client also presents a certificate and proves it holds the private key, so both sides are authenticated. Common for service-to-service traffic."
+      "md": "A document, signed by a certificate authority, that says a public key belongs to a site's name."
     },
     {
       "term": "certificate authority",
-      "md": "An organisation (or an internal company system) that checks who controls a name and signs certificates. Browsers ship a list of trusted public CAs."
+      "md": "An organisation that browsers trust to sign certificates, such as Let's Encrypt."
     },
     {
-      "term": "symmetric encryption",
-      "md": "Encryption where the same key locks and unlocks the data. Fast, but both sides must share the key."
+      "term": "tls termination",
+      "md": "Ending the TLS connection at an edge proxy, which decrypts the traffic and forwards it to the app servers as plain or re-encrypted HTTP."
     },
     {
-      "term": "asymmetric encryption",
-      "md": "Public-key cryptography: a public key anyone may see and a private key kept secret. It enables signatures and key exchange without a shared secret, but is much slower."
+      "term": "mtls",
+      "md": "Mutual TLS: both sides present certificates, so the client is authenticated too. Common between services inside a company."
     },
     {
       "term": "session key",
-      "md": "A symmetric key that both sides compute during the TLS handshake and use to encrypt the data on that connection. It never crosses the network."
+      "md": "A secret key agreed during the handshake and used to encrypt one connection."
+    },
+    {
+      "term": "symmetric encryption",
+      "md": "Encryption where the same key locks and unlocks. Fast, so TLS uses it for all the data."
     },
     {
       "term": "edge proxy",
-      "md": "A server at the edge of a system's network that accepts connections from the internet and forwards requests to the backend servers behind it."
+      "md": "A server at the front of a site that receives users' connections and forwards requests to the app servers."
     },
     {
-      "term": "round-trip time",
-      "md": "RTT: the time for a message to reach the other side plus the reply to come back."
-    },
-    {
-      "term": "packet",
-      "md": "A small chunk of data sent across a network, labelled with the sender's and receiver's IP addresses so routers can deliver it."
+      "term": "public key",
+      "md": "The half of a key pair that anyone may know; it checks signatures made with the matching private key, which only its owner holds."
     }
   ],
   "misconceptions": [
@@ -815,295 +242,51 @@
     }
   ],
   "recap": {
-    "formula": "HTTPS = HTTP over TLS. With HTTP/1.1 or HTTP/2, that is HTTP over TLS over TCP: on a new connection with TLS 1.3, the request leaves after 2 RTTs (TCP + TLS) and the first response byte arrives after 3 RTTs. (HTTP/3 runs over QUIC, which has TLS 1.3 built in, so this count doesn't apply to it.)",
-    "template": "1. Browser → edge: HTTPS, and the public certificate proves the site's name. 2. Handshake: asymmetric crypto for identity and key agreement, then symmetric session keys for the data. 3. Say where TLS ends (the edge proxy) and whether the inside hop is plain or re-encrypted. 4. Service to service: mTLS with internal-CA certificates when the server must know the caller.",
-    "pitfall": "The https in the URL only describes the connection to the first machine that terminates TLS. Always ask where encryption ends, and remember that ordinary TLS authenticates only the server."
+    "formula": "New HTTPS connection over TCP with TLS 1.3: about 3 round trips to the first byte of the response.",
+    "pitfall": "With TLS termination, traffic behind the proxy is plain HTTP unless it is re-encrypted."
   },
   "anticipated_doubts": [
     {
-      "id": "d-copy-certificate",
-      "beat": "b-handshake",
-      "question": "Can't an attacker just copy Stubwhistle's certificate and pretend to be Stubwhistle?",
-      "match": [
-        "copy the certificate",
-        "steal the certificate",
-        "fake certificate",
-        "pretend to be stubwhistle",
-        "certificate is public"
-      ],
-      "answer_md": "They can copy it, since the certificate is public. But during the handshake the server must sign the handshake with the **private key** that matches the public key in the certificate. The attacker doesn't have that private key, so they can't produce a valid signature, and the browser rejects the connection.",
-      "deeper_md": "This is why protecting the private key matters so much, and why TLS termination (fewer key copies) is safer. If a private key does leak, the certificate must be revoked and replaced.",
-      "bridge": {
-        "kind": "analogy",
-        "title": "A photocopied ID card",
-        "md": "A certificate is like an ID card with your photo. Anyone can photocopy the card. The check that counts is whether the face in front of the guard matches the photo. In TLS, 'matching the face' means producing a signature only the private key can make.",
-        "verify": {
-          "id": "q-br-copy-cert",
-          "kind": "mcq",
-          "difficulty": 1,
-          "kcs": [
-            "kc-tls-handshake"
-          ],
-          "prompt_md": "What stops an attacker who copied Stubwhistle's certificate from posing as Stubwhistle?",
-          "options": [
-            {
-              "id": "a",
-              "md": "They lack the private key, so they can't sign the handshake",
-              "correct": true,
-              "why_md": "Right. The signature proves ownership of the certificate."
-            },
-            {
-              "id": "b",
-              "md": "Certificates can't be copied",
-              "correct": false,
-              "why_md": "They can: they are public and sent to every visitor."
-            },
-            {
-              "id": "c",
-              "md": "The browser checks the attacker's IP address",
-              "correct": false,
-              "why_md": "TLS doesn't check identity by IP address. It checks the name, the dates, the CA signature and the private-key signature."
-            }
-          ]
-        }
-      }
-    },
-    {
       "id": "d-sees-hostname",
-      "beat": "b-handshake",
-      "question": "Does HTTPS hide which website I'm visiting?",
+      "beat": "b-lesson",
+      "question": "Can people on my Wi-Fi see which sites I visit over HTTPS?",
       "match": [
-        "hide which site",
-        "see the website name",
-        "hostname visible",
-        "does https hide",
-        "see that i visit"
+        "see which site",
+        "wifi see",
+        "hide the site",
+        "can they see"
       ],
-      "answer_md": "Usually not. The destination IP and port 443 must be visible for delivery, and the name `www.stubwhistle.example` usually leaks through the DNS lookup and the name sent in the ClientHello. What HTTPS hides is the path, the headers, the cookies, the body and the status code.",
-      "deeper_md": "There are newer extensions that encrypt the DNS lookup and the ClientHello name, but they aren't universal. In an interview, the safe statement is: HTTPS hides the content, not the fact that you connected to that server.",
+      "answer_md": "Usually yes, the site's name, but not the pages or what you send. They see the server's IP address and, usually, the name through the DNS lookup and the start of the handshake. The path, cookies and content are encrypted.",
+      "deeper_md": "HTTPS hides what you say, not who you talk to or how much. Newer techniques can hide the name too, but they aren't used everywhere yet.",
       "bridge": {
         "kind": "contrast",
-        "title": "Envelope vs letter",
-        "md": "Think of a sealed envelope. The postman must read the address on the outside (IP, port, usually the hostname). The letter inside (method, path, headers, body) stays sealed.",
+        "title": "Visible vs hidden",
+        "md": "Visible: server IP, port 443, sizes and timing, usually the site name. Hidden: path, headers, cookies, body, status code.",
         "verify": {
-          "id": "q-br-hostname",
+          "id": "q-br-sees-hostname",
           "kind": "mcq",
           "difficulty": 1,
           "kcs": [
             "kc-tls-handshake"
           ],
-          "prompt_md": "Over HTTPS, which of these can an observer at the café router normally read?",
+          "prompt_md": "You open `https://example.com/account` on shared Wi-Fi. What can an eavesdropper on that Wi-Fi read?",
           "options": [
             {
               "id": "a",
               "md": "The server's IP address",
               "correct": true,
-              "why_md": "Right. Routers need it to deliver the packets."
+              "why_md": "Right. Packets need it outside the encryption to be delivered."
             },
             {
               "id": "b",
-              "md": "The path /orders",
-              "correct": false,
-              "why_md": "The path is part of the HTTP request, which is encrypted."
+              "md": "The path `/account`",
+              "why_md": "The path is inside the encrypted HTTP request.",
+              "misconception": "mc-https-hides-everything"
             },
             {
               "id": "c",
-              "md": "The session cookie",
-              "correct": false,
-              "why_md": "Cookies are HTTP headers, and they are encrypted too."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-wifi-password",
-      "beat": "b-handshake",
-      "question": "The café Wi-Fi has a password. Isn't my traffic already encrypted?",
-      "match": [
-        "wifi password",
-        "wi-fi password",
-        "wi-fi encryption",
-        "wifi encrypted",
-        "wpa"
-      ],
-      "answer_md": "Wi-Fi encryption protects only the radio hop between your laptop and the café router, and depending on its settings it may keep other customers from reading your packets. The router removes that protection so it can forward your packets, so the router, and every network after it on the way to Stubwhistle, sees whatever HTTP sends. TLS encrypts from your browser all the way to the server that ends the TLS connection.",
-      "deeper_md": "Wi-Fi protection and TLS answer different questions: Wi-Fi protects one link, and TLS protects the whole conversation and proves which server you reached. HTTPS stays useful on any network, trusted or not.",
-      "bridge": {
-        "kind": "contrast",
-        "title": "One hop vs the whole way",
-        "md": "Wi-Fi encryption: laptop → café router (protected), router → internet → Stubwhistle (whatever HTTP sends). HTTPS: browser → Stubwhistle's edge proxy, encrypted on every hop in between, including inside the router.",
-        "verify": {
-          "id": "q-br-wifi",
-          "kind": "mcq",
-          "difficulty": 1,
-          "kcs": [
-            "kc-tls-handshake"
-          ],
-          "prompt_md": "On password-protected café Wi-Fi, the fan sends a plain HTTP request. Who can read it?",
-          "options": [
-            {
-              "id": "a",
-              "md": "The café router, which removes the Wi-Fi protection to forward the packets",
-              "correct": true,
-              "why_md": "Right. Wi-Fi encryption covers only the radio hop, and HTTP adds no encryption of its own."
-            },
-            {
-              "id": "b",
-              "md": "Nobody, because the Wi-Fi is encrypted",
-              "correct": false,
-              "misconception": "mc-wifi-password-is-enough",
-              "why_md": "The Wi-Fi protection ends at the router. After that, the HTTP bytes are readable."
-            },
-            {
-              "id": "c",
-              "md": "Only Stubwhistle, because HTTP is addressed to Stubwhistle",
-              "correct": false,
-              "why_md": "Being addressed to Stubwhistle doesn't hide the bytes from the machines that forward them."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-http3-no-tcp",
-      "beat": "b-handshake",
-      "question": "Does HTTPS always need a TCP handshake first?",
-      "match": [
-        "http/3",
-        "http3",
-        "quic",
-        "always tcp",
-        "without tcp"
-      ],
-      "answer_md": "No. With HTTP/1.1 or HTTP/2, HTTPS runs over TCP, so the TCP handshake comes first and the TLS handshake follows. HTTP/3 runs over QUIC on UDP, and QUIC has TLS 1.3 built in, so there is no separate TCP handshake. This lesson's round-trip counts are for the TCP case.",
-      "deeper_md": "Certificates, the server's private-key signature, session keys and TLS termination work the same way in spirit for HTTP/3; what changes is the transport underneath and how many round trips setup takes.",
-      "bridge": {
-        "kind": "contrast",
-        "title": "Two stacks for HTTPS",
-        "md": "HTTP/1.1 or HTTP/2: HTTP → TLS → TCP (TCP handshake, then TLS handshake). HTTP/3: HTTP → QUIC with TLS 1.3 inside → UDP (one combined setup).",
-        "verify": {
-          "id": "q-br-http3",
-          "kind": "mcq",
-          "difficulty": 1,
-          "kcs": [
-            "kc-tls-handshake"
-          ],
-          "prompt_md": "For which HTTP version does the '1 RTT TCP + 1 RTT TLS 1.3' setup count apply?",
-          "options": [
-            {
-              "id": "a",
-              "md": "HTTP/2 over TCP",
-              "correct": true,
-              "why_md": "Right. HTTP/2 runs over TCP, so the TCP handshake comes before the TLS handshake."
-            },
-            {
-              "id": "b",
-              "md": "HTTP/3 over QUIC",
-              "correct": false,
-              "why_md": "HTTP/3 runs over QUIC on UDP, with TLS 1.3 built into QUIC, so there's no separate TCP handshake."
-            },
-            {
-              "id": "c",
-              "md": "Every HTTP version",
-              "correct": false,
-              "why_md": "HTTP/3 doesn't use TCP, so the count doesn't apply to it."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-expired-cert",
-      "beat": "b-handshake",
-      "question": "What happens if the certificate expires?",
-      "match": [
-        "certificate expires",
-        "expired certificate",
-        "cert expired",
-        "midnight",
-        "renew certificate"
-      ],
-      "answer_md": "After the \"not after\" date, browsers fail check 3 and show a full-page security warning instead of the site. Most users leave, so to them the site is effectively down. Teams prevent this with automated renewal well before expiry, plus monitoring that alerts when a certificate nears its date.",
-      "deeper_md": "Expiry is one more reason to centralise certificates at a few edge proxies: fewer places to renew, and fewer to forget.",
-      "bridge": {
-        "kind": "worked-example",
-        "title": "Midnight expiry, traced",
-        "md": "The certificate's \"not after\" date is 23:59:59 on 30 June. At 00:00 on 1 July a fan opens Stubwhistle. The handshake runs, the browser compares today's date to the validity dates, the check fails, and a warning page appears. The server didn't change at all; only the date did.",
-        "verify": {
-          "id": "q-br-expired",
-          "kind": "mcq",
-          "difficulty": 1,
-          "kcs": [
-            "kc-tls-handshake"
-          ],
-          "prompt_md": "What best prevents an expiry outage?",
-          "options": [
-            {
-              "id": "a",
-              "md": "Automated renewal before the date, plus expiry monitoring",
-              "correct": true,
-              "why_md": "Right. Renewal fixes the cause, and monitoring catches a failed renewal."
-            },
-            {
-              "id": "b",
-              "md": "Switching the site to plain HTTP",
-              "correct": false,
-              "why_md": "That removes the encryption and the identity proof entirely."
-            },
-            {
-              "id": "c",
-              "md": "Restarting the servers at midnight",
-              "correct": false,
-              "why_md": "A restart doesn't change the dates in the certificate."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-proxy-cpu",
-      "beat": "b-termination",
-      "question": "Doesn't the edge proxy just take on all the CPU work instead?",
-      "match": [
-        "proxy cpu",
-        "proxy overloaded",
-        "proxy does the work",
-        "moves the cpu",
-        "bottleneck proxy"
-      ],
-      "answer_md": "Yes, the handshake work moves to the proxy. That's the point: the work is concentrated on machines built and sized for it, so the app servers spend their CPU on application logic. If one proxy isn't enough, you add proxies.",
-      "deeper_md": "The proxy can also keep long-lived connections to the backends and reuse them, so the backends don't do a new setup for every browser.",
-      "bridge": {
-        "kind": "zoom-in",
-        "title": "Who does which handshake",
-        "md": "Browser ↔ proxy: one TLS handshake per new browser connection, done by the proxy. Proxy ↔ app server: plain HTTP (no handshake), or re-encrypted over connections the proxy opens once and reuses.",
-        "verify": {
-          "id": "q-br-proxy-cpu",
-          "kind": "mcq",
-          "difficulty": 1,
-          "kcs": [
-            "kc-tls-termination"
-          ],
-          "prompt_md": "With termination and plain HTTP inside, who performs the TLS handshake with the fan's browser?",
-          "options": [
-            {
-              "id": "a",
-              "md": "The edge proxy",
-              "correct": true,
-              "why_md": "Right. The browser's TLS connection ends there."
-            },
-            {
-              "id": "b",
-              "md": "The app server 10.0.1.11",
-              "correct": false,
-              "why_md": "The app server receives already-decrypted HTTP."
-            },
-            {
-              "id": "c",
-              "md": "The PostgreSQL database",
-              "correct": false,
-              "why_md": "The browser never connects to the database."
+              "md": "Your session cookie",
+              "why_md": "Cookies are HTTP headers, encrypted by TLS."
             }
           ]
         }
@@ -1111,143 +294,45 @@
     },
     {
       "id": "d-plain-inside-safe",
-      "beat": "b-termination",
-      "question": "Isn't sending plain HTTP inside the network insecure?",
+      "beat": "b-lesson",
+      "question": "If the proxy decrypts, is my data unprotected inside the company?",
       "match": [
-        "plain http inside",
-        "is it safe inside",
-        "internal traffic unencrypted",
-        "why not encrypt inside",
-        "re-encrypt"
+        "plain inside",
+        "after the proxy",
+        "inside the network",
+        "termination safe"
       ],
-      "answer_md": "It's a risk you choose to accept or not. Plain HTTP inside is fine only if you trust everything that can see the private network. For sensitive data such as payments, or when you don't fully trust the network, re-encrypt from the proxy to the backends, or use mTLS between services.",
-      "deeper_md": "Many modern designs assume an attacker may already be inside the network, and encrypt and authenticate every internal hop. That idea leads straight to mTLS in the next beat.",
+      "answer_md": "Between the proxy and the app servers it is plain HTTP unless the proxy re-encrypts it. Many companies re-encrypt, or use mTLS between services, for exactly that reason.",
+      "deeper_md": "TLS termination ends the browser's encrypted connection at the proxy. Anyone who can read the internal network can read terminated traffic, so sensitive data is usually re-encrypted.",
       "bridge": {
-        "kind": "contrast",
-        "title": "Two inside hops",
-        "md": "Plain: proxy → `10.0.1.11` carries readable `POST /orders`. Re-encrypted: the same request travels inside a new TLS connection, so a snooper inside the network sees scrambled bytes.",
+        "kind": "zoom-in",
+        "title": "Two hops",
+        "md": "Hop 1: browser → proxy, TLS. Hop 2: proxy → app server, plain HTTP unless re-encrypted. The padlock in the browser describes hop 1 only.",
         "verify": {
           "id": "q-br-plain-inside",
           "kind": "mcq",
-          "difficulty": 1,
+          "difficulty": 2,
           "kcs": [
             "kc-tls-termination"
           ],
-          "prompt_md": "Stubwhistle wants card data encrypted on every hop but its public certificate on the proxies only. What should it pick?",
+          "prompt_md": "An edge proxy terminates TLS and forwards plain HTTP to the app servers. Where can a packet capture read the requests?",
           "options": [
             {
               "id": "a",
-              "md": "Terminate at the edge and re-encrypt to the backends",
+              "md": "On the network between the proxy and the app servers",
               "correct": true,
-              "why_md": "Right. The public key stays on the proxies, and the inside hop uses a new TLS connection."
+              "why_md": "Right. That hop is plain HTTP."
             },
             {
               "id": "b",
-              "md": "Terminate and forward plain HTTP",
-              "correct": false,
-              "why_md": "Then the inside hop is readable."
+              "md": "Nowhere: the URL is https",
+              "why_md": "The https applies to the browser's connection, which ends at the proxy.",
+              "misconception": "mc-termination-is-end-to-end"
             },
             {
               "id": "c",
-              "md": "Put the public certificate on every app server",
-              "correct": false,
-              "why_md": "That breaks the 'proxies only' requirement."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-why-not-api-key",
-      "beat": "b-mtls",
-      "question": "Why not just give the orders service a secret API key or password?",
-      "match": [
-        "api key",
-        "password instead",
-        "shared secret",
-        "why not token",
-        "why mtls"
-      ],
-      "answer_md": "An API key is a secret sent with every request, so anyone who sees or steals it can reuse it. With mTLS the private key never leaves the client: it only signs the handshake. mTLS also encrypts the traffic in the same step.",
-      "deeper_md": "Teams sometimes use both: mTLS to prove which service is calling, and tokens inside HTTP to say which user or action is allowed. They answer different questions.",
-      "bridge": {
-        "kind": "contrast",
-        "title": "Sending the secret vs proving you hold it",
-        "md": "API key: \"here is my secret\" (the secret travels). mTLS: \"here is a signature only my private key could make\" (the secret stays home).",
-        "verify": {
-          "id": "q-br-api-key",
-          "kind": "mcq",
-          "difficulty": 2,
-          "kcs": [
-            "kc-mtls"
-          ],
-          "prompt_md": "In mTLS, what does the client send to prove its identity?",
-          "options": [
-            {
-              "id": "a",
-              "md": "Its certificate and a signature made with its private key",
-              "correct": true,
-              "why_md": "Right. The private key itself never travels."
-            },
-            {
-              "id": "b",
-              "md": "Its private key",
-              "correct": false,
-              "why_md": "Sending the private key would let anyone who sees it impersonate the client."
-            },
-            {
-              "id": "c",
-              "md": "Its IP address",
-              "correct": false,
-              "why_md": "mTLS identity comes from certificates, not addresses."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-browser-mtls",
-      "beat": "b-mtls",
-      "question": "Should the fan's browser use mTLS with Stubwhistle too?",
-      "match": [
-        "browser mtls",
-        "users certificates",
-        "client certificate browser",
-        "mtls for users",
-        "fan certificate"
-      ],
-      "answer_md": "Normally not. Ordinary users don't have certificates, and managing them for millions of fans would be painful. Public sites authenticate users inside HTTP with a login and a session cookie. mTLS fits machines you control, like Stubwhistle's app servers and payment service.",
-      "deeper_md": "Some organisations do issue client certificates to employee devices for internal tools, but that is a managed setting, not the public web.",
-      "bridge": {
-        "kind": "contrast",
-        "title": "Two ways to say who you are",
-        "md": "Fan → Stubwhistle: TLS proves Stubwhistle's identity, then a login and session cookie inside HTTP prove the fan's. App server → payments: mTLS proves both identities in the handshake.",
-        "verify": {
-          "id": "q-br-browser-mtls",
-          "kind": "mcq",
-          "difficulty": 1,
-          "kcs": [
-            "kc-mtls"
-          ],
-          "prompt_md": "How does Stubwhistle know which fan sent a request?",
-          "options": [
-            {
-              "id": "a",
-              "md": "A login and session cookie inside HTTP",
-              "correct": true,
-              "why_md": "Right. Ordinary TLS doesn't identify the fan."
-            },
-            {
-              "id": "b",
-              "md": "The fan's client certificate",
-              "correct": false,
-              "why_md": "Fans don't have certificates. That's mTLS, which is used between services."
-            },
-            {
-              "id": "c",
-              "md": "The www.stubwhistle.example certificate",
-              "correct": false,
-              "why_md": "That certificate identifies Stubwhistle, not the fan."
+              "md": "Only on the user's Wi-Fi",
+              "why_md": "That hop is encrypted by TLS."
             }
           ]
         }
@@ -1256,21 +341,21 @@
   ],
   "depth_threads": [
     {
-      "id": "dt-key-exchange-math",
+      "id": "dt-diffie-hellman",
       "kind": "math",
       "title": "How two strangers compute the same secret: Diffie–Hellman key exchange",
       "level": 3,
       "status": "stub"
     },
     {
-      "id": "dt-session-resumption",
+      "id": "dt-resumption",
       "kind": "mechanism",
       "title": "Skipping handshakes: connection reuse, TLS session resumption, 0-RTT and QUIC's combined setup",
       "level": 2,
       "status": "stub"
     },
     {
-      "id": "dt-cert-automation",
+      "id": "dt-cert-rotation",
       "kind": "implementation",
       "title": "Issuing and rotating certificates automatically (ACME, internal CAs, service meshes)",
       "level": 2,
@@ -1282,7 +367,7 @@
   "version": 1,
   "title": "HTTPS, TLS and where encryption ends",
   "size": "standard",
-  "est_min": 25,
+  "est_min": 10,
   "kcs": [
     {
       "id": "kc-tls-handshake",
@@ -1357,6 +442,6 @@
   "status": "stocked",
   "provenance": {
     "origin": "generated",
-    "job": "lesson-sd-https-tls-r3"
+    "job": "reauthor-sd-u0"
   }
 }

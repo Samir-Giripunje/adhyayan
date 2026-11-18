@@ -36,7 +36,7 @@ test('blockText turns every lesson block type into plain text, without check ans
   assert.match(t, /^Check: /);
   assert.ok(check.question.options.every((o) => t.includes(`(${o.id})`)));
   assert.doesNotMatch(t, /correct|why_md/);
-  assert.match(blockText(blocks.find((b) => b.type === 'worked_example')), /^Worked example: .+\n.+\n1\. /);
+  assert.match(blockText({ type: 'worked_example', title: 'Two lookups', problem_md: 'Count the queries.', steps: [{ md: 'Root, TLD, authoritative.' }], answer_md: '3' }), /^Worked example: .+\n.+\n1\. /);
   assert.match(blockText({ type: 'code', lang: 'py', code: 'x = 1' }), /```py\nx = 1\n```/);
   assert.equal(blockText({ type: 'unknown' }), '');
 });
@@ -44,7 +44,7 @@ test('blockText turns every lesson block type into plain text, without check ans
 test('the context packet carries course, unit, topic, beat, blocks, selection, level and mistakes, and nothing item-shaped', () => {
   const p = packet();
   assert.equal(p.topic.title, dns.title);
-  assert.equal(p.beat.id, 'b-resolution');
+  assert.equal(p.beat.id, 'b-lesson');
   assert.equal(p.unit.title, 'The request path');
   assert.equal(p.focus, 2);
   assert.ok(p.blocks.some((b) => b.i === 2 && /right to left/.test(b.text)));

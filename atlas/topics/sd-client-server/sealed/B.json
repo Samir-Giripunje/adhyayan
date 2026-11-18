@@ -68,7 +68,7 @@
     "kcs": [
       "kc-client-server-roles"
     ],
-    "prompt_md": "A school's homework portal follows client-server architecture. Students' browsers connect to one portal server, which stores the homework list. Which sentence correctly describes the **portal server's** role?",
+    "prompt_md": "A school's homework portal follows client-server architecture. Students' browsers connect to one portal server, which stores the homework list. The portal sends a browser nothing until that browser asks. Which sentence correctly describes the **portal server's** role?",
     "options": [
       {
         "id": "a",
@@ -93,7 +93,7 @@
       "A server waits for requests, processes them and responds. Many clients share one server."
     ],
     "solution_md": "1. A **server** waits for requests, does the work each one needs and sends back a response.\n2. Clients, here the students' browsers, start every exchange. That rules out (a).\n3. One server answers **many** clients, and they share its processor, memory and data, including one homework list. That rules out (b).\n\n**Answer: c.**",
-    "version": 1,
+    "version": 3,
     "class": "mcq",
     "topic": "sd-client-server",
     "use": "test",
@@ -144,8 +144,8 @@
       "Judge A and R separately. For A, use the three stated assumptions about the proposed design. For R, ask whether the database can still store data when the app queries it directly.",
       "A: the shared password is in every copy of the app, the 6-seat rule exists only in app code that a user could modify, and the app depends on the exact table layout, so A is true. R: the database still stores data, so R is false. That makes the answer A true, R false."
     ],
-    "solution_md": "1. **A:** Check A against the stated assumptions.\n   - Every copy of the app carries the same database password, so anyone who extracts it can query the database.\n   - The 6-seat rule is checked only in the app's code, so a modified app can skip it and the database will accept the booking.\n   - The app queries the tables directly with no views, so changing the table layout breaks installed apps until users update.\n   These are real downsides, so **A is true**.\n2. **R:** The database keeps storing and returning data whether queries come from app servers or straight from the app. **R is false.**\n3. A true and R false matches option c.\n\n**Answer: c (A true; R false).**",
-    "version": 2,
+    "solution_md": "1. **A:** Check A against the stated assumptions.\n   - Every copy of the app carries the same database password, so anyone who extracts it can query the database.\n   - The 6-seat rule is checked only in the app's code, so a modified app can skip it and the database will accept the booking.\n   - The app queries the tables directly with no views, so renaming or removing a table or column its queries use breaks installed apps until users update.\n   These are real downsides, so **A is true**.\n2. **R:** The database keeps storing and returning data whether queries come from app servers or straight from the app. **R is false.**\n3. A true and R false matches option c.\n\n**Answer: c (A true; R false).**",
+    "version": 3,
     "class": "mcq",
     "topic": "sd-client-server",
     "use": "test",

@@ -2,955 +2,98 @@
   "parts": [
     {
       "id": "p1",
-      "title": "From a name to an address",
+      "title": "DNS: how a name becomes an address",
       "beats": [
         {
-          "id": "b-resolution",
-          "title": "Who knows where www.stubwhistle.example lives?",
+          "id": "b-lesson",
+          "title": "DNS: how a name becomes an address",
           "kcs": [
-            "kc-dns-resolution"
+            "kc-dns-resolution",
+            "kc-dns-caching"
           ],
-          "est_minutes": 9,
+          "est_minutes": 5,
           "blocks": [
             {
               "id": "blk-sd-dns-01",
               "block": {
                 "type": "prose",
-                "md": [
-                  "A fan in Berlin types `www.stubwhistle.example` into the browser. To send even one packet to Stubwhistle, the laptop needs an **IP address**, such as `198.51.100.20`, because packets are addressed by IP, not by name. The browser only has a **domain name**: a human-friendly name like `www.stubwhistle.example`.",
-                  "Something has to turn the name into an address. That something is [[dns]], the **Domain Name System**. DNS is the internet's system for looking up the IP address that belongs to a name.",
-                  "Before opening a new connection using a hostname, the client generally needs its IP address. A cached address (one the laptop remembered from an earlier lookup) can avoid an external DNS lookup, and an existing connection can be reused without resolving the name again. When a fresh lookup is necessary, DNS delays or failures can delay or prevent the connection."
-                ]
+                "md": "**DNS** (the Domain Name System) is the internet's lookup service. It turns a name like `wikipedia.org` into the **IP address** a computer needs before it can connect."
               }
             },
             {
               "id": "blk-sd-dns-02",
               "block": {
-                "type": "predict",
-                "question": {
-                  "id": "q-pr-where-ip",
-                  "kind": "mcq",
-                  "difficulty": 1,
-                  "kcs": [
-                    "kc-dns-resolution"
-                  ],
-                  "prompt_md": "The fan's laptop has never looked up `www.stubwhistle.example` before. Where do you think the IP address comes from?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "One central server on the internet that stores the IP address of every name",
-                      "why_md": "It sounds simple, but there are hundreds of millions of domains, and they change all the time. One server could not hold every name, keep it up to date and answer the whole world's lookups. DNS splits the job across many servers.",
-                      "correct": false,
-                      "misconception": "mc-dns-one-server"
-                    },
-                    {
-                      "id": "b",
-                      "md": "A chain of servers, each of which knows one part of the answer and points to the next",
-                      "why_md": "Right. DNS is a hierarchy. Some servers know only where the `.com` servers are. The `.com` servers know only which servers are in charge of `stubwhistle.example`. Those servers hold the actual address. You will see the full chain next.",
-                      "correct": true
-                    },
-                    {
-                      "id": "c",
-                      "md": "The browser works it out from the name itself",
-                      "why_md": "A name contains no address. `stubwhistle.example` could be moved to any IP tomorrow, so the browser has to ask someone.",
-                      "correct": false
-                    }
-                  ]
-                }
+                "type": "prose",
+                "md": "You type `wikipedia.org` and press Enter. Before the browser can send anything, your computer asks a DNS server: \"What is the IP address of wikipedia.org?\" The reply is an address such as `103.102.166.224`. The browser connects to that address, and the page loads."
               }
             },
             {
               "id": "blk-sd-dns-03",
               "block": {
                 "type": "prose",
-                "md": [
-                  "**Read the name from right to left.** `www.stubwhistle.example` has three labels:",
-                  "- `com` is the **top-level domain** (**TLD**): the last label of the name. Other TLDs are `org`, `net` and `de`.\n- `stubwhistle.example` is Stubwhistle's **domain**. Stubwhistle registered it and decides what it points to.\n- `www` is one name inside that domain. Stubwhistle could also create `static.stubwhistle.example` or `api.stubwhistle.example`.",
-                  "Each level of the name has its own servers:",
-                  "1. **Root servers** sit at the top. They don't know Stubwhistle's address. They only know which servers handle each TLD, such as `.com`. There are 13 root server names, and each is run on many machines worldwide.\n2. **TLD servers** for `.com` know, for every `.com` domain, which servers are in charge of it. They don't know Stubwhistle's address either.\n3. The [[authoritative dns server]] for `stubwhistle.example` is the server that Stubwhistle (or its DNS provider) controls. It holds the real answer: the IP address of `www.stubwhistle.example`.",
-                  "When a server says \"I don't know, but ask these servers\", that answer is called a **referral**.",
-                  "Your laptop doesn't walk this chain itself. It asks a [[dns resolver]]: a server that does the chasing for you. It sends the queries down the chain, follows each referral and hands back the final IP address. By default the resolver belongs to your internet provider. You can also use a public resolver or your company's own resolver."
-                ]
+                "md": "No single server knows every name, so the work is split by the parts of the name, read from right to left. A **DNS resolver** does the asking for you. It is a server run by your internet provider, your company or a public service.\n\n1. A **root server** replies: \"I don't know `wikipedia.org`. Ask the `.org` servers.\"\n2. A **TLD server** for `.org` replies: \"Ask Wikipedia's servers.\" (TLD means top-level domain, the last part of the name.)\n3. Wikipedia's **authoritative server**, the one that holds the domain's records, replies with the address.\n\nThe \"ask them instead\" replies are called **referrals**. Every answer also comes with a **TTL** (time to live): how many seconds it may be kept. The resolver **caches** the address and the referrals until each TTL runs out. So a repeat lookup is answered at once, and a lookup of another `.org` name can skip the root.\n\n```text\nyou ─► resolver ─► root ─────────► .org server ─────────────► wikipedia.org's server\n                   \"ask .org\"      \"ask ns0.wikimedia.org\"    \"103.102.166.224, keep 180 s\"\n```"
               }
             },
             {
               "id": "blk-sd-dns-04",
               "block": {
-                "type": "visual",
-                "id": "v-dns-lookup",
-                "widget": "flow",
-                "title": "A cold lookup of www.stubwhistle.example",
-                "goal_md": "Step through every message of a lookup with empty caches. Notice that only the last server knows the IP address.",
-                "alt": "A step-by-step flow of eight messages. The laptop asks a resolver. The resolver asks a root server, gets a referral to the .com servers, asks a .com server, gets a referral to ns1.stubwhistle.example, asks it, receives the A record, and returns the answer to the laptop.",
-                "params": {
-                  "steps": [
+                "type": "check",
+                "question": {
+                  "id": "q-dns-who-answers",
+                  "kind": "mcq",
+                  "difficulty": 1,
+                  "kcs": [
+                    "kc-dns-resolution"
+                  ],
+                  "prompt_md": "A resolver with nothing cached looks up `wikipedia.org`. Which server replies with its IP address?",
+                  "options": [
                     {
-                      "label": "Laptop → resolver: \"What is the IP of www.stubwhistle.example?\"",
-                      "detail_md": "The laptop sends one question and waits. The resolver does all the remaining work."
+                      "id": "a",
+                      "md": "A root server",
+                      "why_md": "A root server only says which servers handle `.org`.",
+                      "misconception": "mc-root-knows-ip"
                     },
                     {
-                      "label": "Resolver → root server: \"www.stubwhistle.example?\"",
-                      "detail_md": "The resolver's cache is empty, so it starts at the top of the hierarchy."
+                      "id": "b",
+                      "md": "A `.org` TLD server",
+                      "why_md": "It only says which servers are authoritative for `wikipedia.org`.",
+                      "misconception": "mc-root-knows-ip"
                     },
                     {
-                      "label": "Root → resolver: referral to the .com TLD servers",
-                      "detail_md": "The root doesn't know Stubwhistle. It only knows who handles `.com`."
-                    },
-                    {
-                      "label": "Resolver → .com TLD server: \"www.stubwhistle.example?\"",
-                      "detail_md": "Second query, one level down."
-                    },
-                    {
-                      "label": "TLD → resolver: referral to ns1.stubwhistle.example and ns2.stubwhistle.example (with their IP addresses)",
-                      "detail_md": "The `.com` server knows which servers are authoritative for `stubwhistle.example`. Because those servers' names sit inside `stubwhistle.example`, the referral also carries their IP addresses, so the resolver can reach them."
-                    },
-                    {
-                      "label": "Resolver → ns1.stubwhistle.example (authoritative): \"www.stubwhistle.example?\"",
-                      "detail_md": "Third query, now to the server that actually holds Stubwhistle's records."
-                    },
-                    {
-                      "label": "Authoritative → resolver: www.stubwhistle.example = 198.51.100.20",
-                      "detail_md": "The real answer at last. Berlin is sent to eu-west; you will see why in Part 2."
-                    },
-                    {
-                      "label": "Resolver → laptop: 198.51.100.20",
-                      "detail_md": "The resolver keeps a copy for next time and passes the answer back. The browser can now connect."
+                      "id": "c",
+                      "md": "Wikipedia's authoritative server",
+                      "correct": true,
+                      "why_md": "Right. Only the server that holds the domain's records has the address. The others hand out referrals."
                     }
                   ]
-                },
-                "tasks": [
-                  {
-                    "id": "t1",
-                    "prompt": "Stop at the step where the resolver first learns which servers are in charge of stubwhistle.example.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "step",
-                          "op": "==",
-                          "value": 4
-                        }
-                      ]
-                    },
-                    "aha_md": "It is the `.com` TLD server's referral. Before this step the resolver did not even know where to ask about Stubwhistle."
-                  },
-                  {
-                    "id": "t2",
-                    "prompt": "Walk to the final step, where the laptop receives the IP address.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "step",
-                          "op": "==",
-                          "value": 7
-                        }
-                      ]
-                    },
-                    "aha_md": "The laptop sent one question. The resolver sent three, to the root, the TLD and the authoritative server. Only the third returned an IP address."
-                  }
-                ]
+                }
               }
             },
             {
               "id": "blk-sd-dns-05",
               "block": {
-                "type": "worked_example",
-                "title": "Counting the queries for a cold lookup",
-                "problem_md": "The fan's laptop and the resolver have nothing cached (a **cold lookup**). How many queries are sent to look up `www.stubwhistle.example`, and to whom? One minute later the browser needs `static.stubwhistle.example`. How many queries does the resolver need then?",
-                "steps": [
-                  {
-                    "md": "Query 1: laptop → resolver, \"IP of `www.stubwhistle.example`?\"",
-                    "why_md": "The laptop only knows its resolver's address. It never talks to the root itself."
-                  },
-                  {
-                    "md": "Query 2: resolver → a root server. The reply is a referral: \"ask the `.com` servers\".",
-                    "why_md": "The resolver knows nothing about `.com` yet, so it starts at the top."
-                  },
-                  {
-                    "md": "Query 3: resolver → a `.com` TLD server. The reply is a referral: \"`stubwhistle.example` is handled by `ns1.stubwhistle.example` and `ns2.stubwhistle.example`\", plus their IP addresses."
-                  },
-                  {
-                    "md": "Query 4: resolver → `ns1.stubwhistle.example`, the authoritative server. The reply is the answer: `198.51.100.20`. The resolver passes it back to the laptop.",
-                    "why_md": "Only the authoritative server holds Stubwhistle's actual records."
-                  },
-                  {
-                    "md": "Total for the cold lookup: 1 query from the laptop + 3 queries from the resolver = **4 queries**."
-                  },
-                  {
-                    "md": "One minute later, for `static.stubwhistle.example`: the resolver already remembers that `stubwhistle.example` is served by `ns1.stubwhistle.example`, so it skips the root and the TLD. It sends 1 query to `ns1.stubwhistle.example`. With the laptop's own query, that is 1 + 1 = **2 queries**.",
-                    "why_md": "Resolvers keep copies of the answers they receive, including referrals. That caching is the topic of Part 2."
-                  }
-                ],
-                "answer_md": "Cold lookup: **4 queries**: laptop → resolver, then resolver → root → `.com` TLD → `stubwhistle.example` authoritative. The next name in the same domain needs only **2**, because the resolver remembers the referrals."
+                "type": "callout",
+                "kind": "tip",
+                "title": "Why changes are slow to arrive, and how to change an address safely",
+                "md": "Changing a record changes it only on the authoritative server. Copies already cached keep the TTL they were given. A copy of `wikipedia.org` fetched at 09:10:00 with a TTL of 180 seconds may be handed out until 09:13:00, even if the address changed at 09:11:00.\n\nCopies also count down together. A resolver that answers from its cache passes on only the time left, so your laptop's copy expires when the resolver's does.\n\nSo, assuming every cache honours the TTL, old copies are gone within one TTL of the change. That isn't an absolute deadline: a few resolvers and apps keep answers longer. To move a site quickly, lower the TTL first, say from 3,600 to 60 seconds. Wait at least the old TTL, an hour here, so that every long-lived copy has expired. Then change the address: copies now last at most 60 seconds. Lowering the TTL in the same edit as the address does not help, because the old copies keep their old TTL. Keep the old server running a while longer for the stragglers."
               }
             },
             {
               "id": "blk-sd-dns-06",
               "block": {
                 "type": "callout",
-                "kind": "misconception",
-                "title": "The root server does not know Stubwhistle's address",
-                "misconception": "mc-root-knows-ip",
-                "md": "It is tempting to think the root is a giant phone book. It isn't. A root server only answers \"which servers handle `.com`?\" A `.com` server only answers \"which servers handle `stubwhistle.example`?\" Only Stubwhistle's **authoritative** server returns `198.51.100.20`. Each level hands the resolver down to the next level. That is why no single server has to know every name."
+                "kind": "tip",
+                "title": "How the resolver finds the root servers",
+                "md": "Every resolver ships with a small file called the **root hints**. It lists the 13 root server names, `a.root-servers.net` to `m.root-servers.net`, with their addresses. Each name is answered by many machines around the world that share one address (a technique called **anycast**), so the root is neither one computer nor a single point of failure."
               }
             },
             {
               "id": "blk-sd-dns-07",
               "block": {
-                "type": "check",
-                "question": {
-                  "id": "q-shop-order",
-                  "kind": "mcq",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-dns-resolution"
-                  ],
-                  "prompt_md": "A resolver with an empty cache looks up `shop.example.com`. In which order does it query servers?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "Root server → `.com` TLD server → `example.com` authoritative server",
-                      "why_md": "Right. The root refers the resolver to `.com`. The `.com` server refers it to `example.com`'s authoritative server, which returns the IP address.",
-                      "correct": true
-                    },
-                    {
-                      "id": "b",
-                      "md": "`example.com` authoritative server → `.com` TLD server → root server",
-                      "why_md": "This is the reverse. With an empty cache the resolver doesn't yet know where `example.com`'s authoritative server is. It learns that from the `.com` server, which it learns about from the root.",
-                      "correct": false
-                    },
-                    {
-                      "id": "c",
-                      "md": "`.com` TLD server → root server → `example.com` authoritative server",
-                      "why_md": "With an empty cache the resolver doesn't know where the `.com` servers are. The root is what tells it, so the root must come first.",
-                      "correct": false
-                    },
-                    {
-                      "id": "d",
-                      "md": "Root server only: it returns the IP address directly",
-                      "why_md": "Root servers only know where each TLD's servers are. They never hold a domain's IP address.",
-                      "correct": false,
-                      "misconception": "mc-root-knows-ip"
-                    }
-                  ]
-                }
-              }
-            }
-          ]
-        },
-        {
-          "id": "b-records",
-          "title": "What the authoritative server stores: records",
-          "kcs": [
-            "kc-dns-records"
-          ],
-          "est_minutes": 8,
-          "blocks": [
-            {
-              "id": "blk-sd-dns-08",
-              "block": {
-                "type": "prose",
-                "md": [
-                  "The authoritative server for `stubwhistle.example` doesn't store one address. It stores a small table of entries. Each entry is a [[dns record]]: one fact about a name. A record has four parts:",
-                  "- the **name** it is about, e.g. `www.stubwhistle.example`\n- the **type**, which says what kind of fact it is (the four types below)\n- the **value**, e.g. an IP address or another name\n- a **TTL** (time to live), a number of seconds. TTL matters for caching, which is coming in Part 2. For now, ignore it.",
-                  "Stubwhistle needs several kinds of fact. It serves the site over IPv4 and IPv6. Its images live on a CDN, a third-party network of servers that delivers static files. And the `.com` servers need to know which servers are authoritative for `stubwhistle.example`. Each need has its own record type."
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-dns-09",
-              "block": {
-                "type": "rewind",
-                "title": "IPv4 and IPv6 in 30 seconds",
-                "prereq": "sd-ip-addresses",
-                "md": [
-                  "An **IPv4** address is 32 bits, written as four numbers from 0 to 255 separated by dots: `198.51.100.20`.",
-                  "An **IPv6** address is 128 bits, written as groups of hexadecimal digits separated by colons. `::` is shorthand for a run of zero groups: `2001:db8::10`.",
-                  "IPv6 exists because IPv4 addresses ran out. Many sites serve both, so a client can use whichever it supports."
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-dns-10",
-              "block": {
-                "type": "predict",
-                "question": {
-                  "id": "q-pr-cdn-pointer",
-                  "kind": "mcq",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-dns-records"
-                  ],
-                  "prompt_md": "`static.stubwhistle.example` should be served by a CDN. The CDN changes its servers' IP addresses whenever it likes. What should Stubwhistle's DNS store for `static.stubwhistle.example`?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "The CDN's current IP address",
-                      "why_md": "It would work today, but whenever the CDN changes its IP addresses, Stubwhistle's record would go stale and point at the wrong server. Stubwhistle would have to keep copying the CDN's addresses.",
-                      "correct": false
-                    },
-                    {
-                      "id": "b",
-                      "md": "The CDN's hostname, so the CDN's own DNS supplies the current IP address",
-                      "why_md": "Right. Stubwhistle says \"`static.stubwhistle.example` is really this CDN name\". The CDN keeps its own name pointed at the right IP addresses. That is what a CNAME record is for.",
-                      "correct": true
-                    }
-                  ]
-                }
-              }
-            },
-            {
-              "id": "blk-sd-dns-11",
-              "block": {
-                "type": "prose",
-                "md": [
-                  "Here are the four record types you need, using Stubwhistle's own records:",
-                  "- **A record**: name → **IPv4** address. `www.stubwhistle.example  A  203.0.113.10`.\n- **AAAA record** (\"quad-A\"): name → **IPv6** address. `www.stubwhistle.example  AAAA  2001:db8::10`.\n- **CNAME record** (canonical name): name → **another name**, an alias. `static.stubwhistle.example  CNAME  stubwhistle.cdnprovider.example`. The resolver then looks up *that* name to get an IP address.\n- **NS record** (name server): domain → the names of its **authoritative servers**. `stubwhistle.example  NS  ns1.stubwhistle.example`. This is the record a `.com` TLD server hands out in its referral, as you saw in the previous beat.",
-                  "The type is part of the question. A client asks for \"the A record of `www.stubwhistle.example`\" or \"the AAAA record of `www.stubwhistle.example`\": it requests that record type. The response may also include CNAME records that lead to the requested answer, as you will see when we follow `static.stubwhistle.example` below."
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-dns-12",
-              "block": {
-                "type": "visual",
-                "id": "v-record-types",
-                "widget": "compare",
-                "title": "Stubwhistle's four record types side by side",
-                "goal_md": "Flip between the record types and notice what kind of value each one holds: an IPv4 address, an IPv6 address, or a name.",
-                "alt": "Four variants, one for each record type (A, AAAA, CNAME, NS). Each shows a Stubwhistle example record and the kind of value it holds.",
-                "params": {
-                  "variants": [
-                    {
-                      "label": "A",
-                      "md": "`www.stubwhistle.example  A  203.0.113.10`. The value is an **IPv4 address**. The client can connect to it straight away.",
-                      "metrics": {
-                        "value_is_ip": 1,
-                        "bits_in_value": 32
-                      }
-                    },
-                    {
-                      "label": "AAAA",
-                      "md": "`www.stubwhistle.example  AAAA  2001:db8::10`. The value is an **IPv6 address**.",
-                      "metrics": {
-                        "value_is_ip": 1,
-                        "bits_in_value": 128
-                      }
-                    },
-                    {
-                      "label": "CNAME",
-                      "md": "`static.stubwhistle.example  CNAME  stubwhistle.cdnprovider.example`. The value is **a name, not an address**. The resolver must look that name up next.",
-                      "metrics": {
-                        "value_is_ip": 0,
-                        "bits_in_value": 0
-                      }
-                    },
-                    {
-                      "label": "NS",
-                      "md": "`stubwhistle.example  NS  ns1.stubwhistle.example`. The value is **the name of an authoritative server** for the domain. TLD servers hand these out in referrals.",
-                      "metrics": {
-                        "value_is_ip": 0,
-                        "bits_in_value": 0
-                      }
-                    }
-                  ]
-                },
-                "tasks": [
-                  {
-                    "id": "t1",
-                    "prompt": "Open the record type whose value is another hostname used as an alias.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "variant",
-                          "op": "==",
-                          "value": 2
-                        }
-                      ]
-                    },
-                    "aha_md": "CNAME holds a name, so it always triggers one more lookup. In exchange, the CDN can change its IP addresses without Stubwhistle editing anything."
-                  },
-                  {
-                    "id": "t2",
-                    "prompt": "Open the record type a .com TLD server uses to answer \"who is in charge of stubwhistle.example?\"",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "variant",
-                          "op": "==",
-                          "value": 3
-                        }
-                      ]
-                    },
-                    "aha_md": "NS records are what make the referral chain work: they name the authoritative servers one level down."
-                  }
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-dns-13",
-              "block": {
-                "type": "worked_example",
-                "title": "Following a CNAME to an address",
-                "problem_md": "A browser needs the IPv4 address of `static.stubwhistle.example`. Stubwhistle's authoritative server holds `static.stubwhistle.example CNAME stubwhistle.cdnprovider.example`. The CDN's authoritative server holds `stubwhistle.cdnprovider.example A 192.0.2.44`. Trace the answer and count the names involved.",
-                "steps": [
-                  {
-                    "md": "The resolver asks Stubwhistle's authoritative server for the A record of `static.stubwhistle.example`.",
-                    "why_md": "It reaches that server through the root → `.com` → NS referral chain, or straight away if the referral is already remembered."
-                  },
-                  {
-                    "md": "The server has no A record for that name, only a CNAME. It replies: \"`static.stubwhistle.example` is an alias for `stubwhistle.cdnprovider.example`\".",
-                    "why_md": "A CNAME means \"look up this other name instead\"."
-                  },
-                  {
-                    "md": "The resolver starts a new lookup for `stubwhistle.cdnprovider.example`. That name belongs to the CDN, so the CDN's authoritative server answers: `A 192.0.2.44`."
-                  },
-                  {
-                    "md": "The resolver returns both records to the browser: the CNAME and the A record. The browser connects to `192.0.2.44`.",
-                    "why_md": "This is why an A query can come back with a CNAME in it: the CNAME is the step that leads to the requested A record. The browser still shows and uses the name `static.stubwhistle.example`. Only the IP address came from the CDN's record."
-                  },
-                  {
-                    "md": "Names involved: `static.stubwhistle.example` → `stubwhistle.cdnprovider.example` = 2 names, 1 CNAME hop, then 1 A record."
-                  }
-                ],
-                "answer_md": "`static.stubwhistle.example` --CNAME--> `stubwhistle.cdnprovider.example` --A--> `192.0.2.44`. One CNAME hop means one extra lookup. In return, the CDN can move its servers without Stubwhistle touching its records."
-              }
-            },
-            {
-              "id": "blk-sd-dns-14",
-              "block": {
-                "type": "callout",
-                "kind": "misconception",
-                "title": "A CNAME never holds an IP address",
-                "misconception": "mc-cname-to-ip",
-                "md": "\"Point `static.stubwhistle.example` at the CDN with a CNAME to `192.0.2.44`\" is wrong. A CNAME's value is always **another name**. If you want a name to map straight to an address, use an **A** record (IPv4) or an **AAAA** record (IPv6)."
-              }
-            },
-            {
-              "id": "blk-sd-dns-15",
-              "block": {
-                "type": "check",
-                "question": {
-                  "id": "q-cname-cdn",
-                  "kind": "mcq",
-                  "difficulty": 1,
-                  "kcs": [
-                    "kc-dns-records"
-                  ],
-                  "prompt_md": "Which record type makes `www.example.com` point to `example.cdnprovider.net`?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "A",
-                      "why_md": "An A record's value is an IPv4 address, not a name. `example.cdnprovider.net` is a name.",
-                      "correct": false,
-                      "misconception": "mc-cname-to-ip"
-                    },
-                    {
-                      "id": "b",
-                      "md": "AAAA",
-                      "why_md": "An AAAA record's value is an IPv6 address, not a name.",
-                      "correct": false
-                    },
-                    {
-                      "id": "c",
-                      "md": "CNAME",
-                      "why_md": "Right. A CNAME makes one name an alias for another name. The resolver then looks up `example.cdnprovider.net` to get the address.",
-                      "correct": true
-                    },
-                    {
-                      "id": "d",
-                      "md": "NS",
-                      "why_md": "An NS record names a domain's authoritative servers. It doesn't make one hostname an alias for another.",
-                      "correct": false
-                    }
-                  ]
-                }
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "p2",
-      "title": "Copies, delays and choosing a region",
-      "beats": [
-        {
-          "id": "b-caching",
-          "title": "Caching and TTL: why changes are slow to arrive",
-          "kcs": [
-            "kc-dns-caching"
-          ],
-          "est_minutes": 8,
-          "blocks": [
-            {
-              "id": "blk-sd-dns-16",
-              "block": {
-                "type": "prose",
-                "md": [
-                  "When a big show goes on sale, Stubwhistle takes 3,000 requests per second. If every request needed the 4-query chain from Part 1, page loads would be slower, and the root, `.com` and Stubwhistle's servers would carry huge, pointless load. The answer barely changes from second to second, so everyone keeps a copy.",
-                  "[[dns caching]] means storing a DNS answer and reusing it for later lookups instead of asking again. The record's **TTL** (time to live) is the number of seconds a copy may be kept. Stubwhistle's records have TTL 300, so a copy may be reused for 300 s = 5 minutes. After that the copy expires and the next lookup asks again."
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-dns-17",
-              "block": {
-                "type": "callout",
-                "kind": "warning",
-                "title": "The assumptions behind every calculation in Part 2",
-                "md": "For these calculations, assume three things: (1) a change is available on all of Stubwhistle's authoritative servers (`ns1` and `ns2`) the moment Stubwhistle makes it; (2) caches throw a copy away exactly when its TTL runs out; (3) when a cache asks again, the refresh succeeds. Real systems can break these. In particular, some resolvers can keep serving an expired (\"stale\") answer when they cannot reach the authoritative server to refresh it, so an old address can linger longer than one TTL. The numbers below are the delays you get **under these assumptions**."
-              }
-            },
-            {
-              "id": "blk-sd-dns-18",
-              "block": {
-                "type": "predict",
-                "question": {
-                  "id": "q-pr-change-when",
-                  "kind": "mcq",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-dns-caching"
-                  ],
-                  "prompt_md": "At 10:00 Stubwhistle changes the eu-west IP address on its authoritative servers. The record's TTL is 300 s. Under the assumptions above, by when have all the old cached copies expired?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "Immediately, at 10:00",
-                      "why_md": "Only the authoritative servers changed at 10:00. Resolvers, operating systems and browsers may still hold copies of the old answer fetched just before 10:00.",
-                      "correct": false,
-                      "misconception": "mc-dns-instant"
-                    },
-                    {
-                      "id": "b",
-                      "md": "By about 10:05, once every copy cached before the change has expired",
-                      "why_md": "Right. A copy fetched just before 10:00 may be reused for up to 300 s, so under strict expiry the last old copies expire around 10:05.",
-                      "correct": true
-                    },
-                    {
-                      "id": "c",
-                      "md": "Not until the next day",
-                      "why_md": "No. Under these assumptions the TTL limits how long a copy is kept, and here that is 5 minutes, not a day. There is no fixed day-long 'propagation' period.",
-                      "correct": false,
-                      "misconception": "mc-dns-instant"
-                    }
-                  ]
-                }
-              }
-            },
-            {
-              "id": "blk-sd-dns-19",
-              "block": {
-                "type": "prose",
-                "md": [
-                  "Copies live in three places, from nearest to farthest:",
-                  "1. **The browser** keeps a small cache of names it looked up recently.\n2. **The operating system** on the laptop keeps one shared by all apps.\n3. **The resolver** keeps one shared by every user it serves. That is often thousands of people, so one Berlin fan's lookup can warm the cache for the next fan.",
-                  "A lookup checks them in that order and stops at the first copy that hasn't expired. The resolver also hands out the **remaining** TTL with each answer. If its copy has 120 s left, the laptop's copy gets 120 s, not a fresh 300. The consequence: when you change a record, users only see the change after their cached copies expire."
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-dns-20",
-              "block": {
-                "type": "visual",
-                "id": "v-ttl-timeline",
-                "widget": "timeline",
-                "title": "Moving eu-west with a 300-second TTL",
-                "goal_md": "Step through a migration and find the window in which a fan is still sent to the old address.",
-                "alt": "A timeline of five events. A resolver caches the old eu-west address at 09:58:00 with TTL 300. Stubwhistle changes the record at 10:00:00. A fan at 10:01:00 still receives the old address. The copy expires at 10:03:00, and the next lookup gets the new address.",
-                "params": {
-                  "events": [
-                    {
-                      "label": "09:58:00: resolver caches 198.51.100.20 (TTL 300)",
-                      "md": "The copy may be reused until 09:58:00 + 300 s = 10:03:00."
-                    },
-                    {
-                      "label": "10:00:00: Stubwhistle changes the A record to 198.51.100.30",
-                      "md": "The authoritative servers now answer with the new address. The resolver doesn't know that yet."
-                    },
-                    {
-                      "label": "10:01:00: a fan asks the resolver and gets 198.51.100.20",
-                      "md": "This answer is served from the cache, and it is now stale (out of date). The old server must still be running, or this fan fails."
-                    },
-                    {
-                      "label": "10:03:00: the cached copy expires",
-                      "md": "The copy is 300 s old, so the resolver throws it away (assumption 2)."
-                    },
-                    {
-                      "label": "10:03:05: the next fan's lookup goes to the authoritative server and gets 198.51.100.30",
-                      "md": "The refresh succeeds (assumption 3). From now on, users of this resolver reach the new server."
-                    }
-                  ]
-                },
-                "tasks": [
-                  {
-                    "id": "t1",
-                    "prompt": "Find the moment a fan gets the old address even though the record has already changed.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "step",
-                          "op": "==",
-                          "value": 2
-                        }
-                      ]
-                    },
-                    "aha_md": "The change happened at the authoritative server, but this fan's resolver answered from its cache. Stale answers are normal for up to one TTL under strict expiry."
-                  },
-                  {
-                    "id": "t2",
-                    "prompt": "Walk to the first lookup that returns the new address.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "step",
-                          "op": "==",
-                          "value": 4
-                        }
-                      ]
-                    },
-                    "aha_md": "For this resolver the change took 3 minutes to arrive. A resolver that cached at 09:59:59 would have kept the old address until about 10:05."
-                  }
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-dns-21",
-              "block": {
-                "type": "worked_example",
-                "title": "Planning a migration you can finish in a minute",
-                "problem_md": "Stubwhistle moves eu-west from `198.51.100.20` to `198.51.100.30`, changing the A record at 10:00:00. Use the Part 2 assumptions. (a) With TTL 300, what is the longest a resolver can keep sending fans to the old address? (b) Suppose instead the TTL had been 3600. (c) How could Stubwhistle plan ahead so that the old address lingers for at most 60 s?",
-                "steps": [
-                  {
-                    "md": "(a) Worst case: a resolver cached the old answer just before 10:00:00. It may reuse it for up to 300 s, so until about 10:05:00. Longest stale window = **300 s = 5 minutes**.",
-                    "why_md": "A copy fetched at time t lasts until t + TTL. The latest copy fetched before the change is from just before 10:00:00."
-                  },
-                  {
-                    "md": "Examples: cached at 09:56:00 → expires 09:56:00 + 300 s = 10:01:00, so 60 s stale. Cached at 09:59:50 → expires 10:04:50, so 290 s stale."
-                  },
-                  {
-                    "md": "(b) With TTL 3600, the worst case is **3600 s = 1 hour**. This is the classic \"we changed DNS but users hit the old server for an hour\" story.",
-                    "why_md": "Under strict expiry, the stale window is bounded by the TTL that copies were handed out with."
-                  },
-                  {
-                    "md": "(c) At 08:00 Stubwhistle lowers the TTL to 60. Copies handed out before 08:00 still carry the old TTL of 3600, so Stubwhistle waits at least 3600 s, until 09:00, for them to expire. At 10:00 it changes the IP. Now every cached copy has TTL 60, so the stale window is at most **60 s**.",
-                    "why_md": "Lowering the TTL only affects copies fetched after you lower it. You must wait one *old* TTL before the short TTL is everywhere."
-                  },
-                  {
-                    "md": "Keep the old server running for at least the stale window, here 60 s, ideally longer, so late fans still get served. Longer is safer because a resolver serving stale answers can exceed the bound. Afterwards Stubwhistle can raise the TTL back to 300 to reduce lookup load."
-                  }
-                ],
-                "answer_md": "Under the Part 2 assumptions: (a) up to **300 s**. (b) Up to **3600 s**. (c) Lower the TTL to 60 **at least one old TTL (3600 s) before** the change, then change the IP. Old copies then linger at most **60 s**. Keep the old server up meanwhile, and preferably for longer."
-              }
-            },
-            {
-              "id": "blk-sd-dns-22",
-              "block": {
-                "type": "math",
-                "tex": "t_{\\text{expire}} = t_{\\text{fetch}} + \\text{TTL} \\qquad\\Rightarrow\\qquad \\text{stale window after a change} \\le \\text{TTL}",
-                "explain_md": "A copy fetched at $t_{\\text{fetch}}$ is reused until $t_{\\text{fetch}} + \\text{TTL}$. The latest copy taken before the change was fetched just before it, so users can be sent to the old value for at most one TTL after the change. This bound holds only under the Part 2 assumptions: the change is live on every authoritative server at once, caches expire copies strictly at TTL, and refreshes succeed. A resolver that serves stale answers when a refresh fails can exceed it."
-              }
-            },
-            {
-              "id": "blk-sd-dns-23",
-              "block": {
-                "type": "callout",
-                "kind": "misconception",
-                "title": "\"I changed the record, so users see it now\"",
-                "misconception": "mc-dns-instant",
-                "md": "Changing a record updates **one** place: the authoritative servers. Every browser, operating system and resolver that already holds a copy keeps using it until its TTL runs out. A related trap is lowering the TTL at the moment of the change. Copies already out there still carry the old, long TTL, so lower it **one old TTL ahead**."
-              }
-            },
-            {
-              "id": "blk-sd-dns-24",
-              "block": {
-                "type": "check",
-                "question": {
-                  "id": "q-stale-seconds",
-                  "kind": "numeric",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-dns-caching"
-                  ],
-                  "prompt_md": "A resolver fetches Stubwhistle's eu-west A record (TTL 300 s) at 10:00:00. Stubwhistle changes the record at 10:02:00. Using the Part 2 assumptions (strict expiry at TTL), for how many seconds **after the change** can this resolver keep handing out the old address?",
-                  "answer": {
-                    "value": 180,
-                    "tolerance": 0,
-                    "unit": "s"
-                  },
-                  "options": []
-                }
-              }
-            }
-          ]
-        },
-        {
-          "id": "b-routing",
-          "title": "Sending each fan to the right region",
-          "kcs": [
-            "kc-dns-routing"
-          ],
-          "est_minutes": 9,
-          "blocks": [
-            {
-              "id": "blk-sd-dns-25",
-              "block": {
-                "type": "prose",
-                "md": [
-                  "Stubwhistle runs in two regions: us-east (`203.0.113.10`) and eu-west (`198.51.100.20`). A fan in Berlin who connects to us-east waits for every packet to cross the Atlantic and back. Stubwhistle wants European fans in eu-west and American fans in us-east, while everyone types the same `www.stubwhistle.example`.",
-                  "DNS is what turns that name into an address before a new connection opens, so it is a natural place to choose the region."
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-dns-26",
-              "block": {
-                "type": "predict",
-                "question": {
-                  "id": "q-pr-one-name",
-                  "kind": "mcq",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-dns-routing"
-                  ],
-                  "prompt_md": "One name, `www.stubwhistle.example`, and two regions. How can DNS send Berlin fans to eu-west and New York fans to us-east?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "Give each region its own name (`eu.stubwhistle.example`, `us.stubwhistle.example`) and ask fans to pick one",
-                      "why_md": "That works technically, but it pushes the choice onto fans. They type `www.stubwhistle.example`, and many would pick wrong.",
-                      "correct": false
-                    },
-                    {
-                      "id": "b",
-                      "md": "The authoritative server returns a different IP address depending on who is asking",
-                      "why_md": "Right. Nothing says a name must always return the same answer. The authoritative server can choose an answer for each query. That is DNS-based routing.",
-                      "correct": true
-                    },
-                    {
-                      "id": "c",
-                      "md": "Always return us-east, which then redirects European fans to eu-west",
-                      "why_md": "Possible, but every European fan first makes a slow round trip to us-east. DNS can make the choice before any connection is opened.",
-                      "correct": false
-                    }
-                  ]
-                }
-              }
-            },
-            {
-              "id": "blk-sd-dns-27",
-              "block": {
-                "type": "prose",
-                "md": [
-                  "[[dns-based routing]] means the authoritative server picks, for each query, which IP address to return. It uses that choice to spread users across servers or to send them to the nearest region. Three common policies:",
-                  "- **Weighted round robin**: each address gets a weight, and answers are handed out in proportion to the weights. With weights 3 and 1, about 3 out of every 4 answers are the first address. This is useful to spread load, or to send a small share of traffic to a new region.\n- **Latency-based**: the DNS provider measures how long a round trip takes from different networks to each region. It answers with the region that is fastest from the asker's network.\n- **Geolocation-based**: the server looks up where the asker is, by country or continent, and answers with the region you assigned to that place. For example, Europe → eu-west and everyone else → us-east.",
-                  "One subtlety: the authoritative server is asked by the **resolver**, not by the fan's laptop. So by default it sees the resolver's IP address, and it routes based on where the resolver is. Usually the resolver is near the user, but not always."
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-dns-28",
-              "block": {
-                "type": "visual",
-                "id": "v-weighted-split",
-                "widget": "calc",
-                "title": "Weighted round robin calculator",
-                "goal_md": "Change the weights and see how 10,000 DNS lookups would split between the two regions.",
-                "alt": "A calculator with inputs for the us-east weight, the eu-west weight and the number of lookups. It outputs the expected number of lookups answered with each region's address.",
-                "params": {
-                  "inputs": [
-                    {
-                      "name": "w_east",
-                      "label": "Weight for us-east (203.0.113.10)",
-                      "value": 3,
-                      "step": 1,
-                      "min": 1,
-                      "max": 10
-                    },
-                    {
-                      "name": "w_west",
-                      "label": "Weight for eu-west (198.51.100.20)",
-                      "value": 1,
-                      "step": 1,
-                      "min": 0,
-                      "max": 10
-                    },
-                    {
-                      "name": "lookups",
-                      "label": "DNS lookups",
-                      "value": 10000,
-                      "step": 1000,
-                      "min": 1000,
-                      "max": 100000
-                    }
-                  ],
-                  "outputs": [
-                    {
-                      "name": "east",
-                      "label": "Lookups answered with us-east",
-                      "expr": "lookups * w_east / (w_east + w_west)",
-                      "digits": 0
-                    },
-                    {
-                      "name": "west",
-                      "label": "Lookups answered with eu-west",
-                      "expr": "lookups * w_west / (w_east + w_west)",
-                      "digits": 0
-                    }
-                  ]
-                },
-                "tasks": [
-                  {
-                    "id": "t1",
-                    "prompt": "Choose weights so that eu-west gets more than half of the lookups.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "west",
-                          "op": ">",
-                          "value": 5000
-                        }
-                      ]
-                    },
-                    "aha_md": "Only the ratio of the weights matters. Any weights with w_west > w_east send eu-west more than half."
-                  },
-                  {
-                    "id": "t2",
-                    "prompt": "Take eu-west out of rotation entirely, as you would if it were down.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "west",
-                          "op": "==",
-                          "value": 0
-                        }
-                      ]
-                    },
-                    "aha_md": "Weight 0 means new answers stop naming eu-west. Copies already cached keep pointing there until their TTL expires."
-                  }
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-dns-29",
-              "block": {
-                "type": "worked_example",
-                "title": "Weighted, geolocation and a failed region",
-                "problem_md": "(a) Stubwhistle sets weighted round robin at 3:1 for us-east : eu-west. How do 10,000 lookups split? (b) Stubwhistle switches to geolocation: Europe → eu-west, everywhere else → us-east. What does a Berlin fan's resolver get, and what does a New York resolver get? (c) At 14:00:00 eu-west fails. Stubwhistle's DNS provider notices after 30 s and stops returning eu-west. With TTL 300, and using the Part 2 assumptions, until when may some fans still be sent to the dead region?",
-                "steps": [
-                  {
-                    "md": "(a) Total weight = 3 + 1 = 4. us-east gets 3/4 of 10,000 = 7,500 lookups. eu-west gets 1/4 of 10,000 = 2,500 lookups.",
-                    "why_md": "Each address's share is its weight divided by the total weight. These are expected counts. Real counts wobble a little around them."
-                  },
-                  {
-                    "md": "These are **lookups**, not requests. One resolver's answer is cached and reused by many fans for up to 300 s, so actual request traffic can split less evenly than 3:1."
-                  },
-                  {
-                    "md": "(b) The Berlin fan's resolver is in Germany, which is in Europe, so the answer is `198.51.100.20` (eu-west). The New York resolver is outside Europe, so the answer is `203.0.113.10` (us-east).",
-                    "why_md": "The authoritative server judges location from the resolver's IP address."
-                  },
-                  {
-                    "md": "(c) The provider stops returning eu-west at 14:00:00 + 30 s = 14:00:30. A copy of the eu-west answer fetched just before 14:00:30 may be reused for 300 s, until 14:00:30 + 300 s = 14:05:30.",
-                    "why_md": "Detection time plus one TTL, assuming caches expire strictly at TTL. A lower TTL shrinks the second part."
-                  },
-                  {
-                    "md": "So for up to 30 + 300 = **330 s** some fans are still sent to the dead region. With TTL 60, that would be 30 + 60 = 90 s, at the cost of 5 times as many lookups (300 / 60 = 5)."
-                  }
-                ],
-                "answer_md": "(a) **7,500** lookups to us-east and **2,500** to eu-west. (b) Berlin → `198.51.100.20` (eu-west); New York → `203.0.113.10` (us-east). (c) Under the Part 2 assumptions, until about **14:05:30**, i.e. up to **330 s** after the failure. A lower TTL shortens this."
-              }
-            },
-            {
-              "id": "blk-sd-dns-30",
-              "block": {
-                "type": "math",
-                "tex": "\\text{share}_i = \\frac{w_i}{\\sum_j w_j} \\qquad \\text{failover delay} \\le t_{\\text{detect}} + \\text{TTL}",
-                "explain_md": "For weighted round robin, address $i$ is returned in a fraction $w_i / \\sum_j w_j$ of answers (3:1 gives 3/4 and 1/4). When a region fails, DNS needs $t_{\\text{detect}}$ to notice and stop returning it, then cached copies need up to one TTL to expire. The failover bound assumes the Part 2 conditions (strict expiry, successful refresh); resolvers that serve stale answers can exceed it."
-              }
-            },
-            {
-              "id": "blk-sd-dns-31",
-              "block": {
-                "type": "callout",
-                "kind": "misconception",
-                "title": "Geolocation sees the resolver, not the fan",
-                "misconception": "mc-geo-user-ip",
-                "md": "The authoritative server is queried by the fan's **resolver**. By default it sees only the resolver's IP address. A Berlin fan using a resolver located in the US could be routed to us-east. Some resolvers attach a shortened form of the user's network address to the query to fix this, but you shouldn't assume they do. DNS routing is approximate: it picks a region per resolver, not per person."
-              }
-            },
-            {
-              "id": "blk-sd-dns-32",
-              "block": {
                 "type": "callout",
                 "kind": "tip",
-                "title": "In an interview",
-                "md": "When a design has several regions, say early that \"geolocation or latency-based DNS sends each user to the nearest region, and a short TTL limits how long users keep hitting a failed region\"."
-              }
-            },
-            {
-              "id": "blk-sd-dns-33",
-              "block": {
-                "type": "check",
-                "question": {
-                  "id": "q-weighted-1-4",
-                  "kind": "numeric",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-dns-routing"
-                  ],
-                  "prompt_md": "Stubwhistle is testing eu-west with weighted round robin at **1:4** for us-east : eu-west. Out of **20,000** lookups, how many are expected to be answered with the eu-west address?",
-                  "answer": {
-                    "value": 16000,
-                    "tolerance": 0,
-                    "unit": "lookups"
-                  },
-                  "options": []
-                }
-              }
-            },
-            {
-              "id": "blk-sd-dns-34",
-              "block": {
-                "type": "check",
-                "question": {
-                  "id": "q-region-down",
-                  "kind": "mcq",
-                  "difficulty": 3,
-                  "kcs": [
-                    "kc-dns-routing",
-                    "kc-dns-caching"
-                  ],
-                  "prompt_md": "us-east goes down. Stubwhistle's DNS stops returning `203.0.113.10` within seconds, yet some clients keep connecting to it for several minutes. What is the best explanation?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "Resolvers and devices cached the us-east answer and reuse it until its TTL (300 s) expires. A lower TTL would shorten this window.",
-                      "why_md": "Right. DNS routing only changes new answers. Cached copies live for up to one TTL under strict expiry, so the stale window is detection time plus TTL.",
-                      "correct": true
-                    },
-                    {
-                      "id": "b",
-                      "md": "The root servers still list us-east and need time to update",
-                      "why_md": "Root servers don't hold Stubwhistle's addresses at all. They only refer resolvers to the `.com` servers.",
-                      "correct": false,
-                      "misconception": "mc-root-knows-ip"
-                    },
-                    {
-                      "id": "c",
-                      "md": "Weighted round robin always sends a fixed share to each region, even a dead one",
-                      "why_md": "Weights are Stubwhistle's to change. Setting us-east's weight to 0, or removing it, stops new answers naming it. The delay comes from cached copies, not from the policy.",
-                      "correct": false
-                    },
-                    {
-                      "id": "d",
-                      "md": "DNS changes take about a day to propagate everywhere, whatever the TTL",
-                      "why_md": "There is no fixed day-long propagation time. With normal expiry the delay is set by the TTL the copies carry, here 300 s.",
-                      "correct": false,
-                      "misconception": "mc-dns-instant"
-                    }
-                  ]
-                }
+                "title": "In a design interview",
+                "md": "DNS is step one of the request path: resolve the name, then connect. Say that a hit in the browser's or operating system's cache needs no network query at all, and a hit at the resolver needs one round trip to the resolver but no upstream queries. Then say that the TTL decides how fast a change, such as moving traffic to a new server or region, reaches users."
               }
             }
           ]
@@ -958,30 +101,86 @@
       ]
     }
   ],
+  "answer": "**DNS** (the Domain Name System) is the internet's lookup service. It turns a name like `wikipedia.org` into the **IP address** a computer needs before it can connect.",
+  "example": "You type `wikipedia.org` and press Enter. Before the browser can send anything, your computer asks a DNS server: \"What is the IP address of wikipedia.org?\" The reply is an address such as `103.102.166.224`. The browser connects to that address, and the page loads.",
+  "how": {
+    "md": "No single server knows every name, so the work is split by the parts of the name, read from right to left. A **DNS resolver** does the asking for you. It is a server run by your internet provider, your company or a public service.\n\n1. A **root server** replies: \"I don't know `wikipedia.org`. Ask the `.org` servers.\"\n2. A **TLD server** for `.org` replies: \"Ask Wikipedia's servers.\" (TLD means top-level domain, the last part of the name.)\n3. Wikipedia's **authoritative server**, the one that holds the domain's records, replies with the address.\n\nThe \"ask them instead\" replies are called **referrals**. Every answer also comes with a **TTL** (time to live): how many seconds it may be kept. The resolver **caches** the address and the referrals until each TTL runs out. So a repeat lookup is answered at once, and a lookup of another `.org` name can skip the root.\n\n```text\nyou ─► resolver ─► root ─────────► .org server ─────────────► wikipedia.org's server\n                   \"ask .org\"      \"ask ns0.wikimedia.org\"    \"103.102.166.224, keep 180 s\"\n```"
+  },
+  "check": {
+    "id": "q-dns-who-answers",
+    "kind": "mcq",
+    "difficulty": 1,
+    "kcs": [
+      "kc-dns-resolution"
+    ],
+    "prompt_md": "A resolver with nothing cached looks up `wikipedia.org`. Which server replies with its IP address?",
+    "options": [
+      {
+        "id": "a",
+        "md": "A root server",
+        "why_md": "A root server only says which servers handle `.org`.",
+        "misconception": "mc-root-knows-ip"
+      },
+      {
+        "id": "b",
+        "md": "A `.org` TLD server",
+        "why_md": "It only says which servers are authoritative for `wikipedia.org`.",
+        "misconception": "mc-root-knows-ip"
+      },
+      {
+        "id": "c",
+        "md": "Wikipedia's authoritative server",
+        "correct": true,
+        "why_md": "Right. Only the server that holds the domain's records has the address. The others hand out referrals."
+      }
+    ]
+  },
+  "deeper": [
+    {
+      "title": "Why changes are slow to arrive, and how to change an address safely",
+      "md": "Changing a record changes it only on the authoritative server. Copies already cached keep the TTL they were given. A copy of `wikipedia.org` fetched at 09:10:00 with a TTL of 180 seconds may be handed out until 09:13:00, even if the address changed at 09:11:00.\n\nCopies also count down together. A resolver that answers from its cache passes on only the time left, so your laptop's copy expires when the resolver's does.\n\nSo, assuming every cache honours the TTL, old copies are gone within one TTL of the change. That isn't an absolute deadline: a few resolvers and apps keep answers longer. To move a site quickly, lower the TTL first, say from 3,600 to 60 seconds. Wait at least the old TTL, an hour here, so that every long-lived copy has expired. Then change the address: copies now last at most 60 seconds. Lowering the TTL in the same edit as the address does not help, because the old copies keep their old TTL. Keep the old server running a while longer for the stragglers."
+    },
+    {
+      "title": "How the resolver finds the root servers",
+      "md": "Every resolver ships with a small file called the **root hints**. It lists the 13 root server names, `a.root-servers.net` to `m.root-servers.net`, with their addresses. Each name is answered by many machines around the world that share one address (a technique called **anycast**), so the root is neither one computer nor a single point of failure."
+    },
+    {
+      "title": "In a design interview",
+      "md": "DNS is step one of the request path: resolve the name, then connect. Say that a hit in the browser's or operating system's cache needs no network query at all, and a hit at the resolver needs one round trip to the resolver but no upstream queries. Then say that the TTL decides how fast a change, such as moving traffic to a new server or region, reaches users."
+    }
+  ],
   "glossary": [
     {
       "term": "dns",
-      "md": "The Domain Name System: the internet's system for looking up the IP address (and other facts) that belong to a domain name such as `www.stubwhistle.example`."
+      "md": "The Domain Name System: the internet's lookup service that turns a name such as `wikipedia.org` into the IP address computers use to connect."
     },
     {
       "term": "dns resolver",
-      "md": "A server that looks up a name on a client's behalf. It queries the root, TLD and authoritative servers in turn, returns the answer and caches it. Usually run by your internet provider, by a public service or by your company."
+      "md": "A server that looks up a name for your device. It asks the root, TLD and authoritative servers in turn, returns the answer and caches it. Run by your internet provider, your company or a public service."
     },
     {
       "term": "authoritative dns server",
-      "md": "The server that holds a domain's actual DNS records, e.g. `ns1.stubwhistle.example` for `stubwhistle.example`. Its answers are the source of truth; other servers only refer to it or cache its answers."
-    },
-    {
-      "term": "dns record",
-      "md": "One fact stored for a name: name, type (A, AAAA, CNAME, NS, …), value and TTL. Example: `www.stubwhistle.example A 203.0.113.10`."
+      "md": "The server that holds a domain's records, so its answer for that domain is the real one, not a copy."
     },
     {
       "term": "dns caching",
-      "md": "Keeping a DNS answer in the browser, operating system or resolver and reusing it until its TTL expires, instead of asking again. As a result, record changes reach users only after old copies expire."
+      "md": "Keeping a DNS answer (or referral) for as long as its TTL allows, so repeat lookups need no new queries."
     },
     {
-      "term": "dns-based routing",
-      "md": "An authoritative server choosing which IP address to return for each query, by weighted round robin, lowest latency or the asker's location, to spread users across servers or send them to the nearest region."
+      "term": "root server",
+      "md": "The top of the DNS hierarchy. It does not know any site's address; it refers the resolver to the servers for each top-level domain, such as `.org`."
+    },
+    {
+      "term": "tld server",
+      "md": "A server for one top-level domain (the last part of a name, such as `.org` or `.com`). It refers the resolver to each domain's authoritative servers."
+    },
+    {
+      "term": "referral",
+      "md": "A DNS reply that says \"I don't have the answer; ask these servers instead\"."
+    },
+    {
+      "term": "ttl",
+      "md": "Time to live: how many seconds a DNS answer may be kept in a cache before it must be fetched again."
     }
   ],
   "misconceptions": [
@@ -1000,52 +199,36 @@
       ]
     },
     {
-      "id": "mc-cname-to-ip",
-      "statement": "A CNAME record can point a name directly at an IP address.",
-      "tags": [
-        "kc-dns-records"
-      ]
-    },
-    {
       "id": "mc-dns-instant",
       "statement": "Changing a DNS record takes effect for all users immediately, or else it takes a fixed day to 'propagate' whatever the TTL.",
       "tags": [
         "kc-dns-caching"
       ]
-    },
-    {
-      "id": "mc-geo-user-ip",
-      "statement": "Geolocation DNS routing always sees the user's own IP address and location.",
-      "tags": [
-        "kc-dns-routing"
-      ]
     }
   ],
   "recap": {
-    "formula": "Lookup chain: resolver → root → TLD → authoritative. Assuming strict expiry at TTL and successful refresh: stale window after a change ≤ TTL, and failover delay ≤ detection time + TTL. Weighted share$_i = w_i / \\sum_j w_j$.",
-    "template": "1. Name the records: A/AAAA for the site, CNAME to the CDN, NS for the authoritative servers. 2. Choose a routing policy: geolocation or latency for 'nearest region', weighted for gradual shifts. 3. Pick a TTL that trades lookup load against how fast changes and failovers must take effect. 4. Before a migration, lower the TTL one old TTL ahead and keep the old server running through the stale window, with margin for resolvers that serve stale answers.",
-    "pitfall": "Changing a record changes only the authoritative servers. Cached copies keep sending users to the old address for up to one TTL (longer at resolvers that serve stale answers when refresh fails), so lower the TTL in advance, not at the moment of the change."
+    "formula": "Lookup chain: resolver → root → TLD → authoritative. After a change, a cached copy can be up to one TTL old.",
+    "pitfall": "Changing a record does not reach cached copies: lower the TTL at least one old TTL before the change."
   },
   "anticipated_doubts": [
     {
       "id": "d-why-resolver",
-      "beat": "b-resolution",
-      "question": "Why doesn't my laptop just ask Stubwhistle's authoritative server directly?",
+      "beat": "b-lesson",
+      "question": "Why doesn't my laptop ask Wikipedia's server directly?",
       "match": [
         "ask directly",
         "why need a resolver",
         "skip the resolver",
-        "why not ask authoritative",
-        "why resolver"
+        "why not ask authoritative"
       ],
-      "answer_md": "Your laptop doesn't know *which* server is authoritative for `stubwhistle.example`. Finding out takes the root → TLD chain. A resolver does that chasing once and caches the result for everyone it serves, so most lookups are answered from its cache in one quick round trip.",
-      "deeper_md": "It also keeps devices simple. A phone only needs to know one resolver's address. Resolvers serve many users, so their caches are usually warm for popular names, and the root and TLD servers see far less traffic than if every device walked the chain itself.",
+      "answer_md": "Your laptop doesn't know which server is authoritative for `wikipedia.org`. Finding out takes the root → `.org` chain. The resolver does that chasing once and caches the result for everyone it serves, so most lookups are answered from its cache.",
+      "deeper_md": "It also keeps devices simple: a phone only needs to know one resolver's address. Because a resolver serves many users, popular names are usually already in its cache.",
       "bridge": {
         "kind": "analogy",
         "title": "The reference librarian",
         "md": [
-          "You want a book but don't know which library has it. You ask a reference librarian. She checks the national catalogue (root), which points her to the regional catalogue (TLD), which names the library that holds it (authoritative).",
-          "She writes the answer on a card. The next person who asks for that book gets the card straight away: that is the resolver's cache."
+          "You want a book but don't know which library has it. A librarian checks the national catalogue (root), which points to a regional catalogue (TLD), which names the library that holds it (authoritative).",
+          "The librarian notes the answer on a card. The next person who asks gets the card straight away: that is the cache. The analogy breaks in one place: a DNS card expires after its TTL."
         ],
         "verify": {
           "id": "q-br-why-resolver",
@@ -1059,412 +242,85 @@
             {
               "id": "a",
               "md": "The DNS resolver",
-              "why_md": "Right. The laptop asks the resolver once, and the resolver walks the chain.",
-              "correct": true
+              "correct": true,
+              "why_md": "Right. Your device asks the resolver once, and the resolver walks the chain."
             },
             {
               "id": "b",
               "md": "The browser, one server at a time",
-              "why_md": "The browser only asks the operating system, which asks the resolver. The resolver does the walking.",
-              "correct": false
+              "why_md": "The browser asks the operating system, which asks the resolver. The resolver does the walking."
             },
             {
               "id": "c",
-              "md": "The root server, on the laptop's behalf",
-              "why_md": "The root only answers with a referral. It doesn't query other servers for you.",
-              "correct": false
+              "md": "The root server, on your device's behalf",
+              "why_md": "The root server only answers with a referral; it does not chase the answer for you."
             }
           ]
         }
       }
     },
     {
-      "id": "d-who-runs-resolver",
-      "beat": "b-resolution",
-      "question": "Who runs the DNS resolver my laptop uses?",
+      "id": "d-ttl-change",
+      "beat": "b-lesson",
+      "question": "I changed my DNS record but people still reach the old server. Why?",
       "match": [
-        "who runs the resolver",
-        "which resolver",
-        "where is the resolver",
-        "my resolver",
-        "resolver address"
+        "still old address",
+        "dns not updated",
+        "propagation",
+        "changed record"
       ],
-      "answer_md": "By default, your internet provider. When your laptop joins a network, it is told which resolver to use, usually along with its IP address settings. You can change it to a public resolver, and companies often run their own resolvers for their staff.",
-      "deeper_md": "Which resolver you use matters for DNS-based routing. The authoritative server sees the resolver's address, so a resolver far from you can make geolocation pick the wrong region.",
-      "bridge": {
-        "kind": "zoom-in",
-        "title": "Where the resolver's address comes from",
-        "md": [
-          "Laptop joins the Berlin home Wi-Fi → the router hands out a private address (`192.168.1.23`) and the address of a resolver to use.",
-          "Every lookup the laptop can't answer from its own cache goes to that resolver. Change the setting and the same laptop uses a different resolver, with a different cache and possibly a different location."
-        ],
-        "verify": {
-          "id": "q-br-resolver-owner",
-          "kind": "mcq",
-          "difficulty": 1,
-          "kcs": [
-            "kc-dns-resolution"
-          ],
-          "prompt_md": "A home laptop's default DNS resolver is typically run by:",
-          "options": [
-            {
-              "id": "a",
-              "md": "The home user's internet provider",
-              "why_md": "Right. That is the default, though the user can change it.",
-              "correct": true
-            },
-            {
-              "id": "b",
-              "md": "The website being visited",
-              "why_md": "The website runs (or rents) the authoritative server for its own domain, not your resolver.",
-              "correct": false
-            },
-            {
-              "id": "c",
-              "md": "The root server operators",
-              "why_md": "Root servers only answer referrals. They don't act as resolvers for end users.",
-              "correct": false
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-a-vs-aaaa",
-      "beat": "b-records",
-      "question": "Do I need both an A record and an AAAA record?",
-      "match": [
-        "a and aaaa",
-        "both a and aaaa",
-        "need aaaa",
-        "difference between a and aaaa",
-        "ipv6 record"
-      ],
-      "answer_md": "An A record lets IPv4 clients reach you, and an AAAA record lets IPv6 clients reach you. Stubwhistle publishes both for us-east (`203.0.113.10` and `2001:db8::10`), so either kind of client can connect. A client that supports both usually asks for both and picks one.",
-      "deeper_md": "If you publish only an A record, IPv6-only clients need some translation in their network to reach you. If you publish an AAAA record, the server really must be reachable on that IPv6 address, or IPv6 clients may fail or fall back slowly.",
-      "bridge": {
-        "kind": "contrast",
-        "title": "Same name, two address families",
-        "md": [
-          "`www.stubwhistle.example A 203.0.113.10`: a 32-bit IPv4 value.",
-          "`www.stubwhistle.example AAAA 2001:db8::10`: a 128-bit IPv6 value. Same name and same server, but a different type of record because the address is a different kind."
-        ],
-        "verify": {
-          "id": "q-br-aaaa",
-          "kind": "mcq",
-          "difficulty": 1,
-          "kcs": [
-            "kc-dns-records"
-          ],
-          "prompt_md": "Which record would hold `2001:db8::10`?",
-          "options": [
-            {
-              "id": "a",
-              "md": "AAAA",
-              "why_md": "Right. It is an IPv6 address.",
-              "correct": true
-            },
-            {
-              "id": "b",
-              "md": "A",
-              "why_md": "A holds IPv4 addresses such as `203.0.113.10`.",
-              "correct": false
-            },
-            {
-              "id": "c",
-              "md": "CNAME",
-              "why_md": "CNAME holds a name, not an address.",
-              "correct": false
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-cname-why",
-      "beat": "b-records",
-      "question": "Why use a CNAME for the CDN instead of an A record with its IP?",
-      "match": [
-        "why cname",
-        "cname instead of a",
-        "why not a record",
-        "cname vs a",
-        "cdn ip"
-      ],
-      "answer_md": "The CDN controls its own IP addresses and may change them, or return different ones in different places. With a CNAME, Stubwhistle points at the CDN's **name**, and the CDN's own DNS always supplies current addresses. With an A record, Stubwhistle would have to copy the CDN's addresses and keep them up to date by hand.",
-      "deeper_md": "The cost is one extra lookup, for the CDN name. That lookup is usually cached too. CNAMEs have restrictions, for example at the bare domain `stubwhistle.example` itself, which is a deeper thread.",
+      "answer_md": "Resolvers and devices still hold copies of the old answer. Each copy is used until its TTL runs out, so the change reaches everyone within one TTL of the change.",
+      "deeper_md": "Nothing is pushed to caches when you edit a record. Each resolver fetches the new answer only when its copy expires. With a TTL of 3,600 seconds, some users can see the old address for up to an hour.",
       "bridge": {
         "kind": "worked-example",
-        "title": "The CDN moves",
-        "md": [
-          "Day 1: `stubwhistle.cdnprovider.example A 192.0.2.44`. Day 30: the CDN changes it to `192.0.2.80`.",
-          "With `static.stubwhistle.example CNAME stubwhistle.cdnprovider.example`, fans get `192.0.2.80` without Stubwhistle doing anything. With `static.stubwhistle.example A 192.0.2.44`, fans keep hitting the old address until Stubwhistle notices and edits it."
-        ],
+        "title": "Counting the stale window",
+        "md": "A resolver fetched a record with TTL 300 s at 10:00:00. The address changed at 10:02:00. The copy expires at 10:05:00, so this resolver hands out the old address for 180 more seconds.",
         "verify": {
-          "id": "q-br-cname-why",
-          "kind": "mcq",
-          "difficulty": 2,
-          "kcs": [
-            "kc-dns-records"
-          ],
-          "prompt_md": "Main benefit of `static.stubwhistle.example CNAME stubwhistle.cdnprovider.example`:",
-          "options": [
-            {
-              "id": "a",
-              "md": "The CDN can change its IP addresses without Stubwhistle editing its records",
-              "why_md": "Right. The CNAME follows the CDN's name, wherever it points.",
-              "correct": true
-            },
-            {
-              "id": "b",
-              "md": "It saves a lookup compared with an A record",
-              "why_md": "It costs one extra lookup, not one fewer.",
-              "correct": false
-            },
-            {
-              "id": "c",
-              "md": "It makes the content IPv6-only",
-              "why_md": "A CNAME says nothing about IPv4 or IPv6. That depends on the target name's A and AAAA records.",
-              "correct": false
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-ttl-zero",
-      "beat": "b-caching",
-      "question": "Why not set the TTL to 0 or 1 second so changes are instant?",
-      "match": [
-        "ttl zero",
-        "ttl 0",
-        "very low ttl",
-        "why not low ttl",
-        "1 second ttl"
-      ],
-      "answer_md": "A tiny TTL means caches are almost always empty, so nearly every new connection waits for a full lookup, and your authoritative servers get far more queries. TTL is a trade-off: short means faster changes and failover, long means fewer lookups and faster page loads.",
-      "deeper_md": "Many sites use minutes for records that may need to fail over, like Stubwhistle's 300 s, and longer TTLs for records that rarely change. Before a planned migration they lower the TTL temporarily.",
-      "bridge": {
-        "kind": "contrast",
-        "title": "TTL 300 vs TTL 60",
-        "md": [
-          "One busy resolver with fans querying constantly asks the authoritative server about once per TTL: every 300 s, or 12 times an hour, with TTL 300; every 60 s, or 60 times an hour, with TTL 60.",
-          "That is 60 / 12 = 5 times more queries, in exchange for a stale window 5 times shorter (under strict expiry)."
-        ],
-        "verify": {
-          "id": "q-br-ttl-trade",
-          "kind": "mcq",
+          "id": "q-br-ttl-change",
+          "kind": "numeric",
           "difficulty": 2,
           "kcs": [
             "kc-dns-caching"
           ],
-          "prompt_md": "Lowering a record's TTL from 300 to 60 mainly:",
-          "options": [
-            {
-              "id": "a",
-              "md": "Shortens the stale window but increases lookups to the authoritative server",
-              "why_md": "Right. That is the trade-off.",
-              "correct": true
-            },
-            {
-              "id": "b",
-              "md": "Makes every lookup faster",
-              "why_md": "Lookups that miss the cache are slower, and with a shorter TTL more lookups miss.",
-              "correct": false
-            },
-            {
-              "id": "c",
-              "md": "Has no effect on load",
-              "why_md": "Caches expire 5 times as often, so they ask about 5 times as often.",
-              "correct": false
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-flush",
-      "beat": "b-caching",
-      "question": "Can't Stubwhistle just clear everyone's DNS cache after a change?",
-      "match": [
-        "flush cache",
-        "clear cache",
-        "clear dns",
-        "force update",
-        "purge dns"
-      ],
-      "answer_md": "No. The caches sit in fans' browsers, fans' laptops and other organisations' resolvers, and Stubwhistle controls none of them. A user can flush their own cache, and some public resolvers let anyone request a refresh for one name, but you can't do that for everyone. That is why you plan TTLs ahead.",
-      "deeper_md": "The tools you control: the TTL you publish, the timing of the change, and keeping the old server running until old copies expire.",
-      "bridge": {
-        "kind": "zoom-in",
-        "title": "Whose cache is it?",
-        "md": [
-          "Fan's browser cache → the fan's machine. OS cache → the fan's machine. Resolver cache → the fan's internet provider or another resolver operator.",
-          "Stubwhistle owns only the authoritative servers, so it can change the source of truth and wait, nothing more."
-        ],
-        "verify": {
-          "id": "q-br-flush",
-          "kind": "mcq",
-          "difficulty": 1,
-          "kcs": [
-            "kc-dns-caching"
-          ],
-          "prompt_md": "Which lever does Stubwhistle control to make a future change reach users quickly?",
-          "options": [
-            {
-              "id": "a",
-              "md": "The TTL on its records",
-              "why_md": "Right. Lower it ahead of the change.",
-              "correct": true
-            },
-            {
-              "id": "b",
-              "md": "Every internet provider's resolver cache",
-              "why_md": "Those belong to other organisations.",
-              "correct": false
-            },
-            {
-              "id": "c",
-              "md": "Fans' browser caches",
-              "why_md": "Those live on fans' devices, which Stubwhistle doesn't control.",
-              "correct": false
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-different-answers",
-      "beat": "b-routing",
-      "question": "Isn't it wrong for the same name to return different IP addresses?",
-      "match": [
-        "different ip same name",
-        "different answers",
-        "is that allowed",
-        "same name different ip",
-        "inconsistent dns"
-      ],
-      "answer_md": "No, it is allowed and very common. A name just needs to lead to a server that can serve the site. Both `203.0.113.10` and `198.51.100.20` serve `www.stubwhistle.example`, so either answer is correct, and DNS picks the better one for each asker.",
-      "deeper_md": "It requires every region to serve the same site, so its data must be kept consistent across regions. That is a later topic. DNS only decides where users start.",
-      "bridge": {
-        "kind": "analogy",
-        "title": "One phone number, nearest branch",
-        "md": [
-          "A delivery chain has one phone number. Callers from the north reach the northern branch, callers from the south reach the southern one.",
-          "Both branches sell the same food. The number (the name) is the same; the branch (the IP address) depends on where you call from."
-        ],
-        "verify": {
-          "id": "q-br-diff-ans",
-          "kind": "mcq",
-          "difficulty": 1,
-          "kcs": [
-            "kc-dns-routing"
-          ],
-          "prompt_md": "Geolocation DNS returns `198.51.100.20` to Berlin and `203.0.113.10` to New York for `www.stubwhistle.example`. This is:",
-          "options": [
-            {
-              "id": "a",
-              "md": "Intended: both addresses serve the site, and each asker gets the nearer one",
-              "why_md": "Right. That is DNS-based routing.",
-              "correct": true
-            },
-            {
-              "id": "b",
-              "md": "A misconfiguration that must be fixed",
-              "why_md": "Returning different answers per asker is the whole point of the policy.",
-              "correct": false
-            },
-            {
-              "id": "c",
-              "md": "A sign that one region is down",
-              "why_md": "Both regions are up. They are simply chosen by location.",
-              "correct": false
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-dns-vs-lb",
-      "beat": "b-routing",
-      "question": "Is DNS routing the same as a load balancer?",
-      "match": [
-        "load balancer",
-        "same as load balancing",
-        "dns vs load balancer",
-        "per request",
-        "balance traffic"
-      ],
-      "answer_md": "No. DNS routing chooses an address once per lookup, and that choice is then cached for up to a TTL and reused for many requests. So it is coarse: a good way to pick a region. A load balancer, coming in a later unit, sits in front of servers and chooses a server for every connection or request, so it reacts in seconds.",
-      "deeper_md": "Real designs use both. DNS picks the region, then a load balancer or proxy in that region spreads requests across its app servers. Stubwhistle's edge proxy in each region plays that front-door role.",
-      "bridge": {
-        "kind": "contrast",
-        "title": "Per lookup vs per request",
-        "md": [
-          "DNS: 1 answer → cached 300 s → maybe hundreds of requests from that resolver's users all go to the same region.",
-          "Load balancer: every request is sent to a server chosen at that moment, so traffic can move away from a failed server right away."
-        ],
-        "verify": {
-          "id": "q-br-dns-lb",
-          "kind": "mcq",
-          "difficulty": 2,
-          "kcs": [
-            "kc-dns-routing"
-          ],
-          "prompt_md": "Why is DNS routing considered coarse-grained?",
-          "options": [
-            {
-              "id": "a",
-              "md": "Its choice is cached and reused for many requests until the TTL expires",
-              "why_md": "Right. It decides per lookup, not per request.",
-              "correct": true
-            },
-            {
-              "id": "b",
-              "md": "It can only return IPv4 addresses",
-              "why_md": "DNS can return AAAA records for IPv6 too.",
-              "correct": false
-            },
-            {
-              "id": "c",
-              "md": "It always picks a region at random",
-              "why_md": "Weighted, latency-based and geolocation policies all choose deliberately.",
-              "correct": false
-            }
-          ]
+          "prompt_md": "A resolver fetched a record with TTL 600 s at 09:00:00. The address changed at 09:04:00. For how many seconds after the change can this resolver still hand out the old address?",
+          "answer": {
+            "value": 360,
+            "tolerance": 0,
+            "unit": "s"
+          }
         }
       }
     }
   ],
   "depth_threads": [
     {
+      "id": "dt-recursive-iterative",
+      "kind": "mechanism",
+      "title": "Recursive vs iterative DNS queries",
+      "level": 2,
+      "status": "stub"
+    },
+    {
       "id": "dt-anycast-roots",
       "kind": "mechanism",
-      "title": "How 13 root server names are served by hundreds of machines (anycast)",
+      "title": "How 13 root server names are served by many machines (anycast)",
       "level": 2,
       "status": "stub"
     },
     {
-      "id": "dt-ecs",
+      "id": "dt-serve-stale",
       "kind": "edge",
-      "title": "When the resolver is far from the user: client subnet hints and their privacy cost",
+      "title": "Serve-stale: resolvers that keep expired answers when the authoritative server is down",
       "level": 3,
-      "status": "stub"
-    },
-    {
-      "id": "dt-cname-apex",
-      "kind": "edge",
-      "title": "Why a CNAME can't sit at the bare domain (stubwhistle.example) and how providers work around it",
-      "level": 2,
       "status": "stub"
     }
   ],
   "schema": "adhy.topic/2",
   "id": "sd-dns",
   "version": 1,
-  "title": "DNS: resolving names and routing users",
-  "size": "big",
-  "est_min": 38,
+  "title": "DNS: how a name becomes an address",
+  "size": "standard",
+  "est_min": 8,
   "kcs": [
     {
       "id": "kc-dns-resolution",
@@ -1472,19 +328,9 @@
       "statement": "To resolve a domain name, a DNS resolver queries a root server, then the TLD server (e.g. for .com), then the domain's authoritative server, which returns the IP address."
     },
     {
-      "id": "kc-dns-records",
-      "version": 1,
-      "statement": "An A record maps a name to an IPv4 address, AAAA to an IPv6 address, CNAME aliases one name to another name, and NS names the domain's authoritative servers."
-    },
-    {
       "id": "kc-dns-caching",
       "version": 1,
       "statement": "DNS answers are cached by browsers, operating systems and resolvers for the record's time-to-live, so a changed record reaches users only after cached copies expire."
-    },
-    {
-      "id": "kc-dns-routing",
-      "version": 1,
-      "statement": "An authoritative DNS server can return different IP addresses per query (weighted round robin, latency-based or geolocation-based) to spread users across servers or send them to the nearest region."
     }
   ],
   "mode_hint": "quiz",
@@ -1499,24 +345,20 @@
     "dns",
     "dns resolver",
     "authoritative dns server",
-    "dns record",
-    "dns caching",
-    "dns-based routing"
+    "dns caching"
   ],
   "uses": [
     "ip address",
-    "ipv4",
-    "ipv6",
     "client",
     "server"
   ],
   "problem_ideas": [
     "Order the servers queried for a cold lookup of shop.example.com.",
-    "You migrate servers and change the A record, but users hit the old IP for an hour: what was the record's TTL likely to be, and what should you have done beforehand?",
-    "Which record type points www.example.com to example.cdnprovider.net?",
-    "Design DNS for an app with servers in us-east and eu-west so European users go to eu-west.",
-    "With weighted round robin at 3:1 over two regions, what fraction of 10,000 lookups go to each?",
-    "A region goes down but clients keep resolving to it for minutes: explain why, and why a low TTL helps."
+    "Which server returns the final IP address in a cold lookup, and what do the others return?",
+    "Count every query for two lookups in the same domain when the resolver keeps referrals.",
+    "A resolver cached a record with TTL 120 s at 14:20:00 and the address changed at 14:21:00: how long can it still hand out the old address?",
+    "You migrate servers and change the A record, but users hit the old IP for an hour: what was the TTL likely to be, and what should you have done beforehand?",
+    "A laptop gets a cached answer from its resolver 200 s into a 300 s TTL: how long may the laptop keep it?"
   ],
   "sources": [
     {
@@ -1525,31 +367,18 @@
     },
     {
       "source": "karan-sd",
-      "entry": "record-types/record-types"
-    },
-    {
-      "source": "karan-sd",
       "entry": "dns-caching/dns-caching"
-    },
-    {
-      "source": "sd-primer",
-      "entry": "domain-name-system/latency-based"
-    },
-    {
-      "source": "sd-primer",
-      "entry": "domain-name-system/geolocation-based"
     }
   ],
   "mode": "quiz",
   "exit_ticket": [
     "sd-dns/exit-1",
-    "sd-dns/exit-2",
     "sd-dns/exit-3",
-    "sd-dns/exit-4"
+    "sd-dns/exit-5"
   ],
   "status": "stocked",
   "provenance": {
     "origin": "generated",
-    "job": "lesson-sd-dns-r3"
+    "job": "reauthor-sd-u0"
   }
 }

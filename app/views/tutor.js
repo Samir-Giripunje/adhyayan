@@ -4,6 +4,7 @@ import { validators } from '../content.js';
 import { LAYER_META } from '../core/rules.js';
 import { matchDoubt, buildContext } from '../core/doubt.js';
 import { evidenceState } from '../core/evidence.js';
+import { mainEnd } from '../core/lesson.js';
 import { PROVIDERS, buildPacket, recentMistakes, isolationViolation, tutorStatus, tutorSetting, effortsOf, splitDiagrams } from '../core/tutor.js';
 import { useTutorBridge, refreshTutor, streamTutor, requestPatch, getBridge, liveOf } from '../tutor-client.js';
 import { TutorChip, resetLabel } from './tutor-settings.js';
@@ -160,7 +161,7 @@ export function blockAnchor(block, content) {
   const a = atlasBeat(content, { topic: block.anchor.topic, beat: block.anchor.beat });
   if (!a) return null;
   const blocks = a.beat.blocks;
-  const i = block.anchor.after_block >= 0 && block.anchor.after_block < blocks.length ? block.anchor.after_block : blocks.length - 1;
+  const i = block.anchor.after_block >= 0 && block.anchor.after_block < blocks.length ? block.anchor.after_block : mainEnd(a.beat);
   return { topic: a.topic.id, block: blocks[i].id };
 }
 

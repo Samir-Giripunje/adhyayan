@@ -19,7 +19,7 @@ Return one JSON object (the job schema). Use any item ids you like (`s1`, `x7`�
 | `transfer` | `{ items, held_out? }` | The Retained contract in new contexts |
 | `probe` | `{ pools: [{ topic, items: [2 items] }] }` | Placement: exactly 2 L2 items per listed topic |
 | `forge`, `restock` | `{ items }` | Extra practice: every item at one of `request.levels` (the learner's target rungs) and of `request.kinds` when given, unlike existing stock |
-| `patch` | `{ items }` | Revise each disputed item (same `id`): fix the key or the stem so exactly one answer is defensible |
+| `patch` | `{ items }` | Revise each listed item (same `id`) as its note asks: fix the key or the stem so exactly one answer is defensible, or rewrite its context (for example, remove a running example) while keeping the kind, level, KCs, family and key |
 | `lab` | `{ exercises }` | The unit Lab (see below) |
 
 ## Quotas (§7.6, §8.2)

@@ -533,6 +533,42 @@ Easy topics had been made hard: lessons opened with a story ("A fan in Berlin ty
 
 Tests: `lesson.test.js` +4 (the exemplar passes and derives its skeleton; each lint fails on a crafted lesson; v2 merge and reading-order text; bench items refused outside a case study), `worker.test.js` +1 (an old-format lesson is rejected through the real worker and fake CLI; an answer the novice cannot restate goes back to the author), `lint.test.js` +1 (v2 minutes). The fake CLI now returns answer-first lessons, so the step-10 walk runs the new contract end to end.
 
+## Re-author System design unit 1 (DESIGN_V2 step 8, part 2)
+
+Every unit-1 lesson is now answer-first, in plain words, 6–10 minutes, with its depth behind Go deeper. DNS is split in three. All eight topics passed the Codex critic and the novice simulation, so the unit is `stocked` and no gap banner remains (the three old gaps, `sd-client-server`, `sd-tcp-udp` and `sd-http`, included).
+
+| Topic | Before: words · min | After: words · min | Critic reviews to clean |
+|---|---|---|---|
+| Client-server | 2,516 · 20 | 542 · 8 | 6 (reopened three times) |
+| IP addresses | 2,512 · 15 | 564 · 8 | 5 (reopened twice) |
+| TCP vs UDP | 3,573 · 28 | 561 · 10 | 3 |
+| DNS (was one big topic) | 4,160 · 38 | 604 · 8 | 3 |
+| DNS records (new) | — | 377 · 6 | 2 |
+| DNS routing (new) | — | 395 · 6 | 4 (reopened once) |
+| HTTP | 3,781 · 28 | 589 · 10 | 3 |
+| HTTPS and TLS | 3,696 · 25 | 592 · 10 | 3 |
+| **Unit 1** | **20,238 · 154** | **4,224 · 66** | |
+
+Words count everything a learner can read, Go deeper and the check's reasons included (old lessons: `lessonText`, new: `lessonWords`). Minutes are `est_min` (lesson plus exit ticket); reading alone is 4–6 minutes per lesson.
+
+**Lessons.** Written by hand to the new contract, each from one real example checked against live sources rather than a story: `dig` on `wikipedia.org` (A `103.102.166.224`, TTL 180 s, `www` CNAME `dyna.wikimedia.org`, NS `ns0–2.wikimedia.org`), `dig +trace` (root → `.org` → `ns2.wikimedia.org`), the GeoDNS answers by client subnet (`185.15.59.224` = esams for a UK network, `103.102.166.224` = eqsin for an Australian one, confirmed by reverse DNS), `curl` on `en.wikipedia.org` (200, 404, and 301 from plain `http://`), and its TLS certificate (`*.wikipedia.org`, Let's Encrypt, TLS 1.3, AES-128-GCM). The step-11 critic corrections are kept: IPv6 designed in anticipation of exhaustion, documentation ranges not routed, idempotence as the same intended effect, PUT alone not preventing a double charge, 429 saying nothing about server health, TCP giving up on a dead network, routers working at layer 3 only, server counts rounded up, two-tier risks stated with their conditions.
+
+**DNS split.** `sd-dns` (resolution and caching, standard), `sd-dns-records` (micro) and `sd-dns-routing` (micro), in the architect's `sd-p1` and recompiled (`adhy compile` reproduces `course.json`). The `serves o4` link moved to the topics that serve it (routing: sending users to a region; records: a CNAME to the CDN edge), so all three stay **must** and `sd-dns` is must by requires-closure; the route is 92 topics. The unit file follows the compiler: 8 topics, `halfway_after` 3 (5 route topics), the concept map and capstone `uses` updated, `case_study: false` (the Stubwhistle bench stays for the capstone, Lab and Field cases). 22 DNS items moved by KC with new ids and families (sealed forms intact per topic); 12 new items written to fill the quotas; `sd-dns/placement-2` (records) dropped and `placement-3` (resolution) added. The critic's step-3 diff `f1` targeted the old combined topic and is now a no-op (`adhy diffs` regenerated; `author-fixes.json` restored after `adhy diffs` dropped the Referee's KC fixes). Unit-1 minutes fell from 154 to 66; the forecast was re-run: 31.29 weeks at 90 min (was 30.43; the weekly topic ceiling binds, and the route has two more topics).
+
+**Items.** 37 practice and exit items named Stubwhistle; the Referee's patch path rewrote their contexts (setter, 4 jobs), G2 re-derived every number and the G3 blind solver agreed with all 37. All 12 new DNS items, and every item whose stem or options changed during critic fixes (17 more), went through G3: 0 disagreements. Deterministic gates (schema, refs, G1 quotas and lesson checks, G2, G5, running-example) pass on all eight topics.
+
+**Critic pass.** Codex `gpt-6.1-sol` through the existing `review` job and Referee, bounded to the eight topics, with the novice simulation (Claude) before each round. Its repair jobs were set aside and each finding was fixed by hand, then reviewed again: round 1, 17 blocking findings on all 8; round 2, 10 on 7 (`sd-dns-records` clean); round 3, `sd-dns`, `sd-tcp-udp`, `sd-http` and `sd-https-tls` clean, 3 topics left with one finding each. Those three were reopened (logged in `verify.json`, as in step 11); each further round found one new, narrower issue, and all three passed after one to three more single fixes. Typical findings: an item testing something only a later topic teaches (ClientHello, Content-Length, layer-2 frames: taught now), an over-absolute sentence ("the worst case is one TTL", "a layer-4 device sees only addresses and ports", now fixed in the KC too as `kc-osi-l4-l7` v2), and stems that did not rule out a second defensible answer. One finding was a pipeline bug: `reviewInputs` never sent an item's `code`, so the critic judged a predict-the-output item without its program; it sends `code` now.
+
+**Tokens** (`courses/system-design/runs/reauthor-u0.json`, 62 calls): Claude 235k in / 75k out (4 patch jobs, 10 blind solves, 19 novice runs); Codex 1.13M in / 29k out (29 reviews). 35 minutes of call time. Lessons and new items were written in this session, not by the worker.
+
+**Found on the way.**
+- The lesson Markdown turned backtick pairs into inline code before parsing, so fenced blocks (the text diagrams) rendered as stray backticks. `mdToHtml` now leaves fenced blocks to `marked`; `.md pre` is styled and scrolls inside its box.
+- v2 sections carry their derived block ids, so a tutor bridge lands after the right section; a bridge with no focus goes after the quick check, never inside Go deeper.
+- Next offered a planned practice set as soon as *one* of its topics had been read, and practice-start bounced back to Next when it could not build the set: the step-11 walk looped on day 1 (DNS read, DNS records not yet). A set is now ready only when every topic in it has been read.
+- The stage-1 placement probe moved from `sd-dns`/`sd-ip-addresses` to `sd-rest`/`sd-http` (two more must topics shift the median). Their 2-item pools do not exist yet, so placement skips stage 1 until the next worker run with the `probe` scope generates them.
+
+Screenshots: `ux-review/v2/12-lesson-dns-v2.png`, `13-lesson-http-v2.png` (light, 1440 px). Tests: `reauthor.test.js` (+3: every unit-1 lesson passes the contract at 5–12 min; no Stubwhistle in lessons or items; the DNS split's KCs, items, route, halfway point and concept map agree), plus updates where tests read the old DNS lesson (`lesson`, `tutor`, smoke `tutor`), the critic diffs (`diffs`), the probe set (`placement`) and the half-practiced unit (`stockplan`).
+
 ## Notes for the pace phase and step 12 (written at step 11)
 
 - **The planner, admission, evidence and FSRS modules are unchanged in steps 10–11.** The generator touches only `assemble`'s inputs: practice pools are filtered by quarantine in the view layer (`servableItems`), so the sim gate's inputs are unchanged. Re-run the gate after the pace phase, as before.

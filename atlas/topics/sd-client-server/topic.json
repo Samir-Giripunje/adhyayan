@@ -2,582 +2,98 @@
   "parts": [
     {
       "id": "p1",
-      "title": "Who asks, who answers, and where the work lives",
+      "title": "Client-server and three-tier architecture",
       "beats": [
         {
-          "id": "b-client-server",
-          "title": "Clients ask, servers answer",
+          "id": "b-lesson",
+          "title": "Client-server and three-tier architecture",
           "kcs": [
-            "kc-client-server-roles"
+            "kc-client-server-roles",
+            "kc-three-tier"
           ],
-          "est_minutes": 8,
+          "est_minutes": 5,
           "blocks": [
             {
               "id": "blk-sd-client-server-01",
               "block": {
                 "type": "prose",
-                "md": [
-                  "**Why care.** Stubwhistle sells concert tickets at www.stubwhistle.example to about 2 million people a day. When a big show goes on sale, fans' browsers and phones send up to **3,000 requests per second**. Something has to wait for all those requests and answer each one. How work is split between \"the fan's device\" and \"Stubwhistle's computers\" is the first decision in any system design."
-                ]
+                "md": "**Client-server** is the pattern behind most apps: a **client**, such as your phone app, sends a request; a **server**, a program that waits for requests, does the work and sends back a response. Many clients share one server."
               }
             },
             {
               "id": "blk-sd-client-server-02",
               "block": {
-                "type": "predict",
-                "question": {
-                  "id": "q-predict-who-starts",
-                  "kind": "mcq",
-                  "difficulty": 1,
-                  "kcs": [
-                    "kc-client-server-roles"
-                  ],
-                  "prompt_md": "A fan opens the Stubwhistle page for event 42. Before you read on, guess: who sends the first message?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "The fan's browser asks Stubwhistle's computers for the page",
-                      "correct": true,
-                      "why_md": "Right. Stubwhistle's computers don't know this fan wants this page until the browser asks. The side that sends the request is the client."
-                    },
-                    {
-                      "id": "b",
-                      "md": "Stubwhistle's computers notice the fan and send the page",
-                      "correct": false,
-                      "why_md": "Stubwhistle's computers can't know that this fan wants this page until the browser asks for it. For a page load, the browser sends the request first and Stubwhistle answers."
-                    },
-                    {
-                      "id": "c",
-                      "md": "Both start at the same moment",
-                      "correct": false,
-                      "why_md": "In a request-response exchange one side speaks first: the side that wants something sends the request. Here that is the fan's browser."
-                    }
-                  ]
-                }
+                "type": "prose",
+                "md": "When you search for a video on YouTube, the YouTube app on your phone is the client. It sends your search words to YouTube's servers. The servers look up matching videos in a database and send back the list, which the app shows you. Millions of phones send searches to the same servers."
               }
             },
             {
               "id": "blk-sd-client-server-03",
               "block": {
                 "type": "prose",
-                "md": [
-                  "**The idea.** A **request** is a message that asks for something (\"send me the page for event 42\"). A **response** is the message that answers it. A request plus its response is one **request-response exchange**.",
-                  "A **client** is the program that *sends* the request in an exchange. The fan's web browser and the Stubwhistle phone app are clients.",
-                  "A **server** is a program that *waits* for requests, does the work each one needs, and sends back a response. People also call the machine that runs such a program a server. Stubwhistle's app servers are servers.",
-                  "Putting these two roles together gives **client-server architecture**: in the request-response exchanges shown in this lesson, the client sends a request and the server answers it. One server answers **many** clients, so they all share its processor, memory and data. That sharing is the point: Stubwhistle keeps one copy of the seat list, not one per fan.",
-                  "Request-response is not the only thing a server can do. Once a client has opened a connection to a server and kept it open, the server can also send messages over it, such as a \"seats just opened\" notification, without a new request for each message. You'll see how in later topics; this lesson sticks to request-response exchanges.",
-                  "You'll also learn the exact format of these messages (HTTP) in a later topic. For now, \"request\" and \"response\" are enough."
-                ]
+                "md": "**Roles, not machines.** In each exchange, the side that asks is the client and the side that answers is the server. A server can be a client in another exchange: when it asks the database for rows, it is the client.\n\n**Three tiers.** Most web apps split the work into three layers, called **tiers**:\n\n1. **Presentation tier**: what the user sees, the browser or phone app.\n2. **Application tier**: servers that run the **business logic**, the app's rules (\"a private video is shown only to its owner\").\n3. **Data tier**: the **database**, the program that stores the app's data.\n\nOnly the application tier talks to the database. So each tier can change or grow on its own: add app servers when the rules are the bottleneck, or reorganise the database without shipping a new phone app.\n\n```text\nbrowser / app ──request──► app servers ──query──► database\n(presentation)  ◄─response─ (application) ◄─rows──  (data)\n```"
               }
             },
             {
               "id": "blk-sd-client-server-04",
               "block": {
-                "type": "callout",
-                "kind": "analogy",
-                "title": "A restaurant counter",
-                "md": "Customers (clients) walk up and order; the cook behind the counter (server) waits, cooks and hands over the food (response). For an ordinary order, the customer speaks first, and one cook serves many customers."
+                "type": "check",
+                "question": {
+                  "id": "q-cs-who-is-client",
+                  "kind": "mcq",
+                  "difficulty": 1,
+                  "kcs": [
+                    "kc-client-server-roles"
+                  ],
+                  "prompt_md": "An app server sends a query to the database and waits for the rows. In **this** exchange, what is the app server?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "md": "The client",
+                      "correct": true,
+                      "why_md": "Right. It asks and waits for an answer, so here it is the client."
+                    },
+                    {
+                      "id": "b",
+                      "md": "The server",
+                      "why_md": "It is a server for phones, but in this exchange the database answers.",
+                      "misconception": "mc-server-never-client"
+                    },
+                    {
+                      "id": "c",
+                      "md": "Neither: servers can't send queries",
+                      "why_md": "Client and server are roles in one exchange, and a server often asks other servers.",
+                      "misconception": "mc-server-never-client"
+                    }
+                  ]
+                }
               }
             },
             {
               "id": "blk-sd-client-server-05",
               "block": {
-                "type": "worked_example",
-                "title": "Trace one page load, then share the load",
-                "problem_md": "A fan opens the page for event 42. Trace who acts as client and who acts as server at each step. Then, at the 3,000 requests-per-second peak, Stubwhistle has 4 app servers in each of its 2 regions. If the requests were split evenly, how many per second would each app server handle?",
-                "steps": [
-                  {
-                    "md": "The browser sends the request \"page for event 42\". **Browser = client.**",
-                    "why_md": "It sends the request in this exchange."
-                  },
-                  {
-                    "md": "An app server that was waiting receives it. **App server = server.**",
-                    "why_md": "It did nothing for this page until the request arrived."
-                  },
-                  {
-                    "md": "To build the page, the app server needs the number of seats left, which is stored in Stubwhistle's database. It sends the database a question. In this exchange **app server = client, database = server**.",
-                    "why_md": "Roles belong to one exchange, not to a machine. Whoever sends the request is the client of that exchange."
-                  },
-                  {
-                    "md": "The database answers; the app server builds the page and sends the response back to the browser.",
-                    "why_md": "Every request gets its response from the side that was asked."
-                  },
-                  {
-                    "md": "Later the fan clicks **Buy**. The app server asks an outside payment provider to charge the card: once again the app server is the **client** and the payment provider is the **server**."
-                  },
-                  {
-                    "md": "Load sharing: number of app servers = 4 × 2 = **8**. Requests per server = 3,000 ÷ 8 = **375 per second**.",
-                    "why_md": "Many clients share a small pool of servers; that's why you count servers, not fans."
-                  }
-                ],
-                "answer_md": "Browser → app server: browser is the client. App server → database and app server → payment provider: the app server is the client. With an even split, each of the 8 app servers handles 3,000 ÷ 8 = 375 requests per second."
+                "type": "callout",
+                "kind": "tip",
+                "title": "Sizing the application tier",
+                "md": "Servers needed = peak requests per second ÷ requests per second one server handles, **rounded up**. At 3,001 requests per second and 500 per server, 3,001 ÷ 500 = 6.002, so you need 7 servers, not 6. Add servers to the tier that is actually the bottleneck: more database machines won't help if the app servers are the ones at 100%."
               }
             },
             {
               "id": "blk-sd-client-server-06",
               "block": {
-                "type": "visual",
-                "id": "v-request-flow",
-                "widget": "flow",
-                "title": "One request, step by step",
-                "goal_md": "Walk the page-load trace and notice where the app server switches from server to client.",
-                "alt": "A six-step flow: the browser sends a request, the app server receives it, the app server queries the database, the database replies, the app server sends the page back, and the browser shows it.",
-                "params": {
-                  "steps": [
-                    {
-                      "label": "Browser sends request",
-                      "detail_md": "Client: the browser sends the request."
-                    },
-                    {
-                      "label": "App server receives it",
-                      "detail_md": "Server: it was waiting for this request."
-                    },
-                    {
-                      "label": "App server queries the database",
-                      "detail_md": "Now the app server is the **client** and the database is the **server**."
-                    },
-                    {
-                      "label": "Database replies with seats left",
-                      "detail_md": "The database answers the app server's question."
-                    },
-                    {
-                      "label": "App server sends the page",
-                      "detail_md": "The response to the browser's original request."
-                    },
-                    {
-                      "label": "Browser shows the page",
-                      "detail_md": "Exchange complete. The next click sends a new request."
-                    }
-                  ]
-                },
-                "tasks": [
-                  {
-                    "id": "t1",
-                    "prompt": "Step to the moment the app server becomes a client.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "step",
-                          "op": "==",
-                          "value": 2
-                        }
-                      ]
-                    },
-                    "aha_md": "Same machine, new role. Client and server are roles in one exchange, not labels painted on a machine."
-                  },
-                  {
-                    "id": "t2",
-                    "prompt": "Walk to the last step.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "step",
-                          "op": "==",
-                          "value": 5
-                        }
-                      ]
-                    },
-                    "aha_md": "Every arrow toward the browser was an answer. The browser's request set this whole page load in motion."
-                  }
-                ]
+                "type": "callout",
+                "kind": "tip",
+                "title": "Why not let the app query the database directly?",
+                "md": "That is a two-tier design, and it brings risks the third tier removes. If every installed app embeds the same database login, someone can extract it. If the rules are enforced only in the installed app, a modified app can skip them, and changing a rule means shipping a new version. And installed apps whose queries name a table would need updating if it were renamed, unless the database kept the old name working, for example through a view. Individual logins and rules enforced in the database can reduce some of these risks."
               }
             },
             {
               "id": "blk-sd-client-server-07",
               "block": {
                 "type": "callout",
-                "kind": "misconception",
-                "title": "\"A server is never a client\"",
-                "md": "Client and server describe who **asks** and who **answers** in a single exchange. Stubwhistle's app server is a server to the browser and a client to the database and to the payment provider, all while handling one purchase.",
-                "misconception": "mc-server-never-client"
-              }
-            },
-            {
-              "id": "blk-sd-client-server-08",
-              "block": {
-                "type": "check",
-                "question": {
-                  "id": "q-roles-payment",
-                  "kind": "mcq",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-client-server-roles"
-                  ],
-                  "prompt_md": "During checkout, a Stubwhistle app server sends \"charge 2 tickets to this card\" to an external payment provider and waits for the result. In **this** exchange, what is the app server?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "The client",
-                      "correct": true,
-                      "why_md": "Right. It sends the request, so it is the client here, even though it is a server to the browser."
-                    },
-                    {
-                      "id": "b",
-                      "md": "The server, because it is called an app server",
-                      "correct": false,
-                      "why_md": "The name describes its main job, but roles are decided per exchange. Here it asks, so it is the client.",
-                      "misconception": "mc-server-never-client"
-                    },
-                    {
-                      "id": "c",
-                      "md": "Neither: servers can't send requests",
-                      "correct": false,
-                      "why_md": "Servers send requests all the time when they need another system's help. Any program that sends a request is acting as the client in that exchange.",
-                      "misconception": "mc-server-never-client"
-                    }
-                  ]
-                }
-              }
-            },
-            {
-              "id": "blk-sd-client-server-09",
-              "block": {
-                "type": "check",
-                "question": {
-                  "id": "q-p2p-vs-email",
-                  "kind": "mcq",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-client-server-roles"
-                  ],
-                  "prompt_md": "Which app follows client-server architecture?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "Web email: your browser asks the mail provider's servers for your inbox",
-                      "correct": true,
-                      "why_md": "Right. Your browser sends the requests, and the provider's servers wait, answer and are shared by millions of users."
-                    },
-                    {
-                      "id": "b",
-                      "md": "A peer-to-peer file-sharing app where each user's computer downloads pieces from other users and also sends pieces to them",
-                      "correct": false,
-                      "why_md": "There, every peer both asks and answers, and the file pieces don't come from one central server that all users share. That is the peer-to-peer pattern, not client-server."
-                    },
-                    {
-                      "id": "c",
-                      "md": "Both are client-server in the same way",
-                      "correct": false,
-                      "why_md": "In the file-sharing app each user's computer plays both roles, and no central server holds the files for everyone. Client-server means separate requesting clients and a shared server."
-                    }
-                  ]
-                }
-              }
-            }
-          ]
-        },
-        {
-          "id": "b-three-tier",
-          "title": "Three tiers: screen, rules, data",
-          "kcs": [
-            "kc-three-tier"
-          ],
-          "est_minutes": 9,
-          "blocks": [
-            {
-              "id": "blk-sd-client-server-10",
-              "block": {
-                "type": "prose",
-                "md": [
-                  "**Why care.** When a show goes on sale, Stubwhistle's checkout code may struggle to keep up. You want to fix that by adding machines **only where the work is**, without rewriting the phone app or moving the database. That is much easier if the system is split into parts that meet at clear boundaries, so most changes stay inside one part."
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-client-server-11",
-              "block": {
-                "type": "predict",
-                "question": {
-                  "id": "q-predict-split",
-                  "kind": "mcq",
-                  "difficulty": 1,
-                  "kcs": [
-                    "kc-three-tier"
-                  ],
-                  "prompt_md": "Guess: the rule \"a fan may buy at most 4 tickets per show\" should be checked where?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "On Stubwhistle's own servers, between the app and the stored data",
-                      "correct": true,
-                      "why_md": "Right. Code on Stubwhistle's servers can't be edited by fans, and one copy of the rule applies to every phone and browser."
-                    },
-                    {
-                      "id": "b",
-                      "md": "Only inside the phone app and the web page",
-                      "correct": false,
-                      "why_md": "The fan's device is under the fan's control. A modified app could skip the check, and you'd have to update every app to change the rule."
-                    },
-                    {
-                      "id": "c",
-                      "md": "Nowhere: the database will just store whatever arrives",
-                      "correct": false,
-                      "why_md": "Something has to enforce the rule before an order is saved. Databases can check some rules themselves, but if nobody sets that up, a 5-ticket order would be stored like any other. In the design this lesson builds, Stubwhistle checks rules in code on its own servers."
-                    }
-                  ]
-                }
-              }
-            },
-            {
-              "id": "blk-sd-client-server-12",
-              "block": {
-                "type": "prose",
-                "md": [
-                  "**The idea.** A **database** is a server program that stores data on disk and answers questions about it. A question sent to it is a **database query**, usually written in SQL, a language for asking databases for data. Stubwhistle uses a PostgreSQL database.",
-                  "**Business logic** means the product's rules: \"a seat can't be sold twice\", \"at most 4 tickets per fan\", \"charge the card before confirming the order\".",
-                  "A **three-tier architecture** splits the system into three layers, called **tiers**:",
-                  "1. The **presentation tier**: what the user sees and touches. For Stubwhistle: the browser and the mobile app.\n2. The **application tier**: the servers that run the business logic. For Stubwhistle: 4 app servers per region.\n3. The **data tier**: the database that stores the data. For Stubwhistle: one PostgreSQL database.",
-                  "Each tier talks only to its neighbour: the presentation tier sends requests to the application tier, and the application tier sends queries to the data tier. The presentation tier never queries the database directly. The place where two neighbouring tiers meet (the requests one sends and the other understands) is called their **interface**.",
-                  "Separating tiers lets you change or scale a tier independently **when its interfaces remain compatible** (the same requests and queries still work) **and the other tiers have enough capacity** for any extra traffic. Changes to a shared interface, such as a table name the app servers query, can require changes in the neighbouring tier."
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-client-server-13",
-              "block": {
-                "type": "code",
-                "lang": "sql",
-                "code": "SELECT seats_left FROM events WHERE id = 42;",
-                "caption_md": "A database query the **application tier** sends to the **data tier**: \"how many seats are left for event 42?\" (`events` is the name of the **table**, the database's list of events.) The browser never sends this; it asks the app server for the page instead."
-              }
-            },
-            {
-              "id": "blk-sd-client-server-14",
-              "block": {
-                "type": "callout",
-                "kind": "warning",
-                "title": "When a change crosses a boundary",
-                "md": "Suppose Stubwhistle renames the database table `events` to `shows`. The query above now fails, so the **application tier** must change too: its query becomes `SELECT seats_left FROM shows WHERE id = 42;`. The table name is part of the interface between the application and data tiers. The **presentation tier** still needs no change, because the phone app never sent SQL; it keeps asking the app server for \"the page for event 42\", and that interface stayed the same."
-              }
-            },
-            {
-              "id": "blk-sd-client-server-15",
-              "block": {
-                "type": "compare",
-                "title": "Stubwhistle's three tiers",
-                "columns": [
-                  "Tier",
-                  "Stubwhistle component",
-                  "Job",
-                  "Add machines when…"
-                ],
-                "rows": [
-                  [
-                    "Presentation",
-                    "Browser, mobile app",
-                    "Show pages, collect clicks, send requests",
-                    "Never: each fan brings their own device"
-                  ],
-                  [
-                    "Application",
-                    "4 app servers per region",
-                    "Run business logic, build responses, query the database",
-                    "Logic such as checkout uses too much processor time"
-                  ],
-                  [
-                    "Data",
-                    "PostgreSQL database",
-                    "Store and return data",
-                    "Storing or answering queries is the bottleneck (a later topic)"
-                  ]
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-client-server-16",
-              "block": {
-                "type": "worked_example",
-                "title": "Checkout is too slow: which tier grows?",
-                "problem_md": "Assume (a made-up figure for this exercise) that one app server can run checkout logic for **500 requests per second**. Imagine one region has to take the whole 3,000 requests-per-second peak, with its 4 app servers. Checkout logic is maxing out the app servers' processors. Which tier do you scale, and by how many machines?",
-                "steps": [
-                  {
-                    "md": "Find the tier doing the slow work. Checkout logic is business logic, so it runs in the **application tier**.",
-                    "why_md": "Processor-heavy rules run on app servers, not in the browser and not in the database."
-                  },
-                  {
-                    "md": "Capacity now: 4 × 500 = **2,000** requests per second, below the 3,000 needed.",
-                    "why_md": "Compare capacity with demand before adding anything."
-                  },
-                  {
-                    "md": "Servers needed: 3,000 ÷ 500 = **6**. Servers to add: 6 − 4 = **2**.",
-                    "why_md": "Divide the load by what one server handles."
-                  },
-                  {
-                    "md": "The new app servers send the same requests and queries as the old ones, so the interfaces stay compatible. The presentation tier doesn't change: fans keep the same app. The data tier doesn't move, but it now receives queries from 6 app servers instead of 4, so check it has enough capacity for that.",
-                    "why_md": "Independent scaling works here because the interfaces are unchanged and the neighbouring tiers can absorb the traffic."
-                  }
-                ],
-                "answer_md": "Add **2 app servers** to the application tier (6 × 500 = 3,000 requests per second). The browser, the app and the database stay as they are, provided the database can handle queries from 6 app servers."
-              }
-            },
-            {
-              "id": "blk-sd-client-server-17",
-              "block": {
-                "type": "visual",
-                "id": "v-app-tier-calc",
-                "widget": "calc",
-                "title": "How many app servers?",
-                "goal_md": "Feel how the number of application-tier machines follows the load and the per-server capacity, while the other tiers stay put.",
-                "alt": "A calculator with two inputs, peak requests per second and requests one app server can handle, and one output, the number of app servers needed.",
-                "params": {
-                  "inputs": [
-                    {
-                      "name": "peak",
-                      "label": "Peak requests per second",
-                      "value": 3000,
-                      "step": 500,
-                      "min": 500,
-                      "max": 12000
-                    },
-                    {
-                      "name": "per_server",
-                      "label": "Requests per second one app server handles",
-                      "value": 500,
-                      "step": 50,
-                      "min": 100,
-                      "max": 2000
-                    }
-                  ],
-                  "outputs": [
-                    {
-                      "name": "servers",
-                      "label": "App servers needed",
-                      "expr": "peak / per_server",
-                      "digits": 1
-                    }
-                  ]
-                },
-                "tasks": [
-                  {
-                    "id": "t1",
-                    "prompt": "Keep the peak at 3,000 and make the code faster per server until Stubwhistle's current 4 app servers are enough.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "peak",
-                          "op": "==",
-                          "value": 3000
-                        },
-                        {
-                          "var": "servers",
-                          "op": "<=",
-                          "value": 4
-                        }
-                      ]
-                    },
-                    "aha_md": "At 750 per server, 3,000 ÷ 750 = 4. Speeding up the application tier's code is an alternative to adding machines."
-                  },
-                  {
-                    "id": "t2",
-                    "prompt": "A huge show doubles the peak. Find a setting that needs at least 12 app servers.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "servers",
-                          "op": ">=",
-                          "value": 12
-                        }
-                      ]
-                    },
-                    "aha_md": "6,000 ÷ 500 = 12. Only the application tier grew; the fans' apps didn't change at all (though the database now gets queries from 12 app servers)."
-                  }
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-client-server-18",
-              "block": {
-                "type": "callout",
-                "kind": "misconception",
-                "title": "\"Letting the app query the database directly is just simpler\"",
-                "md": "Dropping the application tier gives a **two-tier** design: the client sends queries straight to the database. Picture the simplest version, and keep these three **assumptions** in mind: (1) every copy of the app carries **one shared database password**; (2) business rules such as \"max 4 tickets\" run **only in the app's code**; (3) the app's queries **name tables directly**, with nothing in between to keep old names working. Under those assumptions the costs are real. Anyone could pull the shared password out of their copy of the app. A modified app could skip the 4-ticket rule. Renaming a table would break every installed app until its user updates.\n\nA two-tier design can reduce these costs, but only on purpose. The database can give each user their own login. It can enforce some rules itself, with **constraints** (rules the database checks on every write, such as \"seats_left can't go below 0\") or **stored procedures** (code stored and run inside the database). It can keep an old table name working with a **view** (a saved query that looks like a table). Each of these is extra work someone has to design and maintain; the simple version gets none of it for free.",
-                "misconception": "mc-two-tier-harmless"
-              }
-            },
-            {
-              "id": "blk-sd-client-server-19",
-              "block": {
-                "type": "callout",
                 "kind": "tip",
-                "title": "In the interview",
-                "md": "In a design interview, the first diagram you draw is usually clients → app servers → database, and these are the three tiers."
-              }
-            },
-            {
-              "id": "blk-sd-client-server-20",
-              "block": {
-                "type": "check",
-                "question": {
-                  "id": "q-scale-tier",
-                  "kind": "mcq",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-three-tier"
-                  ],
-                  "prompt_md": "Stubwhistle's app servers run at 100% processor during checkout, but the database is mostly idle. Where should Stubwhistle add machines?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "The application tier",
-                      "correct": true,
-                      "why_md": "Right. Checkout logic runs on app servers, and that's where the processor is maxed out. The idle database has room for the extra queries."
-                    },
-                    {
-                      "id": "b",
-                      "md": "The data tier",
-                      "correct": false,
-                      "why_md": "The database is mostly idle, so more database machines would sit idle too. Scale the tier that is the bottleneck.",
-                      "misconception": "mc-scale-wrong-tier"
-                    },
-                    {
-                      "id": "c",
-                      "md": "The presentation tier",
-                      "correct": false,
-                      "why_md": "Fans bring their own devices, and the slow work isn't happening on them. Stubwhistle can't add machines there."
-                    }
-                  ]
-                }
-              }
-            },
-            {
-              "id": "blk-sd-client-server-21",
-              "block": {
-                "type": "check",
-                "question": {
-                  "id": "q-two-tier-problems",
-                  "kind": "multi",
-                  "difficulty": 3,
-                  "kcs": [
-                    "kc-three-tier"
-                  ],
-                  "prompt_md": "A team puts SQL database queries directly inside the Stubwhistle mobile app, with no app servers in between. Assume the simple version from the callout above: every copy of the app connects with **one shared database password**, the 4-ticket rule is checked **only in the app's code**, and the queries **name tables directly** (no view keeping old names working). Which problems does this cause? Select all that apply.",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "The shared database password ships inside every copy of the app",
-                      "correct": true,
-                      "why_md": "Right. Under these assumptions the app needs that one password to connect, and anyone can extract it from their copy."
-                    },
-                    {
-                      "id": "b",
-                      "md": "A modified app can skip business rules such as \"max 4 tickets\"",
-                      "correct": true,
-                      "why_md": "Right. The rule is checked only in app code, which runs on a device the fan controls, and nothing on Stubwhistle's side checks it again."
-                    },
-                    {
-                      "id": "c",
-                      "md": "Changing the database's table layout breaks apps that users haven't updated",
-                      "correct": true,
-                      "why_md": "Right. The queries name tables directly with no view in between, so the table names are part of the interface between every installed app and the database. In three-tier, only the app servers' queries would need updating."
-                    },
-                    {
-                      "id": "d",
-                      "md": "The database can no longer store ticket data",
-                      "correct": false,
-                      "why_md": "The database stores data the same way. The problems are security, rule enforcement and coupling, not storage."
-                    }
-                  ]
-                }
+                "title": "Can a server speak first?",
+                "md": "In a request–response exchange, the client sends the request. Chat apps and live scores look as if the server speaks first, but they rely on a connection the client opened earlier and kept open, so the server can send updates over it. In the request–response exchanges in this lesson, the client sends the request. Other patterns let a server send notifications first; whether they reach a device depends on the protocol and the network."
               }
             }
           ]
@@ -585,46 +101,90 @@
       ]
     }
   ],
+  "answer": "**Client-server** is the pattern behind most apps: a **client**, such as your phone app, sends a request; a **server**, a program that waits for requests, does the work and sends back a response. Many clients share one server.",
+  "example": "When you search for a video on YouTube, the YouTube app on your phone is the client. It sends your search words to YouTube's servers. The servers look up matching videos in a database and send back the list, which the app shows you. Millions of phones send searches to the same servers.",
+  "how": {
+    "md": "**Roles, not machines.** In each exchange, the side that asks is the client and the side that answers is the server. A server can be a client in another exchange: when it asks the database for rows, it is the client.\n\n**Three tiers.** Most web apps split the work into three layers, called **tiers**:\n\n1. **Presentation tier**: what the user sees, the browser or phone app.\n2. **Application tier**: servers that run the **business logic**, the app's rules (\"a private video is shown only to its owner\").\n3. **Data tier**: the **database**, the program that stores the app's data.\n\nOnly the application tier talks to the database. So each tier can change or grow on its own: add app servers when the rules are the bottleneck, or reorganise the database without shipping a new phone app.\n\n```text\nbrowser / app ──request──► app servers ──query──► database\n(presentation)  ◄─response─ (application) ◄─rows──  (data)\n```"
+  },
+  "check": {
+    "id": "q-cs-who-is-client",
+    "kind": "mcq",
+    "difficulty": 1,
+    "kcs": [
+      "kc-client-server-roles"
+    ],
+    "prompt_md": "An app server sends a query to the database and waits for the rows. In **this** exchange, what is the app server?",
+    "options": [
+      {
+        "id": "a",
+        "md": "The client",
+        "correct": true,
+        "why_md": "Right. It asks and waits for an answer, so here it is the client."
+      },
+      {
+        "id": "b",
+        "md": "The server",
+        "why_md": "It is a server for phones, but in this exchange the database answers.",
+        "misconception": "mc-server-never-client"
+      },
+      {
+        "id": "c",
+        "md": "Neither: servers can't send queries",
+        "why_md": "Client and server are roles in one exchange, and a server often asks other servers.",
+        "misconception": "mc-server-never-client"
+      }
+    ]
+  },
+  "deeper": [
+    {
+      "title": "Sizing the application tier",
+      "md": "Servers needed = peak requests per second ÷ requests per second one server handles, **rounded up**. At 3,001 requests per second and 500 per server, 3,001 ÷ 500 = 6.002, so you need 7 servers, not 6. Add servers to the tier that is actually the bottleneck: more database machines won't help if the app servers are the ones at 100%."
+    },
+    {
+      "title": "Why not let the app query the database directly?",
+      "md": "That is a two-tier design, and it brings risks the third tier removes. If every installed app embeds the same database login, someone can extract it. If the rules are enforced only in the installed app, a modified app can skip them, and changing a rule means shipping a new version. And installed apps whose queries name a table would need updating if it were renamed, unless the database kept the old name working, for example through a view. Individual logins and rules enforced in the database can reduce some of these risks."
+    },
+    {
+      "title": "Can a server speak first?",
+      "md": "In a request–response exchange, the client sends the request. Chat apps and live scores look as if the server speaks first, but they rely on a connection the client opened earlier and kept open, so the server can send updates over it. In the request–response exchanges in this lesson, the client sends the request. Other patterns let a server send notifications first; whether they reach a device depends on the protocol and the network."
+    }
+  ],
   "glossary": [
     {
       "term": "client-server architecture",
-      "md": "A design where clients send requests and a server waits for them, processes them and returns a response; many clients share one server. Over a connection a client has already opened, a server can also send messages such as notifications."
-    },
-    {
-      "term": "three-tier architecture",
-      "md": "A design split into a presentation tier (what users see), an application tier (business logic) and a data tier (database). A tier can be changed or scaled independently when its interfaces stay compatible and the other tiers have enough capacity."
-    },
-    {
-      "term": "application tier",
-      "md": "The middle tier: servers that run the business logic, take requests from the presentation tier and send queries to the data tier. Stubwhistle's app servers."
-    },
-    {
-      "term": "data tier",
-      "md": "The tier that stores data and answers database queries. Stubwhistle's PostgreSQL database."
-    },
-    {
-      "term": "presentation tier",
-      "md": "The tier the user sees and touches: browsers and mobile apps."
-    },
-    {
-      "term": "interface",
-      "md": "Where two neighbouring tiers meet: the requests or queries one sends and the other understands, e.g. the table names the app servers query."
+      "md": "A pattern where clients send requests and servers process them and send back responses; many clients share one server."
     },
     {
       "term": "client",
-      "md": "The program that sends the request in an exchange, e.g. a web browser asking for a page."
+      "md": "In one exchange, the side that sends the request and waits for the answer."
     },
     {
       "term": "server",
-      "md": "A program (or the machine running it) that waits for requests, processes them and sends responses."
+      "md": "In one exchange, the side that waits for requests, does the work and sends the response. The same machine can be a client in another exchange."
     },
     {
-      "term": "database query",
-      "md": "A question sent to a database, often in SQL, e.g. `SELECT seats_left FROM events WHERE id = 42;`."
+      "term": "three-tier architecture",
+      "md": "Splitting an app into a presentation tier (what users see), an application tier (business logic) and a data tier (the database), so each can change and scale on its own."
+    },
+    {
+      "term": "presentation tier",
+      "md": "The part users see and touch: the browser page or phone app."
+    },
+    {
+      "term": "application tier",
+      "md": "The servers that run the business logic between the users' apps and the database."
+    },
+    {
+      "term": "data tier",
+      "md": "Where the data is stored, usually a database that only the application tier talks to."
     },
     {
       "term": "business logic",
-      "md": "The product's rules, e.g. a seat can't be sold twice; at most 4 tickets per fan."
+      "md": "An app's rules, such as who may see a video or how many seats one person may book."
+    },
+    {
+      "term": "database query",
+      "md": "A request to a database for data, for example the rows that match a search."
     }
   ],
   "misconceptions": [
@@ -665,103 +225,51 @@
     }
   ],
   "recap": {
-    "formula": "App servers needed = peak requests per second ÷ requests per second one server handles (e.g. 3,000 ÷ 500 = 6).",
-    "template": "1. For each request-response exchange, mark who asks (client) and who answers (server). 2. Label every component: presentation (browser/app), application (business logic), data (database). 3. Find the bottleneck tier. 4. Scale only that tier, keeping its interfaces compatible and checking the neighbouring tiers can handle the extra traffic.",
-    "pitfall": "Client and server are roles in one exchange, not fixed labels: an app server is a client when it queries the database or calls a payment provider. And tiers are independent only while their interfaces stay compatible: renaming a queried table means changing the app servers' queries too."
+    "formula": "Minimum app servers = peak requests per second ÷ capacity per server, rounded up.",
+    "pitfall": "Client and server are roles in one exchange: the same machine can be both."
   },
   "anticipated_doubts": [
     {
       "id": "d-server-machine-or-program",
-      "beat": "b-client-server",
+      "beat": "b-lesson",
       "question": "Is a server a computer or a program?",
       "match": [
         "server a computer",
         "server a program",
-        "is a server hardware",
         "what is a server",
-        "server machine"
+        "machine or program"
       ],
-      "answer_md": "Both uses are common. Strictly, the server is the **program** that waits for and answers requests. The machine running it is also called a server. One machine can run several server programs.",
-      "deeper_md": "Your own laptop can run a server program: start a small web server on it and your browser, on the same laptop, becomes its client. What makes it a server is the role, not the hardware.",
+      "answer_md": "Both words are used. Strictly, the server is the program that answers requests; people also call the computer it runs on a server.",
+      "deeper_md": "One computer can run several server programs, such as a web server and a database, and one app can run on many computers.",
       "bridge": {
-        "kind": "contrast",
-        "title": "Role vs box",
-        "md": [
-          "**Program:** the web server software on a Stubwhistle app server waits for requests.",
-          "**Machine:** the computer it runs on is also called \"an app server\".",
-          "The role (asking vs answering) is what client-server architecture is about."
-        ],
+        "kind": "zoom-in",
+        "title": "Program vs machine",
+        "md": "A web server is a program listening for requests. It runs on a machine, which people also call a server. One machine can run several such programs.",
         "verify": {
-          "id": "q-br-role",
+          "id": "q-br-server-program",
           "kind": "mcq",
           "difficulty": 1,
           "kcs": [
             "kc-client-server-roles"
           ],
-          "prompt_md": "What makes a program a server in an exchange?",
+          "prompt_md": "What makes something the server in an exchange?",
           "options": [
             {
               "id": "a",
-              "md": "It waits for a request and answers it",
+              "md": "It waits for a request and sends back the response",
               "correct": true,
-              "why_md": "Right. The role is defined by waiting and answering."
+              "why_md": "Right. The role is defined by the exchange."
             },
             {
               "id": "b",
-              "md": "It runs on expensive hardware",
-              "correct": false,
-              "why_md": "Hardware doesn't decide the role; a laptop can run a server program."
+              "md": "It is a large, powerful computer",
+              "why_md": "Size doesn't decide the role; a laptop can run a server program."
             },
             {
               "id": "c",
-              "md": "It has more users than the client",
-              "correct": false,
-              "why_md": "User counts don't define the role. Asking vs answering does."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-server-push",
-      "beat": "b-client-server",
-      "question": "Can the server send something without being asked, like a notification?",
-      "match": [
-        "server send first",
-        "push notification",
-        "without a request",
-        "server initiate",
-        "server push"
-      ],
-      "answer_md": "Yes, over a connection the client has already opened. The client connects and keeps the connection open; the server can then send messages such as \"seats just opened\" through it, without a new request for each message. This lesson's examples are plain request-response exchanges, where the client sends a request and the server answers. You'll see the open-connection designs in later topics.",
-      "deeper_md": "In those designs the client still opens the connection first. The server uses that connection; it doesn't go looking for a device that never contacted it.",
-      "bridge": {
-        "kind": "analogy",
-        "title": "The phone call",
-        "md": [
-          "The fan calls Stubwhistle and says \"stay on the line and tell me when seats open\". Stubwhistle can speak later without being asked again, because the fan placed the call and the line is still open."
-        ],
-        "verify": {
-          "id": "q-br-push",
-          "kind": "mcq",
-          "difficulty": 1,
-          "kcs": [
-            "kc-client-server-roles"
-          ],
-          "prompt_md": "Stubwhistle's app shows a \"seats just opened\" alert, sent by the server over a connection that stays open. Who opened that connection?",
-          "options": [
-            {
-              "id": "a",
-              "md": "The client (the fan's app)",
-              "correct": true,
-              "why_md": "Right. The app opened the connection and kept it open; the server then sends the alert through it."
-            },
-            {
-              "id": "b",
-              "md": "The server, reaching out to a phone that had never contacted it",
-              "correct": false,
-              "why_md": "The server uses a connection the app already opened; it doesn't start talking to a device that never contacted it.",
-              "misconception": "mc-server-starts"
+              "md": "It never sends requests itself",
+              "why_md": "Servers often send requests to other servers, such as a database.",
+              "misconception": "mc-server-never-client"
             }
           ]
         }
@@ -769,134 +277,45 @@
     },
     {
       "id": "d-tier-machine",
-      "beat": "b-three-tier",
-      "question": "Does three-tier mean three computers?",
+      "beat": "b-lesson",
+      "question": "Is each tier one computer?",
       "match": [
-        "three computers",
-        "one machine per tier",
-        "is a tier a server",
-        "tier mean machine",
-        "how many machines"
+        "tier one machine",
+        "one computer",
+        "how many servers",
+        "tier a machine"
       ],
-      "answer_md": "No. A tier is a **role** in the design, not a count of machines. Stubwhistle's application tier is 4 machines per region; the presentation tier is millions of fans' devices. On a developer's laptop all three tiers can run on one machine.",
-      "deeper_md": "What makes them tiers is that each one only talks to its neighbour through requests or queries. As long as that interface stays the same and the neighbours have capacity to spare, you can change the number of machines in one tier without touching the others.",
+      "answer_md": "No. A tier is a role, not a machine. The application tier is often many identical servers, and the presentation tier is every user's browser or phone.",
+      "deeper_md": "That is why tiers scale separately: you can run 2 app servers at night and 20 during a sale, with one database behind them.",
       "bridge": {
         "kind": "worked-example",
         "title": "Counting machines per tier",
-        "md": [
-          "Stubwhistle has 2 regions × 4 app servers = 8 machines in the application tier, 1 database in the data tier, and as many devices as there are fans in the presentation tier. It is still three tiers."
-        ],
+        "md": "A shop has 50,000 phones (presentation), 8 app servers (application) and 1 database (data). Three tiers, 50,009 machines.",
         "verify": {
-          "id": "q-br-tier-count",
-          "kind": "numeric",
+          "id": "q-br-tier-machine",
+          "kind": "mcq",
           "difficulty": 1,
           "kcs": [
             "kc-three-tier"
           ],
-          "prompt_md": "Stubwhistle has 2 regions with 4 app servers each. How many machines are in its application tier?",
-          "answer": {
-            "value": 8,
-            "tolerance": 0
-          }
-        }
-      }
-    },
-    {
-      "id": "d-why-not-direct",
-      "beat": "b-three-tier",
-      "question": "Why can't the app just talk to the database directly? It seems faster.",
-      "match": [
-        "talk to the database directly",
-        "skip the app server",
-        "why middle tier",
-        "app query database",
-        "two-tier"
-      ],
-      "answer_md": "It saves one hop. But in the simple two-tier version (one shared password in every app, rules checked only in app code, queries naming tables directly) it puts the database password and the business rules on devices fans control, and it ties every installed app to the database's table names. The application tier keeps secrets and rules on Stubwhistle's machines.",
-      "deeper_md": "A two-tier design can reduce those costs on purpose: per-user database logins, constraints or stored procedures for rules, views to keep old table names working. That is extra design work, not a free lunch. Some desktop programs collapse the tiers entirely: a spreadsheet app that saves files locally puts presentation, logic and data on one machine for one user, which is fine because nothing is shared.",
-      "bridge": {
-        "kind": "zoom-in",
-        "title": "What the phone would carry",
-        "md": [
-          "Simple two-tier Stubwhistle app: the screen code, the rule \"max 4 tickets\", the SQL query and the shared database password, all on the fan's phone. Three-tier: just the screen code. Everything else stays on Stubwhistle's servers."
-        ],
-        "verify": {
-          "id": "q-br-direct",
-          "kind": "mcq",
-          "difficulty": 2,
-          "kcs": [
-            "kc-three-tier"
-          ],
-          "prompt_md": "A desktop spreadsheet app saves files on the user's own disk, with no servers. What is true?",
+          "prompt_md": "A site runs 12 app servers behind a load balancer. How many tiers do those 12 servers make up?",
           "options": [
             {
               "id": "a",
-              "md": "Presentation, logic and data all sit on one machine",
+              "md": "One: they are all the application tier",
               "correct": true,
-              "why_md": "Right. The tiers collapse into one program on one machine, and that's fine because no one else shares the data."
+              "why_md": "Right. A tier is a role that many machines can share."
             },
             {
               "id": "b",
-              "md": "It is a three-tier architecture",
-              "correct": false,
-              "why_md": "There are no separate application and data tiers; one program does everything."
+              "md": "Twelve: one tier per server",
+              "why_md": "Tiers are roles, not machines.",
+              "misconception": "mc-tier-one-machine"
             },
             {
               "id": "c",
-              "md": "It is client-server with the disk as the server",
-              "correct": false,
-              "why_md": "A disk is not a program waiting for requests from many clients; there is no server role here."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-rename-table",
-      "beat": "b-three-tier",
-      "question": "If tiers are independent, why do the app servers have to change when the database changes?",
-      "match": [
-        "rename table",
-        "database change breaks",
-        "not independent",
-        "why change app server",
-        "interface change"
-      ],
-      "answer_md": "Tiers are independent only for changes that keep their **interface** the same. A table name the app servers query is part of the interface between the application and data tiers, so renaming it means updating those queries. The phone app is untouched because it never saw the table name.",
-      "deeper_md": "Adding machines is similar: it's independent only if the neighbours have capacity. Going from 4 to 6 app servers means 50% more queries can reach the database at once, so you check the data tier can take them.",
-      "bridge": {
-        "kind": "worked-example",
-        "title": "Rename events → shows",
-        "md": [
-          "Before: app server sends `SELECT seats_left FROM events WHERE id = 42;`. Rename the table to `shows`: that query fails.",
-          "Fix: the app server's query becomes `SELECT seats_left FROM shows WHERE id = 42;`. The browser still asks for \"the page for event 42\", so it changes nothing."
-        ],
-        "verify": {
-          "id": "q-br-rename",
-          "kind": "mcq",
-          "difficulty": 2,
-          "kcs": [
-            "kc-three-tier"
-          ],
-          "prompt_md": "Stubwhistle renames the `events` table to `shows`. In a three-tier design, which tier besides the data tier must change?",
-          "options": [
-            {
-              "id": "a",
-              "md": "The application tier, because its queries name the table",
-              "correct": true,
-              "why_md": "Right. The table name is part of the application–data interface, so the app servers' queries must be updated."
-            },
-            {
-              "id": "b",
-              "md": "The presentation tier, because the phone app shows events",
-              "correct": false,
-              "why_md": "The phone app only asks the app server for pages; it never names database tables, so it doesn't change."
-            },
-            {
-              "id": "c",
-              "md": "None: tiers are always fully independent",
-              "correct": false,
-              "why_md": "Tiers are independent only while their interfaces stay compatible. Renaming a queried table changes the interface."
+              "md": "Three, because there are three tiers",
+              "why_md": "The three tiers are presentation, application and data; these servers are all in one of them."
             }
           ]
         }
@@ -922,7 +341,7 @@
       "id": "dt-p2p",
       "kind": "adjacent",
       "title": "Peer-to-peer: when every node is both client and server",
-      "level": 2,
+      "level": 3,
       "status": "stub"
     }
   ],
@@ -931,7 +350,7 @@
   "version": 1,
   "title": "Client-server and three-tier architecture",
   "size": "standard",
-  "est_min": 20,
+  "est_min": 8,
   "kcs": [
     {
       "id": "kc-client-server-roles",
@@ -989,9 +408,9 @@
     "sd-client-server/exit-2",
     "sd-client-server/exit-3"
   ],
-  "status": "drafted",
+  "status": "stocked",
   "provenance": {
     "origin": "generated",
-    "job": "lesson-sd-client-server-r3"
+    "job": "reauthor-sd-u0"
   }
 }

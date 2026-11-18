@@ -2,82 +2,68 @@
   "parts": [
     {
       "id": "p1",
-      "title": "Getting bytes between programs: TCP, UDP and the layers",
+      "title": "TCP vs UDP and the transport layer",
       "beats": [
         {
-          "id": "b-tcp",
-          "title": "Ports and TCP: a reliable, ordered connection",
+          "id": "b-lesson",
+          "title": "TCP vs UDP and the transport layer",
           "kcs": [
-            "kc-tcp-reliable"
+            "kc-tcp-reliable",
+            "kc-udp-connectionless",
+            "kc-osi-l4-l7"
           ],
-          "est_minutes": 10,
+          "est_minutes": 7,
           "blocks": [
             {
               "id": "blk-sd-tcp-udp-01",
               "block": {
                 "type": "prose",
-                "md": [
-                  "A fan in Berlin types `https://www.stubwhistle.example/events/42`. The browser has already found out that Stubwhistle's European entry point, the **edge proxy**, has the address `198.51.100.20`. An edge proxy is the server that receives every user's connection and passes each request on to one of the app servers behind it. An IP address gets data to the right **machine**. That leaves two problems.",
-                  "1. **Which program on that machine?** The proxy machine may run a web server, a monitoring agent and an SSH login service all at once.\n2. **The network is unreliable.** Data crosses the internet in small chunks called **packets**. Each packet carries a source and a destination IP address. Routers along the way do their best, but a packet can be **lost**, **delayed**, or arrive **out of order** after a later packet. The internet promises nothing more than this. Engineers call it *best effort*.",
-                  "A Stubwhistle event page can be hundreds of kilobytes, split across hundreds of packets. If one goes missing, the page is broken. This topic is about the layer that fixes both problems: the [[transport layer]]."
-                ]
+                "md": "**TCP** and **UDP** are the two main ways programs send data across the internet. TCP opens a connection and delivers the bytes in order, resending any that are lost; UDP sends separate messages with no setup and no resending."
               }
             },
             {
               "id": "blk-sd-tcp-udp-02",
               "block": {
-                "type": "rewind",
-                "title": "IP addresses in 60 seconds",
-                "prereq": "sd-ip-addresses",
-                "md": [
-                  "An **IP address** identifies a machine on a network. **IPv4** addresses are 32 bits, written as four numbers from 0 to 255, like `203.0.113.10`. **IPv6** addresses are 128 bits, written in hexadecimal groups, like `2001:db8::10`.",
-                  "**Public** addresses can be reached across the internet. **Private** addresses (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) only work inside one network. The fan's laptop at `192.168.1.23` reaches the internet through **NAT**: the home router swaps the private source address for the router's own public address, for example `192.0.2.44`."
-                ]
+                "type": "prose",
+                "md": "Loading a web page over HTTP/1.1 or HTTP/2 uses TCP: the page must arrive complete and in order, or it breaks. A video call uses UDP: a slice of sound that arrives late is useless, so it's better to skip it than to wait for a resend. A DNS lookup also uses UDP: one small question, one small answer, and if either is lost the computer asks again."
               }
             },
             {
               "id": "blk-sd-tcp-udp-03",
               "block": {
                 "type": "prose",
-                "md": [
-                  "**Ports pick the program.** A [[port]] is a number from 0 to 65,535 that names one program, or one conversation, on a machine. A server program *listens* on a fixed, well-known port: `443` for HTTPS (secure web pages), `80` for plain HTTP, `53` for DNS. When a client opens a conversation, its operating system picks a temporary port for its side, such as `51234`.",
-                  "We write an address and a port together as `address:port`. The fan's browser talks from `192.0.2.44:51234` (after NAT) to `198.51.100.20:443`. The IP address finds the machine and the port finds the program.",
-                  "**Two transport protocols.** A *protocol* is an agreed set of rules for exchanging messages. Almost all internet traffic uses one of two transport protocols. Both use ports. They behave very differently:",
-                  "- [[TCP]] (Transmission Control Protocol) sets up a connection first, then guarantees that bytes arrive complete and in order.\n- [[UDP]] (User Datagram Protocol) just sends messages and makes no promises. It is the next beat.",
-                  "Before reading on, make a guess."
-                ]
+                "md": "**Ports.** An IP address finds the computer; a **port** number finds the program on it, such as 443 for HTTPS or 53 for DNS.\n\n**TCP** opens a connection with a **three-way handshake**: the client sends SYN, the server answers SYN-ACK, and the client replies ACK. That costs one round trip before the request can go out. TCP then numbers the bytes, the receiver acknowledges them, and anything not acknowledged is sent again. The program receives the bytes in order.\n\n**UDP** sends each **datagram**, a self-contained message, on its own: no handshake, no ordering, no resending.\n\n**Layers.** In the **OSI model**, a seven-layer map of networking, TCP and UDP are **layer 4** (transport) and HTTP is **layer 7** (application). A device working at layer 4 routes by IP addresses, ports and other transport details, but can't read the HTTP request. One at layer 7 can read URLs, headers and cookies.\n\n```text\nclient ── SYN ─────────────►  server\n       ◄── SYN-ACK ──────────\n       ── ACK, then GET / ─►    one round trip before the request\n```"
               }
             },
             {
               "id": "blk-sd-tcp-udp-04",
               "block": {
-                "type": "predict",
+                "type": "check",
                 "question": {
-                  "id": "q-pre-handshake",
+                  "id": "q-tcp-udp-fit",
                   "kind": "mcq",
                   "difficulty": 1,
                   "kcs": [
-                    "kc-tcp-reliable"
+                    "kc-udp-connectionless"
                   ],
-                  "prompt_md": "The browser wants to send `GET /events/42` to `198.51.100.20:443` over TCP, and no connection is open yet. What happens **before** the request can leave?",
+                  "prompt_md": "Which of these fits UDP better than TCP?",
                   "options": [
                     {
                       "id": "a",
-                      "md": "Nothing. The request is sent straight away in the first packet.",
-                      "why_md": "That is how UDP works. TCP first agrees on a connection so both sides can number and acknowledge the bytes that follow.",
-                      "correct": false
+                      "md": "A live voice call",
+                      "correct": true,
+                      "why_md": "Right. Late audio is useless, so skipping a lost packet beats waiting for a resend."
                     },
                     {
                       "id": "b",
-                      "md": "Client and server exchange a few short setup messages to open a connection.",
-                      "why_md": "Right. TCP opens a connection with three short messages, the three-way handshake. Only then does the request go out.",
-                      "correct": true
+                      "md": "Downloading a PDF",
+                      "why_md": "A file must arrive complete and in order: that is TCP's job.",
+                      "misconception": "mc-udp-always-faster-better"
                     },
                     {
                       "id": "c",
-                      "md": "The server sends the page first, and the browser then confirms which page it wanted.",
-                      "why_md": "The server can't know which page you want until it receives your request. The setup messages carry no page content.",
-                      "correct": false
+                      "md": "Loading a web page",
+                      "why_md": "A page must arrive complete. Classic HTTP uses TCP."
                     }
                   ]
                 }
@@ -86,716 +72,28 @@
             {
               "id": "blk-sd-tcp-udp-05",
               "block": {
-                "type": "prose",
-                "md": [
-                  "**Intuition: TCP is a phone call.** You dial, the other side answers, you both confirm you can hear each other, and then you talk. If a word gets garbled, you ask \"say that again?\".",
-                  "**Opening the call: the [[three-way handshake]].**",
-                  "1. **SYN** (\"synchronize\"): the client says *I want to connect, and my bytes will be numbered starting from x*.\n2. **SYN-ACK**: the server replies *OK, I acknowledge your numbering (ACK), and my bytes start from y (SYN)*.\n3. **ACK**: the client says *I acknowledge yours too*. The connection is now open.",
-                  "**Talking reliably.** TCP cuts the stream of bytes into chunks called **segments**, and each segment travels inside an IP packet. Every byte has a **sequence number**, so the receiver can tell what is missing and put things back in order. The receiver sends **acknowledgments** (ACKs) that say *I have everything up to byte n*. If the sender doesn't get an acknowledgment in time, it **retransmits**, which means it sends the segment again. The receiving program only ever reads a complete stream of bytes, in the order they were sent.",
-                  "**What it costs.** **Latency** is the time data takes to get from one side to the other. The **round-trip time (RTT)** is the time for a message to go there and for the reply to come back, so about 2 × the one-way latency. The handshake takes one round trip before the first request byte can be sent. (For an `https://` URL, an encryption setup called TLS comes after this handshake. TLS has its own topic later in this unit. We ignore it here.)"
-                ]
+                "type": "callout",
+                "kind": "tip",
+                "title": "What TCP can't promise",
+                "md": "TCP resends lost bytes, but it can't beat a broken network. If acknowledgements stop coming for long enough, TCP gives up and the program gets an error. And because bytes are handed over in order, one lost segment (a chunk of TCP data) holds up everything behind it until it is resent. This is called **head-of-line blocking**. HTTP/3 avoids this by using QUIC, which runs over UDP and adds its own reliability and ordering per stream; the comparisons here are TCP versus plain UDP."
               }
             },
             {
               "id": "blk-sd-tcp-udp-06",
               "block": {
-                "type": "visual",
-                "id": "v-handshake-flow",
-                "widget": "flow",
-                "title": "One TCP connection, step by step",
-                "goal_md": "Walk through the three-way handshake and see the earliest point at which the browser can send its request.",
-                "alt": "A five-step flow: SYN from client to server, SYN-ACK back, ACK from client (connection open), the HTTP request, then the response with acknowledgments.",
-                "params": {
-                  "steps": [
-                    {
-                      "label": "1. SYN: client → server",
-                      "detail_md": "From `192.0.2.44:51234` to `198.51.100.20:443`: *I want to connect; my bytes start at number 1000.*"
-                    },
-                    {
-                      "label": "2. SYN-ACK: server → client",
-                      "detail_md": "*Got it, I expect your byte 1001 next (ACK). My bytes start at 5000 (SYN).* Half a round trip has passed when the SYN arrived, and a full round trip when this reply reaches the client."
-                    },
-                    {
-                      "label": "3. ACK: client → server (connection open)",
-                      "detail_md": "*I expect your byte 5001 next.* After exactly **one RTT**, the client knows the connection works. It may send its request in the same flight as this ACK."
-                    },
-                    {
-                      "label": "4. Request: GET /events/42",
-                      "detail_md": "The request bytes travel in numbered segments. The server acknowledges what it receives."
-                    },
-                    {
-                      "label": "5. Response and acknowledgments",
-                      "detail_md": "The page comes back in numbered segments. The browser acknowledges them, and the sender resends any segment that isn't acknowledged in time."
-                    }
-                  ]
-                },
-                "tasks": [
-                  {
-                    "id": "t1",
-                    "prompt": "Step forward to the moment the connection is open.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "step",
-                          "op": ">=",
-                          "value": 2
-                        }
-                      ]
-                    },
-                    "aha_md": "Three messages and one full round trip have passed, and no page data has moved yet. That round trip is the price of every **new** TCP connection."
-                  },
-                  {
-                    "id": "t2",
-                    "prompt": "Walk all the way to the response.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "step",
-                          "op": "==",
-                          "value": 4
-                        }
-                      ]
-                    },
-                    "aha_md": "On a new connection the response arrives after **two** round trips: one for the handshake and one for the request and response. On a connection that is already open it takes one."
-                  }
-                ]
+                "type": "callout",
+                "kind": "tip",
+                "title": "Round trips add up",
+                "md": "A **round-trip time** (RTT) is how long a message takes to reach the other side and come back. A new TCP connection spends one RTT on the handshake before the request. With a 50 ms RTT, a request on a new connection gets its response after about 100 ms, and on an already-open connection after about 50 ms. Browsers keep connections open and reuse them to save that round trip."
               }
             },
             {
               "id": "blk-sd-tcp-udp-07",
               "block": {
-                "type": "worked_example",
-                "title": "What the handshake costs a Stubwhistle page",
-                "problem_md": "A client is 75 ms (one way) from the Stubwhistle edge proxy. An event page loads about 20 assets. (a) How much latency does one TCP handshake add? (b) If the browser opened a new connection for each asset, one after another, how much handshake time would that add in total? (c) How much if all 20 share one connection, as HTTP/2 does at Stubwhistle?",
-                "steps": [
-                  {
-                    "md": "RTT = 2 × 75 ms = **150 ms**.",
-                    "why_md": "A round trip is out and back, so double the one-way time."
-                  },
-                  {
-                    "md": "New connection: SYN arrives at 75 ms, SYN-ACK is back at 150 ms, ACK + request arrive at 225 ms, response is back at 300 ms. Open connection: request arrives at 75 ms, response is back at 150 ms. Difference = 300 − 150 = **150 ms**, which is one RTT.",
-                    "why_md": "The handshake adds exactly one round trip before the request can leave."
-                  },
-                  {
-                    "md": "20 new connections in sequence: 20 × 150 ms = **3,000 ms** = 3 s of handshakes alone.",
-                    "why_md": "Each new connection pays its own round trip."
-                  },
-                  {
-                    "md": "One shared connection: 1 × 150 ms = **150 ms**. Saving = 3,000 − 150 = **2,850 ms**.",
-                    "why_md": "The handshake is paid once. Every later request reuses the open connection."
-                  }
-                ],
-                "answer_md": "(a) 150 ms per new connection. (b) 3,000 ms. (c) 150 ms. **Reusing connections is one of the cheapest latency wins on the request path.** This is why HTTP keeps connections open and HTTP/2 sends many requests over one."
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-08",
-              "block": {
-                "type": "worked_example",
-                "title": "One lost segment in a TCP stream",
-                "problem_md": "The proxy sends the browser four segments of the event page, labelled S1–S4. (TCP really numbers bytes; the labels are a shortcut.) S2 is lost on the way. Trace what the browser's TCP layer does and when the browser program can read each segment.",
-                "steps": [
-                  {
-                    "md": "S1 arrives → handed to the browser at once. ACK: *have everything up to the end of S1*.",
-                    "why_md": "It is next in order, so nothing is waiting."
-                  },
-                  {
-                    "md": "S3 arrives → **held** in a buffer and not handed over. ACK again: *still have everything only up to the end of S1*.",
-                    "why_md": "TCP promises in-order delivery, so S3 can't go up to the program before S2."
-                  },
-                  {
-                    "md": "S4 arrives → also held. Same ACK again.",
-                    "why_md": "The repeated ACK tells the sender that something after S1 is missing."
-                  },
-                  {
-                    "md": "The sender hasn't seen S2 acknowledged in time → it **retransmits S2**, at least about one RTT after the original send.",
-                    "why_md": "Retransmission is how TCP turns a lossy network into a complete stream."
-                  },
-                  {
-                    "md": "S2 arrives → S2, S3 and S4 are handed to the browser together. ACK: *have everything up to the end of S4*.",
-                    "why_md": "The gap is filled, so the held segments can be released in order."
-                  }
-                ],
-                "answer_md": "The browser reads S1, S2, S3, S4, complete and in order. But S3 and S4 sat waiting even though they had arrived. Waiting behind one missing piece like this is called **head-of-line blocking**. In a chat stream, one lost segment delays every message behind it, including ones that already arrived."
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-09",
-              "block": {
-                "type": "callout",
-                "kind": "misconception",
-                "title": "\"TCP guarantees the data gets there\"",
-                "misconception": "mc-tcp-guarantees-arrival",
-                "md": "TCP can't make a dead network work. It keeps retransmitting, and if acknowledgments still don't come, it eventually gives up and reports an error to the program. What TCP guarantees is that the program **never sees gaps, duplicates or reordering**: either the bytes come through complete and in order, or the connection fails visibly."
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-10",
-              "block": {
-                "type": "check",
-                "question": {
-                  "id": "q-hol-segment",
-                  "kind": "mcq",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-tcp-reliable"
-                  ],
-                  "prompt_md": "A server sends segments S1–S5 over TCP. S3 is lost and retransmitted later. S4 arrives at the receiver before the resent S3. When can the receiving program read S4's data?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "As soon as S4 arrives",
-                      "why_md": "That would hand the program bytes out of order. TCP holds S4 until the gap at S3 is filled.",
-                      "correct": false,
-                      "misconception": "mc-tcp-out-of-order"
-                    },
-                    {
-                      "id": "b",
-                      "md": "Only after the resent S3 arrives",
-                      "why_md": "Right. TCP delivers in order, so S4 waits in a buffer behind the missing S3. This is head-of-line blocking.",
-                      "correct": true
-                    },
-                    {
-                      "id": "c",
-                      "md": "Never. TCP throws away S4 and the sender must resend S3, S4 and S5.",
-                      "why_md": "The receiver keeps segments that arrive early. Only the missing S3 needs resending.",
-                      "correct": false
-                    },
-                    {
-                      "id": "d",
-                      "md": "Immediately, and S3 is passed to the program later when it arrives",
-                      "why_md": "That is out-of-order delivery, which TCP never does. A protocol that hands over whatever arrives, in any order, behaves more like UDP.",
-                      "correct": false,
-                      "misconception": "mc-tcp-out-of-order"
-                    }
-                  ]
-                }
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-11",
-              "block": {
-                "type": "check",
-                "question": {
-                  "id": "q-handshake-cost",
-                  "kind": "numeric",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-tcp-reliable"
-                  ],
-                  "prompt_md": "A mobile app is 40 ms (one way) from Stubwhistle's proxy. It makes 10 requests one after another and opens a **new** TCP connection for each. How many milliseconds do the handshakes add in total, compared with reusing one already-open connection? (Ignore TLS.)",
-                  "answer": {
-                    "value": 800,
-                    "tolerance": 0,
-                    "unit": "ms"
-                  },
-                  "options": []
-                }
-              }
-            }
-          ]
-        },
-        {
-          "id": "b-udp",
-          "title": "UDP: send and don't look back",
-          "kcs": [
-            "kc-udp-connectionless"
-          ],
-          "est_minutes": 7,
-          "blocks": [
-            {
-              "id": "blk-sd-tcp-udp-12",
-              "block": {
-                "type": "prose",
-                "md": [
-                  "Stubwhistle's app has a live **stage cam** preview: a few seconds of video from the venue, streamed while you pick seats. Each packet holds a slice of a video frame that should be shown *right now*.",
-                  "Suppose one packet is lost. TCP would hold back every later packet until the lost one is resent, at least one round trip later. By then the moment it showed may be over. For live data, a late packet is often as useless as a missing one."
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-13",
-              "block": {
-                "type": "predict",
-                "question": {
-                  "id": "q-pre-stagecam",
-                  "kind": "mcq",
-                  "difficulty": 1,
-                  "kcs": [
-                    "kc-udp-connectionless"
-                  ],
-                  "prompt_md": "One packet of the live stage-cam video is lost. What gives the viewer the better experience?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "Pause the video until the lost packet is resent, then continue",
-                      "why_md": "The picture is complete, but the stream pauses and falls behind live. For a live view, staying current usually matters more than one missing slice.",
-                      "correct": false
-                    },
-                    {
-                      "id": "b",
-                      "md": "Skip it: show a tiny glitch and keep playing live",
-                      "why_md": "Right. For live media a brief glitch usually beats a pause. That is why live video and voice usually run over UDP.",
-                      "correct": true
-                    },
-                    {
-                      "id": "c",
-                      "md": "Close the stream and reconnect",
-                      "why_md": "Reconnecting costs far more time than one lost packet is worth.",
-                      "correct": false
-                    }
-                  ]
-                }
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-14",
-              "block": {
-                "type": "prose",
-                "md": [
-                  "**Intuition: UDP is a stack of postcards.** Each one is addressed and dropped in the mailbox. There's no call to set up and no receipt. If one is lost, nobody resends it. They may arrive in a different order.",
-                  "Each UDP message is a **datagram**: a self-contained message with a source port, a destination port, a length and a checksum. The UDP header is only 8 bytes, against at least 20 for TCP. UDP has:",
-                  "- **no handshake**: the first datagram can carry data straight away;\n- **no acknowledgments or retransmission**: lost datagrams stay lost;\n- **no ordering**: datagrams reach the program in whatever order they arrive.",
-                  "If an application needs some of these guarantees, it can add them itself, and only the parts it needs.",
-                  "**Where UDP fits:** live video and voice calls (late data is worthless), online games (only the newest position matters), and DNS lookups. **DNS** is the internet's phone book: it turns `www.stubwhistle.example` into an IP address, and it gets its own topic next. A DNS question and its answer usually fit in one small datagram each, so a handshake would double the wait. If no answer comes, the DNS client simply asks again."
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-15",
-              "block": {
-                "type": "compare",
-                "title": "TCP vs UDP at a glance",
-                "columns": [
-                  "",
-                  "TCP",
-                  "UDP"
-                ],
-                "rows": [
-                  [
-                    "Setup before data",
-                    "Three-way handshake (1 RTT)",
-                    "None"
-                  ],
-                  [
-                    "Lost data",
-                    "Retransmitted",
-                    "Gone, unless the app resends"
-                  ],
-                  [
-                    "Order",
-                    "Always in order",
-                    "As it arrives"
-                  ],
-                  [
-                    "Unit",
-                    "Byte stream, cut into segments",
-                    "Independent datagrams"
-                  ],
-                  [
-                    "Header size",
-                    "≥ 20 bytes",
-                    "8 bytes"
-                  ],
-                  [
-                    "Stubwhistle uses it for",
-                    "Pages, API calls, POST /orders, ~20 assets over HTTP/2",
-                    "Stage-cam live preview; DNS lookups"
-                  ]
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-16",
-              "block": {
-                "type": "worked_example",
-                "title": "2% loss on the stage cam: UDP vs TCP",
-                "problem_md": "The stage cam sends 100 packets per second. The viewer is 75 ms one way from the proxy (RTT 150 ms), and on average 2% of packets are lost. What happens to the packets that come after a loss over UDP, and what would happen over TCP?",
-                "steps": [
-                  {
-                    "md": "Lost per second, on average = 2% × 100 = 0.02 × 100 = **2 packets**.",
-                    "why_md": "The loss rate is the same whichever protocol carries the packets. It is an average, so some seconds lose more and some lose none."
-                  },
-                  {
-                    "md": "**UDP:** the other packets, about 98 per second on average, reach the stage-cam player as they arrive. Nothing waits for the missing ones. The player decides what to do about each gap, for example hide it or skip ahead.",
-                    "why_md": "UDP never holds back later datagrams. How visible a gap is depends on the video encoding: a lost packet can damage more than its own slice if later frames depend on it."
-                  },
-                  {
-                    "md": "**TCP:** each lost packet is repaired by retransmission, which in this setup comes at least about 1 RTT = **150 ms** after the original send. Until the gap is filled, TCP withholds the later bytes that have already arrived (head-of-line blocking).",
-                    "why_md": "The in-order guarantee that helps a web page means later live data has to wait for an old piece."
-                  },
-                  {
-                    "md": "Whether the viewer sees a stall depends on the **playback buffer**, the video the player has received but not shown yet. If the buffer holds more than the repair time, it can hide the wait. A live preview keeps only a small buffer, because a bigger one puts the picture further behind live.",
-                    "why_md": "Packet rate, loss rate and RTT alone don't tell you what the viewer sees. Buffering, encoding and recovery mechanisms decide that."
-                  }
-                ],
-                "answer_md": "At 2% average loss, 100 packets per second means an average of 2 lost packets per second. UDP lets later datagrams reach the application without waiting for recovery; TCP withholds later bytes until the gap is repaired. Visible glitches or stalls depend on playback buffering, encoding and recovery mechanisms. **For live data, being on time usually matters more than being complete**, which is why live media usually picks UDP: the application, not the transport, decides what to do about a gap."
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-17",
-              "block": {
-                "type": "callout",
-                "kind": "misconception",
-                "title": "\"UDP is for data that doesn't matter\"",
-                "misconception": "mc-udp-unimportant-data",
-                "md": "DNS answers matter a lot: without them nothing loads. Yet DNS uses UDP. The real rule is that UDP fits when **a late answer is worthless** (live media, game positions) or when **the exchange is one small message**, so the application can just ask again cheaply. Large DNS answers that don't fit in one UDP message are retried over TCP."
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-18",
-              "block": {
-                "type": "check",
-                "question": {
-                  "id": "q-pick-udp",
-                  "kind": "multi",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-udp-connectionless"
-                  ],
-                  "prompt_md": "Which of these fit **UDP** better than TCP? Select all that apply.",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "A live sports stream",
-                      "why_md": "Yes. Live video usually prefers a glitch to waiting, and a resent piece can arrive too late to be shown.",
-                      "correct": true
-                    },
-                    {
-                      "id": "b",
-                      "md": "Multiplayer game position updates, 20 per second",
-                      "why_md": "Yes. Each update replaces the previous one, so resending an old position is pointless. The next one is sent 50 ms later anyway (1,000 ms ÷ 20 = 50 ms).",
-                      "correct": true
-                    },
-                    {
-                      "id": "c",
-                      "md": "A bank-transfer API call",
-                      "why_md": "No, this needs TCP. TCP provides an ordered byte stream without duplicate bytes within a connection, or reports failure. It does not guarantee that a transfer executes exactly once; the application needs safeguards such as idempotency keys for retries.",
-                      "correct": false,
-                      "misconception": "mc-udp-always-faster-better"
-                    },
-                    {
-                      "id": "d",
-                      "md": "Uploading a 50 MB file",
-                      "why_md": "No. One missing byte corrupts the file, and nothing about an upload is time-critical to the millisecond. TCP's retransmission and ordering are exactly what is needed.",
-                      "correct": false,
-                      "misconception": "mc-udp-always-faster-better"
-                    },
-                    {
-                      "id": "e",
-                      "md": "A DNS lookup for www.stubwhistle.example",
-                      "why_md": "Yes. One small question and one small answer. Skipping the handshake halves the wait, and the client just asks again if no answer comes.",
-                      "correct": true
-                    }
-                  ]
-                }
-              }
-            }
-          ]
-        },
-        {
-          "id": "b-layers",
-          "title": "Layers: what a component can see",
-          "kcs": [
-            "kc-osi-l4-l7"
-          ],
-          "est_minutes": 8,
-          "blocks": [
-            {
-              "id": "blk-sd-tcp-udp-19",
-              "block": {
-                "type": "prose",
-                "md": [
-                  "Stubwhistle wants a split: requests for `/images/...` go to a pool of image servers, and requests for `/api/...` go to the app servers. That decision is made by a **load balancer**, a component that spreads incoming requests across several servers. Can every kind of load balancer make it? That depends on which **layer** it works at."
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-20",
-              "block": {
-                "type": "predict",
-                "question": {
-                  "id": "q-pre-l4-path",
-                  "kind": "mcq",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-osi-l4-l7"
-                  ],
-                  "prompt_md": "A load balancer looks only at IP addresses and port numbers. Can it send `/api/...` requests to a different pool than `/images/...` requests?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "Yes. The path is part of the destination address.",
-                      "why_md": "The destination is just `198.51.100.20:443` for both. The path `/api/...` sits inside the request data, not in the address.",
-                      "correct": false,
-                      "misconception": "mc-l4-reads-urls"
-                    },
-                    {
-                      "id": "b",
-                      "md": "No. Both requests have the same IPs and ports, so it can't tell them apart.",
-                      "why_md": "Right. Both requests go to the same address and port. Only something that reads the request itself can see the path.",
-                      "correct": true
-                    },
-                    {
-                      "id": "c",
-                      "md": "Yes, if the two pools use different ports",
-                      "why_md": "The *browser* still sends both requests to port 443. The balancer can't tell which pool a request needs without reading the path.",
-                      "correct": false
-                    }
-                  ]
-                }
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-21",
-              "block": {
-                "type": "prose",
-                "md": [
-                  "**Intuition: envelopes inside envelopes.** Networking is split into layers. Each layer does one job and wraps the layer above it. The usual reference is the [[OSI model]] (Open Systems Interconnection), which has seven layers. You mainly need three of them:"
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-22",
-              "block": {
-                "type": "compare",
-                "title": "The OSI model, with Stubwhistle examples",
-                "columns": [
-                  "Layer",
-                  "Name",
-                  "Job",
-                  "Stubwhistle example"
-                ],
-                "rows": [
-                  [
-                    "7",
-                    "Application",
-                    "The program's own messages",
-                    "HTTP: `GET /events/42`, headers, cookies"
-                  ],
-                  [
-                    "6",
-                    "Presentation",
-                    "Data formats, encoding",
-                    "(rarely discussed separately)"
-                  ],
-                  [
-                    "5",
-                    "Session",
-                    "Managing dialogues",
-                    "(rarely discussed separately)"
-                  ],
-                  [
-                    "4",
-                    "Transport",
-                    "Program-to-program delivery, using ports",
-                    "TCP to port 443; UDP for the stage cam"
-                  ],
-                  [
-                    "3",
-                    "Network",
-                    "Machine-to-machine delivery across networks",
-                    "IP: `192.0.2.44` → `198.51.100.20`"
-                  ],
-                  [
-                    "2",
-                    "Data link",
-                    "Delivery across one local link",
-                    "Wi-Fi or Ethernet frames"
-                  ],
-                  [
-                    "1",
-                    "Physical",
-                    "Bits as signals",
-                    "Radio waves, cables, light"
-                  ]
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-23",
-              "block": {
-                "type": "prose",
-                "md": [
-                  "The [[transport layer]] is **layer 4**, where TCP and UDP live. The [[application layer]] is **layer 7**, where HTTP lives. **HTTP** is the language browsers and servers use to ask for and return pages; its own topic comes later in this unit. A layer-7 message travels *inside* a layer-4 segment, which travels inside a layer-3 IP packet:"
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-24",
-              "block": {
-                "type": "code",
-                "lang": "text",
-                "caption_md": "Each layer only needs to read its own label. Reading deeper means opening the inner envelopes.",
-                "code": "[ IP (L3):   from 192.0.2.44        to 198.51.100.20          ]\n  [ TCP (L4): from port 51234        to port 443             ]\n    [ HTTP (L7): GET /events/42                            ]\n    [            Host: www.stubwhistle.example                       ]\n    [            Cookie: session=abc123                    ]"
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-25",
-              "block": {
-                "type": "prose",
-                "md": [
-                  "A few layer-7 words. A **URL** is a full web address, like `https://www.stubwhistle.example/events/42`. Its **path** is the part after the host name, `/events/42`. A **header** is a labelled line of extra information in an HTTP message, like `Host: www.stubwhistle.example`. A **cookie** is a small piece of data the site asked the browser to store, which the browser sends back in a header with each request, for example a session id.",
-                  "**What each layer can see.** A component working at **layer 4** reads only the outer labels: IP addresses, ports and the protocol (TCP or UDP). It forwards the bytes without understanding them. A component at **layer 7** reads the HTTP request itself: the URL, the headers and the cookies. So it can route by path, by header or by logged-in user."
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-26",
-              "block": {
-                "type": "callout",
-                "kind": "misconception",
-                "title": "OSI \"presentation layer\" ≠ the presentation tier",
-                "misconception": "mc-osi-layer-is-tier",
-                "md": "You met the **three tiers** earlier: presentation (browser and app), application (app servers) and data (database). Those are *machines and roles* in a system. The **OSI layers** are the *levels of one network message*, and every machine uses all of them. Two names overlap by accident. The *application tier* is a group of servers, while the *application layer* (layer 7) is the HTTP part of every message, which the browser also speaks."
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-27",
-              "block": {
-                "type": "visual",
-                "id": "v-l4-l7-compare",
-                "widget": "compare",
-                "title": "Three ways to sit in front of Stubwhistle's app servers",
-                "goal_md": "Compare what a layer-4 balancer, a layer-7 balancer and Stubwhistle's edge proxy can see and decide.",
-                "alt": "Three variants side by side. A layer-4 load balancer sees IPs and ports. A layer-7 load balancer also reads the URL path, headers and cookies. Stubwhistle's edge proxy is a layer-7 component that decrypts HTTPS first.",
-                "params": {
-                  "variants": [
-                    {
-                      "label": "Layer-4 load balancer",
-                      "md": "Sees: `192.0.2.44:51234 → 198.51.100.20:443`, TCP. Can decide: which app server gets this **connection**, for example by rotating or by hashing the client IP. Can't see: `/events/42`, headers or cookies.",
-                      "metrics": {
-                        "layer": 4,
-                        "can_route_by_path": 0
-                      }
-                    },
-                    {
-                      "label": "Layer-7 load balancer",
-                      "md": "Sees everything layer 4 sees, plus the HTTP request: `GET /images/logo.png`, `Host: www.stubwhistle.example`, `Cookie: session=abc123`. Can decide: send `/images/*` to pool A and `/api/*` to pool B, or route by user.",
-                      "metrics": {
-                        "layer": 7,
-                        "can_route_by_path": 1
-                      }
-                    },
-                    {
-                      "label": "Stubwhistle's edge proxy",
-                      "md": "A layer-7 component. Because the page uses HTTPS, the request is encrypted, so the proxy must **decrypt it first** before it can read the path. It does this using Stubwhistle's certificate (the TLS topic covers how). Then it routes like a layer-7 balancer.",
-                      "metrics": {
-                        "layer": 7,
-                        "can_route_by_path": 1
-                      }
-                    }
-                  ]
-                },
-                "tasks": [
-                  {
-                    "id": "t1",
-                    "prompt": "Open the variant that can send /images/* and /api/* to different pools.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "variant",
-                          "op": "==",
-                          "value": 1
-                        }
-                      ]
-                    },
-                    "aha_md": "Only something that reads the HTTP request can see the path. Both requests look identical at layer 4."
-                  },
-                  {
-                    "id": "t2",
-                    "prompt": "Open the variant that shows what Stubwhistle actually runs.",
-                    "when": {
-                      "all": [
-                        {
-                          "var": "variant",
-                          "op": "==",
-                          "value": 2
-                        }
-                      ]
-                    },
-                    "aha_md": "Seeing layer 7 on HTTPS means decrypting. That is why Stubwhistle's edge proxy decrypts the HTTPS traffic for www.stubwhistle.example."
-                  }
-                ]
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-28",
-              "block": {
-                "type": "worked_example",
-                "title": "What each component sees of the fan's page load",
-                "problem_md": "The fan's laptop `192.168.1.23` requests `GET /events/42` from `www.stubwhistle.example`. The home router uses NAT with public address `192.0.2.44`, and the browser's port is `51234`. List what a layer-4 component in front of the eu-west app servers sees, and what a layer-7 component sees. Which one can send `/images/*` and `/api/*` to different pools?",
-                "steps": [
-                  {
-                    "md": "Layer 3 (IP): source `192.0.2.44`, destination `198.51.100.20`.",
-                    "why_md": "NAT replaced the private `192.168.1.23`. Stubwhistle never sees the laptop's private address. (NAT may also change the port; we assume it kept 51234.)"
-                  },
-                  {
-                    "md": "Layer 4 (TCP): source port `51234`, destination port `443`. So a layer-4 component sees `192.0.2.44:51234 → 198.51.100.20:443`, TCP, and nothing more.",
-                    "why_md": "Ports and the protocol are the transport layer's labels. The HTTP request is just opaque payload to it."
-                  },
-                  {
-                    "md": "Layer 7 (HTTP): `GET /events/42`, header `Host: www.stubwhistle.example`, header `Cookie: session=…`.",
-                    "why_md": "Reading these means parsing the request itself, and on HTTPS, decrypting it first."
-                  },
-                  {
-                    "md": "A request for `/images/logo.png` and one for `/api/orders` have the **same** layer-4 labels: same client, same `198.51.100.20:443`, and often the same connection. Only layer 7 tells them apart.",
-                    "why_md": "Different paths never change the address or the port."
-                  }
-                ],
-                "answer_md": "The layer-4 component sees `192.0.2.44:51234 → 198.51.100.20:443`, TCP. The layer-7 component also sees `/events/42`, the `Host` header and the cookie. **Path-based routing needs layer 7.** Layer 4 is simpler and faster, but it only sees addresses and ports."
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-29",
-              "block": {
                 "type": "callout",
                 "kind": "tip",
-                "title": "In the interview",
-                "md": "When you put a load balancer in a design, say whether it is layer 4 or layer 7 and why. Say \"L7, because we route `/api` and `/static` differently\", or \"L4, because we only need to spread TCP connections\"."
-              }
-            },
-            {
-              "id": "blk-sd-tcp-udp-30",
-              "block": {
-                "type": "check",
-                "question": {
-                  "id": "q-route-by-path",
-                  "kind": "mcq",
-                  "difficulty": 2,
-                  "kcs": [
-                    "kc-osi-l4-l7"
-                  ],
-                  "prompt_md": "Stubwhistle wants requests for `/images/*` to go to one server pool and `/api/*` to another. At which OSI layer, at minimum, must the router work?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "md": "Layer 3 (network), because it routes by IP address",
-                      "why_md": "Both requests go to the same IP address, `198.51.100.20`, so layer 3 can't separate them.",
-                      "correct": false
-                    },
-                    {
-                      "id": "b",
-                      "md": "Layer 4 (transport), because it sees the ports",
-                      "why_md": "Both requests go to port 443 over TCP. The path isn't in any layer-4 label.",
-                      "correct": false,
-                      "misconception": "mc-l4-reads-urls"
-                    },
-                    {
-                      "id": "c",
-                      "md": "Layer 7 (application), because it reads the URL path",
-                      "why_md": "Right. The path `/images/...` or `/api/...` is part of the HTTP request, so only a layer-7 component can route on it.",
-                      "correct": true
-                    },
-                    {
-                      "id": "d",
-                      "md": "Either 4 or 7. Both can see the URL.",
-                      "why_md": "A layer-4 component sees only IP addresses and ports. Reading the URL is exactly what makes a component layer 7.",
-                      "correct": false,
-                      "misconception": "mc-l4-reads-urls"
-                    }
-                  ]
-                }
+                "title": "Layers are not tiers, and not every device reads every layer",
+                "md": "The OSI layers you'll use are 2, 3, 4 and 7. Layer 2 (data link) carries **frames** across one local link, such as Wi-Fi between a laptop and its router. Layer 3 is IP, layer 4 is TCP and UDP, and layer 7 is HTTP. OSI's \"presentation\" and \"application\" layers are not the presentation and application tiers of a three-tier design. A router in the middle forwards packets at layer 3 and never reads the HTTP inside."
               }
             }
           ]
@@ -803,50 +101,89 @@
       ]
     }
   ],
+  "answer": "**TCP** and **UDP** are the two main ways programs send data across the internet. TCP opens a connection and delivers the bytes in order, resending any that are lost; UDP sends separate messages with no setup and no resending.",
+  "example": "Loading a web page over HTTP/1.1 or HTTP/2 uses TCP: the page must arrive complete and in order, or it breaks. A video call uses UDP: a slice of sound that arrives late is useless, so it's better to skip it than to wait for a resend. A DNS lookup also uses UDP: one small question, one small answer, and if either is lost the computer asks again.",
+  "how": {
+    "md": "**Ports.** An IP address finds the computer; a **port** number finds the program on it, such as 443 for HTTPS or 53 for DNS.\n\n**TCP** opens a connection with a **three-way handshake**: the client sends SYN, the server answers SYN-ACK, and the client replies ACK. That costs one round trip before the request can go out. TCP then numbers the bytes, the receiver acknowledges them, and anything not acknowledged is sent again. The program receives the bytes in order.\n\n**UDP** sends each **datagram**, a self-contained message, on its own: no handshake, no ordering, no resending.\n\n**Layers.** In the **OSI model**, a seven-layer map of networking, TCP and UDP are **layer 4** (transport) and HTTP is **layer 7** (application). A device working at layer 4 routes by IP addresses, ports and other transport details, but can't read the HTTP request. One at layer 7 can read URLs, headers and cookies.\n\n```text\nclient ── SYN ─────────────►  server\n       ◄── SYN-ACK ──────────\n       ── ACK, then GET / ─►    one round trip before the request\n```"
+  },
+  "check": {
+    "id": "q-tcp-udp-fit",
+    "kind": "mcq",
+    "difficulty": 1,
+    "kcs": [
+      "kc-udp-connectionless"
+    ],
+    "prompt_md": "Which of these fits UDP better than TCP?",
+    "options": [
+      {
+        "id": "a",
+        "md": "A live voice call",
+        "correct": true,
+        "why_md": "Right. Late audio is useless, so skipping a lost packet beats waiting for a resend."
+      },
+      {
+        "id": "b",
+        "md": "Downloading a PDF",
+        "why_md": "A file must arrive complete and in order: that is TCP's job.",
+        "misconception": "mc-udp-always-faster-better"
+      },
+      {
+        "id": "c",
+        "md": "Loading a web page",
+        "why_md": "A page must arrive complete. Classic HTTP uses TCP."
+      }
+    ]
+  },
+  "deeper": [
+    {
+      "title": "What TCP can't promise",
+      "md": "TCP resends lost bytes, but it can't beat a broken network. If acknowledgements stop coming for long enough, TCP gives up and the program gets an error. And because bytes are handed over in order, one lost segment (a chunk of TCP data) holds up everything behind it until it is resent. This is called **head-of-line blocking**. HTTP/3 avoids this by using QUIC, which runs over UDP and adds its own reliability and ordering per stream; the comparisons here are TCP versus plain UDP."
+    },
+    {
+      "title": "Round trips add up",
+      "md": "A **round-trip time** (RTT) is how long a message takes to reach the other side and come back. A new TCP connection spends one RTT on the handshake before the request. With a 50 ms RTT, a request on a new connection gets its response after about 100 ms, and on an already-open connection after about 50 ms. Browsers keep connections open and reuse them to save that round trip."
+    },
+    {
+      "title": "Layers are not tiers, and not every device reads every layer",
+      "md": "The OSI layers you'll use are 2, 3, 4 and 7. Layer 2 (data link) carries **frames** across one local link, such as Wi-Fi between a laptop and its router. Layer 3 is IP, layer 4 is TCP and UDP, and layer 7 is HTTP. OSI's \"presentation\" and \"application\" layers are not the presentation and application tiers of a three-tier design. A router in the middle forwards packets at layer 3 and never reads the HTTP inside."
+    }
+  ],
   "glossary": [
     {
       "term": "tcp",
-      "md": "Transmission Control Protocol. A layer-4 protocol that opens a connection with a three-way handshake, then delivers a stream of bytes complete and in order, retransmitting anything that isn't acknowledged."
+      "md": "Transmission Control Protocol: opens a connection with a three-way handshake, then delivers bytes in order and resends any that aren't acknowledged."
     },
     {
       "term": "udp",
-      "md": "User Datagram Protocol. A layer-4 protocol that sends independent datagrams with no handshake, no acknowledgments, no retransmission and no ordering. Used for live video and voice, games and DNS."
+      "md": "User Datagram Protocol: sends independent messages (datagrams) with no handshake, ordering or resending."
     },
     {
       "term": "three-way handshake",
-      "md": "The three messages that open a TCP connection: SYN (client), SYN-ACK (server), ACK (client). It costs one round trip before the first request can be sent."
+      "md": "How TCP opens a connection: SYN from the client, SYN-ACK from the server, ACK from the client. It costs one round trip."
     },
     {
       "term": "osi model",
-      "md": "A reference model that splits networking into seven layers: physical, data link, network, transport, session, presentation and application. IP is layer 3, TCP and UDP are layer 4, and HTTP is layer 7."
+      "md": "A seven-layer map of networking. IP is layer 3, TCP and UDP are layer 4, HTTP is layer 7."
     },
     {
       "term": "transport layer",
-      "md": "OSI layer 4. It carries data between programs on two machines, using ports. TCP and UDP work here. A component working at this layer sees IP addresses, ports and the protocol, but not URLs, headers or cookies."
+      "md": "OSI layer 4, where TCP and UDP work. A device at this layer routes by IP addresses and ports, not URLs."
     },
     {
       "term": "application layer",
-      "md": "OSI layer 7. It carries the program's own messages, such as HTTP requests. A component working here can read URLs, headers and cookies."
+      "md": "OSI layer 7, where HTTP works. A device at this layer can read URLs, headers and cookies."
     },
     {
       "term": "port",
-      "md": "A number from 0 to 65,535 that names a program or conversation on a machine. Servers listen on well-known ports (443 for HTTPS, 80 for HTTP, 53 for DNS). Clients use temporary ports such as 51234."
-    },
-    {
-      "term": "segment",
-      "md": "A chunk of a TCP byte stream, carried inside one IP packet. Every byte in it has a sequence number."
+      "md": "A number that picks out one program on a computer, such as 443 for HTTPS or 53 for DNS."
     },
     {
       "term": "datagram",
-      "md": "One self-contained UDP message with source port, destination port, length and checksum. Each one is independent of the others."
+      "md": "One self-contained UDP message."
     },
     {
       "term": "round-trip time (rtt)",
-      "md": "The time for a message to reach the other side and for the reply to come back. It is about 2 × the one-way latency."
-    },
-    {
-      "term": "head-of-line blocking",
-      "md": "When data that has already arrived must wait behind an earlier missing piece. This happens in TCP because it delivers strictly in order."
+      "md": "How long a message takes to reach the other side and for the reply to come back."
     }
   ],
   "misconceptions": [
@@ -894,31 +231,26 @@
     }
   ],
   "recap": {
-    "formula": "Extra latency from handshakes = (new TCP connections) × RTT, where RTT ≈ 2 × one-way latency. Example: 20 × 150 ms = 3,000 ms, against 150 ms with one reused connection.",
-    "template": "1. Must every byte arrive, complete and in order (pages, orders, files)? → TCP. 2. Is late data worthless (live video, voice, game positions), or is the exchange one small message (DNS)? → UDP. 3. Does the component need the URL, headers or cookies? → layer 7. Only IPs and ports? → layer 4.",
-    "pitfall": "A layer-4 component can't see URLs, headers or cookies: requests for /images and /api look identical to it. And UDP isn't \"for unimportant data\". It suits data where on time matters more than complete."
+    "formula": "A new TCP connection adds one round trip before the first request.",
+    "pitfall": "A layer-4 device can't read URLs, headers or cookies; routing on those needs layer 7."
   },
   "anticipated_doubts": [
     {
       "id": "d-what-is-port",
-      "beat": "b-tcp",
-      "question": "What exactly is a port? Is it a physical socket?",
+      "beat": "b-lesson",
+      "question": "What exactly is a port?",
       "match": [
         "what is a port",
-        "port mean",
-        "physical port",
-        "why 443",
-        "port number"
+        "port number",
+        "443",
+        "port mean"
       ],
-      "answer_md": "A port is just a **number** (0 to 65,535) in the TCP or UDP header that says which program on the machine should get the data. It isn't a hole in the hardware. The web server listens on 443, and your browser uses a temporary port like 51234 for its side.",
-      "deeper_md": "Think of a block of flats. The IP address is the building's street address, and the port is the flat number. One machine can run many programs, and each listens on its own port. A connection is identified by both ends: `192.0.2.44:51234 ↔ 198.51.100.20:443`.",
+      "answer_md": "A number that tells the computer which program a message is for. The IP address gets the data to the right computer; the port gets it to the right program, such as the web server on 443.",
+      "deeper_md": "A server listens on a well-known port (443 for HTTPS). Your side picks a temporary port for each connection, so replies come back to the right browser tab.",
       "bridge": {
         "kind": "analogy",
-        "title": "Street address + flat number",
-        "md": [
-          "IP address `198.51.100.20` = the building. Port `443` = the flat where the web server lives. Port `22` might be the flat of the SSH login service.",
-          "Your browser also has a flat number for replies, like `51234`, so the answers come back to the right tab."
-        ],
+        "title": "Building and flat number",
+        "md": "The IP address is the building; the port is the flat number. The analogy breaks a little: your computer picks a fresh flat number for each outgoing connection.",
         "verify": {
           "id": "q-br-port",
           "kind": "mcq",
@@ -926,77 +258,23 @@
           "kcs": [
             "kc-tcp-reliable"
           ],
-          "prompt_md": "In `198.51.100.20:443`, what does `443` identify?",
+          "prompt_md": "A computer runs a web server and a DNS server. How does an incoming message reach the right one?",
           "options": [
             {
               "id": "a",
-              "md": "The program (service) on that machine",
-              "why_md": "Right. The port picks the program, and the IP address picks the machine.",
-              "correct": true
+              "md": "By its destination port",
+              "correct": true,
+              "why_md": "Right. 443 goes to the web server, 53 to DNS."
             },
             {
               "id": "b",
-              "md": "A second machine in the same network",
-              "why_md": "Machines are identified by IP addresses, not ports.",
-              "correct": false
+              "md": "By its destination IP address",
+              "why_md": "Both programs share the computer's IP address."
             },
             {
               "id": "c",
-              "md": "A physical socket on the server",
-              "why_md": "A port is a number in the protocol header, not hardware.",
-              "correct": false
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-why-three",
-      "beat": "b-tcp",
-      "question": "Why three messages? Wouldn't two be enough?",
-      "match": [
-        "why three",
-        "why not two",
-        "two way handshake",
-        "why syn ack",
-        "handshake why"
-      ],
-      "answer_md": "Each side must announce its own starting sequence number **and** hear that the other side received it. The client's SYN is acknowledged by the server's ACK, and the server's SYN is acknowledged by the client's ACK. The server combines its ACK and SYN into one message (SYN-ACK), so it takes three messages, not four.",
-      "deeper_md": "With only two messages, the server would never learn whether the client received the server's starting number. It could start sending bytes the client can't place in order.",
-      "bridge": {
-        "kind": "zoom-in",
-        "title": "Two directions, two confirmations",
-        "md": [
-          "Client → server direction: SYN (my start is 1000) … server's ACK (expecting 1001). ✔",
-          "Server → client direction: server's SYN (my start is 5000) … client's ACK (expecting 5001). ✔",
-          "Server's ACK and SYN travel together as SYN-ACK: 4 jobs, 3 messages."
-        ],
-        "verify": {
-          "id": "q-br-three",
-          "kind": "mcq",
-          "difficulty": 2,
-          "kcs": [
-            "kc-tcp-reliable"
-          ],
-          "prompt_md": "What does the final ACK of the handshake confirm?",
-          "options": [
-            {
-              "id": "a",
-              "md": "That the client received the server's starting sequence number",
-              "why_md": "Right. It closes the loop on the server → client direction.",
-              "correct": true
-            },
-            {
-              "id": "b",
-              "md": "That the page has been delivered",
-              "why_md": "No page data has been sent yet. The handshake only opens the connection.",
-              "correct": false
-            },
-            {
-              "id": "c",
-              "md": "That the server received the client's SYN",
-              "why_md": "The server's SYN-ACK already confirmed that.",
-              "correct": false
+              "md": "By the URL in the message",
+              "why_md": "The operating system picks the program by port, before any URL is read."
             }
           ]
         }
@@ -1004,101 +282,44 @@
     },
     {
       "id": "d-udp-app-reliability",
-      "beat": "b-udp",
-      "question": "If UDP loses packets, how can DNS or games be reliable enough?",
+      "beat": "b-lesson",
+      "question": "If UDP doesn't resend, how do games and calls cope with loss?",
       "match": [
         "udp lost",
-        "how is udp reliable",
-        "udp reliability",
-        "lost datagram",
-        "what if udp packet lost"
+        "packet loss",
+        "how do games",
+        "udp reliable"
       ],
-      "answer_md": "The application adds only the reliability it needs. A DNS client that gets no answer simply sends the question again after a short wait. A game sends a fresh position many times a second, so a lost one is replaced almost at once. Neither needs TCP's full machinery.",
-      "deeper_md": "Some modern protocols build complete reliable streams on top of UDP, so they can choose their own rules. QUIC, which carries HTTP/3, is one example.",
+      "answer_md": "They live with it, or fix it themselves. A call plays the next slice of sound; a game sends a fresh position a moment later. Programs that need some reliability add their own on top of UDP.",
+      "deeper_md": "That choice is the point of UDP: the program decides what's worth resending. QUIC, under HTTP/3, builds full reliability on top of UDP.",
       "bridge": {
         "kind": "worked-example",
-        "title": "A DNS query lost over UDP",
-        "md": [
-          "Resolver 20 ms away (RTT 40 ms). The query is lost. The client waits a timeout, say 1 s, and asks again. The answer comes back 40 ms later.",
-          "Over TCP every lookup would cost a 40 ms handshake plus a 40 ms exchange = 80 ms, against 40 ms for UDP when nothing is lost, which is almost always."
-        ],
+        "title": "A lost position update",
+        "md": "A game sends your position 30 times a second. Update 12 is lost. Update 13 arrives 33 ms later with a newer position, so resending 12 would only deliver stale data.",
         "verify": {
-          "id": "q-br-udp-rel",
+          "id": "q-br-udp-loss",
           "kind": "mcq",
           "difficulty": 1,
           "kcs": [
             "kc-udp-connectionless"
           ],
-          "prompt_md": "A DNS query sent over UDP gets no reply. What normally happens?",
+          "prompt_md": "A UDP datagram is lost on the way. What does UDP do about it?",
           "options": [
             {
               "id": "a",
-              "md": "The DNS client resends the query",
-              "why_md": "Right. The application adds its own simple retry.",
-              "correct": true
+              "md": "Nothing: it is gone unless the program sends it again",
+              "correct": true,
+              "why_md": "Right. UDP has no resending."
             },
             {
               "id": "b",
-              "md": "UDP retransmits it automatically",
-              "why_md": "UDP has no retransmission at all.",
-              "correct": false
+              "md": "Resends it after a timeout",
+              "why_md": "That is TCP's behaviour, not UDP's."
             },
             {
               "id": "c",
-              "md": "The lookup is lost forever and the page fails",
-              "why_md": "The client retries, so one lost datagram costs time, not failure.",
-              "correct": false
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-dns-tcp-fallback",
-      "beat": "b-udp",
-      "question": "Why does DNS sometimes use TCP?",
-      "match": [
-        "dns tcp",
-        "dns over tcp",
-        "large dns",
-        "truncated",
-        "dns fallback"
-      ],
-      "answer_md": "When an answer is too big for a single UDP message, the server sends a cut-short reply marked *truncated*. The client then repeats the question over TCP, which can carry any amount of data reliably.",
-      "deeper_md": "This keeps the common case (small answers) at one round trip over UDP, and pays TCP's handshake only for the rare large answers.",
-      "bridge": {
-        "kind": "contrast",
-        "title": "Small answer vs big answer",
-        "md": [
-          "Small answer: one UDP datagram each way. 1 RTT.",
-          "Big answer: UDP reply marked truncated → TCP handshake → query and answer over TCP. More round trips, but the full answer arrives."
-        ],
-        "verify": {
-          "id": "q-br-dns-tcp",
-          "kind": "mcq",
-          "difficulty": 2,
-          "kcs": [
-            "kc-udp-connectionless"
-          ],
-          "prompt_md": "Why doesn't DNS just use TCP for every lookup?",
-          "options": [
-            {
-              "id": "a",
-              "md": "The handshake would add a round trip to every lookup",
-              "why_md": "Right. Most answers fit in one datagram, so UDP is faster for the common case.",
-              "correct": true
-            },
-            {
-              "id": "b",
-              "md": "TCP can't carry DNS data",
-              "why_md": "It can. That is exactly the fallback for large answers.",
-              "correct": false
-            },
-            {
-              "id": "c",
-              "md": "DNS answers don't need to be correct",
-              "why_md": "They do. The point is speed for small answers, with a retry if one is lost.",
-              "correct": false
+              "md": "Holds back later datagrams until it arrives",
+              "why_md": "UDP has no ordering, so nothing is held back."
             }
           ]
         }
@@ -1106,102 +327,45 @@
     },
     {
       "id": "d-https-l7",
-      "beat": "b-layers",
-      "question": "If HTTPS is encrypted, how can a layer-7 component read the path?",
+      "beat": "b-lesson",
+      "question": "Can a layer-4 load balancer send /api requests to different servers?",
       "match": [
-        "https encrypted",
-        "how read path",
-        "encrypted url",
-        "layer 7 https",
-        "decrypt"
+        "layer 4",
+        "route by url",
+        "route by path",
+        "l4 load balancer"
       ],
-      "answer_md": "It can't, unless it decrypts the traffic. A layer-7 load balancer or proxy that handles HTTPS holds the site's certificate and key, decrypts the request, reads the path, then forwards it. Stubwhistle's edge proxy does exactly this for www.stubwhistle.example. The TLS topic later in this unit explains how.",
-      "deeper_md": "A layer-4 component never needs to decrypt, because it only reads IP addresses and ports, which stay in the clear. That's one reason layer 4 is simpler and cheaper.",
+      "answer_md": "No. At layer 4 it routes by IP addresses, ports and other transport details; the path `/api` is inside the HTTP request, at layer 7, so you need a layer-7 load balancer.",
+      "deeper_md": "With HTTPS, the layer-7 device must also decrypt the traffic to read the path.",
       "bridge": {
-        "kind": "zoom-in",
-        "title": "What's encrypted in an HTTPS request",
-        "md": [
-          "In the clear: IP addresses (layer 3), TCP ports (layer 4).",
-          "Encrypted: everything HTTP, meaning the method, the path `/events/42`, headers and cookies."
-        ],
+        "kind": "contrast",
+        "title": "What each layer can see",
+        "md": "Layer 4: `client 192.0.2.7:51000 → server 198.51.100.4:443`. Layer 7: `GET /api/orders`, its headers and cookies.",
         "verify": {
-          "id": "q-br-https",
+          "id": "q-br-l4-l7",
           "kind": "mcq",
           "difficulty": 2,
           "kcs": [
             "kc-osi-l4-l7"
           ],
-          "prompt_md": "On HTTPS, what can a layer-4 balancer that doesn't decrypt still read?",
+          "prompt_md": "Which load balancer can send requests with the cookie `beta=1` to a test server?",
           "options": [
             {
               "id": "a",
-              "md": "IP addresses and ports",
-              "why_md": "Right. Those labels stay in the clear.",
-              "correct": true
+              "md": "A layer-7 load balancer",
+              "correct": true,
+              "why_md": "Right. Cookies are HTTP headers, read at layer 7."
             },
             {
               "id": "b",
-              "md": "The URL path",
-              "why_md": "The path is inside the encrypted HTTP request.",
-              "correct": false
+              "md": "A layer-4 load balancer",
+              "why_md": "It sees addresses and ports, not headers.",
+              "misconception": "mc-l4-reads-urls"
             },
             {
               "id": "c",
-              "md": "The session cookie",
-              "why_md": "Cookies travel in encrypted HTTP headers.",
-              "correct": false
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "d-why-seven",
-      "beat": "b-layers",
-      "question": "Do I need to know all seven layers?",
-      "match": [
-        "seven layers",
-        "all layers",
-        "layer 5",
-        "layer 6",
-        "tcp/ip model"
-      ],
-      "answer_md": "For system design you mostly need three: layer 3 (IP), layer 4 (TCP/UDP) and layer 7 (HTTP). Layers 5 and 6 rarely come up separately. In practice their jobs are done by the application or by TLS.",
-      "deeper_md": "The internet's real protocol suite is often described by the simpler TCP/IP model, with four layers: link, internet, transport and application. Engineers still say \"L4\" and \"L7\" using OSI numbering.",
-      "bridge": {
-        "kind": "rewind",
-        "title": "The three that matter here",
-        "md": [
-          "L3 network: IP addresses, so which machine.",
-          "L4 transport: TCP/UDP and ports, so which program, and how reliably.",
-          "L7 application: HTTP, so which page, which user, which headers."
-        ],
-        "verify": {
-          "id": "q-br-layers",
-          "kind": "mcq",
-          "difficulty": 1,
-          "kcs": [
-            "kc-osi-l4-l7"
-          ],
-          "prompt_md": "Which layer number do TCP and UDP belong to?",
-          "options": [
-            {
-              "id": "a",
-              "md": "4",
-              "why_md": "Right. The transport layer.",
-              "correct": true
-            },
-            {
-              "id": "b",
-              "md": "3",
-              "why_md": "Layer 3 is IP, the network layer.",
-              "correct": false
-            },
-            {
-              "id": "c",
-              "md": "7",
-              "why_md": "Layer 7 is the application layer, where HTTP is.",
-              "correct": false
+              "md": "Either, because cookies travel in every packet",
+              "why_md": "A cookie is part of the HTTP request, not of the packet headers a layer-4 device reads."
             }
           ]
         }
@@ -1210,14 +374,14 @@
   ],
   "depth_threads": [
     {
-      "id": "dt-quic-http3",
-      "kind": "frontier",
+      "id": "dt-quic",
+      "kind": "adjacent",
       "title": "QUIC and HTTP/3: reliable streams built on UDP to avoid TCP head-of-line blocking",
       "level": 2,
       "status": "stub"
     },
     {
-      "id": "dt-tcp-congestion",
+      "id": "dt-congestion",
       "kind": "mechanism",
       "title": "TCP congestion control and slow start: why new connections start slow",
       "level": 3,
@@ -1236,7 +400,7 @@
   "version": 1,
   "title": "TCP vs UDP and the transport layer",
   "size": "standard",
-  "est_min": 28,
+  "est_min": 10,
   "kcs": [
     {
       "id": "kc-tcp-reliable",
@@ -1250,8 +414,8 @@
     },
     {
       "id": "kc-osi-l4-l7",
-      "version": 1,
-      "statement": "In the OSI model TCP and UDP are layer 4 (transport) and HTTP is layer 7 (application); a component working at layer 4 sees only IP addresses and ports, while one at layer 7 can read URLs, headers and cookies."
+      "version": 2,
+      "statement": "In the OSI model TCP and UDP are layer 4 (transport) and HTTP is layer 7 (application); a component working at layer 4 routes using IP addresses, ports and other transport-level fields but cannot read the HTTP request, while one at layer 7 can read URLs, headers and cookies."
     }
   ],
   "mode_hint": "quiz",
@@ -1306,9 +470,9 @@
     "sd-tcp-udp/exit-2",
     "sd-tcp-udp/exit-3"
   ],
-  "status": "drafted",
+  "status": "stocked",
   "provenance": {
     "origin": "generated",
-    "job": "lesson-sd-tcp-udp-r2"
+    "job": "reauthor-sd-u0"
   }
 }

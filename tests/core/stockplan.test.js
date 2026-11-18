@@ -72,8 +72,8 @@ test('a drafted topic gets stock, then forms (≤ P3); staged items get one blin
 
 test('learner signals: restock one set ahead (P1), transfer at first proof (P2), G7 patches, the next unit core at ≥ 50% Practiced (P5, no forms)', () => {
   const units = { ...stubUnits, 'sd-u0-request-path': { ...stubUnits['sd-u0-request-path'], status: 'stocked' } };
-  const stocked = Object.fromEntries(['sd-ip-addresses', 'sd-dns', 'sd-http', 'sd-client-server', 'sd-tcp-udp', 'sd-https-tls'].map((t) => [t, { ...stub(t), status: 'stocked' }]));
-  const signal = { adopted: true, level: 'new', practiced: ['sd-ip-addresses', 'sd-dns'], proven: ['sd-ip-addresses'], unseen: { 'sd-dns': 2, 'sd-ip-addresses': 9 }, patches: [{ topic: 'sd-dns', items: ['sd-dns/forge-1'], rate: 0.95 }] };
+  const stocked = Object.fromEntries(['sd-ip-addresses', 'sd-dns', 'sd-dns-records', 'sd-dns-routing', 'sd-http', 'sd-client-server', 'sd-tcp-udp', 'sd-https-tls'].map((t) => [t, { ...stub(t), status: 'stocked' }]));
+  const signal = { adopted: true, level: 'new', practiced: ['sd-ip-addresses', 'sd-dns', 'sd-dns-records'], proven: ['sd-ip-addresses'], unseen: { 'sd-dns': 2, 'sd-ip-addresses': 9, 'sd-dns-records': 6 }, patches: [{ topic: 'sd-dns', items: ['sd-dns/forge-1'], rate: 0.95 }] };
   const r = stockPlan({ course, units, atlas: atlasOf({ topics: stocked }), signal, probeSet: probes });
   const kinds = r.map((x) => `${x.kind}:${x.topic || x.unit}:${x.priority}`);
   assert.ok(kinds.includes('restock:sd-dns:1'), kinds.join(' '));

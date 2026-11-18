@@ -132,12 +132,6 @@
       },
       {
         "id": "d",
-        "md": "The UDP header is 8 bytes, smaller than TCP's header of at least 20 bytes",
-        "correct": true,
-        "why_md": "True, as the lesson's comparison table states."
-      },
-      {
-        "id": "e",
         "md": "Readings may reach the server program in a different order from the one they were sent in",
         "correct": true,
         "why_md": "True. UDP doesn't reorder: datagrams reach the program in whatever order they arrive."
@@ -145,10 +139,10 @@
     ],
     "hints": [
       "List what UDP leaves out: a handshake, acknowledgments and retransmission, and ordering. Check each statement against that list.",
-      "True: no handshake, an 8-byte header, possible reordering. False: automatic resending, and the idea that UDP data must be unimportant."
+      "True: no handshake, possible reordering. False: automatic resending, and the idea that UDP data must be unimportant."
     ],
-    "solution_md": "1. UDP has no handshake, so the first datagram carries data: (a) is true.\n2. UDP has no acknowledgments or retransmission, so lost datagrams stay lost: (b) is false.\n3. Choosing UDP doesn't mean the data is unimportant (DNS is the counter-example): (c) is false.\n4. The UDP header is 8 bytes, against at least 20 for TCP: (d) is true.\n5. UDP has no ordering, so datagrams arrive as they arrive: (e) is true.\n\n**Answer: a, d, e.**",
-    "version": 1,
+    "solution_md": "1. UDP has no handshake, so the first datagram carries data: (a) is true.\n2. UDP has no acknowledgments or retransmission, so lost datagrams stay lost: (b) is false.\n3. Choosing UDP doesn't mean the data is unimportant (DNS is the counter-example): (c) is false.\n4. UDP has no ordering, so datagrams arrive as they arrive: (d) is true.\n\n**Answer: a, d.**",
+    "version": 2,
     "class": "mcq",
     "topic": "sd-tcp-udp",
     "use": "test",
@@ -240,7 +234,7 @@
         "id": "d",
         "md": "A false; R true",
         "correct": true,
-        "why_md": "Right. A layer-4 balancer sees only IPs, ports and the protocol (R), so it can't tell `/checkout` from any other path (A is false)."
+        "why_md": "Right. A layer-4 balancer routes on IPs, ports and the protocol, not HTTP content (R), so it can't tell `/checkout` from any other path (A is false)."
       }
     ],
     "hints": [
@@ -248,7 +242,7 @@
       "The path is layer 7. A layer-4 balancer reads only IPs, ports and the protocol, so requests for `/checkout` and `/books` look identical to it."
     ],
     "solution_md": "1. R: a layer-4 component reads IP addresses, ports and TCP or UDP. True.\n2. The path `/checkout` is part of the HTTP request, which is layer 7.\n3. A request for `/checkout` and one for `/books` carry the same layer-4 labels: same client, same server IP and port. So a layer-4 balancer can't split them. A is false.\n4. Path-based routing needs a layer-7 balancer.\n\n**Answer: d (A false; R true).**",
-    "version": 1,
+    "version": 2,
     "class": "mcq",
     "topic": "sd-tcp-udp",
     "use": "test",
@@ -280,7 +274,7 @@
       {
         "id": "l2",
         "md": "Send traffic to port 22 (SSH logins) to a bastion server and traffic to port 443 to the web servers",
-        "why_md": "Ports are transport labels: layer 4. Layer 3 sees only IP addresses."
+        "why_md": "Ports are transport labels: layer 4. Layer 3 works with IP addresses, not ports or HTTP."
       },
       {
         "id": "l3",
@@ -321,7 +315,7 @@
       "Path → layer 7. Port → layer 4. IP delivery between machines → layer 3. Layer 6 is not where a browser \"lives\"."
     ],
     "solution_md": "1. `/ebooks/` routing needs the URL path, which only the HTTP request (layer 7) contains: l1 → r3.\n2. Splitting port 22 from port 443 needs ports, which are layer-4 labels. Layer 3 has only IPs: l2 → r2.\n3. Getting a packet from one IP address to another across networks is the network layer's job: l3 → r1.\n4. r4 mixes up the presentation tier with OSI layer 6. OSI layers describe communication functions, not machines or tiers. End hosts running HTTP, such as the customer's browser, use application-layer functions as well as the lower layers; intermediate devices such as IP routers may process only the lower layers. The browser's HTTP requests are layer 7, so r4 is not used.",
-    "version": 2,
+    "version": 3,
     "class": "mcq",
     "topic": "sd-tcp-udp",
     "use": "test",

@@ -57,9 +57,13 @@ test('an unstocked probe pool is skipped, not failed, and a stage with nothing s
   assert.equal(w.items, 0);
   assert.deepEqual(w.results, {});
   assert.equal(w.pending.length, 8);
-  const st = placementState(probeSet(sd.model), [{ topic: 'sd-dns', answers: [right(), right()] }], { maxItems: 2 });
+  const probes = probeSet(sd.model);
+  const median = probes[0];
+  assert.equal(median.role, 'median');
+  const st = placementState(probes, [{ topic: median.topic, answers: [right(), right()] }], { maxItems: 2 });
   assert.equal(st.stopped, true, 'the 16-item / 12-minute cap stops the walk');
-  assert.deepEqual(placementEvents(sd.model, st.results).map((e) => e.result), ['claimed', 'claimed']);
+  assert.deepEqual(placementEvents(sd.model, st.results).map((e) => e.topic), sd.model.order.filter((t) => t === median.topic || ancestors(sd.model, median.topic).includes(t)), 'the claimed median and its route ancestors');
+  assert.ok(placementEvents(sd.model, st.results).every((e) => e.result === 'claimed'));
 });
 
 test('intake: the goal box matches the four sketches; a new goal becomes an architect command the real CLI parses', () => {

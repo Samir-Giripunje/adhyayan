@@ -8,11 +8,11 @@
     "kcs": [
       "kc-http-request-response"
     ],
-    "prompt_md": "A fan logs in to Stubwhistle. Ten minutes later the fan opens `https://www.stubwhistle.example/account` and is still logged in. Which statement explains why the server knows it is the same fan?",
+    "prompt_md": "A user logs in to a ticket-booking website at `www.example.com`. In its login response the server sends a session id in a `Set-Cookie` header. Ten minutes later, in the same browser, the user opens `https://www.example.com/account` and is still logged in. Which statement explains why the server knows it is the same user?",
     "options": [
       {
         "id": "a",
-        "md": "HTTP keeps a memory of who sent the earlier requests, so the server knows the second request is from the same fan",
+        "md": "HTTP keeps a memory of who sent the earlier requests, so the server knows the second request is from the same user",
         "misconception": "mc-http-keeps-state",
         "why_md": "HTTP is stateless. The protocol itself keeps no memory of earlier requests."
       },
@@ -24,16 +24,16 @@
       },
       {
         "id": "c",
-        "md": "The server recognises the fan because both requests come from the same IP address",
-        "why_md": "An IP address does not identify a person. Many users can share one address, and one user's address can change. Stubwhistle needs something in the request itself, such as a cookie."
+        "md": "The server recognises the user because both requests come from the same IP address",
+        "why_md": "An IP address does not identify a person. Many users can share one address, and one user's address can change. The server needs something in the request itself, such as a cookie."
       }
     ],
     "hints": [
       "Remember that HTTP is stateless. So where does the 'logged in' information live?",
       "After login the server sends `Set-Cookie`. When does the browser send that cookie back, and what does the server do with it?"
     ],
-    "solution_md": "1. HTTP is stateless: the server is not required to remember anything about earlier requests.\n2. At login the server sends a session id in a `Set-Cookie` header.\n3. The browser stores the cookie. It sends it back in a `Cookie` header on a later request when the request matches the cookie's domain (`www.stubwhistle.example`) and path, the cookie has not expired, and its security settings and the browser's policy allow it. `GET /account` over HTTPS on `www.stubwhistle.example` meets these rules, so it carries the cookie.\n4. The server looks the id up in its session store and finds the fan's account.\n\nAnswer: **b**. The protocol remembers nothing. The browser and the server's store hold the state.",
-    "version": 2,
+    "solution_md": "1. HTTP is stateless: the server is not required to remember anything about earlier requests.\n2. At login the server sends a session id in a `Set-Cookie` header.\n3. The browser stores the cookie. It sends it back in a `Cookie` header on a later request when the request matches the cookie's domain (`www.example.com`) and path, the cookie has not expired, and its security settings and the browser's policy allow it. `GET /account` over HTTPS on `www.example.com` meets these rules, so it carries the cookie.\n4. The server looks the id up in its session store and finds the user's account.\n\nAnswer: **b**. The protocol remembers nothing. The browser and the server's store hold the state.",
+    "version": 3,
     "class": "mcq",
     "topic": "sd-http",
     "use": "set",
@@ -42,7 +42,7 @@
     "est_seconds": 60,
     "provenance": {
       "origin": "generated",
-      "job": "patch-sd-http-r4"
+      "job": "patch-sd-http-r7"
     }
   },
   {
@@ -54,7 +54,7 @@
     "kcs": [
       "kc-http-status-codes"
     ],
-    "prompt_md": "Match each Stubwhistle status code to its meaning. One meaning is not used.",
+    "prompt_md": "A ticket-booking website's server sends back the status codes on the left. Match each code to its meaning. One meaning is not used.",
     "options": [
       {
         "id": "l1",
@@ -115,8 +115,8 @@
       "Read the first digit: 2 success, 3 redirect, 4 client fault, 5 server fault.",
       "200 → success, 301 → permanent redirect, 429 → client sending too fast, 503 → server overloaded. The leftover option blames the server for a 4xx."
     ],
-    "solution_md": "The first digit gives the class.\n- 200: 2xx success → r1.\n- 301: 3xx redirection, permanent → r2.\n- 429: 4xx client error, too many requests → r3.\n- 503: 5xx server error, overloaded or down → r4.\n\nr5 is unused. It calls a 4xx situation a server failure, but a 429 comes from a healthy server refusing a client.",
-    "version": 1,
+    "solution_md": "The first digit gives the class.\n- 200: 2xx success → r1.\n- 301: 3xx redirection, permanent → r2.\n- 429: 4xx client error, too many requests → r3.\n- 503: 5xx server error, overloaded or down → r4.\n\nr5 is unused. A 429 reports that the client exceeded a request rate limit; it does not establish whether the server is healthy or why the limit was imposed.",
+    "version": 3,
     "class": "mcq",
     "topic": "sd-http",
     "use": "set",
@@ -125,7 +125,7 @@
     "est_seconds": 60,
     "provenance": {
       "origin": "generated",
-      "job": "stock-sd-http"
+      "job": "patch-sd-http-r7"
     }
   },
   {
@@ -137,16 +137,16 @@
     "kcs": [
       "kc-http-request-response"
     ],
-    "prompt_md": "A fan types `https://www.stubwhistle.example/events/42` into the browser. Put these steps of the page load in order, first to last. (The TLS handshake is left out.)",
+    "prompt_md": "A user types `https://www.example.com/events/42` into the browser. The browser uses HTTP/1.1 over TCP, and the name `www.example.com` resolves to `203.0.113.10`. Put these steps of the page load in order, first to last. Nothing is cached and no connection is open yet. (The TLS handshake is left out.)",
     "options": [
       {
         "id": "a",
-        "md": "The browser sends `GET /events/42` with a `Host: www.stubwhistle.example` header",
+        "md": "The browser sends `GET /events/42` with a `Host: www.example.com` header",
         "why_md": "Third. The request can only be sent after there is a connection to carry it."
       },
       {
         "id": "b",
-        "md": "DNS resolves `www.stubwhistle.example` to `203.0.113.10`",
+        "md": "DNS resolves `www.example.com` to `203.0.113.10`",
         "why_md": "First. The browser needs an IP address before it can connect."
       },
       {
@@ -157,7 +157,7 @@
       {
         "id": "d",
         "md": "The browser opens a TCP connection to `203.0.113.10` on port 443",
-        "why_md": "Second. HTTP needs a transport connection to carry its messages."
+        "why_md": "Second. HTTP/1.1 needs a TCP connection to carry its messages."
       },
       {
         "id": "e",
@@ -179,7 +179,7 @@
       "DNS → TCP connection → request → server picks the code → render the body."
     ],
     "solution_md": "1. DNS turns the name into `203.0.113.10` (b).\n2. The browser opens a TCP connection to port 443 (d).\n3. The browser sends the HTTP request `GET /events/42` (a).\n4. The server reads the method and path and picks a status code such as 200 (c).\n5. The browser renders the response body (e).\n\nOrder: **b, d, a, c, e**.",
-    "version": 1,
+    "version": 3,
     "class": "mcq",
     "topic": "sd-http",
     "use": "set",
@@ -188,7 +188,7 @@
     "est_seconds": 60,
     "provenance": {
       "origin": "generated",
-      "job": "stock-sd-http"
+      "job": "patch-sd-http-r7"
     }
   },
   {
@@ -200,7 +200,7 @@
     "kcs": [
       "kc-http-methods"
     ],
-    "prompt_md": "Each request below is sent **twice** in a row, and both copies reach the Stubwhistle server. Which ones leave the server in the same state as sending it once? Select all that apply.",
+    "prompt_md": "A ticket-booking website has an API. Each request below is sent **twice** in a row, and both copies reach the server. Which ones leave the server in the same state as sending it once? Select all that apply.",
     "options": [
       {
         "id": "a",
@@ -243,7 +243,7 @@
       "Reads, full replacements, deletes and 'set to X' patches add nothing on a repeat. Creates and 'add 1' patches do."
     ],
     "solution_md": "For each request, compare the server state after one copy and after two:\n- GET: nothing changes → same. ✔\n- POST /orders: 1 order vs 2 orders → different.\n- PUT full profile: same profile → same. ✔\n- DELETE: comment gone either way → same. ✔\n- PATCH add 1: +1 vs +2 → different.\n- PATCH set bio: same bio → same. ✔\n\nAnswer: **a, c, d, f**.",
-    "version": 1,
+    "version": 2,
     "class": "mcq",
     "topic": "sd-http",
     "use": "set",
@@ -252,7 +252,7 @@
     "est_seconds": 60,
     "provenance": {
       "origin": "generated",
-      "job": "stock-sd-http"
+      "job": "patch-sd-http-r7"
     }
   },
   {
@@ -315,7 +315,7 @@
     "kcs": [
       "kc-http-request-response"
     ],
-    "prompt_md": "Stubwhistle's API answers `POST /cart/check` with this exact JSON body, with no spaces or newlines:\n\n```\n{\"id\":7,\"ok\":true}\n```\n\nEvery character is one byte. What value goes in the `Content-Length` header?",
+    "prompt_md": "A shopping app's API answers `POST /cart/check` with this exact JSON body, with no spaces or newlines:\n\n```\n{\"id\":7,\"ok\":true}\n```\n\nEvery character is one byte. What value goes in the `Content-Length` header?",
     "answer": {
       "value": 18,
       "tolerance": 0,
@@ -342,7 +342,7 @@
       "`{`=1, `\"id\"`=4, `:`=1, `7`=1, `,`=1, `\"ok\"`=4, `:`=1, `true`=4, `}`=1."
     ],
     "solution_md": "Count the pieces:\n`{` = 1, `\"id\"` = 4, `:` = 1, `7` = 1, `,` = 1, `\"ok\"` = 4, `:` = 1, `true` = 4, `}` = 1.\n\nTotal: 1 + 4 + 1 + 1 + 1 + 4 + 1 + 4 + 1 = **18**, so the header is `Content-Length: 18`.",
-    "version": 1,
+    "version": 2,
     "class": "predict",
     "topic": "sd-http",
     "use": "set",
@@ -351,7 +351,7 @@
     "est_seconds": 75,
     "provenance": {
       "origin": "generated",
-      "job": "stock-sd-http"
+      "job": "patch-sd-http-r7"
     }
   },
   {
@@ -412,7 +412,7 @@
     "kcs": [
       "kc-http-status-codes"
     ],
-    "prompt_md": "Stubwhistle's mobile app has a bug. It sends `POST /orders` with a JSON body that is cut off halfway (the closing `}` is missing). The server is healthy, but it cannot parse the body. Which status code fits best?",
+    "prompt_md": "A shopping app has a bug. It sends `POST /orders` to the shop's API with a JSON body that is cut off halfway (the closing `}` is missing). The user is logged in, `/orders` exists, and the server is healthy, but it cannot parse the body. Which status code fits best?",
     "options": [
       {
         "id": "a",
@@ -434,15 +434,15 @@
       {
         "id": "d",
         "md": "`401 Unauthorized`",
-        "why_md": "Nothing suggests the fan is not logged in. The problem is the malformed body."
+        "why_md": "The user is logged in. The problem is the malformed body, not missing credentials."
       }
     ],
     "hints": [
       "First decide whose fault it is (4xx client or 5xx server), then pick the exact code.",
       "The client sent a broken request to a healthy server. Which 4xx means 'malformed'?"
     ],
-    "solution_md": "1. Whose fault? The app sent a body the server cannot parse, and the server is healthy, so it is the client's fault → 4xx.\n2. Which 4xx? The resource exists (not 404) and login is not the issue (not 401). The request is malformed → **400 Bad Request**.",
-    "version": 1,
+    "solution_md": "1. Whose fault? The app sent a body the server cannot parse, and the server is healthy, so it is the client's fault → 4xx.\n2. Which 4xx? The resource exists (not 404) and the user is logged in (not 401). The request is malformed → **400 Bad Request**.\n\nAnswer: **c**.",
+    "version": 2,
     "class": "mcq",
     "topic": "sd-http",
     "use": "set",
@@ -451,7 +451,7 @@
     "est_seconds": 60,
     "provenance": {
       "origin": "generated",
-      "job": "stock-sd-http"
+      "job": "patch-sd-http-r7"
     }
   },
   {
@@ -463,12 +463,12 @@
     "kcs": [
       "kc-http-methods"
     ],
-    "prompt_md": "On a big on-sale, some `POST /orders` calls from Stubwhistle's app time out. Support reports fans who were charged twice. You want two things: (1) a timed-out purchase still gets completed without the fan doing anything, and (2) no fan is ever charged twice for one purchase attempt. Which design do you choose?",
+    "prompt_md": "During a big concert ticket sale, some `POST /orders` calls from a ticket-booking phone app time out. Support reports customers who were charged twice. You want two things: (1) a timed-out purchase still gets completed without the customer doing anything, and (2) no customer is ever charged twice for one purchase attempt. Which design do you choose?",
     "options": [
       {
         "id": "a",
         "md": "Turn off automatic retries for `POST /orders` and show: *Something went wrong. Check My Orders before you buy again.*",
-        "why_md": "Viable, second-best. It stops automatic double charges, but it fails goal (1): the fan has to act. A fan who clicks Buy again before the first order appears can still pay twice."
+        "why_md": "Viable, second-best. It stops automatic double charges, but it fails goal (1): the customer has to act. A customer who taps Buy again before the first order appears can still pay twice."
       },
       {
         "id": "b",
@@ -484,11 +484,11 @@
       }
     ],
     "hints": [
-      "Check each option against both goals: completion without the fan acting, and no double charge.",
+      "Check each option against both goals: completion without the customer acting, and no double charge.",
       "A timeout leaves the client unsure whether the order was created. Only one option lets it retry and also lets the server recognise the repeat."
     ],
-    "solution_md": "1. A timeout is ambiguous: the request may be lost, or the order may exist and only the response was lost.\n2. Blind POST retries (b) can create extra orders, which fails goal 2.\n3. No retries (a) avoids automatic duplicates but fails goal 1, and a fan who clicks Buy again can still double-pay.\n4. An idempotency key (c) makes the retried POST safe. The server sees a key it has already processed and returns the original result.\n\nAnswer: **c**.",
-    "version": 1,
+    "solution_md": "1. A timeout is ambiguous: the request may be lost, or the order may exist and only the response was lost.\n2. Blind POST retries (b) can create extra orders, which fails goal 2.\n3. No retries (a) avoids automatic duplicates but fails goal 1, and a customer who taps Buy again can still double-pay.\n4. An idempotency key (c) makes the retried POST safe. The server sees a key it has already processed and returns the original result.\n\nAnswer: **c**.",
+    "version": 2,
     "class": "mcq",
     "topic": "sd-http",
     "use": "set",
@@ -497,7 +497,7 @@
     "est_seconds": 60,
     "provenance": {
       "origin": "generated",
-      "job": "stock-sd-http"
+      "job": "patch-sd-http-r7"
     }
   },
   {
@@ -545,8 +545,8 @@
     "kcs": [
       "kc-http-methods"
     ],
-    "prompt_md": "Stubwhistle's server starts with **0** orders, and no order 981 exists yet. Each request below reaches the server and is handled normally. A POST creates a new order with an id the server chooses: the first POST creates order **1001** and the retried POST creates order **1002**, so neither one uses id 981. A PUT to `/orders/981` with a full order body creates order 981 if it does not exist and replaces it if it does. Fill each `?` with the total number of orders on the server after that step.",
-    "context_md": "| step | request | orders after |\n|---|---|---|\n| 1 | `POST /orders` (2 tickets) | ? |\n| 2 | the same `POST /orders`, retried | ? |\n| 3 | `PUT /orders/981` (full 2-ticket order) | ? |\n| 4 | the same `PUT /orders/981`, retried | ? |\n| 5 | `DELETE /orders/981` | ? |\n| 6 | the same `DELETE /orders/981`, retried | ? |",
+    "prompt_md": "An online shop's order server starts with **0** orders, and no order 981 exists yet. Each request below reaches the server and is handled normally. A POST creates a new order with an id the server chooses: the first POST creates order **1001** and the retried POST creates order **1002**, so neither one uses id 981. A PUT to `/orders/981` with a full order body creates order 981 if it does not exist and replaces it if it does. Fill each `?` with the total number of orders on the server after that step.",
+    "context_md": "| step | request | orders after |\n|---|---|---|\n| 1 | `POST /orders` (2 items) | ? |\n| 2 | the same `POST /orders`, retried | ? |\n| 3 | `PUT /orders/981` (full 2-item order) | ? |\n| 4 | the same `PUT /orders/981`, retried | ? |\n| 5 | `DELETE /orders/981` | ? |\n| 6 | the same `DELETE /orders/981`, retried | ? |",
     "answer": {
       "cells": {
         "0,2": "1",
@@ -566,7 +566,7 @@
       "POST: 1, then 2 (orders 1001 and 1002). PUT creates 981 (3), and the repeat replaces it (still 3). DELETE removes 981 (2), and the repeat finds nothing to remove (still 2)."
     ],
     "solution_md": "1. POST creates order 1001 → **1**.\n2. Retried POST creates order 1002 → **2**.\n3. PUT creates order 981, which did not exist yet → **3**.\n4. Retried PUT replaces 981 with the same content → **3**.\n5. DELETE removes 981 → **2**.\n6. Retried DELETE: 981 is already gone, so nothing changes → **2**. The reply may be a 404, but the server state is the same.\n\nCells: 1, 2, 3, 3, 2, 2.",
-    "version": 2,
+    "version": 3,
     "class": "predict",
     "topic": "sd-http",
     "use": "set",
@@ -575,7 +575,7 @@
     "est_seconds": 75,
     "provenance": {
       "origin": "generated",
-      "job": "patch-sd-http"
+      "job": "patch-sd-http-r7"
     }
   },
   {
@@ -625,8 +625,8 @@
       "Read the message part by part: first line, headers, body. Then recall what the first digit of the code means.",
       "Status line → response. 3xx with `Location` → go there next. `Content-Length: 0` → no body. HTTP is stateless."
     ],
-    "solution_md": "1. The first line, `HTTP/1.1 301 Moved Permanently`, is a status line, so this is a response (a ✔).\n2. 301 is a 3xx redirect, and `Location: /events/42` tells the browser where to go next (b ✔). It is not an error (e ✘).\n3. `Content-Length: 0` means the body is empty (d ✔).\n4. HTTP is stateless, so the server remembers nothing about this browser without a cookie or similar (c ✘).\n\nAnswer: **a, b, d**.",
-    "version": 1,
+    "solution_md": "1. The first line, `HTTP/1.1 301 Moved Permanently`, is a status line, so this is a response (a ✔).\n2. 301 is a 3xx redirect, and `Location: /events/42` tells the browser where to go next (b ✔). It is not an error (e ✘).\n3. `Content-Length: 0` means the body is empty (d ✔).\n4. HTTP does not automatically identify this request as belonging to the same browser session. A server may keep request history, but this redirect alone doesn't establish how it would link the next request to this browser, so (c) is not guaranteed (c ✘).\n\nAnswer: **a, b, d**.",
+    "version": 2,
     "class": "mcq",
     "topic": "sd-http",
     "use": "set",
@@ -740,7 +740,7 @@
     "kcs": [
       "kc-http-status-codes"
     ],
-    "prompt_md": "A fan requests `GET /events/99999`, but Stubwhistle has no event with that id. The server is healthy. Which status code fits?",
+    "prompt_md": "A user's browser sends a well-formed `GET /events/99999` to a ticket-booking website, but the site has no event with that id and never had one. The server is healthy. Which status code fits?",
     "options": [
       {
         "id": "a",
@@ -770,7 +770,7 @@
       "The request is well formed, but it names a resource that does not exist."
     ],
     "solution_md": "The server is healthy and the request is well formed, but no event 99999 exists. That is a client error (4xx), specifically **404 Not Found**. Answer: **d**.",
-    "version": 1,
+    "version": 2,
     "class": "mcq",
     "topic": "sd-http",
     "use": "exit",
@@ -779,7 +779,7 @@
     "est_seconds": 60,
     "provenance": {
       "origin": "generated",
-      "job": "stock-sd-http"
+      "job": "patch-sd-http-r7"
     }
   }
 ]

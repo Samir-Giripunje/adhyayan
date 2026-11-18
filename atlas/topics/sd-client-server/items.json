@@ -507,7 +507,7 @@
     "kcs": [
       "kc-three-tier"
     ],
-    "prompt_md": "Ledgr uses a three-tier architecture: the mobile app sends requests to the app servers, and only the app servers query the PostgreSQL database. The team renames a table in the database. The app servers will keep sending the phones exactly the same responses as before. What has to change?",
+    "prompt_md": "Ledgr uses a three-tier architecture: the mobile app sends requests to the app servers, and only the app servers query the PostgreSQL database. The team renames a table in the database. The app servers' SQL queries reference that table by name, and no view, alias or other compatibility mechanism will keep its old name working. The app servers will keep sending the phones exactly the same responses as before. What has to change?",
     "options": [
       {
         "id": "a",
@@ -536,8 +536,8 @@
       "Each tier talks only to its neighbour. Which tier sends queries that name the table?",
       "The app servers query the database, so their queries change. The phones talk only to the app servers, whose responses don't change."
     ],
-    "solution_md": "1. The table name appears only in **database queries**.\n2. In a three-tier design, only the **application tier** sends queries, so that code must be updated.\n3. The presentation tier only sends requests to the app servers, and those responses stay the same, so **installed apps keep working**.\n\nAnswer: **d**. The boundaries between tiers let you change one tier without touching the others. In a two-tier design, every installed app would break.",
-    "version": 1,
+    "solution_md": "1. The table name appears only in **database queries**.\n2. In a three-tier design, only the **application tier** sends queries, so that code must be updated.\n3. The presentation tier only sends requests to the app servers, and those responses stay the same, so **installed apps keep working**.\n\nAnswer: **d**. The boundaries between tiers let you change one tier without touching the others. In a two-tier design, installed apps whose queries use the renamed table would break unless a compatibility mechanism, such as a view under the old name, keeps it working.",
+    "version": 3,
     "class": "mcq",
     "topic": "sd-client-server",
     "use": "set",
@@ -650,19 +650,19 @@
     "kcs": [
       "kc-client-server-roles"
     ],
-    "prompt_md": "A city library has 300 search terminals and one catalogue server that holds the list of books. The library uses client-server architecture. Which statement describes how the terminals and the catalogue server work together?",
+    "prompt_md": "A city library has 300 search terminals and one catalogue server that holds the list of books. The library uses client-server architecture. The terminals do not keep local copies of the book list: each search sends a request to the catalogue server. Which statement describes how the terminals and the catalogue server work together?",
     "options": [
       {
         "id": "a",
         "md": "Each terminal keeps its own copy of the book list, and the server sends each terminal updates without being asked",
-        "why_md": "In client-server the server doesn't start exchanges, and the point is one shared copy of the data, not 300 copies.",
+        "why_md": "This contradicts the setup: the terminals keep no copy of the list, and each search is a request to the server. (Client-server systems can cache data or push updates, but not this one.)",
         "misconception": "mc-server-starts"
       },
       {
         "id": "b",
         "md": "Each terminal sends requests; the server waits, processes each one and responds, and all 300 terminals share its single book list",
         "correct": true,
-        "why_md": "Right. Clients start every exchange, and many clients share one server's resources and data."
+        "why_md": "Right. Clients initiate the request–response exchanges described here, and many clients share one server's resources and data."
       },
       {
         "id": "c",
@@ -674,8 +674,8 @@
       "Who starts each exchange in client-server, and how many copies of the data are there?",
       "The clients ask, and one server answers all of them from one shared copy of the data."
     ],
-    "solution_md": "In client-server architecture:\n\n1. **Clients start every exchange**: each terminal sends a request.\n2. **The server waits, processes and responds.**\n3. **Many clients share one server**: all 300 terminals use its one book list.\n\nOption (a) has the server starting exchanges and 300 copies of the list. Option (c) is peer-to-peer. Answer: **b**.",
-    "version": 1,
+    "solution_md": "Here, each search is a request from a terminal to the catalogue server:\n\n1. **Each terminal sends a request.**\n2. **The server waits, processes it and responds.**\n3. **Many clients share one server**: all 300 terminals use its one book list.\n\nOption (a) contradicts the stated setup (no local copies; every search is a request). Option (c) is peer-to-peer. Answer: **b**.",
+    "version": 3,
     "class": "mcq",
     "topic": "sd-client-server",
     "use": "exit",

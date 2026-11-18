@@ -64,7 +64,7 @@ for (const theme of THEMES) {
     const s = await openScreen(app, theme, LESSON, { setup: withBridge(fb.url) });
     const page = s.page;
     try {
-      await page.locator('[data-beat="b-resolution"]').first().waitFor();
+      await page.locator('[data-beat="b-lesson"]').first().waitFor();
       await page.getByRole('button', { name: 'Raise a doubt' }).click();
       const panel = page.locator('aside.tutor');
       await panel.getByTestId('tutor-chip').filter({ hasText: 'Tutor: Claude · Opus 5.5 · live' }).waitFor();
@@ -77,7 +77,7 @@ for (const theme of THEMES) {
       assert.match(await panel.locator('.msg.ai .md strong').first().innerText(), /root server/);
       const ask = fb.claude.calls[0];
       assert.match(ask.prompt, /Course: System Design for Interviews/);
-      assert.match(ask.prompt, /Topic: DNS: resolving names and routing users/);
+      assert.match(ask.prompt, /Topic: DNS: how a name becomes an address/);
       assert.match(ask.prompt, /Why does the root server not know the IP\?/);
       assert.equal(ask.resume, null);
 

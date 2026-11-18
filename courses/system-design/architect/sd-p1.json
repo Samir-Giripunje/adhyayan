@@ -53,7 +53,7 @@
       "id": "sd-client-server",
       "title": "Client-server and three-tier architecture",
       "size": "standard",
-      "est_min": 20,
+      "est_min": 8,
       "section": "request-path",
       "mode_hint": "quiz",
       "kcs": [
@@ -120,7 +120,7 @@
       "id": "sd-ip-addresses",
       "title": "IP addresses: IPv4, IPv6, public and private",
       "size": "standard",
-      "est_min": 15,
+      "est_min": 8,
       "section": "request-path",
       "mode_hint": "quiz",
       "kcs": [
@@ -191,7 +191,7 @@
       "id": "sd-tcp-udp",
       "title": "TCP vs UDP and the transport layer",
       "size": "standard",
-      "est_min": 28,
+      "est_min": 10,
       "section": "request-path",
       "mode_hint": "quiz",
       "kcs": [
@@ -274,9 +274,9 @@
     },
     {
       "id": "sd-dns",
-      "title": "DNS: resolving names and routing users",
-      "size": "big",
-      "est_min": 38,
+      "title": "DNS: how a name becomes an address",
+      "size": "standard",
+      "est_min": 8,
       "section": "request-path",
       "mode_hint": "quiz",
       "kcs": [
@@ -285,24 +285,11 @@
           "statement": "To resolve a domain name, a DNS resolver queries a root server, then the TLD server (e.g. for .com), then the domain's authoritative server, which returns the IP address."
         },
         {
-          "id": "kc-dns-records",
-          "statement": "An A record maps a name to an IPv4 address, AAAA to an IPv6 address, CNAME aliases one name to another name, and NS names the domain's authoritative servers."
-        },
-        {
           "id": "kc-dns-caching",
           "statement": "DNS answers are cached by browsers, operating systems and resolvers for the record's time-to-live, so a changed record reaches users only after cached copies expire."
-        },
-        {
-          "id": "kc-dns-routing",
-          "statement": "An authoritative DNS server can return different IP addresses per query (weighted round robin, latency-based or geolocation-based) to spread users across servers or send them to the nearest region."
         }
       ],
-      "serves": [
-        {
-          "outcome": "o4",
-          "reason": "The request-path diagram starts with DNS sending users to a region, CDN edge or load balancer."
-        }
-      ],
+      "serves": [],
       "requires": [
         {
           "topic": "sd-ip-addresses",
@@ -317,14 +304,10 @@
         "dns",
         "dns resolver",
         "authoritative dns server",
-        "dns record",
-        "dns caching",
-        "dns-based routing"
+        "dns caching"
       ],
       "uses": [
         "ip address",
-        "ipv4",
-        "ipv6",
         "client",
         "server"
       ],
@@ -335,12 +318,130 @@
         },
         {
           "source": "karan-sd",
-          "entry": "record-types/record-types"
+          "entry": "dns-caching/dns-caching"
+        }
+      ],
+      "problem_ideas": [
+        "Order the servers queried for a cold lookup of shop.example.com.",
+        "Which server returns the final IP address in a cold lookup, and what do the others return?",
+        "Count every query for two lookups in the same domain when the resolver keeps referrals.",
+        "A resolver cached a record with TTL 120 s at 14:20:00 and the address changed at 14:21:00: how long can it still hand out the old address?",
+        "You migrate servers and change the A record, but users hit the old IP for an hour: what was the TTL likely to be, and what should you have done beforehand?",
+        "A laptop gets a cached answer from its resolver 200 s into a 300 s TTL: how long may the laptop keep it?"
+      ],
+      "depth_threads": [
+        {
+          "kind": "mechanism",
+          "title": "Recursive vs iterative DNS queries"
         },
         {
+          "kind": "edge",
+          "title": "Serve-stale: resolvers that keep expired answers when the authoritative server is down"
+        }
+      ],
+      "lens": {
+        "score": 0.6,
+        "reason": "Interviewers expect DNS as step one of the request path and as a tool for geo-routing users."
+      }
+    },
+    {
+      "id": "sd-dns-records",
+      "title": "DNS records: A, AAAA, CNAME and NS",
+      "size": "micro",
+      "est_min": 6,
+      "section": "request-path",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-dns-records",
+          "statement": "An A record maps a name to an IPv4 address, AAAA to an IPv6 address, CNAME aliases one name to another name, and NS names the domain's authoritative servers."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "Placing a CDN in the request path means pointing a hostname at the CDN edge with a CNAME."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "sd-dns",
+          "reason": "Records are what the authoritative server stores and the resolver fetches; the lookup chain comes first."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "dns record"
+      ],
+      "uses": [
+        "dns",
+        "authoritative dns server",
+        "ipv4",
+        "ipv6"
+      ],
+      "sources": [
+        {
           "source": "karan-sd",
-          "entry": "dns-caching/dns-caching"
-        },
+          "entry": "record-types/record-types"
+        }
+      ],
+      "problem_ideas": [
+        "Which record type points www.example.com to example.cdnprovider.net?",
+        "Which record type holds an IPv6 address for api.example.com?",
+        "Is \"files.example.com CNAME 203.0.113.7\" a valid record? Why or why not?",
+        "In a referral, which record type tells the resolver which servers are authoritative for a domain?",
+        "Match four facts about a domain to the record types that store them.",
+        "A CDN says its IP addresses change without notice: which record should point your hostname at it?"
+      ],
+      "depth_threads": [
+        {
+          "kind": "edge",
+          "title": "Why a CNAME can't sit at the bare domain (example.com) and how providers work around it"
+        }
+      ],
+      "lens": {
+        "score": 0.5,
+        "reason": "A CNAME to a CDN hostname and NS delegation come up whenever you place a CDN or move DNS providers."
+      }
+    },
+    {
+      "id": "sd-dns-routing",
+      "title": "DNS routing: different users, different answers",
+      "size": "micro",
+      "est_min": 6,
+      "section": "request-path",
+      "mode_hint": "quiz",
+      "kcs": [
+        {
+          "id": "kc-dns-routing",
+          "statement": "An authoritative DNS server can return different IP addresses per query (weighted round robin, latency-based or geolocation-based) to spread users across servers or send them to the nearest region."
+        }
+      ],
+      "serves": [
+        {
+          "outcome": "o4",
+          "reason": "The request-path diagram starts with DNS sending each user to a nearby, healthy region; DNS failover timing (detection + TTL) is part of justifying that choice."
+        }
+      ],
+      "requires": [
+        {
+          "topic": "sd-dns",
+          "reason": "Routing happens at the authoritative server and is limited by resolver caches and TTLs, taught in DNS."
+        }
+      ],
+      "suggests": [],
+      "confusable_with": [],
+      "introduces": [
+        "dns-based routing"
+      ],
+      "uses": [
+        "dns",
+        "authoritative dns server",
+        "dns resolver",
+        "dns caching"
+      ],
+      "sources": [
         {
           "source": "sd-primer",
           "entry": "domain-name-system/latency-based"
@@ -351,33 +452,29 @@
         }
       ],
       "problem_ideas": [
-        "Order the servers queried for a cold lookup of shop.example.com.",
-        "You migrate servers and change the A record, but users hit the old IP for an hour: what was the record's TTL likely to be, and what should you have done beforehand?",
-        "Which record type points www.example.com to example.cdnprovider.net?",
         "Design DNS for an app with servers in us-east and eu-west so European users go to eu-west.",
         "With weighted round robin at 3:1 over two regions, what fraction of 10,000 lookups go to each?",
-        "A region goes down but clients keep resolving to it for minutes: explain why, and why a low TTL helps."
+        "A region goes down but clients keep resolving to it for minutes: explain why, and why a low TTL helps.",
+        "Pick a routing policy for sending 5% of answers to a new region, regardless of where users are.",
+        "A user in Madrid uses a resolver in Virginia: where does geolocation routing send the user, and why?",
+        "Health checks notice a failure after 45 s and the TTL is 120 s: what is the worst-case time some users still reach the dead region?"
       ],
       "depth_threads": [
         {
           "kind": "edge",
-          "title": "Why DNS failover is slow: caches that ignore TTLs"
-        },
-        {
-          "kind": "mechanism",
-          "title": "Recursive vs iterative DNS queries"
+          "title": "When the resolver is far from the user: client subnet hints and their privacy cost"
         }
       ],
       "lens": {
         "score": 0.6,
-        "reason": "Interviewers expect DNS as step one of the request path and as a tool for geo-routing users."
+        "reason": "Interviewers expect DNS to send users to the nearest healthy region, and ask why DNS failover is slow."
       }
     },
     {
       "id": "sd-http",
       "title": "HTTP: requests, methods and status codes",
       "size": "standard",
-      "est_min": 28,
+      "est_min": 10,
       "section": "request-path",
       "mode_hint": "quiz",
       "kcs": [
@@ -458,7 +555,7 @@
       "id": "sd-https-tls",
       "title": "HTTPS, TLS and where encryption ends",
       "size": "standard",
-      "est_min": 25,
+      "est_min": 10,
       "section": "request-path",
       "mode_hint": "quiz",
       "kcs": [

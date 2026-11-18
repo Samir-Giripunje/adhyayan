@@ -226,3 +226,6 @@
   .result-page { padding-top: 36px; }
   .course-row { flex-wrap: wrap; }
 }
+.md pre { max-width: 100%; box-sizing: border-box; contain: inline-size; overflow-x: auto; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 12px 0; font: 12.5px/1.55 var(--mono); color: var(--ink); }
+.md pre code { background: none; border: 0; padding: 0; font: inherit; white-space: pre; }
+@media (max-width: 520px) { .btn.big { max-width: 100%; white-space: normal; text-align: center; line-height: 1.3; } }

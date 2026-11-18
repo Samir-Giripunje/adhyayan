@@ -195,7 +195,7 @@ export function reviewInputs(topic, items, courseId) {
   return {
     topic: { id: topic.id, title: topic.title, size: topic.size, mode: topic.mode, kcs: kcLines(topic), target: ctx.course.goal.target },
     lesson: lessonText(topic, { answers: true }),
-    items: items.map((x) => ({ id: x.id, use: x.use, kind: x.kind, level: x.level, kcs: x.kcs, prompt: x.prompt_md, context: x.context_md, options: x.options?.map((o) => `${o.id}${o.correct ? '*' : ''}: ${o.md}`), answer: x.answer, solution: x.solution_md?.slice(0, 600) })),
+    items: items.map((x) => ({ id: x.id, use: x.use, kind: x.kind, level: x.level, kcs: x.kcs, prompt: x.prompt_md, context: x.context_md, ...(x.code ? { code: x.code } : {}), options: x.options?.map((o) => `${o.id}${o.correct ? '*' : ''}: ${o.md}`), answer: x.answer, solution: x.solution_md?.slice(0, 600) })),
     sources,
   };
 }

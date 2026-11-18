@@ -1,15 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lessonLayout, finishEvents, lessonBeats, isV2, v2Parts, lessonWords, benchNames, EXIT_MIN, PART_CAPS, WORD_CAPS } from '../../app/core/lesson.js';
+import { lessonLayout, finishEvents, lessonBeats, isV2, v2Parts, lessonWords, benchNames, mainEnd, EXIT_MIN, PART_CAPS, WORD_CAPS } from '../../app/core/lesson.js';
 import { lessonReport } from '../../app/core/stock.js';
 import { readJson } from './course-fixtures.js';
 import { validator } from '../../tools/node.mjs';
 
 const dns = readJson('atlas/topics/sd-dns/topic.json');
+const legacy = readJson('atlas/topics/emb-cosine/topic.json');
 
-test('an existing lesson maps to answer → example → how it works → one check, the rest in Go deeper', () => {
-  const L = lessonLayout(dns);
-  const b1 = dns.parts[0].beats[0];
+test('a legacy (beat-format) lesson maps to answer → example → how it works → one check, the rest in Go deeper', () => {
+  const L = lessonLayout(legacy);
+  const b1 = legacy.parts[0].beats[0];
   assert.equal(L.v2, false);
   assert.equal(L.answer.id, b1.blocks.find((x) => x.block.type === 'prose').id, 'the opener is the first paragraph block');
   assert.equal(L.example.block.type, 'worked_example');
@@ -17,14 +18,23 @@ test('an existing lesson maps to answer → example → how it works → one che
   assert.equal(L.check.block.type, 'check');
   const shown = [L.answer, L.example, L.visual, L.check, ...L.how].map((x) => x.id);
   const deeper = L.deeper.flatMap((d) => d.blocks.map((x) => x.id));
-  const all = lessonBeats(dns).flatMap((b) => b.blocks.map((x) => x.id));
+  const all = lessonBeats(legacy).flatMap((b) => b.blocks.map((x) => x.id));
   assert.deepEqual([...shown, ...deeper].sort(), [...all].sort(), 'every block is shown once: nothing dropped, nothing doubled');
   assert.ok(L.deeper[0].blocks.some((x) => x.block.type === 'predict'), 'guess-first moves to Go deeper: never a gate');
-  assert.deepEqual(L.deeper.slice(1).map((d) => d.title), lessonBeats(dns).slice(1).map((b) => b.title));
+  assert.deepEqual(L.deeper.slice(1).map((d) => d.title), lessonBeats(legacy).slice(1).map((b) => b.title));
+});
+
+test('the re-authored DNS lesson is answer-first: each section carries the id of its derived block, so tutor bridges land in place', () => {
+  assert.ok(isV2(dns));
+  const L = lessonLayout(dns);
+  const ids = dns.parts[0].beats[0].blocks.map((x) => x.id);
+  assert.deepEqual([L.answer.id, L.example.id, L.how[0].id, L.check.id, ...L.deeper.map((d) => d.id)], ids);
+  assert.match(L.answer.md, /^\*\*DNS\*\*/);
+  assert.equal(mainEnd(dns.parts[0].beats[0]), ids.indexOf(L.check.id), 'a bridge with no focus goes after the main body, never inside Go deeper');
 });
 
 test('the answer-first format (v2) renders its own fields and validates against the topic schema', () => {
-  const v2 = { ...dns, answer: 'DNS turns a name like google.com into an IP address, the number your browser needs to connect.', example: 'You type `google.com`; DNS replies `142.250.80.46`.', how: { md: 'A resolver asks a root server, then a `.com` server, then the domain’s own server.' }, check: dns.parts[0].beats[0].blocks.find((x) => x.block.type === 'check').block.question, deeper: [{ title: 'Record types', md: 'A, AAAA, CNAME, NS.' }] };
+  const v2 = { ...dns, answer: 'DNS turns a name like google.com into an IP address, the number your browser needs to connect.', example: 'You type `google.com` and get an address back.', how: { md: 'A resolver asks a root server, then a `.com` server, then the domain’s own server.' }, check: dns.check, deeper: [{ title: 'Record types', md: 'A, AAAA, CNAME, NS.' }] };
   assert.ok(isV2(v2));
   const L = lessonLayout(v2);
   assert.equal(L.v2, true);
@@ -87,7 +97,7 @@ test('author contract v2 lints: answer length, story openers, caveats in the ans
 test('mergeLesson takes a v2 answer: derives parts, ignores returned parts, points every doubt at the lesson beat, and lessonText shows the reading order', async () => {
   const { mergeLesson, lessonText } = await import('../../app/core/referee.js');
   const stub = { ...Object.fromEntries(['schema', 'id', 'version', 'title', 'size', 'est_min', 'kcs', 'mode_hint', 'requires', 'suggests', 'confusable_with', 'introduces', 'uses', 'problem_ideas', 'sources'].map((k) => [k, dns[k]])), size: 'micro', est_min: 6, kcs: [dns.kcs[0]], status: 'stub' };
-  const out = { answer: 'DNS turns a name like google.com into the IP address computers use to connect.', example: 'You type google.com and get an address back.', how: { md: 'A resolver asks for you.\n\n```text\nyou -> resolver\n```' }, check: dns.parts[0].beats[0].blocks.find((x) => x.block.type === 'check').block.question, deeper: [{ title: 'Records', md: 'A, AAAA, CNAME, NS.' }], glossary: dns.glossary, misconceptions: dns.misconceptions, recap: dns.recap, anticipated_doubts: dns.anticipated_doubts.slice(0, 2), depth_threads: dns.depth_threads, parts: dns.parts };
+  const out = { answer: 'DNS turns a name like google.com into the IP address computers use to connect.', example: 'You type google.com and get an address back.', how: { md: 'A resolver asks for you.\n\n```text\nyou -> resolver\n```' }, check: dns.check, deeper: [{ title: 'Records', md: 'A, AAAA, CNAME, NS.' }], glossary: dns.glossary, misconceptions: dns.misconceptions, recap: dns.recap, anticipated_doubts: dns.anticipated_doubts.slice(0, 2), depth_threads: dns.depth_threads, parts: dns.parts };
   const m = mergeLesson(stub, out, { job: 'lesson-x' });
   assert.deepEqual(m.parts, v2Parts(m));
   assert.ok(m.anticipated_doubts.every((d) => d.beat === 'b-lesson'));

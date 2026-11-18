@@ -24,25 +24,36 @@
       "order": 4
     },
     {
-      "id": "sd-http",
+      "id": "sd-dns-records",
       "tier": "must",
       "order": 5
     },
     {
+      "id": "sd-dns-routing",
+      "tier": "must",
+      "order": 6
+    },
+    {
+      "id": "sd-http",
+      "tier": "must",
+      "order": 7
+    },
+    {
       "id": "sd-https-tls",
       "tier": "optional",
-      "order": 6
+      "order": 8
     }
   ],
-  "halfway_after": 2,
-  "status": "drafted",
+  "halfway_after": 3,
+  "status": "stocked",
   "outcome": "Trace one browser request to a real site, from typing the URL to the HTTP response. For each hop, name the IP address, DNS record, transport protocol, TLS step, HTTP method and status code involved.",
   "bench": {
     "id": "stubwhistle-ticket-site",
     "title": "Stubwhistle: a concert-ticket booking site",
     "description": "Stubwhistle sells concert tickets at www.stubwhistle.example to about 2 million daily users. Peak load is 3,000 requests per second when a big show goes on sale. It runs in two regions, us-east and eu-west, and has three tiers. The presentation tier is the browser and mobile app. The application tier is 4 app servers per region on private addresses 10.0.1.11-10.0.1.14, behind one edge proxy per region. The us-east proxy has public IPv4 203.0.113.10 and IPv6 2001:db8::10; the eu-west proxy has 198.51.100.20. The data tier is one PostgreSQL database at 10.0.2.5. App servers reach an external payment API through a NAT gateway. The authoritative DNS server for stubwhistle.example has A and AAAA records with a 300-second TTL and routes users to the nearest region by geolocation. static.stubwhistle.example is a CNAME to a CDN hostname. The edge proxy terminates TLS for www.stubwhistle.example. App servers call the internal payment service over mTLS. Each request uses HTTP: GET /events/42 returns 200, POST /orders creates an order and returns 201, a repeated checkout risks a double charge, a retired event URL returns 301, an expired session returns 401, a flood of refreshes returns 429, and overloaded servers return 503. Each event page also loads about 20 assets over HTTP/2 on TCP. The app's live 'stage cam' preview streams over UDP."
   },
-  "concept_map": "flowchart TD\nsd-client-server[\"Client-server and three-tier architecture\"]\nsd-ip-addresses[\"IP addresses: IPv4, IPv6, public and private\"]\nsd-tcp-udp[\"TCP vs UDP and the transport layer\"]\nsd-dns[\"DNS: names to addresses and routing users\"]\nsd-http[\"HTTP: requests, methods and status codes\"]\nsd-https-tls[\"HTTPS, TLS and where encryption ends\"]\nsd-ip-addresses --> sd-tcp-udp\nsd-ip-addresses --> sd-dns\nsd-http --> sd-https-tls\nsd-client-server -.->|\"who sends the request\"| sd-ip-addresses\nsd-client-server -.->|\"request/response model\"| sd-http\nsd-tcp-udp -.->|\"HTTP/1.1 and HTTP/2 run over TCP\"| sd-http\nsd-dns -.->|\"name resolved before the request\"| sd-http\nsd-tcp-udp -.->|\"handshake before TLS\"| sd-https-tls",
+  "case_study": false,
+  "concept_map": "flowchart TD\nsd-client-server[\"Client-server and three-tier architecture\"]\nsd-ip-addresses[\"IP addresses: IPv4, IPv6, public and private\"]\nsd-tcp-udp[\"TCP vs UDP and the transport layer\"]\nsd-dns[\"DNS: how a name becomes an address\"]\nsd-dns-records[\"DNS records: A, AAAA, CNAME and NS\"]\nsd-dns-routing[\"DNS routing: different users, different answers\"]\nsd-http[\"HTTP: requests, methods and status codes\"]\nsd-https-tls[\"HTTPS, TLS and where encryption ends\"]\nsd-ip-addresses --> sd-tcp-udp\nsd-ip-addresses --> sd-dns\nsd-dns --> sd-dns-records\nsd-dns --> sd-dns-routing\nsd-http --> sd-https-tls\nsd-client-server -.->|\"who sends the request\"| sd-ip-addresses\nsd-client-server -.->|\"request/response model\"| sd-http\nsd-tcp-udp -.->|\"HTTP/1.1 and HTTP/2 run over TCP\"| sd-http\nsd-dns -.->|\"name resolved before the request\"| sd-http\nsd-dns-records -.->|\"CNAME to a CDN edge\"| sd-http\nsd-tcp-udp -.->|\"handshake before TLS\"| sd-https-tls",
   "capstone": {
     "prompt_md": "**Trace a ticket purchase on Stubwhistle.** A fan in Berlin opens `https://www.stubwhistle.example/events/42` on a laptop with the private address 192.168.1.23. Later the fan clicks **Buy**. Write a numbered trace of everything that happens, from the browser to the PostgreSQL database and back. Cover these points:\n\n1. **Tiers:** label each component in the trace as presentation, application or data tier.\n2. **Addresses:** which addresses in the trace are public and which are private? Where does NAT happen, on the fan's side and on Stubwhistle's side? Why can't the fan's packets reach 10.0.1.11 directly?\n3. **DNS:** list the resolver's queries step by step, from the root server to the authoritative server. Which record types are returned for `www.stubwhistle.example` and for `static.stubwhistle.example`? Which region does the fan reach, and why? Stubwhistle moves eu-west to a new IP: how long can it take before the fan sees the change?\n4. **Transport:** which protocol and port does the page load use? Which protocol does the stage-cam preview use? Give one reason for each choice. Does a layer-4 or a layer-7 component see the path `/events/42`?\n5. **TLS:** where is HTTPS decrypted? What does the certificate prove? How is the hop from an app server to the payment service secured?\n6. **HTTP:** write the request line and two headers for the page load and for the purchase. Give the status code you expect in each case: success, retired event URL, expired session, refresh flood and overload. Explain why retrying the purchase POST is riskier than retrying the GET.",
     "uses": [
@@ -50,6 +61,8 @@
       "sd-ip-addresses",
       "sd-tcp-udp",
       "sd-dns",
+      "sd-dns-records",
+      "sd-dns-routing",
       "sd-http",
       "sd-https-tls"
     ]
@@ -1101,5 +1114,13 @@
       ],
       "lessons_md": "A timeout does not tell you whether the server acted. GET, PUT and DELETE can be repeated safely; POST cannot. To make retries safe, give each operation an idempotency key, enforce it atomically in the data tier, and pass it to every downstream call that has side effects."
     }
-  ]
+  ],
+  "tests": {
+    "unit": "unit-test@1",
+    "forms": [
+      "A",
+      "B"
+    ]
+  },
+  "est_min": 66
 }
