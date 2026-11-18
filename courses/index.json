@@ -2,7 +2,8 @@
   "courses": [
     "embeddings-semantic-search",
     "system-design",
-    "python-decorators"
+    "python-decorators",
+    "aws-certified-cloud-practitioner-clf2"
   ],
   "migrated": [
     "embeddings-semantic-search"
@@ -28,5 +29,10 @@
   "forecast": [
     "embeddings-semantic-search",
     "system-design"
-  ]
+  ],
+  "sections": {
+    "aws-certified-cloud-practitioner-clf2": [
+      "aws-certified-cloud-practitioner-clf2-papers"
+    ]
+  }
 }

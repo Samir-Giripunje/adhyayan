@@ -1,0 +1,1009 @@
+{
+  "schema": "adhy.section/1",
+  "id": "aws-certified-cloud-practitioner-clf2-papers",
+  "course": "aws-certified-cloud-practitioner-clf2",
+  "kind": "question-bank",
+  "title": "Previous year questions and sample papers",
+  "blurb": "Real exam-style papers. Take one as a timed test, or practise it question by question.",
+  "after": "end",
+  "origin": "learner",
+  "created": "2026-11-18",
+  "status": "ready",
+  "sets": [
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c01",
+      "title": "Sample paper A (placeholder questions for tests)",
+      "label": "Example Publisher · 2020",
+      "kind": "paper",
+      "minutes": 15,
+      "questions": [
+        "aws-certified-cloud-practitioner-clf-c01-q1",
+        "aws-certified-cloud-practitioner-clf-c01-q2",
+        "aws-certified-cloud-practitioner-clf-c01-q3",
+        "aws-certified-cloud-practitioner-clf-c01-q4",
+        "aws-certified-cloud-practitioner-clf-c01-q5",
+        "aws-certified-cloud-practitioner-clf-c01-q6",
+        "aws-certified-cloud-practitioner-clf-c01-q7",
+        "aws-certified-cloud-practitioner-clf-c01-q8",
+        "aws-certified-cloud-practitioner-clf-c01-q9",
+        "aws-certified-cloud-practitioner-clf-c01-q10"
+      ],
+      "source": {
+        "title": "Sample paper A (placeholder questions for tests)",
+        "publisher": "Example Publisher",
+        "url": "https://example.com/sample-paper-a.pdf",
+        "kind": "public",
+        "fetched": "2026-11-18",
+        "year": 2020
+      }
+    },
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c02",
+      "title": "Sample paper B (placeholder questions for tests)",
+      "label": "Example Prep Site · 2026",
+      "kind": "paper",
+      "minutes": 15,
+      "questions": [
+        "aws-certified-cloud-practitioner-clf-c02-q1",
+        "aws-certified-cloud-practitioner-clf-c02-q2",
+        "aws-certified-cloud-practitioner-clf-c02-q3",
+        "aws-certified-cloud-practitioner-clf-c02-q4",
+        "aws-certified-cloud-practitioner-clf-c02-q5",
+        "aws-certified-cloud-practitioner-clf-c02-q6",
+        "aws-certified-cloud-practitioner-clf-c02-q7",
+        "aws-certified-cloud-practitioner-clf-c02-q8",
+        "aws-certified-cloud-practitioner-clf-c02-q9",
+        "aws-certified-cloud-practitioner-clf-c02-q10"
+      ],
+      "source": {
+        "title": "Sample paper B (placeholder questions for tests)",
+        "publisher": "Example Prep Site",
+        "url": "https://example.org/sample-paper-b/",
+        "kind": "public",
+        "fetched": "2026-11-18",
+        "year": 2026
+      }
+    }
+  ],
+  "questions": [
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c01-q1",
+      "set": "aws-certified-cloud-practitioner-clf-c01",
+      "n": 1,
+      "kind": "single",
+      "stem_md": "A shop's website is busy during a two-week sale and quiet the rest of the year. Which cloud property keeps its compute bill closest to what it actually uses?",
+      "options": [
+        {
+          "id": "a",
+          "md": "Paying for servers a year in advance"
+        },
+        {
+          "id": "b",
+          "md": "Buying hardware sized for the busiest day"
+        },
+        {
+          "id": "c",
+          "md": "Adding and removing capacity as demand changes",
+          "correct": true
+        },
+        {
+          "id": "d",
+          "md": "Running the same number of servers all year"
+        }
+      ],
+      "explain_md": "Capacity that grows and shrinks with demand means the shop pays for the sale weeks only while they last, instead of owning hardware sized for the peak.",
+      "topics": [
+        "clf-elasticity-agility",
+        "clf-fixed-vs-variable-costs",
+        "clf-on-demand-reserved"
+      ],
+      "kcs": [
+        "kc-elasticity",
+        "kc-scalability-vs-elasticity",
+        "kc-agility"
+      ],
+      "level": 2,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "c"
+        ],
+        "agree": true,
+        "confidence": "sure",
+        "note": "Placeholder question written for the tests. The keyed answer: Adding and removing capacity as demand changes."
+      }
+    },
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c01-q2",
+      "set": "aws-certified-cloud-practitioner-clf-c01",
+      "n": 2,
+      "kind": "single",
+      "stem_md": "A team wants to move an on-premises database to a managed cloud database with little downtime. Which kind of service fits?",
+      "options": [
+        {
+          "id": "a",
+          "md": "A content delivery network"
+        },
+        {
+          "id": "b",
+          "md": "A database migration service that copies data while the source stays online",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "md": "An object storage bucket"
+        },
+        {
+          "id": "d",
+          "md": "A DNS service"
+        }
+      ],
+      "explain_md": "A migration service keeps copying changes from the running source database, so the switch-over needs only a short pause.",
+      "topics": [
+        "clf-dms-sct"
+      ],
+      "kcs": [
+        "kc-dms-minimal-downtime",
+        "kc-homogeneous-heterogeneous",
+        "kc-sct"
+      ],
+      "level": 1,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "b"
+        ],
+        "agree": true,
+        "confidence": "sure",
+        "note": "Placeholder question written for the tests. The keyed answer: A database migration service that copies data while the source stays online."
+      }
+    },
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c01-q3",
+      "set": "aws-certified-cloud-practitioner-clf-c01",
+      "n": 3,
+      "kind": "single",
+      "stem_md": "Where would a company look for third-party software it can buy and run in its own cloud account?",
+      "options": [
+        {
+          "id": "a",
+          "md": "The billing dashboard"
+        },
+        {
+          "id": "b",
+          "md": "The service health page"
+        },
+        {
+          "id": "c",
+          "md": "The identity console"
+        },
+        {
+          "id": "d",
+          "md": "A software marketplace run by the cloud provider",
+          "correct": true
+        }
+      ],
+      "explain_md": "The provider's marketplace lists software from other vendors that can be bought and launched straight into an account.",
+      "topics": [
+        "clf-marketplace-partner-network"
+      ],
+      "kcs": [
+        "kc-aws-marketplace",
+        "kc-apn-isv-si",
+        "kc-professional-services"
+      ],
+      "level": 1,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "d"
+        ],
+        "agree": true,
+        "confidence": "sure",
+        "note": "Placeholder question written for the tests. The keyed answer: A software marketplace run by the cloud provider."
+      }
+    },
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c01-q4",
+      "set": "aws-certified-cloud-practitioner-clf-c01",
+      "n": 4,
+      "kind": "single",
+      "stem_md": "What is a subnet inside a virtual private network?",
+      "options": [
+        {
+          "id": "a",
+          "md": "A backup of a server"
+        },
+        {
+          "id": "b",
+          "md": "A storage class"
+        },
+        {
+          "id": "c",
+          "md": "A billing account"
+        },
+        {
+          "id": "d",
+          "md": "A range of IP addresses within the network",
+          "correct": true
+        }
+      ],
+      "explain_md": "A subnet splits the network's address range into smaller ranges, each placed in one zone.",
+      "topics": [
+        "clf-vpc-subnets"
+      ],
+      "kcs": [
+        "kc-vpc-isolated-network",
+        "kc-vpc-subnet-one-az",
+        "kc-vpc-public-vs-private-subnet"
+      ],
+      "level": 1,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "d"
+        ],
+        "agree": true,
+        "confidence": "sure",
+        "note": "Placeholder question written for the tests. The keyed answer: A range of IP addresses within the network."
+      }
+    },
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c01-q5",
+      "set": "aws-certified-cloud-practitioner-clf-c01",
+      "n": 5,
+      "kind": "single",
+      "stem_md": "Under the shared responsibility model, which task belongs to the customer?",
+      "options": [
+        {
+          "id": "a",
+          "md": "Securing the physical data centres"
+        },
+        {
+          "id": "b",
+          "md": "Managing who can access their own data",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "md": "Replacing failed disks in the provider's hardware"
+        },
+        {
+          "id": "d",
+          "md": "Maintaining the provider's network cables"
+        }
+      ],
+      "explain_md": "The provider secures the facilities and hardware; the customer decides who may reach their data and configures access.",
+      "topics": [
+        "clf-shared-responsibility-model"
+      ],
+      "kcs": [
+        "kc-srm-aws-side",
+        "kc-srm-customer-side",
+        "kc-srm-data-always-customer"
+      ],
+      "level": 1,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "b"
+        ],
+        "agree": true,
+        "confidence": "sure",
+        "note": "Placeholder question written for the tests. The keyed answer: Managing who can access their own data."
+      }
+    },
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c01-q6",
+      "set": "aws-certified-cloud-practitioner-clf-c01",
+      "n": 6,
+      "kind": "single",
+      "stem_md": "Why does a content delivery network make a website faster for distant users?",
+      "options": [
+        {
+          "id": "a",
+          "md": "It compresses the database"
+        },
+        {
+          "id": "b",
+          "md": "It serves cached copies from locations close to the users",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "md": "It adds more CPU to the origin server"
+        },
+        {
+          "id": "d",
+          "md": "It removes images from pages"
+        }
+      ],
+      "explain_md": "Requests are answered from a nearby edge location, so they travel a shorter distance than going back to the origin.",
+      "topics": [
+        "clf-edge-locations",
+        "clf-cloudfront"
+      ],
+      "kcs": [
+        "kc-edge-location-definition",
+        "kc-edge-vs-region"
+      ],
+      "level": 1,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "b"
+        ],
+        "agree": true,
+        "confidence": "sure",
+        "note": "Placeholder question written for the tests. The keyed answer: It serves cached copies from locations close to the users."
+      }
+    },
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c01-q7",
+      "set": "aws-certified-cloud-practitioner-clf-c01",
+      "n": 7,
+      "kind": "single",
+      "stem_md": "Which is the best practice for an account's root user?",
+      "options": [
+        {
+          "id": "a",
+          "md": "Share its password with the whole team"
+        },
+        {
+          "id": "b",
+          "md": "Use it for daily work"
+        },
+        {
+          "id": "c",
+          "md": "Turn on multi-factor sign-in and use it only for the few tasks that need it",
+          "correct": true
+        },
+        {
+          "id": "d",
+          "md": "Store its keys in the application code"
+        }
+      ],
+      "explain_md": "The root user can do anything, so it is locked down with a second factor and kept for the rare tasks only it can do.",
+      "topics": [
+        "clf-protect-root-mfa",
+        "clf-least-privilege"
+      ],
+      "kcs": [
+        "kc-mfa-definition",
+        "kc-root-protection-steps",
+        "kc-mfa-for-humans"
+      ],
+      "level": 1,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "c"
+        ],
+        "agree": true,
+        "confidence": "sure",
+        "note": "Placeholder question written for the tests. The keyed answer: Turn on multi-factor sign-in and use it only for the few tasks that need it."
+      }
+    },
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c01-q8",
+      "set": "aws-certified-cloud-practitioner-clf-c01",
+      "n": 8,
+      "kind": "single",
+      "stem_md": "A security reviewer asks who changed a firewall rule last Tuesday. Which kind of record answers this?",
+      "options": [
+        {
+          "id": "a",
+          "md": "A CPU usage graph"
+        },
+        {
+          "id": "b",
+          "md": "An audit log of API calls in the account",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "md": "A monthly invoice"
+        },
+        {
+          "id": "d",
+          "md": "A DNS zone file"
+        }
+      ],
+      "explain_md": "An audit log records each API call with who made it and when; metrics show how resources perform, not who changed them.",
+      "topics": [
+        "clf-cloudtrail",
+        "clf-monitoring-vs-auditing"
+      ],
+      "kcs": [
+        "kc-cloudtrail-api-log",
+        "kc-cloudtrail-retention",
+        "kc-cloudtrail-vs-logs"
+      ],
+      "level": 2,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "b"
+        ],
+        "agree": true,
+        "confidence": "sure",
+        "note": "Placeholder question written for the tests. The keyed answer: An audit log of API calls in the account."
+      }
+    },
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c01-q9",
+      "set": "aws-certified-cloud-practitioner-clf-c01",
+      "n": 9,
+      "kind": "single",
+      "stem_md": "An operator wants an email when a server's CPU stays above 80% for ten minutes. What do they set up?",
+      "options": [
+        {
+          "id": "a",
+          "md": "A metric alarm that publishes to a notification topic",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "md": "A storage lifecycle rule"
+        },
+        {
+          "id": "c",
+          "md": "A new subnet"
+        },
+        {
+          "id": "d",
+          "md": "A reserved capacity purchase"
+        }
+      ],
+      "explain_md": "An alarm watches the metric and, when the threshold holds for the period, sends a message to a topic that emails its subscribers.",
+      "topics": [
+        "clf-sns",
+        "clf-cloudwatch-alarms"
+      ],
+      "kcs": [
+        "kc-sns-pubsub",
+        "kc-sns-subscribers",
+        "kc-sns-fanout"
+      ],
+      "level": 2,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "a"
+        ],
+        "agree": true,
+        "confidence": "sure",
+        "note": "Placeholder question written for the tests. The keyed answer: A metric alarm that publishes to a notification topic."
+      }
+    },
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c01-q10",
+      "set": "aws-certified-cloud-practitioner-clf-c01",
+      "n": 10,
+      "kind": "single",
+      "stem_md": "Where can a customer download the provider's compliance reports for an audit?",
+      "options": [
+        {
+          "id": "a",
+          "md": "The pricing calculator"
+        },
+        {
+          "id": "b",
+          "md": "The marketplace"
+        },
+        {
+          "id": "c",
+          "md": "The support forum"
+        },
+        {
+          "id": "d",
+          "md": "The provider's self-service portal for compliance documents",
+          "correct": true
+        }
+      ],
+      "explain_md": "Providers publish audit reports and certifications through a self-service portal that customers can download from.",
+      "topics": [
+        "clf-security-resources",
+        "clf-compliance-programs"
+      ],
+      "kcs": [
+        "kc-security-documentation",
+        "kc-third-party-security-products",
+        "kc-aws-abuse-reporting",
+        "kc-iam-access-analyzer"
+      ],
+      "level": 2,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "d"
+        ],
+        "agree": true,
+        "confidence": "sure",
+        "note": "Placeholder question written for the tests. The keyed answer: The provider's self-service portal for compliance documents."
+      }
+    },
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c02-q1",
+      "set": "aws-certified-cloud-practitioner-clf-c02",
+      "n": 1,
+      "kind": "single",
+      "stem_md": "A company wants a named technical contact who knows its workloads and gives proactive guidance. Which option fits?",
+      "options": [
+        {
+          "id": "a",
+          "md": "The free documentation"
+        },
+        {
+          "id": "b",
+          "md": "A public community forum"
+        },
+        {
+          "id": "c",
+          "md": "A support plan that includes a dedicated technical account manager",
+          "correct": true
+        },
+        {
+          "id": "d",
+          "md": "The service health page"
+        }
+      ],
+      "explain_md": "Only the higher support plans include a technical account manager assigned to the customer.",
+      "topics": [
+        "clf-marketplace-partner-network",
+        "clf-tam-support-center",
+        "clf-choosing-support-option"
+      ],
+      "kcs": [
+        "kc-aws-marketplace",
+        "kc-apn-isv-si",
+        "kc-professional-services"
+      ],
+      "level": 2,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "c"
+        ],
+        "agree": true,
+        "confidence": "sure",
+        "note": "Placeholder question written for the tests. The keyed answer: A support plan that includes a dedicated technical account manager."
+      }
+    },
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c02-q2",
+      "set": "aws-certified-cloud-practitioner-clf-c02",
+      "n": 2,
+      "kind": "single",
+      "stem_md": "A small business with no cloud staff wants an outside firm to design and run its migration. Where does it look?",
+      "options": [
+        {
+          "id": "a",
+          "md": "The billing console"
+        },
+        {
+          "id": "b",
+          "md": "The free tier page"
+        },
+        {
+          "id": "c",
+          "md": "The provider's network of certified consulting partners",
+          "correct": true
+        },
+        {
+          "id": "d",
+          "md": "The API reference"
+        }
+      ],
+      "explain_md": "Consulting partners are outside firms the provider has vetted to plan and carry out work such as migrations.",
+      "topics": [
+        "clf-marketplace-partner-network",
+        "clf-choosing-support-option"
+      ],
+      "kcs": [
+        "kc-aws-marketplace",
+        "kc-apn-isv-si",
+        "kc-professional-services"
+      ],
+      "level": 2,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "c"
+        ],
+        "agree": true,
+        "confidence": "sure",
+        "note": "Placeholder question written for the tests. The keyed answer: The provider's network of certified consulting partners."
+      }
+    },
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c02-q3",
+      "set": "aws-certified-cloud-practitioner-clf-c02",
+      "n": 3,
+      "kind": "single",
+      "stem_md": "In a cloud adoption framework, which perspective links cloud spending to business outcomes?",
+      "options": [
+        {
+          "id": "a",
+          "md": "Platform"
+        },
+        {
+          "id": "b",
+          "md": "Business",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "md": "Security"
+        },
+        {
+          "id": "d",
+          "md": "Operations"
+        }
+      ],
+      "explain_md": "The business perspective ties cloud investment to the organisation's goals; the others cover technology, protection and running services.",
+      "topics": [
+        "clf-cloud-adoption-framework"
+      ],
+      "kcs": [
+        "kc-caf-purpose",
+        "kc-caf-perspectives",
+        "kc-caf-benefits",
+        "kc-caf-domains-phases"
+      ],
+      "level": 2,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "b"
+        ],
+        "agree": true,
+        "confidence": "sure",
+        "note": "Placeholder question written for the tests. The keyed answer: Business."
+      }
+    },
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c02-q4",
+      "set": "aws-certified-cloud-practitioner-clf-c02",
+      "n": 4,
+      "kind": "multi",
+      "stem_md": "Which two tasks does a managed relational database service handle for you? (Choose two.)",
+      "options": [
+        {
+          "id": "a",
+          "md": "Designing your table schema"
+        },
+        {
+          "id": "b",
+          "md": "Applying database engine patches",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "md": "Taking automated backups",
+          "correct": true
+        },
+        {
+          "id": "d",
+          "md": "Writing your SQL queries"
+        },
+        {
+          "id": "e",
+          "md": "Choosing which users see which rows"
+        }
+      ],
+      "explain_md": "The service runs the engine: patching and backups are done for you, while the schema, queries and access rules stay yours.",
+      "topics": [
+        "clf-rds",
+        "clf-managed-vs-self-managed-db",
+        "clf-choosing-database"
+      ],
+      "kcs": [
+        "kc-rds-engines",
+        "kc-rds-multi-az-standby",
+        "kc-rds-read-replicas",
+        "kc-rds-backups-pitr"
+      ],
+      "level": 3,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "b",
+          "c"
+        ],
+        "agree": true,
+        "confidence": "think",
+        "note": "Placeholder question written for the tests. The keyed answer: Applying database engine patches; Taking automated backups."
+      }
+    },
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c02-q5",
+      "set": "aws-certified-cloud-practitioner-clf-c02",
+      "n": 5,
+      "kind": "single",
+      "stem_md": "Which kind of tool reviews an account and suggests savings, such as idle resources to remove?",
+      "options": [
+        {
+          "id": "a",
+          "md": "A load balancer"
+        },
+        {
+          "id": "b",
+          "md": "An automated best-practice checker with cost recommendations",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "md": "A DNS resolver"
+        },
+        {
+          "id": "d",
+          "md": "A message queue"
+        }
+      ],
+      "explain_md": "A best-practice checker scans the account and flags idle or oversized resources alongside security and reliability findings.",
+      "topics": [
+        "clf-trusted-advisor",
+        "clf-choosing-cost-tool"
+      ],
+      "kcs": [
+        "kc-trusted-advisor-categories",
+        "kc-trusted-advisor-plan-tiers",
+        "kc-trusted-advisor-recommends"
+      ],
+      "level": 2,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "b"
+        ],
+        "agree": true,
+        "confidence": "sure",
+        "note": "Placeholder question written for the tests. The keyed answer: An automated best-practice checker with cost recommendations."
+      }
+    },
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c02-q6",
+      "set": "aws-certified-cloud-practitioner-clf-c02",
+      "n": 6,
+      "kind": "single",
+      "stem_md": "A software licence requires the software to run on a physical server used by one customer only. Which purchase option fits?",
+      "options": [
+        {
+          "id": "a",
+          "md": "Spot capacity"
+        },
+        {
+          "id": "b",
+          "md": "Shared on-demand instances"
+        },
+        {
+          "id": "c",
+          "md": "Serverless functions"
+        },
+        {
+          "id": "d",
+          "md": "A dedicated physical host",
+          "correct": true
+        }
+      ],
+      "explain_md": "A dedicated host is a whole physical server for one customer, which is what per-server licences need.",
+      "topics": [
+        "clf-dedicated-hosts",
+        "clf-choosing-purchase-option"
+      ],
+      "kcs": [
+        "kc-dedicated-host-byol",
+        "kc-dedicated-instance-vs-host",
+        "kc-capacity-reservation"
+      ],
+      "level": 2,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "d"
+        ],
+        "agree": true,
+        "confidence": "sure",
+        "note": "Placeholder question written for the tests. The keyed answer: A dedicated physical host."
+      }
+    },
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c02-q7",
+      "set": "aws-certified-cloud-practitioner-clf-c02",
+      "n": 7,
+      "kind": "single",
+      "stem_md": "Which record shows which user deleted a storage bucket, and when?",
+      "options": [
+        {
+          "id": "a",
+          "md": "Performance metrics"
+        },
+        {
+          "id": "b",
+          "md": "The account's API activity log",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "md": "The cost report"
+        },
+        {
+          "id": "d",
+          "md": "The network route table"
+        }
+      ],
+      "explain_md": "Deleting a bucket is an API call, and the activity log keeps who made it and at what time.",
+      "topics": [
+        "clf-cloudtrail",
+        "clf-monitoring-vs-auditing"
+      ],
+      "kcs": [
+        "kc-cloudtrail-api-log",
+        "kc-cloudtrail-retention",
+        "kc-cloudtrail-vs-logs"
+      ],
+      "level": 1,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "b"
+        ],
+        "agree": true,
+        "confidence": "sure",
+        "note": "Placeholder question written for the tests. The keyed answer: The account's API activity log."
+      }
+    },
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c02-q8",
+      "set": "aws-certified-cloud-practitioner-clf-c02",
+      "n": 8,
+      "kind": "multi",
+      "stem_md": "Which two are true of object storage? (Choose two.)",
+      "options": [
+        {
+          "id": "a",
+          "md": "It is attached as the boot disk of one server"
+        },
+        {
+          "id": "b",
+          "md": "Each object is stored with a key and metadata",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "md": "It grows to very large amounts of data without reserving space first",
+          "correct": true
+        },
+        {
+          "id": "d",
+          "md": "It needs a fixed disk size chosen up front"
+        },
+        {
+          "id": "e",
+          "md": "It only stores text files"
+        }
+      ],
+      "explain_md": "Objects are addressed by key with their metadata, and the store grows as you add data; boot disks and fixed sizes describe block storage.",
+      "topics": [
+        "clf-s3-basics",
+        "clf-storage-types"
+      ],
+      "kcs": [
+        "kc-s3-buckets-objects",
+        "kc-s3-durability",
+        "kc-s3-use-cases"
+      ],
+      "level": 2,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "b",
+          "c"
+        ],
+        "agree": true,
+        "confidence": "sure",
+        "note": "Placeholder question written for the tests. The keyed answer: Each object is stored with a key and metadata; It grows to very large amounts of data without reserving space first."
+      }
+    },
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c02-q9",
+      "set": "aws-certified-cloud-practitioner-clf-c02",
+      "n": 9,
+      "kind": "multi",
+      "stem_md": "Which two help connect or route traffic for a private network? (Choose two.)",
+      "options": [
+        {
+          "id": "a",
+          "md": "An object storage class"
+        },
+        {
+          "id": "b",
+          "md": "An encrypted site-to-site VPN tunnel",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "md": "A data warehouse"
+        },
+        {
+          "id": "d",
+          "md": "A machine-learning notebook"
+        },
+        {
+          "id": "e",
+          "md": "A NAT gateway that lets private servers reach the internet",
+          "correct": true
+        }
+      ],
+      "explain_md": "A VPN tunnel links the private network to another site, and a NAT gateway gives private servers outbound internet access; the rest are not networking.",
+      "topics": [
+        "clf-site-to-site-vpn",
+        "clf-route53",
+        "clf-internet-nat-gateways"
+      ],
+      "kcs": [
+        "kc-site-to-site-vpn-ipsec",
+        "kc-client-vpn-users"
+      ],
+      "level": 4,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "b",
+          "e"
+        ],
+        "agree": true,
+        "confidence": "think",
+        "note": "Placeholder question written for the tests. The keyed answer: An encrypted site-to-site VPN tunnel; A NAT gateway that lets private servers reach the internet."
+      }
+    },
+    {
+      "id": "aws-certified-cloud-practitioner-clf-c02-q10",
+      "set": "aws-certified-cloud-practitioner-clf-c02",
+      "n": 10,
+      "kind": "single",
+      "stem_md": "What does trading fixed expense for variable expense mean in cloud terms?",
+      "options": [
+        {
+          "id": "a",
+          "md": "Signing a ten-year hardware lease"
+        },
+        {
+          "id": "b",
+          "md": "Paying the same amount every month whatever you use"
+        },
+        {
+          "id": "c",
+          "md": "Paying for computing as you use it instead of buying servers up front",
+          "correct": true
+        },
+        {
+          "id": "d",
+          "md": "Buying spare servers in case demand grows"
+        }
+      ],
+      "explain_md": "Instead of a large purchase before you know demand, you pay for what you use as you use it.",
+      "topics": [
+        "clf-fixed-vs-variable-costs",
+        "clf-six-advantages"
+      ],
+      "kcs": [
+        "kc-fixed-costs",
+        "kc-variable-costs",
+        "kc-capacity-guessing"
+      ],
+      "level": 1,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "c"
+        ],
+        "agree": true,
+        "confidence": "sure",
+        "note": "Placeholder question written for the tests. The keyed answer: Paying for computing as you use it instead of buying servers up front."
+      }
+    }
+  ],
+  "change": 1
+}
