@@ -37,6 +37,7 @@ function useCtx() {
 
 const bus = new EventTarget();
 export function openTutor(detail = {}) { bus.dispatchEvent(new CustomEvent('open', { detail })); }
+export function onTutorOpened(f) { bus.addEventListener('opened', f); return () => bus.removeEventListener('opened', f); }
 
 export function topicFor(content, id) {
   return content.topics[id] || content.courses?.atlas.topics[id] || null;
@@ -411,7 +412,7 @@ export function TutorPanel() {
   const threadRef = useRef();
   const inputRef = useRef();
   useEffect(() => { refreshTutor(); }, []);
-  useEffect(() => { if (open) refreshTutor(); }, [open]);
+  useEffect(() => { if (open) { refreshTutor(); bus.dispatchEvent(new Event('opened')); } }, [open]);
   useEffect(() => {
     const h = (e) => { setOpen(true); setTab('chat'); if (e.detail?.selection != null) setSel(e.detail.selection); if (e.detail?.text) setText(e.detail.text); setTimeout(() => inputRef.current?.focus(), 50); };
     bus.addEventListener('open', h);
