@@ -54,7 +54,7 @@ const readFile = (f) => new Promise((resolve, reject) => {
   r.readAsDataURL(f);
 });
 
-function settingsChoice() {
+export function settingsChoice() {
   const settings = getState().settings;
   const health = getBridge().health;
   const provider = providerOf(settings);

@@ -23,7 +23,7 @@ export const HIDDEN = [
   { id: 'evidence', re: /\bevidence\b/i },
   { id: 'manifest', re: /\bmanifests?\b/i },
   { id: 'mock', re: /\bMOCK\b/ },
-  { id: 'agent', re: /\/adhy-|\bno agent\b|\barchitect\b|\bqueued\b|\bswarm\b/i },
+  { id: 'agent', re: /\/adhy-|\bno agent\b|\barchitect\b|\bswarm\b/i },
   { id: 'spec', re: /§|\bappendix\b|\brenderers?\b|format axis/i },
   { id: 'day-plan', re: /close the day|\bdebrief\b|weekly slot|hands-on floor|day plan/i },
   { id: 'ladder', re: /\bladder\b/i },

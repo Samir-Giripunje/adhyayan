@@ -3,10 +3,12 @@ import { join } from 'node:path';
 import { at, code } from './node.mjs';
 import { loadJobs, loadJob, saveState, writeQueue, readSignal, writeSignal, readWorker, writeWorker, enqueue, jobDir, outPath } from './desk.mjs';
 import { plan, scopeFor, materialize } from './stock.mjs';
+import { courseContext } from './inputs.mjs';
+import { GENERATE_KINDS } from '../app/core/stockplan.js';
 import { submitJob, reopenGap } from './referee.mjs';
 import { promptOf, OUTPUT, runJob, vendorFor } from './runner.mjs';
 import { startWorker, verifyCli, failJob } from './worker.mjs';
-import { pickNext, lease, expire, totals, workerStatus, KINDS } from '../app/core/jobs.js';
+import { pickNext, lease, release, expire, totals, workerStatus, KINDS } from '../app/core/jobs.js';
 import { EFFORTS, DEFAULT_EFFORT, validEffort } from '../app/core/tutor.js';
 
 const adoptedCourses = () => Object.entries(readSignal()).filter(([, s]) => s.adopted).map(([c]) => c);
@@ -151,7 +153,7 @@ export async function workerCmd(rest, flag, has) {
     return;
   }
   const course = flag('course', adoptedCourses()[0] || 'system-design');
-  const r = await startWorker({ course, scope: flag('scope', readSignal()[course]?.scope), concurrency: +flag('concurrency', 4), maxJobs: flag('max-jobs') ? +flag('max-jobs') : Infinity, critic: flag('critic', 'codex'), port: +flag('port', 8766), watch: has('watch'), exitOnQuota: has('exit-on-quota'), efforts: effortFlags(flag) });
+  const r = await startWorker({ course, scope: flag('scope', readSignal()[course]?.scope), concurrency: +flag('concurrency', 4), maxJobs: flag('max-jobs') ? +flag('max-jobs') : Infinity, critic: flag('critic', 'codex'), port: +flag('port', 8766), watch: has('watch'), exitOnQuota: has('exit-on-quota'), efforts: effortFlags(flag), requested: has('requested'), models: flag('claude-model') ? { claude: flag('claude-model') } : {} });
   console.log(`worker · ${r.status}${r.started != null ? ` · ${r.started} job(s) started` : ''}`);
   process.exitCode = r.status === 'done' ? 0 : r.status === 'quota' ? 4 : 3;
 }
@@ -164,4 +166,36 @@ export function effortFlags(flag) {
     out[p] = e;
   }
   return out;
+}
+
+const pidAlive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+
+export function generateCmd(rest, flag, has) {
+  const course = flag('course');
+  const topics = [...new Set((flag('topics') || '').split(',').map((x) => x.trim()).filter(Boolean))];
+  if (!course || !topics.length) throw new Error('usage: adhy generate --course <id> --topics a,b [--retry]');
+  const { course: c } = courseContext(course);
+  const unknown = topics.filter((t) => !c.placements[t]);
+  if (unknown.length) throw new Error(`not in ${course}: ${unknown.join(', ')}`);
+  const now = Date.now();
+  const s = readSignal();
+  const prev = s[course] || {};
+  s[course] = { ...prev, adopted: true, level: prev.level || 'some', requested: [...new Set([...(prev.requested || []), ...topics])], at: now };
+  writeSignal(s);
+  const units = new Set(topics.map((t) => c.placements[t].unit));
+  const mine = (j) => j.spec.course === course && GENERATE_KINDS.has(j.spec.kind) && (topics.includes(j.spec.topic) || (j.spec.kind === 'outline' && units.has(j.spec.unit)));
+  for (const j of loadJobs().filter((x) => mine(x) && x.state.state === 'leased')) {
+    const pid = /^worker:(\d+)$/.exec(j.state.by || '')?.[1];
+    if (pid && !pidAlive(+pid)) { saveState(release(j, { now, note: 'the worker that held it is gone; returned to the queue' })); console.log(`released ${j.spec.id}`); }
+  }
+  if (has('retry')) {
+    for (const j of loadJobs().filter((x) => mine(x) && x.state.state === 'blocked')) {
+      const st = { ...j.state, state: 'queued', attempt: 0, gap: undefined, history: [...j.state.history, { state: 'queued', at: now, note: 'Try again from the course path (fresh attempts)' }] };
+      delete st.lease_until; delete st.by;
+      saveState({ ...j, state: st });
+      console.log(`retry ${j.spec.id}`);
+    }
+  }
+  const r = plan(course, { scope: scopeFor(course, topics.join(','), { kinds: GENERATE_KINDS }), now, log: (m) => console.log(m) });
+  console.log(`generate: ${topics.join(',')} · ${r.created.length} job(s) queued`);
 }

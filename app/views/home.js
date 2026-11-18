@@ -9,6 +9,8 @@ import { ProgressLine } from './you.js';
 import { setCtx } from './tutor.js';
 import { ExploreRow, ExploreCard, COVERS, shortTitle, unstarted } from './explore.js';
 import { useChange, BuildingLine } from './change.js';
+import { useLessons, stateOf } from './generate.js';
+import { nextLessonLine } from '../core/genstate.js';
 
 export const DRAFT = 'adhy.intake.v1';
 export const readDraft = () => { try { return JSON.parse(sessionStorage.getItem(DRAFT)) || null; } catch { return null; } };
@@ -219,9 +221,9 @@ export function BuildPage({ id }) {
 }
 
 
-export function nextLine(n) {
+export function nextLine(n, state = 'none') {
   if (n.finished) return 'You have finished every topic. Reviews keep it fresh.';
-  if (n.writing) return n.practice ? 'Your next lesson is being written. Meanwhile, practice what you have learned.' : 'Your next lesson is being written.';
+  if (n.unwritten) return nextLessonLine(state, !!n.practice);
   if (!n.item) return n.later ? `Done for today. Next time: ${n.later.title}` : 'Done for today.';
   return `Next: ${n.copy.title}${n.copy.min ? ` · ${n.copy.min} min` : ''}`;
 }
@@ -233,11 +235,12 @@ function ContinueCard({ courseId, title }) {
   const n = nextFor(courseId);
   useRecordPlan(courseId, n);
   const change = useChange(courseId);
+  const lessons = useLessons(n.unwritten ? courseId : null);
   return html`<article class="continue-card" data-testid="continue-card" data-course=${courseId}>
     <div class="cc-head"><h1 class="display">${title}</h1><span class="small muted">${n.finished ? 'All topics done' : `Topic ${n.path.position} of ${n.path.total}`}</span></div>
     <${BuildingLine} change=${change} />
     <${ProgressLine} path=${n.path} />
-    <p class="next-line" data-testid="next-line">${nextLine(n)}</p>
+    <p class="next-line" data-testid="next-line">${nextLine(n, stateOf(lessons, n.upcoming))}</p>
     <div class="cc-actions"><a class="btn primary big" data-testid="continue" href=${n.href} onClick=${(e) => { e.preventDefault(); go(courseId, n.href); }}>${nextButton(n)} <${Icon} name="arrow" size=${15} /></a>
       <a class="link-quiet" href=${`#/c/${courseId}`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/c/${courseId}`); }}>See the whole path</a></div>
   </article>`;
@@ -248,8 +251,9 @@ function CourseRow({ courseId, title }) {
   const n = nextFor(courseId);
   useRecordPlan(courseId, n);
   const change = useChange(courseId);
+  const lessons = useLessons(n.unwritten ? courseId : null);
   return html`<article class="course-row" data-course=${courseId}>
-    <div class="cr-main"><h3><a href=${`#/c/${courseId}`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/c/${courseId}`); }}>${title}</a></h3>${change?.state === 'applying' || change?.state === 'writing' ? html`<${BuildingLine} change=${change} />` : html`<span class="small muted">${nextLine(n)}</span>`}</div>
+    <div class="cr-main"><h3><a href=${`#/c/${courseId}`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/c/${courseId}`); }}>${title}</a></h3>${change?.state === 'applying' || change?.state === 'writing' ? html`<${BuildingLine} change=${change} />` : html`<span class="small muted">${nextLine(n, stateOf(lessons, n.upcoming))}</span>`}</div>
     <a class="btn" href=${n.href} onClick=${(e) => { e.preventDefault(); go(courseId, n.href); }}>${nextButton(n)}</a>
   </article>`;
 }

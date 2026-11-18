@@ -7,6 +7,7 @@ import { loadCourses } from './course-loader.js';
 import { TutorPanel, SelectionToolbar, termPopoverHandler } from './views/tutor.js';
 import { HomePage, BuildPage, refreshCourses } from './views/home.js';
 import { onCourseUpdated } from './views/change.js';
+import { onLessonsReady } from './views/generate.js';
 import { BankPage } from './views/section.js';
 import { PreviewPage } from './views/preview.js';
 import { PathPage, NextRedirect } from './views/path.js';
@@ -182,6 +183,7 @@ async function boot() {
     setContent(content);
     termPopoverHandler();
     onCourseUpdated(() => refreshCourses());
+    onLessonsReady(() => refreshCourses());
     render(html`<${App} />`, root);
   } catch (e) {
     root.innerHTML = `<div class="boot-error"><h2>Couldn't load the course files</h2><p>${String(e.message || e)}</p><p>Run <code>npm start</code> in the prototype folder and open the address it prints. Browsers block <code>fetch()</code> from <code>file://</code>.</p></div>`;

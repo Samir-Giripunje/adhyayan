@@ -75,12 +75,12 @@ export function helpFlags(cli, { bin = cli } = {}) {
 
 export const DEFAULT_EFFORTS = { claude: 'high', codex: 'high' };
 
-export async function runJob(id, { critic = 'codex', model, efforts = DEFAULT_EFFORTS, callers = { claude: callClaude, codex: callCodex }, timeoutMs } = {}) {
+export async function runJob(id, { critic = 'codex', model, models = {}, efforts = DEFAULT_EFFORTS, callers = { claude: callClaude, codex: callCodex }, timeoutMs } = {}) {
   let job = loadJob(id);
   const vendor = vendorFor(job.spec.kind, critic);
   const call = callers[vendor];
   const effort = efforts[vendor] || DEFAULT_EFFORTS[vendor];
-  const r = await call({ system: skillText(job.spec.role), prompt: promptOf(job), schema: OUTPUT[job.spec.kind], model, effort, timeoutMs });
+  const r = await call({ system: skillText(job.spec.role), prompt: promptOf(job), schema: OUTPUT[job.spec.kind], model: models[vendor] || model, effort, timeoutMs });
   job = loadJob(id);
   const usage = { attempt: job.state.attempt, vendor, effort, model: r.model || null, ms: r.ms || 0, ...(r.usage || { input: 0, cache_read: 0, cache_write: 0, output: 0 }), ok: !!r.ok };
   job.state.usage = [...(job.state.usage || []), usage];

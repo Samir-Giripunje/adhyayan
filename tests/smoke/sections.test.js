@@ -50,7 +50,9 @@ for (const theme of THEMES) {
       assert.equal(await page.getByTestId('mock-row').count(), 2);
       assert.match((await page.getByTestId('mock-row').first().innerText()).replace(/\n+/g, '\n'), /Mock 1\n6 questions · 9 min, timed/);
       assert.equal(await page.getByTestId('case').count(), 1);
-      assert.equal(await page.locator('[data-kind="projects"] [data-testid="section-writing"]').innerText(), 'Being written');
+      const projects = page.locator('[data-kind="projects"] [data-testid="lesson-state"]');
+      assert.equal(await projects.getAttribute('data-state'), 'none');
+      assert.equal((await projects.innerText()).replace(/\s+/g, ' ').trim(), 'Not written yet Generate');
       assert.deepEqual(await primaryButtons(page), ['Continue'], 'sections add no primary button');
       await assertNoJargon(page, 'path with sections');
       await assertLayout(page, 'path with sections');

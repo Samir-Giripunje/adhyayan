@@ -64,8 +64,8 @@ test('the course path ticks Practiced topics and highlights the first one left',
 test('the course path marks lessons that are not written yet', () => {
   const pd = loadCourse('python-decorators');
   const flat = coursePath(pd.model, emptyEvidence()).levels.flatMap((l) => l.units.flatMap((u) => u.topics));
-  const writing = flat.filter((t) => t.writing);
-  assert.ok(writing.length > 0 && writing.length < flat.length, 'some written, some still being written');
-  for (const t of flat) assert.equal(t.writing, !pd.model.info[t.id].stocked, t.id);
-  assert.equal(flat[0].writing, false, 'the first lesson is written');
+  const unwritten = flat.filter((t) => t.unwritten);
+  assert.ok(unwritten.length > 0 && unwritten.length < flat.length, 'some written, some not written yet');
+  for (const t of flat) assert.equal(t.unwritten, !pd.model.info[t.id].stocked, t.id);
+  assert.equal(flat[0].unwritten, false, 'the first lesson is written');
 });

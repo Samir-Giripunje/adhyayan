@@ -59,7 +59,7 @@ if (cmd === 'stock') {
   console.log(`+ outline-u1 (P1) · unit outline: bench, concept map, capstone`);
   process.exit(0);
 }
-if (cmd === 'worker') {
+if (cmd === 'worker' && !rest.includes('--requested')) {
   console.log('worker · probe ok (fake-model): headless use allowed under your login');
   const topic = firstLesson(root, flag('course')).topic;
   console.log(`▶ lesson-${topic} (P1, adhy-author)`);
@@ -81,6 +81,55 @@ if (cmd === 'worker') {
   }
   for (let i = 0; i < (mode === 'early-bounded' ? 50 : 3) && !stopping; i++) await sleep(60);
   console.log(stopping ? 'worker · stopping: finishing running jobs' : 'worker · done · 1 job(s) started');
+  process.exit(0);
+}
+if (cmd === 'generate') {
+  const course = flag('course');
+  const topics = flag('topics').split(',');
+  const sp = join(root, 'desk', 'signal.json');
+  const sig = existsSync(sp) ? JSON.parse(readFileSync(sp, 'utf8')) : {};
+  sig[course] = { ...(sig[course] || {}), adopted: true, requested: [...new Set([...(sig[course]?.requested || []), ...topics])] };
+  wj(sp, sig);
+  const qp = join(root, 'desk', 'queue.json');
+  const q = existsSync(qp) ? JSON.parse(readFileSync(qp, 'utf8')) : { jobs: [] };
+  for (const t of topics) {
+    const row = q.jobs.find((j) => j.id === `lesson-${t}`);
+    if (row && row.state === 'blocked' && rest.includes('--retry')) { row.state = 'queued'; console.log(`retry ${row.id}`); }
+    else if (!row) { q.jobs.push({ id: `lesson-${t}`, kind: 'lesson', course, unit: null, topic: t, state: 'queued' }); console.log(`+ lesson-${t} (P1) · stub → drafted: the lesson`); }
+  }
+  wj(qp, q);
+  console.log(`generate: ${topics.join(',')}`);
+  process.exit(0);
+}
+if (cmd === 'worker' && rest.includes('--requested')) {
+  const course = flag('course');
+  const qp = join(root, 'desk', 'queue.json');
+  const wp = join(root, 'desk', 'worker.json');
+  const beat = (state, extra = {}) => wj(wp, { state, pid: process.pid, heartbeat: Date.now(), ...extra });
+  const failOnce = join(root, 'desk', 'fake-fail-once');
+  for (;;) {
+    const q = JSON.parse(readFileSync(qp, 'utf8'));
+    const row = q.jobs.find((j) => j.course === course && j.state === 'queued');
+    if (!row || stopping) break;
+    if (mode === 'worker-quota') { beat('paused', { until: Date.now() + 1800e3 }); console.log(`  ⏸ quota-out: the worker pauses until ${new Date(Date.now() + 1800e3).toISOString()}`); process.exit(4); }
+    row.state = 'leased';
+    wj(qp, q);
+    beat('on');
+    console.log(`▶ ${row.id} (P1, adhy-author, claude high)`);
+    for (let i = 0; i < 4; i++) { await sleep(step / 4); beat('on'); }
+    const q2 = JSON.parse(readFileSync(qp, 'utf8'));
+    const r2 = q2.jobs.find((j) => j.id === row.id);
+    if (mode === 'lesson-fail-once' && !existsSync(failOnce)) { wj(failOnce, { at: Date.now() }); r2.state = 'blocked'; wj(qp, q2); console.log(`  ✗ ${row.id}: gap after 3 attempts`); continue; }
+    const p = join(root, 'atlas', 'topics', row.topic, 'topic.json');
+    const stub = JSON.parse(readFileSync(p, 'utf8'));
+    const from = JSON.parse(readFileSync(join(copyFrom, 'atlas', 'topics', process.env.FAKE_LESSON_FROM, 'topic.json'), 'utf8'));
+    wj(p, { ...from, id: stub.id, title: stub.title, status: 'drafted' });
+    r2.state = 'accepted';
+    wj(qp, q2);
+    console.log(`  ${row.id}: returned · in 2 + cache 100/50 · out 70 · 1 s`);
+  }
+  beat('off');
+  console.log('worker · done');
   process.exit(0);
 }
 console.log(`fake adhy: unknown command ${cmd}`);

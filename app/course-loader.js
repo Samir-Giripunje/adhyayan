@@ -66,7 +66,7 @@ export async function loadCourses() {
       Promise.all(unitIds.map((u) => getJson(`${dir}/units/${u}.json`, true))),
       ((await courseIndex()).forecast || []).includes(id) ? getJson(`${dir}/forecast.json`, true) : null,
     ]);
-    const labs = Object.fromEntries((await Promise.all(units.filter((u) => u && u.status !== 'stub').map(async (u) => [u.id, await getJson(`${dir}/units/${u.id}.lab.json`, true)]))).filter(([, l]) => l));
+    const labs = Object.fromEntries((await Promise.all(units.filter((u) => u && u.status !== 'stub' && u.lab).map(async (u) => [u.id, await getJson(`${dir}/units/${u.id}.lab.json`, true)]))).filter(([, l]) => l));
     const idx = await courseIndex();
     const [diffs, findings] = await Promise.all([
       Promise.all((sketch?.diffs || []).map((_, i) => getJson(`${dir}/diffs/${i + 1}.json`, true))),

@@ -32,7 +32,7 @@ export async function defaultProviders() {
   return { claude: claudeProvider({ cwd: TUTOR_HOME }), codex: codexProvider({ cwd: TUTOR_HOME }) };
 }
 
-export function createBridge({ providers, token, origins, version = '1', healthTtl = 60e3, now = Date.now, log = () => {}, builds = null, changes = null }) {
+export function createBridge({ providers, token, origins, version = '1', healthTtl = 60e3, now = Date.now, log = () => {}, builds = null, changes = null, lessons = null }) {
   const allowed = new Set(origins);
   const secret = Buffer.from(token);
   const validate = bridgeValidator();
@@ -138,6 +138,14 @@ export function createBridge({ providers, token, origins, version = '1', healthT
       const r = builds.start({ goal: b.goal, id: b.id, provider: ['claude', 'codex'].includes(b.provider) ? b.provider : 'claude', efforts: b.efforts && typeof b.efforts === 'object' ? b.efforts : {} });
       return json(res, r.error || 202, r.body, cors);
     }
+    if (url.pathname === '/lessons') {
+      if (!lessons) return req.method === 'GET' ? json(res, 200, null, cors) : json(res, 404, { code: 'not_found', error: 'writing lessons is not available here' }, cors);
+      if (req.method === 'GET') return json(res, 200, lessons.status(url.searchParams.get('course')), cors);
+      if (req.method !== 'POST') return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
+      const b = await readBody(req);
+      const r = await lessons.start({ course: typeof b.course === 'string' ? b.course : '', topics: Array.isArray(b.topics) ? b.topics.filter((t) => typeof t === 'string').slice(0, 200) : [], unit: typeof b.unit === 'string' ? b.unit : null, section: typeof b.section === 'string' ? b.section : null, retry: b.retry === true, provider: ['claude', 'codex'].includes(b.provider) ? b.provider : 'claude', model: typeof b.model === 'string' && b.model ? b.model : null, efforts: b.efforts && typeof b.efforts === 'object' ? b.efforts : {} });
+      return json(res, r.error || 202, r.body, cors);
+    }
     if (url.pathname === '/change' || url.pathname === '/change/apply' || url.pathname === '/change/cancel') {
       if (!changes) return req.method === 'GET' ? json(res, 200, null, cors) : json(res, 404, { code: 'not_found', error: 'changing a course is not available here' }, cors);
       if (req.method === 'GET' && url.pathname === '/change') return json(res, 200, changes.status(url.searchParams.get('course')), cors);
@@ -233,7 +241,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.a
   const token = process.env.ADHY_BRIDGE_TOKEN || newToken();
   const { createBuilds } = await import('./build.mjs');
   const { createChanges } = await import('./change.mjs');
-  const server = createBridge({ providers: await defaultProviders(), token, origins: [origin, origin.replace('127.0.0.1', 'localhost')], log: console.log, builds: createBuilds({ root: ROOT, log: console.log }), changes: createChanges({ root: ROOT, log: console.log }) });
+  const { createLessons, othersOf } = await import('./lessons.mjs');
+  const builds = createBuilds({ root: ROOT, log: console.log });
+  const changes = createChanges({ root: ROOT, log: console.log });
+  const lessons = createLessons({ root: ROOT, log: console.log, others: othersOf(builds, changes) });
+  lessons.resume();
+  const server = createBridge({ providers: await defaultProviders(), token, origins: [origin, origin.replace('127.0.0.1', 'localhost')], log: console.log, builds, changes, lessons });
   const port = await listen(server, +arg('--port', process.env.ADHY_BRIDGE_PORT || DEFAULT_PORT));
   console.log(`tutor bridge on http://127.0.0.1:${port} for ${origin}\ntoken: ${token}`);
 }

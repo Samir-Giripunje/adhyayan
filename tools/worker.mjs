@@ -3,7 +3,7 @@ import { loadJobs, loadJob, saveState, readWorker, writeWorker, writeQueue, read
 import { probe as probeCli } from './agent.mjs';
 import { helpFlags, runJob, classify, vendorFor, DEFAULT_EFFORTS } from './runner.mjs';
 import { submitJob } from './referee.mjs';
-import { plan, scopeFor, materialize } from './stock.mjs';
+import { plan, scopeFor, requestedScope, materialize } from './stock.mjs';
 import { enqueue } from './desk.mjs';
 import { expire, pickNext, lease, release, reject, CAP } from '../app/core/jobs.js';
 
@@ -30,7 +30,7 @@ export async function verifyCli(cli, { bin } = {}) {
   return { ok: true, version: f.version, checked: f.checked };
 }
 
-export async function startWorker({ course, scope: scopeText, concurrency = CAP, maxJobs = Infinity, critic = 'codex', port = 0, watch = false, exitOnQuota = false, log = console.log, callers, probe = probeCli, pollMs = 3000, efforts = DEFAULT_EFFORTS } = {}) {
+export async function startWorker({ course, scope: scopeText, concurrency = CAP, maxJobs = Infinity, critic = 'codex', port = 0, watch = false, exitOnQuota = false, log = console.log, callers, probe = probeCli, pollMs = 3000, efforts = DEFAULT_EFFORTS, requested = false, models = {} } = {}) {
   const now = () => Date.now();
   const cli = 'claude';
   const prev = readWorker();
@@ -65,7 +65,9 @@ export async function startWorker({ course, scope: scopeText, concurrency = CAP,
   }
   log(`worker · probe ok (${p.model}): headless use allowed under your login`);
   log(`worker · effort: claude ${efforts.claude} · ${criticVendor} critic ${efforts[criticVendor]}`);
-  const scope = scopeFor(course, scopeText);
+  const fixed = requested ? null : scopeFor(course, scopeText);
+  const scopeNow = () => (requested ? requestedScope(course) : fixed);
+  if (requested) log(`worker · lessons the learner asked for: ${(readSignal()[course]?.requested || []).join(', ') || 'none yet'}${models.claude ? ` · model ${models.claude}` : ''}`);
   const running = new Map();
   let started = 0, paused = null;
   const server = port ? await bridge({ port, course, log }) : null;
@@ -80,7 +82,7 @@ export async function startWorker({ course, scope: scopeText, concurrency = CAP,
   const runOne = async (job) => {
     const id = job.spec.id;
     log(`▶ ${id} (P${job.spec.priority}, ${job.spec.role}, ${vendorFor(job.spec.kind, criticVendor)} ${efforts[vendorFor(job.spec.kind, criticVendor)]}${job.state.attempt ? `, attempt ${job.state.attempt + 1}` : ''})`);
-    const r = await runJob(id, { critic: criticVendor, callers, efforts });
+    const r = await runJob(id, { critic: criticVendor, callers, efforts, models });
     const u = r.usage;
     log(`  ${id}: ${r.ok ? 'returned' : 'failed'} · in ${u.input} + cache ${u.cache_read}/${u.cache_write} · out ${u.output} · ${(u.ms / 1000).toFixed(0)} s`);
     if (!r.ok) {
@@ -109,6 +111,7 @@ export async function startWorker({ course, scope: scopeText, concurrency = CAP,
       if (paused && exitOnQuota && !running.size) { beat(); break; }
       const off = readWorker().want === 'off';
       expireAll(now());
+      const scope = scopeNow();
       if (!paused && !off) plan(course, { scope, log: (m) => log(m) });
       while (!paused && !off && running.size < concurrency && started < maxJobs) {
         const pick = pickNext(loadJobs(), { now: now(), background: true, scope: (s) => (!s.course || s.course === course) && (!scope || scope({ kind: s.kind, topic: s.topic, unit: s.unit, course: s.course })) });

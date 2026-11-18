@@ -3,6 +3,7 @@ import { LIVE } from './jobs.js';
 export const PRIORITY = { forge: 0, probe: 1, kcfix: 1, outline: 1, next: 1, restock: 1, transfer: 2, forms: 3, unit: 4, nextUnit: 5, optional: 6 };
 export const STAGED_KINDS = new Set(['probe', 'stock', 'forms', 'transfer', 'forge', 'restock', 'patch']);
 export const MAX_REVIEWS = 3;
+export const GENERATE_KINDS = new Set(['outline', 'kcfix', 'lesson', 'stock', 'forms', 'solve', 'patch']);
 const NEXT_STUDY_TOPICS = 2;
 
 const targetOf = (spec) => spec.topic || spec.unit || spec.course || '';
@@ -28,7 +29,7 @@ export function currentUnit(course, signal = {}) {
   return { current: cur, next: units[units.indexOf(cur) + 1] || null, topicsOf, route };
 }
 
-export function topicPipeline(t, { atlas, idx, priority, forms = true }) {
+export function topicPipeline(t, { atlas, idx, priority, forms = true, verify = true }) {
   const topic = atlas.topics[t];
   if (!topic) return [];
   const out = [];
@@ -42,6 +43,7 @@ export function topicPipeline(t, { atlas, idx, priority, forms = true }) {
   const hasForms = (sealed.A || []).length > 0 || idx.staged.has(`forms:${t}`);
   if (!hasStock) want('stock', 'drafted: practice stock (L1–L3) and the exit ticket');
   if (forms && !hasForms && hasStock) want('forms', 'unit-test forms A and B, sealed ≥ 1 day before the earliest test', Math.min(priority, PRIORITY.forms));
+  if (!verify) return out;
   const v = atlas.verify[t] || {};
   const sha = atlas.sha?.[t] || {};
   const lessonLive = idx.live.has(`lesson:${t}`);
@@ -91,6 +93,11 @@ export function stockPlan({ course, units = {}, atlas, jobs = [], signal = {}, p
     }
     return true;
   };
+
+  const unitOrder = course.stages.flatMap((s) => s.units);
+  const requested = [...new Set(signal.requested || [])].filter((t) => course.placements[t])
+    .sort((a, b) => unitOrder.indexOf(course.placements[a].unit) - unitOrder.indexOf(course.placements[b].unit) || course.placements[a].order - course.placements[b].order);
+  for (const t of requested) if (unitJobs(course.placements[t].unit, PRIORITY.next, null)) topicPipeline(t, { atlas, idx, priority: PRIORITY.next, forms: route.has(t), verify: false }).forEach(add);
 
   const curTopics = topicsOf(current);
   const curRoute = curTopics.filter((t) => route.has(t));

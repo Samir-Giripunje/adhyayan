@@ -152,3 +152,17 @@ export async function cancelCourseChange(course) {
   const r = await post('/change/cancel', { course });
   return r.json();
 }
+
+export async function lessonsStatus(course) {
+  if (!bridge) await refreshTutor({ force: true });
+  if (!bridge) return undefined;
+  try {
+    const r = await fetch(`${bridge.url}/lessons?course=${encodeURIComponent(course)}`, { headers: { authorization: `Bearer ${bridge.token}` }, cache: 'no-store' });
+    return r.ok ? r.json() : undefined;
+  } catch { return undefined; }
+}
+
+export async function startLessons(body) {
+  const r = await post('/lessons', body);
+  return r.json();
+}

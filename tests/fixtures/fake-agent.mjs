@@ -87,7 +87,8 @@ export function respond(prompt) {
   const inputs = JSON.parse(/```json\n([\s\S]*?)\n```/.exec(prompt)[1]);
   const t = topic && topicFile(topic, 'topic.json');
   switch (mode) {
-    case 'lesson': if (process.env.FAKE_LEGACY_LESSON) return { topic: { parts: t.parts, glossary: t.glossary, misconceptions: t.misconceptions, recap: t.recap, anticipated_doubts: t.anticipated_doubts, depth_threads: t.depth_threads } };
+    case 'lesson': if (STATE && existsSync(join(STATE, 'fail-lesson'))) throw new Error('fake: the lesson came back empty');
+      if (process.env.FAKE_LEGACY_LESSON) return { topic: { parts: t.parts, glossary: t.glossary, misconceptions: t.misconceptions, recap: t.recap, anticipated_doubts: t.anticipated_doubts, depth_threads: t.depth_threads } };
       return { topic: { ...fakeV2(inputs.stub, t), glossary: inputs.stub.introduces.map((term) => ({ term, md: `What ${term} means, in one plain sentence.` })), misconceptions: t.misconceptions, recap: inputs.revise ? { ...t.recap, pitfall: `${t.recap.pitfall} (revision ${bump('revise')})` } : t.recap, anticipated_doubts: t.anticipated_doubts.slice(0, 2), depth_threads: t.depth_threads } };
     case 'stock': {
       const items = topicFile(topic, 'items.json');

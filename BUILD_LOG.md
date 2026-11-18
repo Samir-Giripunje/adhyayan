@@ -825,6 +825,58 @@ Not done here:
 - A request for past papers without attachments makes an empty bank; nothing searches the web for papers on its own.
 - Case studies and projects for existing courses are written by `adhy section write`; the mock exam's question count is a default (30 in 45 min for an exam), not the real exam's (CLF-C02: 65 in 90).
 
+## Path: honest lesson states and Generate
+
+Every unwritten lesson on a course path said "Being written", even with no worker running. On System design only unit 1 was written, so most of the path claimed work that wasn't happening, and the learner had no way to ask for a lesson. The path now shows each lesson's real state, read from the job queue through the bridge, and offers Generate.
+
+| State | When (`app/core/genstate.js`, `lessonState`) | Shown |
+|---|---|---|
+| Ready | The topic file is no longer a stub | The normal row; it opens |
+| Writing… | A `kcfix` or `lesson` job for the topic is leased, submitted or validating **and** the worker is alive (fresh heartbeat, `state: on`, its pid alive). For a lesson the learner asked for, its unit's `outline` job counts too | Slow dot + "Writing…" |
+| Queued | The bridge's current run holds the topic (asked for, waiting for a build to finish, or its jobs queued), or a course build is writing that unit | "Queued" |
+| Paused | The run hit a usage limit; it continues by itself at the reset | "Paused · continues when your usage limit resets" |
+| Couldn't write | A job for the lesson or its unit outline is blocked after its attempts, or the run ended without writing it | "Couldn't write this lesson" + **Try again** |
+| Not written yet | Anything else, including a job left in the queue with no worker to run it, or a lease held by a worker that is gone | "Not written yet" + **Generate** |
+
+| Piece | What |
+|---|---|
+| Stock rule | `signal.requested` (in `desk/signal.json`): topics the learner asked for, planned in path order whatever the current unit. The unit outline comes first when the unit is a stub. Each topic then gets the existing `topicPipeline` with `verify: false`: the lesson, practice stock, and unit-test forms for route topics, then the blind solve (G3) that integrates them. The novice and critic reviews (G4) stay with the background rule, so a generated topic is `drafted`: readable, with practice. `GENERATE_KINDS` = outline, kcfix, lesson, stock, forms, solve, patch. |
+| CLI | `adhy generate --course c --topics a,b [--retry]` records the request, returns leases held by dead workers to the queue, re-queues blocked jobs with fresh attempts on `--retry`, and queues the first jobs. `adhy worker --requested` re-reads `signal.requested` on every loop, so topics asked for while it runs join the same worker. `--claude-model` passes the Settings model. Jobs in one `plan()` call get created times 1 ms apart, so ties go in plan order, which is path order. |
+| Bridge | `bridge/lessons.mjs` (`createLessons`): `GET /lessons?course=` returns `{ run, busy, topics: {id: {state}}, sections: {id: {state}} }`; `POST /lessons { course, topics | unit | section, retry, provider, model, efforts }`. One worker at a time, one course at a time (409 `busy`). The cap is still 4 jobs across all work. Generate waits (Queued) while a course build or a change is running, and a build that is writing a unit holds that unit's lessons as Queued (`othersOf`). A usage limit pauses the run and re-arms it at the reset; a bridge restart picks up a run that was writing. State: `desk/lessons.json` (gitignored). The author is always Claude: a Codex pick says "Using Claude: Codex can't write lessons yet.", as builds already do. |
+| Path | Each unwritten row shows its state; Generate and Try again are small non-primary buttons. Each unit heading gets "Generate this unit" while any of its lessons is not written or failed. It asks for that unit's unwritten route lessons. The page polls every 1.5 s while anything is queued or writing, else every 15 s, and reloads the course once a lesson becomes ready. |
+| Next | When the next lesson isn't written: "Your next lesson isn't written yet." (or is queued, being written, paused, or couldn't be written), plus "Meanwhile, practice what you have learned." when anything is practisable. Practice stays the primary button; Generate (or Try again) sits beside it, and is primary only when there is nothing to practise. Home's Continue card and course rows use the same honest line. |
+| Sections | Case studies and projects that are still empty show the same states with Generate (`adhy section write`). An empty mock exam shows Generate when written lessons lack practice; that asks for their practice and forms. An empty question bank needs the learner's papers, so it keeps its line and gains **Add papers**, which scrolls to Change this course. |
+| Offline | With no app running, or an old bridge without `/lessons`, Generate, Try again and Generate this unit show one line where they were pressed: "Start the app with `npm start` to write new lessons." |
+| Loader fix | A unit written by Generate has its outline but no Lab yet. The browser asked for `units/<u>.lab.json` for every unit that isn't a stub, so the first generated unit caused a 404 on every page. It now asks only when the unit lists a `lab`, which the Referee sets whenever it writes one. |
+| Jargon lint | "queued" is no longer a hidden word, because "Queued" is now a learner-facing state, as asked. Every state line passes the lint. |
+
+**Real run: "Latency, throughput and bandwidth"** (System design, unit 2 `sd-u1-speed-and-apis`, which had no outline). The app and bridge ran on 127.0.0.1:8781 / 8782; the learner's own `npm start` was left alone. Playwright drove a fresh browser. Settings were at their defaults: Claude, the CLI's default model (claude-opus-5-5), high effort.
+
+| From Generate | |
+|---|---|
+| +0.4 s | Queued |
+| +5.0 s | The unit outline is leased (bench "Pantry: a grocery delivery app and its APIs"); the row shows Writing… at +6.5 s, on the next poll |
+| +30.2 s | Outline accepted; the lesson is leased |
+| +1:32 | First draft rejected by G1: "how it works 153 words (need ≤ 150)"; second attempt |
+| **+3:18 (198 s)** | **Ready**: the row became a normal lesson that opens answer-first. The answer is shown first: "**Latency** is the time one request takes, such as 50 ms. **Throughput** is how many requests finish per second, and **bandwidth** is the most data per second a link can carry." Then the example, then How it works |
+| +8:48 (528 s) | 15 practice and exit items and forms A and B (4 + 4) integrated after the blind solve. The run ends and the worker stops by itself: its scope was only this topic, and no other topic's jobs were touched |
+
+| Tokens (6 calls, claude-opus-5-5, high) | Input | Cache read | Cache write | Output |
+|---|---|---|---|---|
+| To Ready (outline + 2 lesson drafts) | 6 | 4,817 | 23,972 | 21,227 |
+| Practice, forms, solve | 6 | 0 | 47,223 | 36,546 |
+| **Total** | **12** | **4,817** | **71,195** | **57,773** |
+
+The lesson, its unit outline and the course's `resolution` entry are committed. `adhy validate --course system-design`: 0 blocking, 0 schema errors, 0 G1 failures. Screenshot: `ux-review/v2/18-path-generate.png` (light, 1440 px). The smoke test writes it with the real generated lesson Ready and a fake bridge supplying Writing…, Queued, Couldn't write and Not written yet.
+
+Tests: core `genstate.test.js` (8): the state mapping (every state, a stale queue job and a dead worker's lease are not "writing", a build holding a unit, worker liveness, section states, every line passes the jargon lint). Through the real worker and the fake Claude: Generate one lesson (outline → lesson → stock → forms → solve, nothing else; Queued → Writing… → Ready seen through the bridge; the Settings effort on every call; the Codex pick logged as falling back), Generate this unit (one outline, the lessons in path order, at most 4 at once, no review, lab or section jobs), a lesson that fails three times shows Couldn't write and Try again writes it, a usage limit shows Paused without using an attempt, Generate waits while a build runs, sections (case studies written, an empty mock asks for practice), no runner means `null`. Smoke `generate.test.js` (8): both themes, Not written yet → Writing… → Ready with the Settings provider and efforts sent, no primary button added; mixed states and Generate this unit with the screenshot; failure → Try again; Paused; offline lines on Next, a lesson and a unit; Next's Generate; Add papers. `build.test.js` and `sections.test.js` now expect the honest states. The fake `adhy` gained `generate` and `worker --requested`; the fake agent can fail lessons (`.fake-state/fail-lesson`). In the unit test the embeddings fixture's committed forms for `emb-cosine` fail G5 (near-duplicates of its practice), so that test checks outline, lessons and practice, not forms.
+
+Tests at this step: core 383/383 (+8), smoke 76/76 (+8).
+
+Not done here:
+- The critic reviews (G4) for generated topics run only when the background rule reaches their unit; until then they are `drafted`, not `stocked`.
+- Course builds don't wait for Generate (Generate waits for them); the 4-job cap still holds across both.
+
 ## Notes for the pace phase and step 12 (written at step 11)
 
 - **The planner, admission, evidence and FSRS modules are unchanged in steps 10–11.** The generator touches only `assemble`'s inputs: practice pools are filtered by quarantine in the view layer (`servableItems`), so the sim gate's inputs are unchanged. Re-run the gate after the pace phase, as before.

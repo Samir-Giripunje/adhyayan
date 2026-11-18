@@ -7,6 +7,7 @@ import { Modal } from './ui.js';
 import { setCtx, setCheckMode } from './tutor.js';
 import { RunnerHead, Runner, ResultView, Dots } from './runner.js';
 import { go } from '../learner.js';
+import { useLessons, sectionStateOf, LessonState } from './generate.js';
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const minutesOf = (items) => Math.max(5, Math.round(items.length * 1.5));
@@ -32,16 +33,22 @@ function PaperRow({ courseId, section, set, last }) {
   </article>`;
 }
 
+const addPapers = () => {
+  document.querySelector('[data-testid="change-box"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const input = document.getElementById('change-input');
+  if (input && !input.disabled) input.focus({ preventScroll: true });
+};
+
 function QuestionBank({ courseId, section }) {
   const { state } = useStore();
-  if (!section.sets.length) return html`<p class="small muted" data-testid="bank-empty">No papers yet. Attach a past paper or a link in “Change this course” below to add one.</p>`;
+  if (!section.sets.length) return html`<div class="section-empty"><p class="small muted" data-testid="bank-empty">No papers yet. Attach a past paper or a link in “Change this course” below to add one.</p><button class="btn sm gen-btn" data-testid="add-papers" onClick=${addPapers}>Add papers</button></div>`;
   return html`<div class="paper-list">${section.sets.map((set) => html`<${PaperRow} key=${set.id} courseId=${courseId} section=${section} set=${set} last=${lastAttempt(state.events, courseId, section.id, set.id)} />`)}</div>`;
 }
 
 function MockExam({ courseId, section, content }) {
   const { state } = useStore();
   const papers = Array.from({ length: section.mock.papers }, (_, i) => mockPaper(section, i + 1, poolFor(content, courseId)));
-  if (!papers[0].items.length) return html`<p class="small muted" data-testid="mock-empty">Mocks appear once there are questions to mix: add papers, or read a few lessons.</p>`;
+  if (!papers[0].items.length) return html`<div class="section-empty"><p class="small muted" data-testid="mock-empty">Mocks appear once there are questions to mix: add papers, or read a few lessons.</p>${lessonsWithoutPractice(content, courseId).length > 0 && html`<${SectionState} courseId=${courseId} section=${section} />`}</div>`;
   return html`<div class="paper-list">${papers.map((p) => {
     const last = lastAttempt(state.events, courseId, section.id, p.id);
     return html`<article class="paper-row" data-testid="mock-row" data-set=${p.id}>
@@ -51,16 +58,25 @@ function MockExam({ courseId, section, content }) {
   })}</div>`;
 }
 
-function Writing() { return html`<p class="small muted tn-writing" data-testid="section-writing">Being written</p>`; }
+function SectionState({ courseId, section }) {
+  const lessons = useLessons(courseId);
+  return html`<div class="section-state" data-testid="section-writing"><${LessonState} courseId=${courseId} id=${section.id} state=${sectionStateOf(lessons, section.id)} what=${{ section: section.id }} failedLine="Couldn’t write this section" /></div>`;
+}
 
-function Cases({ section }) {
-  if (section.status === 'writing' && !section.cases.length) return html`<${Writing} />`;
+function lessonsWithoutPractice(content, courseId) {
+  const course = content.courses.courses[courseId].course;
+  const route = new Set(course.committed_route.topics);
+  return Object.keys(course.placements).filter((t) => route.has(t) && content.courses.atlas.topics[t] && content.courses.atlas.topics[t].status !== 'stub' && !(content.courses.atlas.items[t] || []).some((x) => x.use === 'set'));
+}
+
+function Cases({ courseId, section }) {
+  if (section.status === 'writing' && !section.cases.length) return html`<${SectionState} courseId=${courseId} section=${section} />`;
   return html`<div class="case-list">${section.cases.map((c) => html`<details class="case" data-testid="case"><summary><span class="case-title" data-content>${c.title}</span><span class="small muted">about ${c.minutes} min</span></summary>
     <div data-content><${Md} src=${c.brief_md} /><ol>${c.questions.map((q) => html`<li><${Md} src=${q} inline /></li>`)}</ol></div></details>`)}</div>`;
 }
 
-function Projects({ section }) {
-  if (section.status === 'writing' && !section.projects.length) return html`<${Writing} />`;
+function Projects({ courseId, section }) {
+  if (section.status === 'writing' && !section.projects.length) return html`<${SectionState} courseId=${courseId} section=${section} />`;
   return html`<div class="case-list">${section.projects.map((p) => html`<details class="case" data-testid="project"><summary><span class="case-title" data-content>${p.title}</span><span class="small muted">about ${p.minutes} min</span></summary>
     <div data-content><${Md} src=${p.brief_md} /><h4>Steps</h4><ol>${p.steps.map((x) => html`<li><${Md} src=${x} inline /></li>`)}</ol><h4>Done when</h4><ul>${p.done_when.map((x) => html`<li><${Md} src=${x} inline /></li>`)}</ul></div></details>`)}</div>`;
 }

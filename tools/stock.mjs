@@ -4,7 +4,7 @@ import { readJson } from './node.mjs';
 import { enqueue, rebind, loadJobs, loadJob, readSignal, writeQueue, readStaged } from './desk.mjs';
 import { readTopic, readItems, readSealed, readPlacement, readVerify, courseContext, probeInputs, outlineInputs, kcfixInputs, lessonInputs, stockInputs, formsInputs, transferInputs, forgeInputs, sectionsInputs, labInputs, solveInputs, noviceInputs, reviewInputs } from './inputs.mjs';
 import { lessonSha, contentSha, unverifiedItems } from './referee.mjs';
-import { stockPlan } from '../app/core/stockplan.js';
+import { stockPlan, GENERATE_KINDS } from '../app/core/stockplan.js';
 import { planModel } from '../app/core/model.js';
 import { probeSet } from '../app/core/placement.js';
 import { SOLVABLE } from '../app/core/referee.js';
@@ -79,7 +79,8 @@ export function refreshInputs(spec) {
   return rebind(spec, materialize(spec.request, spec.course));
 }
 
-export function scopeFor(courseId, scopeText) {
+export function scopeFor(courseId, scopeText, { kinds: only = null } = {}) {
+  if (only && !scopeText) return () => false;
   if (!scopeText) return null;
   const { course } = courseContext(courseId);
   const parts = scopeText.split(',').map((x) => x.trim()).filter(Boolean);
@@ -87,7 +88,7 @@ export function scopeFor(courseId, scopeText) {
   const kinds = new Set(parts.filter((p) => ['probe', 'kcfix', 'forge', 'solve'].includes(p)));
   const topics = new Set(parts.filter((p) => course.placements[p]));
   const outlines = new Set([...topics].map((t) => course.placements[t].unit));
-  return (r) => {
+  const within = (r) => {
     if (r.course && r.course !== courseId) return false;
     if (kinds.has(r.kind)) return true;
     if (r.kind === 'solve' || r.kind === 'patch') return true;
@@ -95,6 +96,12 @@ export function scopeFor(courseId, scopeText) {
     if (r.topic) return units.has(course.placements[r.topic]?.unit) || topics.has(r.topic);
     return false;
   };
+  if (!only) return within;
+  return (r) => only.has(r.kind) && ((r.kind === 'solve' || r.kind === 'patch') ? (!r.course || r.course === courseId) && (topics.has(r.topic) || units.has(course.placements[r.topic]?.unit)) : within(r));
+}
+
+export function requestedScope(courseId) {
+  return scopeFor(courseId, (readSignal()[courseId]?.requested || []).join(','), { kinds: GENERATE_KINDS });
 }
 
 export function plan(courseId, { signal = readSignal()[courseId] || {}, scope = null, now = Date.now(), log = () => {}, dry = false, extra = {} } = {}) {
@@ -102,8 +109,8 @@ export function plan(courseId, { signal = readSignal()[courseId] || {}, scope = 
   const requests = stockPlan({ course: v.course, units: v.units, atlas: v.atlas, jobs: loadJobs(), signal: { ...signal, ...extra }, probeSet: v.probeSet, scope });
   if (dry) return { requests, created: [] };
   const created = [];
-  for (const r of requests) {
-    const j = enqueue({ ...materialize(r, courseId), now });
+  for (const [i, r] of requests.entries()) {
+    const j = enqueue({ ...materialize(r, courseId), now: now + i });
     created.push(j);
     log(`+ ${j.spec.id} (P${r.priority}) · ${r.reason}`);
   }

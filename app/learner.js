@@ -90,10 +90,10 @@ export function nextFor(courseId) {
   const topic = it?.topic || it?.topics?.[0]?.id || it?.action?.target || null;
   const path = coursePath(model, E, it?.kind === 'learn' || it?.kind === 'set' ? topic : null);
   const upcoming = nextTopics(model, E)[0];
-  const writing = !it && !!upcoming && !model.info[upcoming].stocked;
-  const practice = writing && practiceable(model, E, content).length ? `#/practice/done/${courseId}` : null;
-  const later = !it && !writing && path.current ? { title: `Lesson ${lessonNumber(model, path.current)} · ${model.info[path.current].title}`, href: `#/c/${courseId}/t/${path.current}` } : null;
-  return { model, plan, fresh, item: it, copy: it ? stepCopy(it, model) : null, href: it ? hrefFor(it, model, E, courseId) : practice || later?.href || `#/c/${courseId}`, path, later, writing, practice, finished: !path.current };
+  const unwritten = !it && !!upcoming && !model.info[upcoming].stocked;
+  const practice = unwritten && practiceable(model, E, content).length ? `#/practice/done/${courseId}` : null;
+  const later = !it && !unwritten && path.current ? { title: `Lesson ${lessonNumber(model, path.current)} · ${model.info[path.current].title}`, href: `#/c/${courseId}/t/${path.current}` } : null;
+  return { model, plan, fresh, item: it, copy: it ? stepCopy(it, model) : null, href: it ? hrefFor(it, model, E, courseId) : practice || later?.href || `#/c/${courseId}`, path, later, unwritten, upcoming: unwritten ? upcoming : null, practice, finished: !path.current };
 }
 
 export function useRecordPlan(courseId, n) {
