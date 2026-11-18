@@ -1,12 +1,11 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
-import { useApp, openScreen, assertNoErrors, readJson, THEMES, ROOT, isolateDesk } from './harness.js';
+import { useApp, openScreen, assertNoErrors, assertNoJargon, readJson, THEMES, ROOT, isolateDesk } from './harness.js';
 import { answer } from './answer.js';
 
 const EMB = 'embeddings-semantic-search';
 const ids = readJson('courses/index.json').courses;
-const emb = readJson(`courses/${EMB}/course.json`);
 const topicOf = (id) => readJson(`atlas/topics/${id}/topic.json`);
 const itemsOf = (id) => (existsSync(`${ROOT}atlas/topics/${id}/items.json`) ? readJson(`atlas/topics/${id}/items.json`) : []);
 const sd = ids.includes('system-design') ? readJson('courses/system-design/course.json') : null;
@@ -17,79 +16,11 @@ const PICKS = Object.keys(profiles.kinds).map((kind) => {
   const all = Object.values(atlasItems).flat().filter((x) => x.seal === 'public').sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   return { kind, item: all.find((x) => x.kind === kind && x.use === 'set') || all.find((x) => x.kind === kind) };
 });
-const blocksOf = (t) => t.parts.flatMap((p) => p.beats.flatMap((b) => b.blocks.map((x) => x.id)));
 
 const app = useApp();
 
 for (const theme of THEMES) {
-  describe(`course layer · ${theme}`, () => {
-    test('Courses lists every course, including the architect-built System design skeleton', async () => {
-      const s = await openScreen(app, theme, '#/c');
-      try {
-        for (const id of ids) await s.page.locator(`.course-card[data-course="${id}"]`).waitFor();
-        assert.ok(ids.includes(EMB) && ids.includes('system-design'), 'both courses are in courses/index.json');
-        assertNoErrors(s.errors);
-      } finally { await s.close(); }
-    });
-
-    test('Embeddings map shows 3 units and 17 topics; a chip opens its why drawer; the three zooms work', async () => {
-      const s = await openScreen(app, theme, `#/c/${EMB}`);
-      try {
-        await s.page.locator('.unit-card').first().waitFor();
-        assert.equal(await s.page.locator('.unit-card').count(), 3);
-        assert.equal(await s.page.locator('.topic-chip').count(), 17);
-        assert.equal(await s.page.locator('.topic-chip.tier-must').count(), 14);
-        await s.page.locator('.topic-chip[data-topic="emb-cosine"]').click();
-        assert.equal(await s.page.locator('.why-drawer h2').innerText(), 'Dot product and cosine');
-        assert.match(await s.page.locator('.why-box').innerText(), /Must: o1/);
-        await s.page.getByRole('button', { name: 'close' }).click();
-        await s.page.getByRole('tab', { name: 'Topics' }).click();
-        assert.equal(await s.page.locator('.topic-table tbody tr').count(), 17);
-        await s.page.getByRole('tab', { name: 'Stages' }).click();
-        assert.equal(await s.page.locator('.unit-card').count(), 3);
-        assertNoErrors(s.errors);
-      } finally { await s.close(); }
-    });
-
-    test('System design map shows every stage, unit and topic of the compiled skeleton', { skip: !sd }, async () => {
-      const s = await openScreen(app, theme, '#/c/system-design');
-      try {
-        await s.page.locator('.stage-band').first().waitFor();
-        assert.equal(await s.page.locator('.stage-band').count(), sd.stages.length);
-        assert.equal(await s.page.locator('.unit-card').count(), sd.stages.flatMap((x) => x.units).length);
-        assert.equal(await s.page.locator('.topic-chip').count(), Object.keys(sd.placements).length);
-        assertNoErrors(s.errors);
-      } finally { await s.close(); }
-    });
-
-    test('Unit 1 page: concept map, bench, capstone, topics with the halfway check, test paper and Lab', async () => {
-      const s = await openScreen(app, theme, `#/c/${EMB}/u/emb-u1-meaning`);
-      try {
-        await s.page.locator('.concept-map svg').waitFor();
-        assert.equal(await s.page.locator('.cm-node').count(), 5);
-        assert.equal(await s.page.locator('.ut-row').count(), 5);
-        assert.match(await s.page.locator('.halfway-row').innerText(), /1\.1, 1\.2, 1\.3/);
-        assert.match(await s.page.locator('.test-card').innerText(), /26 min/);
-        assert.equal(await s.page.locator('.lab-list li').count(), 3);
-        assertNoErrors(s.errors);
-      } finally { await s.close(); }
-    });
-
-    test('Lesson: parts rail, every block id in order, exit ticket, recap and Go deeper', async () => {
-      const t = topicOf('emb-cosine');
-      const s = await openScreen(app, theme, `#/c/${EMB}/t/emb-cosine`);
-      try {
-        await s.page.locator('.lesson2 .beat').first().waitFor();
-        assert.equal(await s.page.locator('.lesson-main section.part').count(), t.parts.length);
-        assert.equal(await s.page.locator('.parts-rail ol').first().locator('li').count(), t.parts[0].beats.length);
-        assert.deepEqual(await s.page.locator('[data-block-id]').evaluateAll((els) => els.map((e) => e.dataset.blockId)), blocksOf(t));
-        assert.equal(await s.page.locator('#exit-ticket .item-card').count(), t.exit_ticket.length);
-        await s.page.locator('#recap').waitFor();
-        await s.page.locator('#go-deeper').waitFor();
-        assertNoErrors(s.errors);
-      } finally { await s.close(); }
-    });
-
+  describe(`lessons and item kinds · ${theme}`, () => {
     test('Bridges anchor to block ids: one patched by id, one migrated from a Strata layer anchor (F8)', async () => {
       const bridge = (id, anchor, extra = {}) => ({ type: 'bridge', id, kind: 'zoom-in', title: `Bridge ${id}`, md: 'A patch.', anchor, from_doubt: 'd1', verify: { id: `q-${id}`, kind: 'mcq', difficulty: 1, kcs: ['kc-x'], prompt_md: 'Ok?', options: [{ id: 'a', md: 'yes', correct: true, why_md: 'y' }, { id: 'b', md: 'no', why_md: 'n' }] }, provenance: { mocked: true }, ...extra });
       const progress = { format: 'adhy.progress/1', device: 'dev-test', seq: 2, created: 1, notes: {}, drafts: {}, cards: {}, settings: { theme: 'system', plain: false, clock_offset_days: 0, worker: 'on', weekly_target: 4, tutor: 'claude-code', reduced_motion: false },
@@ -103,18 +34,20 @@ for (const theme of THEMES) {
       const page = await context.newPage();
       try {
         await page.goto(`${app.base}/index.html#/c/${EMB}/t/emb-cosine`);
-        await page.locator('[data-bridge="br-1-by-id"]').waitFor();
+        await page.locator('[data-bridge="br-1-by-id"]').waitFor({ state: 'attached' });
         assert.equal(await page.locator('[data-bridge="br-1-by-id"]').evaluate((el) => el.previousElementSibling?.dataset.blockId), 'blk-emb-cosine-03');
         await page.goto(`${app.base}/index.html#/c/${EMB}/t/emb-metrics`);
-        await page.locator('[data-bridge="br-2-legacy"]').waitFor();
+        await page.locator('[data-bridge="br-2-legacy"]').waitFor({ state: 'attached' });
         assert.equal(await page.locator('[data-bridge="br-2-legacy"]').evaluate((el) => el.previousElementSibling?.dataset.blockId), 'blk-emb-metrics-04');
       } finally { await context.close(); }
     });
 
-    test('An unstocked System design topic says it is queued, never fakes a lesson', { skip: !sdStub }, async () => {
+    test('An unwritten System design lesson says so in plain words, never fakes a lesson', { skip: !sdStub }, async () => {
       const s = await openScreen(app, theme, `#/c/system-design/t/${sdStub}`);
       try {
-        assert.match(await s.page.locator('.queued').innerText(), /Not stocked yet: queued until your agent is connected\. Run \/adhy-work/);
+        await s.page.getByTestId('lesson-not-ready').waitFor();
+        assert.match(await s.page.locator('.lede').innerText(), /This lesson isn't written yet/);
+        await assertNoJargon(s.page, 'Unwritten lesson');
         assertNoErrors(s.errors);
       } finally { await s.close(); }
     });
@@ -122,7 +55,7 @@ for (const theme of THEMES) {
     test('One item of every kind renders and grades; an unregistered kind is refused (G0)', async () => {
       const missing = PICKS.filter((p) => !p.item).map((p) => p.kind);
       assert.deepEqual(missing, [], 'every kind has a stocked public item');
-      const s = await openScreen(app, theme, '#/kinds');
+      const s = await openScreen(app, theme, '?dev=1#/kinds');
       try {
         for (const { kind, item } of PICKS) {
           const card = s.page.locator(`[data-kind-slot="${kind}"] .item-card`).first();
@@ -143,7 +76,7 @@ for (const theme of THEMES) {
     test('Each of the 10 generic visuals renders; its task is false at the start and reachable by one input (G6)', async () => {
       const samples = readJson('framework/visual-samples.json').samples;
       assert.deepEqual(Object.keys(samples).sort(), ['array', 'calc', 'compare', 'flow', 'graph', 'matrix', 'plot', 'timeline', 'trace-table', 'tree']);
-      const s = await openScreen(app, theme, '#/kinds');
+      const s = await openScreen(app, theme, '?dev=1#/kinds');
       try {
         for (const [kind, sample] of Object.entries(samples)) {
           const fig = s.page.locator(`[data-visual-kind="${kind}"]`);

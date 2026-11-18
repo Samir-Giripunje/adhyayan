@@ -4,7 +4,7 @@ import { emit, useStore } from '../store.js';
 
 const DIFF = ['', 'Recall', 'Apply', 'Analyse', 'Challenge'];
 export function Diff({ n }) {
-  return html`<span class="diff" title=${DIFF[n]}>${[1, 2, 3, 4].map((i) => html`<i class=${i <= n ? 'on' : ''}></i>`)}<small>${DIFF[n]}</small></span>`;
+  return html`<span class="diff" title=${`Difficulty: ${DIFF[n]}`}>${[1, 2, 3, 4].map((i) => html`<i class=${i <= n ? 'on' : ''}></i>`)}</span>`;
 }
 
 export function Question({ q, ctx = 'lesson', topic, layer, mode = 'instant', value, onChange, graded, compact, extra, onResult }) {
@@ -33,12 +33,12 @@ export function Question({ q, ctx = 'lesson', topic, layer, mode = 'instant', va
   const isPredict = ctx === 'predict';
   return html`<div class=${cx('q', `q-${q.kind}`, compact && 'compact', res && (res.correct ? 'is-right' : isPredict ? 'is-predicted' : 'is-wrong'))} data-qid=${q.id}>
     <div class="q-head">
-      <span class="q-kind">${isPredict ? html`<${Icon} name="eye" /> Predict first` : ctx === 'bridge' ? html`<${Icon} name="bridge" /> Does the bridge hold?` : mode === 'sheet' ? null : html`<${Icon} name="target" /> Check`}</span>
+      <span class="q-kind">${isPredict ? html`<${Icon} name="eye" /> Guess first (optional)` : ctx === 'bridge' ? html`<${Icon} name="bridge" /> Does the bridge hold?` : mode === 'sheet' ? null : html`<${Icon} name="target" /> Check`}</span>
       ${!isPredict && html`<${Diff} n=${q.difficulty} />`}
       ${extra}
     </div>
-    <${Md} src=${q.prompt_md} class="q-prompt" />
-    ${q.code && html`<pre class="q-code"><code>${q.code}</code></pre>`}
+    <div data-content><${Md} src=${q.prompt_md} class="q-prompt" />
+    ${q.code && html`<pre class="q-code"><code>${q.code}</code></pre>`}</div>
     ${q.kind === 'mcq' || q.kind === 'multi' ? html`<div class="opts" role=${q.kind === 'mcq' ? 'radiogroup' : 'group'}>
       ${q.options.map((o) => {
         const chosen = q.kind === 'mcq' ? cur === o.id : (cur || []).includes(o.id);
@@ -70,7 +70,7 @@ export function Question({ q, ctx = 'lesson', topic, layer, mode = 'instant', va
       </div>`}
       <span class="grow"></span>
       ${q.hint_md && !hint && html`<button class="btn ghost sm" onClick=${() => setHint(true)}>Hint</button>`}
-      <button class="btn primary sm" disabled=${grade(q, cur) == null} onClick=${submit}>${isPredict ? 'Lock in prediction' : 'Check'}</button>
+      <button class="btn sm" disabled=${grade(q, cur) == null} onClick=${submit}>${isPredict ? 'Check my guess' : 'Check'}</button>
     </div>`}
     ${hint && !res && html`<div class="hint"><${Icon} name="spark" /> <${Md} src=${q.hint_md} inline /></div>`}
 

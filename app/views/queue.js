@@ -72,9 +72,13 @@ function useSignal(q) {
   }, [bridge, derived, courseId]);
 }
 
+export function QueueSignal() {
+  useSignal(useQueue());
+  return null;
+}
+
 export function QueueChip() {
   const q = useQueue();
-  useSignal(q);
   const st = workerStatus(q?.worker, Date.now());
   const s = q?.summary;
   const label = st.state === 'on' ? `Stocking · on · ${q.worker.running || 0} running` : st.state === 'paused' ? 'Stocking · paused' : st.state === 'unavailable' ? 'Stocking · session-only' : st.state === 'off' ? 'Stocking · off' : s?.queued ? `${s.queued} queued` : 'No agent';

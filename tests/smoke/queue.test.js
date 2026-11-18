@@ -25,7 +25,7 @@ const liveQueue = () => ({ ...QUEUE, worker: { ...QUEUE.worker, state: 'on', wan
 for (const theme of THEMES) {
   describe(`generation queue · ${theme}`, () => {
     test('the header chip and #/queue show the committed queue: states, jobs per role, tokens, gaps', async () => {
-      const s = await openScreen(app, theme, '#/queue');
+      const s = await openScreen(app, theme, '?dev=1#/queue');
       try {
         await s.page.getByTestId('queue-page').waitFor();
         assert.ok(await s.page.getByTestId('queue-chip').isVisible());
@@ -39,7 +39,7 @@ for (const theme of THEMES) {
     });
 
     test('a running worker: the chip says on · n running; one tap off reaches the worker over the bridge', async () => {
-      const s = await openScreen(app, theme, '#/');
+      const s = await openScreen(app, theme, '?dev=1#/');
       try {
         await s.page.route('**/desk/queue.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(liveQueue()) }));
         await s.page.reload();
@@ -57,13 +57,12 @@ for (const theme of THEMES) {
       } finally { await s.close(); }
     });
 
-    test('no worker running: Settings shows the toggle and the command; the state is labelled honestly', async () => {
-      const s = await openScreen(app, theme, '#/');
+    test('no worker running: dev Settings shows the toggle and the command; the state is labelled honestly', async () => {
+      const s = await openScreen(app, theme, '?dev=1#/you/settings');
       try {
-        await s.page.getByRole('button', { name: 'settings' }).click();
-        await s.page.getByTestId('settings-worker').waitFor();
-        assert.match(await s.page.getByTestId('settings-worker').innerText(), /Background stocking/);
-        await s.page.getByTestId('settings-worker').locator('.switch').click();
+        await s.page.getByTestId('worker-toggle').waitFor();
+        assert.match(await s.page.getByTestId('worker-toggle').innerText(), /Background stocking/);
+        await s.page.getByTestId('worker-toggle').locator('.switch').click();
         assert.match(await s.page.getByTestId('worker-toggle-msg').innerText(), /No worker is running\. The next one starts (on|off): node tools\/adhy\.mjs worker \1/);
         assertNoErrors(s.errors);
       } finally { await s.close(); }

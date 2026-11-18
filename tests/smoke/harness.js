@@ -55,12 +55,65 @@ export async function openScreen(app, theme, hash, { viewport = { width: 1280, h
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+  const dev = hash.startsWith('?dev=1');
   await page.goto(`${app.base}/index.html${hash}`);
   await page.locator('.topbar .brand').waitFor();
   assert.match(await page.locator('.topbar .brand').innerText(), /Adhyayan/);
-  await page.getByTestId('mock-banner').waitFor({ state: 'visible' });
+  if (dev) await page.getByTestId('mock-banner').waitFor({ state: 'visible' });
+  else assert.equal(await page.getByTestId('mock-banner').count(), 0, 'the MOCK notice is dev-only');
   assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), BACKGROUND[theme]);
   return { page, errors, close: () => context.close() };
+}
+
+const SKIP = '[data-content], .opts, .opt-why, .order-list, .match-grid, .trace-tbl, .code-item, .num-key, .solution, .hint, .rubric, .rubric-out, pre, code, script, style, .tutor .thread, .term-pop, .sel-quote';
+
+export async function learnerText(page) {
+  return page.evaluate((skip) => {
+    const out = [];
+    const walk = (n) => {
+      if (n.nodeType === 3) { out.push(n.nodeValue); return; }
+      if (n.nodeType !== 1 || n.matches(skip)) return;
+      for (const c of n.childNodes) walk(c);
+      if (n.getAttribute('aria-label')) out.push(n.getAttribute('aria-label'));
+      if (n.getAttribute('placeholder')) out.push(n.getAttribute('placeholder'));
+    };
+    walk(document.body);
+    return out.join(' ').replace(/\s+/g, ' ');
+  }, SKIP);
+}
+
+export async function assertNoJargon(page, where) {
+  const { jargonHits } = await import('../../app/core/jargon.js');
+  const hits = jargonHits(await learnerText(page));
+  assert.deepEqual(hits, [], `${where}: engine words on a learner screen:\n${hits.map((h) => `  ${h.id}: “${h.match}” … ${h.at}`).join('\n')}`);
+}
+
+export async function primaryButtons(page) {
+  return page.evaluate(() => {
+    const probe = document.createElement('i');
+    probe.style.background = 'var(--primary)';
+    document.body.appendChild(probe);
+    const primary = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return [...document.querySelectorAll('.app-body .btn')].filter((b) => b.offsetParent && !b.closest('details:not([open])') && getComputedStyle(b).backgroundColor === primary).map((b) => b.innerText.trim());
+  });
+}
+
+export async function assertLayout(page, where) {
+  const r = await page.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    const fab = document.querySelector('.fab:not(.hidden)')?.getBoundingClientRect();
+    const hits = !fab ? [] : [...document.querySelectorAll('.app-body button, .app-body a, .app-body input, .app-body textarea, .app-body select, .app-body p, .app-body h1, .app-body h2, .app-body h3, .app-body li')].filter((el) => {
+      if (el.closest('.fab, .toasts, .modal-back')) return false;
+      const shut = el.closest('details:not([open])');
+      if (shut && !el.closest('summary')) return false;
+      const b = el.getBoundingClientRect();
+      return b.width && b.height && b.left < fab.right && b.right > fab.left && b.top < fab.bottom && b.bottom > fab.top;
+    }).map((el) => `${el.tagName.toLowerCase()}.${el.className}: ${(el.innerText || '').slice(0, 40)}`);
+    return { overflow: document.documentElement.scrollWidth - window.innerWidth, hits };
+  });
+  assert.ok(r.overflow <= 1, `${where}: the page scrolls sideways by ${r.overflow}px`);
+  assert.deepEqual(r.hits, [], `${where}: the doubt button covers content`);
 }
 
 export async function isolateDesk(context) {
