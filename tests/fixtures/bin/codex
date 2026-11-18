@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 import { writeFileSync } from 'node:fs';
-import { HELP, respond } from '../fake-agent.mjs';
+import { HELP, respond, record } from '../fake-agent.mjs';
 const args = process.argv.slice(2);
 if (args.includes('--version')) { console.log('codex-cli 0.0.0-fake'); process.exit(0); }
 if (args.includes('--help')) { console.log(`Usage: codex exec [OPTIONS]\n\nOptions:\n${HELP.codex.map((l) => `  ${l}`).join('\n')}`); process.exit(0); }
 let stdin = '';
 process.stdin.on('data', (d) => { stdin += d; });
 process.stdin.on('end', () => {
+  record('codex', args, stdin.slice(stdin.indexOf('---\n\n') + 5));
   const out = respond(stdin.slice(stdin.indexOf('---\n\n') + 5));
   writeFileSync(args[args.indexOf('-o') + 1], JSON.stringify(out));
   console.log(JSON.stringify({ type: 'turn.completed', usage: { input_tokens: 2000, cached_input_tokens: 0, output_tokens: 300, reasoning_output_tokens: 100 } }));

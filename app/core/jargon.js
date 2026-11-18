@@ -30,6 +30,7 @@ export const HIDDEN = [
   { id: 'placement-audit', re: /\baudits?\b/i },
   { id: 'internal', re: /quiz mode|micro topic|lock in prediction|\bhalfway\b|\bcontract\b/i },
   { id: 'symbols', re: /[≤≥]/ },
+  { id: 'sourcing', re: /generated[- ]only|sourcing[ _-]gaps?|\bunsourced\b/i },
 ];
 
 export function jargonHits(text) {

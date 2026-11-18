@@ -6,7 +6,7 @@ export const DEFAULT_CHIPS = { level: 'some', target: 'curious', depth: 'working
 const RULES = [
   ['target', 'interview', /\binterview(s|-focused|ing)?\b/i],
   ['target', 'job', /\b(for (my|a|the) job|at work|job[- ]ready)\b/i],
-  ['target', 'exam', /\b(exam|gate|jee|neet|certification)\b/i],
+  ['target', 'exam', /\b(exam|gate|jee|neet|certification|certified)\b/i],
   ['target', 'project', /\b(project|build (a|an|my))\b/i],
   ['level', 'new', /\b(beginner|from scratch|new to|never (used|learned))\b/i],
   ['level', 'rusty', /\b(rusty|refresh|brush up|revis(e|ion))\b/i],

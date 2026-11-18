@@ -104,39 +104,116 @@ export function underlinedToAtx(text) {
   return out.join('\n');
 }
 
+const TOC_SECTION = /^(table of contents|contents|topics|toc)$/i;
+export const JUNK_SECTION = [
+  /\b(buy|purchase|pre-?order|discount|coupon|promo code|affiliate|advertis\w*|kindle edition|leanpub)\b/i,
+  /\b(sponsors?|sponsorship|donat(e|ions?)|patreon|ko-?fi|buy me a coffee|support (this|the|my|our) (project|repo|work))\b/i,
+  /\b(star history|stargazers|github stars)\b/i,
+  /^other\b.*\b(notes|certifications?|courses|repos(itories)?|projects|guides|cheat ?sheets?)\b/i,
+  /^(related|similar|more) (projects|repos(itories)?|courses|links|resources|notes)\b/i,
+  /^(see also|useful links|links|resources|references|disclaimers?|survey|feedback|acknowledge?ments?|contributors?|authors?|about( (me|us|the author))?|change ?log|faq|practice exams? \(dumps\)|dumps)$/i,
+];
+export const isJunk = (title) => JUNK_SECTION.some((re) => re.test(title));
+const OUT_OF_SCOPE = /\bout[- ]of[- ]scope\b/i;
+const skipTitle = (t) => SKIP_SECTION.test(t) || isJunk(t) || OUT_OF_SCOPE.test(t);
+const shortItem = (t) => t.length >= 2 && t.length <= 120 && t.split(/\s+/).length <= 14 && !/[.:;]$/.test(t);
+const splitList = (t) => (t.split(',').length >= 3 ? t.split(',') : [t]).map((x) => x.trim()).filter(shortItem);
+
 export function parseMarkdownToc(md, { maxEntries = 40 } = {}) {
   const lines = underlinedToAtx(md).split('\n');
   const h2 = lines.filter((l) => /^#\s/.test(l)).length > 1 ? 1 : lines.some((l) => /^##\s/.test(l)) ? 2 : 1;
   const sections = [];
-  let cur = null, skipping = false, fence = false;
+  const dropped = [];
+  let cur = null, skipping = false, fence = false, item = null;
   for (const raw of lines) {
     if (/^\s*```/.test(raw)) { fence = !fence; continue; }
     if (fence) continue;
     const h = /^(#{1,6})\s+(.*)$/.exec(raw);
     if (h) {
       const level = h[1].length, title = cleanTitle(h[2]);
+      item = null;
       if (level === h2) {
-        cur = SKIP_SECTION.test(title) || !title ? null : { title, entries: [{ title }] };
+        const toc = TOC_SECTION.test(title);
+        const junk = !!title && !toc && skipTitle(title);
+        if (junk) dropped.push(title);
+        cur = !title || junk ? null : { title, entries: [{ title }], plain: [], structured: false, toc, items: [] };
         if (cur) sections.push(cur);
         skipping = false;
       } else if (level > h2 && cur) {
-        skipping = SKIP_BLOCK.test(title);
-        if (!skipping && title && !NOT_AN_ENTRY.test(title)) cur.entries.push({ title });
+        skipping = SKIP_BLOCK.test(title) || isJunk(title) || OUT_OF_SCOPE.test(title);
+        if (!skipping && title && !NOT_AN_ENTRY.test(title)) { cur.entries.push({ title }); cur.structured = true; }
       }
       continue;
     }
-    const b = /^\s{0,3}[-*+]\s+\[([^\]]+)\]\(([^)]*)\)/.exec(raw);
-    if (b && cur && !skipping && !b[2].startsWith('#')) {
-      const title = cleanTitle(b[1]);
-      if (title && !SKIP_BLOCK.test(title)) cur.entries.push({ title });
+    if (!cur || skipping) continue;
+    const bullet = /^(\s*)[-*+]\s+(.*)$/.exec(raw);
+    if (!bullet) continue;
+    const indent = bullet[1].length;
+    const link = /^\[([^\]]+)\]\(([^)]*)\)/.exec(bullet[2]);
+    if (link && indent <= 3) {
+      const title = cleanTitle(link[1]), href = link[2].trim();
+      item = null;
+      if (href.startsWith('#') || !title || SKIP_BLOCK.test(title) || skipTitle(title)) continue;
+      if (cur.toc) { item = { title, href, children: [] }; cur.items.push(item); continue; }
+      cur.entries.push({ title, href });
+      cur.structured = true;
+      continue;
     }
+    const text = cleanTitle(bullet[2]);
+    if (cur.toc) { if (item && indent >= 2) item.children.push(...splitList(text)); continue; }
+    if (indent <= 6 && shortItem(text)) cur.plain.push({ title: text });
   }
-  const out = sections.map((s, i) => {
+  const flat = [];
+  for (const s of sections) {
+    if (!s.toc) { flat.push({ title: s.title, entries: s.structured ? s.entries : [...s.entries, ...s.plain] }); continue; }
+    if (s.items.length < 3) { dropped.push(s.title); continue; }
+    for (const it of s.items) flat.push({ title: it.title, entries: [{ title: it.title, ...(it.children.length ? {} : { href: it.href }) }, ...it.children.map((title) => ({ title }))] });
+  }
+  const links = [];
+  const out = flat.map((s, i) => {
     const seen = new Set();
     const entries = s.entries.filter((e) => { const k = e.title.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, maxEntries);
-    return { title: s.title, order: i + 1, entries: uniqueIds(entries) };
+    for (const e of entries) if (e.href) links.push({ section: i, title: e.title, href: e.href });
+    return { title: s.title, order: i + 1, entries: uniqueIds(entries.map(({ title }) => ({ title }))) };
   }).filter((s) => s.entries.length || s.title);
-  return { sections: withSectionIds(out) };
+  return { sections: withSectionIds(out), dropped, links };
+}
+
+export function spliceSections(sections, pages) {
+  const after = new Map();
+  for (const p of pages) after.set(p.after, [...(after.get(p.after) || []), ...p.sections]);
+  const merged = sections.flatMap((s, i) => [s, ...(after.get(i) || [])]);
+  return withSectionIds(merged.map((s, i) => ({ ...s, order: i + 1 })));
+}
+
+export function sourceQuality({ sections, dropped = [] }, { minSections = 2, minEntries = 3 } = {}) {
+  const n = sections.length;
+  const entries = sections.reduce((a, s) => a + s.entries.length, 0);
+  const junk = dropped.filter(isJunk).length;
+  if (n >= minSections && entries >= minEntries && junk <= n) return { ok: true, sections: n, entries };
+  const reason = !n && junk ? `no course content: only ${junk} section(s) of ads, link lists or other notes`
+    : junk > n ? `mostly ads, link lists or other notes (${junk} of ${junk + n} sections)`
+      : `too thin: ${n} section(s), ${entries} entries`;
+  return { ok: false, sections: n, entries, reason };
+}
+
+export const looksHtml = (text) => /^\s*(<!doctype html|<html|<\?xml)/i.test(text) || /<body[\s>]/i.test(String(text).slice(0, 5000));
+
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“' };
+const decode = (s) => s.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(parseInt(e.slice(e[1] === 'x' || e[1] === 'X' ? 2 : 1), e[1] === 'x' || e[1] === 'X' ? 16 : 10)) : ENTITIES[e.toLowerCase()] ?? m));
+const plainText = (s) => decode(s.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+
+export function htmlToMarkdown(html) {
+  const body = String(html).replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|nav|header|footer|aside|noscript|svg|form|template)\b[\s\S]*?<\/\1>/gi, ' ');
+  const main = /<main\b[\s\S]*?<\/main>/i.exec(body)?.[0] || /<article\b[\s\S]*?<\/article>/i.exec(body)?.[0] || body;
+  return main
+    .replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi, (_, n, t) => `\n\n${'#'.repeat(+n)} ${plainText(t)}\n\n`)
+    .replace(/<a\b[^>]*href\s*=\s*["']([^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi, (_, href, t) => `[${plainText(t)}](${href})`)
+    .replace(/<li\b[^>]*>/gi, '\n- ')
+    .replace(/<\/(p|div|ul|ol|li|section|table|tr|dd|dt)>|<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .split('\n').map((l) => decode(l).replace(/[ \t]+/g, ' ').trim()).filter((l, i, a) => l || a[i - 1]).join('\n')
+    .replace(/\n- \n+/g, '\n- ');
 }
 
 function withSectionIds(sections) {

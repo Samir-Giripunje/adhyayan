@@ -69,7 +69,7 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
   }
 
   async function architect(provider) {
-    const args = [...architectArgs(intentFor(cur.goal), { id: cur.id }), '--vendor', provider];
+    const args = [...architectArgs(intentFor(cur.goal), { id: cur.id }), '--vendor', provider, ...(cur.fresh ? ['--fresh'] : [])];
     let why = '';
     const r = await run(args, (l) => {
       const p = PROVIDER.exec(l);
@@ -145,11 +145,14 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
       const resume = courseExists(cid) && cur?.id === cid && cur.state !== 'ready' && cur.steps?.lesson !== 'done';
       if (courseExists(cid) && !resume) return { error: 409, body: { code: 'exists', id: cid, error: 'That course already exists.' } };
       clearTimeout(resumeTimer);
+      const same = cur?.id === cid;
+      const retry = same && cur.state === 'failed';
+      const attempt = same ? (cur.attempt || 1) + (retry ? 1 : 0) : 1;
       cur = resume
-        ? { ...cur, state: 'running', resetsAt: null, step: 'lesson', steps: { sources: 'done', outline: 'done', lesson: 'running' }, stocking: null, message: null, error: null, resumed: [...(cur.resumed || []), now()], log: [] }
-        : { id: cid, goal: text, state: 'running', step: 'sources', steps: { sources: 'running', outline: 'waiting', lesson: 'waiting' }, provider: { picked: provider, used: null, note: null }, stocking: null, tokens: {}, started: now(), log: [] };
+        ? { ...cur, state: 'running', resetsAt: null, step: 'lesson', steps: { sources: 'done', outline: 'done', lesson: 'running' }, stocking: null, message: null, error: null, attempt, fresh: retry, resumed: [...(cur.resumed || []), now()], log: [] }
+        : { id: cid, goal: text, state: 'running', step: 'sources', steps: { sources: 'running', outline: 'waiting', lesson: 'waiting' }, provider: { picked: provider, used: null, note: null }, stocking: null, tokens: {}, attempt, fresh: retry, started: now(), log: [] };
       save();
-      log(`[build] ${cid}: ${resume ? 'resumed at the first lesson' : 'started'} for "${text}" (picked ${provider})`);
+      log(`[build] ${cid}: ${resume ? 'resumed at the first lesson' : 'started'} for "${text}" (picked ${provider}; attempt ${attempt}${retry ? ', fresh: saved outputs from the failed attempt are not reused' : ''})`);
       (async () => {
         if (resume || await architect(provider)) await stock();
         if (cur.state === 'cancelling') set({ state: 'cancelled', stocking: cur.stocking ? 'stopped' : null, finished: now() });

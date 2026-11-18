@@ -20,7 +20,7 @@ export const LINTS = {
   L11: ['S', 'block', 'unit 3–8 topics and ≤ 25 KCs'],
   L12: ['S', 'block', 'stage 1–6 units'],
   L13: ['S', 'block', 'must topics trace to outcomes'],
-  L14: ['S', 'block', 'generated-only topics capped; unsourced must topics are gaps'],
+  L14: ['S', 'block', 'generated-only topics capped; unsourced must topics are marked as recorded gaps'],
   L15: ['S', 'block', 'every tier and edge has a why'],
   L16: ['U', 'block', 'two disjoint unit-test forms satisfy every contract'],
   L17: ['S', 'block', 'single-child levels collapse'],
@@ -201,15 +201,17 @@ const phaseS = {
   L14(m) {
     const kinds = Object.fromEntries(m.course.sources.map((s) => [s.id, s.kind]));
     const f = [];
-    let generated = 0;
+    let generated = 0, gaps = 0;
     for (const id of m.order) {
       const real = (m.topics[id]?.sources || []).filter((s) => kinds[s.source] && kinds[s.source] !== 'model-prior');
       if (real.length) continue;
       const p = m.course.placements[id];
-      if (p.tier === 'must') f.push({ target: id, message: 'sourcing_gap: must topic without a source' });
-      else { generated++; if (p.tier !== 'optional' || !p.badges.includes('generated-only')) f.push({ target: id, message: 'generated-only topic must be optional and badged' }); }
+      const marked = p.badges.includes('generated-only');
+      if (p.tier === 'must') { gaps++; if (!p.sourcing_gap || !marked) f.push({ target: id, message: 'sourcing_gap: must topic without a source is not marked generated-only' }); }
+      else { generated++; if (p.tier !== 'optional' || !marked) f.push({ target: id, message: 'generated-only topic must be optional and badged' }); }
     }
-    return row('L14', f, generated ? `${generated} generated-only, optional and badged` : 'none generated-only');
+    const parts = [gaps && `${gaps} must generated-only (sourcing gap recorded)`, generated && `${generated} generated-only, optional and badged`].filter(Boolean);
+    return row('L14', f, parts.length ? parts.join('; ') : 'none generated-only');
   },
   L15(m) {
     const ok = { must: ['outcome-closure', 'learner'], recommended: ['score', 'pick-default', 'learner'], optional: ['score', 'llm-only-cap', 'learner'] };
@@ -365,6 +367,13 @@ export function lint(bundle, { phases = ['S', 'U', 'T'] } = {}) {
 }
 
 export const blocking = (results) => results.filter((r) => r.level === 'block' && r.result === 'fail');
+
+export function splitKept(results, accepted) {
+  const keys = new Set((accepted?.lints || []).map((f) => `${f.id}|${f.target}`));
+  const isKept = (r) => r.failures.length > 0 && r.failures.every((f) => keys.has(`${r.id}|${f.target}`));
+  const blockers = blocking(results);
+  return { open: blockers.filter((r) => !isKept(r)), kept: blockers.filter(isKept) };
+}
 
 export function routeAggregates(bundle) {
   const m = courseModel(bundle);

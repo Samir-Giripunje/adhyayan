@@ -14,24 +14,29 @@ The job spec names the mode. Return exactly one JSON object matching the job sch
 
 ### `propose`
 
-Input: the goal text, the intent chips, and the roadmap.sh roadmap the importer already found (title and section list), if any.
+Input: the goal text, the intent chips, the roadmap.sh roadmap the importer already found (title and section list) or `null`, and on a second round `kept` (sources already pinned) and `rejected` (URLs that failed, with the reason).
 
-Output: `{ "urls": [{ "id", "kind", "ref", "why" }] }`, 0 to 4 extra sources.
+Output: `{ "reading", "roadmap", "urls": [{ "id", "kind", "authority", "ref", "why" }] }`, 0 to 4 extra sources.
 
-- Only public, plain-text sources the importer can fetch: raw Markdown files (`https://raw.githubusercontent.com/<owner>/<repo>/<branch>/README.md`), official docs pages in Markdown, or syllabus text files. Never a paywalled book, a video, or an HTML-heavy site.
-- Prefer sources the field treats as canonical for this goal and target (for interview targets: widely used interview-prep curricula). Each must add coverage the roadmap lacks; say what in `why`.
+- `reading`: the goal as you understand it, in one line. Read it generously: fix typos and shorthand and name the exact syllabus, exam or version the learner most likely means (for example, "AZ900" is Microsoft Azure Fundamentals, exam AZ-900; "pmp exam" is PMI's Project Management Professional exam). Use the reading, not the raw text, to choose sources.
+- `roadmap`: the slug of the roadmap.sh roadmap that fits the goal (`https://roadmap.sh/<slug>`, for example `python` or `docker`), or `""` when none fits or the importer already found one.
+- Prefer authoritative sources, in this order: the official syllabus or exam guide (for a certification, the exam guide published by the vendor or exam body), official documentation, then at least one reputable secondary source (a widely used open curriculum or study-notes repository whose README lists the topics). `authority`: `official` for the first two, `secondary` otherwise.
+- Only public, plain-text sources the importer can fetch: raw Markdown files (`https://raw.githubusercontent.com/<owner>/<repo>/<branch>/README.md`), official docs pages in Markdown (many documentation sites serve a Markdown copy of a page; prefer that URL when you know it), or syllabus text files. An HTML docs page is accepted as a fallback; its headings and link lists become the outline. Never a paywalled book, a PDF, a video, or a page built by JavaScript.
+- The importer follows links from a short index page to its sub-pages on the same site (up to 12), so the landing page of a multi-page exam guide is enough.
+- Each source must add coverage; say what in `why`. Do not propose pages that are mostly ads, purchase links, link lists to other material, or "other notes" pages: the importer rejects them.
+- Round 2: replace what was rejected, keep what was kept, and add an official source if none was kept. Do not repeat a rejected URL.
 - `id`: short kebab-case (`sd-primer`). `kind`: `docs`, `toc`, `syllabus` or `sheet`.
 - If you are not confident a URL exists, leave it out. A wrong URL costs a failed fetch; a fabricated one costs trust.
 
 ### `map`
 
-Input: the goal, the intent, and `sources.json` as a digest (each source's sections and entries, entries as `id: title`, with `(solid)`/`(dashed)` for roadmap.sh spine and side branches).
+Input: the goal, your `reading` of it from `propose`, the intent, and `sources.json` as a digest (each source's sections and entries, entries as `id: title`, with `(solid)`/`(dashed)` for roadmap.sh spine and side branches).
 
 Output: `{ "items": [{ "id", "title", "aliases", "refs": [{ "source", "section", "entry" }] }] }`.
 
 - One candidate per **teachable idea** the goal needs, merged across sources: "Cache-aside" in two sources is one candidate with two refs. Split an entry that bundles several ideas only when each half is a separate thing a learner studies.
 - `refs` must copy `source`, `section` and `entry` ids **exactly** from the digest. A ref that does not exist is dropped and reported.
-- Leave out entries that are meta (study guides, newsletters, credits), vendor products with no transferable idea, and entries outside the goal. Keep side-branch entries the goal needs.
+- Leave out entries that are meta (study guides, newsletters, credits, exam logistics such as scoring or question formats), vendor products with no transferable idea, and entries outside the goal (anything a source marks out of scope). Keep side-branch entries the goal needs.
 - `aliases`: other names a learner or source uses ("lazy loading" for cache-aside).
 - Do not assign tiers, order or sizes. The script computes `spine` from the refs; the architect decides the rest.
 - Aim for completeness over brevity: every in-scope entry should land in some candidate.

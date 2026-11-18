@@ -16,6 +16,10 @@ export async function courseIds() {
 
 const migrated = async (id) => ((await courseIndex()).migrated || []).includes(id);
 
+export async function loadBuildRun(id) {
+  return (await migrated(id)) ? null : getJson(`courses/${id}/runs/architect-1.json`, true);
+}
+
 export async function loadCourseBundle(id) {
   const dir = `courses/${id}`;
   const course = await getJson(`${dir}/course.json`);

@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-import { HELP, respond, usage, slow } from '../fake-agent.mjs';
+import { HELP, respond, usage, slow, record } from '../fake-agent.mjs';
 const args = process.argv.slice(2);
 if (args.includes('--version')) { console.log('9.9.9 (Fake Claude Code)'); process.exit(0); }
 if (args.includes('--help')) { const miss = (process.env.FAKE_HELP_MISSING || '').split(',').filter(Boolean); console.log(`Usage: claude [options]\n\nOptions:\n${HELP.claude.filter((l) => !miss.some((m) => l.startsWith(m) || l.includes(` ${m}`) || l.includes(`${m} `))).map((l) => `  ${l}`).join('\n')}`); process.exit(0); }
 let stdin = '';
 process.stdin.on('data', (d) => { stdin += d; });
 process.stdin.on('end', async () => {
+  record('claude', args, stdin);
   const mode = process.env.FAKE_MODE || 'ok';
   const isProbe = /Probe: return/.test(stdin);
   if (mode === 'refuse' || (mode === 'refuse-jobs' && !isProbe)) { console.log(JSON.stringify({ type: 'result', is_error: true, result: 'Invalid API key · Please run /login' })); process.exit(1); }

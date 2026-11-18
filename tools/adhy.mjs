@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { existsSync, readdirSync } from 'node:fs';
 import { at, readJson, writeJson, sha256, loadCourseBundle, schemaChecks, readCompileInputs, validator } from './node.mjs';
-import { lint, blocking } from '../app/core/lint.js';
+import { lint, blocking, splitKept } from '../app/core/lint.js';
 import { migrateStrata } from '../app/core/migrate.js';
 import { compile } from '../app/core/compile.js';
 import { diffsFromFindings, authorFixList } from '../app/core/diffs.js';
@@ -26,7 +26,8 @@ function validate() {
   const bundle = loadCourseBundle(courseId);
   const schema = schemaChecks(bundle);
   const results = lint(bundle, { phases });
-  const blockers = blocking(results);
+  const runFile = at('courses', courseId, 'runs', 'architect-1.json');
+  const { open: blockers, kept } = splitKept(results, existsSync(runFile) ? readJson(runFile).accepted : null);
   const schemaErrors = schema.filter((s) => s.errors.length);
   const stocked = phases.includes('T') ? Object.values(bundle.topics).filter((t) => t.status === 'stocked') : [];
   const unitOf = (t) => bundle.units[bundle.course.placements[t.id]?.unit];
@@ -48,7 +49,7 @@ function validate() {
       console.log(`  G1 stock (§7.6, §5.1): ${stocked.length} stocked topic(s), ${g1.length - new Set(g1Failures.map((f) => f.split(' ')[0])).size} meet every quota · ${kinds.length} kinds: ${kinds.join(', ')}`);
       for (const f of g1Failures.slice(0, 20)) console.log(`        ✗ ${f}`);
     }
-    console.log(`blocking lints: ${blockers.length} · schema errors: ${schemaErrors.length}${stocked.length ? ` · G1 failures: ${g1Failures.length}` : ''}`);
+    console.log(`blocking lints: ${blockers.length} · schema errors: ${schemaErrors.length}${stocked.length ? ` · G1 failures: ${g1Failures.length}` : ''}${kept.length ? ` · kept by the build (recorded in runs/architect-1.json): ${kept.map((r) => r.id).join(', ')}` : ''}`);
   }
   process.exitCode = blockers.length || schemaErrors.length || g1Failures.length ? 1 : 0;
 }
@@ -145,6 +146,8 @@ async function architectCmd() {
   const overrides = { level: flag('level'), target: flag('target'), depth: flag('depth'), daily_min: num(flag('daily')), days };
   if (has('dry-run')) { console.log(JSON.stringify({ goal, id: flag('id') || courseIdFor(goal), intent: intentFor(goal, overrides) }, null, 2)); return; }
   const v = architectVendor(flag('vendor', 'claude'));
+  const cacheDir = at('desk', 'cache', flag('id') || courseIdFor(goal));
+  const fresh = has('fresh');
   log(`architect · author on ${v.vendor}${v.fallback ? ` (picked ${v.picked}: ${v.fallback})` : ''}`);
   const p = await probe(v.vendor);
   if (!p.ok) {
@@ -160,22 +163,27 @@ async function architectCmd() {
     const cp = want === 'codex' ? await probe('codex') : { ok: true };
     const vendor = cp.ok ? want : 'claude';
     log(`probe · critic on ${vendor}${cp.ok ? '' : ` (codex unavailable: ${cp.reason?.slice(0, 120)})`}`);
-    critic = makeAgent({ vendor, validate: outputValidator(), log, effort: flag('critic-effort', 'high'), cacheDir: at('desk', 'cache') });
+    critic = makeAgent({ vendor, validate: outputValidator(), log, effort: flag('critic-effort', 'high'), cacheDir, fresh });
   }
   const out = flag('out');
   const r = await architect({
     goal, courseId: flag('id'), outDir: out ? at(out) : undefined, writeAtlas: !out, roadmap: flag('roadmap'),
-    overrides,
-    agent: makeAgent({ vendor: v.vendor, validate: outputValidator(), log, model: flag('model'), cacheDir: at('desk', 'cache') }), critic, fetchText, log,
+    overrides, fresh,
+    agent: makeAgent({ vendor: v.vendor, validate: outputValidator(), log, model: flag('model'), cacheDir, fresh }), critic, fetchText, log,
     maxLintRounds: num(flag('lint-rounds')) ?? 2, maxCriticRounds: num(flag('critic-rounds')) ?? 2,
   });
   const rep = r.report;
-  console.log(`\nadhy architect · ${rep.course}: ${rep.shape.stages} stages, ${rep.shape.units} units, ${rep.shape.topics} topics (${rep.shape.tiers.must}/${rep.shape.tiers.recommended}/${rep.shape.tiers.optional}), route ${rep.shape.route}, scope ${rep.shape.scope}`);
+  console.log(rep.shape ? `\nadhy architect · ${rep.course}: ${rep.shape.stages} stages, ${rep.shape.units} units, ${rep.shape.topics} topics (${rep.shape.tiers.must}/${rep.shape.tiers.recommended}/${rep.shape.tiers.optional}), route ${rep.shape.route}, scope ${rep.shape.scope}` : `\nadhy architect · ${rep.course}: no course could be compiled`);
   for (const l of rep.lints) console.log(`  ${{ pass: '✓', warn: '!', fail: '✗' }[l.result]} ${l.id.padEnd(3)} ${l.detail}`);
   console.log(`tokens: in ${rep.tokens.input} + cache read ${rep.tokens.cache_read} + cache write ${rep.tokens.cache_write}, out ${rep.tokens.output} · ${rep.minutes} min · ${rep.calls.length} calls`);
   if (rep.gap) { console.log(`GAP (${rep.gap.kind}):`); for (const g of rep.gap.failures || rep.gap.findings) console.log(`  ${g.id} ${g.target}: ${g.message || g.claim}`); }
+  const acc = rep.accepted;
+  if (acc?.generated_only.length) console.log(`KEPT (no source): ${acc.generated_only.length} must topic(s) written from general knowledge, marked generated-only: ${acc.generated_only.join(', ')}`);
+  if (acc?.lints.length) { console.log(`KEPT (lints): ${acc.lints.length} item(s) left after the repair rounds:`); for (const g of acc.lints.slice(0, 20)) console.log(`  ${g.id} ${g.target}: ${g.message}`); }
+  if (acc?.dropped_requires.length) console.log(`KEPT (links): dropped ${acc.dropped_requires.length} prerequisite link(s) to missing topics`);
   if (rep.schema_errors.length) console.log(`schema errors:\n  ${rep.schema_errors.join('\n  ')}`);
-  process.exitCode = rep.gap || rep.schema_errors.length ? 1 : 0;
+  console.log(`outcome: ${rep.outcome}`);
+  process.exitCode = rep.outcome === 'failed' || rep.gap ? 1 : 0;
 }
 
 function integrate() {

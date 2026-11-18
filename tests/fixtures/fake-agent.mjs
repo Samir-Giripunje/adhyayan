@@ -1,4 +1,4 @@
-import { readFileSync, existsSync, mkdirSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
+import { readFileSync, existsSync, mkdirSync, writeFileSync, readdirSync, rmSync, appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const SRC = process.env.FAKE_SRC;
@@ -58,9 +58,24 @@ function fakeV2(stub, t) {
   };
 }
 
+export function record(cli, args, prompt) {
+  if (!STATE) return;
+  mkdirSync(STATE, { recursive: true });
+  const effort = cli === 'claude' ? args[args.indexOf('--effort') + 1] : /model_reasoning_effort="([^"]+)"/.exec(args.join(' '))?.[1];
+  appendFileSync(join(STATE, 'calls.jsonl'), `${JSON.stringify({ cli, mode: /Probe: return/.test(prompt) ? 'cli-probe' : /^Mode: (\S+)/m.exec(prompt)?.[1] || null, effort: args.includes('--effort') || cli === 'codex' ? effort || null : null })}\n`);
+}
+
+export const calls = () => (STATE && existsSync(join(STATE, 'calls.jsonl')) ? readFileSync(join(STATE, 'calls.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
+
 export function respond(prompt) {
   if (/Probe: return/.test(prompt)) return { ok: true };
   const mode = /^Mode: (\S+)/m.exec(prompt)?.[1];
+  if (process.env.FAKE_ARCHITECT) {
+    const script = JSON.parse(readFileSync(process.env.FAKE_ARCHITECT, 'utf8'));
+    const out = script[mode];
+    if (Array.isArray(out)) return out[Math.min(out.length, bump(`architect-${mode}`)) - 1];
+    if (out) return out;
+  }
   const topic = /topic ([a-z0-9-]+)\)/.exec(prompt)?.[1];
   const unit = /unit ([a-z0-9-]+)\)/.exec(prompt)?.[1];
   const inputs = JSON.parse(/```json\n([\s\S]*?)\n```/.exec(prompt)[1]);

@@ -64,14 +64,25 @@ test('architect: scout pins fetched sources only, lint failures go back to the s
   }
 });
 
-test('architect: blocking lints that survive the repair rounds become a visible gap list', async () => {
+test('architect: lint failures that survive the repair rounds are kept and recorded, not fatal; a dangling prerequisite is dropped; only a real blocker fails', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'adhy-arch-'));
   try {
     const stubborn = (job, n) => (job.mode === 'repair' ? PASS(true) : AGENT(job, n));
     const r = await architect({ goal: 'Widgets', agent: fakeAgent('claude', stubborn), critic: null, fetchText, outDir: dir, writeAtlas: false, maxLintRounds: 1 });
-    assert.equal(r.report.gap.kind, 'lints');
-    assert.deepEqual(r.report.gap.failures.map((f) => `${f.id}:${f.target}`), ['L6:wd-spring']);
+    assert.equal(r.report.outcome, 'ready');
+    assert.equal(r.report.gap, null);
+    assert.deepEqual(r.report.accepted.lints.map((f) => `${f.id}:${f.target}`), ['L6:wd-spring']);
     assert.ok(existsSync(join(dir, 'course.json')));
+    const ghost = (job, n) => (['stage', 'repair'].includes(job.mode) ? { ...PASS(false), topics: PASS(false).topics.map((t) => (t.id === 'wd-lever' ? { ...t, requires: [{ topic: 'wd-ghost', reason: 'r' }] } : t)) } : AGENT(job, n));
+    const g = await architect({ goal: 'Widgets', agent: fakeAgent('claude', ghost), critic: null, fetchText, outDir: dir, writeAtlas: false, maxLintRounds: 1 });
+    assert.equal(g.report.outcome, 'ready');
+    assert.deepEqual(g.report.accepted.dropped_requires, [{ topic: 'wd-lever', requires: 'wd-ghost' }]);
+    assert.deepEqual(g.passes[0].topics.find((t) => t.id === 'wd-lever').requires, []);
+    const dup = (job, n) => (['stage', 'repair'].includes(job.mode) ? { ...PASS(false), topics: [...PASS(false).topics, PASS(false).topics[0]] } : AGENT(job, n));
+    const d = await architect({ goal: 'Widgets', agent: fakeAgent('claude', dup), critic: null, fetchText, outDir: dir, writeAtlas: false, maxLintRounds: 1 });
+    assert.equal(d.report.outcome, 'failed');
+    assert.equal(d.report.gap.kind, 'lints');
+    assert.ok(d.report.gap.failures.every((f) => /^duplicate (topic|KC) id/.test(f.message)));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

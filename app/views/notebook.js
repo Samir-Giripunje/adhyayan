@@ -3,8 +3,8 @@ import { emit, useStore, exportProgress, importProgress, resetProgress, now } fr
 import { LAYER_META } from '../core/rules.js';
 import { validators } from '../content.js';
 import { topicStats, AUTHORING_MINIMUMS } from '../core/legacy.js';
-import { lint, blocking } from '../core/lint.js';
-import { courseIds, loadCourseBundle, browserValidator } from '../course-loader.js';
+import { lint, splitKept } from '../core/lint.js';
+import { courseIds, loadCourseBundle, browserValidator, loadBuildRun } from '../course-loader.js';
 import { WIDGETS } from '../widgets.js';
 import { Empty, Modal } from './ui.js';
 import { setCtx, jumpToBridge, openTutor } from './tutor.js';
@@ -170,7 +170,8 @@ function CourseValidation() {
         const b = await loadCourseBundle(id);
         const schemaErrors = [['course', b.course], ...Object.values(b.units).map((u) => ['unit', u]), ...Object.values(b.topics).map((t) => ['topic', t])].flatMap(([k, d]) => v(k, d));
         const results = lint(b);
-        out.push({ id, title: b.course.title, results, blocking: blocking(results).length, schemaErrors });
+        const { open, kept } = splitKept(results, (await loadBuildRun(id))?.accepted);
+        out.push({ id, title: b.course.title, results, blocking: open.length, kept: kept.map((r) => r.id), schemaErrors });
       }
       setReport(out);
     })().catch((e) => setReport({ error: String(e.message || e) }));
@@ -180,7 +181,7 @@ function CourseValidation() {
   return html`<div data-testid="course-validation">${report.map((r) => html`
     <h3>Course validation: ${r.title}</h3>
     <p class="small muted">The same <code>app/core/lint.js</code> that <code>node tools/adhy.mjs validate</code> runs: schema shape, then lints L1–L23 by phase.</p>
-    <p><b class=${r.blocking || r.schemaErrors.length ? 'bad-text' : 'ok-text'} data-testid="blocking-count">${r.blocking} blocking</b> · ${r.schemaErrors.length} schema errors</p>
+    <p><b class=${r.blocking || r.schemaErrors.length ? 'bad-text' : 'ok-text'} data-testid="blocking-count">${r.blocking} blocking</b>${r.kept.length ? html` · <span class="muted" data-testid="kept-count">${r.kept.join(', ')} kept by the build (recorded in its run file)</span>` : ''} · ${r.schemaErrors.length} schema errors</p>
     <table class="contract-table"><thead><tr><th>Lint</th><th>Phase</th><th>Result</th><th>Detail</th></tr></thead><tbody>
       ${r.results.map((x) => html`<tr><td><code>${x.id}</code> ${x.rule}</td><td>${x.phase}</td><td class=${x.result === 'fail' ? 'bad-text' : x.result === 'pass' ? 'ok-text' : 'muted'}>${x.result}</td><td class="small">${x.detail}</td></tr>`)}
     </tbody></table>`)}</div>`;

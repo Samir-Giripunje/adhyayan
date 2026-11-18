@@ -212,7 +212,7 @@ export function compile({ intent, coursePass, architect, sources, candidates, fo
     const t = topicById[id];
     const tier = tiers[id];
     const badges = [...new Set(t.sources.map((s) => BADGE[kinds[s.source]]).filter(Boolean))];
-    if (tier.generatedOnly && tier.tier !== 'must') badges.push('generated-only');
+    if (tier.generatedOnly) badges.push('generated-only');
     placements[id] = { topic_version: 1, tier: tier.tier, why: tier.why, unit: unitOf[id], order: i + 1, status: 'planned', badges, ...(tier.generatedOnly && tier.tier === 'must' ? { sourcing_gap: true } : {}) };
   });
 

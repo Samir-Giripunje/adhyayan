@@ -175,3 +175,36 @@ test('a build paused by a usage limit continues by itself once the limit resets,
     assert.equal(createBuilds({ root: kept.root }).status().state, 'cancelled');
   } finally { kept.server.close(); }
 });
+
+const args = (root) => readFileSync(join(root, 'desk', 'fake-adhy-args.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+
+test('Try again after a failed build is a fresh attempt (saved outputs are not reused); a usage-limit pause resumes from them', async () => {
+  const f = setup('fail');
+  const call = await client(f.server);
+  try {
+    await call('POST', '/build', { body: { goal: 'AWS Certified Cloud Practitioner CLF2' } });
+    const failed = await until(call, (b) => b.state === 'failed');
+    assert.equal(failed.attempt, 1);
+  } finally { f.server.close(); }
+  const again = setup('ok', f.root);
+  const ac = await client(again.server);
+  try {
+    const r = await ac('POST', '/build', { body: { goal: 'AWS Certified Cloud Practitioner CLF2' } });
+    assert.deepEqual([r.body.attempt, r.body.fresh], [2, true]);
+    await until(ac, (b) => b.stocking === 'done');
+    const [a1, a2] = args(f.root);
+    assert.equal(a1[0], 'architect');
+    assert.ok(!a1.includes('--fresh'), 'the first attempt may resume from saved outputs');
+    assert.equal(a2.at(-1), '--fresh');
+    assert.ok(again.lines.some((l) => /attempt 2, fresh: saved outputs from the failed attempt are not reused/.test(l)), again.lines.join('\n'));
+  } finally { again.server.close(); }
+  const q = setup('quota-once', undefined, { now: () => Date.now() + 7200e3, graceMs: 0 });
+  const qc = await client(q.server);
+  try {
+    await qc('POST', '/build', { body: { goal: 'Python decorators' } });
+    await until(qc, (x) => x.stocking === 'done');
+    const runs = args(q.root).filter((a) => a[0] === 'architect');
+    assert.equal(runs.length, 2);
+    assert.ok(runs.every((a) => !a.includes('--fresh')), 'a usage-limit pause resumes from saved outputs');
+  } finally { q.server.close(); }
+});

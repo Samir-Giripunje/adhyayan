@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
-import { SCHEMA_NAMES, lint, blocking, LINTS } from '../../app/core/lint.js';
+import { SCHEMA_NAMES, lint, blocking, LINTS, splitKept } from '../../app/core/lint.js';
 import { validator, loadCourseBundle, schemaChecks, readJson, at, readCompileInputs } from '../../tools/node.mjs';
 
 const v = validator();
@@ -127,3 +127,16 @@ test('answer-first minutes: L10 accepts the v2 size norms (standard 6–12 min) 
   t.est_min = 4;
   assert.equal(lint(b, { phases: ['S'] }).find((x) => x.id === 'L10').result, 'fail', 'below every norm');
 });
+
+test('lint failures a build kept and recorded do not count as blocking; anything not recorded still does', () => {
+  const b = golden();
+  b.course.committed_route.topics = Array.from({ length: 151 }, (_, i) => `t-${i}`);
+  topic(b, 'emb-features').uses.push('reranker');
+  const results = lint(b, { phases: ['S'] });
+  const accepted = { lints: [{ id: 'L9', target: b.course.id, message: '151 committed > 150' }] };
+  const { open, kept } = splitKept(results, accepted);
+  assert.deepEqual(kept.map((r) => r.id), ['L9']);
+  assert.deepEqual(open.map((r) => r.id), ['L6'], 'the unrecorded failure still blocks');
+  assert.deepEqual(splitKept(results, null).open.map((r) => r.id), ['L6', 'L9']);
+});
+

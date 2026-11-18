@@ -115,29 +115,36 @@ export async function probe(vendor) {
   return r.ok && r.output?.ok === true ? { ok: true, model: r.model, usage: r.usage } : { ok: false, reason: r.error || 'unexpected output' };
 }
 
-export function makeAgent({ vendor = 'claude', validate, log = () => {}, model, effort, attempts = 3, cacheDir }) {
+export function makeAgent({ vendor = 'claude', validate, log = () => {}, model, effort, attempts = 3, cacheDir, fresh = false }) {
   const call = vendor === 'codex' ? callCodex : callClaude;
   const calls = [];
+  const touched = new Set();
   return {
-    vendor, calls,
+    vendor, effort: effort || null, calls,
+    forget() {
+      for (const f of touched) rmSync(f, { force: true });
+      const n = touched.size;
+      touched.clear();
+      return n;
+    },
     async run(job) {
       const system = skillText(job.skill);
-      const key = createHash('sha256').update(JSON.stringify([vendor, system, job.mode, job.input, job.note || '', job.schema])).digest('hex').slice(0, 24);
+      const key = createHash('sha256').update(JSON.stringify([vendor, effort || null, system, job.mode, job.input, job.note || '', job.schema])).digest('hex').slice(0, 24);
       const cached = cacheDir && join(cacheDir, `${job.id}-${key}.json`);
-      if (cached && existsSync(cached)) {
+      if (cached && !fresh && existsSync(cached)) {
         const out = JSON.parse(readFileSync(cached, 'utf8'));
-        if (!(validate ? validate(job, out) : []).length) { log(`  ${vendor} · ${job.id}: cached`); calls.push({ job: job.id, skill: job.skill, mode: job.mode, vendor, cached: true }); return out; }
+        if (!(validate ? validate(job, out) : []).length) { touched.add(cached); log(`  ${vendor} · ${job.id}: cached`); calls.push({ job: job.id, skill: job.skill, mode: job.mode, vendor, cached: true }); return out; }
       }
       let note = job.note || '';
       for (let attempt = 1; attempt <= attempts; attempt++) {
-        log(`  ${vendor} · ${job.id} (${job.skill} ${job.mode}) attempt ${attempt}…`);
+        log(`  ${vendor} · ${job.id} (${job.skill} ${job.mode}${effort ? `, effort ${effort}` : ''}) attempt ${attempt}…`);
         const r = await call({ system, prompt: promptFor({ ...job, note }), schema: job.schema, model, effort });
-        calls.push({ job: job.id, skill: job.skill, mode: job.mode, vendor, attempt, ok: r.ok, ms: r.ms, model: r.model, usage: r.usage, error: r.ok ? undefined : r.error.slice(0, 300) });
+        calls.push({ job: job.id, skill: job.skill, mode: job.mode, vendor, effort: effort || null, attempt, ok: r.ok, ms: r.ms, model: r.model, usage: r.usage, error: r.ok ? undefined : r.error.slice(0, 300) });
         if (!r.ok) { log(`    failed: ${r.error.slice(0, 200)}`); continue; }
         const errors = validate ? validate(job, r.output) : [];
         log(`    ${(r.ms / 1000).toFixed(0)} s · out ${r.usage.output} tok · ${errors.length ? `${errors.length} schema error(s)` : 'valid'}`);
         if (!errors.length) {
-          if (cached) { mkdirSync(cacheDir, { recursive: true }); writeFileSync(cached, JSON.stringify(r.output)); }
+          if (cached) { mkdirSync(cacheDir, { recursive: true }); writeFileSync(cached, JSON.stringify(r.output)); touched.add(cached); }
           return r.output;
         }
         note = `${job.note || ''}\nYour previous answer failed schema validation:\n${errors.slice(0, 20).join('\n')}\nFix these and return the complete object again.`;

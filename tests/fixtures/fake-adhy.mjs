@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // A fake `node tools/adhy.mjs` for the course-builder tests: same arguments, same progress lines, files in ADHY_ROOT.
-import { mkdirSync, writeFileSync, readFileSync, existsSync, cpSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync, cpSync, appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { architectVendor } from '../../tools/architect.mjs';
 import { firstLesson } from '../../bridge/build.mjs';
@@ -13,6 +13,8 @@ const flag = (k) => { const i = rest.indexOf(`--${k}`); return i >= 0 ? rest[i +
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const step = mode === 'slow' ? 60e3 : +(process.env.FAKE_STEP_MS || 40);
 const wj = (p, x) => { mkdirSync(join(p, '..'), { recursive: true }); writeFileSync(p, `${JSON.stringify(x, null, 2)}\n`); };
+mkdirSync(join(root, 'desk'), { recursive: true });
+appendFileSync(join(root, 'desk', 'fake-adhy-args.jsonl'), `${JSON.stringify([cmd, ...rest])}\n`);
 let stopping = false;
 process.on('SIGTERM', () => { stopping = true; if (cmd !== 'worker') process.exit(143); });
 

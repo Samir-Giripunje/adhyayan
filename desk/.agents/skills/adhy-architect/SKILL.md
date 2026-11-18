@@ -19,7 +19,7 @@ Return exactly one JSON object matching the job schema. No prose, no Markdown fe
 
 ## Mode `course`
 
-Input: the intent (goal text, chips: level, target, depth, daily minutes, days), the sources digest and the candidates.
+Input: the intent (goal text, chips: level, target, depth, daily minutes, days), the scout's `reading` of the goal (typos fixed, exact syllabus or exam named) when there is one, the sources digest and the candidates.
 
 Output: `{ "course_pass": CoursePass, "fork": Fork | null }`.
 
@@ -59,7 +59,7 @@ Output: an Architect stage pass (`stage`, `sections`, `topics`, `groups`).
 - `requires`: ≤ 3 `{ topic, reason }`, only when a KC of this topic cannot be stated or checked without a KC of the prerequisite (remove-and-ask: would this lesson have to re-teach it?). Weaker relations go in `suggests`. `topic` may be any earlier topic in this stage or an earlier stage's topic id. Never a cycle.
 - `confusable_with`: ids of topics a learner mixes up with this one (cache-aside ↔ write-through).
 - `introduces` / `uses` (**term-first-use**, lint L6): short lower-case noun phrases, reused **verbatim** across topics ("consistent hashing", not "consistent-hashing" in one place and "the hash ring" in another). Every `uses` term must be introduced by an **earlier** topic (earlier stage, earlier section, or earlier in this section) or appear in this stage's `assumes`. Every term in this stage's `provides` must be introduced by one of its topics.
-- `sources`: ≥ 1 `{ source, entry }` per topic, copied from the candidates' refs as `entry: "<section-id>/<entry-id>"`. A must topic without a real source is a blocking `sourcing_gap`; a topic only you can vouch for is capped at optional and badged generated-only.
+- `sources`: ≥ 1 `{ source, entry }` per topic, copied from the candidates' refs as `entry: "<section-id>/<entry-id>"`. Cite the closest real entry whenever one fits; a `sourcing_gap` (a must topic without a real source) goes back to you for repair. If it is still unsourced after the repair rounds, the build keeps it, writes it from general knowledge and records the gap; a non-must topic only you can vouch for is capped at optional and badged generated-only.
 - `problem_ideas`: ≥ 6 distinct, concrete practice ideas (numbers, scenarios, failure stories), not restatements of the KCs.
 - `depth_threads`: 0–3 `{ kind, title }` stubs for "Go deeper" (`mechanism`, `math`, `implementation`, `edge`, `history`, `frontier`, `adjacent`).
 - `lens`: `{ score 0–1, reason }`: how much this topic matters for the learner's target, in one line the learner will read.
