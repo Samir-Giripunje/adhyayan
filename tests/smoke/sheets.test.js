@@ -24,14 +24,15 @@ async function logAttempt(page, key, { pattern, complexity, outcome }) {
 for (const theme of THEMES) {
   describe(`sheets and tracker · ${theme}`, () => {
     test('two lists merge by key; the pattern is named before coding, then revealed with the next revisit date; revisits hide it again; XP never moves', async () => {
-      const s = await openScreen(app, theme, '#/sheets');
+      const s = await openScreen(app, theme, '#/you/problems');
       try {
         await s.page.getByTestId('problems').waitFor();
         assert.equal(await s.page.getByTestId('records').innerText(), '35');
         const two = s.page.locator('.prob-row[data-key="lc:two-sum"]');
         assert.deepEqual(await two.locator('.list-chip').allInnerTexts(), ['Blind 75', 'NeetCode 150']);
         assert.match(await two.getByTestId('pattern-label').innerText(), /pattern hidden until you name it/);
-        const xpBefore = await s.page.locator('.lv-pill > span').last().innerText();
+        const xpOf = async () => /([\d,]+) XP/.exec(await s.page.getByTestId('streak-chip').innerText())[1];
+        const xpBefore = await xpOf();
         const row = await logAttempt(s.page, 'lc:3sum', { pattern: 'two-pointers', complexity: 'O(n²)' });
         assert.match(await row.getByTestId('revealed-pattern').innerText(), /Two pointers/);
         assert.match(await row.getByTestId('attempt-done').innerText(), /✓ recognised/);
@@ -48,9 +49,9 @@ for (const theme of THEMES) {
         const stats = await s.page.getByTestId('pattern-stats').innerText();
         assert.match(stats, /Two pointers\s+1\s+100%/);
         assert.match(stats, /1-D dynamic programming\s+1\s+0%/);
-        assert.equal(await s.page.locator('.lv-pill > span').last().innerText(), xpBefore, 'self-reports pay no XP');
+        assert.equal(await xpOf(), xpBefore, 'self-reports pay no XP');
         await s.page.evaluate(async () => { const m = await import('./app/store.js'); m.setSetting('clock_offset_days', (m.getState().settings.clock_offset_days || 0) + 2); });
-        await s.page.goto(`${app.base}/index.html#/sheets/revisits`);
+        await s.page.goto(`${app.base}/index.html#/you/problems/revisits`);
         await s.page.getByTestId('revisits').waitFor();
         const due = s.page.locator('.prob-row[data-key="lc:coin-change"]');
         assert.match(await due.getByTestId('pattern-label').innerText(), /pattern hidden \(revisit\)/, 'a revisit hides the label again');

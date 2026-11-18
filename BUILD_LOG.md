@@ -465,6 +465,58 @@ Both providers stayed consistent with the lesson's running example (no disagreem
 
 Tests at this step: core 309/309 (28 new: `tutor` 11, `bridge` 17 incl. both SDK adapters through fakes, plus 1 in `rules`), smoke 87/87 (4 new: `tutor`, offline and live with a fake bridge, both themes). Flaky, pre-existing: `worker.test.js` "step 10 exit" hung to its 300 s timeout in 4 of 8 runs during this work, including one on a clean export of the step-11 commit. Otherwise it passes in about 4 s, alone, beside the related files, and in the final full run. It looks like a timing race in the worker under load, and it is untouched by this change.
 
+## v2 · Simple flow (DESIGN_V2 steps 1–7)
+
+Binding design: `ux-review/DESIGN_V2.md`, with the wireframes and hide lists in `critic-sonnet.md` and `critic-sol.md`. Only the UI changed. The planner, evidence, FSRS, grading, the item renderers and the tutor bridge run underneath unchanged. Every learner screen reads from them.
+
+**Task 0: the flaky worker test.** "step 10 exit" hung to its 300 s timeout in about half the runs. It was not a leaked timer. It was a livelock in the job protocol:
+- In one planner round, `stockPlan` queued the `forms` job for a topic whose practice stock was staged, and the G3 `solve` of that stock, together.
+- When the solve integrated the stock, it rewrote `topic.json` (the exit ticket) while the forms job was running. The forms job came back stale.
+- `stale()` re-queued it still bound to the old sha256, so every re-run was stale again, forever. With a real CLI, that would have been endless token spend.
+
+Fixes:
+- The solve now waits in the round that requests the forms. This is what the existing `formsInFlight` rule intended: one solve covers both.
+- Job specs keep the request they were materialised from. A stale job is re-bound to the current files and re-queued once.
+- A job with no request to re-bind from is blocked as a visible gap instead of looping.
+
+Proof: a 6-way parallel repro hung 3 of 6 before the fix and passed 18 of 18 after. `tests/core/worker.test.js` then went green 10 times in a row (15/15 each, about 43 s). New tests cover the same-round hold (`stockplan`), `unbindable` (`jobs`), and a re-bound stale job (`worker`).
+
+| Step | What the learner sees now | Where |
+|---|---|---|
+| 1 Chrome | The wordmark, one `🔥 streak · XP` chip and a **You** menu. There is no nav bar, no header chips, no "No agent" chip, and no MOCK banner. `?dev=1` turns on dev mode: the MOCK notice, the generation-queue chip, dev links, and the old screens (`#/kinds`, `#/queue`, `#/notebook/*`, `#/sketch/*`, `#/new`, `#/map`, `#/t/*`, `#/sheets`); `?dev=0` turns it off. Dev routes go Home without the flag. Raise a doubt is a quiet surface pill, and pages reserve room below it. | `app/main.js`, `app/dev.js`, `app/v2.css` |
+| 1 Jargon lint | `app/core/jargon.js` holds the hide list as 31 rules. The smoke harness's `assertNoJargon` walks the rendered page, skipping only content (`[data-content]`, item answers, code, the tutor's answers) and checks every learner screen, at 1440 and 390 px, in both themes. `assertLayout` checks for no sideways scroll and that the doubt button covers nothing. `primaryButtons` checks for at most one primary button per screen. | `tests/smoke/harness.js`, `tests/smoke/v2.test.js` |
+| 2 Home | First visit: "What do you want to learn?" with example chips from the live catalogue, then **Make my course**. Returning: one Continue card (title, "Topic n of N", progress bar, "Next: …", **Continue**), then other courses with their own Continue, then "Learn something new". A goal that matches the catalogue goes to the preview. Any other goal goes to a plain-words build page (`#/build/<id>`). It lists the four steps, polls `courses/index.json` until the course appears, and keeps the one architect command behind "How do I start it?". The Today day-plan view is deleted. The planner still runs and records its `plan.day`. | `app/views/home.js` |
+| 3 Preview | The title; "By the end, you can …" (the capstone outcome); the level path; the first lesson; "About N weeks at X a day, D days a week" (a rounded gate forecast when one exists for that time and depth, otherwise the closed-form estimate); **Time per day** (30 min, 1 h, 90 min, 2 h); **Aim for**: Understand = survey, Use at work = working, Interview = deep (it adds the optional case studies); **Start course**. Start emits `adopt` and resolves every critic diff as `rejected`, so the architect's compiled route stands. Nothing about critics is shown. Courses with no lessons yet (the ML and DSA fixtures) say so, and Start is disabled. | `app/views/preview.js` |
+| 4 Path, Next | Levels map stages to Basics → Core → Advanced → Interview. Interview is the last stage of an interview course. A one-stage course maps its units instead. Done topics are ticked, and the current topic is highlighted with the one Continue. Unit tests are nodes ("After the last topic", "Passed"). Other levels are collapsed. Secondary links: Practice anything, Problem list, Studied this elsewhere?, and Know some of this already? (the placement check, reworded). "Next" (`app/core/next.js` and `app/learner.js`) picks one item per course from today's plan. Unfinished work comes first (an open practice, an open test, a submitted test's result). Then recall → practice → lesson → test → fix-up → hands-on. A practice item waits until its lesson has been read, and a test's result slot waits until the test is submitted. When the plan is done, it says "Done for today. Next time: Lesson n …" with Keep going. `#/next/<course>` resolves the step and redirects. | `app/views/path.js` |
+| 5 Lesson | One column: the answer → Example → How it works (one visual) → Quick check → ▸ Go deeper (collapsed). It ends with **Practice · N problems** and Save and leave. Existing content is mapped by `app/core/lesson.js` `lessonLayout`, so every block is shown exactly once. Guess-first, callouts and every later beat go to Go deeper, never in front of the answer. Badges, KC tags, beat gates, the compare and recap cards, queue notices and the XP chips on visuals are gone. Practice records the lesson's beats and parts (`finishEvents`). | `app/views/topic.js` |
+| 6 Runner, result | One screen for practice, quick checks, recall, mixed practice, fix-ups and More problems: a question card with difficulty dots (Easy ●●○○○ Hard), Check → Next, a Hint in practice only, and opening the doubt window before answering counts as help. A practice set starts with the topic's quick-check questions (the exit ticket, `ctx: exit`) and then the set items, with early exit kept. The test runner shows one question at a time with Back, Next and **Submit test**, no hints, **Flag question** bottom right, and a calm "About N min left". The result shows the score, one takeaway and **Retry missed** (practice: misses as `ctx: extra` and fresh items for quick-check slots; tests: the review pass), then **Next: …**. "More problems" (Forge) is a small link. Leaving a test result finalises the analysis and accepts its fix-ups by default. The Abhyas page is deleted. Sets, Forge, the ladder, halfway checks and repairs run underneath. | `app/views/runner.js`, `app/views/test.js` |
+| 7 You | My courses; Progress (level ring, XP history in plain words, the streak, mastery, mistakes to revisit, derived from graded answers in the view); Notes and doubts; Problem list (the tracker, reworded, with its tabs at `#/you/problems/<tab>`); Settings (theme, time per day per course, show XP and streak, the existing `TutorSettings`, and "Back up my progress"; the worker toggle and demo clock are dev only). | `app/views/you.js` |
+| Calm gamification | The `🔥 n · XP` chip. A "+N XP · Practice done" toast (receipts become plain reasons). A "Unit n complete" moment when a unit's route is all Proven. The daily streak (`app/core/streak.js`) freezes one missed day a week automatically. Level-up and evidence pop-ups, confetti and milestone toasts are gone: the level lives in You → Progress. | `app/main.js`, `app/core/streak.js` |
+
+### Answer-first lesson format (schema addition)
+
+Five optional properties on `schemas/topic.json`. When `answer` is present, the lesson page renders these fields instead of mapping `parts`. `parts`, `exit_ticket` and items are still what the engine records against.
+
+```json
+{
+  "answer":  "string, ≤ 400 chars: the answer first, ≤ 40 words, terms defined where they appear",
+  "example": "string: one small, real example (≤ 80 words)",
+  "how":     { "md": "how it works, ≤ 150 words", "visual": "<block_visual>, optional, the one visual" },
+  "check":   "<question>: the one quick check shown in the lesson",
+  "deeper":  [{ "title": "string", "md": "string" }]
+}
+```
+
+`deeper` holds at most 3 items, and `how` takes no other keys. `tests/core/lesson.test.js` validates a v2 DNS topic against the schema and refuses a fourth deeper item. The author contract that fills these fields (word caps, no story frames, splitting big topics) is the next phase. Lesson content was not rewritten here.
+
+Tests at this step:
+- Core 323/323: `jargon` 3, `next` 4, `streak` 3 and `lesson` 3 are new, plus the 3 regression tests from Task 0.
+- Smoke: see the run below. `exam`, `plan` and most of `screens` and `course` were deleted with their screens. `v2.test.js` covers every new screen in both themes. `slice.test.js` is now the step-11 walk through the v2 flow, Home to the planned fix-up. The walk found one real bug on the way: the planner's pending-analysis slot after a scheduled test had been surfacing as "See your test result" before the test was taken. It is now fixed in `nextFor`.
+
+Not done here:
+- "Make my course" for an unknown goal cannot start the architect from the browser. Neither bridge has an endpoint for it, so the build page polls for the result and shows the command.
+- Hands-on time (the planner's floor) still appears as a Next step after the day's lesson.
+
 ## Notes for the pace phase and step 12 (written at step 11)
 
 - **The planner, admission, evidence and FSRS modules are unchanged in steps 10–11.** The generator touches only `assemble`'s inputs: practice pools are filtered by quarantine in the view layer (`servableItems`), so the sim gate's inputs are unchanged. Re-run the gate after the pace phase, as before.

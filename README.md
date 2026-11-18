@@ -10,6 +10,8 @@ npm run test:core                # node --test over tests/core/
 npm run test:smoke               # one Playwright smoke test per screen, light and dark
 ```
 
+**The learner flow (v2):** Home ("What do you want to learn?" or Continue) → course preview → course path → lesson → practice → result → Next, with everything else under **You**. Engine screens (item kinds, the generation queue, the swarm contract, the old sketch, intake and Strata pages) and the MOCK notice are dev-only: open the app with `?dev=1` (`?dev=0` to leave). See BUILD_LOG.md, "v2".
+
 No build step: plain ES modules plus pinned CDN libraries. The first load needs the network.
 Any static server still works (`python3 -m http.server 8741`), but then the tutor is offline and answers are mocked.
 Progress lives in the browser's localStorage, which is per origin: keep the same host and port (`npm start -- --port N` to change it).

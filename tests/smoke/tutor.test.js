@@ -64,7 +64,7 @@ for (const theme of THEMES) {
     const s = await openScreen(app, theme, LESSON, { setup: withBridge(fb.url) });
     const page = s.page;
     try {
-      await page.locator('[data-beat="b-resolution"]').waitFor();
+      await page.locator('[data-beat="b-resolution"]').first().waitFor();
       await page.getByRole('button', { name: 'Raise a doubt' }).click();
       const panel = page.locator('aside.tutor');
       await panel.getByTestId('tutor-chip').filter({ hasText: 'Tutor: Claude · Opus 5.5 · live' }).waitFor();
@@ -89,14 +89,14 @@ for (const theme of THEMES) {
       assert.match(fb.claude.calls[1].prompt, /So who does know it\?$/);
 
       await panel.getByRole('button', { name: 'Patch the lesson here' }).click();
-      const bridge = page.locator('.lesson-main [data-bridge]');
+      const bridge = page.locator('.lesson-col [data-bridge]');
       await bridge.waitFor();
       assert.match(await bridge.getAttribute('data-bridge'), /^br-1-referral-not-an-answer$/);
       assert.match(await bridge.innerText(), /Claude claude-opus-5-5 via local bridge/);
       assert.equal(fb.claude.calls[2].schema.type, 'object');
 
       await page.keyboard.press('Escape');
-      await page.getByRole('button', { name: 'settings' }).click();
+      await page.goto(`${app.base}/index.html#/you/settings`);
       const ts = page.getByTestId('tutor-settings');
       await ts.getByTestId('tutor-chip').filter({ hasText: 'live' }).waitFor();
       assert.equal(await ts.getByTestId('tutor-provider-claude').getAttribute('aria-checked'), 'true');
@@ -110,8 +110,8 @@ for (const theme of THEMES) {
       await page.waitForFunction(() => JSON.parse(localStorage.getItem('adhy.progress.v1') || '{}').settings?.tutor_efforts?.claude === 'low');
       const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('adhy.progress.v1')).settings);
       assert.deepEqual([saved.tutor, saved.tutor_models, saved.tutor_efforts], ['claude-code', { claude: 'sonnet' }, { claude: 'low' }]);
-      await page.keyboard.press('Escape');
-      if (await page.getByRole('dialog', { name: 'Settings' }).count()) await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'close' }).click();
+      await page.goto(`${app.base}/index.html${LESSON}`);
+      await page.getByTestId('lesson').waitFor();
 
       fb.claude.quota = true;
       fb.codex.connected = true;
