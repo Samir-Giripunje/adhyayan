@@ -41,10 +41,15 @@
               "claim",
               "deadline",
               "outcome",
-              "edge"
+              "edge",
+              "add_section",
+              "remove_section"
             ]
           },
           "topic": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "section": {
             "$ref": "defs.json#/$defs/Id"
           },
           "from": {},

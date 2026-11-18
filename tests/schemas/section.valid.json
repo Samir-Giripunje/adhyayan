@@ -1,0 +1,245 @@
+{
+  "schema": "adhy.section/1",
+  "id": "system-design-asked",
+  "course": "system-design",
+  "kind": "question-bank",
+  "title": "Asked in interviews",
+  "blurb": "Questions candidates were asked before, grouped by round.",
+  "after": "end",
+  "origin": "learner",
+  "created": "2026-11-18",
+  "status": "ready",
+  "sets": [
+    {
+      "id": "round-1",
+      "title": "Phone screen questions",
+      "label": "Example Co · 2025",
+      "kind": "interview",
+      "minutes": 5,
+      "questions": [
+        "round-1-q1",
+        "round-1-q2",
+        "round-1-q3"
+      ],
+      "source": {
+        "title": "Example interview list",
+        "publisher": "Example Co",
+        "url": "https://example.com/interviews",
+        "kind": "public",
+        "year": 2025,
+        "fetched": "2026-11-18"
+      }
+    },
+    {
+      "id": "my-notes",
+      "title": "My own notes",
+      "label": "Your file",
+      "kind": "set",
+      "minutes": 3,
+      "questions": [
+        "my-notes-q1",
+        "my-notes-q2"
+      ],
+      "source": {
+        "title": "notes.pdf",
+        "file": "notes.pdf",
+        "kind": "own-file",
+        "fetched": "2026-11-18"
+      }
+    }
+  ],
+  "questions": [
+    {
+      "id": "round-1-q1",
+      "set": "round-1",
+      "n": 1,
+      "kind": "single",
+      "stem_md": "Which part of a URL does DNS turn into an IP address?",
+      "options": [
+        {
+          "id": "a",
+          "md": "The hostname",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "md": "The path"
+        },
+        {
+          "id": "c",
+          "md": "The query string"
+        },
+        {
+          "id": "d",
+          "md": "The scheme"
+        }
+      ],
+      "explain_md": "The answer is The hostname.",
+      "topics": [
+        "sd-dns"
+      ],
+      "level": 2,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "a"
+        ],
+        "agree": true
+      }
+    },
+    {
+      "id": "round-1-q2",
+      "set": "round-1",
+      "n": 2,
+      "kind": "single",
+      "stem_md": "How many bits are in an IPv4 address?",
+      "options": [
+        {
+          "id": "a",
+          "md": "16"
+        },
+        {
+          "id": "b",
+          "md": "32",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "md": "64"
+        },
+        {
+          "id": "d",
+          "md": "128"
+        }
+      ],
+      "explain_md": "The answer is 32.",
+      "topics": [
+        "sd-ip-addresses"
+      ],
+      "level": 2,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "b"
+        ],
+        "agree": true
+      }
+    },
+    {
+      "id": "round-1-q3",
+      "set": "round-1",
+      "n": 3,
+      "kind": "multi",
+      "stem_md": "Which two of these are HTTP methods? (Choose two.)",
+      "options": [
+        {
+          "id": "a",
+          "md": "GET",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "md": "FETCH"
+        },
+        {
+          "id": "c",
+          "md": "POST",
+          "correct": true
+        },
+        {
+          "id": "d",
+          "md": "SEND"
+        }
+      ],
+      "explain_md": "The answer is GET and POST.",
+      "topics": [
+        "sd-http"
+      ],
+      "level": 2,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "a"
+        ],
+        "agree": false,
+        "note": "only GET looked right"
+      }
+    },
+    {
+      "id": "my-notes-q1",
+      "set": "my-notes",
+      "n": 1,
+      "kind": "single",
+      "stem_md": "What does a DNS resolver cache?",
+      "options": [
+        {
+          "id": "a",
+          "md": "Answers it already looked up",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "md": "Every website"
+        },
+        {
+          "id": "c",
+          "md": "Your passwords"
+        },
+        {
+          "id": "d",
+          "md": "Nothing"
+        }
+      ],
+      "explain_md": "The answer is Answers it already looked up.",
+      "topics": [
+        "sd-dns"
+      ],
+      "level": 2,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "a"
+        ],
+        "agree": true
+      }
+    },
+    {
+      "id": "my-notes-q2",
+      "set": "my-notes",
+      "n": 2,
+      "kind": "single",
+      "stem_md": "What does IPv6 add over IPv4?",
+      "options": [
+        {
+          "id": "a",
+          "md": "More addresses",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "md": "Fewer addresses"
+        },
+        {
+          "id": "c",
+          "md": "No headers"
+        },
+        {
+          "id": "d",
+          "md": "Encryption only"
+        }
+      ],
+      "explain_md": "The answer is More addresses.",
+      "topics": [
+        "sd-ip-addresses"
+      ],
+      "level": 2,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "a"
+        ],
+        "agree": true
+      }
+    }
+  ]
+}

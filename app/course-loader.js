@@ -72,7 +72,8 @@ export async function loadCourses() {
       Promise.all((sketch?.diffs || []).map((_, i) => getJson(`${dir}/diffs/${i + 1}.json`, true))),
       idx.findings?.[id] ? getJson(`${dir}/findings/${idx.findings[id]}.json`, true) : null,
     ]);
-    courses[id] = { course, sketch, coursePass, migration, forecast, diffs: diffs.filter(Boolean), findings, architect: architect.filter(Boolean), units: Object.fromEntries(units.filter(Boolean).map((u) => [u.id, u])), labs };
+    const sections = (await Promise.all((idx.sections?.[id] || []).map((sid) => getJson(`${dir}/sections/${sid}.json`, true)))).filter(Boolean);
+    courses[id] = { course, sketch, coursePass, migration, forecast, diffs: diffs.filter(Boolean), findings, architect: architect.filter(Boolean), units: Object.fromEntries(units.filter(Boolean).map((u) => [u.id, u])), labs, sections };
     await Promise.all(Object.keys(course.placements).map(async (t) => {
       if (topics[t]) return;
       const topic = await getJson(`atlas/topics/${t}/topic.json`, true);

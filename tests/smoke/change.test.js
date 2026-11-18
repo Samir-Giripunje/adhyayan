@@ -15,7 +15,7 @@ const app = useApp();
 const open = [];
 after(() => Promise.all(open.map(async ({ server, changes }) => { await changes.close(); await new Promise((r) => { server.closeAllConnections(); server.close(r); }); })));
 const rj = (p) => JSON.parse(readFileSync(p, 'utf8'));
-const op = (o) => ({ topic: null, after: null, title: null, date: null, size: null, kcs: [], introduces: [], uses: [], ideas: [], why: 'You asked for it.', ...o });
+const op = (o) => ({ topic: null, after: null, title: null, date: null, size: null, kind: null, kcs: [], introduces: [], uses: [], ideas: [], why: 'You asked for it.', ...o });
 
 function sdRoot() {
   const root = mkdtempSync(join(tmpdir(), 'adhy-smoke-change-'));

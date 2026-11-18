@@ -7,6 +7,7 @@ import { loadCourses } from './course-loader.js';
 import { TutorPanel, SelectionToolbar, termPopoverHandler } from './views/tutor.js';
 import { HomePage, BuildPage, refreshCourses } from './views/home.js';
 import { onCourseUpdated } from './views/change.js';
+import { BankPage } from './views/section.js';
 import { PreviewPage } from './views/preview.js';
 import { PathPage, NextRedirect } from './views/path.js';
 import { LessonPage } from './views/topic.js';
@@ -144,6 +145,7 @@ function route(r) {
   if (a === 'test') return html`<${TestPage} key=${b} attempt=${b} />`;
   if (a === 'analysis') return html`<${ResultPage} key=${`${b}/${c || ''}`} attempt=${b} retry=${c === 'retry'} />`;
   if (a === 'revision') return html`<${RevisionPage} obId=${decodeURIComponent(b || '')} />`;
+  if (a === 'bank' && b && c && d) return html`<${BankPage} key=${r.join('/')} courseId=${b} sectionId=${c} setId=${d} mode=${['test', 'practice', 'retry', 'result'].includes(e) ? e : 'practice'} />`;
   if (a === 'you') return html`<${YouPage} key=${`${b || 'courses'}/${c || ''}`} tab=${b || 'courses'} sub=${c} />`;
   if (a === 'placement') return html`<${PlacementPage} key=${b} courseId=${b} />`;
   if (DEV_ROUTES.has(a) && isDev()) {

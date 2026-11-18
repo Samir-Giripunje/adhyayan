@@ -229,7 +229,7 @@ test('first lesson sooner: the worker starts at the architect\'s "outline ready"
     const worker = argsOf(root).find((a) => a[0] === 'worker');
     assert.equal(worker[worker.indexOf('--concurrency') + 1], '3', 'the architect\'s last critic call holds one of the four job slots');
     const done = await until(call, (b) => b.stocking === 'done' && !b.finishing);
-    assert.deepEqual(argsOf(root).map((a) => a[0]), ['architect', 'stock', 'worker', 'architect-exit']);
+    assert.deepEqual(argsOf(root).map((a) => a[0]), ['architect', 'stock', 'worker', 'section', 'architect-exit'], 'after the lessons, the course\'s own sections (projects, case studies) are written');
     assert.deepEqual(done.tokens.architect, { input: 10, cache_read: 20, cache_write: 30, output: 40 }, 'the architect\'s totals still arrive when it ends');
     assert.equal(done.state, 'ready');
     assert.ok(lines.some((l) => /outline ready; the first lesson starts while the architect finishes its last critic round/.test(l)), lines.join('\n'));

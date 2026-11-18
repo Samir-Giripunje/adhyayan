@@ -60,8 +60,10 @@ export function loadCourseBundle(courseId) {
     if (Object.values(forms).some((x) => x.length)) sealed[id] = forms;
   }
   const migrations = list(join(dir, 'migrations'), (x) => x.endsWith('.json')).map((f) => readJson(join(dir, 'migrations', f)));
+  const indexed = existsSync(at('courses', 'index.json')) ? readJson(at('courses', 'index.json')).sections?.[courseId] || [] : [];
+  const sections = indexed.filter((s) => existsSync(join(dir, 'sections', `${s}.json`))).map((s) => readJson(join(dir, 'sections', `${s}.json`)));
   return {
-    dir, course, units, labs, topics, items, sealed, migrations,
+    dir, course, units, labs, topics, items, sealed, migrations, sections,
     architect: readJson(join(dir, 'course-pass.json')).stages.map((s) => readJson(join(dir, 'architect', `${s.id}.json`))),
     coursePass: readJson(join(dir, 'course-pass.json')),
     intent: existsSync(join(dir, 'intent.json')) ? readJson(join(dir, 'intent.json')) : null,
@@ -84,6 +86,7 @@ export function schemaChecks(b) {
     ...Object.values(b.topics).map((t) => ['topic', `atlas/topics/${t.id}/topic.json`, t]),
     ...Object.entries(b.items).map(([id, x]) => ['items', `atlas/topics/${id}/items.json`, x]),
     ...Object.entries(b.sealed).flatMap(([id, forms]) => Object.entries(forms).map(([f, x]) => ['items', `atlas/topics/${id}/sealed/${f}.json`, x])),
+    ...(b.sections || []).map((x) => ['section', `sections/${x.id}.json`, x]),
     ['profiles', 'framework/profiles.json', b.profiles],
   ];
   const v = validator();

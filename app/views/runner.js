@@ -1,5 +1,5 @@
 import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
-import { useStore, emit, now, todayIndex, getDerived, getContent } from '../store.js';
+import { useStore, emit, now, todayIndex, getDerived, getContent, getState } from '../store.js';
 import { freezeSet, freezeHalfway, forge, reviewSession, practicePool } from '../core/assemble.js';
 import { gradeItem, isAnswered, emptyResponse } from '../core/items.js';
 import { earlyExit } from '../core/ladder.js';
@@ -11,6 +11,7 @@ import { todayPlan, itemLookup, servableItems } from '../plan.js';
 import { ItemBody } from './items.js';
 import { setCtx, onTutorOpened } from './tutor.js';
 import { courseOfTopic, metKcs, nextFor, go, practiceable } from '../learner.js';
+import { bankRowsFor } from './section.js';
 
 export function Dots({ level = 2 }) {
   const n = Math.max(1, Math.min(5, level));
@@ -318,13 +319,14 @@ export function MorePage({ courseId, topicId }) {
     if (!model) return [];
     const lookup = itemLookup(content);
     const res = forge({ topics: [topicId], level: 'same', type: 'surprise', count: 5, model, E: getDerived().E, items: servableItems(content), seed: now() });
-    return res.items.map((x) => ({ key: `more:${x.item}`, item: lookup[x.item], seed: 'more' })).filter((x) => x.item);
+    const own = res.items.map((x) => ({ key: `more:${x.item}`, item: lookup[x.item], seed: 'more' })).filter((x) => x.item);
+    return [...own, ...bankRowsFor(content, getState().events, courseId, topicId, Math.max(2, 5 - own.length)).map((item) => ({ key: `more:${item.id}`, item, seed: 'more', bank: true, label: 'Asked before' }))];
   });
   const [done, setDone] = useState(false);
   if (!model?.info[topicId]) return html`<div class="page v2-page narrow"><p>Topic not found. <a href="#/">Go home</a></p></div>`;
   if (!rows.length) return html`<${ResultView} title="More problems" score="That's all for now" takeaway=${`You've seen every problem we have for ${model.info[topicId].title}. New ones appear here when your tutor writes them.`} primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
   if (done) return html`<${ResultView} title="More problems" score="Done" takeaway="Extra practice keeps it fresh." primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
-  const onAnswer = (row, r, meta) => { emit('graded', graded(row.item, { ctx: 'forge', ref: 'forge', slot: null, correct: r.correct == null ? null : !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null })); return []; };
+  const onAnswer = (row, r, meta) => { if (row.bank) { emit('bank.answer', { course: courseId, item: row.item.id, topic: topicId, correct: !!r.correct }); return []; } emit('graded', graded(row.item, { ctx: 'forge', ref: 'forge', slot: null, correct: r.correct == null ? null : !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null })); return []; };
   return html`<${Runner} title=${`More problems · ${model.info[topicId].title}`} rows=${rows} onAnswer=${onAnswer} onDone=${() => setDone(true)} leave="#/" testid="more-runner" />`;
 }
 

@@ -160,6 +160,7 @@ test('gap proceeds (fake CLI): must topics still unsourced after the repair roun
     const file = JSON.parse(readFileSync(join(root, 'course', 'runs', 'architect-1.json'), 'utf8'));
     assert.deepEqual(file.accepted.generated_only, ['wd-spring', 'wd-lever']);
     assert.equal(file.outcome, 'ready');
+    assert.deepEqual(readdirSync(join(root, 'course', 'sections')).sort(), ['widgets-cases.json', 'widgets-mixed.json'], 'a new concept course gets its default sections: mixed practice and case studies');
     assert.ok(lines.some((l) => /kept 2 item\(s\) after 1 repair round\(s\): 2 must topic\(s\) without a source become generated-only/.test(l)), lines.join('\n'));
   } finally { restore(); }
 });

@@ -49,7 +49,7 @@ function picks(root) {
   return { course, route, off, anchor, skip: route[30], moving, behind, unsafe, unsafeBehind: route[route.indexOf(unsafe) + 1] };
 }
 
-const op = (o) => ({ topic: null, after: null, title: null, date: null, size: null, kcs: [], introduces: [], uses: [], ideas: [], why: 'You asked for it.', ...o });
+const op = (o) => ({ topic: null, after: null, title: null, date: null, size: null, kind: null, kcs: [], introduces: [], uses: [], ideas: [], why: 'You asked for it.', ...o });
 
 function script(root, p) {
   const file = join(root, 'plan-script.json');

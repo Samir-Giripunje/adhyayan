@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { at, readJson, writeJson, validator, loadCourseBundle } from './node.mjs';
 import { makeAgent } from './agent.mjs';
 import { atlasStub } from './architect.mjs';
+import { registerSections, sectionFile } from './sections.mjs';
 import { lint } from '../app/core/lint.js';
 import { digest, planChange, applyChange, previewOf, newFailures, weeksOf, reasonFor, PLAN_SCHEMA } from '../app/core/change.js';
 
@@ -86,7 +87,7 @@ export async function propose({ course: id, text, files = [], links = [], vendor
     schema: 'adhy.change/1', id: n, course: id, created: new Date().toISOString(), status: 'proposed',
     request: { text, files, links }, base: { version: bundle.course.version, route: bundle.course.committed_route.topics.length },
     reply: out.reply, diff: planned.changes.length ? { id: `learner-${n}`, origin: 'learner', created: day, status: 'proposed', changes: planned.changes, route_version_after: bundle.course.committed_route.version + 1, forecast_delta_weeks: 0 } : null,
-    topics: planned.topics, sections: [], cannot: planned.cannot, preview: null, usage: agent.calls,
+    topics: planned.topics, sections: planned.sections, cannot: planned.cannot, preview: null, usage: agent.calls,
   };
   const record = finishPreview(bundle, record0, day);
   const errors = validator()('change', record);
@@ -113,6 +114,7 @@ export function applyRecorded({ course: id, n, log = () => {} }) {
     ...after.architect.flatMap((p) => v('architect', p).map((e) => `architect/${p.stage.id}.json ${e}`)),
     ...after.changedUnits.filter((u) => after.units[u]).flatMap((u) => v('unit', after.units[u]).map((e) => `units/${u}.json ${e}`)),
     ...stubs.flatMap((t) => v('topic', t).map((e) => `atlas/topics/${t.id}/topic.json ${e}`)),
+    ...after.sections.flatMap((s) => v('section', s).map((e) => `sections/${s.id}.json ${e}`)),
   ];
   if (errors.length) throw new Error(`the changed course fails its schema:\n${errors.join('\n')}`);
   const dir = at('courses', id);
@@ -120,16 +122,20 @@ export function applyRecorded({ course: id, n, log = () => {} }) {
     const f = at('atlas', 'topics', t.id, 'topic.json');
     if (existsSync(f)) throw new Error(`a lesson called ${t.id} already exists`);
   }
+  for (const s of after.sections) if (existsSync(sectionFile(id, s.id))) throw new Error(`a section called ${s.id} already exists`);
   for (const t of stubs) writeJson(at('atlas', 'topics', t.id, 'topic.json'), t);
+  for (const s of after.sections) writeJson(sectionFile(id, s.id), { ...s, change: n });
+  if (after.sections.length) registerSections(id, after.sections.map((s) => s.id));
   const stages = new Set(record.topics.map((t) => t.stage));
   for (const ch of record.diff.changes) if (ch.op === 'retier') { const p = after.architect.find((x) => x.topics.some((t) => t.id === ch.topic)); if (p) stages.add(p.stage.id); }
   for (const p of after.architect) if (stages.has(p.stage.id)) writeJson(join(dir, 'architect', `${p.stage.id}.json`), p);
   for (const u of after.changedUnits) if (after.units[u]) writeJson(join(dir, 'units', `${u}.json`), after.units[u]);
   writeJson(join(dir, 'course.json'), after.course);
-  const done = { ...record, status: 'accepted', diff: { ...record.diff, status: 'accepted' }, applied: { at: new Date().toISOString(), version: after.course.version, writing: after.writing } };
+  const done = { ...record, status: 'accepted', diff: { ...record.diff, status: 'accepted' }, applied: { at: new Date().toISOString(), version: after.course.version, writing: [...after.writing, ...after.writeSections] } };
   writeJson(fileOf(id, n), done);
   log(`applied change ${n} · ${id} · course version ${after.course.version}`);
   log(`writing: ${after.writing.join(',')}`);
+  log(`sections: ${after.writeSections.join(',')}`);
   return done;
 }
 

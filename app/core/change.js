@@ -1,6 +1,7 @@
 import { closedForm, components, courseShape } from './closedform.js';
 import { slug } from './util.js';
 import { blocking } from './lint.js';
+import { SECTION_KINDS, makeSection, placeSection } from './sections.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const ID = /^[a-z0-9][a-z0-9-]*$/;
@@ -8,7 +9,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const SIZE = { micro: { kcs: [1, 1], min: 6 }, standard: { kcs: [2, 3], min: 10 } };
 const UNIT_MAX = 8;
 
-export const PLAN_OPS = ['skip', 'restore', 'add', 'move', 'deadline'];
+export const PLAN_OPS = ['skip', 'restore', 'add', 'move', 'deadline', 'section'];
 
 const nullable = (t) => ({ type: [t, 'null'] });
 const strings = { type: 'array', items: { type: 'string' } };
@@ -23,7 +24,7 @@ export const PLAN_SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['op', 'topic', 'after', 'title', 'date', 'size', 'kcs', 'introduces', 'uses', 'ideas', 'why'],
+        required: ['op', 'topic', 'after', 'title', 'date', 'size', 'kind', 'kcs', 'introduces', 'uses', 'ideas', 'why'],
         properties: {
           op: { type: 'string', enum: PLAN_OPS },
           topic: nullable('string'),
@@ -31,6 +32,7 @@ export const PLAN_SCHEMA = {
           title: nullable('string'),
           date: nullable('string'),
           size: { type: ['string', 'null'], enum: ['micro', 'standard', null] },
+          kind: { type: ['string', 'null'], enum: [...SECTION_KINDS, null] },
           kcs: strings,
           introduces: strings,
           uses: strings,
@@ -85,13 +87,26 @@ export function planChange(bundle, out, { today, prefix }) {
   const unitSize = Object.fromEntries(course.stages.flatMap((s) => s.units).map((u) => [u, order.filter((id) => course.placements[id].unit === u).length]));
   const known = (id) => !!id && !!course.placements[id];
   const titleOf = (id) => bundle.topics?.[id]?.title || stubs[id]?.title || id;
-  const changes = [], topics = [], skipped = [...(out.cannot || [])];
+  const changes = [], topics = [], sections = [], skipped = [...(out.cannot || [])];
+  const existing = bundle.sections || [];
   const touched = new Set();
   for (const o of out.ops || []) {
     const why = String(o.why || '').trim() || 'You asked for it.';
     if (o.op === 'deadline') {
       if (!DATE.test(o.date || '') || o.date < today) { skipped.push(`An exam date I could not read: ${o.date || 'none given'}.`); continue; }
       changes.push({ op: 'deadline', from: course.budget.deadline || null, to: o.date, minutes_delta: 0, why });
+      continue;
+    }
+    if (o.op === 'section') {
+      const kind = SECTION_KINDS.includes(o.kind) ? o.kind : null;
+      const have = kind && [...existing, ...sections].find((s) => s.kind === kind);
+      if (!kind) { skipped.push('A section I could not make.'); continue; }
+      if (have) { skipped.push(`You already have “${have.title}”.`); continue; }
+      const banks = [...existing, ...sections].filter((s) => s.kind === 'question-bank').map((s) => s.id);
+      const s = placeSection(makeSection(kind, { course, title: o.title, created: today, banks }), [...existing, ...sections], { created: today });
+      sections.push(s);
+      if (kind === 'question-bank') for (const m of sections.filter((x) => x.kind === 'mock-exam')) m.mock.from = [`bank:${s.id}`, ...m.mock.from];
+      changes.push({ op: 'add_section', section: s.id, from: null, to: { kind, title: s.title, after: 'end' }, minutes_delta: 0, why });
       continue;
     }
     if (o.op === 'skip') {
@@ -141,7 +156,7 @@ export function planChange(bundle, out, { today, prefix }) {
       continue;
     }
   }
-  return { changes, topics, cannot: skipped };
+  return { changes, topics, sections, cannot: skipped };
 }
 
 function servesFor(course, anchor, unit) {
@@ -225,7 +240,8 @@ export function applyChange(bundle, change, { today }) {
     const routeN = ids.filter((id) => inRoute.has(id)).length;
     units[u] = { ...units[u], topics: ids.map((id, i) => ({ id, tier: course.placements[id].tier, order: i + 1 })), halfway_after: routeN >= 3 ? Math.ceil(routeN / 2) : null };
   }
-  return { course, architect, units, changedUnits: [...changedUnits], newTopics, writing: newTopics.map((t) => t.id) };
+  const sections = (change.sections || []).filter((s) => change.diff.changes.some((c) => c.op === 'add_section' && c.section === s.id));
+  return { course, architect, units, changedUnits: [...changedUnits], newTopics, writing: newTopics.map((t) => t.id), sections, writeSections: sections.filter((s) => s.status === 'writing').map((s) => s.id) };
 }
 
 const failureKeys = (results) => new Set(blocking(results).flatMap((r) => r.failures.map((f) => `${r.id}|${f.target}`)));
@@ -270,6 +286,11 @@ export function previewOf(bundle, change, { weeksBefore, weeksAfter, titleOf }) 
   for (const c of by('move')) lines.push({ kind: 'move', text: `Moves “${titleOf(c.topic)}” to just after “${titleOf(c.to.after)}”.` });
   const dateWord = { exam: 'exam date', interview: 'interview date' }[bundle.course.goal.target] || 'target date';
   for (const c of by('deadline')) lines.push({ kind: 'deadline', text: `Sets your ${dateWord} to ${new Date(`${c.to}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}.` });
+  for (const c of by('add_section')) {
+    const s = (change.sections || []).find((x) => x.id === c.section);
+    const what = !s ? '' : s.kind === 'mock-exam' ? `: ${s.mock.papers} timed paper${s.mock.papers === 1 ? '' : 's'} of up to ${s.mock.questions} questions, mixed from your course` : s.kind === 'question-bank' ? (s.sets.length ? `, with ${s.sets.length} paper${s.sets.length === 1 ? '' : 's'} and ${s.questions.length} questions` : '. Attach past papers or links to fill it') : ', written for this course';
+    lines.push({ kind: 'section', text: `Adds a section at the end: “${c.to.title}”${what}.` });
+  }
   const minutes = change.diff.changes.reduce((a, c) => a + c.minutes_delta, 0);
   const weeks = Math.round((weeksAfter - weeksBefore) * 100) / 100;
   return {

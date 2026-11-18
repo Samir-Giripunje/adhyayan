@@ -8,6 +8,7 @@ import { useCourse } from './course.js';
 import { setCtx, setCheckMode } from './tutor.js';
 import { practiceCount, NextLink } from './runner.js';
 import { go } from '../learner.js';
+import { AskedBefore } from './section.js';
 
 export function bridgesFor(derived, topic, migration) {
   const blocks = new Set((topic.parts || []).flatMap((p) => p.beats.flatMap((b) => b.blocks.map((x) => x.id))));
@@ -121,6 +122,7 @@ export function LessonPage({ courseId, topicId, sample = false }) {
       </div>
       ${L.deeper.length > 0 && html`<details class="go-deeper" data-testid="go-deeper"><summary>Go deeper</summary><div class="deeper-list">${L.deeper.map((d) => html`<${Deeper} key=${d.id} d=${d} topic=${topic} bridges=${bridges} lessonBeat=${L.beat} />`)}</div></details>`}
       ${orphans.map((br) => html`<${BridgeBlock} key=${br.id} br=${br} topic=${topic} layer=${L.beat?.part} />`)}
+      ${!sample && html`<${AskedBefore} courseId=${courseId} topicId=${topicId} />`}
     </main>
     ${sample ? html`<footer class="lesson-end">
       <a class="btn primary big" data-testid="sample-see-course" href=${preview}>See the course <${Icon} name="arrow" size=${15} /></a>

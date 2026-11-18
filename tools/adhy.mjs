@@ -16,6 +16,7 @@ import { stockReport, lessonReport, kindCoverage } from '../app/core/stock.js';
 import { benchNames } from '../app/core/lesson.js';
 import { jobCmd, stockCmd, workerCmd, gapCmd, effortFlags } from './jobcli.mjs';
 import { changeCmd } from './change.mjs';
+import { sectionCmd } from './sections.mjs';
 
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (name, dflt) => { const i = rest.indexOf(`--${name}`); return i >= 0 ? rest[i + 1] : dflt; };
@@ -302,7 +303,7 @@ function sheetCmd() {
   console.log(`adhy sheet import · ${sheet.id}: ${sheet.problems.length} problems (link-only), ${shared} already in other lists: they merge by key into one record each`);
 }
 
-const COMMANDS = { change: () => changeCmd(rest, flag), gap: () => gapCmd(rest, flag), job: () => jobCmd(rest, flag, has), stock: () => stockCmd(rest, flag, has), worker: () => workerCmd(rest, flag, has), sheet: sheetCmd, diffs: diffsCmd, validate, integrate, 'migrate-strata': migrateStrataCmd, compile: compileCmd, architect: architectCmd, forecast: forecastCmd };
+const COMMANDS = { change: () => changeCmd(rest, flag), section: () => sectionCmd(rest, flag), gap: () => gapCmd(rest, flag), job: () => jobCmd(rest, flag, has), stock: () => stockCmd(rest, flag, has), worker: () => workerCmd(rest, flag, has), sheet: sheetCmd, diffs: diffsCmd, validate, integrate, 'migrate-strata': migrateStrataCmd, compile: compileCmd, architect: architectCmd, forecast: forecastCmd };
 if (!COMMANDS[cmd]) {
   console.log('usage: node tools/adhy.mjs <change propose --course id --request req.json [--vendor claude|codex] [--model m] [--effort e] | change apply|cancel --course id --id n | job next|done|run|list|show|add | stock --course id [--adopted] [--level l] [--scope u,probe,kcfix] [--dry-run] | worker [on|off|status|verify] [--course id] [--scope …] [--max-jobs n] [--port 8766] [--watch] [--claude-effort low|medium|high|xhigh|max] [--codex-effort low|…|ultra] | validate [--course id] [--phase S,U,T] [--json] | migrate-strata [--from file] [--map file] | compile [dir] [--course id] [--units] | architect --goal "<goal>" [--id id] [--out dir] [--vendor claude|codex] [--critic auto|codex|claude|none] [--fresh] [--claude-effort …] [--codex-effort …] [--level|--target|--depth|--daily|--days a,b] | forecast --golden <case|all> | --course <id|all> [--seeds 101] [--grid 60,90,120,180] [--inline]>');
   process.exitCode = cmd ? 1 : 0;

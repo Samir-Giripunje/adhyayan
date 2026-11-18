@@ -130,6 +130,7 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
     if (cur.state === 'cancelling' || cur.stocking === 'stopping') { set({ ...(cur.state === 'cancelling' ? { state: 'cancelled' } : {}), stocking: 'stopped', finished: now() }); return; }
     if (pausedUntil) { set({ stocking: 'paused', resetsAt: pausedUntil, ...(cur.state === 'running' ? { state: 'quota', message: 'Your AI usage limit is reached.' } : {}) }); scheduleResume(); return; }
     if (cur.state === 'running') { set({ ...failure(cur.log?.slice(-3).join(' '), 'The first lesson could not be written.'), stocking: 'stopped' }); return; }
+    if (w.code === 0 && !bound) await run(['section', 'write', '--course', cur.id, ...(cur.efforts?.claude ? ['--effort', cur.efforts.claude] : [])], (l) => { const t = /tokens: in (\d+) \+ cache read (\d+) \+ cache write (\d+), out (\d+)/.exec(l); if (t) set({ tokens: { ...cur.tokens, sections: add(cur.tokens?.sections, { input: +t[1], cache_read: +t[2], cache_write: +t[3], output: +t[4] }) } }); }, 'sections');
     set({ stocking: w.code === 0 ? 'done' : 'stopped', finished: now() });
   }
 

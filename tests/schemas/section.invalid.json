@@ -1,0 +1,58 @@
+{
+  "schema": "adhy.section/1",
+  "id": "system-design-asked",
+  "course": "system-design",
+  "kind": "question-bank",
+  "title": "Asked in interviews",
+  "blurb": "Questions candidates were asked before, grouped by round.",
+  "after": "end",
+  "origin": "learner",
+  "created": "2026-11-18",
+  "status": "ready",
+  "sets": [
+    {
+      "id": "round-1",
+      "title": "Phone screen questions",
+      "label": "Example Co · 2025",
+      "kind": "interview",
+      "minutes": 5,
+      "questions": [
+        "round-1-q1",
+        "round-1-q2",
+        "round-1-q3"
+      ],
+      "source": {
+        "title": "x",
+        "kind": "public",
+        "fetched": "2026-11-18"
+      }
+    }
+  ],
+  "questions": [
+    {
+      "id": "round-1-q1",
+      "set": "round-1",
+      "n": 1,
+      "kind": "single",
+      "stem_md": "Which part of a URL does DNS turn into an IP address?",
+      "options": [
+        {
+          "id": "A",
+          "md": "x"
+        }
+      ],
+      "explain_md": "The answer is The hostname.",
+      "topics": [
+        "sd-dns"
+      ],
+      "level": 2,
+      "key_from": "source",
+      "check": {
+        "solved": [
+          "a"
+        ],
+        "agree": true
+      }
+    }
+  ]
+}

@@ -9,6 +9,7 @@ import { compile } from '../app/core/compile.js';
 import { lint, blocking, LINTS } from '../app/core/lint.js';
 import { reconcile, stagePlan, planErrors, stageCycle, applyPatch, patchScope } from '../app/core/reconcile.js';
 import { CAP } from '../app/core/jobs.js';
+import { defaultSections } from '../app/core/sections.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -414,6 +415,8 @@ async function planCourse({ goal, overrides = {}, courseId: forcedId, outDir, ag
     if (course) { writeJson(join(dir, 'course.json'), course); writeJson(join(dir, 'sketch.json'), sketch); }
     for (const u of Object.values(units)) writeJson(join(dir, 'units', `${u.id}.json`), u);
     findingsFiles.forEach((f, i) => writeJson(join(dir, 'findings', `${i + 1}.json`), f));
+    const secs = course && s.outcome === 'ready' ? defaultSections(course, { created: today() }) : [];
+    for (const x of secs) if (!existsSync(join(dir, 'sections', `${x.id}.json`))) writeJson(join(dir, 'sections', `${x.id}.json`), x);
     if (writeAtlas && s.outcome === 'ready') {
       for (const p of passes) for (const t of p.topics) {
         const tdir = at('atlas', 'topics', t.id);
@@ -424,7 +427,7 @@ async function planCourse({ goal, overrides = {}, courseId: forcedId, outDir, ag
       }
       const idx = at('courses', 'index.json');
       const list = existsSync(idx) ? readJson(idx) : { courses: [] };
-      if (!list.courses.includes(id) && !outDir) { list.courses.push(id); writeJson(idx, list); }
+      if (!list.courses.includes(id) && !outDir) { list.courses.push(id); if (secs.length) list.sections = { ...(list.sections || {}), [id]: secs.map((x) => x.id) }; writeJson(idx, list); }
     }
     if (s.outcome === 'ready') mark('outline');
   };

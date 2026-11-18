@@ -8,6 +8,7 @@ import { ProgressLine } from './you.js';
 import { Modal } from './ui.js';
 import { setCtx } from './tutor.js';
 import { ChangeBox, BuildingLine, useChange } from './change.js';
+import { Sections } from './section.js';
 
 const MARK = { done: '✓', current: '●', todo: '○' };
 const TEST = { passed: 'Passed', taken: 'Taken · a retest comes later', todo: 'After the last topic' };
@@ -42,6 +43,7 @@ export function PathPage({ courseId }) {
       ${(!n.writing || n.practice) && html`<a class="btn primary" data-testid="continue" href=${n.href} onClick=${(e) => { e.preventDefault(); go(courseId, n.href); }}>${nextButton(n)} <${Icon} name="arrow" size=${14} /></a>`}
     </section>`}
     <div class="levels">${n.path.levels.map((l) => html`<${Level} key=${l.name} level=${l} courseId=${courseId} n=${n} onNode=${onNode} />`)}</div>
+    <${Sections} courseId=${courseId} />
     <nav class="path-links">
       <button class="link-quiet" data-testid="practice-anything" onClick=${() => setPicker('practice')}>Practice anything</button>
       <a class="link-quiet" href="#/you/problems">Problem list</a>

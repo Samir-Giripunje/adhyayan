@@ -11,6 +11,7 @@ const TOKENS = /tokens: in (\d+) \+ cache read (\d+) \+ cache write (\d+), out (
 const JOB_TOKENS = /^\s+(\S+): returned · in (\d+) \+ cache (\d+)\/(\d+) · out (\d+)/;
 const CHANGE = /^change: (\d+)/;
 const WRITING = /^writing: (.*)$/;
+const SECTIONS = /^sections: (.*)$/;
 const URL_RE = /https?:\/\/[^\s<>"')]+/g;
 const MAX_FILES = 8;
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -97,12 +98,20 @@ export function createChanges({ root, cli = [process.execPath, join(root, 'tools
     set({ state: rec.status === 'empty' ? 'empty' : 'ready', reply: rec.reply, preview: rec.preview, cannot: rec.cannot, finished: now() });
   }
 
-  async function write(scope) {
-    set({ state: 'writing', writing: 'running', scope });
-    const q = await run(['stock', '--course', cur.course, '--adopted', '--scope', scope.join(',')], () => {}, 'stock');
-    if (q.code !== 0 || cur.writing === 'stopping') { set({ state: 'done', writing: 'stopped', finished: now() }); return; }
-    const w = await run(['worker', '--course', cur.course, '--scope', scope.join(','), '--port', '0', '--exit-on-quota', ...Object.entries(cur.efforts || {}).flatMap(([p, e]) => (e ? [`--${p}-effort`, e] : []))], tokenLine('writing'), 'worker');
-    set({ state: 'done', writing: w.code === 0 ? 'done' : 'stopped', finished: now() });
+  async function write(scope, sections) {
+    set({ state: 'writing', writing: 'running', scope, sections });
+    let ok = true;
+    for (const id of sections) {
+      const r = await run(['section', 'write', '--course', cur.course, '--section', id, '--vendor', cur.provider, ...(cur.model ? ['--model', cur.model] : []), ...(cur.effort ? ['--effort', cur.effort] : [])], tokenLine('writing'), 'section');
+      ok &&= r.code === 0;
+    }
+    if (scope.length) {
+      const q = await run(['stock', '--course', cur.course, '--adopted', '--scope', scope.join(',')], () => {}, 'stock');
+      if (q.code !== 0) { set({ state: 'done', writing: 'stopped', finished: now() }); return; }
+      const w = await run(['worker', '--course', cur.course, '--scope', scope.join(','), '--port', '0', '--exit-on-quota', ...Object.entries(cur.efforts || {}).flatMap(([p, e]) => (e ? [`--${p}-effort`, e] : []))], tokenLine('writing'), 'worker');
+      ok &&= w.code === 0;
+    }
+    set({ state: 'done', writing: ok ? 'done' : 'stopped', finished: now() });
   }
 
   return {
@@ -131,12 +140,12 @@ export function createChanges({ root, cli = [process.execPath, join(root, 'tools
       if (!cur || cur.course !== course || cur.state !== 'ready') return { error: 409, body: { code: 'not_ready', error: 'There is no change waiting to be applied.' } };
       set({ state: 'applying', applyStarted: now() });
       (async () => {
-        let scope = null;
-        const r = await run(['change', 'apply', '--course', course, '--id', String(cur.change)], (l) => { const m = WRITING.exec(l); if (m) scope = m[1].split(',').filter(Boolean); }, 'apply');
+        let scope = [], sections = [];
+        const r = await run(['change', 'apply', '--course', course, '--id', String(cur.change)], (l) => { const m = WRITING.exec(l); if (m) scope = m[1].split(',').filter(Boolean); const s = SECTIONS.exec(l); if (s) sections = s[1].split(',').filter(Boolean); }, 'apply');
         if (r.code !== 0) { set({ ...failure(cur.log?.slice(-3).join(' '), cur.log?.slice(-1)[0]?.replace(/^Error: /, '') || 'Couldn’t apply the change.'), finished: now() }); return; }
         set({ applied: now() });
-        log(`[change] ${course}: change ${cur.change} applied${scope?.length ? `, writing ${scope.length} new item(s)` : ''}`);
-        if (scope?.length) await write(scope);
+        log(`[change] ${course}: change ${cur.change} applied${scope.length + sections.length ? `, writing ${scope.length + sections.length} new item(s)` : ''}`);
+        if (scope.length || sections.length) await write(scope, sections);
         else set({ state: 'done', finished: now() });
       })().catch((e) => set({ state: 'failed', message: 'Couldn’t apply the change.', error: String(e.message || e).slice(0, 300) }));
       return { body: this.status() };
