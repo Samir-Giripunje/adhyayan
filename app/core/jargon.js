@@ -31,6 +31,14 @@ export const HIDDEN = [
   { id: 'internal', re: /quiz mode|micro topic|lock in prediction|\bhalfway\b|\bcontract\b/i },
   { id: 'symbols', re: /[≤≥]/ },
   { id: 'sourcing', re: /generated[- ]only|sourcing[ _-]gaps?|\bunsourced\b/i },
+  // Lamplight review (ux-review/v3): internal ids, the Lab's authoring stage names, and the tutor's plumbing.
+  // Concept ids (kc-…). Bare slugs are not matched: lesson ids echoed in a change preview and real words look the same.
+  { id: 'concept-id', re: /\bkc-[a-z0-9-]+/ },
+  { id: 'stage-name', re: /\b(WORKED|FADED|SCRATCH)\b|\b[Ff]aded\b/ },
+  { id: 'bridge', re: /\bbridges?\b/i },
+  { id: 'spaced-review', re: /spaced[- ]review/i },
+  { id: 'tutor-plumbing', re: /\bMOCKED\b|\bmocked\b|\(mock\)|schema-valid|topic-schema|\$defs|\bblock_bridge\b/ },
+  { id: 'npm', re: /\bnpm\b/ },
 ];
 
 export function jargonHits(text) {

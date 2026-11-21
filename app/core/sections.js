@@ -1,54 +1,5 @@
 import { rng, shuffle } from './util.js';
 
-export const SECTION_KINDS = ['question-bank', 'mock-exam', 'case-study', 'projects'];
-
-export const ARCHETYPE_SECTIONS = {
-  syllabus: [
-    { kind: 'question-bank', id: 'papers', title: 'Previous year questions and sample papers', blurb: 'Real exam-style papers. Take one as a timed test, or practise it question by question.' },
-    { kind: 'mock-exam', id: 'mocks', title: 'Timed mock exams', blurb: 'Full papers under exam time, mixed from across the course.' },
-  ],
-  interview: [
-    { kind: 'question-bank', id: 'asked', title: 'Asked in interviews', blurb: 'Questions candidates were asked before, grouped by round.' },
-    { kind: 'mock-exam', id: 'mock-interviews', title: 'Mock interviews', blurb: 'A timed round mixed from across the course.' },
-  ],
-  tool: [
-    { kind: 'projects', id: 'projects', title: 'Projects', blurb: 'Real tasks to build with what you learned.' },
-  ],
-  concept: [
-    { kind: 'mock-exam', id: 'mixed', title: 'Mixed practice', blurb: 'Questions mixed from across the course, so you practise choosing the idea.' },
-    { kind: 'case-study', id: 'cases', title: 'Case studies', blurb: 'Real situations to reason through with the whole course.' },
-  ],
-};
-ARCHETYPE_SECTIONS.field = ARCHETYPE_SECTIONS.concept;
-ARCHETYPE_SECTIONS['pattern-track'] = ARCHETYPE_SECTIONS.interview;
-
-const MOCK = { syllabus: { papers: 2, questions: 30, minutes: 45, pass_pct: 70 }, interview: { papers: 2, questions: 10, minutes: 30 }, concept: { papers: 1, questions: 15, minutes: 25 } };
-
-const TEMPLATE = Object.fromEntries(Object.values(ARCHETYPE_SECTIONS).flat().reverse().map((s) => [s.kind, s]));
-
-export function makeSection(kind, { course, title, created, origin = 'learner', banks = [] }) {
-  const family = course.goal.target === 'interview' ? ARCHETYPE_SECTIONS.interview : ARCHETYPE_SECTIONS.syllabus;
-  const t = family.find((x) => x.kind === kind) || TEMPLATE[kind];
-  const base = { schema: 'adhy.section/1', id: `${course.id}-${t.id}`, course: course.id, kind, title: (title || t.title).slice(0, 80), blurb: t.blurb, after: 'end', origin, created };
-  if (kind === 'question-bank') return { ...base, status: 'empty', sets: [], questions: [] };
-  if (kind === 'mock-exam') return { ...base, status: 'ready', mock: { ...MOCK[course.goal.target === 'interview' ? 'interview' : course.archetype === 'syllabus' ? 'syllabus' : 'concept'], from: [...banks.map((b) => `bank:${b}`), 'course'] } };
-  if (kind === 'case-study') return { ...base, status: 'writing', cases: [] };
-  return { ...base, status: 'writing', projects: [] };
-}
-
-export function defaultSections(course, { created }) {
-  const key = course.goal.target === 'interview' ? 'interview' : course.archetype;
-  const plan = ARCHETYPE_SECTIONS[key] || [];
-  const banks = plan.filter((s) => s.kind === 'question-bank').map((s) => `bank:${course.id}-${s.id}`);
-  return plan.map((s) => {
-    const base = { schema: 'adhy.section/1', id: `${course.id}-${s.id}`, course: course.id, kind: s.kind, title: s.title, blurb: s.blurb, after: 'end', origin: 'default', created };
-    if (s.kind === 'question-bank') return { ...base, status: 'empty', sets: [], questions: [] };
-    if (s.kind === 'mock-exam') return { ...base, status: 'ready', mock: { ...(MOCK[key === 'syllabus' ? 'syllabus' : key === 'interview' ? 'interview' : 'concept']), from: [...banks, 'course'] } };
-    if (s.kind === 'case-study') return { ...base, status: 'writing', cases: [] };
-    return { ...base, status: 'writing', projects: [] };
-  });
-}
-
 const words = (s) => String(s).toLowerCase().replace(/`[^`]*`/g, (m) => m.slice(1, -1)).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
 const bag = (q) => new Set([...words(q.stem_md), ...q.options.flatMap((o) => words(o.md))]);
 
@@ -108,7 +59,13 @@ export function bankStats(section) {
 
 export const paperMinutes = (n) => Math.max(5, Math.round(n * 1.5));
 
-export function mockPaper(section, n, { banks = {}, courseItems = [] } = {}) {
+export function inScope(scope, unitOf = () => null) {
+  const topics = new Set(scope?.topics || []), units = new Set(scope?.units || []);
+  if (!topics.size && !units.size) return () => true;
+  return (t) => topics.has(t) || units.has(unitOf(t));
+}
+
+export function mockPaper(section, n, { banks = {}, courseItems = [], unitOf } = {}) {
   const m = section.mock;
   const pool = [];
   for (const src of m.from) {
@@ -119,7 +76,8 @@ export function mockPaper(section, n, { banks = {}, courseItems = [] } = {}) {
     }
   }
   const seen = new Set();
-  const unique = pool.filter((it) => !seen.has(it.id) && seen.add(it.id));
+  const want = inScope(section.scope, unitOf);
+  const unique = pool.filter((it) => !seen.has(it.id) && seen.add(it.id) && (it.bank?.topics || [it.topic]).some(want));
   const picked = shuffle(unique, rng(`${section.id}:mock-${n}`)).slice(0, m.questions);
   return { id: `mock-${n}`, title: `Mock ${n}`, minutes: picked.length >= m.questions ? m.minutes : Math.max(5, Math.round((m.minutes * picked.length) / m.questions)), items: picked };
 }
@@ -149,17 +107,56 @@ export function topicQuestions(sections, topicId) {
   return out;
 }
 
+export const PAPER_EVENTS = new Set(['activity.paper', 'bank.paper']);
+export const ANSWER_EVENTS = new Set(['activity.answer', 'bank.answer']);
+export const activityOf = (e) => e.activity ?? e.section;
+
 export function lastAttempt(events, course, section, set) {
-  return [...events].reverse().find((e) => e.type === 'bank.paper' && e.course === course && e.section === section && e.set === set) || null;
+  return [...events].reverse().find((e) => PAPER_EVENTS.has(e.type) && e.course === course && activityOf(e) === section && e.set === set) || null;
+}
+
+export const attempted = (events, course, section, mode = null) => new Set(events.filter((e) => PAPER_EVENTS.has(e.type) && e.course === course && activityOf(e) === section && (!mode || e.mode === mode)).map((e) => e.set));
+
+export function marksOf(events, course, activity) {
+  const on = new Map();
+  for (const e of events) if (e.type === 'activity.mark' && e.course === course && e.activity === activity) on.set(`${e.part}|${e.check ?? ''}`, !!e.on);
+  return { has: (part, check = null) => on.get(`${part}|${check ?? ''}`) === true };
 }
 
 export function answeredBank(events) {
   const right = new Set();
   for (const e of events) {
-    if (e.type === 'bank.paper') for (const r of e.items || []) if (r.correct) right.add(r.item);
-    if (e.type === 'bank.answer' && e.correct) right.add(e.item);
+    if (PAPER_EVENTS.has(e.type)) for (const r of e.items || []) if (r.correct) right.add(r.item);
+    if (ANSWER_EVENTS.has(e.type) && e.correct) right.add(e.item);
   }
   return right;
+}
+
+export function poolFor(content, courseId) {
+  const course = content.courses.courses[courseId];
+  const placements = course.course.placements;
+  const topics = Object.keys(placements).filter((t) => content.courses.atlas.topics[t]?.status !== 'stub');
+  return { banks: banksOf(course.sections || []), courseItems: topics.flatMap((t) => content.courses.atlas.items[t] || []), unitOf: (t) => placements[t]?.unit || null };
+}
+
+export function lessonsWithoutPractice(content, courseId) {
+  const course = content.courses.courses[courseId].course;
+  const route = new Set(course.committed_route.topics);
+  return Object.keys(course.placements).filter((t) => route.has(t) && content.courses.atlas.topics[t] && content.courses.atlas.topics[t].status !== 'stub' && !(content.courses.atlas.items[t] || []).some((x) => x.use === 'set'));
+}
+
+export function anchorOf(after = 'end') {
+  if (!after || after === 'end') return { at: 'end', id: null };
+  const m = /^(topic|unit|stage):(.+)$/.exec(after);
+  return m ? { at: m[1], id: m[2] } : { at: 'stage', id: after };
+}
+export const anchorText = (a) => (a.at === 'end' ? 'end' : `${a.at}:${a.id}`);
+
+export function anchorKnown(a, course) {
+  if (a.at === 'end') return true;
+  if (a.at === 'topic') return !!course.placements[a.id];
+  if (a.at === 'unit') return course.stages.some((s) => s.units.includes(a.id));
+  return course.stages.some((s) => s.id === a.id);
 }
 
 export function placeSection(section, existing, { created, change }) {
@@ -168,3 +165,13 @@ export function placeSection(section, existing, { created, change }) {
   while (taken.has(id)) id = `${section.id}-${k++}`;
   return { ...section, id, created, ...(change ? { change } : {}) };
 }
+
+// "Skip for now": the latest activity.skip for this activity wins. Skipping is not failing; it only leaves Next.
+export function skippedOf(events, course, activity) {
+  let on = false;
+  for (const e of events) if (e.type === 'activity.skip' && e.course === course && e.activity === activity) on = !!e.on;
+  return on;
+}
+
+// The course-level switch for hands-on tasks (You → Settings). On unless the learner turned it off.
+export const handsOnOn = (settings, course) => settings?.handson?.[course] !== false;

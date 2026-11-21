@@ -1,5 +1,6 @@
 import { html, useState, useEffect, useRef, Md, cx, Icon, fmt, clamp } from './lib.js';
 import { evalOutputs, compileExpr } from './core/expr.js';
+import { Button } from './views/kit.js';
 
 function useReport(onState, vars, deps) {
   const first = useRef(true);
@@ -40,7 +41,7 @@ function Flow({ params = {}, onState }) {
       <button onClick=${() => go(i)} aria-current=${i === step ? 'step' : undefined}><span class="flow-n">${i + 1}</span><span>${s.label}</span></button>
       ${i < steps.length - 1 && html`<span class="flow-arrow" aria-hidden="true">→</span>`}</li>`)}</ol>
     <div class="flow-detail">${step >= 0 ? html`<${Md} src=${steps[step].detail_md || steps[step].label} />` : html`<p class="small muted">Press <b>Next</b> or click a step to walk the flow.</p>`}</div>
-    <div class="btn-row"><button class="btn sm" disabled=${step <= 0} onClick=${() => go(step - 1)}>Back</button><button class="btn sm primary" disabled=${step >= steps.length - 1} onClick=${() => go(step + 1)}>Next</button><span class="small muted">${seen.size}/${steps.length} visited</span></div>
+    <div class="btn-row"><${Button} size="sm" disabled=${step <= 0} onClick=${() => go(step - 1)}>Back</${Button}><${Button} variant="primary" size="sm" disabled=${step >= steps.length - 1} onClick=${() => go(step + 1)}>Next</${Button}><span class="small muted">${seen.size}/${steps.length} visited</span></div>
   </div>`;
 }
 
@@ -52,7 +53,7 @@ function TraceTable({ params = {}, onState }) {
     <div class="tbl-scroll"><table class="trace-tbl"><thead><tr>${(params.columns || []).map((c) => html`<th><${Md} src=${String(c)} inline /></th>`)}</tr></thead>
       <tbody>${rows.map((r, i) => html`<tr class=${cx(i < revealed ? 'shown' : 'hidden', i === revealed - 1 && 'latest')}>${r.map((c) => html`<td>${i < revealed ? html`<${Md} src=${String(c)} inline />` : '·'}</td>`)}</tr>`)}</tbody></table></div>
     ${params.caption && html`<p class="small muted"><${Md} src=${params.caption} inline /></p>`}
-    <div class="btn-row"><button class="btn sm primary" disabled=${revealed >= rows.length} onClick=${() => { touch(); setRevealed(revealed + 1); }}>Next row</button><button class="btn sm ghost" disabled=${!revealed} onClick=${() => { touch(); setRevealed(0); }}>Reset</button><span class="small muted">${revealed}/${rows.length} rows</span></div>
+    <div class="btn-row"><${Button} variant="primary" size="sm" disabled=${revealed >= rows.length} onClick=${() => { touch(); setRevealed(revealed + 1); }}>Next row</${Button}><${Button} variant="ghost" size="sm" disabled=${!revealed} onClick=${() => { touch(); setRevealed(0); }}>Reset</${Button}><span class="small muted">${revealed}/${rows.length} rows</span></div>
   </div>`;
 }
 
@@ -153,7 +154,7 @@ function Timeline({ params = {}, onState }) {
   const [step, setStep] = useState(-1);
   const touch = useReport(onState, { step }, [step]);
   return html`<div class="gv gv-timeline"><ol class="tl">${events.map((ev, i) => html`<li class=${cx(i <= step && 'shown', i === step && 'on')}><span class="tl-dot"></span><div><b>${ev.label}</b>${i <= step && ev.md && html`<${Md} src=${ev.md} />`}</div></li>`)}</ol>
-    <div class="btn-row"><button class="btn sm" disabled=${step < 0} onClick=${() => { touch(); setStep(step - 1); }}>Back</button><button class="btn sm primary" disabled=${step >= events.length - 1} onClick=${() => { touch(); setStep(step + 1); }}>Next</button><span class="small muted">${step + 1}/${events.length}</span></div></div>`;
+    <div class="btn-row"><${Button} size="sm" disabled=${step < 0} onClick=${() => { touch(); setStep(step - 1); }}>Back</${Button}><${Button} variant="primary" size="sm" disabled=${step >= events.length - 1} onClick=${() => { touch(); setStep(step + 1); }}>Next</${Button}><span class="small muted">${step + 1}/${events.length}</span></div></div>`;
 }
 
 export const GENERIC = {

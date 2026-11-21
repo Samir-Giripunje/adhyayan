@@ -16,7 +16,8 @@ export function budgetOf(course, override = {}) {
   };
 }
 
-export function planModel({ course, units = {}, topics, budget = {}, sealed = {} }) {
+// practice: the course's hands-on profile (app/core/tryit-plan.js); 'none' means no unit Lab is offered. null: not known.
+export function planModel({ course, units = {}, topics, budget = {}, sealed = {}, practice = null }) {
   const route = new Set(course.committed_route.topics);
   const placed = Object.entries(course.placements).sort((a, b) => a[1].order - b[1].order);
   const order = placed.map(([id]) => id);
@@ -42,7 +43,7 @@ export function planModel({ course, units = {}, topics, budget = {}, sealed = {}
   return {
     id: course.id, title: course.title, archetype: course.archetype, setShare: SET_SHARE[course.archetype] || 0.25, small: !!course.cadence.small_course,
     target: course.goal.target, cadence: course.cadence, order, route, info, units: U, unitOrder, stages, budget: budgetOf(course, budget),
-    recallK: course.cadence.recall_thresholds || RECALL_K, recallRepeat: course.cadence.recall_repeat || 30,
+    recallK: course.cadence.recall_thresholds || RECALL_K, recallRepeat: course.cadence.recall_repeat || 30, practice,
   };
 }
 

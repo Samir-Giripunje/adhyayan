@@ -245,3 +245,51 @@ Doubts serve three jobs: they ground the live AI tutor (it sees them as context)
 - [ ] Every interview question has a `missed:` follow-up
 - [ ] Every case study has exactly one `best` option and at least one `trap`
 - [ ] Every factual number has a verified source; composite scenarios are flagged `archetype`
+
+---
+
+## 12. Course activities: what agents may change at runtime, and what is code
+
+A course path is lessons, unit tests and **activities**: a question bank, timed mocks, case studies, projects, a build task, anything else that sits between or after lessons. An activity is one file, `courses/<c>/sections/<id>.json` (listed in `courses/index.json` under `sections`), of a **kind** registered in `app/kinds/`. Its `after` anchor says where it sits: `"end"`, `"topic:<lesson id>"`, `"unit:<unit id>"` or `"stage:<part id>"` (a bare id is a part, the original form). An anchor that falls off the path (a skipped lesson, an empty unit) moves to the nearest place still on it, never out of sight.
+
+**The boundary.**
+- **At runtime, agents create, move, remove and revise *instances* of registered kinds.** The "Change this course" plan (`adhy-change`: `add_activity`, `remove_activity`, `move_activity`, `revise_lesson`) and the sections writer (`adhy-sections`: `extract`, `projects`, `cases`, `build`) only ever return data. Deterministic code (`app/core/change.js`, `tools/change.mjs`, `tools/sections.mjs`, `tools/referee.mjs`) validates it, previews it in plain words, and writes files only after the learner presses Apply. A lesson revision goes through the author's revise mode and the same gates as any other lesson job.
+- **A new kind is always a code change through the registry**, reviewed like any other code. No model output can add a kind, a schema, a renderer or a done rule.
+- An activity never counts as proof of learning. Each kind has an `evidence` hook that returns nothing; changing that is a deliberate engine change (evidence, grading and review scheduling, then the sim gate).
+
+**How to add a kind** (it should touch only these; if it needs more, extend the registry first):
+1. `app/kinds/<kind>.js`, default-exporting every part `kindIssues()` checks: `id`, `noun` and `label` (plain words), `schema` (`properties`, `then` (what is required when `kind` is this), `defs`), `template` (`id`, `title`, `blurb`), `archetypes` (default instances by course archetype, or `{}`), `make` (the fields of a new instance, including `status`), `writer` (`{ mode, schema, apply }` for the `adhy-sections` writer, or `null`), `preview` (the tail of the plain-words preview line), `ready`, `done` and `minutes` (from the activity and the learner's events: `activity.paper`, `activity.answer`, `activity.mark`), `evidence` (`() => []`) and `view(ui)` (the renderer, built from the `html` and helpers the views pass in; no imports from `app/lib.js` or the store).
+2. Add it to `KIND_LIST` in `app/kinds/index.js`. The section schema's kind enum and per-kind blocks, the plan schema's `kind` enum, archetype defaults, the writer modes and the path renderer all follow from it.
+3. One paragraph in `desk/.agents/skills/adhy-sections/SKILL.md`: a row in the kinds table and, if it has a writer, a `## Mode \`<mode>\`` section with its output shape and guideline.
+4. Tests: `tests/core/kinds.test.js` checks every registered kind is complete and its writer mode is documented; add a test that makes an instance, validates it, renders its preview line and walks its done rule.
+
+### 12.1 The `try-it` kind: short hands-on tasks, and how lessons are chosen for them
+
+A **try-it** (`app/kinds/try-it.js`) is one short task right after a lesson (`after: "topic:<id>"`) that practises that lesson and up to 2 lessons before it in the unit (`brief.topics`, 2+ ideas in `brief.kcs` where it can), in 10–25 minutes. Every try-it can be skipped ("Skip for now": an `activity.skip` event; it leaves Next, shows as skipped on the path and opens any time; skipping is not failing). Three formats (`tryit.format`):
+
+| format | holds | done when | counts as proof? |
+|---|---|---|---|
+| `code` | a `topic-schema.json` `exercise` (starter, reference solution, tests with hidden ones, hints), run in the Lab's Workspace | its tests all pass on Submit (`exercise_submit`) | through the existing rules only: each Submit also emits the Lab's `graded` event (`ctx: "lab"`, one per lesson covered), so code practice is recorded exactly as for a Lab code item |
+| `written` | a question, a model answer, a rubric of 3–5 points | submitted (`activity.submit`) and checked (`activity.check`) | never |
+| `design` | a scenario, constraints, 1–3 numbers to estimate, an outline model answer, a rubric of 3–6 points | submitted and checked | never |
+
+**Checking a written or design answer.** With the tutor connected, the bridge's `POST /judge` asks the learner's chosen provider, model and effort for one verdict per rubric point (`pass`, `revise` or `uncertain`), each with a quote from the answer, plus one line of feedback. Code (`checkVerdicts` in `app/core/tryit.js`) keeps a verdict only if its quote occurs verbatim in the answer (whitespace and curly quotes aside); otherwise, or for a `pass` without a quote, it becomes `uncertain`. The screen labels it "AI feedback · <provider> <model>". Like a doubt, `/judge` is refused while a test or check is open. Offline, out of quota or on any error, the learner checks themselves: the model answer and the rubric as a checklist (`by: "self"`). "Revise and check again" starts a new round; every round stays in the events. No score, no negative marking, no MOCK label.
+
+**Switching them off.** You → Settings → "Hands-on tasks" per course (`settings.handson[course] = false`): try-its leave Next and fold on the path. "No hands-on" in "Change this course" removes them with `remove_activity`; a removed try-it is never planned again. "Add a design question after X" is `add_activity` with `kind: "try-it"`, `format: "design"`, `anchor: "topic:X"`.
+
+**In Next**, a try-it comes up once its lesson's practice is done (the lesson is done, a practice set on it was submitted, or the lesson has no practice questions), before the next lesson, never inside a test.
+
+**Choosing lessons** (`app/core/tryit-plan.js`, pure and deterministic). Input: the course model and a fit tag per lesson, `practice_fit: none | code | written | design` with a one-line reason. Fit tags come from the architect's stage pass for new courses (`practice_fit`, `practice_fit_why`), from `adhy tryit plan --fits <file>` for existing ones (judged), else a guess from the lesson's mode, marked `guess`.
+- **Course profile** (`none | code | design | mixed`, with its reason, saved in `courses/<c>/practice.json`): an exam syllabus is `none` unless the learner asks (`--profile`); otherwise it follows the fits. A `none` course also stops being offered its unit Lab (the planner's `hands-on` step); the Lab page itself stays.
+- **Budget:** about one task per 3 lessons on the path: per unit `round(lessons / 3)`, at least 1 when any lesson fits, at most 3; never on two lessons in a row; each task sits at the end of its share of the unit and covers back to the previous task (at most 3 lessons), so the unit's ideas are all touched when the spacing allows; formats rotate within a unit where fits allow (code goes last in a unit that already has a Lab); all tasks take at most 15% of the course's lesson and practice minutes (dropping extra tasks from the fullest unit first, then shortening, then dropping from the end). Written or learner-added tasks stay as they are and count.
+- **Output:** the planned try-its, `status: "writing"`, `origin: "default"`. When a lesson is generated ("Generate"), its planned try-it is written in the same run (`bridge/lessons.mjs`) by the `adhy-sections` mode `tryit`.
+
+**Gates before a try-it is saved** (`tools/tryit.mjs`, inside the writer's retry loop and in `adhy tryit check`): its schema; 10–25 minutes; its ideas belong to its lessons; for code, the reference solution passes every test in `python3` and the starter parses and fails at least one; for written and design, 3–5 or 3–6 rubric points, no two the same, and the model answer addresses every point (each point's key words appear in it).
+
+```bash
+node tools/adhy.mjs tryit fits  --course <id> > fits.json     # every lesson on the path with its tag, title, mode and ideas; edit fit/why
+node tools/adhy.mjs tryit plan  --course <id> --fits fits.json --dry-run   # print the plan and its rule checks
+node tools/adhy.mjs tryit plan  --course <id> --fits fits.json            # write practice.json and the planned try-its
+node tools/adhy.mjs section write --course <id> --section <id>-tryit-<lesson>   # write one (or Generate in the app)
+node tools/adhy.mjs tryit check --course <id>                  # re-run every gate on the written ones
+```

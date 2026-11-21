@@ -1,0 +1,11 @@
+{
+  "schema": "adhy.practice/1",
+  "course": "python-decorators",
+  "profile": "lots",
+  "why": "",
+  "by": "auto",
+  "fits": { "pd-closures": { "fit": "essay", "why": "x", "by": "judged" } },
+  "tasks": [{ "id": "x", "topic": "pd-closures", "format": "written", "topics": [], "minutes": 40, "written": false }],
+  "minutes": { "course": 1, "cap": 0, "used": 0 },
+  "updated": "2026-11-20"
+}

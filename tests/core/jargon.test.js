@@ -12,8 +12,19 @@ test('every hide-list term from the old screens is caught', () => {
   for (const s of old) assert.ok(jargonHits(s).length > 0, s);
 });
 
+test('the learner-visible jargon from the Lamplight review is caught', () => {
+  const old = [
+    'Find and fix the bug kc-decorators-run-at-definition', 'kc-dot-cosine', 'WORKED', 'FADED', 'SCRATCH', 'Faded', 'Your bridge', 'View bridge',
+    'Doubts that a bridge resolves become spaced-review items.', 'Tutor: Claude · offline (mock)', 'MOCKED RESPONSE', 'mocked tutor',
+    'validate → topic-schema.json#/$defs/block_bridge', 'Insert a schema-valid explanation block', 'Start the app with npm start to write new lessons.',
+  ];
+  for (const s of old) assert.ok(jargonHits(s).length > 0, s);
+});
+
 test('the plain words the design allows pass', () => {
-  for (const s of ['About 7 weeks at 1 h/day', 'Topic 6 of 29', 'Next: Lesson 6 · HTTP requests · 10 min', '+20 XP', '🔥 4 · 320 XP', 'Practice · 5 problems', 'Quick check', 'Unit 1 complete', 'Retry missed', 'Save and leave', 'Flag question', 'Basics → Core → Advanced → Interview', 'Use at work', 'Mixed practice · The request path', 'Fix-up · DNS', 'You must answer every question', 'Client-server and three-tier architecture']) {
+  for (const s of ['About 7 weeks at 1 h/day', 'Topic 6 of 29', 'Next: Lesson 6 · HTTP requests · 10 min', '+20 XP', '🔥 4 · 320 XP', 'Practice · 5 problems', 'Quick check', 'Unit 1 complete', 'Retry missed', 'Save and leave', 'Flag question', 'Basics → Core → Advanced → Interview', 'Use at work', 'Mixed practice · The request path', 'Fix-up · DNS', 'You must answer every question', 'Client-server and three-tier architecture',
+    'Worked example', 'Read and change', 'Fill the blanks', 'Write it yourself', 'Offline example answer', 'Tutor: Claude · not running', 'Start the Adhyayan app on your computer to write new lessons.',
+    'A step-by-step course', 'Try it · code', 'Unit test', 'Mock interview', 'Add this explanation to my lesson', 'Step 3 of 7', '⋯ Course tools', '28 h', 'Not yet']) {
     assert.deepEqual(jargonHits(s), [], s);
   }
 });

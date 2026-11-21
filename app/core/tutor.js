@@ -145,11 +145,11 @@ export function tutorStatus({ bridge, health, settings, t = 0 }) {
   const switchTo = usable(health, other, t) ? other : null;
   const base = { provider, product: P.product, model, effort, modelLabel: label, live: false, switchTo, resetsAt: null };
   const named = `Tutor: ${P.label}${label ? ` · ${label}` : ''}`;
-  if (!bridge || !health) return { ...base, switchTo: null, state: 'offline', chip: `${named} · offline (mock)`, reason: 'The tutor isn’t running, so answers are mocked. Start the app with `npm start` to use your own subscription.' };
+  if (!bridge || !health) return { ...base, switchTo: null, state: 'offline', chip: `${named} · not running`, reason: 'The tutor isn’t running, so you get example answers from the lesson’s own notes. Start the Adhyayan app on your computer for live answers from your own subscription.' };
   const h = health.providers?.[provider];
-  if (!h?.connected) return { ...base, state: 'not-connected', chip: `${P.label} not connected — ${P.hint}`, reason: `${P.label} isn’t connected${h?.reason && h.reason !== 'not logged in' ? ` (${h.reason})` : ''}, so answers are mocked. ${P.connect}` };
+  if (!h?.connected) return { ...base, state: 'not-connected', chip: `${P.label} not connected — ${P.hint}`, reason: `${P.label} isn’t connected${h?.reason && h.reason !== 'not logged in' ? ` (${h.reason})` : ''}, so you get example answers from the lesson’s notes. ${P.connect}` };
   const until = quotaUntil(health, provider, t);
-  if (until) return { ...base, state: 'quota', resetsAt: until, chip: `${named} · limit reached`, reason: `You’ve reached your ${P.label} usage limit, so answers are mocked until it resets.` };
+  if (until) return { ...base, state: 'quota', resetsAt: until, chip: `${named} · limit reached`, reason: `You’ve reached your ${P.label} usage limit, so you get example answers from the lesson’s notes until it resets.` };
   return { ...base, switchTo: null, state: 'live', live: true, chip: `${named} · live`, reason: null };
 }
 

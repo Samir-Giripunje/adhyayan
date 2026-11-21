@@ -1,6 +1,8 @@
 import { html, useState, useEffect, Md, cx, Icon, fmt } from '../lib.js';
 import { grade, initialOrder } from '../core/grade.js';
 import { emit, useStore } from '../store.js';
+import { Button, IconButton, Chip, Input, Textarea, EmptyState } from './kit.js';
+import { cheerDiya } from './tutor.js';
 
 const DIFF = ['', 'Recall', 'Apply', 'Analyse', 'Challenge'];
 export function Diff({ n }) {
@@ -15,6 +17,8 @@ export function Question({ q, ctx = 'lesson', topic, layer, mode = 'instant', va
   const [confidence, setConfidence] = useState(null);
   const [showSol, setShowSol] = useState(false);
   const [hint, setHint] = useState(false);
+  // fresh: answered just now (not a past answer shown again), so the right option's tick draws in and a miss nudges
+  const [fresh, setFresh] = useState(false);
   const cur = mode === 'sheet' ? (value ?? (q.kind === 'multi' ? [] : q.kind === 'order' ? initialOrder(q) : '')) : choice;
   const setChoice = (v) => { if (mode === 'sheet') onChange?.(v); else setChoiceLocal(v); };
   const res = mode === 'sheet' ? (graded ? grade(q, cur) || { correct: false, label: '(blank)' } : null) : result;
@@ -25,15 +29,17 @@ export function Question({ q, ctx = 'lesson', topic, layer, mode = 'instant', va
     const r = grade(q, cur);
     if (!r) return;
     setResult(r);
+    setFresh(true);
+    if (r.correct && ctx === 'lesson') cheerDiya();
     emit('answer', { qid: q.id, kind: q.kind, ctx, correct: r.correct, choice: cur, confidence, kcs: q.kcs, misconception: r.misconception, topic, layer, difficulty: q.difficulty, hinted: hint, choiceLabel: r.label });
     onResult?.(r);
   };
-  const retry = () => { setResult(null); setShowSol(false); setConfidence(null); if (q.kind === 'order') setChoiceLocal(initialOrder(q)); else setChoiceLocal(q.kind === 'multi' ? [] : ''); };
+  const retry = () => { setFresh(false); setResult(null); setShowSol(false); setConfidence(null); if (q.kind === 'order') setChoiceLocal(initialOrder(q)); else setChoiceLocal(q.kind === 'multi' ? [] : ''); };
 
   const isPredict = ctx === 'predict';
-  return html`<div class=${cx('q', `q-${q.kind}`, compact && 'compact', res && (res.correct ? 'is-right' : isPredict ? 'is-predicted' : 'is-wrong'))} data-qid=${q.id}>
+  return html`<div class=${cx('q', `q-${q.kind}`, compact && 'compact', res && (res.correct ? 'is-right' : isPredict ? 'is-predicted' : 'is-wrong'), fresh && res && 'is-fresh')} data-qid=${q.id}>
     <div class="q-head">
-      <span class="q-kind">${isPredict ? html`<${Icon} name="eye" /> Guess first (optional)` : ctx === 'bridge' ? html`<${Icon} name="bridge" /> Does the bridge hold?` : mode === 'sheet' ? null : html`<${Icon} name="target" /> Check`}</span>
+      <span class="q-kind">${isPredict ? html`<${Icon} name="eye" /> Guess first (optional)` : ctx === 'bridge' ? html`<${Icon} name="check" /> Did that clear it up?` : mode === 'sheet' ? null : html`<${Icon} name="target" /> Check`}</span>
       ${!isPredict && html`<${Diff} n=${q.difficulty} />`}
       ${extra}
     </div>
@@ -46,31 +52,31 @@ export function Question({ q, ctx = 'lesson', topic, layer, mode = 'instant', va
         const showWhy = res && (chosen || o.correct || isPredict || graded);
         return html`<div class=${cx('opt', st, chosen && 'picked')}>
           <button class="opt-btn" disabled=${locked} aria-pressed=${chosen} onClick=${() => setChoice(q.kind === 'mcq' ? o.id : chosen ? cur.filter((x) => x !== o.id) : [...(cur || []), o.id])}>
-            <span class="opt-mark">${q.kind === 'mcq' ? o.id.toUpperCase() : html`<${Icon} name=${chosen ? 'check' : 'dot'} size=${12} />`}</span><${Md} src=${o.md} inline />
+            <span class="opt-mark">${res && o.correct ? html`<${Tick} /><span class="sr-only">${q.kind === 'mcq' ? o.id.toUpperCase() : ''} right answer</span>` : q.kind === 'mcq' ? o.id.toUpperCase() : html`<${Icon} name=${chosen ? 'check' : 'dot'} size=${12} />`}</span><${Md} src=${o.md} inline />
           </button>
           ${showWhy && html`<div class="opt-why"><${Md} src=${o.why_md} /></div>`}
         </div>`;
       })}
     </div>` : null}
     ${q.kind === 'numeric' && html`<div class="num-row">
-      <input class="num-in" inputmode="decimal" placeholder="your answer" value=${cur} disabled=${locked} onInput=${(e) => setChoice(e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && mode === 'instant' && submit()} aria-label="numeric answer" />
+      <${Input} class="num-in" inputmode="decimal" placeholder="your answer" value=${cur} disabled=${locked} onInput=${(e) => setChoice(e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && mode === 'instant' && submit()} aria-label="numeric answer" />
       ${q.answer.unit && html`<span class="unit">${q.answer.unit}</span>`}
       ${res && html`<span class="num-key">answer: <b>${q.answer.value}</b>${q.answer.unit ? ` ${q.answer.unit}` : ''} (±${q.answer.tolerance})</span>`}
     </div>`}
     ${q.kind === 'order' && html`<ol class="order-list">${(cur || []).map((id, i) => { const o = q.options.find((x) => x.id === id); const ok = res && q.answer.sequence[i] === id; return html`<li class=${cx(res && (ok ? 'right' : 'wrong'))}>
       <span class="ord-n">${i + 1}</span><${Md} src=${o.md} inline />
-      ${!locked && html`<span class="ord-btns"><button class="icon-btn" aria-label="move up" disabled=${i === 0} onClick=${() => { const a = cur.slice(); [a[i - 1], a[i]] = [a[i], a[i - 1]]; setChoice(a); }}>↑</button><button class="icon-btn" aria-label="move down" disabled=${i === cur.length - 1} onClick=${() => { const a = cur.slice(); [a[i + 1], a[i]] = [a[i], a[i + 1]]; setChoice(a); }}>↓</button></span>`}
+      ${!locked && html`<span class="ord-btns"><${IconButton} icon="up" label="move up" disabled=${i === 0} onClick=${() => { const a = cur.slice(); [a[i - 1], a[i]] = [a[i], a[i - 1]]; setChoice(a); }} /><${IconButton} icon="down" label="move down" disabled=${i === cur.length - 1} onClick=${() => { const a = cur.slice(); [a[i + 1], a[i]] = [a[i], a[i + 1]]; setChoice(a); }} /></span>`}
       ${res && html`<div class="opt-why"><${Md} src=${o.why_md} /></div>`}
     </li>`; })}</ol>`}
-    ${q.kind === 'short' && html`<textarea class="short-in" rows="4" disabled=${locked} placeholder="Answer in your own words…" value=${cur} onInput=${(e) => setChoice(e.target.value)}></textarea>`}
+    ${q.kind === 'short' && html`<${Textarea} class="short-in" rows="4" disabled=${locked} aria-label="Your answer" placeholder="Answer in your own words…" value=${cur} onInput=${(e) => setChoice(e.target.value)} />`}
 
     ${!res && mode === 'instant' && html`<div class="q-actions">
-      ${!isPredict && ctx !== 'bridge' && html`<div class="conf" role="radiogroup" aria-label="confidence">
-        <span>How sure?</span>${[['sure', 'Sure'], ['think', 'Think so'], ['guess', 'Guessing']].map(([k, l]) => html`<button class=${cx('chip', confidence === k && 'on')} onClick=${() => setConfidence(confidence === k ? null : k)}>${l}</button>`)}
+      ${!isPredict && ctx !== 'bridge' && html`<div class="conf" role="group" aria-label="confidence">
+        <span>How sure?</span>${[['sure', 'Sure'], ['think', 'Think so'], ['guess', 'Guessing']].map(([k, l]) => html`<${Chip} on=${confidence === k} onClick=${() => setConfidence(confidence === k ? null : k)}>${l}</${Chip}>`)}
       </div>`}
       <span class="grow"></span>
-      ${q.hint_md && !hint && html`<button class="btn ghost sm" onClick=${() => setHint(true)}>Hint</button>`}
-      <button class="btn sm" disabled=${grade(q, cur) == null} onClick=${submit}>${isPredict ? 'Check my guess' : 'Check'}</button>
+      ${q.hint_md && !hint && html`<${Button} variant="ghost" size="sm" onClick=${() => setHint(true)}>Hint</${Button}>`}
+      <${Button} size="sm" disabled=${grade(q, cur) == null} onClick=${submit}>${isPredict ? 'Check my guess' : 'Check'}</${Button}>
     </div>`}
     ${hint && !res && html`<div class="hint"><${Icon} name="spark" /> <${Md} src=${q.hint_md} inline /></div>`}
 
@@ -80,9 +86,9 @@ export function Question({ q, ctx = 'lesson', topic, layer, mode = 'instant', va
       ${!res.correct && !res.commonWrong && q.answer?.wrong_md && html`<${Md} src=${q.answer.wrong_md} />`}
       ${res.rubric && html`<ul class="rubric">${res.rubric.results.map((r) => html`<li class=${r.covered ? 'ok' : 'miss'}><${Icon} name=${r.covered ? 'check' : 'x'} size=${13} /> ${r.point}${r.quote && html` <q>${r.quote}</q>`}</li>`)}</ul>`}
       <div class="verdict-actions">
-        ${q.solution_md && html`<button class="btn ghost sm" onClick=${() => setShowSol(!showSol)}>${showSol ? 'Hide' : 'Show'} worked solution</button>`}
-        ${mode === 'instant' && !res.correct && !isPredict && html`<button class="btn sm" onClick=${retry}>Try again</button>`}
-        ${mode === 'instant' && res.correct && ctx === 'lesson' && html`<button class="btn ghost sm" onClick=${retry}>Re-attempt</button>`}
+        ${q.solution_md && html`<${Button} variant="ghost" size="sm" onClick=${() => setShowSol(!showSol)}>${showSol ? 'Hide' : 'Show'} worked solution</${Button}>`}
+        ${mode === 'instant' && !res.correct && !isPredict && html`<${Button} size="sm" onClick=${retry}>Try again</${Button}>`}
+        ${mode === 'instant' && res.correct && ctx === 'lesson' && html`<${Button} variant="ghost" size="sm" onClick=${retry}>Re-attempt</${Button}>`}
       </div>
       ${showSol && html`<div class="solution"><${Md} src=${q.solution_md} /></div>`}
     </div>`}
@@ -106,22 +112,15 @@ export function Health({ r, label }) {
   return html`<span class=${`health h-${tier}`} title=${r == null ? 'not studied yet' : `recall ≈ ${Math.round(r * 100)}%`}><i></i>${label ?? (r == null ? 'new' : tier)}</span>`;
 }
 
-export function Modal({ title, onClose, children, wide }) {
-  useEffect(() => {
-    const k = (e) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
-  }, []);
-  return html`<div class="modal-back" onClick=${(e) => e.target === e.currentTarget && onClose()}>
-    <div class=${cx('modal', wide && 'wide')} role="dialog" aria-modal="true" aria-label=${title}>
-      <div class="modal-head"><h3>${title}</h3><button class="icon-btn" aria-label="close" onClick=${onClose}><${Icon} name="close" /></button></div>
-      <div class="modal-body">${children}</div>
-    </div>
-  </div>`;
-}
+// The Modal is the kit's Overlay (app/views/kit.js): focus trap, Escape, focus return, scroll lock and motion.
+export { Modal } from './kit.js';
 
-export function Empty({ icon = 'spark', title, children }) {
-  return html`<div class="empty"><${Icon} name=${icon} size=${28} /><h4>${title}</h4><div>${children}</div></div>`;
+// The tick that draws in on the right option (CSS: .tick-draw in components.css).
+export const Tick = () => html`<svg class="tick-draw" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>`;
+
+// Nothing here yet: the kit's EmptyState (Diya, a title, the words, an action).
+export function Empty({ icon = 'spark', title, children, action }) {
+  return html`<${EmptyState} icon=${icon} title=${title} action=${action}>${children}</${EmptyState}>`;
 }
 
 export const pct = (x) => `${Math.round((x || 0) * 100)}%`;

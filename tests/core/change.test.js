@@ -1,18 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, cpSync, symlinkSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, cpSync, symlinkSync, readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { CODE, fakeEnv } from './desk-fixture.js';
 import { planModel } from '../../app/core/model.js';
-import { foldEvidence, evidenceState } from '../../app/core/evidence.js';
+import { foldEvidence, evidenceState, emptyEvidence } from '../../app/core/evidence.js';
 import { makeWalker } from '../../app/core/walk.js';
 import { withDepth } from '../../app/core/diffs.js';
 import { lint, blocking } from '../../app/core/lint.js';
 import { jargonHits } from '../../app/core/jargon.js';
-import { digest, planChange, applyChange, previewOf, weeksLine } from '../../app/core/change.js';
+import { digest, planChange, applyChange, previewOf, weeksLine, attachPapers } from '../../app/core/change.js';
+import { sdSections } from './section-fixtures.js';
+import { statusOf } from '../../app/kinds/index.js';
+import { coursePath } from '../../app/core/next.js';
 import { createChanges, linksIn } from '../../bridge/change.mjs';
 
 const run = promisify(execFile);
@@ -49,7 +52,7 @@ function picks(root) {
   return { course, route, off, anchor, skip: route[30], moving, behind, unsafe, unsafeBehind: route[route.indexOf(unsafe) + 1] };
 }
 
-const op = (o) => ({ topic: null, after: null, title: null, date: null, size: null, kind: null, kcs: [], introduces: [], uses: [], ideas: [], why: 'You asked for it.', ...o });
+const op = (o) => ({ topic: null, after: null, title: null, date: null, size: null, kind: null, format: null, kcs: [], introduces: [], uses: [], ideas: [], activity: null, anchor: null, scope: [], instruction: null, why: 'You asked for it.', ...o });
 
 function script(root, p) {
   const file = join(root, 'plan-script.json');
@@ -228,4 +231,171 @@ test('change bridge: one change at a time, preview then Apply, Cancel drops it, 
     assert.ok(changes.status(SD).scope?.length === 1, 'the new lesson is queued for writing');
     assert.ok(lines.some((l) => /change 2 applied, writing 1/.test(l)));
   } finally { await changes.close(); }
+});
+
+function withActivities(root) {
+  const S = sdSections();
+  const dir = join(root, 'courses', SD, 'sections');
+  mkdirSync(dir, { recursive: true });
+  for (const s of [S.bank, S.mocks, S.cases]) writeFileSync(join(dir, `${s.id}.json`), JSON.stringify(s));
+  writeFileSync(join(root, 'courses', 'index.json'), JSON.stringify({ courses: [SD], sections: { [SD]: [S.bank.id, S.mocks.id, S.cases.id] } }));
+  return S;
+}
+
+function activityScript(root, b, extra = []) {
+  const route = b.course.committed_route.topics;
+  const x = route[1], r0 = route[0];
+  const unit = b.course.placements[route[3]].unit;
+  const stage = b.course.stages[1];
+  const stub = Object.keys(b.course.placements).find((t) => b.topics[t].status === 'stub');
+  const file = join(root, 'activity-script.json');
+  writeFileSync(file, JSON.stringify({
+    plan: { reply: 'I’ll add a build task and a unit check, drop the case studies, move the mocks and give that lesson more examples.', cannot: [], ops: [
+      op({ op: 'add_activity', kind: 'build-task', anchor: `topic:${x}`, title: 'Build a tiny name lookup', why: 'You want to try it yourself right after.' }),
+      op({ op: 'add_activity', kind: 'mock-exam', anchor: `unit:${unit}`, scope: [unit, 'not-a-thing'], title: 'Unit check', why: 'A test on just this unit.' }),
+      op({ op: 'remove_activity', activity: `${SD}-cases`, why: 'You don’t want case studies.' }),
+      op({ op: 'move_activity', activity: `${SD}-mock-interviews`, anchor: `stage:${stage.id}`, why: 'Mocks earlier.' }),
+      op({ op: 'revise_lesson', topic: r0, instruction: 'Add two more worked examples.', why: 'You asked for more examples.' }),
+      op({ op: 'add_activity', kind: 'build-task', anchor: 'topic:sd-nope', title: 'Lost', why: 'x' }),
+      op({ op: 'remove_activity', activity: 'sd-nothing', why: 'x' }),
+      op({ op: 'revise_lesson', topic: stub, instruction: 'simpler', why: 'x' }),
+      ...extra,
+    ] },
+    build: { task: { brief_md: 'Write a tiny function that turns a name into an address from a table, and caches what it found.', steps: ['Make a table of three names', 'Look one up', 'Look it up again'], done_when: ['The second lookup does not read the table', 'An unknown name says so'], topics: [x, 'sd-not-real'], minutes: 25 } },
+  }));
+  return { file, x, r0, unit, stage, stub };
+}
+
+test('activity ops: add (a build task between two lessons, a mock scoped to one unit), remove, move and revise a lesson: plan → dry-run → preview → apply', async () => {
+  const root = sdRoot();
+  const S = withActivities(root);
+  const b0 = bundleOf(root);
+  const sc = activityScript(root, b0);
+  const env = { FAKE_ARCHITECT: sc.file };
+  const req = join(root, 'req.json');
+  writeFileSync(req, JSON.stringify({ text: 'after the second lesson add a build task; a test on that unit; no case studies; mocks earlier; more examples in lesson one', files: [], links: [] }));
+  const before = readFileSync(join(root, 'courses', SD, 'course.json'), 'utf8');
+  await adhy(root, ['change', 'propose', '--course', SD, '--request', req], env);
+  const rec = rj(join(root, 'courses', SD, 'changes', '1.json'));
+  assert.equal(rec.status, 'proposed');
+  assert.deepEqual(rec.diff.changes.map((c) => c.op), ['add_section', 'add_section', 'remove_section', 'move_section', 'revise'], 'activity ops survive the dry run');
+  const t = (id) => b0.topics[id].title;
+  const unitTitle = b0.units[sc.unit].title;
+  assert.deepEqual(rec.preview.lines.map((l) => [l.kind, l.text]), [
+    ['section', `Adds a build task after “${t(sc.x)}”: “Build a tiny name lookup”, written for this course.`],
+    ['section', `Adds a section after the unit “${unitTitle}”: “Unit check”: 2 timed papers of up to 10 questions, mixed from “${unitTitle}”.`],
+    ['remove', 'Removes “Case studies” from your path.'],
+    ['move', `Moves “Mock interviews” to just after “${sc.stage.title}”.`],
+    ['revise', `Rewrites the lesson “${t(sc.r0)}”: Add two more worked examples.`],
+  ]);
+  assert.ok(rec.cannot.includes('I could not find where to put “Lost”.'));
+  assert.ok(rec.cannot.includes('Something I could not find to remove (sd-nothing).'));
+  assert.ok(rec.cannot.includes(`“${t(sc.stub)}” is not written yet, so there is nothing in it to change.`));
+  const text = [rec.reply, ...rec.preview.lines.map((l) => l.text), rec.preview.time, rec.preview.kept, ...rec.cannot].join('\n');
+  assert.deepEqual(jargonHits(text), [], text);
+  assert.equal(rec.preview.time, 'About the same time to finish.');
+  assert.equal(readFileSync(join(root, 'courses', SD, 'course.json'), 'utf8'), before, 'a preview writes nothing');
+  assert.ok(!existsSync(join(root, 'desk', 'jobs')), 'no lesson job before Apply');
+  assert.ok(existsSync(join(root, 'courses', SD, 'sections', `${SD}-cases.json`)));
+
+  const { stdout } = await adhy(root, ['change', 'apply', '--course', SD, '--id', '1'], env);
+  const build = `${SD}-build`, check = `${SD}-mock-interviews-2`;
+  assert.match(stdout, new RegExp(`^writing: ${sc.r0}$`, 'm'), 'the revised lesson is queued for writing');
+  assert.match(stdout, new RegExp(`^sections: ${build}$`, 'm'));
+  const dir = join(root, 'courses', SD, 'sections');
+  const bt = rj(join(dir, `${build}.json`));
+  assert.deepEqual([bt.kind, bt.after, bt.status, bt.change], ['build-task', `topic:${sc.x}`, 'writing', 1]);
+  const mk = rj(join(dir, `${check}.json`));
+  assert.deepEqual([mk.after, mk.scope, mk.mock.from], [`unit:${sc.unit}`, { units: [sc.unit] }, [`bank:${S.bank.id}`, 'course']]);
+  assert.equal(rj(join(dir, `${S.mocks.id}.json`)).after, `stage:${sc.stage.id}`);
+  assert.ok(!existsSync(join(dir, `${S.cases.id}.json`)) && existsSync(join(dir, 'removed', `${S.cases.id}@1.json`)), 'a removed activity is archived, not deleted');
+  assert.deepEqual(rj(join(root, 'courses', 'index.json')).sections[SD], [S.bank.id, S.mocks.id, build, check]);
+  const jobs = readdirSync(join(root, 'desk', 'jobs')).map((j) => rj(join(root, 'desk', 'jobs', j, 'spec.json')));
+  assert.deepEqual(jobs.map((j) => [j.kind, j.topic]), [['lesson', sc.r0]]);
+  const inputs = rj(join(root, jobs[0].inputs.inputs.path));
+  assert.deepEqual(inputs.revise.notes, ['The learner asked for this change: Add two more worked examples.']);
+  assert.ok(inputs.revise.lesson.answer || inputs.revise.lesson.parts, 'the current lesson goes to the author’s revise mode');
+  const b1 = bundleOf(root);
+  assert.deepEqual(b1.course.committed_route.topics, b0.course.committed_route.topics, 'no lesson moved, so progress maps one to one');
+  assert.equal(b1.course.version, b0.course.version + 1);
+  const rec1 = rj(join(root, 'courses', SD, 'changes', '1.json'));
+  assert.deepEqual(rec1.applied.writing, [build, sc.r0]);
+  const { stdout: val } = await adhy(root, ['validate', '--course', SD, '--phase', 'S']);
+  assert.doesNotMatch(val, /✗ (course|section|change)/);
+
+  await adhy(root, ['section', 'write', '--course', SD, '--section', build], env);
+  const written = rj(join(dir, `${build}.json`));
+  assert.equal(written.status, 'ready');
+  assert.deepEqual(written.task.topics, [sc.x], 'lessons that do not exist are dropped');
+  assert.equal(written.task.minutes, 25);
+  const b2 = bundleOf(root);
+  const m2 = planModel({ course: b2.course, units: b2.units, topics: b2.topics });
+  const sections = rj(join(root, 'courses', 'index.json')).sections[SD].map((id) => rj(join(dir, `${id}.json`)));
+  const acts = (events) => sections.map((s) => ({ id: s.id, kind: s.kind, title: s.title, after: s.after, ...statusOf(s, { events, course: SD, pool: () => ({ banks: {}, courseItems: [] }) }) }));
+  const nodesOf = (p) => p.levels.flatMap((l) => l.units).find((u) => u.id === b2.course.placements[sc.x].unit).nodes;
+  const ids = nodesOf(coursePath(m2, emptyEvidence(), null, acts([]))).map((n) => n.id);
+  assert.equal(ids[ids.indexOf(sc.x) + 1], build, 'the build task sits between the two lessons on the path');
+  assert.equal(nodesOf(coursePath(m2, emptyEvidence(), null, acts([]))).find((n) => n.id === build).state, 'todo');
+  const ticks = written.task.done_when.map((_, i) => ({ type: 'activity.mark', course: SD, activity: build, kind: 'build-task', part: 'task', check: i, on: true }));
+  assert.equal(nodesOf(coursePath(m2, emptyEvidence(), null, acts(ticks))).find((n) => n.id === build).state, 'done', 'ticking every check marks it done on the path');
+
+  const { stdout: ran } = await adhy(root, ['job', 'run', jobs[0].id], env);
+  assert.match(ran, new RegExp(`✓ ${jobs[0].id}: ${sc.r0}: drafted`), ran);
+  const revised = rj(join(root, 'atlas', 'topics', sc.r0, 'topic.json'));
+  assert.equal(revised.status, 'drafted', 'the revision went through the lesson gates and now waits for its checks again');
+  assert.match(revised.recap.pitfall, /revision 1/);
+});
+
+test('activity ops: Cancel leaves sections, jobs and the course untouched; a second build task of the same kind is allowed, an exact twin is not', async () => {
+  const root = sdRoot();
+  withActivities(root);
+  const b0 = bundleOf(root);
+  const route = b0.course.committed_route.topics;
+  const sc = activityScript(root, b0, [
+    op({ op: 'add_activity', kind: 'build-task', anchor: `topic:${route[4]}`, title: 'Another build', why: 'More practice.' }),
+    op({ op: 'add_activity', kind: 'build-task', anchor: `topic:${route[1]}`, title: 'Build a tiny name lookup', why: 'Twice.' }),
+  ]);
+  const snapshot = () => JSON.stringify([readdirSync(join(root, 'courses', SD, 'sections')).sort(), readFileSync(join(root, 'courses', 'index.json'), 'utf8'), readFileSync(join(root, 'courses', SD, 'course.json'), 'utf8')]);
+  const before = snapshot();
+  const req = join(root, 'req.json');
+  writeFileSync(req, JSON.stringify({ text: 'x', files: [], links: [] }));
+  await adhy(root, ['change', 'propose', '--course', SD, '--request', req], { FAKE_ARCHITECT: sc.file });
+  const rec = rj(join(root, 'courses', SD, 'changes', '1.json'));
+  const builds = rec.diff.changes.filter((c) => c.op === 'add_section' && c.to.kind === 'build-task');
+  assert.deepEqual(builds.map((c) => [c.section, c.to.after]), [[`${SD}-build`, `topic:${route[1]}`], [`${SD}-build-2`, `topic:${route[4]}`]]);
+  assert.ok(rec.cannot.includes('You already have “Build a tiny name lookup” there.'));
+  await adhy(root, ['change', 'cancel', '--course', SD, '--id', '1']);
+  assert.equal(rj(join(root, 'courses', SD, 'changes', '1.json')).status, 'rejected');
+  assert.equal(snapshot(), before);
+  assert.ok(!existsSync(join(root, 'desk', 'jobs')), 'no revision queued');
+  await assert.rejects(adhy(root, ['change', 'apply', '--course', SD, '--id', '1']), /is rejected/);
+});
+
+test('activity ops in the plan: unknown kinds and places are reported in plain words; a moved bank still takes attached papers', () => {
+  const root = sdRoot();
+  const S = withActivities(root);
+  const b = { ...bundleOf(root), sections: [S.bank, S.mocks, S.cases] };
+  const route = b.course.committed_route.topics;
+  const out = { reply: '', cannot: [], ops: [
+    op({ op: 'add_activity', kind: null, title: 'A quiz' }),
+    op({ op: 'move_activity', activity: S.cases.id, anchor: 'end' }),
+    op({ op: 'move_activity', activity: S.bank.id, anchor: `topic:${route[2]}` }),
+    op({ op: 'revise_lesson', topic: route[0], instruction: '   ' }),
+    op({ op: 'revise_lesson', topic: route[0], instruction: 'Simpler, please!' }),
+    op({ op: 'revise_lesson', topic: route[0], instruction: 'twice' }),
+  ] };
+  const r = planChange(b, out, { today: TODAY, prefix: 'sd' });
+  assert.deepEqual(r.changes.map((c) => c.op), ['move_section', 'revise'], 'moving to where it already is changes nothing; one revision per lesson');
+  assert.equal(r.changes[1].to.instruction, 'Simpler, please');
+  assert.ok(r.cannot.includes('Something I could not add (“A quiz”).'));
+  assert.ok(r.cannot.some((x) => /I could not tell how to change/.test(x)));
+  for (const line of r.cannot) assert.deepEqual(jargonHits(line), []);
+  const papers = { sets: [{ ...S.bank.sets[0], id: 'new-set', questions: ['new-set-q1'] }], questions: [{ ...S.bank.questions[0], id: 'new-set-q1', set: 'new-set' }] };
+  const withPapers = attachPapers(r, b, papers, { today: TODAY });
+  const bank = withPapers.sections.filter((s) => s.id === S.bank.id);
+  assert.equal(bank.length, 1, 'one copy of the bank');
+  assert.deepEqual([bank[0].after, bank[0].sets.length], [`topic:${route[2]}`, 3], 'moved and filled in one change');
+  const d = digest(b, { today: TODAY });
+  assert.deepEqual(d.activities.map((a) => [a.id, a.anchor]), [[S.bank.id, 'end'], [S.mocks.id, 'end'], [S.cases.id, 'end']]);
+  assert.deepEqual(d.kinds.map((k) => k.kind), ['question-bank', 'mock-exam', 'case-study', 'projects', 'build-task', 'try-it']);
 });

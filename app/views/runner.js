@@ -1,17 +1,20 @@
 import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
 import { useStore, emit, now, todayIndex, getDerived, getContent, getState } from '../store.js';
-import { freezeSet, freezeHalfway, forge, reviewSession, practicePool } from '../core/assemble.js';
+import { freezeHalfway, forge, reviewSession, practicePool } from '../core/assemble.js';
 import { gradeItem, isAnswered, emptyResponse } from '../core/items.js';
 import { earlyExit } from '../core/ladder.js';
-import { halfwayDue, setCap } from '../core/planner.js';
+import { halfwayDue } from '../core/planner.js';
 import { evidenceState } from '../core/evidence.js';
 import { DONE_STATES } from '../core/next.js';
 import { dateOf } from '../core/cal.js';
 import { todayPlan, itemLookup, servableItems } from '../plan.js';
 import { ItemBody } from './items.js';
 import { setCtx, onTutorOpened } from './tutor.js';
-import { courseOfTopic, metKcs, nextFor, go, practiceable } from '../learner.js';
+import { courseOfTopic, metKcs, nextFor, go, practiceable, exitRows, freezeFor } from '../learner.js';
 import { bankRowsFor } from './section.js';
+import { StepBar } from './stepbar.js';
+import { Diya } from './diya.js';
+import { Button, Segments, Meter, StateNode, Card, Loading, Skeleton, SkeletonText, EmptyState } from './kit.js';
 
 export function Dots({ level = 2 }) {
   const n = Math.max(1, Math.min(5, level));
@@ -35,36 +38,42 @@ function Step({ row, item, profiles, mode, onAnswered, onNext, last, seed }) {
     setResult(r);
     onAnswered(r, { hints, seconds: Math.round((now() - t0.current) / 1000) });
   };
-  return html`<article class="runner-card" data-testid="runner-card">
+  return html`<${Card} as="article" class=${cx('runner-card', result && 'is-fresh')} data-testid="runner-card">
     <div class="rc-meta"><${Dots} level=${item.level} />${row.label && html`<span class="small muted">${row.label}</span>`}</div>
     <div class=${cx('q', 'item-card', 'bare', `k-${item.kind}`, result && (judged ? 'is-judged' : result.correct ? 'is-right' : 'is-wrong'))} data-item=${item.id} data-kind=${item.kind}>
       <${ItemBody} item=${item} profiles=${profiles} value=${value} set=${setValue} result=${result} locked=${!!result} seed=${seed} onCode=${setCode} labelCtx=${row.labelCtx} />
     </div>
     ${hints > 0 && !result && html`<div class="hint" data-content>${item.hints.slice(0, hints).map((h) => html`<div><${Icon} name="spark" /> <${Md} src=${h} inline /></div>`)}</div>`}
     ${result && html`<div class=${cx('verdict', judged ? 'neutral' : result.correct ? 'ok' : 'bad')} data-testid="verdict">
-      <b>${judged ? 'Saved. Compare yours with the worked answer.' : result.correct ? 'Correct' : result.partial != null ? `Not quite: ${Math.round(result.partial * 100)}% right` : 'Not quite'}</b>
+      <b>${judged ? 'Saved. Compare yours with the worked answer.' : result.correct ? html`<${Icon} name="check" size=${16} /> Correct` : result.partial != null ? `Not yet: ${Math.round(result.partial * 100)}% right` : 'Not yet'}</b>
+      ${!judged && !result.correct && html`<span class="verdict-note small">No marks lost. It comes back later so it sticks.</span>`}
       ${result.commonWrong && html`<div data-content><${Md} src=${result.commonWrong.why_md} /></div>`}
-      ${item.solution_md && html`<button class="link-btn" onClick=${() => setSol(!sol)}>${sol ? 'Hide' : 'Show'} the worked answer</button>`}
+      ${item.solution_md && html`<${Button} variant="link" onClick=${() => setSol(!sol)}>${sol ? 'Hide' : 'Show'} the worked answer</${Button}>`}
       ${sol && html`<div class="solution" data-content><${Md} src=${item.solution_md} /></div>`}
     </div>`}
     <footer class="rc-foot">
-      ${mode === 'practice' && !result && item.hints?.length > 0 && hints < 2 && html`<button class="btn ghost" onClick=${() => setHints(hints + 1)}>${hints ? 'Another hint' : 'Hint'}</button>`}
+      ${mode === 'practice' && !result && item.hints?.length > 0 && hints < 2 && html`<${Button} variant="ghost" onClick=${() => setHints(hints + 1)}>${hints ? 'Another hint' : 'Hint'}</${Button}>`}
       <span class="grow"></span>
-      ${result ? html`<button class="btn primary" data-testid="runner-next" onClick=${onNext}>${last ? 'See result' : 'Next'}</button>`
-        : html`<button class="btn primary" data-testid="runner-check" disabled=${!ready} onClick=${check}>Check</button>`}
+      ${result ? html`<${Button} variant="primary" data-testid="runner-next" onClick=${onNext}>${last ? 'See result' : 'Next'}</${Button}>`
+        : html`<${Button} variant="primary" data-testid="runner-check" disabled=${!ready} onClick=${check}>Check</${Button}>`}
     </footer>
-  </article>`;
+  </${Card}>`;
 }
 
+// The progress bar shows where you are from question 1: one segment per question, the done ones jade-filled and the
+// current one lit (long runs fall back to one continuous bar that counts the current question as half done).
 export function RunnerHead({ title, step, total, leave = '#/', label = 'Save and leave' }) {
+  const at = Math.min(step, total);
   return html`<header class="runner-head">
     <a class="runner-x" href=${leave} aria-label=${label} title=${label}><${Icon} name="close" size=${18} /></a>
-    <span class="runner-title">${title}</span><span class="runner-count" data-testid="runner-count">${Math.min(step, total)} of ${total}</span>
+    <span class="runner-title">${title}</span><span class="runner-count" data-testid="runner-count">${at} of ${total}</span>
   </header>
-  <div class="runner-bar" aria-hidden="true"><i style=${`width:${Math.round((Math.max(0, step - 1) / Math.max(1, total)) * 100)}%`}></i></div>`;
+  ${total <= 24
+    ? html`<${Segments} class="runner-segs" total=${total} done=${at - 1} now=${at - 1} value=${at} label="Progress" />`
+    : html`<div class="runner-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax=${total} aria-valuenow=${at}><i style=${`width:${Math.round(((at - 0.5) / Math.max(1, total)) * 100)}%`}></i></div>`}`;
 }
 
-export function Runner({ title, rows, mode = 'practice', onAnswer, onDone, leave, testid = 'runner' }) {
+export function Runner({ title, rows, mode = 'practice', onAnswer, onDone, leave, testid = 'runner', bar = null }) {
   const { content } = useStore();
   const [queue, setQueue] = useState(rows);
   const [i, setI] = useState(0);
@@ -83,115 +92,85 @@ export function Runner({ title, rows, mode = 'practice', onAnswer, onDone, leave
   return html`<div class="page runner-page" data-testid=${testid}>
     <${RunnerHead} title=${title} step=${i + 1} total=${queue.length} leave=${leave} />
     <${Step} key=${row.key} row=${row} item=${item} profiles=${content.courses.profiles} mode=${mode} onAnswered=${onAnswered} onNext=${next} last=${i + 1 >= queue.length} seed=${row.seed} />
+    ${bar}
   </div>`;
 }
 
-export function ResultView({ title, score, takeaway, primary, secondary, more, testid = 'result' }) {
+// mood: Diya's face on the result (pleased on a good result, idle otherwise; never in plain mode). revisit: the
+// lessons behind the misses, each one click away. "Not yet" is violet, never red.
+export function ResultView({ title, score, takeaway, primary, secondary, more, testid = 'result', meter = null, mood = null, revisit = null }) {
+  const { state } = useStore();
   return html`<div class="page v2-page narrow result-page" data-testid=${testid}>
-    <p class="kicker">${title}</p>
-    <h1 class="display score" data-testid="score">${score}</h1>
+    <div class="result-hero">
+      ${mood && !state.settings.plain && html`<span data-testid="result-diya" data-mood=${mood}><${Diya} size=${64} state=${mood} /></span>`}
+      <p class="kicker">${title}</p>
+      <h1 class="display score" data-testid="score">${score}</h1>
+    </div>
+    ${meter && html`<${Meter} class="score-meter" legend results=${Array.from({ length: meter.total }, (_, k) => (k < meter.right ? 'right' : 'miss'))} />`}
     <p class="lede takeaway" data-testid="takeaway">${takeaway}</p>
     <div class="cta-row">${primary}</div>
+    ${revisit?.length > 0 && html`<section class="revisit" data-testid="revisit"><span class="td-h">What to revisit</span>
+      <p class="small muted">These come back in your next recall, too. A quick reread now makes the retry easier.</p>
+      <ul>${revisit.map((r) => html`<li><${Card} variant="interactive" href=${r.href} data-testid="revisit-link"><${StateNode} state="review" label=${false} /><span class="rv-title" data-content>${r.title}</span><span class="rv-go">Open lesson <${Icon} name="arrow" size=${13} /></span></${Card}></li>`)}</ul></section>`}
     ${secondary && html`<div class="result-links">${secondary}</div>`}
     ${more}
   </div>`;
 }
 
-export function NextLink({ courseId, primary = false }) {
+// `button`: a secondary button beside the primary one (Retry missed first, Continue course always there).
+export function NextLink({ courseId, primary = false, button = false }) {
   useStore();
   const n = courseId ? nextFor(courseId) : null;
-  const label = n ? (n.item ? `Next: ${n.copy.title}` : n.later ? `Next time: ${n.later.title}` : 'Back to your course') : 'Home';
+  const label = n ? (n.item ? `Next: ${n.copy.title}` : n.unwritten ? 'Next lesson' : n.later ? `Next time: ${n.later.title}` : 'Back to your course') : 'Home';
   const href = courseId ? `#/next/${courseId}` : '#/';
-  return html`<a class=${cx(primary ? 'btn primary big' : 'link-quiet')} data-testid="result-next" href=${href} onClick=${(e) => { e.preventDefault(); go(courseId, href); }}>${label}${primary ? html` <${Icon} name="arrow" size=${15} />` : ''}</a>`;
+  return html`<${Button} variant=${primary ? 'primary' : button ? 'secondary' : 'quiet'} size=${primary || button ? 'lg' : 'md'} data-testid="result-next" href=${href} onClick=${(e) => { e.preventDefault(); go(courseId, href); }} iconRight=${primary || button ? 'arrow' : null} iconSize=${15}>${button ? 'Continue course' : label}</${Button}>`;
 }
 
 const courseOfSet = (content, s) => courseOfTopic(content, s.manifest.scope.topics[0]?.id);
 
-function exitRows(model, E, lookup, topics, { retry = false, avoid = new Set() } = {}) {
-  const out = [];
-  const items = getContent().courses.atlas.items;
-  const used = new Set(avoid);
-  for (const t of topics) {
-    const tp = E.topics[t];
-    const ids = model.info[t]?.exit || [];
-    ids.forEach((id, k) => {
-      const slot = k + 1;
-      const s = tp?.exitSlots?.[slot];
-      if (s?.correct) return;
-      if (s && !retry) return;
-      const orig = lookup[id];
-      if (!orig) return;
-      let it = orig;
-      if (s) {
-        it = (items[t] || []).find((x) => x.use === 'set' && x.level <= 2 && !E.exposure.has(x.id) && !used.has(x.id) && x.kcs.some((kc) => orig.kcs.includes(kc)) && x.class !== 'judged' && x.class !== 'code');
-        if (!it) return;
-      }
-      used.add(it.id);
-      out.push({ key: `exit:${t}:${slot}:${it.id}`, item: it, ctx: 'exit', topic: t, slot, label: 'Quick check', seed: `exit:${t}`, labelCtx: { ctx: 'exit', firstLearning: true } });
-    });
-  }
-  return out;
-}
-
-function freezeFor(courseId, topics, { id, dry = false } = {}) {
-  const derived = getDerived();
-  const content = getContent();
-  const { model, plan, day } = todayPlan(derived, content, courseId);
-  const E = derived.E;
-  const scope = topics.map((t) => ({ id: t, kcs: metKcs(model, E, t).length ? metKcs(model, E, t) : model.info[t].kcs }));
-  const S = setCap(model.setShare, plan.D_day);
-  const usedToday = Object.values(E.sets).filter((s) => s.day === day && !s.halfway).reduce((a, s) => a + s.manifest.minutes, 0);
-  const reviewLeft = Math.max(0, plan.R_day - (plan.items.find((x) => x.kind === 'review')?.min || 0));
-  const sid = id || `set-${dateOf(day)}-${Math.floor(now() / 1000) % 100000}`;
-  return freezeSet({ id: sid, created: new Date(now()).toISOString(), day, mode: 'session', scope, model, E, items: servableItems(content), seed: dry ? 'preview' : sid, S: Math.max(5 * scope.length, S - usedToday), reviewLeft });
-}
-
-export function practiceCount(courseId, topicId) {
-  const derived = getDerived();
-  const model = derived.models[courseId];
-  const lookup = itemLookup(getContent());
-  return exitRows(model, derived.E, lookup, [topicId]).length + freezeFor(courseId, [topicId], { dry: true }).items.length;
-}
-
-function startSet(courseId, topics, empty = `#/next/${courseId}`) {
+// Opens practice on these topics. False when there is nothing to practice: the caller says so on a real screen.
+// It never sends the learner back to Next, which would pick this same practice again.
+function startSet(courseId, topics) {
   const E = getDerived().E;
+  const model = getDerived().models[courseId];
+  const to = (href) => { location.replace(href); return true; };
+  if (!model || !topics.length) return false;
   const open = Object.values(E.sets).find((s) => s.status === 'open' && !s.halfway && s.manifest.scope.topics.some((t) => topics.includes(t.id)));
-  if (open) return location.replace(`#/practice/${open.manifest.id}`);
+  if (open) return to(`#/practice/${open.manifest.id}`);
   const manifest = freezeFor(courseId, topics);
-  if (!manifest.items.length) {
-    const model = getDerived().models[courseId];
-    if (exitRows(model, E, itemLookup(getContent()), topics).length) return location.replace(`#/check/${courseId}/${topics[0]}`);
-    return location.replace(empty);
-  }
+  if (!manifest.items.length) return exitRows(model, E, itemLookup(getContent()), topics).length > 0 && to(`#/check/${courseId}/${topics[0]}`);
   emit('set.frozen', { manifest });
-  location.replace(`#/practice/${manifest.id}`);
+  return to(`#/practice/${manifest.id}`);
+}
+
+function Starting({ courseId, topics }) {
+  const [none, setNone] = useState(false);
+  useEffect(() => { if (!startSet(courseId, topics())) setNone(true); }, []);
+  if (!none) return html`<div class="page v2-page narrow"><${PracticeSkeleton} /></div>`;
+  return html`<div class="page v2-page narrow" data-testid="no-practice">
+    <h1 class="display">No practice problems here yet</h1>
+    <p class="lede">The problems for this part of the course aren’t written yet. Your lessons are open in the meantime.</p>
+    <div class="cta-row"><${Button} variant="primary" size="lg" data-testid="no-practice-back" href=${`#/c/${courseId}`}>Back to your course</${Button}></div>
+  </div>`;
 }
 
 export function PracticeStart({ courseId }) {
-  useEffect(() => {
+  const topics = () => {
     const derived = getDerived();
+    if (!derived.models[courseId]) return [];
     const { model, plan } = todayPlan(derived, getContent(), courseId);
-    const set = plan.items.find((x) => x.kind === 'set');
-    const topics = (set?.topics || []).map((t) => t.id).filter((t) => t && metKcs(model, derived.E, t).length);
-    if (!topics.length) location.replace(`#/next/${courseId}`);
-    else startSet(courseId, topics);
-  }, []);
-  return html`<div class="page v2-page narrow"><p class="muted">Getting your practice ready…</p></div>`;
+    return (plan.items.find((x) => x.kind === 'set')?.topics || []).map((t) => t.id).filter((t) => t && metKcs(model, derived.E, t).length);
+  };
+  return html`<${Starting} courseId=${courseId} topics=${topics} />`;
 }
 
 export function DonePractice({ courseId }) {
-  useEffect(() => {
-    const { models, E } = getDerived();
-    const topics = models[courseId] ? practiceable(models[courseId], E, getContent()).slice(-3) : [];
-    if (!topics.length) location.replace(`#/c/${courseId}`);
-    else startSet(courseId, topics, `#/c/${courseId}`);
-  }, []);
-  return html`<div class="page v2-page narrow"><p class="muted">Getting your practice ready…</p></div>`;
+  const topics = () => { const { models, E } = getDerived(); return models[courseId] ? practiceable(models[courseId], E, getContent()).slice(-3) : []; };
+  return html`<${Starting} courseId=${courseId} topics=${topics} />`;
 }
 
 export function TopicPractice({ courseId, topicId }) {
-  useEffect(() => { startSet(courseId, [topicId]); }, []);
-  return html`<div class="page v2-page narrow"><p class="muted">Getting your practice ready…</p></div>`;
+  return html`<${Starting} courseId=${courseId} topics=${() => (getDerived().models[courseId]?.info[topicId] ? [topicId] : [])} />`;
 }
 
 export function PracticePage({ id }) {
@@ -235,7 +214,9 @@ function SetRunner({ set, courseId }) {
   };
   const title = halfway ? 'Mixed practice' : `Practice · ${m.scope.topics.length > 1 ? `${m.scope.topics.length} topics` : model.info[m.scope.topics[0].id]?.title}`;
   if (!rows.length) return html`<${Finish} id=${m.id} />`;
-  return html`<${Runner} title=${title} rows=${rows} onAnswer=${onAnswer} onDone=${() => emit('set.submitted', { set: m.id })} leave="#/" testid="practice-runner" />`;
+  const topic = m.scope.topics[0]?.id;
+  const bar = !halfway && topic && html`<${StepBar} courseId=${courseId} here=${{ type: 'lesson', id: topic }} where=${`Practice · ${model.info[topic]?.title || ''}`} />`;
+  return html`<${Runner} title=${title} rows=${rows} onAnswer=${onAnswer} onDone=${() => emit('set.submitted', { set: m.id })} leave="#/" testid="practice-runner" bar=${bar} />`;
 }
 
 function Finish({ id }) {
@@ -263,11 +244,14 @@ function PracticeResult({ set, courseId }) {
   const got = topics.filter((t) => DONE_STATES.has(evidenceState(E, t, model.info[t])));
   const shaky = topics.find((t) => !got.includes(t));
   const takeaway = missed.n === 0 ? (got.length ? `You've got ${model.info[got[0]].title}. It's ticked off on your path.` : 'All correct. Nice work.')
-    : `You missed ${missed.n}. Retry ${missed.n === 1 ? 'it' : 'them'} now, while it's fresh${shaky ? `, to lock in ${model.info[shaky].title}` : ''}.`;
-  const more = topics.length === 1 && html`<p class="more-row"><a class="btn ghost sm" href=${`#/more/${courseId}/${topics[0]}`} data-testid="more-problems">More problems</a></p>`;
-  return html`<${ResultView} title=${set.halfway ? 'Mixed practice done' : 'Practice done'} score=${`${right} of ${total} right`} takeaway=${takeaway}
-    primary=${missed.n ? html`<a class="btn primary big" data-testid="retry-missed" href=${`#/practice/${set.manifest.id}/retry`}>Retry missed</a>` : html`<${NextLink} courseId=${courseId} primary />`}
-    secondary=${missed.n ? html`<${NextLink} courseId=${courseId} />` : null} more=${more} />`;
+    : `${missed.n} not yet right. Retry ${missed.n === 1 ? 'it' : 'them'} now, while it's fresh${shaky ? `, to lock in ${model.info[shaky].title}` : ''}.`;
+  const missedTopics = [...new Set([...missed.setMissed.map((x) => x.topic), ...missed.exits.map((x) => x.topic)])].filter((t) => model.info[t]?.stocked);
+  const revisit = missedTopics.map((t) => ({ id: t, title: model.info[t].title, href: `#/c/${courseId}/t/${t}` }));
+  const mood = total && right / total >= 0.8 ? 'pleased' : 'idle';
+  const more = topics.length === 1 && html`<p class="more-row"><${Button} variant="ghost" size="sm" href=${`#/more/${courseId}/${topics[0]}`} data-testid="more-problems">More problems</${Button}></p>`;
+  return html`<${ResultView} title=${set.halfway ? 'Mixed practice done' : 'Practice done'} score=${`${right} of ${total} right`} takeaway=${takeaway} meter=${total <= 30 ? { right, total } : null} mood=${mood} revisit=${revisit}
+    primary=${missed.n ? html`<${Button} variant="primary" size="lg" data-testid="retry-missed" href=${`#/practice/${set.manifest.id}/retry`}>Retry missed</${Button}><${NextLink} courseId=${courseId} button />` : html`<${NextLink} courseId=${courseId} primary />`}
+    more=${more} />`;
 }
 
 export function RetryPage({ id }) {
@@ -306,10 +290,10 @@ export function CheckPage({ courseId, topicId }) {
   if (!model?.info[topicId]) return html`<div class="page v2-page narrow"><p>Topic not found. <a href="#/">Go home</a></p></div>`;
   if (done || !rows.length) {
     const slots = Object.values(derived.E.topics[topicId]?.exitSlots || {});
-    return html`<${ResultView} title="Quick check done" score=${`${slots.filter((x) => x.correct).length} of ${model.info[topicId].exit.length} right`} takeaway=${slots.every((x) => x.correct) && slots.length === model.info[topicId].exit.length ? `${model.info[topicId].title}: the basics are in place.` : 'A miss here comes back in your next practice.'} primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
+    return html`<${ResultView} title="Quick check done" score=${`${slots.filter((x) => x.correct).length} of ${model.info[topicId].exit.length} right`} takeaway=${slots.every((x) => x.correct) && slots.length === model.info[topicId].exit.length ? `${model.info[topicId].title}: the basics are in place.` : 'A miss here comes back in your next practice.'} mood=${slots.every((x) => x.correct) ? 'pleased' : 'idle'} primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
   }
   const onAnswer = (row, r, meta) => { emit('graded', graded(row.item, { topic: row.topic, ctx: 'exit', ref: row.topic, slot: row.slot, correct: !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null })); return []; };
-  return html`<${Runner} title=${`Quick check · ${model.info[topicId].title}`} rows=${rows} onAnswer=${onAnswer} onDone=${() => setDone(true)} leave="#/" testid="check-runner" />`;
+  return html`<${Runner} title=${`Quick check · ${model.info[topicId].title}`} rows=${rows} onAnswer=${onAnswer} onDone=${() => setDone(true)} leave="#/" testid="check-runner" bar=${html`<${StepBar} courseId=${courseId} here=${{ type: 'lesson', id: topicId }} where=${`Quick check · ${model.info[topicId].title}`} />`} />`;
 }
 
 export function MorePage({ courseId, topicId }) {
@@ -326,7 +310,7 @@ export function MorePage({ courseId, topicId }) {
   if (!model?.info[topicId]) return html`<div class="page v2-page narrow"><p>Topic not found. <a href="#/">Go home</a></p></div>`;
   if (!rows.length) return html`<${ResultView} title="More problems" score="That's all for now" takeaway=${`You've seen every problem we have for ${model.info[topicId].title}. New ones appear here when your tutor writes them.`} primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
   if (done) return html`<${ResultView} title="More problems" score="Done" takeaway="Extra practice keeps it fresh." primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
-  const onAnswer = (row, r, meta) => { if (row.bank) { emit('bank.answer', { course: courseId, item: row.item.id, topic: topicId, correct: !!r.correct }); return []; } emit('graded', graded(row.item, { ctx: 'forge', ref: 'forge', slot: null, correct: r.correct == null ? null : !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null })); return []; };
+  const onAnswer = (row, r, meta) => { if (row.bank) { emit('activity.answer', { course: courseId, item: row.item.id, topic: topicId, correct: !!r.correct }); return []; } emit('graded', graded(row.item, { ctx: 'forge', ref: 'forge', slot: null, correct: r.correct == null ? null : !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null })); return []; };
   return html`<${Runner} title=${`More problems · ${model.info[topicId].title}`} rows=${rows} onAnswer=${onAnswer} onDone=${() => setDone(true)} leave="#/" testid="more-runner" />`;
 }
 
@@ -343,7 +327,7 @@ export function ReviewPage() {
   const [score, setScore] = useState(null);
   const right = useRef(0);
   useEffect(() => setCtx({ topic: null, course: courseId, section: 'Recall', beat: null, beatTitle: '', item: null }), []);
-  if (score || !session.rows.length) return html`<${ResultView} title="Recall done" score=${score ? `${score.right} of ${score.total} remembered` : 'Nothing to recall today'} takeaway=${score && score.right < score.total ? 'The ones you missed come back sooner, so they stick.' : 'Your memory is in good shape.'} primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
+  if (score || !session.rows.length) return html`<${ResultView} title="Recall done" score=${score ? `${score.right} of ${score.total} remembered` : 'Nothing to recall today'} takeaway=${score && score.right < score.total ? 'The ones you missed come back sooner, so they stick.' : 'Your memory is in good shape.'} mood=${score && score.right >= score.total * 0.8 ? 'pleased' : 'idle'} primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
   const onAnswer = (row, r, meta) => { if (r.correct) right.current++; emit('graded', graded(row.item, { topic: row.topic, kcs: [row.kc], ctx: 'review', ref: 'reviews', slot: null, correct: !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null })); return []; };
   return html`<${Runner} title="Quick recall" rows=${session.rows} onAnswer=${onAnswer} onDone=${() => setScore({ right: right.current, total: session.rows.length })} leave="#/" testid="recall-runner" />`;
 }
@@ -361,7 +345,7 @@ export function HalfwayPage({ unit }) {
     const id = `half-${unit}-${dateOf(day)}`;
     emit('set.frozen', { manifest: freezeHalfway({ id, created: new Date(now()).toISOString(), unit, topics, model, E: derived.E, items: servableItems(content), seed: id }) });
   }, [unit]);
-  if (!existing) return html`<div class="page v2-page narrow"><p class="muted">Getting your practice ready…</p></div>`;
+  if (!existing) return html`<div class="page v2-page narrow"><${PracticeSkeleton} /></div>`;
   return html`<${PracticePage} id=${existing.manifest.id} />`;
 }
 
@@ -378,7 +362,7 @@ export function RepairPage({ ref_ }) {
     return pool.map((it) => ({ key: `fix:${it.id}`, item: it, seed: 'fix' }));
   });
   const [started, setStarted] = useState(false);
-  if (!a || !model) return html`<div class="page v2-page narrow"><p>Nothing to fix here. <a href="#/">Go home</a></p></div>`;
+  if (!a || !model) return html`<div class="page v2-page narrow"><${EmptyState} title="Nothing to fix here" mood="pleased" action=${html`<${Button} href="#/">Go home</${Button}>`} /></div>`;
   const title = model.info[a.target]?.title || a.target;
   if (a.status === 'done') return html`<${ResultView} title="Fix-up done" score="Done" takeaway=${`${title} gets a short retest on another day.`} primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
   const finish = () => emit('repair.done', { attempt: a.attempt, index: a.index, minutes: a.minutes });
@@ -386,10 +370,17 @@ export function RepairPage({ ref_ }) {
     return html`<div class="page v2-page narrow fixup-page" data-testid="fixup">
       <p class="kicker">Fix-up</p><h1 class="display">${title}</h1>
       <p class="lede">Your test showed this one is shaky. ${a.kind === 'repair' ? 'Skim the lesson, then try a few problems.' : 'A few problems will settle it.'}</p>
-      <div class="cta-row">${rows.length ? html`<button class="btn primary big" data-testid="fixup-start" onClick=${() => setStarted(true)}>Start · ${rows.length} problems</button>` : html`<button class="btn primary big" data-testid="fixup-done" onClick=${finish}>Mark as done</button>`}</div>
-      ${a.kind === 'repair' && html`<p class="result-links"><a class="link-quiet" href=${`#/c/${courseId}/t/${a.target}`}>Read the lesson again</a></p>`}
+      <div class="cta-row">${rows.length ? html`<${Button} variant="primary" size="lg" data-testid="fixup-start" onClick=${() => setStarted(true)}>Start · ${rows.length} problems</${Button}>` : html`<${Button} variant="primary" size="lg" data-testid="fixup-done" onClick=${finish}>Mark as done</${Button}>`}</div>
+      ${a.kind === 'repair' && html`<p class="result-links"><${Button} variant="quiet" href=${`#/c/${courseId}/t/${a.target}`}>Read the lesson again</${Button}></p>`}
     </div>`;
   }
   const onAnswer = (row, r, meta) => { emit('graded', graded(row.item, { ctx: 'extra', ref: ref_, slot: 'repair', correct: !!r.correct, extra: true, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null })); return []; };
   return html`<${Runner} title=${`Fix-up · ${title}`} rows=${rows} onAnswer=${onAnswer} onDone=${finish} leave="#/" testid="fixup-runner" />`;
+}
+
+// While a practice set is put together: the runner's shape, quietly shimmering.
+function PracticeSkeleton() {
+  return html`<${Loading} label="Getting your practice ready" testid="page-loading">
+    <${Skeleton} w="40%" /><div class="skel-card"><${Skeleton} w="30%" /><${SkeletonText} lines=${3} /><${Skeleton} h="44px" /><${Skeleton} h="44px" /></div>
+  </${Loading}>`;
 }

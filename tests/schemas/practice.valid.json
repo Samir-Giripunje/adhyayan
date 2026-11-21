@@ -1,0 +1,16 @@
+{
+  "schema": "adhy.practice/1",
+  "course": "python-decorators",
+  "profile": "code",
+  "why": "Mostly code: most tasks are small programs to write and test.",
+  "by": "auto",
+  "fits": {
+    "pd-closures": { "fit": "written", "why": "late binding is worth predicting, then explaining", "by": "judged" },
+    "pd-first-class-functions": { "fit": "none", "why": "its practice questions are enough", "by": "guess" }
+  },
+  "tasks": [
+    { "id": "python-decorators-tryit-pd-closures", "topic": "pd-closures", "format": "written", "topics": ["pd-first-class-functions", "pd-closures"], "minutes": 12, "written": true }
+  ],
+  "minutes": { "course": 437, "cap": 65, "used": 12 },
+  "updated": "2026-11-20"
+}

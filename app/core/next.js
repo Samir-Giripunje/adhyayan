@@ -1,13 +1,25 @@
 import { evidenceState } from './evidence.js';
 import { papersFor } from './obligations.js';
+import { anchorOf } from './sections.js';
 
-export const ORDER = { 'open-set': 0, 'open-paper': 0, analysis: 0, review: 1, set: 2, halfway: 2, 'lab-practice': 2, learn: 3, revision: 4, paper: 4, repair: 5, 'hands-on': 6 };
+export const ORDER = { 'open-set': 0, 'open-paper': 0, analysis: 0, review: 1, set: 2, halfway: 2, 'lab-practice': 2, activity: 2.5, learn: 3, revision: 4, paper: 4, repair: 5, 'hands-on': 6 };
 export const DONE_STATES = new Set(['practiced', 'partial', 'proven', 'retained', 'kept']);
 
 export function nextStep(items, { done = () => false, ready = () => true } = {}) {
   const left = items.map((it, i) => ({ it, i })).filter(({ it }) => it.kind in ORDER && !done(it) && ready(it));
   left.sort((a, b) => ORDER[a.it.kind] - ORDER[b.it.kind] || a.i - b.i);
   return left[0]?.it || null;
+}
+
+// Where "what's next" sends the learner: a screen to open (`to`), or the unwritten lesson to ask for (`prompt`).
+// `to` is never the next route itself, and never the screen that just sent the learner here (`from`): either would go
+// round in circles, so the course page is shown instead.
+export const isNextRoute = (href) => /^#\/next(\/|$)/.test(String(href || ''));
+export function nextTarget(n, courseId, from = '') {
+  if (!n) return { to: '#/' };
+  if (!n.item && n.unwritten && n.upcoming) return { prompt: n.upcoming };
+  const to = String(n.href || '');
+  return { to: !to.startsWith('#/') || isNextRoute(to) || to === from ? `#/c/${courseId}` : to };
 }
 
 export const routeTopics = (model) => model.order.filter((id) => model.route.has(id) && model.info[id]);
@@ -42,6 +54,7 @@ export function stepCopy(it, model) {
     }
     case 'hands-on': return { group: 'handson', title: `Hands-on · ${unitTitle(it.ref) || 'lab'}`, min };
     case 'repair': return { group: 'fixup', title: `Fix-up · ${t(it.action?.target || it.topic)}`, min };
+    case 'activity': return { group: 'activity', title: it.title, min };
     default: return { group: 'other', title: it.kind, min };
   }
 }
@@ -74,19 +87,63 @@ export function unitTest(model, E, u) {
   return passed ? 'passed' : taken ? 'taken' : 'todo';
 }
 
-export function coursePath(model, E, current = null) {
+// Where each activity lands on the path. An anchor that is not on the path any more falls back to the nearest place
+// that is: a lesson off the path → its unit; a unit with nothing on the path → its stage; then the end. Nothing vanishes.
+export function resolveAnchor(model, after, shown) {
+  const go = (a) => {
+    if (a.at === 'topic') {
+      const info = model.info[a.id];
+      if (!info) return { at: 'end' };
+      return model.route.has(a.id) && shown.has(info.unit) ? { at: 'topic', id: a.id, unit: info.unit } : go({ at: 'unit', id: info.unit });
+    }
+    if (a.at === 'unit') {
+      if (shown.has(a.id)) return { at: 'unit', id: a.id, unit: a.id };
+      const st = model.stages.find((s) => s.units.includes(a.id));
+      return st ? go({ at: 'stage', id: st.id }) : { at: 'end' };
+    }
+    if (a.at === 'stage') {
+      const st = model.stages.find((s) => s.id === a.id);
+      const u = st && [...st.units].reverse().find((x) => shown.has(x));
+      return u ? { at: 'stage', id: a.id, unit: u } : { at: 'end' };
+    }
+    return { at: 'end' };
+  };
+  return go(anchorOf(after));
+}
+
+// acts: [{ id, kind, title, after, ready, done, minutes, skipped?, off?, reached? }] from the kind registry (statusOf; `min` also
+// accepted). `skipped`: the learner chose "Skip for now" (shown as skipped, not offered in Next, still opens). `off`: hands-on
+// tasks are switched off for this course (shown collapsed, never in Next). `reached` overrides when its place counts as
+// reached (a try-it: once its lesson's practice is done). Activities never change which topics are done, the position or the totals.
+export const actState = (a) => (a.done ? 'done' : a.off ? 'off' : a.skipped ? 'skipped' : a.ready ? 'todo' : 'waiting');
+export function coursePath(model, E, current = null, acts = []) {
   const route = routeTopics(model);
   const done = new Set(route.filter((id) => topicDone(E, id, model.info[id])));
   const cur = current && route.includes(current) ? current : route.find((id) => !done.has(id)) || null;
+  const shown = new Set(model.unitOrder.filter((u) => model.units[u]?.route.some((id) => model.info[id])));
+  const allDone = (ids) => ids.every((id) => done.has(id));
+  const unitRoute = (u) => (model.units[u]?.route || []).filter((id) => model.info[id]);
+  const placed = acts.map((a) => {
+    const at = resolveAnchor(model, a.after, shown);
+    const reached = (at.at === 'topic' && a.reached != null) ? !!a.reached || done.has(at.id) : at.at === 'topic' ? done.has(at.id) : at.at === 'unit' ? allDone(unitRoute(at.id)) : at.at === 'stage' ? allDone(model.stages.find((s) => s.id === at.id).units.flatMap(unitRoute)) : allDone(route);
+    return { type: 'activity', id: a.id, kind: a.kind, title: a.title, min: a.min ?? a.minutes ?? null, state: actState(a), reached, at };
+  });
+  const here = (at, id, unit) => placed.filter((p) => p.at.at === at && (id == null || p.at.id === id) && (unit == null || p.at.unit === unit));
   const levels = levelsOf(model).map((l) => {
-    const units = l.units.filter((u) => model.units[u]?.route.length).map((u) => ({
-      id: u,
-      title: model.units[u].title,
-      topics: model.units[u].route.filter((id) => model.info[id]).map((id) => ({ id, title: model.info[id].title, n: lessonNumber(model, id), state: id === cur ? 'current' : done.has(id) ? 'done' : 'todo', unwritten: !model.info[id].stocked, min: model.info[id].est_min || null })),
-      test: unitTest(model, E, u),
-    }));
+    const units = l.units.filter((u) => model.units[u]?.route.length).map((u) => {
+      const topics = model.units[u].route.filter((id) => model.info[id]).map((id) => ({ id, title: model.info[id].title, n: lessonNumber(model, id), state: id === cur ? 'current' : done.has(id) ? 'done' : 'todo', unwritten: !model.info[id].stocked, min: model.info[id].est_min || null }));
+      const test = unitTest(model, E, u);
+      const nodes = [...topics.flatMap((t) => [{ type: 'lesson', ...t }, ...here('topic', t.id)]), { type: 'test', id: `test-${u}`, state: test }, ...here('unit', u), ...here('stage', null, u)];
+      return { id: u, title: model.units[u].title, topics, test, nodes };
+    });
     const topics = units.flatMap((u) => u.topics);
     return { name: l.name, units, total: topics.length, done: topics.filter((x) => x.state === 'done').length, current: topics.some((x) => x.state === 'current') };
   }).filter((l) => l.units.length);
-  return { levels, total: route.length, done: done.size, current: cur, position: cur ? route.indexOf(cur) + 1 : route.length };
+  return { levels, end: here('end'), activities: placed, total: route.length, done: done.size, current: cur, position: cur ? route.indexOf(cur) + 1 : route.length };
+}
+
+// Activities that are ready, not done, and whose place on the path the learner has reached, in path order.
+export function dueActivities(path) {
+  const order = [...path.levels.flatMap((l) => l.units.flatMap((u) => u.nodes.filter((n) => n.type === 'activity'))), ...path.end];
+  return order.filter((n) => n.reached && n.state === 'todo');
 }

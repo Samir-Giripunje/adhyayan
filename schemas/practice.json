@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/practice.json",
+  "title": "Practice plan · courses/<c>/practice.json · adhy.practice/1: the course's hands-on profile (with its reason), a fit tag per lesson and the \"Try it\" tasks the picker placed (app/core/tryit-plan.js). Written by `adhy tryit plan` and by the architect; listed in courses/index.json under `practice`.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "adhy.practice/1"
+    },
+    "course": {
+      "$ref": "defs.json#/$defs/Id"
+    },
+    "profile": {
+      "description": "none: no hands-on tasks and no unit Lab offered; code, design or mixed: tasks where lessons suit them.",
+      "enum": [
+        "none",
+        "code",
+        "design",
+        "mixed"
+      ]
+    },
+    "why": {
+      "type": "string",
+      "minLength": 1
+    },
+    "by": {
+      "description": "auto: derived from the course's archetype, target and fits; learner: the learner asked for it.",
+      "enum": [
+        "auto",
+        "learner"
+      ]
+    },
+    "fits": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "defs.json#/$defs/Id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "fit": {
+            "enum": [
+              "none",
+              "code",
+              "written",
+              "design"
+            ]
+          },
+          "why": {
+            "type": "string"
+          },
+          "by": {
+            "description": "judged (a person or the content agent), architect (the stage pass) or guess (from the lesson's mode until judged).",
+            "enum": [
+              "judged",
+              "architect",
+              "guess"
+            ]
+          }
+        },
+        "required": [
+          "fit",
+          "why",
+          "by"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "topic": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "format": {
+            "enum": [
+              "code",
+              "written",
+              "design"
+            ]
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "defs.json#/$defs/Id"
+            },
+            "minItems": 1,
+            "maxItems": 3
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 25
+          },
+          "written": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "topic",
+          "format",
+          "topics",
+          "minutes",
+          "written"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "minutes": {
+      "type": "object",
+      "properties": {
+        "course": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cap": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "used": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "course",
+        "cap",
+        "used"
+      ],
+      "additionalProperties": false
+    },
+    "updated": {
+      "$ref": "defs.json#/$defs/Date"
+    }
+  },
+  "required": [
+    "schema",
+    "course",
+    "profile",
+    "why",
+    "by",
+    "fits",
+    "tasks",
+    "minutes",
+    "updated"
+  ],
+  "additionalProperties": false
+}

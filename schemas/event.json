@@ -1458,6 +1458,737 @@
     },
     {
       "type": "object",
+      "description": "Course activities (app/kinds): one paper or mock taken in an activity, as a test, as practice or as a retry of what was missed. Counts toward the activity's done rule only, never as evidence.",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "activity.paper"
+        },
+        "course": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "activity": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "set": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "mode": {
+          "enum": [
+            "test",
+            "practice",
+            "retry"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item": {
+                "type": "string",
+                "minLength": 1
+              },
+              "topic": {
+                "$ref": "defs.json#/$defs/Id"
+              },
+              "correct": {
+                "type": "boolean"
+              },
+              "blank": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "item",
+              "correct"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "correct": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minutes": {
+          "type": "number"
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reason": {
+                "enum": [
+                  "unclear",
+                  "wrong",
+                  "other"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "item",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "t": {
+          "type": "number"
+        },
+        "rules": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "course",
+        "activity",
+        "set",
+        "mode",
+        "items",
+        "correct",
+        "total"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "description": "Course activities: one bank question answered outside a paper (\"Asked before\" practice). Never evidence.",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "activity.answer"
+        },
+        "course": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "item": {
+          "type": "string",
+          "minLength": 1
+        },
+        "topic": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "correct": {
+          "type": "boolean"
+        },
+        "t": {
+          "type": "number"
+        },
+        "rules": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "course",
+        "item",
+        "correct"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "description": "Course activities: the learner ticks or unticks a check (part + check index) or marks a part done (check null), e.g. a build task's \"done when\" list. Never evidence.",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "activity.mark"
+        },
+        "course": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "activity": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "kind": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "part": {
+          "type": "string",
+          "minLength": 1
+        },
+        "check": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "on": {
+          "type": "boolean"
+        },
+        "t": {
+          "type": "number"
+        },
+        "rules": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "course",
+        "activity",
+        "part",
+        "check",
+        "on"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "description": "Course activities: the learner skips an activity for now (on: true) or puts it back in Next (on: false). Skipping is not failing; the activity stays on the path and can be opened any time.",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "activity.skip"
+        },
+        "course": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "activity": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "kind": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "on": {
+          "type": "boolean"
+        },
+        "t": {
+          "type": "number"
+        },
+        "rules": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "course",
+        "activity",
+        "on"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "description": "A hands-on task's written or design answer, as submitted for one round (round 1, then 2 after \"Revise and check again\", …). Never evidence.",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "activity.submit"
+        },
+        "course": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "activity": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "kind": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "format": {
+          "enum": [
+            "written",
+            "design"
+          ]
+        },
+        "round": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "text": {
+          "type": "string"
+        },
+        "estimates": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "t": {
+          "type": "number"
+        },
+        "rules": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "course",
+        "activity",
+        "format",
+        "round",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "description": "How one round of a hands-on task's answer was checked: by the AI judge (by: ai, with the provider and model, every quote verified verbatim in the answer) or by the learner against the model answer (by: self). Feedback only: never evidence, never a score.",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "activity.check"
+        },
+        "course": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "activity": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "kind": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "round": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "by": {
+          "enum": [
+            "ai",
+            "self"
+          ]
+        },
+        "verdicts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "criterion": {
+                "$ref": "defs.json#/$defs/Id"
+              },
+              "verdict": {
+                "enum": [
+                  "pass",
+                  "revise",
+                  "uncertain"
+                ]
+              },
+              "quote": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "criterion",
+              "verdict",
+              "quote"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "feedback": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "effort": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "t": {
+          "type": "number"
+        },
+        "rules": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "course",
+        "activity",
+        "round",
+        "by",
+        "verdicts"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "description": "Legacy name of activity.paper (written before the activity registry); still read.",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "bank.paper"
+        },
+        "course": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "section": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "set": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "mode": {
+          "enum": [
+            "test",
+            "practice",
+            "retry"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item": {
+                "type": "string",
+                "minLength": 1
+              },
+              "topic": {
+                "$ref": "defs.json#/$defs/Id"
+              },
+              "correct": {
+                "type": "boolean"
+              },
+              "blank": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "item",
+              "correct"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "correct": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minutes": {
+          "type": "number"
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reason": {
+                "enum": [
+                  "unclear",
+                  "wrong",
+                  "other"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "item",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "t": {
+          "type": "number"
+        },
+        "rules": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "course",
+        "section",
+        "set",
+        "mode",
+        "items",
+        "correct",
+        "total"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "description": "Legacy name of activity.answer; still read.",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "bank.answer"
+        },
+        "course": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "item": {
+          "type": "string",
+          "minLength": 1
+        },
+        "topic": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "correct": {
+          "type": "boolean"
+        },
+        "t": {
+          "type": "number"
+        },
+        "rules": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "course",
+        "item",
+        "correct"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
       "description": "A Strata event carried in the envelope after the step-1 store migration (strata-core@1 reducer).",
       "properties": {
         "v": {
@@ -1509,7 +2240,15 @@
               "bank.attempt",
               "job.state",
               "worker.state",
-              "migration.applied"
+              "migration.applied",
+              "activity.paper",
+              "activity.answer",
+              "activity.mark",
+              "activity.skip",
+              "activity.submit",
+              "activity.check",
+              "bank.paper",
+              "bank.answer"
             ]
           }
         },

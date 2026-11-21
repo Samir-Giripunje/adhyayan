@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, ROOT, THEMES } from './harness.js';
-import { walkedProgress, openWith } from './state.js';
+import { walkedProgress, openWith, withSkipped } from './state.js';
 import { nextTopics } from '../../app/core/planner.js';
 import { createBridge, listen } from '../../bridge/server.mjs';
 import { createBuilds } from '../../bridge/build.mjs';
@@ -134,7 +134,8 @@ test('S-build: a failed build and a paused one each say so in one plain line', a
 });
 
 test('S-build: when the next lesson is not written yet, Next offers Generate and practice on what is done', async () => {
-  const { progress, model, E } = walkedProgress({ course: 'system-design', learner: {}, until: (e, d, m) => { const c = nextTopics(m, e)[0]; return c && !m.info[c].stocked; } });
+  const { progress: walked, model, E } = walkedProgress({ course: 'system-design', learner: {}, until: (e, d, m) => { const c = nextTopics(m, e)[0]; return c && !m.info[c].stocked; } });
+  const progress = withSkipped(walked, 'system-design', ['system-design-tryit-sd-dns-routing']); // the hands-on task Next offers first is skipped for now (tryit.test.js covers it)
   const upcoming = nextTopics(model, E)[0];
   assert.equal(model.info[upcoming].stocked, false);
   const s = await openWith(app, 'light', '#/', progress);

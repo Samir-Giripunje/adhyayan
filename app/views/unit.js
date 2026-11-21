@@ -3,6 +3,7 @@ import { parseFlowchart, conceptMapFor, layoutDag } from '../core/mermaid.js';
 import { unitPapers } from '../core/contracts.js';
 import { useCourse, unitNo, TierChip, EvGlyph, Diamond } from './course.js';
 import { setCtx } from './tutor.js';
+import { Button, Chip } from './kit.js';
 
 const MODE = { code: 'code', prediction: 'predict', quiz: 'quiz' };
 const STAGE = { worked: 'Worked', faded: 'Faded', scratch: 'Scratch', debug: 'Debug', build: 'Build' };
@@ -21,7 +22,7 @@ export function ConceptMap({ src, href, tiers = {}, label = 'Unit concept map', 
       ${g.nodes.map((n) => { const [x, y] = at(n.id); const lines = wrap(n.label); const tier = tiers[n.id]; return html`<a href=${href ? href(n.id) : undefined}><g class=${cx('cm-node', tier && `tier-${tier}`)}><rect x=${x - nodeW / 2} y=${y - 24} width=${nodeW} height="48" rx="12" />
         ${lines.map((l, i) => html`<text x=${x} y=${y + 4 + (i - (lines.length - 1) / 2) * 14}>${l}</text>`)}</g></a>`; })}
     </svg>
-    <figcaption class="small muted">${caption} <button class="link-btn" onClick=${() => setShowSrc(!showSrc)}>${showSrc ? 'Hide' : 'View'} source</button></figcaption>
+    <figcaption class="small muted">${caption} <${Button} variant="link" onClick=${() => setShowSrc(!showSrc)}>${showSrc ? 'Hide' : 'View'} source</${Button}></figcaption>
     ${showSrc && html`<pre class="cmd">${src}</pre>`}
   </figure>`;
 }
@@ -47,7 +48,7 @@ export function UnitPage({ courseId, unitId }) {
     <header class="unit-hero">
       <div><div class="kicker">Unit ${unitNo(unitId)} · ${ids.length} topics · ${kcs} KCs · ${mins} min of lessons</div><h1 class="display">${unit.title}</h1>
         ${unit.outcome ? html`<p class="lede">${unit.outcome}</p>` : html`<p class="lede muted">Skeleton unit: its bench, capstone and sections are written by the unit-outline job when the stage resolves.</p>`}</div>
-      <div class="unit-status"><span class=${cx('status-pill pill-lg', unit.status)}>${unit.status}</span>${stage.provisional && html`<span class="chip">provisional stage</span>`}</div>
+      <div class="unit-status"><span class=${cx('status-pill pill-lg', unit.status)}>${unit.status}</span>${stage.provisional && html`<${Chip}>provisional stage</${Chip}>`}</div>
     </header>
     <div class="unit-grid">
       <section class="card"><h3><${Icon} name="map" /> Concept map</h3><${ConceptMap} src=${src} tiers=${tiers} href=${(id) => `#/c/${course.id}/t/${id}`} /></section>
@@ -62,7 +63,7 @@ export function UnitPage({ courseId, unitId }) {
     <section class="card unit-topics"><h3><${Icon} name="layers" /> Topics</h3>
       <ol class="ut-list">${ids.map((id) => { const t = model.topics[id]; const at = c.atlas[id]; const p = course.placements[id]; return html`<li class=${cx('ut-row', `cs-${at?.status}`)} data-topic=${id}>
         <a class="ut-link" href=${`#/c/${course.id}/t/${id}`}><${EvGlyph} /><span class="mono ut-label">${model.label[id]}</span><span class="ut-title">${t.title}</span></a>
-        <span class="ut-meta"><${TierChip} tier=${p.tier} small /><span class="chip">${t.size} · ${t.kcs.length} KC · ${t.est_min}′</span><span class="chip">${MODE[t.mode]}</span><span class=${cx('status-pill', at?.status)}>${at?.status}</span></span>
+        <span class="ut-meta"><${TierChip} tier=${p.tier} small /><${Chip}>${t.size} · ${t.kcs.length} KC · ${t.est_min}′</${Chip}><${Chip}>${MODE[t.mode]}</${Chip}><span class=${cx('status-pill', at?.status)}>${at?.status}</span></span>
         ${id === halfTopic && html`<div class="halfway-row"><span>½</span> Halfway application check: 8 minutes over topics ${route.slice(0, unit.halfway_after).map((x) => model.label[x]).join(', ')}, the study day after they are Practiced.</div>`}</li>`; })}</ol></section>
     ${lab && html`<section class="card"><h3><${Icon} name="terminal" /> Lab</h3><ol class="lab-list">${lab.exercises.map((e) => html`<li><span class=${`stage-badge stage-${e.stage}`}>${STAGE[e.stage]}</span><span>${e.title}</span><span class="small muted">${e.est_minutes} min</span></li>`)}</ol>
       <p class="small muted">The fading ladder runs in Pyodide; Lab checks (one held-out code item per code-mode topic) arrive with the exam hall in step 6.</p></section>`}

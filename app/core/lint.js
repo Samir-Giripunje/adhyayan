@@ -1,10 +1,11 @@
 import { contractItems, addCounts, unitPapers } from './contracts.js';
 import { isV2, V2_MINUTES } from './lesson.js';
+import { sectionSchema } from '../kinds/index.js';
 
 export const SCHEMA_BASE = 'https://adhyayan.local/schemas/';
 export const SCHEMA_NAMES = ['defs', 'course', 'architect', 'unit', 'topic', 'item', 'items', 'blueprint', 'set', 'event', 'analysis', 'sheet', 'job', 'admission',
   'migration', 'intent', 'sources', 'candidates', 'course-pass', 'sketch', 'findings', 'diff', 'progress', 'visual-fallback', 'expect', 'forecast', 'profiles',
-  'archetype', 'lab', 'change', 'section'];
+  'archetype', 'lab', 'change', 'section', 'practice'];
 
 export const LINTS = {
   L1: ['S', 'block', '`requires` is acyclic'],
@@ -35,7 +36,7 @@ export const LINTS = {
 export function createValidator(Ajv, schemas, strataSchema) {
   const ajv = new Ajv({ allErrors: true, strict: false });
   if (strataSchema) ajv.addSchema(strataSchema);
-  for (const s of Object.values(schemas)) ajv.addSchema(s);
+  for (const [n, s] of Object.entries(schemas)) ajv.addSchema(n === 'section' ? sectionSchema(s) : s);
   return (name, data) => {
     const v = ajv.getSchema(`${SCHEMA_BASE}${name}.json`);
     if (!v) throw new Error(`unknown schema ${name}`);

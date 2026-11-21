@@ -2,6 +2,7 @@ import { html, useState, useEffect } from '../lib.js';
 import { getContent } from '../store.js';
 import { lessonsStatus, startLessons, getBridge, refreshTutor } from '../tutor-client.js';
 import { settingsChoice } from './change.js';
+import { Button } from './kit.js';
 
 const FAST = new Set(['writing', 'queued']);
 const known = {};
@@ -70,7 +71,7 @@ export async function generate(course, what) {
 
 export function GenNote({ note, testid = 'gen-note' }) {
   if (!note) return null;
-  if (note === OFFLINE) return html`<p class="gen-note small" data-testid="gen-offline" role="status">Start the app with <code>npm start</code> to write new lessons.</p>`;
+  if (note === OFFLINE) return html`<p class="gen-note small" data-testid="gen-offline" role="status">Start the Adhyayan app on your computer to write new lessons.</p>`;
   return html`<p class="gen-note small" data-testid=${testid} role="status">${note}</p>`;
 }
 
@@ -90,11 +91,11 @@ export function LessonState({ courseId, id, state, what = null, failedLine = 'Co
   const { note, asking, ask } = useGenerate(courseId);
   const target = what || { topics: [id] };
   const body = {
-    none: html`<span class="small muted lstate-label">Not written yet</span><button class="btn sm gen-btn" data-testid="generate" disabled=${asking} onClick=${() => ask(target)}>Generate</button>`,
+    none: html`<span class="small muted lstate-label">Not written yet</span><${Button} size="sm" class="gen-btn" data-testid="generate" disabled=${asking} loading=${asking} onClick=${() => ask(target)}>Generate</${Button}>`,
     queued: html`<span class="small muted lstate-label">Queued</span>`,
     writing: html`<span class="small lstate-label lstate-writing" role="status"><span class="build-dot" aria-hidden="true"></span>Writing…</span>`,
     paused: html`<span class="small muted lstate-label">Paused · continues when your usage limit resets</span>`,
-    failed: html`<span class="small lstate-label lstate-failed">${failedLine}</span><button class="btn sm gen-btn" data-testid="try-again" disabled=${asking} onClick=${() => ask({ ...target, retry: true })}>Try again</button>`,
+    failed: html`<span class="small lstate-label lstate-failed">${failedLine}</span><${Button} size="sm" class="gen-btn" data-testid="try-again" disabled=${asking} loading=${asking} onClick=${() => ask({ ...target, retry: true })}>Try again</${Button}>`,
   }[state === 'ready' ? 'writing' : state] || null;
   return html`<span class="lstate" data-testid="lesson-state" data-state=${state}>${body}</span><${GenNote} note=${note} />`;
 }

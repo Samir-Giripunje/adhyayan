@@ -49,12 +49,12 @@ for (const theme of THEMES) {
   test(`S-tutor (${theme}): offline, the chip says so and the doubt window answers with the labelled mock`, async () => {
     const s = await openScreen(app, theme, LESSON);
     try {
-      await s.page.getByRole('button', { name: 'Raise a doubt' }).click();
+      await s.page.getByRole('button', { name: 'Ask a question' }).click();
       const panel = s.page.locator('aside.tutor');
-      await panel.getByTestId('tutor-chip').filter({ hasText: 'Tutor: Claude · offline (mock)' }).waitFor();
+      await panel.getByTestId('tutor-chip').filter({ hasText: 'Tutor: Claude · not running' }).waitFor();
       await panel.getByTestId('tutor-note').waitFor();
       await panel.locator('.suggest .chip').first().click();
-      assert.match(await panel.locator('.mock-tag').first().innerText(), /MOCKED RESPONSE/);
+      assert.match(await panel.locator('.mock-tag').first().innerText(), /^Offline example answer/);
       assertNoErrors(s.errors);
     } finally { await s.close(); }
   });
@@ -65,7 +65,7 @@ for (const theme of THEMES) {
     const page = s.page;
     try {
       await page.locator('[data-beat="b-lesson"]').first().waitFor();
-      await page.getByRole('button', { name: 'Raise a doubt' }).click();
+      await page.getByRole('button', { name: 'Ask a question' }).click();
       const panel = page.locator('aside.tutor');
       await panel.getByTestId('tutor-chip').filter({ hasText: 'Tutor: Claude · Opus 5.5 · live' }).waitFor();
       assert.equal(await panel.getByTestId('tutor-note').count(), 0);
@@ -90,11 +90,11 @@ for (const theme of THEMES) {
       assert.equal(fb.claude.calls[1].effort, 'high');
       assert.match(fb.claude.calls[1].prompt, /So who does know it\?$/);
 
-      await panel.getByRole('button', { name: 'Patch the lesson here' }).click();
+      await panel.getByRole('button', { name: 'Add this explanation to my lesson' }).click();
       const bridge = page.locator('.lesson-col [data-bridge]');
       await bridge.waitFor();
       assert.match(await bridge.getAttribute('data-bridge'), /^br-1-referral-not-an-answer$/);
-      assert.match(await bridge.innerText(), /Claude claude-opus-5-5 via local bridge/);
+      assert.match(await bridge.innerText(), /written by Claude claude-opus-5-5/);
       assert.equal(fb.claude.calls[2].schema.type, 'object');
       assert.equal(fb.claude.calls[2].effort, 'high', 'the patch runs at the same effort');
 
@@ -125,13 +125,13 @@ for (const theme of THEMES) {
 
       fb.claude.quota = true;
       fb.codex.connected = true;
-      await page.getByRole('button', { name: 'Raise a doubt' }).click();
+      await page.getByRole('button', { name: 'Ask a question' }).click();
       await panel.locator('.composer textarea').fill('What is a TTL?');
       await panel.locator('.composer textarea').press('Enter');
       await panel.getByTestId('tutor-switch').waitFor();
       assert.equal(fb.claude.calls.at(-1).model, 'sonnet');
       assert.equal(fb.claude.calls.at(-1).effort, 'low');
-      assert.match(await panel.locator('.mock-tag').last().innerText(), /MOCKED RESPONSE · the live tutor failed \(usage limit reached, resets/i);
+      assert.match(await panel.locator('.mock-tag').last().innerText(), /Offline example answer · the live tutor failed \(usage limit reached, resets/i);
       assert.match(await panel.getByTestId('tutor-chip').innerText(), /Tutor: Claude · Sonnet 5\.5 · limit reached, resets/);
       assert.equal(fb.codex.calls.length, 0, 'Codex is not used until the learner switches');
       await panel.getByTestId('tutor-switch').click();

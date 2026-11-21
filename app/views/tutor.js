@@ -9,13 +9,15 @@ import { PROVIDERS, buildPacket, recentMistakes, isolationViolation, tutorStatus
 import { useTutorBridge, refreshTutor, streamTutor, requestPatch, getBridge, liveOf } from '../tutor-client.js';
 import { TutorChip, resetLabel } from './tutor-settings.js';
 import { ConceptMap } from './unit.js';
+import { Diya } from './diya.js';
+import { Overlay, IconButton, Button, Chip, Tabs, Textarea, Popover } from './kit.js';
 
 let checkMode = false;
 const checkSubs = new Set();
 export const transportLog = [];
 export function setCheckMode(on) { checkMode = !!on; for (const f of checkSubs) f(checkMode); if (typeof window !== 'undefined') window.__adhyTransport = transportLog; }
 export const inCheck = () => checkMode;
-function useCheckMode() {
+export function useCheckMode() {
   const [m, setM] = useState(checkMode);
   useEffect(() => { checkSubs.add(setM); setM(checkMode); return () => checkSubs.delete(setM); }, []);
   return m;
@@ -37,6 +39,53 @@ function useCtx() {
 }
 
 const bus = new EventTarget();
+
+// Diya's mood where she already shows (the doubt button, the step bar, the doubt window): pleased for a moment after
+// a correct quick check or a passed Try it (cheerDiya), thinking while an answer streams in, unlit while the browser
+// is offline. Never more than a glance: it changes her face, nothing else.
+let cheer = 0;
+const moodSubs = new Set();
+export function cheerDiya(ms = 2600) {
+  const id = ++cheer;
+  for (const f of moodSubs) f(true);
+  setTimeout(() => { if (id === cheer) for (const f of moodSubs) f(false); }, ms);
+}
+export function useDiyaMood() {
+  const [pleased, setPleased] = useState(false);
+  const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine !== false);
+  useTutorBridge();
+  useEffect(() => {
+    moodSubs.add(setPleased);
+    const on = () => setOnline(true), off = () => setOnline(false);
+    window.addEventListener('online', on); window.addEventListener('offline', off);
+    return () => { moodSubs.delete(setPleased); window.removeEventListener('online', on); window.removeEventListener('offline', off); };
+  }, []);
+  const streaming = (getDerived()?.doubts || []).some((d) => { const l = liveOf(`${d.id}:0`) || d.turns.map((_, i) => liveOf(`${d.id}:${i + 1}`)).find(Boolean); return l && !l.text; });
+  return !online ? 'off' : streaming ? 'thinking' : pleased ? 'pleased' : 'idle';
+}
+
+// The tutor's face: Diya (views/diya.js), a small oil-lamp flame with four states. Plain mode keeps the plain icon.
+// With no state given she follows useDiyaMood().
+export function TutorAvatar({ size = 18, state }) {
+  const { state: s } = useStore();
+  if (state == null) return html`<${MoodAvatar} size=${size} plain=${!!s?.settings?.plain} />`;
+  if (s?.settings?.plain) return html`<span class="tutor-avatar plain" data-slot="tutor-avatar" data-state=${state} aria-hidden="true"><${Icon} name="doubt" size=${size} /></span>`;
+  return html`<span class="tutor-avatar" data-slot="tutor-avatar" data-state=${state} aria-hidden="true"><${Diya} size=${size} state=${state} /></span>`;
+}
+function MoodAvatar({ size, plain }) {
+  const mood = useDiyaMood();
+  if (plain) return html`<span class="tutor-avatar plain" data-slot="tutor-avatar" data-state=${mood} aria-hidden="true"><${Icon} name="doubt" size=${size} /></span>`;
+  return html`<span class="tutor-avatar" data-slot="tutor-avatar" data-state=${mood} aria-hidden="true"><${Diya} size=${size} state=${mood} /></span>`;
+}
+
+// The doubt button's words. "Ask Diya" where the character shows; the plain "Ask a question" is always in the
+// accessible name, and is the whole label in plain mode.
+export const ASK_PLAIN = 'Ask a question';
+export const askWords = (plain) => (plain ? { text: ASK_PLAIN, label: ASK_PLAIN } : { text: 'Ask Diya', label: `Ask Diya: ${ASK_PLAIN.toLowerCase()}` });
+
+// Questions to start with when the learner is not inside a topic (Home, courses, You). Topic questions only show
+// inside that topic, never on Home.
+const GENERAL_ASKS = ['What should I learn first?', 'How long does a course take?', 'What happens when I get an answer wrong?'];
 export function openTutor(detail = {}) { bus.dispatchEvent(new CustomEvent('open', { detail })); }
 export function onTutorOpened(f) { bus.addEventListener('opened', f); return () => bus.removeEventListener('opened', f); }
 
@@ -83,7 +132,7 @@ function fallbackAnswer(text, c, content) {
   parts.push(`I don't have a prepared explanation for that exact question. Here is the core idea of **${beat?.title || c.section || 'this section'}**, stated plainly:`);
   if (kcs.length) parts.push(kcs.map((k) => `- ${k}`).join('\n'));
   if (terms.length) parts.push(terms.map((g) => `**${g.term}**: ${Array.isArray(g.definition_md) ? g.definition_md.join(' ') : g.definition_md}`).join('\n\n'));
-  parts.push('Tell me which word or step lost you and I can go one level more basic. Or patch this section with a bridge, and I will add a zoom-in right where you are.');
+  parts.push('Tell me which word or step lost you and I can go one level more basic. Or add this explanation to your lesson, and I will put a zoom-in right where you are.');
   return parts.join('\n\n');
 }
 
@@ -244,7 +293,7 @@ function TutorMd({ src, nocache }) {
 }
 
 function ReplyTag({ r }) {
-  if (r.mocked) return html`<div class="mock-tag"><${Icon} name="terminal" size=${12} /> MOCKED RESPONSE · ${r.reason ? `the live tutor failed (${r.reason})` : r.matched ? 'grounded on an anticipated doubt from the topic file' : 'fallback built from this beat’s knowledge components'}</div>`;
+  if (r.mocked) return html`<div class="mock-tag"><${Icon} name="note" size=${12} /> Offline example answer · ${r.reason ? `the live tutor failed (${r.reason})` : r.matched ? 'from the lesson’s own notes on this question' : 'built from this part of the lesson'}</div>`;
   const P = PROVIDERS[r.provider];
   const bits = [P?.label || r.provider, r.model, r.latency_ms != null && `${(r.latency_ms / 1000).toFixed(1)} s`, fmtTokens(r.usage)].filter(Boolean);
   return html`<div class="tutor-tag" data-testid="live-tag"><${Icon} name="spark" size=${12} /> ${bits.join(' · ')}</div>`;
@@ -305,25 +354,25 @@ function DoubtMessage({ d, fresh }) {
     const n = Object.keys(getDerived().bridges).length + 1;
     let packet;
     try { packet = sendPacket(live.ctx); } catch { return; }
-    steps.push({ text: `tutor (${esc(st.chip.replace(/^Tutor: /, '').replace(/ · live$/, ''))}): writing a bridge for this exact spot`, state: 'run' });
+    steps.push({ text: `${esc(st.chip.replace(/^Tutor: /, '').replace(/ · live$/, ''))} is writing an explanation for this exact spot`, state: 'run' });
     show();
     let r;
     try {
       r = await requestPatch({ ...callOpts(st), packet, doubt: { id: live.id, text: live.text, answer: live.answer, turns: live.turns }, anchor, n });
     } catch (e) {
       steps[0].state = 'bad';
-      steps.push({ text: `<b class="bad">not inserted</b>: ${esc(e.problems?.length ? `the bridge failed validation (${e.problems.slice(0, 3).join('; ')})` : e.message)}. Your lesson is unchanged; try again.`, state: 'bad' });
+      steps.push({ text: `<b class="bad">not added</b>: ${esc(e.problems?.length ? `the explanation did not fit the lesson (${e.problems.slice(0, 3).join('; ')})` : e.message)}. Your lesson is unchanged; try again.`, state: 'bad' });
       return show();
     }
     steps[0].state = 'ok';
     const block = r.block;
     const ok = v?.bridge ? v.bridge(block) : false;
-    steps.push({ text: `validate → topic-schema.json#/$defs/block_bridge … ${ok ? '<b class="ok">valid</b>' : `<b class="bad">invalid</b> (${esc((v?.bridge?.errors || []).map((e) => `${e.instancePath} ${e.message}`).join('; ') || 'no validator')}). Nothing was inserted.`}`, state: ok ? 'ok' : 'bad' });
+    steps.push({ text: `checking it fits the lesson … ${ok ? '<b class="ok">it fits</b>' : `<b class="bad">it does not fit</b> (${esc((v?.bridge?.errors || []).map((e) => `${e.instancePath} ${e.message}`).join('; ') || 'no checker')}). Nothing was added.`}`, state: ok ? 'ok' : 'bad' });
     show();
     if (!ok) return;
     const target = blockAnchor(block, getContent());
     emit('bridge_applied', { block, doubt: live.id, topic: block.anchor.topic, ...(target ? { anchor: target } : {}) });
-    steps.push({ text: `patch → ${esc(block.anchor.topic)} after block <b>${esc(target?.block || `#${block.anchor.after_block}`)}</b> · ${(r.latency_ms / 1000).toFixed(1)} s · ${fmtTokens(r.usage) || ''}`, state: 'ok' });
+    steps.push({ text: `added to your lesson, right after the part you asked about · ${(r.latency_ms / 1000).toFixed(1)} s · ${fmtTokens(r.usage) || ''}`, state: 'ok' });
     show();
     await wait(300);
     jumpToBridge(block);
@@ -331,22 +380,22 @@ function DoubtMessage({ d, fresh }) {
   const patchMock = async () => {
     const block = buildBridge({ ...live, tutor: state.settings.tutor });
     const v = validators(getContent());
-    const steps = [{ text: `tutor (offline, mocked): drafting a <b>${block.kind}</b> bridge for this doubt`, state: 'run' }];
+    const steps = [{ text: `offline example: drafting a <b>${block.kind}</b> explanation for this doubt`, state: 'run' }];
     setLog([...steps]);
     await wait(700);
     steps[0].state = 'ok';
     const ok = v?.bridge ? v.bridge(block) : true;
-    steps.push({ text: `validate → topic-schema.json#/$defs/block_bridge … ${ok ? '<b class="ok">valid</b>' : `<b class="bad">invalid</b> (${(v.bridge.errors || []).map((e) => e.instancePath + ' ' + e.message).join('; ')})`}`, state: ok ? 'ok' : 'bad' });
+    steps.push({ text: `checking it fits the lesson … ${ok ? '<b class="ok">it fits</b>' : `<b class="bad">it does not fit</b> (${(v.bridge.errors || []).map((e) => e.instancePath + ' ' + e.message).join('; ')})`}`, state: ok ? 'ok' : 'bad' });
     setLog([...steps]);
     if (!ok) return;
     await wait(500);
     const where = getContent().beats[block.anchor.beat];
     const anchor = blockAnchor(block, getContent());
-    steps.push({ text: anchor ? `patch → ${anchor.topic} after block <b>${anchor.block}</b>  (+1 block, anchored by id)` : `patch → layers.${block.anchor.layer}.beats[${where?.index ?? '?'}].blocks[+${block.anchor.after_block >= 0 ? block.anchor.after_block + 1 : 'end'}]  (+1 block)`, state: 'ok' });
+    steps.push({ text: anchor || where ? 'added to your lesson, right after the part you asked about' : 'added to your lesson', state: 'ok' });
     setLog([...steps]);
     await wait(450);
     emit('bridge_applied', { block, doubt: live.id, topic: block.anchor.topic, ...(anchor ? { anchor } : {}) });
-    steps.push({ text: 'hot-reload → lesson re-rendered in place. Your copy of the topic now has this bridge', state: 'ok' });
+    steps.push({ text: 'your copy of the lesson now has this explanation', state: 'ok' });
     setLog([...steps]);
     await wait(350);
     jumpToBridge(block);
@@ -357,17 +406,17 @@ function DoubtMessage({ d, fresh }) {
     <div class="msg me"><div class="ctx-mini">${ctxLabel(live.ctx)} · ${relTime(live.t, now())}</div>${live.ctx.selection && html`<blockquote class="sel-quote">${live.ctx.selection.slice(0, 160)}</blockquote>`}<p>${live.text || html`<i>Explain the highlighted text</i>`}</p></div>
     ${!shown ? html`<div class="msg ai thinking"><span class="dots"><i></i><i></i><i></i></span> thinking…</div>` : html`
       <${Answer} id=${live.id} turn=${0} reply=${live} />
-      ${live.deeper && html`<div class="msg ai deeper"><div class="mock-tag">MOCKED · one level deeper</div><${Md} src=${live.deeper} /></div>`}
+      ${live.deeper && html`<div class="msg ai deeper"><div class="mock-tag">Offline example · one level deeper</div><${Md} src=${live.deeper} /></div>`}
       ${live.turns.map((x, i) => html`<div class="msg me followup"><p>${x.q}</p></div><${Answer} id=${live.id} turn=${i + 1} reply=${{ ...x, answer: x.a }} />`)}
       ${live.disagrees && html`<div class="disagree small" data-testid="disagrees"><${Icon} name="shield" size=${13} /> The tutor disagrees with the lesson here. This is logged for the lesson's reviewer.</div>`}
       ${log && html`<${BridgeLog} steps=${log} />`}
       ${!pending && html`<div class="msg-actions">
-        ${resolved ? html`<span class="resolved"><${Icon} name="check" size=${13} /> resolved${live.resolvedBy === 'bridge' ? ' (bridge held)' : ''}</span>` : html`<button class="btn sm" onClick=${() => emit('doubt_resolve', { doubt: live.id, by: 'self', topic: live.ctx.topic })}><${Icon} name="check" size=${13} /> Got it</button>`}
-        ${!resolved && !live.deeper && html`<button class="btn ghost sm" disabled=${busy} onClick=${stillConfused}>Still confused</button>`}
-        ${!resolved && live.mocked === false && html`<button class="btn ghost sm" disabled=${busy} onClick=${() => setAsking(!asking)}>Follow up</button>`}
-        ${bridge ? html`<button class="btn ghost sm" onClick=${() => jumpToBridge(bridge.block)}><${Icon} name="bridge" size=${13} /> View bridge</button>` : !log && html`<button class="btn accent sm" disabled=${busy} onClick=${patch} title="Insert a schema-valid explanation block into your copy of the lesson, right where you got stuck"><${Icon} name="bridge" size=${13} /> Patch the lesson here</button>`}
+        ${resolved ? html`<span class="resolved"><${Icon} name="check" size=${13} /> resolved${live.resolvedBy === 'bridge' ? ' (the explanation helped)' : ''}</span>` : html`<${Button} size="sm" onClick=${() => emit('doubt_resolve', { doubt: live.id, by: 'self', topic: live.ctx.topic })}><${Icon} name="check" size=${13} /> Got it</${Button}>`}
+        ${!resolved && !live.deeper && html`<${Button} variant="ghost" size="sm" disabled=${busy} onClick=${stillConfused}>Still confused</${Button}>`}
+        ${!resolved && live.mocked === false && html`<${Button} variant="ghost" size="sm" disabled=${busy} onClick=${() => setAsking(!asking)}>Follow up</${Button}>`}
+        ${bridge ? html`<${Button} variant="ghost" size="sm" onClick=${() => jumpToBridge(bridge.block)}><${Icon} name="eye" size=${13} /> See it in the lesson</${Button}>` : !log && html`<${Button} variant="primary" size="sm" disabled=${busy} onClick=${patch} title="Add this explanation to your copy of the lesson, right where you got stuck"><${Icon} name="spark" size=${13} /> Add this explanation to my lesson</${Button}>`}
       </div>`}
-      ${asking && html`<div class="followup-box"><textarea rows="2" data-testid="followup-input" placeholder="Ask a follow-up about this answer" value=${follow} onInput=${(e) => setFollow(e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); followUp(follow); } }}></textarea><button class="btn primary sm" onClick=${() => followUp(follow)}>Ask</button></div>`}
+      ${asking && html`<div class="followup-box"><${Textarea} rows="2" data-testid="followup-input" aria-label="Your follow-up" placeholder="Ask a follow-up about this answer" value=${follow} onInput=${(e) => setFollow(e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); followUp(follow); } }} /><${Button} variant="primary" size="sm" onClick=${() => followUp(follow)}>Ask</${Button}></div>`}
     `}
   </div>`;
 }
@@ -392,8 +441,8 @@ function StatusBar({ st }) {
   return html`<div class=${cx('tutor-note', st.state)} data-testid="tutor-note">
     <${Md} src=${st.state === 'quota' ? `${st.reason} Resets at ${resetLabel(st.resetsAt)}.` : st.reason} inline />
     <div class="btn-row">
-      ${st.switchTo && html`<button class="btn sm" data-testid="tutor-switch" onClick=${() => setSetting('tutor', tutorSetting(st.switchTo))}>Switch to ${PROVIDERS[st.switchTo].label}</button>`}
-      <button class="btn ghost sm" onClick=${() => refreshTutor({ force: true })}>Check again</button>
+      ${st.switchTo && html`<${Button} size="sm" data-testid="tutor-switch" onClick=${() => setSetting('tutor', tutorSetting(st.switchTo))}>Switch to ${PROVIDERS[st.switchTo].label}</${Button}>`}
+      <${Button} variant="ghost" size="sm" onClick=${() => refreshTutor({ force: true })}>Check again</${Button}>
     </div>
   </div>`;
 }
@@ -415,19 +464,21 @@ export function TutorPanel() {
   useEffect(() => {
     const h = (e) => { setOpen(true); setTab('chat'); if (e.detail?.selection != null) setSel(e.detail.selection); if (e.detail?.text) setText(e.detail.text); setTimeout(() => inputRef.current?.focus(), 50); };
     bus.addEventListener('open', h);
-    const k = (e) => { if (e.key === 'Escape') setOpen(false); };
-    window.addEventListener('keydown', k);
-    return () => { bus.removeEventListener('open', h); window.removeEventListener('keydown', k); };
+    return () => { bus.removeEventListener('open', h); };
   }, []);
   const lastLen = derived?.doubts.reduce((s, d) => s + (d.answer?.length || 0) + d.turns.length, 0);
+  const mood = useMood(derived?.doubts || []);
   useEffect(() => { if (threadRef.current) threadRef.current.scrollTop = threadRef.current.scrollHeight; }, [derived?.doubts.length, open, freshId, lastLen]);
   if (!content || !derived) return null;
   if (check) return null;
   const st = tutorStatus({ bridge, health, settings: state.settings, t: Date.now() });
-  const topic = topicFor(content, c.topic) || content.topics[content.primary];
+  const ask = askWords(!!state.settings.plain);
+  const face = st.live && mood !== 'off' ? mood : 'off';
+  const here = c.topic ? topicFor(content, c.topic) : null;
+  const topic = here || content.topics[content.primary];
   const open_n = derived.doubts.filter((x) => x.status === 'open').length;
-  const suggestions = (topic.anticipated_doubts || []).filter((d) => !c.beat || d.beat === c.beat).slice(0, 3);
-  const sugg = suggestions.length ? suggestions : (topic.anticipated_doubts || []).slice(0, 3);
+  const suggestions = here ? (here.anticipated_doubts || []).filter((d) => !c.beat || d.beat === c.beat).slice(0, 3) : [];
+  const sugg = here ? (suggestions.length ? suggestions : (here.anticipated_doubts || []).slice(0, 3)) : GENERAL_ASKS.map((question) => ({ question }));
   const thread = derived.doubts.slice(-8);
   const send = (q) => {
     const body = (q ?? text).trim();
@@ -452,42 +503,58 @@ export function TutorPanel() {
     askLive({ id, topic: doubtTopic, t: ev.t }, 0, '/doubt', { ...opts, packet, question: body }, () => answerFor(body, cc));
   };
   return html`
-    <button class=${cx('fab', open && 'hidden')} onClick=${() => { setSel(c.selection || ''); setOpen(true); setTimeout(() => inputRef.current?.focus(), 50); }} aria-label="Raise a doubt">
-      <${Icon} name="doubt" size=${20} /><span>Raise a doubt</span>${open_n > 0 && html`<b class="fab-badge">${open_n}</b>`}
-    </button>
-    ${open && html`<aside class="tutor" role="dialog" aria-label="Raise a doubt">
+    <${Button} class=${cx('fab', open && 'hidden')} data-testid="ask-fab" onClick=${() => { setSel(c.selection || ''); setOpen(true); setTimeout(() => inputRef.current?.focus(), 50); }} aria-label=${ask.label}>
+      <${TutorAvatar} size=${24} /><span>${ask.text}</span>${open_n > 0 && html`<b class="fab-badge">${open_n}</b>`}
+    </${Button}>
+    <${Overlay} open=${open} onClose=${() => setOpen(false)} variant="drawer" sheetBelow=${641} initialFocus=${false} panelTag="aside" class="tutor" label=${ask.text} panelProps=${{ 'data-testid': 'tutor-panel' }}>
       <header class="tutor-head">
-        <div><h4>Raise a doubt</h4><${TutorChip} st=${st} /></div>
-        <div class="tutor-tabs"><button class=${cx(tab === 'chat' && 'on')} onClick=${() => setTab('chat')}>Ask</button><button class=${cx(tab === 'log' && 'on')} onClick=${() => setTab('log')}>History ${derived.doubts.length ? `(${derived.doubts.length})` : ''}</button></div>
-        <button class="icon-btn" aria-label="close" onClick=${() => setOpen(false)}><${Icon} name="close" /></button>
+        <${TutorAvatar} size=${32} state=${face} />
+        <div><h4>${ask.text}</h4><${TutorChip} st=${st} /></div>
+        <${Tabs} class="tutor-tabs" label="Doubt window" value=${tab} onChange=${setTab} tabs=${[['chat', 'Ask'], ['log', `History ${derived.doubts.length ? `(${derived.doubts.length})` : ''}`.trim()]]} />
+        <${IconButton} icon="close" label="Close" onClick=${() => setOpen(false)} />
       </header>
       ${tab === 'chat' ? html`
         <${StatusBar} st=${st} />
-        <div class="ctx-chips" aria-label="context sent with your doubt">
-          <span class="ctx-chip"><${Icon} name="target" size=${12} /> ${ctxLabel(c)}</span>
-          ${sel && html`<span class="ctx-chip sel"><${Icon} name="note" size=${12} /> “${sel.slice(0, 60)}${sel.length > 60 ? '…' : ''}” <button aria-label="remove selection" onClick=${() => setSel('')}>×</button></span>`}
+        <div class="ctx-chips" role="group" aria-label="context sent with your doubt">
+          <${Chip} class="ctx-chip" icon="target">${ctxLabel(c)}</${Chip}>
+          ${sel && html`<${Chip} class="ctx-chip sel" icon="note">“${sel.slice(0, 60)}${sel.length > 60 ? '…' : ''}”<${IconButton} icon="close" size=${13} class="chip-x" label="remove selection" onClick=${() => setSel('')} /></${Chip}>`}
         </div>
         <div class="thread" ref=${threadRef}>
-          ${thread.length === 0 && html`<div class="tutor-empty"><p><b>Stuck? Ask anything.</b> I already know where you are${sel ? ' and what you highlighted' : ''}. Tip: highlight any sentence in a lesson and hit <i>Ask tutor</i>.</p><p class="small">Every doubt is saved to your doubt log. Doubts that a bridge resolves become spaced-review items.</p></div>`}
+          ${thread.length === 0 && html`<div class="tutor-empty">${!state.settings.plain && html`<${Diya} size=${56} state=${st.live && mood !== 'off' ? 'idle' : 'off'} />`}<p><b>Stuck? Ask anything.</b> I already know where you are${sel ? ' and what you highlighted' : ''}. Tip: highlight any sentence in a lesson and hit <i>Ask tutor</i>.</p><p class="small">Every doubt is saved in Notes and doubts. An explanation you add to your lesson comes back later as a quick recall question.</p></div>`}
           ${thread.map((d) => html`<${DoubtMessage} key=${d.id} d=${d} fresh=${d.id === freshId} />`)}
         </div>
-        <div class="suggest">${sugg.map((s) => html`<button class="chip" onClick=${() => send(s.question)}>${s.question}</button>`)}</div>
+        <div class="suggest">${sugg.map((s) => html`<${Chip} onClick=${() => send(s.question)}>${s.question}</${Chip}>`)}</div>
         <div class="composer">
-          <textarea ref=${inputRef} rows="2" placeholder=${sel ? 'What about the highlighted text is unclear?' : 'What is confusing you?'} value=${text} onInput=${(e) => setText(e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}></textarea>
-          <button class="btn primary icon" aria-label="send" onClick=${() => send()}><${Icon} name="send" /></button>
+          <${Textarea} inputRef=${inputRef} rows="2" aria-label="Your question" placeholder=${sel ? 'What about the highlighted text is unclear?' : 'What is confusing you?'} value=${text} onInput=${(e) => setText(e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
+          <${Button} variant="primary" class="icon" aria-label="Send" onClick=${() => send()} icon="send" />
         </div>
       ` : html`<div class="thread log">
-        ${derived.doubts.length === 0 ? html`<p class="small">No doubts yet.</p>` : [...derived.doubts].reverse().map((d) => html`<div class="log-item"><span class=${cx('status-dot', d.status)}></span><div><b>${d.text || 'Explain the highlighted text'}</b><div class="small">${ctxLabel(d.ctx)} · ${relTime(d.t, now())}${d.mocked === false ? ` · ${PROVIDERS[d.provider]?.label || ''}${d.model ? ` ${d.model}` : ''}` : ' · mocked'}${d.bridge ? ' · bridge' : ''}</div></div></div>`)}
-        <a class="btn ghost sm" href="#/notebook/doubts" onClick=${() => setOpen(false)}>Open the doubt log in Notebook</a>
+        ${derived.doubts.length === 0 ? html`<p class="small">No doubts yet.</p>` : [...derived.doubts].reverse().map((d) => html`<div class="log-item"><span class=${cx('status-dot', d.status)}></span><div><b>${d.text || 'Explain the highlighted text'}</b><div class="small">${ctxLabel(d.ctx)} · ${relTime(d.t, now())}${d.mocked === false ? ` · ${PROVIDERS[d.provider]?.label || ''}${d.model ? ` ${d.model}` : ''}` : ' · example answer'}${d.bridge ? ' · added to lesson' : ''}</div></div></div>`)}
+        <${Button} variant="ghost" size="sm" href="#/you/notes" onClick=${() => setOpen(false)}>Open Notes and doubts</${Button}>
       </div>`}
-    </aside>`}
+    </${Overlay}>
   `;
+}
+
+// Diya's mood in the doubt window: thinking while an answer is on its way, pleased for a moment when a doubt is
+// resolved (or after a correct check elsewhere), off while the browser is offline; else idle.
+function useMood(doubts) {
+  const base = useDiyaMood();
+  const [pleased, setPleased] = useState(false);
+  const resolved = doubts.filter((d) => d.status === 'resolved').length;
+  const seen = useRef(resolved);
+  useEffect(() => {
+    if (resolved > seen.current) { setPleased(true); const t = setTimeout(() => setPleased(false), 2600); seen.current = resolved; return () => clearTimeout(t); }
+    seen.current = resolved;
+    return undefined;
+  }, [resolved]);
+  return base === 'idle' && pleased ? 'pleased' : base;
 }
 
 export function SelectionToolbar() {
   const [pos, setPos] = useState(null);
   useEffect(() => {
-    const onUp = () => setTimeout(() => {
+    const onUp = (e) => e?.key !== 'Escape' && setTimeout(() => {
       const s = window.getSelection();
       const text = s && !s.isCollapsed ? s.toString().trim() : '';
       if (!text || text.length < 3 || text.length > 800) { setPos(null); return; }
@@ -497,7 +564,7 @@ export function SelectionToolbar() {
       const beatEl = node.closest('[data-beat]');
       const blockEl = node.closest('[data-block-index]');
       const r = s.getRangeAt(0).getBoundingClientRect();
-      setPos({ x: r.left + r.width / 2, y: r.top + window.scrollY, text, beat: beatEl?.dataset.beat, beatTitle: beatEl?.dataset.beatTitle, block: blockEl ? +blockEl.dataset.blockIndex : -1 });
+      setPos({ rect: { left: r.left, top: r.top, width: r.width, height: r.height }, text, beat: beatEl?.dataset.beat, beatTitle: beatEl?.dataset.beatTitle, block: blockEl ? +blockEl.dataset.blockIndex : -1 });
     }, 10);
     const onDown = (e) => { if (!e.target.closest?.('.sel-toolbar')) setPos(null); };
     document.addEventListener('mouseup', onUp);
@@ -518,29 +585,37 @@ export function SelectionToolbar() {
     window.getSelection()?.removeAllRanges();
     setPos(null);
   };
-  return html`<div class="sel-toolbar" style=${`left:${pos.x}px;top:${pos.y - 46}px`}>
-    <button onClick=${ask}><${Icon} name="doubt" size=${14} /> Ask tutor</button>
-    ${pos.beat && html`<button onClick=${note}><${Icon} name="note" size=${14} /> Note</button>`}
-  </div>`;
+  return html`<${Popover} class="sel-toolbar" tone="toolbar" role="toolbar" label="Selected text" placement="above" anchor=${pos.rect} onClose=${() => setPos(null)}>
+    <button type="button" class="pop-act" onClick=${ask}><${Icon} name="doubt" size=${14} /> Ask tutor</button>
+    ${pos.beat && html`<button type="button" class="pop-act" onClick=${note}><${Icon} name="note" size=${14} /> Note</button>`}
+  </${Popover}>`;
 }
 
-export function termPopoverHandler() {
-  const onClick = (e) => {
-    const b = e.target.closest?.('.term');
-    document.querySelectorAll('.term-pop').forEach((x) => x.remove());
-    if (!b) return;
-    const g = lookupTerm(b.dataset.term);
-    if (!g) return;
-    const pop = document.createElement('div');
-    pop.className = 'term-pop';
-    const def = Array.isArray(g.definition_md) ? g.definition_md.join(' ') : g.definition_md;
-    pop.innerHTML = `<b>${g.term}</b><div class="md-inline"></div><div class="term-foot">glossary · click anywhere to close</div>`;
-    import('../lib.js').then(({ mdToHtml }) => { pop.querySelector('.md-inline').innerHTML = mdToHtml(def, true); });
-    document.body.appendChild(pop);
-    const r = b.getBoundingClientRect();
-    pop.style.left = `${Math.min(window.innerWidth - 300, Math.max(8, r.left))}px`;
-    pop.style.top = `${r.bottom + window.scrollY + 6}px`;
-    e.stopPropagation();
-  };
-  document.addEventListener('click', onClick);
+// The glossary: a term in a lesson ([[term]] in the Markdown, a button.term) opens its definition in a Popover under
+// it. Escape or a press anywhere else closes it; Escape puts focus back on the term.
+export function TermPopover() {
+  const [at, setAt] = useState(null);
+  useEffect(() => {
+    const onClick = (e) => {
+      const b = e.target.closest?.('.term');
+      if (!b) return;
+      const g = lookupTerm(b.dataset.term);
+      if (!g) return;
+      e.stopPropagation();
+      setAt((cur) => (cur?.el === b ? null : { el: b, g, rect: b.getBoundingClientRect() }));
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, []);
+  useEffect(() => {
+    if (!at) return undefined;
+    at.el.setAttribute('aria-expanded', 'true');
+    at.el.setAttribute('aria-controls', 'term-pop');
+    return () => { at.el.setAttribute('aria-expanded', 'false'); at.el.removeAttribute('aria-controls'); };
+  }, [at]);
+  if (!at) return null;
+  const def = Array.isArray(at.g.definition_md) ? at.g.definition_md.join(' ') : at.g.definition_md;
+  return html`<${Popover} id="term-pop" class="term-pop" label=${at.g.term} anchor=${at.rect} returnTo=${at.el} onClose=${(why, e) => { if (!(why === 'outside' && at.el.contains(e.target))) setAt(null); }}>
+    <b>${at.g.term}</b><${Md} src=${def} inline class="md-inline" /><div class="term-foot">glossary · Esc or a click outside closes it</div>
+  </${Popover}>`;
 }

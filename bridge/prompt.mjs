@@ -76,3 +76,35 @@ export function patchPrompt(packet, doubt) {
     `\n## Task\nWrite the bridge for this exact spot. Use knowledge component ids only from this list: ${(packet.kcs || []).map((k) => k.id).join(', ')}.`,
   ].filter(Boolean).join('\n');
 }
+
+export const JUDGE_SYSTEM = `You check one learner's answer to a short hands-on task in Adhyayan, a study app, against a rubric. You give feedback; you do not give a score, and your feedback never counts toward the learner's progress.
+
+For every rubric criterion return exactly one verdict:
+- "pass": the answer clearly meets it. Quote, verbatim, the words in the answer that meet it.
+- "revise": the answer misses it, gets it wrong, or only half meets it. Quote the words that fall short; if the point is simply absent, quote "" (empty).
+- "uncertain": you cannot tell from the answer (too vague, or the criterion needs something the answer does not show).
+
+Rules
+- Quotes are copied character for character from the learner's answer (between the ANSWER markers): no paraphrase, no ellipsis, no added words. Keep each quote short (one phrase or sentence). Never quote the task, the model answer or the rubric.
+- Judge the idea, not the wording: an answer can meet a criterion in its own words. Do not reward length.
+- Use the model answer only as a reference for what a good answer contains; the learner does not have to match it.
+- No negative marking: a wrong extra remark does not cancel a criterion that is met; mention it in the feedback instead.
+- feedback: one plain sentence (under 30 words) naming the single most useful thing to revise next, or what was done well if everything passes.
+- Reply with the JSON object only. You have no tools and need none.`;
+
+const mdOf = (x) => (Array.isArray(x) ? x.join('\n\n') : String(x ?? ''));
+
+export function judgePrompt(packet, task, response) {
+  const where = [packet.course?.title && `Course: ${packet.course.title}`, packet.topic?.title && `Lessons: ${packet.topic.title}`].filter(Boolean).join('\n');
+  const body = task.format === 'design'
+    ? [`## Design question\n${mdOf(task.scenario_md)}`, (task.constraints || []).length ? `Constraints:\n${task.constraints.map((c) => `- ${c}`).join('\n')}` : null, (task.estimates || []).length ? `Numbers to estimate (the answer lists them by id):\n${task.estimates.map((e) => `- ${e.id}: ${e.ask}${e.unit ? ` (${e.unit})` : ''}`).join('\n')}` : null]
+    : [`## Question\n${mdOf(task.question_md)}`];
+  return [
+    where,
+    ...body,
+    `## Model answer (reference only)\n${mdOf(task.model_md)}`,
+    `## Rubric\n${task.rubric.map((c) => `- ${c.id}: ${c.text}`).join('\n')}`,
+    `## The learner's answer\n<<<ANSWER\n${response}\nANSWER>>>`,
+    `## Task\nReturn one verdict for each rubric id (${task.rubric.map((c) => c.id).join(', ')}) with its verbatim quote, and one line of feedback.`,
+  ].filter(Boolean).join('\n\n');
+}

@@ -3,6 +3,7 @@ import { emit, useStore, getDraft, setDraft } from '../store.js';
 import { XP } from '../core/rules.js';
 import { Diff, Bar, pct } from './ui.js';
 import { setCtx } from './tutor.js';
+import { Button, Chip, Tabs, Textarea } from './kit.js';
 
 const TIERS = [
   ['screening', 'Screening', 'Recruiter or first call: definitions, said simply and correctly'],
@@ -79,23 +80,23 @@ function IQ({ q, topic, open, onToggle }) {
         <div class="iq-bar">
           <span class="small muted"><${Icon} name="mic" size=${13} /> Type it the way you'd say it. Aim for about ${q.est_minutes || 3} min.</span>
           <span class="grow"></span>
-          <button class=${cx('chip', timing && 'on')} onClick=${() => { if (!timing) resetTimer(); setTiming(!timing); }}><${Icon} name="clock" size=${12} /> ${timing || secs ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : 'Start timer'}</button>
+          <${Chip} on=${!!timing} icon="clock" onClick=${() => { if (!timing) resetTimer(); setTiming(!timing); }}>${timing || secs ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : 'Start timer'}</${Chip}>
         </div>
-        <textarea rows="6" class=${cx(secs > target && 'over')} placeholder="Your answer…" value=${text} onInput=${(e) => { setText(e.target.value); setDraft(key, e.target.value); if (!timing && !secs && e.target.value.length === 1) setTiming(true); }}></textarea>
-        <div class="btn-row"><button class="btn primary sm" disabled=${text.trim().length < 20} onClick=${check}>Get feedback</button>${text.trim().length < 20 && html`<span class="small muted">Write at least a couple of sentences.</span>`}</div>
+        <${Textarea} rows="6" class=${cx(secs > target && 'over')} aria-label="Your answer" placeholder="Your answer…" value=${text} onInput=${(e) => { setText(e.target.value); setDraft(key, e.target.value); if (!timing && !secs && e.target.value.length === 1) setTiming(true); }} />
+        <div class="btn-row"><${Button} variant="primary" size="sm" disabled=${text.trim().length < 20} onClick=${check}>Get feedback</${Button}>${text.trim().length < 20 && html`<span class="small muted">Write at least a couple of sentences.</span>`}</div>
       </div>
       ${res && html`<div class="iq-feedback">
         <div class="cov"><b>${pct(res.coverage)}</b> rubric coverage <${Bar} frac=${res.coverage} cls=${res.coverage >= 0.7 ? 'ok' : res.coverage >= 0.5 ? 'mid' : 'bad'} /><span class="small muted">${res.coverage >= 0.5 ? `+XP up to ${XP.interviewBase[q.difficulty]} × coverage (improvements pay the difference)` : 'Below 50%: no XP yet. Read the model answer, then retry.'}</span></div>
         <ul class="rubric big">${res.results.map((r) => html`<li class=${r.covered ? 'ok' : 'miss'}><${Icon} name=${r.covered ? 'check' : 'x'} size=${14} /><div><b>${r.point}</b>${r.covered ? html`<q>${r.quote}</q>` : html`<span class="small muted">not found in your answer</span>`}</div><span class="w">×${r.weight}</span></li>`)}</ul>
         <div class="mock-note"><div class="mock-tag"><${Icon} name="terminal" size=${12} /> MOCKED AI INTERVIEWER · offline rubric matcher. Your Claude Code or Codex replaces this and quotes the sentences it credits</div><${Md} src=${notes} /></div>
-        <div class="tabs"><button class=${cx(tab === 'followup' && 'on')} onClick=${() => setTab('followup')}>Follow-up</button><button class=${cx(tab === 'model' && 'on')} onClick=${() => setTab('model')}>Model answer</button><button class=${cx(tab === 'wrong' && 'on')} onClick=${() => setTab('wrong')}>Common wrong answers</button><button class=${cx(tab === 'probe' && 'on')} onClick=${() => setTab('probe')}>What they're probing</button></div>
+        <${Tabs} label="About this question" value=${tab} onChange=${setTab} tabs=${[['followup', 'Follow-up'], ['model', 'Model answer'], ['wrong', 'Common wrong answers'], ['probe', "What they're probing"]]} />
         ${tab === 'model' && html`<div class="tab-body"><${Md} src=${q.model_answer_md} /></div>`}
         ${tab === 'probe' && html`<div class="tab-body"><${Md} src=${q.probing_md} /></div>`}
         ${tab === 'wrong' && html`<div class="tab-body">${q.wrong_answers.map((w) => html`<div class="wrong-ans"><q>${w.answer}</q><${Md} src=${w.why_md} /></div>`)}</div>`}
         ${tab === 'followup' && fu && html`<div class="tab-body followup">
           <div class="interviewer"><span class="avatar">IV</span><div><span class="small muted">${fu.trigger.startsWith('missed:') ? 'They noticed what you skipped:' : 'They dig deeper:'}</span><p><b>${fu.q}</b></p></div></div>
-          <textarea rows="3" placeholder="Answer the follow-up…" value=${fuText} onInput=${(e) => setFuText(e.target.value)} disabled=${!!fuRes}></textarea>
-          ${!fuRes ? html`<button class="btn sm" disabled=${fuText.trim().length < 10} onClick=${checkFu}>Answer</button>` : html`<div class=${cx('verdict', fuRes.coverage > 0 ? 'ok' : 'bad')}><b>${fuRes.coverage > 0 ? 'You hit the key idea.' : 'Missed the key idea.'}</b> A strong answer: <${Md} src=${fu.answer_md} /></div>`}
+          <${Textarea} rows="3" aria-label="Your answer to the follow-up" placeholder="Answer the follow-up…" value=${fuText} onInput=${(e) => setFuText(e.target.value)} disabled=${!!fuRes} />
+          ${!fuRes ? html`<${Button} size="sm" disabled=${fuText.trim().length < 10} onClick=${checkFu}>Answer</${Button}>` : html`<div class=${cx('verdict', fuRes.coverage > 0 ? 'ok' : 'bad')}><b>${fuRes.coverage > 0 ? 'You hit the key idea.' : 'Missed the key idea.'}</b> A strong answer: <${Md} src=${fu.answer_md} /></div>`}
           <details class="more-fu"><summary>All follow-ups for this question (${q.follow_ups.length})</summary>${q.follow_ups.map((f) => html`<div class="fu-item"><b>${f.q}</b><${Md} src=${f.answer_md} /></div>`)}</details>
         </div>`}
       </div>`}

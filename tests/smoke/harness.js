@@ -8,7 +8,8 @@ import { chromium } from 'playwright';
 
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 export const THEMES = ['light', 'dark'];
-const BACKGROUND = { light: 'rgb(236, 238, 234)', dark: 'rgb(11, 20, 36)' };
+// The page colour (--bg-0) of the Lamplight design: "morning paper" cream in light, deep ink blue in dark.
+const BACKGROUND = { light: 'rgb(246, 243, 236)', dark: 'rgb(14, 18, 32)' };
 
 export const readJson = (p) => JSON.parse(readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8'));
 
@@ -46,9 +47,9 @@ export function useApp() {
   return app;
 }
 
-export async function openScreen(app, theme, hash, { viewport = { width: 1280, height: 900 }, setup } = {}) {
+export async function openScreen(app, theme, hash, { viewport = { width: 1280, height: 900 }, setup, view } = {}) {
   const context = await app.browser.newContext({ colorScheme: theme, viewport });
-  await isolateDesk(context);
+  await isolateDesk(context, { view });
   if (setup) await setup(context);
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
@@ -91,7 +92,7 @@ export async function assertNoJargon(page, where) {
 export async function primaryButtons(page) {
   return page.evaluate(() => {
     const probe = document.createElement('i');
-    probe.style.background = 'var(--primary)';
+    probe.style.background = 'var(--accent)';
     document.body.appendChild(probe);
     const primary = getComputedStyle(probe).backgroundColor;
     probe.remove();
@@ -116,12 +117,18 @@ export async function assertLayout(page, where) {
   assert.deepEqual(r.hits, [], `${where}: the doubt button covers content`);
 }
 
-export async function isolateDesk(context) {
+// The course page opens on the map on desktop (Lamplight phase 2). Most path tests read outline rows, so a context
+// starts with the outline picked, as a learner would after one click on the Map / Outline switch. The map's own
+// tests (map.test.js) pass `view: null` to see the real default.
+export async function isolateDesk(context, { view = 'outline' } = {}) {
+  if (view) await context.addInitScript((v) => { try { if (!sessionStorage.getItem('view-seeded')) { const u = JSON.parse(localStorage.getItem('adhy.ui.v1') || '{}'); localStorage.setItem('adhy.ui.v1', JSON.stringify({ ...u, pathView: v })); sessionStorage.setItem('view-seeded', '1'); } } catch { /* storage blocked */ } }, view);
   await context.route('**/tutor-bridge.json', (route) => route.fulfill({ json: { url: null } }));
   await context.route('**/desk/queue.json', async (route) => {
-    const r = await route.fetch();
-    const q = await r.json();
-    await route.fulfill({ response: r, json: { ...q, worker: { ...(q.worker || {}), state: 'off', bridge: null, heartbeat: 0, running: 0, status: undefined } } });
+    try {
+      const r = await route.fetch();
+      const q = await r.json();
+      await route.fulfill({ response: r, json: { ...q, worker: { ...(q.worker || {}), state: 'off', bridge: null, heartbeat: 0, running: 0, status: undefined } } });
+    } catch { await route.abort().catch(() => {}); /* the page closed while this request was in flight */ }
   });
 }
 

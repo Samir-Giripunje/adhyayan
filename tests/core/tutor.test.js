@@ -72,7 +72,7 @@ test('exam isolation: an open attempt or any item field is a violation', () => {
 
 test('status: one provider at a time, never switched silently', () => {
   const s = { tutor: 'claude-code', tutor_models: {}, tutor_efforts: {} };
-  assert.equal(tutorStatus({ bridge: null, health: null, settings: s }).chip, 'Tutor: Claude · offline (mock)');
+  assert.equal(tutorStatus({ bridge: null, health: null, settings: s }).chip, 'Tutor: Claude · not running');
   const live = tutorStatus({ bridge: {}, health: health(), settings: s });
   assert.equal(live.chip, 'Tutor: Claude · Opus 5.5 · live');
   assert.equal(live.switchTo, null);

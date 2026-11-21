@@ -5,10 +5,11 @@ import { validEffort } from '../app/core/tutor.js';
 import { GENERATE_KINDS } from '../app/core/stockplan.js';
 import { lessonStates, sectionState, workerLive, RUN_LIVE } from '../app/core/genstate.js';
 import { subscriptionEnv } from './env.mjs';
+import { KINDS, WRITABLE } from '../app/kinds/index.js';
+import { anchorOf } from '../app/core/sections.js';
 
 const JOB_TOKENS = /^\s+(\S+): returned · in (\d+) \+ cache (\d+)\/(\d+) · out (\d+)/;
 const TOKENS = /tokens: in (\d+) \+ cache read (\d+) \+ cache write (\d+), out (\d+)/;
-const WRITABLE = new Set(['case-study', 'projects']);
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const add = (a, b) => Object.fromEntries(['input', 'cache_read', 'cache_write', 'output'].map((k) => [k, (a?.[k] || 0) + (b?.[k] || 0)]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -172,10 +173,15 @@ export function createLessons({ root, cli = [process.execPath, join(root, 'tools
     if (section) {
       const s = view.sections.find((x) => x.id === section);
       if (s && WRITABLE.has(s.kind) && s.status === 'writing') sections.push(s.id);
-      if (s?.kind === 'mock-exam') {
+      if (KINDS[s?.kind]?.needsPractice) {
         const need = view.topics.filter((t) => t.route && t.status !== 'stub' && !t.practice).map((t) => t.id);
         if (need.length) { sectionTopics[s.id] = need; need.forEach((t) => ids.add(t)); }
       }
+    }
+    // A lesson's planned try-it is written in the same flow, right after the lesson (adhy tryit plan placed it).
+    for (const s of view.sections) {
+      const a = anchorOf(s.after);
+      if (s.kind === 'try-it' && s.status === 'writing' && a.at === 'topic' && ids.has(a.id) && !sections.includes(s.id)) sections.push(s.id);
     }
     return { ids: [...ids], sections, sectionTopics };
   }

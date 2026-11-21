@@ -1,0 +1,44 @@
+/* Self-hosted variable fonts (app/fonts/, SIL Open Font License, see the OFL-*.txt files there), latin + latin-ext.
+   From @fontsource-variable 5.3.0. index.html preloads the two most-used files (Figtree and Bricolage, latin).
+
+   Each family also gets a "fallback" face: a local system font scaled to the web font's average glyph width
+   (size-adjust) with its ascent and descent, so text keeps its size and line boxes when the web font swaps in.
+   Numbers measured in Chromium against Arial / Courier New at 100 px (avg width of a pangram + digits). */
+
+@font-face {
+  font-family: 'Figtree Variable'; font-style: normal; font-display: swap; font-weight: 300 900;
+  src: url(../fonts/figtree-latin-wght-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Figtree Variable'; font-style: normal; font-display: swap; font-weight: 300 900;
+  src: url(../fonts/figtree-latin-ext-wght-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Bricolage Grotesque Variable'; font-style: normal; font-display: swap; font-weight: 200 800;
+  src: url(../fonts/bricolage-grotesque-latin-wght-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Bricolage Grotesque Variable'; font-style: normal; font-display: swap; font-weight: 200 800;
+  src: url(../fonts/bricolage-grotesque-latin-ext-wght-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'JetBrains Mono Variable'; font-style: normal; font-display: swap; font-weight: 100 800;
+  src: url(../fonts/jetbrains-mono-latin-wght-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JetBrains Mono Variable'; font-style: normal; font-display: swap; font-weight: 100 800;
+  src: url(../fonts/jetbrains-mono-latin-ext-wght-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* metric-matched fallbacks: Figtree 2583 / Arial 2563 = 100.8 %, ascent .95, descent .25 */
+@font-face { font-family: 'Figtree fallback'; src: local('Arial'), local('Helvetica Neue'), local('Helvetica'); size-adjust: 100.8%; ascent-override: 94.2%; descent-override: 24.8%; line-gap-override: 0%; }
+/* Bricolage 2686 / Arial 2563 = 104.8 %, ascent .93, descent .27 */
+@font-face { font-family: 'Bricolage fallback'; src: local('Arial'), local('Helvetica Neue'), local('Helvetica'); size-adjust: 104.8%; ascent-override: 88.7%; descent-override: 25.8%; line-gap-override: 0%; }
+/* JetBrains Mono 3240 / Courier New 3241 = 100 %, ascent 1.02, descent .30 */
+@font-face { font-family: 'JetBrains Mono fallback'; src: local('Courier New'), local('Menlo'); size-adjust: 100%; ascent-override: 102%; descent-override: 30%; line-gap-override: 0%; }

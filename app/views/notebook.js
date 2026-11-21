@@ -9,6 +9,7 @@ import { WIDGETS } from '../widgets.js';
 import { Empty, Modal } from './ui.js';
 import { setCtx, jumpToBridge, openTutor } from './tutor.js';
 import { PROVIDERS } from '../core/tutor.js';
+import { Button, Chip, Segmented } from './kit.js';
 
 const TABS = [['doubts', 'Doubts'], ['mistakes', 'Mistakes'], ['notes', 'Notes'], ['bridges', 'Bridges'], ['progress', 'Save & sync'], ['contract', 'Swarm contract']];
 
@@ -39,15 +40,15 @@ function Doubts() {
   const list = [...derived.doubts].reverse().filter((d) => f === 'all' || d.status === f);
   if (!derived.doubts.length) return html`<${Empty} icon="doubt" title="No doubts yet">Raise one from the bottom-right button, or highlight any lesson sentence and choose <i>Ask tutor</i>.</${Empty}>`;
   return html`<div>
-    <div class="seg">${['all', 'open', 'resolved'].map((x) => html`<button class=${cx('seg-btn', f === x && 'on')} onClick=${() => setF(x)}>${x}</button>`)}</div>
+    <${Segmented} label="Show" value=${f} onChange=${setF} options=${['all', 'open', 'resolved'].map((x) => [x, x])} />
     <ul class="doubt-list">${list.map((d) => html`<li class=${cx('doubt-item', d.status)}>
       <div class="di-head"><span class=${cx('status-dot', d.status)}></span><b>${d.text || 'Explain the highlighted text'}</b><span class="grow"></span><small>${relTime(d.t, t)}</small></div>
       <div class="small muted">${where(d.ctx, content)}${d.mocked === false ? ` · ${tutorLine(d)}` : d.matched ? ' · matched an anticipated doubt' : ' · fallback answer'}${d.disagrees ? ' · disagrees with the lesson' : ''}</div>
       ${d.ctx?.selection && html`<blockquote class="sel-quote">${d.ctx.selection}</blockquote>`}
       <details><summary>Tutor's answer${d.mocked === false ? '' : ' (mocked)'}</summary><${Md} src=${d.answer || '_No answer yet._'} />${d.deeper && html`<${Md} src=${d.deeper} />`}${(d.turns || []).map((x) => html`<p class="small"><b>Follow-up:</b> ${x.q}</p><${Md} src=${x.a || '_No answer yet._'} />`)}</details>
       <div class="btn-row">
-        ${d.bridge ? html`<button class="btn sm" onClick=${() => jumpToBridge(derived.bridges[d.bridge].block)}><${Icon} name="bridge" size=${13} /> View bridge${derived.bridges[d.bridge].verified ? ' (holds)' : ''}</button>` : d.status === 'open' && html`<button class="btn sm" onClick=${() => openTutor({})}>Continue in tutor</button>`}
-        ${d.status === 'open' && html`<button class="btn ghost sm" onClick=${() => emit('doubt_resolve', { doubt: d.id, by: 'self', topic: d.topic })}>Mark resolved</button>`}
+        ${d.bridge ? html`<${Button} size="sm" onClick=${() => jumpToBridge(derived.bridges[d.bridge].block)}><${Icon} name="bridge" size=${13} /> View bridge${derived.bridges[d.bridge].verified ? ' (holds)' : ''}</${Button}>` : d.status === 'open' && html`<${Button} size="sm" onClick=${() => openTutor({})}>Continue in tutor</${Button}>`}
+        ${d.status === 'open' && html`<${Button} variant="ghost" size="sm" onClick=${() => emit('doubt_resolve', { doubt: d.id, by: 'self', topic: d.topic })}>Mark resolved</${Button}>`}
       </div>
     </li>`)}</ul>
   </div>`;
@@ -60,7 +61,7 @@ function Mistakes() {
   return html`<div>
     <p class="small muted">Grouped by misconception, not by question: the same wrong belief usually shows up in many forms. A misconception closes after <b>2 clean answers</b> on its knowledge components. <b>Confidently wrong</b> means you marked “Sure” and missed; those get priority in the DPP.</p>
     <ul class="mistake-list">${ms.map((m) => { const mc = m.mc && content.mc[m.mc]; return html`<li class=${cx('mistake', m.status)}>
-      <div class="mk-head"><span class=${cx('mk-status', m.status)}>${m.status === 'active' ? 'active' : 'resolved'}</span><b>${mc ? mc.wrong_belief : `Shaky on: ${content.kc[m.kcs[0]]?.statement || m.kcs[0] || 'unknown'}`}</b><span class="grow"></span><span class="mk-count">×${m.count}</span>${m.confident > 0 && html`<span class="chip warn">confidently wrong ×${m.confident}</span>`}</div>
+      <div class="mk-head"><span class=${cx('mk-status', m.status)}>${m.status === 'active' ? 'active' : 'resolved'}</span><b>${mc ? mc.wrong_belief : `Shaky on: ${content.kc[m.kcs[0]]?.statement || m.kcs[0] || 'unknown'}`}</b><span class="grow"></span><span class="mk-count">×${m.count}</span>${m.confident > 0 && html`<${Chip} class="warn">confidently wrong ×${m.confident}</${Chip}>`}</div>
       ${mc && html`<div class="mk-why"><b>Why it's wrong:</b> <${Md} src=${mc.why_wrong_md} inline /></div>`}
       <div class="small muted">Last seen ${relTime(m.last, t)} · ${m.cleanSince}/2 clean since · ${m.items.slice(-3).map((i) => i.ctx || 'item').join(', ')}</div>
     </li>`; })}</ul>
@@ -86,10 +87,10 @@ function Bridges() {
       <code class="sha">${b.block.id}</code>
       <div class="patch-main"><b>${b.block.title}</b><div class="small muted">+1 block in ${b.block.anchor.layer} › ${b.block.anchor.beat} · ${b.block.kind} · ${relTime(b.t, t)} · ${b.status}${b.verified ? ' · holds ✓' : b.verified === false ? ' · did not hold yet' : ' · not verified'}${b.upstream ? ' · proposed upstream' : ''}</div></div>
       <div class="btn-row">
-        <button class="btn ghost sm" onClick=${() => jumpToBridge(b.block)}>View</button>
-        <button class="btn ghost sm" onClick=${() => setShow(b)}>Diff</button>
-        ${b.status === 'live' ? html`<button class="btn ghost sm" onClick=${() => emit('bridge_reverted', { id: b.block.id, topic: b.block.anchor.topic })}>Revert</button>` : html`<button class="btn ghost sm" onClick=${() => emit('bridge_reapplied', { id: b.block.id, topic: b.block.anchor.topic })}>Re-apply</button>`}
-        <button class="btn sm" disabled=${!b.verified} title=${b.verified ? '' : 'Only bridges that held (verify check passed) can go upstream'} onClick=${() => { download(`${b.block.id}.patch.json`, patchFile(b)); emit('bridge_upstream', { id: b.block.id, topic: b.block.anchor.topic }); }}>Propose upstream</button>
+        <${Button} variant="ghost" size="sm" onClick=${() => jumpToBridge(b.block)}>View</${Button}>
+        <${Button} variant="ghost" size="sm" onClick=${() => setShow(b)}>Diff</${Button}>
+        ${b.status === 'live' ? html`<${Button} variant="ghost" size="sm" onClick=${() => emit('bridge_reverted', { id: b.block.id, topic: b.block.anchor.topic })}>Revert</${Button}>` : html`<${Button} variant="ghost" size="sm" onClick=${() => emit('bridge_reapplied', { id: b.block.id, topic: b.block.anchor.topic })}>Re-apply</${Button}>`}
+        <${Button} size="sm" disabled=${!b.verified} title=${b.verified ? '' : 'Only bridges that held (verify check passed) can go upstream'} onClick=${() => { download(`${b.block.id}.patch.json`, patchFile(b)); emit('bridge_upstream', { id: b.block.id, topic: b.block.anchor.topic }); }}>Propose upstream</${Button}>
       </div>
     </li>`)}</ul>
     ${show && html`<${Modal} title=${`Diff: ${show.block.id}`} onClose=${() => setShow(null)} wide><pre class="json diff">${patchFile(show).split('\n').map((l) => html`<span class="add">+ ${l}\n</span>`)}</pre></${Modal}>`}
@@ -115,20 +116,20 @@ function Progress() {
       <h3>Your data</h3>
       <p>Progress is an <b>append-only event log</b> (${state.events.length} events, ${(bytes / 1024).toFixed(1)} KB) plus notes and drafts. XP, levels, mastery, doubts and bridges are all <i>recomputed</i> from that log on load, so an export is complete by construction and an import replays exactly.</p>
       <div class="btn-row">
-        <button class="btn primary" onClick=${() => download(`adhyayan-progress-${new Date().toISOString().slice(0, 10)}.json`, exportProgress())}><${Icon} name="download" size=${14} /> Export progress</button>
-        <button class="btn" onClick=${() => fileRef.current.click()}><${Icon} name="upload" size=${14} /> Import file…</button>
+        <${Button} variant="primary" onClick=${() => download(`adhyayan-progress-${new Date().toISOString().slice(0, 10)}.json`, exportProgress())}><${Icon} name="download" size=${14} /> Export progress</${Button}>
+        <${Button} onClick=${() => fileRef.current.click()}><${Icon} name="upload" size=${14} /> Import file…</${Button}>
         <input type="file" accept="application/json,.json" ref=${fileRef} style="display:none" onChange=${doImport} />
-        <button class="btn ghost danger" onClick=${() => setConfirm(true)}>Reset everything</button>
+        <${Button} variant="ghost" class="danger" onClick=${() => setConfirm(true)}>Reset everything</${Button}>
       </div>
       ${msg && html`<p class="small">${msg}</p>`}
-      <div class="event-types">${Object.entries(types).map(([k, v]) => html`<span class="chip">${k} ×${v}</span>`)}</div>
+      <div class="event-types">${Object.entries(types).map(([k, v]) => html`<${Chip}>${k} ×${v}</${Chip}>`)}</div>
     </div>
     <div class="card">
       <h3>In the real product</h3>
       <p class="small">The same events are written as <code>events/&lt;device&gt;.jsonl</code> in a local git repo by the Referee process; notes as <code>notes/*.md</code>, bridges as <code>patches/&lt;topic&gt;/*.json</code>. Sync is <code>git push</code>. This prototype keeps them in <code>localStorage</code> with the identical shape.</p>
       <pre class="json small">${JSON.stringify(state.events.slice(-2), null, 2) || '[]'}</pre>
     </div>
-    ${confirm && html`<${Modal} title="Reset all progress?" onClose=${() => setConfirm(false)}><p>This deletes every event, note and draft in this browser. Export first if you want to keep them.</p><div class="btn-row"><button class="btn danger" onClick=${() => { resetProgress(); setConfirm(false); setMsg('Progress reset.'); }}>Reset</button><button class="btn ghost" onClick=${() => setConfirm(false)}>Cancel</button></div></${Modal}>`}
+    ${confirm && html`<${Modal} title="Reset all progress?" onClose=${() => setConfirm(false)}><p>This deletes every event, note and draft in this browser. Export first if you want to keep them.</p><div class="btn-row"><${Button} variant="danger" onClick=${() => { resetProgress(); setConfirm(false); setMsg('Progress reset.'); }}>Reset</${Button}><${Button} variant="ghost" onClick=${() => setConfirm(false)}>Cancel</${Button}></div></${Modal}>`}
   </div>`;
 }
 
@@ -144,7 +145,7 @@ function Contract() {
   return html`<div class="contract">
     <p>The swarm writes topics into one JSON format (<a href="topic-schema.json" target="_blank">topic-schema.json</a>, rules in <a href="AUTHORING.md" target="_blank">AUTHORING.md</a>). This page validates every loaded topic in your browser with Ajv, the same check the swarm's validator agent runs before merging.</p>
     <table class="contract-table"><thead><tr><th>Topic file</th><th>Status</th><th>Schema</th></tr></thead><tbody>
-      ${rows.map((r) => html`<tr><td>${r.t.title} <code>${r.t.id}.json</code></td><td><span class="chip">${r.t.status}</span></td><td>${r.ok === null ? 'validator unavailable (offline?)' : r.ok ? html`<span class="ok-text"><${Icon} name="check" size=${13} /> valid</span>` : html`<span class="bad-text">${r.errors.length} errors</span><pre class="json small">${r.errors.slice(0, 6).map((e) => `${e.instancePath} ${e.message}`).join('\n')}</pre>`}</td></tr>`)}
+      ${rows.map((r) => html`<tr><td>${r.t.title} <code>${r.t.id}.json</code></td><td><${Chip}>${r.t.status}</${Chip}></td><td>${r.ok === null ? 'validator unavailable (offline?)' : r.ok ? html`<span class="ok-text"><${Icon} name="check" size=${13} /> valid</span>` : html`<span class="bad-text">${r.errors.length} errors</span><pre class="json small">${r.errors.slice(0, 6).map((e) => `${e.instancePath} ${e.message}`).join('\n')}</pre>`}</td></tr>`)}
       ${content.loadErrors.map((e) => html`<tr><td><code>${e.file}</code></td><td>—</td><td class="bad-text">${e.error}</td></tr>`)}
     </tbody></table>
     <${CourseValidation} />

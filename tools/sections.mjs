@@ -3,15 +3,11 @@ import { existsSync } from 'node:fs';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { at, readJson, writeJson, validator, loadCourseBundle } from './node.mjs';
 import { makeAgent } from './agent.mjs';
-import { slug } from '../app/core/util.js';
+import { KIND_LIST, writerOf } from '../app/kinds/index.js';
+import { anchorOf } from '../app/core/sections.js';
+import { gateTryit } from './tryit.mjs';
 
-const str = { type: 'string', minLength: 1 };
-const strs = { type: 'array', items: str };
-export const WRITE_SCHEMAS = {
-  projects: { type: 'object', additionalProperties: false, required: ['projects'], properties: { projects: { type: 'array', minItems: 1, maxItems: 6, items: { type: 'object', additionalProperties: false, required: ['id', 'title', 'brief_md', 'steps', 'done_when', 'topics', 'minutes'], properties: { id: str, title: str, brief_md: str, steps: strs, done_when: strs, topics: strs, minutes: { type: 'integer' } } } } } },
-  cases: { type: 'object', additionalProperties: false, required: ['cases'], properties: { cases: { type: 'array', minItems: 1, maxItems: 6, items: { type: 'object', additionalProperties: false, required: ['id', 'title', 'brief_md', 'topics', 'questions', 'minutes'], properties: { id: str, title: str, brief_md: str, topics: strs, questions: strs, minutes: { type: 'integer' } } } } } },
-};
-const MODE = { 'case-study': ['cases', 'cases'], projects: ['projects', 'projects'] };
+export const WRITE_SCHEMAS = Object.fromEntries(KIND_LIST.filter((k) => k.writer).map((k) => [k.writer.mode, k.writer.schema]));
 
 export const sectionFile = (course, id) => at('courses', course, 'sections', `${id}.json`);
 
@@ -24,33 +20,61 @@ export function registerSections(course, ids) {
   writeJson(idx, { ...list, sections: { ...(list.sections || {}), [course]: next } });
 }
 
+export function unregisterSections(course, ids) {
+  const idx = at('courses', 'index.json');
+  if (!existsSync(idx) || !ids.length) return;
+  const list = readJson(idx);
+  const have = list.sections?.[course] || [];
+  writeJson(idx, { ...list, sections: { ...(list.sections || {}), [course]: have.filter((x) => !ids.includes(x)) } });
+}
+
 export function lessonList(bundle) {
   const route = new Set(bundle.course.committed_route.topics);
   return Object.entries(bundle.course.placements).sort((a, b) => a[1].order - b[1].order).filter(([id]) => route.has(id)).map(([id]) => ({ id, title: bundle.topics[id]?.title || id }));
 }
 
-export function cleanWritten(kind, out, bundle) {
-  const known = new Set(Object.keys(bundle.course.placements));
-  const list = (out[MODE[kind][1]] || []).map((x, i) => ({ ...x, id: slug(x.id || x.title || `x-${i + 1}`), topics: [...new Set(x.topics.filter((t) => known.has(t)))], minutes: Math.max(kind === 'projects' ? 30 : 15, Math.min(240, Math.round(x.minutes) || 30)) })).filter((x) => x.topics.length);
-  return list;
+export function focusOf(section, bundle) {
+  const placements = bundle.course.placements;
+  const route = new Set(bundle.course.committed_route.topics);
+  const a = anchorOf(section.after);
+  const ids = new Set(section.scope?.topics || []);
+  const units = new Set(section.scope?.units || []);
+  if (a.at === 'topic') ids.add(a.id);
+  if (a.at === 'unit') units.add(a.id);
+  for (const [t, p] of Object.entries(placements)) if (units.has(p.unit) && route.has(t)) ids.add(t);
+  return Object.entries(placements).sort((x, y) => x[1].order - y[1].order).map(([id]) => id).filter((id) => ids.has(id));
+}
+
+export function cleanWritten(section, out, bundle) {
+  return writerOf(section.kind).apply(section, out, new Set(Object.keys(bundle.course.placements)), focusOf(section, bundle));
 }
 
 export async function writeSection({ course, id, vendor = 'claude', model = null, effort = 'high', log = () => {}, agent: given = null }) {
   const bundle = loadCourseBundle(course);
   const section = readJson(sectionFile(course, id));
-  if (!MODE[section.kind]) throw new Error(`${id} is a ${section.kind}: nothing to write`);
-  const [mode, key] = MODE[section.kind];
-  const schema = WRITE_SCHEMAS[mode];
+  const w = writerOf(section.kind);
+  if (!w) throw new Error(`${id} is a ${section.kind}: nothing to write`);
+  const { mode, schema } = w;
   const check = new Ajv2020({ allErrors: true, strict: false }).compile(schema);
-  const agent = given || makeAgent({ vendor, model, effort, log, attempts: 2, validate: (job, out) => (check(out) ? [] : check.errors.map((e) => `${e.instancePath || '/'} ${e.message}`)) });
-  const out = await agent.run({ id: `section-${course}-${id}`, skill: 'adhy-sections', mode, input: { course: { title: bundle.course.title, aim: bundle.course.goal.target }, section: { title: section.title, blurb: section.blurb }, lessons: lessonList(bundle) }, schema });
-  const filled = { ...section, [key]: cleanWritten(section.kind, out, bundle), status: 'ready' };
-  if (!filled[key].length) throw new Error(`${id}: nothing usable came back`);
-  const errors = validator()('section', filled);
-  if (errors.length) throw new Error(`${id} fails its schema:\n${errors.join('\n')}`);
+  // A kind with gates (try-it: rubric, coverage, the code run in python3) is gated inside the retry loop, so the writer
+  // gets the problems back and one more try; nothing that fails a gate is saved.
+  const gated = (out) => {
+    const patch = cleanWritten(section, out, bundle);
+    if (!patch) return { problems: ['nothing usable came back for this mode'] };
+    const filled = { ...section, ...patch, status: 'ready' };
+    return { patch, filled, problems: section.kind === 'try-it' ? gateTryit(filled, bundle) : validator()('section', filled) };
+  };
+  const agent = given || makeAgent({ vendor, model, effort, log, attempts: 2, validate: (job, out) => (check(out) ? gated(out).problems : check.errors.map((e) => `${e.instancePath || '/'} ${e.message}`)) });
+  const titleOf = (t) => bundle.topics[t]?.title || t;
+  const focus = focusOf(section, bundle).map((t) => ({ id: t, title: titleOf(t) }));
+  const extra = w.input ? w.input(section, { topicOf: (t) => bundle.topics[t] || null }) : {};
+  const out = await agent.run({ id: `section-${course}-${id}`, skill: 'adhy-sections', mode, input: { course: { title: bundle.course.title, aim: bundle.course.goal.target }, section: { title: section.title, blurb: section.blurb }, lessons: lessonList(bundle), ...(focus.length ? { focus } : {}), ...extra }, schema });
+  const { patch, filled, problems } = gated(out);
+  if (!filled) throw new Error(`${id}: nothing usable came back`);
+  if (problems.length) throw new Error(`${id} fails its checks:\n${problems.join('\n')}`);
   writeJson(sectionFile(course, id), filled);
   const u = agent.calls.filter((c) => c.usage).reduce((a, c) => ({ input: a.input + c.usage.input, cache_read: a.cache_read + c.usage.cache_read, cache_write: a.cache_write + c.usage.cache_write, output: a.output + c.usage.output, ms: a.ms + (c.ms || 0) }), { input: 0, cache_read: 0, cache_write: 0, output: 0, ms: 0 });
-  log(`section ${id}: ${filled[key].length} ${key} written`);
+  log(`section ${id}: ${Object.entries(patch).map(([k, x]) => (Array.isArray(x) ? `${x.length} ${k}` : k)).join(', ')} written`);
   log(`tokens: in ${u.input} + cache read ${u.cache_read} + cache write ${u.cache_write}, out ${u.output} (${agent.calls.length} call(s), ${(u.ms / 1000).toFixed(1)} s)`);
   return filled;
 }

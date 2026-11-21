@@ -77,7 +77,7 @@ test('normalising a paper: letters and numbers become option ids, the key maps t
   assert.deepEqual(qs[0].kcs, ['kc-sd-dns']);
 });
 
-const op = (o) => ({ topic: null, after: null, title: null, date: null, size: null, kind: null, kcs: [], introduces: [], uses: [], ideas: [], why: 'You asked for it.', ...o });
+const op = (o) => ({ topic: null, after: null, title: null, date: null, size: null, kind: null, format: null, kcs: [], introduces: [], uses: [], ideas: [], activity: null, anchor: null, scope: [], instruction: null, why: 'You asked for it.', ...o });
 const Q = (n, stem, opts, answer, topics, explain = null) => ({ n, kind: 'single', stem_md: stem, options: opts.map((md, i) => ({ id: 'ABCD'[i], md })), answer, explain_md: explain, topics, level: 2 });
 
 test('paper import through Change this course: questions are extracted, mapped, de-duplicated and checked by a blind solve; the preview says what is added; Apply stores the bank', { skip: !hasPdf && 'pdftotext is not installed' }, async () => {
@@ -109,7 +109,7 @@ test('paper import through Change this course: questions are extracted, mapped, 
         { item: 'sample-exam-questions-q2', response: ['a'], confidence: 'sure', note: '' },
         { item: 'my-notes-quiz-q1', response: ['a'], confidence: 'sure', note: '' },
       ] },
-      plan: { reply: 'I’ll add your papers as a final section.', cannot: [], ops: [op({ op: 'section', kind: 'question-bank', title: 'Previous year questions and sample papers' })] },
+      plan: { reply: 'I’ll add your papers as a final section.', cannot: [], ops: [op({ op: 'add_activity', anchor: 'end', kind: 'question-bank', title: 'Previous year questions and sample papers' })] },
     };
     const file = join(root, 'script.json');
     writeFileSync(file, JSON.stringify(script));

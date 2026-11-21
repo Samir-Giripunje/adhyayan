@@ -39,8 +39,10 @@ async function answerAll(page, { fail = () => false } = {}) {
   return n;
 }
 
-const SCREENS = ['lesson', 'practice-runner', 'check-runner', 'recall-runner', 'fixup', 'fixup-runner', 'revision', 'result', 'lab', 'test-runner', 'path', 'home'];
+const SCREENS = ['lesson', 'practice-runner', 'check-runner', 'recall-runner', 'fixup', 'fixup-runner', 'revision', 'result', 'lab', 'test-runner', 'tryit', 'path', 'home'];
 const screen = async (page) => {
+  // a page change with a view transition swaps the DOM a frame later (app/motion.js marks it on <html>)
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-route-pending'));
   await page.waitForFunction((ids) => ids.some((id) => document.querySelector(`[data-testid="${id}"]`)), SCREENS);
   for (const id of SCREENS) if (await page.getByTestId(id).count()) return id;
   return null;
@@ -62,7 +64,8 @@ describe('step 11 · the vertical slice through the v2 flow · light', () => {
       await page.getByTestId('path').waitFor();
       note('adopted System design from the preview (90 min × Mon–Fri, critic edits resolved)');
 
-      await page.getByRole('link', { name: 'Know some of this already?' }).click();
+      await page.getByTestId('course-tools').click();
+      await page.getByRole('menuitem', { name: /^Know some of this already\?/ }).click();
       await page.getByTestId('placement').waitFor();
       const probed = [];
       while (await page.getByTestId('placement').count()) {
@@ -94,6 +97,7 @@ describe('step 11 · the vertical slice through the v2 flow · light', () => {
           await page.getByTestId('continue').click();
           let id = await screen(page);
           if (id === 'revision') { tested = true; break; }
+          if (id === 'tryit') { note(`hands-on task offered after its lesson: ${await page.getByTestId('activity-page').getAttribute('data-section')} (skipped for now)`); await page.getByTestId('tryit-skip').click(); id = await screen(page); }
           if (id === 'lesson') { await page.getByTestId('lesson-practice').click(); id = await screen(page); }
           if (id === 'fixup') { await page.getByTestId('fixup-start').click(); id = await screen(page); }
           if (/runner/.test(id)) { await answerAll(page); id = await screen(page); }

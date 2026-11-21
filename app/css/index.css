@@ -1,0 +1,19 @@
+/* Adhyayan styles: one entry, plain CSS, no build step. Cascade layers fix the order, so a later layer always wins
+   over an earlier one whatever the selector's specificity:
+     vendor (KaTeX, CodeMirror) → reset → tokens → base → components → screens → utilities
+   Files: tokens.css (every colour, size, space, radius, shadow, duration, layer) · fonts.css (self-hosted faces) ·
+   base.css (reset, element defaults, keyframes, the motion kill switches) · components.css (the kit) ·
+   screens-*.css (per area) · utilities.css. Rules: tests/core/style.test.js. Reference: #/dev/kit with ?dev=1. */
+@layer vendor, reset, tokens, base, components, screens, utilities;
+@import url('https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css') layer(vendor);
+@import url('https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.css') layer(vendor);
+@import url('fonts.css');
+@import url('tokens.css');
+@import url('base.css');
+@import url('components.css');
+@import url('screens-chrome.css');
+@import url('screens-path.css');
+@import url('screens-learn.css');
+@import url('screens-content.css');
+@import url('screens-dev.css');
+@import url('utilities.css');

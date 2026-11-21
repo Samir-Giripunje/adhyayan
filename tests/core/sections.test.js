@@ -11,7 +11,8 @@ import { sdSections, SD } from './section-fixtures.js';
 import { createValidator, SCHEMA_NAMES } from '../../app/core/lint.js';
 import { gradeItem } from '../../app/core/items.js';
 import { jargonHits } from '../../app/core/jargon.js';
-import { defaultSections, makeSection, setItems, bankItem, mockPaper, dedupe, compareSolve, topicMisses, topicQuestions, banksOf, lastAttempt, answeredBank, ARCHETYPE_SECTIONS } from '../../app/core/sections.js';
+import { setItems, bankItem, mockPaper, dedupe, compareSolve, topicMisses, topicQuestions, banksOf, lastAttempt, answeredBank } from '../../app/core/sections.js';
+import { defaultActivities as defaultSections, makeActivity as makeSection, ARCHETYPE_SECTIONS } from '../../app/kinds/index.js';
 
 const run = promisify(execFile);
 const rj = (p) => JSON.parse(readFileSync(p, 'utf8'));
@@ -76,19 +77,19 @@ test('import helpers: near-duplicate questions are dropped against each other an
 function sdRoot() {
   const root = mkdtempSync(join(tmpdir(), 'adhy-sections-'));
   symlinkSync(join(CODE, 'framework'), join(root, 'framework'));
-  cpSync(join(CODE, 'courses', SD), join(root, 'courses', SD), { recursive: true });
+  cpSync(join(CODE, 'courses', SD), join(root, 'courses', SD), { recursive: true, filter: (src) => !src.startsWith(join(CODE, 'courses', SD, 'sections')) });
   writeFileSync(join(root, 'courses', 'index.json'), JSON.stringify({ courses: [SD] }));
   for (const t of Object.keys(rj(join(CODE, 'courses', SD, 'course.json')).placements)) cpSync(join(CODE, 'atlas', 'topics', t), join(root, 'atlas', 'topics', t), { recursive: true });
   return root;
 }
-const op = (o) => ({ topic: null, after: null, title: null, date: null, size: null, kind: null, kcs: [], introduces: [], uses: [], ideas: [], why: 'You asked for it.', ...o });
+const op = (o) => ({ topic: null, after: null, title: null, date: null, size: null, kind: null, format: null, kcs: [], introduces: [], uses: [], ideas: [], activity: null, anchor: null, scope: [], instruction: null, why: 'You asked for it.', ...o });
 
-test('sections through Change this course: mocks and projects are added at the end, written, and listed in the index; a second one of a kind is refused', async () => {
+test('sections through Change this course: mocks and projects are added at the end, written, and listed in the index; an exact twin (same kind, place and title) is refused', async () => {
   const root = sdRoot();
   const route = rj(join(root, 'courses', SD, 'course.json')).committed_route.topics;
   const file = join(root, 'script.json');
   writeFileSync(file, JSON.stringify({
-    plan: { reply: 'I’ll add timed mock interviews and a few projects at the end.', cannot: [], ops: [op({ op: 'section', kind: 'mock-exam', title: 'Mock interviews' }), op({ op: 'section', kind: 'projects' }), op({ op: 'section', kind: 'projects' })] },
+    plan: { reply: 'I’ll add timed mock interviews and a few projects at the end.', cannot: [], ops: [op({ op: 'add_activity', anchor: 'end', kind: 'mock-exam', title: 'Mock interviews' }), op({ op: 'add_activity', anchor: 'end', kind: 'projects' }), op({ op: 'add_activity', anchor: 'end', kind: 'projects' })] },
     projects: { projects: [{ id: 'url shortener', title: 'Design a URL shortener', brief_md: 'Sketch a service that turns long links into short ones.', steps: ['Write the API', 'Pick the storage'], done_when: ['You can explain the read path'], topics: [route[0], 'sd-not-real'], minutes: 90 }, { id: 'p2', title: 'Nothing real', brief_md: 'x', steps: ['x'], done_when: ['x'], topics: ['nope'], minutes: 30 }] },
   }));
   const env = fakeEnv(root, { ADHY_TODAY: '2026-11-18', FAKE_ARCHITECT: file });
@@ -97,7 +98,7 @@ test('sections through Change this course: mocks and projects are added at the e
   await run(process.execPath, [ADHY, 'change', 'propose', '--course', SD, '--request', req], { env, cwd: root });
   const rec = rj(join(root, 'courses', SD, 'changes', '1.json'));
   assert.deepEqual(rec.diff.changes.map((c) => [c.op, c.to.kind]), [['add_section', 'mock-exam'], ['add_section', 'projects']]);
-  assert.ok(rec.cannot.some((x) => /You already have “Projects”/.test(x)));
+  assert.ok(rec.cannot.some((x) => /You already have “Projects” there/.test(x)));
   const lines = rec.preview.lines.map((l) => l.text);
   assert.deepEqual(lines, ['Adds a section at the end: “Mock interviews”: 2 timed papers of up to 10 questions, mixed from your course.', 'Adds a section at the end: “Projects”, written for this course.']);
   assert.ok(!existsSync(join(root, 'courses', SD, 'sections')), 'nothing written before Apply');

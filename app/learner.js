@@ -1,9 +1,27 @@
 import { useEffect } from './lib.js';
-import { getState, getContent, getDerived, setSetting } from './store.js';
-import { todayPlan, recordPlan, itemDone } from './plan.js';
+import { getState, getContent, getDerived, setSetting, now } from './store.js';
+import { todayPlan, recordPlan, itemDone, itemLookup, servableItems } from './plan.js';
 import { papersFor } from './core/obligations.js';
-import { nextTopics } from './core/planner.js';
-import { nextStep, stepCopy, coursePath, lessonNumber } from './core/next.js';
+import { nextTopics, setCap } from './core/planner.js';
+import { freezeSet } from './core/assemble.js';
+import { dateOf } from './core/cal.js';
+import { nextStep, stepCopy, coursePath, lessonNumber, dueActivities } from './core/next.js';
+import { sectionsOf, poolFor, skippedOf, handsOnOn, anchorOf } from './core/sections.js';
+import { statusOf, KINDS } from './kinds/index.js';
+import { practiceReached } from './core/tryit.js';
+
+
+export function activityStates(content, events, courseId, { E = null, settings = null } = {}) {
+  let pool = null;
+  const ctx = { events, course: courseId, content, pool: () => (pool ||= poolFor(content, courseId)) };
+  const on = handsOnOn(settings, courseId);
+  return sectionsOf(content, courseId).map((s) => {
+    const k = KINDS[s.kind];
+    const a = anchorOf(s.after);
+    return { id: s.id, kind: s.kind, title: s.title, after: s.after, ...statusOf(s, ctx), skipped: skippedOf(events, courseId, s.id), off: !!k?.switchable && !on,
+      ...(k?.reach === 'practice' && a.at === 'topic' && E ? { reached: practiceReached(E, a.id, (content.courses.atlas.items[a.id] || []).some((x) => x.use === 'set')) } : {}) };
+  });
+}
 
 export function metKcs(model, E, id) {
   const tp = E.topics[id];
@@ -68,8 +86,56 @@ export function hrefFor(it, model, E, courseId) {
     }
     case 'hands-on': return `#/c/${courseId}/u/${it.ref}/lab`;
     case 'repair': return `#/practice/repair/${encodeURIComponent(it.ref)}`;
+    case 'activity': return `#/c/${courseId}/a/${it.ref}`;
     default: return `#/c/${courseId}`;
   }
+}
+
+export function exitRows(model, E, lookup, topics, { retry = false, avoid = new Set() } = {}) {
+  const out = [];
+  const items = getContent().courses.atlas.items;
+  const used = new Set(avoid);
+  for (const t of topics) {
+    const tp = E.topics[t];
+    const ids = model.info[t]?.exit || [];
+    ids.forEach((id, k) => {
+      const slot = k + 1;
+      const s = tp?.exitSlots?.[slot];
+      if (s?.correct) return;
+      if (s && !retry) return;
+      const orig = lookup[id];
+      if (!orig) return;
+      let it = orig;
+      if (s) {
+        it = (items[t] || []).find((x) => x.use === 'set' && x.level <= 2 && !E.exposure.has(x.id) && !used.has(x.id) && x.kcs.some((kc) => orig.kcs.includes(kc)) && x.class !== 'judged' && x.class !== 'code');
+        if (!it) return;
+      }
+      used.add(it.id);
+      out.push({ key: `exit:${t}:${slot}:${it.id}`, item: it, ctx: 'exit', topic: t, slot, label: 'Quick check', seed: `exit:${t}`, labelCtx: { ctx: 'exit', firstLearning: true } });
+    });
+  }
+  return out;
+}
+
+export function freezeFor(courseId, topics, { id, dry = false } = {}) {
+  const derived = getDerived();
+  const content = getContent();
+  const { model, plan, day } = todayPlan(derived, content, courseId);
+  const E = derived.E;
+  const scope = topics.map((t) => ({ id: t, kcs: metKcs(model, E, t).length ? metKcs(model, E, t) : model.info[t].kcs }));
+  const S = setCap(model.setShare, plan.D_day);
+  const usedToday = Object.values(E.sets).filter((s) => s.day === day && !s.halfway).reduce((a, s) => a + s.manifest.minutes, 0);
+  const reviewLeft = Math.max(0, plan.R_day - (plan.items.find((x) => x.kind === 'review')?.min || 0));
+  const sid = id || `set-${dateOf(day)}-${Math.floor(now() / 1000) % 100000}`;
+  return freezeSet({ id: sid, created: new Date(now()).toISOString(), day, mode: 'session', scope, model, E, items: servableItems(content), seed: dry ? 'preview' : sid, S: Math.max(5 * scope.length, S - usedToday), reviewLeft });
+}
+
+// How many problems a practice on these topics would serve right now. 0 means there is nothing to practice yet.
+export function practiceCount(courseId, topics) {
+  const ids = [].concat(topics);
+  const derived = getDerived();
+  if (!ids.length || !derived.models[courseId]) return 0;
+  return exitRows(derived.models[courseId], derived.E, itemLookup(getContent()), ids).length + freezeFor(courseId, ids, { dry: true }).items.length;
 }
 
 export const practiceable = (model, E, content) => model.order.filter((id) => model.info[id].stocked && metKcs(model, E, id).length && ((content.courses.atlas.items[id] || []).length || model.info[id].exit.length));
@@ -79,20 +145,24 @@ export function nextFor(courseId) {
   const content = getContent();
   const { model, plan, day, fresh } = todayPlan(derived, content, courseId);
   const E = derived.E;
-  const items = [...openWork(model, E), ...plan.items];
+  const acts = activityStates(content, getState().events, courseId, { E, settings: getState().settings });
+  const due = dueActivities(coursePath(model, E, null, acts)).map((a) => ({ kind: 'activity', ref: a.id, title: a.title, min: a.min }));
+  const items = [...openWork(model, E), ...plan.items, ...due];
   const paperOf = (ref) => E.papers[ref] || papersFor(E, ref).find((p) => !p.analysisDone) || null;
+  const read = (x) => { const tp = E.topics[x.topic]; return !!tp?.beats.size && (x.beats || []).every((b) => tp.beats.has(b)); };
   const ready = (it) => {
-    if (it.kind === 'set') return it.topics.every((t) => t.open || metKcs(model, E, t.id).length);
+    if (it.kind === 'set') return it.topics.every((t) => t.open || metKcs(model, E, t.id).length) && practiceCount(courseId, it.topics.map((t) => t.id)) > 0;
     if (it.kind === 'analysis') { const p = paperOf(it.ref); return !!p && p.status === 'done' && !p.analysisDone; }
     return true;
   };
-  const it = nextStep(items, { done: (x) => (x.kind.startsWith('open-') ? false : itemDone(x, E, day)), ready });
+  const done = (x) => !x.kind.startsWith('open-') && (itemDone(x, E, day) || (x.kind === 'learn' && !model.info[x.topic]?.exitSlots && read(x)));
+  const it = nextStep(items, { done, ready });
   const topic = it?.topic || it?.topics?.[0]?.id || it?.action?.target || null;
-  const path = coursePath(model, E, it?.kind === 'learn' || it?.kind === 'set' ? topic : null);
+  const path = coursePath(model, E, it?.kind === 'learn' || it?.kind === 'set' ? topic : null, acts);
   const upcoming = nextTopics(model, E)[0];
   const unwritten = !it && !!upcoming && !model.info[upcoming].stocked;
-  const practice = unwritten && practiceable(model, E, content).length ? `#/practice/done/${courseId}` : null;
-  const later = !it && !unwritten && path.current ? { title: `Lesson ${lessonNumber(model, path.current)} · ${model.info[path.current].title}`, href: `#/c/${courseId}/t/${path.current}` } : null;
+  const practice = unwritten && practiceCount(courseId, practiceable(model, E, content).slice(-3)) ? `#/practice/done/${courseId}` : null;
+  const later = !it && !unwritten && upcoming ? { title: `Lesson ${lessonNumber(model, upcoming)} · ${model.info[upcoming].title}`, href: `#/c/${courseId}/t/${upcoming}` } : null;
   return { model, plan, fresh, item: it, copy: it ? stepCopy(it, model) : null, href: it ? hrefFor(it, model, E, courseId) : practice || later?.href || `#/c/${courseId}`, path, later, unwritten, upcoming: unwritten ? upcoming : null, practice, finished: !path.current };
 }
 

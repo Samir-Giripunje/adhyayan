@@ -66,7 +66,8 @@ for (const theme of THEMES) {
         const adopt = evs.find((e) => e.type === 'adopt');
         assert.equal(adopt.course, 'system-design');
         assert.deepEqual(adopt.diffs, []);
-        await s.page.getByRole('link', { name: 'Know some of this already?' }).click();
+        await s.page.getByTestId('course-tools').click();
+        await s.page.getByRole('menuitem', { name: /^Know some of this already\?/ }).click();
         await s.page.getByTestId('placement').waitFor();
         const probeItem = await s.page.locator('.placement-page .item-card').getAttribute('data-item');
         assert.match(probeItem, /^sd-[a-z0-9-]+\/placement-\d+$/, 'the first item comes from the generated probe pool (step 10)');

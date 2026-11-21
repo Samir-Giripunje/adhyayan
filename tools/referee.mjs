@@ -429,13 +429,31 @@ function onSolve(v, { now, log }) {
   }
 }
 
+function enqueueRevision(t, courseId, notes, { now, priority = 1 }) {
+  const topic = readTopic(t);
+  const body = isV2(topic) ? { answer: topic.answer, example: topic.example, how: topic.how, check: topic.check, deeper: topic.deeper } : { parts: topic.parts };
+  return enqueue({ kind: 'lesson', course: courseId, topic: t, priority, now, inputs: { inputs: { ...lessonInputs(t, courseId), revise: { lesson: { ...body, glossary: topic.glossary, recap: topic.recap, misconceptions: topic.misconceptions, anticipated_doubts: topic.anticipated_doubts, depth_threads: topic.depth_threads }, notes } } }, bind: { topic: `atlas/topics/${t}/topic.json` } });
+}
+
 function reviseLesson(t, courseId, notes, { now, log, gate }) {
   if (verifyRound(t, 'lesson') >= MAX_ROUNDS) { writeVerify(t, { gap: [...(readVerify(t).gap || []), `${gate}: still failing after ${MAX_ROUNDS} lesson revisions`] }); log(`■ ${t}: lesson gap after ${MAX_ROUNDS} revisions (${gate})`); return; }
   bumpVerifyRound(t, 'lesson');
-  const topic = readTopic(t);
-  const body = isV2(topic) ? { answer: topic.answer, example: topic.example, how: topic.how, check: topic.check, deeper: topic.deeper } : { parts: topic.parts };
-  const j = enqueue({ kind: 'lesson', course: courseId, topic: t, priority: 1, now, inputs: { inputs: { ...lessonInputs(t, courseId), revise: { lesson: { ...body, glossary: topic.glossary, recap: topic.recap, misconceptions: topic.misconceptions, anticipated_doubts: topic.anticipated_doubts, depth_threads: topic.depth_threads }, notes } } }, bind: { topic: `atlas/topics/${t}/topic.json` } });
+  const j = enqueueRevision(t, courseId, notes, { now });
   log(`↻ ${t}: lesson revision ${j.spec.id} queued after ${gate}`);
+}
+
+// A learner's "Change this course" request to rewrite a written lesson. It queues the author's revise mode like the
+// Referee's own revisions, so G0/G1/G6 run on the result and the novice and critic checks run again before the
+// lesson is final. It does not use up the Referee's repair rounds. Returns null when there is nothing to revise or a
+// lesson job for the topic is already open.
+export function queueRevision(t, courseId, notes, { now = Date.now(), log = () => {} } = {}) {
+  const topic = readTopic(t);
+  if (!topic || topic.status === 'stub') return null;
+  if (loadJobs().some((j) => j.spec.topic === t && j.spec.kind === 'lesson' && ['queued', 'leased', 'submitted', 'validating'].includes(j.state.state))) { log(`${t}: a lesson job is already open; the revision waits for it`); return null; }
+  const j = enqueueRevision(t, courseId, notes, { now });
+  writeQueue(now);
+  log(`↻ ${t}: lesson revision ${j.spec.id} queued at the learner's request`);
+  return { topic: t, job: j.spec.id };
 }
 
 function onReview(job, v, { now, log }) {

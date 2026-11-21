@@ -105,6 +105,12 @@ export async function streamTutor(key, path, body) {
   }
 }
 
+// Checks a hands-on task's answer (POST /judge): { verdicts, feedback, provider, model, effort, downgraded }.
+export async function judgeAnswer(body) {
+  const r = await post('/judge', body);
+  return r.json();
+}
+
 export async function requestPatch(body) {
   const r = await post('/bridge-patch', body);
   return r.json();

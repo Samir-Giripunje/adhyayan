@@ -10,6 +10,7 @@ import { crumbsFor } from '../core/legacy.js';
 import { HandsOn } from './handson.js';
 import { Interview } from './interview.js';
 import { RealWorld } from './realworld.js';
+import { Button, IconButton, Chip, Field, Textarea } from './kit.js';
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -45,7 +46,7 @@ function StubTopic({ topic }) {
   return html`<div class="page narrow"><div class="card">
     <span class="badge stub">Stub topic</span><h1 class="display">${topic.title}</h1><${Md} src=${topic.summary_md} />
     <p>This topic only carries a review bank (${topic.dpp_bank.length} items) so the DPP can mix earlier material into today's sheet. The agent swarm fills the remaining sections with <code>topic-schema.json</code>.</p>
-    <a class="btn" href="#/map">Back to the map</a></div></div>`;
+    <${Button} href="#/map">Back to the map</${Button}></div></div>`;
 }
 
 function TopicHeader({ topic }) {
@@ -70,8 +71,8 @@ function TopicHeader({ topic }) {
     </div>
     <div class="topic-meta">
       <span><${Icon} name="clock" size=${14} /> ~${Math.round(topic.est_minutes / 60 * 10) / 10} h total</span>
-      <button class="link-btn" onClick=${() => setKcOpen(!kcOpen)}><${Icon} name="target" size=${14} /> ${topic.kcs.length} knowledge components ${kcOpen ? '▴' : '▾'}</button>
-      ${proof.open && html`<a class="btn accent sm" href=${`#/proof/${topic.id}/${proof.set}`}><${Icon} name="shield" size=${14} /> ${proof.set === 1 ? 'Proof check unlocked' : 'Retained check unlocked'}</a>`}
+      <${Button} variant="link" onClick=${() => setKcOpen(!kcOpen)}><${Icon} name="target" size=${14} /> ${topic.kcs.length} knowledge components ${kcOpen ? '▴' : '▾'}</${Button}>
+      ${proof.open && html`<${Button} variant="primary" size="sm" href=${`#/proof/${topic.id}/${proof.set}`}><${Icon} name="shield" size=${14} /> ${proof.set === 1 ? 'Proof check unlocked' : 'Retained check unlocked'}</${Button}>`}
     </div>
     ${kcOpen && html`<div class="kc-grid">${topic.kcs.map((k) => html`<div class="kc-item"><${Health} r=${kcHealth(derived, k.id, t)} /><span class="kc-layer">${LAYER_META[k.layer].short}</span><span>${k.statement}</span></div>`)}</div>`}
   </header>`;
@@ -106,8 +107,8 @@ function LayerNav({ topic, layer }) {
   const i = LAYERS.indexOf(layer);
   const prev = LAYERS[i - 1], next = LAYERS[i + 1];
   return html`<div class="layer-nav">
-    ${prev ? html`<a class="btn ghost" href=${`#/t/${topic.id}/${prev}`}><${Icon} name="back" size=${14} /> ${LAYER_META[prev].name}</a>` : html`<span></span>`}
-    ${next ? html`<a class="btn primary" href=${`#/t/${topic.id}/${next}`}>Next layer: ${LAYER_META[next].name} <${Icon} name="arrow" size=${14} /></a>` : html`<a class="btn primary" href="#/dpp">Today's DPP <${Icon} name="arrow" size=${14} /></a>`}
+    ${prev ? html`<${Button} variant="ghost" href=${`#/t/${topic.id}/${prev}`}><${Icon} name="back" size=${14} /> ${LAYER_META[prev].name}</${Button}>` : html`<span></span>`}
+    ${next ? html`<${Button} variant="primary" href=${`#/t/${topic.id}/${next}`}>Next layer: ${LAYER_META[next].name} <${Icon} name="arrow" size=${14} /></${Button}>` : html`<${Button} variant="primary" href="#/dpp">Today's DPP <${Icon} name="arrow" size=${14} /></${Button}>`}
   </div>`;
 }
 
@@ -171,13 +172,13 @@ function Beat({ beat, n, topic, layer }) {
     </header>
     ${items}
     <footer class="beat-foot">
-      <button class="btn ghost sm" onClick=${() => { setCtx({ beat: beat.id, beatTitle: beat.title, blockIndex: -1 }); openTutor({}); }}><${Icon} name="doubt" size=${14} /> Doubt about this beat</button>
-      <button class=${cx('btn ghost sm', note && 'has-note')} onClick=${() => setNoteOpen(!noteOpen)}><${Icon} name="note" size=${14} /> ${note ? 'Your note' : 'Add note'}</button>
+      <${Button} variant="ghost" size="sm" onClick=${() => { setCtx({ beat: beat.id, beatTitle: beat.title, blockIndex: -1 }); openTutor({}); }}><${Icon} name="doubt" size=${14} /> Doubt about this beat</${Button}>
+      <${Button} variant="ghost" size="sm" icon="note" class=${note && 'has-note'} aria-expanded=${noteOpen ? 'true' : 'false'} onClick=${() => setNoteOpen(!noteOpen)}>${note ? 'Your note' : 'Add note'}</${Button}>
       ${doubts > 0 && html`<span class="small muted">${doubts} doubt${doubts > 1 ? 's' : ''} raised here</span>`}
     </footer>
     ${noteOpen && html`<div class="note-box">
-      <textarea rows="4" placeholder="Write it in your own words. Explaining is remembering." value=${draft} onInput=${(e) => setDraftText(e.target.value)}></textarea>
-      <div class="btn-row"><button class="btn primary sm" onClick=${() => { setNote(noteKey, draft, { topic: topic.id, beat: beat.id, title: beat.title, layer }); setNoteOpen(false); }}>Save note</button><button class="btn ghost sm" onClick=${() => setNoteOpen(false)}>Close</button>${note && html`<span class="small muted">saved ${relTime(note.t, now())}</span>`}</div>
+      <${Field} label="Your note">${(p) => html`<${Textarea} rows="4" placeholder="Write it in your own words. Explaining is remembering." value=${draft} onInput=${(e) => setDraftText(e.target.value)} ...${p} />`}</${Field}>
+      <div class="btn-row"><${Button} variant="primary" size="sm" onClick=${() => { setNote(noteKey, draft, { topic: topic.id, beat: beat.id, title: beat.title, layer }); setNoteOpen(false); }}>Save note</${Button}><${Button} variant="ghost" size="sm" onClick=${() => setNoteOpen(false)}>Close</${Button}>${note && html`<span class="small muted">saved ${relTime(note.t, now())}</span>`}</div>
     </div>`}
   </section>`;
 }
@@ -232,7 +233,7 @@ function Worked({ block }) {
     <div class="worked-head"><span class="kicker"><${Icon} name="list" size=${13} /> Worked example</span><h4>${block.title}</h4></div>
     <${Md} src=${block.problem_md} class="worked-problem" />
     <ol class="worked-steps">${block.steps.slice(0, shown).map((s, i) => html`<li class="step-in"><${Md} src=${s.md} />${s.why_md && html`<div class="why"><${Md} src=${s.why_md} inline /></div>`}</li>`)}</ol>
-    ${!all ? html`<div class="worked-cta"><span class="small muted">Try step ${shown + 1} yourself first, then reveal.</span><button class="btn sm" onClick=${() => setShown(shown + 1)}>Reveal step ${shown + 1} of ${block.steps.length}</button>${shown === 0 && html`<button class="btn ghost sm" onClick=${() => setShown(block.steps.length)}>Show all</button>`}</div>`
+    ${!all ? html`<div class="worked-cta"><span class="small muted">Try step ${shown + 1} yourself first, then reveal.</span><${Button} size="sm" onClick=${() => setShown(shown + 1)}>Reveal step ${shown + 1} of ${block.steps.length}</${Button}>${shown === 0 && html`<${Button} variant="ghost" size="sm" onClick=${() => setShown(block.steps.length)}>Show all</${Button}>`}</div>`
       : html`<div class="worked-answer"><${Icon} name="check" size=${14} /> <${Md} src=${block.answer_md} inline /></div>`}
   </div>`;
 }
@@ -242,7 +243,7 @@ function MathBlock({ block }) {
   return html`<div class="math-block">
     <${Md} src=${`$$${block.tex}$$`} />
     <${Md} src=${block.explain_md} class="small-prose" />
-    ${block.parts && html`<button class="link-btn" onClick=${() => setParts(!parts)}>${parts ? 'Hide' : 'Read it'} symbol by symbol</button>
+    ${block.parts && html`<${Button} variant="link" onClick=${() => setParts(!parts)}>${parts ? 'Hide' : 'Read it'} symbol by symbol</${Button}>
     ${parts && html`<table class="sym-table">${block.parts.map((p) => html`<tr><td class="sym">${p.symbol}</td><td>${p.means}</td></tr>`)}</table>`}`}
   </div>`;
 }
@@ -254,7 +255,7 @@ export function CodeBlock({ block }) {
     if (ref.current && window.CodeMirror?.runMode && block.lang === 'python') { ref.current.textContent = ''; window.CodeMirror.runMode(block.code, 'python', ref.current); }
   }, [block.code]);
   return html`<figure class="code-block">
-    <div class="code-bar"><span>${block.lang}</span><button class="link-btn" onClick=${() => { navigator.clipboard?.writeText(block.code); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>${copied ? 'copied' : 'copy'}</button></div>
+    <div class="code-bar"><span>${block.lang}</span><${Button} variant="ghost" size="sm" icon=${copied ? 'check' : 'copy'} aria-live="polite" onClick=${() => { navigator.clipboard?.writeText(block.code); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>${copied ? 'Copied' : 'Copy'}</${Button}></div>
     <pre class="cm-s-strata"><code ref=${ref}>${block.code}</code></pre>
     ${block.caption_md && html`<figcaption><${Md} src=${block.caption_md} inline /></figcaption>`}
   </figure>`;
@@ -281,22 +282,22 @@ export function BridgeBlock({ br, topic, layer }) {
   const b = br.block;
   const [json, setJson] = useState(false);
   const doubt = derived.doubts.find((d) => d.id === br.doubt);
-  if (br.status === 'reverted') return html`<div class="bridge reverted" data-bridge=${b.id}><${Icon} name="undo" size=${14} /> Bridge “${b.title}” reverted <button class="link-btn" onClick=${() => emit('bridge_reapplied', { id: b.id, topic: topic.id })}>re-apply</button></div>`;
+  if (br.status === 'reverted') return html`<div class="bridge reverted" data-bridge=${b.id}><${Icon} name="undo" size=${14} /> Explanation “${b.title}” removed <${Button} variant="link" onClick=${() => emit('bridge_reapplied', { id: b.id, topic: topic.id })}>re-apply</${Button}></div>`;
   return html`<div class="bridge flash-in" data-bridge=${b.id}>
     <div class="bridge-head">
-      <span class="bridge-tag"><${Icon} name="bridge" size=${14} /> Your bridge</span>
-      <span class="chip kind">${b.kind}</span>
-      <span class="small muted">patched in from your doubt${doubt?.text ? html`: <i>“${doubt.text.slice(0, 70)}”</i>` : ''} · ${b.provenance?.mocked ? 'mocked tutor' : b.provenance?.agent}</span>
+      <span class="bridge-tag"><${Icon} name="spark" size=${14} /> Added for you</span>
+      <${Chip} class="kind">${b.kind}</${Chip}>
+      <span class="small muted">added from your doubt${doubt?.text ? html`: <i>“${doubt.text.slice(0, 70)}”</i>` : ''} · ${b.provenance?.mocked ? 'an example answer' : `written by ${String(b.provenance?.agent || 'your tutor').replace(/ via local bridge.*$/, '')}`}</span>
       <span class="grow"></span>
       ${br.verified === true && html`<span class="holds"><${Icon} name="check" size=${13} /> holds</span>`}
-      <button class="icon-btn" title="View the patch (schema-valid JSON)" onClick=${() => setJson(true)}><${Icon} name="code" size=${15} /></button>
-      <button class="icon-btn" title="Revert this bridge" onClick=${() => emit('bridge_reverted', { id: b.id, topic: topic.id })}><${Icon} name="undo" size=${15} /></button>
+      <${IconButton} icon="code" size=${15} label="View the patch (schema-valid JSON)" onClick=${() => setJson(true)} />
+      <${IconButton} icon="undo" size=${15} label="Revert this bridge" onClick=${() => emit('bridge_reverted', { id: b.id, topic: topic.id })} />
     </div>
     ${b.anchor.quote && html`<blockquote class="sel-quote">${b.anchor.quote}</blockquote>`}
     <h4>${b.title}</h4>
     <${Md} src=${b.md} />
     ${b.verify && html`<${Question} q=${b.verify} ctx="bridge" topic=${topic.id} layer=${layer} onResult=${(r) => emit('bridge_verify', { id: b.id, correct: r.correct, kcs: b.verify.kcs, misconception: r.misconception, topic: topic.id })} />`}
-    ${br.verified === false && html`<p class="small warn-text">The bridge didn't hold yet. Raise a follow-up doubt and the tutor will rewind one level further.</p>`}
+    ${br.verified === false && html`<p class="small warn-text">This explanation didn't settle it yet. Ask a follow-up and the tutor will go one level more basic.</p>`}
     ${json && html`<${Modal} title="Patch: one schema-valid block" onClose=${() => setJson(false)} wide>
       <p class="small">This is exactly what would be committed to your study repo as <code>patches/${topic.id}/${b.id}.json</code>. It is the same <code>block_bridge</code> type the swarm uses, so a bridge that holds can be proposed upstream unchanged.</p>
       <pre class="json">${JSON.stringify(b, null, 2)}</pre></${Modal}>`}
@@ -328,8 +329,8 @@ function Checkpoint({ topic, layer, cp }) {
     </header>
     ${cp.questions.map((q, i) => html`<div class="cp-q"><span class="cp-n">${i + 1}</span><${Question} q=${q} mode="sheet" value=${answers[q.id]} onChange=${(v) => set(q.id, v)} graded=${graded} compact /></div>`)}
     <div class="cp-foot">
-      ${graded ? html`<div class=${cx('cp-score', score >= cp.pass ? 'ok' : 'bad')}><b>${score}/${cp.questions.length}</b> ${score >= cp.pass ? 'Layer cleared.' : `Need ${cp.pass}. Read the explanations, then retry.`}</div><button class="btn" onClick=${retry}>Retake</button>`
-        : html`<span class="small muted">${answered}/${cp.questions.length} answered</span><button class="btn primary" disabled=${answered < cp.questions.length} onClick=${submit}>Submit checkpoint</button>`}
+      ${graded ? html`<div class=${cx('cp-score', score >= cp.pass ? 'ok' : 'bad')}><b>${score}/${cp.questions.length}</b> ${score >= cp.pass ? 'Layer cleared.' : `Need ${cp.pass}. Read the explanations, then retry.`}</div><${Button} onClick=${retry}>Retake</${Button}>`
+        : html`<span class="small muted">${answered}/${cp.questions.length} answered</span><${Button} variant="primary" disabled=${answered < cp.questions.length} onClick=${submit}>Submit checkpoint</${Button}>`}
     </div>
   </section>`;
 }

@@ -4,13 +4,15 @@ import { runPython, pyStatus, onPyStatus, warmPython } from '../runner.js';
 import { dayIndex } from '../core/rules.js';
 import { Diff, Modal } from './ui.js';
 import { setCtx } from './tutor.js';
+import { Button, Tabs } from './kit.js';
 
-const STAGE = {
-  worked: ['Worked', 'Read it, run it, tweak it'],
-  faded: ['Faded', 'Fill the blanks'],
-  scratch: ['Scratch', 'Write it yourself'],
-  debug: ['Debug', 'Find and fix the bug'],
-  build: ['Build', 'A working piece of a real system'],
+// Plain-words names for an exercise's stage (the authoring names worked / faded / scratch never reach the learner).
+export const STAGE = {
+  worked: ['Read and change', 'Read it, run it, then make one change'],
+  faded: ['Fill the blanks', 'Fill in the missing pieces'],
+  scratch: ['Write it yourself', 'Write it from an empty function'],
+  debug: ['Find the bug', 'Find and fix the bug'],
+  build: ['Build it', 'A working piece of a real system'],
 };
 const STATUS = { attempted: 'Attempted', passed: 'Passed', assisted: 'Passed with help', revealed: 'Solution seen', 'revealed-passed': 'Passed after reveal', redeemed: 'Redeemed' };
 
@@ -51,7 +53,11 @@ export function HandsOn({ topic }) {
   </div>`;
 }
 
-export function Workspace({ ex, topic, prelude }) {
+// The code workspace: the task, an editor, checks listed before the first run, and the output. `split` puts the task on
+// the left (40%) and the editor with its checks and output on the right (60%) at 1024 px and wider, and tabs
+// (Task | Code | Checks) on a phone. `head` and `foot` frame the task pane (a try-it's title and Skip for now).
+// onSubmit (optional): called after a Submit run with { passed, hints, revealed } (a try-it emits its graded events there).
+export function Workspace({ ex, topic, prelude, onSubmit = null, split = false, head = null, foot = null, file = 'solution.py' }) {
   const { derived, now } = useStore();
   const st = derived.ex[ex.id] || {};
   const draftKey = `code:${ex.id}`;
@@ -63,12 +69,13 @@ export function Workspace({ ex, topic, prelude }) {
   const [confirmReveal, setConfirmReveal] = useState(false);
   const [showSol, setShowSol] = useState(false);
   const [peeked, setPeeked] = useState(false);
+  const [tab, setTab] = useState('task');
   const runRef = useRef();
   useEffect(() => {
     const code = getDraft(draftKey) ?? ex.starter;
     if (window.CodeMirror && hostRef.current) {
       const cm = window.CodeMirror(hostRef.current, {
-        value: code, mode: 'python', lineNumbers: true, indentUnit: 4, tabSize: 4, viewportMargin: Infinity, theme: 'adhy',
+        value: code, mode: 'python', lineNumbers: true, indentUnit: 4, tabSize: 4, viewportMargin: Infinity, theme: 'adhy', lineWrapping: true,
         extraKeys: { Tab: (c) => c.replaceSelection('    '), 'Cmd-Enter': () => runRef.current(false), 'Ctrl-Enter': () => runRef.current(false), 'Shift-Cmd-Enter': () => runRef.current(true), 'Shift-Ctrl-Enter': () => runRef.current(true) },
       });
       cm.on('change', () => setDraft(draftKey, cm.getValue()));
@@ -76,6 +83,7 @@ export function Workspace({ ex, topic, prelude }) {
     }
     return () => { if (hostRef.current) hostRef.current.innerHTML = ''; };
   }, [ex.id]);
+  useEffect(() => { if (tab === 'code') setTimeout(() => cmRef.current?.refresh(), 0); }, [tab]);
   const code = () => cmRef.current?.getValue() ?? ex.starter;
   const run = async (submit) => {
     setBusy(true);
@@ -85,8 +93,12 @@ export function Workspace({ ex, topic, prelude }) {
     const results = tests.map((t) => { const x = (r.tests || []).find((y) => y.id === t.id); return { id: t.id, name: t.name, hidden: !!t.hidden, passed: !!x?.passed, message: x?.message, fail_md: t.fail_md, misconception: t.misconception }; });
     const passed = !r.error && results.length > 0 && results.every((x) => x.passed);
     setOut({ ...r, results, submit, passed });
+    if (split && window.matchMedia?.('(max-width: 1023px)').matches) setTab('checks');
     if (r.error?.type === 'Timeout' || r.error?.type === 'RuntimeUnavailable') return;
-    if (submit) emit('exercise_submit', { ex: ex.id, passed, results: results.map(({ id, name, passed: p, misconception }) => ({ id, name, passed: p, misconception })), est: ex.est_minutes, kcs: ex.kcs, topic: topic.id, clean: hints === 0 && !peeked && !(st.revealed && !st.passT), code: code() });
+    if (submit) {
+      emit('exercise_submit', { ex: ex.id, passed, results: results.map(({ id, name, passed: p, misconception }) => ({ id, name, passed: p, misconception })), est: ex.est_minutes, kcs: ex.kcs, topic: topic.id, clean: hints === 0 && !peeked && !(st.revealed && !st.passT), code: code() });
+      onSubmit?.({ passed, hints, revealed: peeked || !!st.revealed });
+    }
     else emit('exercise_run', { ex: ex.id, passed, topic: topic.id });
   };
   runRef.current = run;
@@ -94,36 +106,63 @@ export function Workspace({ ex, topic, prelude }) {
   const reset = () => { cmRef.current?.setValue(ex.starter); setOut(null); };
   const redoOpen = (st.status === 'assisted' || st.status === 'revealed-passed') && st.passT && dayIndex(now) - dayIndex(st.passT) >= 2;
   const redoIn = (st.status === 'assisted' || st.status === 'revealed-passed') && st.passT ? Math.max(0, 2 - (dayIndex(now) - dayIndex(st.passT))) : null;
-  return html`<div class="workspace">
-    <div class="ws-brief"><${Md} src=${ex.brief_md} />
-      <div class="ws-tags"><span class="small muted">${STAGE[ex.stage][1]}</span>${ex.kcs.map((k) => html`<span class="kc-tag">${k.replace('kc-', '')}</span>`)}</div>
-      ${redoIn != null && html`<div class=${cx('redo-note', redoOpen && 'open')}><${Icon} name="clock" size=${14} /> ${redoOpen ? 'Redemption open: reset to the starter and solve it with no hints to earn the deferred XP.' : `Redemption opens in ${redoIn} day${redoIn === 1 ? '' : 's'}: a clean solo redo earns the rest of the XP.`}</div>`}
-    </div>
-    <div class="ws-editor" ref=${hostRef}></div>
-    <div class="ws-bar">
-      <button class="btn sm" disabled=${busy} onClick=${() => run(false)} title="Run visible tests (⌘↵)"><${Icon} name="play" size=${13} /> Run</button>
-      <button class="btn primary sm" disabled=${busy} onClick=${() => run(true)} title="Run all tests including hidden ones (⇧⌘↵)"><${Icon} name="check" size=${13} /> Submit</button>
-      ${busy && html`<span class="small muted"><span class="dots"><i></i><i></i><i></i></span> running in Pyodide…</span>`}
-      <span class="grow"></span>
-      <button class="btn ghost sm" disabled=${hints >= ex.hints.length} onClick=${hint}>Hint ${hints}/${ex.hints.length}</button>
-      <button class="btn ghost sm" onClick=${() => { if (st.revealed) { setShowSol(!showSol); setPeeked(true); } else setConfirmReveal(true); }}>${st.revealed ? (showSol ? 'Hide' : 'Show') + ' solution' : 'Reveal solution'}</button>
-      <button class="btn ghost sm" onClick=${reset}>Reset</button>
+  const visible = ex.tests.filter((t) => !t.hidden);
+  const hidden = ex.tests.length - visible.length;
+  const byId = Object.fromEntries((out?.results || []).map((r) => [r.id, r]));
+
+  const brief = html`<div class="ws-brief">
+    ${head}
+    <div class="ws-brief-md" data-content><${Md} src=${ex.brief_md} /></div>
+    ${redoIn != null && html`<div class=${cx('redo-note', redoOpen && 'open')}><${Icon} name="clock" size=${14} /> ${redoOpen ? 'You can redo it now: reset to the starter and solve it with no hints to earn the rest of the XP.' : `A clean redo opens in ${redoIn} day${redoIn === 1 ? '' : 's'}: solve it again with no hints to earn the rest of the XP.`}</div>`}
+    <div class="ws-help">
+      <${Button} variant="ghost" size="sm" type="submit" disabled=${hints >= ex.hints.length} onClick=${hint}><${Icon} name="spark" size=${14} /> ${hints ? 'Another hint' : 'Hint'} · ${hints}/${ex.hints.length}</${Button}>
+      <${Button} variant="ghost" size="sm" type="submit" onClick=${() => { if (st.revealed) { setShowSol(!showSol); setPeeked(true); } else setConfirmReveal(true); }}>${st.revealed ? (showSol ? 'Hide' : 'Show') + ' solution' : 'Reveal solution'}</${Button}>
     </div>
     ${hints > 0 && html`<ol class="hints">${ex.hints.slice(0, hints).map((h) => html`<li><${Md} src=${h} inline /></li>`)}</ol>`}
-    ${out && html`<div class=${cx('ws-out', out.passed ? 'ok' : 'bad')}>
-      ${out.error && html`<div class="err"><b>${out.error.type}</b>${out.error.line ? ` (line ${out.error.line})` : ''}: ${out.error.message}</div>`}
-      ${out.results.length > 0 && !out.error && html`<ul class="tests">${out.results.map((t) => html`<li class=${t.passed ? 'pass' : 'fail'}>
-        <${Icon} name=${t.passed ? 'check' : 'x'} size=${14} /><span>${t.hidden ? html`<span class="hidden-tag">hidden</span> ` : ''}${t.name}</span>
-        ${!t.passed && html`<div class="fail-md">${t.message && html`<code>${t.message}</code>`}<${Md} src=${t.fail_md} /></div>`}
-      </li>`)}</ul>`}
-      ${out.stdout && html`<pre class="stdout">${out.stdout}</pre>`}
-      ${out.submit && out.passed && html`<p class="ok-text"><${Icon} name="check" size=${14} /> All tests pass, including hidden ones.</p>`}
-      ${!out.submit && out.passed && html`<p class="small muted">Visible tests pass. <b>Submit</b> to run the hidden tests and earn XP.</p>`}
-    </div>`}
     ${showSol && html`<div class="solution"><h5>Reference solution</h5><pre class="code-pre">${ex.solution}</pre>${ex.solution_walkthrough_md && html`<${Md} src=${ex.solution_walkthrough_md} />`}</div>`}
-    ${confirmReveal && html`<${Modal} title="Reveal the solution?" onClose=${() => setConfirmReveal(false)}>
-      <p>You can still pass afterwards, but it pays <b>0 XP now</b>. A clean solo redo <b>2+ days later</b> earns the full XP. That delay is the point: it turns a copied answer into a retrieved one.</p>
-      <div class="btn-row"><button class="btn primary" onClick=${() => { emit('exercise_reveal', { ex: ex.id, topic: topic.id }); setShowSol(true); setPeeked(true); setConfirmReveal(false); }}>Reveal</button><button class="btn ghost" onClick=${() => setConfirmReveal(false)}>Keep trying</button></div>
-    </${Modal}>`}
+    ${foot}
+  </div>`;
+
+  const checks = html`<section class=${cx('ws-checks', out && 'ws-out', out && (out.passed ? 'ok' : 'bad'))} aria-label="Checks" data-testid="ws-checks">
+    <header class="ws-panel-h"><span>Checks</span><span class="small">${out ? `${out.results.filter((r) => r.passed).length} of ${out.results.length} pass` : `${ex.tests.length} check${ex.tests.length === 1 ? '' : 's'}`}</span></header>
+    ${out?.error && html`<div class="err"><b>${out.error.type}</b>${out.error.line ? ` (line ${out.error.line})` : ''}: ${out.error.message}</div>`}
+    <ul class="tests">
+      ${visible.map((t) => { const r = byId[t.id]; return html`<li class=${cx(r ? (r.passed ? 'pass' : 'fail') : 'todo')}>
+        <span class=${cx('ck', r ? (r.passed ? 'ck-pass' : 'ck-fail') : 'ck-todo')} aria-hidden="true"></span><span class="tname">${t.name}</span><span class="sr-only">${r ? (r.passed ? 'passes' : 'not yet') : 'not run yet'}</span>
+        ${r && !r.passed && html`<div class="fail-md">${r.message && html`<code>${r.message}</code>`}<${Md} src=${r.fail_md} /></div>`}
+      </li>`; })}
+      ${hidden > 0 && (out?.submit ? (out.results.filter((r) => r.hidden)).map((r) => html`<li class=${r.passed ? 'pass' : 'fail'}><span class=${cx('ck', r.passed ? 'ck-pass' : 'ck-fail')} aria-hidden="true"></span><span class="tname"><span class="hidden-tag">edge case</span> ${r.name}</span>${!r.passed && html`<div class="fail-md">${r.message && html`<code>${r.message}</code>`}<${Md} src=${r.fail_md} /></div>`}</li>`)
+        : html`<li class="todo hidden-row"><span class="ck ck-lock" aria-hidden="true"></span><span class="tname">${hidden} more edge case${hidden === 1 ? '' : 's'}, checked when you submit</span></li>`)}
+    </ul>
+    ${out?.submit && out.passed && html`<p class="ok-text ws-verdict"><${Icon} name="check" size=${14} /> Every check passes, edge cases too.</p>`}
+    ${out && !out.submit && out.passed && html`<p class="small muted ws-verdict">The visible checks pass. <b>Submit</b> to run the edge cases and earn XP.</p>`}
+  </section>`;
+  const output = html`<section class="ws-output" aria-label="Output">
+    <header class="ws-panel-h"><span>Output</span></header>
+    ${out?.stdout ? html`<pre class="stdout">${out.stdout}</pre>` : html`<p class="ws-empty">${out ? 'Your code printed nothing.' : 'Nothing yet. Run your code to see what it prints.'}</p>`}
+  </section>`;
+  const bar = html`<div class="ws-bar">
+    <${Button} variant="run" size="sm" type="submit" disabled=${busy} onClick=${() => run(false)} title="Run the visible checks (⌘↵)"><${Icon} name="play" size=${13} /> Run visible checks</${Button}>
+    <${Button} variant="primary" size="sm" type="submit" disabled=${busy} onClick=${() => run(true)} title="Run every check, edge cases too (⇧⌘↵)"><${Icon} name="check" size=${13} /> Submit</${Button}>
+    ${busy && html`<span class="small muted"><span class="dots"><i></i><i></i><i></i></span> running…</span>`}
+  </div>`;
+  const editor = html`<div class="ws-editor-wrap">
+    <div class="ws-file"><span class="ws-file-name"><${Icon} name="code" size=${13} /> ${file}</span><${Button} variant="ghost" size="sm" class="ws-reset" type="submit" onClick=${reset}><${Icon} name="undo" size=${13} /> Reset</${Button}></div>
+    <div class="ws-editor" ref=${hostRef}></div>
+  </div>`;
+  const reveal = confirmReveal && html`<${Modal} title="Reveal the solution?" onClose=${() => setConfirmReveal(false)}>
+      <p>You can still pass afterwards, but it pays <b>0 XP now</b>. A clean solo redo <b>2 or more days later</b> earns the full XP. That wait is the point: it turns a copied answer into one you remember.</p>
+      <div class="btn-row"><${Button} variant="primary" type="submit" onClick=${() => { emit('exercise_reveal', { ex: ex.id, topic: topic.id }); setShowSol(true); setPeeked(true); setConfirmReveal(false); }}>Reveal</${Button}><${Button} variant="ghost" type="submit" onClick=${() => setConfirmReveal(false)}>Keep trying</${Button}></div>
+    </${Modal}>`;
+  if (!split) return html`<div class="workspace">${brief}${editor}${bar}${checks}${output}${reveal}</div>`;
+  const TABS = [['task', 'Task'], ['code', 'Code'], ['checks', out ? `Checks · ${out.results.filter((r) => r.passed).length}/${out.results.length}` : 'Checks']];
+  return html`<div class="workspace split" data-tab=${tab}>
+    <${Tabs} class="ws-tabs" label="Task, code and checks" value=${tab} onChange=${setTab} tabs=${TABS} />
+    <div class="ws-pane ws-task" data-pane="task">${brief}</div>
+    <div class="ws-pane ws-work">
+      <div class="ws-code" data-pane="code">${editor}${bar}</div>
+      <div class="ws-panels" data-pane="checks">${checks}${output}</div>
+    </div>
+    ${reveal}
   </div>`;
 }

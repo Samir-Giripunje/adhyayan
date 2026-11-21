@@ -7,10 +7,13 @@ import { loadCourses, forgetCourseIndex } from '../course-loader.js';
 import { startedCourses, nextFor, useRecordPlan, go } from '../learner.js';
 import { ProgressLine } from './you.js';
 import { setCtx } from './tutor.js';
-import { ExploreRow, ExploreCard, COVERS, shortTitle, unstarted } from './explore.js';
+import { ExploreRow, ExploreCard, Emblem, shortTitle, unstarted, gridCols, spanOf } from './explore.js';
+import { formatOfFor } from './stepbar.js';
+import { tagOf } from '../core/steps.js';
 import { useChange, BuildingLine } from './change.js';
 import { useLessons, stateOf } from './generate.js';
 import { nextLessonLine } from '../core/genstate.js';
+import { Button, StateNode, Input, Chip, Card, Tag, Loading, Skeleton, SkeletonText } from './kit.js';
 
 export const DRAFT = 'adhy.intake.v1';
 export const readDraft = () => { try { return JSON.parse(sessionStorage.getItem(DRAFT)) || null; } catch { return null; } };
@@ -125,13 +128,15 @@ function GoalBox({ compact, courses = [] }) {
   return html`<form class=${cx('goal-box-v2', compact && 'compact')} onSubmit=${submit} data-testid="goal-form">
     <label class="sr-only" for="goal-input">What do you want to learn?</label>
     <div class="goal-row">
-      <input id="goal-input" ref=${ref} class="goal-input" data-testid="goal-input" autocomplete="off" placeholder="e.g. System design for interviews" value=${goal} onInput=${(e) => setGoal(e.target.value)} />
-      <button class=${cx('btn', compact ? '' : 'primary', 'big')} type="submit" data-testid="make-course" disabled=${!goal.trim() || sending}>${compact ? 'Start' : 'Make my course'}</button>
+      <${Input} id="goal-input" inputRef=${ref} class="goal-input" data-testid="goal-input" autocomplete="off" placeholder="e.g. System design for interviews" value=${goal} onInput=${(e) => setGoal(e.target.value)} />
+      <${Button} variant=${compact ? 'secondary' : 'primary'} size="lg" type="submit" data-testid="make-course" disabled=${!goal.trim() || sending} loading=${sending}>${compact ? 'Start' : 'Make my course'}</${Button}>
     </div>
     ${note && html`<p class="goal-note small" data-testid="goal-note" role="status">${note}</p>`}
-    ${!compact && html`<div class="examples" data-testid="examples"><span class="small muted">Try:</span>
-      ${courses.map((id) => html`<a class="chip course-chip" data-course=${id} href=${`#/preview/${id}`}><${Icon} name="book" size=${12} />${shortTitle(content.courses.courses[id].course.title)}</a>`)}
-      ${GOAL_IDEAS.map((x) => html`<button type="button" class="chip idea-chip" onClick=${() => fill(x)}>${x}</button>`)}</div>`}
+    ${!compact && html`<div class="examples" data-testid="examples">
+      ${courses.length > 0 && html`<div class="ex-row"><span class="ex-label">Ready to start</span>
+        ${courses.map((id) => html`<${Chip} class="course-chip" data-course=${id} href=${`#/preview/${id}`} icon="book">${shortTitle(content.courses.courses[id].course.title)}</${Chip}>`)}</div>`}
+      <div class="ex-row"><span class="ex-label">Make a new one</span>
+        ${GOAL_IDEAS.map((x) => html`<${Chip} class="archetype idea-chip" icon="plus" onClick=${() => fill(x)}>${x}</${Chip}>`)}</div></div>`}
   </form>`;
 }
 
@@ -144,7 +149,8 @@ export function HomePage() {
   const building = b?.id && SHOWN.has(b.state) ? b : null;
   const built = myBuilds().filter((id) => content.courses.courses[id] && !ids.includes(id) && id !== building?.id);
   const explore = unstarted(content, ids).filter((id) => !built.includes(id) && id !== building?.id);
-  const mine = (building || built.length > 0) && html`<div class="explore-grid my-grid">
+  const nMine = (building ? 1 : 0) + built.length;
+  const mine = (building || built.length > 0) && html`<div class=${`explore-grid my-grid cols-${gridCols(nMine)}`}>
     ${building && html`<${BuildCard} key=${building.id} b=${building} />`}
     ${built.map((id) => html`<${ExploreCard} key=${id} courseId=${id} index=${content.courses.ids.indexOf(id)} testid="my-course-card" />`)}
   </div>`;
@@ -160,7 +166,7 @@ export function HomePage() {
     </div>`;
   }
   const [first, ...rest] = ids;
-  return html`<div class="page v2-page home" data-testid="home">
+  return html`<div class="page v2-page home returning" data-testid="home">
     <p class="kicker">Welcome back</p>
     <${ContinueCard} courseId=${first} title=${content.courses.courses[first].course.title} />
     ${(rest.length > 0 || mine) && html`<section class="other-courses my-courses" data-testid="my-courses"><h2 class="h-sm">Your courses</h2>
@@ -183,14 +189,14 @@ function BuildCard({ b }) {
   const failed = b.state === 'failed' || b.state === 'interrupted';
   const cancel = async () => { setAsked(true); try { setBuild(await cancelBuild()); forget(b.id); pollBuild(); } finally { setAsked(false); } };
   const retry = async () => { setAsked(true); try { await makeCourse(b.goal); } finally { setAsked(false); } };
-  return html`<article class=${cx('explore-card build-card', `cover-${b.id.length % COVERS.length}`, live && 'live')} data-testid="build-card" data-course=${b.id} data-state=${b.state} aria-busy=${live ? 'true' : 'false'}>
-    <div class="ec-cover" aria-hidden="true">${COVERS[b.id.length % COVERS.length]}</div>
+  return html`<${Card} as="article" class=${cx('explore-card build-card', live && 'live')} data-testid="build-card" data-course=${b.id} data-state=${b.state} aria-busy=${live ? 'true' : 'false'}>
+    <div class="ec-top"><${Emblem} title=${b.goal} index=${b.id.length} /></div>
     <div class="ec-body">
       <h3 class="ec-title">${b.goal}</h3>
-      <p class="build-line" data-testid="build-line" role="status">${b.state === 'running' && html`<span class="build-dot" aria-hidden="true"></span>`}${buildLine(b)}${failed && html` <button class="link-btn" data-testid="build-retry" disabled=${asked} onClick=${retry}>Try again</button>`}</p>
-      ${b.state !== 'cancelling' && html`<div class="build-actions"><button class="link-quiet small" data-testid="build-cancel" disabled=${asked} onClick=${cancel}>Cancel</button></div>`}
+      <p class="build-line" data-testid="build-line" role="status">${b.state === 'running' && html`<span class="build-dot" aria-hidden="true"></span>`}${buildLine(b)}${failed && html` <${Button} variant="link" type="submit" data-testid="build-retry" disabled=${asked} onClick=${retry}>Try again</${Button}>`}</p>
+      ${b.state !== 'cancelling' && html`<div class="build-actions"><${Button} variant="quiet" class="small" type="submit" data-testid="build-cancel" disabled=${asked} onClick=${cancel}>Cancel</${Button}></div>`}
     </div>
-  </article>`;
+  </${Card}>`;
 }
 
 export function BuildPage({ id }) {
@@ -209,41 +215,56 @@ export function BuildPage({ id }) {
   return html`<div class="page v2-page narrow build-page" data-testid="build">
     <a class="back" href="#/"><${Icon} name="back" size=${14} /> Home</a>
     <h1 class="display">${goal}</h1>
-    ${note ? html`<p class="lede" data-testid="build-note">${note}</p><a class="btn" href="#/">Back home</a>`
+    ${note ? html`<p class="lede" data-testid="build-note">${note}</p><${Button} href="#/">Back home</${Button}>`
       : b === null ? html`<p class="lede" data-testid="build-offline">Adhyayan makes new courses on your computer, with your own AI subscription. Start it, and this course starts building.</p>
         <details class="how-to"><summary>How do I start it?</summary>
           <p class="small">Open a terminal in the Adhyayan folder and run <code>npm start</code>. Or paste this to make just this course:</p>
           <pre class="cmd">${cmd}</pre>
-          <button class="btn sm" onClick=${() => { navigator.clipboard?.writeText(cmd); setCopied(true); }}>${copied ? 'Copied' : 'Copy'}</button>
+          <${Button} size="sm" type="submit" onClick=${() => { navigator.clipboard?.writeText(cmd); setCopied(true); }}>${copied ? 'Copied' : 'Copy'}</${Button}>
         </details>`
-      : html`<p class="muted">One moment…</p>`}
+      : html`<${Loading} label="Checking the course builder" testid="page-loading"><${SkeletonText} lines=${2} /></${Loading}>`}
   </div>`;
 }
 
 
 export function nextLine(n, state = 'none') {
-  if (n.finished) return 'You have finished every topic. Reviews keep it fresh.';
+  if (n.finished && n.item?.kind !== 'activity') return 'You have finished every topic. Reviews keep it fresh.';
   if (n.unwritten) return nextLessonLine(state, !!n.practice);
   if (!n.item) return n.later ? `Done for today. Next time: ${n.later.title}` : 'Done for today.';
   return `Next: ${n.copy.title}${n.copy.min ? ` · ${n.copy.min} min` : ''}`;
 }
 
-export const nextButton = (n) => (n.item ? 'Continue' : n.practice ? 'Practice' : n.later ? 'Keep going' : 'Open course');
+export const nextButton = (n) => (n.item ? 'Continue' : n.practice ? 'Practice' : n.unwritten ? 'Continue' : n.later ? 'Keep going' : 'Open course');
+// From Home, an unwritten next lesson opens the prompt to generate it; the course page offers Generate itself.
+const homeHref = (n, courseId) => (n.unwritten && !n.practice ? `#/next/${courseId}` : n.href);
 
+const GROUP_TAG = { lesson: 'Lesson', practice: 'Practice', test: 'Test', recall: 'Recall', handson: 'Hands-on', fixup: 'Fix-up', other: 'Next step' };
+
+// The returning learner's front door: the exact next step, its type and time, one marigold Continue, and the recall
+// that is due today (when it is not already the next step).
 function ContinueCard({ courseId, title }) {
-  useStore();
+  const { content } = useStore();
   const n = nextFor(courseId);
   useRecordPlan(courseId, n);
   const change = useChange(courseId);
   const lessons = useLessons(n.unwritten ? courseId : null);
-  return html`<article class="continue-card" data-testid="continue-card" data-course=${courseId}>
-    <div class="cc-head"><h1 class="display">${title}</h1><span class="small muted">${n.finished ? 'All topics done' : `Topic ${n.path.position} of ${n.path.total}`}</span></div>
+  const sec = n.item?.kind === 'activity' ? (content.courses.courses[courseId].sections || []).find((x) => x.id === n.item.ref) : null;
+  const tag = n.item ? (sec ? tagOf({ type: 'activity', kind: sec.kind, id: sec.id }, formatOfFor(content, courseId)) : GROUP_TAG[n.copy.group] || 'Next step') : n.unwritten ? 'Lesson' : null;
+  const review = n.item?.kind !== 'review' ? n.plan.items.find((x) => x.kind === 'review') : null;
+  const index = content.courses.ids.indexOf(courseId);
+  return html`<${Card} as="article" class="continue-card" data-testid="continue-card" data-course=${courseId} data-vt-scope>
+    <div class="cc-top"><${Emblem} title=${title} index=${index} size=${56} />
+      <div class="cc-head"><h1 class="display" data-vt=${`course:${courseId}`}>${title}</h1><span class="small muted">${n.finished ? 'All topics done' : `Topic ${n.path.position} of ${n.path.total}`}</span></div></div>
     <${BuildingLine} change=${change} />
     <${ProgressLine} path=${n.path} />
-    <p class="next-line" data-testid="next-line">${nextLine(n, stateOf(lessons, n.upcoming))}</p>
-    <div class="cc-actions"><a class="btn primary big" data-testid="continue" href=${n.href} onClick=${(e) => { e.preventDefault(); go(courseId, n.href); }}>${nextButton(n)} <${Icon} name="arrow" size=${15} /></a>
-      <a class="link-quiet" href=${`#/c/${courseId}`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/c/${courseId}`); }}>See the whole path</a></div>
-  </article>`;
+    <div class="cc-next">
+      ${tag && html`<${Tag} tone="next" class="cc-tag">${tag}</${Tag}>`}
+      <p class="next-line" data-testid="next-line">${nextLine(n, stateOf(lessons, n.upcoming))}</p>
+    </div>
+    <div class="cc-actions"><${Button} variant="primary" size="lg" data-testid="continue" href=${homeHref(n, courseId)} onClick=${(e) => { e.preventDefault(); go(courseId, homeHref(n, courseId)); }}>${nextButton(n)} <${Icon} name="arrow" size=${15} /></${Button}>
+      <${Button} variant="ghost" href=${`#/c/${courseId}`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/c/${courseId}`); }}><${Icon} name="list" size=${15} /> View path</${Button}>
+      ${review && html`<${Button} variant="quiet" class="cc-recall" href="#/review" data-testid="recall-due"><${StateNode} state="review" label=${false} /> ${review.kcs.length} recall question${review.kcs.length === 1 ? '' : 's'} due today</${Button}>`}</div>
+  </${Card}>`;
 }
 
 function CourseRow({ courseId, title }) {
@@ -252,9 +273,9 @@ function CourseRow({ courseId, title }) {
   useRecordPlan(courseId, n);
   const change = useChange(courseId);
   const lessons = useLessons(n.unwritten ? courseId : null);
-  return html`<article class="course-row" data-course=${courseId}>
-    <div class="cr-main"><h3><a href=${`#/c/${courseId}`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/c/${courseId}`); }}>${title}</a></h3>${change?.state === 'applying' || change?.state === 'writing' ? html`<${BuildingLine} change=${change} />` : html`<span class="small muted">${nextLine(n, stateOf(lessons, n.upcoming))}</span>`}</div>
-    <a class="btn" href=${n.href} onClick=${(e) => { e.preventDefault(); go(courseId, n.href); }}>${nextButton(n)}</a>
+  return html`<article class="course-row" data-course=${courseId} data-vt-scope>
+    <div class="cr-main"><h3 data-vt=${`course:${courseId}`}><a href=${`#/c/${courseId}`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/c/${courseId}`); }}>${title}</a></h3>${change?.state === 'applying' || change?.state === 'writing' ? html`<${BuildingLine} change=${change} />` : html`<span class="small muted">${nextLine(n, stateOf(lessons, n.upcoming))}</span>`}</div>
+    <${Button} href=${homeHref(n, courseId)} onClick=${(e) => { e.preventDefault(); go(courseId, homeHref(n, courseId)); }}>${nextButton(n)}</${Button}>
   </article>`;
 }
 

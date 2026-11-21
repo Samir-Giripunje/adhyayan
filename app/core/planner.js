@@ -554,7 +554,7 @@ export function planDay({ model, E, day, D_day, admission, reviewMore = 0, extra
   const unplanned = b;
   if (deferred.length && unplanned >= 10) notes.push({ kind: 'review-more', n: deferred.length, minutes: Math.min(round1(deferred.reduce((a, k) => a + k.min, 0)), unplanned), text: `Review ${deferred.length} more (~${Math.ceil(Math.min(deferred.reduce((a, k) => a + k.min, 0), unplanned))} min) to reopen new topics` });
   const handsOn = Math.floor(b);
-  if (handsOn >= 5) reserve({ kind: 'hands-on', ref: handsOnRef(model, E, day), min: handsOn, why: h > 0 ? `hands-on floor ${Math.min(h, handsOn)}${handsOn > h ? ` + ${handsOn - h} spare` : ''}: the unit's Lab first, then Field and Interview` : 'spare minutes: Lab, Field, Interview or Forge' });
+  if (handsOn >= 5 && model.practice !== 'none') reserve({ kind: 'hands-on', ref: handsOnRef(model, E, day), min: handsOn, why: h > 0 ? `hands-on floor ${Math.min(h, handsOn)}${handsOn > h ? ` + ${handsOn - h} spare` : ''}: the unit's Lab first, then Field and Interview` : 'spare minutes: Lab, Field, Interview or Forge' });
 
   const order = { review: 0, revision: 1, paper: 2, analysis: 3, repair: 5, learn: 6, set: 7, halfway: 7.5, 'lab-practice': 8, 'hands-on': 8.5, debrief: 9 };
   const sorted = items.map((x, i) => ({ x, i })).sort((a, c) => order[a.x.kind] - order[c.x.kind] || a.i - c.i).map((y) => y.x);

@@ -44,8 +44,11 @@
               "edge",
               "add_section",
               "remove_section",
-              "add_set"
-            ]
+              "add_set",
+              "move_section",
+              "revise"
+            ],
+            "description": "add_section / remove_section / move_section: a course activity (courses/<c>/sections/<id>.json) added, removed or moved to another anchor; add_set: papers added to a question bank; revise: a written lesson rewritten at the learner's request (to.instruction)."
           },
           "topic": {
             "$ref": "defs.json#/$defs/Id"

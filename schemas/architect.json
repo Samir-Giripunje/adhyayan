@@ -112,6 +112,21 @@
           "mode_hint": {
             "$ref": "defs.json#/$defs/Mode"
           },
+          "practice_fit": {
+            "description": "Whether a short hands-on \"Try it\" task suits this lesson and in what format: code (write and test it), written (predict and explain), design (estimate numbers, weigh trade-offs) or none. The deterministic picker (app/core/tryit-plan.js) chooses the few lessons that get one.",
+            "enum": [
+              "none",
+              "code",
+              "written",
+              "design"
+            ]
+          },
+          "practice_fit_why": {
+            "description": "One plain line: why this fit.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
           "kcs": {
             "type": "array",
             "items": {

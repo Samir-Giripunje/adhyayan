@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { at, readJson, writeJson, sha256, validator, loadSchemas } from './node.mjs';
+import { planCourse as planTryitCourse } from './tryit.mjs';
 import { bundle } from './agent.mjs';
 import { classify } from './runner.mjs';
 import { intentFor, courseIdFor } from '../app/core/intake.js';
@@ -9,7 +10,7 @@ import { compile } from '../app/core/compile.js';
 import { lint, blocking, LINTS } from '../app/core/lint.js';
 import { reconcile, stagePlan, planErrors, stageCycle, applyPatch, patchScope } from '../app/core/reconcile.js';
 import { CAP } from '../app/core/jobs.js';
-import { defaultSections } from '../app/core/sections.js';
+import { defaultActivities } from '../app/kinds/index.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -415,7 +416,7 @@ async function planCourse({ goal, overrides = {}, courseId: forcedId, outDir, ag
     if (course) { writeJson(join(dir, 'course.json'), course); writeJson(join(dir, 'sketch.json'), sketch); }
     for (const u of Object.values(units)) writeJson(join(dir, 'units', `${u.id}.json`), u);
     findingsFiles.forEach((f, i) => writeJson(join(dir, 'findings', `${i + 1}.json`), f));
-    const secs = course && s.outcome === 'ready' ? defaultSections(course, { created: today() }) : [];
+    const secs = course && s.outcome === 'ready' ? defaultActivities(course, { created: today() }) : [];
     for (const x of secs) if (!existsSync(join(dir, 'sections', `${x.id}.json`))) writeJson(join(dir, 'sections', `${x.id}.json`), x);
     if (writeAtlas && s.outcome === 'ready') {
       for (const p of passes) for (const t of p.topics) {
@@ -428,6 +429,9 @@ async function planCourse({ goal, overrides = {}, courseId: forcedId, outDir, ag
       const idx = at('courses', 'index.json');
       const list = existsSync(idx) ? readJson(idx) : { courses: [] };
       if (!list.courses.includes(id) && !outDir) { list.courses.push(id); if (secs.length) list.sections = { ...(list.sections || {}), [id]: secs.map((x) => x.id) }; writeJson(idx, list); }
+      // Hands-on "Try it" tasks: the stage passes' practice_fit tags go to the picker, which writes practice.json and the
+      // planned tasks (each written with its lesson). A failure here never fails the course build.
+      if (!outDir) try { planTryitCourse({ course: id, log }); } catch (e) { log(`  try-it plan skipped: ${String(e.message || e).split('\n')[0]}`); }
     }
     if (s.outcome === 'ready') mark('outline');
   };

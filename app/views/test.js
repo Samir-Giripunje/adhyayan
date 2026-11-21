@@ -13,6 +13,7 @@ import { Modal } from './ui.js';
 import { setCtx, openTutor, setCheckMode } from './tutor.js';
 import { RunnerHead, Runner, ResultView, NextLink, Dots } from './runner.js';
 import { courseOfTopic, go } from '../learner.js';
+import { Button, Chip, Field, Textarea } from './kit.js';
 
 const courseOfPaper = (content, p) => courseOfTopic(content, p.manifest.topics[0]?.id) || getState().settings.course;
 
@@ -143,14 +144,14 @@ function TestRunner({ p, partNo, lookup, model }) {
         <${ItemBody} key=${it.id} item=${it} profiles=${content.courses.profiles} value=${answers[it.id] ?? emptyResponse(it)} set=${(v) => setAns(it.id, v)} seed=${p.attempt} onCode=${onCode} labelCtx=${{ paperKind: p.kind, ctx: 'paper' }} />
       </div>
       <footer class="rc-foot">
-        <button class="btn ghost" disabled=${cur === 0} onClick=${() => stamp(cur - 1)}>Back</button>
+        <${Button} variant="ghost" disabled=${cur === 0} onClick=${() => stamp(cur - 1)}>Back</${Button}>
         <span class="grow"></span>
-        ${last ? html`<button class="btn primary" data-testid="submit-test" onClick=${submit}>Submit test</button>` : html`<button class="btn primary" data-testid="test-next" onClick=${() => stamp(cur + 1)}>Next</button>`}
+        ${last ? html`<${Button} variant="primary" data-testid="submit-test" onClick=${submit}>Submit test</${Button}>` : html`<${Button} variant="primary" data-testid="test-next" onClick=${() => stamp(cur + 1)}>Next</${Button}>`}
       </footer>
     </article>`}
-    <button class="fab flag-fab" data-testid="flag-fab" aria-label="Flag question" onClick=${() => setFlag(true)}><${Icon} name="shield" size=${18} /><span>Flag question</span></button>
+    <${Button} class="fab flag-fab" data-testid="flag-fab" aria-label="Flag question" icon="shield" iconSize=${18} onClick=${() => setFlag(true)}><span>Flag question</span></${Button}>
     ${flag && html`<${FlagModal} attempt=${p.attempt} item=${it.id} n=${cur + 1} onClose=${() => setFlag(false)} />`}
-    ${confirm && html`<${Modal} title="Submit your test?" onClose=${() => setConfirm(false)}><p>${answeredN} of ${items.length} answered. A question you leave blank just counts as not answered.</p><div class="btn-row"><button class="btn primary" data-testid="confirm-submit" onClick=${() => finish(false)}>Submit</button><button class="btn ghost" onClick=${() => setConfirm(false)}>Keep going</button></div></${Modal}>`}
+    ${confirm && html`<${Modal} title="Submit your test?" onClose=${() => setConfirm(false)}><p>${answeredN} of ${items.length} answered. A question you leave blank just counts as not answered.</p><div class="btn-row"><${Button} variant="primary" data-testid="confirm-submit" onClick=${() => finish(false)}>Submit</${Button}><${Button} variant="ghost" onClick=${() => setConfirm(false)}>Keep going</${Button}></div></${Modal}>`}
   </div>`;
 }
 
@@ -161,9 +162,9 @@ function FlagModal({ attempt, item, n, onClose }) {
   const [note, setNote] = useState('');
   return html`<${Modal} title=${`Flag question ${n}`} onClose=${onClose}>
     <div class="flag-form" data-testid="flag-form"><p class="small muted">Your tutor stays out of tests. We keep this flag and you can ask about it after you submit.</p>
-      <div class="btn-row">${FLAG_REASONS.map(([r, l]) => html`<button class=${cx('chip', reason === r && 'on')} onClick=${() => setReason(r)}>${l}</button>`)}</div>
-      <textarea class="short-in" rows="2" placeholder="Anything to add? (optional)" value=${note} onInput=${(e) => setNote(e.target.value)}></textarea>
-      <div class="btn-row"><button class="btn primary" data-testid="flag-save" onClick=${() => { emit('paper.flag', { attempt, item, reason, note }); onClose(); }}>Flag</button></div></div>
+      <div class="btn-row" role="group" aria-label="What is wrong with it?">${FLAG_REASONS.map(([r, l]) => html`<${Chip} on=${reason === r} onClick=${() => setReason(r)}>${l}</${Chip}>`)}</div>
+      <${Field} label="Anything to add? (optional)">${(fp) => html`<${Textarea} rows="2" value=${note} onInput=${(e) => setNote(e.target.value)} ...${fp} />`}</${Field}>
+      <div class="btn-row"><${Button} variant="primary" data-testid="flag-save" onClick=${() => { emit('paper.flag', { attempt, item, reason, note }); onClose(); }}>Flag</${Button}></div></div>
   </${Modal}>`;
 }
 
@@ -200,11 +201,11 @@ export function ResultPage({ attempt, retry }) {
   const weak = a._topics.filter((t) => !/→ (Proven|Retained)|kept/.test(t.evidence_change) && t.wrong + t.skipped > 0);
   const fix = a.actions.length > 0;
   const takeaway = !lost.length ? 'Full marks. This unit is locked in.' : weak.length ? `Shaky on ${model.info[weak[0].topic]?.title || 'one topic'}. ${fix ? 'A short fix-up comes next.' : 'It comes back in a later check.'}` : `You missed ${lost.length}, but every topic held up.`;
-  const next = html`<a class=${cx(r.pending.length ? 'link-quiet' : 'btn primary big')} data-testid="result-next" href=${`#/next/${courseId}`} onClick=${(e) => { e.preventDefault(); finishAnalysis(p, a); go(courseId, `#/next/${courseId}`); }}>${r.pending.length ? 'Skip to what’s next' : html`Next <${Icon} name="arrow" size=${15} />`}</a>`;
+  const next = html`<${Button} variant=${r.pending.length ? 'quiet' : 'primary'} size=${r.pending.length ? 'md' : 'lg'} data-testid="result-next" href=${`#/next/${courseId}`} iconRight=${r.pending.length ? null : 'arrow'} iconSize=${15} onClick=${(e) => { e.preventDefault(); finishAnalysis(p, a); go(courseId, `#/next/${courseId}`); }}>${r.pending.length ? 'Skip to what’s next' : 'Next'}</${Button}>`;
   const flags = p.flags || [];
-  const more = flags.length > 0 && html`<section class="flags"><p class="small muted">You flagged ${flags.length} question${flags.length > 1 ? 's' : ''}.</p>${flags.map((f) => html`<button class="btn ghost sm" onClick=${() => { setCtx({ topic: r.lookup[f.item]?.topic, section: 'Flagged question', item: f.item, check: false, beat: null, beatTitle: '' }); openTutor({ text: `I flagged a test question (${f.reason}). ` }); }}>Ask about question ${p.parts.flatMap((x) => x.items).indexOf(f.item) + 1}</button>`)}</section>`;
+  const more = flags.length > 0 && html`<section class="flags"><p class="small muted">You flagged ${flags.length} question${flags.length > 1 ? 's' : ''}.</p>${flags.map((f) => html`<${Button} variant="ghost" size="sm" onClick=${() => { setCtx({ topic: r.lookup[f.item]?.topic, section: 'Flagged question', item: f.item, check: false, beat: null, beatTitle: '' }); openTutor({ text: `I flagged a test question (${f.reason}). ` }); }}>Ask about question ${p.parts.flatMap((x) => x.items).indexOf(f.item) + 1}</${Button}>`)}</section>`;
   return html`<${ResultView} title=${`${paperTitle(p, model)} · result`} score=${`${a.score.correct} of ${a.score.items} right`} takeaway=${takeaway}
-    primary=${r.pending.length ? html`<a class="btn primary big" data-testid="retry-missed" href=${`#/analysis/${attempt}/retry`}>Retry missed</a>` : next}
+    primary=${r.pending.length ? html`<${Button} variant="primary" size="lg" data-testid="retry-missed" href=${`#/analysis/${attempt}/retry`}>Retry missed</${Button}>` : next}
     secondary=${r.pending.length ? next : null} more=${more} />`;
 }
 
@@ -227,6 +228,6 @@ export function RevisionPage({ obId }) {
     <p class="kicker">Before your test</p><h1 class="display">Quick recap</h1>
     <p class="lede">The key idea and the usual trap for each topic in the test.</p>
     ${topics.map((id) => { const t = content.courses.atlas.topics[id]; const rc = t?.recap || {}; return t && html`<section class="recap-v2"><h3>${t.title}</h3><div data-content>${rc.formula && html`<${Md} src=${rc.formula} />`}${rc.pitfall && html`<p class="watch"><b>Watch out:</b> <${Md} src=${rc.pitfall} inline /></p>`}</div></section>`; })}
-    <div class="cta-row"><button class="btn primary big" data-testid="revision-done" onClick=${done}>Start the test</button></div>
+    <div class="cta-row"><${Button} variant="primary" size="lg" data-testid="revision-done" onClick=${done}>Start the test</${Button}></div>
   </div>`;
 }

@@ -19,9 +19,16 @@ export function walkedProgress({ until, learner, offset = 0, maxDays = 60, cours
   return { progress, E: w.E, model: c.model, day: target, c };
 }
 
-export async function openWith(app, theme, hash, progress, { viewport = { width: 1280, height: 900 } } = {}) {
+// "Skip for now" on these hands-on tasks, as the learner would: for tests about other steps of the path.
+export function withSkipped(progress, course, ids) {
+  const last = progress.events.at(-1) || { v: 1, dev: 'smoke', seq: 0, ts: Date.now(), t: Date.now(), day: new Date().toISOString().slice(0, 10) };
+  const skips = ids.map((activity, i) => ({ v: 1, id: `smoke-skip-${i}`, dev: last.dev, seq: last.seq + 1 + i, ts: last.ts + 1 + i, t: (last.t ?? last.ts) + 1 + i, day: last.day, ...(last.rules ? { rules: last.rules } : {}), type: 'activity.skip', course, activity, kind: 'try-it', on: true }));
+  return { ...progress, seq: progress.seq + ids.length, events: [...progress.events, ...skips] };
+}
+
+export async function openWith(app, theme, hash, progress, { viewport = { width: 1280, height: 900 }, view } = {}) {
   const context = await app.browser.newContext({ colorScheme: theme, viewport });
-  await isolateDesk(context);
+  await isolateDesk(context, { view });
   await context.addInitScript((p) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('adhy.progress.v1', p); sessionStorage.setItem('seeded', '1'); } }, JSON.stringify(progress));
   const page = await context.newPage();
   page.setDefaultTimeout(20000);

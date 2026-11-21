@@ -10,6 +10,7 @@ import { ItemCard } from './items.js';
 import { forecastLabel } from './course.js';
 import { setCtx, setCheckMode } from './tutor.js';
 import { RunnerHead } from './runner.js';
+import { Modal, Button, Chip, Card, Segmented, Field, Input, Textarea } from './kit.js';
 
 const DRAFT = 'adhy.intake.v1';
 const DAY_LABEL = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
@@ -19,7 +20,7 @@ const readDraft = () => { try { return JSON.parse(sessionStorage.getItem(DRAFT))
 const writeDraft = (d) => { try { sessionStorage.setItem(DRAFT, JSON.stringify(d)); } catch { /* private mode */ } };
 
 function ChipRow({ label, values, value, onPick, fmt = cap, testid }) {
-  return html`<div class="intake-row" data-testid=${testid}><span class="kicker">${label}</span><div class="seg">${values.map((v) => html`<button class=${cx('seg-btn', value === v && 'on')} aria-pressed=${value === v} onClick=${() => onPick(v)}>${fmt(v)}</button>`)}</div></div>`;
+  return html`<div class="intake-row" data-testid=${testid}><span class="kicker">${label}</span><${Segmented} label=${label} value=${value} onChange=${onPick} options=${values.map((v) => [v, fmt(v)])} /></div>`;
 }
 
 export function IntakePage() {
@@ -48,18 +49,18 @@ export function IntakePage() {
     <div class="kicker">New course</div>
     <h1 class="display">What do you want to study?</h1>
     <p class="muted">A topic, a chapter or a whole field. Paste a syllabus or a table of contents if you have one. The chips below fill themselves from what you type; correct any that are wrong.</p>
-    <textarea class="goal-box" data-testid="goal-box" rows="3" placeholder="e.g. “ML”, “DSA for interviews, 2 hours a day”, “System design for interviews”" value=${goal} onInput=${(e) => { setGoal(e.target.value); setAsked(false); }}></textarea>
-    ${parsed.parsed_from.length > 0 && html`<p class="small muted parsed-line">Read from your goal: ${parsed.parsed_from.map((p) => html`<span class="chip">${p.chip.replace('_min', '')} ← “${p.phrase}”</span> `)}</p>`}
-    <section class="card intake-chips">
+    <${Textarea} class="goal-box" data-testid="goal-box" rows="3" aria-label="What do you want to study?" placeholder="e.g. “ML”, “DSA for interviews, 2 hours a day”, “System design for interviews”" value=${goal} onInput=${(e) => { setGoal(e.target.value); setAsked(false); }} />
+    ${parsed.parsed_from.length > 0 && html`<p class="small muted parsed-line">Read from your goal: ${parsed.parsed_from.map((p) => html`<${Chip}>${p.chip.replace('_min', '')} ← “${p.phrase}”</${Chip}> `)}</p>`}
+    <${Card} as="section" class="intake-chips">
       <${ChipRow} label="Level" testid="chip-level" values=${LEVELS} value=${c.level} onPick=${pick('level')} fmt=${(v) => (v === 'strong' ? 'Strong (test me)' : cap(v))} />
       <${ChipRow} label="Target" testid="chip-target" values=${TARGETS} value=${c.target} onPick=${pick('target')} />
       <${ChipRow} label="Depth" testid="chip-depth" values=${DEPTHS} value=${c.depth} onPick=${pick('depth')} fmt=${(v) => ({ survey: 'Survey · must', working: 'Working · + recommended', deep: 'Deep · + optional' }[v])} />
       <${ChipRow} label="Daily budget" testid="chip-budget" values=${BUDGETS.includes(c.daily_min) ? BUDGETS : [...BUDGETS, c.daily_min]} value=${c.daily_min} onPick=${pick('daily_min')} fmt=${(v) => `${v} min`} />
-      <div class="intake-row" data-testid="chip-days"><span class="kicker">Study days</span><div class="seg">${WEEKDAYS.map((d) => html`<button class=${cx('seg-btn', c.days.includes(d) && 'on')} aria-pressed=${c.days.includes(d)} onClick=${() => toggleDay(d)}>${DAY_LABEL[d]}</button>`)}</div><span class="small muted">${Math.round((c.daily_min * c.days.length) / 6) / 10} h a week</span></div>
+      <div class="intake-row" data-testid="chip-days"><span class="kicker" id="days-label">Study days</span><div class="chip-row" role="group" aria-labelledby="days-label">${WEEKDAYS.map((d) => html`<${Chip} on=${c.days.includes(d)} onClick=${() => toggleDay(d)}>${DAY_LABEL[d]}</${Chip}>`)}</div><span class="small muted">${Math.round((c.daily_min * c.days.length) / 6) / 10} h a week</span></div>
       <${ChipRow} label="Sittings" testid="chip-sittings" values=${[1, 2, 3]} value=${sittings} onPick=${setSittings} fmt=${(v) => (v === 3 ? 'Any' : `${v} a day`)} />
-      <div class="intake-row"><span class="kicker">Deadline</span><input type="date" class="date-in" value=${deadline} onInput=${(e) => setDeadline(e.target.value)} /><span class="small muted">optional: the sketch checks your budget against it</span></div>
-    </section>
-    <div class="btn-row"><button class="btn primary" data-testid="intake-go" disabled=${!goal.trim()} onClick=${submit}><${Icon} name="map" /> Build my sketch</button>${match && html`<span class="small muted" data-testid="intake-match">Matches <b>${match.label}</b>${match.fixture ? ' (golden fixture, content canned to §14)' : ''}</span>`}</div>
+      <div class="intake-row"><${Field} label="Deadline" class="date-field" hint="optional: the sketch checks your budget against it">${(p) => html`<${Input} type="date" class="date-in" value=${deadline} onInput=${(e) => setDeadline(e.target.value)} ...${p} />`}</${Field}></div>
+    </${Card}>
+    <div class="btn-row"><${Button} variant="primary" data-testid="intake-go" disabled=${!goal.trim()} onClick=${submit}><${Icon} name="map" /> Build my sketch</${Button}>${match && html`<span class="small muted" data-testid="intake-match">Matches <b>${match.label}</b>${match.fixture ? ' (golden fixture, content canned to §14)' : ''}</span>`}</div>
     ${asked && !match && html`<${NewGoal} intent=${intentFor(goal, c)} />`}
   </div>`;
 }
@@ -71,7 +72,7 @@ function NewGoal({ intent }) {
     <h3><${Icon} name="terminal" /> A new goal: the architect builds it through your CLI</h3>
     <p class="small">No sketch exists for this goal yet. The architect runs the scout, the course pass, one pass per stage, the compiler and the critic through your own Claude Code login (no API key), then writes <code>courses/${id}/</code>. It takes 20–60 minutes for a field-sized goal. Run this from <code>prototypes/adhyayan/</code>, then reload: the course and its sketch appear in your list.</p>
     <pre class="cmd" data-testid="architect-cmd">${cmd}</pre>
-    <div class="btn-row"><button class="btn sm" onClick=${() => navigator.clipboard?.writeText(cmd)}><${Icon} name="note" size=${13} /> Copy</button><span class="small muted">Queued until your agent is connected. Nothing here is generated in the browser.</span></div>
+    <div class="btn-row"><${Button} size="sm" onClick=${() => navigator.clipboard?.writeText(cmd)}><${Icon} name="note" size=${13} /> Copy</${Button}><span class="small muted">Queued until your agent is connected. Nothing here is generated in the browser.</span></div>
   </section>`;
 }
 
@@ -129,14 +130,14 @@ export function ForkPage({ id }) {
     <div class="kicker">${src.course.scope_class} scope: one question first</div>
     <h1 class="display">${fork.question}</h1>
     <p class="muted">“${src.course.goal.text}” can mean several courses. Each card is its own stage list and effort. The first is the default.</p>
-    <div class="fork-cards" data-testid="fork-cards">${cards.map((card, i) => html`<article class=${cx('card', 'fork-card', i === 0 && 'default')} data-card=${card.id}>
-      <div class="fork-head"><h3>${card.label}</h3>${i === 0 && html`<span class="chip on">default</span>`}</div>
+    <div class="fork-cards" data-testid="fork-cards">${cards.map((card, i) => html`<${Card} as="article" class=${cx('fork-card', i === 0 && 'default')} data-card=${card.id}>
+      <div class="fork-head"><h3>${card.label}</h3>${i === 0 && html`<${Chip} on>default</${Chip}>`}</div>
       ${card.effort_h && html`<p class="small muted">${card.effort_h[0]}–${card.effort_h[1]} hours of study</p>`}
       <ol class="fork-stages">${card.stages.map((s) => html`<li>${s}</li>`)}</ol>
       ${card.id === chosen
-        ? html`<a class="btn primary sm" href=${`#/sketch/${id}`} data-testid="fork-choose">Choose and see the sketch</a>`
+        ? html`<${Button} variant="primary" size="sm" href=${`#/sketch/${id}`} data-testid="fork-choose">Choose and see the sketch</${Button}>`
         : html`<details class="fork-other"><summary class="btn sm">Choose this one</summary><p class="small">This interpretation has no compiled sketch yet. The architect builds it through your CLI:</p><pre class="cmd">${architectCommand(intent, { id: `${courseIdFor(intent.goal_text)}-${card.id}`, forkLabel: card.label })}</pre></details>`}
-    </article>`)}</div>
+    </${Card}>`)}</div>
   </div>`;
 }
 
@@ -202,27 +203,27 @@ export function SketchPage({ id }) {
         <p class="fc-bind" data-testid="sketch-binding">${BIND[f ? f.binding : est.binding] || `${f ? f.binding : est.binding} binds`}</p>
         <p class="small muted" data-testid="sketch-forecast-label">${f ? html`<i>${forecastLabel(f)}</i>: median of ${gate.seeds} seeded runs of the sim gate at ${gate.D} min × ${gate.days} days, s ${gate.s}, K ${gate.K}` : html`<i>${forecastLabel(null)}</i> for ${wantD} min × ${baseBudget.days.length} days at ${wantDepth} depth${forecast ? ' (model estimates exist for the course’s own depth at 60, 90, 120 and 180 min)' : ''}`}</p>
         ${f && f.by_month?.length > 0 && html`<table class="fc-months"><thead><tr><th>Month</th><th>Topics / study day</th><th>Reviews</th><th>Tests</th><th>Hands-on</th><th>Binds</th></tr></thead><tbody>${f.by_month.slice(0, 8).map((m) => html`<tr><td>${m.month}</td><td>${m.topics_per_day}</td><td>${Math.round(m.review_min)}</td><td>${Math.round(m.test_min)}</td><td>${m.hands_on_min != null ? Math.round(m.hands_on_min) : ''}</td><td>${m.binding || ''}</td></tr>`)}</tbody></table>`}
-        ${weeksLeft != null && median > weeksLeft && html`<p class="budget-note" data-testid="budget-note">Must set ≈ ${Math.round(median * 10) / 10} weeks at ${baseBudget.days.length} × ${wantD} min (${f ? f.binding : est.binding} binds); your deadline is in ${weeksLeft}. <button class="btn sm" onClick=${() => setDepth('survey')}>Survey depth</button> <button class="btn sm" onClick=${() => setD(Math.min(180, wantD + 30))}>+30 min a day</button></p>`}
+        ${weeksLeft != null && median > weeksLeft && html`<p class="budget-note" data-testid="budget-note">Must set ≈ ${Math.round(median * 10) / 10} weeks at ${baseBudget.days.length} × ${wantD} min (${f ? f.binding : est.binding} binds); your deadline is in ${weeksLeft}. <${Button} size="sm" onClick=${() => setDepth('survey')}>Survey depth</${Button}> <${Button} size="sm" onClick=${() => setD(Math.min(180, wantD + 30))}>+30 min a day</${Button}></p>`}
       </section>
     </header>
 
     <section class="card sketch-edit">
-      <div class="intake-row"><span class="kicker">Depth</span><div class="seg" data-testid="sketch-depth">${DEPTHS.map((d) => html`<button class=${cx('seg-btn', wantDepth === d && 'on')} onClick=${() => setDepth(d)}>${cap(d)}</button>`)}</div>
-        <span class="kicker">Daily budget</span><div class="seg">${BUDGETS.map((b) => html`<button class=${cx('seg-btn', wantD === b && 'on')} onClick=${() => setD(b)}>${b}</button>`)}</div></div>
+      <div class="intake-row"><span class="kicker">Depth</span><${Segmented} label="Depth" testid="sketch-depth" value=${wantDepth} onChange=${setDepth} options=${DEPTHS.map((d) => [d, cap(d)])} />
+        <span class="kicker">Daily budget</span><${Segmented} label="Daily budget, minutes" value=${wantD} onChange=${setD} options=${BUDGETS.map((b) => [b, String(b)])} /></div>
       ${(wantDepth !== course.goal.depth || wantD !== baseBudget.daily_min) && html`<div class="diff-card learner" data-testid="learner-diff"><b>Your edit</b> ${wantDepth !== course.goal.depth ? html`<span>depth ${course.goal.depth} → ${wantDepth}: route ${route0} → ${routeN} topics (${minDelta >= 0 ? '+' : ''}${minDelta} lesson min)</span>` : null} ${wantD !== baseBudget.daily_min ? html`<span>budget ${baseBudget.daily_min} → ${wantD} min</span>` : null} <span class="muted">≈ ${est.weeks} weeks (estimate). It is applied when you adopt.</span></div>`}
     </section>
 
     <div class="sketch-grid">
       <section class="card"><h3><${Icon} name="target" /> Outcomes</h3><ol class="outcomes">${(sketch.outcomes || course.outcomes).map((o) => html`<li><b>${o.id}</b> ${o.text}<div class="small muted">Observable: ${o.observable}</div></li>`)}</ol></section>
       <section class="card" data-testid="sketch-tiers"><h3><${Icon} name="layers" /> Topics</h3>
-        <div class="tier-counts"><span class="tier tier-must" title=${whyOf('must')}>${tiers.must} must</span><span class="tier tier-recommended" title=${whyOf('recommended')}>${tiers.recommended} recommended</span><span class="tier tier-optional" title=${whyOf('optional')}>${tiers.optional} optional</span>${tiers.dropped ? html`<span class="chip">${tiers.dropped} dropped</span>` : null}</div>
+        <div class="tier-counts"><span class="tier tier-must" title=${whyOf('must')}>${tiers.must} must</span><span class="tier tier-recommended" title=${whyOf('recommended')}>${tiers.recommended} recommended</span><span class="tier tier-optional" title=${whyOf('optional')}>${tiers.optional} optional</span>${tiers.dropped ? html`<${Chip}>${tiers.dropped} dropped</${Chip}>` : null}</div>
         <p class="small muted">Route at ${wantDepth} depth: <b data-testid="route-count">${routeN}</b> topics. Must = needed by an outcome (via its prerequisites); recommended = score ≥ 0.40 or a pick-one default; hover a count for reasons.</p>
-        <div class="kicker">Sources</div><div class="src-badges">${sketch.sources.map((s) => html`<span class="chip">${s.badge} · ${s.id}</span>`)}</div>
+        <div class="kicker">Sources</div><div class="src-badges">${sketch.sources.map((s) => html`<${Chip}>${s.badge} · ${s.id}</${Chip}>`)}</div>
       </section>
     </div>
 
     <section class="card"><h3><${Icon} name="map" /> Stages and units</h3>
-      <ol class="sketch-stages">${sketch.stages.map((s) => html`<li class=${cx(s.provisional && 'provisional')}><b>${s.title}</b>${s.provisional ? html` <span class="chip">provisional</span>` : null}<div class="small muted">${s.units.map((u) => `${u.title} (${u.topics})`).join(' · ')}</div></li>`)}</ol>
+      <ol class="sketch-stages">${sketch.stages.map((s) => html`<li class=${cx(s.provisional && 'provisional')}><b>${s.title}</b>${s.provisional ? html` <${Chip}>provisional</${Chip}>` : null}<div class="small muted">${s.units.map((u) => `${u.title} (${u.topics})`).join(' · ')}</div></li>`)}</ol>
     </section>
 
     ${sketch.out_of_scope.length > 0 && html`<section class="card"><h3>Out of scope</h3><ul class="small">${sketch.out_of_scope.map((x) => html`<li><b>${x.title}</b>: ${x.why}</li>`)}</ul></section>`}
@@ -233,7 +234,7 @@ export function SketchPage({ id }) {
         <ul class="small">${d.changes.map((ch) => html`<li>${ch.op === 'retier' ? html`<b>${ch.topic}</b>: ${ch.from} → ${ch.to}${ch.minutes_delta ? ` (${ch.minutes_delta > 0 ? '+' : ''}${ch.minutes_delta} min)` : ''}` : html`<b>${ch.topic}</b>: ${Object.keys(ch.from)[0]} ${Object.values(ch.from)[0]} → ${Object.keys(ch.to)[0]}`}</li>`)}</ul>
         <p class="small muted">${d.changes[0].why}</p>
         <div class="btn-row"><span class="small">≈ ${d.forecast_delta_weeks > 0 ? '+' : ''}${d.forecast_delta_weeks} weeks (estimate)</span>
-          ${statuses[d.id] ? html`<span class=${cx('chip', statuses[d.id] === 'accepted' && 'on')}>${statuses[d.id]}</span><button class="btn ghost sm" onClick=${() => emit('plan.diff', { diff: d.id, status: 'proposed' })}>Undo</button>` : html`<button class="btn sm primary" data-testid="diff-accept" onClick=${() => emit('plan.diff', { diff: d.id, status: 'accepted' })}>Accept</button><button class="btn sm" data-testid="diff-reject" onClick=${() => emit('plan.diff', { diff: d.id, status: 'rejected' })}>Reject</button>`}</div>
+          ${statuses[d.id] ? html`<span class=${cx('chip', statuses[d.id] === 'accepted' && 'on')}>${statuses[d.id]}</span><${Button} variant="ghost" size="sm" onClick=${() => emit('plan.diff', { diff: d.id, status: 'proposed' })}>Undo</${Button}>` : html`<${Button} variant="primary" size="sm" data-testid="diff-accept" onClick=${() => emit('plan.diff', { diff: d.id, status: 'accepted' })}>Accept</${Button}><${Button} size="sm" data-testid="diff-reject" onClick=${() => emit('plan.diff', { diff: d.id, status: 'rejected' })}>Reject</${Button}>`}</div>
       </div>`)}
       ${author.length > 0 && html`<details><summary class="small"><b>${author.length} KC wording fixes</b> queued for adhy-author (not your decision)</summary><ul class="small">${author.map((x) => html`<li><b>${x.target}</b>: ${x.fix}</li>`)}</ul></details>`}
       ${archi.length > 0 && html`<details><summary class="small"><b>${archi.length} findings need an architect re-run</b></summary><ul class="small">${archi.map((x) => html`<li><b>${x.target}</b> (${x.severity}): ${x.claim}</li>`)}</ul></details>`}
@@ -243,10 +244,10 @@ export function SketchPage({ id }) {
 
     <section class="card adopt-card" data-testid="adopt-card">
       ${entry.fixture
-        ? html`<p class="small"><b>A golden fixture.</b> Its stubs exist to test the compiler and the gate; adopting it needs atlas stubs written by an architect run. For a real course of your own, use the command on the <a href="#/new">intake</a> page.</p><button class="btn primary" disabled>Adopt</button>`
+        ? html`<p class="small"><b>A golden fixture.</b> Its stubs exist to test the compiler and the gate; adopting it needs atlas stubs written by an architect run. For a real course of your own, use the command on the <a href="#/new">intake</a> page.</p><${Button} variant="primary" disabled>Adopt</${Button}>`
         : adopted
-          ? html`<p class="small"><b>Adopted.</b> ${level !== 'new' ? 'An optional placement (≤ 12 minutes) can skip what you know.' : ''}</p><div class="btn-row">${level !== 'new' && html`<a class="btn primary" href=${`#/placement/${entry.course}`} data-testid="go-placement">Placement (≤ 12 min)</a>`}<a class="btn" href="#/">Today</a></div>`
-          : html`<p class="small">Adopting fixes the route (${routeN} topics at ${wantDepth} depth) and your budget. Nothing is admitted or paid before you adopt.</p><button class="btn primary" data-testid="adopt" onClick=${adopt}><${Icon} name="check" /> Adopt</button>`}
+          ? html`<p class="small"><b>Adopted.</b> ${level !== 'new' ? 'An optional placement (≤ 12 minutes) can skip what you know.' : ''}</p><div class="btn-row">${level !== 'new' && html`<${Button} variant="primary" href=${`#/placement/${entry.course}`} data-testid="go-placement">Placement (≤ 12 min)</${Button}>`}<${Button} href="#/">Today</${Button}></div>`
+          : html`<p class="small">Adopting fixes the route (${routeN} topics at ${wantDepth} depth) and your budget. Nothing is admitted or paid before you adopt.</p><${Button} variant="primary" data-testid="adopt" onClick=${adopt}><${Icon} name="check" /> Adopt</${Button}>`}
     </section>
   </div>`;
 }
@@ -281,7 +282,7 @@ export function PlacementPage({ courseId }) {
   if (!st.next && !logX.some((r) => r.answers.length)) {
     return html`<div class="page v2-page narrow placement-page" data-testid="placement-pending"><h1 class="display">Not ready yet</h1>
       <p class="lede">The questions for this check are still being written. Start with the first lesson; you can take the check later.</p>
-      <div class="cta-row"><a class="btn primary big" href=${`#/next/${courseId}`}>Start learning</a></div></div>`;
+      <div class="cta-row"><${Button} variant="primary" size="lg" href=${`#/next/${courseId}`}>Start learning</${Button}></div></div>`;
   }
   if (!st.next) {
     const claims = placementEvents(model, st.results).filter((e) => e.result === 'claimed').map((e) => e.topic);
@@ -291,7 +292,7 @@ export function PlacementPage({ courseId }) {
       ${claims.length > 0 && html`<ul class="plain-list" data-testid="claims">${claims.map((t) => html`<li>${model.info[t].title}</li>`)}</ul>
         <p class="small muted">We'll double-check each one later with a single question. Miss it, and the topic comes back into your path.</p>`}
       ${start.length > 0 && html`<p class="small">Start here: ${start.map((t) => model.info[t].title).join(', ')}</p>`}
-      <div class="cta-row">${saved ? html`<p class="ok-text" data-testid="placement-saved">Saved.</p><a class="btn primary big" href=${`#/c/${courseId}`}>See your path</a>` : html`<button class="btn primary big" data-testid="placement-save" onClick=${finish}>${claims.length ? 'Skip these topics' : 'Continue'}</button>`}</div>
+      <div class="cta-row">${saved ? html`<p class="ok-text" data-testid="placement-saved">Saved.</p><${Button} variant="primary" size="lg" href=${`#/c/${courseId}`}>See your path</${Button}>` : html`<${Button} variant="primary" size="lg" data-testid="placement-save" onClick=${finish}>${claims.length ? 'Skip these topics' : 'Continue'}</${Button}>`}</div>
     </div>`;
   }
   const it = nextItems[cur.i];
@@ -307,13 +308,13 @@ export function PlacementPage({ courseId }) {
   return html`<div class="page runner-page placement-page" data-testid="placement">
     <${RunnerHead} title="What do you already know?" step=${st.items + cur.answers.length + 1} total=${PLACEMENT.maxItems} leave=${`#/c/${courseId}`} />
     <p class="test-note small muted">No hints and no answers until the end. If you're guessing, say so: a guess never skips a topic.</p>
-    <article class="runner-card" data-testid="runner-card">
+    <${Card} as="article" class="runner-card" data-testid="runner-card">
       <p class="small muted" data-testid="probe-topic">${model.info[st.next].title}</p>
       <${ItemCard} key=${it.id} item=${it} embedded profiles=${content.courses.profiles} optSeed=${`placement-${courseId}`} value=${value} onChange=${(v) => setCur({ ...cur, value: v })} />
-      <div class="pick-row"><span class="pick-label">How sure?</span><div class="seg">${['sure', 'think', 'guess'].map((k) => html`<button class=${cx('seg-btn', cur.conf === k && 'on')} onClick=${() => setCur({ ...cur, conf: k })}>${{ sure: 'Sure', think: 'Think so', guess: 'Guessing' }[k]}</button>`)}</div></div>
-      <footer class="rc-foot"><span class="grow"></span><button class="btn primary" data-testid="placement-next" onClick=${next}>${isAnswered(it, value) ? 'Next' : 'Skip'}</button></footer>
-    </article>
-    <button class="fab flag-fab" aria-label="Flag question" onClick=${() => setFlag(true)}><${Icon} name="shield" size=${18} /><span>Flag question</span></button>
-    ${flag && html`<div class="modal-back" onClick=${() => setFlag(false)}><div class="modal small-modal" onClick=${(e) => e.stopPropagation()}><h3>Flag question</h3><p class="small">Your tutor stays out of this check. We keep the flag on this device.</p><div class="btn-row">${[['unclear', 'Unclear'], ['wrong', 'Answer looks wrong'], ['broken', 'Something is broken'], ['other', 'Other']].map(([r, l]) => html`<button class="btn sm" onClick=${() => { emit('paper.flag', { attempt: `placement-${courseId}`, item: it.id, reason: r, note: '' }); setFlag(false); }}>${l}</button>`)}</div></div></div>`}
+      <div class="pick-row"><span class="pick-label">How sure?</span><${Segmented} radio label="How sure?" value=${cur.conf} onChange=${(k) => setCur({ ...cur, conf: k })} options=${[['sure', 'Sure'], ['think', 'Think so'], ['guess', 'Guessing']]} /></div>
+      <footer class="rc-foot"><span class="grow"></span><${Button} variant="primary" data-testid="placement-next" onClick=${next}>${isAnswered(it, value) ? 'Next' : 'Skip'}</${Button}></footer>
+    </${Card}>
+    <${Button} class="fab flag-fab" aria-label="Flag question" icon="shield" iconSize=${18} onClick=${() => setFlag(true)}><span>Flag question</span></${Button}>
+    ${flag && html`<${Modal} title="Flag question" onClose=${() => setFlag(false)}><p class="small">Your tutor stays out of this check. We keep the flag on this device.</p><div class="btn-row">${[['unclear', 'Unclear'], ['wrong', 'Answer looks wrong'], ['broken', 'Something is broken'], ['other', 'Other']].map(([r, l]) => html`<${Button} size="sm" onClick=${() => { emit('paper.flag', { attempt: `placement-${courseId}`, item: it.id, reason: r, note: '' }); setFlag(false); }}>${l}</${Button}>`)}</div></${Modal}>`}
   </div>`;
 }

@@ -3,6 +3,8 @@ import { html, useState, useEffect, useRef, Md, cx, Icon, rng, shuffle } from '.
 import { gradeItem, isAnswered, emptyResponse, rendererFor, leftRows, rightChoices, COMPLEXITY_CLASSES, normBigO } from '../core/items.js';
 import { traceCells } from '../core/stock.js';
 import { runPython, warmPython } from '../runner.js';
+import { Button, IconButton, Input, Select, Textarea, Chip } from './kit.js';
+import { Tick } from './ui.js';
 
 export const KIND_LABEL = { single: 'Single choice', multi: 'Multiple correct', numeric: 'Numerical', passage: 'Passage', assert_reason: 'Assertion–Reason', match: 'Match the columns', order: 'Put in order', predict_output: 'Predict the output', trace: 'Trace the table', complexity: 'Complexity', estimate: 'Estimate', pattern_id: 'Name the pattern', case: 'Your call', debug: 'Debug', code: 'Code', design: 'Design', explain: 'Explain' };
 const AR = { a: 'Both true, and R explains A', b: 'Both true, but R does not explain A', c: 'A is true, R is false', d: 'A is false, R is true' };
@@ -22,7 +24,7 @@ function ChoiceR({ item, value, set, res, locked, seed }) {
     const st = res ? (o.correct ? 'right' : picked ? 'wrong' : '') : picked ? 'chosen' : '';
     return html`<div class=${cx('opt', st, picked && 'picked')}>
       <button class="opt-btn" data-option=${o.id} disabled=${locked} aria-pressed=${picked} onClick=${() => set(multi ? (picked ? value.filter((x) => x !== o.id) : [...(value || []), o.id]) : o.id)}>
-        <span class="opt-mark">${multi ? html`<${Icon} name=${picked ? 'check' : 'dot'} size=${12} />` : String.fromCharCode(65 + i)}</span>
+        <span class="opt-mark">${res && o.correct ? html`<${Tick} /><span class="sr-only">${multi ? '' : String.fromCharCode(65 + i)} right answer</span>` : multi ? html`<${Icon} name=${picked ? 'check' : 'dot'} size=${12} />` : String.fromCharCode(65 + i)}</span>
         <${Md} src=${item.kind === 'assert_reason' && /^[abcd]$/.test(o.id) && !o.md ? AR[o.id] : o.md} inline /></button>
       ${res && (picked || o.correct) && html`<div class="opt-why"><${Md} src=${o.why_md} /></div>`}</div>`;
   })}</div>`;
@@ -38,13 +40,12 @@ function ValueR({ item, value, set, res, locked }) {
   if (item.kind === 'complexity') {
     const choices = complexityChoices(item);
     return html`<div class="cx-row">${['time', 'space'].map((k) => html`<label class="cx-sel"><span>${k}</span>
-      <select disabled=${locked} value=${value?.[k] || ''} onChange=${(e) => set({ ...value, [k]: e.target.value })} aria-label=${`${k} complexity`}>
-        <option value="">choose…</option>${choices.map((c) => html`<option value=${c}>${c}</option>`)}</select>
+      <${Select} disabled=${locked} value=${value?.[k] || ''} onChange=${(e) => set({ ...value, [k]: e.target.value })} aria-label=${`${k} complexity`} placeholder="choose…" options=${choices.map((c) => [c, c])} />
       ${res && html`<span class=${res.parts?.[k] ? 'ok-text' : 'bad-text'}>${res.parts?.[k] ? '✓' : `key ${item.answer[k]}`}</span>`}</label>`)}</div>`;
   }
   const a = item.answer || {};
   return html`<div class="num-row">
-    <input class=${cx('num-in', item.kind === 'predict_output' && typeof a.value === 'string' && 'wide')} inputmode=${typeof a.value === 'number' ? 'decimal' : 'text'} placeholder=${item.kind === 'predict_output' ? 'exactly what it prints' : 'your answer'} value=${value} disabled=${locked} onInput=${(e) => set(e.target.value)} aria-label="answer" />
+    <${Input} class=${cx('num-in', item.kind === 'predict_output' && typeof a.value === 'string' && 'wide')} inputmode=${typeof a.value === 'number' ? 'decimal' : 'text'} placeholder=${item.kind === 'predict_output' ? 'exactly what it prints' : 'your answer'} value=${value} disabled=${locked} onInput=${(e) => set(e.target.value)} aria-label="answer" />
     ${a.unit && html`<span class="unit">${a.unit}</span>`}
     ${res && html`<span class="num-key">key: <b>${String(a.value)}</b>${a.unit ? ` ${a.unit}` : ''}${a.tolerance ? ` (± ${a.tolerance})` : ''}</span>`}</div>`;
 }
@@ -63,7 +64,7 @@ function OrderR({ item, value, set, res, locked }) {
     const ok = res && item.answer.sequence[i] === id;
     const swap = (j) => { const a = cur.slice(); [a[i], a[j]] = [a[j], a[i]]; set(a); };
     return html`<li class=${cx(res && (ok ? 'right' : 'wrong'))}><span class="ord-n">${i + 1}</span><${Md} src=${o.md} inline />
-      ${!locked && html`<span class="ord-btns"><button class="icon-btn" aria-label="move up" disabled=${i === 0} onClick=${() => swap(i - 1)}>↑</button><button class="icon-btn" aria-label="move down" disabled=${i === cur.length - 1} onClick=${() => swap(i + 1)}>↓</button></span>`}
+      ${!locked && html`<span class="ord-btns"><${IconButton} icon="up" label="move up" disabled=${i === 0} onClick=${() => swap(i - 1)} /><${IconButton} icon="down" label="move down" disabled=${i === cur.length - 1} onClick=${() => swap(i + 1)} /></span>`}
       ${res && html`<div class="opt-why"><${Md} src=${o.why_md} /></div>`}</li>`;
   })}</ol>`;
 }
@@ -73,8 +74,7 @@ function MatchR({ item, value, set, res, locked }) {
   return html`<div class="match-grid">${leftRows(item).map((l) => {
     const row = res?.rows?.find((r) => r.id === l.id);
     return html`<div class=${cx('match-row', row && (row.ok ? 'right' : 'wrong'))}><div class="match-l"><${Md} src=${l.md} inline /></div>
-      <select disabled=${locked} value=${value?.[l.id] || ''} onChange=${(e) => set({ ...value, [l.id]: e.target.value })} aria-label=${`match for row ${l.id}`}>
-        <option value="">choose…</option>${rights.map((r) => html`<option value=${r.id}>${r.md.replace(/[*_`$]/g, '')}</option>`)}</select>
+      <${Select} disabled=${locked} value=${value?.[l.id] || ''} onChange=${(e) => set({ ...value, [l.id]: e.target.value })} aria-label=${`match for row ${l.id}`} placeholder="choose…" options=${rights.map((r) => [r.id, r.md.replace(/[*_`$]/g, '')])} />
       ${res && html`<div class="opt-why small">${row?.ok ? '' : html`<b>Key:</b> ${rights.find((r) => r.id === item.answer.rows[l.id])?.md} · `}<${Md} src=${l.why_md} inline /></div>`}</div>`;
   })}</div>`;
 }
@@ -122,8 +122,8 @@ function CodeR({ item, value, set, locked, onCode, heldOut }) {
   };
   return html`<div class="code-item">
     <div class="cm-host" ref=${host}>${!window.CodeMirror && html`<textarea class="short-in mono" rows="10" value=${value || item.code} onInput=${(e) => set(e.target.value)}></textarea>`}</div>
-    <div class="btn-row"><button class="btn sm" disabled=${busy || locked} onClick=${() => run(false)}><${Icon} name="play" size=${13} /> Run visible tests</button>
-      <button class="btn sm primary" disabled=${busy || locked} onClick=${() => run(true)}>Submit (adds held-out tests)</button>${busy && html`<span class="small muted">running in Pyodide…</span>`}</div>
+    <div class="btn-row"><${Button} size="sm" disabled=${busy || locked} onClick=${() => run(false)}><${Icon} name="play" size=${13} /> Run visible tests</${Button}>
+      <${Button} variant="primary" size="sm" disabled=${busy || locked} onClick=${() => run(true)}>Submit (adds held-out tests)</${Button}>${busy && html`<span class="small muted">running in Pyodide…</span>`}</div>
     ${out && html`<div class="test-out">${out.error ? html`<div class="bad-text small"><b>${out.error.type}</b>: ${out.error.message}${out.error.line ? ` (line ${out.error.line})` : ''}</div>` : null}
       ${item.tests.visible.map((t) => { const r = out.tests.find((x) => x.id === t.id); return html`<div class=${cx('test-row', r?.passed ? 'ok' : 'bad')}><${Icon} name=${r?.passed ? 'check' : 'x'} size=${13} /> ${t.name}${!r?.passed && t.fail_md ? html` · <${Md} src=${t.fail_md} inline />` : ''}</div>`; })}
       ${out.submit && html`<div class="test-row muted small">${out.tests.filter((x) => !item.tests.visible.some((v) => v.id === x.id)).filter((x) => x.passed).length}/${out.held} held-out tests passed</div>`}</div>`}
@@ -131,7 +131,7 @@ function CodeR({ item, value, set, locked, onCode, heldOut }) {
 }
 
 function TextR({ item, value, set, res, locked }) {
-  return html`<div><textarea class="short-in" rows="7" disabled=${locked} placeholder="Answer in your own words. You will be judged against the rubric, with quotes from your answer." value=${value} onInput=${(e) => set(e.target.value)}></textarea>
+  return html`<div><${Textarea} class="short-in" rows="7" disabled=${locked} aria-label="Your answer" placeholder="Answer in your own words. You will be judged against the rubric, with quotes from your answer." value=${value} onInput=${(e) => set(e.target.value)} />
     ${res && html`<div class="rubric-out"><div class="mock-tag"><${Icon} name="terminal" size=${12} /> Rough check by keywords, not a real grader. Written answers don't count toward your progress.</div>
       <ul class="rubric">${res.criteria.map((c) => html`<li class=${c.covered ? 'ok' : 'miss'}><${Icon} name=${c.covered ? 'check' : 'x'} size=${13} /> ${c.text} <small class="muted">(${c.weight})</small>${c.quote && html` <q>${c.quote}</q>`}</li>`)}</ul></div>`}</div>`;
 }
@@ -190,15 +190,15 @@ export function ItemCard({ item, profiles, embedded, value: outerValue, onChange
     ${item.code && !['code', 'debug'].includes(item.kind) && html`<pre class="q-code"><code>${item.code}</code></pre>`}
     <${R} item=${item} value=${value} set=${set} res=${result} locked=${locked} seed=${optSeed} onCode=${setCode} heldOut=${() => fetchHeldOut(item)} />
     ${!embedded && !result && html`<div class="q-actions">
-      ${!judged && html`<div class="conf" role="radiogroup" aria-label="confidence"><span>How sure?</span>${[['sure', 'Sure'], ['think', 'Think so'], ['guess', 'Guessing']].map(([k, l]) => html`<button class=${cx('chip', conf === k && 'on')} onClick=${() => setConf(conf === k ? null : k)}>${l}</button>`)}</div>`}
+      ${!judged && html`<div class="conf" role="group" aria-label="confidence"><span>How sure?</span>${[['sure', 'Sure'], ['think', 'Think so'], ['guess', 'Guessing']].map(([k, l]) => html`<${Chip} on=${conf === k} onClick=${() => setConf(conf === k ? null : k)}>${l}</${Chip}>`)}</div>`}
       <span class="grow"></span>
-      ${hints < 2 && item.hints && html`<button class="btn ghost sm" onClick=${() => setHints(hints + 1)} title="Hints are logged; they mark the attempt assisted">${hints ? 'Stronger hint' : 'Hint'}</button>`}
-      <button class="btn primary sm" disabled=${!ready} onClick=${submit}>${judged ? 'Submit for judging' : 'Check'}</button></div>`}
+      ${hints < 2 && item.hints && html`<${Button} variant="ghost" size="sm" onClick=${() => setHints(hints + 1)} title="Hints are logged; they mark the attempt assisted">${hints ? 'Stronger hint' : 'Hint'}</${Button}>`}
+      <${Button} variant="primary" size="sm" disabled=${!ready} onClick=${submit}>${judged ? 'Submit for judging' : 'Check'}</${Button}></div>`}
     ${!embedded && hints > 0 && !result && html`<div class="hint">${item.hints.slice(0, hints).map((h) => html`<div><${Icon} name="spark" /> <${Md} src=${h} inline /></div>`)}</div>`}
     ${!embedded && result && html`<div class=${cx('verdict', verdict)}>
       <b>${judged ? 'Judged (mock): never counts toward proof' : result.correct ? 'Correct' : result.partial != null ? `Not quite: ${Math.round(result.partial * 100)}% right` : 'Not quite'}</b>
       ${result.commonWrong && html`<${Md} src=${result.commonWrong.why_md} />`}
-      <div class="verdict-actions">${item.solution_md && html`<button class="btn ghost sm" onClick=${() => setSol(!sol)}>${sol ? 'Hide' : 'Show'} worked solution</button>`}</div>
+      <div class="verdict-actions">${item.solution_md && html`<${Button} variant="ghost" size="sm" onClick=${() => setSol(!sol)}>${sol ? 'Hide' : 'Show'} worked solution</${Button}>`}</div>
       ${sol && html`<div class="solution"><${Md} src=${item.solution_md} /></div>`}</div>`}
   </div>`;
 }

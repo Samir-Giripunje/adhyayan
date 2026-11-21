@@ -1,6 +1,7 @@
 import { html, useState, useEffect, useRef, useMemo, fmt, cx, clamp, Icon } from './lib.js';
 import * as A from './core/algos.js';
 import { GENERIC } from './visuals.js';
+import { Button } from './views/kit.js';
 
 function svgPoint(svg, e) {
   const pt = svg.createSVGPoint();
@@ -173,7 +174,7 @@ function OnehotDense({ onState }) {
   const touch = useReport(onState, { stage, picked_pair: pick ? [...pick].sort().join('|') : '', picked_sim: pickSim ?? 0 }, [stage, pick && pick.join()]);
   const cols = stage === 0 ? OH_WORDS.map((w) => `is_${w}`) : stage === 1 ? FEAT_NAMES : ['d1', 'd2', 'd3', 'd4'];
   const STAGES = ['One-hot', 'Hand-made features', 'Learned dimensions', 'Real scale'];
-  const heat = (v) => (v >= 0 ? `color-mix(in oklab, var(--accent) ${Math.round(v * 85)}%, transparent)` : `color-mix(in oklab, var(--l5) ${Math.round(-v * 85)}%, transparent)`);
+  const heat = (v) => (v >= 0 ? `color-mix(in oklab, var(--accent) ${Math.round(v * 85)}%, transparent)` : `color-mix(in oklab, var(--st-review) ${Math.round(-v * 85)}%, transparent)`);
   return html`<div class="onehot">
     <div class="stepper">${STAGES.map((s, i) => html`<button class=${cx('step-pill', stage === i && 'on', stage > i && 'done')} onClick=${() => { touch(); setStage(i); setPick(null); }}>${i + 1}. ${s}</button>`)}</div>
     ${stage < 3 ? html`<div class="w-split">
@@ -244,7 +245,7 @@ function Contrastive({ onState }) {
         <polyline points=${[...hist].map((v, i) => `${(i / Math.max(1, hist.length - 1)) * 200},${48 - (v / maxL) * 44}`).join(' ')} />
       </svg>
       <label class="slider"><span>learning rate <b>${fmt(lr, 2)}</b></span><input type="range" min="0.05" max="1.8" step="0.05" value=${lr} onInput=${(e) => { touch(); setLr(+e.target.value); }} /></label>
-      <div class="btn-row"><button class="btn primary sm" onClick=${() => step(1)}>Train step</button><button class="btn sm" onClick=${() => step(10)}>×10</button><button class="btn ghost sm" onClick=${reset}>Reset</button></div>
+      <div class="btn-row"><${Button} variant="primary" size="sm" onClick=${() => step(1)}>Train step</${Button}><${Button} size="sm" onClick=${() => step(10)}>×10</${Button}><${Button} variant="ghost" size="sm" onClick=${reset}>Reset</${Button}></div>
     </div>
   </div>`;
 }
@@ -309,7 +310,7 @@ function Ivf({ params = {}, onState }) {
       g.fillRect(i * cs, j * cs, cs + 0.5, cs + 0.5);
     }
     g.globalAlpha = 1;
-    const ink = cssVar('--ink'), faint = cssVar('--ink-3'), accent = cssVar('--accent'), good = cssVar('--good');
+    const ink = cssVar('--text'), faint = cssVar('--text-3'), accent = cssVar('--accent'), good = cssVar('--success');
     const found = new Set(res.found);
     pts.forEach((p, i) => {
       const scanned = res.probed.has(km.assign[i]);
@@ -321,7 +322,7 @@ function Ivf({ params = {}, onState }) {
     km.centroids.forEach((c) => { g.strokeStyle = ink; g.lineWidth = 1.5; const x = c[0] * SZ, y = (1 - c[1]) * SZ; g.beginPath(); g.moveTo(x - 5, y - 5); g.lineTo(x + 5, y + 5); g.moveTo(x + 5, y - 5); g.lineTo(x - 5, y + 5); g.stroke(); });
     const t = pts[res.truth[0]];
     g.strokeStyle = good; g.lineWidth = 2; g.beginPath(); g.arc(t[0] * SZ, (1 - t[1]) * SZ, 8, 0, 7); g.stroke();
-    g.fillStyle = accent; g.strokeStyle = cssVar('--surface'); g.lineWidth = 3;
+    g.fillStyle = accent; g.strokeStyle = cssVar('--bg-2'); g.lineWidth = 3;
     g.beginPath(); g.arc(q[0] * SZ, (1 - q[1]) * SZ, 7, 0, 7); g.stroke(); g.fill();
   });
   const onPtr = (e) => {
@@ -333,7 +334,7 @@ function Ivf({ params = {}, onState }) {
     setQ([clamp((e.clientX - r.left) / r.width, 0, 1), clamp(1 - (e.clientY - r.top) / r.height, 0, 1)]);
   };
   return html`<div class="w-split">
-    <canvas ref=${canvasRef} class="w-canvas" style=${`width:${SZ}px;height:${SZ}px`} onPointerDown=${onPtr} onPointerMove=${onPtr} onPointerUp=${onPtr} role="img" aria-label="IVF cells with query"></canvas>
+    <canvas ref=${canvasRef} class="w-canvas" style=${`width:${SZ}px`} onPointerDown=${onPtr} onPointerMove=${onPtr} onPointerUp=${onPtr} role="img" aria-label="IVF cells with query"></canvas>
     <div class="w-side">
       <label class="slider"><span>cells (nlist) <b>${cells}</b></span><input type="range" min="4" max="16" value=${cells} onInput=${(e) => { touch(); setCells(+e.target.value); }} /></label>
       <label class="slider"><span>probe (nprobe) <b>${Math.min(nprobe, cells)}</b></span><input type="range" min="1" max=${cells} value=${Math.min(nprobe, cells)} onInput=${(e) => { touch(); setNprobe(+e.target.value); }} /></label>
@@ -380,7 +381,7 @@ function Hnsw({ params = {}, onState }) {
     <div class="w-side">
       <div class="layer-stack">${[...Array(g.top + 1).keys()].reverse().map((l) => html`<div class=${cx('layer-chip', shownLayer === l && !done && 'on', done && l === 0 && 'on')}>layer ${l} <small>${g.layers[l].members.length} nodes</small></div>`)}</div>
       <label class="slider"><span>ef (beam width) <b>${ef}</b></span><input type="range" min="1" max="10" value=${ef} onInput=${(e) => { touch(); setEf(+e.target.value); setI(0); }} /></label>
-      <div class="btn-row"><button class="btn primary sm" disabled=${done} onClick=${() => { touch(); setI(i + 1); }}>Step</button><button class="btn sm" disabled=${done} onClick=${() => { touch(); setI(total); }}>Run to end</button><button class="btn ghost sm" onClick=${() => { touch(); setI(0); }}>Reset</button></div>
+      <div class="btn-row"><${Button} variant="primary" size="sm" disabled=${done} onClick=${() => { touch(); setI(i + 1); }}>Step</${Button}><${Button} size="sm" disabled=${done} onClick=${() => { touch(); setI(total); }}>Run to end</${Button}><${Button} variant="ghost" size="sm" onClick=${() => { touch(); setI(0); }}>Reset</${Button}></div>
       <${Readout} rows=${[['step', `${Math.min(i, total)} / ${total}`], ['distances computed', `${done ? trace.dc : dc} (brute force: ${g.points.length})`], ...(done ? [['result', trace.found ? 'true nearest neighbour ✓' : 'local minimum: missed it', trace.found ? 'good' : 'bad']] : [['now on', `layer ${shownLayer}`]])]} />
       <p class="w-hint">Drag the query (resets the walk). Bigger dots live on upper layers. Ring = current node, faint fill = its neighbours, orange = the beam.</p>
     </div>
@@ -457,7 +458,7 @@ function SearchPipeline({ onState }) {
         <div class="pipe-row">${PIPE.map((p, i) => p.lane === lane && html`<button class=${cx('pipe-node', i === step && 'on', i < step && 'done')} onClick=${() => { touch(); setStep(i); }}><small>${i + 1}</small>${p.title}</button>`)}</div></div>`)}
     </div>
     <div class="pipe-detail"><b>${step + 1}. ${PIPE[step].title}</b><p>${PIPE[step].body}</p></div>
-    <div class="btn-row"><button class="btn sm" disabled=${step === 0} onClick=${() => { touch(); setStep(step - 1); }}>Back</button><button class="btn primary sm" disabled=${step === PIPE.length - 1} onClick=${() => { touch(); setStep(step + 1); }}>Next step</button></div>
+    <div class="btn-row"><${Button} size="sm" disabled=${step === 0} onClick=${() => { touch(); setStep(step - 1); }}>Back</${Button}><${Button} variant="primary" size="sm" disabled=${step === PIPE.length - 1} onClick=${() => { touch(); setStep(step + 1); }}>Next step</${Button}></div>
   </div>`;
 }
 

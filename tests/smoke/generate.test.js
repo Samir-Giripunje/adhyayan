@@ -1,21 +1,16 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, cpSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, isolateDesk, ROOT, THEMES } from './harness.js';
-import { walkedProgress } from './state.js';
+import { walkedProgress, withSkipped } from './state.js';
+import { fakeBridge as bridgeFor, closeBridges } from './fake-bridge.js';
 import { nextTopics } from '../../app/core/planner.js';
-import { createBridge, listen } from '../../bridge/server.mjs';
-import { createLessons } from '../../bridge/lessons.mjs';
 
-const FAKE = fileURLToPath(new URL('../fixtures/fake-adhy.mjs', import.meta.url));
-const TOKEN = 'smoke-generate-token-0123456789';
 const SD = 'system-design';
 const SHOT = fileURLToPath(new URL('../../../../ux-review/v2/18-path-generate.png', import.meta.url));
 const rj = (p) => JSON.parse(readFileSync(p, 'utf8'));
-const wj = (p, x) => { mkdirSync(join(p, '..'), { recursive: true }); writeFileSync(p, JSON.stringify(x)); };
 const course = rj(join(ROOT, 'courses', SD, 'course.json'));
 const UNITS = course.stages.flatMap((s) => s.units);
 const ROUTE = new Set(course.committed_route.topics);
@@ -28,35 +23,9 @@ const LATER = UNWRITTEN.find((t) => unitOf(t) !== U);
 
 const app = useApp();
 const open = [];
-after(() => Promise.all(open.map(async ({ server, lessons }) => { await lessons.close(); await new Promise((r) => { server.closeAllConnections(); server.close(r); }); })));
+after(() => closeBridges(open));
 
-async function fakeBridge(mode = 'ok', { step = 3500, ready = [], blocked = [] } = {}) {
-  const root = mkdtempSync(join(tmpdir(), 'adhy-smoke-gen-'));
-  wj(join(root, 'courses', 'index.json'), { courses: [SD] });
-  cpSync(join(ROOT, 'courses', SD, 'course.json'), join(root, 'courses', SD, 'course.json'));
-  for (const t of Object.keys(course.placements)) {
-    const src = join(ROOT, 'atlas', 'topics', t, 'topic.json');
-    const topic = rj(src);
-    wj(join(root, 'atlas', 'topics', t, 'topic.json'), ready.includes(t) ? { ...rj(join(ROOT, 'atlas', 'topics', 'sd-http', 'topic.json')), id: t, title: topic.title, status: 'drafted' } : topic);
-  }
-  wj(join(root, 'desk', 'queue.json'), { jobs: blocked.map((t) => ({ id: `lesson-${t}`, kind: 'lesson', course: SD, unit: null, topic: t, state: 'blocked' })) });
-  const lessons = createLessons({ root, cli: [process.execPath, FAKE], env: { ...process.env, ADHY_ROOT: root, FAKE_BUILD: mode, FAKE_COURSE_FROM: ROOT, FAKE_LESSON_FROM: 'sd-http', FAKE_STEP_MS: String(step) }, pollMs: 50 });
-  const calls = [];
-  const spy = { ...lessons, start: (b) => { calls.push(b); return lessons.start(b); } };
-  const providers = { claude: { detect: async () => ({ connected: true, models: [] }) }, codex: { detect: async () => ({ connected: false, models: [] }) } };
-  const server = createBridge({ providers, token: TOKEN, origins: [app.base], healthTtl: 0, lessons: spy });
-  open.push({ server, lessons });
-  const url = `http://127.0.0.1:${await listen(server, 0)}`;
-  const setup = async (context) => {
-    await context.route('**/tutor-bridge.json', (route) => route.fulfill({ json: { url, token: TOKEN } }));
-    await context.route('**/atlas/topics/*/topic.json', (route) => {
-      const id = route.request().url().split('/').at(-2);
-      const p = join(root, 'atlas', 'topics', id, 'topic.json');
-      return existsSync(p) && rj(p).status !== 'stub' && statusOf(id) === 'stub' ? route.fulfill({ json: rj(p) }) : route.fallback();
-    });
-  };
-  return { root, calls, setup };
-}
+const fakeBridge = (mode = 'ok', o = {}) => bridgeFor(app, open, SD, { mode, from: 'sd-http', ...o });
 
 const row = (page, t) => page.locator(`li.topic-node[data-topic="${t}"]`);
 const stateOf = (page, t) => row(page, t).getByTestId('lesson-state');
@@ -159,7 +128,8 @@ test('S-generate: a usage limit shows Paused', async () => {
 });
 
 async function walkedPath(theme, setup) {
-  const { progress, model, E } = walkedProgress({ course: SD, learner: {}, until: (e, d, m) => { const c = nextTopics(m, e)[0]; return c && !m.info[c].stocked; } });
+  const { progress: walked, model, E } = walkedProgress({ course: SD, learner: {}, until: (e, d, m) => { const c = nextTopics(m, e)[0]; return c && !m.info[c].stocked; } });
+  const progress = withSkipped(walked, SD, ['system-design-tryit-sd-dns-routing']); // the hands-on task Next offers first is skipped for now (tryit.test.js covers it)
   const context = await app.browser.newContext({ colorScheme: theme, viewport: { width: 1280, height: 900 } });
   await isolateDesk(context);
   if (setup) await setup(context);
@@ -183,7 +153,7 @@ test('S-generate: without the app running, Generate says how to start it, on Nex
     assert.match(await next.getByTestId('continue').innerText(), /^Practice/);
     await next.getByTestId('next-generate').click();
     await next.getByTestId('gen-offline').waitFor();
-    assert.equal(await next.getByTestId('gen-offline').innerText(), 'Start the app with npm start to write new lessons.');
+    assert.equal(await next.getByTestId('gen-offline').innerText(), 'Start the Adhyayan app on your computer to write new lessons.');
     await row(page, T2).getByTestId('generate').click();
     await row(page, T2).getByTestId('gen-offline').waitFor();
     await page.locator(`[data-unit="${U}"] [data-testid="generate-unit"]`).click();

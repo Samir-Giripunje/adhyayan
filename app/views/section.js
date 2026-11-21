@@ -1,106 +1,98 @@
 import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
 import { useStore, emit, now, getDraft, setDraft, getState } from '../store.js';
 import { gradeItem, isAnswered, emptyResponse } from '../core/items.js';
-import { setItems, mockPaper, bankItem, bankStats, topicMisses, sectionsOf, banksOf, topicQuestions, lastAttempt, answeredBank } from '../core/sections.js';
+import { setItems, mockPaper, bankItem, topicMisses, sectionsOf, topicQuestions, lastAttempt, answeredBank, poolFor, marksOf } from '../core/sections.js';
+import { KINDS, statusOf } from '../kinds/index.js';
 import { ItemBody } from './items.js';
 import { Modal } from './ui.js';
 import { setCtx, setCheckMode } from './tutor.js';
 import { RunnerHead, Runner, ResultView, Dots } from './runner.js';
 import { go } from '../learner.js';
 import { useLessons, sectionStateOf, LessonState } from './generate.js';
+import { SkipBar, CodeTask, AnswerTask } from './tryit.js';
+import { StepBar, courseNext } from './stepbar.js';
+import { Button, Chip, Field, Textarea } from './kit.js';
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const minutesOf = (items) => Math.max(5, Math.round(items.length * 1.5));
 
-function sourceLine(src) {
-  if (!src) return null;
-  if (src.kind === 'own-file') return html`<span>From your file “${src.title}”</span>`;
-  return html`<span>From ${src.publisher}${src.year ? ` · ${src.year}` : ''} · <a href=${src.url} target="_blank" rel="noopener noreferrer" data-testid="source-link">source</a></span>`;
-}
-
-function PaperRow({ courseId, section, set, last }) {
-  const flagged = set.questions.filter((id) => !section.questions.find((q) => q.id === id)?.check.agree).length;
-  return html`<article class="paper-row" data-testid="paper-row" data-set=${set.id}>
-    <div class="pr-main">
-      <h3 class="pr-title" data-content>${set.title}</h3>
-      <p class="small muted pr-meta">${plural(set.questions.length, 'question')} · about ${set.minutes} min${last ? html` · <span data-testid="paper-last">last time ${last.correct} of ${last.total}</span>` : ''}</p>
-      <p class="small muted pr-source" data-testid="paper-source">${sourceLine(set.source)}${flagged ? html` · <span data-testid="paper-flagged">${plural(flagged, 'answer')} to check</span>` : ''}</p>
-    </div>
-    <div class="pr-actions">
-      <a class="btn sm" data-testid="paper-test" href=${`#/bank/${courseId}/${section.id}/${set.id}/test`}>Take as a test</a>
-      <a class="link-quiet small" data-testid="paper-practice" href=${`#/bank/${courseId}/${section.id}/${set.id}/practice`}>Practise</a>
-    </div>
-  </article>`;
-}
-
-const addPapers = () => {
+const focusChange = () => {
   document.querySelector('[data-testid="change-box"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   const input = document.getElementById('change-input');
   if (input && !input.disabled) input.focus({ preventScroll: true });
 };
-
-function QuestionBank({ courseId, section }) {
-  const { state } = useStore();
-  if (!section.sets.length) return html`<div class="section-empty"><p class="small muted" data-testid="bank-empty">No papers yet. Attach a past paper or a link in “Change this course” below to add one.</p><button class="btn sm gen-btn" data-testid="add-papers" onClick=${addPapers}>Add papers</button></div>`;
-  return html`<div class="paper-list">${section.sets.map((set) => html`<${PaperRow} key=${set.id} courseId=${courseId} section=${section} set=${set} last=${lastAttempt(state.events, courseId, section.id, set.id)} />`)}</div>`;
-}
-
-function MockExam({ courseId, section, content }) {
-  const { state } = useStore();
-  const papers = Array.from({ length: section.mock.papers }, (_, i) => mockPaper(section, i + 1, poolFor(content, courseId)));
-  if (!papers[0].items.length) return html`<div class="section-empty"><p class="small muted" data-testid="mock-empty">Mocks appear once there are questions to mix: add papers, or read a few lessons.</p>${lessonsWithoutPractice(content, courseId).length > 0 && html`<${SectionState} courseId=${courseId} section=${section} />`}</div>`;
-  return html`<div class="paper-list">${papers.map((p) => {
-    const last = lastAttempt(state.events, courseId, section.id, p.id);
-    return html`<article class="paper-row" data-testid="mock-row" data-set=${p.id}>
-      <div class="pr-main"><h3 class="pr-title">${p.title}</h3><p class="small muted pr-meta">${plural(p.items.length, 'question')} · ${p.minutes} min, timed${section.mock.pass_pct ? ` · pass mark ${section.mock.pass_pct}%` : ''}${last ? ` · last time ${last.correct} of ${last.total}` : ''}</p></div>
-      <div class="pr-actions"><a class="btn sm" data-testid="mock-start" href=${`#/bank/${courseId}/${section.id}/${p.id}/test`}>Start</a></div>
-    </article>`;
-  })}</div>`;
-}
 
 function SectionState({ courseId, section }) {
   const lessons = useLessons(courseId);
   return html`<div class="section-state" data-testid="section-writing"><${LessonState} courseId=${courseId} id=${section.id} state=${sectionStateOf(lessons, section.id)} what=${{ section: section.id }} failedLine="Couldn’t write this section" /></div>`;
 }
 
-function lessonsWithoutPractice(content, courseId) {
-  const course = content.courses.courses[courseId].course;
-  const route = new Set(course.committed_route.topics);
-  return Object.keys(course.placements).filter((t) => route.has(t) && content.courses.atlas.topics[t] && content.courses.atlas.topics[t].status !== 'stub' && !(content.courses.atlas.items[t] || []).some((x) => x.use === 'set'));
+const mark = (courseId, section, part, check, on) => emit('activity.mark', { course: courseId, activity: section.id, kind: section.kind, part, check, on });
+
+function Tick({ courseId, section, part, label }) {
+  const { state } = useStore();
+  const on = marksOf(state.events, courseId, section.id).has(part);
+  return html`<label class="pick activity-tick" data-testid="activity-tick"><input type="checkbox" class="tick-box" checked=${on} onChange=${(e) => mark(courseId, section, part, null, e.target.checked)} /> ${label}</label>`;
 }
 
-function Cases({ courseId, section }) {
-  if (section.status === 'writing' && !section.cases.length) return html`<${SectionState} courseId=${courseId} section=${section} />`;
-  return html`<div class="case-list">${section.cases.map((c) => html`<details class="case" data-testid="case"><summary><span class="case-title" data-content>${c.title}</span><span class="small muted">about ${c.minutes} min</span></summary>
-    <div data-content><${Md} src=${c.brief_md} /><ol>${c.questions.map((q) => html`<li><${Md} src=${q} inline /></li>`)}</ol></div></details>`)}</div>`;
+function Checks({ courseId, section, part, checks }) {
+  const { state } = useStore();
+  const m = marksOf(state.events, courseId, section.id);
+  return html`<ul class="done-checks" data-testid="done-checks">${checks.map((x, i) => html`<li><label class="pick"><input type="checkbox" class="tick-box" data-testid="done-check" checked=${m.has(part, i)} onChange=${(e) => mark(courseId, section, part, i, e.target.checked)} /> <${Md} src=${x} inline /></label></li>`)}</ul>`;
 }
 
-function Projects({ courseId, section }) {
-  if (section.status === 'writing' && !section.projects.length) return html`<${SectionState} courseId=${courseId} section=${section} />`;
-  return html`<div class="case-list">${section.projects.map((p) => html`<details class="case" data-testid="project"><summary><span class="case-title" data-content>${p.title}</span><span class="small muted">about ${p.minutes} min</span></summary>
-    <div data-content><${Md} src=${p.brief_md} /><h4>Steps</h4><ol>${p.steps.map((x) => html`<li><${Md} src=${x} inline /></li>`)}</ol><h4>Done when</h4><ul>${p.done_when.map((x) => html`<li><${Md} src=${x} inline /></li>`)}</ul></div></details>`)}</div>`;
+const UI = { html, Md, cx, useStore, emit, SectionState, Tick, Checks, focusChange, SkipBar, CodeTask, AnswerTask };
+const BODY = {};
+const bodyOf = (kind) => (BODY[kind] ||= KINDS[kind]?.view(UI) || null);
+
+function statusFor(content, state, courseId, s) {
+  return statusOf(s, { events: state.events, course: courseId, content, pool: () => poolFor(content, courseId) });
 }
 
-const BODY = { 'question-bank': QuestionBank, 'mock-exam': MockExam, 'case-study': Cases, projects: Projects };
-
-export function Sections({ courseId, after = 'end' }) {
+export function ActivityBody({ courseId, section }) {
   const { content } = useStore();
-  const list = sectionsOf(content, courseId).filter((s) => s.after === after);
+  const Body = bodyOf(section.kind);
+  return Body ? html`<${Body} courseId=${courseId} section=${section} content=${content} />` : null;
+}
+
+export function Sections({ courseId, after = 'end', list: given = null }) {
+  const { content, state } = useStore();
+  const list = given || sectionsOf(content, courseId).filter((s) => s.after === after);
   if (!list.length) return null;
   return html`<div class="course-sections">${list.map((s) => {
-    const Body = BODY[s.kind];
-    return html`<section class="course-section" data-testid="course-section" data-kind=${s.kind} data-section=${s.id}>
-      <h2 class="cs-title"><span class="cs-mark" aria-hidden="true">◆</span>${s.title}</h2>
-      <p class="small muted cs-blurb">${s.blurb}</p>
-      <${Body} courseId=${courseId} section=${s} content=${content} />
+    const st = statusFor(content, state, courseId, s);
+    return html`<section class=${cx('course-section', st.done && 'done')} data-testid="course-section" data-kind=${s.kind} data-section=${s.id} data-done=${st.done ? 'yes' : 'no'}>
+      <h2 class="cs-title"><span class="cs-mark" aria-hidden="true">${st.done ? '✓' : '◆'}</span>${s.title}</h2>
+      <p class="small muted cs-blurb">${s.blurb}${st.done ? html` · <span data-testid="activity-done">Done</span>` : ''}</p>
+      <${ActivityBody} courseId=${courseId} section=${s} />
     </section>`;
   })}</div>`;
 }
 
-function poolFor(content, courseId) {
-  const course = content.courses.courses[courseId];
-  const topics = Object.keys(course.course.placements).filter((t) => content.courses.atlas.topics[t]?.status !== 'stub');
-  return { banks: banksOf(course.sections || []), courseItems: topics.flatMap((t) => content.courses.atlas.items[t] || []) };
+export function ActivityPage({ courseId, sectionId }) {
+  const { content, state } = useStore();
+  const s = sectionsOf(content, courseId).find((x) => x.id === sectionId);
+  useEffect(() => setCtx({ topic: null, course: courseId, layer: null, beat: null, beatTitle: '', section: s?.title || 'Course', selection: '' }), [courseId, sectionId]);
+  if (!s) return html`<div class="page v2-page narrow"><p>This could not be found. <a href=${`#/c/${courseId}`}>Back to your course</a></p></div>`;
+  const done = statusFor(content, state, courseId, s).done;
+  const title = content.courses.courses[courseId]?.course.title || 'Your course';
+  // Done: Next is the course's real next step (marigold). Not done yet: Next quietly opens the next step on the path.
+  const next = done ? (() => { const x = courseNext(courseId); return { label: x.label, href: x.href, primary: true }; })() : null;
+  const bar = html`<${StepBar} courseId=${courseId} here=${{ type: 'activity', id: s.id }} next=${next} />`;
+  if (s.kind === 'try-it' && s.tryit) {
+    // A Try it is a place to work: the task beside the editor or the draft, wide, not a reading column.
+    return html`<div class="page work-page activity-page" data-testid="activity-page" data-section=${s.id}>
+      <div class="work-top"><a class="back" href=${`#/c/${courseId}`}><${Icon} name="back" size=${14} /> ${title}</a>
+        ${done && html`<span class="done-pill"><${Icon} name="check" size=${13} /> <span data-testid="activity-done">Done</span></span>`}</div>
+      <${ActivityBody} courseId=${courseId} section=${s} />
+      ${bar}
+    </div>`;
+  }
+  return html`<div class="page v2-page narrow activity-page" data-testid="activity-page" data-section=${s.id}>
+    <a class="back" href=${`#/c/${courseId}`}><${Icon} name="back" size=${14} /> ${title}</a>
+    <${Sections} courseId=${courseId} list=${[s]} />
+    ${bar}
+  </div>`;
 }
 
 function paperFor(content, courseId, sectionId, setId) {
@@ -136,7 +128,7 @@ export function BankPage({ courseId, sectionId, setId, mode }) {
 
 function record(courseId, sectionId, setId, paper, mode, results, extra = {}) {
   const rows = paper.items.filter((it) => results[it.id]).map((it) => ({ item: it.id, topic: it.topic, correct: !!results[it.id].correct, blank: !!results[it.id].blank }));
-  return emit('bank.paper', { course: courseId, section: sectionId, set: setId, mode, title: paper.title, items: rows, correct: rows.filter((r) => r.correct).length, total: rows.length, ...extra });
+  return emit('activity.paper', { course: courseId, activity: sectionId, set: setId, mode, title: paper.title, items: rows, correct: rows.filter((r) => r.correct).length, total: rows.length, ...extra });
 }
 
 function BankPractice({ courseId, sectionId, setId, paper, items, retry }) {
@@ -184,14 +176,14 @@ function BankTest({ courseId, sectionId, setId, paper }) {
         <${ItemBody} key=${it.id} item=${it} profiles=${content.courses.profiles} value=${answers[it.id] ?? emptyResponse(it)} set=${(v) => setAnswers((a) => ({ ...a, [it.id]: v }))} seed=${setId} labelCtx=${{ ctx: 'paper' }} />
       </div>
       <footer class="rc-foot">
-        <button class="btn ghost" disabled=${cur === 0} onClick=${() => setCur(cur - 1)}>Back</button>
+        <${Button} variant="ghost" disabled=${cur === 0} onClick=${() => setCur(cur - 1)}>Back</${Button}>
         <span class="grow"></span>
-        ${last ? html`<button class="btn primary" data-testid="submit-test" onClick=${() => (answeredN < items.length ? setConfirm(true) : finish())}>Submit test</button>` : html`<button class="btn primary" data-testid="test-next" onClick=${() => setCur(cur + 1)}>Next</button>`}
+        ${last ? html`<${Button} variant="primary" data-testid="submit-test" onClick=${() => (answeredN < items.length ? setConfirm(true) : finish())}>Submit test</${Button}>` : html`<${Button} variant="primary" data-testid="test-next" onClick=${() => setCur(cur + 1)}>Next</${Button}>`}
       </footer>
     </article>`}
-    <button class="fab flag-fab" data-testid="flag-fab" aria-label="Flag question" onClick=${() => setFlag(true)}><${Icon} name="shield" size=${18} /><span>Flag question</span></button>
+    <${Button} class="fab flag-fab" data-testid="flag-fab" aria-label="Flag question" icon="shield" iconSize=${18} onClick=${() => setFlag(true)}><span>Flag question</span></${Button}>
     ${flag && html`<${FlagBank} n=${cur + 1} onClose=${() => setFlag(false)} onSave=${(reason, note) => { setFlags([...flags.filter((f) => f.item !== it.id), { item: it.id, reason, note }]); setFlag(false); }} />`}
-    ${confirm && html`<${Modal} title="Submit your test?" onClose=${() => setConfirm(false)}><p>${answeredN} of ${items.length} answered. A question you leave blank just counts as not answered.</p><div class="btn-row"><button class="btn primary" data-testid="confirm-submit" onClick=${finish}>Submit</button><button class="btn ghost" onClick=${() => setConfirm(false)}>Keep going</button></div></${Modal}>`}
+    ${confirm && html`<${Modal} title="Submit your test?" onClose=${() => setConfirm(false)}><p>${answeredN} of ${items.length} answered. A question you leave blank just counts as not answered.</p><div class="btn-row"><${Button} variant="primary" data-testid="confirm-submit" onClick=${finish}>Submit</${Button}><${Button} variant="ghost" onClick=${() => setConfirm(false)}>Keep going</${Button}></div></${Modal}>`}
   </div>`;
 }
 
@@ -200,9 +192,9 @@ function FlagBank({ n, onClose, onSave }) {
   const [note, setNote] = useState('');
   return html`<${Modal} title=${`Flag question ${n}`} onClose=${onClose}>
     <div class="flag-form" data-testid="flag-form"><p class="small muted">Your tutor stays out of tests. We keep this flag so you can look at it after you submit.</p>
-      <div class="btn-row">${FLAG_REASONS.map(([r, l]) => html`<button class=${cx('chip', reason === r && 'on')} onClick=${() => setReason(r)}>${l}</button>`)}</div>
-      <textarea class="short-in" rows="2" placeholder="Anything to add? (optional)" value=${note} onInput=${(e) => setNote(e.target.value)}></textarea>
-      <div class="btn-row"><button class="btn primary" data-testid="flag-save" onClick=${() => onSave(reason, note)}>Flag</button></div></div>
+      <div class="btn-row" role="group" aria-label="What is wrong with it?">${FLAG_REASONS.map(([r, l]) => html`<${Chip} on=${reason === r} onClick=${() => setReason(r)}>${l}</${Chip}>`)}</div>
+      <${Field} label="Anything to add? (optional)">${(fp) => html`<${Textarea} rows="2" value=${note} onInput=${(e) => setNote(e.target.value)} ...${fp} />`}</${Field}>
+      <div class="btn-row"><${Button} variant="primary" data-testid="flag-save" onClick=${() => onSave(reason, note)}>Flag</${Button}></div></div>
   </${Modal}>`;
 }
 
@@ -220,12 +212,12 @@ function BankResult({ courseId, sectionId, setId, paper }) {
   const pass = paper.pass && last.mode === 'test' ? (pct >= paper.pass ? ` That clears the ${paper.pass}% pass mark.` : ` The pass mark is ${paper.pass}%.`) : '';
   const stocked = (t) => content.courses.atlas.topics[t] && content.courses.atlas.topics[t].status !== 'stub';
   const takeaway = !wrong ? `Full marks. You are ready for questions like these.${pass}` : misses.length ? `Shaky on ${misses[0].title}. ${stocked(misses[0].topic) ? 'Read that lesson again, then retry what you missed.' : 'Its lesson is coming up on your path.'}${pass}` : `You missed ${wrong}.${pass}`;
-  const back = html`<a class=${cx(wrong ? 'link-quiet' : 'btn primary big')} data-testid="bank-back" href=${`#/c/${courseId}`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/c/${courseId}`); }}>Back to your course</a>`;
+  const back = html`<${Button} variant=${wrong ? 'quiet' : 'primary'} size=${wrong ? 'md' : 'lg'} data-testid="bank-back" href=${`#/c/${courseId}`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/c/${courseId}`); }}>Back to your course</${Button}>`;
   const flagged = done.filter((it) => it.bank?.flagged);
   const more = html`${misses.length > 0 && html`<section class="revisit" data-testid="bank-revisit"><p class="small muted">Lessons to revisit</p><ul>${misses.slice(0, 3).map((m) => html`<li>${stocked(m.topic) ? html`<a href=${`#/c/${courseId}/t/${m.topic}`} data-content>${m.title}</a>` : html`<span data-content>${m.title}</span> <span class="small muted">· coming up</span>`} <span class="small muted">· ${m.wrong} of ${m.total} missed</span></li>`)}</ul></section>`}
     ${flagged.length > 0 && html`<p class="small muted" data-testid="bank-flag-note">${plural(flagged.length, 'answer')} in this paper ${flagged.length === 1 ? 'is' : 'are'} marked “Check this answer”: our own check chose differently from the source.</p>`}`;
   return html`<${ResultView} title=${`${paper.title} · result`} score=${`${last.correct} of ${last.total} right`} takeaway=${takeaway} testid="bank-result"
-    primary=${wrong ? html`<a class="btn primary big" data-testid="retry-missed" href=${`#/bank/${courseId}/${sectionId}/${setId}/retry`}>Retry missed</a>` : back}
+    primary=${wrong ? html`<${Button} variant="primary" size="lg" data-testid="retry-missed" href=${`#/bank/${courseId}/${sectionId}/${setId}/retry`}>Retry missed</${Button}>` : back}
     secondary=${wrong ? back : null} more=${more} />`;
 }
 
@@ -239,7 +231,7 @@ export function AskedBefore({ courseId, topicId }) {
   return html`<section class="asked-before" data-testid="asked-before">
     <h3 class="h-sm">Asked before</h3>
     <ul>${rows.slice(0, 3).map((r) => html`<li><span data-content>${r.q.stem_md.replace(/[*_`]/g, '').slice(0, 110)}${r.q.stem_md.length > 110 ? '…' : ''}</span>${label(r) && html` <span class="small muted">· ${label(r)}</span>`}</li>`)}</ul>
-    <a class="link-quiet" data-testid="asked-practice" href=${`#/bank/${courseId}/topic/${topicId}/practice`}>Practise ${rows.length === 1 ? 'it' : `these ${rows.length}`}${fresh < rows.length ? ` · ${fresh} new` : ''}</a>
+    <${Button} variant="quiet" data-testid="asked-practice" href=${`#/bank/${courseId}/topic/${topicId}/practice`}>Practise ${rows.length === 1 ? 'it' : `these ${rows.length}`}${fresh < rows.length ? ` · ${fresh} new` : ''}</${Button}>
   </section>`;
 }
 

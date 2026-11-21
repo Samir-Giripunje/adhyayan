@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, THEMES } from './harness.js';
+import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, THEMES, readJson } from './harness.js';
 import { sdSections, SD } from '../core/section-fixtures.js';
 import { itemId } from '../../app/core/sections.js';
 
@@ -77,7 +77,7 @@ for (const theme of THEMES) {
       assert.deepEqual(await primaryButtons(page), ['Retry missed']);
       await assertNoJargon(page, 'paper result');
       const events = await page.evaluate(async () => { const m = await import('./app/store.js'); m.flush(); return JSON.parse(localStorage.getItem('adhy.progress.v1')).events; });
-      const paper = events.filter((e) => e.type === 'bank.paper');
+      const paper = events.filter((e) => e.type === 'activity.paper');
       assert.equal(paper.length, 1);
       assert.deepEqual([paper[0].mode, paper[0].correct, paper[0].total], ['test', 2, 3]);
       assert.equal(events.filter((e) => e.type === 'graded').length, 0, 'a paper does not touch lesson grading or review cards');
@@ -131,6 +131,52 @@ test('S-sections: practice a paper question by question, open a mock, and see "A
     await asked.getByTestId('asked-practice').click();
     await page.getByTestId('bank-runner').waitFor();
     assert.equal(await page.getByTestId('runner-count').innerText(), '1 of 2');
+    assertNoErrors(s.errors);
+  } finally { await s.close(); }
+});
+
+test('S-activities: activities render where they are anchored (after a lesson, a unit, a stage); a build task is ticked done', async () => {
+  const course = readJson(`courses/${SD}/course.json`);
+  const unit = course.placements[S.topics[0]].unit;
+  const stage = course.stages[0];
+  const build = { schema: 'adhy.section/1', id: `${SD}-build`, course: SD, kind: 'build-task', title: 'Build a tiny address book', blurb: 'A short task: use what you just learned on your own, then tick each check.', after: `topic:${S.topics[0]}`, origin: 'learner', created: '2026-11-19', status: 'ready', task: { brief_md: 'Write down three hosts and their addresses, then look one up.', steps: ['List three hosts', 'Look one up by hand'], done_when: ['You found the address', 'You can say which part is the network'], topics: [S.topics[0]], minutes: 15 } };
+  const list = [build, { ...S.cases, after: `unit:${unit}` }, { ...S.mocks, after: `stage:${stage.id}` }, S.bank];
+  const setup = async (context) => {
+    await context.route('**/courses/index.json', async (route) => { const r = await route.fetch(); const idx = await r.json(); await route.fulfill({ response: r, json: { ...idx, sections: { ...(idx.sections || {}), [SD]: list.map((x) => x.id) } } }); });
+    await context.route(`**/courses/${SD}/sections/*.json`, (route) => { const id = decodeURIComponent(route.request().url().split('/').pop().replace(/\.json$/, '')); const x = list.find((y) => y.id === id); return x ? route.fulfill({ json: x }) : route.fulfill({ status: 404, body: '' }); });
+  };
+  const s = await openScreen(app, 'light', `#/preview/${SD}`, { setup });
+  const { page } = s;
+  try {
+    await page.getByTestId('start-course').click();
+    await page.getByTestId('path').waitFor();
+    const rows = (u) => page.locator(`.unit-block[data-unit="${u}"] .topic-list > li`).evaluateAll((els) => els.map((e) => e.dataset.topic || e.dataset.section || e.dataset.testid));
+    const first = await rows(unit);
+    assert.equal(first[first.indexOf(S.topics[0]) + 1], build.id, 'the build task sits right after its lesson');
+    assert.deepEqual(first.slice(first.indexOf('unit-test-node')).slice(0, 2), ['unit-test-node', S.cases.id], 'the unit activity follows the unit test');
+    const last = [...stage.units].reverse()[0];
+    assert.ok((await rows(last)).includes(S.mocks.id), 'the stage activity follows the stage’s last unit');
+    assert.deepEqual(await page.getByTestId('course-section').evaluateAll((els) => els.map((e) => e.dataset.section)), [S.bank.id], 'only end-anchored activities are in the end block');
+    const node = page.locator(`[data-testid="activity-node"][data-section="${build.id}"]`);
+    assert.equal(await node.getAttribute('data-state'), 'todo');
+    assert.match(await node.innerText(), /about 15 min/);
+    await assertNoJargon(page, 'path with anchored activities');
+    await node.locator('a').click();
+    await page.getByTestId('activity-page').waitFor();
+    await page.getByTestId('build-task').waitFor();
+    const checks = page.getByTestId('done-check');
+    assert.equal(await checks.count(), 2);
+    await checks.nth(0).check();
+    assert.equal(await page.getByTestId('activity-done').count(), 0);
+    await checks.nth(1).check();
+    await page.getByTestId('activity-done').waitFor();
+    await assertNoJargon(page, 'build task');
+    const events = await page.evaluate(async () => { const m = await import('./app/store.js'); m.flush(); return JSON.parse(localStorage.getItem('adhy.progress.v1')).events; });
+    assert.deepEqual(events.filter((e) => e.type === 'activity.mark').map((e) => [e.activity, e.part, e.check, e.on]), [[build.id, 'task', 0, true], [build.id, 'task', 1, true]]);
+    assert.equal(events.filter((e) => e.type === 'graded' || e.type === 'study.encounter').length, 0, 'a build task never touches grading');
+    await page.evaluate((c) => { location.hash = `#/c/${c}`; }, SD);
+    await page.getByTestId('path').waitFor();
+    assert.equal(await page.locator(`[data-testid="activity-node"][data-section="${build.id}"]`).getAttribute('data-state'), 'done');
     assertNoErrors(s.errors);
   } finally { await s.close(); }
 });

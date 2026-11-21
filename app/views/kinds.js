@@ -1,4 +1,5 @@
 import { html, useEffect, useState, useRef, Icon, cx } from '../lib.js';
+import { Chip } from './kit.js';
 import { WIDGETS } from '../widgets.js';
 import { evalPredicate } from '../core/predicate.js';
 import { useStore } from '../store.js';
@@ -22,9 +23,9 @@ export function KindsPage() {
     <header class="page-head"><div class="kicker">Format axis · Appendix F.1</div><h1 class="display">Item kinds and renderers</h1>
       <p class="lede">${have} of ${picks.length} kinds have a stocked public item. Each card below is a real item from the atlas, drawn by one of the 8 renderers and graded by its kind's rule.</p></header>
     <ol class="kind-gallery">${picks.map(({ kind, item }) => html`<li class="kind-slot" data-kind-slot=${kind}>
-      <div class="kind-meta"><b>${KIND_LABEL[kind]}</b><span class="chip mono">${kind}</span><span class="chip">${profiles.kinds[kind].class} · ${profiles.kinds[kind].renderer}</span><span class="chip">graded by ${profiles.kinds[kind].match}</span>${item && html`<a class="small" href=${`#/c/${courseFor(content, item.topic)}/t/${item.topic}`}>${item.topic}</a>`}</div>
+      <div class="kind-meta"><b>${KIND_LABEL[kind]}</b><${Chip} class="mono">${kind}</${Chip}><${Chip}>${profiles.kinds[kind].class} · ${profiles.kinds[kind].renderer}</${Chip}><${Chip}>graded by ${profiles.kinds[kind].match}</${Chip}>${item && html`<a class="small" href=${`#/c/${courseFor(content, item.topic)}/t/${item.topic}`}>${item.topic}</a>`}</div>
       ${item ? html`<${ItemCard} item=${item} profiles=${profiles} />` : html`<p class="small muted">No stocked item of this kind yet.</p>`}</li>`)}
-      <li class="kind-slot" data-kind-slot="unregistered"><div class="kind-meta"><b>Unregistered kind</b><span class="chip mono">hologram</span><span class="chip warn">${registered('hologram', profiles) ? 'registered' : 'no renderer'}</span></div>
+      <li class="kind-slot" data-kind-slot="unregistered"><div class="kind-meta"><b>Unregistered kind</b><${Chip} class="mono">hologram</${Chip}><${Chip} class="warn">${registered('hologram', profiles) ? 'registered' : 'no renderer'}</${Chip}></div>
         <${ItemCard} item=${alien} profiles=${profiles} /><p class="small muted">Gate G0 (lint L23) rejects such an item before it is stocked; the renderer refuses it too.</p></li></ol>
     ${content.courses.visualSamples && html`<header class="page-head vis-head"><div class="kicker">Spec §5.3 · generic, data-driven</div><h2 class="display">Generic visuals</h2>
       <p class="small muted">The ten kinds generated lessons use. Each task is a predicate over the widget's state, false at the start and reachable by one deliberate input (G6). Demo only: no XP.</p></header>

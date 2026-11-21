@@ -1,12 +1,13 @@
 import { join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, mkdirSync, renameSync } from 'node:fs';
 import { at, readJson, writeJson, validator, loadCourseBundle } from './node.mjs';
 import { makeAgent } from './agent.mjs';
 import { atlasStub } from './architect.mjs';
-import { registerSections, sectionFile } from './sections.mjs';
+import { registerSections, unregisterSections, sectionFile } from './sections.mjs';
+import { queueRevision } from './referee.mjs';
 import { lint } from '../app/core/lint.js';
-import { digest, planChange, attachPapers, applyChange, previewOf, newFailures, weeksOf, reasonFor, PLAN_SCHEMA } from '../app/core/change.js';
+import { digest, planChange, attachPapers, applyChange, previewOf, newFailures, weeksOf, reasonFor, PLAN_SCHEMA, ACTIVITY_OPS } from '../app/core/change.js';
 import { importPapers, extractErrors, solveErrors } from './papers.mjs';
 import { lessonList } from './sections.mjs';
 
@@ -51,8 +52,8 @@ export function dryRun(bundle, change, day) {
     const fresh = newFailures(before, phaseS(after));
     if (!fresh.length) return { change: current, after, dropped };
     const targets = new Set(fresh.map((f) => f.target));
-    const bad = current.diff.changes.filter((c) => targets.has(c.topic) || targets.has(c.to?.unit) || targets.has(c.from?.unit) || targets.has(c.to?.after));
-    const remove = bad.length ? bad : current.diff.changes.filter((c) => c.op !== 'deadline').slice(-1);
+    const bad = current.diff.changes.filter((c) => !ACTIVITY_OPS.has(c.op)).filter((c) => targets.has(c.topic) || targets.has(c.to?.unit) || targets.has(c.from?.unit) || targets.has(c.to?.after));
+    const remove = bad.length ? bad : current.diff.changes.filter((c) => c.op !== 'deadline' && !ACTIVITY_OPS.has(c.op)).slice(-1);
     if (!remove.length) return { change: current, after, dropped, failures: fresh };
     dropped.push(...remove.map((c) => ({ ...c, reason: reasonFor(fresh.filter((f) => [c.topic, c.to?.unit, c.from?.unit, c.to?.after].includes(f.target))) })));
     const keep = current.diff.changes.filter((c) => !remove.includes(c));
@@ -88,7 +89,7 @@ export async function propose({ course: id, text, files = [], links = [], vendor
   const kcsOf = (t) => (bundle.topics[t]?.kcs || []).map((k) => k.id);
   const papers = attachments.length ? await importPapers({ attachments, lessons: lessonList(bundle), existing: (bundle.sections || []).find((s) => s.kind === 'question-bank') || null, agent, solver, today: day, log, kcsOf, ...(fetch ? { fetch } : {}) }) : null;
   if (papers) log(`papers: ${papers.sets.length} paper(s), ${papers.questions.length} question(s), ${papers.dropped.length} duplicate(s) dropped, ${papers.questions.filter((q) => !q.check.agree).length} answer(s) disputed`);
-  const input = { request: text, course: digest(bundle, { today: day }), attachments: (papers?.sets || []).map((s) => ({ title: s.title, kind: s.kind, questions: s.questions.length, from: s.source.publisher || 'their own file' })), sections: (bundle.sections || []).map((s) => ({ kind: s.kind, title: s.title })) };
+  const input = { request: text, course: digest(bundle, { today: day }), attachments: (papers?.sets || []).map((s) => ({ title: s.title, kind: s.kind, questions: s.questions.length, from: s.source.publisher || 'their own file' })) };
   log(`change ${n} · ${id} · plan on ${vendor}${model ? ` ${model}` : ''}${effort ? ` (effort ${effort})` : ''}`);
   const out = await agent.run({ id: `change-${id}-${n}`, skill: 'adhy-change', mode: 'plan', input, schema: PLAN_SCHEMA });
   const prefix = bundle.coursePass.course.unit_prefix;
@@ -138,15 +139,23 @@ export function applyRecorded({ course: id, n, log = () => {} }) {
   for (const t of stubs) writeJson(at('atlas', 'topics', t.id, 'topic.json'), t);
   for (const s of after.sections) writeJson(sectionFile(id, s.id), { ...s, change: n });
   if (after.sections.length) registerSections(id, after.sections.map((s) => s.id));
+  for (const sid of after.removeSections) {
+    const f = sectionFile(id, sid);
+    if (!existsSync(f)) continue;
+    mkdirSync(join(dir, 'sections', 'removed'), { recursive: true });
+    renameSync(f, join(dir, 'sections', 'removed', `${sid}@${n}.json`));
+  }
+  unregisterSections(id, after.removeSections);
+  const revising = after.revise.filter((r) => queueRevision(r.topic, id, [`The learner asked for this change: ${r.instruction}.`], { log }));
   const stages = new Set(record.topics.map((t) => t.stage));
   for (const ch of record.diff.changes) if (ch.op === 'retier') { const p = after.architect.find((x) => x.topics.some((t) => t.id === ch.topic)); if (p) stages.add(p.stage.id); }
   for (const p of after.architect) if (stages.has(p.stage.id)) writeJson(join(dir, 'architect', `${p.stage.id}.json`), p);
   for (const u of after.changedUnits) if (after.units[u]) writeJson(join(dir, 'units', `${u}.json`), after.units[u]);
   writeJson(join(dir, 'course.json'), after.course);
-  const done = { ...record, status: 'accepted', diff: { ...record.diff, status: 'accepted' }, applied: { at: new Date().toISOString(), version: after.course.version, writing: [...after.writing, ...after.writeSections] } };
+  const done = { ...record, status: 'accepted', diff: { ...record.diff, status: 'accepted' }, applied: { at: new Date().toISOString(), version: after.course.version, writing: [...after.writing, ...after.writeSections, ...revising.map((r) => r.topic)] } };
   writeJson(fileOf(id, n), done);
   log(`applied change ${n} · ${id} · course version ${after.course.version}`);
-  log(`writing: ${after.writing.join(',')}`);
+  log(`writing: ${[...after.writing, ...revising.map((r) => r.topic)].join(',')}`);
   log(`sections: ${after.writeSections.join(',')}`);
   return done;
 }

@@ -42,7 +42,7 @@ export async function answerAll(page, { wrongTopic } = {}) {
 
 const practiced = () => walkedProgress({ until: (E) => E.topics['emb-features']?.practicedDay != null });
 const COURSES = readJson('courses/index.json').courses;
-const META = /^\d+ topics · about \d+ weeks? at 1 h\/day$/;
+const META = /^\d+ lessons? · about \d+ h$/;
 const liveEvents = (page) => page.evaluate(async () => (await import('./app/store.js')).getState().events.length);
 
 async function exploreCards(page) {
@@ -60,7 +60,7 @@ for (const theme of THEMES) {
         await s.page.getByTestId('home-first').waitFor();
         assert.equal(await s.page.locator('h1').innerText(), 'What do you want to learn?');
         assert.equal(await s.page.locator('.mainnav').count(), 0, 'no nav bar');
-        assert.match((await s.page.getByTestId('streak-chip').innerText()).replace(/\s+/g, ' '), /🔥 0 · 0 XP/);
+        assert.match((await s.page.getByTestId('streak-chip').innerText()).replace(/\s+/g, ' '), /🔥 0 days · 0 XP/);
         assert.equal(await s.page.getByTestId('make-course').isDisabled(), true);
         assert.deepEqual(await s.page.locator('.examples .course-chip').evaluateAll((els) => els.map((e) => e.dataset.course)), COURSES, 'a chip per course that exists');
         await s.page.locator('.examples .idea-chip', { hasText: 'SQL' }).click();
@@ -140,8 +140,10 @@ for (const theme of THEMES) {
         await card.click();
         await page.locator('[data-testid="preview"][data-course="system-design"]').waitFor();
         await page.getByTestId('start-course').waitFor();
+        const hours = /about (\d+) h$/.exec(meta)[1];
+        assert.equal(/^(\d+) h$/.exec(await page.getByTestId('estimate-hours').innerText())[1], hours, 'the card and the preview give the same hours');
         await page.getByRole('button', { name: '1 h', exact: true }).click();
-        assert.equal(/about (\d+) weeks?/.exec(meta)[1], /^About (\d+) weeks?/.exec(await page.getByTestId('estimate').innerText())[1], 'the card and the preview agree at 1 h a day');
+        assert.equal(/^(\d+) h$/.exec(await page.getByTestId('estimate-hours').innerText())[1], hours, 'the time per day changes the weeks, not the hours');
         await page.getByTestId('start-course').click();
         await page.getByTestId('path').waitFor();
         await page.goto(`${app.base}/index.html#/`);
@@ -164,7 +166,7 @@ for (const theme of THEMES) {
         await page.getByTestId('sample-lesson-page').waitFor();
         assert.equal(await page.locator('h1').innerText(), first);
         await page.getByTestId('sample-note').waitFor();
-        assert.equal(await page.getByRole('button', { name: 'Raise a doubt' }).count(), 0);
+        assert.equal(await page.getByRole('button', { name: 'Ask a question' }).count(), 0);
         assert.equal(await page.getByTestId('lesson-practice').count(), 0, 'no practice from a sample');
         const q = page.locator('.ls.check .q').first();
         await q.locator('.opt-btn').first().click();
@@ -196,6 +198,7 @@ for (const theme of THEMES) {
         assert.equal(await s.page.locator('.topic-node.current').count(), 1);
         assert.ok(await s.page.getByTestId('unit-test-node').count() >= 1);
         assert.equal(await s.page.getByTestId('continue').count(), 1, 'one Continue');
+        await s.page.getByTestId('course-tools').click();
         await s.page.getByTestId('practice-anything').click();
         await s.page.locator('.pick-topics a').first().waitFor();
         await s.page.keyboard.press('Escape');
@@ -235,13 +238,13 @@ for (const theme of THEMES) {
       } finally { await s.close(); }
     });
 
-    test('unit test: no hints, Flag question replaces Raise a doubt, Next → Submit test; result: score, one takeaway, Retry missed, then Next plans the fix-up', async () => {
+    test('unit test: no hints, Flag question replaces Ask Diya, Next → Submit test; result: score, one takeaway, Retry missed, then Next plans the fix-up', async () => {
       const { progress } = walkedProgress({ until: (E, d, m) => unitReady(m, E, 'emb-u1-meaning') != null, offset: (d, m, E) => nextStudyDay(unitReady(m, E, 'emb-u1-meaning'), m.budget.study) });
       const s = await openWith(app, theme, `#/test/start/${encodeURIComponent('unit:emb-u1-meaning')}`, progress);
       const { page } = s;
       try {
         await page.getByTestId('test-runner').waitFor();
-        assert.equal(await page.getByRole('button', { name: 'Raise a doubt' }).count(), 0);
+        assert.equal(await page.getByRole('button', { name: 'Ask a question' }).count(), 0);
         assert.equal(await page.getByRole('button', { name: /Hint/ }).count(), 0, 'no hints in a test');
         await page.getByTestId('flag-fab').click();
         await page.getByTestId('flag-form').locator('.chip').first().click();
@@ -294,7 +297,7 @@ for (const theme of THEMES) {
       try {
         await s.page.getByTestId('lesson').waitFor();
         assert.equal(await s.page.locator('.topbar [data-testid="tutor-chip"]').count(), 0);
-        await s.page.getByRole('button', { name: 'Raise a doubt' }).click();
+        await s.page.getByRole('button', { name: 'Ask a question' }).click();
         await s.page.locator('aside.tutor [data-testid="tutor-chip"]').waitFor();
         await assertNoJargon(s.page, 'Doubt window');
         assertNoErrors(s.errors);

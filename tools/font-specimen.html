@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Font specimen</title>
+<!-- A dev-only comparison sheet for the design-system pass: three heading/body pairings, both themes. Fonts load from
+     the pinned fontsource CDN here (the app itself self-hosts the chosen pair in app/fonts/). -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/bricolage-grotesque@5.3.0/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.3.0/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/figtree@5.3.0/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/onest@5.3.1/index.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/jetbrains-mono@5.3.0/index.css" />
+<style>
+  :root { --mono: 'JetBrains Mono Variable', ui-monospace, monospace; --display: 'Bricolage Grotesque Variable', sans-serif; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #888; }
+  .theme { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; }
+  .dark { --bg: #0E1220; --card: #1C2236; --line: #2A3150; --text: #EEF0F6; --text-2: #B8BED0; --text-3: #8D95AE; --accent: #FFB547; --acc-text: #FFB547; --done: #4FD1A1; --code: #0B0F1A; }
+  .light { --bg: #F6F3EC; --card: #FFFFFF; --line: #E4DED2; --text: #161A2B; --text-2: #3C4258; --text-3: #5E6479; --accent: #F5A524; --acc-text: #9A5800; --done: #11785A; --code: #0B0F1A; }
+  .col { background: var(--bg); color: var(--text); padding: 28px 30px 32px; border-right: 1px solid var(--line); }
+  .label { font: 600 11px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--acc-text); margin-bottom: 14px; }
+  h1 { font: 750 32px/1.15 var(--display); letter-spacing: -.02em; margin: 0 0 6px; }
+  h2 { font: 700 22px/1.25 var(--display); letter-spacing: -.01em; margin: 22px 0 8px; }
+  .prose { font-size: 17px; line-height: 28px; max-width: 68ch; color: var(--text); margin: 0 0 12px; }
+  .meta { font-size: 13px; color: var(--text-3); }
+  .ui { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+  .btn { font: 700 14px/1 var(--b); padding: 11px 16px; border-radius: 10px; background: var(--accent); color: #1A1206; box-shadow: inset 0 -2px 0 #C98510; }
+  .btn.s { background: var(--card); color: var(--text); border: 1px solid var(--line); box-shadow: none; font-weight: 600; }
+  .tag { font: 600 11px/1.5 var(--mono); letter-spacing: .08em; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--text-2); }
+  .chip { font-size: 13px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--text-2); }
+  .nums { display: grid; grid-template-columns: repeat(4, auto); gap: 4px 18px; justify-content: start; font-variant-numeric: tabular-nums; margin: 10px 0 14px; }
+  .nums b { font: 800 30px/1 var(--display); letter-spacing: -.02em; }
+  .nums span { font-size: 12px; color: var(--text-3); }
+  .tab { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--text-2); }
+  pre { font: 13.5px/1.6 var(--mono); background: var(--code); color: #E6E8EF; padding: 12px 14px; border-radius: 10px; margin: 12px 0 0; overflow: hidden; }
+  .k { color: #C3A6FF; } .s { color: #9BE3B5; } .n { color: #FFC67A; } .c { color: #8A93AE; font-style: italic; } .f { color: #8FB4FF; }
+  .p1 { --b: 'Inter Variable', sans-serif; font-family: var(--b); font-feature-settings: 'cv11', 'ss01'; }
+  .p2 { --b: 'Figtree Variable', sans-serif; font-family: var(--b); }
+  .p3 { --b: 'Onest Variable', sans-serif; font-family: var(--b); }
+</style>
+</head>
+<body>
+<script>
+  const P = [['p1', 'A · Bricolage Grotesque + Inter (today)'], ['p2', 'B · Bricolage Grotesque + Figtree'], ['p3', 'C · Bricolage Grotesque + Onest']];
+  const col = (cls, name) => `<section class="col ${cls}">
+    <div class="label">${name}</div>
+    <div class="meta">Lesson 3 of 6 · Meaning as vectors · 12 min</div>
+    <h1>How a cache decides what to forget</h1>
+    <p class="prose">A cache keeps a small copy of data you asked for recently, so the next request is fast. When it fills up, it has to drop something. The simplest rule is to drop whatever was used least recently: if you have not needed it for a while, you probably will not need it soon.</p>
+    <p class="prose">Try it with five slots and the requests 1, 2, 3, 1, 4, 5, 6. Which item leaves first, and why is it not item 1?</p>
+    <h2>Check your understanding</h2>
+    <div class="ui"><span class="btn">Next: Practice ›</span><span class="btn s">Ask Diya</span><span class="tag">LESSON</span><span class="tag">TRY IT · CODE</span><span class="chip">Ready to start</span></div>
+    <div class="nums"><b>1,240</b><b>12:05</b><b>5/7</b><b>86%</b><span>XP earned</span><span>time left</span><span>right</span><span>score</span></div>
+    <div class="tab">Ilji 0123456789 · Rate limit 1,000 req/s · 3.14 ms · O(n log n)</div>
+    <pre><span class="c"># least recently used</span>
+<span class="k">def</span> <span class="f">evict</span>(cache, limit=<span class="n">5</span>):
+    <span class="k">while</span> len(cache) &gt; limit:
+        cache.popitem(last=<span class="k">False</span>)  <span class="c"># oldest</span>
+    <span class="k">return</span> <span class="s">"ok"</span>   <span class="c"># 0O 1lI {} [] =&gt; !=</span></pre>
+  </section>`;
+  document.body.innerHTML = ['dark', 'light'].map((t) => `<div class="theme ${t}">${P.map(([c, n]) => col(c, n)).join('')}</div>`).join('');
+</script>
+</body>
+</html>

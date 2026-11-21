@@ -1,0 +1,252 @@
+// The living style guide (dev only: #/dev/kit with ?dev=1). Every design token (colours with their contrast ratios,
+// the type scale, space, radius, elevation, motion, layers) and every kit component in each variant and state, in
+// either theme. It is the reference for building screens: if a screen needs something that is not here, add it here
+// first (app/css/tokens.css, app/css/components.css, app/views/kit.js).
+import { html, useState, useEffect, useRef, cx, Icon } from '../lib.js';
+import { Button, IconButton, Tag, Chip, Card, Field, Input, Textarea, Select, Segmented, Tabs, NavTabs, Progress, Segments, StateNode, STATE_WORDS, Meter, Toast, Tooltip, Modal, Drawer, Sheet, Menu, Switch, RadioCards, Popover, Skeleton, SkeletonText, Loading, EmptyState, useEnter, enterStyle } from './kit.js';
+import { Tick } from './ui.js';
+import { Ring, Diff, Health } from './ui.js';
+import { Diya } from './diya.js';
+
+const SWATCHES = [
+  ['Surfaces', ['--bg-0', '--bg-1', '--bg-2', '--bg-3', '--line', '--line-2', '--line-strong']],
+  ['Text', ['--text', '--text-2', '--text-3', '--link', '--accent-text']],
+  ['Lamp (your move)', ['--accent', '--accent-hover', '--accent-edge', '--on-accent', '--focus']],
+  ['States', ['--st-new', '--st-current', '--st-done', '--st-review', '--st-skipped']],
+  ['Feedback', ['--success', '--warning', '--danger']],
+  ['Course tints', ['--tint-0', '--tint-1', '--tint-2', '--tint-3', '--tint-4', '--tint-5']],
+  ['Editor (dark in both themes)', ['--code-bg', '--code-panel', '--code-line', '--code-ink', '--code-comment', '--code-keyword', '--code-string', '--code-number', '--code-fn']],
+];
+// Text / UI pairs that must pass WCAG AA: 4.5 for text, 3 for large text and UI parts.
+const PAIRS = [
+  ['--text', '--bg-0', 4.5], ['--text', '--bg-2', 4.5], ['--text-2', '--bg-0', 4.5], ['--text-2', '--bg-2', 4.5], ['--text-3', '--bg-0', 4.5], ['--text-3', '--bg-2', 4.5], ['--text-3', '--bg-3', 4.5],
+  ['--link', '--bg-0', 4.5], ['--link', '--bg-2', 4.5], ['--accent-text', '--bg-0', 4.5], ['--accent-text', '--bg-2', 4.5], ['--on-accent', '--accent', 4.5],
+  ['--st-done', '--bg-2', 3], ['--st-review', '--bg-2', 3], ['--st-new', '--bg-2', 3], ['--warning', '--bg-2', 4.5], ['--danger', '--bg-2', 4.5], ['--success', '--bg-2', 4.5],
+  ['--line-strong', '--bg-2', 3], ['--line-strong', '--bg-1', 3], ['--line-strong', '--bg-0', 3], ['--focus', '--bg-0', 3], ['--code-ink', '--code-bg', 4.5], ['--code-comment', '--code-bg', 4.5], ['--code-comment', '--code-panel', 4.5],
+];
+const TYPE = [['--fs-display', 'Scores'], ['--fs-5xl', 'Hero'], ['--fs-4xl', 'Lesson title'], ['--fs-3xl', 'Page title'], ['--fs-2xl', 'Section'], ['--fs-xl', 'Sub-section'], ['--fs-lg', 'Lesson prose · card title'], ['--fs-base', 'Body'], ['--fs-md', 'UI · buttons'], ['--fs-sm', 'Meta'], ['--fs-xs', 'Fine print'], ['--fs-2xs', 'Tags · caps']];
+const SPACE = ['0_5', '1', '1_5', '2', '2_5', '3', '4', '5', '6', '8', '10', '12', '16', '20', '24'];
+const RADII = ['--r-2xs', '--r-xs', '--r-sm', '--r-md', '--r-lg', '--r-pill'];
+const SHADOWS = [['--e1', 'cards'], ['--e2', 'popovers, drawers'], ['--e3', 'modals'], ['--e-up', 'the step bar'], ['--glow-current', 'the current step'], ['--glow-node', 'the current map node'], ['--halo-accent', 'a selected mark'], ['--ring-accent', 'a picked chip']];
+const DURS = [['--dur-1', 'hover, press'], ['--dur-2', 'drawers, menus, page changes'], ['--dur-3', '“step done”, a fill'], ['--dur-4', 'counting up'], ['--dur-stagger', 'between list items (8 at most)']];
+const EASES = [['--ease-standard', 'most movement'], ['--ease-emphasized', 'entering overlays'], ['--ease-emphasized-exit', 'overlays leaving'], ['--ease-out', 'one-shot reveals'], ['--ease-in', 'leaving'], ['--ease-spring', 'a gentle overshoot']];
+const LAYERS = ['--z-below', '--z-base', '--z-raised', '--z-sticky', '--z-topbar', '--z-popover', '--z-stepbar', '--z-fab', '--z-drawer', '--z-modal', '--z-moment', '--z-toast', '--z-tooltip'];
+
+// colour maths for the contrast table (sRGB relative luminance, WCAG 2)
+function rgbOf(token) {
+  const probe = document.createElement('i');
+  probe.style.color = `var(${token})`;
+  document.body.appendChild(probe);
+  const c = getComputedStyle(probe).color;
+  probe.remove();
+  const m = c.match(/[\d.]+/g) || ['0', '0', '0'];
+  return m.slice(0, 3).map(Number);
+}
+const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+const ratio = (a, b) => { const [x, y] = [lum(rgbOf(a)), lum(rgbOf(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const cssVal = (t) => getComputedStyle(document.documentElement).getPropertyValue(t).trim();
+
+function Section({ id, title, children, note }) {
+  return html`<section class="sg-sec" id=${`sg-${id}`}><h2 class="sg-h">${title}</h2>${note && html`<p class="small muted sg-note">${note}</p>`}${children}</section>`;
+}
+const Row = ({ label, children }) => html`<div class="sg-row"><span class="sg-label">${label}</span><div class="sg-items">${children}</div></div>`;
+
+function Tokens({ theme }) {
+  const [, force] = useState(0);
+  useEffect(() => { const t = setTimeout(() => force((n) => n + 1), 30); return () => clearTimeout(t); }, [theme]);
+  return html`
+    <${Section} id="colour" title="Colour" note="Lamplight. Marigold means “you are here / your move” and nothing else. States never rely on colour alone: each has a shape and words.">
+      ${SWATCHES.map(([group, list]) => html`<h3 class="sg-sub">${group}</h3><div class="sg-swatches">${list.map((t) => html`<div class="sg-swatch"><span class="sg-chip" style=${`background:var(${t})`}></span><code>${t}</code><span class="small muted">${cssVal(t)}</span></div>`)}</div>`)}
+      <h3 class="sg-sub">Contrast (WCAG AA)</h3>
+      <table class="sg-table"><thead><tr><th>Text / part</th><th>On</th><th>Sample</th><th>Ratio</th><th>Needs</th></tr></thead><tbody>
+        ${PAIRS.map(([fg, bg, need]) => { const r = ratio(fg, bg); return html`<tr><td><code>${fg}</code></td><td><code>${bg}</code></td><td><span class="sg-sample" style=${`color:var(${fg});background:var(${bg})`}>Aa 123</span></td><td class="tnum"><b class=${r >= need ? 'ok-text' : 'bad-text'}>${r.toFixed(2)}</b></td><td class="tnum">${need}${r >= need ? ' ✓' : ' ✗'}</td></tr>`; })}
+      </tbody></table>
+    </${Section}>
+    <${Section} id="type" title="Type" note="Headings: Bricolage Grotesque. Body and UI: Figtree. Code, tags and counters: JetBrains Mono. Self-hosted, with metric-matched fallbacks. Numbers that change or line up use tabular figures (.tnum).">
+      <div class="sg-type">${TYPE.map(([t, use]) => html`<div class="sg-type-row"><code>${t}</code><span class="small muted">${use} · ${cssVal(t)}</span><span class=${cx('sg-type-sample', /4xl|5xl|3xl|2xl|display/.test(t) && 'display')} style=${`font-size:var(${t});line-height:var(${t.replace('fs', 'lh')})`}>${/2xs/.test(t) ? 'LESSON · TRY IT · CODE' : 'How a cache decides what to forget'}</span></div>`)}</div>
+      <div class="sg-fonts">
+        <div><span class="kicker">Display</span><p class="display sg-big">Aa Bb 0123</p></div>
+        <div><span class="kicker">Body</span><p class="sg-big" style="font-family:var(--sans)">Aa Bb 0123</p></div>
+        <div><span class="kicker">Mono</span><p class="sg-big" style="font-family:var(--mono)">Aa {} =&gt; 0O 1lI</p></div>
+        <div><span class="kicker">Tabular numbers</span><p class="sg-big tnum">1,240 · 12:05 · 86%</p></div>
+      </div>
+    </${Section}>
+    <${Section} id="space" title="Space" note="A 4 px base, half steps below 12. Page gutter: 16 on a phone, 32 on a desktop.">
+      <div class="sg-space">${SPACE.map((s) => html`<div class="sg-space-row"><code>--sp-${s}</code><span class="sg-bar" style=${`width:var(--sp-${s})`}></span><span class="small muted">${cssVal(`--sp-${s}`)}</span></div>`)}</div>
+    </${Section}>
+    <${Section} id="radius" title="Radius" note="6 tags · 10 buttons and inputs · 14 cards · 20 drawers and sheets · pills for chips and state nodes.">
+      <div class="sg-swatches">${RADII.map((r) => html`<div class="sg-swatch"><span class="sg-radius" style=${`border-radius:var(${r})`}></span><code>${r}</code><span class="small muted">${cssVal(r)}</span></div>`)}</div>
+    </${Section}>
+    <${Section} id="elevation" title="Elevation and effects" note="Dark: layer colour plus a 1 px top highlight. Light: two soft shadows. Glow is for the current step only.">
+      <div class="sg-elev">${SHADOWS.map(([s, use]) => html`<div class="sg-elev-box" style=${`box-shadow:var(${s})`}><code>${s}</code><span class="small muted">${use}</span></div>`)}</div>
+    </${Section}>
+    <${Section} id="motion" title="Motion" note="Off under reduced motion and in plain mode. Press a row to play it.">
+      <${MotionDemos} />
+    </${Section}>
+    <${Section} id="layers" title="Layers (z-index)">
+      <ol class="sg-layers">${LAYERS.map((z) => html`<li><code>${z}</code><span class="small muted tnum">${cssVal(z)}</span></li>`)}</ol>
+    </${Section}>`;
+}
+
+function MotionDemos() {
+  const [run, setRun] = useState(null);
+  const play = (k) => { setRun(null); requestAnimationFrame(() => setRun(k)); };
+  return html`<div class="sg-motion">
+    ${DURS.map(([d, use]) => html`<button type="button" class="sg-motion-row" onClick=${() => play(d)}><code>${d}</code><span class="small muted">${use} · ${cssVal(d)}</span><span class="sg-track"><i class=${cx('sg-dot', run === d && 'go')} style=${`transition-duration:var(${d})`}></i></span></button>`)}
+    ${EASES.map(([e, use]) => html`<button type="button" class="sg-motion-row" onClick=${() => play(e)}><code>${e}</code><span class="small muted">${use}</span><span class="sg-track"><i class=${cx('sg-dot', run === e && 'go')} style=${`transition-timing-function:var(${e});transition-duration:var(--dur-4)`}></i></span></button>`)}
+    <div class="sg-row"><span class="sg-label">Step done</span><div class="sg-items"><${StepDone} /></div></div>
+    <div class="sg-row"><span class="sg-label">List enter</span><div class="sg-items"><${EnterDemo} /></div></div>
+    <div class="sg-row"><span class="sg-label">Answer</span><div class="sg-items"><${AnswerDemo} /></div></div>
+    <div class="sg-row"><span class="sg-label">Progress fill</span><div class="sg-items"><${FillDemo} /></div></div>
+    <p class="small muted sg-note">Page changes cross-fade with a 6 px rise in 200 ms (View Transitions, app/motion.js); a course or lesson title on both pages morphs into place. Never inside a test, check or practice run, and never under reduced motion or in plain mode.</p>
+  </div>`;
+}
+
+function EnterDemo() {
+  const [k, setK] = useState(0);
+  return html`<${EnterList} key=${k} /><${Button} size="sm" variant="ghost" icon="undo" onClick=${() => setK(k + 1)}>Replay</${Button}>`;
+}
+function EnterList() {
+  const on = useEnter();
+  return html`<span class=${cx('sg-enter', on && 'enter-on')}>${[0, 1, 2, 3, 4, 5].map((i) => html`<span class="sg-enter-i enter-item" style=${enterStyle(i)}></span>`)}</span>`;
+}
+function AnswerDemo() {
+  const [k, setK] = useState(0);
+  return html`<span key=${k} class="sg-answer"><span class="q is-fresh is-right"><span class="opt right"><span class="opt-mark"><${Tick} /></span></span></span>
+    <span class="q is-fresh is-wrong"><span class="verdict bad"><b>Not yet</b></span></span></span><${Button} size="sm" variant="ghost" icon="undo" onClick=${() => setK(k + 1)}>Replay</${Button}>`;
+}
+function FillDemo() {
+  const [n, setN] = useState(2);
+  return html`<${Segments} total=${6} done=${n} now=${n} label=${`Step ${n + 1} of 6`} class="sg-segs" /><${Button} size="sm" onClick=${() => setN((n + 1) % 7)}>Next step</${Button}>`;
+}
+
+function StepDone() {
+  const [k, setK] = useState(0);
+  return html`<span key=${k}><${StateNode} state="done" size=${22} fresh /></span><${Button} size="sm" variant="ghost" icon="undo" onClick=${() => setK(k + 1)}>Replay</${Button}>`;
+}
+
+function Components() {
+  const [seg, setSeg] = useState('map');
+  const [tab, setTab] = useState('ask');
+  const [chip, setChip] = useState(true);
+  const [ov, setOv] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [toast, setToast] = useState(false);
+  const [sel, setSel] = useState('');
+  const [sw, setSw] = useState(true);
+  const [prov, setProv] = useState('claude');
+  const [effort, setEffort] = useState('medium');
+  const [pop, setPop] = useState(null);
+  const [bar, setBar] = useState(null);
+  const popRef = useRef();
+  const barRef = useRef();
+  useEffect(() => { if (!toast) return undefined; const t = setTimeout(() => setToast(false), 2600); return () => clearTimeout(t); }, [toast]);
+  const variants = [['primary', 'Next: Practice'], ['secondary', 'Ask Diya'], ['ghost', 'Previous'], ['danger', 'Remove'], ['run', 'Run checks']];
+  return html`
+    <${Section} id="button" title="Button" note="One marigold primary per screen. Disabled is low-contrast text on the card colour, never a faded accent. The primary's 2 px bottom edge flattens on press.">
+      ${variants.map(([v, l]) => html`<${Row} label=${v}>
+        <${Button} variant=${v}>${l}</${Button}>
+        <${Button} variant=${v} class="sg-hover">Hover</${Button}>
+        <${Button} variant=${v} class="sg-press">Pressed</${Button}>
+        <${Button} variant=${v} class="sg-focus">Focus</${Button}>
+        <${Button} variant=${v} disabled>Disabled</${Button}>
+        <${Button} variant=${v} loading>Loading</${Button}>
+      </${Row}>`)}
+      <${Row} label="sizes"><${Button} variant="primary" size="sm">Small</${Button}><${Button} variant="primary">Medium</${Button}><${Button} variant="primary" size="lg">Large</${Button}><${Button} icon="play" variant="run" size="sm">With icon</${Button}><${Button} iconRight="chev">Icon right</${Button}></${Row}>
+      <${Row} label="quiet · link"><${Button} variant="quiet">See every lesson</${Button}><${Button} variant="link" icon="arrow">Open the lesson</${Button}><${Button} variant="quiet" disabled>Disabled</${Button}></${Row}>
+      <${Row} label="icon"><${IconButton} icon="close" label="Close" /><${IconButton} icon="more" label="More" class="sg-hover" /><${IconButton} icon="gear" label="Settings" disabled /><${Button} variant="primary" class="icon" icon="send" aria-label="Send" /></${Row}>
+      <${Row} label="try it"><${Button} variant="primary" loading=${loading} onClick=${() => { setLoading(true); setTimeout(() => setLoading(false), 1500); }}>Save</${Button}><${Button} href="#/dev/kit">A link that looks like a button</${Button}></${Row}>
+    </${Section}>
+    <${Section} id="tag" title="Tag (type tag)" note="What a step is, in mono caps.">
+      <${Row} label="tones"><${Tag}>Lesson</${Tag}><${Tag}>Practice</${Tag}><${Tag} tone="task">Try it · code</${Tag}><${Tag} tone="test">Unit test</${Tag}><${Tag} tone="recall">Recall</${Tag}><${Tag} tone="done">Done</${Tag}><${Tag} tone="current">Lesson</${Tag}></${Row}>
+      <${Row} label="small pills"><span class="xp-chip">+20 XP</span><span class="done-pill"><${Icon} name="check" size=${12} />Passed</span><span class="status-dot"></span><span class="status-dot resolved"></span></${Row}>
+    </${Section}>
+    <${Section} id="chip" title="Chip" note="A choice, a filter or a suggestion. Pills only for chips and state nodes.">
+      <${Row} label="states"><${Chip}>Static</${Chip}><${Chip} onClick=${() => {}}>Interactive</${Chip}><${Chip} onClick=${() => {}} class="sg-hover">Hover</${Chip}><${Chip} on=${chip} onClick=${() => setChip(!chip)}>Toggle me</${Chip}><${Chip} onClick=${() => {}} disabled>Disabled</${Chip}><${Chip} href="#/dev/kit" icon="book">A link</${Chip}></${Row}>
+      <${Row} label="tones"><${Chip} tone="warn">Offline</${Chip}><${Chip} tone="review">Not yet</${Chip}><${Chip} tone="ok">Remembered</${Chip}><${Chip} class="archetype">Make a new one</${Chip}></${Row}>
+    </${Section}>
+    <${Section} id="card" title="Card / Panel">
+      <div class="sg-grid">
+        <${Card}><h3>Raised</h3><p class="small muted">The default: a card on the page.</p></${Card}>
+        <${Card} variant="flat"><h3>Flat</h3><p class="small muted">Inside another surface.</p></${Card}>
+        <${Card} variant="inset"><h3>Inset</h3><p class="small muted">A well: notes, hints, output.</p></${Card}>
+        <${Card} href="#/dev/kit"><h3>Interactive</h3><p class="small muted">Lifts on hover, presses on click.</p></${Card}>
+      </div>
+    </${Section}>
+    <${Section} id="field" title="Field">
+      <div class="sg-grid">
+        <${Field} label="Your answer" hint="Numbers only">${(p) => html`<${Input} placeholder="e.g. 0.8" inputmode="decimal" ...${p} />`}</${Field}>
+        <${Field} label="With an error" error="That is not a number">${(p) => html`<${Input} value="eight" ...${p} />`}</${Field}>
+        <${Field} label="Disabled">${(p) => html`<${Input} value="Locked after checking" disabled ...${p} />`}</${Field}>
+        <${Field} label="Pick one">${(p) => html`<${Select} options=${[['a', 'Claude'], ['b', 'Codex']]} ...${p} />`}</${Field}>
+        <${Field} label="In your own words" class="sg-wide">${(p) => html`<${Textarea} rows="3" placeholder="What is confusing you?" ...${p} />`}</${Field}>
+        <label class="slider wide">Daily time <input type="range" min="10" max="120" value="45" /></label>
+      </div>
+      <${Row} label="select"><${Select} aria-label="Model" value=${sel} onChange=${(e) => setSel(e.target.value)} options=${[['', 'Default · Opus'], ['sonnet', 'Sonnet'], ['haiku', 'Haiku']]} /><${Select} aria-label="Disabled select" disabled options=${[['a', 'Disabled']]} /></${Row}>
+    </${Section}>
+    <${Section} id="switch" title="Switch · RadioCard" note="A switch is an on/off setting that takes effect at once (Space toggles it). RadioCards are a few rich choices: arrow keys move and pick, Tab enters on the checked one.">
+      <${Row} label="switch"><${Switch} checked=${sw} onChange=${setSw} label="Plain mode" /><${Switch} checked=${false} disabled label="Disabled" /></${Row}>
+      <${Row} label="radio card"><${RadioCards} label="Tutor provider" value=${prov} onChange=${setProv} options=${[{ value: 'claude', title: 'Claude', sub: 'you@example.com · Claude Code' }, { value: 'codex', title: 'ChatGPT', sub: 'you@example.com · Codex' }, { value: 'off', title: 'Not connected', sub: 'Start the app to connect', disabled: true }]} /></${Row}>
+    </${Section}>
+    <${Section} id="segmented" title="Segmented control · Tabs">
+      <${Row} label="segmented"><${Segmented} label="Show the course as" size="lg" value=${seg} onChange=${setSeg} options=${[['map', 'Map', 'map'], ['outline', 'Outline', 'list']]} /><${Segmented} label="Confidence" value=${seg === 'map' ? 'sure' : 'guess'} onChange=${() => {}} options=${[['sure', 'Sure'], ['think', 'Think so'], ['guess', 'Guessing']]} /></${Row}>
+      <${Row} label="segmented · radio"><${Segmented} radio label="Effort" value=${effort} onChange=${setEffort} options=${[['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]} /></${Row}>
+      <${Row} label="tabs"><${Tabs} label="Doubt window" value=${tab} onChange=${setTab} tabs=${[['ask', 'Ask'], ['history', 'History', null, 3], ['notes', 'Notes']]} /></${Row}>
+      <${Row} label="nav tabs"><${NavTabs} label="You" value="progress" tabs=${[['courses', 'My courses', '#/dev/kit'], ['progress', 'Progress', '#/dev/kit'], ['settings', 'Settings', '#/dev/kit']]} /></${Row}>
+    </${Section}>
+    <${Section} id="menu" title="Menu · Popover" note="A menu: the button opens a list; Up / Down / Home / End move, Escape closes and returns focus, Tab or a click outside closes. A popover is pinned to a point: the selection toolbar and a glossary definition.">
+      <${Row} label="menu"><${Menu} label="Course tools" testid="sg-menu" items=${[{ label: 'Practice anything', hint: 'Any topic you have read', icon: 'target', onSelect: () => {} }, { label: 'Problem list', hint: 'Problems you saved', icon: 'list', href: '#/dev/kit' }, { label: 'Change this course', hint: 'Skip parts, add a deadline', icon: 'pen', onSelect: () => {} }]}
+        button=${{ class: 'btn sm', children: html`<${Icon} name="more" size=${16} /> Course tools` }} /></${Row}>
+      <${Row} label="popover"><span ref=${popRef}><${Button} size="sm" aria-expanded=${pop ? 'true' : 'false'} onClick=${() => setPop(pop ? null : popRef.current.getBoundingClientRect())}>Show a definition</${Button}></span>
+        <${Button} size="sm" ref=${barRef} onClick=${(e) => setBar(bar ? null : e.currentTarget.getBoundingClientRect())}>Show the selection toolbar</${Button}></${Row}>
+      ${pop && html`<${Popover} class="term-pop" label="Embedding" anchor=${pop} returnTo=${popRef.current?.querySelector('button')} onClose=${() => setPop(null)}><b>Embedding</b><span>A list of numbers that stands for a piece of text, so close meanings sit close together.</span><div class="term-foot">glossary · Esc or a click outside closes it</div></${Popover}>`}
+      ${bar && html`<${Popover} tone="toolbar" role="toolbar" label="Selected text" placement="above" anchor=${bar} onClose=${() => setBar(null)}><button type="button" class="pop-act" onClick=${() => setBar(null)}><${Icon} name="doubt" size=${14} /> Ask tutor</button><button type="button" class="pop-act" onClick=${() => setBar(null)}><${Icon} name="note" size=${14} /> Note</button></${Popover}>`}
+    </${Section}>
+    <${Section} id="progress" title="Progress · Meter">
+      <${Row} label="bar"><${Progress} value=${0.35} label="Course progress" /><span class="small muted tnum">6 of 16 topics</span></${Row}>
+      <${Row} label="segmented"><${Segments} total=${7} done=${3} now=${3} label="Question 4 of 7" /></${Row}>
+      <${Row} label="meter"><${Meter} legend results=${['right', 'right', 'miss', 'right', 'right', 'miss', 'right']} /></${Row}>
+      <${Row} label="ring · health · difficulty"><${Ring} frac=${0.62} size=${48} stroke=${5}><b>7</b></${Ring}><${Health} r=${0.95} /><${Health} r=${0.85} /><${Health} r=${0.6} /><${Diff} n=${3} /></${Row}>
+    </${Section}>
+    <${Section} id="state" title="StateNode" note="Five shapes, each with words: new = hollow ring, current = marigold dot with a glow, done = jade check, review = violet half ring, skipped = dashed ring (and waiting = dotted).">
+      <${Row} label="shapes">${['new', 'current', 'done', 'review', 'skipped', 'waiting'].map((s) => html`<span class="sg-state"><${StateNode} state=${s} size=${18} /><span class="small">${STATE_WORDS[s]}</span></span>`)}</${Row}>
+      <${Row} label="Diya">${['idle', 'thinking', 'pleased', 'off'].map((s) => html`<span class="sg-state"><${Diya} size=${32} state=${s} /><span class="small">${s}</span></span>`)}</${Row}>
+    </${Section}>
+    <${Section} id="feedback" title="Toast · Tooltip">
+      <${Row} label="toast"><${Toast} tone="xp" title="+20 XP">Practice done</${Toast}><${Toast} tone="warn" title="Offline">Saved on this device</${Toast}><${Button} size="sm" onClick=${() => setToast(true)}>Show a toast</${Button}></${Row}>
+      <${Row} label="tooltip"><${Tooltip} text="Zoom in"><${IconButton} icon="plus" label="Zoom in" /></${Tooltip}><${Tooltip} text="Fit the level you are in" below><${Button} size="sm" icon="fit">Fit</${Button}></${Tooltip}><span class="small muted">Hover, or Tab to the control</span></${Row}>
+    </${Section}>
+    <${Section} id="empty" title="EmptyState · Skeleton" note="Empty: Diya (an icon in plain mode), a title, the words and one action. Skeleton: the shape of what is loading, quietly shimmering; never a bare “Loading…” line.">
+      <div class="sg-grid">
+        <${Card}><${EmptyState} title="Nothing due today" action=${html`<${Button} size="sm">Practice anyway</${Button}>`}>Recall questions come back here when they are due.</${EmptyState}></${Card}>
+        <${Card}><${EmptyState} compact mood="pleased">Nothing yet. Questions you miss land here.</${EmptyState}></${Card}>
+        <${Card}><${Loading} label="Loading the course"><${Skeleton} class="skel-title" /><${SkeletonText} lines=${3} /><${Skeleton} w="40%" /></${Loading}></${Card}>
+        <${Card}><${Loading} label="Loading"><div class="sg-skel-row"><${Skeleton} w="44px" h="44px" round /><${SkeletonText} lines=${2} /></div></${Loading}></${Card}>
+      </div>
+    </${Section}>
+    <${Section} id="overlay" title="Overlay · Modal · Drawer · Sheet" note="One primitive. Modal and sheet trap focus and lock the page; a drawer leaves the page usable beside it. Escape closes the top one, focus goes back to the button, and the exit plays before it goes.">
+      <${Row} label="open"><${Button} onClick=${() => setOv('modal')}>Modal</${Button}><${Button} onClick=${() => setOv('drawer')}>Drawer</${Button}><${Button} onClick=${() => setOv('sheet')}>Sheet</${Button}></${Row}>
+    </${Section}>
+    ${ov === 'modal' && html`<${Modal} title="Next lesson" onClose=${() => setOv(null)} foot=${html`<${Button} variant="ghost" onClick=${() => setOv(null)}>Not now</${Button}><${Button} variant="primary" onClick=${() => setOv(null)}>Write it</${Button}>`}><p>Your next lesson isn’t written yet. Write it now? It takes about a minute.</p><${Field} label="Anything to focus on?">${(p) => html`<${Input} placeholder="Optional" ...${p} />`}</${Field}></${Modal}>`}
+    <${Drawer} open=${ov === 'drawer'} onClose=${() => setOv(null)} label="Drawer"><div class="sg-ov-body"><div class="sg-ov-head"><${Tag}>Lesson</${Tag}><${IconButton} icon="close" label="Close" onClick=${() => setOv(null)} /></div><h3 class="display">A side drawer</h3><p class="small muted">On a phone it becomes a sheet. Tab moves through it; the page stays usable beside it.</p><${Button} variant="primary" onClick=${() => setOv(null)}>Open lesson</${Button}></div></${Drawer}>
+    <${Sheet} open=${ov === 'sheet'} onClose=${() => setOv(null)} label="Sheet"><div class="sg-ov-body"><h3 class="display">A bottom sheet</h3><p class="small muted">Rises from the bottom, with a grab handle and a backdrop.</p><${Button} onClick=${() => setOv(null)}>Done</${Button}></div></${Sheet}>
+    ${toast && html`<div class="toasts"><${Toast} tone="xp" title="+20 XP">Practice done</${Toast}></div>`}`;
+}
+
+export function StyleGuidePage() {
+  const root = document.documentElement;
+  const start = useRef(root.getAttribute('data-theme'));
+  const [theme, setTheme] = useState(start.current || 'system');
+  useEffect(() => () => { if (start.current) root.setAttribute('data-theme', start.current); else root.removeAttribute('data-theme'); }, []);
+  const pick = (t) => { setTheme(t); if (t === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t); };
+  const nav = [['colour', 'Colour'], ['type', 'Type'], ['space', 'Space'], ['radius', 'Radius'], ['elevation', 'Elevation'], ['motion', 'Motion'], ['layers', 'Layers'], ['button', 'Button'], ['tag', 'Tag'], ['chip', 'Chip'], ['card', 'Card'], ['field', 'Field'], ['switch', 'Switch · RadioCard'], ['segmented', 'Segmented · Tabs'], ['menu', 'Menu · Popover'], ['progress', 'Progress'], ['state', 'StateNode'], ['feedback', 'Toast · Tooltip'], ['empty', 'Empty · Skeleton'], ['overlay', 'Overlay']];
+  return html`<div class="page sg-page" data-testid="style-guide">
+    <header class="sg-top">
+      <div><span class="kicker">Design system · dev</span><h1 class="display">Lamplight kit</h1><p class="lede">Tokens and components in every variant and state. Build screens from these.</p></div>
+      <${Segmented} label="Theme" size="lg" value=${theme} onChange=${pick} options=${[['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 'System']]} />
+    </header>
+    <nav class="sg-nav" aria-label="Sections">${nav.map(([id, l]) => html`<a href=${`#/dev/kit`} onClick=${(e) => { e.preventDefault(); document.getElementById(`sg-${id}`)?.scrollIntoView({ behavior: 'smooth' }); }}>${l}</a>`)}</nav>
+    <${Tokens} theme=${theme} />
+    <${Components} />
+  </div>`;
+}

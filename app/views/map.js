@@ -4,6 +4,7 @@ import { topicEvidence, EVIDENCE_LABEL, topicHealth, healthTier, LAYERS, LAYER_M
 import { topicStats } from '../core/legacy.js';
 import { Ring, Bar, Health, Modal } from './ui.js';
 import { setCtx } from './tutor.js';
+import { Button, IconButton } from './kit.js';
 
 const EV_FRAC = { new: 0, learning: 0.25, practiced: 0.5, proven: 0.85, retained: 1 };
 
@@ -61,7 +62,7 @@ function Drawer({ node, onClose, onSwarm }) {
   const ev = topicEvidence(derived, node.id);
   const nodes = content.roadmap.sections.flatMap((s) => s.nodes);
   return html`<aside class="drawer" role="dialog" aria-label=${node.title}>
-    <header><div><span class=${`tag t-${node.tag}`}>${node.tag}</span><h2>${node.title}</h2></div><button class="icon-btn" aria-label="close" onClick=${onClose}><${Icon} name="close" /></button></header>
+    <header><div><span class=${`tag t-${node.tag}`}>${node.tag}</span><h2>${node.title}</h2></div><${IconButton} icon="close" label="close" onClick=${onClose} /></header>
     ${node.requires?.length > 0 && html`<p class="small muted">Builds on: ${node.requires.map((r) => nodes.find((x) => x.id === r)?.title || r).join(', ')}. Prerequisites recommend; they never lock.</p>`}
     ${topic?.status === 'sample' ? html`
       <${Md} src=${topic.summary_md} />
@@ -70,15 +71,15 @@ function Drawer({ node, onClose, onSwarm }) {
       <ul class="drawer-layers">${LAYERS.map((l) => { const p = sectionProgress(derived, topic, l); return html`<li><a href=${`#/t/${topic.id}/${l}`}><span class=${`dotl s-${l}`}></span>${LAYER_META[l].name}</a><${Bar} frac=${p?.frac} cls=${p?.cleared ? 'ok' : ''} /></li>`; })}</ul>
       <h4>Knowledge components</h4>
       <ul class="drawer-kcs">${topic.kcs.map((k) => html`<li><${Health} r=${kcHealth(derived, k.id, t)} label="" /><span>${k.statement}</span></li>`)}</ul>
-      <div class="btn-row"><a class="btn primary" href=${`#/t/${topic.id}/basics`}>Open topic</a><a class="btn" href="#/dpp">Today's DPP</a></div>
+      <div class="btn-row"><${Button} variant="primary" href=${`#/t/${topic.id}/basics`}>Open topic</${Button}><${Button} href="#/dpp">Today's DPP</${Button}></div>
     ` : topic?.status === 'stub' ? html`
       <${Md} src=${topic.summary_md} />
       <p>Stub: ${topic.dpp_bank.length} review items feed section C of the DPP as prerequisite refreshers. The rest of the topic hasn't been generated yet.</p>
-      <button class="btn" onClick=${onSwarm}><${Icon} name="swarm" /> Fill the rest with the swarm</button>
+      <${Button} onClick=${onSwarm}><${Icon} name="swarm" /> Fill the rest with the swarm</${Button}>
     ` : html`
       <p>Not generated yet. In the real product, one command sends the agent swarm to fill <code>topics/${node.id}.json</code> against <code>topic-schema.json</code>.</p>
       <div class="subs-list">${node.subtopics.map((s) => html`<span class=${`sub t-${s.tag}`}>${s.title}</span>`)}</div>
-      <button class="btn primary" onClick=${onSwarm}><${Icon} name="swarm" /> Generate with the swarm</button>
+      <${Button} variant="primary" onClick=${onSwarm}><${Icon} name="swarm" /> Generate with the swarm</${Button}>
     `}
   </aside>`;
 }

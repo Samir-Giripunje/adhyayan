@@ -2,6 +2,7 @@ import { fold, levelFor } from './core/rules.js';
 import { migrateProgress, STORAGE } from './core/migrate.js';
 import { foldEvidence, RULES, evidenceState, CLOSED_TYPES } from './core/evidence.js';
 import { planModel, reviewAllowance } from './core/model.js';
+import { courseProfile } from './core/tryit-plan.js';
 import { sFor } from './core/planner.js';
 import { applyAcceptedDiffs, withDepth } from './core/diffs.js';
 import { dayKey, dayIndex } from './core/cal.js';
@@ -121,7 +122,8 @@ function buildModels() {
     const b = { ...course.budget, ...(state.settings.budgets?.[id] || {}) };
     const R = b.review_min ?? reviewAllowance(b.daily_min);
     const cap = sFor(content.courses.admission, b.daily_min, R);
-    out[id] = planModel({ course, units: c.units, topics: content.courses.atlas.topics, budget: { ...(state.settings.budgets?.[id] || {}), test_share: Math.min(b.test_share ?? cap, cap) } });
+    const practice = c.practice?.profile || courseProfile({ archetype: course.archetype, target: course.goal.target }).profile;
+    out[id] = planModel({ course, units: c.units, topics: content.courses.atlas.topics, budget: { ...(state.settings.budgets?.[id] || {}), test_share: Math.min(b.test_share ?? cap, cap) }, practice });
   }
   return out;
 }

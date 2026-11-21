@@ -2,30 +2,67 @@ import { html, useState, useEffect, cx, Icon } from '../lib.js';
 import { useStore, emit, emitMany } from '../store.js';
 import { practicePool } from '../core/assemble.js';
 import { ItemCard } from './items.js';
-import { Workspace } from './handson.js';
+import { Workspace, STAGE } from './handson.js';
 import { setCtx } from './tutor.js';
-import { NextLink } from './runner.js';
+import { StepBar, courseNext } from './stepbar.js';
+import { Button, Card, Tag, Segmented, EmptyState } from './kit.js';
+import { cheerDiya } from './tutor.js';
 
+const LAB_STATUS = { passed: 'Passed', redeemed: 'Passed', assisted: 'Passed with help', 'revealed-passed': 'Passed after the solution', revealed: 'Solution seen', attempted: 'Tried' };
+
+// The Lab: a unit's exercises one at a time, rising in difficulty (read and change → fill the blanks → write it
+// yourself), each in the split workspace. The stepper shows where you are; nothing here is locked.
 export function LabPage({ courseId, unitId }) {
   const { derived, content } = useStore();
   const c = content.courses.courses[courseId];
   const model = derived.models[courseId];
   const lab = c?.labs?.[unitId];
   const E = derived.E;
+  const exs = lab?.exercises || [];
+  const [i, setI] = useState(() => Math.max(0, exs.findIndex((ex) => !derived.ex[ex.id]?.passT)));
   const [mins, setMins] = useState(15);
   const [logged, setLogged] = useState(false);
   useEffect(() => setCtx({ topic: null, section: 'Hands-on', beat: null, beatTitle: '' }), []);
   if (!model?.units[unitId]) return html`<div class="page v2-page narrow"><p>We couldn't find that. <a href="#/">Go home</a></p></div>`;
-  const codeTopics = model.units[unitId].topics.filter((id) => model.info[id]?.mode === 'code' && E.topics[id]?.studiedDay != null);
-  return html`<div class="page v2-page lab-page" data-testid="lab">
-    <a class="back" href=${`#/c/${courseId}`}><${Icon} name="back" size=${14} /> ${c.course.title}</a>
-    <h1 class="display">Hands-on · ${model.units[unitId].title}</h1>
-    <p class="lede">Learn by doing: work through the exercises below, then log the time you spent.</p>
-    ${codeTopics.map((id) => { const tp = E.topics[id]; const code = practicePool(content.courses.atlas.items, id, { includeCode: true }).find((x) => x.kind === 'code'); return code && html`<section class="card"><h3><${Icon} name="code" /> Code practice · ${model.info[id].title}</h3>
-      <p class="small muted">Write it, run the tests, then submit. ${tp.codePracticeDay != null ? html`<span class="ok-text">Passed.</span>` : ''}</p>
-      <${ItemCard} item=${code} profiles=${content.courses.profiles} onResult=${(r, meta) => { if (r.correct == null) return; emitMany([['graded', { item: code.id, version: code.version, family: code.family, kind: code.kind, cls: code.class, level: code.level, topic: id, kcs: code.kcs, ctx: 'lab', ref: `lab:${unitId}`, slot: null, correct: !!r.correct, first: true, assisted: meta.hints > 0, revealed: false, confidence: meta.confidence || 'think', hints: meta.hints, seconds: null, misconception: null }], ['handson.done', { unit: unitId, ref: code.id, kind: 'code-practice', minutes: 15 }]]); }} /></section>`; })}
-    ${lab ? html`<section class="card"><h3><${Icon} name="terminal" /> Exercises</h3><ol class="lab-list">${lab.exercises.map((ex) => html`<li class="rung open"><div class="rung-head"><span class=${`stage-badge stage-${ex.stage}`}>${ex.stage}</span><span class="rung-title">${ex.title}</span><span class="rung-meta">${ex.est_minutes} min</span></div><${Workspace} ex=${ex} topic=${{ id: model.units[unitId].route.find((x) => model.info[x].mode === 'code') || model.units[unitId].route[0] }} prelude="" /></li>`)}</ol></section>` : html`<p class="small muted">The exercises for this unit aren't written yet.</p>`}
-    <section class="card"><h3><${Icon} name="clock" /> How long did you spend?</h3><div class="btn-row"><div class="seg">${[5, 10, 15, 20, 30].map((n) => html`<button class=${cx('seg-btn', mins === n && 'on')} onClick=${() => setMins(n)}>${n} min</button>`)}</div><button class="btn sm" data-testid="log-handson" onClick=${() => { emit('handson.done', { unit: unitId, ref: unitId, kind: 'lab', minutes: mins }); setLogged(true); }}>Log it</button></div>${logged && html`<p class="ok-text small">Logged.</p>`}</section>
-    <div class="cta-row"><${NextLink} courseId=${courseId} primary /></div>
+  const unit = model.units[unitId];
+  const codeTopics = unit.topics.filter((id) => model.info[id]?.mode === 'code' && E.topics[id]?.studiedDay != null);
+  const topic = { id: unit.route.find((x) => model.info[x].mode === 'code') || unit.route[0] };
+  const ex = exs[Math.min(i, exs.length - 1)];
+  const allPassed = exs.length > 0 && exs.every((x) => derived.ex[x.id]?.passT);
+  const nx = courseNext(courseId);
+  const head = ex && html`<header class="ws-head">
+    <p class="kicker"><${Tag} tone="task">Lab · step ${i + 1} of ${exs.length}</${Tag}> ${ex.est_minutes} min<span class="rung-meta"> · ${ex.est_minutes * 5} XP</span></p>
+    <h2 class="ws-title display">${ex.title}</h2>
+    <p class="ws-why small muted">${(STAGE[ex.stage] || STAGE.worked)[1]}.</p>
+  </header>`;
+  const foot = ex && html`<div class="ws-foot lab-foot">
+    ${i > 0 && html`<${Button} variant="ghost" size="sm" onClick=${() => setI(i - 1)}><${Icon} name="chevl" size=${14} /> ${(STAGE[exs[i - 1].stage] || STAGE.worked)[0]}</${Button}>`}
+    <span class="grow"></span>
+    ${i + 1 < exs.length && html`<${Button} size="sm" onClick=${() => setI(i + 1)}>Next exercise: ${(STAGE[exs[i + 1].stage] || STAGE.worked)[0]} <${Icon} name="chev" size=${14} /></${Button}>`}
+  </div>`;
+  return html`<div class="page work-page lab-page" data-testid="lab">
+    <div class="work-top"><a class="back" href=${`#/c/${courseId}`}><${Icon} name="back" size=${14} /> ${c.course.title}</a></div>
+    <header class="lab-head">
+      <p class="kicker"><${Tag} tone="task">Hands-on</${Tag}> Unit ${model.unitOrder.indexOf(unitId) + 1}</p>
+      <h1 class="display">${unit.title}: hands-on</h1>
+      <p class="lede">Learn by doing. Three exercises that get harder: read and change working code, fill in the blanks, then write it yourself.</p>
+    </header>
+    ${exs.length ? html`<ol class="lab-steps" aria-label="Exercises">${exs.map((x, k) => {
+      const st = derived.ex[x.id];
+      const label = (STAGE[x.stage] || STAGE.worked)[0];
+      return html`<li><${Card} variant="interactive" as="button" class=${cx('lab-step', k === i && 'on', st?.passT && 'passed')} aria-current=${k === i ? 'step' : undefined} onClick=${() => setI(k)}>
+        <span class="ls-n" aria-hidden="true">${st?.passT ? html`<${Icon} name="check" size=${14} />` : k + 1}</span>
+        <span class="ls-text"><span class="ls-stage">${label}</span><span class="ls-title">${x.title}</span><span class="ls-meta small">${x.est_minutes} min${st?.status ? ` · ${LAB_STATUS[st.status] || ''}` : ''}</span></span>
+        <span class="ls-pips" aria-label=${`Difficulty ${k + 1} of ${exs.length}`}>${exs.map((_, p) => html`<i class=${p <= k ? 'on' : ''}></i>`)}</span>
+      </${Card}></li>`;
+    })}</ol>
+    <${Workspace} key=${ex.id} ex=${ex} topic=${topic} prelude="" split head=${head} foot=${foot} />`
+      : html`<p class="small muted">The exercises for this unit aren't written yet.</p>`}
+    ${codeTopics.map((id) => { const tp = E.topics[id]; const code = practicePool(content.courses.atlas.items, id, { includeCode: true }).find((x) => x.kind === 'code'); return code && html`<${Card} as="section" class="lab-extra"><h3><${Icon} name="code" /> Code practice · ${model.info[id].title}</h3>
+      <p class="small muted">Write it, run the checks, then submit. ${tp.codePracticeDay != null ? html`<span class="ok-text">Passed.</span>` : ''}</p>
+      <${ItemCard} item=${code} profiles=${content.courses.profiles} onResult=${(r, meta) => { if (r.correct == null) return; if (r.correct) cheerDiya(); emitMany([['graded', { item: code.id, version: code.version, family: code.family, kind: code.kind, cls: code.class, level: code.level, topic: id, kcs: code.kcs, ctx: 'lab', ref: `lab:${unitId}`, slot: null, correct: !!r.correct, first: true, assisted: meta.hints > 0, revealed: false, confidence: meta.confidence || 'think', hints: meta.hints, seconds: null, misconception: null }], ['handson.done', { unit: unitId, ref: code.id, kind: 'code-practice', minutes: 15 }]]); }} /></${Card}>`; })}
+    <${Card} as="section" class="lab-time"><h3><${Icon} name="clock" /> How long did you spend?</h3>
+      <div class="btn-row"><${Segmented} label="Minutes spent" value=${mins} onChange=${setMins} options=${[5, 10, 15, 20, 30].map((m) => [m, `${m} min`])} /><${Button} size="sm" data-testid="log-handson" onClick=${() => { emit('handson.done', { unit: unitId, ref: unitId, kind: 'lab', minutes: mins }); setLogged(true); }}>Log it</${Button}></div>${logged && html`<p class="ok-text small" role="status">Logged.</p>`}</${Card}>
+    <${StepBar} courseId=${courseId} here=${{ type: 'lab', unit: unitId }} where=${`Hands-on · ${unit.title}`} next=${{ label: nx.label, href: nx.href, testid: 'result-next', primary: logged || allPassed }} />
   </div>`;
 }

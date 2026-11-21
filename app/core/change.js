@@ -1,7 +1,9 @@
 import { closedForm, components, courseShape } from './closedform.js';
 import { slug } from './util.js';
 import { blocking } from './lint.js';
-import { SECTION_KINDS, makeSection, placeSection } from './sections.js';
+import { placeSection, anchorOf, anchorText, anchorKnown } from './sections.js';
+import { KINDS, KIND_IDS, KIND_LIST, makeActivity } from '../kinds/index.js';
+import { FORMATS, TITLE as TRYIT_TITLE } from './tryit.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const ID = /^[a-z0-9][a-z0-9-]*$/;
@@ -9,7 +11,9 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const SIZE = { micro: { kcs: [1, 1], min: 6 }, standard: { kcs: [2, 3], min: 10 } };
 const UNIT_MAX = 8;
 
-export const PLAN_OPS = ['skip', 'restore', 'add', 'move', 'deadline', 'section'];
+export const PLAN_OPS = ['skip', 'restore', 'add', 'move', 'deadline', 'add_activity', 'remove_activity', 'move_activity', 'revise_lesson'];
+export const ACTIVITY_OPS = new Set(['add_section', 'remove_section', 'move_section', 'add_set', 'revise']);
+const INSTRUCTION_MAX = 200;
 
 const nullable = (t) => ({ type: [t, 'null'] });
 const strings = { type: 'array', items: { type: 'string' } };
@@ -24,7 +28,7 @@ export const PLAN_SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['op', 'topic', 'after', 'title', 'date', 'size', 'kind', 'kcs', 'introduces', 'uses', 'ideas', 'why'],
+        required: ['op', 'topic', 'after', 'title', 'date', 'size', 'kind', 'format', 'kcs', 'introduces', 'uses', 'ideas', 'activity', 'anchor', 'scope', 'instruction', 'why'],
         properties: {
           op: { type: 'string', enum: PLAN_OPS },
           topic: nullable('string'),
@@ -32,11 +36,16 @@ export const PLAN_SCHEMA = {
           title: nullable('string'),
           date: nullable('string'),
           size: { type: ['string', 'null'], enum: ['micro', 'standard', null] },
-          kind: { type: ['string', 'null'], enum: [...SECTION_KINDS, null] },
+          kind: { type: ['string', 'null'], enum: [...KIND_IDS, null] },
+          format: { type: ['string', 'null'], enum: [...FORMATS, null] },
           kcs: strings,
           introduces: strings,
           uses: strings,
           ideas: strings,
+          activity: nullable('string'),
+          anchor: nullable('string'),
+          scope: strings,
+          instruction: nullable('string'),
           why: { type: 'string' },
         },
       },
@@ -48,7 +57,7 @@ export const PLAN_SCHEMA = {
 const orderOf = (course) => Object.entries(course.placements).sort((a, b) => a[1].order - b[1].order).map(([id]) => id);
 const passTopics = (architect) => Object.fromEntries(architect.flatMap((p) => p.topics.map((t) => [t.id, { ...t, stage: p.stage.id }])));
 
-export function digest({ course, units = {}, topics = {} }, { today }) {
+export function digest({ course, units = {}, topics = {}, sections = [] }, { today }) {
   const route = new Set(course.committed_route.topics);
   const order = orderOf(course);
   const titleOf = (id) => topics[id]?.title || id;
@@ -58,9 +67,11 @@ export function digest({ course, units = {}, topics = {} }, { today }) {
       id: s.id, title: s.title,
       units: s.units.map((u) => {
         const ids = order.filter((id) => course.placements[id].unit === u);
-        return { id: u, title: units[u]?.title || u, room: Math.max(0, UNIT_MAX - ids.length), topics: ids.map((id) => ({ id, title: titleOf(id), on_path: route.has(id), ...(course.placements[id].status === 'skipped' ? { skipped: true } : {}) })) };
+        return { id: u, title: units[u]?.title || u, room: Math.max(0, UNIT_MAX - ids.length), topics: ids.map((id) => ({ id, title: titleOf(id), on_path: route.has(id), ...(course.placements[id].status === 'skipped' ? { skipped: true } : {}), ...(topics[id]?.status === 'stub' ? { written: false } : {}) })) };
       }),
     })),
+    activities: sections.map((s) => ({ id: s.id, kind: s.kind, title: s.title, anchor: anchorText(anchorOf(s.after)) })),
+    kinds: KIND_LIST.map((k) => ({ kind: k.id, usual_title: k.template.title, what: k.template.blurb })),
   };
 }
 
@@ -89,7 +100,12 @@ export function planChange(bundle, out, { today, prefix }) {
   const titleOf = (id) => bundle.topics?.[id]?.title || stubs[id]?.title || id;
   const changes = [], topics = [], sections = [], skipped = [...(out.cannot || [])];
   const existing = bundle.sections || [];
-  const touched = new Set();
+  const touched = new Set(), revised = new Set(), gone = new Set();
+  const unitIds = new Set(course.stages.flatMap((st) => st.units));
+  const scopeOf = (list) => {
+    const xs = [...new Set((list || []).map(String))];
+    return { units: xs.filter((x) => unitIds.has(x)), topics: xs.filter((x) => known(x)) };
+  };
   for (const o of out.ops || []) {
     const why = String(o.why || '').trim() || 'You asked for it.';
     if (o.op === 'deadline') {
@@ -97,16 +113,47 @@ export function planChange(bundle, out, { today, prefix }) {
       changes.push({ op: 'deadline', from: course.budget.deadline || null, to: o.date, minutes_delta: 0, why });
       continue;
     }
-    if (o.op === 'section') {
-      const kind = SECTION_KINDS.includes(o.kind) ? o.kind : null;
-      const have = kind && [...existing, ...sections].find((s) => s.kind === kind);
-      if (!kind) { skipped.push('A section I could not make.'); continue; }
-      if (have) { skipped.push(`You already have “${have.title}”.`); continue; }
-      const banks = [...existing, ...sections].filter((s) => s.kind === 'question-bank').map((s) => s.id);
-      const s = placeSection(makeSection(kind, { course, title: o.title, created: today, banks }), [...existing, ...sections], { created: today });
+    if (o.op === 'add_activity' || o.op === 'section') {
+      const kind = KINDS[o.kind] ? o.kind : null;
+      const title = String(o.title || '').trim();
+      if (!kind) { skipped.push(`Something I could not add${title ? ` (“${title}”)` : ''}.`); continue; }
+      const a = o.op === 'section' ? anchorOf('end') : anchorOf(o.anchor || (o.after ? `topic:${o.after}` : 'end'));
+      if (!anchorKnown(a, course)) { skipped.push(`I could not find where to put${title ? ` “${title}”` : ' it'}.`); continue; }
+      const scope = scopeOf(o.scope);
+      const all = [...existing, ...sections];
+      const format = kind === 'try-it' ? (FORMATS.includes(o.format) ? o.format : 'written') : null;
+      const s0 = makeActivity(kind, { course, title: title || (format ? TRYIT_TITLE[format] : ''), created: today, banks: all.filter((x) => x.kind === 'question-bank' && !gone.has(x.id)).map((x) => x.id), after: anchorText(a), scope, format });
+      const twin = all.find((x) => x.kind === kind && anchorText(anchorOf(x.after)) === s0.after && x.title.toLowerCase() === s0.title.toLowerCase() && !gone.has(x.id));
+      if (twin) { skipped.push(`You already have “${twin.title}” there.`); continue; }
+      const s = placeSection(s0, all, { created: today });
       sections.push(s);
       if (kind === 'question-bank') for (const m of sections.filter((x) => x.kind === 'mock-exam')) m.mock.from = [`bank:${s.id}`, ...m.mock.from];
-      changes.push({ op: 'add_section', section: s.id, from: null, to: { kind, title: s.title, after: 'end' }, minutes_delta: 0, why });
+      changes.push({ op: 'add_section', section: s.id, from: null, to: { kind, title: s.title, after: s.after, ...(s.scope ? { scope: s.scope } : {}), ...(format ? { format } : {}) }, minutes_delta: 0, why });
+      continue;
+    }
+    if (o.op === 'remove_activity' || o.op === 'move_activity') {
+      const s = existing.find((x) => x.id === o.activity);
+      if (!s || gone.has(s.id)) { skipped.push(`${o.op === 'remove_activity' ? 'Something I could not find to remove' : 'Something I could not find to move'}${o.activity ? ` (${o.activity})` : ''}.`); continue; }
+      if (o.op === 'remove_activity') {
+        gone.add(s.id);
+        changes.push({ op: 'remove_section', section: s.id, from: { kind: s.kind, title: s.title, after: s.after }, to: null, minutes_delta: 0, why });
+        continue;
+      }
+      const a = anchorOf(o.anchor || 'end');
+      if (!anchorKnown(a, course)) { skipped.push(`I could not find where to move “${s.title}”.`); continue; }
+      if (anchorText(a) === anchorText(anchorOf(s.after))) continue;
+      gone.add(s.id);
+      sections.push({ ...s, after: anchorText(a) });
+      changes.push({ op: 'move_section', section: s.id, from: { after: s.after }, to: { after: anchorText(a) }, minutes_delta: 0, why });
+      continue;
+    }
+    if (o.op === 'revise_lesson') {
+      const instruction = String(o.instruction || '').replace(/\s+/g, ' ').trim().replace(/[.!]+$/, '').slice(0, INSTRUCTION_MAX);
+      if (!known(o.topic) || revised.has(o.topic)) { if (!known(o.topic)) skipped.push(`A lesson I could not find to change (${o.topic || 'none named'}).`); continue; }
+      if (bundle.topics?.[o.topic]?.status === 'stub') { skipped.push(`“${titleOf(o.topic)}” is not written yet, so there is nothing in it to change.`); continue; }
+      if (!instruction) { skipped.push(`I could not tell how to change “${titleOf(o.topic)}”.`); continue; }
+      revised.add(o.topic);
+      changes.push({ op: 'revise', topic: o.topic, from: null, to: { instruction }, minutes_delta: 0, why });
       continue;
     }
     if (o.op === 'skip') {
@@ -169,16 +216,18 @@ function servesFor(course, anchor, unit) {
 
 export function attachPapers(planned, bundle, papers, { today }) {
   if (!papers?.sets.length) return planned;
-  const existing = (bundle.sections || []).find((s) => s.kind === 'question-bank');
-  let bank = planned.sections.find((s) => s.kind === 'question-bank');
+  const removed = new Set(planned.changes.filter((c) => c.op === 'remove_section').map((c) => c.section));
+  const existing = (bundle.sections || []).find((s) => s.kind === 'question-bank' && !removed.has(s.id));
+  let bank = planned.sections.find((s) => s.kind === 'question-bank' && planned.changes.some((c) => c.op === 'add_section' && c.section === s.id));
   const changes = [...planned.changes], sections = [...planned.sections];
   const why = 'You attached these papers.';
   if (!bank && existing) {
-    bank = { ...existing, sets: [...existing.sets], questions: [...existing.questions] };
-    sections.push(bank);
+    const moved = sections.findIndex((s) => s.id === existing.id);
+    bank = { ...(moved >= 0 ? sections[moved] : existing), sets: [...existing.sets], questions: [...existing.questions] };
+    if (moved >= 0) sections.splice(moved, 1, bank); else sections.push(bank);
     changes.push({ op: 'add_set', section: bank.id, from: null, to: { title: bank.title, sets: papers.sets.map((s) => s.id), questions: papers.questions.length }, minutes_delta: 0, why });
   } else if (!bank) {
-    bank = placeSection(makeSection('question-bank', { course: bundle.course, created: today }), [...(bundle.sections || []), ...sections], { created: today });
+    bank = placeSection(makeActivity('question-bank', { course: bundle.course, created: today }), [...(bundle.sections || []), ...sections], { created: today });
     sections.unshift(bank);
     changes.push({ op: 'add_section', section: bank.id, from: null, to: { kind: 'question-bank', title: bank.title, after: 'end' }, minutes_delta: 0, why });
   }
@@ -262,8 +311,11 @@ export function applyChange(bundle, change, { today }) {
     const routeN = ids.filter((id) => inRoute.has(id)).length;
     units[u] = { ...units[u], topics: ids.map((id, i) => ({ id, tier: course.placements[id].tier, order: i + 1 })), halfway_after: routeN >= 3 ? Math.ceil(routeN / 2) : null };
   }
-  const sections = (change.sections || []).filter((s) => change.diff.changes.some((c) => (c.op === 'add_section' || c.op === 'add_set') && c.section === s.id));
-  return { course, architect, units, changedUnits: [...changedUnits], newTopics, writing: newTopics.map((t) => t.id), sections, writeSections: sections.filter((s) => s.status === 'writing').map((s) => s.id) };
+  const touches = (op) => new Set(change.diff.changes.filter((c) => op.includes(c.op)).map((c) => c.section));
+  const write = touches(['add_section', 'add_set', 'move_section']), added = touches(['add_section']);
+  const sections = (change.sections || []).filter((s) => write.has(s.id));
+  const revise = change.diff.changes.filter((c) => c.op === 'revise').map((c) => ({ topic: c.topic, instruction: c.to.instruction }));
+  return { course, architect, units, changedUnits: [...changedUnits], newTopics, writing: newTopics.map((t) => t.id), sections, writeSections: sections.filter((s) => s.status === 'writing' && added.has(s.id)).map((s) => s.id), removeSections: [...touches(['remove_section'])], revise };
 }
 
 const failureKeys = (results) => new Set(blocking(results).flatMap((r) => r.failures.map((f) => `${r.id}|${f.target}`)));
@@ -308,11 +360,26 @@ export function previewOf(bundle, change, { weeksBefore, weeksAfter, titleOf }) 
   for (const c of by('move')) lines.push({ kind: 'move', text: `Moves “${titleOf(c.topic)}” to just after “${titleOf(c.to.after)}”.` });
   const dateWord = { exam: 'exam date', interview: 'interview date' }[bundle.course.goal.target] || 'target date';
   for (const c of by('deadline')) lines.push({ kind: 'deadline', text: `Sets your ${dateWord} to ${new Date(`${c.to}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}.` });
+  const unitTitle = (u) => bundle.units?.[u]?.title || u;
+  const placeName = (after) => {
+    const a = anchorOf(after);
+    if (a.at === 'topic') return `“${titleOf(a.id)}”`;
+    if (a.at === 'unit') return `the unit “${unitTitle(a.id)}”`;
+    if (a.at === 'stage') return `“${bundle.course.stages.find((x) => x.id === a.id)?.title || a.id}”`;
+    return null;
+  };
+  const scopeWords = (sc) => { const names = [...(sc?.units || []).map((u) => `“${unitTitle(u)}”`), ...(sc?.topics || []).map((t) => `“${titleOf(t)}”`)]; return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] || null; };
+  const nameOf = (id) => (change.sections || []).find((x) => x.id === id)?.title || (bundle.sections || []).find((x) => x.id === id)?.title || id;
   for (const c of by('add_section')) {
     const s = (change.sections || []).find((x) => x.id === c.section);
-    const what = !s ? '' : s.kind === 'mock-exam' ? `: ${s.mock.papers} timed paper${s.mock.papers === 1 ? '' : 's'} of up to ${s.mock.questions} questions, mixed from your course` : s.kind === 'question-bank' ? (s.sets.length ? `, with ${s.sets.length} paper${s.sets.length === 1 ? '' : 's'} and ${s.questions.length} questions` : '. Attach past papers or links to fill it') : ', written for this course';
-    lines.push({ kind: 'section', text: `Adds a section at the end: “${c.to.title}”${what}.` });
+    const k = KINDS[c.to.kind];
+    const what = s && k ? k.preview(s, { scopeWords: scopeWords(s.scope) }) : '';
+    const place = placeName(c.to.after);
+    lines.push({ kind: 'section', text: `Adds a ${k?.noun || 'section'} ${place ? `after ${place}` : 'at the end'}: “${c.to.title}”${what}.` });
   }
+  for (const c of by('remove_section')) lines.push({ kind: 'remove', text: `Removes “${c.from.title}” from your path.` });
+  for (const c of by('move_section')) { const place = placeName(c.to.after); lines.push({ kind: 'move', text: `Moves “${nameOf(c.section)}” ${place ? `to just after ${place}` : 'to the end'}.` }); }
+  for (const c of by('revise')) lines.push({ kind: 'revise', text: `Rewrites the lesson “${titleOf(c.topic)}”: ${c.to.instruction}.` });
   for (const c of by('add_set')) {
     const n = c.to.sets.length;
     lines.push({ kind: 'section', text: `Adds ${n} paper${n === 1 ? '' : 's'} (${c.to.questions} questions) to “${c.to.title}”.` });

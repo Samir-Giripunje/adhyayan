@@ -4,6 +4,7 @@ import { evidenceState } from '../core/evidence.js';
 import { courseModel } from '../core/lint.js';
 import { unitPapers } from '../core/contracts.js';
 import { setCtx } from './tutor.js';
+import { Button, IconButton, Chip, Segmented } from './kit.js';
 
 const TIER_LABEL = { must: 'Must', recommended: 'Recommended', optional: 'Optional' };
 const MODE_LABEL = { code: 'code', prediction: 'predict', quiz: 'quiz' };
@@ -56,7 +57,7 @@ export function CoursesPage() {
   return html`<div class="page courses-page">
     <header class="page-head"><div class="kicker">Your courses</div><h1 class="display">What you are studying</h1>
       <p class="lede">Each course is compiled from a goal by the architect, checked by the critic and the phase-S lints, and stocked topic by topic.</p>
-      <div class="btn-row"><a class="btn primary" href="#/new" data-testid="new-goal-btn"><${Icon} name="map" /> New goal</a></div></header>
+      <div class="btn-row"><${Button} variant="primary" href="#/new" data-testid="new-goal-btn"><${Icon} name="map" /> New goal</${Button}></div></header>
     <div class="course-grid">${ids.map((id) => { const c = courseView(content, id); return c && html`<${CourseCard} key=${id} c=${c} />`; })}</div>
   </div>`;
 }
@@ -68,7 +69,7 @@ function CourseCard({ c }) {
   const f = c.sketch?.forecast;
   const content = s.stocked + s.drafted;
   return html`<a class="course-card" href=${`#/c/${c.course.id}`} data-course=${c.course.id}>
-    <div class="cc-top"><span class="chip archetype">${ARCH[c.course.archetype]}</span><span class="chip">${c.course.scope_class} scope</span>${c.course.goal.fork && html`<span class="chip fork-chip" title="The interpretation chosen at the fork">${c.course.goal.fork.cards.find((x) => x.id === c.course.goal.fork.chosen)?.label}</span>`}</div>
+    <div class="cc-top"><${Chip} class="archetype">${ARCH[c.course.archetype]}</${Chip}><${Chip}>${c.course.scope_class} scope</${Chip}>${c.course.goal.fork && html`<span class="chip fork-chip" title="The interpretation chosen at the fork">${c.course.goal.fork.cards.find((x) => x.id === c.course.goal.fork.chosen)?.label}</span>`}</div>
     <h2 class="display">${c.course.title}</h2>
     <p class="small muted">“${c.course.goal.text}” · ${c.course.goal.target} · ${c.course.goal.depth}</p>
     <div class="cc-stats"><div><b>${c.course.stages.length}</b><span>stage${c.course.stages.length > 1 ? 's' : ''}</span></div><div><b>${s.units}</b><span>units</span></div><div><b>${s.topics}</b><span>topics</span></div><div><b>${s.kcs}</b><span>KCs</span></div></div>
@@ -96,7 +97,7 @@ export function CourseMapPage({ courseId }) {
         <div class="kicker">${ARCH[course.archetype]} course · ${course.scope_class} scope</div>
         <h1 class="display">${course.title}</h1>
         <p class="small muted">Goal “${course.goal.text}” · target ${course.goal.target} · ${course.goal.depth} depth · level ${course.goal.level}</p>
-        <div class="budget-row"><span class="chip"><${Icon} name="clock" size=${12} /> ${course.budget.daily_min} min/day</span><span class="days">${['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => html`<i class=${course.budget.days.includes(d) && 'on'} title=${d}>${DAYS[d]}</i>`)}</span><span class="chip">reviews ≤ ${course.budget.review_min} min</span><span class="chip">tests ${Math.round(course.budget.test_share * 100)}%</span><span class="chip">weekly slot ${course.budget.weekly_slot}</span></div>
+        <div class="budget-row"><${Chip}><${Icon} name="clock" size=${12} /> ${course.budget.daily_min} min/day</${Chip}><span class="days">${['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => html`<i class=${course.budget.days.includes(d) && 'on'} title=${d}>${DAYS[d]}</i>`)}</span><${Chip}>reviews ≤ ${course.budget.review_min} min</${Chip}><${Chip}>tests ${Math.round(course.budget.test_share * 100)}%</${Chip}><${Chip}>weekly slot ${course.budget.weekly_slot}</${Chip}></div>
       </div>
       <div class="map2-stats">
         <div><b>${course.stages.length}</b><span>stages</span></div><div><b>${s.units}</b><span>units</span></div><div><b>${s.topics}</b><span>topics</span></div><div><b>${course.committed_route.topics.length}</b><span>on route</span></div>
@@ -104,12 +105,12 @@ export function CourseMapPage({ courseId }) {
       </div>
     </header>
     <section class="outcomes-box">
-      <button class="link-btn" onClick=${() => setOutcomesOpen(!outcomesOpen)}><${Icon} name="target" size=${14} /> ${course.outcomes.length} outcomes · ${course.exclusions.length} out of scope ${outcomesOpen ? '▴' : '▾'}</button>
+      <${Button} variant="link" onClick=${() => setOutcomesOpen(!outcomesOpen)}><${Icon} name="target" size=${14} /> ${course.outcomes.length} outcomes · ${course.exclusions.length} out of scope ${outcomesOpen ? '▴' : '▾'}</${Button}>
       ${outcomesOpen && html`<div class="outcomes-grid"><ol class="outcomes">${course.outcomes.map((o) => html`<li><b>${o.id}</b> ${o.text}<div class="small muted">Observable: ${o.observable}</div></li>`)}</ol>
         ${course.exclusions.length > 0 && html`<div><div class="kicker">Out of scope</div><ul class="small">${course.exclusions.map((e) => html`<li><b>${e.text}</b>: ${e.why}</li>`)}</ul></div>`}</div>`}
     </section>
     <div class="map2-bar">
-      <div class="seg" role="tablist" aria-label="zoom">${[['stages', 'Stages'], ['units', 'Units'], ['topics', 'Topics']].map(([z, l]) => html`<button role="tab" aria-selected=${zoom === z} class=${cx('seg-btn', zoom === z && 'on')} onClick=${() => setZoom(z)}>${l}</button>`)}</div>
+      <${Segmented} label="Zoom" value=${zoom} onChange=${setZoom} options=${[['stages', 'Stages'], ['units', 'Units'], ['topics', 'Topics']]} />
       <div class="legend2"><span><i class="tier-swatch must"></i>must</span><span><i class="tier-swatch recommended"></i>recommended</span><span><i class="tier-swatch optional"></i>optional</span><span class="sep"></span><span>○ new · ◐ practiced · ● proven</span><span class="diamond mini"><i></i></span><span>test</span></div>
     </div>
     ${zoom === 'topics' ? html`<${TopicTable} c=${c} onPick=${setSel} />` : html`<div class="stages">${course.stages.map((st, si) => html`<${StageBand} key=${st.id} c=${c} st=${st} si=${si} zoom=${zoom} collapsed=${collapsed} onPick=${setSel} last=${si === course.stages.length - 1} />`)}
@@ -125,8 +126,8 @@ function StageBand({ c, st, si, zoom, collapsed, onPick, last }) {
   return html`<section class=${cx('stage-band', st.provisional && 'provisional', collapsed && 'collapsed')} data-stage=${st.id}>
     ${!collapsed && html`<header class="stage-head"><span class="stage-no">${fo ? 'F' : si + 1 - (c.coursePass?.stages[0]?.foundation ? 1 : 0)}</span>
       <div><h2>${st.title}</h2><div class="small muted">${st.units.length} units · ${n} topics${st.provisional ? ' · provisional: units are cut when the stage before is half proven' : ''}${fo ? ' · claimable foundations' : ''}</div></div>
-      <span class="grow"></span><span class="stage-outcomes">${st.outcome.map((o) => html`<span class="chip" title=${course.outcomes.find((x) => x.id === o)?.text}>${o}</span>`)}</span>
-      ${st.exam && html`<${Diamond} label="Stage exam" kind="stage" />`}${st.interview_round && html`<span class="chip">interview round ${st.interview_round.minutes} min</span>`}</header>`}
+      <span class="grow"></span><span class="stage-outcomes">${st.outcome.map((o) => html`<${Chip} title=${course.outcomes.find((x) => x.id === o)?.text}>${o}</${Chip}>`)}</span>
+      ${st.exam && html`<${Diamond} label="Stage exam" kind="stage" />`}${st.interview_round && html`<${Chip}>interview round ${st.interview_round.minutes} min</${Chip}>`}</header>`}
     <div class=${cx('unit-row', zoom === 'stages' && 'compact')}>${st.units.map((u) => html`<${UnitBracket} key=${u} c=${c} u=${u} zoom=${zoom} onPick=${onPick} />`)}</div>
   </section>`;
 }
@@ -160,7 +161,7 @@ function TopicTable({ c, onPick }) {
   const { model, course } = c;
   return html`<div class="tbl-scroll"><table class="topic-table"><thead><tr><th>#</th><th>Topic</th><th>Tier</th><th>Size</th><th>KCs</th><th>Min</th><th>Mode</th><th>Content</th></tr></thead>
     <tbody>${model.order.map((id) => { const t = model.topics[id]; const p = course.placements[id]; const at = c.atlas[id]; return html`<tr data-topic=${id}>
-      <td class="mono">${model.label[id]}</td><td><button class="link-btn" onClick=${() => onPick(id)}>${t.title}</button></td><td><${TierChip} tier=${p.tier} small /></td><td>${t.size}</td><td>${t.kcs.length}</td><td>${t.est_min}</td><td>${MODE_LABEL[t.mode]}</td><td><span class=${cx('status-pill', at?.status)}>${at?.status || 'stub'}</span></td></tr>`; })}</tbody></table></div>`;
+      <td class="mono">${model.label[id]}</td><td><${Button} variant="link" onClick=${() => onPick(id)}>${t.title}</${Button}></td><td><${TierChip} tier=${p.tier} small /></td><td>${t.size}</td><td>${t.kcs.length}</td><td>${t.est_min}</td><td>${MODE_LABEL[t.mode]}</td><td><span class=${cx('status-pill', at?.status)}>${at?.status || 'stub'}</span></td></tr>`; })}</tbody></table></div>`;
 }
 
 export function whyText(c, id) {
@@ -181,13 +182,13 @@ function WhyDrawer({ c, id, onClose }) {
   const why = whyText(c, id);
   const srcKind = Object.fromEntries(course.sources.map((s) => [s.id, s.kind]));
   return html`<aside class="drawer why-drawer" role="dialog" aria-label=${t.title}>
-    <header><div><div class="kicker">${model.label[id]} · unit ${unitNo(p.unit)}</div><h2>${t.title}</h2></div><button class="icon-btn" aria-label="close" onClick=${onClose}><${Icon} name="close" /></button></header>
-    <div class="why-chips"><${TierChip} tier=${p.tier} /><span class="chip">${t.size} · ${t.kcs.length} KC${t.kcs.length > 1 ? 's' : ''} · ${t.est_min} min</span><span class="chip">${MODE_LABEL[t.mode]} mode</span><span class=${cx('status-pill', at?.status)}>${at?.status || 'stub'}</span></div>
+    <header><div><div class="kicker">${model.label[id]} · unit ${unitNo(p.unit)}</div><h2>${t.title}</h2></div><${IconButton} icon="close" label="close" onClick=${onClose} /></header>
+    <div class="why-chips"><${TierChip} tier=${p.tier} /><${Chip}>${t.size} · ${t.kcs.length} KC${t.kcs.length > 1 ? 's' : ''} · ${t.est_min} min</${Chip}><${Chip}>${MODE_LABEL[t.mode]} mode</${Chip}><span class=${cx('status-pill', at?.status)}>${at?.status || 'stub'}</span></div>
     <section class="why-box"><div class="kicker">Why this tier</div><p>${why.head}</p>
       ${why.terms && html`<table class="score-tbl small"><tr><td>spine</td><td>0.30 × ${why.terms.spine}</td></tr><tr><td>support</td><td>0.25 × ${why.terms.support}</td></tr><tr><td>fanout</td><td>0.25 × ${why.terms.fanout}</td></tr><tr><td>lens</td><td>0.20 × ${why.terms.lens}</td></tr></table><p class="small muted">Lens: ${why.terms.lens_reason}</p>`}</section>
-    ${t.requiresWhy?.length > 0 && html`<section><div class="kicker">Builds on</div><ul class="req-list">${t.requiresWhy.map((r) => html`<li><button class="link-btn" onClick=${() => document.querySelector(`[data-topic="${r.topic}"]`)?.click()}>${model.label[r.topic] || ''} ${model.topics[r.topic]?.title || r.topic}</button><div class="small muted">${r.reason}</div></li>`)}</ul><p class="small muted">Prerequisites recommend; they never lock. “Study anyway” always works.</p></section>`}
+    ${t.requiresWhy?.length > 0 && html`<section><div class="kicker">Builds on</div><ul class="req-list">${t.requiresWhy.map((r) => html`<li><${Button} variant="link" onClick=${() => document.querySelector(`[data-topic="${r.topic}"]`)?.click()}>${model.label[r.topic] || ''} ${model.topics[r.topic]?.title || r.topic}</${Button}><div class="small muted">${r.reason}</div></li>`)}</ul><p class="small muted">Prerequisites recommend; they never lock. “Study anyway” always works.</p></section>`}
     <section><div class="kicker">Knowledge components</div><ul class="kc-list">${t.kcs.map((k) => html`<li><span class="mono small">${k.id.replace(/^kc-/, '')}</span> ${k.statement}</li>`)}</ul></section>
-    <section><div class="kicker">Sources</div><div class="src-badges">${(t.sources || []).map((s) => html`<span class="chip" title=${s.entry}>${srcKind[s.source] || s.source} · ${s.source}</span>`)}${p.badges.includes('generated-only') && html`<span class="chip warn">generated-only</span>`}</div></section>
-    <div class="btn-row"><a class="btn primary" href=${`#/c/${course.id}/t/${id}`}>${at?.status === 'stub' ? 'Open stub' : 'Open lesson'}</a><a class="btn" href=${`#/c/${course.id}/u/${p.unit}`}>Unit ${unitNo(p.unit)}</a></div>
+    <section><div class="kicker">Sources</div><div class="src-badges">${(t.sources || []).map((s) => html`<${Chip} title=${s.entry}>${srcKind[s.source] || s.source} · ${s.source}</${Chip}>`)}${p.badges.includes('generated-only') && html`<${Chip} class="warn">generated-only</${Chip}>`}</div></section>
+    <div class="btn-row"><${Button} variant="primary" href=${`#/c/${course.id}/t/${id}`}>${at?.status === 'stub' ? 'Open stub' : 'Open lesson'}</${Button}><${Button} href=${`#/c/${course.id}/u/${p.unit}`}>Unit ${unitNo(p.unit)}</${Button}></div>
   </aside>`;
 }

@@ -3,6 +3,7 @@ import { useStore, emit, setSetting, now, adoption, activeCourse, getState } fro
 import { evidenceState } from '../core/evidence.js';
 import { practicePool } from '../core/assemble.js';
 import { workerStatus, summary as queueSummary, totals, forgeLevels } from '../core/jobs.js';
+import { Button, Chip, EmptyState } from './kit.js';
 
 let shared = null;
 const subs = new Set();
@@ -114,7 +115,7 @@ export function QueuePage() {
   const { state, content } = useStore();
   const requests = state.events.filter((e) => e.type === 'job.request');
   const st = workerStatus(q?.worker, Date.now());
-  if (!q) return html`<div class="page narrow"><div class="empty"><h4>No generation queue yet</h4><p>Nothing has been queued. Adopting a course queues its probe pool and unit 1.</p></div></div>`;
+  if (!q) return html`<div class="page narrow"><${EmptyState} title="No generation queue yet">Nothing has been queued. Adopting a course queues its probe pool and unit 1.</${EmptyState}></div>`;
   const jobs = q.jobs || [];
   const groups = [['Running', jobs.filter((j) => j.state === 'leased')], ['Queued', jobs.filter((j) => j.state === 'queued')], ['Validating', jobs.filter((j) => ['submitted', 'validating'].includes(j.state))], ['Blocked: visible gaps', jobs.filter((j) => j.state === 'blocked')], ['Ready', jobs.filter((j) => j.state === 'accepted')]];
   const tok = jobs.reduce((a, j) => ({ input: a.input + j.tokens.input + j.tokens.cache_read + j.tokens.cache_write, output: a.output + j.tokens.output }), { input: 0, output: 0 });
@@ -128,7 +129,7 @@ export function QueuePage() {
       ${st.state !== 'on' && html`<p class="small muted">Work the queue now: open Claude Code in <code>desk/</code> and run <code>/adhy-work</code>, or start the background worker: <code>node tools/adhy.mjs worker</code>.</p>`}
     </section>
     ${requests.length > 0 && html`<section class="card" data-testid="queue-requests"><h3><${Icon} name="spark" /> Your requests</h3><ul class="small">${requests.slice(-5).reverse().map((r) => html`<li>Forge · ${content.courses.atlas.topics[r.topic]?.title || r.topic} · ${r.count} at ${r.level}${r.job ? html` → <span class="mono">${r.job}</span>` : html` · <code>${r.command}</code>`}</li>`)}</ul></section>`}
-    ${groups.filter(([, xs]) => xs.length).map(([name, xs]) => html`<section class="card"><h3>${name} <span class="chip">${xs.length}</span></h3>
+    ${groups.filter(([, xs]) => xs.length).map(([name, xs]) => html`<section class="card"><h3>${name} <${Chip}>${xs.length}</${Chip}></h3>
       <table class="queue-table"><thead><tr><th>Job</th><th>For</th><th>Role</th><th>P</th><th>State</th><th>Tokens in / out</th></tr></thead><tbody>${xs.map((j) => html`<tr class=${`qs-${j.state}`}>
         <td class="mono">${j.id}${j.background ? html` <span class="chip" title="leased by the background worker">background · ${j.id}</span>` : null}</td><td>${title(j)}</td><td class="small">${j.role.replace('adhy-', '')}</td><td>P${j.priority}</td>
         <td><span class=${cx('chip', j.state === 'accepted' && 'ok', j.state === 'blocked' && 'bad')}>${STATE_LABEL[j.state]}${j.attempt ? ` · try ${j.attempt + 1}` : ''}</span>${j.gap && html`<div class="small bad-text">${j.gap.slice(0, 3).join(' · ')}</div>`}</td>
@@ -153,8 +154,8 @@ export function ForgeRequest({ topics, level, count, kind, courseId }) {
   };
   return html`<div class="forge-request" data-testid="forge-request">
     ${sent ? sent.job ? html`<p class="small ok-text" data-testid="forge-requested">Queued as <span class="mono">${sent.job}</span> (P0, interactive). <code>/adhy-work</code> generates it; the Referee blind-solves every item before it reaches you.</p>`
-      : html`<p class="small" data-testid="forge-requested">Recorded. No worker is listening${sent.error ? ` (${sent.error})` : ''}: run this, then <code>/adhy-work</code>:</p><pre class="cmd" data-testid="forge-cmd">${command}</pre><button class="btn sm" onClick=${() => navigator.clipboard?.writeText(command)}>Copy</button>`
-      : html`<button class="btn sm" data-testid="forge-request-btn" onClick=${send}><${Icon} name="spark" size=${13} /> Request ${count} generated items for ${t}</button><span class="small muted"> At L${levels.join('/')}. Generated · execution-validated · blind-solved. Quota permitting.</span>`}
+      : html`<p class="small" data-testid="forge-requested">Recorded. No worker is listening${sent.error ? ` (${sent.error})` : ''}: run this, then <code>/adhy-work</code>:</p><pre class="cmd" data-testid="forge-cmd">${command}</pre><${Button} size="sm" onClick=${() => navigator.clipboard?.writeText(command)}>Copy</${Button}>`
+      : html`<${Button} size="sm" data-testid="forge-request-btn" onClick=${send}><${Icon} name="spark" size=${13} /> Request ${count} generated items for ${t}</${Button}><span class="small muted"> At L${levels.join('/')}. Generated · execution-validated · blind-solved. Quota permitting.</span>`}
   </div>`;
 }
 

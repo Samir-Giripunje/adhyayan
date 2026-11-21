@@ -4,7 +4,8 @@ import { readFileSync, mkdirSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { PROVIDERS, isolationViolation, assembleBridge, bridgeProblems, patchSchema, disagrees, validEffort, EFFORTS } from '../app/core/tutor.js';
-import { TUTOR_SYSTEM, PATCH_SYSTEM, doubtPrompt, followupPrompt, patchPrompt } from './prompt.mjs';
+import { TUTOR_SYSTEM, PATCH_SYSTEM, JUDGE_SYSTEM, doubtPrompt, followupPrompt, patchPrompt, judgePrompt } from './prompt.mjs';
+import { judgeSchema, checkVerdicts } from '../app/core/tryit.js';
 import { TutorError } from './env.mjs';
 
 export const DEFAULT_PORT = 8765;
@@ -178,6 +179,34 @@ export function createBridge({ providers, token, origins, version = '1', healthT
       const p = providers[providerId];
       const prompt = follow ? followupPrompt(question, body.packet) : doubtPrompt(body.packet, question, Array.isArray(body.history) ? body.history.slice(-6) : []);
       return stream(req, res, cors, providerId, (signal, onDelta) => p.run({ system: TUTOR_SYSTEM, prompt, model: body.model || null, effort: body.effort || null, resume: session, signal, onDelta }), { kind: follow ? 'followup' : 'doubt', model: body.model || null, effort: body.effort || null });
+    }
+    if (url.pathname === '/judge') {
+      // Checks a hands-on task's written or design answer against its rubric, through the learner's chosen provider,
+      // model and effort. Every verdict's quote is verified verbatim in the answer (else it becomes "uncertain").
+      // Refused, like a doubt, while a test or check is open.
+      const providerId = body.provider;
+      const blocked = await gate(body, providerId, cors);
+      if (blocked) return json(res, blocked[0], blocked[1], cors);
+      const task = body.task;
+      const response = typeof body.response === 'string' ? body.response : '';
+      const rubric = Array.isArray(task?.rubric) ? task.rubric.filter((c) => c && typeof c.id === 'string' && typeof c.text === 'string').slice(0, 6) : [];
+      if (!['written', 'design'].includes(task?.format) || rubric.length < 3 || !response.trim()) return json(res, 400, { code: 'bad_request', error: 'a check needs a written or design task, its rubric (3–6 points) and an answer' }, cors);
+      if (response.length > 20000) return json(res, 400, { code: 'too_large', error: 'the answer is too long to check' }, cors);
+      const p = providers[providerId];
+      const ac = new AbortController();
+      res.on('close', () => { if (!res.writableFinished) ac.abort(); });
+      active++;
+      try {
+        const r = await p.run({ system: JUDGE_SYSTEM, prompt: judgePrompt(body.packet, { ...task, rubric }, response), model: body.model || null, effort: body.effort || null, schema: judgeSchema(rubric.map((c) => c.id)), signal: ac.signal });
+        const checked = checkVerdicts(rubric, response, r.structured);
+        log(`[tutor] judge ${providerId} ${r.model || ''} effort ${body.effort || 'model default'} ${(r.latency_ms / 1000).toFixed(1)}s ${checked.verdicts.map((v) => v.verdict[0]).join('')}${checked.downgraded ? ` (${checked.downgraded} downgraded)` : ''}`);
+        return json(res, 200, { ...checked, provider: providerId, model: r.model || body.model || null, effort: body.effort || null, usage: r.usage, latency_ms: r.latency_ms }, cors);
+      } catch (e) {
+        const err = errorOf(e, providerId);
+        return json(res, err.code === 'quota' ? 429 : 502, err, cors);
+      } finally {
+        active--;
+      }
     }
     if (url.pathname === '/bridge-patch') {
       const providerId = body.provider;

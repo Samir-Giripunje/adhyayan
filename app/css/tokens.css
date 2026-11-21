@@ -1,0 +1,188 @@
+/* Adhyayan design tokens · "Lamplight" (ux-review/v3/DESIGN_V3.md).
+   A desk at night: deep ink-blue room, one warm marigold lamp on the thing you are working on. Marigold means
+   "you are here / your move" and nothing else. Finished work is jade; things fading from memory are violet.
+   Light mode is "morning paper": warm cream, ink text, the same marigold.
+
+   Every colour, size, space, radius, shadow, duration and layer the app uses is named here. Nothing else in app/css
+   may use a raw hex colour, a px font size, a raw z-index, a raw duration, or a radius / shadow that is not a token
+   (tests/core/style.test.js checks). Theme: light by default, dark from the system, and either one forced by
+   <html data-theme>. */
+@layer tokens {
+  :root {
+    /* ── colour · light ("morning paper") ──────────────────────────────────────────────────────── */
+    --bg-0: #F6F3EC; --bg-1: #FFFDF8; --bg-2: #FFFFFF; --bg-3: #EEEAE0;
+    --line: #E4DED2; --line-2: #CFC7B8; --line-strong: #8F8676; /* ≥ 3:1 on every surface (DESIGN_V3 had #A69D8C: 2.7:1) */
+    --text: #161A2B; --text-2: #3C4258; --text-3: #5E6479;
+    --accent: #F5A524; --accent-edge: #B87400; --accent-hover: #F7B23F; --on-accent: #1A1206; --accent-text: #9A5800;
+    --link: #2A55C9; --focus: #2A55C9;
+    --st-new: #5E6479; --st-current: #9A5800; --st-done: #11785A; --st-review: #7446C9; --st-skipped: #636880;
+    --success: #11785A; --warning: #A84E07; --danger: #BF2F38;
+    --on-state: #FFFFFF;
+    --tint-0: #2A55C9; --tint-1: #11785A; --tint-2: #7446C9; --tint-3: #A84E07; --tint-4: #0E7490; --tint-5: #B4386E;
+    --scrim: rgb(20 14 8 / .45);
+    --glow: none;
+    /* Diya, the tutor's oil lamp (app/views/diya.js) */
+    --diya-clay: #B5532B; --diya-rim: #E3925E; --diya-edge: #C27A0E;
+    --diya-off: #A3A8B8; --diya-off-rim: #C4C8D4; --diya-off-eye: #2C3145; --diya-wick: #4A4F63;
+    /* ── elevation · light: two soft shadows ───────────────────────────────────────────────────── */
+    --e1: 0 1px 2px rgb(22 26 43 / .06), 0 4px 12px rgb(22 26 43 / .05);
+    --e2: 0 8px 32px rgb(22 26 43 / .14);
+    --e3: 0 4px 12px rgb(22 26 43 / .08), 0 24px 64px rgb(22 26 43 / .2);
+    --e-up: 0 -8px 24px rgb(22 26 43 / .08);
+    --shadow-knob: 0 1px 2px rgb(22 26 43 / .25);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg-0: #0E1220; --bg-1: #151A2B; --bg-2: #1C2236; --bg-3: #252C44;
+      --line: #2A3150; --line-2: #353D60; --line-strong: #646F96;
+      --text: #EEF0F6; --text-2: #B8BED0; --text-3: #8D95AE;
+      --accent: #FFB547; --accent-edge: #C98510; --accent-hover: #FFC46B; --on-accent: #1A1206; --accent-text: #FFB547;
+      --link: #8FB4FF; --focus: #FFB547;
+      --st-new: #8D95AE; --st-current: #FFB547; --st-done: #4FD1A1; --st-review: #B794F6; --st-skipped: #848CA8;
+      --success: #4FD1A1; --warning: #FF9F5A; --danger: #FF7A7A;
+      --on-state: #0E1220;
+      --tint-0: #8FB4FF; --tint-1: #4FD1A1; --tint-2: #B794F6; --tint-3: #FF9F5A; --tint-4: #6FD3E8; --tint-5: #F28DB2;
+      --scrim: rgb(8 10 20 / .55);
+      --glow: radial-gradient(1200px 600px at 70% -10%, rgb(255 181 71 / .07), transparent);
+      --diya-clay: #C4683A; --diya-rim: #F0A673; --diya-edge: transparent;
+      --diya-off: #586079; --diya-off-rim: #737B96; --diya-off-eye: #C9CEDD; --diya-wick: #9AA1B8;
+      /* elevation · dark: layer colour plus a 1 px top highlight */
+      --e1: inset 0 1px 0 rgb(255 255 255 / .04), 0 1px 2px rgb(0 0 0 / .28);
+      --e2: inset 0 1px 0 rgb(255 255 255 / .05), 0 18px 48px rgb(0 0 0 / .5);
+      --e3: inset 0 1px 0 rgb(255 255 255 / .06), 0 28px 72px rgb(0 0 0 / .6);
+      --e-up: 0 -8px 24px rgb(0 0 0 / .3);
+      --shadow-knob: 0 1px 2px rgb(0 0 0 / .4);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg-0: #0E1220; --bg-1: #151A2B; --bg-2: #1C2236; --bg-3: #252C44;
+    --line: #2A3150; --line-2: #353D60; --line-strong: #646F96;
+    --text: #EEF0F6; --text-2: #B8BED0; --text-3: #8D95AE;
+    --accent: #FFB547; --accent-edge: #C98510; --accent-hover: #FFC46B; --on-accent: #1A1206; --accent-text: #FFB547;
+    --link: #8FB4FF; --focus: #FFB547;
+    --st-new: #8D95AE; --st-current: #FFB547; --st-done: #4FD1A1; --st-review: #B794F6; --st-skipped: #848CA8;
+    --success: #4FD1A1; --warning: #FF9F5A; --danger: #FF7A7A;
+    --on-state: #0E1220;
+    --tint-0: #8FB4FF; --tint-1: #4FD1A1; --tint-2: #B794F6; --tint-3: #FF9F5A; --tint-4: #6FD3E8; --tint-5: #F28DB2;
+    --scrim: rgb(8 10 20 / .55);
+    --glow: radial-gradient(1200px 600px at 70% -10%, rgb(255 181 71 / .07), transparent);
+    --diya-clay: #C4683A; --diya-rim: #F0A673; --diya-edge: transparent;
+    --diya-off: #586079; --diya-off-rim: #737B96; --diya-off-eye: #C9CEDD; --diya-wick: #9AA1B8;
+    --e1: inset 0 1px 0 rgb(255 255 255 / .04), 0 1px 2px rgb(0 0 0 / .28);
+    --e2: inset 0 1px 0 rgb(255 255 255 / .05), 0 18px 48px rgb(0 0 0 / .5);
+    --e3: inset 0 1px 0 rgb(255 255 255 / .06), 0 28px 72px rgb(0 0 0 / .6);
+    --e-up: 0 -8px 24px rgb(0 0 0 / .3);
+    --shadow-knob: 0 1px 2px rgb(0 0 0 / .4);
+    color-scheme: dark;
+  }
+
+  /* Theme-independent tokens and the ones derived from the theme colours. They sit on :root next to the theme, so
+     each one resolves with the active theme's values. */
+  :root, :root[data-theme] {
+    /* the editor and its checks and output are dark in both themes */
+    --code-bg: #0B0F1A; --code-panel: #141826; --code-line: #232A40; --code-ink: #E6E8EF; --code-ink-2: #C9CEDB;
+    --code-comment: #8A93AE; --code-gutter: #5C6582; --code-keyword: #C3A6FF; --code-string: #9BE3B5; --code-number: #FFC67A;
+    --code-fn: #8FB4FF; --code-var: #F2D0A4; --code-prop: #CFE3FF;
+    --code-ok: #4FD1A1; --code-bad: #C3A6FF; --code-run: var(--code-fn); --code-dim: var(--code-comment);
+    /* Diya's flame core and face (the flame gradient itself is in app/views/diya.js) */
+    --diya-core: #FFF1C7; --diya-ink: #2A1705;
+    --code-hover: rgb(255 255 255 / .06); --code-selection: rgb(143 180 255 / .2); --code-run-hover: rgb(143 180 255 / .1);
+
+    /* derived colours */
+    --done-soft: color-mix(in oklab, var(--st-done) 15%, transparent);
+    --done-line: color-mix(in oklab, var(--st-done) 50%, transparent);
+    --wire: color-mix(in oklab, var(--link) 55%, var(--line-strong));
+    --spine: color-mix(in oklab, var(--link) 42%, var(--line));
+    --spine-done: color-mix(in oklab, var(--st-done) 70%, var(--line));
+    /* a blue → violet ramp for diagrams and charts (the old six "layers") */
+    --ramp-1: var(--link); --ramp-2: color-mix(in oklab, var(--link) 80%, var(--st-review)); --ramp-3: color-mix(in oklab, var(--link) 60%, var(--st-review));
+    --ramp-4: color-mix(in oklab, var(--link) 40%, var(--st-review)); --ramp-5: var(--st-review); --ramp-6: color-mix(in oklab, var(--st-review) 70%, var(--text));
+    /* categorical series for interactive visuals (read by app/widgets.js) */
+    --chunk-0: var(--tint-0); --chunk-1: var(--tint-3); --chunk-2: var(--tint-1); --chunk-3: var(--tint-2); --chunk-4: var(--text-3); --chunk-5: var(--tint-4);
+
+    /* ── type ─────────────────────────────────────────────────────────────────────────────────── */
+    /* Headings: Bricolage Grotesque. Body and UI: Figtree. Code, tags and counters: JetBrains Mono. Self-hosted
+       (app/css/fonts.css); the "fallback" faces are metric-matched system fonts, so the swap does not shift layout. */
+    --display: 'Bricolage Grotesque Variable', 'Bricolage fallback', 'Figtree Variable', system-ui, sans-serif;
+    --sans: 'Figtree Variable', 'Figtree fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --mono: 'JetBrains Mono Variable', 'JetBrains Mono fallback', ui-monospace, 'SF Mono', Menlo, monospace;
+    --deva: 'Kohinoor Devanagari', 'Devanagari Sangam MN', 'Nirmala UI', 'Noto Serif Devanagari', serif;
+    /* the scale: seven text steps and four display steps (fluid). Each has a line height (unitless, so it scales with
+       the text it is inherited by) and a tracking. */
+    --fs-2xs: .6875rem;  --lh-2xs: 1.45;      --tr-2xs: .08em;   /* 11 · tags, caps labels (mono) */
+    --fs-xs: .75rem;     --lh-xs: 1.5;        --tr-xs: .01em;    /* 12 · fine print */
+    --fs-sm: .8125rem;   --lh-sm: 1.54;       --tr-sm: 0;        /* 13 · meta */
+    --fs-md: .875rem;    --lh-md: 1.57;       --tr-md: 0;        /* 14 · UI, buttons, secondary text */
+    --fs-base: 1rem;     --lh-base: 1.625;    --tr-base: 0;      /* 16 · body */
+    --fs-lg: 1.125rem;   --lh-lg: 1.667;      --tr-lg: 0;        /* 18 · lesson prose, card titles */
+    --fs-xl: 1.25rem;    --lh-xl: 1.4;        --tr-xl: -.005em;  /* 20 · sub-sections */
+    --fs-2xl: clamp(1.375rem, 1.25rem + .5vw, 1.625rem);  --lh-2xl: 1.2;  --tr-2xl: -.01em;   /* 22–26 · sections, drawers */
+    --fs-3xl: clamp(1.75rem, 1.5rem + 1vw, 2rem);          --lh-3xl: 1.15; --tr-3xl: -.02em;   /* 28–32 · page titles */
+    --fs-4xl: clamp(2rem, 1.6rem + 1.6vw, 2.5rem);         --lh-4xl: 1.12; --tr-4xl: -.02em;   /* 32–40 · lesson titles */
+    --fs-5xl: clamp(2.25rem, 1.75rem + 2.2vw, 2.75rem);    --lh-5xl: 1.08; --tr-5xl: -.03em;   /* 36–44 · hero */
+    --fs-display: clamp(2.75rem, 2rem + 3.6vw, 4rem);      --lh-display: 1; --tr-display: -.03em; /* 44–64 · scores */
+    --tr-caps: .08em; --tr-tight: -.02em;
+    --fw-regular: 400; --fw-medium: 500; --fw-semibold: 600; --fw-bold: 700; --fw-heavy: 800;
+    --measure: 68ch;
+
+    /* ── space: a 4 px base (half steps below 12) ─────────────────────────────────────────────── */
+    --sp-0_5: 2px; --sp-1: 4px; --sp-1_5: 6px; --sp-2: 8px; --sp-2_5: 10px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px;
+    --sp-6: 24px; --sp-7: 28px; --sp-8: 32px; --sp-9: 36px; --sp-10: 40px; --sp-11: 44px; --sp-12: 48px; --sp-14: 56px;
+    --sp-16: 64px; --sp-18: 72px; --sp-20: 80px; --sp-22: 88px; --sp-24: 96px; --sp-28: 112px;
+    --gutter: var(--sp-8);
+    --topbar-h: 58px;
+    --tap: 44px; /* the smallest touch target */
+
+    /* ── radius: 6 tags · 10 buttons and inputs · 14 cards · 20 drawers and sheets · pills for chips and nodes ── */
+    --r-2xs: 3px; --r-xs: 6px; --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-pill: 999px; --r-round: 50%;
+
+    /* ── effects: rings, halos and the lamp glow (glow is for the current step only) ──────────── */
+    --ring-accent: inset 0 0 0 1px var(--accent);
+    --ring-strong: inset 0 0 0 1px var(--line-strong);
+    --ring-success: inset 0 0 0 1.5px var(--success);
+    --ring-done: 0 0 0 2px var(--st-done);
+    --ring-edge: 0 0 0 2px var(--accent-edge);
+    --edge-accent: inset 0 -2px 0 var(--accent-edge);
+    --underline-accent: inset 0 -2px 0 var(--accent);
+    --halo-accent: 0 0 0 3px color-mix(in oklab, var(--accent) 28%, transparent);
+    --halo-accent-soft: 0 0 0 4px color-mix(in oklab, var(--accent) 14%, transparent);
+    --halo-on-accent: 0 0 0 3px color-mix(in oklab, var(--on-accent) 22%, transparent);
+    --halo-done: 0 0 0 3px var(--done-soft);
+    --halo-review: 0 0 0 3px color-mix(in oklab, var(--st-review) 22%, transparent);
+    --halo-warning: 0 0 0 3px color-mix(in oklab, var(--warning) 22%, transparent);
+    --halo-success: 0 0 0 3px color-mix(in oklab, var(--success) 25%, transparent);
+    --glow-current: 0 0 0 4px color-mix(in oklab, var(--accent) 28%, transparent), 0 0 14px color-mix(in oklab, var(--accent) 55%, transparent);
+    --glow-node: 0 0 0 4px color-mix(in oklab, var(--accent) 22%, transparent), 0 6px 26px color-mix(in oklab, var(--accent) 38%, transparent);
+    --glow-node-peak: 0 0 0 8px color-mix(in oklab, var(--accent) 9%, transparent), 0 6px 32px color-mix(in oklab, var(--accent) 50%, transparent);
+    --glow-row: inset 0 0 0 1px color-mix(in oklab, var(--accent) 55%, transparent), 0 0 24px color-mix(in oklab, var(--accent) 12%, transparent);
+    --glow-card: inset 0 0 0 1px var(--accent), 0 0 24px color-mix(in oklab, var(--accent) 14%, transparent);
+    --glow-dot: 0 0 10px color-mix(in oklab, var(--accent) 50%, transparent);
+    --flash-0: 0 0 0 0 color-mix(in oklab, var(--accent) 60%, transparent);
+    --flash-1: 0 0 0 14px color-mix(in oklab, var(--accent) 0%, transparent);
+    --focus-ring: 0 0 0 2px var(--bg-0), 0 0 0 4px var(--focus);
+    --dot-checked: inset 0 0 0 3px var(--bg-1), inset 0 0 0 8px var(--accent); /* a checked radio's dot */
+
+    /* ── motion: 120 ms hover and press · 200 ms drawers and page changes · 320 ms "step done" · 600 ms counts ── */
+    --dur-1: 120ms; --dur-2: 200ms; --dur-3: 320ms; --dur-4: 600ms;
+    --dur-stagger: 30ms; /* the gap between items of a list that rises in (at most 8 of them) */
+    --dur-blink: 1s; --dur-pulse: 1.6s; --dur-breathe: 2.4s; --dur-shimmer: 1.4s; /* ambient loops */
+    --ease-standard: cubic-bezier(.2, .8, .2, 1);   /* most UI movement */
+    --ease-emphasized: cubic-bezier(.3, 0, 0, 1);   /* things that enter and take the stage: drawers, sheets, modals */
+    --ease-emphasized-exit: cubic-bezier(.3, 0, .8, .15); /* the same family, leaving: they speed away */
+    --ease-out: cubic-bezier(.22, 1, .36, 1);       /* one-shot reveals */
+    --ease-in: cubic-bezier(.4, 0, 1, 1);           /* things that leave */
+    --ease-spring: cubic-bezier(.2, 1.3, .4, 1);    /* a gentle overshoot; a real spring where linear() works (below) */
+
+    /* ── layers ───────────────────────────────────────────────────────────────────────────────── */
+    --z-below: -1; --z-base: 0; --z-raised: 1; --z-sticky: 10; --z-topbar: 20; --z-popover: 30; --z-stepbar: 40;
+    --z-fab: 45; --z-drawer: 50; --z-modal: 60; --z-moment: 70; --z-toast: 80; --z-tooltip: 90;
+  }
+  @supports (transition-timing-function: linear(0, 1)) {
+    :root, :root[data-theme] {
+      --ease-spring: linear(0, .063, .234 6.7%, .469 10.4%, .729 15%, .885 18.9%, .987 23.4%, 1.04 28.1%, 1.058 32.5%, 1.054 37.6%, 1.024 46.4%, 1.003 55.9%, .996 66.4%, 1);
+    }
+  }
+  @media (max-width: 640px) { :root, :root[data-theme] { --gutter: var(--sp-4); } }
+}

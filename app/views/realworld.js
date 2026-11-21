@@ -1,4 +1,5 @@
 import { html, useState, useEffect, Md, cx, Icon } from '../lib.js';
+import { Chip } from './kit.js';
 import { emit, useStore } from '../store.js';
 import { Compare } from './lesson.js';
 import { setCtx } from './tutor.js';
@@ -31,7 +32,7 @@ export function RealWorld({ topic }) {
     ${(rw.tradeoffs || []).map((t) => html`<div class="tradeoff"><${Compare} title=${t.title} columns=${t.columns} rows=${t.rows} />${t.verdict_md && html`<div class="verdict-line"><${Icon} name="spark" size=${14} /> <${Md} src=${t.verdict_md} inline /></div>`}</div>`)}
 
     <h3 class="sec-title">Sources</h3>
-    <ul class="sources">${(topic.sources || []).map((s) => html`<li><span class="chip">${s.kind}</span> <a href=${s.url} target="_blank" rel="noopener">${s.title}</a></li>`)}</ul>
+    <ul class="sources">${(topic.sources || []).map((s) => html`<li><${Chip}>${s.kind}</${Chip}> <a href=${s.url} target="_blank" rel="noopener">${s.title}</a></li>`)}</ul>
   </div>`;
 }
 
@@ -45,7 +46,7 @@ function CaseStudy({ cs, topic, fmById, src, onFm }) {
     emit('decision', { cs: cs.id, option: o.id, verdict: o.verdict, topic: topic.id });
   };
   return html`<article class="case">
-    <header class="case-head"><span class="chip">${cs.domain}</span>${cs.archetype && html`<span class="chip archetype" title="A composite scenario, not a claim about a named company">archetype</span>`}<h4>${cs.title}</h4></header>
+    <header class="case-head"><${Chip}>${cs.domain}</${Chip}>${cs.archetype && html`<span class="chip archetype" title="A composite scenario, not a claim about a named company">archetype</span>`}<h4>${cs.title}</h4></header>
     <${Md} src=${cs.context_md} />
     <div class="pipeline-strip">${cs.pipeline.map((p, i) => html`<div class=${cx('pstep', /your call/i.test(p.detail) && 'q')}><small>${i + 1}</small><b>${p.step}</b><span>${p.detail}</span></div>`)}</div>
     <div class="numbers">${cs.numbers.map((n) => html`<div class="num-tile"><div class="num-v"><${Md} src=${n.value} inline /></div><div class="num-l">${n.label}</div>${n.note && html`<div class="num-n"><${Md} src=${n.note} inline /></div>`}</div>`)}</div>
@@ -62,7 +63,7 @@ function CaseStudy({ cs, topic, fmById, src, onFm }) {
     </div>
     ${pick && html`<div class="case-after">
       <div class="lessons"><${Icon} name="spark" size=${14} /> <${Md} src=${cs.lessons_md} inline /></div>
-      <div class="fm-links">Failure modes in play: ${cs.failure_modes.map((id) => html`<button class="chip" onClick=${() => onFm(id)}>${fmById[id]?.name || id}</button>`)}</div>
+      <div class="fm-links">Failure modes in play: ${cs.failure_modes.map((id) => html`<${Chip} onClick=${() => onFm(id)}>${fmById[id]?.name || id}</${Chip}>`)}</div>
       ${cs.sources?.length > 0 && html`<div class="small muted">Sources: ${cs.sources.map((s, i) => html`${i ? ' · ' : ''}<a href=${src[s]?.url} target="_blank" rel="noopener">${src[s]?.title || s}</a>`)}</div>`}
     </div>`}
   </article>`;
