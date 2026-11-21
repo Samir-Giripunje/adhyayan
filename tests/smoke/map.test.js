@@ -2,7 +2,7 @@
 // paths, and Diya (hidden in plain mode). These contexts pass `view: null`, so the page shows its real default.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { useApp, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, readJson, THEMES } from './harness.js';
+import { useApp, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, readJson, resize, scrollSettled, THEMES } from './harness.js';
 import { walkedProgress, openWith, EMB } from './state.js';
 
 const app = useApp();
@@ -31,8 +31,7 @@ for (const theme of THEMES) {
         await assertNoJargon(page, 'Map');
         await assertLayout(page, 'Map @1440');
         assert.ok((await primaryButtons(page)).length <= 1);
-        await page.setViewportSize({ width: 390, height: 844 });
-        await page.waitForTimeout(150);
+        await resize(page, { width: 390, height: 844 });
         await assertLayout(page, 'Map @390');
         await assertNoJargon(page, 'Map @390');
         assertNoErrors(s.errors);
@@ -152,7 +151,7 @@ test('keyboard: arrows walk the nodes, Enter opens the drawer, Escape closes it 
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.getByTestId('find-current').click();
     await page.waitForFunction((k) => document.activeElement?.getAttribute('data-node-key') === k, CURRENT);
-    await page.waitForTimeout(600);
+    await scrollSettled(page, `[data-node-key="${CURRENT}"]`); // it scrolls there smoothly; read its place once it stops
     const box = await page.locator(`[data-node-key="${CURRENT}"]`).boundingBox();
     assert.ok(box && box.y > 0 && box.y + box.height < 720, 'the current node is on screen');
 

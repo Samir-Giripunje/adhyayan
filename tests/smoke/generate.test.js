@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, isolateDesk, ROOT, THEMES } from './harness.js';
+import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, isolateDesk, animationsDone, watchRequests, WAIT_MS, ROOT, THEMES } from './harness.js';
 import { walkedProgress, withSkipped } from './state.js';
 import { fakeBridge as bridgeFor, closeBridges } from './fake-bridge.js';
 import { nextTopics } from '../../app/core/planner.js';
@@ -39,7 +39,7 @@ async function startCourse(page) {
 
 for (const theme of THEMES) {
   test(`S-generate (${theme}): an unwritten lesson says so and offers Generate; Generate goes Queued → Writing… → Ready, using the Settings choice`, async () => {
-    const f = await fakeBridge('ok');
+    const f = await fakeBridge('ok', { gate: true });
     const s = await openScreen(app, theme, `#/preview/${SD}`, { setup: f.setup, viewport: { width: 1440, height: 1000 } });
     const { page } = s;
     try {
@@ -59,6 +59,7 @@ for (const theme of THEMES) {
       assert.equal(await row(page, T1).locator('.build-dot').count(), 1);
       assert.equal(await stateOf(page, T2).getAttribute('data-state'), 'none', 'only what was asked for is written');
       await assertNoJargon(page, 'Path · writing');
+      f.release();
       await page.locator(`li.topic-node[data-topic="${T1}"] a.tn-title`).waitFor({ timeout: 20000 });
       assert.equal(await row(page, T1).getByTestId('lesson-state').count(), 0, 'Ready: a normal lesson row that opens');
       assert.deepEqual(f.calls.map((c) => [c.course, c.topics, c.provider, c.efforts]), [[SD, [T1], 'codex', { claude: 'high', codex: 'high' }]], 'the Settings provider and efforts are sent');
@@ -68,7 +69,7 @@ for (const theme of THEMES) {
 }
 
 test('S-generate: the path with mixed states, Generate this unit, and Try again after a failure', async () => {
-  const f = await fakeBridge('ok', { step: 4000, blocked: [LATER] });
+  const f = await fakeBridge('ok', { gate: true, blocked: [LATER] }); // never released: the first lesson stays “Writing…”, the rest “Queued”
   const s = await openScreen(app, 'light', `#/preview/${SD}`, { setup: f.setup, viewport: { width: 1440, height: 1000 } });
   const { page } = s;
   try {
@@ -87,8 +88,8 @@ test('S-generate: the path with mixed states, Generate this unit, and Try again 
     await assertNoJargon(page, 'Path · mixed states');
     await assertLayout(page, 'Path · mixed states');
     await page.locator(`[data-unit="${U}"]`).evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 220));
-    await page.waitForTimeout(300);
     await page.mouse.move(0, 0);
+    await animationsDone(page);
     mkdirSync(join(SHOT, '..'), { recursive: true });
     await page.screenshot({ path: SHOT });
     await row(page, LATER).getByTestId('try-again').click();
@@ -99,15 +100,19 @@ test('S-generate: the path with mixed states, Generate this unit, and Try again 
 });
 
 test('S-generate: a lesson that cannot be written shows Try again, which writes it', async () => {
-  const f = await fakeBridge('lesson-fail-once', { step: 2000 });
+  const f = await fakeBridge('lesson-fail-once', { gate: true });
   const s = await openScreen(app, 'light', `#/preview/${SD}`, { setup: f.setup });
   const { page } = s;
+  const idle = watchRequests(page, app.base);
   try {
     await startCourse(page);
     await row(page, T1).getByTestId('generate').click();
     await waitState(page, T1, 'failed');
     await assertNoJargon(page, 'Path · failed');
     await row(page, T1).getByTestId('try-again').click();
+    await waitState(page, T1, 'writing');
+    await idle();
+    f.release();
     await page.locator(`li.topic-node[data-topic="${T1}"] a.tn-title`).waitFor({ timeout: 20000 });
     assertNoErrors(s.errors);
   } finally { await s.close(); }
@@ -135,7 +140,7 @@ async function walkedPath(theme, setup) {
   if (setup) await setup(context);
   await context.addInitScript((p) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('adhy.progress.v1', p); sessionStorage.setItem('seeded', '1'); } }, JSON.stringify(progress));
   const page = await context.newPage();
-  page.setDefaultTimeout(20000);
+  page.setDefaultTimeout(WAIT_MS);
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
@@ -164,7 +169,7 @@ test('S-generate: without the app running, Generate says how to start it, on Nex
 });
 
 test('S-generate: Next offers Generate for the unwritten next lesson; once written, Next opens it', async () => {
-  const f = await fakeBridge('ok', { step: 2000 });
+  const f = await fakeBridge('ok', { gate: true });
   const s = await walkedPath('light', f.setup);
   const { page, upcoming } = s;
   try {
@@ -173,6 +178,7 @@ test('S-generate: Next offers Generate for the unwritten next lesson; once writt
     await next.getByTestId('next-line').filter({ hasText: /^Your next lesson (is queued to be written|is being written)\. Meanwhile, practice what you have learned\.$/ }).waitFor();
     assert.equal(await next.getByTestId('next-generate').count(), 0);
     assert.deepEqual(f.calls.map((c) => c.topics), [[upcoming]]);
+    f.release();
     await page.locator(`li.topic-node[data-topic="${upcoming}"] a.tn-title`).waitFor({ timeout: 20000 });
     assert.doesNotMatch(await page.locator('main, body').first().innerText(), /isn’t written yet|being written|queued to be written/, 'Next stops talking about writing once the lesson is there');
     assertNoErrors(s.errors);

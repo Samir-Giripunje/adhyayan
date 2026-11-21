@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, cpSync, symlinkSync, writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { useApp, openScreen, assertNoErrors, assertNoJargon, primaryButtons, assertLayout, ROOT, THEMES } from './harness.js';
+import { useApp, openScreen, assertNoErrors, assertNoJargon, primaryButtons, assertLayout, animationsDone, ROOT, THEMES } from './harness.js';
 import { createBridge, listen } from '../../bridge/server.mjs';
 import { createChanges } from '../../bridge/change.mjs';
 import { fakeEnv } from '../core/desk-fixture.js';
@@ -38,7 +38,7 @@ async function fakeChanges() {
     op({ op: 'add', after: anchor, title: 'Cache stampedes and how to stop them', size: 'standard', kcs: ['A cache stampede is many requests missing the cache at once.', 'Request coalescing lets one request refill a key while others wait.'], introduces: ['cache stampede'], uses: [], ideas: ['1', '2', '3', '4', '5', '6'] }),
     op({ op: 'deadline', date: '2026-12-20', why: 'Your interview is on 20 Dec.' }),
   ] } }));
-  const changes = createChanges({ root, cli: [process.execPath, join(ROOT, 'tools', 'adhy.mjs')], env: fakeEnv(root, { ADHY_TODAY: '2026-11-18', FAKE_ARCHITECT: file, FAKE_SLOW_MS: '1500' }) });
+  const changes = createChanges({ root, cli: [process.execPath, join(ROOT, 'tools', 'adhy.mjs')], env: fakeEnv(root, { ADHY_TODAY: '2026-11-18', FAKE_ARCHITECT: file, FAKE_SLOW_MS: '500' }) }); // each fake model call takes 0.5 s: “Reading your request” and “Being built” stay up long enough to read
   const calls = [];
   const spy = { ...changes, start: (b) => { calls.push({ ...b, files: b.files.map((f) => f.name) }); return changes.start(b); } };
   const providers = { claude: { detect: async () => ({ connected: true, models: [] }) }, codex: { detect: async () => ({ connected: false, models: [] }) } };
@@ -55,7 +55,7 @@ async function fakeChanges() {
   const setup = async (context) => {
     await context.route('**/tutor-bridge.json', (r) => r.fulfill({ json: { url, token: TOKEN } }));
     await context.route(`**/courses/${SD}/**`, serveFrom);
-    await context.route('**/atlas/topics/**', serveFrom);
+    await context.route(/\/atlas\/topics\/sd-[^/]+\//, serveFrom); // this course's topics (sd-…, new ones too); other courses' files go straight to the server
   };
   return { root, calls, setup, skip, anchor };
 }
@@ -103,7 +103,7 @@ for (const theme of THEMES) {
       await assertNoJargon(page, 'change preview');
       assert.ok(!existsSync(join(f.root, 'atlas', 'topics', 'sd-cache-stampedes-and-how-to-stop-them')), 'nothing changes before Apply');
       mkdirSync(SHOTS, { recursive: true });
-      await page.waitForTimeout(400);
+      await animationsDone(page);
       await page.screenshot({ path: join(SHOTS, `16-change-course-${theme}.png`) });
       await page.getByTestId('change-apply').click();
       await page.getByTestId('course-building').waitFor({ timeout: 20000 });

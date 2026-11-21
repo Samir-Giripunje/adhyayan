@@ -3,6 +3,7 @@ import { getContent } from '../store.js';
 import { lessonsStatus, startLessons, getBridge, refreshTutor } from '../tutor-client.js';
 import { settingsChoice } from './change.js';
 import { Button } from './kit.js';
+import { pollMs } from '../core/poll.js';
 
 const FAST = new Set(['writing', 'queued']);
 const known = {};
@@ -36,7 +37,7 @@ async function poll(course) {
   notify(course);
   if (needsRefresh(course, prev, s)) onReady(course);
   const fast = s && (runLive(s) || states(s).some((x) => FAST.has(x)));
-  if (subs[course]?.size) timers[course] = setTimeout(() => poll(course), fast ? 1500 : 15000);
+  if (subs[course]?.size) timers[course] = setTimeout(() => poll(course), pollMs(fast));
 }
 
 export function useLessons(course) {

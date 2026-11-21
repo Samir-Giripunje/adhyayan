@@ -74,8 +74,9 @@ describe('step 11 · the vertical slice through the v2 flow · light', () => {
         assert.equal(item.use, 'placement', 'placement serves the generated probe pool first');
         probed.push(item.topic);
         if (item.topic.startsWith('sd-estimation') || item.topic.startsWith('sd-storage')) await answer(page, card, item); else await wrong(card, item);
+        const step = await page.getByTestId('runner-count').innerText();
         await page.getByTestId('placement-next').click();
-        await page.waitForTimeout(50);
+        await page.waitForFunction((at) => !document.querySelector('[data-testid="placement"]') || document.querySelector('[data-testid="runner-count"]')?.textContent !== at, step);
       }
       await page.getByTestId('placement-done').waitFor();
       const claims = await page.getByTestId('claims').innerText();

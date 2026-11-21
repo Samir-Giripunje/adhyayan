@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, existsSync } from 'node:fs';
-import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, readJson, ROOT, THEMES } from './harness.js';
+import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, readJson, resize, ROOT, THEMES } from './harness.js';
 import { walkedProgress, openWith, EMB } from './state.js';
 import { answer } from './answer.js';
 import { unitReady } from '../../app/core/obligations.js';
@@ -14,8 +14,7 @@ const VIEWPORTS = [{ width: 1440, height: 900 }, { width: 390, height: 844 }];
 
 export async function check(page, where) {
   for (const vp of VIEWPORTS) {
-    await page.setViewportSize(vp);
-    await page.waitForTimeout(150);
+    await resize(page, vp);
     await assertNoJargon(page, `${where} @${vp.width}`);
     await assertLayout(page, `${where} @${vp.width}`);
     const primaries = await primaryButtons(page);

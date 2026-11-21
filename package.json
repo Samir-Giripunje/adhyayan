@@ -8,7 +8,8 @@
     "start": "node bridge/start.mjs",
     "test": "npm run test:core && npm run test:smoke",
     "test:core": "node --test \"tests/core/**/*.test.js\"",
-    "test:smoke": "node --test --test-concurrency=1 \"tests/smoke/**/*.test.js\""
+    "test:smoke": "node --test --test-concurrency=6 \"tests/smoke/**/*.test.js\"",
+    "test:quick": "node tests/quick.mjs"
   },
   "devDependencies": {
     "playwright": "1.48.2"

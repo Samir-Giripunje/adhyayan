@@ -1,6 +1,6 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { useApp, openScreen, assertNoErrors, THEMES } from './harness.js';
+import { useApp, openScreen, assertNoErrors, routeDone, THEMES } from './harness.js';
 import { createBridge, listen } from '../../bridge/server.mjs';
 import { TutorError } from '../../bridge/env.mjs';
 
@@ -100,6 +100,7 @@ for (const theme of THEMES) {
 
       await page.keyboard.press('Escape');
       await page.goto(`${app.base}/index.html#/you/settings`);
+      await routeDone(page);
       const ts = page.getByTestId('tutor-settings');
       await ts.getByTestId('tutor-chip').filter({ hasText: 'live' }).waitFor();
       assert.equal(await ts.getByTestId('tutor-provider-claude').getAttribute('aria-checked'), 'true');
@@ -114,6 +115,7 @@ for (const theme of THEMES) {
       assert.equal(await ts.getByTestId('tutor-effort').count(), 0, 'a model without effort levels shows none');
       await ts.getByTestId('tutor-model').selectOption('sonnet');
       await ts.getByTestId('tutor-chip').filter({ hasText: 'Tutor: Claude · Sonnet 5.5 · live' }).waitFor();
+      await effort.locator('button').first().waitFor(); // the effort picker is back (it went away for Haiku)
       assert.deepEqual(await effort.locator('button').allInnerTexts(), ['Low', 'Medium'], 'levels the model lacks are hidden');
       assert.deepEqual(await effort.locator('[aria-checked="true"]').allInnerTexts(), ['Medium'], 'high is not offered here, so the nearest level below is used');
       await effort.getByRole('radio', { name: 'Low' }).click();
@@ -121,6 +123,7 @@ for (const theme of THEMES) {
       const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('adhy.progress.v1')).settings);
       assert.deepEqual([saved.tutor, saved.tutor_models, saved.tutor_efforts], ['claude-code', { claude: 'sonnet' }, { claude: 'low', codex: 'high' }]);
       await page.goto(`${app.base}/index.html${LESSON}`);
+      await routeDone(page);
       await page.getByTestId('lesson').waitFor();
 
       fb.claude.quota = true;

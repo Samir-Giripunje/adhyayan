@@ -14,6 +14,7 @@ import { useChange, BuildingLine } from './change.js';
 import { useLessons, stateOf } from './generate.js';
 import { nextLessonLine } from '../core/genstate.js';
 import { Button, StateNode, Input, Chip, Card, Tag, Loading, Skeleton, SkeletonText } from './kit.js';
+import { pollMs } from '../core/poll.js';
 
 export const DRAFT = 'adhy.intake.v1';
 export const readDraft = () => { try { return JSON.parse(sessionStorage.getItem(DRAFT)) || null; } catch { return null; } };
@@ -38,7 +39,7 @@ async function pollBuild() {
   const b = await buildStatus();
   if (gen !== pollGen) return;
   setBuild(b);
-  if (buildSubs.size) pollTimer = setTimeout(pollBuild, b && (LIVE.has(b.state) || b.stocking === 'running') ? 1500 : 15000);
+  if (buildSubs.size) pollTimer = setTimeout(pollBuild, pollMs(!!b && (LIVE.has(b.state) || b.stocking === 'running')));
 }
 
 export function useBuild() {

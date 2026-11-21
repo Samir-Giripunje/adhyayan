@@ -1,50 +1,69 @@
-import { spawn } from 'node:child_process';
-import { createServer } from 'node:net';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { before, after } from 'node:test';
 import { chromium } from 'playwright';
+import { staticServer } from '../../bridge/start.mjs';
+import { listen } from '../../bridge/server.mjs';
 
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-export const THEMES = ['light', 'dark'];
+// How long a page waits for something to show. Six files share the CPU (`--test-concurrency=6`), and a long flow can
+// stall for a while when the machine is busy: a wait that runs out is a failure, so it gets room. It never makes a
+// passing test slower.
+export const WAIT_MS = 30000;
+// SMOKE_THEMES=dark (or light) runs one theme for a quick loop; unset, every theme runs.
+const ALL_THEMES = ['light', 'dark'];
+export const THEMES = process.env.SMOKE_THEMES ? process.env.SMOKE_THEMES.split(',').map((t) => t.trim()).filter(Boolean) : ALL_THEMES;
+for (const t of THEMES) if (!ALL_THEMES.includes(t)) throw new Error(`SMOKE_THEMES: unknown theme "${t}" (use ${ALL_THEMES.join(', ')})`);
 // The page colour (--bg-0) of the Lamplight design: "morning paper" cream in light, deep ink blue in dark.
 const BACKGROUND = { light: 'rgb(246, 243, 236)', dark: 'rgb(14, 18, 32)' };
 
 export const readJson = (p) => JSON.parse(readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8'));
 
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const s = createServer();
-    s.unref();
-    s.on('error', reject);
-    s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); });
-  });
-}
-
-async function waitForServer(url, ms = 15000) {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    try { if ((await fetch(url)).ok) return; } catch { /* not up yet */ }
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  throw new Error(`server did not start: ${url}`);
-}
-
+// The app is served by the same static server `npm start` uses (bridge/start.mjs), in this test process, on a free
+// port: keep-alive connections, no Python process to start per file. /tutor-bridge.json answers 404 here, and every
+// context routes it anyway (isolateDesk).
 export function useApp() {
   const app = { base: '', browser: null, server: null };
   before(async () => {
-    const port = await freePort();
-    app.server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore' });
-    app.base = `http://127.0.0.1:${port}`;
-    await waitForServer(`${app.base}/index.html`);
+    app.server = staticServer({ root: ROOT, bridgeInfo: () => null });
+    app.base = `http://127.0.0.1:${await listen(app.server, 0)}`;
     app.browser = await chromium.launch();
   });
   after(async () => {
     await app.browser?.close();
-    app.server?.kill();
+    await new Promise((r) => { if (!app.server) return r(); app.server.closeAllConnections(); app.server.close(r); });
   });
   return app;
+}
+
+// The page's libraries (Preact, marked, KaTeX, CodeMirror…) come from public CDNs. A fresh context has an empty cache, so
+// every page would fetch them again; instead each file is fetched once into a cache outside the repo and served from
+// there, which also keeps the smoke tests from depending on the network after the first run.
+const CDN_CACHE = join(tmpdir(), 'adhy-smoke-cdn');
+async function fromCdnCache(route) {
+  const url = route.request().url();
+  const base = join(CDN_CACHE, createHash('sha256').update(url).digest('hex').slice(0, 32));
+  try {
+    const meta = JSON.parse(readFileSync(`${base}.json`, 'utf8'));
+    return await route.fulfill({ status: 200, headers: { 'content-type': meta.type, 'access-control-allow-origin': '*' }, body: readFileSync(base) });
+  } catch { /* not cached yet */ }
+  try {
+    const r = await route.fetch();
+    const body = await r.body();
+    if (r.ok()) {
+      mkdirSync(CDN_CACHE, { recursive: true });
+      const tmp = `${base}.${process.pid}.tmp`;
+      writeFileSync(tmp, body);
+      renameSync(tmp, base);
+      writeFileSync(`${tmp}.json`, JSON.stringify({ url, type: r.headers()['content-type'] || 'application/octet-stream' }));
+      renameSync(`${tmp}.json`, `${base}.json`);
+    }
+    await route.fulfill({ response: r, body });
+  } catch { await route.abort().catch(() => {}); /* offline, or the page closed while this request was in flight */ }
 }
 
 export async function openScreen(app, theme, hash, { viewport = { width: 1280, height: 900 }, setup, view } = {}) {
@@ -52,7 +71,7 @@ export async function openScreen(app, theme, hash, { viewport = { width: 1280, h
   await isolateDesk(context, { view });
   if (setup) await setup(context);
   const page = await context.newPage();
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(WAIT_MS);
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
@@ -121,7 +140,12 @@ export async function assertLayout(page, where) {
 // starts with the outline picked, as a learner would after one click on the Map / Outline switch. The map's own
 // tests (map.test.js) pass `view: null` to see the real default.
 export async function isolateDesk(context, { view = 'outline' } = {}) {
+  // While something is being written or built the page asks the local app how it goes every 1.5 s; the tests ask it to
+  // look every 100 ms (app/core/poll.js), so each state shows as soon as it is true. The idle poll stays at 15 s, and the
+  // states and their order are the app's own.
+  await context.addInitScript(() => { window.__adhyTestPoll = { live: 100 }; });
   if (view) await context.addInitScript((v) => { try { if (!sessionStorage.getItem('view-seeded')) { const u = JSON.parse(localStorage.getItem('adhy.ui.v1') || '{}'); localStorage.setItem('adhy.ui.v1', JSON.stringify({ ...u, pathView: v })); sessionStorage.setItem('view-seeded', '1'); } } catch { /* storage blocked */ } }, view);
+  await context.route(/^https:\/\/(unpkg\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)\//, fromCdnCache);
   await context.route('**/tutor-bridge.json', (route) => route.fulfill({ json: { url: null } }));
   await context.route('**/desk/queue.json', async (route) => {
     try {
@@ -130,6 +154,60 @@ export async function isolateDesk(context, { view = 'outline' } = {}) {
       await route.fulfill({ response: r, json: { ...q, worker: { ...(q.worker || {}), state: 'off', bridge: null, heartbeat: 0, running: 0, status: undefined } } });
     } catch { await route.abort().catch(() => {}); /* the page closed while this request was in flight */ }
   });
+}
+
+// A page change with a view transition swaps the DOM a frame later and blocks the pointer until it has (app/motion.js
+// marks it on <html>): after a hash change, wait for that before using the new page.
+export async function routeDone(page) {
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-route-pending'));
+}
+
+// Counts the page's requests for the app's own files (course, topic and item JSON…). idle() waits until none has been in
+// flight for a moment: after a lesson fails, the page reloads the course files, and a test that lets the retry finish
+// while that reload is still out would race it (the reload carries the files from before the lesson was written).
+export function watchRequests(page, base) {
+  let n = 0;
+  const mine = (r) => r.url().startsWith(base);
+  page.on('request', (r) => { if (mine(r)) n += 1; });
+  page.on('requestfinished', (r) => { if (mine(r)) n -= 1; });
+  page.on('requestfailed', (r) => { if (mine(r)) n -= 1; });
+  return async function idle(ms = 20000) {
+    const end = Date.now() + ms;
+    for (let still = 0; still < 3; still = n <= 0 ? still + 1 : 0) {
+      if (Date.now() > end) throw new Error(`the page kept loading for ${ms} ms (${n} requests in flight)`);
+      await new Promise((r) => setTimeout(r, 30));
+    }
+  };
+}
+
+// A new viewport, once the page has taken it: the window has the new width, a frame has rendered, and the layout's own
+// transitions have finished (what a fixed 150 ms wait used to stand in for).
+export async function resize(page, viewport) {
+  await page.setViewportSize(viewport);
+  await page.waitForFunction((w) => innerWidth === w, viewport.width);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await animationsDone(page);
+}
+
+// A smooth scroll has come to rest: `selector`'s place on screen has not moved for six frames in a row.
+export async function scrollSettled(page, selector) {
+  await page.evaluate((sel) => new Promise((resolve) => {
+    let last = null, still = 0;
+    const tick = () => {
+      const r = document.querySelector(sel)?.getBoundingClientRect();
+      const at = r ? `${r.top},${r.left},${scrollY}` : 'gone';
+      still = at === last ? still + 1 : 0;
+      last = at;
+      if (still >= 6) resolve(); else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }), selector);
+}
+
+// Before a screenshot: every animation that ends (entrances, scrolls into view) has ended. Looping ones, like the
+// “being written” dot, are left running.
+export async function animationsDone(page) {
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));
 }
 
 export function assertNoErrors(errors) {

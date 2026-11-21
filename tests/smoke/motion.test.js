@@ -18,6 +18,7 @@ const spyTransitions = (ctx) => ctx.addInitScript(() => {
   Document.prototype.startViewTransition = function (cb) {
     window.__vt.calls++;
     const t = orig.call(this, cb);
+    t.finished.catch(() => {}).finally(() => { window.__vt.done = (window.__vt.done || 0) + 1; });
     t.ready.then(() => { window.__vt.pseudo.push(...document.getAnimations().map((a) => a.effect?.pseudoElement).filter((p) => p && p.startsWith('::view-transition'))); }).catch(() => {});
     return t;
   };
@@ -39,7 +40,7 @@ test('page change: Home → a course card cross-fades into the preview and its t
     assert.equal(v.calls, 1, 'one view transition for one route change');
     assert.ok(v.pseudo.includes('::view-transition-new(root)'), 'the page cross-fades');
     assert.ok(v.pseudo.some((p) => p.includes('(vt-hero)')), `the course title morphs (${v.pseudo.join(', ')})`);
-    await page.waitForTimeout(400);
+    await page.waitForFunction(() => window.__vt.done === window.__vt.calls); // the transition has finished
     assert.equal(await page.evaluate(() => document.querySelectorAll('[style*="view-transition-name"]').length), 0, 'names are cleared after the change');
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -59,7 +60,7 @@ test('never inside a run: going into recall or a practice set switches at once; 
     await page.reload();
     await page.getByTestId('path').waitFor();
     await page.evaluate(() => { location.hash = '#/review'; });
-    await page.waitForTimeout(300);
+    await page.getByTestId('path').waitFor({ state: 'detached' }); // the route has changed (a transition would have started by now)
     assert.equal((await vt(page)).calls, 0, 'into recall (a run): no transition');
     await page.evaluate(() => { location.hash = '#/you/progress'; });
     await page.getByTestId('you').waitFor();
@@ -84,7 +85,7 @@ test('lists rise in once: catalogue cards, outline rows and map nodes animate on
     assert.ok(await anims(page, '.explore-grid.enter-on .enter-item') > 0, 'catalogue cards rise in');
     const delays = await page.locator('.explore-grid .enter-item').evaluateAll((els) => els.map((e) => getComputedStyle(e).animationDelay));
     assert.ok(delays.every((d) => parseFloat(d) <= 0.24 + 1e-6), `a short stagger, capped (${delays.join(' ')})`);
-    await page.waitForTimeout(900);
+    await page.locator('.explore-grid.enter-on').waitFor({ state: 'detached', timeout: 900 }).catch(() => {}); // it goes after 700 ms; the old fixed wait was 900
     assert.equal(await page.locator('.explore-grid.enter-on').count(), 0, 'the enter class is gone, so re-renders do not replay it');
     assertNoErrors(s.errors);
   } finally { await s.close(); }
@@ -220,7 +221,7 @@ test('Popover: selecting lesson text shows the toolbar; Escape closes it', async
     assert.ok(await anims(page, '.sel-toolbar') > 0, 'it pops in');
     await bar.getByRole('button', { name: /Ask tutor/ }).waitFor();
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(100);
+    await bar.waitFor({ state: 'detached', timeout: 1000 }).catch(() => {});
     assert.equal(await bar.count(), 0);
     assertNoErrors(s.errors);
   } finally { await s.close(); }

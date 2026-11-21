@@ -6,9 +6,15 @@ A local-first study platform prototype, evolved from Strata (`prototypes/opus/`)
 ```bash
 npm install                      # once: playwright, ajv, and the two tutor SDKs (pinned)
 npm start                        # app + tutor bridge; open the URL it prints (http://127.0.0.1:8741/)
-npm run test:core                # node --test over tests/core/
-npm run test:smoke               # one Playwright smoke test per screen, light and dark
+npm test                         # everything: test:core, then test:smoke (about 2 min)
+npm run test:core                # node --test over tests/core/, files in parallel
+npm run test:smoke               # one Playwright smoke test per screen, light and dark, 6 files at a time
+npm run test:quick               # the short loop: core without the slow fake-CLI runs, then smoke in dark only
 ```
+
+`SMOKE_THEMES=light` (or `dark`, or `light,dark`, the default) picks the themes the smoke tests run in; `test:quick` uses
+dark unless it is set. The smoke tests keep the CDN libraries in a cache under the system temp folder, so only their first
+run needs the network.
 
 **The learner flow (v2):** Home ("What do you want to learn?" or Continue) → course preview → course path → lesson → practice → result → Next, with everything else under **You**. Next (`#/next/<course>`) opens the next step that can actually be done; it never points at itself or back at the screen that sent the learner there, and when the next lesson isn't written yet it shows the course with a prompt to generate it (Generate → being written → the lesson opens). Engine screens (item kinds, the generation queue, the swarm contract, the old sketch, intake and Strata pages) and the MOCK notice are dev-only: open the app with `?dev=1` (`?dev=0` to leave). See BUILD_LOG.md, "v2".
 

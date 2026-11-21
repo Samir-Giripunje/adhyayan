@@ -7,6 +7,9 @@ import { plan, scopeFor, requestedScope, materialize } from './stock.mjs';
 import { enqueue } from './desk.mjs';
 import { expire, pickNext, lease, release, reject, CAP } from '../app/core/jobs.js';
 
+// Test-only: the fake-CLI suites set ADHY_TEST_WORKER_POLL_MS to idle for less than the 3 s production poll. Unset (always,
+// outside tests) it is 3000 ms.
+export const workerPollMs = (env = process.env) => { const ms = +env.ADHY_TEST_WORKER_POLL_MS; return Number.isFinite(ms) && ms >= 10 ? ms : 3000; };
 export const FALLBACK = (cli) => `Background stocking unavailable for ${cli}: stocking runs while /adhy-work is open`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -30,7 +33,7 @@ export async function verifyCli(cli, { bin } = {}) {
   return { ok: true, version: f.version, checked: f.checked };
 }
 
-export async function startWorker({ course, scope: scopeText, concurrency = CAP, maxJobs = Infinity, critic = 'codex', port = 0, watch = false, exitOnQuota = false, log = console.log, callers, probe = probeCli, pollMs = 3000, efforts = DEFAULT_EFFORTS, requested = false, models = {} } = {}) {
+export async function startWorker({ course, scope: scopeText, concurrency = CAP, maxJobs = Infinity, critic = 'codex', port = 0, watch = false, exitOnQuota = false, log = console.log, callers, probe = probeCli, pollMs = workerPollMs(), efforts = DEFAULT_EFFORTS, requested = false, models = {} } = {}) {
   const now = () => Date.now();
   const cli = 'claude';
   const prev = readWorker();

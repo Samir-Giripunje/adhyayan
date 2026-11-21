@@ -40,7 +40,7 @@ export function makeRoot({ stubTopics = U1_TOPICS, stubUnit = true } = {}) {
 
 export function fakeEnv(root, extra = {}) {
   const state = join(root, '.fake-state');
-  return { ...process.env, ADHY_ROOT: root, FAKE_SRC: CODE, FAKE_STATE: state, FAKE_COURSE: COURSE, PATH: `${BIN}${delimiter}${process.env.PATH}`, ...extra };
+  return { ...process.env, ADHY_ROOT: root, FAKE_SRC: CODE, FAKE_STATE: state, FAKE_COURSE: COURSE, ADHY_TEST_WORKER_POLL_MS: '100', PATH: `${BIN}${delimiter}${process.env.PATH}`, ...extra };
 }
 
 export function useFakeEnv(root, extra = {}) {

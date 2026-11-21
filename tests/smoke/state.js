@@ -1,7 +1,7 @@
 import { makeWalker } from '../../app/core/walk.js';
 import { loadCourse } from '../core/course-fixtures.js';
 import { dayIndex } from '../../app/core/cal.js';
-import { isolateDesk } from './harness.js';
+import { isolateDesk, WAIT_MS } from './harness.js';
 
 export const EMB = 'embeddings-semantic-search';
 
@@ -31,7 +31,7 @@ export async function openWith(app, theme, hash, progress, { viewport = { width:
   await isolateDesk(context, { view });
   await context.addInitScript((p) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('adhy.progress.v1', p); sessionStorage.setItem('seeded', '1'); } }, JSON.stringify(progress));
   const page = await context.newPage();
-  page.setDefaultTimeout(20000);
+  page.setDefaultTimeout(WAIT_MS);
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error' || /save failed|load failed/.test(m.text())) errors.push(`console: ${m.text()}`); });

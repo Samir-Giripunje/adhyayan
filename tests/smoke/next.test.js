@@ -1,6 +1,6 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { useApp, assertNoErrors, assertNoJargon, assertLayout, isolateDesk, readJson, THEMES } from './harness.js';
+import { useApp, assertNoErrors, assertNoJargon, assertLayout, isolateDesk, readJson, watchRequests, WAIT_MS, THEMES } from './harness.js';
 import { fakeBridge, closeBridges } from './fake-bridge.js';
 import { dayIndex, nextStudyDay, weekdaySet } from '../../app/core/cal.js';
 
@@ -14,6 +14,9 @@ const STUB = ORDER.find((t) => !written(t));
 const BEFORE = STUB ? ORDER.slice(0, ORDER.indexOf(STUB)) : [];
 const skip = !STUB || !BEFORE.length;
 const HASH = `#/next/${C}`;
+// Only this course's files go through the routes below; the page's other ~600 requests go straight to the server.
+const inCourse = (file) => new RegExp(`/atlas/topics/(${Object.keys(course.placements).join('|')})/${file}$`);
+const topicOf = (route) => route.request().url().split('/').at(-2);
 
 const app = useApp();
 const open = [];
@@ -27,23 +30,21 @@ async function openCourse(theme, setup) {
     settings: { theme: 'system', plain: false, clock_offset_days: offset, worker: 'on', weekly_target: 4, tutor: 'claude-code', reduced_motion: false, course: C, budgets: {} } };
   const context = await app.browser.newContext({ colorScheme: theme, viewport: { width: 1280, height: 900 } });
   await isolateDesk(context);
-  await context.route('**/atlas/topics/*/items.json', (route) => (course.placements[route.request().url().split('/').at(-2)] ? route.fulfill({ json: [] }) : route.fallback()));
-  await context.route('**/atlas/topics/*/topic.json', async (route) => {
-    if (!course.placements[route.request().url().split('/').at(-2)]) return route.fallback();
-    try {
-      const r = await route.fetch();
-      const t = await r.json();
-      await route.fulfill({ response: r, json: t.status === 'stub' ? t : { ...t, exit_ticket: [] } });
-    } catch { await route.abort().catch(() => {}); /* the page closed while this request was in flight */ }
+  await context.route(inCourse('items\\.json'), (route) => route.fulfill({ json: [] }));
+  // The file as the server has it (read here rather than fetched again through the route), without its quick check.
+  await context.route(inCourse('topic\\.json'), (route) => {
+    const t = readJson(`atlas/topics/${topicOf(route)}/topic.json`);
+    return route.fulfill({ json: t.status === 'stub' ? t : { ...t, exit_ticket: [] } }).catch(() => {}); // (the page may have closed meanwhile)
   });
   if (setup) await setup(context);
   await context.addInitScript((p) => {
     if (!sessionStorage.getItem('seeded')) { localStorage.setItem('adhy.progress.v1', p); sessionStorage.setItem('seeded', '1'); }
     window.__hops = 0;
-    window.addEventListener('hashchange', () => { window.__hops += 1; });
+    window.__hopAt = 0;
+    window.addEventListener('hashchange', () => { window.__hops += 1; window.__hopAt = performance.now(); });
   }, JSON.stringify(progress));
   const page = await context.newPage();
-  page.setDefaultTimeout(20000);
+  page.setDefaultTimeout(WAIT_MS);
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
@@ -56,12 +57,16 @@ async function openCourse(theme, setup) {
 const hash = (page) => page.evaluate(() => location.hash);
 const nextOf = (page) => page.evaluate(async (c) => { const n = (await import('./app/learner.js')).nextFor(c); return { kind: n.item?.kind || null, plan: n.plan.items.map((x) => x.kind), unwritten: n.unwritten, upcoming: n.upcoming }; }, C);
 
-// The page has stopped moving: after a moment to get there, the address does not change for a second.
+// The page has stopped moving. First it gets there: nothing is loading and the address has been still for 150 ms (if it
+// never is, the check below reports the loop). Then the address must not change for QUIET ms. The loop this guards
+// against bounced between Next and practice on every render, many times in that window; real time is the point here,
+// so this is the one fixed wait left in the file, and it is as short as still catches a bounce with room to spare.
+const QUIET = 500;
 async function settled(page, where) {
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => performance.now() - window.__hopAt > 150 && !document.querySelector('[data-testid="page-loading"]'), null, { timeout: 5000 }).catch(() => {});
   await page.evaluate(() => { window.__hops = 0; });
   const at = await hash(page);
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(QUIET);
   assert.equal(await page.evaluate(() => window.__hops), 0, `${where}: the page is going round in circles`);
   assert.equal(await hash(page), at, `${where}: the address keeps changing`);
   return at;
@@ -87,7 +92,8 @@ async function toPrompt(page, seen = []) {
       await page.getByTestId('tryit-skip').click();
       await page.getByTestId('path').waitFor();
       await page.evaluate((h) => { location.hash = h; }, HASH);
-      await page.getByTestId('path').waitFor({ state: 'detached' }).catch(() => {});
+      // (Next opens the next step, or its prompt over the course: the wait at the top of the loop is for either. This
+      // used to wait for the course to go away, which it does not under the prompt, and burned a 20 s timeout.)
     }
     if (await page.getByTestId('lab').count()) {
       await page.getByTestId('log-handson').click();
@@ -192,7 +198,7 @@ test('S-next: without the app running, the prompt says how to start it, and Back
 
 for (const theme of THEMES) {
   test(`S-next (${theme}): when the next lesson isn’t written, Next shows a prompt; Generate writes it and opens the lesson`, { skip }, async () => {
-    const f = await fakeBridge(app, open, C, { from: BEFORE[0] });
+    const f = await fakeBridge(app, open, C, { from: BEFORE[0], gate: true });
     const s = await openCourse(theme, f.setup);
     const { page } = s;
     try {
@@ -218,6 +224,7 @@ for (const theme of THEMES) {
       await page.locator('[data-testid="next-prompt"][data-state="writing"] .build-dot').waitFor();
       await prompt.getByTestId('prompt-line').filter({ hasText: /^Your next lesson is being written\.$/ }).waitFor();
       await assertNoJargon(page, 'Next · lesson being written');
+      f.release();
       await page.locator(`[data-testid="lesson"][data-topic="${STUB}"]`).waitFor({ timeout: 30000 });
       assert.equal(await hash(page), `#/c/${C}/t/${STUB}`, 'once written, the lesson opens');
       assert.equal(await page.locator('.modal').count(), 0);
@@ -229,9 +236,10 @@ for (const theme of THEMES) {
 }
 
 test('S-next: a lesson that couldn’t be written says so in the prompt; Try again writes it and opens it', { skip }, async () => {
-  const f = await fakeBridge(app, open, C, { mode: 'lesson-fail-once', from: BEFORE[0], step: 2000 });
+  const f = await fakeBridge(app, open, C, { mode: 'lesson-fail-once', from: BEFORE[0], gate: true });
   const s = await openCourse('light', f.setup);
   const { page } = s;
+  const idle = watchRequests(page, app.base);
   try {
     const prompt = await toPrompt(page);
     await prompt.getByTestId('prompt-generate').click();
@@ -241,6 +249,9 @@ test('S-next: a lesson that couldn’t be written says so in the prompt; Try aga
     assert.equal(await hash(page), HASH, 'a failure does not send the learner anywhere');
     await assertNoJargon(page, 'Next · lesson failed');
     await prompt.getByTestId('prompt-generate').click();
+    await page.locator('[data-testid="next-prompt"][data-state="writing"]').waitFor();
+    await idle();
+    f.release();
     await page.locator(`[data-testid="lesson"][data-topic="${STUB}"]`).waitFor({ timeout: 30000 });
     assert.equal(f.calls.at(-1).retry, true);
     assertNoErrors(s.errors);
@@ -248,7 +259,7 @@ test('S-next: a lesson that couldn’t be written says so in the prompt; Try aga
 });
 
 test('S-next: an unwritten lesson opened directly offers Generate and becomes the lesson once it is written', { skip }, async () => {
-  const f = await fakeBridge(app, open, C, { from: BEFORE[0], step: 2000 });
+  const f = await fakeBridge(app, open, C, { from: BEFORE[0], gate: true });
   const s = await openCourse('light', f.setup);
   const { page } = s;
   try {
@@ -259,6 +270,7 @@ test('S-next: an unwritten lesson opened directly offers Generate and becomes th
     await stub.getByTestId('generate').click();
     await stub.locator('[data-testid="lesson-state"][data-state="writing"]').waitFor();
     await assertNoJargon(page, 'Unwritten lesson · being written');
+    f.release();
     await page.locator(`[data-testid="lesson"][data-topic="${STUB}"]`).waitFor({ timeout: 30000 });
     assert.equal(await hash(page), `#/c/${C}/t/${STUB}`, 'the same page, now the lesson');
     assert.deepEqual(f.calls.map((c) => c.topics), [[STUB]]);

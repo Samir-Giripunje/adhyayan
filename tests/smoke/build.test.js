@@ -20,11 +20,12 @@ after(() => Promise.all(open.map(async ({ server, builds }) => {
   await new Promise((r) => { server.closeAllConnections(); server.close(r); });
 })));
 
-async function fakeBridge(mode, { step = 1000 } = {}) {
+// With `gate`, the builder stays at its first step (“Being built”) until the test calls release().
+async function fakeBridge(mode, { step = 100, gate = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'adhy-smoke-build-'));
   mkdirSync(join(root, 'courses'), { recursive: true });
   writeFileSync(join(root, 'courses', 'index.json'), JSON.stringify({ courses: [] }));
-  const builds = createBuilds({ root, cli: [process.execPath, FAKE], env: { ...process.env, ADHY_ROOT: root, FAKE_BUILD: mode, FAKE_COURSE_FROM: ROOT, FAKE_STEP_MS: String(step) }, pollMs: 50 });
+  const builds = createBuilds({ root, cli: [process.execPath, FAKE], env: { ...process.env, ADHY_ROOT: root, FAKE_BUILD: mode, FAKE_COURSE_FROM: ROOT, FAKE_STEP_MS: String(step), ...(gate ? { FAKE_GATE: '1' } : {}) }, pollMs: 50 });
   const calls = [];
   const spy = { ...builds, start: (b) => { calls.push(b); return builds.start(b); }, cancel: () => { calls.push('cancel'); return builds.cancel(); } };
   const providers = { claude: { detect: async () => ({ connected: true, models: [] }) }, codex: { detect: async () => ({ connected: false, models: [] }) } };
@@ -40,7 +41,8 @@ async function fakeBridge(mode, { step = 1000 } = {}) {
       await route.fulfill({ response: r, json: { ...idx, courses: [...idx.courses.filter((id) => id !== BUILT), ...built] } });
     });
   };
-  return { root, builds, calls, setup };
+  const release = () => { mkdirSync(join(root, 'desk'), { recursive: true }); writeFileSync(join(root, 'desk', 'fake-release'), '1'); };
+  return { root, builds, calls, setup, release };
 }
 
 const make = async (page, goal) => {
@@ -51,7 +53,7 @@ const card = (page) => page.getByTestId('build-card');
 
 for (const theme of THEMES) {
   test(`S-build (${theme}): Make my course goes straight back to Home, where the course shows as being built and then as a course to start`, async () => {
-    const f = await fakeBridge('ok');
+    const f = await fakeBridge('ok', { gate: true });
     const s = await openScreen(app, theme, '#/', { setup: f.setup });
     const { page } = s;
     try {
@@ -66,6 +68,7 @@ for (const theme of THEMES) {
       assert.equal(await card(page).locator('.build-dot').count(), 1);
       assert.equal(await page.getByTestId('explore-card').filter({ has: page.locator(`[data-course="${BUILT}"]`) }).count(), 0);
       await assertNoJargon(page, 'Home · being built');
+      f.release();
       const ready = page.getByTestId('my-course-card').and(page.locator(`[data-course="${BUILT}"]`));
       await ready.waitFor({ timeout: 20000 });
       assert.equal(await card(page).count(), 0, 'the card became a normal course card');

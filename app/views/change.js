@@ -4,6 +4,7 @@ import { changeStatus, startChange, applyCourseChange, cancelCourseChange, getBr
 import { providerOf, effortFor, PROVIDER_IDS } from '../core/tutor.js';
 import { Modal } from './ui.js';
 import { Button, IconButton, Chip, Field, Input } from './kit.js';
+import { pollMs } from '../core/poll.js';
 
 const LIVE = new Set(['thinking', 'applying', 'writing', 'cancelling']);
 export const BUILDING = new Set(['applying', 'writing']);
@@ -25,7 +26,7 @@ async function poll(course) {
   known[course] = c;
   notify(course);
   if (prev && c && ((BUILDING.has(prev.state) && !BUILDING.has(c.state)) || (prev.state === 'applying' && c.state === 'writing'))) onUpdated(course);
-  if (subs[course]?.size) timers[course] = setTimeout(() => poll(course), c && LIVE.has(c.state) ? 1500 : 15000);
+  if (subs[course]?.size) timers[course] = setTimeout(() => poll(course), pollMs(!!c && LIVE.has(c.state)));
 }
 
 export function useChange(course) {

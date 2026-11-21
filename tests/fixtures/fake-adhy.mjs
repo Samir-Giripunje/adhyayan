@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // A fake `node tools/adhy.mjs` for the course-builder tests: same arguments, same progress lines, files in ADHY_ROOT.
-import { mkdirSync, writeFileSync, readFileSync, existsSync, cpSync, appendFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync, cpSync, appendFileSync, renameSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { architectVendor } from '../../tools/architect.mjs';
@@ -13,7 +13,12 @@ const [cmd, ...rest] = process.argv.slice(2);
 const flag = (k) => { const i = rest.indexOf(`--${k}`); return i >= 0 ? rest[i + 1] : undefined; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const step = mode === 'slow' ? 60e3 : +(process.env.FAKE_STEP_MS || 40);
-const wj = (p, x) => { mkdirSync(join(p, '..'), { recursive: true }); writeFileSync(p, `${JSON.stringify(x, null, 2)}\n`); };
+// FAKE_GATE: where a test needs to see a state for as long as it likes, the fake holds there until the test creates
+// desk/fake-release (see the smoke tests' fakeBridge release()); without it, it waits `step` ms.
+const gate = process.env.FAKE_GATE ? join(root, 'desk', 'fake-release') : null;
+const hold = async () => { if (!gate) return sleep(step); while (!existsSync(gate) && !stopping) await sleep(20); };
+// Written whole, like the real CLI's writeAtomic: a reader never sees half a file.
+const wj = (p, x) => { mkdirSync(join(p, '..'), { recursive: true }); writeFileSync(`${p}.${process.pid}.tmp`, `${JSON.stringify(x, null, 2)}\n`); renameSync(`${p}.${process.pid}.tmp`, p); };
 mkdirSync(join(root, 'desk'), { recursive: true });
 appendFileSync(join(root, 'desk', 'fake-adhy-args.jsonl'), `${JSON.stringify([cmd, ...rest])}\n`);
 let stopping = false;
@@ -32,7 +37,7 @@ if (cmd === 'architect') {
   console.log(`probe · ${v.vendor} headless ok (fake-model)`);
   console.log(`architect · "${flag('goal')}" → ${id}`);
   console.log('1 scout');
-  await sleep(step);
+  await hold();
   console.log('2 course pass');
   await sleep(step);
   if (mode === 'fail') { console.log('GAP (lints): L13 every outcome needs a must topic'); process.exit(1); }
@@ -116,10 +121,16 @@ if (cmd === 'worker' && rest.includes('--requested')) {
     wj(qp, q);
     beat('on');
     console.log(`▶ ${row.id} (P1, adhy-author, claude high)`);
-    for (let i = 0; i < 4; i++) { await sleep(step / 4); beat('on'); }
+    // With FAKE_GATE a lesson that will be written stays "being written" until the test releases it, so a test sees
+    // every state it asserts however busy the machine is. Otherwise (and for the attempt lesson-fail-once fails) a job
+    // takes FAKE_STEP_MS.
+    const failing = mode === 'lesson-fail-once' && !existsSync(failOnce);
+    if (gate && !failing) for (let i = 0; !existsSync(gate) && !stopping; i++) { await sleep(20); if (i % 10 === 0) beat('on'); }
+    else for (let i = 0; i < 4; i++) { await sleep(step / 4); beat('on'); }
+    if (gate && stopping) break;
     const q2 = JSON.parse(readFileSync(qp, 'utf8'));
     const r2 = q2.jobs.find((j) => j.id === row.id);
-    if (mode === 'lesson-fail-once' && !existsSync(failOnce)) { wj(failOnce, { at: Date.now() }); r2.state = 'blocked'; wj(qp, q2); console.log(`  ✗ ${row.id}: gap after 3 attempts`); continue; }
+    if (failing) { wj(failOnce, { at: Date.now() }); r2.state = 'blocked'; wj(qp, q2); console.log(`  ✗ ${row.id}: gap after 3 attempts`); continue; }
     const p = join(root, 'atlas', 'topics', row.topic, 'topic.json');
     const stub = JSON.parse(readFileSync(p, 'utf8'));
     const from = JSON.parse(readFileSync(join(copyFrom, 'atlas', 'topics', process.env.FAKE_LESSON_FROM, 'topic.json'), 'utf8'));
