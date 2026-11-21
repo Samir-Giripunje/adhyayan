@@ -127,20 +127,27 @@ test('course file round trip: the same course gives the same bytes, and an insta
   assert.equal(readdirSync(B).filter((n) => n.startsWith('.adhy-')).length, 0, 'no staging folders left');
 });
 
-test('export leaves out change requests, uploads, build records and question sets from the learner’s own files; public sets keep their links', () => {
+test('export leaves out change requests, uploads, build records, unlisted sections and question sets that are not the course’s to share (own files, third-party without permission)', () => {
   const root = rootWith([PD]);
   const cdir = join(root, 'courses', PD);
   wj(join(cdir, 'changes', '1.json'), { schema: 'adhy.change/1', request: { text: 'my notes', files: [{ name: 'my-paper.pdf' }] } });
   mkdirSync(join(cdir, 'uploads'), { recursive: true });
   writeFileSync(join(cdir, 'uploads', 'my-paper.pdf'), 'private');
   wj(join(cdir, 'runs', 'tutor-e2e.json'), { answers: ['private tutor text'] });
-  // A question bank with one public set and one set from the learner's own file.
+  // A question bank with a third-party public set, the same set with the publisher's permission, and a set from the
+  // learner's own file.
   const papers = rj(join(CONTENT, 'courses', 'aws-certified-cloud-practitioner-clf2', 'sections', 'aws-certified-cloud-practitioner-clf2-papers.json'));
   const pub = papers.sets[0];
-  const own = { ...pub, id: 'my-own-paper', title: 'My own paper', source: { title: 'my-paper.pdf', file: 'my-paper.pdf', kind: 'own-file', fetched: '2026-11-20' }, questions: pub.questions.map((q) => q.replace(pub.id, 'my-own-paper')) };
-  const section = { ...papers, id: 'python-decorators-papers', course: PD, sets: [pub, own], questions: [...papers.questions.filter((q) => q.set === pub.id), ...papers.questions.filter((q) => q.set === pub.id).map((q) => ({ ...q, id: q.id.replace(pub.id, 'my-own-paper'), set: 'my-own-paper' }))] };
+  const qs = papers.questions.filter((q) => q.set === pub.id);
+  const copy = (id, source) => ({ set: { ...pub, id, title: id, source, questions: pub.questions.map((q) => q.replace(pub.id, id)) }, questions: qs.map((q) => ({ ...q, id: q.id.replace(pub.id, id), set: id })) });
+  const open = copy('open-paper', { ...pub.source, title: 'An openly licensed paper', redistribute: true });
+  const own = copy('my-own-paper', { title: 'my-paper.pdf', file: 'my-paper.pdf', kind: 'own-file', fetched: '2026-11-20' });
+  const section = { ...papers, id: 'python-decorators-papers', course: PD, sets: [pub, open.set, own.set], questions: [...qs, ...open.questions, ...own.questions] };
   assert.deepEqual(v('section', section), []);
   wj(join(cdir, 'sections', 'python-decorators-papers.json'), section);
+  // A section on disk that only the gitignored courses/index.local.json lists: it stays on this computer.
+  wj(join(cdir, 'sections', 'python-decorators-local.json'), { ...section, id: 'python-decorators-local', title: 'Kept here', sets: [open.set], questions: open.questions });
+  wj(join(root, 'courses', 'index.local.json'), { sections: { [PD]: ['python-decorators-local'] } });
   const ix = rj(join(root, 'courses', 'index.json'));
   ix.sections[PD].push('python-decorators-papers');
   wj(join(root, 'courses', 'index.json'), ix);
@@ -150,14 +157,21 @@ test('export leaves out change requests, uploads, build records and question set
   assert.ok(!paths.some((p) => /\/(changes|uploads)\//.test(p) || /runs\/(?!architect-1)/.test(p) || /(^|\/)me\//.test(p)), paths.filter((p) => /changes|uploads|runs/.test(p)).join(', '));
   assert.ok(paths.includes(`courses/${PD}/runs/architect-1.json`), 'the build record the app reads stays');
   assert.ok(!paths.some((p) => p.includes('/findings/')), 'findings files not listed in the index are build records');
+  assert.ok(!paths.some((p) => p.includes('python-decorators-local') || p.endsWith('index.local.json')), 'a section only index.local.json lists is not packed');
   const shared = pack.json.get(`courses/${PD}/sections/python-decorators-papers.json`);
-  assert.deepEqual(shared.sets.map((s) => s.id), [pub.id]);
-  assert.equal(shared.sets[0].source.url, pub.source.url, 'the public set keeps its link and attribution');
-  assert.ok(shared.questions.every((q) => q.set === pub.id));
-  assert.deepEqual(pack.manifest.left_out, { 'build records': 3, 'change requests': 1, 'question sets from your own files': 1, uploads: 1 });
-  assert.ok(pack.manifest.index.sections.includes('python-decorators-papers'));
-  const text = make(root, PD).toString('latin1');
-  assert.ok(!text.includes('My own paper') && !text.includes('private tutor text'), 'nothing private in the bytes (names are stored uncompressed)');
+  assert.deepEqual(shared.sets.map((s) => s.id), ['open-paper'], 'only the set the publisher allows sharing');
+  assert.equal(shared.sets[0].source.url, pub.source.url, 'it keeps its link and attribution');
+  assert.ok(shared.questions.every((q) => q.set === 'open-paper'));
+  assert.deepEqual(pack.manifest.left_out, { 'build records': 3, 'change requests': 1, 'question sets from your own files': 1, 'sections kept on this computer': 1, 'third-party question sets': 1, uploads: 1 });
+  assert.deepEqual(pack.manifest.index.sections.filter((x) => x.includes('papers') || x.includes('local')), ['python-decorators-papers']);
+  const text = [...pack.json.values()].map((j) => JSON.stringify(j)).join('\n');
+  assert.ok(!text.includes(qs[0].id) && text.includes(open.questions[0].id), 'no third-party question in the file');
+  assert.ok(!make(root, PD).toString('latin1').includes('My own paper') && !make(root, PD).toString('latin1').includes('private tutor text'), 'nothing private in the bytes (names are stored uncompressed)');
+  // A bank left with nothing to share is not packed at all, nor listed in the manifest.
+  wj(join(cdir, 'sections', 'python-decorators-papers.json'), { ...section, sets: [pub], questions: qs });
+  const bare = read(make(root, PD));
+  assert.ok(!bare.manifest.files.some((f) => f.path.endsWith('python-decorators-papers.json')) && !bare.manifest.index.sections.includes('python-decorators-papers'));
+  assert.equal(bare.manifest.left_out['third-party question sets'], 1);
 });
 
 const cli = (args, env) => new Promise((resolve) => execFile(process.execPath, [join(REPO, 'tools', 'adhy.mjs'), ...args], { env: { ...process.env, ...env }, cwd: tmpdir() }, (err, stdout, stderr) => resolve({ code: err ? err.code : 0, stdout, stderr })));

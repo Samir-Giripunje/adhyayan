@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { at, readJson, writeJson, validator, loadCourseBundle } from './node.mjs';
+import { at, readJson, writeJson, validator, loadCourseBundle, LOCAL_INDEX } from './node.mjs';
 import { makeAgent } from './agent.mjs';
 import { KIND_LIST, writerOf } from '../app/kinds/index.js';
 import { anchorOf } from '../app/core/sections.js';
@@ -11,21 +11,28 @@ export const WRITE_SCHEMAS = Object.fromEntries(KIND_LIST.filter((k) => k.writer
 
 export const sectionFile = (course, id) => at('courses', course, 'sections', `${id}.json`);
 
+// Sections are registered in courses/index.json. A section already registered in the gitignored
+// courses/index.local.json stays there only (it is kept on this computer and never goes into the shared list).
 export function registerSections(course, ids) {
   const idx = at('courses', 'index.json');
+  const local = at('courses', LOCAL_INDEX);
+  const localIds = existsSync(local) ? readJson(local).sections?.[course] || [] : [];
   const list = existsSync(idx) ? readJson(idx) : { courses: [] };
   const have = list.sections?.[course] || [];
-  const next = [...new Set([...have, ...ids])];
+  const next = [...new Set([...have, ...ids.filter((id) => !localIds.includes(id))])];
   if (next.length === have.length) return;
   writeJson(idx, { ...list, sections: { ...(list.sections || {}), [course]: next } });
 }
 
 export function unregisterSections(course, ids) {
-  const idx = at('courses', 'index.json');
-  if (!existsSync(idx) || !ids.length) return;
-  const list = readJson(idx);
-  const have = list.sections?.[course] || [];
-  writeJson(idx, { ...list, sections: { ...(list.sections || {}), [course]: have.filter((x) => !ids.includes(x)) } });
+  if (!ids.length) return;
+  for (const idx of [at('courses', 'index.json'), at('courses', LOCAL_INDEX)]) {
+    if (!existsSync(idx)) continue;
+    const list = readJson(idx);
+    const have = list.sections?.[course];
+    if (!have || !have.some((x) => ids.includes(x))) continue;
+    writeJson(idx, { ...list, sections: { ...(list.sections || {}), [course]: have.filter((x) => !ids.includes(x)) } });
+  }
 }
 
 export function lessonList(bundle) {

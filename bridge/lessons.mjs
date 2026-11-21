@@ -6,7 +6,7 @@ import { GENERATE_KINDS } from '../app/core/stockplan.js';
 import { lessonStates, sectionState, workerLive, RUN_LIVE } from '../app/core/genstate.js';
 import { subscriptionEnv, stopChildren } from './env.mjs';
 import { KINDS, WRITABLE } from '../app/kinds/index.js';
-import { anchorOf } from '../app/core/sections.js';
+import { anchorOf, withLocalSections } from '../app/core/sections.js';
 
 const JOB_TOKENS = /^\s+(\S+): returned · in (\d+) \+ cache (\d+)\/(\d+) · out (\d+)/;
 const TOKENS = /tokens: in (\d+) \+ cache read (\d+) \+ cache write (\d+), out (\d+)/;
@@ -39,7 +39,7 @@ export function createLessons({ root, cli = [process.execPath, join(root, 'tools
     const units = c.stages.flatMap((s) => s.units);
     const topics = Object.entries(c.placements).sort((a, b) => units.indexOf(a[1].unit) - units.indexOf(b[1].unit) || a[1].order - b[1].order)
       .map(([id, p]) => ({ id, unit: p.unit, route: route.has(id), status: readJ('atlas', 'topics', id, 'topic.json')?.status || 'stub', practice: (readJ('atlas', 'topics', id, 'items.json') || []).some((x) => x.use === 'set') }));
-    const sections = (readJ('courses', 'index.json')?.sections?.[course] || []).map((id) => readJ('courses', course, 'sections', `${id}.json`)).filter(Boolean);
+    const sections = (withLocalSections(readJ('courses', 'index.json'), readJ('courses', 'index.local.json')).sections?.[course] || []).map((id) => readJ('courses', course, 'sections', `${id}.json`)).filter(Boolean);
     return { course: c, topics, sections };
   }
 

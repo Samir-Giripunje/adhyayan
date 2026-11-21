@@ -92,7 +92,7 @@ async function runG7(res, cell) {
   return res;
 }
 
-const report = { schema: 'adhy.gate-report/1', workers: pool.size, engine_sim: 'sim/sim.mjs (read-only import: mulberry, ASSUME)', seeds: { per_cell: SEEDS, confirm: CONFIRM, g7: G7_SEEDS, g7_first: G7_FIRST, stream: STREAM_SEEDS }, cells: [], controls: [], progress: null, rows: [], streams: [], findings: [], started: new Date().toISOString() };
+const report = { schema: 'adhy.gate-report/1', workers: pool.size, engine_sim: 'sim/vendor/sim.mjs (vendored engine simulator, read-only import: mulberry, ASSUME)', seeds: { per_cell: SEEDS, confirm: CONFIRM, g7: G7_SEEDS, g7_first: G7_FIRST, stream: STREAM_SEEDS }, cells: [], controls: [], progress: null, rows: [], streams: [], findings: [], started: new Date().toISOString() };
 
 const chosen = {};
 for (const row of ROWS) {

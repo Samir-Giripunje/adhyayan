@@ -8,6 +8,7 @@ const Source = obj({
   title: str, publisher: str, url: { type: 'string', pattern: '^https?://' }, file: str,
   kind: { description: 'own-file: the learner\'s own file, kept in full for personal use. public: a public web page or document, kept with its link and attribution.', enum: ['own-file', 'public'] },
   year: int(1950, 2100), fetched: DATE, sha256: { $ref: 'defs.json#/$defs/Sha256' },
+  redistribute: { description: 'public only: true when the publisher\'s licence or written permission allows its full questions to be shared. Without it the set stays where it was added and is left out of course files and the catalogue (bridge/pack.mjs).', type: 'boolean' },
 }, ['title', 'kind', 'fetched'], { allOf: [{ if: { properties: { kind: { const: 'public' } } }, then: { required: ['url', 'publisher'] } }] });
 const Set_ = obj({
   id: ID, title: str, label: { description: 'Year and source in plain words, e.g. "AWS · sample exam questions".', ...str }, kind: { enum: ['paper', 'set', 'interview'] },

@@ -1194,3 +1194,25 @@ https only, sha mismatch, Get and Update, problem lists), `estimate.test.js`, `d
 mode, a packaged app with no courses); smoke `catalog.test.js` (Get → Start, Update, Update all, Advanced, offline,
 first-run welcome, no "import" on the main screens); the Electron test now gets and updates a course from a local
 catalogue.
+
+## Before publishing: local-only papers, a fictional company, a self-contained sim
+
+- **Third-party exam questions stay local.** The AWS course's two sample papers (third-party, copyrighted questions)
+  are no longer in the course repository: their section file is gitignored there and registered in
+  `courses/index.local.json` (also gitignored), whose `sections` the app's loader (`app/course-loader.js`), the tools
+  (`tools/node.mjs` `readCourseIndex` and `loadCourseBundle`, `adhy validate`, section registration) and the lesson
+  writer's view (`bridge/lessons.mjs`) add to `courses/index.json`'s (`app/core/sections.js` `withLocalSections`).
+  Course files and the catalogue never read it. A mock exam whose bank is missing skips it and draws from the course.
+- **Export rule** (`bridge/pack.mjs`): a course file leaves out sections `courses/index.json` does not list ("sections
+  kept on this computer") and question-bank sets from a third-party publisher (`source.kind: public`) unless the source
+  says `redistribute: true` ("third-party question sets"), as well as own-file sets as before. `adhy publish` reports
+  what it left out. The test fixture's papers keep their structure with placeholder questions of our own.
+- **Running example renamed** from a name a real company uses to **Stubwhistle**, with RFC 2606 domains
+  (`www.stubwhistle.example`, `stubwhistle.cdn.example`).
+- **The engine simulator is vendored** in `sim/vendor/` (`sim.mjs`, `rules.mjs`, unchanged), so a fresh clone runs the
+  sim gate, `adhy forecast` and `tests/core/gate.test.js` (no longer skipped).
+
+Tests: core `local-index.test.js` (merge rule; the browser loader with and without the local file; the tools; the AWS
+course without its bank validates, publishes and mocks from the course), `packs.test.js` (export leaves out
+third-party and local-only sets, keeps `redistribute: true`), `catalog.test.js` (publish leaves third-party sets out
+of the catalogue and says so).

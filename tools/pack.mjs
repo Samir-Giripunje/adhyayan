@@ -24,7 +24,7 @@ const names = (l) => l.map((x) => x.title).join(', ');
 
 // Validates the course (adhy validate's checks and every topic it places), then packs it.
 export function exportCourse(courseId, { root = ROOT, created = null } = {}) {
-  const r = courseReport(courseId);
+  const r = courseReport(courseId, undefined, { local: false });
   const reasons = [
     ...r.schemaErrors.map((s) => `${s.path} fails its schema: ${s.errors[0]}`),
     ...r.blockers.map((b) => `lint ${b.id}: ${b.detail}`),

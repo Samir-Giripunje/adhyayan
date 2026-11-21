@@ -68,7 +68,12 @@ export function staticServer({ root = ROOT, content = null, bridgeInfo, csp = nu
     const file = normalize(join(base, rel));
     if (!file.startsWith(base.endsWith(sep) ? base : base + sep) || HIDDEN.test(rel)) { res.writeHead(404); return res.end(); }
     let st;
-    try { st = statSync(file); } catch { res.writeHead(404); return res.end('not found'); }
+    try { st = statSync(file); } catch {
+      // The optional list of sections kept on this computer (app/course-loader.js): most folders have none, and an
+      // empty answer keeps that from showing as a failed request.
+      if (rel === '/courses/index.local.json') { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-cache', ...policy() }); return res.end('{}'); }
+      res.writeHead(404); return res.end('not found');
+    }
     if (!st.isFile()) { res.writeHead(404); return res.end('not found'); }
     res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'content-length': st.size, 'cache-control': 'no-cache', ...policy() });
     if (req.method === 'HEAD') return res.end();

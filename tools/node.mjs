@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { createValidator, SCHEMA_NAMES } from '../app/core/lint.js';
 import { canonicalJson } from '../app/core/compile.js';
+import { withLocalSections } from '../app/core/sections.js';
 import { adhyHome, contentSource } from '../bridge/paths.mjs';
 
 export const CODE_ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -62,7 +63,17 @@ export function readCompileInputs(dir) {
   };
 }
 
-export function loadCourseBundle(courseId) {
+// courses/index.json, with the sections of the optional, gitignored courses/index.local.json added (`local: false`
+// leaves them out: what a course file or the catalogue gets, see bridge/pack.mjs).
+export const LOCAL_INDEX = 'index.local.json';
+export function readCourseIndex({ root = ROOT, local = true } = {}) {
+  const read = (name) => (existsSync(join(root, 'courses', name)) ? readJson(join(root, 'courses', name)) : null);
+  const main = read('index.json') || { courses: [] };
+  return local ? withLocalSections(main, read(LOCAL_INDEX)) : main;
+}
+
+// `local: false`: only the sections courses/index.json lists (pack export and publish validate what they share).
+export function loadCourseBundle(courseId, { local = true } = {}) {
   const dir = at('courses', courseId);
   const course = readJson(join(dir, 'course.json'));
   const units = {}, labs = {};
@@ -80,7 +91,7 @@ export function loadCourseBundle(courseId) {
     if (Object.values(forms).some((x) => x.length)) sealed[id] = forms;
   }
   const migrations = list(join(dir, 'migrations'), (x) => x.endsWith('.json')).map((f) => readJson(join(dir, 'migrations', f)));
-  const indexed = existsSync(at('courses', 'index.json')) ? readJson(at('courses', 'index.json')).sections?.[courseId] || [] : [];
+  const indexed = readCourseIndex({ local }).sections?.[courseId] || [];
   const sections = indexed.filter((s) => existsSync(join(dir, 'sections', `${s}.json`))).map((s) => readJson(join(dir, 'sections', `${s}.json`)));
   return {
     dir, course, units, labs, topics, items, sealed, migrations, sections,

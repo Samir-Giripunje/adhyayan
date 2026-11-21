@@ -95,6 +95,23 @@ export function topicMisses(items, answers, titleOf) {
   return Object.values(by).filter((r) => r.wrong > 0).sort((a, b) => b.wrong - a.wrong || b.total - a.total);
 }
 
+// courses/index.local.json (optional, gitignored in the course repository): sections registered only on this
+// computer, such as papers you own and may not share. Its `sections` entries are added to the course list's own; nothing
+// else in it is read. Course files and the catalogue never read it (bridge/pack.mjs reads courses/index.json only).
+export function withLocalSections(index, local) {
+  const base = index && typeof index === 'object' ? index : { courses: [] };
+  const extra = local?.sections;
+  if (!extra || typeof extra !== 'object' || Array.isArray(extra)) return base;
+  const sections = { ...(base.sections || {}) };
+  for (const [course, ids] of Object.entries(extra)) {
+    if (!Array.isArray(ids)) continue;
+    const have = sections[course] || [];
+    const add = ids.filter((id) => typeof id === 'string' && !have.includes(id));
+    if (add.length) sections[course] = [...have, ...add];
+  }
+  return { ...base, sections };
+}
+
 export const sectionsOf = (content, courseId) => content.courses.courses[courseId]?.sections || [];
 export const banksOf = (sections) => Object.fromEntries(sections.filter((s) => s.kind === 'question-bank').map((s) => [s.id, s]));
 

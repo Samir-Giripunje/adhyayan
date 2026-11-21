@@ -1,4 +1,5 @@
 import { createValidator, SCHEMA_NAMES } from './core/lint.js';
+import { withLocalSections } from './core/sections.js';
 
 const getJson = async (path, optional = false) => {
   const r = await fetch(path, { cache: 'no-cache' });
@@ -8,7 +9,8 @@ const getJson = async (path, optional = false) => {
 
 let index = null;
 export const forgetCourseIndex = () => { index = null; };
-const courseIndex = async () => (index ||= (await getJson('courses/index.json', true)) || { courses: [] });
+// courses/index.json, plus the sections listed in the optional courses/index.local.json (kept on this computer only).
+const courseIndex = async () => (index ||= withLocalSections((await getJson('courses/index.json', true)) || { courses: [] }, await getJson('courses/index.local.json', true).catch(() => null)));
 
 export async function courseIds() {
   return (await courseIndex()).courses;

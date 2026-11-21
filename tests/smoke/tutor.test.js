@@ -6,7 +6,7 @@ import { TutorError } from '../../bridge/env.mjs';
 
 const TOKEN = 'smoke-token-0123456789abcdef';
 const LESSON = '#/c/system-design/t/sd-dns';
-const ANSWER = ['The **root server** never stores `www.stubwhistle.example`. ', 'It only *refers* the resolver to the `.com` servers.\n\n', '```mermaid\nflowchart TD\n  L["Laptop"] --> R["Resolver"]\n  R --> T["TLD server"]\n```\n\n', 'Want to go one level deeper?'];
+const ANSWER = ['The **root server** never stores `www.stubwhistle.example`. ', 'It only *refers* the resolver to the `.example` servers.\n\n', '```mermaid\nflowchart TD\n  L["Laptop"] --> R["Resolver"]\n  R --> T["TLD server"]\n```\n\n', 'Want to go one level deeper?'];
 
 function fakes() {
   const claude = {

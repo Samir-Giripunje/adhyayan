@@ -10,9 +10,15 @@
 //   atlas/topics/<topic>/…         every topic the course places
 // Nothing from me/ (no progress, notes or doubts) and nothing private: no change requests (changes/, which can hold
 // the learner's uploaded files), no uploads, no build records other than the one the app reads (runs/architect-1.json,
-// and the findings file courses/index.json points at), and no question-bank set whose source is the learner's own
-// file (`kind: own-file`); sets from public sources stay, with their links and attribution. Only the file kinds
-// listed below are packed (all JSON), and an importer accepts nothing else.
+// and the findings file courses/index.json points at), no section that courses/index.json does not list (sections
+// registered only in the gitignored courses/index.local.json stay on this computer; index.local.json itself is never
+// read here), and no question-bank set whose questions are not the course's own to share:
+//   - a set from the learner's own file (`source.kind: own-file`), always;
+//   - a set from a third-party publisher (`source.kind: public`: a sample paper, a prep site), unless its source says
+//     `redistribute: true` (the publisher's licence or written permission allows sharing the full questions). A link
+//     and attribution are not permission: such sets stay where they were added and are left out of course files and
+//     the catalogue, counted as "third-party question sets".
+// Only the file kinds listed below are packed (all JSON), and an importer accepts nothing else.
 //
 // Deterministic: files in path order after pack.json, fixed zip timestamps, `created` taken from the course's own
 // files (the newest date they record), never from the clock. The same course gives the same bytes.
@@ -92,16 +98,21 @@ export function readIndexFile(root) {
   try { return JSON.parse(readFileSync(join(root, 'courses', 'index.json'), 'utf8')); } catch { return { courses: [] }; }
 }
 
-// A question-bank section without the sets that came from the learner's own files (and their questions); null when
-// nothing is left. Other sections come back unchanged.
-export function withoutOwnFiles(section) {
+// A question-bank section without the sets `drop(set)` picks (and their questions); null when nothing is left. Other
+// sections come back unchanged.
+function withoutSets(section, drop) {
   if (!Array.isArray(section?.sets)) return { section, removed: 0 };
-  const own = new Set(section.sets.filter((s) => s?.source?.kind === 'own-file').map((s) => s.id));
-  if (!own.size) return { section, removed: 0 };
-  const sets = section.sets.filter((s) => !own.has(s.id));
-  if (!sets.length) return { section: null, removed: own.size };
-  return { section: { ...section, sets, questions: (section.questions || []).filter((q) => !own.has(q.set)) }, removed: own.size };
+  const gone = new Set(section.sets.filter(drop).map((s) => s.id));
+  if (!gone.size) return { section, removed: 0 };
+  const sets = section.sets.filter((s) => !gone.has(s.id));
+  if (!sets.length) return { section: null, removed: gone.size };
+  return { section: { ...section, sets, questions: (section.questions || []).filter((q) => !gone.has(q.set)) }, removed: gone.size };
 }
+export const ownFileSet = (set) => set?.source?.kind === 'own-file';
+// Third-party: from a publisher other than the course itself, with no permission to share the questions.
+export const thirdPartySet = (set) => set?.source?.kind === 'public' && set.source.redistribute !== true;
+export const withoutOwnFiles = (section) => withoutSets(section, ownFileSet);
+export const withoutThirdParty = (section) => withoutSets(section, thirdPartySet);
 
 const DATE = /^(\d{4}-\d{2}-\d{2})/;
 function newestDate(jsons) {
@@ -133,6 +144,7 @@ export function collectCourse(root, courseId, { generator = null, created = null
   const files = [];
   const parsed = [];
   const listedFindings = index.findings?.[courseId] ?? null;
+  const listedSections = new Set(index.sections?.[courseId] || []);
   for (const rel of filesUnder(cdir, '')) {
     const priv = PRIVATE.find(([re]) => re.test(rel));
     if (priv) { out(priv[1]); continue; }
@@ -140,12 +152,15 @@ export function collectCourse(root, courseId, { generator = null, created = null
     const schema = ruleFor(path, courseId, topicSet);
     if (schema === undefined) { out('other files'); continue; }
     if (schema === 'findings' && rel !== `findings/${listedFindings}.json`) { out('build records'); continue; }
+    if (schema === 'section' && !listedSections.has(rel.slice('sections/'.length, -'.json'.length))) { out('sections kept on this computer'); continue; }
     let data = readFileSync(join(cdir, rel));
     if (schema === 'section') {
-      const r = withoutOwnFiles(JSON.parse(data.toString('utf8')));
-      if (r.removed) { leftOut['question sets from your own files'] = (leftOut['question sets from your own files'] || 0) + r.removed; }
-      if (!r.section) continue;
-      if (r.removed) data = json(r.section);
+      const own = withoutOwnFiles(JSON.parse(data.toString('utf8')));
+      const third = own.section ? withoutThirdParty(own.section) : { section: null, removed: 0 };
+      if (own.removed) leftOut['question sets from your own files'] = (leftOut['question sets from your own files'] || 0) + own.removed;
+      if (third.removed) leftOut['third-party question sets'] = (leftOut['third-party question sets'] || 0) + third.removed;
+      if (!third.section) continue;
+      if (own.removed || third.removed) data = json(third.section);
     }
     if (rel.split('/').length <= 2 && rel !== 'runs/architect-1.json') { try { parsed.push(JSON.parse(data.toString('utf8'))); } catch { /* checked later */ } }
     files.push({ path, data });

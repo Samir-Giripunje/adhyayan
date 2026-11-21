@@ -149,7 +149,7 @@ Settings → **AI tutor** shows which are connected, and you pick one provider, 
 | Screens (steps 5–6) | `#/` Today: the day plan for today's budget, sittings, Keep going, Review more, pace and hands-on time · `#/practice` Abhyas: Session Sets on the L1–L5 ladder, halfway check, Forge, "Log what I studied" · `#/review` reviews · `#/test/<attempt>` exam hall · `#/analysis/<attempt>` analysis · `#/c/<course>/u/<unit>/lab` Lab. |
 | `app/core/` (steps 5–6) | `planner.js` (§6), `obligations.js` (§6.4, §8.4), `evidence.js` (§8 reducer, `adhy-core@1`), `assemble.js` (§7.2–7.3, §7.7), `ladder.js` (§7.4–7.5), `blueprint.js` (§9.2), `analysis.js` (§9.5), `fsrs.js` (ts-fsrs 6.0.0 port), `walk.js` (deterministic learner walk). |
 | Screens | `#/c` courses · `#/c/<course>` map (stages, units, tiers, why drawer, three zooms) · `#/c/<course>/u/<unit>` unit · `#/c/<course>/t/<topic>` lesson · `#/kinds` one item of every kind. |
-| `sim/` (step 7) | The sim gate (§6.6): `node sim/gate.mjs [--seeds 400] [--confirm 1000] [--g7-first 1000] [--g7-seeds 4000] [--stream-seeds 101]` runs the real planner, assembler, blueprint, analysis and evidence over the three goldens and a reference stream in worker threads, writes `framework/admission.json` and `sim/out/{gate-report.json, GATE_REPORT.md}`. It imports `mulberry` and `ASSUME` from the engine simulator in the planning workspace this app grew in (`../../sim/sim.mjs`, read-only), which is not part of this repository: without it the sim gate does not run and `tests/core/gate.test.js` is skipped. |
+| `sim/` (step 7) | The sim gate (§6.6): `node sim/gate.mjs [--seeds 400] [--confirm 1000] [--g7-first 1000] [--g7-seeds 4000] [--stream-seeds 101]` runs the real planner, assembler, blueprint, analysis and evidence over the three goldens and a reference stream in worker threads, writes `framework/admission.json` and `sim/out/{gate-report.json, GATE_REPORT.md}`. It imports `mulberry` and `ASSUME` from the engine simulator of the planning workspace this app grew in, vendored unchanged in `sim/vendor/` (`sim.mjs` and the `rules.mjs` it imports; its `ts-fsrs` import resolves to `sim/ts-fsrs-shim.mjs`, the app's own FSRS port), so a fresh clone runs the sim gate, `adhy forecast` and `tests/core/gate.test.js`. |
 | `tools/adhy.mjs` (steps 7–9) | `forecast --golden <case\|all> \| --course <id\|all> [--grid 60,90,120,180]` (median and p90 of 101 seeded gate runs: `forecast.json`, the sketch's "model estimate") · `diffs --course <id>` (critic findings → accept/reject diffs) · `sheet import <file> --list <id>` (link-only, merged by key) · `architect … --dry-run` (prints the intent the intake built). |
 | Screens (steps 8–9) | `#/new` intake (goal box, chips) · `#/new/fork/<id>` interpretation cards · `#/sketch/<id>` sketch with forecast, critic diffs and Adopt · `#/placement/<course>` placement (≤ 12 min) · `#/sheets` tracker: Blind 75 and NeetCode 150 subsets merged by key, name-the-pattern-first attempts, revisits, recognition stats. |
 | Generator (step 10) | `node tools/adhy.mjs stock --course <id> --adopted [--level l] [--scope u0,probe,kcfix] [--dry-run]` (the §11.3 stock rule → jobs) · `job next [--role r] [--json] [--background]` / `job done <id>` (the `/adhy-work` protocol) · `job list [--pending]` · `job run <id>` · `job add forge --topic t --level same\|harder\|mix --count 5` · `job retry <id>` · `job report --course <id> --write <path>` (tokens per job) · `worker [--course id] [--scope …] [--port 8766] [--max-jobs n] [--watch]` (background stocking through your own `claude -p` login; verifies every flag against `--help`, probes headless use, falls back to session-only, pauses on quota-out) · `worker on\|off\|status\|verify` · `architect --measure [--stage-only <stage>]` (I13: per-stage source slicing). |
@@ -251,9 +251,20 @@ overwrites it and Remove is refused there.
 that reads it, the course's topic ids, its entries for `courses/index.json`, and every file with its size and SHA-256),
 the course folder (`courses/<id>/`) and every topic it places (`atlas/topics/<topic>/`). Only JSON of the kinds a course
 holds is packed. It never contains anything from `me/` (progress, notes, doubts), change requests (`changes/`, which can
-point at your uploaded files), uploads, build records other than the one the app reads, or question-bank sets taken
-from your own files (`kind: own-file`); sets from public sources stay, with their links and attribution. The same
-course always gives the same bytes (fixed timestamps, files in order, `created` from the course's own dates).
+point at your uploaded files), uploads, build records other than the one the app reads, sections that
+`courses/index.json` does not list, or question-bank sets whose questions are not the course's own to share: sets taken
+from your own files (`kind: own-file`), and sets from a third-party publisher (`kind: public`: a sample paper, a prep
+site) unless their source says `redistribute: true` because the publisher's licence or written permission allows it. A
+link and attribution are not permission, so such sets stay where they were added and the manifest counts them under
+"third-party question sets"; `adhy publish` applies the same rule and says what it left out. The same course always
+gives the same bytes (fixed timestamps, files in order, `created` from the course's own dates).
+
+**Sections kept on this computer.** A course folder may have a `courses/index.local.json` (gitignored in the course
+repository) with the same `sections` map as `courses/index.json`: `{ "sections": { "<course>": ["<section id>", …] } }`.
+The app (`app/course-loader.js`) and the command-line tools (`tools/node.mjs` `readCourseIndex`, `loadCourseBundle`,
+`adhy validate`, section registration) add those sections to the course's own, so papers you may not share (put the
+section file in the gitignore too) work in development like any other section. Course files and the catalogue never
+read it. A mock exam whose `mock.from` names a bank that is not there skips it and draws from the rest.
 
 **Installing and updating** (`bridge/install.mjs`). Every install shows what it will do first: a new course, or an
 update with the lessons added, changed and removed. Your progress is keyed by course and lesson ids and lives in `me/`,

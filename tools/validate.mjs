@@ -7,8 +7,10 @@ import { stockReport, lessonReport, kindCoverage } from '../app/core/stock.js';
 import { lessonCtx } from './inputs.mjs';
 import { benchNames } from '../app/core/lesson.js';
 
-export function courseReport(courseId, phases = ['S', 'U', 'T']) {
-  const bundle = loadCourseBundle(courseId);
+// `local: false` checks only what courses/index.json lists (what pack export and publish share), not the sections in
+// the gitignored courses/index.local.json.
+export function courseReport(courseId, phases = ['S', 'U', 'T'], { local = true } = {}) {
+  const bundle = loadCourseBundle(courseId, { local });
   const schema = schemaChecks(bundle);
   const results = lint(bundle, { phases });
   const runFile = at('courses', courseId, 'runs', 'architect-1.json');

@@ -17,7 +17,10 @@
 // published.json: { "title": "…", "courses": ["<id>" | { "id": "<id>", "tags": ["…"] }, …], "lists": ["<id>", …] }
 //
 // Every course is validated with `adhy validate`'s checks (schemas, lints, the written lessons' minimums) and packed
-// deterministically (bridge/pack.mjs: the same content gives the same bytes). The revision rule and the what's-new
+// deterministically (bridge/pack.mjs: the same content gives the same bytes). What a course file leaves out applies
+// here too: courses/index.local.json and the sections only it lists, and question-bank sets from the learner's own
+// files or from a third-party publisher without `redistribute: true` (sample papers, prep sites): those are never
+// published, whatever is in the checkout. The revision rule and the what's-new
 // line are bridge/catalog.mjs nextRevision. Files are named <id>-<revision>-<sha8>.adhy and lists/<id>-<sha8>.json,
 // so a cached old file can never be served under a new catalogue's name.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -109,7 +112,8 @@ export async function buildSite({ root = ROOT, previous = null, generated = null
       min_app: pack.manifest.needs.app, published: rev.published, whats_new: rev.whats_new, changes: rev.changes,
       lesson_index: built.lesson_index,
     });
-    report.push(`✓ ${id} r${rev.version} (course v${built.course_version}) · ${pack.manifest.lessons.written}/${pack.manifest.lessons.total} lessons written · ${kb(r.buf.length)} · ${rev.whats_new}`);
+    const third = pack.manifest.left_out['third-party question sets'] || 0;
+    report.push(`✓ ${id} r${rev.version} (course v${built.course_version}) · ${pack.manifest.lessons.written}/${pack.manifest.lessons.total} lessons written · ${kb(r.buf.length)} · ${rev.whats_new}${third ? ` · left out ${third} third-party question set(s): not ours to share` : ''}`);
   }
   for (const id of pub.lists) {
     const file = join(root, 'sheets', `${id}.json`);

@@ -179,6 +179,36 @@ test('adhy publish: a missing lesson fails the build; the live catalogue is "fir
   assert.match(bad.stderr, /python-decorators/);
 });
 
+test('adhy publish: third-party question sets (a public source, full question text, no permission to share) never reach the catalogue; with redistribute: true they do', async () => {
+  const root = repo([PD]);
+  const papers = rj(join(CONTENT, 'courses', 'aws-certified-cloud-practitioner-clf2', 'sections', 'aws-certified-cloud-practitioner-clf2-papers.json'));
+  assert.ok(papers.sets.every((s) => s.source.kind === 'public' && !s.source.redistribute) && papers.questions.every((q) => q.stem_md.length > 20));
+  const section = { ...papers, id: `${PD}-papers`, course: PD };
+  assert.deepEqual(v('section', section), []);
+  wj(join(root, 'courses', PD, 'sections', `${PD}-papers.json`), section);
+  const ix = rj(join(root, 'courses', 'index.json'));
+  ix.sections[PD] = [...(ix.sections[PD] || []), `${PD}-papers`];
+  wj(join(root, 'courses', 'index.json'), ix);
+  const out = join(tmp('adhy-site-'), 'site');
+  const r = await publish(['--root', root, '--out', out, '--generated', '2026-11-22T08:00:00Z']);
+  assert.equal(r.code, 0, r.stderr + r.stdout);
+  assert.match(r.stdout, /✓ python-decorators r1 .* left out 2 third-party question set\(s\): not ours to share/);
+  const cat = rj(join(out, 'catalog.json'));
+  const pack = readPack(readFileSync(join(out, cat.courses[0].url)), { validate: v });
+  assert.ok(![...pack.files.keys()].some((f) => f.includes(`${PD}-papers`)) && !pack.manifest.index.sections.includes(`${PD}-papers`), 'the bank is not in the course file');
+  const text = [...pack.json.values()].map((j) => JSON.stringify(j)).join('\n');
+  for (const q of papers.questions) assert.ok(!text.includes(JSON.stringify(q.stem_md).slice(1, -1)), q.id);
+  assert.equal(pack.manifest.left_out['third-party question sets'], 2);
+  // With the publisher's permission recorded on the source, the set is published with its link.
+  wj(join(root, 'courses', PD, 'sections', `${PD}-papers.json`), { ...section, sets: section.sets.map((s, i) => (i === 0 ? { ...s, source: { ...s.source, redistribute: true } } : s)) });
+  const ok = await publish(['--root', root, '--check', '--json', '--generated', '2026-11-22T08:00:00Z']);
+  assert.equal(ok.code, 0, ok.stdout);
+  const shared = collectCourse(root, PD);
+  const bank = JSON.parse(shared.entries.find((e) => e.path.endsWith(`${PD}-papers.json`)).data.toString('utf8'));
+  assert.deepEqual(bank.sets.map((s) => s.id), [papers.sets[0].id]);
+  assert.equal(shared.manifest.left_out['third-party question sets'], 1);
+});
+
 test('catalogue client: https only; checks when the app opens and at most once a day; the last good catalogue is used offline', async () => {
   const root = repo([PD]);
   const site = join(tmp('adhy-site-'), 'site');

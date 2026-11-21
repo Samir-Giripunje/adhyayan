@@ -153,7 +153,7 @@ test('the patch output schema is strict-mode ready: every object closed and full
 const good = {
   kind: 'zoom-in',
   title: 'Why the root server only points the way',
-  md: ['The root server answers with a **referral**, not an address.', 'It names the `.com` servers and stops there.'],
+  md: ['The root server answers with a **referral**, not an address.', 'It names the `.example` servers and stops there.'],
   check: { prompt_md: 'What does a root server return for `www.stubwhistle.example`?', options: [{ id: 'a', md: 'The IP of www.stubwhistle.example', correct: false, why_md: 'Only the authoritative server has it.' }, { id: 'b', md: 'A referral to the .com TLD servers', correct: true, why_md: 'Root servers delegate.' }, { id: 'c', md: 'Nothing', correct: false, why_md: 'It always answers.' }], kcs: ['kc-dns-resolution'], difficulty: 2 },
 };
 

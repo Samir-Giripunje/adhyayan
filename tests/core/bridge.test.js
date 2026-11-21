@@ -109,7 +109,7 @@ test('POST /doubt streams the answer over SSE with the context packet in the pro
   assert.equal(c.resume, null);
   assert.equal(c.model, 'm1');
   assert.equal(c.effort, 'low');
-  assert.match(c.prompt, /A fan in Berlin types www\.stubwhistle\.com\./);
+  assert.match(c.prompt, /A fan in Berlin types www\.stubwhistle\.example\./);
   assert.match(c.prompt, /## Text they highlighted\n> right to left/);
   assert.match(c.prompt, /## Their doubt\nWhy does the root not know the IP\?/);
 });
