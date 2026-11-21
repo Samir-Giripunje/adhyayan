@@ -1,5 +1,6 @@
-// Getting course files from a Library source: a JSON index at a URL the learner sets (Settings → Library source; a
-// raw GitHub file, a GitHub Releases asset, any static host), schemas/pack-index.json, and the .adhy files it lists.
+// Downloads for the course catalogue (bridge/catalog.mjs: catalog.json, the course files and problem lists it lists)
+// and for `adhy pack import <url>`. fetchIndex reads the older course list format (schemas/pack-index.json) that
+// `adhy pack index` still writes for authors who host their own files.
 //
 // https only, redirects included (each hop is checked, at most 5). Plain http is allowed only to 127.0.0.1 or
 // localhost and only when the caller asks for it (the tests' local server). Sizes are capped while reading (the index
@@ -20,7 +21,7 @@ export function checkUrl(raw, { allowLocalHttp = false } = {}) {
   throw new PackError('not_https', 'only https:// addresses are used for course files');
 }
 
-async function get(raw, { allowLocalHttp, max, fetchImpl = fetch, accept = '*/*', signal } = {}) {
+export async function fetchBytes(raw, { allowLocalHttp, max, fetchImpl = fetch, accept = '*/*', signal } = {}) {
   let url = checkUrl(raw, { allowLocalHttp });
   for (let hop = 0; hop <= 5; hop++) {
     let r;
@@ -31,7 +32,7 @@ async function get(raw, { allowLocalHttp, max, fetchImpl = fetch, accept = '*/*'
       url = checkUrl(new URL(loc, url).href, { allowLocalHttp });
       continue;
     }
-    if (!r.ok) throw new PackError('network', `${url.host} answered ${r.status}`);
+    if (!r.ok) throw Object.assign(new PackError('network', `${url.host} answered ${r.status}`), { status: r.status });
     const declared = +r.headers.get('content-length');
     if (declared && declared > max) throw new PackError('too_large', `the file at ${url.host} is larger than ${Math.round(max / 1048576)} MB`);
     const chunks = [];
@@ -49,7 +50,7 @@ async function get(raw, { allowLocalHttp, max, fetchImpl = fetch, accept = '*/*'
 // The index at `url`, validated, with each pack's url made absolute (a relative url is relative to the index) and
 // checked to be https.
 export async function fetchIndex(url, { validate, allowLocalHttp = false, fetchImpl } = {}) {
-  const { buf, url: at } = await get(url, { allowLocalHttp, max: MAX_INDEX, fetchImpl, accept: 'application/json' });
+  const { buf, url: at } = await fetchBytes(url, { allowLocalHttp, max: MAX_INDEX, fetchImpl, accept: 'application/json' });
   let index;
   try { index = JSON.parse(buf.toString('utf8')); } catch { throw new PackError('bad_index', 'the Library source is not JSON'); }
   const errors = validate('pack-index', index);
@@ -72,7 +73,7 @@ export async function fetchIndex(url, { validate, allowLocalHttp = false, fetchI
 export async function downloadPack(url, sha256, { allowLocalHttp = false, fetchImpl, max = PACK_LIMITS.maxPack, requireSha = true } = {}) {
   const want = sha256 == null && !requireSha ? null : String(sha256 || '');
   if (want !== null && !/^[a-f0-9]{64}$/.test(want)) throw new PackError('bad_index', 'the course list gives no valid checksum for this file');
-  const { buf } = await get(url, { allowLocalHttp, max, fetchImpl, accept: 'application/octet-stream' });
+  const { buf } = await fetchBytes(url, { allowLocalHttp, max, fetchImpl, accept: 'application/octet-stream' });
   const got = createHash('sha256').update(buf).digest('hex');
   if (want !== null && got !== want) throw new PackError('bad_checksum', 'the downloaded file does not match the checksum in the course list; nothing was installed');
   return buf;

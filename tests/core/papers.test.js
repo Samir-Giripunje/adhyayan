@@ -10,6 +10,7 @@ import { CODE, fakeEnv } from './desk-fixture.js';
 import { readAttachment, normalisePaper, importPapers } from '../../tools/papers.mjs';
 import { claudeArgs } from '../../tools/agent.mjs';
 import { jargonHits } from '../../app/core/jargon.js';
+import { CONTENT } from '../content.mjs';
 
 const run = promisify(execFile);
 const SD = 'system-design';
@@ -27,9 +28,9 @@ const HTML = `<!doctype html><html><head><title>Free practice set</title><script
 function sdRoot() {
   const root = mkdtempSync(join(tmpdir(), 'adhy-papers-'));
   symlinkSync(join(CODE, 'framework'), join(root, 'framework'));
-  cpSync(join(CODE, 'courses', SD), join(root, 'courses', SD), { recursive: true });
+  cpSync(join(CONTENT, 'courses', SD), join(root, 'courses', SD), { recursive: true });
   writeFileSync(join(root, 'courses', 'index.json'), JSON.stringify({ courses: [SD] }));
-  for (const t of Object.keys(rj(join(CODE, 'courses', SD, 'course.json')).placements)) cpSync(join(CODE, 'atlas', 'topics', t), join(root, 'atlas', 'topics', t), { recursive: true });
+  for (const t of Object.keys(rj(join(CONTENT, 'courses', SD, 'course.json')).placements)) cpSync(join(CONTENT, 'atlas', 'topics', t), join(root, 'atlas', 'topics', t), { recursive: true });
   return root;
 }
 

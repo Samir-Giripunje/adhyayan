@@ -5,15 +5,16 @@ import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { createValidator, SCHEMA_NAMES } from '../app/core/lint.js';
 import { canonicalJson } from '../app/core/compile.js';
-import { adhyHome } from '../bridge/paths.mjs';
+import { adhyHome, contentSource } from '../bridge/paths.mjs';
 
 export const CODE_ROOT = fileURLToPath(new URL('../', import.meta.url));
-// The content folder (courses/, atlas/, framework/, sheets/, desk/): ADHY_ROOT (what the bridge passes), else
-// `--root <dir>` or `--library` (the installed app's library, <ADHY_HOME or ~/Adhyayan>/library) on the command line,
-// else ADHY_CONTENT, else the code folder (bridge/paths.mjs).
+// The content folder (courses/, atlas/, sheets/, desk/): ADHY_ROOT (what the bridge passes), else `--root <dir>` or
+// `--library` (the installed app's library, <ADHY_HOME or ~/Adhyayan>/library) on the command line, else the order in
+// bridge/paths.mjs (ADHY_CONTENT, the test fixtures under node --test, the ../adhyayan-courses checkout, the library).
+// framework/ is engine configuration and is always read from the code folder (`code(...)`).
 const argAfter = (k) => { const i = process.argv.indexOf(k); return i > 1 ? process.argv[i + 1] : null; };
-const override = process.env.ADHY_ROOT || argAfter('--root') || (process.argv.includes('--library') ? join(adhyHome(), 'library') : null) || process.env.ADHY_CONTENT;
-export const ROOT = override ? resolve(override) : CODE_ROOT;
+const override = process.env.ADHY_ROOT || argAfter('--root') || (process.argv.includes('--library') ? join(adhyHome(), 'library') : null);
+export const ROOT = override ? resolve(override) : contentSource({ code: CODE_ROOT }).root;
 export const at = (...p) => join(ROOT, ...p);
 export const code = (...p) => join(CODE_ROOT, ...p);
 export const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
@@ -89,7 +90,7 @@ export function loadCourseBundle(courseId) {
     sources: readJson(join(dir, 'sources.json')),
     candidates: existsSync(join(dir, 'candidates.json')) ? readJson(join(dir, 'candidates.json')) : null,
     sketch: existsSync(join(dir, 'sketch.json')) ? readJson(join(dir, 'sketch.json')) : null,
-    profiles: readJson(at('framework', 'profiles.json')),
+    profiles: readJson(code('framework', 'profiles.json')),
     anchors: migrations.flatMap((m) => m.anchors.map((a) => a.new)),
   };
 }

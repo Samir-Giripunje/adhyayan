@@ -7,6 +7,7 @@ import { lessonReport } from '../../app/core/stock.js';
 import { bridgeProblems, assembleBridge, blockText } from '../../app/core/tutor.js';
 import { diagramValidator, validator } from '../../tools/node.mjs';
 import { readJson } from './course-fixtures.js';
+import { CONTENT } from '../content.mjs';
 
 const validate = diagramValidator();
 const D = (kind, spec, over = {}) => ({ type: 'diagram', id: `dg-t-${kind}`, kind, title: `A ${kind} diagram`, alt: `What the ${kind} diagram shows, in words.`, spec, ...over });
@@ -146,7 +147,7 @@ test('lesson gates: the diagram and visual_fit rows, and visual_fit none passes 
 });
 
 test('every converted lesson carries a visual_fit tag, and every diagram in the atlas passes the gate', () => {
-  const ids = readdirSync(new URL('../../atlas/topics/', import.meta.url));
+  const ids = readdirSync(new URL('atlas/topics/', `file://${CONTENT}`));
   let n = 0;
   for (const id of ids) {
     let t;

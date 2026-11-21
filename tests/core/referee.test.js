@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { at, readJson, validator } from '../../tools/node.mjs';
+import { at, readJson, validator, code } from '../../tools/node.mjs';
 import { assignIds, normaliseItem, stripKeys, compareSolver, mergeLesson, refIssues, dedupe, lessonText, keyOf, nextNumbers, LESSON_FIELDS } from '../../app/core/referee.js';
 import { lessonReport } from '../../app/core/stock.js';
 
-const profiles = readJson(at('framework', 'profiles.json'));
+const profiles = readJson(code('framework', 'profiles.json'));
 const T = 'emb-model';
 const topic = readJson(at('atlas', 'topics', T, 'topic.json'));
 const items = readJson(at('atlas', 'topics', T, 'items.json'));

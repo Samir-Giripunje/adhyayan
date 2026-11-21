@@ -9,8 +9,11 @@ import { chromium } from 'playwright';
 import { staticServer } from '../../bridge/start.mjs';
 import { listen } from '../../bridge/server.mjs';
 import { readManifest, localFor } from '../../tools/vendor.mjs';
+import { CONTENT, repoPath } from '../content.mjs';
 
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+// The courses the tests read: tests/fixtures/content/ (tests/content.mjs).
+export { CONTENT };
 // How long a page waits for something to show. Six files share the CPU (`--test-concurrency=6`), and a long flow can
 // stall for a while when the machine is busy: a wait that runs out is a failure, so it gets room. It never makes a
 // passing test slower.
@@ -22,7 +25,7 @@ for (const t of THEMES) if (!ALL_THEMES.includes(t)) throw new Error(`SMOKE_THEM
 // The page colour (--bg-0) of the Lamplight design: "morning paper" cream in light, deep ink blue in dark.
 const BACKGROUND = { light: 'rgb(246, 243, 236)', dark: 'rgb(14, 18, 32)' };
 
-export const readJson = (p) => JSON.parse(readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8'));
+export const readJson = (p) => JSON.parse(readFileSync(repoPath(p), 'utf8'));
 
 // The app is served by the same static server `npm start` uses (bridge/start.mjs), in this test process, on a free
 // port: keep-alive connections, no Python process to start per file. /tutor-bridge.json answers 404 here, and every
@@ -30,7 +33,7 @@ export const readJson = (p) => JSON.parse(readFileSync(new URL(`../../${p}`, imp
 export function useApp() {
   const app = { base: '', browser: null, server: null };
   before(async () => {
-    app.server = staticServer({ root: ROOT, bridgeInfo: () => null });
+    app.server = staticServer({ root: ROOT, content: CONTENT, bridgeInfo: () => null });
     app.base = `http://127.0.0.1:${await listen(app.server, 0)}`;
     app.browser = await chromium.launch();
   });

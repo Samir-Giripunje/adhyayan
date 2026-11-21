@@ -1,6 +1,6 @@
-// The page's side of the Library (bridge/packs.mjs): installed courses, export, import with a preview, remove, and the
-// remote course list. Every call goes to the local app's bridge with its token; with no local app (a plain static
-// server) `libraryStatus` answers null and the Library says the app on this computer is needed.
+// The page's side of the Library (bridge/packs.mjs): installed courses, the course catalogue (Get and Update, problem
+// lists), a course file from Settings → Advanced with a preview first, and remove. Every call goes to the local app's
+// bridge with its token; with no local app (a plain static server) `libraryStatus` and `catalogStatus` answer null.
 import { refreshTutor, getBridge } from './tutor-client.js';
 
 export class LibraryError extends Error {
@@ -38,29 +38,22 @@ export async function libraryStatus() {
 
 export const COURSE_FILE = /\.adhy$/i;
 
-// Reads a chosen or dropped file and stages it: { id, preview }.
-export async function importFile(file) {
+// Settings → Advanced → Install from a file: reads the chosen file and stages it: { id, preview }.
+export async function stageCourseFile(file) {
   if (!COURSE_FILE.test(file.name || '')) throw new LibraryError('not_course_file', 'That is not an Adhyayan course file (.adhy).');
   return (await call('POST', '/library/import', file, { raw: true })).json();
 }
-export const stagedImport = async (id) => (await call('GET', `/library/staged?id=${encodeURIComponent(id)}`)).json();
-export const fetchCourse = async (url, sha256) => (await call('POST', '/library/fetch', { url, sha256 })).json();
-export const stageBuiltIn = async (course) => (await call('POST', '/library/builtin', { course })).json();
-export const applyImport = async (id, force = false) => (await call('POST', '/library/apply', { id, force })).json();
-export const cancelImport = async (id) => (await call('POST', '/library/cancel', { id })).json();
+export const stagedCourse = async (id) => (await call('GET', `/library/staged?id=${encodeURIComponent(id)}`)).json();
+export const applyCourse = async (id, force = false) => (await call('POST', '/library/apply', { id, force })).json();
+export const cancelCourse = async (id) => (await call('POST', '/library/cancel', { id })).json();
 export const removeCourse = async (course) => (await call('POST', '/library/remove', { course })).json();
-export const remoteList = async (url) => (await call('POST', '/library/remote', { url })).json();
 
-// Downloads a course as a .adhy file (the browser's own download; the desktop app asks where to save it).
-export async function exportCourse(course) {
-  const r = await call('GET', `/library/export?course=${encodeURIComponent(course)}`);
-  const name = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') || '')?.[1] || `${course}.adhy`;
-  const blob = await r.blob();
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  return { name, size: blob.size };
+// The course catalogue, with each course's state here: { ok, courses, lists, updates, … } or { ok: false, reason }.
+// null when there is no app on this computer to read it through.
+export async function catalogStatus(url, { force = false } = {}) {
+  if (!(await link())) return null;
+  try { return await (await call('POST', '/library/catalog', { url: url || '', force })).json(); } catch (e) { if (e.code === 'offline' || e.code === 'not_found') return null; throw e; }
 }
+// Downloads and checks a catalogue course: { id, preview, entry }. Nothing is installed until applyCourse(id).
+export const getCourse = async (course, url) => (await call('POST', '/library/get', { course, url: url || '' })).json();
+export const getList = async (list, url) => (await call('POST', '/library/list', { list, url: url || '' })).json();

@@ -31,7 +31,8 @@ import { StyleGuidePage } from './views/styleguide.js';
 import { Toast, Menu, Overlay, Button, EmptyState, IconButton } from './views/kit.js';
 import { connectDisk, useDisk, dismissNote } from './disk.js';
 import { DesktopWelcome } from './views/desktop.js';
-import { LibraryPage, useCourseFileDrop, DropHint } from './views/library.js';
+import { LibraryPage } from './views/library.js';
+import { ExplorePage, UpdateDot, useCatalog, loadCatalog, updatesCount } from './views/catalog.js';
 
 function useRoute() {
   const [h, setH] = useState(() => { initRoute(location.hash || '#/'); return location.hash || '#/'; });
@@ -49,14 +50,16 @@ function MockBanner() {
   return html`<div class="mock-banner" role="note" data-testid="mock-banner"><b>MOCK</b><span>Dev mode. Prototype: evidence lives in this browser (localStorage), sealing is exposure-tracked only, interview judging is mocked, and tutor answers are mocked unless the tutor is running (<code>npm start</code>). <a href="?dev=0#/">Leave dev mode</a></span></div>`;
 }
 
-const MENU = [['courses', 'My courses', 'book'], ['library', 'Library', 'boxes', '#/library'], ['progress', 'Progress', 'trophy'], ['notes', 'Notes and doubts', 'note'], ['problems', 'Problem list', 'list'], ['settings', 'Settings', 'gear']];
+const MENU = [['courses', 'My courses', 'book'], ['explore', 'Explore courses', 'spark', '#/explore'], ['library', 'Library', 'boxes', '#/library'], ['progress', 'Progress', 'trophy'], ['notes', 'Notes and doubts', 'note'], ['problems', 'Problem list', 'list'], ['settings', 'Settings', 'gear']];
 const DEV_MENU = [['#/dev/kit', 'Style guide'], ['#/kinds', 'Item kinds'], ['#/queue', 'Generation queue'], ['#/notebook/contract', 'Swarm contract'], ['#/notebook/bridges', 'Bridges'], ['#/new', 'Old intake'], ['#/map', 'Strata map']];
 
 function YouMenu() {
-  const items = MENU.map(([id, label, icon, href]) => ({ label, icon, href: href || `#/you/${id}`, testid: `you-menu-${id}` }));
+  const { cat } = useCatalog();
+  const n = updatesCount(cat);
+  const items = MENU.map(([id, label, icon, href]) => ({ label, icon, href: href || `#/you/${id}`, testid: `you-menu-${id}`, hint: id === 'library' && n ? `${n} course update${n === 1 ? '' : 's'} waiting` : undefined }));
   const dev = isDev() && html`<div class="menu-group you-dev"><span class="kicker">Dev</span>${DEV_MENU.map(([href, label]) => html`<a role="menuitem" tabindex="-1" href=${href}>${label}</a>`)}</div>`;
   return html`<${Menu} class="you-menu" popClass="you-pop" label="You" testid="you-btn" items=${items} extra=${dev}
-    button=${{ class: 'you-btn', children: html`<span class="you-avatar" aria-hidden="true"><${Icon} name="user" size=${15} /></span><span>You</span>` }} />`;
+    button=${{ class: 'you-btn', children: html`<span class="you-avatar" aria-hidden="true"><${Icon} name="user" size=${15} /></span><span>You</span><${UpdateDot} />` }} />`;
 }
 
 function StreakChip() {
@@ -160,6 +163,7 @@ function route(r) {
   if (a === 'revision') return html`<${RevisionPage} obId=${decodeURIComponent(b || '')} />`;
   if (a === 'bank' && b && c && d) return html`<${BankPage} key=${r.join('/')} courseId=${b} sectionId=${c} setId=${d} mode=${['test', 'practice', 'retry', 'result'].includes(e) ? e : 'practice'} />`;
   if (a === 'library') return html`<${LibraryPage} key=${`${b || ''}/${c || ''}`} openId=${b === 'open' ? c : null} />`;
+  if (a === 'explore') return html`<${ExplorePage} />`;
   if (a === 'you') return html`<${YouPage} key=${`${b || 'courses'}/${c || ''}`} tab=${b || 'courses'} sub=${c} />`;
   if (a === 'placement') return html`<${PlacementPage} key=${b} courseId=${b} />`;
   if (DEV_ROUTES.has(a) && isDev()) {
@@ -181,7 +185,9 @@ function route(r) {
 function App() {
   const r = useRoute();
   const { content, state } = useStore();
-  const dropping = useCourseFileDrop();
+  // The course catalogue: asked when the app opens, then again every hour; the app on this computer reads the network
+  // at most once a day and answers from its cache in between (bridge/catalog.mjs).
+  useEffect(() => { loadCatalog(); const t = setInterval(() => loadCatalog(), 3600e3); return () => clearInterval(t); }, [state.settings.catalog_url || '']);
   useEffect(() => applyTheme(state.settings.theme), [state.settings.theme]);
   // Plain mode is the quiet desk: no lamp glow and no motion anywhere (body-level, so it reaches the fixed chrome too).
   useEffect(() => { document.body.classList.toggle('plain-mode', !!state.settings.plain); }, [state.settings.plain]);
@@ -190,7 +196,7 @@ function App() {
   if (!content) return null;
   return html`<${Header} />${isDev() && html`<${MockBanner} />`}<div class=${cx('app-body', state.settings.plain && 'plain')}>${route(r)}</div>
     ${isDev() && html`<footer class="foot"><span>Adhyayan · dev mode</span><span>${DEV_MENU.map(([href, label]) => html`<a href=${href}>${label}</a> `)}</span></footer>`}
-    <${QueueSignal} /><${TutorPanel} /><${SelectionToolbar} /><${TermPopover} /><${Celebrations} /><${DesktopWelcome} /><${DropHint} on=${dropping} />`;
+    <${QueueSignal} /><${TutorPanel} /><${SelectionToolbar} /><${TermPopover} /><${Celebrations} /><${DesktopWelcome} />`;
 }
 
 async function boot() {

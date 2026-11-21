@@ -1,16 +1,17 @@
 // electron-builder configuration for `npm run dist` (and dist:mac, dist:win, dist:linux). Installers go to dist/.
 //
 // What ships: the app's code (index.html, app/ with app/vendor and Pyodide, bridge/, electron/, tools/, schemas/,
-// topic-schema.json), the built-in course library (courses/, atlas/, framework/, sheets/, topics/, and the two sample
-// courses in tests/golden/ the catalogue points at), the skills tools/adhy.mjs reads (desk/.agents/skills/), and the
-// production dependencies. Left out: tests, desk/ jobs and records, the simulator, docs, and the two CLI binaries the
-// agent SDKs bundle (@anthropic-ai/claude-agent-sdk-<platform>, @openai/codex-<platform>, over 300 MB each): the app
-// uses the learner's own `claude` and `codex` instead (bridge/cli-env.mjs). Should they ever be shipped, asarUnpack
-// already puts them where they can be run.
+// topic-schema.json), framework/ (the engine's kind profiles, archetypes, admission and visual fallback), topics/ (the
+// old Strata pages the dev screens read), the skills tools/adhy.mjs reads (desk/.agents/skills/), and the production
+// dependencies. No courses: the app downloads them from the course catalogue (bridge/catalog.mjs) into
+// ~/Adhyayan/library. Left out: tests, desk/ jobs and records, the simulator, docs, and the two CLI binaries the agent
+// SDKs bundle (@anthropic-ai/claude-agent-sdk-<platform>, @openai/codex-<platform>, over 300 MB each): the app uses
+// the learner's own `claude` and `codex` instead (bridge/cli-env.mjs). Should they ever be shipped, asarUnpack already
+// puts them where they can be run.
 //
-// Course files: `.adhy` is registered as the app's document type (fileAssociations), so double-clicking one opens it
-// in Adhyayan (electron/main.mjs handles open-file and the command line). The app's own four courses ship as course
-// files too (packs/, made by `adhy pack builtins` in npm run dist), so the Library can add back one the learner removed.
+// Course files: `.adhy` is registered as the app's document type (fileAssociations), so double-clicking one opens its
+// preview in Adhyayan (electron/main.mjs handles open-file and the command line); nothing is installed until the
+// learner confirms.
 //
 // Not code-signed (identity: null). Updates: set ADHY_RELEASE_REPO=<owner>/<repo> when building to point the app at that
 // repository's GitHub Releases (electron/updater.mjs); without it the app has no update feed and never checks.
@@ -19,7 +20,7 @@ const [owner, repo] = (process.env.ADHY_RELEASE_REPO || '').split('/');
 module.exports = {
   appId: 'app.adhyayan.desktop',
   productName: 'Adhyayan',
-  copyright: 'Adhyayan',
+  copyright: 'Copyright (c) 2026 Samir Giripunje',
   directories: { output: 'dist', buildResources: 'electron/build' },
   asar: true,
   asarUnpack: [
@@ -45,13 +46,8 @@ module.exports = {
     'tools/vendor-manifest.json',
     'tools/migrate/**',
     'schemas/**',
-    'courses/**',
-    'atlas/**',
     'framework/**',
-    'sheets/**',
     'topics/**',
-    'tests/golden/**',
-    'packs/*.adhy',
     'desk/.agents/skills/**',
     '!**/.DS_Store',
     '!**/*.md',

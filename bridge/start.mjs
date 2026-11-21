@@ -8,8 +8,7 @@ import { createBuilds } from './build.mjs';
 import { createChanges } from './change.mjs';
 import { createLessons, othersOf } from './lessons.mjs';
 import { createMe, defaultOpener } from './me.mjs';
-import { adhyHome, layout, CONTENT_DIRS } from './paths.mjs';
-import { syncLibrary } from './library.mjs';
+import { adhyHome, layout, contentLine, CONTENT_DIRS } from './paths.mjs';
 import { createPacks } from './packs.mjs';
 import { subscriptionEnv } from './env.mjs';
 
@@ -46,8 +45,8 @@ export function contentPolicy({ bridgeUrl, hashes = [] }) {
   ].join('; ');
 }
 
-// `root`: the code folder (index.html, app/, …). `content`: where courses/, atlas/, framework/, sheets/ and desk/ are
-// read from, when that is somewhere else (the installed app's library, bridge/paths.mjs). `csp`: a function returning
+// `root`: the code folder (index.html, app/, framework/, …). `content`: where courses/, atlas/, sheets/ and desk/ are
+// read from, when that is somewhere else (the installed app's library, the course repository checkout, bridge/paths.mjs). `csp`: a function returning
 // the Content-Security-Policy for every response (the desktop app), or null (npm start, as before).
 export function staticServer({ root = ROOT, content = null, bridgeInfo, csp = null }) {
   const contentRoot = content && normalize(content) !== normalize(root) ? content : null;
@@ -105,15 +104,16 @@ export async function anyFree(server, { prefer = null, avoid = AVOID, tries = 30
 }
 
 // `home` is the learner's folder (~/Adhyayan, or ADHY_HOME); `me: null` turns saving progress to disk off.
-// Desktop options (electron/main.mjs): `packaged` (course content in <home>/library, copied from the read-only app),
+// Desktop options (electron/main.mjs): `packaged` (course content in <home>/library; the app ships no courses, they
+// come from the course catalogue),
 // `ports: { app, bridge, avoid }` (any free port, the app's last one first), `node` (how to run tools/adhy.mjs: the
 // Electron binary with ELECTRON_RUN_AS_NODE), `opener` (Open folder), `csp` (send the Content-Security-Policy),
-// `providers` (already made, after the login shell's PATH is in place), `version` (for the library's fingerprint).
+// `providers` (already made, after the login shell's PATH is in place), `version` (the app's version).
 export async function start({ appPort, bridgePort = DEFAULT_PORT, providers, builds, changes, lessons, me, packs, home, content = null, log = console.log, packaged = false, ports = null, node = null, opener = defaultOpener, csp = false, version = '0', allowLocalHttp = process.env.ADHY_ALLOW_LOCAL_HTTP === '1' } = {}) {
   const token = newToken();
   let bridgeUrl = null;
   const where = layout(home || adhyHome(), { packaged, content });
-  const library = packaged ? syncLibrary({ code: where.code, to: where.content, version, log }) : null;
+  log(`[content] courses in ${contentLine({ root: where.content, why: where.source })}`);
   const app = staticServer({ root: where.code, content: where.content, bridgeInfo: () => bridgeUrl && { url: bridgeUrl, token }, csp: csp ? ({ hashes }) => contentPolicy({ bridgeUrl, hashes }) : null });
   const port = ports ? await anyFree(app, { prefer: ports.app, avoid: ports.avoid }) : await firstFree(app, APP_PORT, appPort);
   const origins = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
@@ -125,8 +125,9 @@ export async function start({ appPort, bridgePort = DEFAULT_PORT, providers, bui
   const ch = changes === undefined ? createChanges({ root: where.content, log, ...spawnWith }) : changes;
   const ls = lessons === undefined ? createLessons({ root: where.content, log, others: othersOf(b, ch), ...spawnWith }) : lessons;
   const mine = me === undefined ? createMe({ home: where.home, log, opener }) : me;
-  // Course files (.adhy): export, import, the Library (bridge/packs.mjs), over the content folder.
-  const shelf = packs === undefined ? createPacks({ root: where.content, code: where.code, cli: [node?.execPath || process.execPath, join(where.code, 'tools', 'adhy.mjs')], env: { ...(node?.env || {}) }, log, allowLocalHttp, packaged }) : packs;
+  // The Library (bridge/packs.mjs): the courses in the content folder, the course catalogue (Get and Update), a course
+  // file from Settings → Advanced. The catalogue cache lives in <home>/cache.
+  const shelf = packs === undefined ? createPacks({ root: where.content, code: where.code, home: where.home, log, allowLocalHttp, packaged }) : packs;
   ls?.resume?.();
   const bridge = createBridge({ providers: providers || await defaultProviders({ cwd: where.tutor }), token, origins, log, builds: b, changes: ch, lessons: ls, me: mine, packs: shelf });
   const bp = ports ? await anyFree(bridge, { prefer: ports.bridge, avoid: ports.avoid }) : await firstFree(bridge, bridgePort, null);
@@ -142,7 +143,7 @@ export async function start({ appPort, bridgePort = DEFAULT_PORT, providers, bui
     bridge.closeAllConnections?.(); app.closeAllConnections?.();
     await closed;
   })());
-  return { url: `http://127.0.0.1:${port}/`, port, bridgeUrl, bridgePort: bp, bridge, app, stop, me: mine, packs: shelf, home: where.home, where, library, origins };
+  return { url: `http://127.0.0.1:${port}/`, port, bridgeUrl, bridgePort: bp, bridge, app, stop, me: mine, packs: shelf, home: where.home, where, origins };
 }
 
 // One line when app/vendor is incomplete (sizes only, so it costs nothing at launch); null when it is complete.
@@ -176,7 +177,7 @@ if (!process.versions.electron && process.argv[1] && fileURLToPath(import.meta.u
   const h = await s.bridge.health().catch(() => null);
   const line = (id) => { const p = h?.providers?.[id]; return p?.connected ? `connected (${p.login}, ${p.version})` : `not connected: ${p?.reason || 'unknown'}`; };
   const vendor = await vendorNotice();
-  console.log(`\n  Adhyayan   ${s.url}\n  Progress   saved in ${s.me ? s.me.paths.me : '(off)'} (and in the browser)\n${s.where.content !== s.where.code ? `  Courses    ${s.where.content}\n` : ''}  Tutor      bridge on ${s.bridgeUrl} (this launch only; the page picks up its token)\n             Claude: ${line('claude')}\n             Codex:  ${line('codex')}\n${vendor ? `\n  Note       ${vendor}\n` : ''}\n  Ctrl+C stops both.\n`);
+  console.log(`\n  Adhyayan   ${s.url}\n  Progress   saved in ${s.me ? s.me.paths.me : '(off)'} (and in the browser)\n  Courses    ${contentLine({ root: s.where.content, why: s.where.source })}\n  Tutor      bridge on ${s.bridgeUrl} (this launch only; the page picks up its token)\n             Claude: ${line('claude')}\n             Codex:  ${line('codex')}\n${vendor ? `\n  Note       ${vendor}\n` : ''}\n  Ctrl+C stops both.\n`);
   if (shouldOpen()) defaultOpener(s.url);
   const quit = async () => { await s.stop(); process.exit(0); };
   process.on('SIGINT', quit);

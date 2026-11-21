@@ -1,7 +1,7 @@
 import { html, useState, useEffect, cx, Icon } from '../lib.js';
 import { useStore, emitMany, setSetting, adoption, getState } from '../store.js';
 import { withDepth } from '../core/diffs.js';
-import { closedForm, components, courseShape } from '../core/closedform.js';
+import { weeksFor, hoursFor } from '../core/estimate.js';
 import { levelsOf } from '../core/next.js';
 import { useSketchSource } from './intake.js';
 import { readDraft } from './home.js';
@@ -16,21 +16,7 @@ export const minutesLabel = (m) => (m % 60 === 0 ? `${m / 60} h` : `${m} min`);
 const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 export const goalLineOf = (course) => (course.outcomes.length ? `By the end, you can ${lower(course.outcomes[course.outcomes.length - 1].text)}.` : course.goal.text);
 
-function weeksRaw(src, depth, D) {
-  const { course, forecast, architect, coursePass } = src;
-  const days = course.budget.days.length;
-  const gate = depth === course.goal.depth ? [forecast, ...(src.grid || [])].find((x) => x?.source === 'gate' && x.D === D && x.days === days) : null;
-  return gate ? gate.weeks : closedForm(components(courseShape(withDepth(course, depth), architect, coursePass)), { D, days, s: course.budget.test_share }).weeks;
-}
-export function weeksFor(src, depth, D) {
-  return Math.max(1, Math.round(weeksRaw(src, depth, D)));
-}
-// One time estimate everywhere a course is compared: total hours of study at the course's depth. It does not depend on
-// the time-per-day choice, so a catalogue card and the preview always agree (weeks are shown only once you pick a pace).
-export const HOURS_DAILY = 60;
-export function hoursFor(src, depth) {
-  return Math.max(1, Math.round(weeksRaw(src, depth, HOURS_DAILY) * src.course.budget.days.length * (HOURS_DAILY / 60)));
-}
+export { weeksFor, hoursFor, HOURS_DAILY } from '../core/estimate.js';
 
 export function PreviewPage({ id }) {
   const { content } = useStore();

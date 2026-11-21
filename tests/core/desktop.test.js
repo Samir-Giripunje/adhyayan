@@ -1,5 +1,6 @@
 // The desktop app's Node side, without Electron: the login-shell PATH and CLI lookup (bridge/cli-env.mjs), the
-// installed app's writable course library (bridge/library.mjs, bridge/paths.mjs), the static server's content folder
+// content folder in each mode (bridge/paths.mjs: the installed app's library, the course repository checkout in
+// development, the test fixtures), a packaged app that ships no courses, the static server's content folder
 // and Content-Security-Policy, start() in packaged mode on random ports, stopping child process groups, the window
 // state and leftover-process helpers (electron/*.mjs), and the tutor's "not installed" answers.
 import { test } from 'node:test';
@@ -10,8 +11,11 @@ import { join, delimiter } from 'node:path';
 import { spawn } from 'node:child_process';
 import { request } from 'node:http';
 import { parseEnv, mergePath, findCli, knownDirs, adoptLoginEnv, loginShellEnv } from '../../bridge/cli-env.mjs';
-import { syncLibrary, mergeIndex, libraryFiles } from '../../bridge/library.mjs';
-import { layout, REPO } from '../../bridge/paths.mjs';
+import { layout, REPO, contentSource, contentLine, TEST_CONTENT } from '../../bridge/paths.mjs';
+import { collectCourse, packBytes, readPack } from '../../bridge/pack.mjs';
+import { applyImport, ensureRoot } from '../../bridge/install.mjs';
+import { validator } from '../../tools/node.mjs';
+import { CONTENT } from '../content.mjs';
 import { staticServer, contentPolicy, inlineScriptHashes, anyFree, start } from '../../bridge/start.mjs';
 import { listen } from '../../bridge/server.mjs';
 import { stopChildren, unpacked } from '../../bridge/env.mjs';
@@ -64,51 +68,54 @@ test('a real login shell answers with its PATH (the probe the desktop app runs a
   assert.ok(got.PATH && got.PATH.includes('/usr/bin'), JSON.stringify(got).slice(0, 200));
 });
 
-test('paths: npm start reads and writes the repo; the installed app writes under <home>/library', () => {
-  const dev = layout('/tmp/h');
-  assert.equal(dev.content, REPO);
-  assert.equal(dev.code, REPO);
-  assert.equal(dev.tutor, join(REPO, 'desk', 'tutor'));
+test('paths: the installed app uses <home>/library; development uses the ../adhyayan-courses checkout when it is there, else the library; tests use the fixtures', () => {
   const pkg = layout('/tmp/h', { packaged: true });
   assert.equal(pkg.code, REPO, 'code still comes from the app');
   assert.equal(pkg.content, '/tmp/h/library');
+  assert.equal(pkg.library, '/tmp/h/library');
   assert.equal(pkg.desk, '/tmp/h/library/desk');
   assert.equal(pkg.courses, '/tmp/h/library/courses');
   assert.equal(pkg.tutor, '/tmp/h/library/desk/tutor');
   assert.equal(pkg.me, '/tmp/h/me');
+  // Development: a sibling checkout of the course repository wins, so lessons written in dev land in it.
+  const parent = tmp('adhy-dev-');
+  const code = join(parent, 'adhyayan');
+  mkdirSync(code, { recursive: true });
+  const noHome = () => { throw new Error('the library was not needed'); };
+  assert.deepEqual(contentSource({ code, env: {}, home: '/tmp/h' }), { root: '/tmp/h/library', why: 'library' }, 'no checkout: the library');
+  mkdirSync(join(parent, 'adhyayan-courses', 'courses'), { recursive: true });
+  assert.deepEqual(contentSource({ code, env: {}, home: noHome }), { root: join(parent, 'adhyayan-courses'), why: 'checkout' });
+  const dev = layout('/tmp/h', { code, env: {} });
+  assert.equal(dev.content, join(parent, 'adhyayan-courses'));
+  assert.equal(dev.desk, join(parent, 'adhyayan-courses', 'desk'), 'the generation queue sits with the content');
+  assert.equal(dev.library, null);
+  assert.match(contentLine({ root: dev.content, why: dev.source }), /course repository checkout/);
+  // --content and ADHY_CONTENT come first; under node --test the fixtures, never the checkout or ~/Adhyayan.
+  assert.equal(contentSource({ code, env: { ADHY_CONTENT: '/tmp/c' }, home: noHome }).root, '/tmp/c');
+  assert.equal(contentSource({ code, content: '/tmp/o', env: { ADHY_CONTENT: '/tmp/c' }, home: noHome }).root, '/tmp/o');
+  assert.deepEqual(contentSource({ code, env: { NODE_TEST_CONTEXT: 'child' }, home: noHome }), { root: join(code, 'tests', 'fixtures', 'content'), why: 'tests' });
+  assert.equal(contentSource({ env: process.env }).root, TEST_CONTENT, 'this test process reads the fixtures');
+  assert.equal(join(TEST_CONTENT, '/'), CONTENT);
+  assert.equal(contentSource({ code, packaged: true, env: { ADHY_CONTENT: '/tmp/c' }, home: '/tmp/h' }).root, '/tmp/h/library', 'the installed app always uses its library');
 });
 
-test('library: first run copies the built-in courses; an update replaces untouched files, keeps the learner’s, merges the index', () => {
-  const code = tmp('adhy-code-');
-  const w = (rel, text) => { mkdirSync(join(code, rel, '..'), { recursive: true }); writeFileSync(join(code, rel), text); };
-  w('courses/index.json', JSON.stringify({ courses: ['a'], sections: { a: ['s1'] } }));
-  w('courses/a/course.json', '{"v":1}');
-  w('atlas/topics/t1/topic.json', '{"status":"stub"}');
-  w('atlas/topics/t2/topic.json', '{"v":1}');
-  w('framework/profiles.json', '{}');
-  w('sheets/index.json', '{"sheets":[]}');
-  w('courses/.hidden', 'x');
-  const to = join(tmp('adhy-home-'), 'library');
-  const first = syncLibrary({ code, to, version: '1' });
-  assert.equal(first.first, true);
-  assert.equal(first.copied, 6);
-  assert.equal(readFileSync(join(to, 'atlas/topics/t1/topic.json'), 'utf8'), '{"status":"stub"}');
-  assert.equal(existsSync(join(to, 'courses/.hidden')), false, 'dotfiles are not part of the library');
-  assert.equal(syncLibrary({ code, to, version: '1' }).skipped, true, 'nothing new: nothing copied');
-  // The learner writes a lesson and builds a course; then a new app version ships changes.
-  writeFileSync(join(to, 'atlas/topics/t1/topic.json'), '{"status":"drafted","mine":true}');
-  writeFileSync(join(to, 'courses/index.json'), JSON.stringify({ courses: ['a', 'mine'], sections: { a: ['s1'], mine: ['m1'] } }));
-  w('atlas/topics/t1/topic.json', '{"status":"stub","v":2}');
-  w('atlas/topics/t2/topic.json', '{"v":2}');
-  w('courses/b/course.json', '{"new":true}');
-  w('courses/index.json', JSON.stringify({ courses: ['a', 'b'], sections: { a: ['s1', 's2'], b: [] } }));
-  const up = syncLibrary({ code, to, version: '2' });
-  assert.deepEqual([up.copied, up.updated, up.merged, up.kept], [1, 1, 1, 1]);
-  assert.equal(readFileSync(join(to, 'atlas/topics/t1/topic.json'), 'utf8'), '{"status":"drafted","mine":true}', 'the learner’s lesson is kept');
-  assert.equal(readFileSync(join(to, 'atlas/topics/t2/topic.json'), 'utf8'), '{"v":2}', 'an untouched built-in file is updated');
-  assert.deepEqual(JSON.parse(readFileSync(join(to, 'courses/index.json'), 'utf8')), { courses: ['a', 'mine', 'b'], sections: { a: ['s1', 's2'], mine: ['m1'], b: [] } });
-  assert.deepEqual(mergeIndex({ x: 1, l: [1] }, { x: 2, y: 3, l: [2] }), { x: 1, y: 3, l: [1, 2] });
-  assert.ok(libraryFiles(REPO).includes('courses/index.json'));
+test('the packaged app ships no courses: the build files list no course content, and a first run starts with an empty library', async () => {
+  const cfg = readFileSync(join(REPO, 'electron', 'builder.config.cjs'), 'utf8');
+  const files = cfg.slice(cfg.indexOf('files: ['), cfg.indexOf('],', cfg.indexOf('files: [')));
+  for (const d of ['courses', 'atlas', 'sheets', 'packs', 'tests']) assert.doesNotMatch(files, new RegExp(`'${d}/`), `${d}/ is not shipped`);
+  assert.match(files, /'framework\/\*\*'/, 'the engine configuration ships');
+  for (const d of ['courses', 'atlas', 'sheets']) assert.equal(existsSync(join(REPO, d)), false, `no ${d}/ in the app repository`);
+  const pkg = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8'));
+  for (const k of ['dist', 'dist:mac', 'dist:win', 'dist:linux']) assert.doesNotMatch(pkg.scripts[k], /builtins/);
+  const home = tmp('adhy-first-');
+  const providers = { claude: { detect: async () => ({ connected: false, models: [] }) }, codex: { detect: async () => ({ connected: false, models: [] }) } };
+  const s = await start({ home, packaged: true, ports: { avoid: new Set([5432, 8741, 8765]) }, providers, log: () => {}, version: 'test' });
+  try {
+    assert.deepEqual(JSON.parse(readFileSync(join(home, 'library', 'courses', 'index.json'), 'utf8')).courses, []);
+    assert.deepEqual(readdirSync(join(home, 'library', 'atlas', 'topics')), []);
+    assert.equal(existsSync(join(home, 'library', 'framework')), false, 'framework/ is read from the app, not copied');
+    assert.deepEqual(s.packs.list().courses, []);
+  } finally { await s.stop({ graceMs: 500 }); }
 });
 
 test('static server: course folders from the content folder, code from the code folder; the desktop CSP allows only this app and its bridge', async () => {
@@ -153,13 +160,14 @@ test('ports: the desktop app never takes a reserved port, and takes its last one
   await Promise.all([b, c].map((s) => new Promise((r) => s.close(r))));
 });
 
-test('start() in packaged mode: library copied, progress saved in the temp home, the bridge answers /health, stop() closes both servers', async () => {
+test('start() in packaged mode: an empty library, progress saved in the temp home, the bridge answers /health, stop() closes both servers', async () => {
   const home = tmp('adhy-desk-home-');
   const providers = { claude: { detect: async () => ({ connected: false, installed: false, reason: 'not installed', models: [] }) }, codex: { detect: async () => ({ connected: true, installed: true, login: 'ChatGPT login', version: '0.170.0', models: [] }) } };
   const s = await start({ home, packaged: true, ports: { avoid: new Set([5432, 8741, 8765]) }, providers, csp: true, log: () => {}, version: 'test' });
   try {
     assert.ok(existsSync(join(home, 'library', 'courses', 'index.json')));
     assert.equal(s.where.content, join(home, 'library'));
+    assert.equal(s.where.source, 'library');
     const origin = `http://127.0.0.1:${s.port}`;
     const info = JSON.parse((await get(s.port, '/tutor-bridge.json', { 'sec-fetch-site': 'same-origin' })).text);
     const auth = { origin, authorization: `Bearer ${info.token}` };
@@ -236,7 +244,7 @@ test('tutor: a CLI that is not installed says so (no process started), and the p
   assert.equal(unpacked('/repo/node_modules/x/claude'), '/repo/node_modules/x/claude');
 });
 
-test('desktop files: the window is sandboxed, the preload exposes only its few calls, the build ships no CLI binaries, runs vendor and packs the built-in courses first, and opens .adhy files', () => {
+test('desktop files: the window is sandboxed, the preload exposes only its few calls, the build ships no CLI binaries, runs vendor first, and opens .adhy files', () => {
   const main = readFileSync(join(REPO, 'electron', 'main.mjs'), 'utf8');
   for (const s of ['contextIsolation: true', 'nodeIntegration: false', 'sandbox: true', 'webviewTag: false', 'setWindowOpenHandler', "'will-navigate'", 'requestSingleInstanceLock', 'nativeTheme.themeSource', 'RESERVED_PORTS']) assert.ok(main.includes(s), s);
   assert.doesNotMatch(main, /enableRemoteModule|nodeIntegration: true|contextIsolation: false|sandbox: false/);
@@ -244,13 +252,13 @@ test('desktop files: the window is sandboxed, the preload exposes only its few c
   assert.deepEqual([...preload.matchAll(/ipcRenderer\.invoke\('([^']+)'/g)].map((m) => m[1]), ['adhy:open-folder', 'adhy:info', 'adhy:welcomed']);
   assert.doesNotMatch(preload, /ipcRenderer\.(on|once|send|sendSync|postMessage)|:\s*ipcRenderer\b|require\('(?!electron')/, 'no raw ipcRenderer handed to the page, and no other module');
   const pkg = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8'));
-  assert.match(pkg.scripts.dist, /^npm run vendor && node tools\/adhy\.mjs pack builtins && electron-builder /);
+  assert.match(pkg.scripts.dist, /^npm run vendor && electron-builder /);
   for (const s of ["app.on('open-file'", "'second-instance'", 'stageFile(']) assert.ok(main.includes(s), s);
   assert.equal(pkg.main, 'electron/main.mjs');
   for (const d of ['electron', 'electron-builder']) assert.match(pkg.devDependencies[d], /^\d+\.\d+\.\d+$/, `${d} pinned`);
   assert.match(pkg.dependencies['electron-updater'], /^\d+\.\d+\.\d+$/);
   const cfg = readFileSync(join(REPO, 'electron', 'builder.config.cjs'), 'utf8');
-  for (const s of ["'!node_modules/@anthropic-ai/claude-agent-sdk-*/**'", "'!node_modules/@openai/codex-darwin-*/**'", "identity: null", "target: 'dmg'", "target: 'nsis'", "target: 'AppImage'", "ext: 'adhy'", "'packs/*.adhy'"]) assert.ok(cfg.includes(s), s);
+  for (const s of ["'!node_modules/@anthropic-ai/claude-agent-sdk-*/**'", "'!node_modules/@openai/codex-darwin-*/**'", "identity: null", "target: 'dmg'", "target: 'nsis'", "target: 'AppImage'", "ext: 'adhy'"]) assert.ok(cfg.includes(s), s);
   for (const line of ['dist/', 'packs/']) assert.ok(readFileSync(join(REPO, '.gitignore'), 'utf8').split('\n').includes(line), line);
 });
 
@@ -271,8 +279,11 @@ test('packaged write paths: change uploads and records, build and lesson state g
   const repoDesk = ['build.json', 'change.json', 'lessons.json'].map((f) => join(REPO, 'desk', f));
   const before = repoDesk.map((f) => (existsSync(f) ? statSync(f).mtimeMs : null));
   const providers = { claude: { detect: async () => ({ connected: false, models: [] }) }, codex: { detect: async () => ({ connected: false, models: [] }) } };
-  const s = await start({ home, packaged: true, ports: { avoid: new Set([5432, 8741, 8765]) }, providers, node: { execPath: fake, env: { ELECTRON_RUN_AS_NODE: '1' } }, log: () => {}, version: 'test' });
+  // A course got from the catalogue earlier (the app ships none).
   const lib = join(home, 'library');
+  ensureRoot(lib, REPO);
+  applyImport(lib, readPack(packBytes(collectCourse(CONTENT, 'python-decorators')), { validate: validator() }), { code: REPO, source: 'catalogue', revision: 1 });
+  const s = await start({ home, packaged: true, ports: { avoid: new Set([5432, 8741, 8765]) }, providers, node: { execPath: fake, env: { ELECTRON_RUN_AS_NODE: '1' } }, log: () => {}, version: 'test' });
   const course = JSON.parse(readFileSync(join(lib, 'courses', 'index.json'), 'utf8')).courses[0];
   const origin = `http://127.0.0.1:${s.port}`;
   const info = JSON.parse((await get(s.port, '/tutor-bridge.json', { 'sec-fetch-site': 'same-origin' })).text);

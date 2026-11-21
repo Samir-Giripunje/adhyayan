@@ -13,6 +13,7 @@ import { gradeItem } from '../../app/core/items.js';
 import { jargonHits } from '../../app/core/jargon.js';
 import { setItems, bankItem, mockPaper, dedupe, compareSolve, topicMisses, topicQuestions, banksOf, lastAttempt, answeredBank } from '../../app/core/sections.js';
 import { defaultActivities as defaultSections, makeActivity as makeSection, ARCHETYPE_SECTIONS } from '../../app/kinds/index.js';
+import { CONTENT } from '../content.mjs';
 
 const run = promisify(execFile);
 const rj = (p) => JSON.parse(readFileSync(p, 'utf8'));
@@ -77,9 +78,9 @@ test('import helpers: near-duplicate questions are dropped against each other an
 function sdRoot() {
   const root = mkdtempSync(join(tmpdir(), 'adhy-sections-'));
   symlinkSync(join(CODE, 'framework'), join(root, 'framework'));
-  cpSync(join(CODE, 'courses', SD), join(root, 'courses', SD), { recursive: true, filter: (src) => !src.startsWith(join(CODE, 'courses', SD, 'sections')) });
+  cpSync(join(CONTENT, 'courses', SD), join(root, 'courses', SD), { recursive: true, filter: (src) => !src.startsWith(join(CONTENT, 'courses', SD, 'sections')) });
   writeFileSync(join(root, 'courses', 'index.json'), JSON.stringify({ courses: [SD] }));
-  for (const t of Object.keys(rj(join(CODE, 'courses', SD, 'course.json')).placements)) cpSync(join(CODE, 'atlas', 'topics', t), join(root, 'atlas', 'topics', t), { recursive: true });
+  for (const t of Object.keys(rj(join(CONTENT, 'courses', SD, 'course.json')).placements)) cpSync(join(CONTENT, 'atlas', 'topics', t), join(root, 'atlas', 'topics', t), { recursive: true });
   return root;
 }
 const op = (o) => ({ topic: null, after: null, title: null, date: null, size: null, kind: null, format: null, kcs: [], introduces: [], uses: [], ideas: [], activity: null, anchor: null, scope: [], instruction: null, why: 'You asked for it.', ...o });

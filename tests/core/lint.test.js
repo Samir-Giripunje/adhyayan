@@ -2,10 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { SCHEMA_NAMES, lint, blocking, LINTS, splitKept } from '../../app/core/lint.js';
-import { validator, loadCourseBundle, schemaChecks, readJson, at, readCompileInputs } from '../../tools/node.mjs';
+import { validator, loadCourseBundle, schemaChecks, readJson, at, readCompileInputs, code } from '../../tools/node.mjs';
 
 const v = validator();
-const fixtures = readdirSync(at('tests', 'schemas'));
+const fixtures = readdirSync(code('tests', 'schemas'));
 
 test('every schema has a valid and an invalid fixture', () => {
   for (const n of SCHEMA_NAMES.filter((x) => x !== 'defs')) {
@@ -16,16 +16,16 @@ test('every schema has a valid and an invalid fixture', () => {
 
 for (const n of SCHEMA_NAMES.filter((x) => x !== 'defs')) {
   test(`schema ${n}: valid fixture passes, invalid fixture fails`, () => {
-    assert.deepEqual(v(n, readJson(at('tests', 'schemas', `${n}.valid.json`))), []);
-    assert.ok(v(n, readJson(at('tests', 'schemas', `${n}.invalid.json`))).length > 0);
+    assert.deepEqual(v(n, readJson(code('tests', 'schemas', `${n}.valid.json`))), []);
+    assert.ok(v(n, readJson(code('tests', 'schemas', `${n}.invalid.json`))).length > 0);
   });
 }
 
 test('status variants: a drafted unit must carry its drafted fields', () => {
-  const stub = readJson(at('tests', 'schemas', 'unit.valid.json'));
+  const stub = readJson(code('tests', 'schemas', 'unit.valid.json'));
   assert.deepEqual(v('unit', stub), []);
   assert.ok(v('unit', { ...stub, status: 'drafted' }).length > 0);
-  const topic = readJson(at('tests', 'schemas', 'topic.valid.json'));
+  const topic = readJson(code('tests', 'schemas', 'topic.valid.json'));
   assert.ok(v('topic', { ...topic, status: 'stocked' }).length > 0);
 });
 
@@ -67,8 +67,8 @@ test('a topic marked stocked before its stock exists fails the phase-T lints', (
 });
 
 const golden = () => {
-  const inputs = readCompileInputs(at('tests', 'golden', 'embeddings'));
-  return { course: structuredClone(readJson(at('tests', 'golden', 'embeddings', 'course.json'))), architect: structuredClone(inputs.architect) };
+  const inputs = readCompileInputs(code('tests', 'golden', 'embeddings'));
+  return { course: structuredClone(readJson(code('tests', 'golden', 'embeddings', 'course.json'))), architect: structuredClone(inputs.architect) };
 };
 const topic = (b, id) => b.architect[0].topics.find((t) => t.id === id);
 

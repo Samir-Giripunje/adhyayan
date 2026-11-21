@@ -17,6 +17,7 @@ import { sdSections } from './section-fixtures.js';
 import { statusOf } from '../../app/kinds/index.js';
 import { coursePath } from '../../app/core/next.js';
 import { createChanges, linksIn } from '../../bridge/change.mjs';
+import { CONTENT } from '../content.mjs';
 
 const run = promisify(execFile);
 const SD = 'system-design';
@@ -27,10 +28,10 @@ const ADHY = join(CODE, 'tools', 'adhy.mjs');
 function sdRoot() {
   const root = mkdtempSync(join(tmpdir(), 'adhy-change-'));
   symlinkSync(join(CODE, 'framework'), join(root, 'framework'));
-  cpSync(join(CODE, 'courses', SD), join(root, 'courses', SD), { recursive: true });
+  cpSync(join(CONTENT, 'courses', SD), join(root, 'courses', SD), { recursive: true });
   writeFileSync(join(root, 'courses', 'index.json'), JSON.stringify({ courses: [SD] }));
-  const course = rj(join(CODE, 'courses', SD, 'course.json'));
-  for (const t of Object.keys(course.placements)) cpSync(join(CODE, 'atlas', 'topics', t), join(root, 'atlas', 'topics', t), { recursive: true });
+  const course = rj(join(CONTENT, 'courses', SD, 'course.json'));
+  for (const t of Object.keys(course.placements)) cpSync(join(CONTENT, 'atlas', 'topics', t), join(root, 'atlas', 'topics', t), { recursive: true });
   return root;
 }
 

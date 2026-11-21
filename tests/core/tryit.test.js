@@ -18,6 +18,7 @@ import { createBridge, listen } from '../../bridge/server.mjs';
 import { JUDGE_SYSTEM, judgePrompt } from '../../bridge/prompt.mjs';
 import { jargonHits } from '../../app/core/jargon.js';
 import { loadCourse } from './course-fixtures.js';
+import { CONTENT } from '../content.mjs';
 
 const v = validator();
 const PD = 'python-decorators', SD = 'system-design';
@@ -246,8 +247,8 @@ test('change box: "add a design question after X" adds a try-it there through ad
 test('the try-it writer: a good answer is saved; one whose code fails the python3 gate is refused and nothing is saved', async () => {
   const root = mkdtempSync(join(tmpdir(), 'adhy-tryit-'));
   symlinkSync(join(CODE, 'framework'), join(root, 'framework'));
-  cpSync(join(CODE, 'courses', PD), join(root, 'courses', PD), { recursive: true });
-  for (const t of Object.keys(readJson(at('courses', PD, 'course.json')).placements)) cpSync(join(CODE, 'atlas', 'topics', t), join(root, 'atlas', 'topics', t), { recursive: true });
+  cpSync(join(CONTENT, 'courses', PD), join(root, 'courses', PD), { recursive: true });
+  for (const t of Object.keys(readJson(at('courses', PD, 'course.json')).placements)) cpSync(join(CONTENT, 'atlas', 'topics', t), join(root, 'atlas', 'topics', t), { recursive: true });
   const planned = { ...CODE_T, id: `${PD}-tryit-pd-decorator-syntax`, after: 'topic:pd-decorator-syntax', status: 'writing', brief: { ...CODE_T.brief, topics: ['pd-closures', 'pd-decorator-syntax'] } };
   delete planned.tryit;
   writeFileSync(join(root, 'courses', 'index.json'), JSON.stringify({ courses: [PD], sections: { [PD]: [planned.id] } }));

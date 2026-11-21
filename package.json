@@ -2,17 +2,17 @@
   "name": "adhyayan",
   "version": "0.1.0",
   "private": true,
-  "description": "Adhyayan (\u0905\u0927\u094d\u092f\u092f\u0928): a local-first study platform prototype, evolved from Strata.",
-  "author": "Adhyayan",
+  "description": "Adhyayan (अध्ययन): a local-first study app. Courses come from the course catalogue (Samir-Giripunje/adhyayan-courses).",
+  "author": "Samir Giripunje",
   "main": "electron/main.mjs",
   "type": "module",
   "scripts": {
     "start": "node bridge/start.mjs",
     "desktop": "electron .",
-    "dist": "npm run vendor && node tools/adhy.mjs pack builtins && electron-builder --mac --arm64 --publish never --config electron/builder.config.cjs",
-    "dist:mac": "npm run vendor && node tools/adhy.mjs pack builtins && electron-builder --mac --arm64 --x64 --publish never --config electron/builder.config.cjs",
-    "dist:win": "npm run vendor && node tools/adhy.mjs pack builtins && electron-builder --win --x64 --publish never --config electron/builder.config.cjs",
-    "dist:linux": "npm run vendor && node tools/adhy.mjs pack builtins && electron-builder --linux --x64 --publish never --config electron/builder.config.cjs",
+    "dist": "npm run vendor && electron-builder --mac --arm64 --publish never --config electron/builder.config.cjs",
+    "dist:mac": "npm run vendor && electron-builder --mac --arm64 --x64 --publish never --config electron/builder.config.cjs",
+    "dist:win": "npm run vendor && electron-builder --win --x64 --publish never --config electron/builder.config.cjs",
+    "dist:linux": "npm run vendor && electron-builder --linux --x64 --publish never --config electron/builder.config.cjs",
     "icons": "node tools/icons.mjs",
     "vendor": "node tools/vendor.mjs",
     "test": "npm run test:core && npm run test:smoke && npm run test:desktop",
@@ -31,5 +31,11 @@
     "@openai/codex-sdk": "0.170.0",
     "ajv": "8.17.1",
     "electron-updater": "6.8.11"
-  }
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Samir-Giripunje/adhyayan.git"
+  },
+  "homepage": "https://github.com/Samir-Giripunje/adhyayan"
 }

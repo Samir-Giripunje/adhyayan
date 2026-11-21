@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { at, readJson, validator } from './node.mjs';
+import { at, code, readJson, validator } from './node.mjs';
 import { stockReport, lessonReport } from '../app/core/stock.js';
 import { lessonCtx } from './inputs.mjs';
 
@@ -85,7 +85,7 @@ export function loadTopicDir(dir) {
 export function checkTopicDir(dir) {
   const { topic, items, sealed, heldOut } = loadTopicDir(dir);
   const v = validator();
-  const profiles = readJson(at('framework', 'profiles.json'));
+  const profiles = readJson(code('framework', 'profiles.json'));
   const schema = [...v('topic', topic).map((e) => `topic.json ${e}`), ...v('items', items).map((e) => `items.json ${e}`),
     ...Object.entries(sealed).flatMap(([f, x]) => v('items', x).map((e) => `sealed/${f}.json ${e}`))];
   const all = [...items, ...Object.values(sealed).flat()];

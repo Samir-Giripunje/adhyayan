@@ -17,9 +17,14 @@
 // the bridge's Library (bridge/packs.mjs stageFile) and the window opens its preview (#/library/open/<id>); nothing
 // is installed until the learner confirms. Dropping a .adhy onto the window is handled by the page itself.
 //
+// Courses: the installed app ships none. It reads the course catalogue (bridge/catalog.mjs) and installs what the
+// learner gets into <home>/library. `npm run desktop` uses the same content folder as `npm start` (bridge/paths.mjs:
+// the ../adhyayan-courses checkout when it is there, else <home>/library); the log says which.
+//
 // Run it with `npm run desktop` (this working tree, writing where `npm start` writes) or build it with `npm run dist`.
 // ADHY_HOME moves the learner's folder (and, when set, the app's own settings folder with it); ADHY_PACKAGED=1 runs the
-// working tree as if installed (content copied into <home>/library), for tests.
+// working tree as if installed (courses in <home>/library), for tests. ADHY_CATALOG points the app at another course
+// catalogue (tests and local previews), ADHY_ALLOW_LOCAL_HTTP=1 lets that be plain http on 127.0.0.1.
 import { app, BrowserWindow, Menu, shell, ipcMain, nativeTheme, session, dialog, screen } from 'electron';
 import { appendFileSync, mkdirSync, statSync, renameSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -205,7 +210,7 @@ async function boot() {
   if (shutdown) return; // stopAll waits for this start, then stops it
   appOrigin = new URL(server.url).origin;
   if (prefs.port !== server.port) writeState(stateFile('desktop.json'), { ...(readState(stateFile('desktop.json')) || {}), port: server.port });
-  log(`[desktop] app ${server.url} · bridge ${server.bridgeUrl} · progress in ${server.me?.paths?.me}${server.where.library ? ` · course library in ${server.where.library}` : ''}`);
+  log(`[desktop] app ${server.url} · bridge ${server.bridgeUrl} · progress in ${server.me?.paths?.me} · courses in ${server.where.content} (${server.where.source})`);
   Menu.setApplicationMenu(menu());
   if (win && !win.isDestroyed()) win.loadURL(server.url);
   for (const f of pendingFiles.splice(0)) openCourseFile(f);

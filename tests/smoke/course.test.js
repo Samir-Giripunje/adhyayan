@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, readJson, THEMES, ROOT, isolateDesk } from './harness.js';
 import { answer } from './answer.js';
+import { CONTENT } from '../content.mjs';
 
 const EMB = 'embeddings-semantic-search';
 const ids = readJson('courses/index.json').courses;
 const topicOf = (id) => readJson(`atlas/topics/${id}/topic.json`);
-const itemsOf = (id) => (existsSync(`${ROOT}atlas/topics/${id}/items.json`) ? readJson(`atlas/topics/${id}/items.json`) : []);
+const itemsOf = (id) => (existsSync(`${CONTENT}atlas/topics/${id}/items.json`) ? readJson(`atlas/topics/${id}/items.json`) : []);
 const sd = ids.includes('system-design') ? readJson('courses/system-design/course.json') : null;
 const sdStub = sd && Object.keys(sd.placements).find((t) => topicOf(t).status === 'stub');
 const profiles = readJson('framework/profiles.json');

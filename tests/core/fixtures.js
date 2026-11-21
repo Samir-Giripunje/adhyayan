@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { adaptStrata, topicFiles } from '../../app/core/legacy.js';
+import { repoPath } from '../content.mjs';
 
-export const readJson = (p) => JSON.parse(readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8'));
+export const readJson = (p) => JSON.parse(readFileSync(repoPath(p), 'utf8'));
 
 export function strataContent() {
   const roadmap = readJson('topics/roadmap.json');

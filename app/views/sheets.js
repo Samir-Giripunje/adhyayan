@@ -6,6 +6,7 @@ import { shortDate } from '../core/cal.js';
 import { LogStudied } from './path.js';
 import { setCtx } from './tutor.js';
 import { Button, Card, Chip, Segmented, Select, NavTabs, Field, Input, Textarea, Progress, EmptyState } from './kit.js';
+import { useCatalog, ListRows } from './catalog.js';
 
 const OUTCOME_LABEL = { 'solved-clean': 'Solved clean', 'solved-hint-1': 'With hint 1', 'solved-hint-2': 'With hint 2', 'solved-hint-3': 'With hint 3', 'looked-up': 'Looked it up', 'gave-up': 'Gave up' };
 const STATUS_GLYPH = { new: '○', attempted: '◔', solved: '◑', mastered: '●' };
@@ -88,6 +89,16 @@ function ProblemRow({ r, t, mixed, open, setOpen }) {
   </li>`;
 }
 
+// No problem lists on this computer yet: the ones the course catalogue offers, to get.
+function NoLists({ embedded }) {
+  const { cat, jobs } = useCatalog();
+  const lists = cat?.ok ? cat.lists || [] : [];
+  return html`<div class=${cx('sheets-page', embedded ? 'embedded' : 'page')} data-testid="no-lists">
+    <p class="lede">Well-known coding problems, as links, with your notes. Get a problem list to start.</p>
+    ${lists.length ? html`<${ListRows} lists=${lists} running=${jobs} />` : html`<${EmptyState} compact title="No problem lists yet">They come from the course catalogue. <a href="#/explore">Explore courses</a></${EmptyState}>`}
+  </div>`;
+}
+
 export function SheetsPage({ tab = 'problems', base = '#/sheets', embedded = false }) {
   const { state, derived } = useStore();
   const records = useRecords();
@@ -103,6 +114,7 @@ export function SheetsPage({ tab = 'problems', base = '#/sheets', embedded = fal
   const due = revisitsDue(tracker, day);
   const shown = records.filter((r) => (list === 'all' || r.lists.some((m) => m.id === list)) && (pattern === 'all' || (status(tracker[r.key]) !== 'new' && r.patterns.includes(pattern))));
   const courseId = activeCourse();
+  if (!records.length) return html`<${NoLists} embedded=${embedded} />`;
   return html`<div class=${cx('sheets-page', embedded ? 'embedded' : 'page')}>
     <p class="lede">Well-known coding problems, as links, with your notes. Name the pattern before you code; we bring each problem back for a revisit based on how it went. Your own solves here don't change your course progress or XP.</p>
     <div class="list-cards">${Object.values(progress).map((l) => { const name = l.id === 'blind-75' ? 'Blind 75' : l.id === 'neetcode-150' ? 'NeetCode 150' : l.id; return html`<${Card} variant="interactive" selected=${list === l.id} class="list-card" data-testid=${`list-${l.id}`} onClick=${() => setList(list === l.id ? 'all' : l.id)}>

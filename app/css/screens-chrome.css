@@ -361,7 +361,8 @@
 @layer screens {
   .course-row { transition: border-color var(--dur-1) var(--ease-standard), background-color var(--dur-1) var(--ease-standard); }
 
-  /* The Library (app/views/library.js): installed courses, the import preview, the remote course list, the drop hint. */
+  /* The Library (app/views/library.js) and the course catalogue (app/views/catalog.js): installed courses with their
+     update state, the course preview, catalogue cards (Get → progress → Start), the update dot and line, Settings → Advanced. */
   .library-page { max-width: 1120px; }
   .lib-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--sp-4); }
   .lib-head .lede { margin: var(--sp-1) 0 0; }
@@ -391,13 +392,22 @@
   .lp-actions { margin-top: var(--sp-1); }
   .lib-explain { max-width: 68ch; }
   .lib-explain p { margin: 0 0 var(--sp-3); color: var(--text-2); }
-  .remote-card .rc-tags { display: flex; flex-wrap: wrap; gap: var(--sp-1_5); }
-  .remote-card .rc-actions { margin-top: auto; padding-top: var(--sp-3); border-top: 1px solid var(--line); }
-  .library-link { display: flex; align-items: center; justify-content: center; gap: var(--sp-1_5); margin: var(--sp-9) 0 0; }
-  .lib-source .goal-row { margin-top: var(--sp-2); }
+  .cat-card .cat-tags { display: flex; flex-wrap: wrap; gap: var(--sp-1_5); }
+  .cat-card .cat-actions { margin-top: auto; padding-top: var(--sp-3); border-top: 1px solid var(--line); display: flex; align-items: center; gap: var(--sp-2); }
+  .cat-progress { flex: 1; display: flex; flex-direction: column; gap: var(--sp-1); }
+  .cat-section { margin-top: var(--sp-9); }
+  .cat-trouble { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+  .cat-trouble p, .cat-stale { margin: 0; }
+  .cat-stale { margin-bottom: var(--sp-3); }
+  .lr-update { margin-left: var(--sp-2); }
+  .updates-line { display: flex; align-items: center; gap: var(--sp-1_5); margin: var(--sp-3) 0; color: var(--text-2); }
+  .you-btn { position: relative; }
+  .you-dot { position: absolute; top: var(--sp-0_5); left: var(--sp-6); width: 9px; height: 9px; border-radius: var(--r-round); background: var(--accent); outline: 2px solid var(--bg-2); }
+  .set-group.advanced > summary { cursor: pointer; list-style-position: inside; }
+  .adv-row { display: flex; flex-direction: column; gap: var(--sp-1_5); margin-top: var(--sp-4); }
+  .adv-row p { margin: 0; }
+  .adv-row .goal-row { margin-top: var(--sp-1); }
   .lib-source-input { flex: 1; min-width: 0; }
-  .drop-hint { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-items: center; background: var(--scrim); pointer-events: none; }
-  .dh-card { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: var(--sp-6) var(--sp-9); border: 2px dashed var(--accent); border-radius: var(--r-lg); background: var(--bg-1); color: var(--text); box-shadow: var(--e3); }
   @media (max-width: 640px) {
     .lib-row { flex-wrap: wrap; }
     .lr-actions { width: 100%; }

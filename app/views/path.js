@@ -13,7 +13,6 @@ import { ChangeBox, BuildingLine, useChange } from './change.js';
 import { Sections } from './section.js';
 import { useLessons, stateOf, LessonState, useGenerate, GenNote } from './generate.js';
 import { PreviewPage } from './preview.js';
-import { exportCourse } from '../library-client.js';
 import { formatOfFor } from './stepbar.js';
 import { tagOf, shapeOf, rowFacts, hoursOf, hoursLabel, unitsOf } from '../core/steps.js';
 import { XP } from '../core/evidence.js';
@@ -134,7 +133,6 @@ function CoursePath({ courseId }) {
     ${picker === 'practice' && html`<${Modal} title="Practice anything" onClose=${() => setPicker(null)}>
       ${studied.length ? html`<ul class="pick-topics">${studied.map((id) => html`<li><a href=${`#/practice/topic/${courseId}/${id}`}>${model.info[id].title}</a></li>`)}</ul>` : html`<p>Finish your first lesson, then you can practice any topic you have read.</p>`}</${Modal}>`}
     ${picker === 'log' && html`<${LogStudied} model=${model} onClose=${() => setPicker(null)} />`}
-    ${picker === 'export' && html`<${ExportCourse} courseId=${courseId} title=${c.course.title} onClose=${() => setPicker(null)} />`}
   </div>`;
 }
 
@@ -147,27 +145,9 @@ function CourseTools({ courseId, canPlace, onPick }) {
     { label: 'Studied this elsewhere?', hint: 'A video, a book, a class', icon: 'book', onSelect: () => onPick('log') },
     canPlace && { label: 'Know some of this already?', hint: 'A short check moves you ahead', icon: 'check', href: `#/placement/${courseId}` },
     { label: 'Change this course', hint: 'Skip parts, add a deadline, add your papers', icon: 'pen', testid: 'tools-change', onSelect: focusChange },
-    { label: 'Export this course', hint: 'Save it as a course file to share', icon: 'download', testid: 'tools-export', onSelect: () => onPick('export') },
   ];
   return html`<${Menu} class="tools-menu" popClass="tools-pop" label="Course tools" testid="course-tools" items=${items}
     button=${{ class: 'btn sm tools-btn', children: html`<${Icon} name="more" size=${16} /> Course tools` }} />`;
-}
-
-// "Export this course": the course as a .adhy file, made and checked by the app on this computer, then downloaded.
-function ExportCourse({ courseId, title, onClose }) {
-  const [st, setSt] = useState({ busy: true });
-  useEffect(() => {
-    exportCourse(courseId).then((r) => setSt({ done: r }), (e) => setSt({ error: e }));
-  }, [courseId]);
-  return html`<${Modal} title="Export this course" onClose=${onClose}>
-    <div data-testid="export-course-modal">
-    ${st.busy && html`<${Loading} label="Making the course file"><p>Checking ${title} and packing it into one file…</p></${Loading}>`}
-    ${st.done && html`<p data-testid="export-done">Saved <b>${st.done.name}</b>. Send it to a friend, or put it online for your Library (see Library → Get more courses).</p>
-      <p class="small muted">It holds the lessons and questions only: no progress, notes or doubts, no files you uploaded, and no questions taken from your own files. Share only what you have the right to share.</p>`}
-    ${st.error && html`<p class="lib-note bad" data-testid="export-error">${st.error.code === 'offline' ? 'Exporting needs the Adhyayan app on this computer.' : `This course could not be exported: ${st.error.message}`}</p>
-      ${st.error.details?.length > 0 && html`<ul class="plain-list small">${st.error.details.slice(0, 6).map((d) => html`<li><code>${d}</code></li>`)}</ul>`}`}
-    <div class="btn-row"><${Button} variant=${st.busy ? 'ghost' : 'secondary'} onClick=${onClose}>${st.busy ? 'Cancel' : 'Close'}</${Button}><${Button} variant="ghost" href="#/library">Open the Library</${Button}></div>
-    </div></${Modal}>`;
 }
 
 function NextCard({ courseId, n, lessons }) {

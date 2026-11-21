@@ -1,5 +1,6 @@
-// `adhy pack …`: course files (.adhy) from the command line. The content folder is ADHY_ROOT, `--root <dir>`,
-// `--library` (the installed app's library) or ADHY_CONTENT, else this repo (tools/node.mjs ROOT).
+// `adhy pack …`: course files (.adhy) from the command line, for authors. The content folder is ADHY_ROOT, `--root
+// <dir>`, `--library` (the installed app's library) or the order in bridge/paths.mjs (tools/node.mjs ROOT). Learners get
+// courses from the course catalogue (`adhy publish` builds it); these commands are for making and checking files.
 //
 //   pack export --course <id> [--out file] [--json]     validate, then write <id>-v<version>.adhy (or --out)
 //   pack import <file|url> [--sha256 hex] [--force] [--dry-run] [--json]
@@ -9,10 +10,10 @@
 //                                                       index.json for a folder of .adhy files, to publish with them
 //   pack list                                           installed courses
 //   pack remove --course <id>                           remove a course (progress stays in me/)
-//   pack builtins [--out dir]                           the app's own courses as .adhy files (npm run dist)
-import { mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { ROOT, CODE_ROOT, validator } from './node.mjs';
+import { isWorkingCopy } from '../bridge/packs.mjs';
 import { courseReport } from './validate.mjs';
 import { collectCourse, packBytes, packName, readPack, packSummary, PackError, INDEX_FORMAT, PACK_EXT } from '../bridge/pack.mjs';
 import { planImport, applyImport, removeCourse, listInstalled } from '../bridge/install.mjs';
@@ -20,7 +21,6 @@ import { downloadPack, checkUrl } from '../bridge/remote.mjs';
 
 const kb = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const names = (l) => l.map((x) => x.title).join(', ');
-const builtIns = () => { try { return new Set(JSON.parse(readFileSync(join(CODE_ROOT, 'courses', 'index.json'), 'utf8')).courses); } catch { return new Set(); } };
 
 // Validates the course (adhy validate's checks and every topic it places), then packs it.
 export function exportCourse(courseId, { root = ROOT, created = null } = {}) {
@@ -113,29 +113,17 @@ export async function packCmd(rest, flag, has) {
     } else if (sub === 'index') {
       indexCmd(arg, flag);
     } else if (sub === 'list') {
-      const list = listInstalled(ROOT, { builtIns: builtIns() });
+      const list = listInstalled(ROOT);
       if (json) console.log(JSON.stringify(list));
       else for (const c of list) console.log(`${c.id.padEnd(44)} v${c.version}  ${String(c.lessons.written).padStart(3)}/${c.lessons.total} written  ${kb(c.size).padStart(8)}  ${c.source}`);
     } else if (sub === 'remove') {
       const id = flag('course');
       if (!id) throw new Error('usage: adhy pack remove --course <id>');
-      if (ROOT === CODE_ROOT && builtIns().has(id)) throw new PackError('working_copy', 'refusing to remove one of the repo’s own courses; pass --root <dir> or --library');
-      const r = removeCourse(ROOT, id, { builtIn: builtIns().has(id) });
+      if (isWorkingCopy(ROOT)) throw new PackError('working_copy', 'refusing to remove a course from the course repository checkout; use git there, or pass --root <dir> or --library');
+      const r = removeCourse(ROOT, id);
       console.log(json ? JSON.stringify(r) : `removed ${id} (${r.topics} topic folder(s)); progress stays in me/`);
-    } else if (sub === 'builtins') {
-      const out = resolve(flag('out', join(CODE_ROOT, 'packs')));
-      mkdirSync(out, { recursive: true });
-      for (const f of readdirSync(out)) if (f.endsWith(PACK_EXT)) unlinkSync(join(out, f));
-      const made = [];
-      for (const id of builtIns()) {
-        const buf = packBytes(collectCourse(CODE_ROOT, id));
-        const { manifest } = readPack(buf, { validate: validator() });
-        writeFileSync(join(out, packName(manifest)), buf);
-        made.push(`${packName(manifest)} (${kb(buf.length)})`);
-      }
-      console.log(`adhy pack builtins → ${out}: ${made.join(', ')}`);
     } else {
-      throw new Error('usage: adhy pack export|import|index|list|remove|builtins');
+      throw new Error('usage: adhy pack export|import|index|list|remove');
     }
   } catch (e) {
     if (!(e instanceof PackError)) throw e;

@@ -7,10 +7,12 @@ import { useApp, openScreen, assertNoErrors, assertNoJargon, primaryButtons, ass
 import { createBridge, listen } from '../../bridge/server.mjs';
 import { createChanges } from '../../bridge/change.mjs';
 import { fakeEnv } from '../core/desk-fixture.js';
+import { CONTENT } from '../content.mjs';
 
 const SD = 'system-design';
 const TOKEN = 'smoke-change-token-0123456789';
-const SHOTS = join(ROOT, '..', '..', 'ux-review', 'v2');
+// Screenshots go to ADHY_SHOTS, or a folder under the system temp folder (never outside it).
+const SHOTS = process.env.ADHY_SHOTS || join(tmpdir(), 'adhy-smoke-shots');
 const app = useApp();
 const open = [];
 after(() => Promise.all(open.map(async ({ server, changes }) => { await changes.close(); await new Promise((r) => { server.closeAllConnections(); server.close(r); }); })));
@@ -20,9 +22,9 @@ const op = (o) => ({ topic: null, after: null, title: null, date: null, size: nu
 function sdRoot() {
   const root = mkdtempSync(join(tmpdir(), 'adhy-smoke-change-'));
   symlinkSync(join(ROOT, 'framework'), join(root, 'framework'));
-  cpSync(join(ROOT, 'courses', SD), join(root, 'courses', SD), { recursive: true });
+  cpSync(join(CONTENT, 'courses', SD), join(root, 'courses', SD), { recursive: true });
   writeFileSync(join(root, 'courses', 'index.json'), JSON.stringify({ courses: [SD] }));
-  for (const t of Object.keys(rj(join(ROOT, 'courses', SD, 'course.json')).placements)) cpSync(join(ROOT, 'atlas', 'topics', t), join(root, 'atlas', 'topics', t), { recursive: true });
+  for (const t of Object.keys(rj(join(CONTENT, 'courses', SD, 'course.json')).placements)) cpSync(join(CONTENT, 'atlas', 'topics', t), join(root, 'atlas', 'topics', t), { recursive: true });
   return root;
 }
 

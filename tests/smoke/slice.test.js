@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, existsSync } from 'node:fs';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, readJson, ROOT } from './harness.js';
 import { answer } from './answer.js';
+import { CONTENT } from '../content.mjs';
 
 const app = useApp();
 const SD = 'system-design';
@@ -11,8 +12,8 @@ const ROUTE = readJson(`courses/${SD}/course.json`).committed_route.topics;
 const U0_ROUTE = U0.topics.map((t) => t.id).filter((t) => ROUTE.includes(t));
 const FAIL = U0_ROUTE.at(-1);
 const all = {};
-for (const t of readdirSync(`${ROOT}atlas/topics`).filter((x) => x.startsWith('sd-'))) {
-  for (const f of ['items.json', 'placement.json', 'sealed/A.json', 'sealed/B.json']) if (existsSync(`${ROOT}atlas/topics/${t}/${f}`)) for (const x of readJson(`atlas/topics/${t}/${f}`)) all[x.id] = x;
+for (const t of readdirSync(`${CONTENT}atlas/topics`).filter((x) => x.startsWith('sd-'))) {
+  for (const f of ['items.json', 'placement.json', 'sealed/A.json', 'sealed/B.json']) if (existsSync(`${CONTENT}atlas/topics/${t}/${f}`)) for (const x of readJson(`atlas/topics/${t}/${f}`)) all[x.id] = x;
 }
 const events = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('adhy.progress.v1') || '{"events":[]}').events);
 const log = [];

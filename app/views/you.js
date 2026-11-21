@@ -14,7 +14,9 @@ import { Ring, Modal } from './ui.js';
 import { isDev } from '../dev.js';
 import { Button, Progress as ProgressBar, NavTabs, Card, Segmented, Switch, EmptyState, StateNode, Chip, Input } from './kit.js';
 import { useDisk, openFolder } from '../disk.js';
-import { ImportCallout } from './desktop.js';
+import { BrowserCopyHow } from './desktop.js';
+import { stageCourseFile, COURSE_FILE } from '../library-client.js';
+import { DEFAULT_CATALOG, useCatalog, loadCatalog } from './catalog.js';
 
 export function applyTheme(theme) {
   const root = document.documentElement;
@@ -179,34 +181,55 @@ function Settings() {
     ${startedCourses().map((id) => { const D = derived.models[id].budget.D; return html`<div class="set-row" data-testid="daily-time"><div><b>Time per day</b><span class="small muted">${derived.models[id].title}</span></div><${Segmented} label=${`Time per day for ${derived.models[id].title}`} value=${D} onChange=${(x) => setDaily(id, x)} options=${DAILY} /></div>`; })}
     ${startedCourses().map((id) => { const on = handsOnOn(s, id); return html`<div class="set-row" data-testid="handson-switch" data-course=${id}><div><b>Hands-on tasks</b><span class="small muted">${derived.models[id].title}: short tasks to write code, explain or design. Off hides them from Next and folds them on the path.</span></div><${Switch} checked=${on} onChange=${(v) => setSetting('handson', { ...(s.handson || {}), [id]: v })} label=${`Hands-on tasks for ${derived.models[id].title}`} hideLabel /></div>`; })}
     <${TutorSettings} />
-    <${LibrarySource} />
     <${Backup} />
+    <${Advanced} />
     ${isDev() && html`<div class="set-group dev-only"><div class="kicker">Dev</div><div class="set-row"><${WorkerToggle} compact /></div>
       <div class="set-row"><div><b>Demo clock</b><span class="small muted">Jump ahead to see reviews and tests come due.</span></div><div class="btn-row"><${Chip}>${s.clock_offset_days ? `+${s.clock_offset_days} days` : 'real time'}</${Chip}><${Button} size="sm" onClick=${() => setSetting('clock_offset_days', (s.clock_offset_days || 0) + 1)}>+1 day</${Button}><${Button} size="sm" onClick=${() => setSetting('clock_offset_days', (s.clock_offset_days || 0) + 7)}>+7 days</${Button}><${Button} variant="ghost" size="sm" onClick=${() => setSetting('clock_offset_days', 0)}>Reset</${Button}></div></div></div>`}
   </div>`;
 }
 
-// Settings → Library source: the web address of a course list (schemas/pack-index.json), e.g. a raw GitHub file in a
-// repository you control. Empty by default; the Library reads it through the app on this computer (https only).
+// Settings → Advanced: where the course catalogue is read from (empty: the published one), and installing a course
+// from a file (for a course file someone gave you, or no internet). Neither is needed to get courses.
 const okSource = (v) => !v || /^https:\/\/\S+$/i.test(v) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//i.test(v);
-function LibrarySource() {
+function Advanced() {
   const { state } = useStore();
-  const saved = String(state.settings.library_source || '');
+  const { cat } = useCatalog();
+  const saved = String(state.settings.catalog_url || '');
   const [v, setV] = useState(saved);
   const [msg, setMsg] = useState('');
+  const [fileMsg, setFileMsg] = useState('');
+  const fileRef = useRef();
   const save = (e) => {
     e.preventDefault();
     const x = v.trim();
     if (!okSource(x)) { setMsg('Use an address that starts with https://'); return; }
-    setSetting('library_source', x);
-    setMsg(x ? 'Saved. The Library lists the courses in it.' : 'Cleared.');
+    setSetting('catalog_url', x);
+    setMsg(x ? 'Saved. Courses come from this address now.' : 'Saved. Courses come from the usual catalogue.');
+    setTimeout(() => loadCatalog({ force: true }), 0);
   };
-  return html`<form class="set-group lib-source" data-testid="library-source" onSubmit=${save}><div class="kicker">Library source</div>
-    <p class="small muted">The address of a course list to get courses from, for example a file in a GitHub repository you control. Leave it empty to use only course files you import. <a href="#/library">Open the Library</a></p>
-    <div class="goal-row"><${Input} class="lib-source-input" type="url" inputmode="url" aria-label="Library source address" placeholder="https://raw.githubusercontent.com/you/courses/main/index.json" value=${v} data-testid="library-source-input" onInput=${(e) => { setV(e.target.value); setMsg(''); }} />
-      <${Button} type="submit" data-testid="library-source-save" disabled=${v.trim() === saved}>Save</${Button}></div>
-    ${msg && html`<p class="small" role="status" data-testid="library-source-msg">${msg}</p>`}
-  </form>`;
+  const reset = () => { setV(''); setSetting('catalog_url', ''); setMsg('Back to the usual catalogue.'); setTimeout(() => loadCatalog({ force: true }), 0); };
+  const pick = async (e) => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    setFileMsg('');
+    if (!COURSE_FILE.test(f.name)) { setFileMsg('That is not an Adhyayan course file (it ends in .adhy).'); return; }
+    try { location.hash = `#/library/open/${(await stageCourseFile(f)).id}`; } catch (err) { setFileMsg(err.code === 'offline' ? 'Installing a file needs the Adhyayan app on this computer.' : `That file can’t be installed: ${err.message}`); }
+  };
+  return html`<details class="set-group advanced" data-testid="advanced"><summary class="kicker">Advanced</summary>
+    <form class="adv-row" data-testid="catalog-source" onSubmit=${save}><b>Course catalogue</b>
+      <p class="small muted">Where Adhyayan finds courses to get and their updates. Leave it empty for the usual one.</p>
+      <div class="goal-row"><${Input} class="lib-source-input" type="url" inputmode="url" aria-label="Course catalogue address" placeholder=${cat?.defaultUrl || DEFAULT_CATALOG} value=${v} data-testid="catalog-source-input" onInput=${(e) => { setV(e.target.value); setMsg(''); }} />
+        <${Button} type="submit" data-testid="catalog-source-save" disabled=${v.trim() === saved}>Save</${Button}>${saved && html`<${Button} variant="ghost" data-testid="catalog-source-reset" onClick=${reset}>Use the usual one</${Button}>`}</div>
+      ${msg && html`<p class="small" role="status" data-testid="catalog-source-msg">${msg}</p>`}
+    </form>
+    <div class="adv-row" data-testid="install-file"><b>Install from a file</b>
+      <p class="small muted">For a course file (.adhy) someone gave you, or when there is no internet. You see what it holds before anything is installed.</p>
+      <div class="btn-row"><${Button} size="sm" icon="upload" data-testid="install-file-pick" onClick=${() => fileRef.current.click()}>Choose a course file</${Button}></div>
+      <input type="file" accept=".adhy,application/x-adhyayan-course" ref=${fileRef} style="display:none" data-testid="install-file-input" onChange=${pick} />
+      ${fileMsg && html`<p class="small" role="status" data-testid="install-file-msg">${fileMsg}</p>`}
+    </div>
+  </details>`;
 }
 
 // Where the progress files are, when the local app saves them (app/disk.js); else the browser-only line.
@@ -246,10 +269,10 @@ function Backup() {
   };
   return html`<div class="set-group" data-testid="backup"><div class="kicker">Back up my progress</div>
     <${SavedHere} />
-    <${ImportCallout} />
+    <${BrowserCopyHow} />
     <div class="btn-row"><${Button} onClick=${() => download(`adhyayan-progress-${new Date().toISOString().slice(0, 10)}.json`, exportProgress())}><${Icon} name="download" size=${14} /> Save a copy</${Button}>
       <${Button} variant="ghost" onClick=${() => fileRef.current.click()}><${Icon} name="upload" size=${14} /> Restore from a file</${Button}>
-      <input type="file" accept="application/json,.json" ref=${fileRef} style="display:none" onChange=${doImport} />
+      <input type="file" accept="application/json,.json" ref=${fileRef} style="display:none" data-testid="restore-file" onChange=${doImport} />
       <${Button} variant="ghost" class="danger" onClick=${() => setConfirm(true)}>Start over</${Button}></div>
     ${msg && html`<p class="small">${msg}</p>`}
     ${confirm && html`<${Modal} title="Start over?" onClose=${() => setConfirm(false)}><p>${disk.on ? 'This clears your courses, answers and notes in this browser and on this computer. A copy of them is kept in the backups folder.' : 'This clears your courses, answers and notes in this browser. Save a copy first if you want to keep them.'}</p><div class="btn-row"><${Button} variant="danger" onClick=${() => { resetProgress(); setConfirm(false); setMsg('Everything was cleared.'); }}>Start over</${Button}><${Button} variant="ghost" onClick=${() => setConfirm(false)}>Cancel</${Button}></div></${Modal}>`}

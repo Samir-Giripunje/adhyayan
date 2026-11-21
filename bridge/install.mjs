@@ -17,9 +17,9 @@
 //
 // Writing: everything goes into a staging folder inside the content folder first (same disk, so renames are atomic),
 // then each folder is swapped in with a rename (the old one moved aside), and rolled back if any rename fails;
-// courses/index.json is written last, atomically. .courses.json records what was installed from where, and which
-// built-in courses the learner removed (so an app update does not bring them back, bridge/library.mjs).
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, readdirSync } from 'node:fs';
+// courses/index.json is written last, atomically. .courses.json records what was installed from where, with the
+// catalogue revision and the content checksum (bridge/catalog.mjs compares those to offer an update).
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { PackError, filesUnder, readIndexFile, sha256, ruleFor, writtenOf } from './pack.mjs';
 import { lessonBeats } from '../app/core/lesson.js';
@@ -43,15 +43,15 @@ export function readRegistry(root) {
 }
 const writeRegistry = (root, r) => writeJson(join(root, REGISTRY), r);
 
-// A content folder other than the code folder needs what every course shares: framework/ (profiles, archetypes) and
-// the problem lists (sheets/, link-only), copied from the app once; and an empty course list and catalogue.
+// A content folder needs the folders courses live in, a course list and a problem-list list. A fresh library has no courses: they come from
+// the course catalogue (bridge/catalog.mjs). framework/ is engine configuration and is read from the code folder.
+// A folder other than the code folder also gets an empty sketch list for the goal box (courses/catalogue.json).
 export function ensureRoot(root, code) {
   mkdirSync(join(root, 'courses'), { recursive: true });
   mkdirSync(join(root, 'atlas', 'topics'), { recursive: true });
   const other = code && join(root, '.') !== join(code, '.');
-  if (other && !existsSync(join(root, 'framework', 'profiles.json')) && existsSync(join(code, 'framework'))) cpSync(join(code, 'framework'), join(root, 'framework'), { recursive: true });
-  if (other && !existsSync(join(root, 'sheets', 'index.json')) && existsSync(join(code, 'sheets', 'index.json'))) cpSync(join(code, 'sheets'), join(root, 'sheets'), { recursive: true });
   if (!existsSync(join(root, 'courses', 'index.json'))) writeJson(join(root, 'courses', 'index.json'), { courses: [] });
+  if (!existsSync(join(root, 'sheets', 'index.json'))) writeJson(join(root, 'sheets', 'index.json'), { sheets: [] });
   if (other && !existsSync(join(root, 'courses', 'catalogue.json'))) writeJson(join(root, 'courses', 'catalogue.json'), { sketches: [] });
 }
 
@@ -185,7 +185,7 @@ function unregisterIndex(root, id) {
 
 // Installs or updates. `force`: also take the same or an older version. `source`: where the file came from (shown in
 // the Library). Returns what was done (plan + reanchored).
-export function applyImport(root, pack, { force = false, code = null, source = 'file', now = () => new Date() } = {}) {
+export function applyImport(root, pack, { force = false, code = null, source = 'file', revision = null, now = () => new Date() } = {}) {
   ensureRoot(root, code);
   const plan = planImport(root, pack);
   if (plan.conflicts.length) {
@@ -238,7 +238,7 @@ export function applyImport(root, pack, { force = false, code = null, source = '
     }
     registerIndex(root, id, pack.manifest.index, { reanchor: !!reanchor });
     const reg = readRegistry(root);
-    reg.courses[id] = { version: plan.version, sha256: pack.sha256, source, installed: now().toISOString() };
+    reg.courses[id] = { version: plan.version, ...(revision != null ? { revision } : {}), sha256: pack.sha256, content_sha256: pack.manifest.content_sha256, source, installed: now().toISOString() };
     delete reg.removed[id];
     writeRegistry(root, reg);
     return { ...plan, changed: true, reanchored: reanchor ? Object.values(reanchor.blocks).reduce((a, m) => a + Object.keys(m).length, 0) : 0 };
@@ -253,7 +253,7 @@ export function applyImport(root, pack, { force = false, code = null, source = '
 
 // Removes an installed course: its folder and the topics no other installed course uses. The learner's progress
 // stays in me/ and shows again if the course is installed again.
-export function removeCourse(root, id, { now = () => new Date(), builtIn = false } = {}) {
+export function removeCourse(root, id) {
   if (!installedIds(root).includes(id)) throw new PackError('not_installed', `“${id}” is not installed`);
   const owners = topicOwners(root, id);
   const only = placementsOf(root, id).filter((t) => !owners.has(t));
@@ -265,7 +265,6 @@ export function removeCourse(root, id, { now = () => new Date(), builtIn = false
     for (const t of only) { const d = join(root, 'atlas', 'topics', t); if (existsSync(d)) renameSync(d, join(trash, 'topics', t)); }
     const reg = readRegistry(root);
     delete reg.courses[id];
-    if (builtIn) reg.removed[id] = now().toISOString();
     writeRegistry(root, reg);
     return { course: id, topics: only.length };
   } finally { rmSync(trash, { recursive: true, force: true }); }
@@ -278,7 +277,7 @@ function sizeOf(dir) {
 }
 
 // The installed courses, for the Library.
-export function listInstalled(root, { builtIns = new Set() } = {}) {
+export function listInstalled(root) {
   const reg = readRegistry(root);
   return installedIds(root).map((id) => {
     const course = readJson(join(root, 'courses', id, 'course.json'), {});
@@ -291,7 +290,11 @@ export function listInstalled(root, { builtIns = new Set() } = {}) {
     }
     let updated = reg.courses[id]?.installed || null;
     if (!updated) { try { updated = statSync(join(root, 'courses', id, 'course.json')).mtime.toISOString(); } catch { /* none */ } }
-    return { id, title: course.title || id, version: course.version || 1, size, lessons: { written, total: topics.length }, updated, builtIn: builtIns.has(id), source: reg.courses[id]?.source || (builtIns.has(id) ? 'built-in' : 'here') };
+    const r = reg.courses[id];
+    // The catalogue revision and content checksum this course was installed at (a course installed by an older app, or
+    // made here, has neither: its course.json version stands in for the revision).
+    const same = r && r.version === (course.version || 1);
+    return { id, title: course.title || id, version: course.version || 1, revision: same ? r.revision ?? null : null, content_sha256: same ? r.content_sha256 || null : null, size, lessons: { written, total: topics.length }, updated, source: r?.source || 'here' };
   });
 }
 

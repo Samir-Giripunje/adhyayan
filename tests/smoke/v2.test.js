@@ -6,10 +6,11 @@ import { walkedProgress, openWith, EMB } from './state.js';
 import { answer } from './answer.js';
 import { unitReady } from '../../app/core/obligations.js';
 import { nextStudyDay } from '../../app/core/cal.js';
+import { CONTENT } from '../content.mjs';
 
 const app = useApp();
 const all = {};
-for (const t of readdirSync(`${ROOT}atlas/topics`)) for (const f of ['items.json', 'sealed/A.json', 'sealed/B.json']) if (existsSync(`${ROOT}atlas/topics/${t}/${f}`)) for (const x of readJson(`atlas/topics/${t}/${f}`)) all[x.id] = x;
+for (const t of readdirSync(`${CONTENT}atlas/topics`)) for (const f of ['items.json', 'sealed/A.json', 'sealed/B.json']) if (existsSync(`${CONTENT}atlas/topics/${t}/${f}`)) for (const x of readJson(`atlas/topics/${t}/${f}`)) all[x.id] = x;
 const VIEWPORTS = [{ width: 1440, height: 900 }, { width: 390, height: 844 }];
 
 export async function check(page, where) {
@@ -275,7 +276,7 @@ for (const theme of THEMES) {
       const { page } = s;
       try {
         await page.getByTestId('you-btn').click();
-        assert.deepEqual(await page.locator('.you-pop > a').allInnerTexts(), ['My courses', 'Library', 'Progress', 'Notes and doubts', 'Problem list', 'Settings']);
+        assert.deepEqual(await page.locator('.you-pop > a').allInnerTexts(), ['My courses', 'Explore courses', 'Library', 'Progress', 'Notes and doubts', 'Problem list', 'Settings']);
         await page.locator('.you-pop a', { hasText: 'Progress' }).click();
         for (const tab of ['courses', 'progress', 'notes', 'problems', 'settings']) {
           await page.goto(`${app.base}/index.html#/you/${tab}`);

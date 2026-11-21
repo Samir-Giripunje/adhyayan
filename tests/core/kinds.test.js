@@ -6,7 +6,7 @@ import { CODE } from './desk-fixture.js';
 import { sdSections, SD } from './section-fixtures.js';
 import { loadCourse } from './course-fixtures.js';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { validator, readJson, at } from '../../tools/node.mjs';
+import { validator, readJson, at, code } from '../../tools/node.mjs';
 import { SCHEMA_NAMES, SCHEMA_BASE } from '../../app/core/lint.js';
 import { KIND_LIST, KINDS, KIND_IDS, PARTS, kindIssues, sectionSchema, makeActivity, defaultActivities, ARCHETYPE_SECTIONS, WRITABLE, statusOf } from '../../app/kinds/index.js';
 import { PLAN_SCHEMA } from '../../app/core/change.js';
@@ -44,7 +44,7 @@ test('registry completeness: every kind has one skill paragraph, and every write
 });
 
 test('everything per kind is derived from the registry: schema enum and blocks, plan ops, writer modes, archetype defaults', () => {
-  const base = readJson(at('schemas', 'section.json'));
+  const base = readJson(code('schemas', 'section.json'));
   assert.equal(base.properties.kind.enum, undefined, 'the file on disk does not repeat the kinds');
   const s = sectionSchema(base);
   assert.deepEqual(s.properties.kind.enum, KIND_IDS);
@@ -140,11 +140,11 @@ test('activity events are declared in the event schema and leave evidence, XP an
 test('adding a kind is one registry entry: a throwaway kind built from the parts is complete and composes into the schema', () => {
   const quiz = { ...KINDS['build-task'], id: 'reading-list', noun: 'reading list', label: 'Reading', template: { id: 'reading', title: 'Further reading', blurb: 'A few pages to read next.' }, schema: { properties: { reading: { type: 'array', items: { type: 'string' } } }, then: { required: ['reading'] }, defs: {} }, make: () => ({ status: 'ready', reading: [] }), writer: null };
   assert.deepEqual(kindIssues([...KIND_LIST, quiz]), []);
-  const base = readJson(at('schemas', 'section.json'));
+  const base = readJson(code('schemas', 'section.json'));
   assert.ok(!sectionSchema(base).properties.kind.enum.includes('reading-list'), 'only registered kinds are valid');
-  const schemas = Object.fromEntries(SCHEMA_NAMES.map((n) => [n, readJson(at('schemas', `${n}.json`))]));
+  const schemas = Object.fromEntries(SCHEMA_NAMES.map((n) => [n, readJson(code('schemas', `${n}.json`))]));
   const ajv = new Ajv2020({ allErrors: true, strict: false });
-  ajv.addSchema(readJson(at('topic-schema.json')));
+  ajv.addSchema(readJson(code('topic-schema.json')));
   for (const [n, x] of Object.entries(schemas)) ajv.addSchema(n === 'section' ? sectionSchema(x, [...KIND_LIST, quiz]) : x);
   const check = ajv.getSchema(`${SCHEMA_BASE}section.json`);
   const make = (k, extra) => ({ schema: 'adhy.section/1', id: 'c-reading', course: 'c', kind: k, title: 'Further reading', blurb: 'A few pages to read next.', after: 'unit:c-u1', origin: 'learner', created: '2026-11-19', status: 'ready', ...extra });

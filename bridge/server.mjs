@@ -8,7 +8,7 @@ import { TUTOR_SYSTEM, PATCH_SYSTEM, JUDGE_SYSTEM, doubtPrompt, followupPrompt, 
 import { judgeSchema, checkVerdicts } from '../app/core/tryit.js';
 import { TutorError } from './env.mjs';
 import { MeError } from './me.mjs';
-import { PackError, PACK_LIMITS, PACK_MIME } from './pack.mjs';
+import { PackError, PACK_LIMITS } from './pack.mjs';
 
 export const DEFAULT_PORT = 8765;
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -17,7 +17,7 @@ const MAX_BODY = 256 * 1024;
 const MAX_CHANGE_BODY = 64 * 1024 * 1024;
 const MAX_ME_BODY = 32 * 1024 * 1024;
 // What each Library refusal answers with (bridge/pack.mjs PackError codes); anything else in a course file is 422.
-const PACK_STATUS = { expired: 404, not_installed: 404, no_course: 404, not_built_in: 404, older: 409, topic_conflict: 409, working_copy: 409, too_large: 413, network: 502, not_https: 400, bad_url: 400, bad_course: 400, bad_index: 502, export_failed: 500 };
+const PACK_STATUS = { expired: 404, not_installed: 404, no_course: 404, not_in_catalog: 404, older: 409, topic_conflict: 409, working_copy: 409, too_large: 413, network: 502, offline: 502, bad_catalog: 502, bad_checksum: 502, not_https: 400, bad_url: 400, bad_course: 400, bad_list: 400, bad_index: 502 };
 const THREAD = /^(claude|codex):([A-Za-z0-9-]{8,100})$/;
 const MAX_ACTIVE = 3;
 
@@ -102,31 +102,27 @@ export function createBridge({ providers, token, origins, version = '1', healthT
     });
   }
 
-  // The Library (bridge/packs.mjs): installed courses, export, import with a preview first, remove, the remote list.
-  // Every path on disk is fixed by the service; requests carry course ids, staged-import ids and web addresses only.
+  // The Library (bridge/packs.mjs): installed courses, the course catalogue (Get, Update, problem lists), a course file
+  // from Settings → Advanced with a preview first, remove. Every path on disk is fixed by the service; requests carry
+  // course and list ids, staged ids and the catalogue's web address only.
   async function library(req, res, url, cors) {
     const p = url.pathname;
     try {
       if (req.method === 'GET') {
         if (p === '/library') return json(res, 200, packs.list(), cors);
         if (p === '/library/staged') return json(res, 200, packs.preview(url.searchParams.get('id')), cors);
-        if (p === '/library/export') {
-          const r = await packs.export(url.searchParams.get('course'));
-          res.writeHead(200, { ...cors, 'content-type': PACK_MIME, 'content-length': r.buf.length, 'content-disposition': `attachment; filename="${r.name.replace(/[^A-Za-z0-9._-]/g, '')}"`, 'access-control-expose-headers': 'content-disposition', 'cache-control': 'no-store' });
-          return res.end(r.buf);
-        }
         return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
       }
       if (req.method !== 'POST') return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
       if (p === '/library/import') return json(res, 200, await packs.stageBytes(await readRaw(req, PACK_LIMITS.maxPack), 'file'), cors);
       const b = await readBody(req);
       const str = (x) => (typeof x === 'string' ? x : '');
-      if (p === '/library/fetch') return json(res, 200, await packs.stageUrl(str(b.url), str(b.sha256)), cors);
-      if (p === '/library/builtin') return json(res, 200, await packs.stageBuiltIn(str(b.course)), cors);
+      if (p === '/library/catalog') return json(res, 200, await packs.catalog(str(b.url), { force: b.force === true }), cors);
+      if (p === '/library/get') return json(res, 200, await packs.get(str(b.course), str(b.url)), cors);
+      if (p === '/library/list') return json(res, 200, await packs.getList(str(b.list), str(b.url)), cors);
       if (p === '/library/apply') return json(res, 200, packs.apply(str(b.id), { force: b.force === true }), cors);
       if (p === '/library/cancel') return json(res, 200, packs.cancel(str(b.id)), cors);
       if (p === '/library/remove') return json(res, 200, packs.remove(str(b.course)), cors);
-      if (p === '/library/remote') return json(res, 200, await packs.remote(str(b.url)), cors);
       return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
     } catch (e) {
       if (!(e instanceof PackError)) throw e;
@@ -200,7 +196,7 @@ export function createBridge({ providers, token, origins, version = '1', healthT
       return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
     }
     if (url.pathname === '/library' || url.pathname.startsWith('/library/')) {
-      if (!packs) return req.method === 'GET' && url.pathname === '/library' ? json(res, 200, null, cors) : json(res, 404, { code: 'not_found', error: 'the course library is not available here' }, cors);
+      if (!packs) return (req.method === 'GET' && url.pathname === '/library') || (req.method === 'POST' && url.pathname === '/library/catalog') ? json(res, 200, null, cors) : json(res, 404, { code: 'not_found', error: 'the course library is not available here' }, cors);
       return library(req, res, url, cors);
     }
     if (url.pathname === '/build' || url.pathname === '/build/cancel') {

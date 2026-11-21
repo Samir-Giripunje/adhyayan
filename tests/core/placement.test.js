@@ -6,7 +6,7 @@ import { matchCatalogue, architectCommand, intentFor } from '../../app/core/inta
 import { obligations, auditsDue } from '../../app/core/obligations.js';
 import { applyEvent, emptyEvidence } from '../../app/core/evidence.js';
 import { atDay, dateOf, slotOnOrAfter } from '../../app/core/cal.js';
-import { at } from '../../tools/node.mjs';
+import { at, code } from '../../tools/node.mjs';
 import { loadCourse, MONDAY, readJson } from './course-fixtures.js';
 
 const right = () => ({ correct: true, confidence: 'sure', seconds: 50 });
@@ -77,7 +77,7 @@ test('intake: the goal box matches the four sketches; a new goal becomes an arch
   const intent = intentFor('Rust async for interviews, 2 hours a day', { days: ['mon', 'wed', 'fri'] });
   const cmd = architectCommand(intent, { id: 'rust-async' });
   const args = cmd.replace(/^node tools\/adhy\.mjs /, '').match(/"[^"]*"|\S+/g).map((x) => x.replace(/^"|"$/g, ''));
-  const r = spawnSync(process.execPath, ['tools/adhy.mjs', ...args, '--dry-run'], { cwd: at(), encoding: 'utf8' });
+  const r = spawnSync(process.execPath, ['tools/adhy.mjs', ...args, '--dry-run'], { cwd: code(), encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   const parsed = JSON.parse(r.stdout);
   assert.equal(parsed.id, 'rust-async');

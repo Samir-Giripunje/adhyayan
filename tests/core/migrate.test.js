@@ -4,14 +4,14 @@ import { readFileSync } from 'node:fs';
 import { migrateStrata, migrateProgress, exposure, paidKeys, payOnce, reanchor, placeBridges, topicMinutes } from '../../app/core/migrate.js';
 import { fold } from '../../app/core/rules.js';
 import { canonicalJson } from '../../app/core/compile.js';
-import { at, readJson, sha256, loadCourseBundle } from '../../tools/node.mjs';
+import { at, readJson, sha256, loadCourseBundle, code } from '../../tools/node.mjs';
 import { strataContent, T0 } from './fixtures.js';
 
-const raw = readFileSync(at('topics', 'embeddings.json'));
+const raw = readFileSync(code('topics', 'embeddings.json'));
 const strata = JSON.parse(raw);
-const map = readJson(at('tools', 'migrate', 'embeddings.map.json'));
+const map = readJson(code('tools', 'migrate', 'embeddings.map.json'));
 const hashes = Object.fromEntries(map.course.sources.map((s) => [s.id, s.kind === 'pack' ? sha256(raw) : sha256(JSON.stringify({ ref: s.ref, sections: s.sections }))]));
-const out = migrateStrata(strata, map, { profiles: readJson(at('framework', 'profiles.json')), hashes });
+const out = migrateStrata(strata, map, { profiles: readJson(code('framework', 'profiles.json')), hashes });
 const bundle = loadCourseBundle('embeddings-semantic-search');
 
 const D1 = { 'emb-keyword-gap': 8, 'emb-features': 19, 'emb-cosine': 36, 'emb-model': 25, 'emb-search': 18, 'emb-contrastive': 20, 'emb-pooling': 19, 'emb-metrics': 19,

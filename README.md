@@ -1,17 +1,80 @@
 # Adhyayan (अध्ययन)
 
-A local-first study platform prototype, evolved from Strata (`prototypes/opus/`) to the spec in
-`council/ADHYAYAN_SPEC.md` (v0.4.1). Build progress and exit-test results: [BUILD_LOG.md](BUILD_LOG.md).
+Adhyayan is a study app that runs on your computer. You pick a course (system design, AWS Cloud Practitioner, Python
+decorators, embeddings and semantic search, and more over time), and it walks you through it one step at a time:
+short lessons, practice, spaced recall and tests, with your progress saved in a folder on your computer. An optional
+AI tutor ("Ask Diya") answers doubts inside a lesson through your own Claude or ChatGPT subscription; no API key, no
+account, nothing sent anywhere else.
+
+- **App** (this repository): MIT licence.
+- **Courses**: [Samir-Giripunje/adhyayan-courses](https://github.com/Samir-Giripunje/adhyayan-courses), CC BY-SA 4.0,
+  published as a course catalogue at `https://samir-giripunje.github.io/adhyayan-courses/catalog.json`.
+
+## Install
+
+Download the latest build from this repository's **Releases** page (macOS `.dmg`; Windows and Linux builds are
+configured but not published yet). The builds are not code-signed: on a Mac, the first time, right-click Adhyayan in
+Applications → Open → Open (if macOS says the app is damaged, run `xattr -dr com.apple.quarantine
+/Applications/Adhyayan.app` once). On Windows, SmartScreen shows "Windows protected your PC": More info → Run anyway.
+
+The app ships with no courses. Open it, choose **Explore courses**, and **Get** the ones you want.
+
+## Where courses come from
+
+Courses come from the course catalogue, a list published by the
+[course repository](https://github.com/Samir-Giripunje/adhyayan-courses) on GitHub Pages. The app reads it when it
+opens and at most once a day after that, keeps the last copy for offline use, and only ever downloads over https; every
+course file is checked against the catalogue's SHA-256, then file by file, before anything is installed.
+
+- **Home → Explore courses** (also **You → Explore courses**): each course with its lessons, hours and size, and a
+  **Get** button. Get shows its progress, then **Start**. Courses you have started show **Continue**.
+- **You → Library**: the courses on this computer, each **Up to date** or **Update available** with a line on what is
+  new, and **Update** (it shows what changes first; your progress, notes and doubts are kept) or **Update all**. A dot
+  on the You button and a line on Home say when updates are waiting.
+- **Settings → Advanced**: the catalogue's address (for a catalogue of your own), and **Install from a file** for a
+  course file (`.adhy`) someone gave you, or when there is no internet. Double-clicking a `.adhy` file opens the same
+  preview in the desktop app.
+
+Courses are installed into `~/Adhyayan/library/`; your progress is in `~/Adhyayan/me/` and no course install or
+update ever touches it. To fix a lesson or add a course, see the course repository's README: lessons are plain JSON,
+and pull requests are checked with this app's own validator.
+
+## Run from source
 
 ```bash
+git clone https://github.com/Samir-Giripunje/adhyayan.git
+git clone https://github.com/Samir-Giripunje/adhyayan-courses.git   # optional: the course content, next to the app
+cd adhyayan
 npm install                      # once: playwright, ajv, and the two tutor SDKs (pinned)
 npm run vendor                   # once: Pyodide into app/vendor (the other libraries are committed); safe to re-run
 npm start                        # app + local bridge; opens http://127.0.0.1:8741/ (--no-open or CI=1 to not open)
-npm test                         # everything: test:core, then test:smoke (about 2 min)
+npm run desktop                  # the desktop app on this working tree
+npm test                         # everything: test:core, test:smoke, test:desktop (about 2.5 min)
 npm run test:core                # node --test over tests/core/, files in parallel
 npm run test:smoke               # one Playwright smoke test per screen, light and dark, 6 files at a time
 npm run test:quick               # the short loop: core without the slow fake-CLI runs, then smoke in dark only
 ```
+
+**Which course folder development uses.** `npm start` and `npm run desktop` print it. In order: `npm start --
+--content <dir>` or `ADHY_CONTENT=<dir>`; else the course repository checkout next to the app
+(`../adhyayan-courses`), so lessons you write or generate in development land in that checkout, ready to commit there;
+else `~/Adhyayan/library/`, like the installed app. The tests always use a frozen copy of the courses in
+`tests/fixtures/content/` (`bridge/paths.mjs` resolves all of this in one place).
+
+**Publishing the catalogue** is done by the course repository's GitHub Action with this app's
+`tools/publish.mjs` (validate every course, pack each deterministically, write `catalog.json` with revisions that only
+go up and a what's-new line). Authors can also pack one course by hand: `node tools/adhy.mjs pack export --course <id>
+[--root <dir>]`. See [Courses and the catalogue](#courses-and-the-catalogue) below.
+
+## Contributing
+
+Issues and pull requests are welcome. Keep to plain ES modules (no build step), run `npm test` before sending a change,
+and keep learner-facing words plain: the jargon lint (`app/core/jargon.js`) and the style lint
+(`tests/core/style.test.js`, design tokens only) run as part of the tests. Course content changes go to the
+[course repository](https://github.com/Samir-Giripunje/adhyayan-courses). The build history and design notes are in
+[BUILD_LOG.md](BUILD_LOG.md), [DESIGN.md](DESIGN.md) and [AUTHORING.md](AUTHORING.md).
+
+## How it works
 
 `SMOKE_THEMES=light` (or `dark`, or `light,dark`, the default) picks the themes the smoke tests run in; `test:quick` uses
 dark unless it is set. The smoke tests load the libraries from `app/vendor`; anything not vendored falls back to its CDN
@@ -35,7 +98,7 @@ Any static server still works (`python3 -m http.server 8741`), but then the tuto
 progress stays in the browser only.
 
 **Progress on this computer.** With `npm start`, progress is saved in `~/Adhyayan/me/` (`ADHY_HOME` moves the whole
-folder; `bridge/paths.mjs` resolves every path, including where course content lives, see [Sharing courses](#sharing-courses)):
+folder; `bridge/paths.mjs` resolves every path, including where course content lives, see [Run from source](#run-from-source)):
 
 | File | What |
 |---|---|
@@ -74,19 +137,19 @@ Settings → **AI tutor** shows which are connected, and you pick one provider, 
 | `app/`, `app/views/` | Shell, store and screens (Preact + htm). |
 | `app/kinds/` | The course activity registry: one module per kind (question bank, mock exam, case study, projects, build task, try-it: a short skippable hands-on task after a lesson, see [AUTHORING.md §12.1](AUTHORING.md)) with its schema, renderer, writer, preview, done rule and evidence policy. Activities sit on the path after a lesson, a unit, a stage or at the end. Agents change instances at runtime; a new kind is a code change ([AUTHORING.md §12](AUTHORING.md)). |
 | Lesson diagrams | Typed diagrams written as data (`{ type: "diagram", kind, title, caption_md, alt, spec }`, kinds `flow`, `architecture`, `sequence`, `chart`, `memory`, `image`; schemas in `topic-schema.json#/$defs/block_diagram`). `app/core/diagram-layout.js` lays them out (layered layout for flow and architecture), `app/views/diagram.js` draws themed SVG with Play steps, text-step sync, zoom and a text version, `app/core/diagram.js` is the gate (G6 in the Referee; the `diagram` and `visual-fit` rows of stock-check). Contract: [AUTHORING.md §0](AUTHORING.md), `desk/.agents/skills/adhy-visual/SKILL.md`. Every kind: `#/dev/kit?dev=1`, Diagrams. |
-| `topics/` | Strata content, rendered through `app/core/legacy.js`. |
+| `topics/` | The old Strata pages (dev-only screens), rendered through `app/core/legacy.js`. Stays with the app. |
 | `tests/core/` | `node --test` unit tests; every `app/core` module has one. |
 | `tests/smoke/` | Playwright smoke tests driven from `node --test`. |
 | `schemas/` | §13 as JSON Schema 2020-12; `tests/schemas/` has a valid and an invalid fixture for each. |
-| `framework/` | Kind profiles, archetypes, admission (written by the sim gate), visual fallback. |
-| `atlas/topics/`, `courses/` | Topics with items and sealed forms; compiled courses with their compile inputs, units and migrations. |
+| `framework/` | Kind profiles, archetypes, admission (written by the sim gate), visual fallback: engine configuration, read from the app (never from the course folder). |
+| `atlas/topics/`, `courses/`, `sheets/` | Course content: in the [course repository](https://github.com/Samir-Giripunje/adhyayan-courses), installed into the course folder. `tests/fixtures/content/` holds the frozen copy the tests read. |
 | `tools/adhy.mjs` | `validate [--course id] [--phase S,U,T]` (lints plus the G1 stock report) · `migrate-strata` · `compile [dir]` (deterministic: `course.json`, `sketch.json`, phase-S lints) · `architect --goal "<goal>"` (scout → course pass → stage passes → compile → critic → validate through your own `claude`/`codex` login) · `integrate desk/jobs/<job>` (Referee: stock-check, then copy into `atlas/`). |
 | `tools/stock-check.mjs <dir>` | G0–G2 for one topic's files: schemas, §7.6 quotas, §5.1 lesson minimums, every derivation and code test re-run in `python3`. |
 | `desk/.agents/skills/` | All `adhy-*` skills (symlinked into `desk/.claude/skills/`). Start Claude Code in `desk/` and run `/adhy-work` to work the queue interactively. |
 | Screens (steps 5–6) | `#/` Today: the day plan for today's budget, sittings, Keep going, Review more, pace and hands-on time · `#/practice` Abhyas: Session Sets on the L1–L5 ladder, halfway check, Forge, "Log what I studied" · `#/review` reviews · `#/test/<attempt>` exam hall · `#/analysis/<attempt>` analysis · `#/c/<course>/u/<unit>/lab` Lab. |
 | `app/core/` (steps 5–6) | `planner.js` (§6), `obligations.js` (§6.4, §8.4), `evidence.js` (§8 reducer, `adhy-core@1`), `assemble.js` (§7.2–7.3, §7.7), `ladder.js` (§7.4–7.5), `blueprint.js` (§9.2), `analysis.js` (§9.5), `fsrs.js` (ts-fsrs 6.0.0 port), `walk.js` (deterministic learner walk). |
 | Screens | `#/c` courses · `#/c/<course>` map (stages, units, tiers, why drawer, three zooms) · `#/c/<course>/u/<unit>` unit · `#/c/<course>/t/<topic>` lesson · `#/kinds` one item of every kind. |
-| `sim/` (step 7) | The sim gate (§6.6): `node sim/gate.mjs [--seeds 400] [--confirm 1000] [--g7-first 1000] [--g7-seeds 4000] [--stream-seeds 101]` runs the real planner, assembler, blueprint, analysis and evidence over the three goldens and a reference stream in worker threads, writes `framework/admission.json` and `sim/out/{gate-report.json, GATE_REPORT.md}`. It imports `mulberry` and `ASSUME` from the engine's `../../sim/sim.mjs`, read-only. |
+| `sim/` (step 7) | The sim gate (§6.6): `node sim/gate.mjs [--seeds 400] [--confirm 1000] [--g7-first 1000] [--g7-seeds 4000] [--stream-seeds 101]` runs the real planner, assembler, blueprint, analysis and evidence over the three goldens and a reference stream in worker threads, writes `framework/admission.json` and `sim/out/{gate-report.json, GATE_REPORT.md}`. It imports `mulberry` and `ASSUME` from the engine simulator in the planning workspace this app grew in (`../../sim/sim.mjs`, read-only), which is not part of this repository: without it the sim gate does not run and `tests/core/gate.test.js` is skipped. |
 | `tools/adhy.mjs` (steps 7–9) | `forecast --golden <case\|all> \| --course <id\|all> [--grid 60,90,120,180]` (median and p90 of 101 seeded gate runs: `forecast.json`, the sketch's "model estimate") · `diffs --course <id>` (critic findings → accept/reject diffs) · `sheet import <file> --list <id>` (link-only, merged by key) · `architect … --dry-run` (prints the intent the intake built). |
 | Screens (steps 8–9) | `#/new` intake (goal box, chips) · `#/new/fork/<id>` interpretation cards · `#/sketch/<id>` sketch with forecast, critic diffs and Adopt · `#/placement/<course>` placement (≤ 12 min) · `#/sheets` tracker: Blind 75 and NeetCode 150 subsets merged by key, name-the-pattern-first attempts, revisits, recognition stats. |
 | Generator (step 10) | `node tools/adhy.mjs stock --course <id> --adopted [--level l] [--scope u0,probe,kcfix] [--dry-run]` (the §11.3 stock rule → jobs) · `job next [--role r] [--json] [--background]` / `job done <id>` (the `/adhy-work` protocol) · `job list [--pending]` · `job run <id>` · `job add forge --topic t --level same\|harder\|mix --count 5` · `job retry <id>` · `job report --course <id> --write <path>` (tokens per job) · `worker [--course id] [--scope …] [--port 8766] [--max-jobs n] [--watch]` (background stocking through your own `claude -p` login; verifies every flag against `--help`, probes headless use, falls back to session-only, pauses on quota-out) · `worker on\|off\|status\|verify` · `architect --measure [--stage-only <stage>]` (I13: per-stage source slicing). |
@@ -100,7 +163,7 @@ Strata's own docs (`DESIGN.md`, `AUTHORING.md`) describe the base this grew from
 
 ```bash
 npm run desktop                  # Electron on this working tree (writes where npm start writes; View → Reload and DevTools)
-npm run dist                     # npm run vendor, then the unsigned macOS arm64 .dmg and .zip in dist/ (about 1 min)
+npm run dist                     # npm run vendor, then the unsigned macOS arm64 .dmg and .zip in dist/ (about 1 min); no courses inside
 npm run dist:mac                 # arm64 and x64 · dist:win (NSIS installer) · dist:linux (AppImage): configured, build on that OS
 npm run test:desktop             # launches the app over a temp ADHY_HOME (part of npm test); ADHY_APP=dist/mac-arm64/Adhyayan.app tests a build
 npm run icons                    # redraws electron/build/ icons from the logo (committed; dist does not need it)
@@ -130,13 +193,12 @@ installed app does not carry the SDKs' own CLI binaries (over 300 MB each): it u
 Settings → AI tutor says so and how to install it.
 
 **Where it writes.** Progress: `~/Adhyayan/me/`, as with `npm start` (the same files: progress you saved through the
-browser is picked up). The installed app is read-only, so it copies the built-in courses into `~/Adhyayan/library/`
-(courses/, atlas/, framework/, sheets/) on first run, and keeps the generation queue, job folders, uploads, change and
-build records there too (`library/desk/`). An update copies new built-in files and replaces the ones you never changed;
-lessons you generated and courses you changed are kept, and a built-in course you removed in the Library stays removed
-(`bridge/library.mjs`). The four built-in courses also ship as course files (`packs/`, made by `npm run dist`), so the
-Library can add one back. `.adhy` files open with the app (see [Sharing courses](#sharing-courses)). The app's own settings (window, port,
-localStorage) are in `~/Library/Application Support/Adhyayan/`; with `ADHY_HOME` set, both move under that folder.
+browser is picked up). The installed app ships no courses: the ones you get from the catalogue go into
+`~/Adhyayan/library/` (courses/, atlas/, sheets/), with the generation queue, job folders, uploads, change and build
+records (`library/desk/`). An install from an earlier version, which copied the built-in courses there, keeps them as
+they are. `framework/` (the engine's configuration) is read from the app itself. `.adhy` files open with the app (see
+[Courses and the catalogue](#courses-and-the-catalogue)). The app's own settings (window, port, localStorage) are in
+`~/Library/Application Support/Adhyayan/`; with `ADHY_HOME` set, both move under that folder.
 
 **Install it (unsigned).** Open `dist/Adhyayan-<version>-arm64.dmg` and drag Adhyayan to Applications. The first time,
 macOS says it cannot check the app: right-click (or Control-click) Adhyayan in Applications → Open → Open. If macOS says
@@ -144,130 +206,76 @@ the app is damaged, run `xattr -dr com.apple.quarantine /Applications/Adhyayan.a
 shows “Windows protected your PC”: More info → Run anyway.
 
 **Bring your progress over.** If you used Adhyayan through `npm start` since progress moved to `~/Adhyayan/me`, the app
-finds it by itself. If some progress is still only in the browser (for example at `http://127.0.0.1:5432`, never opened
-since step 1), open the browser version once first (double-click `Adhyayan.command`): it uploads that progress to
-`~/Adhyayan/me` on load. Or, in the browser, You → Settings → Save a copy, then in the app use **Import progress from the
-browser version** (on the welcome screen, and in Settings → Back up my progress while nothing is saved yet).
+finds it by itself. If some progress is still only in the browser (for example at `http://127.0.0.1:5432`), open the
+browser version once first (double-click `Adhyayan.command`): it uploads that progress to `~/Adhyayan/me` on load. Or,
+in the browser, You → Settings → Save a copy, then in the app use Settings → Back up my progress → **Restore from a
+file**.
 
-**Updates.** Off unless the app was built with a release feed: `ADHY_RELEASE_REPO=<owner>/<repo> npm run dist`. To
+**App updates** (not course updates). Off unless the app was built with a release feed: `ADHY_RELEASE_REPO=Samir-Giripunje/adhyayan npm run dist`. To
 publish a version: bump `version` in package.json, run that command, create a GitHub release tagged `v<version>` in that
 repository, and upload everything in `dist/` it made (`.dmg`, `.zip`, `.zip.blockmap` and `latest-mac.yml`; on
 Windows the `.exe` and `latest.yml`). The app then checks at start-up; an unsigned Mac app cannot install updates
 itself, so it offers the download page; Windows and Linux download and install on quit.
 
-## Sharing courses
+## Courses and the catalogue
 
-A course can be saved as one **course file** (`<id>-v<version>.adhy`) and opened by anyone with Adhyayan. No server is
-involved: send the file, or keep your course files on GitHub and point the app's **Library** at a list of them.
+**The catalogue** (`schemas/catalog.json`, format `adhy.catalog/1`): a title, the time it was built, and per course its
+id, title, summary, tags, lessons written and planned, estimated hours (`app/core/estimate.js`, the same number as the
+course preview), file size, `version` (the catalogue revision), `course_version` (`course.json`'s own), the course
+file's `sha256` and its `content_sha256`, the file's `url` (relative to the catalogue), the oldest app version that
+reads it (`min_app`), the day the revision was published, a `whats_new` line and its counts (lessons added, improved,
+removed; "New course" the first time), and a per-lesson fingerprint the next build compares against. Problem lists
+(`lists`) and the last revision of courses taken out of the catalogue (`retired`) are listed too.
+
+**The revision rule** (`bridge/catalog.mjs` `nextRevision`, tested in `tests/core/catalog.test.js`). The build reads
+the catalogue that is live now. A course not in it starts at its `course.json` version (or one past its `retired`
+revision); a course whose content checksum is unchanged keeps its revision, date and what's new; a course whose content
+changed gets `max(live revision + 1, course.json version)`, even when `course.json` kept its version. A rebuild with a
+newer app (which only changes the file's generator note) is not an update. The build refuses to run when the live
+catalogue can't be read for any reason other than a 404 (first publish), so a network blip can never restart
+revisions. Nothing is committed back: the live catalogue is the state.
+
+**The client** (`bridge/catalog.mjs` `createCatalogReader`, `bridge/packs.mjs`): the default address is
+`https://samir-giripunje.github.io/adhyayan-courses/catalog.json` (`ADHY_CATALOG` overrides it for tests and local
+previews; Settings → Advanced for a learner). It reads the network once when the app opens and at most once a day after
+that, whatever the screens ask; **Check for updates** in the Library always reads. The last good catalogue is kept in
+`~/Adhyayan/cache/catalog.json` and used offline (marked as such); with nothing cached the screens say plainly to try
+again. Only https is accepted, every redirect included (plain http only to 127.0.0.1 with `ADHY_ALLOW_LOCAL_HTTP=1`,
+for tests). A course is **Update available** when the catalogue's revision is above the installed one
+(`~/Adhyayan/library/.courses.json` records the revision and content checksum at install) and the content differs. A
+course folder that is a course repository checkout (it has `published.json`) is a working copy: the catalogue never
+overwrites it and Remove is refused there.
 
 **What a course file is.** A zip (`bridge/zip.mjs`, written and read by the app itself) with `pack.json`
 (`schemas/pack.json`: format `adhy.pack/1`, course id, title, version, created, a generator note, the oldest app version
 that reads it, the course's topic ids, its entries for `courses/index.json`, and every file with its size and SHA-256),
 the course folder (`courses/<id>/`) and every topic it places (`atlas/topics/<topic>/`). Only JSON of the kinds a course
 holds is packed. It never contains anything from `me/` (progress, notes, doubts), change requests (`changes/`, which can
-hold your uploaded files), uploads, build records other than the one the app reads, or question-bank sets taken from
-your own files (`kind: own-file`); sets from public sources stay, with their links and attribution. The same course
-always gives the same bytes (fixed timestamps, files in order, `created` from the course's own dates).
+point at your uploaded files), uploads, build records other than the one the app reads, or question-bank sets taken
+from your own files (`kind: own-file`); sets from public sources stay, with their links and attribution. The same
+course always gives the same bytes (fixed timestamps, files in order, `created` from the course's own dates).
 
-**Export.** In the app: a course's **⋯ Course tools → Export this course**, or **Library → Export**. From a terminal:
+**Installing and updating** (`bridge/install.mjs`). Every install shows what it will do first: a new course, or an
+update with the lessons added, changed and removed. Your progress is keyed by course and lesson ids and lives in `me/`,
+which no install touches. A lesson you wrote on this computer is kept when the new version only has it unwritten;
+explanations you added to a lesson that sat on a part the new lesson no longer has move to the nearest part that
+survives (`courses/<id>/reanchor.json`). A lesson id another installed course also uses with different content is
+refused, naming that course. Every course file is treated as untrusted: each file's SHA-256 and size must match
+`pack.json`, nothing unlisted is accepted, unsafe paths and special files are refused, the archive is capped (128 MB,
+5000 files, 256 MB unpacked, 32 MB a file, 200× compression), every JSON file is checked against its schema, and the
+files are swapped in with renames (rolled back if one fails).
+
+**For authors, from a terminal** (`tools/pack.mjs`, `tools/publish.mjs`):
 
 ```bash
-node tools/adhy.mjs pack export --course python-decorators            # → python-decorators-v1.adhy (validated first)
-node tools/adhy.mjs pack export --course python-decorators --library  # from the installed app's ~/Adhyayan/library
+node tools/adhy.mjs pack export --course python-decorators --root ../adhyayan-courses   # → python-decorators-v1.adhy (validated first)
+node tools/adhy.mjs pack import <file|https-url> [--dry-run] [--force] [--root <dir> | --library]
+node tools/publish.mjs --root ../adhyayan-courses --out site [--previous <url|file>]      # the catalogue site, as CI builds it
 ```
 
-Export runs `adhy validate`'s checks first and refuses a course that fails them or places a lesson that is missing.
-
-**Install.** **Library → Import a file**, drop a `.adhy` onto the window, or double-click it (the installed app registers
-the file type). Every import shows what it will do before anything is written: a new course, or an update with the
-lessons added, changed and removed. From a terminal: `node tools/adhy.mjs pack import <file|https-url> [--dry-run]
-[--force] [--root <dir> | --library]`.
-
-- **Newer version** of an installed course: an update. Your progress is kept (it is keyed by course and lesson ids and
-  lives in `me/`, which no import touches). A lesson you wrote on this computer is kept when the new version only has
-  it unwritten; the course's change requests stay. Explanations you added to a lesson ("lesson patches") that sat on a
-  part the new lesson no longer has move to the nearest part that survives (`courses/<id>/reanchor.json`). Lessons the
-  new version dropped stop showing; their files stay.
-- **Same version**: nothing to do. **Older version**: refused unless you confirm (`--force` on the command line).
-- **A lesson id another installed course also uses, with different content**: refused, naming that course. Lesson ids
-  are shared across courses and your progress is keyed by them, so the app neither renames one (that would cut it off
-  from your progress) nor overwrites it (that would change the other course). Identical lessons are simply shared.
-
-Every course file is treated as untrusted: each file's SHA-256 and size must match `pack.json`, nothing unlisted is
-accepted, paths that climb out of the folder, absolute paths, symlinks and other special files are refused, the
-archive is capped (128 MB, 5000 files, 256 MB unpacked, 32 MB a file, 200× compression) and each inflate stops at the
-size the archive states, every JSON file is checked against its schema, and the files are written to a staging folder
-inside the library and swapped in with renames (rolled back if one fails).
-
-**Remove.** **Library → Remove** asks first, then deletes the course and the lessons only it uses. Your progress stays
-and shows again if you add the course back. A course that came with the app is remembered as removed (an app update
-does not bring it back) and is offered under "Courses that come with Adhyayan" to add again.
-
-### Share a course with a friend
-
-1. Open the course, **⋯ Course tools → Export this course**. The app saves `<course>-v<version>.adhy` (in the desktop
-   app it asks where).
-2. Send the file (mail, chat, a USB stick).
-3. Your friend opens it with Adhyayan (double-click, drop it onto the window, or **Library → Import a file**), checks
-   the preview and clicks **Install**. Their progress starts fresh; yours stays with you.
-
-To send an update later, change the course so its version goes up (applying a course change does this), export again
-and send the new file: your friend sees "Update" with what changes, and keeps their progress.
-
-### A Library on GitHub
-
-1. Make a repository you control (public, so the app can read it without signing in), e.g. `you/adhyayan-courses`.
-2. Export the courses into a folder, then build the course list:
-
-   ```bash
-   node tools/adhy.mjs pack export --course system-design --out shelf/system-design-v1.adhy
-   node tools/adhy.mjs pack index shelf --title "My courses"            # urls relative to index.json
-   ```
-
-3. Publish, either way:
-   - **In the repo**: commit `shelf/` and use the raw address of the list,
-     `https://raw.githubusercontent.com/you/adhyayan-courses/main/shelf/index.json` (the files sit next to it).
-   - **On GitHub Releases**: create a release (say `v1`), attach the `.adhy` files, and build the list with absolute
-     addresses: `node tools/adhy.mjs pack index shelf --base-url https://github.com/you/adhyayan-courses/releases/download/v1/`.
-     Commit only `index.json` (or attach it too and use its release address).
-4. In Adhyayan: **You → Settings → Library source**, paste the address of `index.json`, Save.
-5. **Library → Get more courses** now shows a card for each course with **Download and install**; **Check for update**
-   on an installed course compares it with the list. Publishing a newer version is: export, rebuild the list, commit.
-
-The list (`schemas/pack-index.json`):
-
-```json
-{
-  "format": "adhy.pack-index/1",
-  "title": "My courses",
-  "packs": [
-    {
-      "id": "system-design",
-      "title": "System Design for Interviews",
-      "version": 1,
-      "size": 634448,
-      "url": "system-design-v1.adhy",
-      "sha256": "<sha256 of the .adhy file>",
-      "summary": "System design (interview-focused)",
-      "lessons": { "written": 9, "total": 136 },
-      "tags": ["interviews"]
-    }
-  ]
-}
-```
-
-Downloads go through the app on your computer, over https only (every redirect too), at most 128 MB, and must match the
-`sha256` in the list before the file is even opened; the files inside are then checked against its `pack.json`.
-
-**Only share what you may share.** Don't publish course files containing copyrighted material you don't have the
-right to share. Lessons written by the app from public sources keep their links and attribution; public sample
-questions (such as the AWS course's official sample papers) are kept with their source links and publisher; questions
-made from your own files are never exported.
-
-**Where courses live.** In the installed app: `~/Adhyayan/library/` (with `ADHY_HOME`, under that folder). With
-`npm start` and `npm run desktop`: the repo, unless `ADHY_CONTENT=<dir>` or `npm start -- --content <dir>` names another
-folder (the shared `framework/` and problem lists are copied in on first use); `tools/adhy.mjs` takes `--root <dir>`,
-`--library` or `ADHY_ROOT`. Bridge endpoints (same token, Origin and Host checks as the rest): `GET /library`,
-`GET /library/export?course=`, `POST /library/import` (the file's bytes) → `{ id, preview }`, `GET /library/staged?id=`,
-`POST /library/fetch {url, sha256}`, `POST /library/builtin {course}`, `POST /library/apply {id, force}`,
-`POST /library/cancel {id}`, `POST /library/remove {course}`, `POST /library/remote {url}`.
+Bridge endpoints (same token, Origin and Host checks as the rest; no request names a path on disk): `GET /library`,
+`POST /library/catalog {url?, force?}` (the catalogue with each course's state: get, update, current, or here),
+`POST /library/get {course, url?}` → `{ id, preview, entry }` (downloaded and checked, not installed),
+`POST /library/list {list, url?}` (a problem list), `POST /library/import` (a course file's bytes, from Settings →
+Advanced) → `{ id, preview }`, `GET /library/staged?id=`, `POST /library/apply {id, force}`, `POST /library/cancel
+{id}`, `POST /library/remove {course}`.

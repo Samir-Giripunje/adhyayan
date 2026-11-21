@@ -1,20 +1,23 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, isolateDesk, animationsDone, watchRequests, WAIT_MS, ROOT, THEMES } from './harness.js';
 import { walkedProgress, withSkipped } from './state.js';
 import { fakeBridge as bridgeFor, closeBridges } from './fake-bridge.js';
 import { nextTopics } from '../../app/core/planner.js';
+import { CONTENT } from '../content.mjs';
 
 const SD = 'system-design';
-const SHOT = fileURLToPath(new URL('../../../../ux-review/v2/18-path-generate.png', import.meta.url));
+// The screenshot goes to ADHY_SHOTS, or a folder under the system temp folder (never outside it).
+const SHOT = join(process.env.ADHY_SHOTS || join(tmpdir(), 'adhy-smoke-shots'), '18-path-generate.png');
 const rj = (p) => JSON.parse(readFileSync(p, 'utf8'));
-const course = rj(join(ROOT, 'courses', SD, 'course.json'));
+const course = rj(join(CONTENT, 'courses', SD, 'course.json'));
 const UNITS = course.stages.flatMap((s) => s.units);
 const ROUTE = new Set(course.committed_route.topics);
-const statusOf = (t) => rj(join(ROOT, 'atlas', 'topics', t, 'topic.json')).status;
+const statusOf = (t) => rj(join(CONTENT, 'atlas', 'topics', t, 'topic.json')).status;
 const UNWRITTEN = Object.entries(course.placements).filter(([t]) => ROUTE.has(t) && statusOf(t) === 'stub').sort((a, b) => UNITS.indexOf(a[1].unit) - UNITS.indexOf(b[1].unit) || a[1].order - b[1].order).map(([t]) => t);
 const unitOf = (t) => course.placements[t].unit;
 const [T1, T2] = UNWRITTEN;

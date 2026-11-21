@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { existsSync, readdirSync } from 'node:fs';
-import { at, readJson, writeJson, sha256, readCompileInputs, validator } from './node.mjs';
+import { at, code, readJson, writeJson, sha256, readCompileInputs, validator } from './node.mjs';
 import { lint, blocking } from '../app/core/lint.js';
 import { migrateStrata } from '../app/core/migrate.js';
 import { compile } from '../app/core/compile.js';
@@ -18,6 +18,7 @@ import { sectionCmd } from './sections.mjs';
 import { tryitCmd } from './tryit.mjs';
 import { courseReport } from './validate.mjs';
 import { packCmd } from './pack.mjs';
+import { publishCmd } from './publish.mjs';
 
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (name, dflt) => { const i = rest.indexOf(`--${name}`); return i >= 0 ? rest[i + 1] : dflt; };
@@ -50,11 +51,11 @@ function validate() {
 function migrateStrataCmd() {
   const from = flag('from', 'topics/embeddings.json');
   const mapPath = flag('map', 'tools/migrate/embeddings.map.json');
-  const raw = readFileSync(at(from));
+  const raw = readFileSync(code(from));
   const strata = JSON.parse(raw);
-  const map = readJson(at(mapPath));
+  const map = readJson(code(mapPath));
   const hashes = Object.fromEntries(map.course.sources.map((s) => [s.id, s.kind === 'pack' ? sha256(raw) : sha256(JSON.stringify({ ref: s.ref, sections: s.sections }))]));
-  const out = migrateStrata(strata, map, { profiles: readJson(at('framework', 'profiles.json')), hashes });
+  const out = migrateStrata(strata, map, { profiles: readJson(code('framework', 'profiles.json')), hashes });
   const cdir = at('courses', out.course.id);
   writeJson(join(cdir, 'intent.json'), out.inputs.intent);
   writeJson(join(cdir, 'course-pass.json'), out.inputs.coursePass);
@@ -182,7 +183,7 @@ async function architectCmd() {
 }
 
 function integrate() {
-  const profiles = readJson(at('framework', 'profiles.json'));
+  const profiles = readJson(code('framework', 'profiles.json'));
   const withSeconds = (x) => ({ ...x, est_seconds: Math.round(profiles.kinds[x.kind].minutes * 60), ...(x.parts ? { parts: x.parts.map(withSeconds) } : {}) });
   let bad = 0;
   for (const dir of rest.filter((x) => !x.startsWith('--'))) {
@@ -203,7 +204,7 @@ function integrate() {
 
 async function forecastCmd() {
   const [{ makePool, inlinePool }, { forecast }, { loadGolden, loadCourseDir }, { gateForecast }] = await Promise.all([import('../sim/pool.mjs'), import('../sim/forecast.mjs'), import('../sim/harness.mjs'), import('../app/core/compile.js')]);
-  const admission = readJson(at('framework', 'admission.json'));
+  const admission = readJson(code('framework', 'admission.json'));
   const goldens = flag('golden') === 'all' ? ['embeddings', 'ml', 'dsa'] : flag('golden') ? flag('golden').split(',') : [];
   const index = readJson(at('courses', 'index.json'));
   const courses = flag('course') === 'all' ? index.courses : flag('course') ? flag('course').split(',') : [];
@@ -218,7 +219,7 @@ async function forecastCmd() {
       const f = await forecast({ srcKey: kind === 'golden' ? id : `course:${id}`, src, budget: src.course.budget, admission, pool, seeds });
       const errors = v('forecast', f);
       if (errors.length) throw new Error(`forecast for ${id} fails its schema:\n${errors.join('\n')}`);
-      const dir = kind === 'golden' ? at('tests', 'golden', id) : at('courses', id);
+      const dir = kind === 'golden' ? code('tests', 'golden', id) : at('courses', id);
       writeJson(join(dir, 'forecast.json'), f);
       if (kind === 'golden') writeJson(join(dir, 'sketch.json'), compile(readCompileInputs(dir)).sketch);
       else { const sk = readJson(join(dir, 'sketch.json')); sk.forecast = gateForecast(src.course, f) || sk.forecast; writeJson(join(dir, 'sketch.json'), sk); }
@@ -294,7 +295,7 @@ function sheetCmd() {
   console.log(`adhy sheet import · ${sheet.id}: ${sheet.problems.length} problems (link-only), ${shared} already in other lists: they merge by key into one record each`);
 }
 
-const COMMANDS = { pack: () => packCmd(rest, flag, has), generate: () => generateCmd(rest, flag, has), change: () => changeCmd(rest, flag), section: () => sectionCmd(rest, flag), tryit: () => tryitCmd(rest, flag), gap: () => gapCmd(rest, flag), job: () => jobCmd(rest, flag, has), stock: () => stockCmd(rest, flag, has), worker: () => workerCmd(rest, flag, has), sheet: sheetCmd, diffs: diffsCmd, validate, integrate, 'migrate-strata': migrateStrataCmd, compile: compileCmd, architect: architectCmd, forecast: forecastCmd };
+const COMMANDS = { pack: () => packCmd(rest, flag, has), publish: () => publishCmd(rest, flag, has), generate: () => generateCmd(rest, flag, has), change: () => changeCmd(rest, flag), section: () => sectionCmd(rest, flag), tryit: () => tryitCmd(rest, flag), gap: () => gapCmd(rest, flag), job: () => jobCmd(rest, flag, has), stock: () => stockCmd(rest, flag, has), worker: () => workerCmd(rest, flag, has), sheet: sheetCmd, diffs: diffsCmd, validate, integrate, 'migrate-strata': migrateStrataCmd, compile: compileCmd, architect: architectCmd, forecast: forecastCmd };
 if (!COMMANDS[cmd]) {
   console.log('usage: node tools/adhy.mjs <pack export --course id [--out file] | pack import <file|url> [--sha256 hex] [--force] [--dry-run] | pack index <dir> [--base-url url] | pack list | pack remove --course id  (content folder: --root dir, --library, or ADHY_ROOT) | change propose --course id --request req.json [--vendor claude|codex] [--model m] [--effort e] | change apply|cancel --course id --id n | job next|done|run|list|show|add | generate --course id --topics a,b [--retry] | tryit fits|plan|check --course id [--fits f.json] [--profile p --why …] [--dry-run] [--section id] | stock --course id [--adopted] [--level l] [--scope u,probe,kcfix] [--dry-run] | worker [on|off|status|verify] [--course id] [--scope …] [--max-jobs n] [--port 8766] [--watch] [--requested] [--claude-model m] [--claude-effort low|medium|high|xhigh|max] [--codex-effort low|…|ultra] | validate [--course id] [--phase S,U,T] [--json] | migrate-strata [--from file] [--map file] | compile [dir] [--course id] [--units] | architect --goal "<goal>" [--id id] [--out dir] [--vendor claude|codex] [--critic auto|codex|claude|none] [--fresh] [--claude-effort …] [--codex-effort …] [--level|--target|--depth|--daily|--days a,b] | forecast --golden <case|all> | --course <id|all> [--seeds 101] [--grid 60,90,120,180] [--inline]>');
   process.exitCode = cmd ? 1 : 0;

@@ -1,137 +1,181 @@
-// The Library on the bridge: export, import (a file, a download, a file the desktop app was asked to open), update
-// preview, install, remove, and the remote course list. bridge/server.mjs routes /library… here behind the same token,
-// Origin and Host checks as every other endpoint; no request names a path on disk.
+// The Library on the bridge: the courses on this computer, the course catalogue (Get and Update, bridge/catalog.mjs),
+// problem lists from the catalogue, removing a course, and installing a course file from Settings → Advanced (or one
+// the desktop app was asked to open). bridge/server.mjs routes /library… here behind the same token, Origin and Host
+// checks as every other endpoint; no request names a path on disk.
 //
-// An import is two steps: the bytes are read and checked in full (bridge/pack.mjs readPack) and kept in memory under a
-// random id with a preview of what installing would do (bridge/install.mjs planImport); nothing is written until the
-// page confirms (apply). Staged imports expire after 30 minutes.
+// Getting or updating a course is two steps, like a course file: the file is downloaded (https, checked against the
+// catalogue's sha256), read and checked in full (bridge/pack.mjs readPack) and kept in memory under a random id with a
+// preview of what installing would do (bridge/install.mjs planImport); nothing is written until the page confirms
+// (apply). A new course is confirmed by the page at once (Get means get); an update shows its preview first.
+// Staged files expire after 30 minutes.
 //
-// Export runs `tools/adhy.mjs pack export` in a child process with ADHY_ROOT set to the content folder, the same way
-// course builds run, so the course is validated by the same command line a person would use.
-import { spawn } from 'node:child_process';
+// The catalogue's revision decides an update: a revision above the installed one with different content is an update
+// even when course.json kept its version (the install is then forced, and the revision is recorded in .courses.json).
+//
+// A content folder that is a course repository checkout (it has published.json: development with
+// ../adhyayan-courses next to the app) is a working copy: the catalogue never overwrites it, and Remove is refused
+// there (use git).
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { readPack, collectCourse, packBytes, packName, PackError, PACK_LIMITS, ID, readIndexFile } from './pack.mjs';
-import { planImport, applyImport, removeCourse, listInstalled, ensureRoot, readRegistry, sweepStaging, installedIds } from './install.mjs';
-import { fetchIndex, downloadPack } from './remote.mjs';
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { readPack, PackError, PACK_LIMITS, ID, sha256 } from './pack.mjs';
+import { planImport, applyImport, removeCourse, listInstalled, ensureRoot, sweepStaging } from './install.mjs';
+import { downloadPack, fetchBytes } from './remote.mjs';
+import { createCatalogReader, courseState } from './catalog.mjs';
 
 const TTL = 30 * 60e3;
 const STAGED = /^imp-[a-f0-9]{16}$/;
+const MAX_LIST = 4 * 1024 * 1024;
 
-export function createPacks({ root, code, cli = null, env = {}, log = () => {}, allowLocalHttp = false, validate = null, packaged = false, now = () => new Date() } = {}) {
+const readJson = (p, fallback = null) => { try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return fallback; } };
+function writeAtomic(file, data) {
+  mkdirSync(dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.tmp`;
+  writeFileSync(tmp, data);
+  renameSync(tmp, file);
+}
+
+export const isWorkingCopy = (root) => existsSync(join(root, 'published.json'));
+
+export function createPacks({ root, code, home = null, log = () => {}, allowLocalHttp = false, validate = null, packaged = false, now = () => new Date(), catalog = null, fetchImpl } = {}) {
   const staged = new Map();
   let v = validate;
   const getValidate = async () => (v ||= (await import('../tools/node.mjs')).validator());
-  const command = cli || [process.execPath, join(code, 'tools', 'adhy.mjs')];
-  // The app's own courses (the code folder's index). In development the content folder is usually the code folder
-  // itself: those courses are the working copy's files, and Remove is not offered for them.
-  const builtIns = new Set((() => { try { return JSON.parse(readFileSync(join(code, 'courses', 'index.json'), 'utf8')).courses || []; } catch { return []; } })());
-  const sameAsCode = root === code || join(root, '.') === join(code, '.');
+  const workingCopy = isWorkingCopy(root);
+  const reader = catalog || createCatalogReader({ home: home || root, getValidate, allowLocalHttp, fetchImpl, log });
   ensureRoot(root, code);
   const swept = sweepStaging(root);
-  if (swept) log(`[library] removed ${swept} unfinished import folder(s)`);
+  if (swept) log(`[library] removed ${swept} unfinished install folder(s)`);
 
   const expire = () => { const t = Date.now(); for (const [id, s] of staged) if (t - s.at > TTL) staged.delete(id); };
-  async function stage(buf, source) {
+  const installedRow = (id) => listInstalled(root).find((c) => c.id === id) || null;
+
+  // The preview of a staged file; for a catalogue download the revision decides between update and same.
+  function planFor(s) {
+    const p = planImport(root, s.pack);
+    if (!s.catalog) return p;
+    const inst = installedRow(p.course);
+    const out = { ...p, version: s.catalog.revision, whats_new: s.catalog.whats_new };
+    if (!inst || p.action === 'install') return out;
+    const rev = inst.revision ?? inst.version;
+    return { ...out, from: rev, action: s.catalog.revision > rev && inst.content_sha256 !== s.pack.manifest.content_sha256 ? 'update' : 'same' };
+  }
+
+  async function stage(buf, source, extra = {}) {
     expire();
     const pack = readPack(buf, { validate: await getValidate() });
     const id = `imp-${randomBytes(8).toString('hex')}`;
-    staged.set(id, { pack, source, at: Date.now() });
-    const preview = planImport(root, pack);
+    const s = { pack, source, at: Date.now(), ...extra };
+    staged.set(id, s);
+    const preview = planFor(s);
     log(`[library] read ${pack.manifest.course} v${pack.manifest.version} (${source}): ${preview.action}`);
     return { id, preview };
   }
   const get = (id) => {
     expire();
-    if (!STAGED.test(String(id || '')) || !staged.has(id)) throw new PackError('expired', 'that course file is no longer waiting to be installed; open it again');
+    if (!STAGED.test(String(id || '')) || !staged.has(id)) throw new PackError('expired', 'that course is no longer waiting to be installed; try again');
     return staged.get(id);
   };
 
-  // Built-in course files the app ships (packs/*.adhy in the installed app), else made from the code folder.
-  function builtInBytes(course) {
-    const dir = join(code, 'packs');
-    try {
-      const f = readdirSync(dir).filter((n) => n.startsWith(`${course}-v`) && n.endsWith('.adhy')).sort().pop();
-      if (f) return readFileSync(join(dir, f));
-    } catch { /* none shipped */ }
-    return packBytes(collectCourse(code, course));
+  async function catalogFor(url, { refresh = true } = {}) {
+    return reader.cachedFor(url) || (refresh ? reader.read(url) : null);
+  }
+
+  function listState(entry) {
+    const file = join(root, 'sheets', `${entry.id}.json`);
+    const listed = (readJson(join(root, 'sheets', 'index.json'), {})?.sheets || []).includes(entry.id);
+    if (!listed || !existsSync(file)) return 'get';
+    if (workingCopy) return 'here';
+    return sha256(readFileSync(file)) === entry.sha256 ? 'current' : 'update';
   }
 
   return {
     root,
+    workingCopy,
+    reader,
+    // A course file from Settings → Advanced → Install from a file.
     async stageBytes(buf, source = 'file') { return stage(buf, source); },
+    // A course file the desktop app was asked to open (double-click in the file manager).
     async stageFile(path) {
       const st = statSync(path);
       if (!st.isFile()) throw new PackError('not_a_file', 'that is not a file');
       if (st.size > PACK_LIMITS.maxPack) throw new PackError('too_large', 'the file is too large');
       return stage(readFileSync(path), 'file');
     },
-    async stageUrl(url, sha) {
-      const buf = await downloadPack(url, sha, { allowLocalHttp });
-      const r = await stage(buf, 'download');
-      staged.get(r.id).source = new URL(url).host;
-      return r;
-    },
-    async stageBuiltIn(course) {
-      if (!builtIns.has(course)) throw new PackError('not_built_in', `“${course}” is not one of the app’s own courses`);
-      return stage(builtInBytes(course), 'built-in');
-    },
-    preview(id) { const s = get(id); return { id, preview: planImport(root, s.pack) }; },
+    preview(id) { const s = get(id); return { id, preview: planFor(s) }; },
     cancel(id) { staged.delete(id); return { ok: true }; },
     apply(id, { force = false } = {}) {
       const s = get(id);
-      const r = applyImport(root, s.pack, { force, code, source: s.source, now });
+      const plan = planFor(s);
+      // A catalogue update whose course.json kept (or lowered) its version: the revision said update, so it is forced.
+      const forced = force || (!!s.catalog && plan.action === 'update' && ['same', 'older'].includes(planImport(root, s.pack).action));
+      const r = applyImport(root, s.pack, { force: forced, code, source: s.source, revision: s.catalog?.revision ?? null, now });
       staged.delete(id);
-      log(`[library] ${r.changed ? (r.action === 'install' ? 'installed' : r.action === 'update' ? `updated ${r.from} → ${r.version}` : `replaced with v${r.version}`) : 'already installed:'} ${r.course}${r.reanchored ? ` · ${r.reanchored} patch anchor(s) moved` : ''}${r.kept.length ? ` · kept ${r.kept.length} lesson(s) written here` : ''}`);
-      return r;
+      const out = s.catalog ? { ...r, version: s.catalog.revision, from: plan.from, action: plan.action === 'update' ? 'update' : r.action } : r;
+      log(`[library] ${r.changed ? (out.action === 'install' ? 'installed' : out.action === 'update' ? `updated ${out.from} → ${out.version}` : `replaced with v${out.version}`) : 'already installed:'} ${r.course}${r.reanchored ? ` · ${r.reanchored} patch anchor(s) moved` : ''}${r.kept.length ? ` · kept ${r.kept.length} lesson(s) written here` : ''}`);
+      return out;
     },
     remove(course) {
       if (!ID.test(String(course || ''))) throw new PackError('bad_course', 'which course?');
-      if (sameAsCode && builtIns.has(course)) throw new PackError('working_copy', 'this course is part of the app’s own folder here; it can be removed in the installed app');
-      const r = removeCourse(root, course, { now, builtIn: builtIns.has(course) });
+      if (workingCopy) throw new PackError('working_copy', 'this folder is the course repository checkout; remove a course there with git');
+      const r = removeCourse(root, course);
       log(`[library] removed ${course} (${r.topics} topic folder(s))`);
       return r;
     },
     list() {
-      const reg = readRegistry(root);
-      const installed = new Set(installedIds(root));
-      const removed = [...builtIns].filter((id) => !installed.has(id) && (reg.removed[id] || !sameAsCode)).map((id) => {
-        let title = id;
-        try { title = JSON.parse(readFileSync(join(code, 'courses', id, 'course.json'), 'utf8')).title; } catch { /* keep the id */ }
-        return { id, title };
-      });
-      return { packaged, workingCopy: sameAsCode, courses: listInstalled(root, { builtIns }), removed };
+      return { packaged, workingCopy, courses: listInstalled(root) };
     },
-    async remote(url) {
-      const index = await fetchIndex(url, { validate: await getValidate(), allowLocalHttp });
-      const mine = Object.fromEntries(listInstalled(root).map((c) => [c.id, c.version]));
-      return { ...index, packs: index.packs.map((p) => ({ ...p, installed: mine[p.id] ?? null, status: mine[p.id] == null ? 'new' : p.version > mine[p.id] ? 'update' : p.version === mine[p.id] ? 'installed' : 'older' })) };
+
+    // The catalogue with each course's state on this computer: get, update, current, or here (a working copy).
+    // When it cannot be read and nothing is cached, the answer says so ({ ok: false, reason }) instead of failing: the
+    // page shows a plain line with Try again.
+    async catalog(url, { force = false } = {}) {
+      let cat;
+      try { cat = await reader.read(url, { force }); } catch (e) {
+        if (!(e instanceof PackError)) throw e;
+        return { ok: false, reason: e.code, error: e.message, url: reader.urlOf(url), defaultUrl: reader.defaultUrl, workingCopy, courses: [], lists: [], updates: 0 };
+      }
+      const mine = Object.fromEntries(listInstalled(root).map((c) => [c.id, c]));
+      const courses = cat.courses.map((e) => ({ ...e, state: courseState(e, mine[e.id], { workingCopy }), installed: mine[e.id] ? { version: mine[e.id].version, revision: mine[e.id].revision ?? mine[e.id].version } : null }));
+      const lists = (cat.lists || []).map((l) => ({ ...l, state: listState(l) }));
+      return {
+        ok: true, url: cat.url, defaultUrl: reader.defaultUrl, title: cat.title, generated: cat.generated, checked: cat.checked, from: cat.from,
+        stale: !!cat.stale, error: cat.error || null, workingCopy, courses, lists, updates: courses.filter((c) => c.state === 'update').length,
+      };
     },
-    // Runs `adhy pack export` over the content folder; resolves { buf, name } or rejects with the command's reasons.
-    export(course, { timeoutMs = 120e3 } = {}) {
-      if (!ID.test(String(course || '')) || !readIndexFile(root).courses?.includes(course)) return Promise.reject(new PackError('not_installed', `“${course}” is not installed`));
-      const dir = mkdtempSync(join(tmpdir(), 'adhy-export-'));
-      const out = join(dir, 'course.adhy');
-      return new Promise((resolve, reject) => {
-        const child = spawn(command[0], [...command.slice(1), 'pack', 'export', '--course', course, '--out', out, '--json'], { env: { ...process.env, ...env, ADHY_ROOT: root }, stdio: ['ignore', 'pipe', 'pipe'] });
-        let stdout = '', stderr = '';
-        child.stdout.on('data', (c) => { stdout += c; });
-        child.stderr.on('data', (c) => { stderr += c; });
-        const t = setTimeout(() => child.kill('SIGTERM'), timeoutMs);
-        child.on('error', (e) => { clearTimeout(t); rmSync(dir, { recursive: true, force: true }); reject(e); });
-        child.on('close', (code) => {
-          clearTimeout(t);
-          let res = null;
-          try { res = JSON.parse(stdout.trim().split('\n').pop()); } catch { /* not JSON */ }
-          try {
-            if (code === 0 && existsSync(out)) { const buf = readFileSync(out); resolve({ buf, name: res?.name || `${course}.adhy`, manifest: res?.manifest || null }); }
-            else reject(new PackError(res?.code || 'export_failed', res?.error || `export failed: ${(stderr || stdout).trim().split('\n').slice(-3).join(' ')}`, res?.details || []));
-          } finally { rmSync(dir, { recursive: true, force: true }); }
-        });
-      });
+    // Get or update one course from the catalogue: download, check, stage. Returns { id, preview, entry }.
+    async get(course, url) {
+      if (!ID.test(String(course || ''))) throw new PackError('bad_course', 'which course?');
+      if (workingCopy) throw new PackError('working_copy', 'this folder is the course repository checkout; courses here change through git, not the catalogue');
+      let cat = await catalogFor(url);
+      let entry = cat?.courses.find((c) => c.id === course);
+      if (!entry) { cat = await reader.read(url, { force: true }); entry = cat.courses.find((c) => c.id === course); }
+      if (!entry) throw new PackError('not_in_catalog', `“${course}” is not in the course catalogue`);
+      const buf = await downloadPack(entry.url, entry.sha256, { allowLocalHttp, fetchImpl });
+      const r = await stage(buf, 'catalogue', { catalog: { revision: entry.version, whats_new: entry.whats_new } });
+      if (staged.get(r.id).pack.manifest.course !== course) { staged.delete(r.id); throw new PackError('mismatch', `the catalogue's file for “${course}” holds another course; nothing was installed`); }
+      return { ...r, entry: { id: entry.id, title: entry.title, version: entry.version, whats_new: entry.whats_new } };
     },
-    nameFor: packName,
+    // Get or update one problem list from the catalogue (link-only records; your attempts live in me/, untouched).
+    async getList(list, url) {
+      if (!ID.test(String(list || ''))) throw new PackError('bad_list', 'which problem list?');
+      if (workingCopy) throw new PackError('working_copy', 'this folder is the course repository checkout; problem lists here change through git');
+      const cat = await catalogFor(url);
+      const entry = cat?.lists?.find((l) => l.id === list);
+      if (!entry) throw new PackError('not_in_catalog', `“${list}” is not in the course catalogue`);
+      const { buf } = await fetchBytes(entry.url, { allowLocalHttp, max: MAX_LIST, fetchImpl, accept: 'application/json' });
+      if (sha256(buf) !== entry.sha256) throw new PackError('bad_checksum', 'the downloaded list does not match the checksum in the catalogue; nothing was saved');
+      let sheet;
+      try { sheet = JSON.parse(buf.toString('utf8')); } catch { throw new PackError('bad_json', 'the problem list is not valid JSON'); }
+      const errors = (await getValidate())('sheet', sheet);
+      if (errors.length) throw new PackError('schema', 'the problem list is not in a format this app reads', errors.slice(0, 20));
+      if (sheet.id !== list) throw new PackError('mismatch', `the file is the list “${sheet.id}”, not “${list}”`);
+      writeAtomic(join(root, 'sheets', `${list}.json`), buf);
+      const ix = readJson(join(root, 'sheets', 'index.json'), {}) || {};
+      ix.sheets = [...new Set([...(ix.sheets || []), list])];
+      writeAtomic(join(root, 'sheets', 'index.json'), `${JSON.stringify(ix, null, 2)}\n`);
+      log(`[library] problem list ${list} saved`);
+      return { id: list, title: sheet.title, problems: (sheet.problems || []).length };
+    },
   };
 }

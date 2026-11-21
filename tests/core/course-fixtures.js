@@ -1,10 +1,10 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { planModel } from '../../app/core/model.js';
 import { dayOfDate, weekday } from '../../app/core/cal.js';
+import { repoPath } from '../content.mjs';
 
-const ROOT = new URL('../../', import.meta.url);
-export const readJson = (p) => JSON.parse(readFileSync(new URL(p, ROOT), 'utf8'));
-const maybe = (p, d) => (existsSync(new URL(p, ROOT)) ? readJson(p) : d);
+export const readJson = (p) => JSON.parse(readFileSync(repoPath(p), 'utf8'));
+const maybe = (p, d) => (existsSync(repoPath(p)) ? readJson(p) : d);
 
 export function loadCourse(id, { budget } = {}) {
   const course = readJson(`courses/${id}/course.json`);

@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/catalog.json",
+  "title": "Course catalogue · catalog.json · adhy.catalog/1. The list the app reads to offer courses (Home → Explore courses, Get and Update). Built by `node tools/adhy.mjs publish` from the course repository and published next to the course files it lists (GitHub Pages). Each url is relative to the catalogue (or https); every download is checked against its sha256 before it is opened. `version` is the catalogue revision: it only ever goes up, and it goes up whenever the course's content changes, even when course.json keeps its version (see `revision rule` in tools/publish.mjs).",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "adhy.catalog/1"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "generated": {
+      "description": "When this catalogue was built (the commit time of the course repository in CI).",
+      "$ref": "defs.json#/$defs/DateTime"
+    },
+    "app": {
+      "description": "The app version that built the course files.",
+      "type": "string",
+      "maxLength": 40
+    },
+    "courses": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "$ref": "#/$defs/course"
+      }
+    },
+    "lists": {
+      "description": "Problem lists (sheets/<id>.json, adhy.sheet/1): link-only records, downloaded as they are.",
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "$ref": "#/$defs/list"
+      }
+    },
+    "retired": {
+      "description": "Courses that were published before and are not any more, with their last revision, so a course brought back keeps counting up.",
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "format",
+    "title",
+    "generated",
+    "courses"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "course": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "maxItems": 12
+        },
+        "lessons": {
+          "description": "Lessons written so far, and the total the course plans.",
+          "type": "object",
+          "properties": {
+            "written": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "written",
+            "total"
+          ],
+          "additionalProperties": false
+        },
+        "hours": {
+          "description": "Estimated hours of study at the course's own depth (the same estimate as the course preview).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "size": {
+          "description": "Bytes of the course file.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "version": {
+          "description": "The catalogue revision: never goes down; goes up when the content changes.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "course_version": {
+          "description": "course.json's own version, as packed.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "content_sha256": {
+          "description": "The course file's content checksum (pack.json content_sha256): what decides whether the revision goes up.",
+          "$ref": "defs.json#/$defs/Sha256"
+        },
+        "sha256": {
+          "description": "The course file's own checksum, checked after download.",
+          "$ref": "defs.json#/$defs/Sha256"
+        },
+        "url": {
+          "description": "The course file, relative to the catalogue or https.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "min_app": {
+          "description": "The oldest app version that reads the course file.",
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "published": {
+          "description": "The day this revision was first published.",
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "whats_new": {
+          "description": "One plain line about this revision, against the one before it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "changes": {
+          "type": "object",
+          "properties": {
+            "first": {
+              "type": "boolean"
+            },
+            "added": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "improved": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "removed": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "first",
+            "added",
+            "improved",
+            "removed"
+          ],
+          "additionalProperties": false
+        },
+        "lesson_index": {
+          "description": "Per lesson: a short checksum of its files and whether it is written, so the next build can say what changed.",
+          "type": "object",
+          "propertyNames": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "sha": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{16}$"
+              },
+              "written": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "sha",
+              "written"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "lessons",
+        "hours",
+        "size",
+        "version",
+        "course_version",
+        "content_sha256",
+        "sha256",
+        "url",
+        "min_app",
+        "published",
+        "whats_new",
+        "changes"
+      ],
+      "additionalProperties": false
+    },
+    "list": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "problems": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "$ref": "defs.json#/$defs/Sha256"
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "problems",
+        "size",
+        "sha256",
+        "url"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { blockText, buildPacket, isolationViolation, tutorStatus, modelLabel, patchSchema, bridgeProblems, assembleBridge, splitDiagrams, disagrees, recentMistakes, sumUsage, providerOf, tutorSetting, EFFORTS, effortsOf, effortFor, clampEffort, migrateEfforts } from '../../app/core/tutor.js';
 import { bridgeValidator } from '../../bridge/server.mjs';
+import { CONTENT } from '../content.mjs';
 
-const dns = JSON.parse(readFileSync(new URL('../../atlas/topics/sd-dns/topic.json', import.meta.url), 'utf8'));
+const dns = JSON.parse(readFileSync(new URL('atlas/topics/sd-dns/topic.json', `file://${CONTENT}`), 'utf8'));
 const part = dns.parts[0];
 const beat = part.beats[0];
 const blocks = beat.blocks.map((x) => x.block);

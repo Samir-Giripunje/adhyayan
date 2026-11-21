@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { visualStates, checkVisual, GENERIC_KINDS, BESPOKE } from '../../app/core/vstate.js';
-import { at, readJson } from '../../tools/node.mjs';
+import { at, readJson, code } from '../../tools/node.mjs';
 
-const samples = readJson(at('framework', 'visual-samples.json'));
+const samples = readJson(code('framework', 'visual-samples.json'));
 
 test('G6 in Node: every committed generic sample has tasks false at the start and reachable', () => {
   const blocks = Object.entries(samples.samples).map(([widget, b]) => ({ widget, params: b.params, tasks: [{ id: 't1', ...b.task }] })).filter((b) => GENERIC_KINDS.includes(b.widget));
@@ -35,7 +35,7 @@ test('calc reachability searches the inputs within their bounds', () => {
 });
 
 test('BESPOKE names exactly the bespoke widgets registered in app/widgets.js', () => {
-  const src = readFileSync(at('app', 'widgets.js'), 'utf8');
+  const src = readFileSync(code('app', 'widgets.js'), 'utf8');
   const block = src.slice(src.indexOf('export const WIDGETS = {'));
   const keys = [...block.matchAll(/^\s+'?([a-z][a-z-]*)'?: \{ Component/gm)].map((m) => m[1]);
   assert.deepEqual(keys.sort(), [...BESPOKE].sort());

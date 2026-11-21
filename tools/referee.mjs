@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { at, readJson, writeJson, sha256, validator } from './node.mjs';
+import { at, code, readJson, writeJson, sha256, validator } from './node.mjs';
 import { loadJob, loadJobs, saveState, readOut, writeStaged, readStaged, changedInputs, enqueue, writeQueue, readInputs } from './desk.mjs';
 import { pythonJobs, judge, runPython } from './stock-check.mjs';
 import { readTopic, readItems, readSealed, readPlacement, readHeldOut, readVerify, courseContext, lessonInputs, lessonCtx } from './inputs.mjs';
@@ -16,7 +16,7 @@ import { unitComplete } from '../app/core/stockplan.js';
 export const MAX_ROUNDS = 2;
 export const MAX_REVIEW_ROUNDS = 3;
 const tdir = (t) => at('atlas', 'topics', t);
-const profiles = () => readJson(at('framework', 'profiles.json'));
+const profiles = () => readJson(code('framework', 'profiles.json'));
 const famous = () => {
   const idx = at('sheets', 'index.json');
   if (!existsSync(idx)) return [];

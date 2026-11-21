@@ -5,11 +5,11 @@ import { compile, canonicalJson } from '../../app/core/compile.js';
 import { lint, courseModel } from '../../app/core/lint.js';
 import { unitPapers } from '../../app/core/contracts.js';
 import { courseShape, components, closedForm, recallProjection, GATE_CELLS } from '../../app/core/closedform.js';
-import { at, readJson, readCompileInputs, validator } from '../../tools/node.mjs';
+import { at, readJson, readCompileInputs, validator, code } from '../../tools/node.mjs';
 
 const CASES = ['embeddings', 'ml', 'dsa'];
 const load = (c) => {
-  const dir = at('tests', 'golden', c);
+  const dir = code('tests', 'golden', c);
   return { dir, inputs: readCompileInputs(dir), expect: readJson(`${dir}/expect.json`), file: readFileSync(`${dir}/course.json`, 'utf8') };
 };
 const near = (actual, target, tol, msg) => assert.ok(Math.abs(actual - target) <= tol, `${msg}: ${actual} vs §14 ${target} (±${tol})`);

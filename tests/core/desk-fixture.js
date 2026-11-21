@@ -2,6 +2,7 @@ import { mkdtempSync, mkdirSync, cpSync, symlinkSync, readFileSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join, delimiter } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CONTENT } from '../content.mjs';
 
 export const CODE = fileURLToPath(new URL('../../', import.meta.url));
 export const BIN = join(CODE, 'tests', 'fixtures', 'bin');
@@ -14,10 +15,11 @@ const wj = (p, x) => { mkdirSync(join(p, '..'), { recursive: true }); writeFileS
 
 export function makeRoot({ stubTopics = U1_TOPICS, stubUnit = true } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'adhy-root-'));
-  for (const d of ['framework', 'sheets']) symlinkSync(join(CODE, d), join(root, d));
-  const course = rj(join(CODE, 'courses', COURSE, 'course.json'));
+  symlinkSync(join(CODE, 'framework'), join(root, 'framework'));
+  symlinkSync(join(CONTENT, 'sheets'), join(root, 'sheets'));
+  const course = rj(join(CONTENT, 'courses', COURSE, 'course.json'));
   const cdir = join(root, 'courses', COURSE);
-  cpSync(join(CODE, 'courses', COURSE), cdir, { recursive: true });
+  cpSync(join(CONTENT, 'courses', COURSE), cdir, { recursive: true });
   wj(join(root, 'courses', 'index.json'), { courses: [COURSE], migrated: [COURSE], probe_pools: {} });
   if (stubUnit) {
     const u = rj(join(cdir, 'units', `${U1}.json`));
@@ -26,7 +28,7 @@ export function makeRoot({ stubTopics = U1_TOPICS, stubUnit = true } = {}) {
     wj(join(cdir, 'course.json'), { ...course, resolution: { ...course.resolution, written: course.resolution.written.filter((x) => x !== U1) } });
   }
   for (const t of Object.keys(course.placements)) {
-    const src = join(CODE, 'atlas', 'topics', t);
+    const src = join(CONTENT, 'atlas', 'topics', t);
     const dst = join(root, 'atlas', 'topics', t);
     if (!stubTopics.includes(t)) { cpSync(src, dst, { recursive: true }); continue; }
     const full = rj(join(src, 'topic.json'));
@@ -40,7 +42,7 @@ export function makeRoot({ stubTopics = U1_TOPICS, stubUnit = true } = {}) {
 
 export function fakeEnv(root, extra = {}) {
   const state = join(root, '.fake-state');
-  return { ...process.env, ADHY_ROOT: root, FAKE_SRC: CODE, FAKE_STATE: state, FAKE_COURSE: COURSE, ADHY_TEST_WORKER_POLL_MS: '100', PATH: `${BIN}${delimiter}${process.env.PATH}`, ...extra };
+  return { ...process.env, ADHY_ROOT: root, FAKE_SRC: CONTENT, FAKE_STATE: state, FAKE_COURSE: COURSE, ADHY_TEST_WORKER_POLL_MS: '100', PATH: `${BIN}${delimiter}${process.env.PATH}`, ...extra };
 }
 
 export function useFakeEnv(root, extra = {}) {

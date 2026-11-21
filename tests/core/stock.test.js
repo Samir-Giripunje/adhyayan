@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { stockReport, lessonReport, itemIssues, traceCells, sizeKey, QUOTA, kindCoverage } from '../../app/core/stock.js';
 import { lint } from '../../app/core/lint.js';
 import { loadCourseBundle, validator } from '../../tools/node.mjs';
+import { CONTENT } from '../content.mjs';
 
 const profiles = JSON.parse(readFileSync(new URL('../../framework/profiles.json', import.meta.url)));
 const topic = { id: 't', size: 'micro', mode: 'quiz', kcs: [{ id: 'kc-a', version: 1, statement: 's' }], exit_ticket: ['t/exit-1', 't/exit-2'] };
@@ -84,7 +85,7 @@ test('step 4 exit: U1 is stocked to §7.6 and §5.1 with ≥ 6 kinds, and every 
     const all = [...bundle.items[id], ...Object.values(bundle.sealed[id]).flat()];
     all.forEach((x) => kinds.add(x.kind));
     assert.deepEqual([...stockReport(t, bundle.items[id], bundle.sealed[id], profiles), ...lessonReport(t)].filter((c) => !c.ok), [], id);
-    const r = checkTopicDir(new URL(`../../atlas/topics/${id}`, import.meta.url).pathname);
+    const r = checkTopicDir(new URL(`atlas/topics/${id}`, `file://${CONTENT}`).pathname);
     assert.deepEqual([r.schema, r.python.failures], [[], []], id);
   }
   assert.ok(kinds.size >= 6, `${kinds.size} kinds`);

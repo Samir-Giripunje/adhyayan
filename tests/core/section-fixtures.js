@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
-const CODE = fileURLToPath(new URL('../../', import.meta.url));
-const rj = (p) => JSON.parse(readFileSync(join(CODE, p), 'utf8'));
+import { repoPath } from '../content.mjs';
+
+const rj = (p) => JSON.parse(readFileSync(repoPath(p), 'utf8'));
 export const SD = 'system-design';
 
 const q = (set, n, stem, opts, right, topics, extra = {}) => ({

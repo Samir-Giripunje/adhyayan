@@ -1,8 +1,9 @@
 // The desktop app's own bits of the page (electron/preload.cjs exposes window.adhyDesktop; in a browser none of this
-// shows): the first-run welcome, "Import progress from the browser version", and the plain-words help when the
-// learner's `claude` or `codex` CLI cannot be found.
-import { html, useState, useEffect, useRef, Md, Icon } from '../lib.js';
-import { useStore, importProgress } from '../store.js';
+// shows): the first-run welcome (it leads to Explore courses when there are none yet), the line in Settings → Back up
+// my progress on bringing progress over from the browser version, and the plain-words help when the learner's
+// `claude` or `codex` CLI cannot be found.
+import { html, useState, useEffect, Md, Icon } from '../lib.js';
+import { useStore } from '../store.js';
 import { hasProgress } from '../core/progress-sync.js';
 import { PROVIDERS, PROVIDER_IDS } from '../core/tutor.js';
 import { useTutorBridge, refreshTutor } from '../tutor-client.js';
@@ -32,36 +33,19 @@ function tutorLine(id, h) {
   return `${P.label}: installed, not signed in — ${P.hint}`;
 }
 
-// A file chosen here is read the way Settings → Restore from a file reads it (the browser version's "Save a copy").
-export function ImportFromBrowser({ onDone, variant = 'primary' }) {
-  const ref = useRef();
-  const [msg, setMsg] = useState('');
-  const pick = async (e) => {
-    const f = e.target.files[0];
-    if (!f) return;
-    try { importProgress(await f.text()); setMsg('Your progress from the browser version is here now.'); onDone?.(); } catch (err) { setMsg(`That file could not be read: ${err.message}`); }
-    e.target.value = '';
-  };
-  return html`<div class="import-browser">
-    <${Button} variant=${variant} size="sm" onClick=${() => ref.current.click()} data-testid="import-browser"><${Icon} name="upload" size=${14} /> Import progress from the browser version</${Button}>
-    <input type="file" accept="application/json,.json" ref=${ref} style="display:none" onChange=${pick} data-testid="import-browser-file" />
-    ${msg && html`<p class="small" role="status">${msg}</p>`}
-  </div>`;
-}
+export const BROWSER_COPY_HOW = 'Used Adhyayan in your browser before? Open it there once more (usually http://127.0.0.1:5432), go to **You → Settings → Save a copy**, then use **Restore from a file** here.';
 
-export const IMPORT_HOW = 'Used Adhyayan in your browser before? Open it there once more (usually http://127.0.0.1:5432), go to **You → Settings → Save a copy**, then import that file here.';
-
-// Settings → Back up my progress, in the desktop app with nothing saved yet.
-export function ImportCallout() {
+// Settings → Back up my progress, in the desktop app with nothing saved yet: how to bring progress over.
+export function BrowserCopyHow() {
   const { state } = useStore();
   if (!desktop() || hasProgress(state)) return null;
-  return html`<div class="import-callout" data-testid="import-callout"><p class="small"><${Md} src=${IMPORT_HOW} inline /></p><${ImportFromBrowser} variant="ghost" /></div>`;
+  return html`<div class="import-callout" data-testid="browser-copy-how"><p class="small"><${Md} src=${BROWSER_COPY_HOW} inline /></p></div>`;
 }
 
 // Once, the first time the desktop app opens: where the progress files are and whether the tutor is connected.
 export function DesktopWelcome() {
   const d = desktop();
-  const { state } = useStore();
+  const { content } = useStore();
   const disk = useDisk();
   const { health } = useTutorBridge();
   const [info, setInfo] = useState(null);
@@ -72,6 +56,9 @@ export function DesktopWelcome() {
   }, []);
   if (!d || !open) return null;
   const close = () => { setOpen(false); d.welcomed?.(); };
+  // No courses yet: the way in is the catalogue.
+  const none = !Object.keys(content.courses.courses || {}).length;
+  const explore = () => { close(); location.hash = '#/explore'; };
   const where = disk.info?.me || info?.me;
   return html`<${Modal} title="Welcome to Adhyayan" onClose=${close} class="desktop-welcome">
     <div data-testid="desktop-welcome">
@@ -81,8 +68,8 @@ export function DesktopWelcome() {
       <h4>AI tutor</h4>
       <ul class="welcome-tutor" data-testid="welcome-tutor">${PROVIDER_IDS.map((id) => html`<li><${Md} src=${tutorLine(id, health?.providers?.[id])} inline /></li>`)}</ul>
       <p class="small muted">It answers your doubts through your own Claude or ChatGPT subscription. You can change this any time in Settings.</p>
-      ${!hasProgress(state) && html`<p class="small"><${Md} src=${IMPORT_HOW} inline /></p><${ImportFromBrowser} variant="ghost" onDone=${() => {}} />`}
-      <div class="btn-row welcome-go"><${Button} variant="primary" onClick=${close} data-testid="welcome-start">Start learning</${Button}></div>
+      ${none && html`<p data-testid="welcome-explore-line">Courses come from the course catalogue: get the ones you want, and they stay up to date.</p>`}
+      <div class="btn-row welcome-go">${none ? html`<${Button} variant="primary" onClick=${explore} data-testid="welcome-explore">Explore courses</${Button}>` : html`<${Button} variant="primary" onClick=${close} data-testid="welcome-start">Start learning</${Button}>`}</div>
     </div>
   </${Modal}>`;
 }

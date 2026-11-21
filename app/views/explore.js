@@ -113,7 +113,7 @@ export function ExploreRow({ ids }) {
   const cols = gridCols(ids.length);
   const enter = useEnter();
   return html`<section class="explore" data-testid="explore" aria-labelledby="explore-h">
-    <div class="section-h"><h2 class="h-sm" id="explore-h">Explore a course</h2><span class="small muted">${plural(ids.length, 'course')} ready to start</span></div>
+    <div class="section-h"><h2 class="h-sm" id="explore-h">Ready to start</h2><span class="small muted">${plural(ids.length, 'course')} on this computer</span></div>
     <div class=${cx(`explore-grid cols-${cols}`, enter && 'enter-on')}>${ids.map((id, i) => html`<${ExploreCard} key=${id} courseId=${id} index=${content.courses.ids.indexOf(id)} style=${spanOf(i, ids.length, cols)} enter=${i} />`)}</div>
   </section>`;
 }

@@ -15,6 +15,7 @@ import { useLessons, stateOf } from './generate.js';
 import { nextLessonLine } from '../core/genstate.js';
 import { Button, StateNode, Input, Chip, Card, Tag, Loading, Skeleton, SkeletonText } from './kit.js';
 import { pollMs } from '../core/poll.js';
+import { useCatalog, CatalogSection, UpdatesLine } from './catalog.js';
 
 export const DRAFT = 'adhy.intake.v1';
 export const readDraft = () => { try { return JSON.parse(sessionStorage.getItem(DRAFT)) || null; } catch { return null; } };
@@ -146,10 +147,13 @@ export function HomePage() {
   useEffect(() => setCtx({ topic: null, course: null, layer: null, beat: null, beatTitle: '', section: 'Home', selection: '' }), []);
   const b = useBuild();
   useCourseRefresh(b);
+  const { cat } = useCatalog();
   const ids = startedCourses();
   const building = b?.id && SHOWN.has(b.state) ? b : null;
   const built = myBuilds().filter((id) => content.courses.courses[id] && !ids.includes(id) && id !== building?.id);
-  const explore = unstarted(content, ids).filter((id) => !built.includes(id) && id !== building?.id);
+  // Courses here that the catalogue section already shows (with Start) are not repeated below it.
+  const inCatalog = new Set(cat?.ok ? cat.courses.map((c) => c.id) : []);
+  const explore = unstarted(content, ids).filter((id) => !built.includes(id) && id !== building?.id && !inCatalog.has(id));
   const nMine = (building ? 1 : 0) + built.length;
   const mine = (building || built.length > 0) && html`<div class=${`explore-grid my-grid cols-${gridCols(nMine)}`}>
     ${building && html`<${BuildCard} key=${building.id} b=${building} />`}
@@ -162,26 +166,23 @@ export function HomePage() {
         <p class="lede">Type a subject. You get a step-by-step course, from the basics to interview level.</p>
         <${GoalBox} courses=${explore} />
       </section>
+      <${UpdatesLine} />
       ${mine && html`<section class="my-courses" data-testid="my-courses"><h2 class="h-sm">Your courses</h2>${mine}</section>`}
+      <${CatalogSection} />
       <${ExploreRow} ids=${explore} />
-      <${LibraryLink} />
     </div>`;
   }
   const [first, ...rest] = ids;
   return html`<div class="page v2-page home returning" data-testid="home">
     <p class="kicker">Welcome back</p>
+    <${UpdatesLine} />
     <${ContinueCard} courseId=${first} title=${content.courses.courses[first].course.title} />
     ${(rest.length > 0 || mine) && html`<section class="other-courses my-courses" data-testid="my-courses"><h2 class="h-sm">Your courses</h2>
       ${rest.map((id) => html`<${CourseRow} key=${id} courseId=${id} title=${content.courses.courses[id].course.title} />`)}${mine}</section>`}
     <section class="learn-new"><h2 class="h-sm">Learn something new</h2><${GoalBox} compact courses=${explore} /></section>
+    <${CatalogSection} hideStarted />
     <${ExploreRow} ids=${explore} />
-    <${LibraryLink} />
   </div>`;
-}
-
-// Home's way to the Library: course files from a friend or a Library source.
-function LibraryLink() {
-  return html`<p class="library-link small muted" data-testid="home-library"><${Icon} name="boxes" size=${14} /> Got a course file from someone, or keep your own list online? <a href="#/library">Open the Library</a></p>`;
 }
 
 export function buildLine(b) {

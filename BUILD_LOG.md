@@ -1,5 +1,10 @@
 # Adhyayan build log
 
+> A record of how the app was built, kept as it was written. It refers to files in the private planning workspace the
+> app grew in (`council/`, `ux-review/`, `prototypes/opus/`, `sim/`), which are not part of this repository, and to
+> course files that now live in [adhyayan-courses](https://github.com/Samir-Giripunje/adhyayan-courses). The latest
+> step, the split into two repositories with the course catalogue, is at the end.
+
 Spec: `council/ADHYAYAN_SPEC.md` v0.4.1, §16. Base: `prototypes/opus/` (Strata), copied unchanged in the first commit.
 Phase A covers steps 0–2, Phase B steps 3–4, Phase C steps 5–6 and Phase D steps 7–9. Commands run from `prototypes/adhyayan/`.
 
@@ -1173,3 +1178,19 @@ The user cannot host a website, so the plan is a local desktop app (Electron, st
 - **I46 · The worker's toggle lives in the browser (`Progress.settings.worker`) and in `desk/worker.json`.** §13.23 puts it only in Progress; the worker cannot read a browser's localStorage, so the bridge carries it.
 - **I47 · Forge's level (Same · Harder · Mix, §7.7) is relative to the learner's rung**, which a setter in a fresh context cannot see. The first live request said only "harder", and the setter wrote L2–L3 items for a learner already at L4. Requests now carry concrete rungs (`forgeLevels`), and the Referee rejects items off them.
 - **I48 · Interactive jobs have no token record.** `/adhy-work` runs roles in forks inside the learner's session, so the Referee sees outputs but not tokens; the session's total comes from the CLI's own result (`runs/adhy-work-1.json`).
+
+## Two repositories and the course catalogue
+
+The course content moved to its own repository (`Samir-Giripunje/adhyayan-courses`, CC BY-SA 4.0); this one is the app
+(MIT). The app ships with no courses: it reads a course catalogue (`schemas/catalog.json`) that the course
+repository's GitHub Action builds with `tools/publish.mjs` and publishes on GitHub Pages, and offers **Get** and
+**Update** (bridge/catalog.mjs, bridge/packs.mjs, app/views/catalog.js, app/views/library.js). Catalogue revisions only go
+up and go up whenever a course's content changes, without a commit back (the build counts from the live catalogue).
+There is no "import" in the main flows any more: a course file can still be installed from Settings → Advanced, and
+exporting is for authors (`adhy pack export`). In development the course folder is the `../adhyayan-courses` checkout
+when it is there; the tests read a frozen copy in `tests/fixtures/content/`. `framework/` stays with the app and is
+always read from it. Tests: core `catalog.test.js` (revision rule, what's new, publish, client cache and daily check,
+https only, sha mismatch, Get and Update, problem lists), `estimate.test.js`, `desktop.test.js` (content folder per
+mode, a packaged app with no courses); smoke `catalog.test.js` (Get → Start, Update, Update all, Advanced, offline,
+first-run welcome, no "import" on the main screens); the Electron test now gets and updates a course from a local
+catalogue.

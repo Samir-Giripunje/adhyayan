@@ -1,0 +1,66 @@
+{
+  "format": "adhy.catalog/1",
+  "title": "Adhyayan courses",
+  "generated": "2026-11-22T10:00:00.000Z",
+  "app": "0.1.0",
+  "courses": [
+    {
+      "id": "python-decorators",
+      "title": "Python Decorators: From @ Syntax to Descriptors",
+      "summary": "Python decorators",
+      "tags": [
+        "python"
+      ],
+      "lessons": {
+        "written": 4,
+        "total": 25
+      },
+      "hours": 41,
+      "size": 98808,
+      "version": 2,
+      "course_version": 1,
+      "content_sha256": "2f3cae32603c0fb58724b8ab5549c524fb93202a8fe13482609a9b65cf24c799",
+      "sha256": "dbdf76ec575f712a8607836731987f032a71f09c0ed72d03a2de41b3f226e6f5",
+      "url": "courses/python-decorators-1-dbdf76ec.adhy",
+      "min_app": "0.1.0",
+      "published": "2026-11-23",
+      "whats_new": "1 new lesson, 2 improved",
+      "changes": {
+        "first": false,
+        "added": 1,
+        "improved": 2,
+        "removed": 0
+      },
+      "lesson_index": {
+        "pd-attribute-tagging": {
+          "sha": "f5c856a244f85c26",
+          "written": false
+        },
+        "pd-bound-methods": {
+          "sha": "346d052fe8418160",
+          "written": false
+        },
+        "pd-class-decorators": {
+          "sha": "4af2eec7a5559401",
+          "written": false
+        }
+      }
+    }
+  ],
+  "lists": [
+    {
+      "id": "blind-75",
+      "title": "Blind 75 (personal subset: 25 of 75)",
+      "problems": 25,
+      "size": 21350,
+      "sha256": "8d8f1ccd9283e139f500f02cd521a62b0101d59ea3e6df8c4360dae908cf6323",
+      "url": "lists/blind-75-8d8f1ccd.json"
+    }
+  ],
+  "retired": [
+    {
+      "id": "old-course",
+      "version": 3
+    }
+  ]
+}

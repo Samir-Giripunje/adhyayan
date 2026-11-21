@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { at, readJson, writeJson, sha256, loadCourseBundle } from '../node.mjs';
+import { at, readJson, writeJson, sha256, loadCourseBundle, code } from '../node.mjs';
 import { compile } from '../../app/core/compile.js';
 import { courseShape, components, closedForm, recallProjection, GATE_CELLS } from '../../app/core/closedform.js';
 import { lint } from '../../app/core/lint.js';
@@ -134,7 +134,7 @@ function derived(compiled, inputs, name) {
 
 function embeddingsCase() {
   const b = loadCourseBundle('embeddings-semantic-search');
-  const map = readJson(at('tools', 'migrate', 'embeddings.map.json'));
+  const map = readJson(code('tools', 'migrate', 'embeddings.map.json'));
   const inputs = { intent: b.intent, coursePass: b.coursePass, architect: b.architect, sources: b.sources, candidates: b.candidates };
   const compiled = compile(inputs);
   const pass = b.architect[0];
@@ -154,7 +154,7 @@ function embeddingsCase() {
 }
 
 export function writeCase(name) {
-  const dir = at('tests', 'golden', name);
+  const dir = code('tests', 'golden', name);
   let inputs, compiled, expect;
   if (name === 'embeddings') ({ inputs, compiled, expect } = embeddingsCase());
   else {

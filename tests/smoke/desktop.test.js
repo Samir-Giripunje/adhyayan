@@ -1,7 +1,9 @@
 // The desktop app's own bits of the page, in a browser: with window.adhyDesktop stubbed the way electron/preload.cjs
-// sets it, Settings shows "Import progress from the browser version" while nothing is saved, the first-run welcome
-// appears once, and a CLI that is not installed gets plain install help in Settings → AI tutor. Without the stub
-// (a normal browser) none of it shows. The real Electron launch is tests/desktop/electron.test.js.
+// sets it, the first-run welcome appears once (no "import" in it: progress from the browser version is restored in
+// Settings → Back up my progress, which says how while nothing is saved), and a CLI that is not installed gets plain
+// install help in Settings → AI tutor. Without the stub (a normal browser) none of it shows. The welcome with no
+// courses yet (it leads to Explore courses) is in tests/smoke/catalog.test.js; the real Electron launch is
+// tests/desktop/electron.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, routeDone, THEMES } from './harness.js';
@@ -22,7 +24,7 @@ const desktopStub = (context) => context.addInitScript(() => {
 });
 
 for (const theme of THEMES) {
-  test(`S-desktop (${theme}): welcome once, import from the browser version in Settings, install help for a missing CLI; nothing of it in a browser`, async () => {
+  test(`S-desktop (${theme}): welcome once with no import in it, how to bring browser progress over in Settings, install help for a missing CLI; nothing of it in a browser`, async () => {
     const { b, url } = await bridgeWithout('codex');
     const s = await openScreen(app, theme, '#/you/settings', { setup: async (c) => { await desktopStub(c); await c.route('**/tutor-bridge.json', (r) => r.fulfill({ json: { url, token: TOKEN } })); } });
     try {
@@ -32,12 +34,13 @@ for (const theme of THEMES) {
       await welcome.waitFor();
       await page.getByTestId('welcome-tutor').filter({ hasText: 'Codex: not installed' }).waitFor();
       assert.match(await page.getByTestId('welcome-tutor').innerText(), /Claude: connected/);
-      assert.equal(await welcome.getByTestId('import-browser').count(), 1, 'nothing saved yet: the import is offered');
+      assert.doesNotMatch(await welcome.innerText(), /import/i, 'the welcome offers no import');
+      assert.equal(await welcome.locator('input[type=file]').count(), 0);
       await assertNoJargon(page, 'desktop welcome');
       await page.getByTestId('welcome-start').click();
       await welcome.waitFor({ state: 'detached' });
       assert.equal(await page.evaluate(() => window.__welcomed), 1);
-      await page.getByTestId('import-callout').waitFor();
+      await page.getByTestId('browser-copy-how').filter({ hasText: 'Restore from a file' }).waitFor();
       const help = page.getByTestId('tutor-missing-codex');
       await help.waitFor();
       assert.match(await help.innerText(), /Codex not found\. Codex isn’t installed on this computer.*codex login.*Check again/s);
@@ -50,7 +53,7 @@ for (const theme of THEMES) {
     try {
       await routeDone(plain.page);
       await plain.page.getByTestId('backup').waitFor();
-      assert.equal(await plain.page.getByTestId('import-callout').count(), 0);
+      assert.equal(await plain.page.getByTestId('browser-copy-how').count(), 0);
       assert.equal(await plain.page.getByTestId('desktop-welcome').count(), 0);
       assertNoErrors(plain.errors);
     } finally { await plain.close(); }
