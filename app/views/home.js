@@ -164,6 +164,7 @@ export function HomePage() {
       </section>
       ${mine && html`<section class="my-courses" data-testid="my-courses"><h2 class="h-sm">Your courses</h2>${mine}</section>`}
       <${ExploreRow} ids=${explore} />
+      <${LibraryLink} />
     </div>`;
   }
   const [first, ...rest] = ids;
@@ -174,7 +175,13 @@ export function HomePage() {
       ${rest.map((id) => html`<${CourseRow} key=${id} courseId=${id} title=${content.courses.courses[id].course.title} />`)}${mine}</section>`}
     <section class="learn-new"><h2 class="h-sm">Learn something new</h2><${GoalBox} compact courses=${explore} /></section>
     <${ExploreRow} ids=${explore} />
+    <${LibraryLink} />
   </div>`;
+}
+
+// Home's way to the Library: course files from a friend or a Library source.
+function LibraryLink() {
+  return html`<p class="library-link small muted" data-testid="home-library"><${Icon} name="boxes" size=${14} /> Got a course file from someone, or keep your own list online? <a href="#/library">Open the Library</a></p>`;
 }
 
 export function buildLine(b) {

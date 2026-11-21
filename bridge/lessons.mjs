@@ -4,7 +4,7 @@ import { join, dirname } from 'node:path';
 import { validEffort } from '../app/core/tutor.js';
 import { GENERATE_KINDS } from '../app/core/stockplan.js';
 import { lessonStates, sectionState, workerLive, RUN_LIVE } from '../app/core/genstate.js';
-import { subscriptionEnv } from './env.mjs';
+import { subscriptionEnv, stopChildren } from './env.mjs';
 import { KINDS, WRITABLE } from '../app/kinds/index.js';
 import { anchorOf } from '../app/core/sections.js';
 
@@ -212,14 +212,11 @@ export function createLessons({ root, cli = [process.execPath, join(root, 'tools
       if (cur.state === 'paused') scheduleResume(); else pump();
       return { body: status(course) };
     },
-    async close() {
+    // Workers get up to a minute to finish the job in hand (graceMs), then are stopped.
+    async close({ graceMs = 60e3 } = {}) {
       closed = true;
       clearTimeout(resumeTimer);
-      const waits = [...procs.values()].map((c) => new Promise((r) => { if (c.exitCode != null) r(); else c.once('close', r); }));
-      for (const c of procs.values()) try { process.kill(-c.pid, 'SIGTERM'); } catch { /* gone */ }
-      let timer;
-      await Promise.race([Promise.all(waits), new Promise((r) => { timer = setTimeout(r, 60e3); })]);
-      clearTimeout(timer);
+      await stopChildren(procs.values(), { graceMs });
     },
     resume() {
       if (!cur) return;

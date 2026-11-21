@@ -28,7 +28,10 @@ import { SheetsPage } from './views/sheets.js';
 import { QueuePage, QueueChip, QueueSignal } from './views/queue.js';
 import { CountUp } from './views/moments.js';
 import { StyleGuidePage } from './views/styleguide.js';
-import { Toast, Menu, Overlay, Button, EmptyState } from './views/kit.js';
+import { Toast, Menu, Overlay, Button, EmptyState, IconButton } from './views/kit.js';
+import { connectDisk, useDisk, dismissNote } from './disk.js';
+import { DesktopWelcome } from './views/desktop.js';
+import { LibraryPage, useCourseFileDrop, DropHint } from './views/library.js';
 
 function useRoute() {
   const [h, setH] = useState(() => { initRoute(location.hash || '#/'); return location.hash || '#/'; });
@@ -46,11 +49,11 @@ function MockBanner() {
   return html`<div class="mock-banner" role="note" data-testid="mock-banner"><b>MOCK</b><span>Dev mode. Prototype: evidence lives in this browser (localStorage), sealing is exposure-tracked only, interview judging is mocked, and tutor answers are mocked unless the tutor is running (<code>npm start</code>). <a href="?dev=0#/">Leave dev mode</a></span></div>`;
 }
 
-const MENU = [['courses', 'My courses', 'book'], ['progress', 'Progress', 'trophy'], ['notes', 'Notes and doubts', 'note'], ['problems', 'Problem list', 'list'], ['settings', 'Settings', 'gear']];
+const MENU = [['courses', 'My courses', 'book'], ['library', 'Library', 'boxes', '#/library'], ['progress', 'Progress', 'trophy'], ['notes', 'Notes and doubts', 'note'], ['problems', 'Problem list', 'list'], ['settings', 'Settings', 'gear']];
 const DEV_MENU = [['#/dev/kit', 'Style guide'], ['#/kinds', 'Item kinds'], ['#/queue', 'Generation queue'], ['#/notebook/contract', 'Swarm contract'], ['#/notebook/bridges', 'Bridges'], ['#/new', 'Old intake'], ['#/map', 'Strata map']];
 
 function YouMenu() {
-  const items = MENU.map(([id, label, icon]) => ({ label, icon, href: `#/you/${id}` }));
+  const items = MENU.map(([id, label, icon, href]) => ({ label, icon, href: href || `#/you/${id}`, testid: `you-menu-${id}` }));
   const dev = isDev() && html`<div class="menu-group you-dev"><span class="kicker">Dev</span>${DEV_MENU.map(([href, label]) => html`<a role="menuitem" tabindex="-1" href=${href}>${label}</a>`)}</div>`;
   return html`<${Menu} class="you-menu" popClass="you-pop" label="You" testid="you-btn" items=${items} extra=${dev}
     button=${{ class: 'you-btn', children: html`<span class="you-avatar" aria-hidden="true"><${Icon} name="user" size=${15} /></span><span>You</span>` }} />`;
@@ -108,13 +111,22 @@ function Celebrations() {
   }), []);
   useEffect(() => { if (!moment) return undefined; const t = setTimeout(() => setMoment(null), 4500); return () => clearTimeout(t); }, [moment]);
   // The number counts up (600 ms) for the eye; screen readers get the final line once, from the live region.
-  return html`<div class="toasts">${toast && html`<${Toast} tone="xp" data-testid="xp-toast" aria-hidden="true" title=${html`+<${CountUp} key=${toast.id} to=${toast.xp} /> XP`}>${toast.label}</${Toast}>`}
+  return html`<div class="toasts"><${DiskNote} />${toast && html`<${Toast} tone="xp" data-testid="xp-toast" aria-hidden="true" title=${html`+<${CountUp} key=${toast.id} to=${toast.xp} /> XP`}>${toast.label}</${Toast}>`}
       <span class="sr-only" aria-live="polite">${toast ? `+${toast.xp} XP · ${toast.label}` : ''}</span></div>
     <${Overlay} open=${!!moment} onClose=${() => setMoment(null)} variant="modal" label=${moment ? `Unit ${moment.n} complete` : 'Unit complete'} rootClass="unit-moment" class="um-card"
       rootProps=${{ 'data-testid': 'unit-moment', onClick: () => setMoment(null) }}>
       ${moment && html`<span class="um-tick"><${Icon} name="check" size=${22} /></span><h2 class="display">Unit ${moment.n} complete</h2><p>${moment.title}</p>
         <${Button} variant="ghost" size="sm" class="um-close" onClick=${() => setMoment(null)}>Keep going</${Button}>`}
     </${Overlay}>`;
+}
+
+// Once, when progress first moves to (or comes back from) the files on this computer (app/disk.js).
+const DISK_NOTES = { saved: 'Your progress is now saved on this computer.', loaded: 'Your progress was loaded from this computer.', merged: 'Your progress from this browser and from this computer are now together.' };
+function DiskNote() {
+  const { note } = useDisk();
+  useEffect(() => { if (!note) return undefined; const t = setTimeout(dismissNote, 9000); return () => clearTimeout(t); }, [note]);
+  if (!note || !DISK_NOTES[note]) return null;
+  return html`<${Toast} tone="ok" class="disk-note" role="status" data-testid="disk-note">${DISK_NOTES[note]} <a href="#/you/settings" onClick=${dismissNote}>Where?</a><${IconButton} icon="close" size=${14} label="Close" onClick=${dismissNote} /></${Toast}>`;
 }
 
 const DEV_ROUTES = new Set(['kinds', 'queue', 'notebook', 'map', 't', 'new', 'sketch', 'dev', 'sheets']);
@@ -147,6 +159,7 @@ function route(r) {
   if (a === 'analysis') return html`<${ResultPage} key=${`${b}/${c || ''}`} attempt=${b} retry=${c === 'retry'} />`;
   if (a === 'revision') return html`<${RevisionPage} obId=${decodeURIComponent(b || '')} />`;
   if (a === 'bank' && b && c && d) return html`<${BankPage} key=${r.join('/')} courseId=${b} sectionId=${c} setId=${d} mode=${['test', 'practice', 'retry', 'result'].includes(e) ? e : 'practice'} />`;
+  if (a === 'library') return html`<${LibraryPage} key=${`${b || ''}/${c || ''}`} openId=${b === 'open' ? c : null} />`;
   if (a === 'you') return html`<${YouPage} key=${`${b || 'courses'}/${c || ''}`} tab=${b || 'courses'} sub=${c} />`;
   if (a === 'placement') return html`<${PlacementPage} key=${b} courseId=${b} />`;
   if (DEV_ROUTES.has(a) && isDev()) {
@@ -168,7 +181,8 @@ function route(r) {
 function App() {
   const r = useRoute();
   const { content, state } = useStore();
-  useEffect(() => applyTheme(state.settings.theme), []);
+  const dropping = useCourseFileDrop();
+  useEffect(() => applyTheme(state.settings.theme), [state.settings.theme]);
   // Plain mode is the quiet desk: no lamp glow and no motion anywhere (body-level, so it reaches the fixed chrome too).
   useEffect(() => { document.body.classList.toggle('plain-mode', !!state.settings.plain); }, [state.settings.plain]);
   // a new route starts at the top; then the page change (if any) may take its "after" picture
@@ -176,13 +190,15 @@ function App() {
   if (!content) return null;
   return html`<${Header} />${isDev() && html`<${MockBanner} />`}<div class=${cx('app-body', state.settings.plain && 'plain')}>${route(r)}</div>
     ${isDev() && html`<footer class="foot"><span>Adhyayan · dev mode</span><span>${DEV_MENU.map(([href, label]) => html`<a href=${href}>${label}</a> `)}</span></footer>`}
-    <${QueueSignal} /><${TutorPanel} /><${SelectionToolbar} /><${TermPopover} /><${Celebrations} />`;
+    <${QueueSignal} /><${TutorPanel} /><${SelectionToolbar} /><${TermPopover} /><${Celebrations} /><${DesktopWelcome} /><${DropHint} on=${dropping} />`;
 }
 
 async function boot() {
   const root = document.getElementById('app');
   try {
-    const [content, courses] = await Promise.all([loadContent(), loadCourses()]);
+    // Progress saved on this computer is reconciled before the first render; a slow local server never holds the page
+    // up for more than a moment (the reconcile then lands when it is ready).
+    const [content, courses] = await Promise.all([loadContent(), loadCourses(), Promise.race([connectDisk(), new Promise((r) => setTimeout(r, 2500))])]);
     content.courses = courses;
     setContent(content);
     onCourseUpdated(() => refreshCourses());

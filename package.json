@@ -2,21 +2,34 @@
   "name": "adhyayan",
   "version": "0.1.0",
   "private": true,
-  "description": "Adhyayan (अध्ययन): a local-first study platform prototype, evolved from Strata.",
+  "description": "Adhyayan (\u0905\u0927\u094d\u092f\u092f\u0928): a local-first study platform prototype, evolved from Strata.",
+  "author": "Adhyayan",
+  "main": "electron/main.mjs",
   "type": "module",
   "scripts": {
     "start": "node bridge/start.mjs",
-    "test": "npm run test:core && npm run test:smoke",
+    "desktop": "electron .",
+    "dist": "npm run vendor && node tools/adhy.mjs pack builtins && electron-builder --mac --arm64 --publish never --config electron/builder.config.cjs",
+    "dist:mac": "npm run vendor && node tools/adhy.mjs pack builtins && electron-builder --mac --arm64 --x64 --publish never --config electron/builder.config.cjs",
+    "dist:win": "npm run vendor && node tools/adhy.mjs pack builtins && electron-builder --win --x64 --publish never --config electron/builder.config.cjs",
+    "dist:linux": "npm run vendor && node tools/adhy.mjs pack builtins && electron-builder --linux --x64 --publish never --config electron/builder.config.cjs",
+    "icons": "node tools/icons.mjs",
+    "vendor": "node tools/vendor.mjs",
+    "test": "npm run test:core && npm run test:smoke && npm run test:desktop",
     "test:core": "node --test \"tests/core/**/*.test.js\"",
     "test:smoke": "node --test --test-concurrency=6 \"tests/smoke/**/*.test.js\"",
+    "test:desktop": "node --test \"tests/desktop/**/*.test.js\"",
     "test:quick": "node tests/quick.mjs"
   },
   "devDependencies": {
+    "electron": "45.4.1",
+    "electron-builder": "26.18.0",
     "playwright": "1.48.2"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.325",
     "@openai/codex-sdk": "0.170.0",
-    "ajv": "8.17.1"
+    "ajv": "8.17.1",
+    "electron-updater": "6.8.11"
   }
 }

@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { join, dirname, basename } from 'node:path';
 import { classify } from '../tools/runner.mjs';
 import { validEffort } from '../app/core/tutor.js';
-import { subscriptionEnv } from './env.mjs';
+import { subscriptionEnv, stopChildren } from './env.mjs';
 
 const LIVE = new Set(['thinking', 'applying', 'writing']);
 const TOKENS = /tokens: in (\d+) \+ cache read (\d+) \+ cache write (\d+), out (\d+)/;
@@ -167,6 +167,6 @@ export function createChanges({ root, cli = [process.execPath, join(root, 'tools
       if (!LIVE.has(cur.state)) { set({ state: 'dismissed' }); return { body: this.status() }; }
       return { body: this.status() };
     },
-    async close() { for (const c of procs.values()) try { process.kill(-c.pid, 'SIGTERM'); } catch { /* gone */ } },
+    async close({ graceMs } = {}) { await stopChildren(procs.values(), { graceMs }); },
   };
 }

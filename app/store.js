@@ -31,6 +31,11 @@ function hydrate(s) {
   return { ...d, ...s, settings: { ...d.settings, ...(s.settings || {}), tutor_efforts: migrateEfforts(s.settings?.tutor_efforts) } };
 }
 
+// The browser's own copy as the page found it, before anything here rewrites it: the first save to disk keeps it,
+// byte for byte, in the backups folder (app/disk.js).
+export const ORIGINAL = {};
+try { for (const k of [KEY, STORAGE.from_key]) { const raw = localStorage.getItem(k); if (raw) ORIGINAL[k] = raw; } } catch { /* storage blocked */ }
+
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
@@ -58,9 +63,14 @@ const celebrationSubs = new Set();
 
 let saveTimer = null;
 let dirty = false;
-function persist() {
+// Listeners for every change (app/disk.js saves to disk): called with the field and key that changed, or none for events.
+const saveSubs = new Set();
+export function onSave(f) { saveSubs.add(f); return () => saveSubs.delete(f); }
+function persist(field, key) {
   dirty = true;
+  if (field) state.updated = Date.now();
   if (!saveTimer) saveTimer = setTimeout(flush, 120);
+  for (const f of saveSubs) f(field, key);
 }
 export function flush() {
   clearTimeout(saveTimer);
@@ -76,6 +86,17 @@ window.addEventListener('storage', (e) => {
   recompute();
   notify();
 });
+
+// Takes a whole state from disk (app/disk.js): saved to the browser at once, everything recomputed.
+export function adoptState(next) {
+  state = hydrate(next);
+  forceSave();
+  recompute();
+  notify();
+}
+// Restore from a file and Start over replace everything; app/disk.js replaces the files on disk too.
+const replaceSubs = new Set();
+export function onReplace(f) { replaceSubs.add(f); return () => replaceSubs.delete(f); }
 
 export const now = () => Date.now() + (state.settings.clock_offset_days || 0) * DAY_MS;
 export const today = () => dayKey(now());
@@ -208,7 +229,7 @@ function celebrate(before, after, ev) {
 
 export function setSetting(k, v) {
   state.settings[k] = v;
-  persist();
+  persist('settings', k);
   if (k === 'clock_offset_days' || k === 'budgets' || k === 'course') recompute();
   notify();
 }
@@ -216,14 +237,14 @@ export function setSetting(k, v) {
 export function setNote(key, text, meta) {
   if (!text.trim()) delete state.notes[key];
   else state.notes[key] = { text, t: now(), ...meta };
-  persist();
+  persist('notes', key);
   notify();
 }
 
 export function setDraft(key, value) {
   if (value === undefined) delete state.drafts[key];
   else state.drafts[key] = value;
-  persist();
+  persist('drafts', key);
 }
 export const getDraft = (key) => state.drafts[key];
 
@@ -241,6 +262,7 @@ export function importProgress(text) {
   forceSave();
   recompute();
   notify();
+  for (const f of replaceSubs) f(state, 'restore');
   return state.events.length;
 }
 
@@ -251,6 +273,7 @@ export function resetProgress() {
   forceSave();
   recompute();
   notify();
+  for (const f of replaceSubs) f(state, 'start-over');
 }
 
 export function lastEvent(pred) {

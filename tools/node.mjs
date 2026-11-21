@@ -1,13 +1,19 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { createValidator, SCHEMA_NAMES } from '../app/core/lint.js';
 import { canonicalJson } from '../app/core/compile.js';
+import { adhyHome } from '../bridge/paths.mjs';
 
 export const CODE_ROOT = fileURLToPath(new URL('../', import.meta.url));
-export const ROOT = process.env.ADHY_ROOT || CODE_ROOT;
+// The content folder (courses/, atlas/, framework/, sheets/, desk/): ADHY_ROOT (what the bridge passes), else
+// `--root <dir>` or `--library` (the installed app's library, <ADHY_HOME or ~/Adhyayan>/library) on the command line,
+// else ADHY_CONTENT, else the code folder (bridge/paths.mjs).
+const argAfter = (k) => { const i = process.argv.indexOf(k); return i > 1 ? process.argv[i + 1] : null; };
+const override = process.env.ADHY_ROOT || argAfter('--root') || (process.argv.includes('--library') ? join(adhyHome(), 'library') : null) || process.env.ADHY_CONTENT;
+export const ROOT = override ? resolve(override) : CODE_ROOT;
 export const at = (...p) => join(ROOT, ...p);
 export const code = (...p) => join(CODE_ROOT, ...p);
 export const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));

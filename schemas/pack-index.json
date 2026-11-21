@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/pack-index.json",
+  "title": "Course library index · the JSON a Library source URL points at (Settings → Library source), e.g. a raw GitHub file. Built by `node tools/adhy.mjs pack index <dir>`. Each pack's url is https (or relative to the index); its sha256 is checked after download, and again inside the file.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "adhy.pack-index/1"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "updated": {
+      "$ref": "defs.json#/$defs/Date"
+    },
+    "packs": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "size": {
+            "description": "Bytes of the .adhy file.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "sha256": {
+            "$ref": "defs.json#/$defs/Sha256"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "lessons": {
+            "description": "Lessons written so far, and the total the course plans.",
+            "type": "object",
+            "properties": {
+              "written": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "written",
+              "total"
+            ],
+            "additionalProperties": false
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "maxItems": 12
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "version",
+          "size",
+          "url",
+          "sha256"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "packs"
+  ],
+  "additionalProperties": false
+}

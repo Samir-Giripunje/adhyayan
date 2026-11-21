@@ -149,6 +149,7 @@ export function tutorStatus({ bridge, health, settings, t = 0 }) {
   const named = `Tutor: ${P.label}${label ? ` · ${label}` : ''}`;
   if (!bridge || !health) return { ...base, switchTo: null, state: 'offline', chip: `${named} · not running`, reason: 'The tutor isn’t running, so you get example answers from the lesson’s own notes. Start the Adhyayan app on your computer for live answers from your own subscription.' };
   const h = health.providers?.[provider];
+  if (h && h.installed === false) return { ...base, state: 'not-connected', chip: `${P.label} not installed`, reason: `${P.product} isn’t installed on this computer (or Adhyayan can’t find it), so you get example answers from the lesson’s notes. Settings → AI tutor says how to install it.` };
   if (!h?.connected) return { ...base, state: 'not-connected', chip: `${P.label} not connected — ${P.hint}`, reason: `${P.label} isn’t connected${h?.reason && h.reason !== 'not logged in' ? ` (${h.reason})` : ''}, so you get example answers from the lesson’s notes. ${P.connect}` };
   const until = quotaUntil(health, provider, t);
   if (until) return { ...base, state: 'quota', resetsAt: until, chip: `${named} · limit reached`, reason: `You’ve reached your ${P.label} usage limit, so you get example answers from the lesson’s notes until it resets.` };

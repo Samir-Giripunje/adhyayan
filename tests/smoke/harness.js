@@ -1,6 +1,6 @@
-import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, renameSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, extname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
@@ -8,6 +8,7 @@ import { before, after } from 'node:test';
 import { chromium } from 'playwright';
 import { staticServer } from '../../bridge/start.mjs';
 import { listen } from '../../bridge/server.mjs';
+import { readManifest, localFor } from '../../tools/vendor.mjs';
 
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 // How long a page waits for something to show. Six files share the CPU (`--test-concurrency=6`), and a long flow can
@@ -40,12 +41,22 @@ export function useApp() {
   return app;
 }
 
-// The page's libraries (Preact, marked, KaTeX, CodeMirror…) come from public CDNs. A fresh context has an empty cache, so
-// every page would fetch them again; instead each file is fetched once into a cache outside the repo and served from
-// there, which also keeps the smoke tests from depending on the network after the first run.
+// The page's libraries come from app/vendor (npm run vendor), served by the app's own server. A file that is not
+// vendored makes the page fall back to its CDN URL; those requests are answered from the local copy when it exists
+// (tools/vendor-manifest.json maps the URL), else from a cache outside the repo, fetched once, so the smoke tests do
+// not depend on the network after the first run.
 const CDN_CACHE = join(tmpdir(), 'adhy-smoke-cdn');
+const MANIFEST = readManifest();
+const VENDOR_TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.zip': 'application/zip', '.json': 'application/json' };
+function vendored(url) {
+  const f = MANIFEST.files.find((x) => x.url === url);
+  const file = f && localFor(url, { manifest: MANIFEST });
+  try { return file && statSync(file).size === f.bytes ? file : null; } catch { return null; }
+}
 async function fromCdnCache(route) {
   const url = route.request().url();
+  const local = vendored(url);
+  if (local) return route.fulfill({ status: 200, headers: { 'content-type': VENDOR_TYPES[extname(local)] || 'application/octet-stream', 'access-control-allow-origin': '*' }, body: readFileSync(local) });
   const base = join(CDN_CACHE, createHash('sha256').update(url).digest('hex').slice(0, 32));
   try {
     const meta = JSON.parse(readFileSync(`${base}.json`, 'utf8'));

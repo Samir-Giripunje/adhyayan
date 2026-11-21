@@ -1,6 +1,6 @@
 import { html, useEffect, useLayoutEffect, useRef, useMemo, Md, Icon } from '../lib.js';
 import { emitMany, useStore, setSetting, setNote, getState, setReadOnly } from '../store.js';
-import { reanchor, placeBridges } from '../core/migrate.js';
+import { reanchor, reanchorBlock, placeBridges } from '../core/migrate.js';
 import { lessonLayout, finishEvents } from '../core/lesson.js';
 import { lessonNumber, routeTopics } from '../core/next.js';
 import { Block, BridgeBlock } from './lesson.js';
@@ -12,9 +12,10 @@ import { AskedBefore } from './section.js';
 import { StepBar } from './stepbar.js';
 import { Button, Card, Chip, Tag, EmptyState, Loading, Skeleton, SkeletonText } from './kit.js';
 
-export function bridgesFor(derived, topic, migration) {
+export function bridgesFor(derived, topic, migration, moved = null) {
   const blocks = new Set((topic.parts || []).flatMap((p) => p.beats.flatMap((b) => b.blocks.map((x) => x.id))));
-  return Object.values(derived.bridges).map((br) => ({ ...br, id: br.block.id, anchor: br.anchor?.block ? br.anchor : migration ? reanchor(br.block.anchor, migration) : null }))
+  const place = (a) => (a && !blocks.has(a.block) ? reanchorBlock(a, moved) : a);
+  return Object.values(derived.bridges).map((br) => ({ ...br, id: br.block.id, anchor: place(br.anchor?.block ? br.anchor : migration ? reanchor(br.block.anchor, migration) : null) }))
     .filter((br) => br.anchor && (br.anchor.topic === topic.id || blocks.has(br.anchor.block)));
 }
 
@@ -108,7 +109,7 @@ export function LessonPage({ courseId, topicId, sample = false }) {
       ${t?.kcs?.length > 0 && html`<p class="small muted">It will cover:</p><ul class="plain-list">${t.kcs.map((k) => html`<li>${k.statement}</li>`)}</ul>`}
       <div class="cta-row">${sample ? html`<${Button} variant="primary" size="lg" href=${preview}>See the course</${Button}>` : html`<${Button} variant="primary" size="lg" data-testid="not-ready-back" href=${`#/c/${courseId}`}>Back to your course</${Button}>`}</div></div>`;
   }
-  const bridges = sample ? [] : bridgesFor(derived, topic, c.migration);
+  const bridges = sample ? [] : bridgesFor(derived, topic, c.migration, c.reanchor);
   const known = new Set(L.beats.flatMap((b) => b.blocks.map((x) => x.id)));
   const orphans = bridges.filter((b) => !known.has(b.anchor.block));
   const n = sample ? 0 : practiceCount(courseId, topicId);

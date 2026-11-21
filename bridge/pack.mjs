@@ -1,0 +1,294 @@
+// Course files (.adhy): one course, packed to share. The format, how one is made from a content folder, and how an
+// untrusted one is read and checked. Installing it is bridge/install.mjs; the bridge endpoints are bridge/packs.mjs.
+//
+// A .adhy file is a zip (bridge/zip.mjs) holding:
+//   pack.json                      the manifest (schemas/pack.json, adhy.pack/1): format, course id, title, version,
+//                                  created, generator, the app version it needs, the course's topic ids, its entries
+//                                  for courses/index.json, every file with its size and SHA-256, the total size and a
+//                                  SHA-256 of the file list
+//   courses/<id>/…                 the course folder
+//   atlas/topics/<topic>/…         every topic the course places
+// Nothing from me/ (no progress, notes or doubts) and nothing private: no change requests (changes/, which can hold
+// the learner's uploaded files), no uploads, no build records other than the one the app reads (runs/architect-1.json,
+// and the findings file courses/index.json points at), and no question-bank set whose source is the learner's own
+// file (`kind: own-file`); sets from public sources stay, with their links and attribution. Only the file kinds
+// listed below are packed (all JSON), and an importer accepts nothing else.
+//
+// Deterministic: files in path order after pack.json, fixed zip timestamps, `created` taken from the course's own
+// files (the newest date they record), never from the clock. The same course gives the same bytes.
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, lstatSync } from 'node:fs';
+import { join } from 'node:path';
+import { writeZip, readZip, ZipError, DEFAULT_LIMITS } from './zip.mjs';
+
+export const PACK_FORMAT = 'adhy.pack/1';
+export const INDEX_FORMAT = 'adhy.pack-index/1';
+export const PACK_EXT = '.adhy';
+export const PACK_MIME = 'application/x-adhyayan-course';
+// A course file is at most 128 MB, unpacks to at most 256 MB in at most 5000 files of at most 32 MB each.
+export const PACK_LIMITS = { ...DEFAULT_LIMITS, maxPack: 128 * 1024 * 1024 };
+export const ID = /^[a-z0-9][a-z0-9-]*$/;
+const NUM = '[0-9]+';
+const SEG = '[a-z0-9][a-z0-9-]*';
+
+export class PackError extends Error {
+  constructor(code, message, details = []) { super(message); this.code = code; this.details = details; }
+}
+
+export const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
+const CODE = new URL('../', import.meta.url);
+export function appVersion() {
+  try { return JSON.parse(readFileSync(new URL('package.json', CODE), 'utf8')).version || '0.0.0'; } catch { return '0.0.0'; }
+}
+export function newerThan(a, b) {
+  const pa = String(a).split('.').map(Number), pb = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0); }
+  return false;
+}
+
+// What a course folder may hold, with each file's schema (null: JSON, no schema of its own).
+const COURSE_RULES = [
+  ['course.json', 'course'], ['course-pass.json', 'course-pass'], ['sources.json', 'sources'], ['intent.json', 'intent'],
+  ['candidates.json', 'candidates'], ['sketch.json', 'sketch'], ['forecast.json', 'forecast'], ['forecast-grid.json', 'forecast-grid'],
+  ['practice.json', 'practice'], ['author-fixes.json', null], [`architect/${SEG}\\.json`, 'architect'], [`units/${SEG}\\.lab\\.json`, 'lab'],
+  [`units/${SEG}\\.json`, 'unit'], [`sections/${SEG}\\.json`, 'section'], [`migrations/${NUM}\\.json`, 'migration'], [`findings/${NUM}\\.json`, 'findings'],
+  [`diffs/${NUM}\\.json`, 'diff'], ['runs/architect-1\\.json', null],
+].map(([re, schema]) => [new RegExp(`^${re.replace(/(?<!\\)\.json/g, '\\.json')}$`), schema]);
+const TOPIC_RULES = [['topic.json', 'topic'], ['items.json', 'items'], ['placement.json', 'items'], [`sealed/[A-Za-z0-9][A-Za-z0-9_-]*\\.json`, 'items'], ['verify.json', null], ['held-out.json', null]]
+  .map(([re, schema]) => [new RegExp(`^${re.replace(/(?<!\\)\.json/g, '\\.json')}$`), schema]);
+
+// The schema of a file at `path` inside a pack for `course` with `topics`, null for JSON without one, undefined when
+// the path is not allowed at all.
+export function ruleFor(path, course, topics) {
+  const c = `courses/${course}/`;
+  if (path.startsWith(c)) { const r = COURSE_RULES.find(([re]) => re.test(path.slice(c.length))); return r ? r[1] : undefined; }
+  const m = /^atlas\/topics\/([a-z0-9][a-z0-9-]*)\/(.+)$/.exec(path);
+  if (m && topics.has(m[1])) { const r = TOPIC_RULES.find(([re]) => re.test(m[2])); return r ? r[1] : undefined; }
+  return undefined;
+}
+
+// Left out of a course file, and why (counted in the manifest, never named).
+const PRIVATE = [
+  [/^changes\//, 'change requests'],
+  [/^uploads\//, 'uploads'],
+  [/^runs\/(?!architect-1\.json$)/, 'build records'],
+  [/^reanchor\.json$/, 'build records'],
+];
+
+function walk(root, dir, out = []) {
+  let names;
+  try { names = readdirSync(join(root, dir), { withFileTypes: true }); } catch { return out; }
+  for (const d of names) {
+    if (d.name.startsWith('.')) continue;
+    const rel = dir ? `${dir}/${d.name}` : d.name;
+    if (d.isDirectory()) walk(root, rel, out);
+    else if (d.isFile()) out.push(rel);
+  }
+  return out;
+}
+export const filesUnder = (root, dir) => walk(root, dir).sort();
+
+export function readIndexFile(root) {
+  try { return JSON.parse(readFileSync(join(root, 'courses', 'index.json'), 'utf8')); } catch { return { courses: [] }; }
+}
+
+// A question-bank section without the sets that came from the learner's own files (and their questions); null when
+// nothing is left. Other sections come back unchanged.
+export function withoutOwnFiles(section) {
+  if (!Array.isArray(section?.sets)) return { section, removed: 0 };
+  const own = new Set(section.sets.filter((s) => s?.source?.kind === 'own-file').map((s) => s.id));
+  if (!own.size) return { section, removed: 0 };
+  const sets = section.sets.filter((s) => !own.has(s.id));
+  if (!sets.length) return { section: null, removed: own.size };
+  return { section: { ...section, sets, questions: (section.questions || []).filter((q) => !own.has(q.set)) }, removed: own.size };
+}
+
+const DATE = /^(\d{4}-\d{2}-\d{2})/;
+function newestDate(jsons) {
+  let best = null;
+  for (const j of jsons) {
+    if (!j || typeof j !== 'object' || Array.isArray(j)) continue;
+    for (const k of ['created', 'updated', 'started', 'fetched']) { const m = typeof j[k] === 'string' && DATE.exec(j[k]); if (m && (!best || m[1] > best)) best = m[1]; }
+  }
+  return best || '1980-01-01';
+}
+const json = (x) => Buffer.from(`${JSON.stringify(x, null, 2)}\n`);
+export const writtenOf = (topic) => !!topic && topic.status !== 'stub';
+const lineOf = (f) => `${f.sha256}  ${f.path}`;
+export const contentHash = (files) => sha256(files.map(lineOf).join('\n'));
+
+// Collects a course's files from a content folder. Returns { manifest, entries, problems, leftOut }: `problems` are
+// reasons not to export (a topic the course places is missing).
+export function collectCourse(root, courseId, { generator = null, created = null } = {}) {
+  if (!ID.test(courseId || '')) throw new PackError('bad_course', `“${courseId}” is not a course id`);
+  const cdir = join(root, 'courses', courseId);
+  if (!existsSync(join(cdir, 'course.json'))) throw new PackError('no_course', `there is no course “${courseId}” in ${root}`);
+  const course = JSON.parse(readFileSync(join(cdir, 'course.json'), 'utf8'));
+  const index = readIndexFile(root);
+  const topics = Object.keys(course.placements || {}).sort();
+  const topicSet = new Set(topics);
+  const problems = [];
+  const leftOut = {};
+  const out = (why) => { leftOut[why] = (leftOut[why] || 0) + 1; };
+  const files = [];
+  const parsed = [];
+  const listedFindings = index.findings?.[courseId] ?? null;
+  for (const rel of filesUnder(cdir, '')) {
+    const priv = PRIVATE.find(([re]) => re.test(rel));
+    if (priv) { out(priv[1]); continue; }
+    const path = `courses/${courseId}/${rel}`;
+    const schema = ruleFor(path, courseId, topicSet);
+    if (schema === undefined) { out('other files'); continue; }
+    if (schema === 'findings' && rel !== `findings/${listedFindings}.json`) { out('build records'); continue; }
+    let data = readFileSync(join(cdir, rel));
+    if (schema === 'section') {
+      const r = withoutOwnFiles(JSON.parse(data.toString('utf8')));
+      if (r.removed) { leftOut['question sets from your own files'] = (leftOut['question sets from your own files'] || 0) + r.removed; }
+      if (!r.section) continue;
+      if (r.removed) data = json(r.section);
+    }
+    if (rel.split('/').length <= 2 && rel !== 'runs/architect-1.json') { try { parsed.push(JSON.parse(data.toString('utf8'))); } catch { /* checked later */ } }
+    files.push({ path, data });
+  }
+  let written = 0;
+  for (const t of topics) {
+    const tdir = join(root, 'atlas', 'topics', t);
+    if (!existsSync(join(tdir, 'topic.json'))) { problems.push(`the lesson “${t}” the course places has no topic.json`); continue; }
+    try { if (writtenOf(JSON.parse(readFileSync(join(tdir, 'topic.json'), 'utf8')))) written++; } catch { problems.push(`atlas/topics/${t}/topic.json is not JSON`); }
+    for (const rel of filesUnder(tdir, '')) {
+      const path = `atlas/topics/${t}/${rel}`;
+      if (ruleFor(path, courseId, topicSet) === undefined) { out('other files'); continue; }
+      files.push({ path, data: readFileSync(join(tdir, rel)) });
+    }
+  }
+  files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  const has = (rel) => files.some((f) => f.path === `courses/${courseId}/${rel}`);
+  const sections = (index.sections?.[courseId] || []).filter((s) => has(`sections/${s}.json`));
+  const entry = {
+    sections,
+    practice: (index.practice || []).includes(courseId) && has('practice.json'),
+    forecast: (index.forecast || []).includes(courseId) && has('forecast.json'),
+    migrated: (index.migrated || []).includes(courseId) && has('migrations/1.json'),
+    findings: listedFindings && has(`findings/${listedFindings}.json`) ? listedFindings : null,
+    probe_pools: (index.probe_pools?.[courseId] || []).filter((t) => files.some((f) => f.path === `atlas/topics/${t}/placement.json`)),
+  };
+  const list = files.map((f) => ({ path: f.path, size: f.data.length, sha256: sha256(f.data) }));
+  const v = appVersion();
+  const manifest = {
+    format: PACK_FORMAT,
+    course: courseId,
+    title: course.title,
+    version: course.version,
+    created: created || newestDate(parsed),
+    generator: generator || `Adhyayan ${v} (course files only: no progress, notes or doubts)`,
+    needs: { app: '0.1.0' },
+    summary: String(course.goal?.text || '').slice(0, 2000),
+    lessons: { written, total: topics.length },
+    topics,
+    index: entry,
+    left_out: Object.fromEntries(Object.entries(leftOut).sort()),
+    files: list,
+    size: list.reduce((a, f) => a + f.size, 0),
+    content_sha256: contentHash(list),
+  };
+  return { manifest, entries: files, problems, leftOut };
+}
+
+// The .adhy bytes for a collected course.
+export function packBytes({ manifest, entries }) {
+  return writeZip([{ name: 'pack.json', data: json(manifest) }, ...entries.map((f) => ({ name: f.path, data: f.data }))]);
+}
+
+// forecast-grid.json has no schema of its own: a list of forecasts.
+function checkFile(validate, schema, data) {
+  if (schema === 'forecast-grid') {
+    if (!data || typeof data !== 'object' || !Array.isArray(data.forecasts)) return ['/ must be { forecasts: [...] }'];
+    return data.forecasts.flatMap((f, i) => validate('forecast', f).map((e) => `/forecasts/${i}${e}`));
+  }
+  if (schema === null) return data !== null && typeof data === 'object' ? [] : ['/ must be an object or a list'];
+  return validate(schema, data);
+}
+
+const fatal = new TextDecoder('utf-8', { fatal: true });
+function parseJson(path, buf) {
+  try { return JSON.parse(fatal.decode(buf)); } catch { throw new PackError('bad_json', `${path} is not valid JSON`); }
+}
+
+// Reads an untrusted .adhy file and checks everything before anything is written. Returns { manifest, files: Map
+// path → Buffer, json: Map path → parsed, sha256 } or throws PackError (code, message, details). `validate`:
+// (schemaName, data) → [problems] (tools/node.mjs validator()).
+export function readPack(buf, { validate, limits = {}, app = appVersion() } = {}) {
+  const L = { ...PACK_LIMITS, ...limits };
+  if (!Buffer.isBuffer(buf) || !buf.length) throw new PackError('empty', 'the file is empty');
+  if (buf.length > L.maxPack) throw new PackError('too_large', `the file is larger than ${Math.round(L.maxPack / 1048576)} MB`);
+  let entries;
+  try { entries = readZip(buf, L); } catch (e) { if (e instanceof ZipError) throw new PackError(e.code, `not a course file Adhyayan can open: ${e.message}`); throw e; }
+  const byName = new Map(entries.map((e) => [e.name, e.data]));
+  if (!byName.has('pack.json')) throw new PackError('no_manifest', 'not a course file: pack.json is missing');
+  const manifest = parseJson('pack.json', byName.get('pack.json'));
+  const mErr = validate('pack', manifest);
+  if (mErr.length) throw new PackError('bad_manifest', 'the course file’s pack.json is not valid', mErr.slice(0, 20));
+  if (newerThan(manifest.needs.app, app)) throw new PackError('needs_newer_app', `this course file needs Adhyayan ${manifest.needs.app} or newer (this is ${app})`);
+  const id = manifest.course;
+  const topics = new Set(manifest.topics);
+  const listed = new Map();
+  for (const f of manifest.files) {
+    if (listed.has(f.path)) throw new PackError('duplicate', `${f.path} is listed twice`);
+    listed.set(f.path, f);
+    if (ruleFor(f.path, id, topics) === undefined) throw new PackError('not_allowed', `${f.path} is not a file a course may contain`);
+  }
+  for (const name of byName.keys()) if (name !== 'pack.json' && !listed.has(name)) throw new PackError('unlisted_file', `${name} is in the file but not in its list`);
+  const files = new Map();
+  for (const f of manifest.files) {
+    const data = byName.get(f.path);
+    if (!data) throw new PackError('missing_file', `${f.path} is listed but missing`);
+    if (data.length !== f.size || sha256(data) !== f.sha256) throw new PackError('bad_checksum', `${f.path} does not match its checksum: the file is damaged or was changed`);
+    files.set(f.path, data);
+  }
+  if (manifest.size !== manifest.files.reduce((a, f) => a + f.size, 0)) throw new PackError('bad_checksum', 'the total size does not match the file list');
+  if (contentHash(manifest.files) !== manifest.content_sha256) throw new PackError('bad_checksum', 'the file list does not match its checksum');
+  // Every file parses; every file with a schema passes it.
+  const parsed = new Map();
+  const problems = [];
+  for (const [path, data] of files) {
+    const j = parseJson(path, data);
+    parsed.set(path, j);
+    for (const e of checkFile(validate, ruleFor(path, id, topics), j)) problems.push(`${path} ${e}`);
+  }
+  if (problems.length) throw new PackError('schema', `${problems.length} problem(s) in the course’s files`, problems.slice(0, 30));
+  const course = parsed.get(`courses/${id}/course.json`);
+  if (!course) throw new PackError('no_course', 'the course file has no course.json');
+  if (course.id !== id) throw new PackError('mismatch', `course.json is for “${course.id}”, the list says “${id}”`);
+  if (course.version !== manifest.version) throw new PackError('mismatch', `course.json is version ${course.version}, the list says ${manifest.version}`);
+  const placed = Object.keys(course.placements || {}).sort();
+  if (placed.join('\n') !== [...topics].sort().join('\n')) throw new PackError('mismatch', 'the topics listed are not the ones the course places');
+  for (const t of topics) {
+    const topic = parsed.get(`atlas/topics/${t}/topic.json`);
+    if (!topic) throw new PackError('missing_topic', `the lesson “${t}” the course places is missing`);
+    if (topic.id !== t) throw new PackError('mismatch', `atlas/topics/${t}/topic.json is for “${topic.id}”`);
+  }
+  for (const [path, j] of parsed) {
+    if (!path.startsWith(`courses/${id}/sections/`)) continue;
+    if (j.course && j.course !== id) throw new PackError('mismatch', `${path} belongs to “${j.course}”`);
+    if (withoutOwnFiles(j).removed) throw new PackError('private_file', `${path} holds questions from someone’s own file; those are never shared`);
+  }
+  const ix = manifest.index;
+  for (const s of ix.sections) if (!files.has(`courses/${id}/sections/${s}.json`)) throw new PackError('mismatch', `the section “${s}” is listed but missing`);
+  if (ix.practice && !files.has(`courses/${id}/practice.json`)) throw new PackError('mismatch', 'practice.json is listed but missing');
+  if (ix.forecast && !files.has(`courses/${id}/forecast.json`)) throw new PackError('mismatch', 'forecast.json is listed but missing');
+  if (ix.migrated && !files.has(`courses/${id}/migrations/1.json`)) throw new PackError('mismatch', 'migrations/1.json is listed but missing');
+  if (ix.findings != null && !files.has(`courses/${id}/findings/${ix.findings}.json`)) throw new PackError('mismatch', `findings/${ix.findings}.json is listed but missing`);
+  for (const t of ix.probe_pools) if (!files.has(`atlas/topics/${t}/placement.json`)) throw new PackError('mismatch', `the placement questions for “${t}” are listed but missing`);
+  return { manifest, files, json: parsed, sha256: sha256(buf) };
+}
+
+// The file name a course file is saved under.
+export const packName = (manifest) => `${manifest.course}-v${manifest.version}${PACK_EXT}`;
+
+// Reads the manifest only (for `pack index`), after the same checks.
+export function packSummary(buf, opts) {
+  const { manifest, sha256: sha } = readPack(buf, opts);
+  return { id: manifest.course, title: manifest.title, version: manifest.version, size: buf.length, sha256: sha, summary: manifest.summary || '', lessons: manifest.lessons };
+}
+
+export const isSymlink = (p) => { try { return lstatSync(p).isSymbolicLink(); } catch { return false; } };

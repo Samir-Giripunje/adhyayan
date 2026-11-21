@@ -244,6 +244,8 @@
   .toast.xp b, .toast.ok b { color: var(--st-done); }
   .toast.warn b { color: var(--warning); }
   .toast .count-up { font-variant-numeric: tabular-nums; }
+  .toast.disk-note { pointer-events: auto; max-width: min(460px, calc(100vw - 2 * var(--sp-5))); }
+  .toast.disk-note > span { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 
   /* ── Tooltip (and the glossary popover) ─────────────────────────────────────────────────────────── */
   .tip-host { position: relative; display: inline-flex; }

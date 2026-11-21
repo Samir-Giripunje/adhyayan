@@ -61,8 +61,12 @@ test('one entry stylesheet, layered, and nothing else: index.html loads app/css/
   assert.doesNotMatch(html, /fontsource|fonts\.googleapis/, 'fonts are self-hosted');
   const index = read('index.css');
   assert.match(index, /@layer vendor, reset, tokens, base, components, screens, utilities;/);
-  const imported = [...index.matchAll(/@import url\('([^']+)'\)/g)].map((m) => m[1]).filter((u) => !u.startsWith('http'));
-  assert.deepEqual(new Set(imported), new Set(FILES.filter((f) => f !== 'index.css')), 'every file in app/css is imported once');
+  const imported = [...index.matchAll(/@import url\('([^']+)'\)/g)].map((m) => m[1]);
+  assert.deepEqual(imported.filter((u) => /^(https?:)?\/\//.test(u)), [], 'no stylesheet from a CDN: KaTeX and CodeMirror come from app/vendor');
+  const vendor = imported.filter((u) => u.startsWith('../vendor/'));
+  assert.equal(vendor.length, 2, 'KaTeX and CodeMirror');
+  for (const u of vendor) assert.match(index, new RegExp(`@import url\\('${u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'\\) layer\\(vendor\\);`), `${u} sits in the vendor layer`);
+  assert.deepEqual(new Set(imported.filter((u) => !u.startsWith('../vendor/'))), new Set(FILES.filter((f) => f !== 'index.css')), 'every file in app/css is imported once');
   for (const old of ['styles.css', 'v2.css', 'lamplight.css', 'lamplight2.css']) assert.ok(!existsSync(new URL(`../../app/${old}`, import.meta.url)), `app/${old} is gone`);
   for (const f of FILES.filter((x) => !['index.css', 'fonts.css'].includes(x))) assert.match(read(f), /@layer (reset|tokens|base|components|screens|utilities)\b/, `${f} declares its layer`);
 });

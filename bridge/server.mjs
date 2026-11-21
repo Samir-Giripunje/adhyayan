@@ -7,12 +7,17 @@ import { PROVIDERS, isolationViolation, assembleBridge, bridgeProblems, patchSch
 import { TUTOR_SYSTEM, PATCH_SYSTEM, JUDGE_SYSTEM, doubtPrompt, followupPrompt, patchPrompt, judgePrompt } from './prompt.mjs';
 import { judgeSchema, checkVerdicts } from '../app/core/tryit.js';
 import { TutorError } from './env.mjs';
+import { MeError } from './me.mjs';
+import { PackError, PACK_LIMITS, PACK_MIME } from './pack.mjs';
 
 export const DEFAULT_PORT = 8765;
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const TUTOR_HOME = fileURLToPath(new URL('../desk/tutor/', import.meta.url));
 const MAX_BODY = 256 * 1024;
 const MAX_CHANGE_BODY = 64 * 1024 * 1024;
+const MAX_ME_BODY = 32 * 1024 * 1024;
+// What each Library refusal answers with (bridge/pack.mjs PackError codes); anything else in a course file is 422.
+const PACK_STATUS = { expired: 404, not_installed: 404, no_course: 404, not_built_in: 404, older: 409, topic_conflict: 409, working_copy: 409, too_large: 413, network: 502, not_https: 400, bad_url: 400, bad_course: 400, bad_index: 502, export_failed: 500 };
 const THREAD = /^(claude|codex):([A-Za-z0-9-]{8,100})$/;
 const MAX_ACTIVE = 3;
 
@@ -27,13 +32,14 @@ export function newToken() {
   return randomBytes(24).toString('base64url');
 }
 
-export async function defaultProviders() {
-  mkdirSync(TUTOR_HOME, { recursive: true });
+// `cwd`: an empty folder the tutor runs in (desk/tutor in the content folder, bridge/paths.mjs).
+export async function defaultProviders({ cwd = TUTOR_HOME } = {}) {
+  mkdirSync(cwd, { recursive: true });
   const [{ claudeProvider }, { codexProvider }] = await Promise.all([import('./claude.mjs'), import('./codex.mjs')]);
-  return { claude: claudeProvider({ cwd: TUTOR_HOME }), codex: codexProvider({ cwd: TUTOR_HOME }) };
+  return { claude: claudeProvider({ cwd }), codex: codexProvider({ cwd }) };
 }
 
-export function createBridge({ providers, token, origins, version = '1', healthTtl = 60e3, now = Date.now, log = () => {}, builds = null, changes = null, lessons = null }) {
+export function createBridge({ providers, token, origins, version = '1', healthTtl = 60e3, now = Date.now, log = () => {}, builds = null, changes = null, lessons = null, me = null, packs = null }) {
   const allowed = new Set(origins);
   const secret = Buffer.from(token);
   const validate = bridgeValidator();
@@ -85,6 +91,50 @@ export function createBridge({ providers, token, origins, version = '1', healthT
     });
   }
 
+  // A request body as bytes (a course file), at most `max`.
+  function readRaw(req, max) {
+    return new Promise((resolve, reject) => {
+      let size = 0;
+      const chunks = [];
+      req.on('data', (c) => { size += c.length; if (size > max) { reject(new PackError('too_large', `the file is larger than ${Math.round(max / 1048576)} MB`)); req.destroy(); } else chunks.push(c); });
+      req.on('end', () => resolve(Buffer.concat(chunks)));
+      req.on('error', reject);
+    });
+  }
+
+  // The Library (bridge/packs.mjs): installed courses, export, import with a preview first, remove, the remote list.
+  // Every path on disk is fixed by the service; requests carry course ids, staged-import ids and web addresses only.
+  async function library(req, res, url, cors) {
+    const p = url.pathname;
+    try {
+      if (req.method === 'GET') {
+        if (p === '/library') return json(res, 200, packs.list(), cors);
+        if (p === '/library/staged') return json(res, 200, packs.preview(url.searchParams.get('id')), cors);
+        if (p === '/library/export') {
+          const r = await packs.export(url.searchParams.get('course'));
+          res.writeHead(200, { ...cors, 'content-type': PACK_MIME, 'content-length': r.buf.length, 'content-disposition': `attachment; filename="${r.name.replace(/[^A-Za-z0-9._-]/g, '')}"`, 'access-control-expose-headers': 'content-disposition', 'cache-control': 'no-store' });
+          return res.end(r.buf);
+        }
+        return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
+      }
+      if (req.method !== 'POST') return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
+      if (p === '/library/import') return json(res, 200, await packs.stageBytes(await readRaw(req, PACK_LIMITS.maxPack), 'file'), cors);
+      const b = await readBody(req);
+      const str = (x) => (typeof x === 'string' ? x : '');
+      if (p === '/library/fetch') return json(res, 200, await packs.stageUrl(str(b.url), str(b.sha256)), cors);
+      if (p === '/library/builtin') return json(res, 200, await packs.stageBuiltIn(str(b.course)), cors);
+      if (p === '/library/apply') return json(res, 200, packs.apply(str(b.id), { force: b.force === true }), cors);
+      if (p === '/library/cancel') return json(res, 200, packs.cancel(str(b.id)), cors);
+      if (p === '/library/remove') return json(res, 200, packs.remove(str(b.course)), cors);
+      if (p === '/library/remote') return json(res, 200, await packs.remote(str(b.url)), cors);
+      return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
+    } catch (e) {
+      if (!(e instanceof PackError)) throw e;
+      if (!res.headersSent) return json(res, PACK_STATUS[e.code] || 422, { code: e.code, error: e.message, details: e.details || [] }, cors);
+      return res.end();
+    }
+  }
+
   async function gate(body, providerId, cors) {
     const why = isolationViolation(body) || isolationViolation(body.packet);
     if (why) return [403, { code: 'exam_isolation', error: `Refused: ${why}. Nothing reaches the tutor while a test is open.` }];
@@ -130,6 +180,29 @@ export function createBridge({ providers, token, origins, version = '1', healthT
   async function route(req, res, cors) {
     const url = new URL(req.url, 'http://bridge');
     if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, await health(url.searchParams.has('refresh')), cors);
+    if (url.pathname === '/me' || url.pathname.startsWith('/me/')) {
+      // The learner's own files (bridge/me.mjs). Every path is fixed here: nothing in a request names a file.
+      // Without a store a GET answers null (like /lessons), so the page simply keeps progress in the browser.
+      if (!me) return req.method === 'GET' ? json(res, 200, null, cors) : json(res, 404, { code: 'not_found', error: 'saving progress on this computer is not available here' }, cors);
+      const send = (r) => json(res, r.status, r.body, cors);
+      try {
+        if (req.method === 'GET' && url.pathname === '/me') return json(res, 200, me.info(), cors);
+        if (req.method === 'GET' && url.pathname === '/me/progress') return json(res, 200, me.snapshot(), cors);
+        if (req.method !== 'POST') return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
+        if (url.pathname === '/me/progress') return send(me.write(await readBody(req, MAX_ME_BODY)));
+        if (url.pathname === '/me/progress/migrate') return send(me.migrate(await readBody(req, MAX_ME_BODY)));
+        if (url.pathname === '/me/progress/replace') return send(me.replace(await readBody(req, MAX_ME_BODY)));
+        if (url.pathname === '/me/open') return send(me.open(await readBody(req)));
+      } catch (e) {
+        if (e instanceof MeError) return json(res, e.status, { code: e.code, error: e.message }, cors);
+        throw e;
+      }
+      return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
+    }
+    if (url.pathname === '/library' || url.pathname.startsWith('/library/')) {
+      if (!packs) return req.method === 'GET' && url.pathname === '/library' ? json(res, 200, null, cors) : json(res, 404, { code: 'not_found', error: 'the course library is not available here' }, cors);
+      return library(req, res, url, cors);
+    }
     if (url.pathname === '/build' || url.pathname === '/build/cancel') {
       if (!builds) return json(res, 404, { code: 'not_found', error: 'course building is not available here' }, cors);
       if (req.method === 'GET' && url.pathname === '/build') return json(res, 200, builds.status(), cors);
@@ -263,7 +336,7 @@ export function listen(server, port, host = '127.0.0.1') {
   return new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, host, () => { server.off('error', reject); resolve(server.address().port); }); });
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
+if (!process.versions.electron && process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
   const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
   const origin = arg('--origin');
   if (!origin) { console.error('usage: node bridge/server.mjs --origin http://127.0.0.1:<app port> [--port 8765]   (npm start runs both for you)'); process.exit(2); }
@@ -275,7 +348,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.a
   const changes = createChanges({ root: ROOT, log: console.log });
   const lessons = createLessons({ root: ROOT, log: console.log, others: othersOf(builds, changes) });
   lessons.resume();
-  const server = createBridge({ providers: await defaultProviders(), token, origins: [origin, origin.replace('127.0.0.1', 'localhost')], log: console.log, builds, changes, lessons });
+  const { createMe } = await import('./me.mjs');
+  const { adhyHome } = await import('./paths.mjs');
+  const me = createMe({ home: adhyHome(), log: console.log });
+  const server = createBridge({ providers: await defaultProviders(), token, origins: [origin, origin.replace('127.0.0.1', 'localhost')], log: console.log, builds, changes, lessons, me });
   const port = await listen(server, +arg('--port', process.env.ADHY_BRIDGE_PORT || DEFAULT_PORT));
   console.log(`tutor bridge on http://127.0.0.1:${port} for ${origin}\ntoken: ${token}`);
 }

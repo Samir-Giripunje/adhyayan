@@ -236,6 +236,13 @@ export function reanchor(old, migration) {
   return { ...hit.new };
 }
 
+// After a course update (bridge/install.mjs), a lesson patch anchored to a block the new lesson no longer has moves to
+// the nearest block that survives: reanchor.json { blocks: { <topic>: { <old block>: <new block> } } }.
+export function reanchorBlock(anchor, reanchor) {
+  const to = anchor?.block && reanchor?.blocks?.[anchor.topic]?.[anchor.block];
+  return to ? { ...anchor, block: to, moved_from: anchor.block } : anchor;
+}
+
 export function placeBridges(blocks, bridges) {
   const live = bridges.filter((b) => b.status !== 'reverted');
   const out = [];

@@ -16,7 +16,8 @@ test('app/core modules never touch browser globals', async () => {
 });
 
 test('app/ hard-codes no topic: the literal "embeddings" never appears', () => {
-  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(new URL(`${e.name}/`, dir)) : [new URL(e.name, dir)]));
+  // app/vendor holds third-party libraries (tools/vendor.mjs), not our code.
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === 'vendor' ? [] : walk(new URL(`${e.name}/`, dir))) : [new URL(e.name, dir)]));
   const hits = walk(new URL('../../app/', import.meta.url)).filter((u) => /embeddings/i.test(readFileSync(u, 'utf8')));
   assert.deepEqual(hits.map(String), []);
 });

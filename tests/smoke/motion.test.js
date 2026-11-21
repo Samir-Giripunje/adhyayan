@@ -168,7 +168,7 @@ test('Menu: Course tools opens from the keyboard, arrows move, Escape closes and
     await page.keyboard.press('ArrowDown');
     assert.match(await page.evaluate(() => document.activeElement?.textContent), /^Problem list/);
     await page.keyboard.press('End');
-    assert.match(await page.evaluate(() => document.activeElement?.textContent), /^Change this course/);
+    assert.match(await page.evaluate(() => document.activeElement?.textContent), /^Export this course/);
     await page.keyboard.press('ArrowDown');
     assert.match(await page.evaluate(() => document.activeElement?.textContent), /^Practice anything/, 'wraps around');
     await page.keyboard.press('Escape');

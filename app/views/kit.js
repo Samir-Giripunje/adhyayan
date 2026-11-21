@@ -184,8 +184,8 @@ export function Meter({ results = [], label, legend, class: klass }) {
 }
 
 // ── Toast ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-export function Toast({ tone, title, children, ...rest }) {
-  return html`<div class=${cx('toast', tone)} ...${rest}>${title && html`<b>${title}</b>`}<span>${children}</span></div>`;
+export function Toast({ tone, title, children, class: klass, ...rest }) {
+  return html`<div class=${cx('toast', tone, klass)} ...${rest}>${title && html`<b>${title}</b>`}<span>${children}</span></div>`;
 }
 
 // ── Tooltip ───────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/pack.json",
+  "title": "Course file manifest · pack.json inside a .adhy course file · adhy.pack/1 (bridge/pack.mjs). Lists every file with its SHA-256 and size; the importer refuses any file not listed and any listed file that does not match.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "adhy.pack/1"
+    },
+    "course": {
+      "$ref": "defs.json#/$defs/Id"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "version": {
+      "description": "The course's own version (course.json `version`). A newer version updates an installed course; the same version does nothing; an older one is refused unless forced.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "created": {
+      "description": "The newest date recorded in the course's own files, so the same course always makes the same bytes.",
+      "$ref": "defs.json#/$defs/Date"
+    },
+    "generator": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "needs": {
+      "type": "object",
+      "properties": {
+        "app": {
+          "description": "The oldest app version that can read this file.",
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        }
+      },
+      "required": [
+        "app"
+      ],
+      "additionalProperties": false
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "lessons": {
+      "type": "object",
+      "properties": {
+        "written": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "written",
+        "total"
+      ],
+      "additionalProperties": false
+    },
+    "topics": {
+      "description": "Every topic the course places (atlas/topics/<id>/ is included for each).",
+      "type": "array",
+      "items": {
+        "$ref": "defs.json#/$defs/Id"
+      },
+      "uniqueItems": true,
+      "maxItems": 2000
+    },
+    "index": {
+      "description": "The course's entries in courses/index.json, registered on import.",
+      "type": "object",
+      "properties": {
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "uniqueItems": true
+        },
+        "practice": {
+          "type": "boolean"
+        },
+        "forecast": {
+          "type": "boolean"
+        },
+        "migrated": {
+          "type": "boolean"
+        },
+        "findings": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "probe_pools": {
+          "type": "array",
+          "items": {
+            "$ref": "defs.json#/$defs/Id"
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "sections",
+        "practice",
+        "forecast",
+        "migrated",
+        "findings",
+        "probe_pools"
+      ],
+      "additionalProperties": false
+    },
+    "left_out": {
+      "description": "How many private or build-only files export left out, by reason (never their names).",
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^(courses|atlas/topics)/[a-z0-9][a-z0-9-]*/[A-Za-z0-9._/-]+\\.json$",
+            "maxLength": 255
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "$ref": "defs.json#/$defs/Sha256"
+          }
+        },
+        "required": [
+          "path",
+          "size",
+          "sha256"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 5000
+    },
+    "size": {
+      "description": "Total bytes of the listed files.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "content_sha256": {
+      "description": "SHA-256 of the file list (one \"<sha256>  <path>\" line per file, in order).",
+      "$ref": "defs.json#/$defs/Sha256"
+    }
+  },
+  "required": [
+    "format",
+    "course",
+    "title",
+    "version",
+    "created",
+    "generator",
+    "needs",
+    "lessons",
+    "topics",
+    "index",
+    "files",
+    "size",
+    "content_sha256"
+  ],
+  "additionalProperties": false
+}

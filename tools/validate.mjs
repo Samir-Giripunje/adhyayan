@@ -1,0 +1,23 @@
+// `adhy validate`'s checks for one course, as data: schemas, lints (with the ones the build kept), and the G1 stock
+// report for stocked topics. Used by `adhy validate` and by `adhy pack export` (a course is only packed when it passes).
+import { existsSync } from 'node:fs';
+import { at, readJson, loadCourseBundle, schemaChecks } from './node.mjs';
+import { lint, splitKept } from '../app/core/lint.js';
+import { stockReport, lessonReport, kindCoverage } from '../app/core/stock.js';
+import { lessonCtx } from './inputs.mjs';
+import { benchNames } from '../app/core/lesson.js';
+
+export function courseReport(courseId, phases = ['S', 'U', 'T']) {
+  const bundle = loadCourseBundle(courseId);
+  const schema = schemaChecks(bundle);
+  const results = lint(bundle, { phases });
+  const runFile = at('courses', courseId, 'runs', 'architect-1.json');
+  const { open: blockers, kept } = splitKept(results, existsSync(runFile) ? readJson(runFile).accepted : null);
+  const schemaErrors = schema.filter((s) => s.errors.length);
+  const stocked = phases.includes('T') ? Object.values(bundle.topics).filter((t) => t.status === 'stocked') : [];
+  const unitOf = (t) => bundle.units[bundle.course.placements[t.id]?.unit];
+  const g1 = stocked.map((t) => ({ topic: t.id, checks: [...stockReport(t, bundle.items[t.id] || [], bundle.sealed[t.id] || {}, bundle.profiles), ...lessonReport(t, { ...lessonCtx(t.id, courseId), bench: benchNames(unitOf(t)), caseStudy: !!unitOf(t)?.case_study })] }));
+  const g1Failures = g1.flatMap((g) => g.checks.filter((c) => !c.ok).map((c) => `${g.topic} ${c.id}: ${c.detail}`));
+  const kinds = kindCoverage(Object.fromEntries(stocked.map((t) => [t.id, [...(bundle.items[t.id] || []), ...Object.values(bundle.sealed[t.id] || {}).flat()]])));
+  return { bundle, schema, results, schemaErrors, blockers, kept, stocked, g1, g1Failures, kinds, ok: !blockers.length && !schemaErrors.length && !g1Failures.length };
+}

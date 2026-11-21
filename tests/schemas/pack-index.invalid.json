@@ -1,0 +1,12 @@
+{
+  "packs": [
+    {
+      "id": "../escape",
+      "title": "",
+      "version": 0,
+      "size": 10,
+      "url": "https://example.com/x.adhy",
+      "sha256": "not-a-hash"
+    }
+  ]
+}

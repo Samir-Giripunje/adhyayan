@@ -1,11 +1,41 @@
 import { query as sdkQuery } from '@anthropic-ai/claude-agent-sdk';
-import { subscriptionEnv, TutorError, epochMs, withTimeout } from './env.mjs';
+import { createRequire } from 'node:module';
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { subscriptionEnv, TutorError, epochMs, withTimeout, unpacked } from './env.mjs';
+import { findCli } from './cli-env.mjs';
 import { classify } from '../tools/runner.mjs';
 
 const FAIL = { authentication_failed: 'auth', oauth_org_not_allowed: 'auth', account_on_hold: 'auth', billing_error: 'quota', rate_limit: 'quota', model_not_found: 'model', invalid_request: 'failed', overloaded: 'unavailable', server_error: 'unavailable' };
 
-export function claudeProvider({ query = sdkQuery, cwd, env = subscriptionEnv(), maxTurns = 2, patchTurns = 4 } = {}) {
-  const options = (extra) => ({
+// The Claude Code binary the SDK ships in its platform package (npm install), when it is there. The desktop app leaves
+// that package out (it is over 300 MB), so there the learner's own `claude` on PATH is used instead. Inside a packaged
+// app a bundled binary would sit in app.asar.unpacked, where it can be run.
+export function bundledClaude({ platform = process.platform, arch = process.arch } = {}) {
+  const require = createRequire(import.meta.url);
+  let sdk;
+  try { sdk = createRequire(require.resolve('@anthropic-ai/claude-agent-sdk')); } catch { return null; }
+  const exe = platform === 'win32' ? 'claude.exe' : 'claude';
+  for (const pkg of platform === 'linux' ? [`linux-${arch}`, `linux-${arch}-musl`] : [`${platform}-${arch}`]) {
+    try {
+      const bin = unpacked(join(dirname(sdk.resolve(`@anthropic-ai/claude-agent-sdk-${pkg}/package.json`)), exe));
+      if (existsSync(bin)) return bin;
+    } catch { /* not installed */ }
+  }
+  return null;
+}
+
+// Where `claude` is: the SDK's bundled binary, else the first `claude` on PATH (the desktop app widens PATH with the
+// login shell's first, bridge/cli-env.mjs). Looked up on every use, so a CLI installed while the app runs is found by
+// the next "Check again".
+export const claudeBin = () => bundledClaude() || findCli('claude');
+
+export const CLAUDE_MISSING = 'Claude Code is not installed on this computer, or Adhyayan could not find it';
+
+export function claudeProvider({ query = sdkQuery, cwd, env = subscriptionEnv(), maxTurns = 2, patchTurns = 4, executable = claudeBin } = {}) {
+  const binOf = () => (typeof executable === 'function' ? executable() : executable) || null;
+  const options = (extra, bin = binOf()) => ({
+    ...(bin ? { pathToClaudeCodeExecutable: bin } : {}),
     tools: [],
     allowedTools: [],
     mcpServers: {},
@@ -18,6 +48,8 @@ export function claudeProvider({ query = sdkQuery, cwd, env = subscriptionEnv(),
   });
 
   async function detect() {
+    const bin = binOf();
+    if (!bin && query === sdkQuery) return { connected: false, installed: false, version: null, login: 'not installed', reason: CLAUDE_MISSING, models: [], defaultModel: null, defaultEffort: null, bin: null };
     let release;
     const idle = new Promise((r) => { release = r; });
     const q = query({ prompt: (async function* () { await idle; })(), options: options({ persistSession: false }) });
@@ -37,6 +69,8 @@ export function claudeProvider({ query = sdkQuery, cwd, env = subscriptionEnv(),
         models,
         defaultModel,
         defaultEffort: null,
+        installed: true,
+        bin,
       };
     } finally {
       q.close();

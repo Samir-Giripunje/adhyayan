@@ -877,6 +877,21 @@ Not done here:
 - The critic reviews (G4) for generated topics run only when the background rule reaches their unit; until then they are `drafted`, not `stocked`.
 - Course builds don't wait for Generate (Generate waits for them); the 4-job cap still holds across both.
 
+## Desktop step 1: progress on disk, libraries offline
+
+The user cannot host a website, so the plan is a local desktop app (Electron, step 2) and downloadable course packs (step 3). This step keeps the learner's data in files on disk and makes the page self-contained.
+
+| Piece | What |
+|---|---|
+| Home folder | `~/Adhyayan/` (`ADHY_HOME` overrides; under `node --test` the default is refused). `me/` holds the learner's data; `bridge/paths.mjs` resolves every path, and course content stays in the repo until step 3. |
+| Format | `me/events/<device>.jsonl` (append-only, one file per browser) plus `me/progress.json` (`adhy.me/1`: `rev`, `srev`, `epoch`, committed log lengths, settings, notes, drafts, cards), written temp → fsync → rename after the append, so it is the commit point. A lock file serialises writers. |
+| Backups | `me/backups/progress-<day>.json` before the first save of a day (14 kept, Restore-from-a-file format), `browser-copy-<time>.json` (the browser's original, byte for byte, at the first upload), `before-<restore\|start-over>-<time>.json` (5 kept). |
+| Bridge | `GET /me`, `GET /me/progress`, `POST /me/progress` (events merge by id and are never refused; fields are written against `srev`, a stale write gets 409 with the snapshot; a write from before a replace gets 409 `replaced`), `POST /me/progress/migrate`, `POST /me/progress/replace`, `POST /me/open`. Same token, Origin and Host checks; nothing in a request names a file (device ids, places and backup reasons are allow-listed). |
+| Page | `app/disk.js` reconciles before the first render (at most 2.5 s): upload once with “Your progress is now saved on this computer.”, load from the files into an empty browser, or merge by event id. Then every change goes out within 400 ms; a stale write merges this tab's changed keys over the current copy and is sent again. localStorage stays the fast copy; with no local server nothing changes. Settings → Back up my progress shows the folder with Open folder and Copy path. |
+| Libraries | `npm run vendor` (`tools/vendor.mjs`, `tools/vendor-manifest.json`): 36 pinned files with SHA-256, idempotent, `--check` offline. 925 KB committed (Preact/htm, marked, DOMPurify, KaTeX + 20 woff2 fonts, CodeMirror, Ajv); Pyodide's five core files (13.8 MB) gitignored and downloaded. A missing file falls back to the same pinned CDN URL with a console warning (`vendorOr` in index.html, the stylesheet check, `app/py-worker.js`). |
+| Launch | `npm start` opens the browser unless `--no-open` or `CI`; it prints where progress is saved and says once when `app/vendor` is incomplete. `Adhyayan.command` (double-click on macOS) runs it on port 5432. |
+| Tests | `tests/core/progress-sync.test.js` (merge by id, every migration case), `tests/core/me.test.js` (atomic write, torn append, stale writes, backups, migrate, replace, lock, auth and path traversal on every endpoint), `tests/core/vendor.test.js` (manifest, idempotent sync, hash mismatch, index.html and the worker agree with the manifest), `tests/smoke/disk.test.js` (upload, a fresh browser gets progress back from the file, two browsers at once, Settings, Start over, no server), `tests/smoke/vendor.test.js` (no `app/vendor`: CDN fallback renders, typesets and runs Python). |
+
 ## Notes for the pace phase and step 12 (written at step 11)
 
 - **The planner, admission, evidence and FSRS modules are unchanged in steps 10–11.** The generator touches only `assemble`'s inputs: practice pools are filtered by quarantine in the view layer (`servableItems`), so the sim gate's inputs are unchanged. Re-run the gate after the pace phase, as before.

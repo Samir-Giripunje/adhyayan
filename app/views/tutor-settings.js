@@ -3,6 +3,7 @@ import { useStore, setSetting } from '../store.js';
 import { useTutorBridge, refreshTutor } from '../tutor-client.js';
 import { PROVIDERS, PROVIDER_IDS, providerOf, tutorSetting, tutorStatus, modelsOf, modelLabel, effortsOf, effortFor, EFFORT_LABELS } from '../core/tutor.js';
 import { Button, RadioCards, Segmented, Select, Field } from './kit.js';
+import { InstallHelp } from './desktop.js';
 
 export const resetLabel = (t) => (t ? new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
 
@@ -31,9 +32,10 @@ export function TutorSettings() {
       const h = health?.providers?.[id];
       const off = !!health && !h?.connected;
       const P = PROVIDERS[id];
-      const sub = !health ? 'connection not checked' : off ? `${P.label} not connected — ${P.hint}` : `${h.login} · ${P.product} ${h.version || ''}`.trim();
+      const sub = !health ? 'connection not checked' : h?.installed === false ? `${P.product} not found on this computer` : off ? `${P.label} not connected — ${P.hint}` : `${h.login} · ${P.product} ${h.version || ''}`.trim();
       return { value: id, title: P.label, sub: html`<${Md} src=${sub} inline />`, disabled: off, testid: `tutor-provider-${id}` };
     })} />
+    <${InstallHelp} health=${health} />
     ${models.length > 0 && html`<div class="ts-field"><${Field} label="Model">${(p) => html`<${Select} data-testid="tutor-model" value=${model} onChange=${(e) => save('tutor_models', e.target.value)} ...${p}
         options=${[['', `Default · ${modelLabel(health, provider, null)}`], ...models.map((m) => [m.id, `${m.label}${m.description ? ` — ${m.description}` : ''}`])]} />`}</${Field}></div>`}
     ${efforts.length > 0 && html`<div class="ts-field"><span class="field-label" id="ts-effort">Effort</span>

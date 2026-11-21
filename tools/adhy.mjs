@@ -2,8 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { join, basename } from 'node:path';
 import { existsSync, readdirSync } from 'node:fs';
-import { at, readJson, writeJson, sha256, loadCourseBundle, schemaChecks, readCompileInputs, validator } from './node.mjs';
-import { lint, blocking, splitKept } from '../app/core/lint.js';
+import { at, readJson, writeJson, sha256, readCompileInputs, validator } from './node.mjs';
+import { lint, blocking } from '../app/core/lint.js';
 import { migrateStrata } from '../app/core/migrate.js';
 import { compile } from '../app/core/compile.js';
 import { diffsFromFindings, authorFixList } from '../app/core/diffs.js';
@@ -12,13 +12,12 @@ import { parsePastedList, linkOnlyViolations, mergeSheets } from '../app/core/sh
 import { architect, fetchText, outputValidator, architectVendor } from './architect.mjs';
 import { makeAgent, probe } from './agent.mjs';
 import { checkTopicDir, loadTopicDir } from './stock-check.mjs';
-import { stockReport, lessonReport, kindCoverage } from '../app/core/stock.js';
-import { lessonCtx } from './inputs.mjs';
-import { benchNames } from '../app/core/lesson.js';
 import { jobCmd, stockCmd, workerCmd, gapCmd, generateCmd, effortFlags } from './jobcli.mjs';
 import { changeCmd } from './change.mjs';
 import { sectionCmd } from './sections.mjs';
 import { tryitCmd } from './tryit.mjs';
+import { courseReport } from './validate.mjs';
+import { packCmd } from './pack.mjs';
 
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (name, dflt) => { const i = rest.indexOf(`--${name}`); return i >= 0 ? rest[i + 1] : dflt; };
@@ -27,17 +26,7 @@ const has = (name) => rest.includes(`--${name}`);
 function validate() {
   const courseId = flag('course', 'embeddings-semantic-search');
   const phases = flag('phase', 'S,U,T').split(',');
-  const bundle = loadCourseBundle(courseId);
-  const schema = schemaChecks(bundle);
-  const results = lint(bundle, { phases });
-  const runFile = at('courses', courseId, 'runs', 'architect-1.json');
-  const { open: blockers, kept } = splitKept(results, existsSync(runFile) ? readJson(runFile).accepted : null);
-  const schemaErrors = schema.filter((s) => s.errors.length);
-  const stocked = phases.includes('T') ? Object.values(bundle.topics).filter((t) => t.status === 'stocked') : [];
-  const unitOf = (t) => bundle.units[bundle.course.placements[t.id]?.unit];
-  const g1 = stocked.map((t) => ({ topic: t.id, checks: [...stockReport(t, bundle.items[t.id] || [], bundle.sealed[t.id] || {}, bundle.profiles), ...lessonReport(t, { ...lessonCtx(t.id, courseId), bench: benchNames(unitOf(t)), caseStudy: !!unitOf(t)?.case_study })] }));
-  const g1Failures = g1.flatMap((g) => g.checks.filter((c) => !c.ok).map((c) => `${g.topic} ${c.id}: ${c.detail}`));
-  const kinds = kindCoverage(Object.fromEntries(stocked.map((t) => [t.id, [...(bundle.items[t.id] || []), ...Object.values(bundle.sealed[t.id] || {}).flat()]])));
+  const { schema, results, schemaErrors, blockers, kept, stocked, g1, g1Failures, kinds } = courseReport(courseId, phases);
   if (has('json')) {
     console.log(JSON.stringify({ course: courseId, schema, lints: results, blocking: blockers.length }, null, 2));
   } else {
@@ -305,8 +294,8 @@ function sheetCmd() {
   console.log(`adhy sheet import · ${sheet.id}: ${sheet.problems.length} problems (link-only), ${shared} already in other lists: they merge by key into one record each`);
 }
 
-const COMMANDS = { generate: () => generateCmd(rest, flag, has), change: () => changeCmd(rest, flag), section: () => sectionCmd(rest, flag), tryit: () => tryitCmd(rest, flag), gap: () => gapCmd(rest, flag), job: () => jobCmd(rest, flag, has), stock: () => stockCmd(rest, flag, has), worker: () => workerCmd(rest, flag, has), sheet: sheetCmd, diffs: diffsCmd, validate, integrate, 'migrate-strata': migrateStrataCmd, compile: compileCmd, architect: architectCmd, forecast: forecastCmd };
+const COMMANDS = { pack: () => packCmd(rest, flag, has), generate: () => generateCmd(rest, flag, has), change: () => changeCmd(rest, flag), section: () => sectionCmd(rest, flag), tryit: () => tryitCmd(rest, flag), gap: () => gapCmd(rest, flag), job: () => jobCmd(rest, flag, has), stock: () => stockCmd(rest, flag, has), worker: () => workerCmd(rest, flag, has), sheet: sheetCmd, diffs: diffsCmd, validate, integrate, 'migrate-strata': migrateStrataCmd, compile: compileCmd, architect: architectCmd, forecast: forecastCmd };
 if (!COMMANDS[cmd]) {
-  console.log('usage: node tools/adhy.mjs <change propose --course id --request req.json [--vendor claude|codex] [--model m] [--effort e] | change apply|cancel --course id --id n | job next|done|run|list|show|add | generate --course id --topics a,b [--retry] | tryit fits|plan|check --course id [--fits f.json] [--profile p --why …] [--dry-run] [--section id] | stock --course id [--adopted] [--level l] [--scope u,probe,kcfix] [--dry-run] | worker [on|off|status|verify] [--course id] [--scope …] [--max-jobs n] [--port 8766] [--watch] [--requested] [--claude-model m] [--claude-effort low|medium|high|xhigh|max] [--codex-effort low|…|ultra] | validate [--course id] [--phase S,U,T] [--json] | migrate-strata [--from file] [--map file] | compile [dir] [--course id] [--units] | architect --goal "<goal>" [--id id] [--out dir] [--vendor claude|codex] [--critic auto|codex|claude|none] [--fresh] [--claude-effort …] [--codex-effort …] [--level|--target|--depth|--daily|--days a,b] | forecast --golden <case|all> | --course <id|all> [--seeds 101] [--grid 60,90,120,180] [--inline]>');
+  console.log('usage: node tools/adhy.mjs <pack export --course id [--out file] | pack import <file|url> [--sha256 hex] [--force] [--dry-run] | pack index <dir> [--base-url url] | pack list | pack remove --course id  (content folder: --root dir, --library, or ADHY_ROOT) | change propose --course id --request req.json [--vendor claude|codex] [--model m] [--effort e] | change apply|cancel --course id --id n | job next|done|run|list|show|add | generate --course id --topics a,b [--retry] | tryit fits|plan|check --course id [--fits f.json] [--profile p --why …] [--dry-run] [--section id] | stock --course id [--adopted] [--level l] [--scope u,probe,kcfix] [--dry-run] | worker [on|off|status|verify] [--course id] [--scope …] [--max-jobs n] [--port 8766] [--watch] [--requested] [--claude-model m] [--claude-effort low|medium|high|xhigh|max] [--codex-effort low|…|ultra] | validate [--course id] [--phase S,U,T] [--json] | migrate-strata [--from file] [--map file] | compile [dir] [--course id] [--units] | architect --goal "<goal>" [--id id] [--out dir] [--vendor claude|codex] [--critic auto|codex|claude|none] [--fresh] [--claude-effort …] [--codex-effort …] [--level|--target|--depth|--daily|--days a,b] | forecast --golden <case|all> | --course <id|all> [--seeds 101] [--grid 60,90,120,180] [--inline]>');
   process.exitCode = cmd ? 1 : 0;
 } else Promise.resolve(COMMANDS[cmd]()).catch((e) => { console.error(e.stack || e); process.exitCode = 1; });

@@ -219,6 +219,15 @@
   .settings-v2 .set-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3) var(--sp-6); padding: var(--sp-4) 0; border-bottom: 1px solid var(--line); }
   .settings-v2 .set-row > div:first-child { display: flex; flex-direction: column; }
   .settings-v2 .set-group { padding: var(--sp-5) 0; border-bottom: 1px solid var(--line); }
+  .saved-here { display: flex; flex-direction: column; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+  .saved-path code { display: inline-block; max-width: 100%; overflow-wrap: anywhere; font-size: var(--fs-sm); }
+  /* The desktop app: importing the browser version's copy, CLI install help, the first-run welcome (app/views/desktop.js). */
+  .import-callout, .install-help { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-1); }
+  .import-callout p, .install-help p { margin: 0; }
+  .import-browser { display: flex; flex-direction: column; gap: var(--sp-1_5); align-items: flex-start; }
+  .desktop-welcome h4 { margin: var(--sp-4) 0 var(--sp-1); font-size: var(--fs-md); }
+  .desktop-welcome .welcome-tutor { margin: 0 0 var(--sp-2); padding-left: var(--sp-5); }
+  .desktop-welcome .welcome-go { margin-top: var(--sp-4); justify-content: flex-end; }
   .you-body .sheets-page.embedded { padding: 0; }
   @media (max-width: 640px) {
     .goal-row { flex-direction: column; }
@@ -351,4 +360,46 @@
 
 @layer screens {
   .course-row { transition: border-color var(--dur-1) var(--ease-standard), background-color var(--dur-1) var(--ease-standard); }
+
+  /* The Library (app/views/library.js): installed courses, the import preview, the remote course list, the drop hint. */
+  .library-page { max-width: 1120px; }
+  .lib-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--sp-4); }
+  .lib-head .lede { margin: var(--sp-1) 0 0; }
+  .lib-section { margin-top: var(--sp-9); }
+  .lib-section > .h-sm { margin-bottom: var(--sp-3); }
+  .lib-list { display: flex; flex-direction: column; }
+  .lib-row { display: flex; align-items: flex-start; gap: var(--sp-4); padding: var(--sp-4) 0; border-bottom: 1px solid var(--line); }
+  .lib-row:first-child { border-top: 1px solid var(--line); }
+  .lr-main { flex: 1; min-width: 0; }
+  .lr-main h3 { margin: 0; font: 600 var(--fs-base)/1.35 var(--sans); }
+  .lr-meta, .lr-msg { margin: var(--sp-1) 0 0; }
+  .lr-actions { flex: none; }
+  .lib-note { margin: var(--sp-4) 0 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--bg-1); color: var(--text); }
+  .lib-note.ok { border-color: color-mix(in oklab, var(--success) 45%, var(--line)); background: color-mix(in oklab, var(--success) 8%, var(--bg-1)); }
+  .lib-note.bad, .lr-msg.bad { border-color: color-mix(in oklab, var(--danger) 45%, var(--line)); color: var(--text); }
+  .lib-note.bad { background: color-mix(in oklab, var(--danger) 7%, var(--bg-1)); }
+  .lib-details { margin-top: var(--sp-2); }
+  .lib-details code { overflow-wrap: anywhere; font-size: var(--fs-xs); }
+  .lib-preview { margin-top: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-3); }
+  .lp-top { display: flex; align-items: flex-start; gap: var(--sp-4); }
+  .lp-top p { margin: var(--sp-1) 0 0; }
+  .lp-title { margin: var(--sp-1_5) 0 0; font: 600 var(--fs-xl)/1.25 var(--display); }
+  .lp-summary, .lp-diff p { margin: 0; }
+  .lp-diff { display: flex; flex-direction: column; gap: var(--sp-2); }
+  .lib-changes summary { cursor: pointer; color: var(--text-2); }
+  .lib-changes ul { margin: var(--sp-1_5) 0 0 var(--sp-5); max-height: 220px; overflow: auto; }
+  .lp-actions { margin-top: var(--sp-1); }
+  .lib-explain { max-width: 68ch; }
+  .lib-explain p { margin: 0 0 var(--sp-3); color: var(--text-2); }
+  .remote-card .rc-tags { display: flex; flex-wrap: wrap; gap: var(--sp-1_5); }
+  .remote-card .rc-actions { margin-top: auto; padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+  .library-link { display: flex; align-items: center; justify-content: center; gap: var(--sp-1_5); margin: var(--sp-9) 0 0; }
+  .lib-source .goal-row { margin-top: var(--sp-2); }
+  .lib-source-input { flex: 1; min-width: 0; }
+  .drop-hint { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-items: center; background: var(--scrim); pointer-events: none; }
+  .dh-card { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: var(--sp-6) var(--sp-9); border: 2px dashed var(--accent); border-radius: var(--r-lg); background: var(--bg-1); color: var(--text); box-shadow: var(--e3); }
+  @media (max-width: 640px) {
+    .lib-row { flex-wrap: wrap; }
+    .lr-actions { width: 100%; }
+  }
 }

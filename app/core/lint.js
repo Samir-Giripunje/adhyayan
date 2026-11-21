@@ -5,7 +5,7 @@ import { sectionSchema } from '../kinds/index.js';
 export const SCHEMA_BASE = 'https://adhyayan.local/schemas/';
 export const SCHEMA_NAMES = ['defs', 'course', 'architect', 'unit', 'topic', 'item', 'items', 'blueprint', 'set', 'event', 'analysis', 'sheet', 'job', 'admission',
   'migration', 'intent', 'sources', 'candidates', 'course-pass', 'sketch', 'findings', 'diff', 'progress', 'visual-fallback', 'expect', 'forecast', 'profiles',
-  'archetype', 'lab', 'change', 'section', 'practice'];
+  'archetype', 'lab', 'change', 'section', 'practice', 'pack', 'pack-index'];
 
 export const LINTS = {
   L1: ['S', 'block', '`requires` is acyclic'],

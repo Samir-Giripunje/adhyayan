@@ -1,0 +1,15 @@
+{
+  "format": "adhy.pack/1",
+  "course": "Python Decorators",
+  "title": "x",
+  "version": "2",
+  "created": "today",
+  "generator": "x",
+  "needs": { "app": "latest" },
+  "lessons": { "written": 1, "total": 2 },
+  "topics": ["pd-closures"],
+  "index": { "sections": [], "practice": false, "forecast": false, "migrated": false, "findings": null, "probe_pools": [] },
+  "files": [{ "path": "../../etc/passwd", "size": 1, "sha256": "00" }],
+  "size": 1,
+  "content_sha256": "00"
+}

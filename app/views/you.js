@@ -12,7 +12,9 @@ import { WorkerToggle } from './queue.js';
 import { SheetsPage } from './sheets.js';
 import { Ring, Modal } from './ui.js';
 import { isDev } from '../dev.js';
-import { Button, Progress as ProgressBar, NavTabs, Card, Segmented, Switch, EmptyState, StateNode, Chip } from './kit.js';
+import { Button, Progress as ProgressBar, NavTabs, Card, Segmented, Switch, EmptyState, StateNode, Chip, Input } from './kit.js';
+import { useDisk, openFolder } from '../disk.js';
+import { ImportCallout } from './desktop.js';
 
 export function applyTheme(theme) {
   const root = document.documentElement;
@@ -177,13 +179,62 @@ function Settings() {
     ${startedCourses().map((id) => { const D = derived.models[id].budget.D; return html`<div class="set-row" data-testid="daily-time"><div><b>Time per day</b><span class="small muted">${derived.models[id].title}</span></div><${Segmented} label=${`Time per day for ${derived.models[id].title}`} value=${D} onChange=${(x) => setDaily(id, x)} options=${DAILY} /></div>`; })}
     ${startedCourses().map((id) => { const on = handsOnOn(s, id); return html`<div class="set-row" data-testid="handson-switch" data-course=${id}><div><b>Hands-on tasks</b><span class="small muted">${derived.models[id].title}: short tasks to write code, explain or design. Off hides them from Next and folds them on the path.</span></div><${Switch} checked=${on} onChange=${(v) => setSetting('handson', { ...(s.handson || {}), [id]: v })} label=${`Hands-on tasks for ${derived.models[id].title}`} hideLabel /></div>`; })}
     <${TutorSettings} />
+    <${LibrarySource} />
     <${Backup} />
     ${isDev() && html`<div class="set-group dev-only"><div class="kicker">Dev</div><div class="set-row"><${WorkerToggle} compact /></div>
       <div class="set-row"><div><b>Demo clock</b><span class="small muted">Jump ahead to see reviews and tests come due.</span></div><div class="btn-row"><${Chip}>${s.clock_offset_days ? `+${s.clock_offset_days} days` : 'real time'}</${Chip}><${Button} size="sm" onClick=${() => setSetting('clock_offset_days', (s.clock_offset_days || 0) + 1)}>+1 day</${Button}><${Button} size="sm" onClick=${() => setSetting('clock_offset_days', (s.clock_offset_days || 0) + 7)}>+7 days</${Button}><${Button} variant="ghost" size="sm" onClick=${() => setSetting('clock_offset_days', 0)}>Reset</${Button}></div></div></div>`}
   </div>`;
 }
 
+// Settings → Library source: the web address of a course list (schemas/pack-index.json), e.g. a raw GitHub file in a
+// repository you control. Empty by default; the Library reads it through the app on this computer (https only).
+const okSource = (v) => !v || /^https:\/\/\S+$/i.test(v) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//i.test(v);
+function LibrarySource() {
+  const { state } = useStore();
+  const saved = String(state.settings.library_source || '');
+  const [v, setV] = useState(saved);
+  const [msg, setMsg] = useState('');
+  const save = (e) => {
+    e.preventDefault();
+    const x = v.trim();
+    if (!okSource(x)) { setMsg('Use an address that starts with https://'); return; }
+    setSetting('library_source', x);
+    setMsg(x ? 'Saved. The Library lists the courses in it.' : 'Cleared.');
+  };
+  return html`<form class="set-group lib-source" data-testid="library-source" onSubmit=${save}><div class="kicker">Library source</div>
+    <p class="small muted">The address of a course list to get courses from, for example a file in a GitHub repository you control. Leave it empty to use only course files you import. <a href="#/library">Open the Library</a></p>
+    <div class="goal-row"><${Input} class="lib-source-input" type="url" inputmode="url" aria-label="Library source address" placeholder="https://raw.githubusercontent.com/you/courses/main/index.json" value=${v} data-testid="library-source-input" onInput=${(e) => { setV(e.target.value); setMsg(''); }} />
+      <${Button} type="submit" data-testid="library-source-save" disabled=${v.trim() === saved}>Save</${Button}></div>
+    ${msg && html`<p class="small" role="status" data-testid="library-source-msg">${msg}</p>`}
+  </form>`;
+}
+
+// Where the progress files are, when the local app saves them (app/disk.js); else the browser-only line.
+function SavedHere() {
+  const disk = useDisk();
+  const [copied, setCopied] = useState('');
+  const [opened, setOpened] = useState('');
+  if (!disk.on) return html`<p class="small muted" data-testid="saved-in-browser">Your progress lives in this browser. Save a copy to move it or keep it safe.</p>`;
+  const path = disk.info?.me;
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(path); setCopied('Copied.'); } catch { setCopied('Select the folder name above and copy it.'); }
+  };
+  const open = async () => setOpened((await openFolder('me')) ? '' : 'The folder could not be opened from here. Copy its name instead.');
+  const state = { saving: 'Saving…', offline: 'Not saved yet: the app on this computer is not answering. Your progress is safe in this browser meanwhile.', error: 'The last change could not be saved to this computer. It is safe in this browser and will be tried again.' }[disk.status];
+  return html`<div class="saved-here" data-testid="saved-on-disk">
+    <p class="small">Your progress is saved on this computer, and kept in this browser too. A copy from each of the last ${disk.info?.keep || 14} days is kept in the backups folder.</p>
+    ${path && html`<div class="saved-path"><code data-testid="progress-folder">${path}</code></div>`}
+    <div class="btn-row">
+      <${Button} size="sm" onClick=${open} disabled=${!path} data-testid="open-folder"><${Icon} name="folder" size=${14} /> Open folder</${Button}>
+      <${Button} size="sm" variant="ghost" onClick=${copy} disabled=${!path} data-testid="copy-path"><${Icon} name="copy" size=${14} /> Copy path</${Button}>
+      ${(copied || opened) && html`<span class="small muted" role="status">${opened || copied}</span>`}
+    </div>
+    ${state && html`<p class="small muted" role="status" data-testid="disk-status">${state}</p>`}
+  </div>`;
+}
+
 function Backup() {
+  const disk = useDisk();
   const fileRef = useRef();
   const [msg, setMsg] = useState('');
   const [confirm, setConfirm] = useState(false);
@@ -193,13 +244,14 @@ function Backup() {
     try { importProgress(await f.text()); setMsg('Progress restored from the file.'); } catch (err) { setMsg(`That file could not be read: ${err.message}`); }
     e.target.value = '';
   };
-  return html`<div class="set-group"><div class="kicker">Back up my progress</div>
-    <p class="small muted">Your progress lives in this browser. Save a copy to move it or keep it safe.</p>
+  return html`<div class="set-group" data-testid="backup"><div class="kicker">Back up my progress</div>
+    <${SavedHere} />
+    <${ImportCallout} />
     <div class="btn-row"><${Button} onClick=${() => download(`adhyayan-progress-${new Date().toISOString().slice(0, 10)}.json`, exportProgress())}><${Icon} name="download" size=${14} /> Save a copy</${Button}>
       <${Button} variant="ghost" onClick=${() => fileRef.current.click()}><${Icon} name="upload" size=${14} /> Restore from a file</${Button}>
       <input type="file" accept="application/json,.json" ref=${fileRef} style="display:none" onChange=${doImport} />
       <${Button} variant="ghost" class="danger" onClick=${() => setConfirm(true)}>Start over</${Button}></div>
     ${msg && html`<p class="small">${msg}</p>`}
-    ${confirm && html`<${Modal} title="Start over?" onClose=${() => setConfirm(false)}><p>This clears your courses, answers and notes in this browser. Save a copy first if you want to keep them.</p><div class="btn-row"><${Button} variant="danger" onClick=${() => { resetProgress(); setConfirm(false); setMsg('Everything was cleared.'); }}>Start over</${Button}><${Button} variant="ghost" onClick=${() => setConfirm(false)}>Cancel</${Button}></div></${Modal}>`}
+    ${confirm && html`<${Modal} title="Start over?" onClose=${() => setConfirm(false)}><p>${disk.on ? 'This clears your courses, answers and notes in this browser and on this computer. A copy of them is kept in the backups folder.' : 'This clears your courses, answers and notes in this browser. Save a copy first if you want to keep them.'}</p><div class="btn-row"><${Button} variant="danger" onClick=${() => { resetProgress(); setConfirm(false); setMsg('Everything was cleared.'); }}>Start over</${Button}><${Button} variant="ghost" onClick=${() => setConfirm(false)}>Cancel</${Button}></div></${Modal}>`}
   </div>`;
 }

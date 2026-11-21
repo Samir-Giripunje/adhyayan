@@ -74,7 +74,9 @@ export async function loadCourses() {
     ]);
     const sections = (await Promise.all((idx.sections?.[id] || []).map((sid) => getJson(`${dir}/sections/${sid}.json`, true)))).filter(Boolean);
     const practice = (idx.practice || []).includes(id) ? await getJson(`${dir}/practice.json`, true) : null;
-    courses[id] = { course, sketch, coursePass, migration, forecast, diffs: diffs.filter(Boolean), findings, architect: architect.filter(Boolean), units: Object.fromEntries(units.filter(Boolean).map((u) => [u.id, u])), labs, sections, practice };
+    // After an update from a course file: where lesson patches on vanished blocks moved to (bridge/install.mjs).
+    const reanchor = (idx.reanchor || []).includes(id) ? await getJson(`${dir}/reanchor.json`, true) : null;
+    courses[id] = { course, sketch, coursePass, migration, forecast, diffs: diffs.filter(Boolean), findings, architect: architect.filter(Boolean), units: Object.fromEntries(units.filter(Boolean).map((u) => [u.id, u])), labs, sections, practice, reanchor };
     await Promise.all(Object.keys(course.placements).map(async (t) => {
       if (topics[t]) return;
       const topic = await getJson(`atlas/topics/${t}/topic.json`, true);

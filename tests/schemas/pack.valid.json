@@ -1,0 +1,20 @@
+{
+  "format": "adhy.pack/1",
+  "course": "python-decorators",
+  "title": "Python Decorators: From @ Syntax to Descriptors",
+  "version": 1,
+  "created": "2026-11-20",
+  "generator": "Adhyayan 0.1.0 (course files only: no progress, notes or doubts)",
+  "needs": { "app": "0.1.0" },
+  "summary": "Write, stack and debug Python decorators.",
+  "lessons": { "written": 1, "total": 1 },
+  "topics": ["pd-closures"],
+  "index": { "sections": [], "practice": true, "forecast": false, "migrated": false, "findings": null, "probe_pools": [] },
+  "left_out": { "change requests": 1 },
+  "files": [
+    { "path": "courses/python-decorators/course.json", "size": 120, "sha256": "0f343b0931126a20f133d67c2b018a3b5a8c7d2e5b1f8f2e3d4c5b6a79800112" },
+    { "path": "atlas/topics/pd-closures/topic.json", "size": 300, "sha256": "1f343b0931126a20f133d67c2b018a3b5a8c7d2e5b1f8f2e3d4c5b6a79800112" }
+  ],
+  "size": 420,
+  "content_sha256": "2f343b0931126a20f133d67c2b018a3b5a8c7d2e5b1f8f2e3d4c5b6a79800112"
+}

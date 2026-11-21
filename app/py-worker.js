@@ -1,5 +1,15 @@
-const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
-importScripts(PYODIDE + 'pyodide.js');
+// Pyodide's core files come from app/vendor (npm run vendor, pinned in tools/vendor-manifest.json). A fresh clone
+// without them falls back to the same pinned version on the CDN, with a console warning.
+const LOCAL = new URL('vendor/pyodide-0.27.7/', self.location.href).href;
+const CDN = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
+const CORE = ['pyodide.js', 'pyodide.asm.js', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json'];
+
+async function pyodideBase() {
+  const here = await Promise.all(CORE.map((f) => fetch(LOCAL + f, { method: 'HEAD' }).then((r) => r.ok, () => false)));
+  if (here.every(Boolean)) return LOCAL;
+  console.warn(`Adhyayan: Python (Pyodide) is missing from app/vendor (${CORE.filter((f, i) => !here[i]).join(', ')}), so it loads from the CDN (run npm run vendor to work offline).`);
+  return CDN;
+}
 
 const HARNESS = `
 import sys, io, json, traceback
@@ -36,7 +46,9 @@ def __adhy_run(prelude, code, tests):
 let pyodide = null;
 const ready = (async () => {
   try {
-    pyodide = await loadPyodide({ indexURL: PYODIDE });
+    const base = await pyodideBase();
+    importScripts(base + 'pyodide.js');
+    pyodide = await loadPyodide({ indexURL: base });
     pyodide.runPython(HARNESS);
     postMessage({ type: 'ready', version: pyodide.version });
   } catch (e) {

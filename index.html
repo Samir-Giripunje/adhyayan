@@ -10,7 +10,6 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230E1220'/%3E%3Cpath d='M8 10h16M8 14h16M8 18h16M8 22h16' stroke='%23FFB547' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="preload" href="app/fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="app/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preconnect" href="https://cdnjs.cloudflare.com" />
   <link rel="stylesheet" href="app/css/index.css" />
   <script>
     try {
@@ -22,15 +21,43 @@
 <body>
   <div id="app"><div class="boot"><div class="boot-logo"></div><p>Loading Adhyayan…</p></div></div>
   <noscript>Adhyayan needs JavaScript.</noscript>
-  <script src="https://unpkg.com/htm@3.1.1/preact/standalone.umd.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/mode/python/python.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/runmode/runmode.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/edit/matchbrackets.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/ajv/8.17.1/ajv2020.bundle.min.js"></script>
+  <!-- Libraries: local copies in app/vendor (npm run vendor, pinned in tools/vendor-manifest.json). If a copy is missing,
+       vendorOr() writes the same pinned file from the CDN in its place, in order, with a console warning. -->
+  <script>
+    function vendorOr(have, cdn) {
+      if (have()) return;
+      console.warn('Adhyayan: ' + cdn.split('/').pop() + ' is missing from app/vendor, so it loads from the CDN (run npm run vendor to work offline).');
+      document.write('<script src="' + cdn + '"><\/script>');
+    }
+    // The two stylesheets app/css/index.css imports from app/vendor get the same fallback, once the page knows they are missing.
+    [['app/vendor/katex-0.16.11/katex.min.css', 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css'],
+     ['app/vendor/codemirror-5.65.18/codemirror.min.css', 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.css']].forEach(function (p) {
+      fetch(p[0], { method: 'HEAD' }).then(function (r) { if (!r.ok) throw new Error(r.status); }).catch(function () {
+        console.warn('Adhyayan: ' + p[0].split('/').pop() + ' is missing from app/vendor, so it loads from the CDN (run npm run vendor to work offline).');
+        var st = document.createElement('style');
+        st.textContent = "@import url('" + p[1] + "') layer(vendor);";
+        document.head.appendChild(st);
+      });
+    });
+  </script>
+  <script src="app/vendor/htm-3.1.1/preact/standalone.umd.js"></script>
+  <script>vendorOr(function () { return window.htmPreact; }, 'https://unpkg.com/htm@3.1.1/preact/standalone.umd.js');</script>
+  <script src="app/vendor/marked-12.0.2/marked.min.js"></script>
+  <script>vendorOr(function () { return window.marked; }, 'https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js');</script>
+  <script src="app/vendor/dompurify-3.1.6/purify.min.js"></script>
+  <script>vendorOr(function () { return window.DOMPurify; }, 'https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js');</script>
+  <script src="app/vendor/katex-0.16.11/katex.min.js"></script>
+  <script>vendorOr(function () { return window.katex; }, 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js');</script>
+  <script src="app/vendor/codemirror-5.65.18/codemirror.min.js"></script>
+  <script>vendorOr(function () { return window.CodeMirror; }, 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.js');</script>
+  <script src="app/vendor/codemirror-5.65.18/mode/python/python.min.js"></script>
+  <script>vendorOr(function () { return window.CodeMirror && CodeMirror.modes.python; }, 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/mode/python/python.min.js');</script>
+  <script src="app/vendor/codemirror-5.65.18/addon/runmode/runmode.min.js"></script>
+  <script>vendorOr(function () { return window.CodeMirror && CodeMirror.runMode; }, 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/runmode/runmode.min.js');</script>
+  <script src="app/vendor/codemirror-5.65.18/addon/edit/matchbrackets.min.js"></script>
+  <script>vendorOr(function () { return window.CodeMirror && 'matchBrackets' in CodeMirror.defaults; }, 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/addon/edit/matchbrackets.min.js');</script>
+  <script src="app/vendor/ajv-8.17.1/ajv2020.bundle.min.js"></script>
+  <script>vendorOr(function () { return window.ajv2020; }, 'https://cdnjs.cloudflare.com/ajax/libs/ajv/8.17.1/ajv2020.bundle.min.js');</script>
   <script type="module" src="app/main.js"></script>
 </body>
 </html>

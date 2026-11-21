@@ -4,7 +4,7 @@ import { join, dirname } from 'node:path';
 import { classify } from '../tools/runner.mjs';
 import { intentFor, courseIdFor, architectArgs } from '../app/core/intake.js';
 import { validEffort } from '../app/core/tutor.js';
-import { subscriptionEnv } from './env.mjs';
+import { subscriptionEnv, stopChildren } from './env.mjs';
 
 export const STEPS = ['sources', 'outline', 'lesson'];
 const LIVE = new Set(['running', 'cancelling']);
@@ -210,7 +210,7 @@ export function createBuilds({ root, cli = [process.execPath, join(root, 'tools'
       log(`[build] ${cur.id}: cancel requested`);
       return cur;
     },
-    async close() { clearInterval(timer); clearTimeout(resumeTimer); for (const c of procs.values()) try { process.kill(-c.pid, 'SIGTERM'); } catch { /* gone */ } },
+    async close({ graceMs } = {}) { clearInterval(timer); clearTimeout(resumeTimer); await stopChildren(procs.values(), { graceMs }); },
   };
   scheduleResume();
   return api;

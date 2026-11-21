@@ -270,12 +270,12 @@ for (const theme of THEMES) {
       } finally { await s.close(); }
     });
 
-    test('You: My courses, Progress, Notes and doubts, Problem list, Settings (tutor picker, time per day, theme)', async () => {
+    test('You: My courses, Library, Progress, Notes and doubts, Problem list, Settings (tutor picker, time per day, theme)', async () => {
       const s = await openWith(app, theme, '#/', practiced().progress);
       const { page } = s;
       try {
         await page.getByTestId('you-btn').click();
-        assert.deepEqual(await page.locator('.you-pop > a').allInnerTexts(), ['My courses', 'Progress', 'Notes and doubts', 'Problem list', 'Settings']);
+        assert.deepEqual(await page.locator('.you-pop > a').allInnerTexts(), ['My courses', 'Library', 'Progress', 'Notes and doubts', 'Problem list', 'Settings']);
         await page.locator('.you-pop a', { hasText: 'Progress' }).click();
         for (const tab of ['courses', 'progress', 'notes', 'problems', 'settings']) {
           await page.goto(`${app.base}/index.html#/you/${tab}`);

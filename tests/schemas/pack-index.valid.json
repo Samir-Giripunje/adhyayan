@@ -1,0 +1,26 @@
+{
+  "format": "adhy.pack-index/1",
+  "title": "My course library",
+  "updated": "2026-11-21",
+  "packs": [
+    {
+      "id": "python-decorators",
+      "title": "Python Decorators: From @ Syntax to Descriptors",
+      "version": 2,
+      "size": 81234,
+      "url": "https://github.com/you/adhyayan-courses/releases/download/v1/python-decorators-v2.adhy",
+      "sha256": "0f343b0931126a20f133d67c2b018a3b5a8c7d2e5b1f8f2e3d4c5b6a79800112",
+      "summary": "Write, stack and debug Python decorators.",
+      "lessons": { "written": 4, "total": 25 },
+      "tags": ["python", "code"]
+    },
+    {
+      "id": "system-design",
+      "title": "System Design for Interviews",
+      "version": 1,
+      "size": 912345,
+      "url": "system-design-v1.adhy",
+      "sha256": "1f343b0931126a20f133d67c2b018a3b5a8c7d2e5b1f8f2e3d4c5b6a79800112"
+    }
+  ]
+}

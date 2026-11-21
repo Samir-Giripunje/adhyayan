@@ -4,7 +4,8 @@ import { createRequire } from 'node:module';
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { subscriptionEnv, TutorError } from './env.mjs';
+import { subscriptionEnv, TutorError, unpacked } from './env.mjs';
+import { findCli } from './cli-env.mjs';
 import { classify } from '../tools/runner.mjs';
 
 const TRIPLE = { 'darwin-arm64': 'aarch64-apple-darwin', 'darwin-x64': 'x86_64-apple-darwin', 'linux-arm64': 'aarch64-unknown-linux-musl', 'linux-x64': 'x86_64-unknown-linux-musl', 'win32-x64': 'x86_64-pc-windows-msvc', 'win32-arm64': 'aarch64-pc-windows-msvc' };
@@ -16,10 +17,17 @@ export function bundledCodex() {
   const require = createRequire(import.meta.url);
   try {
     const dir = dirname(require.resolve(`@openai/codex-${key}/package.json`));
-    const bin = join(dir, 'vendor', TRIPLE[key], 'bin', process.platform === 'win32' ? 'codex.exe' : 'codex');
+    const bin = unpacked(join(dir, 'vendor', TRIPLE[key], 'bin', process.platform === 'win32' ? 'codex.exe' : 'codex'));
     return existsSync(bin) ? bin : null;
   } catch { return null; }
 }
+
+// Where `codex` is: the SDK's bundled binary (npm install), else the first `codex` on PATH. The desktop app leaves the
+// bundled one out (over 300 MB) and uses the learner's own, found through the login shell's PATH (bridge/cli-env.mjs).
+// Looked up on every use, so a CLI installed while the app runs is found by the next "Check again".
+export const codexBin = () => bundledCodex() || findCli('codex');
+
+export const CODEX_MISSING = 'Codex is not installed on this computer, or Adhyayan could not find it';
 
 export function codexConfig(home = process.env.CODEX_HOME || join(homedir(), '.codex')) {
   let src = '';
@@ -34,9 +42,11 @@ const sh = (bin, args, env) => new Promise((resolve) => {
   execFile(bin, args, { env, timeout: 20000, maxBuffer: 32 * 1024 * 1024 }, (err, stdout, stderr) => resolve({ ok: !err, out: String(stdout || ''), err: String(stderr || ''), code: err?.code }));
 });
 
-export function codexProvider({ bin = bundledCodex(), cwd, env = subscriptionEnv(), config = codexConfig, Sdk = Codex, run: runCmd = sh } = {}) {
+export function codexProvider({ bin: given = codexBin, cwd, env = subscriptionEnv(), config = codexConfig, Sdk = Codex, run: runCmd = sh } = {}) {
+  const binOf = () => (typeof given === 'function' ? given() : given) || null;
   async function detect() {
-    if (!bin) return { connected: false, reason: 'the Codex CLI binary is not installed (npm install)', models: [], login: 'not installed' };
+    const bin = binOf();
+    if (!bin) return { connected: false, installed: false, version: null, reason: CODEX_MISSING, models: [], login: 'not installed', bin: null };
     const [ver, login, cat] = await Promise.all([runCmd(bin, ['--version'], env), runCmd(bin, ['login', 'status'], env), runCmd(bin, ['debug', 'models'], env)]);
     const status = `${login.out}\n${login.err}`.trim();
     const chatgpt = /logged in using chatgpt/i.test(status);
@@ -54,11 +64,14 @@ export function codexProvider({ bin = bundledCodex(), cwd, env = subscriptionEnv
       models,
       defaultModel,
       defaultEffort: c.effort || models.find((m) => m.id === defaultModel)?.defaultEffort || null,
+      installed: ver.ok || login.ok,
+      bin,
     };
   }
 
   function client(system) {
     const c = config();
+    const bin = binOf();
     return new Sdk({
       ...(bin ? { codexPathOverride: bin } : {}),
       env,

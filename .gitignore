@@ -14,3 +14,11 @@ desk/change.json.tmp
 desk/uploads/
 desk/lessons.json
 desk/lessons.json.tmp
+
+# npm run vendor: Pyodide (about 13 MB) is downloaded, not committed; the other libraries in app/vendor (about 1 MB) are committed
+app/vendor/pyodide-*/
+app/vendor/**/*.tmp
+
+# npm run dist: installers (electron-builder), and the built-in courses as course files (adhy pack builtins)
+dist/
+packs/
