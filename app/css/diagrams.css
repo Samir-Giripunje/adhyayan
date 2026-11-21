@@ -1,0 +1,194 @@
+/* The lesson diagram card (app/views/diagram.js): a title, the diagram as inline SVG, Play steps, a caption and a
+   text version. Every colour is a token, so the SVG follows the theme without a re-render. Lamplight rules hold here
+   too: marigold (--accent, --accent-text) marks only the step you are on; everything else is ink and hairlines. */
+@layer components {
+  .dg-card { margin: var(--sp-6) 0 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-2); box-shadow: var(--e1); overflow: hidden; --dg-hot: var(--accent-text); }
+  .dg-head { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-5); border-bottom: 1px solid var(--line); }
+  .dg-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-0_5); }
+  .dg-kicker { font-family: var(--mono); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); line-height: var(--lh-2xs); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--text-3); }
+  .dg-title { margin: 0; font-family: var(--sans); font-size: var(--fs-base); font-weight: var(--fw-semibold); line-height: 1.35; color: var(--text); text-wrap: balance; }
+  .dg-tools { flex: none; display: flex; align-items: center; gap: var(--sp-1); }
+  .dg-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--sp-4); padding: var(--sp-5) var(--sp-4); overflow: hidden;
+    background-color: var(--bg-1); background-image: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--line-2) 55%, transparent) 1px, transparent 1.3px); background-size: 20px 20px; }
+  .dg-stage:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; border-radius: 0; }
+  .dg-svg { display: block; max-width: 100%; height: auto; overflow: visible; font-family: var(--sans); -webkit-tap-highlight-color: transparent; }
+
+  /* shared marks */
+  .dg-box { fill: var(--bg-2); stroke: var(--line-2); stroke-width: 1.25; }
+  .dg-stack { stroke-width: 1; }
+  .dg-label { font-size: var(--fs-md); font-weight: var(--fw-semibold); fill: var(--text); }
+  .dg-sub { font-family: var(--mono); font-size: var(--fs-xs); fill: var(--text-3); }
+  .dg-count { font-family: var(--mono); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); fill: var(--text-3); }
+  .dg-wire { fill: none; stroke: var(--wire); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .dg-head { fill: var(--wire); stroke: var(--wire); stroke-width: 1; stroke-linejoin: round; }
+  .dg-head.open { fill: none; stroke-width: 1.6; stroke-linecap: round; }
+  .dg-edge.dashed .dg-wire, .dg-msg.k-reply .dg-wire { stroke-dasharray: 5 4; }
+  .dg-elabel rect { fill: var(--bg-1); stroke: var(--line); }
+  .dg-etext, .dg-mtext { font-size: var(--fs-xs); font-weight: var(--fw-medium); fill: var(--text-2); }
+  .dg-mtext { paint-order: stroke; stroke: var(--bg-1); stroke-width: 4; stroke-linejoin: round; }
+  .dg-badge circle { fill: var(--bg-2); stroke: var(--text-3); stroke-width: 1.25; }
+  .dg-badge text { font-family: var(--mono); font-size: var(--fs-2xs); font-weight: var(--fw-bold); fill: var(--text-2); }
+  .dg-group rect { fill: color-mix(in oklab, var(--link) 4%, transparent); stroke: color-mix(in oklab, var(--link) 35%, var(--line)); stroke-dasharray: 4 4; }
+  .dg-glabel { paint-order: stroke; stroke: var(--bg-1); stroke-width: 5; stroke-linejoin: round; }
+  .dg-glabel, .dg-group text { font-family: var(--mono); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); letter-spacing: var(--tr-caps); text-transform: uppercase; fill: var(--text-3); }
+  .dg-node.pill .dg-box { fill: color-mix(in oklab, var(--link) 7%, var(--bg-2)); }
+
+  /* architecture: a line icon on a soft tile, one tint per family of parts */
+  .dg-node { --tc: var(--text-3); }
+  .dg-node.t-user, .dg-node.t-client { --tc: var(--tint-0); }
+  .dg-node.t-server, .dg-node.t-service, .dg-node.t-lb { --tc: var(--tint-4); }
+  .dg-node.t-db, .dg-node.t-cache, .dg-node.t-store, .dg-node.t-queue { --tc: var(--tint-2); }
+  .dg-node.t-cdn, .dg-node.t-dns, .dg-node.t-external { --tc: var(--tint-5); }
+  .dg-tile { fill: color-mix(in oklab, var(--tc) 13%, var(--bg-2)); stroke: color-mix(in oklab, var(--tc) 30%, transparent); stroke-width: 1; }
+  .dg-icon { fill: none; stroke: var(--tc); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* sequence */
+  .dg-life { stroke: var(--line-2); stroke-width: 1.5; }
+  .dg-part .dg-box { fill: var(--bg-2); }
+  .dg-note rect { fill: var(--bg-3); stroke: var(--line-2); }
+  .dg-ntext { font-size: var(--fs-2xs); font-weight: var(--fw-medium); fill: var(--text-2); }
+  .dg-frame rect { fill: none; stroke: var(--line-strong); stroke-width: 1; }
+  .dg-frame-tab { fill: var(--bg-3); stroke: var(--line-strong); stroke-width: 1; }
+  .dg-frame text { font-family: var(--mono); font-size: var(--fs-2xs); fill: var(--text-2); }
+  .dg-frame-kind { font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: var(--tr-caps); }
+
+  /* compact type on a narrow screen (the layout measured with the same sizes) */
+  .dg-compact .dg-label { font-size: var(--fs-xs); }
+  .dg-compact .dg-sub, .dg-compact .dg-ntext { font-size: var(--fs-2xs); }
+  .dg-compact .dg-mtext { font-size: var(--fs-2xs); }
+
+  /* chart */
+  .dg-legend { align-self: flex-start; display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); font-size: var(--fs-sm); color: var(--text-2); }
+  .dg-legend span { display: inline-flex; align-items: center; gap: var(--sp-1_5); }
+  .dg-sw { --sc: var(--series-1); width: 14px; height: 3px; border-radius: var(--r-pill); background: var(--sc); }
+  .dg-sw.s-1 { --sc: var(--series-2); } .dg-sw.s-2 { --sc: var(--series-3); } .dg-sw.s-3 { --sc: var(--series-4); }
+  .dg-grid line { stroke: var(--line); stroke-width: 1; }
+  .dg-grid text { font-family: var(--mono); font-size: var(--fs-xs); fill: var(--text-3); }
+  .dg-axis { stroke: var(--line-strong); stroke-width: 1; }
+  .dg-atitle { font-size: var(--fs-xs); font-weight: var(--fw-semibold); fill: var(--text-2); }
+  .dg-series { --sc: var(--series-1); }
+  .dg-series.s-1, .dg-tip-sw.s-1 { --sc: var(--series-2); }
+  .dg-series.s-2, .dg-tip-sw.s-2 { --sc: var(--series-3); }
+  .dg-series.s-3, .dg-tip-sw.s-3 { --sc: var(--series-4); }
+  .dg-tip-sw { --sc: var(--series-1); fill: var(--sc); }
+  .dg-line { fill: none; stroke: var(--sc); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .dg-area { fill: color-mix(in oklab, var(--sc) 11%, transparent); }
+  .dg-bar { fill: var(--sc); }
+  .dg-dot { fill: var(--sc); stroke: var(--bg-1); stroke-width: 2; }
+  .dg-slabel { font-size: var(--fs-xs); font-weight: var(--fw-semibold); fill: var(--text-2); }
+  .dg-ann-dot { fill: var(--bg-1); stroke: var(--text); stroke-width: 2; }
+  .dg-atext { font-size: var(--fs-xs); font-weight: var(--fw-medium); fill: var(--text); paint-order: stroke; stroke: var(--bg-1); stroke-width: 4; stroke-linejoin: round; }
+  .dg-hit { fill: transparent; cursor: crosshair; }
+  .dg-tip line { stroke: var(--line-strong); stroke-dasharray: 3 3; }
+  .dg-tip rect { fill: var(--bg-2); stroke: var(--line-2); }
+  .dg-tip text { font-size: var(--fs-xs); fill: var(--text); }
+  .dg-tip .dg-tip-h { font-weight: var(--fw-semibold); fill: var(--text-2); }
+
+  /* memory: frames on the left, objects on the right, arrows for references */
+  .dg-colhead { font-family: var(--mono); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); letter-spacing: var(--tr-caps); text-transform: uppercase; fill: var(--text-3); }
+  .dg-boxhead { stroke: var(--line); stroke-width: 1; }
+  .dg-fname { font-family: var(--mono); font-size: var(--fs-xs); font-weight: var(--fw-semibold); fill: var(--text); }
+  .dg-vname { font-family: var(--mono); font-size: var(--fs-xs); fill: var(--text-2); }
+  .dg-vval { font-family: var(--mono); font-size: var(--fs-xs); font-weight: var(--fw-semibold); fill: var(--text); }
+  .dg-otype { font-family: var(--mono); font-size: var(--fs-2xs); letter-spacing: var(--tr-caps); text-transform: uppercase; fill: var(--text-3); }
+  .dg-olabel { font-family: var(--mono); font-size: var(--fs-xs); font-weight: var(--fw-semibold); fill: var(--text); }
+  .dg-obj.o-function .dg-box { fill: color-mix(in oklab, var(--tint-0) 6%, var(--bg-2)); }
+  .dg-obj.o-cell .dg-box { fill: color-mix(in oklab, var(--tint-2) 7%, var(--bg-2)); }
+  .dg-ref { fill: var(--wire); }
+  .dg-mem { align-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--sp-4) var(--sp-5); }
+  .dg-mem .dg-code { flex: 0 1 auto; min-width: 0; }
+  .dg-code { margin: 0; padding: var(--sp-2) 0; border-radius: var(--r-sm); background: var(--code-bg); color: var(--code-ink); font-family: var(--mono); font-size: var(--fs-xs); line-height: 1.6; overflow-x: auto; }
+  .dg-cl { display: block; padding: 0 var(--sp-3); white-space: pre; transition: background-color var(--dur-2) var(--ease-standard); }
+  .dg-cl i { display: inline-block; width: 2.2em; font-style: normal; color: var(--code-gutter); user-select: none; }
+  .dg-cl.on { background: color-mix(in oklab, var(--accent) 20%, transparent); box-shadow: var(--mark-accent); }
+  .dg-out { align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1_5) var(--sp-2); font-size: var(--fs-sm); }
+  .dg-out-h { font-family: var(--mono); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--text-3); margin-right: var(--sp-1); }
+  .dg-out code { padding: var(--sp-0_5) var(--sp-2); border-radius: var(--r-xs); background: var(--bg-2); border: 1px solid var(--line); color: var(--text); }
+  .dg-out code.new { box-shadow: var(--ring-accent); border-color: var(--accent); }
+
+  /* lit: the step you are on, the step you point at in the text, or the element under the pointer */
+  .dg-item { transition: opacity var(--dur-2) var(--ease-standard); }
+  .dg-dim .dg-item:not(.is-lit) { opacity: .28; }
+  .dg-item.is-lit .dg-box { stroke: var(--dg-hot); stroke-width: 2; fill: color-mix(in oklab, var(--accent) 9%, var(--bg-2)); }
+  .dg-item.is-lit .dg-wire { stroke: var(--dg-hot); stroke-width: 2.2; }
+  .dg-item.is-lit .dg-head { fill: var(--dg-hot); stroke: var(--dg-hot); }
+  .dg-item.is-lit .dg-head.open { fill: none; }
+  .dg-item.is-lit .dg-elabel rect { stroke: var(--dg-hot); }
+  .dg-item.is-lit .dg-etext, .dg-item.is-lit .dg-mtext { fill: var(--text); }
+  .dg-item.is-lit .dg-badge circle { fill: var(--accent); stroke: var(--accent-edge); }
+  .dg-item.is-lit .dg-badge text { fill: var(--on-accent); }
+  .dg-item.is-lit .dg-ann-dot { stroke: var(--dg-hot); fill: var(--accent); }
+  .dg-item.is-lit.dg-note rect { stroke: var(--dg-hot); }
+  .dg-row.is-lit .dg-vval, .dg-row.is-lit .dg-vname { fill: var(--dg-hot); }
+  .dg-row.is-lit .dg-ref { fill: var(--dg-hot); }
+
+  /* play controls, caption, text version */
+  .dg-play { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--line); background: var(--bg-2); animation: rise var(--dur-2) var(--ease-out); }
+  .dg-play-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-0_5); padding: 0 var(--sp-1); }
+  .dg-play-n { font-family: var(--mono); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--accent-text); }
+  .dg-play-cap { font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text); }
+  .dg-cap { padding: var(--sp-3) var(--sp-5); border-top: 1px solid var(--line); font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); }
+  .dg-credit { display: block; margin-top: var(--sp-1); font-size: var(--fs-xs); color: var(--text-3); }
+  .dg-text { border-top: 1px solid var(--line); padding: 0 var(--sp-5); }
+  .dg-text summary { cursor: pointer; padding: var(--sp-2_5) 0; font-size: var(--fs-sm); color: var(--text-3); }
+  .dg-text ol { margin: 0 0 var(--sp-4); padding-left: var(--sp-6); font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); }
+  .dg-text li + li { margin-top: var(--sp-1); }
+  .dg-img { display: block; max-width: 100%; height: auto; border-radius: var(--r-sm); }
+
+  /* numbered steps in the lesson text that a diagram shows */
+  /* No horizontal margin or padding: the list number must line up with plain list items, so the highlight stays inside the item's own box. */
+  li.dg-tstep { padding-block: var(--sp-0_5); border-radius: var(--r-xs); transition: background-color var(--dur-2) var(--ease-standard); }
+  li.dg-tstep.is-step-lit { background: color-mix(in oklab, var(--accent) 13%, transparent); }
+  li.dg-tstep.is-step-lit::marker { color: var(--accent-text); font-weight: 700; }
+  li.dg-tstep:focus-visible { outline-offset: 1px; }
+
+  /* a comparison table as the lesson's visual; few short values read as a grid of chips */
+  .dg-table { overflow-x: auto; }
+  .dg-table table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+  .dg-table th, .dg-table td { padding: var(--sp-2_5) var(--sp-4); border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+  .dg-table tbody tr:last-child > * { border-bottom: 0; }
+  .dg-table thead th { font-family: var(--mono); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--text-3); background: var(--bg-1); }
+  .dg-table tbody th { font-weight: var(--fw-semibold); color: var(--text); }
+  .dg-k-compare.is-grid td, .dg-k-compare.is-grid thead th:not(:first-child) { text-align: center; }
+  .dg-chip { display: inline-flex; align-items: center; gap: var(--sp-1); padding: var(--sp-0_5) var(--sp-2_5); border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text); }
+  .dg-chip.v-0 { background: color-mix(in oklab, var(--tint-0) 15%, var(--bg-2)); border: 1px solid color-mix(in oklab, var(--tint-0) 40%, transparent); }
+  .dg-chip.v-0::before { content: ''; width: 7px; height: 7px; border-radius: var(--r-round); background: var(--tint-0); }
+  .dg-chip.v-1 { background: var(--bg-3); color: var(--text-2); border: 1px solid var(--line-2); }
+  .dg-chip.v-2 { background: color-mix(in oklab, var(--tint-4) 14%, var(--bg-2)); border: 1px solid color-mix(in oklab, var(--tint-4) 40%, transparent); }
+
+  /* zoom: the same diagram, full screen */
+  .ov-modal.dg-zoom { width: min(1240px, 100%); max-height: calc(100dvh - 2 * var(--sp-5)); display: flex; flex-direction: column; overflow: hidden; }
+  .dg-zoom-head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-5); border-bottom: 1px solid var(--line); }
+  .dg-zoom-head .dg-title { font-size: var(--fs-lg); }
+  .dg-zoom-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: var(--sp-4); padding: var(--sp-6);
+    background-color: var(--bg-1); background-image: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--line-2) 75%, transparent) 1px, transparent 1.3px); background-size: 18px 18px; }
+  .dg-zoom-body:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
+  .dg-zoom-body .dg-svg { max-width: none; flex: none; }
+  @media (max-width: 640px) {
+    .dg-head { padding-left: var(--sp-4); }
+    .dg-stage { padding: var(--sp-4) var(--sp-2); }
+    .dg-cap, .dg-text { padding-left: var(--sp-4); padding-right: var(--sp-4); }
+    .dg-zoom-root[data-variant="modal"] { padding: 0; }
+    .dg-play { flex-wrap: wrap; row-gap: var(--sp-1); }
+    .dg-play-text { order: -1; flex-basis: 100%; padding: var(--sp-1) var(--sp-1) 0; }
+    .dg-play [data-testid="dg-done"] { margin-left: auto; }
+    .ov-modal.dg-zoom { width: 100%; height: 100dvh; max-height: none; border-radius: 0; }
+    .dg-zoom-body { padding: var(--sp-4); align-items: flex-start; }
+    .dg-table th, .dg-table td { padding: var(--sp-2) var(--sp-1); }
+    .dg-table th:first-child, .dg-table td:first-child { padding-left: var(--sp-3); }
+    .dg-table table { font-size: var(--fs-sm); table-layout: fixed; }
+    .dg-table thead th { overflow-wrap: anywhere; }
+    .dg-table thead th { letter-spacing: .02em; }
+    .dg-chip { padding: var(--sp-0_5) var(--sp-1_5); font-size: var(--fs-xs); }
+    .dg-chip.v-0::before { display: none; }
+  }
+  @media (hover: hover) {
+    .dg-item[data-step] { cursor: default; }
+    li.dg-tstep:hover { background: color-mix(in oklab, var(--accent) 8%, transparent); }
+  }
+
+  /* the enter: parts rise in one after another, once (both kill switches in base.css stop it) */
+  .dg-item { --i: 0; }
+  .dg-in .dg-item { animation: dg-in var(--dur-3) var(--ease-out) backwards; animation-delay: calc(var(--i) * var(--dur-stagger)); }
+  @keyframes dg-in { from { opacity: 0; transform: translateY(4px); } }
+}

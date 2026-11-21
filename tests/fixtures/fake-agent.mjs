@@ -52,7 +52,8 @@ function fakeV2(stub, t) {
   return {
     answer: `${term[0].toUpperCase()}${term.slice(1)} is the idea this lesson explains in one plain sentence.`,
     example: 'One small, real example with real numbers.',
-    how: { md: 'Step one leads to step two.\n\n```text\ninput -> step -> output\n```' },
+    how: { md: 'Step one leads to step two.' },
+    visual_fit: { kind: 'none', why: 'One short chain of two steps; the sentence says it all.' },
     check: { id: 'q-fake-check', kind: 'mcq', difficulty: 1, kcs: [kc], prompt_md: 'Which statement is right?', options: [{ id: 'a', md: 'This one', correct: true, why_md: 'Right.' }, { id: 'b', md: 'That one', correct: false, why_md: 'Not this.' }] },
     deeper: [{ title: 'An edge case', md: 'The caveat lives here.' }],
   };

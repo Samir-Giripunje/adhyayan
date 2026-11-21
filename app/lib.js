@@ -133,4 +133,18 @@ const ICONS = {
   chevl: '<path d="m15 6-6 6 6 6"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
   up: '<path d="m6 15 6-6 6 6"/>',
+  expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
+  // system parts for architecture and sequence diagrams (app/views/diagram.js), in the same 1.8 px line style
+  client: '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>',
+  server: '<rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h.01M8 16.5h.01M12 7.5h4M12 16.5h4"/>',
+  lb: '<circle cx="12" cy="5" r="2.2"/><path d="M12 7.2V12M5 17.5V15a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v2.5M12 12v5.5"/><circle cx="5" cy="19.5" r="1.6"/><circle cx="12" cy="19.5" r="1.6"/><circle cx="19" cy="19.5" r="1.6"/>',
+  cache: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M13 7.5 9.5 12.5h4L11 16.5"/>',
+  db: '<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6"/><path d="M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/>',
+  queue: '<rect x="3" y="8" width="4" height="8" rx="1"/><rect x="10" y="8" width="4" height="8" rx="1"/><rect x="17" y="8" width="4" height="8" rx="1"/><path d="M3 4.5h18"/>',
+  cdn: '<circle cx="12" cy="12" r="5"/><path d="M7 12h10M12 7c1.6 1.6 1.6 8.4 0 10M12 7c-1.6 1.6-1.6 8.4 0 10"/><circle cx="4" cy="4.5" r="1.6"/><circle cx="20" cy="4.5" r="1.6"/><circle cx="12" cy="21" r="1.4"/><path d="M5.3 5.8 8.2 8.6M18.7 5.8 15.8 8.6M12 17v2.6"/>',
+  dns: '<path d="M12 3v18"/><path d="M5 5.5h11l3 2.5-3 2.5H5z"/><path d="M19 13H8l-3 2.5L8 18h11z"/>',
+  service: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>',
+  store: '<path d="M4 7h16l-1.5 11.5A2.5 2.5 0 0 1 16 20.7H8a2.5 2.5 0 0 1-2.5-2.2z"/><ellipse cx="12" cy="7" rx="8" ry="2.5"/>',
+  external: '<path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 11.4 3.3 3.3 0 0 0 7 18z"/>',
 };
+export const iconPaths = (name) => ICONS[name] || ICONS.dot;

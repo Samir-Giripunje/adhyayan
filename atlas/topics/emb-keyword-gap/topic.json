@@ -17,6 +17,10 @@
   "requires": [],
   "suggests": [],
   "confusable_with": [],
+  "visual_fit": {
+    "kind": "none",
+    "why": "One idea about strings versus meaning; the worked example and the comparison table carry it, and the next lessons draw the meaning map."
+  },
   "introduces": [
     "keyword search",
     "paraphrase"

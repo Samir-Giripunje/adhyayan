@@ -29,14 +29,20 @@ export function readingMinutes(topic) {
   return Math.ceil(lessonWords(topic).total / 200) + visual + (topic.check ? 1 : 0);
 }
 
+// A widget visual keeps its place after "how it works". A diagram or comparison table (how.visual, or one in a Go
+// deeper section) is appended after every other block, so adding one never renumbers the blocks a learner's tutor
+// bridges are anchored to; the lesson page places it by field, not by position.
+export const appendedVisual = (v) => !!v && v.type !== 'visual';
 export function v2Parts(topic) {
   const blocks = [
     { type: 'prose', md: topic.answer },
     ...(topic.example ? [{ type: 'prose', md: topic.example }] : []),
     ...(topic.how ? [{ type: 'prose', md: topic.how.md }] : []),
-    ...(topic.how?.visual ? [topic.how.visual] : []),
+    ...(topic.how?.visual && !appendedVisual(topic.how.visual) ? [topic.how.visual] : []),
     ...(topic.check ? [{ type: 'check', question: topic.check }] : []),
     ...(topic.deeper || []).map((d) => ({ type: 'callout', kind: 'tip', title: d.title, md: d.md })),
+    ...(appendedVisual(topic.how?.visual) ? [topic.how.visual] : []),
+    ...(topic.deeper || []).filter((d) => d.visual).map((d) => d.visual),
   ];
   let n = 0;
   return [{ id: 'p1', title: topic.title, beats: [{
@@ -67,12 +73,13 @@ export function lessonLayout(topic) {
     const answer = { md: topic.answer, id: next(true) };
     const example = topic.example ? { md: topic.example, id: next(true) } : null;
     const how = topic.how ? [{ md: topic.how.md, id: next(true) }] : [];
-    const visual = topic.how?.visual ? { id: next(true), block: topic.how.visual } : null;
+    const widget = topic.how?.visual && !appendedVisual(topic.how.visual);
+    let visual = widget ? { id: next(true), block: topic.how.visual } : null;
     const check = topic.check ? { id: next(true), block: { type: 'check', question: topic.check } } : null;
-    return {
-      v2: true, beats, beat: beats[0] || null, answer, example, how, visual, check,
-      deeper: (topic.deeper || []).map((d) => ({ id: next(true), title: d.title, md: d.md })),
-    };
+    const deeper = (topic.deeper || []).map((d) => ({ id: next(true), title: d.title, md: d.md }));
+    if (!widget && topic.how?.visual) visual = { id: next(true), block: topic.how.visual };
+    (topic.deeper || []).forEach((d, i) => { if (d.visual) deeper[i].visual = { id: next(true), block: d.visual }; });
+    return { v2: true, beats, beat: beats[0] || null, answer, example, how, visual, check, deeper };
   }
   const [first, ...rest] = beats;
   if (!first) return null;
@@ -80,7 +87,7 @@ export function lessonLayout(topic) {
   const prose = of('prose');
   const answer = prose[0] || null;
   const example = of('worked_example')[0] || null;
-  const visual = of('visual')[0] || null;
+  const visual = of('visual')[0] || of('diagram')[0] || null;
   const check = of('check')[0] || null;
   const how = prose.slice(1);
   const used = new Set([answer, example, visual, check, ...how].filter(Boolean).map((x) => x.id));
@@ -91,7 +98,11 @@ export function lessonLayout(topic) {
   };
 }
 
-export const mainEnd = (beat) => (beat.id === V2_BEAT ? beat.blocks.findLastIndex((x) => x.block.type !== 'callout') : beat.blocks.length - 1);
+// Where a bridge with no focus goes: after the main body, never inside Go deeper or after an appended diagram.
+export const mainEnd = (beat) => {
+  const tail = beat.blocks.findLastIndex((x) => x.block.type !== 'diagram');
+  return beat.id === V2_BEAT ? beat.blocks.findLastIndex((x) => !['callout', 'diagram', 'compare'].includes(x.block.type)) : tail < 0 ? beat.blocks.length - 1 : tail;
+};
 
 export function finishEvents(topic, read) {
   const beats = lessonBeats(topic);

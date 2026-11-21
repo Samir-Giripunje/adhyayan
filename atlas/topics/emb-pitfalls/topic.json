@@ -31,6 +31,10 @@
   ],
   "suggests": [],
   "confusable_with": [],
+  "visual_fit": {
+    "kind": "flow",
+    "why": "Filter starvation is a count shrinking through two steps (40 candidates, 10% kept, about 4 left); a flow shows where the results go."
+  },
   "introduces": [
     "filter starvation",
     "re-embedding"
@@ -159,6 +163,62 @@
                     }
                   ],
                   "est_seconds": 120
+                }
+              }
+            },
+            {
+              "id": "blk-emb-pitfalls-05",
+              "block": {
+                "type": "diagram",
+                "id": "dg-filter-starvation",
+                "kind": "flow",
+                "title": "Filtering after ANN search starves the results",
+                "alt": "A query asks for 10 results. The ANN search with ef_search 40 returns 40 candidates. A filter for tenant 42 keeps the 10% that match, so about 4 results come back instead of 10.",
+                "caption_md": "The numbers are pgvector's example: default `ef_search = 40`, a filter matching 10% of rows.",
+                "spec": {
+                  "nodes": [
+                    {
+                      "id": "q",
+                      "label": "Query",
+                      "sub": "wants k = 10",
+                      "shape": "pill"
+                    },
+                    {
+                      "id": "ann",
+                      "label": "ANN search",
+                      "sub": "ef_search = 40"
+                    },
+                    {
+                      "id": "f",
+                      "label": "Filter: tenant 42",
+                      "sub": "keeps 10%"
+                    },
+                    {
+                      "id": "r",
+                      "label": "About 4 results",
+                      "sub": "not 10",
+                      "shape": "pill"
+                    }
+                  ],
+                  "edges": [
+                    {
+                      "from": "q",
+                      "to": "ann",
+                      "label": "search"
+                    },
+                    {
+                      "from": "ann",
+                      "to": "f",
+                      "label": "40 candidates",
+                      "detail": "The index only looks this far."
+                    },
+                    {
+                      "from": "f",
+                      "to": "r",
+                      "label": "~4 survive",
+                      "detail": "40 × 10% = 4: the filter ran after the search."
+                    }
+                  ]
                 }
               }
             }

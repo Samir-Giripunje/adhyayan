@@ -1,10 +1,11 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { at, code, readJson } from './node.mjs';
+import { at, code, readJson, diagramValidator } from './node.mjs';
 import { QUOTA, sizeKey } from '../app/core/stock.js';
 import { contractItems } from '../app/core/contracts.js';
 import { lessonText, stripKeys } from '../app/core/referee.js';
 import { benchNames, WORD_CAPS, PART_CAPS } from '../app/core/lesson.js';
+import { laterTerms } from '../app/core/diagram.js';
 
 const tdir = (t) => at('atlas', 'topics', t);
 export const readTopic = (t) => (existsSync(join(tdir(t), 'topic.json')) ? readJson(join(tdir(t), 'topic.json')) : null);
@@ -73,11 +74,27 @@ const unitBrief = (u, { lesson = false } = {}) => (u ? {
   ...(!lesson || u.case_study ? { bench: u.bench || null } : {}), ...(!lesson ? { capstone: u.capstone?.prompt_md || null } : {}),
 } : null);
 
+// What the lesson gates need beyond the topic: the unit's bench (G1) and, for the diagram gate (G6), the terms a later
+// lesson of the course introduces, the diagram schema and a check that an image file exists.
 export function lessonCtx(topicId, courseId) {
-  if (!courseId) return {};
+  const visual = { validate: diagramValidator(), exists: (p) => existsSync(at(p)) };
+  const termCourse = courseId || courseOf(topicId);
+  if (termCourse) {
+    const { course } = courseContext(termCourse);
+    const order = Object.entries(course.placements).sort((a, b) => a[1].order - b[1].order).map(([id]) => id);
+    visual.later = laterTerms(order, Object.fromEntries(order.map((id) => [id, readTopic(id)]).filter(([, t]) => t)), topicId);
+  }
+  if (!courseId) return visual;
   const ctx = courseContext(courseId);
   const u = ctx.unit(ctx.unitOf(topicId));
-  return { bench: benchNames(u), caseStudy: !!u?.case_study };
+  return { bench: benchNames(u), caseStudy: !!u?.case_study, ...visual };
+}
+
+// The course a topic is placed in (the first listed in courses/index.json), or null.
+export function courseOf(topicId) {
+  const idx = at('courses', 'index.json');
+  if (!existsSync(idx)) return null;
+  return readJson(idx).courses.find((c) => existsSync(at('courses', c, 'course.json')) && readJson(at('courses', c, 'course.json')).placements?.[topicId]) || null;
 }
 
 export const lessonExemplar = () => readJson(code('framework', 'lesson-exemplar.json'));

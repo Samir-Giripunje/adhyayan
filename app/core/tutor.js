@@ -1,3 +1,4 @@
+import { diagramSummary, diagramIssues } from './diagram.js';
 import { slug } from './util.js';
 
 export const PROVIDERS = {
@@ -55,7 +56,8 @@ export function blockText(b) {
     case 'visual': return `Interactive visual “${b.title || b.widget}”: ${md(b.goal_md)} ${b.alt || ''}`.trim();
     case 'compare': return [b.title, `| ${(b.columns || []).map(md).join(' | ')} |`, ...(b.rows || []).map((r) => `| ${r.map(md).join(' | ')} |`)].filter(Boolean).join('\n');
     case 'rewind': return [`Rewind: ${b.title}`, md(b.md)].join('\n');
-    case 'bridge': return [`The learner's own bridge “${b.title}”:`, md(b.md)].join('\n');
+    case 'bridge': return [`The learner's own bridge “${b.title}”:`, md(b.md), b.diagram && diagramSummary(b.diagram)].filter(Boolean).join('\n');
+    case 'diagram': return diagramSummary(b);
     default: return '';
   }
 }
@@ -200,6 +202,9 @@ export function bridgeProblems(out, kcIds = []) {
     const bad = (q.kcs || []).filter((k) => !kcIds.includes(k));
     if (bad.length) p.push(`unknown knowledge components: ${bad.join(', ')}`);
   }
+  // an optional diagram rides on the bridge under the same gate a lesson's diagram passes (term checks aside: the
+  // tutor answers one learner, at their place in the course)
+  if (out.diagram != null) p.push(...diagramIssues(out.diagram).map((m) => `the diagram: ${m}`));
   return p;
 }
 
@@ -222,6 +227,7 @@ export function assembleBridge({ out, anchor, doubt, n, agent, created }) {
       prompt_md: q.prompt_md,
       options: q.options.map((o) => ({ id: o.id, md: o.md, ...(o.correct ? { correct: true } : {}), why_md: o.why_md })),
     },
+    ...(out.diagram ? { diagram: out.diagram } : {}),
     provenance: { agent, mocked: false, created },
   };
 }

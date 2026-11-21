@@ -237,4 +237,6 @@
   @media (max-width: 760px) {
     .sg-row, .sg-type-row, .sg-motion-row { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }
   }
+  .sg-diagrams { display: grid; gap: var(--sp-2); max-width: 760px; }
+  .sg-diagrams .dg-card { margin-top: var(--sp-4); }
 }

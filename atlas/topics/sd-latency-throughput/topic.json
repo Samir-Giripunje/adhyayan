@@ -2,7 +2,103 @@
   "answer": "**Latency** is the time one request takes, such as 50 ms. **Throughput** is how many requests finish per second, and **bandwidth** is the most data per second a link can carry.",
   "example": "Open google.com in a browser. If the reply arrives 50 ms after the browser sends the request, the latency is 50 ms. Google's servers finish many thousands of requests every second; that count is their throughput. Your home link may be rated 100 Mbps (megabits per second): that is its bandwidth, the ceiling. A download running at 80 Mbps is throughput, and it can never pass 100 Mbps.",
   "how": {
-    "md": "**Little's law** links the numbers: requests in flight (started but not yet finished) = throughput × latency.\n\n1. A server finishes 200 requests per second.\n2. Each request spends 50 ms, which is 0.05 s, inside it.\n3. Multiply: 200 × 0.05 = 10. About 10 requests are in progress at any moment.\n\nTurn it around to size a server. If it can work on 50 requests at once and each takes 100 ms, its top throughput is 50 ÷ 0.1 = 500 requests per second.\n\nLower latency and higher throughput are different goals. Batching (grouping many requests into one job) can raise throughput while each request waits longer. A design aims for the most throughput at a latency users accept.\n\n```text\nin ──► [ server: ~10 requests in progress ] ──► 200 done/s\n          each stays 0.05 s\n200 /s × 0.05 s = 10 in flight\n```"
+    "md": "**Little's law** links the numbers: requests in flight (started but not yet finished) = throughput × latency.\n\n1. A server finishes 200 requests per second.\n2. Each request spends 50 ms, which is 0.05 s, inside it.\n3. Multiply: 200 × 0.05 = 10. About 10 requests are in progress at any moment.\n\nTurn it around to size a server. If it can work on 50 requests at once and each takes 100 ms, its top throughput is 50 ÷ 0.1 = 500 requests per second.\n\nLower latency and higher throughput are different goals. Batching (grouping many requests into one job) can raise throughput while each request waits longer. A design aims for the most throughput at a latency users accept.",
+    "visual": {
+      "type": "diagram",
+      "id": "dg-littles-law",
+      "kind": "chart",
+      "title": "Little's law: in flight = throughput × latency",
+      "alt": "A line chart of requests in flight against throughput from 0 to 500 requests per second. At 50 ms per request the line reaches 25 in flight at 500 per second; at 100 ms it reaches 50. A marked point shows 200 requests per second at 50 ms gives 10 in flight.",
+      "caption_md": "Each line is one latency. The slower the request, the more requests are in flight at the same throughput.",
+      "spec": {
+        "type": "line",
+        "x": {
+          "label": "Throughput",
+          "unit": "requests/s",
+          "min": 0,
+          "max": 500
+        },
+        "y": {
+          "label": "In flight",
+          "unit": "requests",
+          "min": 0,
+          "max": 50
+        },
+        "series": [
+          {
+            "label": "100 ms each",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                100,
+                10
+              ],
+              [
+                200,
+                20
+              ],
+              [
+                300,
+                30
+              ],
+              [
+                400,
+                40
+              ],
+              [
+                500,
+                50
+              ]
+            ]
+          },
+          {
+            "label": "50 ms each",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                100,
+                5
+              ],
+              [
+                200,
+                10
+              ],
+              [
+                300,
+                15
+              ],
+              [
+                400,
+                20
+              ],
+              [
+                500,
+                25
+              ]
+            ]
+          }
+        ],
+        "annotations": [
+          {
+            "x": 200,
+            "y": 10,
+            "label": "200/s × 0.05 s = 10 in flight",
+            "step": 3
+          },
+          {
+            "x": 500,
+            "y": 50,
+            "label": "50 at once, 100 ms: 500/s"
+          }
+        ]
+      }
+    }
   },
   "check": {
     "id": "q-littles-law-in-flight",
@@ -50,6 +146,10 @@
       "md": "Interviewers use these ideas to check that your numbers hang together.\n\n- **Sizing with Little's law.** If a service must take 3,000 requests per second at 20 ms, it must hold 60 requests at once. Size connection pools and worker counts from that number, plus headroom.\n- **Throughput versus latency.** Batching writes might raise throughput from 1,000 to 10,000 per second while p99 rises from 5 ms to 40 ms. That suits background work such as logging or analytics. It is a poor deal for a request a user is waiting on.\n- **Say which latency you mean.** State whether a target is an average or a p99, and in what unit."
     }
   ],
+  "visual_fit": {
+    "kind": "chart",
+    "why": "Little's law relates changing quantities; a chart shows in-flight requests growing with throughput, faster at higher latency."
+  },
   "glossary": [
     {
       "term": "latency",
@@ -369,7 +469,7 @@
               "id": "blk-sd-latency-throughput-03",
               "block": {
                 "type": "prose",
-                "md": "**Little's law** links the numbers: requests in flight (started but not yet finished) = throughput × latency.\n\n1. A server finishes 200 requests per second.\n2. Each request spends 50 ms, which is 0.05 s, inside it.\n3. Multiply: 200 × 0.05 = 10. About 10 requests are in progress at any moment.\n\nTurn it around to size a server. If it can work on 50 requests at once and each takes 100 ms, its top throughput is 50 ÷ 0.1 = 500 requests per second.\n\nLower latency and higher throughput are different goals. Batching (grouping many requests into one job) can raise throughput while each request waits longer. A design aims for the most throughput at a latency users accept.\n\n```text\nin ──► [ server: ~10 requests in progress ] ──► 200 done/s\n          each stays 0.05 s\n200 /s × 0.05 s = 10 in flight\n```"
+                "md": "**Little's law** links the numbers: requests in flight (started but not yet finished) = throughput × latency.\n\n1. A server finishes 200 requests per second.\n2. Each request spends 50 ms, which is 0.05 s, inside it.\n3. Multiply: 200 × 0.05 = 10. About 10 requests are in progress at any moment.\n\nTurn it around to size a server. If it can work on 50 requests at once and each takes 100 ms, its top throughput is 50 ÷ 0.1 = 500 requests per second.\n\nLower latency and higher throughput are different goals. Batching (grouping many requests into one job) can raise throughput while each request waits longer. A design aims for the most throughput at a latency users accept."
               }
             },
             {
@@ -435,6 +535,105 @@
                 "kind": "tip",
                 "title": "Interview angle: sizing and trade-offs",
                 "md": "Interviewers use these ideas to check that your numbers hang together.\n\n- **Sizing with Little's law.** If a service must take 3,000 requests per second at 20 ms, it must hold 60 requests at once. Size connection pools and worker counts from that number, plus headroom.\n- **Throughput versus latency.** Batching writes might raise throughput from 1,000 to 10,000 per second while p99 rises from 5 ms to 40 ms. That suits background work such as logging or analytics. It is a poor deal for a request a user is waiting on.\n- **Say which latency you mean.** State whether a target is an average or a p99, and in what unit."
+              }
+            },
+            {
+              "id": "blk-sd-latency-throughput-08",
+              "block": {
+                "type": "diagram",
+                "id": "dg-littles-law",
+                "kind": "chart",
+                "title": "Little's law: in flight = throughput × latency",
+                "alt": "A line chart of requests in flight against throughput from 0 to 500 requests per second. At 50 ms per request the line reaches 25 in flight at 500 per second; at 100 ms it reaches 50. A marked point shows 200 requests per second at 50 ms gives 10 in flight.",
+                "caption_md": "Each line is one latency. The slower the request, the more requests are in flight at the same throughput.",
+                "spec": {
+                  "type": "line",
+                  "x": {
+                    "label": "Throughput",
+                    "unit": "requests/s",
+                    "min": 0,
+                    "max": 500
+                  },
+                  "y": {
+                    "label": "In flight",
+                    "unit": "requests",
+                    "min": 0,
+                    "max": 50
+                  },
+                  "series": [
+                    {
+                      "label": "100 ms each",
+                      "points": [
+                        [
+                          0,
+                          0
+                        ],
+                        [
+                          100,
+                          10
+                        ],
+                        [
+                          200,
+                          20
+                        ],
+                        [
+                          300,
+                          30
+                        ],
+                        [
+                          400,
+                          40
+                        ],
+                        [
+                          500,
+                          50
+                        ]
+                      ]
+                    },
+                    {
+                      "label": "50 ms each",
+                      "points": [
+                        [
+                          0,
+                          0
+                        ],
+                        [
+                          100,
+                          5
+                        ],
+                        [
+                          200,
+                          10
+                        ],
+                        [
+                          300,
+                          15
+                        ],
+                        [
+                          400,
+                          20
+                        ],
+                        [
+                          500,
+                          25
+                        ]
+                      ]
+                    }
+                  ],
+                  "annotations": [
+                    {
+                      "x": 200,
+                      "y": 10,
+                      "label": "200/s × 0.05 s = 10 in flight",
+                      "step": 3
+                    },
+                    {
+                      "x": 500,
+                      "y": 50,
+                      "label": "50 at once, 100 ms: 500/s"
+                    }
+                  ]
+                }
               }
             }
           ]

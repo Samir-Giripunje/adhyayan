@@ -103,13 +103,18 @@ export const HANDLERS = {
     const t = job.spec.topic;
     const cur = readTopic(t);
     const merged = mergeLesson(cur, out.topic || {}, { job: job.spec.id, exitTicket: cur.status === 'stub' ? [] : cur.exit_ticket || [] });
-    if (!isV2(out.topic || {})) return { failures: ['G1 format: return the answer-first lesson (answer, example, how, check, deeper, plus glossary, misconceptions, recap, anticipated_doubts, depth_threads); the Referee derives parts'] };
+    if (!isV2(out.topic || {})) return { failures: ['G1 format: return the answer-first lesson (answer, example, how, check, deeper, visual_fit, plus glossary, misconceptions, recap, anticipated_doubts, depth_threads); the Referee derives parts'] };
+    if (/```text\n/.test(String(out.topic.how?.md || ''))) return { failures: ['G6 visual: a text diagram in how.md reads as code and clips on a phone; draw it as a typed diagram in how.visual (flow, architecture, sequence, chart or memory), or set visual_fit to none with a reason'] };
     const failures = validator()('topic', merged).map((e) => `G0 schema ${e}`);
     if (cur.status !== 'stub' && lessonSha(merged) === lessonSha(cur)) failures.push('G4 revision: the lesson came back unchanged; apply every note');
     if (!failures.length) {
       failures.push(...refIssues(merged, cur.status === 'stub' ? [] : readItems(t)).filter((m) => !m.startsWith('exit_ticket')).map((m) => `G0 ref ${m}`));
-      failures.push(...lessonReport(merged, lessonCtx(t, job.spec.course)).filter((c) => !c.ok).map((c) => `G1 ${c.id}: ${c.detail}`));
+      const report = lessonReport(merged, lessonCtx(t, job.spec.course));
+      failures.push(...report.filter((c) => !c.ok && c.id !== 'diagram').map((c) => `G1 ${c.id}: ${c.detail}`));
       for (const v of merged.parts.flatMap((p) => p.beats.flatMap((b) => b.blocks.filter((x) => x.block.type === 'visual').map((x) => x.block)))) failures.push(...checkVisual(v).map((m) => `G6 ${m}`));
+      // G6 for typed diagrams: schema, size, label length, term-first-use, alt text, chart units, and that it lays out
+      const dg = report.find((c) => c.id === 'diagram');
+      if (dg && !dg.ok) failures.push(...dg.detail.split(' · ').map((m) => `G6 ${m}`));
     }
     if (failures.length) return { failures };
     return { integrate: () => { writeJson(join(tdir(t), 'topic.json'), merged); return `${t}: drafted, ${merged.parts.flatMap((p) => p.beats).length} beats, ${merged.parts.flatMap((p) => p.beats.flatMap((b) => b.blocks)).length} blocks`; } };
@@ -431,7 +436,7 @@ function onSolve(v, { now, log }) {
 
 function enqueueRevision(t, courseId, notes, { now, priority = 1 }) {
   const topic = readTopic(t);
-  const body = isV2(topic) ? { answer: topic.answer, example: topic.example, how: topic.how, check: topic.check, deeper: topic.deeper } : { parts: topic.parts };
+  const body = isV2(topic) ? { answer: topic.answer, example: topic.example, how: topic.how, check: topic.check, deeper: topic.deeper, visual_fit: topic.visual_fit } : { parts: topic.parts };
   return enqueue({ kind: 'lesson', course: courseId, topic: t, priority, now, inputs: { inputs: { ...lessonInputs(t, courseId), revise: { lesson: { ...body, glossary: topic.glossary, recap: topic.recap, misconceptions: topic.misconceptions, anticipated_doubts: topic.anticipated_doubts, depth_threads: topic.depth_threads }, notes } } }, bind: { topic: `atlas/topics/${t}/topic.json` } });
 }
 

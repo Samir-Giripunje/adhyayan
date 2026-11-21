@@ -30,6 +30,10 @@
   ],
   "suggests": [],
   "confusable_with": [],
+  "visual_fit": {
+    "kind": "none",
+    "why": "A checklist of model properties; the comparison table of reference models already sets the options side by side."
+  },
   "introduces": [
     "MTEB",
     "query prefix"

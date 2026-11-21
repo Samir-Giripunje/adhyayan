@@ -30,7 +30,7 @@
               "id": "blk-sd-dns-records-03",
               "block": {
                 "type": "prose",
-                "md": "Four record types cover most of what you need:\n\n- **A**: the name's IPv4 address.\n- **AAAA**: the name's IPv6 address. An IPv6 address is four times as long as an IPv4 one, hence four As.\n- **CNAME** (canonical name): \"this name is an alias; look up that other name instead.\" Its value is always a name, never an address. The resolver follows it and then looks up the target's A or AAAA record.\n- **NS** (name server): which servers are authoritative for the domain. A TLD server's referral is made of NS records.\n\nEvery record carries its own TTL. A CNAME is how you hand a name to a CDN or another provider: point `www` at the provider's hostname, and the provider can change its addresses without you editing anything.\n\n```text\nwww.wikipedia.org ─CNAME─► dyna.wikimedia.org ─A─► 103.102.166.224\n```"
+                "md": "Four record types cover most of what you need:\n\n- **A**: the name's IPv4 address.\n- **AAAA**: the name's IPv6 address. An IPv6 address is four times as long as an IPv4 one, hence four As.\n- **CNAME** (canonical name): \"this name is an alias; look up that other name instead.\" Its value is always a name, never an address. The resolver follows it and then looks up the target's A or AAAA record.\n- **NS** (name server): which servers are authoritative for the domain. A TLD server's referral is made of NS records.\n\nEvery record carries its own TTL. A CNAME is how you hand a name to a CDN or another provider: point `www` at the provider's hostname, and the provider can change its addresses without you editing anything."
               }
             },
             {
@@ -84,6 +84,50 @@
                 "title": "Does a CNAME cost an extra lookup?",
                 "md": "Sometimes. After a CNAME the resolver still needs the target's address. Often the authoritative server includes it in the same reply, or the resolver already has it cached. Otherwise the resolver makes one more lookup for the target name."
               }
+            },
+            {
+              "id": "blk-sd-dns-records-07",
+              "block": {
+                "type": "diagram",
+                "id": "dg-cname-chain",
+                "kind": "flow",
+                "title": "From an alias to an address",
+                "alt": "www.wikipedia.org has a CNAME record pointing to dyna.wikimedia.org, and dyna.wikimedia.org has an A record with the IPv4 address 103.102.166.224.",
+                "spec": {
+                  "nodes": [
+                    {
+                      "id": "www",
+                      "label": "www.wikipedia.org",
+                      "sub": "the name asked for",
+                      "shape": "pill"
+                    },
+                    {
+                      "id": "dyna",
+                      "label": "dyna.wikimedia.org",
+                      "sub": "canonical name"
+                    },
+                    {
+                      "id": "ip",
+                      "label": "103.102.166.224",
+                      "sub": "IPv4 address"
+                    }
+                  ],
+                  "edges": [
+                    {
+                      "from": "www",
+                      "to": "dyna",
+                      "label": "CNAME record",
+                      "detail": "An alias: look up that other name instead."
+                    },
+                    {
+                      "from": "dyna",
+                      "to": "ip",
+                      "label": "A record",
+                      "detail": "The canonical name's IPv4 address."
+                    }
+                  ]
+                }
+              }
             }
           ]
         }
@@ -93,7 +137,48 @@
   "answer": "A **DNS record** is one entry on a domain's authoritative server: a name, a type and a value. The type says what kind of value it holds, such as an address or another name.",
   "example": "Ask Wikipedia's DNS servers about its names and you get records like these. `wikipedia.org` has an A record holding an IPv4 address and an AAAA record holding an IPv6 address. `www.wikipedia.org` is a CNAME: it points to another name, `dyna.wikimedia.org`, whose own A record holds the address.\n\n```text\nwikipedia.org.       A       103.102.166.224\nwikipedia.org.       AAAA    2001:df2:e500:ed1a::1\nwww.wikipedia.org.   CNAME   dyna.wikimedia.org.\nwikipedia.org.       NS      ns0.wikimedia.org.\n```",
   "how": {
-    "md": "Four record types cover most of what you need:\n\n- **A**: the name's IPv4 address.\n- **AAAA**: the name's IPv6 address. An IPv6 address is four times as long as an IPv4 one, hence four As.\n- **CNAME** (canonical name): \"this name is an alias; look up that other name instead.\" Its value is always a name, never an address. The resolver follows it and then looks up the target's A or AAAA record.\n- **NS** (name server): which servers are authoritative for the domain. A TLD server's referral is made of NS records.\n\nEvery record carries its own TTL. A CNAME is how you hand a name to a CDN or another provider: point `www` at the provider's hostname, and the provider can change its addresses without you editing anything.\n\n```text\nwww.wikipedia.org ─CNAME─► dyna.wikimedia.org ─A─► 103.102.166.224\n```"
+    "md": "Four record types cover most of what you need:\n\n- **A**: the name's IPv4 address.\n- **AAAA**: the name's IPv6 address. An IPv6 address is four times as long as an IPv4 one, hence four As.\n- **CNAME** (canonical name): \"this name is an alias; look up that other name instead.\" Its value is always a name, never an address. The resolver follows it and then looks up the target's A or AAAA record.\n- **NS** (name server): which servers are authoritative for the domain. A TLD server's referral is made of NS records.\n\nEvery record carries its own TTL. A CNAME is how you hand a name to a CDN or another provider: point `www` at the provider's hostname, and the provider can change its addresses without you editing anything.",
+    "visual": {
+      "type": "diagram",
+      "id": "dg-cname-chain",
+      "kind": "flow",
+      "title": "From an alias to an address",
+      "alt": "www.wikipedia.org has a CNAME record pointing to dyna.wikimedia.org, and dyna.wikimedia.org has an A record with the IPv4 address 103.102.166.224.",
+      "spec": {
+        "nodes": [
+          {
+            "id": "www",
+            "label": "www.wikipedia.org",
+            "sub": "the name asked for",
+            "shape": "pill"
+          },
+          {
+            "id": "dyna",
+            "label": "dyna.wikimedia.org",
+            "sub": "canonical name"
+          },
+          {
+            "id": "ip",
+            "label": "103.102.166.224",
+            "sub": "IPv4 address"
+          }
+        ],
+        "edges": [
+          {
+            "from": "www",
+            "to": "dyna",
+            "label": "CNAME record",
+            "detail": "An alias: look up that other name instead."
+          },
+          {
+            "from": "dyna",
+            "to": "ip",
+            "label": "A record",
+            "detail": "The canonical name's IPv4 address."
+          }
+        ]
+      }
+    }
   },
   "check": {
     "id": "q-dns-records-aaaa",
@@ -133,6 +218,10 @@
       "md": "Sometimes. After a CNAME the resolver still needs the target's address. Often the authoritative server includes it in the same reply, or the resolver already has it cached. Otherwise the resolver makes one more lookup for the target name."
     }
   ],
+  "visual_fit": {
+    "kind": "flow",
+    "why": "Following a CNAME to an A record is a path from name to name to address."
+  },
   "glossary": [
     {
       "term": "dns record",

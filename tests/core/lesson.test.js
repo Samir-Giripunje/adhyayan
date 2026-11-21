@@ -28,7 +28,9 @@ test('the re-authored DNS lesson is answer-first: each section carries the id of
   assert.ok(isV2(dns));
   const L = lessonLayout(dns);
   const ids = dns.parts[0].beats[0].blocks.map((x) => x.id);
-  assert.deepEqual([L.answer.id, L.example.id, L.how[0].id, L.check.id, ...L.deeper.map((d) => d.id)], ids);
+  assert.deepEqual([L.answer.id, L.example.id, L.how[0].id, L.check.id, ...L.deeper.map((d) => d.id), L.visual.id], ids);
+  assert.equal(L.visual.block.type, 'diagram', 'the sequence diagram that replaced the text diagram');
+  assert.deepEqual(ids, ['01', '02', '03', '04', '05', '06', '07', '08'].map((n) => `blk-sd-dns-${n}`), 'the diagram is appended: every earlier block keeps its id');
   assert.match(L.answer.md, /^\*\*DNS\*\*/);
   assert.equal(mainEnd(dns.parts[0].beats[0]), ids.indexOf(L.check.id), 'a bridge with no focus goes after the main body, never inside Go deeper');
 });
@@ -69,8 +71,9 @@ test('author contract v2: the exemplar lesson passes every G1 check, and the eng
   assert.equal(p.beats.length, 1);
   assert.deepEqual(p.beats[0].kcs, ['kc-cosine'], 'one beat carries every KC');
   assert.equal(p.beats[0].est_minutes, 6 - EXIT_MIN.micro, 'beat minutes = topic minutes − the exit ticket');
-  assert.deepEqual(p.beats[0].blocks.map((x) => x.block.type), ['prose', 'prose', 'prose', 'check', 'callout', 'callout']);
-  assert.deepEqual(p.beats[0].blocks.map((x) => x.id), [1, 2, 3, 4, 5, 6].map((i) => `blk-emb-cos-0${i}`));
+  assert.deepEqual(p.beats[0].blocks.map((x) => x.block.type), ['prose', 'prose', 'prose', 'check', 'callout', 'callout', 'diagram'], 'the diagram comes after every other block');
+  assert.deepEqual(p.beats[0].blocks.map((x) => x.id), [1, 2, 3, 4, 5, 6, 7].map((i) => `blk-emb-cos-0${i}`));
+  assert.equal(t.visual_fit.kind, t.how.visual.kind, 'the exemplar shows visual_fit with its diagram');
   const w = lessonWords(t);
   assert.ok(w.answer <= PART_CAPS.answer && w.total <= WORD_CAPS.micro, JSON.stringify(w));
 });
@@ -88,7 +91,9 @@ test('author contract v2 lints: answer length, story openers, caveats in the ans
   assert.deepEqual(failing(v2Topic({ size: 'standard', est_min: 8, deeper: [{ title: 'Too long', md: 'word '.repeat(260) }] })), ['deeper']);
   assert.deepEqual(failing(v2Topic({ example: 'At Stubwhistle, a fan compares two vectors.' }), { bench: ['Stubwhistle'] }), ['running-example']);
   assert.deepEqual(failing(v2Topic({ example: 'At Stubwhistle, a fan compares two vectors.' }), { bench: ['Stubwhistle'], caseStudy: true }), [], 'a case-study unit may run its bench through the lesson');
-  assert.deepEqual(failing(v2Topic({ how: { md: 'Divide the dot product by both lengths.' } })), ['how'], 'how it works needs one visual or text diagram');
+  assert.deepEqual(failing(v2Topic({ how: { md: 'Divide the dot product by both lengths.' }, visual_fit: undefined })), ['how'], 'how it works needs one visual, or visual_fit none with a reason');
+  assert.deepEqual(failing(v2Topic({ how: { md: 'Divide the dot product by both lengths.' }, visual_fit: { kind: 'none', why: 'one formula; nothing to draw' } })), []);
+  assert.deepEqual(failing(v2Topic({ how: { md: 'Divide the dot product by both lengths.' } })), ['how', 'visual-fit'], 'visual_fit must match the visual');
   const drift = v2Topic();
   assert.deepEqual(failing({ ...drift, answer: `${drift.answer} ` }), ['skeleton'], 'parts must be re-derived whenever the fields change');
   assert.ok(lessonReport(v2Topic({ answer: long })).find((c) => c.id === 'answer').detail.includes('need 1–40 words'));

@@ -2,7 +2,238 @@
   "answer": "A **closure** is a function defined inside another function that keeps using the outer function's variables after the outer function has returned. Calling it later still finds those variables.",
   "example": "```python\ndef make_multiplier(n):\n    def multiply(x):\n        return x * n\n    return multiply\n\ntriple = make_multiplier(3)\nprint(triple(7))   # 21\n```\n\n`make_multiplier(3)` has already returned, so you might expect its local `n` to be gone. Yet `triple(7)` still finds `n = 3` and prints 21. `triple` is a closure over `n`.",
   "how": {
-    "md": "1. Calling `make_multiplier(3)` creates a local variable `n = 3`.\n2. The `def` builds `multiply`. It reads `n`, so Python attaches `n`'s **cell** to it. A cell is a small box holding one variable.\n3. `make_multiplier` returns. The cell stays alive because `multiply` still holds it.\n4. `triple(7)` reads `n` from the cell, gets 3, and returns 21.\n\nThe closure keeps the variable, not a copy of its value. This is **late binding**: the value is read when the inner function runs. So `[lambda: i for i in range(3)]` gives three functions that all return 2. To fix it, bind the current value as a default argument: `lambda i=i: i`.\n\nReading an outer variable needs nothing extra, but assigning to it does. A bare `count += 1` makes `count` local, so Python raises `UnboundLocalError`. Write **`nonlocal count`** first to assign to the outer variable.\n\n```text\nmake_multiplier(3) ──creates──► cell [ n = 3 ]\n        │                            ▲\n        └──returns──► multiply ──────┘  keeps the cell\n\ntriple(7) ──reads n from cell──► 7 * 3 = 21\n```"
+    "md": "1. Calling `make_multiplier(3)` creates a local variable `n = 3`.\n2. The `def` builds `multiply`. It reads `n`, so Python attaches `n`'s **cell** to it. A cell is a small box holding one variable.\n3. `make_multiplier` returns. The cell stays alive because `multiply` still holds it.\n4. `triple(7)` reads `n` from the cell, gets 3, and returns 21.\n\nThe closure keeps the variable, not a copy of its value. This is **late binding**: the value is read when the inner function runs. So `[lambda: i for i in range(3)]` gives three functions that all return 2. To fix it, bind the current value as a default argument: `lambda i=i: i`.\n\nReading an outer variable needs nothing extra, but assigning to it does. A bare `count += 1` makes `count` local, so Python raises `UnboundLocalError`. Write **`nonlocal count`** first to assign to the outer variable.",
+    "visual": {
+      "type": "diagram",
+      "id": "dg-closure-cell",
+      "kind": "memory",
+      "title": "The cell outlives the call",
+      "alt": "Calling make_multiplier(3) creates a frame whose n lives in a cell holding 3. def builds multiply, which keeps a reference to that cell. When make_multiplier returns, its frame is gone, but triple points to multiply, which still holds the cell. triple(7) reads n from the cell and returns 21.",
+      "spec": {
+        "code": "def make_multiplier(n):\n    def multiply(x):\n        return x * n\n    return multiply\n\ntriple = make_multiplier(3)\nprint(triple(7))   # 21",
+        "steps": [
+          {
+            "step": 1,
+            "line": 6,
+            "run": "make_multiplier(3)",
+            "label": "The call creates a local n = 3, kept in a cell",
+            "frames": [
+              {
+                "name": "global",
+                "vars": [
+                  {
+                    "name": "make_multiplier",
+                    "ref": "mm"
+                  }
+                ]
+              },
+              {
+                "name": "make_multiplier(3)",
+                "vars": [
+                  {
+                    "name": "n",
+                    "ref": "cell"
+                  }
+                ]
+              }
+            ],
+            "objects": [
+              {
+                "id": "mm",
+                "type": "function",
+                "label": "make_multiplier"
+              },
+              {
+                "id": "cell",
+                "type": "cell",
+                "label": "n",
+                "fields": [
+                  {
+                    "name": "value",
+                    "value": "3"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "step": 2,
+            "line": 2,
+            "run": "def multiply(x): …",
+            "label": "multiply reads n, so it holds on to the cell",
+            "frames": [
+              {
+                "name": "global",
+                "vars": [
+                  {
+                    "name": "make_multiplier",
+                    "ref": "mm"
+                  }
+                ]
+              },
+              {
+                "name": "make_multiplier(3)",
+                "vars": [
+                  {
+                    "name": "n",
+                    "ref": "cell"
+                  },
+                  {
+                    "name": "multiply",
+                    "ref": "mul"
+                  }
+                ]
+              }
+            ],
+            "objects": [
+              {
+                "id": "mm",
+                "type": "function",
+                "label": "make_multiplier"
+              },
+              {
+                "id": "cell",
+                "type": "cell",
+                "label": "n",
+                "fields": [
+                  {
+                    "name": "value",
+                    "value": "3"
+                  }
+                ]
+              },
+              {
+                "id": "mul",
+                "type": "function",
+                "label": "multiply",
+                "fields": [
+                  {
+                    "name": "__closure__",
+                    "ref": "cell"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "step": 3,
+            "line": 6,
+            "run": "triple = make_multiplier(3)",
+            "label": "The call returns: its frame is gone, the cell stays alive",
+            "frames": [
+              {
+                "name": "global",
+                "vars": [
+                  {
+                    "name": "make_multiplier",
+                    "ref": "mm"
+                  },
+                  {
+                    "name": "triple",
+                    "ref": "mul"
+                  }
+                ]
+              }
+            ],
+            "objects": [
+              {
+                "id": "mm",
+                "type": "function",
+                "label": "make_multiplier"
+              },
+              {
+                "id": "cell",
+                "type": "cell",
+                "label": "n",
+                "fields": [
+                  {
+                    "name": "value",
+                    "value": "3"
+                  }
+                ]
+              },
+              {
+                "id": "mul",
+                "type": "function",
+                "label": "multiply",
+                "fields": [
+                  {
+                    "name": "__closure__",
+                    "ref": "cell"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "step": 4,
+            "line": 7,
+            "run": "triple(7)",
+            "label": "triple(7) reads n from the cell: 7 * 3 = 21",
+            "frames": [
+              {
+                "name": "global",
+                "vars": [
+                  {
+                    "name": "make_multiplier",
+                    "ref": "mm"
+                  },
+                  {
+                    "name": "triple",
+                    "ref": "mul"
+                  }
+                ]
+              },
+              {
+                "name": "multiply(7)",
+                "vars": [
+                  {
+                    "name": "x",
+                    "value": "7"
+                  },
+                  {
+                    "name": "n",
+                    "ref": "cell"
+                  }
+                ]
+              }
+            ],
+            "objects": [
+              {
+                "id": "mm",
+                "type": "function",
+                "label": "make_multiplier"
+              },
+              {
+                "id": "cell",
+                "type": "cell",
+                "label": "n",
+                "fields": [
+                  {
+                    "name": "value",
+                    "value": "3"
+                  }
+                ]
+              },
+              {
+                "id": "mul",
+                "type": "function",
+                "label": "multiply",
+                "fields": [
+                  {
+                    "name": "__closure__",
+                    "ref": "cell"
+                  }
+                ]
+              }
+            ],
+            "output": [
+              "21"
+            ]
+          }
+        ]
+      }
+    }
   },
   "check": {
     "id": "q-closure-reads-latest",
@@ -50,6 +281,10 @@
       "md": "`lambda i=i: i` works because a default value is evaluated once, when the function is defined. Each lambda stores the `i` of that moment.\n\nThe cost: the default becomes a real parameter, so a caller can override it with `f(99)`. A cleaner fix is a small factory, `def make(i): return lambda: i`. Each call creates a fresh `i`, so each lambda gets its own cell."
     }
   ],
+  "visual_fit": {
+    "kind": "memory",
+    "why": "A closure is about a variable outliving its frame; only a picture of frames, cells and arrows shows that."
+  },
   "glossary": [
     {
       "term": "closure",
@@ -341,7 +576,7 @@
               "id": "blk-pd-closures-03",
               "block": {
                 "type": "prose",
-                "md": "1. Calling `make_multiplier(3)` creates a local variable `n = 3`.\n2. The `def` builds `multiply`. It reads `n`, so Python attaches `n`'s **cell** to it. A cell is a small box holding one variable.\n3. `make_multiplier` returns. The cell stays alive because `multiply` still holds it.\n4. `triple(7)` reads `n` from the cell, gets 3, and returns 21.\n\nThe closure keeps the variable, not a copy of its value. This is **late binding**: the value is read when the inner function runs. So `[lambda: i for i in range(3)]` gives three functions that all return 2. To fix it, bind the current value as a default argument: `lambda i=i: i`.\n\nReading an outer variable needs nothing extra, but assigning to it does. A bare `count += 1` makes `count` local, so Python raises `UnboundLocalError`. Write **`nonlocal count`** first to assign to the outer variable.\n\n```text\nmake_multiplier(3) ──creates──► cell [ n = 3 ]\n        │                            ▲\n        └──returns──► multiply ──────┘  keeps the cell\n\ntriple(7) ──reads n from cell──► 7 * 3 = 21\n```"
+                "md": "1. Calling `make_multiplier(3)` creates a local variable `n = 3`.\n2. The `def` builds `multiply`. It reads `n`, so Python attaches `n`'s **cell** to it. A cell is a small box holding one variable.\n3. `make_multiplier` returns. The cell stays alive because `multiply` still holds it.\n4. `triple(7)` reads `n` from the cell, gets 3, and returns 21.\n\nThe closure keeps the variable, not a copy of its value. This is **late binding**: the value is read when the inner function runs. So `[lambda: i for i in range(3)]` gives three functions that all return 2. To fix it, bind the current value as a default argument: `lambda i=i: i`.\n\nReading an outer variable needs nothing extra, but assigning to it does. A bare `count += 1` makes `count` local, so Python raises `UnboundLocalError`. Write **`nonlocal count`** first to assign to the outer variable."
               }
             },
             {
@@ -407,6 +642,240 @@
                 "kind": "tip",
                 "title": "The default-argument fix and its trade-off",
                 "md": "`lambda i=i: i` works because a default value is evaluated once, when the function is defined. Each lambda stores the `i` of that moment.\n\nThe cost: the default becomes a real parameter, so a caller can override it with `f(99)`. A cleaner fix is a small factory, `def make(i): return lambda: i`. Each call creates a fresh `i`, so each lambda gets its own cell."
+              }
+            },
+            {
+              "id": "blk-pd-closures-08",
+              "block": {
+                "type": "diagram",
+                "id": "dg-closure-cell",
+                "kind": "memory",
+                "title": "The cell outlives the call",
+                "alt": "Calling make_multiplier(3) creates a frame whose n lives in a cell holding 3. def builds multiply, which keeps a reference to that cell. When make_multiplier returns, its frame is gone, but triple points to multiply, which still holds the cell. triple(7) reads n from the cell and returns 21.",
+                "spec": {
+                  "code": "def make_multiplier(n):\n    def multiply(x):\n        return x * n\n    return multiply\n\ntriple = make_multiplier(3)\nprint(triple(7))   # 21",
+                  "steps": [
+                    {
+                      "step": 1,
+                      "line": 6,
+                      "run": "make_multiplier(3)",
+                      "label": "The call creates a local n = 3, kept in a cell",
+                      "frames": [
+                        {
+                          "name": "global",
+                          "vars": [
+                            {
+                              "name": "make_multiplier",
+                              "ref": "mm"
+                            }
+                          ]
+                        },
+                        {
+                          "name": "make_multiplier(3)",
+                          "vars": [
+                            {
+                              "name": "n",
+                              "ref": "cell"
+                            }
+                          ]
+                        }
+                      ],
+                      "objects": [
+                        {
+                          "id": "mm",
+                          "type": "function",
+                          "label": "make_multiplier"
+                        },
+                        {
+                          "id": "cell",
+                          "type": "cell",
+                          "label": "n",
+                          "fields": [
+                            {
+                              "name": "value",
+                              "value": "3"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "step": 2,
+                      "line": 2,
+                      "run": "def multiply(x): …",
+                      "label": "multiply reads n, so it holds on to the cell",
+                      "frames": [
+                        {
+                          "name": "global",
+                          "vars": [
+                            {
+                              "name": "make_multiplier",
+                              "ref": "mm"
+                            }
+                          ]
+                        },
+                        {
+                          "name": "make_multiplier(3)",
+                          "vars": [
+                            {
+                              "name": "n",
+                              "ref": "cell"
+                            },
+                            {
+                              "name": "multiply",
+                              "ref": "mul"
+                            }
+                          ]
+                        }
+                      ],
+                      "objects": [
+                        {
+                          "id": "mm",
+                          "type": "function",
+                          "label": "make_multiplier"
+                        },
+                        {
+                          "id": "cell",
+                          "type": "cell",
+                          "label": "n",
+                          "fields": [
+                            {
+                              "name": "value",
+                              "value": "3"
+                            }
+                          ]
+                        },
+                        {
+                          "id": "mul",
+                          "type": "function",
+                          "label": "multiply",
+                          "fields": [
+                            {
+                              "name": "__closure__",
+                              "ref": "cell"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "step": 3,
+                      "line": 6,
+                      "run": "triple = make_multiplier(3)",
+                      "label": "The call returns: its frame is gone, the cell stays alive",
+                      "frames": [
+                        {
+                          "name": "global",
+                          "vars": [
+                            {
+                              "name": "make_multiplier",
+                              "ref": "mm"
+                            },
+                            {
+                              "name": "triple",
+                              "ref": "mul"
+                            }
+                          ]
+                        }
+                      ],
+                      "objects": [
+                        {
+                          "id": "mm",
+                          "type": "function",
+                          "label": "make_multiplier"
+                        },
+                        {
+                          "id": "cell",
+                          "type": "cell",
+                          "label": "n",
+                          "fields": [
+                            {
+                              "name": "value",
+                              "value": "3"
+                            }
+                          ]
+                        },
+                        {
+                          "id": "mul",
+                          "type": "function",
+                          "label": "multiply",
+                          "fields": [
+                            {
+                              "name": "__closure__",
+                              "ref": "cell"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "step": 4,
+                      "line": 7,
+                      "run": "triple(7)",
+                      "label": "triple(7) reads n from the cell: 7 * 3 = 21",
+                      "frames": [
+                        {
+                          "name": "global",
+                          "vars": [
+                            {
+                              "name": "make_multiplier",
+                              "ref": "mm"
+                            },
+                            {
+                              "name": "triple",
+                              "ref": "mul"
+                            }
+                          ]
+                        },
+                        {
+                          "name": "multiply(7)",
+                          "vars": [
+                            {
+                              "name": "x",
+                              "value": "7"
+                            },
+                            {
+                              "name": "n",
+                              "ref": "cell"
+                            }
+                          ]
+                        }
+                      ],
+                      "objects": [
+                        {
+                          "id": "mm",
+                          "type": "function",
+                          "label": "make_multiplier"
+                        },
+                        {
+                          "id": "cell",
+                          "type": "cell",
+                          "label": "n",
+                          "fields": [
+                            {
+                              "name": "value",
+                              "value": "3"
+                            }
+                          ]
+                        },
+                        {
+                          "id": "mul",
+                          "type": "function",
+                          "label": "multiply",
+                          "fields": [
+                            {
+                              "name": "__closure__",
+                              "ref": "cell"
+                            }
+                          ]
+                        }
+                      ],
+                      "output": [
+                        "21"
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]

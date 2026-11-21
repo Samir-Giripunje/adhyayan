@@ -29,14 +29,14 @@ function useBeatCtx(beat) {
   return ref;
 }
 
-function Blocks({ list, beat, topic, bridges }) {
+function Blocks({ list, beat, topic, bridges, visual }) {
   const ids = new Set(list.map((x) => x.id));
   const mine = bridges.filter((b) => ids.has(b.anchor.block));
   const byId = Object.fromEntries(list.map((x) => [x.id, x]));
   const brById = Object.fromEntries(mine.map((b) => [b.id, b]));
   const index = (id) => beat?.blocks.findIndex((x) => x.id === id) ?? -1;
   return html`${placeBridges(list, mine).filter((x) => !x.orphan).map((x) => (x.kind === 'block'
-    ? html`<div class="block-wrap" key=${x.id} id=${x.id} data-block-id=${x.id} data-block-index=${index(x.id)} data-content><${Block} block=${byId[x.id].block} topic=${topic} layer=${beat?.part} /></div>`
+    ? html`<div class="block-wrap" key=${x.id} id=${x.id} data-block-id=${x.id} data-block-index=${index(x.id)} data-content><${Block} block=${byId[x.id].block} topic=${topic} layer=${beat?.part} visual=${visual} /></div>`
     : html`<${BridgeBlock} key=${x.id} br=${brById[x.id]} topic=${topic} layer=${beat?.part} />`))}`;
 }
 
@@ -47,9 +47,9 @@ function MdItem({ item, beat, topic, bridges }) {
 }
 
 // A part of the lesson. The Example and the Quick check are kit Cards; the answer is the lesson's lit panel.
-function Section({ title, children, cls, id, card }) {
+function Section({ title, children, cls, id, card, scope }) {
   const body = html`${title && html`<h2 class="ls-h">${title}</h2>`}${children}`;
-  return card ? html`<${Card} as="section" class=${`ls ${cls || ''}`} id=${id}>${body}</${Card}>` : html`<section class=${`ls ${cls || ''}`} id=${id}>${body}</section>`;
+  return card ? html`<${Card} as="section" class=${`ls ${cls || ''}`} id=${id}>${body}</${Card}>` : html`<section class=${`ls ${cls || ''}`} id=${id} data-diagram-scope=${scope ? '' : undefined}>${body}</section>`;
 }
 
 // Jump links for a long lesson: Example · How it works · Check.
@@ -64,7 +64,8 @@ function Deeper({ d, topic, bridges, lessonBeat }) {
   const ref = useBeatCtx(d.beat);
   return html`<details class="deeper-item" ref=${ref} data-beat=${d.beat?.id} data-beat-title=${d.beat?.title}>
     <summary>${d.title}</summary>
-    <div class="deeper-body">${d.md ? html`<${MdItem} item=${d} beat=${lessonBeat} topic=${topic} bridges=${bridges} />` : html`<${Blocks} list=${d.blocks} beat=${d.beat} topic=${topic} bridges=${bridges} />`}</div>
+    <div class="deeper-body" data-diagram-scope>${d.md ? html`<${MdItem} item=${d} beat=${lessonBeat} topic=${topic} bridges=${bridges} />` : html`<${Blocks} list=${d.blocks} beat=${d.beat} topic=${topic} bridges=${bridges} />`}
+      ${d.visual && html`<${Blocks} list=${[d.visual]} beat=${lessonBeat} topic=${topic} bridges=${bridges} visual />`}</div>
   </details>`;
 }
 
@@ -130,9 +131,9 @@ export function LessonPage({ courseId, topicId, sample = false }) {
       <div ref=${mainRef} data-beat=${L.beat?.id} data-beat-title=${L.beat?.title}>
         <${Section} cls="answer">${L.answer?.md ? html`<${MdItem} item=${L.answer} beat=${L.beat} topic=${topic} bridges=${bridges} />` : html`<${Blocks} list=${one(L.answer)} beat=${L.beat} topic=${topic} bridges=${bridges} />`}</${Section}>
         ${L.example && html`<${Section} title="Example" cls="example" id="ls-example" card>${L.example.md ? html`<${MdItem} item=${L.example} beat=${L.beat} topic=${topic} bridges=${bridges} />` : html`<${Blocks} list=${[L.example]} beat=${L.beat} topic=${topic} bridges=${bridges} />`}</${Section}>`}
-        ${(L.how.length > 0 || L.visual) && html`<${Section} title="How it works" cls="how" id="ls-how">
+        ${(L.how.length > 0 || L.visual) && html`<${Section} title="How it works" cls="how" id="ls-how" scope>
           ${L.v2 ? L.how.map((h) => html`<${MdItem} item=${h} beat=${L.beat} topic=${topic} bridges=${bridges} />`) : html`<${Blocks} list=${L.how} beat=${L.beat} topic=${topic} bridges=${bridges} />`}
-          ${L.visual && html`<${Blocks} list=${[L.visual]} beat=${L.beat} topic=${topic} bridges=${bridges} />`}</${Section}>`}
+          ${L.visual && html`<${Blocks} list=${[L.visual]} beat=${L.beat} topic=${topic} bridges=${bridges} visual />`}</${Section}>`}
         ${L.check && html`<${Section} title="Quick check" cls="check" id="ls-check" card><${Blocks} list=${[L.check]} beat=${L.beat} topic=${topic} bridges=${bridges} /></${Section}>`}
       </div>
       ${L.deeper.length > 0 && html`<details class="go-deeper" data-testid="go-deeper"><summary>Go deeper</summary><div class="deeper-list">${L.deeper.map((d) => html`<${Deeper} key=${d.id} d=${d} topic=${topic} bridges=${bridges} lessonBeat=${L.beat} />`)}</div></details>`}

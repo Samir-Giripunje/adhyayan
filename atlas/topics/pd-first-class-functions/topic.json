@@ -2,7 +2,152 @@
   "answer": "A **first-class function** is a function you can handle like any other value, such as a number or a string. You can give it another name, store it in a dict, pass it to a function, or return it.",
   "example": "Python's built-in `len` is a function.\n\n```python\nprint(len)          # <built-in function len>\nprint(len('abc'))   # 3\nsorted(['kiwi', 'fig', 'banana'], key=len)\n# ['fig', 'kiwi', 'banana']\n```\n\n`print(len)` shows the function object itself. `print(len('abc'))` calls it and shows its result, 3. `key=len` passes the function to `sorted()`, which calls it on each word and sorts by length.",
   "how": {
-    "md": "```python\ndef shout(s):\n    return s.upper()\n\nyell = shout                # no (): nothing runs\nprint(yell('hi'))           # HI\nactions = {'loud': shout}\nprint(actions['loud']('hi'))  # HI\n```\n\n1. `def` builds a function object and binds the name `shout` to it.\n2. Writing `shout` without parentheses gives you that object. `yell = shout` adds a second name for the same object; it does not run or copy it.\n3. Adding `()` calls the object. The whole expression becomes its return value.\n4. Since the function is a value, a dict can hold it and another function can take it or return it: `def pick(): return shout`, then `pick()('hi')` gives `'HI'`.\n\nA common slip: `x = shout('hi')` stores the result `'HI'`, not the function.\n\n```text\nshout ──┐\nyell  ──┼──► [function object] ──call with 'hi'──► 'HI'\nactions['loud'] ─┘\n```"
+    "md": "```python\ndef shout(s):\n    return s.upper()\n\nyell = shout                # no (): nothing runs\nprint(yell('hi'))           # HI\nactions = {'loud': shout}\nprint(actions['loud']('hi'))  # HI\n```\n\n1. `def` builds a function object and binds the name `shout` to it.\n2. Writing `shout` without parentheses gives you that object. `yell = shout` adds a second name for the same object; it does not run or copy it.\n3. Adding `()` calls the object. The whole expression becomes its return value.\n4. Since the function is a value, a dict can hold it and another function can take it or return it: `def pick(): return shout`, then `pick()('hi')` gives `'HI'`.\n\nA common slip: `x = shout('hi')` stores the result `'HI'`, not the function.",
+    "visual": {
+      "type": "diagram",
+      "id": "dg-names-one-function",
+      "kind": "memory",
+      "title": "Two names, one function object",
+      "alt": "After def, the global name shout points to a function object. yell = shout adds a second name pointing to the same object. Calling yell with hi runs that function in a new frame where s is hi, and it returns HI. Finally a dict holds the same function under the key loud.",
+      "spec": {
+        "steps": [
+          {
+            "step": 1,
+            "run": "def shout(s): …",
+            "label": "def builds a function object and binds shout to it",
+            "frames": [
+              {
+                "name": "global",
+                "vars": [
+                  {
+                    "name": "shout",
+                    "ref": "fn"
+                  }
+                ]
+              }
+            ],
+            "objects": [
+              {
+                "id": "fn",
+                "type": "function",
+                "label": "shout"
+              }
+            ]
+          },
+          {
+            "step": 2,
+            "run": "yell = shout",
+            "label": "A second name for the same object; nothing runs",
+            "frames": [
+              {
+                "name": "global",
+                "vars": [
+                  {
+                    "name": "shout",
+                    "ref": "fn"
+                  },
+                  {
+                    "name": "yell",
+                    "ref": "fn"
+                  }
+                ]
+              }
+            ],
+            "objects": [
+              {
+                "id": "fn",
+                "type": "function",
+                "label": "shout"
+              }
+            ]
+          },
+          {
+            "step": 3,
+            "run": "yell('hi')",
+            "label": "() calls the object: a new frame runs with s = 'hi'",
+            "frames": [
+              {
+                "name": "global",
+                "vars": [
+                  {
+                    "name": "shout",
+                    "ref": "fn"
+                  },
+                  {
+                    "name": "yell",
+                    "ref": "fn"
+                  }
+                ]
+              },
+              {
+                "name": "shout('hi')",
+                "vars": [
+                  {
+                    "name": "s",
+                    "value": "'hi'"
+                  }
+                ]
+              }
+            ],
+            "objects": [
+              {
+                "id": "fn",
+                "type": "function",
+                "label": "shout"
+              }
+            ],
+            "output": [
+              "HI"
+            ]
+          },
+          {
+            "step": 4,
+            "run": "actions = {'loud': shout}",
+            "label": "A dict can hold the function too: still the same object",
+            "frames": [
+              {
+                "name": "global",
+                "vars": [
+                  {
+                    "name": "shout",
+                    "ref": "fn"
+                  },
+                  {
+                    "name": "yell",
+                    "ref": "fn"
+                  },
+                  {
+                    "name": "actions",
+                    "ref": "d"
+                  }
+                ]
+              }
+            ],
+            "objects": [
+              {
+                "id": "fn",
+                "type": "function",
+                "label": "shout"
+              },
+              {
+                "id": "d",
+                "type": "dict",
+                "label": "actions",
+                "fields": [
+                  {
+                    "name": "'loud'",
+                    "ref": "fn"
+                  }
+                ]
+              }
+            ],
+            "output": [
+              "HI"
+            ]
+          }
+        ]
+      }
+    }
   },
   "check": {
     "id": "q-name-vs-call",
@@ -50,6 +195,10 @@
       "md": "The `@` syntax later in this course rests on two facts from this topic. A function can be passed to another function, and the result that comes back can be bound to the original name: `f = something(f)`. PEP 318 describes it in exactly those terms."
     }
   ],
+  "visual_fit": {
+    "kind": "memory",
+    "why": "Names pointing at one function object is program state; arrows show that yell and shout are the same object."
+  },
   "glossary": [
     {
       "term": "first-class function",
@@ -320,7 +469,7 @@
               "id": "blk-pd-first-class-functions-03",
               "block": {
                 "type": "prose",
-                "md": "```python\ndef shout(s):\n    return s.upper()\n\nyell = shout                # no (): nothing runs\nprint(yell('hi'))           # HI\nactions = {'loud': shout}\nprint(actions['loud']('hi'))  # HI\n```\n\n1. `def` builds a function object and binds the name `shout` to it.\n2. Writing `shout` without parentheses gives you that object. `yell = shout` adds a second name for the same object; it does not run or copy it.\n3. Adding `()` calls the object. The whole expression becomes its return value.\n4. Since the function is a value, a dict can hold it and another function can take it or return it: `def pick(): return shout`, then `pick()('hi')` gives `'HI'`.\n\nA common slip: `x = shout('hi')` stores the result `'HI'`, not the function.\n\n```text\nshout ──┐\nyell  ──┼──► [function object] ──call with 'hi'──► 'HI'\nactions['loud'] ─┘\n```"
+                "md": "```python\ndef shout(s):\n    return s.upper()\n\nyell = shout                # no (): nothing runs\nprint(yell('hi'))           # HI\nactions = {'loud': shout}\nprint(actions['loud']('hi'))  # HI\n```\n\n1. `def` builds a function object and binds the name `shout` to it.\n2. Writing `shout` without parentheses gives you that object. `yell = shout` adds a second name for the same object; it does not run or copy it.\n3. Adding `()` calls the object. The whole expression becomes its return value.\n4. Since the function is a value, a dict can hold it and another function can take it or return it: `def pick(): return shout`, then `pick()('hi')` gives `'HI'`.\n\nA common slip: `x = shout('hi')` stores the result `'HI'`, not the function."
               }
             },
             {
@@ -386,6 +535,154 @@
                 "kind": "tip",
                 "title": "Why this course starts here",
                 "md": "The `@` syntax later in this course rests on two facts from this topic. A function can be passed to another function, and the result that comes back can be bound to the original name: `f = something(f)`. PEP 318 describes it in exactly those terms."
+              }
+            },
+            {
+              "id": "blk-pd-first-class-functions-08",
+              "block": {
+                "type": "diagram",
+                "id": "dg-names-one-function",
+                "kind": "memory",
+                "title": "Two names, one function object",
+                "alt": "After def, the global name shout points to a function object. yell = shout adds a second name pointing to the same object. Calling yell with hi runs that function in a new frame where s is hi, and it returns HI. Finally a dict holds the same function under the key loud.",
+                "spec": {
+                  "steps": [
+                    {
+                      "step": 1,
+                      "run": "def shout(s): …",
+                      "label": "def builds a function object and binds shout to it",
+                      "frames": [
+                        {
+                          "name": "global",
+                          "vars": [
+                            {
+                              "name": "shout",
+                              "ref": "fn"
+                            }
+                          ]
+                        }
+                      ],
+                      "objects": [
+                        {
+                          "id": "fn",
+                          "type": "function",
+                          "label": "shout"
+                        }
+                      ]
+                    },
+                    {
+                      "step": 2,
+                      "run": "yell = shout",
+                      "label": "A second name for the same object; nothing runs",
+                      "frames": [
+                        {
+                          "name": "global",
+                          "vars": [
+                            {
+                              "name": "shout",
+                              "ref": "fn"
+                            },
+                            {
+                              "name": "yell",
+                              "ref": "fn"
+                            }
+                          ]
+                        }
+                      ],
+                      "objects": [
+                        {
+                          "id": "fn",
+                          "type": "function",
+                          "label": "shout"
+                        }
+                      ]
+                    },
+                    {
+                      "step": 3,
+                      "run": "yell('hi')",
+                      "label": "() calls the object: a new frame runs with s = 'hi'",
+                      "frames": [
+                        {
+                          "name": "global",
+                          "vars": [
+                            {
+                              "name": "shout",
+                              "ref": "fn"
+                            },
+                            {
+                              "name": "yell",
+                              "ref": "fn"
+                            }
+                          ]
+                        },
+                        {
+                          "name": "shout('hi')",
+                          "vars": [
+                            {
+                              "name": "s",
+                              "value": "'hi'"
+                            }
+                          ]
+                        }
+                      ],
+                      "objects": [
+                        {
+                          "id": "fn",
+                          "type": "function",
+                          "label": "shout"
+                        }
+                      ],
+                      "output": [
+                        "HI"
+                      ]
+                    },
+                    {
+                      "step": 4,
+                      "run": "actions = {'loud': shout}",
+                      "label": "A dict can hold the function too: still the same object",
+                      "frames": [
+                        {
+                          "name": "global",
+                          "vars": [
+                            {
+                              "name": "shout",
+                              "ref": "fn"
+                            },
+                            {
+                              "name": "yell",
+                              "ref": "fn"
+                            },
+                            {
+                              "name": "actions",
+                              "ref": "d"
+                            }
+                          ]
+                        }
+                      ],
+                      "objects": [
+                        {
+                          "id": "fn",
+                          "type": "function",
+                          "label": "shout"
+                        },
+                        {
+                          "id": "d",
+                          "type": "dict",
+                          "label": "actions",
+                          "fields": [
+                            {
+                              "name": "'loud'",
+                              "ref": "fn"
+                            }
+                          ]
+                        }
+                      ],
+                      "output": [
+                        "HI"
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]

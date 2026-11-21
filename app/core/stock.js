@@ -1,5 +1,6 @@
 import { contractItems } from './contracts.js';
 import { isV2, v2Parts, mdText, lessonWords, hasDiagram, benchHits, WORD_CAPS, PART_CAPS } from './lesson.js';
+import { lessonDiagrams, diagramIssues, visualFitIssues, notOwn } from './diagram.js';
 
 export const QUOTA = {
   micro: { practice: [2, 2, 2], exit: 2 },
@@ -125,6 +126,22 @@ export function lessonFullText(t) {
     ...(t.glossary || []).map((g) => g.md), t.recap?.pitfall, ...(t.anticipated_doubts || []).flatMap((d) => [d.question, d.answer_md, d.deeper_md, d.bridge?.md])].map(mdText).join('\n');
 }
 
+// The diagram gate (G6 in the Referee) and the visual_fit tag, as G1 rows so stock-check and validate show them.
+// ctx.later: terms a later lesson introduces; ctx.validate: schema check for one diagram; ctx.exists: image files.
+export function visualChecks(topic, ctx = {}) {
+  const ds = lessonDiagrams(topic);
+  const own = isV2(topic) ? lessonFullText(topic) : blocksOf(topic).map((x) => [x.block.md, x.block.problem_md, x.block.title].map(mdText).join(' ')).join('\n');
+  const later = notOwn(ctx.later || [], own);
+  const issues = ds.flatMap((d) => diagramIssues(d.block, { validate: ctx.validate, later, exists: ctx.exists, howMd: d.howMd }));
+  const fit = visualFitIssues(topic);
+  const deeper = (topic.deeper || []).filter((d) => d.visual).length;
+  if (deeper > 1) fit.push(`${deeper} diagrams in Go deeper (at most 1)`);
+  return [
+    check('diagram', !issues.length, issues.length ? issues.slice(0, 8).join(' · ') : ds.length ? `${ds.length} diagram(s) lay out and pass the gate` : 'no diagrams'),
+    check('visual-fit', !fit.length, fit.length ? fit.join(' · ') : topic.visual_fit ? `visual_fit ${topic.visual_fit.kind}: ${topic.visual_fit.why}` : 'no visual_fit tag'),
+  ];
+}
+
 export function v2Checks(topic, { bench = [], caseStudy = false } = {}) {
   const w = lessonWords(topic);
   const answer = mdText(topic.answer);
@@ -133,6 +150,7 @@ export function v2Checks(topic, { bench = [], caseStudy = false } = {}) {
   const story = [answer, mdText(topic.example)].find((s) => STORY_OPENER.test(s));
   const visual = topic.how?.visual ? 1 : 0;
   const diagram = hasDiagram(topic.how?.md);
+  const none = topic.visual_fit?.kind === 'none' && !!topic.visual_fit.why;
   const cap = WORD_CAPS[topic.size];
   const longDeeper = (topic.deeper || []).map((d, i) => [d.title, w.deeper[i]]).filter(([, n]) => n > PART_CAPS.deeper);
   const hits = caseStudy ? [] : benchHits(lessonFullText(topic), bench);
@@ -142,7 +160,7 @@ export function v2Checks(topic, { bench = [], caseStudy = false } = {}) {
     check('answer-first', named && !story, story ? `opens with a story or scene: “${story.slice(0, 60)}…”` : named ? 'the answer names the topic' : `the answer never names the topic (${subjectTerms(topic).slice(0, 3).join(', ')})`),
     check('answer-caveats', !caveat, caveat ? `the answer carries a caveat (“${caveat}”): move it to Go deeper` : 'no caveats in the answer'),
     check('example', w.example > 0 && w.example <= PART_CAPS.example, `example ${w.example} words (need 1–${PART_CAPS.example})`),
-    check('how', w.how > 0 && w.how <= PART_CAPS.how && visual + (diagram ? 1 : 0) >= 1, `how it works ${w.how} words (need ≤ ${PART_CAPS.how}) with ${visual ? 'a visual' : diagram ? 'a text diagram' : 'no visual or diagram'}`),
+    check('how', w.how > 0 && w.how <= PART_CAPS.how && (visual + (diagram ? 1 : 0) >= 1 || none), `how it works ${w.how} words (need ≤ ${PART_CAPS.how}) with ${visual ? `a ${topic.how.visual.type === 'diagram' ? `${topic.how.visual.kind} diagram` : topic.how.visual.type === 'compare' ? 'comparison table' : 'visual'}` : diagram ? 'a text diagram' : none ? 'no visual (visual_fit: none)' : 'no visual or diagram'}`),
     check('check', !!topic.check, topic.check ? 'one quick check' : 'no quick check'),
     check('deeper', (topic.deeper || []).length <= 3 && !longDeeper.length, longDeeper.length ? `Go deeper over ${PART_CAPS.deeper} words: ${longDeeper.map(([t, n]) => `${t} (${n})`).join(', ')}` : `${(topic.deeper || []).length} Go deeper section(s)`),
     check('words', w.total <= cap, `${w.total} words (cap ${cap} for ${topic.size}; split a topic that needs more)`),
@@ -159,6 +177,7 @@ export function lessonReport(topic, ctx = {}) {
     const unglossed = (topic.introduces || []).filter((t) => !glossary.has(t.toLowerCase()));
     return [
       ...v2Checks(topic, ctx),
+      ...visualChecks(topic, ctx),
       check('doubts', doubts >= 2, `${doubts} anticipated doubt(s) (need ≥ 2)`),
       check('glossary', !unglossed.length, unglossed.length ? `no glossary entry for ${unglossed.join(', ')}` : 'every introduced term glossed'),
       check('recap', !!topic.recap?.pitfall, 'recap with a pitfall'),
@@ -177,18 +196,21 @@ export function lessonReport(topic, ctx = {}) {
   const unglossed = (topic.introduces || []).filter((t) => !glossary.has(t.toLowerCase()));
   const std = topic.size !== 'micro';
   const visualTasks = types('visual').every((x) => (x.block.tasks || []).length >= 1);
+  const visuals = types('visual').length + types('diagram').length;
+  const noneFit = topic.visual_fit?.kind === 'none' && !!topic.visual_fit.why;
   return [
     check('parts', (topic.parts || []).length === L.parts, `${(topic.parts || []).length} part(s) (need ${L.parts})`),
     check('beats', beats.length >= L.beats[0] && beats.length <= L.beats[1], `${beats.length} beats (need ${L.beats.join('–')})`),
     check('checks', checks >= L.checks[0] && checks <= L.checks[1] + 2, `${checks} in-beat checks (need ${L.checks.join('–')})`),
     check('worked', !noWorked.length, noWorked.length ? `no worked example for ${noWorked.join(', ')}` : 'every KC has a worked example'),
     check('predict', !std || types('predict').length >= 1, `${types('predict').length} predict block(s)`),
-    check('visual', !std || types('visual').length >= 1, `${types('visual').length} visual(s)${visualTasks ? '' : ', one without tasks'}`),
+    check('visual', !std || visuals >= 1 || noneFit, `${visuals} visual(s)${visualTasks ? '' : ', one without tasks'}${!visuals && noneFit ? ' (visual_fit: none)' : ''}`),
     check('misconception', !std || blocks.some((x) => x.block.type === 'callout' && x.block.kind === 'misconception'), 'misconception callout'),
     check('block-ids', idsOk, idsOk ? `${blocks.length} blocks, ids sequential` : 'block ids are not blk-<topic>-01… in reading order'),
     check('doubts', !thin.length, thin.length ? `< 2 anticipated doubts on ${thin.join(', ')}` : '≥ 2 anticipated doubts per beat'),
     check('glossary', !unglossed.length, unglossed.length ? `no glossary entry for ${unglossed.join(', ')}` : 'every introduced term glossed'),
     check('recap', !!topic.recap?.pitfall, 'recap with a pitfall'),
+    ...visualChecks(topic, ctx),
   ];
 }
 

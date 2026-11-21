@@ -32,7 +32,7 @@
               "id": "blk-sd-tcp-udp-03",
               "block": {
                 "type": "prose",
-                "md": "**Ports.** An IP address finds the computer; a **port** number finds the program on it, such as 443 for HTTPS or 53 for DNS.\n\n**TCP** opens a connection with a **three-way handshake**: the client sends SYN, the server answers SYN-ACK, and the client replies ACK. That costs one round trip before the request can go out. TCP then numbers the bytes, the receiver acknowledges them, and anything not acknowledged is sent again. The program receives the bytes in order.\n\n**UDP** sends each **datagram**, a self-contained message, on its own: no handshake, no ordering, no resending.\n\n**Layers.** In the **OSI model**, a seven-layer map of networking, TCP and UDP are **layer 4** (transport) and HTTP is **layer 7** (application). A device working at layer 4 routes by IP addresses, ports and other transport details, but can't read the HTTP request. One at layer 7 can read URLs, headers and cookies.\n\n```text\nclient ── SYN ─────────────►  server\n       ◄── SYN-ACK ──────────\n       ── ACK, then GET / ─►    one round trip before the request\n```"
+                "md": "**Ports.** An IP address finds the computer; a **port** number finds the program on it, such as 443 for HTTPS or 53 for DNS.\n\n**TCP** opens a connection with a **three-way handshake**: the client sends SYN, the server answers SYN-ACK, and the client replies ACK. That costs one round trip before the request can go out. TCP then numbers the bytes, the receiver acknowledges them, and anything not acknowledged is sent again. The program receives the bytes in order.\n\n**UDP** sends each **datagram**, a self-contained message, on its own: no handshake, no ordering, no resending.\n\n**Layers.** In the **OSI model**, a seven-layer map of networking, TCP and UDP are **layer 4** (transport) and HTTP is **layer 7** (application). A device working at layer 4 routes by IP addresses, ports and other transport details, but can't read the HTTP request. One at layer 7 can read URLs, headers and cookies."
               }
             },
             {
@@ -95,6 +95,92 @@
                 "title": "Layers are not tiers, and not every device reads every layer",
                 "md": "The OSI layers you'll use are 2, 3, 4 and 7. Layer 2 (data link) carries **frames** across one local link, such as Wi-Fi between a laptop and its router. Layer 3 is IP, layer 4 is TCP and UDP, and layer 7 is HTTP. OSI's \"presentation\" and \"application\" layers are not the presentation and application tiers of a three-tier design. A router in the middle forwards packets at layer 3 and never reads the HTTP inside."
               }
+            },
+            {
+              "id": "blk-sd-tcp-udp-08",
+              "block": {
+                "type": "diagram",
+                "id": "dg-tcp-udp",
+                "kind": "sequence",
+                "title": "TCP shakes hands first; UDP just sends",
+                "alt": "Over TCP, the client sends SYN to a web server, the server answers SYN-ACK, and the client replies ACK and then sends GET /, one round trip before the request; the page comes back. Over UDP, the client sends one DNS query datagram to a DNS server and gets one answer back, with no handshake.",
+                "spec": {
+                  "participants": [
+                    {
+                      "id": "client",
+                      "label": "Client",
+                      "type": "client"
+                    },
+                    {
+                      "id": "web",
+                      "label": "Web server",
+                      "sub": "port 443",
+                      "type": "server"
+                    },
+                    {
+                      "id": "dns",
+                      "label": "DNS server",
+                      "sub": "port 53",
+                      "type": "dns"
+                    }
+                  ],
+                  "messages": [
+                    {
+                      "from": "client",
+                      "to": "web",
+                      "label": "SYN",
+                      "detail": "The client asks to open a connection."
+                    },
+                    {
+                      "from": "web",
+                      "to": "client",
+                      "kind": "reply",
+                      "label": "SYN-ACK"
+                    },
+                    {
+                      "from": "client",
+                      "to": "web",
+                      "label": "ACK, then GET /",
+                      "detail": "One round trip has passed before the request can go out."
+                    },
+                    {
+                      "from": "web",
+                      "to": "client",
+                      "kind": "reply",
+                      "label": "the page, in order",
+                      "detail": "TCP numbers the bytes and resends anything not acknowledged."
+                    },
+                    {
+                      "from": "client",
+                      "to": "dns",
+                      "kind": "async",
+                      "label": "query (one datagram)",
+                      "detail": "No handshake, no ordering, no resending."
+                    },
+                    {
+                      "from": "dns",
+                      "to": "client",
+                      "kind": "async",
+                      "label": "answer (one datagram)",
+                      "detail": "If either is lost, the computer simply asks again."
+                    }
+                  ],
+                  "frames": [
+                    {
+                      "kind": "group",
+                      "label": "TCP",
+                      "from": 1,
+                      "to": 4
+                    },
+                    {
+                      "kind": "group",
+                      "label": "UDP",
+                      "from": 5,
+                      "to": 6
+                    }
+                  ]
+                }
+              }
             }
           ]
         }
@@ -104,7 +190,90 @@
   "answer": "**TCP** and **UDP** are the two main ways programs send data across the internet. TCP opens a connection and delivers the bytes in order, resending any that are lost; UDP sends separate messages with no setup and no resending.",
   "example": "Loading a web page over HTTP/1.1 or HTTP/2 uses TCP: the page must arrive complete and in order, or it breaks. A video call uses UDP: a slice of sound that arrives late is useless, so it's better to skip it than to wait for a resend. A DNS lookup also uses UDP: one small question, one small answer, and if either is lost the computer asks again.",
   "how": {
-    "md": "**Ports.** An IP address finds the computer; a **port** number finds the program on it, such as 443 for HTTPS or 53 for DNS.\n\n**TCP** opens a connection with a **three-way handshake**: the client sends SYN, the server answers SYN-ACK, and the client replies ACK. That costs one round trip before the request can go out. TCP then numbers the bytes, the receiver acknowledges them, and anything not acknowledged is sent again. The program receives the bytes in order.\n\n**UDP** sends each **datagram**, a self-contained message, on its own: no handshake, no ordering, no resending.\n\n**Layers.** In the **OSI model**, a seven-layer map of networking, TCP and UDP are **layer 4** (transport) and HTTP is **layer 7** (application). A device working at layer 4 routes by IP addresses, ports and other transport details, but can't read the HTTP request. One at layer 7 can read URLs, headers and cookies.\n\n```text\nclient ── SYN ─────────────►  server\n       ◄── SYN-ACK ──────────\n       ── ACK, then GET / ─►    one round trip before the request\n```"
+    "md": "**Ports.** An IP address finds the computer; a **port** number finds the program on it, such as 443 for HTTPS or 53 for DNS.\n\n**TCP** opens a connection with a **three-way handshake**: the client sends SYN, the server answers SYN-ACK, and the client replies ACK. That costs one round trip before the request can go out. TCP then numbers the bytes, the receiver acknowledges them, and anything not acknowledged is sent again. The program receives the bytes in order.\n\n**UDP** sends each **datagram**, a self-contained message, on its own: no handshake, no ordering, no resending.\n\n**Layers.** In the **OSI model**, a seven-layer map of networking, TCP and UDP are **layer 4** (transport) and HTTP is **layer 7** (application). A device working at layer 4 routes by IP addresses, ports and other transport details, but can't read the HTTP request. One at layer 7 can read URLs, headers and cookies.",
+    "visual": {
+      "type": "diagram",
+      "id": "dg-tcp-udp",
+      "kind": "sequence",
+      "title": "TCP shakes hands first; UDP just sends",
+      "alt": "Over TCP, the client sends SYN to a web server, the server answers SYN-ACK, and the client replies ACK and then sends GET /, one round trip before the request; the page comes back. Over UDP, the client sends one DNS query datagram to a DNS server and gets one answer back, with no handshake.",
+      "spec": {
+        "participants": [
+          {
+            "id": "client",
+            "label": "Client",
+            "type": "client"
+          },
+          {
+            "id": "web",
+            "label": "Web server",
+            "sub": "port 443",
+            "type": "server"
+          },
+          {
+            "id": "dns",
+            "label": "DNS server",
+            "sub": "port 53",
+            "type": "dns"
+          }
+        ],
+        "messages": [
+          {
+            "from": "client",
+            "to": "web",
+            "label": "SYN",
+            "detail": "The client asks to open a connection."
+          },
+          {
+            "from": "web",
+            "to": "client",
+            "kind": "reply",
+            "label": "SYN-ACK"
+          },
+          {
+            "from": "client",
+            "to": "web",
+            "label": "ACK, then GET /",
+            "detail": "One round trip has passed before the request can go out."
+          },
+          {
+            "from": "web",
+            "to": "client",
+            "kind": "reply",
+            "label": "the page, in order",
+            "detail": "TCP numbers the bytes and resends anything not acknowledged."
+          },
+          {
+            "from": "client",
+            "to": "dns",
+            "kind": "async",
+            "label": "query (one datagram)",
+            "detail": "No handshake, no ordering, no resending."
+          },
+          {
+            "from": "dns",
+            "to": "client",
+            "kind": "async",
+            "label": "answer (one datagram)",
+            "detail": "If either is lost, the computer simply asks again."
+          }
+        ],
+        "frames": [
+          {
+            "kind": "group",
+            "label": "TCP",
+            "from": 1,
+            "to": 4
+          },
+          {
+            "kind": "group",
+            "label": "UDP",
+            "from": 5,
+            "to": 6
+          }
+        ]
+      }
+    }
   },
   "check": {
     "id": "q-tcp-udp-fit",
@@ -148,6 +317,10 @@
       "md": "The OSI layers you'll use are 2, 3, 4 and 7. Layer 2 (data link) carries **frames** across one local link, such as Wi-Fi between a laptop and its router. Layer 3 is IP, layer 4 is TCP and UDP, and layer 7 is HTTP. OSI's \"presentation\" and \"application\" layers are not the presentation and application tiers of a three-tier design. A router in the middle forwards packets at layer 3 and never reads the HTTP inside."
     }
   ],
+  "visual_fit": {
+    "kind": "sequence",
+    "why": "The handshake costs a round trip before the request; UDP sends at once. Both are exchanges over time."
+  },
   "glossary": [
     {
       "term": "tcp",

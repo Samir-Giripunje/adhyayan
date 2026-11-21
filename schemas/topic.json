@@ -230,14 +230,25 @@
     },
     "how": {
       "type": "object",
-      "description": "v2 lesson: how it works, at most 150 words, plus one visual.",
+      "description": "v2 lesson: how it works, at most 150 words, plus one visual (or none, when visual_fit says why).",
       "properties": {
         "md": {
           "type": "string",
           "minLength": 1
         },
         "visual": {
-          "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_visual"
+          "oneOf": [
+            {
+              "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_visual"
+            },
+            {
+              "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_diagram"
+            },
+            {
+              "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_compare"
+            }
+          ],
+          "description": "One main visual: a typed diagram, a comparison table, or an interactive widget."
         }
       },
       "required": [
@@ -263,6 +274,10 @@
           "md": {
             "type": "string",
             "minLength": 1
+          },
+          "visual": {
+            "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_diagram",
+            "description": "At most one diagram in Go deeper, in one section."
           }
         },
         "required": [
@@ -271,6 +286,35 @@
         ],
         "additionalProperties": false
       }
+    },
+    "visual_fit": {
+      "type": "object",
+      "description": "Whether this lesson needs a visual, and which kind: none, or the kind of its main visual, with a one-line reason.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "none",
+            "flow",
+            "architecture",
+            "sequence",
+            "chart",
+            "memory",
+            "image",
+            "compare",
+            "widget"
+          ]
+        },
+        "why": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "kind",
+        "why"
+      ],
+      "additionalProperties": false
     },
     "exit_ticket": {
       "type": "array",

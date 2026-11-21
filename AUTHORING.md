@@ -22,7 +22,8 @@ A lesson answers its title the way a good teacher answers a direct question.
 {
   "answer":  "DNS turns a name like google.com into the IP address computers use to connect.",   // ≤ 40 words, ≤ 2 sentences
   "example": "You type google.com. Your computer asks a DNS resolver, gets 142.250.80.46 back, and connects.",   // ≤ 80 words, one real example
-  "how":     { "md": "1. … 2. … 3. …\n\n```text\nyou → resolver → root → .com → google's server\n```", "visual": null },  // ≤ 150 words + one visual or text diagram
+  "how":     { "md": "1. … 2. … 3. …", "visual": { "type": "diagram", "kind": "sequence", "…": "…" } },  // ≤ 150 words + at most one visual
+  "visual_fit": { "kind": "sequence", "why": "a lookup is a chain of questions between parties, in order" },  // or "none", with the reason
   "check":   { "id": "q-…", "kind": "mcq", "options": [ /* 3, each with why_md */ ] },              // one quick check
   "deeper":  [{ "title": "Record types", "md": "…" }]                                                // ≤ 3 collapsed sections, ≤ 250 words each
 }
@@ -33,12 +34,16 @@ A lesson answers its title the way a good teacher answers a direct question.
 | The answer is present, ≤ 40 words and ≤ 2 sentences | `answer` |
 | The answer names the topic and does not open with a story or scene | `answer-first` |
 | No caveats in the answer ("usually", "unless", "except", "generally", "can avoid", "in some cases", …): they go in Go deeper | `answer-caveats` |
-| Example ≤ 80 words; how it works ≤ 150 words with one visual or text diagram; one quick check; ≤ 3 Go deeper sections of ≤ 250 words | `example`, `how`, `check`, `deeper` |
+| Example ≤ 80 words; how it works ≤ 150 words with one visual (or `visual_fit: none` and a reason); one quick check; ≤ 3 Go deeper sections of ≤ 250 words | `example`, `how`, `check`, `deeper` |
+| `visual_fit` names the kind of the lesson's one visual, or `none` with a reason; at most one more diagram, in one Go deeper section | `visual-fit` |
+| Every diagram passes the diagram gate: valid spec that lays out at 680 and 358 px, ≤ 9 boxes and ≤ 10 arrows, labels ≤ 4 words in the lesson's own terms (none a later lesson introduces), alt text, chart units, step tags that match the numbered steps | `diagram` (G6 in the Referee) |
 | Whole lesson (everything the learner can read, Go deeper included) ≤ 400 / 800 / 1,200 words for micro / standard / big. A topic that needs more is split | `words` |
 | No running-example name (the unit bench, e.g. "Stubwhistle") outside a case-study unit (`unit.case_study`). Items are held to the same rule | `running-example`, item G1 |
 | `parts` is the skeleton the Referee derives from these fields (one part, one beat `b-lesson` with every KC), never hand-written | `skeleton` |
 
 Style: plain sentences of about 12–18 words; define each term in the sentence where it first appears; one concrete, real example (`google.com`, a browser, a phone), never an invented company; an analogy only when it makes the idea easier; the guess-first question is optional and never a gate. Topic minutes (`est_min`, lesson plus exit ticket) follow the architect's v2 size table: micro 5–8, standard 6–12, big 12–16.
+
+**Visuals.** A visual goes in only when it shows what prose can't: spatial structure, steps over time, changing quantities or program state. It is data the app draws, never drawn SVG and never a ```` ```text ```` diagram (the Referee refuses those): a typed **diagram** `{ "type": "diagram", "id": "dg-…", "kind", "title", "caption_md"?, "alt", "spec" }` of kind `flow`, `architecture`, `sequence`, `chart`, `memory` or `image` (a local file with credit and licence), a comparison table (`compare`), or a generic widget with tasks. The schemas are `topic-schema.json#/$defs/block_diagram` and `diagram_<kind>`; the gate is `diagramIssues` in `app/core/diagram.js`; the kinds, spec shapes and one example each are in `desk/.agents/skills/adhy-visual/SKILL.md`. A diagram's block is appended after every other block of the lesson, so adding one never renumbers what tutor explanations are anchored to; an element tagged `step: n` lights up with step `n.` of the text beside it. The style guide (`#/dev/kit?dev=1`, Diagrams) shows every kind in both themes.
 
 The novice simulation reads only the answer first and must restate the topic in one sentence (`answer_clear`); then it reads the whole lesson as before.
 

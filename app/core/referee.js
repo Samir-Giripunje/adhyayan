@@ -1,3 +1,4 @@
+import { diagramSummary } from './diagram.js';
 import { gradeItem, leftRows } from './items.js';
 import { isV2, v2Parts, mdText, V2_FIELDS } from './lesson.js';
 
@@ -108,7 +109,7 @@ export function renumberBlocks(topic) {
   return { ...topic, parts };
 }
 
-export const LESSON_FIELDS = ['parts', 'recap', 'glossary', 'misconceptions', 'anticipated_doubts', 'depth_threads', ...V2_FIELDS];
+export const LESSON_FIELDS = ['parts', 'recap', 'glossary', 'misconceptions', 'anticipated_doubts', 'depth_threads', 'visual_fit', ...V2_FIELDS];
 
 export function mergeLesson(stub, out, { job, exitTicket = [] }) {
   const keep = ['schema', 'id', 'version', 'title', 'size', 'est_min', 'kcs', 'mode_hint', 'requires', 'suggests', 'confusable_with', 'introduces', 'uses', 'problem_ideas', 'sources'];
@@ -179,12 +180,13 @@ function questionText(q, answers) {
   return `${q.prompt_md}${(q.options || []).length ? `\n${q.options.map((o) => `- ${o.id}) ${o.md}${answers ? ` ${o.correct ? '(correct)' : ''} ${o.why_md || ''}` : ''}`).join('\n')}` : ''}`;
 }
 
+const visualText = (v) => (v.type === 'diagram' ? diagramSummary(v) : v.type === 'compare' ? `**${v.title}** | ${(v.columns || []).join(' | ')}\n${(v.rows || []).map((r) => r.join(' | ')).join('\n')}` : `[visual: ${v.widget}] ${mdText(v.goal_md)} (${v.alt})`);
 function v2Text(t, { answers }) {
   const v = t.how?.visual;
   return [`# ${t.title}`, `\n## Answer\n${mdText(t.answer)}`, t.example && `\n## Example\n${mdText(t.example)}`,
-    t.how && `\n## How it works\n${mdText(t.how.md)}${v ? `\n[visual: ${v.widget}] ${mdText(v.goal_md)} (${v.alt})` : ''}`,
+    t.how && `\n## How it works\n${mdText(t.how.md)}${v ? `\n${visualText(v)}` : ''}`,
     t.check && `\n## Quick check\n[check] ${questionText(t.check, answers)}`,
-    ...(t.deeper || []).map((d) => `\n## Go deeper (collapsed): ${d.title}\n${mdText(d.md)}`),
+    ...(t.deeper || []).map((d) => `\n## Go deeper (collapsed): ${d.title}\n${mdText(d.md)}${d.visual ? `\n${visualText(d.visual)}` : ''}`),
     t.recap && `\n**Recap** ${[t.recap.formula, t.recap.template, t.recap.pitfall].filter(Boolean).join(' · ')}`].filter(Boolean).join('\n');
 }
 
@@ -203,6 +205,7 @@ export function lessonText(topic, { answers = false } = {}) {
           case 'math': lines.push(`$${x.tex}$ ${x.explain_md}`); break;
           case 'code': lines.push(`\`\`\`${x.lang}\n${x.code}\n\`\`\``); break;
           case 'visual': lines.push(`[visual: ${x.widget}] ${x.goal_md} (${x.alt})`); break;
+          case 'diagram': lines.push(diagramSummary(x)); break;
           case 'compare': lines.push(`**${x.title}** | ${(x.columns || []).join(' | ')}\n${(x.rows || []).map((r) => (Array.isArray(r) ? r.join(' | ') : JSON.stringify(r))).join('\n')}`); break;
           default: break;
         }

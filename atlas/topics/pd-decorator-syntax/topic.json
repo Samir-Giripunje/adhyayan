@@ -2,7 +2,149 @@
   "answer": "**Decorator syntax** is the `@dec` line written above a `def`. Python runs it as `f = dec(f)`: it builds the function, passes it to `dec`, and binds whatever `dec` returns to the name `f`.",
   "example": "```python\ndef shout(func):\n    print(\"decorating\", func.__name__)\n    return func\n\n@shout\ndef greet():\n    print(\"hi\")\n```\n\nRun this file and it prints `decorating greet`, even though nothing calls `greet()`. The `@shout` line passed the new function to `shout` as soon as the `def` ran. Without `@`, you would write `def greet(): ...` and then `greet = shout(greet)`.",
   "how": {
-    "md": "When Python reaches a decorated `def`, it does four things in this order:\n\n1. Evaluate the expression after `@` (here the name `shout`) to get the decorator. This happens once.\n2. Build the function object from the `def`. The body does not run yet.\n3. Call the decorator with that function: `shout(<function greet>)`.\n4. Bind whatever the decorator returns to the name `greet`.\n\nSo `@shout` means `greet = shout(greet)`, with one difference. The name `greet` is not bound until the decorator returns, so it never holds the function before decoration.\n\nAll four steps happen when the `def` runs. Calling `greet()` later does not rerun `shout`; it runs whatever `shout` returned.\n\nSince Python 3.9, the part after `@` may be any expression, such as `@handlers[\"save\"]`. Python evaluates it in step 1.\n\n```text\n@shout              1. evaluate `shout`              -> the decorator\ndef greet(): ...    2. build the function            -> <function greet>\n                    3. call shout(<function greet>)  -> prints \"decorating greet\"\n                    4. greet = <what shout returned>\n```"
+    "md": "When Python reaches a decorated `def`, it does four things in this order:\n\n1. Evaluate the expression after `@` (here the name `shout`) to get the decorator. This happens once.\n2. Build the function object from the `def`. The body does not run yet.\n3. Call the decorator with that function: `shout(<function greet>)`.\n4. Bind whatever the decorator returns to the name `greet`.\n\nSo `@shout` means `greet = shout(greet)`, with one difference. The name `greet` is not bound until the decorator returns, so it never holds the function before decoration.\n\nAll four steps happen when the `def` runs. Calling `greet()` later does not rerun `shout`; it runs whatever `shout` returned.\n\nSince Python 3.9, the part after `@` may be any expression, such as `@handlers[\"save\"]`. Python evaluates it in step 1.",
+    "visual": {
+      "type": "diagram",
+      "id": "dg-decorator-steps",
+      "kind": "memory",
+      "title": "What @shout does, step by step",
+      "alt": "Step 1: the name shout points to the decorator function. Step 2: Python builds the greet function object, but no name points to it yet. Step 3: shout is called with that function as func and prints decorating greet. Step 4: the name greet is bound to what shout returned, the same function object.",
+      "spec": {
+        "code": "def shout(func):\n    print(\"decorating\", func.__name__)\n    return func\n\n@shout\ndef greet():\n    print(\"hi\")",
+        "steps": [
+          {
+            "step": 1,
+            "line": 5,
+            "run": "@shout",
+            "label": "Evaluate the expression after @: the decorator",
+            "frames": [
+              {
+                "name": "global",
+                "vars": [
+                  {
+                    "name": "shout",
+                    "ref": "sh"
+                  }
+                ]
+              }
+            ],
+            "objects": [
+              {
+                "id": "sh",
+                "type": "function",
+                "label": "shout"
+              }
+            ]
+          },
+          {
+            "step": 2,
+            "line": 6,
+            "run": "def greet(): …",
+            "label": "Build the function object; no name points to it yet",
+            "frames": [
+              {
+                "name": "global",
+                "vars": [
+                  {
+                    "name": "shout",
+                    "ref": "sh"
+                  }
+                ]
+              }
+            ],
+            "objects": [
+              {
+                "id": "sh",
+                "type": "function",
+                "label": "shout"
+              },
+              {
+                "id": "gr",
+                "type": "function",
+                "label": "greet"
+              }
+            ]
+          },
+          {
+            "step": 3,
+            "line": 2,
+            "run": "shout(<function greet>)",
+            "label": "Call the decorator with the new function",
+            "frames": [
+              {
+                "name": "global",
+                "vars": [
+                  {
+                    "name": "shout",
+                    "ref": "sh"
+                  }
+                ]
+              },
+              {
+                "name": "shout(func)",
+                "vars": [
+                  {
+                    "name": "func",
+                    "ref": "gr"
+                  }
+                ]
+              }
+            ],
+            "objects": [
+              {
+                "id": "sh",
+                "type": "function",
+                "label": "shout"
+              },
+              {
+                "id": "gr",
+                "type": "function",
+                "label": "greet"
+              }
+            ],
+            "output": [
+              "decorating greet"
+            ]
+          },
+          {
+            "step": 4,
+            "line": 6,
+            "run": "greet = <what shout returned>",
+            "label": "Bind what shout returned to the name greet",
+            "frames": [
+              {
+                "name": "global",
+                "vars": [
+                  {
+                    "name": "shout",
+                    "ref": "sh"
+                  },
+                  {
+                    "name": "greet",
+                    "ref": "gr"
+                  }
+                ]
+              }
+            ],
+            "objects": [
+              {
+                "id": "sh",
+                "type": "function",
+                "label": "shout"
+              },
+              {
+                "id": "gr",
+                "type": "function",
+                "label": "greet"
+              }
+            ],
+            "output": [
+              "decorating greet"
+            ]
+          }
+        ]
+      }
+    }
   },
   "check": {
     "id": "q-at-desugar-equivalent",
@@ -49,6 +191,10 @@
       "md": "Everything after `@` is evaluated first, and the result is then called with the function. `@shout` evaluates to the `shout` function itself, so Python calls `shout(greet)`.\n\n`@shout()` first calls `shout()` with no arguments. Here that raises `TypeError`, because `shout` needs the `func` argument. Even when the first call succeeds, its return value, not `shout`, becomes the decorator."
     }
   ],
+  "visual_fit": {
+    "kind": "memory",
+    "why": "The key fact is that the name greet is not bound until the decorator returns; a picture of names and objects at each step shows it."
+  },
   "glossary": [
     {
       "term": "decorator syntax",
@@ -341,7 +487,7 @@
               "id": "blk-pd-decorator-syntax-03",
               "block": {
                 "type": "prose",
-                "md": "When Python reaches a decorated `def`, it does four things in this order:\n\n1. Evaluate the expression after `@` (here the name `shout`) to get the decorator. This happens once.\n2. Build the function object from the `def`. The body does not run yet.\n3. Call the decorator with that function: `shout(<function greet>)`.\n4. Bind whatever the decorator returns to the name `greet`.\n\nSo `@shout` means `greet = shout(greet)`, with one difference. The name `greet` is not bound until the decorator returns, so it never holds the function before decoration.\n\nAll four steps happen when the `def` runs. Calling `greet()` later does not rerun `shout`; it runs whatever `shout` returned.\n\nSince Python 3.9, the part after `@` may be any expression, such as `@handlers[\"save\"]`. Python evaluates it in step 1.\n\n```text\n@shout              1. evaluate `shout`              -> the decorator\ndef greet(): ...    2. build the function            -> <function greet>\n                    3. call shout(<function greet>)  -> prints \"decorating greet\"\n                    4. greet = <what shout returned>\n```"
+                "md": "When Python reaches a decorated `def`, it does four things in this order:\n\n1. Evaluate the expression after `@` (here the name `shout`) to get the decorator. This happens once.\n2. Build the function object from the `def`. The body does not run yet.\n3. Call the decorator with that function: `shout(<function greet>)`.\n4. Bind whatever the decorator returns to the name `greet`.\n\nSo `@shout` means `greet = shout(greet)`, with one difference. The name `greet` is not bound until the decorator returns, so it never holds the function before decoration.\n\nAll four steps happen when the `def` runs. Calling `greet()` later does not rerun `shout`; it runs whatever `shout` returned.\n\nSince Python 3.9, the part after `@` may be any expression, such as `@handlers[\"save\"]`. Python evaluates it in step 1."
               }
             },
             {
@@ -406,6 +552,151 @@
                 "kind": "tip",
                 "title": "Why @dec and @dec() differ",
                 "md": "Everything after `@` is evaluated first, and the result is then called with the function. `@shout` evaluates to the `shout` function itself, so Python calls `shout(greet)`.\n\n`@shout()` first calls `shout()` with no arguments. Here that raises `TypeError`, because `shout` needs the `func` argument. Even when the first call succeeds, its return value, not `shout`, becomes the decorator."
+              }
+            },
+            {
+              "id": "blk-pd-decorator-syntax-08",
+              "block": {
+                "type": "diagram",
+                "id": "dg-decorator-steps",
+                "kind": "memory",
+                "title": "What @shout does, step by step",
+                "alt": "Step 1: the name shout points to the decorator function. Step 2: Python builds the greet function object, but no name points to it yet. Step 3: shout is called with that function as func and prints decorating greet. Step 4: the name greet is bound to what shout returned, the same function object.",
+                "spec": {
+                  "code": "def shout(func):\n    print(\"decorating\", func.__name__)\n    return func\n\n@shout\ndef greet():\n    print(\"hi\")",
+                  "steps": [
+                    {
+                      "step": 1,
+                      "line": 5,
+                      "run": "@shout",
+                      "label": "Evaluate the expression after @: the decorator",
+                      "frames": [
+                        {
+                          "name": "global",
+                          "vars": [
+                            {
+                              "name": "shout",
+                              "ref": "sh"
+                            }
+                          ]
+                        }
+                      ],
+                      "objects": [
+                        {
+                          "id": "sh",
+                          "type": "function",
+                          "label": "shout"
+                        }
+                      ]
+                    },
+                    {
+                      "step": 2,
+                      "line": 6,
+                      "run": "def greet(): …",
+                      "label": "Build the function object; no name points to it yet",
+                      "frames": [
+                        {
+                          "name": "global",
+                          "vars": [
+                            {
+                              "name": "shout",
+                              "ref": "sh"
+                            }
+                          ]
+                        }
+                      ],
+                      "objects": [
+                        {
+                          "id": "sh",
+                          "type": "function",
+                          "label": "shout"
+                        },
+                        {
+                          "id": "gr",
+                          "type": "function",
+                          "label": "greet"
+                        }
+                      ]
+                    },
+                    {
+                      "step": 3,
+                      "line": 2,
+                      "run": "shout(<function greet>)",
+                      "label": "Call the decorator with the new function",
+                      "frames": [
+                        {
+                          "name": "global",
+                          "vars": [
+                            {
+                              "name": "shout",
+                              "ref": "sh"
+                            }
+                          ]
+                        },
+                        {
+                          "name": "shout(func)",
+                          "vars": [
+                            {
+                              "name": "func",
+                              "ref": "gr"
+                            }
+                          ]
+                        }
+                      ],
+                      "objects": [
+                        {
+                          "id": "sh",
+                          "type": "function",
+                          "label": "shout"
+                        },
+                        {
+                          "id": "gr",
+                          "type": "function",
+                          "label": "greet"
+                        }
+                      ],
+                      "output": [
+                        "decorating greet"
+                      ]
+                    },
+                    {
+                      "step": 4,
+                      "line": 6,
+                      "run": "greet = <what shout returned>",
+                      "label": "Bind what shout returned to the name greet",
+                      "frames": [
+                        {
+                          "name": "global",
+                          "vars": [
+                            {
+                              "name": "shout",
+                              "ref": "sh"
+                            },
+                            {
+                              "name": "greet",
+                              "ref": "gr"
+                            }
+                          ]
+                        }
+                      ],
+                      "objects": [
+                        {
+                          "id": "sh",
+                          "type": "function",
+                          "label": "shout"
+                        },
+                        {
+                          "id": "gr",
+                          "type": "function",
+                          "label": "greet"
+                        }
+                      ],
+                      "output": [
+                        "decorating greet"
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]

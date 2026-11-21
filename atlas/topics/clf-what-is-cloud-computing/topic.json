@@ -2,7 +2,38 @@
   "answer": "**Cloud computing** is renting computing power, storage and databases from a provider such as AWS over the internet. You get them within minutes of asking (**on-demand delivery**) and pay only for what you use (**pay-as-you-go pricing**).",
   "example": "Renting a server from AWS. A **server** is a computer that runs programs for others over a network. In a browser, you open the AWS Management Console (AWS's website), pick a server size and click **Launch**. Within minutes the server runs in an AWS **data center**, a building full of servers. AWS bills it by the second. Click **Terminate**: the server is released and the charges stop. You never buy any hardware.",
   "how": {
-    "md": "Three parts make the example work.\n\n1. AWS buys servers and runs them in its data centers, with power, cooling, security and repairs.\n2. You ask for capacity over the **internet**, the global network linking computers. AWS hands you some within minutes: on-demand delivery.\n3. A meter counts what you use, and you pay that bill each month: pay-as-you-go pricing.\n\nThe same works for storage, databases and other IT resources.\n\nThe alternative is **on premises**: your organisation buys, houses and maintains its own servers in its own data center. You pay up front, wait for delivery, and own them whether they are busy or idle. In the cloud, AWS owns and runs the hardware, and you rent capacity only when you need it.\n\nA common wrong idea: cloud is your hardware parked in AWS's building. It isn't; you never own the servers.\n\n```text\nON PREMISES                          CLOUD (AWS)\nbuy servers, wait for delivery       click Launch, running in minutes\nyou house, power, cool, repair       AWS houses, powers, cools, repairs\npay up front, busy or idle           pay per second of use\nstop using: you still own them       Terminate: charges stop\n```"
+    "md": "Three parts make the example work.\n\n1. AWS buys servers and runs them in its data centers, with power, cooling, security and repairs.\n2. You ask for capacity over the **internet**, the global network linking computers. AWS hands you some within minutes: on-demand delivery.\n3. A meter counts what you use, and you pay that bill each month: pay-as-you-go pricing.\n\nThe same works for storage, databases and other IT resources.\n\nThe alternative is **on premises**: your organisation buys, houses and maintains its own servers in its own data center. You pay up front, wait for delivery, and own them whether they are busy or idle. In the cloud, AWS owns and runs the hardware, and you rent capacity only when you need it.\n\nA common wrong idea: cloud is your hardware parked in AWS's building. It isn't; you never own the servers.",
+    "visual": {
+      "type": "compare",
+      "title": "On premises vs the cloud",
+      "columns": [
+        "",
+        "On premises",
+        "Cloud (AWS)"
+      ],
+      "rows": [
+        [
+          "Getting a server",
+          "Buy it, wait for delivery",
+          "Click Launch, running in minutes"
+        ],
+        [
+          "Housing and repairs",
+          "You house, power, cool and repair it",
+          "AWS houses, powers, cools and repairs it"
+        ],
+        [
+          "Paying",
+          "Up front, busy or idle",
+          "Per second of use"
+        ],
+        [
+          "When you stop",
+          "You still own the servers",
+          "Terminate: the charges stop"
+        ]
+      ]
+    }
   },
   "check": {
     "id": "q-cloud-definition-pick",
@@ -50,6 +81,10 @@
       "md": "Twenty servers for a 3-day launch is 20 × 72 hours = 1,440 server-hours. Rented, you pay for those 1,440 hours and then nothing. Bought, you pay for 20 servers up front, wait for delivery, and still own them after day 3. Short or unpredictable needs show the difference most clearly."
     }
   ],
+  "visual_fit": {
+    "kind": "compare",
+    "why": "The core idea is a contrast on four points (getting, running, paying, stopping), which a side-by-side table shows best."
+  },
   "glossary": [
     {
       "term": "cloud computing",
@@ -334,7 +369,7 @@
               "id": "blk-clf-what-is-cloud-computing-03",
               "block": {
                 "type": "prose",
-                "md": "Three parts make the example work.\n\n1. AWS buys servers and runs them in its data centers, with power, cooling, security and repairs.\n2. You ask for capacity over the **internet**, the global network linking computers. AWS hands you some within minutes: on-demand delivery.\n3. A meter counts what you use, and you pay that bill each month: pay-as-you-go pricing.\n\nThe same works for storage, databases and other IT resources.\n\nThe alternative is **on premises**: your organisation buys, houses and maintains its own servers in its own data center. You pay up front, wait for delivery, and own them whether they are busy or idle. In the cloud, AWS owns and runs the hardware, and you rent capacity only when you need it.\n\nA common wrong idea: cloud is your hardware parked in AWS's building. It isn't; you never own the servers.\n\n```text\nON PREMISES                          CLOUD (AWS)\nbuy servers, wait for delivery       click Launch, running in minutes\nyou house, power, cool, repair       AWS houses, powers, cools, repairs\npay up front, busy or idle           pay per second of use\nstop using: you still own them       Terminate: charges stop\n```"
+                "md": "Three parts make the example work.\n\n1. AWS buys servers and runs them in its data centers, with power, cooling, security and repairs.\n2. You ask for capacity over the **internet**, the global network linking computers. AWS hands you some within minutes: on-demand delivery.\n3. A meter counts what you use, and you pay that bill each month: pay-as-you-go pricing.\n\nThe same works for storage, databases and other IT resources.\n\nThe alternative is **on premises**: your organisation buys, houses and maintains its own servers in its own data center. You pay up front, wait for delivery, and own them whether they are busy or idle. In the cloud, AWS owns and runs the hardware, and you rent capacity only when you need it.\n\nA common wrong idea: cloud is your hardware parked in AWS's building. It isn't; you never own the servers."
               }
             },
             {
@@ -400,6 +435,40 @@
                 "kind": "tip",
                 "title": "Short bursts: the arithmetic",
                 "md": "Twenty servers for a 3-day launch is 20 × 72 hours = 1,440 server-hours. Rented, you pay for those 1,440 hours and then nothing. Bought, you pay for 20 servers up front, wait for delivery, and still own them after day 3. Short or unpredictable needs show the difference most clearly."
+              }
+            },
+            {
+              "id": "blk-clf-what-is-cloud-computing-08",
+              "block": {
+                "type": "compare",
+                "title": "On premises vs the cloud",
+                "columns": [
+                  "",
+                  "On premises",
+                  "Cloud (AWS)"
+                ],
+                "rows": [
+                  [
+                    "Getting a server",
+                    "Buy it, wait for delivery",
+                    "Click Launch, running in minutes"
+                  ],
+                  [
+                    "Housing and repairs",
+                    "You house, power, cool and repair it",
+                    "AWS houses, powers, cools and repairs it"
+                  ],
+                  [
+                    "Paying",
+                    "Up front, busy or idle",
+                    "Per second of use"
+                  ],
+                  [
+                    "When you stop",
+                    "You still own the servers",
+                    "Terminate: the charges stop"
+                  ]
+                ]
               }
             }
           ]

@@ -2,7 +2,64 @@
   "answer": "A **cloud deployment model** says where an application's parts run: all in the cloud, all in your own data center (**on-premises**, or **private cloud**), or split across both and connected (**hybrid cloud**).",
   "example": "Take a bank's mobile app and the account records behind it. **Cloud:** the app and the records both run in AWS. **Hybrid:** the records stay on the bank's mainframe (a large central computer) in its own data center. The app runs in AWS and reads them over a private network link. **On-premises:** the app and the records both run on servers the bank owns, in its own building.",
   "how": {
-    "md": "Ask two questions about each part of the application.\n\n1. **Where does it run?** In the provider's data centers (the cloud) or in the organisation's own data center (on premises)?\n2. **If parts sit in both places, are they connected?** A hybrid deployment links them, so cloud resources and on-premises systems work as one application.\n\nThen classify:\n\n- Everything in the cloud → **cloud (all-in)**, whether the app was built there or migrated (moved) from on premises.\n- Everything on premises → **on-premises (private cloud)**. Virtualisation software (it splits one physical server into many virtual ones) and resource management tools give teams self-service servers. You keep full control, but you buy the hardware upfront, so you lose pay-as-you-go pricing.\n- Some in each, connected → **hybrid**.\n\nHybrid is about *where* things run, not about mixing IaaS and SaaS.\n\n```text\n                 Cloud (AWS)        Own data center\nCloud (all-in)   app + records      —\nHybrid           app  ◄── link ──►  records\nOn-premises      —                  app + records\n```"
+    "md": "Ask two questions about each part of the application.\n\n1. **Where does it run?** In the provider's data centers (the cloud) or in the organisation's own data center (on premises)?\n2. **If parts sit in both places, are they connected?** A hybrid deployment links them, so cloud resources and on-premises systems work as one application.\n\nThen classify:\n\n- Everything in the cloud → **cloud (all-in)**, whether the app was built there or migrated (moved) from on premises.\n- Everything on premises → **on-premises (private cloud)**. Virtualisation software (it splits one physical server into many virtual ones) and resource management tools give teams self-service servers. You keep full control, but you buy the hardware upfront, so you lose pay-as-you-go pricing.\n- Some in each, connected → **hybrid**.\n\nHybrid is about *where* things run, not about mixing IaaS and SaaS.",
+    "visual": {
+      "type": "diagram",
+      "id": "dg-hybrid-bank",
+      "kind": "architecture",
+      "title": "Hybrid: the bank's app in AWS, records at home",
+      "alt": "A hybrid deployment. Customers use the mobile app, which runs in AWS. The app reads account records from the mainframe in the bank's own data center over a private network link. Moving both into AWS would make it cloud; keeping both in the data center would make it on-premises.",
+      "caption_md": "Move the records into AWS too and it is **cloud (all-in)**; keep the app in the data center too and it is **on-premises**.",
+      "spec": {
+        "nodes": [
+          {
+            "id": "user",
+            "type": "user",
+            "label": "Customers",
+            "sub": "phones"
+          },
+          {
+            "id": "app",
+            "type": "service",
+            "label": "App backend",
+            "sub": "runs in AWS"
+          },
+          {
+            "id": "rec",
+            "type": "db",
+            "label": "Account records",
+            "sub": "on the mainframe"
+          }
+        ],
+        "edges": [
+          {
+            "from": "user",
+            "to": "app",
+            "label": "use the app"
+          },
+          {
+            "from": "app",
+            "to": "rec",
+            "label": "private link",
+            "dir": "both"
+          }
+        ],
+        "zones": [
+          {
+            "label": "Cloud (AWS)",
+            "nodes": [
+              "app"
+            ]
+          },
+          {
+            "label": "Bank's data center",
+            "nodes": [
+              "rec"
+            ]
+          }
+        ]
+      }
+    }
   },
   "check": {
     "id": "q-deploy-hospital",
@@ -50,6 +107,10 @@
       "md": "CLF-C02 questions describe a company and ask for the model.\n\n- \"Built entirely in AWS\" or \"migrated everything to AWS\" → cloud (all-in).\n- \"Keep the legacy system on site and connect it to AWS\" → hybrid.\n- \"Virtualisation in our own data center\" or \"full control of the hardware\" → on-premises (private cloud).\n\nAWS Outposts, which puts AWS-managed hardware in your own data center, is one AWS service used for hybrid setups."
     }
   ],
+  "visual_fit": {
+    "kind": "architecture",
+    "why": "A deployment model is about where each part runs and whether the places are linked: spatial structure."
+  },
   "glossary": [
     {
       "term": "cloud deployment model",
@@ -373,7 +434,7 @@
               "id": "blk-clf-deployment-models-03",
               "block": {
                 "type": "prose",
-                "md": "Ask two questions about each part of the application.\n\n1. **Where does it run?** In the provider's data centers (the cloud) or in the organisation's own data center (on premises)?\n2. **If parts sit in both places, are they connected?** A hybrid deployment links them, so cloud resources and on-premises systems work as one application.\n\nThen classify:\n\n- Everything in the cloud → **cloud (all-in)**, whether the app was built there or migrated (moved) from on premises.\n- Everything on premises → **on-premises (private cloud)**. Virtualisation software (it splits one physical server into many virtual ones) and resource management tools give teams self-service servers. You keep full control, but you buy the hardware upfront, so you lose pay-as-you-go pricing.\n- Some in each, connected → **hybrid**.\n\nHybrid is about *where* things run, not about mixing IaaS and SaaS.\n\n```text\n                 Cloud (AWS)        Own data center\nCloud (all-in)   app + records      —\nHybrid           app  ◄── link ──►  records\nOn-premises      —                  app + records\n```"
+                "md": "Ask two questions about each part of the application.\n\n1. **Where does it run?** In the provider's data centers (the cloud) or in the organisation's own data center (on premises)?\n2. **If parts sit in both places, are they connected?** A hybrid deployment links them, so cloud resources and on-premises systems work as one application.\n\nThen classify:\n\n- Everything in the cloud → **cloud (all-in)**, whether the app was built there or migrated (moved) from on premises.\n- Everything on premises → **on-premises (private cloud)**. Virtualisation software (it splits one physical server into many virtual ones) and resource management tools give teams self-service servers. You keep full control, but you buy the hardware upfront, so you lose pay-as-you-go pricing.\n- Some in each, connected → **hybrid**.\n\nHybrid is about *where* things run, not about mixing IaaS and SaaS."
               }
             },
             {
@@ -439,6 +500,66 @@
                 "kind": "tip",
                 "title": "Exam angle: spot the clue words",
                 "md": "CLF-C02 questions describe a company and ask for the model.\n\n- \"Built entirely in AWS\" or \"migrated everything to AWS\" → cloud (all-in).\n- \"Keep the legacy system on site and connect it to AWS\" → hybrid.\n- \"Virtualisation in our own data center\" or \"full control of the hardware\" → on-premises (private cloud).\n\nAWS Outposts, which puts AWS-managed hardware in your own data center, is one AWS service used for hybrid setups."
+              }
+            },
+            {
+              "id": "blk-clf-deployment-models-08",
+              "block": {
+                "type": "diagram",
+                "id": "dg-hybrid-bank",
+                "kind": "architecture",
+                "title": "Hybrid: the bank's app in AWS, records at home",
+                "alt": "A hybrid deployment. Customers use the mobile app, which runs in AWS. The app reads account records from the mainframe in the bank's own data center over a private network link. Moving both into AWS would make it cloud; keeping both in the data center would make it on-premises.",
+                "caption_md": "Move the records into AWS too and it is **cloud (all-in)**; keep the app in the data center too and it is **on-premises**.",
+                "spec": {
+                  "nodes": [
+                    {
+                      "id": "user",
+                      "type": "user",
+                      "label": "Customers",
+                      "sub": "phones"
+                    },
+                    {
+                      "id": "app",
+                      "type": "service",
+                      "label": "App backend",
+                      "sub": "runs in AWS"
+                    },
+                    {
+                      "id": "rec",
+                      "type": "db",
+                      "label": "Account records",
+                      "sub": "on the mainframe"
+                    }
+                  ],
+                  "edges": [
+                    {
+                      "from": "user",
+                      "to": "app",
+                      "label": "use the app"
+                    },
+                    {
+                      "from": "app",
+                      "to": "rec",
+                      "label": "private link",
+                      "dir": "both"
+                    }
+                  ],
+                  "zones": [
+                    {
+                      "label": "Cloud (AWS)",
+                      "nodes": [
+                        "app"
+                      ]
+                    },
+                    {
+                      "label": "Bank's data center",
+                      "nodes": [
+                        "rec"
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]

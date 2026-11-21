@@ -31,7 +31,7 @@
               "id": "blk-sd-client-server-03",
               "block": {
                 "type": "prose",
-                "md": "**Roles, not machines.** In each exchange, the side that asks is the client and the side that answers is the server. A server can be a client in another exchange: when it asks the database for rows, it is the client.\n\n**Three tiers.** Most web apps split the work into three layers, called **tiers**:\n\n1. **Presentation tier**: what the user sees, the browser or phone app.\n2. **Application tier**: servers that run the **business logic**, the app's rules (\"a private video is shown only to its owner\").\n3. **Data tier**: the **database**, the program that stores the app's data.\n\nOnly the application tier talks to the database. So each tier can change or grow on its own: add app servers when the rules are the bottleneck, or reorganise the database without shipping a new phone app.\n\n```text\nbrowser / app ──request──► app servers ──query──► database\n(presentation)  ◄─response─ (application) ◄─rows──  (data)\n```"
+                "md": "**Roles, not machines.** In each exchange, the side that asks is the client and the side that answers is the server. A server can be a client in another exchange: when it asks the database for rows, it is the client.\n\n**Three tiers.** Most web apps split the work into three layers, called **tiers**:\n\n1. **Presentation tier**: what the user sees, the browser or phone app.\n2. **Application tier**: servers that run the **business logic**, the app's rules (\"a private video is shown only to its owner\").\n3. **Data tier**: the **database**, the program that stores the app's data.\n\nOnly the application tier talks to the database. So each tier can change or grow on its own: add app servers when the rules are the bottleneck, or reorganise the database without shipping a new phone app."
               }
             },
             {
@@ -95,6 +95,64 @@
                 "title": "Can a server speak first?",
                 "md": "In a request–response exchange, the client sends the request. Chat apps and live scores look as if the server speaks first, but they rely on a connection the client opened earlier and kept open, so the server can send updates over it. In the request–response exchanges in this lesson, the client sends the request. Other patterns let a server send notifications first; whether they reach a device depends on the protocol and the network."
               }
+            },
+            {
+              "id": "blk-sd-client-server-08",
+              "block": {
+                "type": "diagram",
+                "id": "dg-three-tier",
+                "kind": "architecture",
+                "title": "Three tiers: only the app talks to the database",
+                "alt": "The browser or phone app (presentation tier) sends requests to a group of app servers (application tier) and gets responses. The app servers send queries to the database (data tier) and get rows back. The browser never talks to the database directly.",
+                "spec": {
+                  "nodes": [
+                    {
+                      "id": "ui",
+                      "type": "client",
+                      "label": "Browser or app",
+                      "sub": "presentation",
+                      "step": 1
+                    },
+                    {
+                      "id": "app",
+                      "type": "server",
+                      "label": "App servers",
+                      "sub": "application",
+                      "count": 3,
+                      "step": 2
+                    },
+                    {
+                      "id": "db",
+                      "type": "db",
+                      "label": "Database",
+                      "sub": "data",
+                      "step": 3
+                    }
+                  ],
+                  "edges": [
+                    {
+                      "from": "ui",
+                      "to": "app",
+                      "label": "request"
+                    },
+                    {
+                      "from": "app",
+                      "to": "ui",
+                      "label": "response"
+                    },
+                    {
+                      "from": "app",
+                      "to": "db",
+                      "label": "query"
+                    },
+                    {
+                      "from": "db",
+                      "to": "app",
+                      "label": "rows"
+                    }
+                  ]
+                }
+              }
             }
           ]
         }
@@ -104,7 +162,62 @@
   "answer": "**Client-server** is the pattern behind most apps: a **client**, such as your phone app, sends a request; a **server**, a program that waits for requests, does the work and sends back a response. Many clients share one server.",
   "example": "When you search for a video on YouTube, the YouTube app on your phone is the client. It sends your search words to YouTube's servers. The servers look up matching videos in a database and send back the list, which the app shows you. Millions of phones send searches to the same servers.",
   "how": {
-    "md": "**Roles, not machines.** In each exchange, the side that asks is the client and the side that answers is the server. A server can be a client in another exchange: when it asks the database for rows, it is the client.\n\n**Three tiers.** Most web apps split the work into three layers, called **tiers**:\n\n1. **Presentation tier**: what the user sees, the browser or phone app.\n2. **Application tier**: servers that run the **business logic**, the app's rules (\"a private video is shown only to its owner\").\n3. **Data tier**: the **database**, the program that stores the app's data.\n\nOnly the application tier talks to the database. So each tier can change or grow on its own: add app servers when the rules are the bottleneck, or reorganise the database without shipping a new phone app.\n\n```text\nbrowser / app ──request──► app servers ──query──► database\n(presentation)  ◄─response─ (application) ◄─rows──  (data)\n```"
+    "md": "**Roles, not machines.** In each exchange, the side that asks is the client and the side that answers is the server. A server can be a client in another exchange: when it asks the database for rows, it is the client.\n\n**Three tiers.** Most web apps split the work into three layers, called **tiers**:\n\n1. **Presentation tier**: what the user sees, the browser or phone app.\n2. **Application tier**: servers that run the **business logic**, the app's rules (\"a private video is shown only to its owner\").\n3. **Data tier**: the **database**, the program that stores the app's data.\n\nOnly the application tier talks to the database. So each tier can change or grow on its own: add app servers when the rules are the bottleneck, or reorganise the database without shipping a new phone app.",
+    "visual": {
+      "type": "diagram",
+      "id": "dg-three-tier",
+      "kind": "architecture",
+      "title": "Three tiers: only the app talks to the database",
+      "alt": "The browser or phone app (presentation tier) sends requests to a group of app servers (application tier) and gets responses. The app servers send queries to the database (data tier) and get rows back. The browser never talks to the database directly.",
+      "spec": {
+        "nodes": [
+          {
+            "id": "ui",
+            "type": "client",
+            "label": "Browser or app",
+            "sub": "presentation",
+            "step": 1
+          },
+          {
+            "id": "app",
+            "type": "server",
+            "label": "App servers",
+            "sub": "application",
+            "count": 3,
+            "step": 2
+          },
+          {
+            "id": "db",
+            "type": "db",
+            "label": "Database",
+            "sub": "data",
+            "step": 3
+          }
+        ],
+        "edges": [
+          {
+            "from": "ui",
+            "to": "app",
+            "label": "request"
+          },
+          {
+            "from": "app",
+            "to": "ui",
+            "label": "response"
+          },
+          {
+            "from": "app",
+            "to": "db",
+            "label": "query"
+          },
+          {
+            "from": "db",
+            "to": "app",
+            "label": "rows"
+          }
+        ]
+      }
+    }
   },
   "check": {
     "id": "q-cs-who-is-client",
@@ -149,6 +262,10 @@
       "md": "In a request–response exchange, the client sends the request. Chat apps and live scores look as if the server speaks first, but they rely on a connection the client opened earlier and kept open, so the server can send updates over it. In the request–response exchanges in this lesson, the client sends the request. Other patterns let a server send notifications first; whether they reach a device depends on the protocol and the network."
     }
   ],
+  "visual_fit": {
+    "kind": "architecture",
+    "why": "Three tiers and who may talk to whom is spatial structure."
+  },
   "glossary": [
     {
       "term": "client-server architecture",

@@ -19,6 +19,10 @@
   ],
   "suggests": [],
   "confusable_with": [],
+  "visual_fit": {
+    "kind": "chart",
+    "why": "Exact search cost grows in a straight line with the number of vectors; a chart makes the scale visible."
+  },
   "introduces": [
     "ANN",
     "exact search"
@@ -105,6 +109,99 @@
                   },
                   "solution_md": "$10^6 \\times 1536 \\times 4 = 6.144 \\times 10^9$ bytes ≈ **6.1 GB**, before any index overhead.",
                   "est_seconds": 70
+                }
+              }
+            },
+            {
+              "id": "blk-emb-exact-cost-05",
+              "block": {
+                "type": "diagram",
+                "id": "dg-exact-cost",
+                "kind": "chart",
+                "title": "Exact search reads every vector, every query",
+                "alt": "A line chart of memory read per query against vectors stored, from 0 to 10 million, for float32 vectors. At 768 dimensions it grows to 30.7 GB per query at 10 million vectors; at 384 dimensions it reaches 15.4 GB.",
+                "caption_md": "Memory read per query = $N \\times d \\times 4$ bytes for float32 vectors. At tens of GB/s of memory bandwidth, the top of this chart is about a second per query.",
+                "spec": {
+                  "type": "line",
+                  "x": {
+                    "label": "Vectors stored",
+                    "unit": "millions",
+                    "min": 0,
+                    "max": 10
+                  },
+                  "y": {
+                    "label": "Read per query",
+                    "unit": "GB",
+                    "min": 0,
+                    "max": 35
+                  },
+                  "series": [
+                    {
+                      "label": "768 dims",
+                      "points": [
+                        [
+                          0,
+                          0
+                        ],
+                        [
+                          2,
+                          6.1
+                        ],
+                        [
+                          4,
+                          12.3
+                        ],
+                        [
+                          6,
+                          18.4
+                        ],
+                        [
+                          8,
+                          24.6
+                        ],
+                        [
+                          10,
+                          30.7
+                        ]
+                      ]
+                    },
+                    {
+                      "label": "384 dims",
+                      "points": [
+                        [
+                          0,
+                          0
+                        ],
+                        [
+                          2,
+                          3.1
+                        ],
+                        [
+                          4,
+                          6.1
+                        ],
+                        [
+                          6,
+                          9.2
+                        ],
+                        [
+                          8,
+                          12.3
+                        ],
+                        [
+                          10,
+                          15.4
+                        ]
+                      ]
+                    }
+                  ],
+                  "annotations": [
+                    {
+                      "x": 10,
+                      "y": 30.7,
+                      "label": "10M × 768 dims: 30.7 GB"
+                    }
+                  ]
                 }
               }
             }

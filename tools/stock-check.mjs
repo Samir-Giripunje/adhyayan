@@ -4,6 +4,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { at, readJson, validator } from './node.mjs';
 import { stockReport, lessonReport } from '../app/core/stock.js';
+import { lessonCtx } from './inputs.mjs';
 
 const HARNESS = String.raw`
 import json, sys, contextlib, io
@@ -92,7 +93,8 @@ export function checkTopicDir(dir) {
   const results = runPython(jobs);
   const python = jobs.map((j) => judge(j, results[j.id])).filter(Boolean);
   const stock = stockReport(topic, items, sealed, profiles);
-  const lesson = lessonReport(topic);
+  // the diagram gate (G6) needs the course: terms a later lesson introduces, the diagram schema, image files
+  const lesson = lessonReport(topic, lessonCtx(topic.id));
   const failed = [...stock, ...lesson].filter((c) => !c.ok);
   return { topic: topic.id, schema, stock, lesson, python: { ran: jobs.length, failures: python }, ok: !schema.length && !python.length && !failed.length };
 }

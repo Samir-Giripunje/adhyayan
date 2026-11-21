@@ -32,7 +32,7 @@
               "id": "blk-sd-http-03",
               "block": {
                 "type": "prose",
-                "md": "A request has a **method** (what to do), a **path** (which resource), **headers** (extra facts, such as which site) and sometimes a **body** (data sent along). The response has a **status code**, headers and usually a body.\n\n- **GET** reads. **POST** creates or submits. **PUT** replaces. **PATCH** changes part. **DELETE** removes.\n- GET, PUT and DELETE are **idempotent**: sending the same request twice has the same intended effect as once. POST isn't: two POSTs can create two orders.\n\nThe status code's first digit is its class: **2xx** success (200, 201 created), **3xx** look elsewhere (301 moved for good, 302 for now), **4xx** a problem with the request (400 malformed, 401 not logged in, 404 not found, 429 too many requests), **5xx** the server failed (500, 503 unavailable).\n\nHTTP is **stateless**: each request stands alone. HTTP/1.1 and HTTP/2 usually run over TCP; HTTP/3 runs over QUIC, which is built on UDP.\n\n```text\nclient ── GET /wiki/HTTP ───────────► server\n       ◄── 200 OK + the page ────────\n```"
+                "md": "A request has a **method** (what to do), a **path** (which resource), **headers** (extra facts, such as which site) and sometimes a **body** (data sent along). The response has a **status code**, headers and usually a body.\n\n- **GET** reads. **POST** creates or submits. **PUT** replaces. **PATCH** changes part. **DELETE** removes.\n- GET, PUT and DELETE are **idempotent**: sending the same request twice has the same intended effect as once. POST isn't: two POSTs can create two orders.\n\nThe status code's first digit is its class: **2xx** success (200, 201 created), **3xx** look elsewhere (301 moved for good, 302 for now), **4xx** a problem with the request (400 malformed, 401 not logged in, 404 not found, 429 too many requests), **5xx** the server failed (500, 503 unavailable).\n\nHTTP is **stateless**: each request stands alone. HTTP/1.1 and HTTP/2 usually run over TCP; HTTP/3 runs over QUIC, which is built on UDP."
               }
             },
             {
@@ -95,6 +95,65 @@
                 "title": "How a stateless protocol keeps you logged in",
                 "md": "HTTP itself remembers nothing between requests. After you log in, the server gives the browser a **cookie**, a small token. The browser sends it back with later requests to that site, and the server looks it up to know who you are. The memory lives in the cookie and on the server, not in HTTP."
               }
+            },
+            {
+              "id": "blk-sd-http-08",
+              "block": {
+                "type": "diagram",
+                "id": "dg-http-exchange",
+                "kind": "sequence",
+                "title": "Two requests, two responses",
+                "alt": "A client sends GET /wiki/HTTP to a server and gets back 200 OK with the page. Then it sends POST /orders and gets back 201 Created. Each request stands alone.",
+                "spec": {
+                  "participants": [
+                    {
+                      "id": "client",
+                      "label": "Client",
+                      "sub": "browser",
+                      "type": "client"
+                    },
+                    {
+                      "id": "server",
+                      "label": "Server",
+                      "sub": "wikipedia.org",
+                      "type": "server"
+                    }
+                  ],
+                  "messages": [
+                    {
+                      "from": "client",
+                      "to": "server",
+                      "label": "GET /wiki/HTTP",
+                      "detail": "GET reads the page at that path; headers like Host ride along."
+                    },
+                    {
+                      "from": "server",
+                      "to": "client",
+                      "kind": "reply",
+                      "label": "200 OK + the page",
+                      "detail": "2xx means success; the body is the page."
+                    },
+                    {
+                      "from": "client",
+                      "to": "server",
+                      "label": "POST /orders",
+                      "detail": "POST creates or submits. Sending it twice can create two orders."
+                    },
+                    {
+                      "from": "server",
+                      "to": "client",
+                      "kind": "reply",
+                      "label": "201 Created"
+                    },
+                    {
+                      "from": "client",
+                      "to": "server",
+                      "kind": "note",
+                      "label": "each request stands alone: HTTP is stateless"
+                    }
+                  ]
+                }
+              }
             }
           ]
         }
@@ -104,7 +163,63 @@
   "answer": "**HTTP** (Hypertext Transfer Protocol) is the language browsers and apps use to talk to web servers. The client sends a **request** saying what it wants, and the server sends back a **response** with a status code and the content.",
   "example": "Open `en.wikipedia.org/wiki/HTTP`. On a fresh visit, the browser first looks up the site's IP address with DNS and opens a TCP connection (with TLS, for HTTPS). Then it sends a request like the first block below. Wikipedia's server answers with the second: status `200 OK`, a header saying the content is a web page, then the page itself. Ask for a page that doesn't exist and the status is `404 Not Found` instead.\n\n```text\nGET /wiki/HTTP HTTP/1.1\nHost: en.wikipedia.org\n\nHTTP/1.1 200 OK\nContent-Type: text/html; charset=UTF-8\n\n<!DOCTYPE html> …the article…\n```",
   "how": {
-    "md": "A request has a **method** (what to do), a **path** (which resource), **headers** (extra facts, such as which site) and sometimes a **body** (data sent along). The response has a **status code**, headers and usually a body.\n\n- **GET** reads. **POST** creates or submits. **PUT** replaces. **PATCH** changes part. **DELETE** removes.\n- GET, PUT and DELETE are **idempotent**: sending the same request twice has the same intended effect as once. POST isn't: two POSTs can create two orders.\n\nThe status code's first digit is its class: **2xx** success (200, 201 created), **3xx** look elsewhere (301 moved for good, 302 for now), **4xx** a problem with the request (400 malformed, 401 not logged in, 404 not found, 429 too many requests), **5xx** the server failed (500, 503 unavailable).\n\nHTTP is **stateless**: each request stands alone. HTTP/1.1 and HTTP/2 usually run over TCP; HTTP/3 runs over QUIC, which is built on UDP.\n\n```text\nclient ── GET /wiki/HTTP ───────────► server\n       ◄── 200 OK + the page ────────\n```"
+    "md": "A request has a **method** (what to do), a **path** (which resource), **headers** (extra facts, such as which site) and sometimes a **body** (data sent along). The response has a **status code**, headers and usually a body.\n\n- **GET** reads. **POST** creates or submits. **PUT** replaces. **PATCH** changes part. **DELETE** removes.\n- GET, PUT and DELETE are **idempotent**: sending the same request twice has the same intended effect as once. POST isn't: two POSTs can create two orders.\n\nThe status code's first digit is its class: **2xx** success (200, 201 created), **3xx** look elsewhere (301 moved for good, 302 for now), **4xx** a problem with the request (400 malformed, 401 not logged in, 404 not found, 429 too many requests), **5xx** the server failed (500, 503 unavailable).\n\nHTTP is **stateless**: each request stands alone. HTTP/1.1 and HTTP/2 usually run over TCP; HTTP/3 runs over QUIC, which is built on UDP.",
+    "visual": {
+      "type": "diagram",
+      "id": "dg-http-exchange",
+      "kind": "sequence",
+      "title": "Two requests, two responses",
+      "alt": "A client sends GET /wiki/HTTP to a server and gets back 200 OK with the page. Then it sends POST /orders and gets back 201 Created. Each request stands alone.",
+      "spec": {
+        "participants": [
+          {
+            "id": "client",
+            "label": "Client",
+            "sub": "browser",
+            "type": "client"
+          },
+          {
+            "id": "server",
+            "label": "Server",
+            "sub": "wikipedia.org",
+            "type": "server"
+          }
+        ],
+        "messages": [
+          {
+            "from": "client",
+            "to": "server",
+            "label": "GET /wiki/HTTP",
+            "detail": "GET reads the page at that path; headers like Host ride along."
+          },
+          {
+            "from": "server",
+            "to": "client",
+            "kind": "reply",
+            "label": "200 OK + the page",
+            "detail": "2xx means success; the body is the page."
+          },
+          {
+            "from": "client",
+            "to": "server",
+            "label": "POST /orders",
+            "detail": "POST creates or submits. Sending it twice can create two orders."
+          },
+          {
+            "from": "server",
+            "to": "client",
+            "kind": "reply",
+            "label": "201 Created"
+          },
+          {
+            "from": "client",
+            "to": "server",
+            "kind": "note",
+            "label": "each request stands alone: HTTP is stateless"
+          }
+        ]
+      }
+    }
   },
   "check": {
     "id": "q-http-503-class",
@@ -148,6 +263,10 @@
       "md": "HTTP itself remembers nothing between requests. After you log in, the server gives the browser a **cookie**, a small token. The browser sends it back with later requests to that site, and the server looks it up to know who you are. The memory lives in the cookie and on the server, not in HTTP."
     }
   ],
+  "visual_fit": {
+    "kind": "sequence",
+    "why": "HTTP is request and response between two parties; a sequence shows the pairs and that each stands alone."
+  },
   "glossary": [
     {
       "term": "http",

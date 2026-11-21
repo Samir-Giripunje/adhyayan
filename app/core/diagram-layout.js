@@ -1,0 +1,711 @@
+// Diagram layout: pure geometry for the typed lesson diagrams (app/core/diagram.js). No DOM. Each function takes the
+// block's spec, a text measurer and the width it may use, and returns boxes, paths and label positions in px. The
+// renderer (app/views/diagram.js) draws exactly this as SVG; the gate (diagramIssues) runs it to prove a spec renders.
+//
+// Flow and architecture use a small layered layout (Sugiyama style): cycles broken by a DFS, longest-path layers,
+// dummy nodes for long edges, crossings minimised exhaustively for these tiny graphs (barycentre sweeps past a cap),
+// then layers placed left to right (or top to bottom when that fits the width better).
+
+export const FONT = {
+  label: { size: 14, weight: 600 },
+  sub: { size: 12, mono: true },
+  edge: { size: 12, weight: 500 },
+  head: { size: 11, weight: 600, mono: true },
+  small: { size: 11, weight: 500 },
+  code: { size: 12, mono: true },
+};
+const LH = { label: 18, sub: 16, edge: 15, head: 14, code: 18 };
+
+// A width estimate close to Figtree / JetBrains Mono. The browser passes a canvas-based measurer instead.
+export function approxMeasure(text, f = {}) {
+  const size = f.size || 13;
+  const s = String(text ?? '');
+  if (f.mono) return s.length * size * 0.6;
+  let w = 0;
+  for (const ch of s) {
+    if (/[A-Z]/.test(ch)) w += /[MW]/.test(ch) ? 0.82 : /[IJ]/.test(ch) ? 0.3 : 0.64;
+    else if (/[a-z]/.test(ch)) w += /[ijlft]/.test(ch) ? 0.3 : /[mw]/.test(ch) ? 0.8 : 0.53;
+    else if (/[0-9]/.test(ch)) w += 0.57;
+    else if (ch === ' ') w += 0.25;
+    else if (/[.,:;'|!]/.test(ch)) w += 0.26;
+    else w += 0.55;
+  }
+  return w * size * (f.weight >= 600 ? 1.04 : 1);
+}
+
+// Wrap to at most `maxLines`, balancing two lines ("Wikipedia's" / "authoritative server", not a lone last word).
+export function wrapText(text, max, font, measure = approxMeasure, maxLines = 2) {
+  const s = String(text ?? '').trim();
+  if (!s) return [''];
+  if (measure(s, font) <= max || maxLines < 2) return [s];
+  const words = s.split(/\s+/);
+  if (words.length === 1) return [s];
+  if (maxLines === 2 || words.length === 2) {
+    let best = null;
+    for (let k = 1; k < words.length; k++) {
+      const a = words.slice(0, k).join(' '), b = words.slice(k).join(' ');
+      const w = Math.max(measure(a, font), measure(b, font));
+      if (!best || w < best.w) best = { w, lines: [a, b] };
+    }
+    return best.lines;
+  }
+  const lines = [];
+  let cur = '';
+  for (const w of words) { const t = cur ? `${cur} ${w}` : w; if (!cur || measure(t, font) <= max) cur = t; else { lines.push(cur); cur = w; } }
+  if (cur) lines.push(cur);
+  return lines.length > maxLines ? [...lines.slice(0, maxLines - 1), lines.slice(maxLines - 1).join(' ')] : lines;
+}
+const widest = (lines, font, measure) => Math.max(0, ...lines.map((l) => measure(l, font)));
+const r1 = (x) => Math.round(x * 10) / 10;
+
+// ── geometry helpers ────────────────────────────────────────────────────────────────────────────────────────────────
+function arrowHead(tip, from, len = 8, half = 4.5) {
+  const dx = tip.x - from.x, dy = tip.y - from.y;
+  const d = Math.hypot(dx, dy) || 1;
+  const ux = dx / d, uy = dy / d;
+  const bx = tip.x - ux * len, by = tip.y - uy * len;
+  return { points: [[tip.x, tip.y], [bx - uy * half, by + ux * half], [bx + uy * half, by - ux * half]].map(([x, y]) => [r1(x), r1(y)]), base: { x: bx, y: by } };
+}
+const pt = (x, y) => ({ x, y });
+const bez = (p0, c1, c2, p1, t) => {
+  const u = 1 - t;
+  return pt(u * u * u * p0.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * p1.x, u * u * u * p0.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * p1.y);
+};
+// A smooth path through points, leaving and entering along the main axis.
+function smoothPath(points, horizontal) {
+  const segs = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i], b = points[i + 1];
+    const k = horizontal ? (b.x - a.x) * 0.5 : (b.y - a.y) * 0.5;
+    const c1 = horizontal ? pt(a.x + k, a.y) : pt(a.x, a.y + k);
+    const c2 = horizontal ? pt(b.x - k, b.y) : pt(b.x, b.y - k);
+    segs.push([a, c1, c2, b]);
+  }
+  const d = segs.map(([a, c1, c2, b], i) => `${i ? '' : `M${r1(a.x)},${r1(a.y)}`}C${r1(c1.x)},${r1(c1.y)} ${r1(c2.x)},${r1(c2.y)} ${r1(b.x)},${r1(b.y)}`).join('');
+  return { d, segs };
+}
+const overlap = (a, b, pad = 0) => a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
+
+// ── layered graph: flow and architecture ────────────────────────────────────────────────────────────────────────────
+function permutations(a) {
+  if (a.length <= 1) return [a.slice()];
+  const out = [];
+  a.forEach((x, i) => { for (const p of permutations([...a.slice(0, i), ...a.slice(i + 1)])) out.push([x, ...p]); });
+  return out;
+}
+
+function buildGraph(spec) {
+  const nodes = spec.nodes || [];
+  const ids = new Set(nodes.map((n) => n.id));
+  const edges = (spec.edges || []).map((e, i) => ({ ...e, i })).filter((e) => ids.has(e.from) && ids.has(e.to) && e.from !== e.to);
+  // a request / response pair (a → b and b → a) is drawn as two parallel arrows and laid out as one edge
+  for (const e of edges) {
+    const twin = edges.find((x) => x !== e && x.from === e.to && x.to === e.from && !x.pairOf && !e.pairOf && x.i < e.i);
+    if (twin) e.pairOf = twin.i;
+  }
+  const lay = edges.filter((e) => e.pairOf == null);
+  // break cycles: a DFS in input order reverses edges that point back up the stack
+  const state = {};
+  const out = Object.fromEntries(nodes.map((n) => [n.id, []]));
+  for (const e of lay) out[e.from].push(e);
+  const dfs = (id) => { state[id] = 1; for (const e of out[id]) { if (state[e.to] === 1) e.back = true; else if (!state[e.to]) dfs(e.to); } state[id] = 2; };
+  for (const n of nodes) if (!state[n.id]) dfs(n.id);
+  const dag = lay.map((e) => (e.back ? { ...e, from: e.to, to: e.from } : e));
+  const preds = Object.fromEntries(nodes.map((n) => [n.id, []]));
+  const succs = Object.fromEntries(nodes.map((n) => [n.id, []]));
+  for (const e of dag) { preds[e.to].push(e.from); succs[e.from].push(e.to); }
+  const layer = {};
+  const depth = (id) => (layer[id] ??= preds[id].length ? 1 + Math.max(...preds[id].map(depth)) : 0);
+  nodes.forEach((n) => depth(n.id));
+  // pull a source next to its first successor, so it does not sit far left with a long edge
+  for (const n of nodes) if (!preds[n.id].length && succs[n.id].length) layer[n.id] = Math.max(layer[n.id], Math.min(...succs[n.id].map((s) => layer[s])) - 1);
+  return { nodes, edges, dag, layer };
+}
+
+function orderLayers(nodes, dag, layer, groups) {
+  const n = Math.max(0, ...Object.values(layer)) + 1;
+  const layers = Array.from({ length: n }, () => []);
+  const idx = Object.fromEntries(nodes.map((x, i) => [x.id, i]));
+  for (const x of nodes) layers[layer[x.id]].push(x.id);
+  // dummy nodes for edges that span more than one layer
+  const chains = new Map();
+  for (const e of dag) {
+    const span = layer[e.to] - layer[e.from];
+    const chain = [e.from];
+    for (let k = 1; k < span; k++) { const key = `~${e.i}.${k}`; layers[layer[e.from] + k].push(key); idx[key] = idx[e.from] + 0.5; chain.push(key); }
+    chain.push(e.to);
+    chains.set(e.i, chain);
+  }
+  const links = [];
+  for (const chain of chains.values()) for (let k = 0; k < chain.length - 1; k++) links.push([chain[k], chain[k + 1]]);
+  const groupOf = {};
+  (groups || []).forEach((g, gi) => g.nodes.forEach((id) => { groupOf[id] = gi; }));
+  const pos = {};
+  const cost = (ls) => {
+    ls.forEach((l) => l.forEach((id, i) => { pos[id] = i; }));
+    let c = 0;
+    for (let i = 0; i < links.length; i++) for (let j = i + 1; j < links.length; j++) {
+      const [a1, b1] = links[i], [a2, b2] = links[j];
+      if (lay(a1) !== lay(a2)) continue;
+      if ((pos[a1] - pos[a2]) * (pos[b1] - pos[b2]) < 0) c += 10;
+    }
+    // group members stay together in each layer, and groups keep one order across layers
+    for (const l of ls) {
+      const seen = new Set();
+      let last = null;
+      for (const id of l) { const g = groupOf[id]; if (g !== last) { if (g != null && seen.has(g)) c += 100; if (g != null) seen.add(g); last = g; } }
+    }
+    for (const l of ls) l.forEach((id, i) => { if (!id.startsWith('~')) c += Math.abs(i - rankIn(l, id)) * 0.01; });
+    return c;
+  };
+  const layOf = {};
+  layers.forEach((l, li) => l.forEach((id) => { layOf[id] = li; }));
+  const lay = (id) => layOf[id];
+  const rankIn = (l, id) => [...l].sort((a, b) => idx[a] - idx[b]).indexOf(id);
+  layers.forEach((l) => l.sort((a, b) => idx[a] - idx[b]));
+  const total = layers.reduce((a, l) => a * permutations(l).length, 1);
+  if (total <= 20000) {
+    let best = null;
+    const opts = layers.map(permutations);
+    const pick = new Array(layers.length);
+    const walk = (k) => {
+      if (k === layers.length) { const c = cost(pick); if (!best || c < best.c - 1e-9) best = { c, ls: pick.map((x) => x.slice()) }; return; }
+      for (const o of opts[k]) { pick[k] = o; walk(k + 1); }
+    };
+    walk(0);
+    return { layers: best.ls, chains };
+  }
+  // barycentre sweeps for anything larger (the gate keeps diagrams small, so this is a fallback)
+  for (let it = 0; it < 6; it++) {
+    for (let li = 1; li < layers.length; li++) {
+      layers[li - 1].forEach((id, i) => { pos[id] = i; });
+      const bary = (id) => { const ps = links.filter(([, b]) => b === id).map(([a]) => pos[a]); return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : idx[id]; };
+      layers[li].sort((a, b) => bary(a) - bary(b));
+    }
+  }
+  return { layers, chains };
+}
+
+const ARCH_ICON = 30;
+
+function sizeNode(n, kind, measure, horizontal) {
+  const maxW = horizontal ? 150 : 168;
+  const lines = wrapText(n.label, maxW, FONT.label, measure);
+  const sub = n.sub ? String(n.sub) : '';
+  const textW = Math.max(widest(lines, FONT.label, measure), sub ? measure(sub, FONT.sub) : 0);
+  const textH = lines.length * LH.label + (sub ? LH.sub + 2 : 0);
+  if (kind === 'architecture') {
+    const w = Math.max(116, 14 + ARCH_ICON + 10 + textW + 16 + (n.count > 1 ? 26 : 0));
+    return { lines, sub, w: Math.ceil(w), h: Math.max(56, textH + 24), textW };
+  }
+  const padX = n.shape === 'pill' ? 22 : 16;
+  return { lines, sub, w: Math.ceil(Math.max(84, textW + 2 * padX)), h: Math.max(42, textH + 20), textW };
+}
+
+function placeGraph(g, spec, kind, measure, orient) {
+  const H = orient === 'LR';
+  const groups = (kind === 'architecture' ? spec.zones : spec.groups) || [];
+  const { layers, chains } = orderLayers(g.nodes, g.dag, g.layer, groups);
+  const sized = Object.fromEntries(g.nodes.map((n) => [n.id, { ...n, ...sizeNode(n, kind, measure, H) }]));
+  const labelBox = (e) => {
+    if (!e.label) return null;
+    const lines = wrapText(e.label, 130, FONT.edge, measure);
+    return { lines, w: Math.ceil(widest(lines, FONT.edge, measure) + 14), h: lines.length * LH.edge + 7 };
+  };
+  const lbl = Object.fromEntries(g.edges.map((e) => [e.i, labelBox(e)]));
+  const groupOf = {};
+  groups.forEach((gr, gi) => gr.nodes.forEach((id) => { groupOf[id] = gi; }));
+  // main-axis size of each layer, then the gap after it (room for the widest label crossing that gap)
+  const mainSize = (id) => (id.startsWith('~') ? 0 : H ? sized[id].w : sized[id].h);
+  const crossSize = (id) => {
+    if (!id.startsWith('~')) return H ? sized[id].h : sized[id].w;
+    const e = g.edges.find((x) => x.i === +id.slice(1).split('.')[0]);
+    const b = lbl[e.i];
+    return b ? (H ? b.h : b.w) : 6;
+  };
+  const layerMain = layers.map((l) => Math.max(0, ...l.map(mainSize)));
+  const GPAD_ = 14, GLABEL_ = 22;
+  const gapAfter = layers.map((_, li) => {
+    if (li === layers.length - 1) return 0;
+    let need = H ? 64 : 52;
+    for (const e of g.edges) {
+      const chain = chains.get(e.pairOf ?? e.i) || [];
+      const a = g.layer[chain[0]], b = g.layer[chain[chain.length - 1]];
+      if (chain.length !== 2 || Math.min(a, b) !== li) continue;
+      const box = lbl[e.i];
+      if (!box) continue;
+      const twin = g.edges.find((x) => x.pairOf === (e.pairOf ?? e.i) || (e.pairOf != null && x.i === e.pairOf));
+      need = Math.max(need, H ? box.w + 34 : (twin ? 2 * box.h + 20 : box.h + 34));
+    }
+    // top to bottom: the next layer's group label and the groups' padding sit in this gap too
+    if (!H) need += (layers[li].some((id) => groupOf[id] != null) ? GPAD_ : 0) + (layers[li + 1].some((id) => groupOf[id] != null) ? GPAD_ + GLABEL_ : 0);
+    return need;
+  });
+  const mainAt = [];
+  let m = 0;
+  layers.forEach((_, li) => { mainAt[li] = m; m += layerMain[li] + gapAfter[li]; });
+  // cross-axis stacking, with room for group labels and padding around groups
+  const GAP = H ? 22 : 26, GPAD = 14, GLABEL = 22;
+  const crossAt = {};
+  let maxCross = 0;
+  const spans = layers.map((l) => {
+    let c = 0;
+    let prevG = null;
+    const at = {};
+    l.forEach((id, i) => {
+      const gr = groupOf[id] ?? null;
+      if (i > 0) c += GAP;
+      if (gr !== prevG) { if (prevG != null) c += GPAD; if (gr != null) c += GPAD + (H ? GLABEL : 0); }
+      at[id] = c;
+      c += crossSize(id);
+      prevG = gr;
+    });
+    if (prevG != null) c += GPAD;
+    maxCross = Math.max(maxCross, c);
+    return { at, size: c };
+  });
+  layers.forEach((l, li) => { const off = (maxCross - spans[li].size) / 2; l.forEach((id) => { crossAt[id] = spans[li].at[id] + off; }); });
+  const M = 20;
+  const topPad = !H && groups.length ? GLABEL : 0;
+  const box = (id) => {
+    const li = g.layer[id] ?? +layers.findIndex((l) => l.includes(id));
+    const ms = mainSize(id), cs = crossSize(id);
+    const main = mainAt[li] + (layerMain[li] - ms) / 2;
+    return H ? { x: M + main, y: M + topPad + crossAt[id], w: ms, h: cs } : { x: M + crossAt[id], y: M + topPad + main, w: cs, h: ms };
+  };
+  const nodeOut = g.nodes.map((n) => ({ key: `n:${n.id}`, id: n.id, type: n.type, shape: n.shape, count: n.count, step: n.step, lines: sized[n.id].lines, sub: sized[n.id].sub, ...box(n.id) }));
+  const byId = Object.fromEntries(nodeOut.map((n) => [n.id, n]));
+  for (const l of layers) for (const id of l) if (id.startsWith('~')) byId[id] = { id, ...box(id), dummy: true };
+  // ports: spread the edges leaving or entering one side of a node
+  const sideOf = {};
+  const port = (id, side, key, other) => { (sideOf[`${id}|${side}`] ||= []).push({ key, other }); };
+  const drawn = g.edges.map((e) => {
+    const chain = chains.get(e.pairOf ?? e.i);
+    const forward = e.pairOf == null;
+    const path = forward ? chain : [...chain].reverse();
+    return { e, path: e.back && forward ? [...chain].reverse() : (e.pairOf != null && g.edges.find((x) => x.i === e.pairOf)?.back ? [...path].reverse() : path) };
+  });
+  for (const d of drawn) {
+    const a = d.path[0], b = d.path[d.path.length - 1];
+    const aOut = H ? (byId[d.path[1]].x >= byId[a].x ? 'r' : 'l') : (byId[d.path[1]].y >= byId[a].y ? 'b' : 't');
+    const bIn = H ? (byId[d.path[d.path.length - 2]].x <= byId[b].x ? 'l' : 'r') : (byId[d.path[d.path.length - 2]].y <= byId[b].y ? 't' : 'b');
+    d.aSide = aOut; d.bSide = bIn;
+    port(a, aOut, d.e.i, d.path[1]); port(b, bIn, d.e.i, d.path[d.path.length - 2]);
+  }
+  const portXY = (id, side, key) => {
+    const nb = byId[id];
+    const list = sideOf[`${id}|${side}`] || [];
+    const sorted = [...list].sort((p, q) => (H ? byId[p.other].y + byId[p.other].h / 2 - (byId[q.other].y + byId[q.other].h / 2) : byId[p.other].x + byId[p.other].w / 2 - (byId[q.other].x + byId[q.other].w / 2)) || p.key - q.key);
+    // a pair of twin edges shares one slot, offset to either side of it
+    const slots = [];
+    for (const p of sorted) { const e = g.edges.find((x) => x.i === p.key); const root = e.pairOf ?? e.i; if (!slots.includes(root)) slots.push(root); }
+    const e = g.edges.find((x) => x.i === key);
+    const root = e.pairOf ?? e.i;
+    const k = slots.indexOf(root), n = slots.length;
+    const span = H ? nb.h : nb.w;
+    const step = Math.min(16, span / (n + 1));
+    let off = (k - (n - 1) / 2) * step;
+    const hasTwin = g.edges.some((x) => x.pairOf === root) || e.pairOf != null;
+    if (hasTwin) off += (e.pairOf == null ? -1 : 1) * 6;
+    if (side === 'r') return pt(nb.x + nb.w, nb.y + nb.h / 2 + off);
+    if (side === 'l') return pt(nb.x, nb.y + nb.h / 2 + off);
+    if (side === 'b') return pt(nb.x + nb.w / 2 + off, nb.y + nb.h);
+    return pt(nb.x + nb.w / 2 + off, nb.y);
+  };
+  const edgeOut = drawn.map(({ e, path, aSide, bSide }) => {
+    const start = portXY(path[0], aSide, e.i);
+    const end = portXY(path[path.length - 1], bSide, e.i);
+    const mids = path.slice(1, -1).map((id) => { const b = byId[id]; const tw = e.pairOf != null || g.edges.some((x) => x.pairOf === e.i); const o = tw ? (e.pairOf == null ? -6 : 6) : 0; return H ? pt(b.x, b.y + b.h / 2 + o) : pt(b.x + b.w / 2 + o, b.y); });
+    const dir = e.dir || (kind === 'flow' ? 'forward' : 'forward');
+    const GAPPX = 3;
+    const shift = (p, side, d) => (side === 'r' ? pt(p.x + d, p.y) : side === 'l' ? pt(p.x - d, p.y) : side === 'b' ? pt(p.x, p.y + d) : pt(p.x, p.y - d));
+    const s0 = shift(start, aSide, GAPPX + (dir === 'both' ? 8 : 0));
+    const e0 = shift(end, bSide, GAPPX + (dir !== 'none' ? 8 : 0));
+    const pts = [s0, ...mids, e0];
+    const { d, segs } = smoothPath(pts, H);
+    const head = dir !== 'none' ? arrowHead(shift(end, bSide, GAPPX), e0).points : null;
+    const tail = dir === 'both' ? arrowHead(shift(start, aSide, GAPPX), s0).points : null;
+    let label = null;
+    const b = lbl[e.i];
+    if (b) {
+      const seg = segs[Math.floor((segs.length - 1) / 2)];
+      const mid = segs.length % 2 === 0 && segs.length > 1 ? seg[3] : bez(...seg, 0.5);
+      const twin = g.edges.some((x) => x.pairOf === e.i) || e.pairOf != null;
+      let cx = mid.x, cy = mid.y;
+      if (!H && segs.length === 1) {
+        const top = start.y + (groupOf[path[0]] != null ? GPAD : 0), bot = end.y - (groupOf[path[path.length - 1]] != null ? GPAD + GLABEL : 0);
+        cy = (top + bot) / 2;
+        const t = (cy - start.y) / ((end.y - start.y) || 1);
+        cx = start.x + (end.x - start.x) * Math.max(0, Math.min(1, t));
+      }
+      if (twin && H) cy += (e.pairOf == null ? -1 : 1) * (b.h / 2 + 3);
+      if (twin && !H) cx += (e.pairOf == null ? -1 : 1) * (b.w / 2 + 4);
+      label = { x: r1(cx - b.w / 2), y: r1(cy - b.h / 2), w: b.w, h: b.h, lines: b.lines };
+    }
+    return { key: `e:${e.i}`, i: e.i, from: e.from, to: e.to, d, head, tail, label, dashed: !!(e.dashed || e.async), step: e.step };
+  });
+  const groupOut = groups.map((gr, gi) => {
+    const ms = gr.nodes.map((id) => byId[id]).filter(Boolean);
+    if (!ms.length) return null;
+    const x0 = Math.min(...ms.map((b) => b.x)) - GPAD, y0 = Math.min(...ms.map((b) => b.y)) - GPAD - GLABEL;
+    const x1 = Math.max(...ms.map((b) => b.x + b.w)) + GPAD, y1 = Math.max(...ms.map((b) => b.y + b.h)) + GPAD;
+    return { key: `g:${gi}`, label: gr.label, x: r1(x0), y: r1(y0), w: r1(x1 - x0), h: r1(y1 - y0), nodes: gr.nodes };
+  }).filter(Boolean);
+  const all = [...nodeOut, ...groupOut, ...edgeOut.map((e) => e.label).filter(Boolean)];
+  const minX = Math.min(0, ...all.map((b) => b.x - 8)), minY = Math.min(0, ...all.map((b) => b.y - 8));
+  const dx = minX < 0 ? -minX : 0, dy = minY < 0 ? -minY : 0;
+  if (dx || dy) {
+    const mv = (b) => { b.x = r1(b.x + dx); b.y = r1(b.y + dy); };
+    nodeOut.forEach(mv); groupOut.forEach(mv); edgeOut.forEach((e) => { if (e.label) mv(e.label); e.d = shiftPath(e.d, dx, dy); if (e.head) e.head = e.head.map(([x, y]) => [r1(x + dx), r1(y + dy)]); if (e.tail) e.tail = e.tail.map(([x, y]) => [r1(x + dx), r1(y + dy)]); });
+  }
+  const width = Math.ceil(Math.max(...all.map((b) => b.x + b.w)) + M);
+  const height = Math.ceil(Math.max(...all.map((b) => b.y + b.h)) + M);
+  return { kind, orient, width, height, nodes: nodeOut, edges: edgeOut, groups: groupOut };
+}
+const shiftPath = (d, dx, dy) => d.replace(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g, (_, x, y) => `${r1(+x + dx)},${r1(+y + dy)}`);
+
+export function layoutGraph(spec, { kind = 'flow', measure = approxMeasure, width = 680, orient } = {}) {
+  const g = buildGraph(spec);
+  const want = orient || spec.direction || 'LR';
+  const a = placeGraph(g, spec, kind, measure, want);
+  if (orient || spec.direction === 'TB' || a.width <= width) return a;
+  const b = placeGraph(g, spec, kind, measure, want === 'LR' ? 'TB' : 'LR');
+  const scale = (L) => Math.min(1, width / L.width);
+  // keep the author's direction while it reads at 85% or more; otherwise turn it if that fits better
+  return scale(a) < 0.85 && scale(b) > scale(a) + 0.02 ? b : a;
+}
+
+// ── sequence ────────────────────────────────────────────────────────────────────────────────────────────────────────
+// Compact type for a narrow screen: labels one step smaller, so a five-party exchange still reads at 390 px.
+export const COMPACT = { label: { size: 12, weight: 600 }, sub: { size: 11, mono: true }, edge: { size: 11, weight: 500 }, small: { size: 11, weight: 500 } };
+export function layoutSequence(spec, { measure = approxMeasure, width = 680 } = {}) {
+  const ps = spec.participants || [];
+  const ix = Object.fromEntries(ps.map((p, i) => [p.id, i]));
+  const narrow = width < 520;
+  const F = narrow ? COMPACT : FONT;
+  const lh = narrow ? { label: 15, sub: 14, edge: 14 } : { label: LH.label, sub: LH.sub, edge: LH.edge };
+  const lane = (width - 32) / Math.max(1, ps.length);
+  const heads = ps.map((p) => {
+    const lines = wrapText(p.label, narrow ? Math.max(52, lane - 14) : 128, F.label, measure);
+    const sub = p.sub ? String(p.sub) : '';
+    const w = Math.ceil(Math.max(widest(lines, F.label, measure), sub ? measure(sub, F.sub) : 0) + (narrow ? 12 : 24));
+    return { lines, sub, w: Math.max(narrow ? 56 : 96, w), h: lines.length * lh.label + (sub ? lh.sub : 0) + (narrow ? 14 : 18) };
+  });
+  const msgs = (spec.messages || []).map((m, i) => {
+    const note = m.kind === 'note';
+    const lines = wrapText(m.label, note ? (narrow ? 150 : 220) : narrow ? 130 : 200, note ? F.small : F.edge, measure);
+    return { ...m, i, note, lines, lw: Math.ceil(widest(lines, note ? F.small : F.edge, measure)), a: ix[m.from], b: m.to != null ? ix[m.to] : ix[m.from] };
+  });
+  const n = ps.length;
+  const gaps = Array.from({ length: Math.max(0, n - 1) }, (_, k) => (heads[k].w + heads[k + 1].w) / 2 + (narrow ? 8 : 24));
+  let rightExtra = 0;
+  for (const m of msgs) {
+    const lo = Math.min(m.a, m.b), hi = Math.max(m.a, m.b);
+    if (m.note) continue;
+    if (lo === hi) { const need = m.lw + 44; if (lo === n - 1) rightExtra = Math.max(rightExtra, need - heads[lo].w / 2); else gaps[lo] = Math.max(gaps[lo], need); continue; }
+    const have = gaps.slice(lo, hi).reduce((a, b) => a + b, 0), need = m.lw + 36;
+    if (have < need) for (let k = lo; k < hi; k++) gaps[k] += (need - have) / (hi - lo);
+  }
+  const M = 16;
+  const natural = () => heads[0].w / 2 + gaps.reduce((a, b) => a + b, 0) + heads[n - 1].w / 2 + rightExtra + 2 * M;
+  // too wide: shrink the gaps toward the heads' own room; labels may then hang past their arrows, inside the frame
+  if (natural() > width) {
+    const floor = gaps.map((_, k) => (heads[k].w + heads[k + 1].w) / 2 + 6);
+    const extra = gaps.reduce((a, g, k) => a + g - floor[k], 0);
+    const over = natural() - width;
+    const f = extra > 0 ? Math.min(1, over / extra) : 0;
+    gaps.forEach((g, k) => { gaps[k] = g - (g - floor[k]) * f; });
+  }
+  // room to spare: widen the lanes (up to a calm maximum) so the exchange uses the card
+  const spare = width - natural();
+  if (spare > 0 && gaps.length) { const add = Math.min(spare / gaps.length, 90); gaps.forEach((g, k) => { gaps[k] = g + add; }); }
+  const xs = [];
+  let x = M + heads[0].w / 2;
+  ps.forEach((_, k) => { xs.push(x); x += gaps[k] || 0; });
+  const W = Math.ceil(natural());
+  const headH = Math.max(...heads.map((h) => h.h));
+  heads.forEach((h) => { h.h = headH; });
+  let y = M + headH + 22;
+  const frames = (spec.frames || []).map((f, k) => ({ ...f, k }));
+  const frameTop = (i) => frames.filter((f) => f.from - 1 === i).length;
+  const out = [];
+  const half = W / 2;
+  for (const m of msgs) {
+    y += frameTop(m.i) * 26;
+    const mh = m.lines.length * lh.edge;
+    if (m.note) {
+      const a = Math.min(m.a, m.b), b = Math.max(m.a, m.b);
+      const pad = m.step ? 22 : 0;
+      const w = Math.max(m.lw + 20 + pad, a === b ? 0 : xs[b] - xs[a] + 60);
+      const cx = (xs[a] + xs[b]) / 2;
+      // a note on one party sits beside its lifeline toward the middle when centring would push it off the edge
+      let bx = cx - w / 2;
+      if (a === b && bx < 8) bx = xs[a] - 14;
+      if (a === b && bx + w > W - 8) bx = xs[a] + 14 - w;
+      bx = Math.max(4, Math.min(W - w - 4, bx));
+      const h = mh + 12;
+      out.push({ key: `m:${m.i}`, i: m.i, kind: 'note', step: m.step, box: { x: r1(bx), y: r1(y), w: r1(w), h }, lines: m.lines, textX: r1(bx + pad + (w - pad) / 2), y0: y, y1: y + h });
+      y += h + 16;
+      continue;
+    }
+    const x1 = xs[m.a], x2 = xs[m.b];
+    const self = m.a === m.b;
+    const labelY = y;
+    const ay = y + mh + 6;
+    let d, head, label;
+    if (self) {
+      const w = 34, h = 22;
+      d = `M${r1(x1 + 5)},${r1(ay)}C${r1(x1 + w + 10)},${r1(ay)} ${r1(x1 + w + 10)},${r1(ay + h)} ${r1(x1 + 5 + 8)},${r1(ay + h)}`;
+      head = arrowHead(pt(x1 + 5, ay + h), pt(x1 + 20, ay + h)).points;
+      label = { x: r1(x1 + 10), y: r1(labelY), anchor: 'start', lines: m.lines, w: m.lw };
+      y = ay + h + 18;
+    } else {
+      const dir = Math.sign(x2 - x1);
+      const tip = pt(x2 - dir * 5, ay);
+      const ah = arrowHead(tip, pt(x1, ay));
+      const open = m.kind === 'async' || m.kind === 'reply';
+      d = `M${r1(x1 + dir * 5)},${r1(ay)}L${r1(open ? tip.x : ah.base.x)},${r1(ay)}`;
+      head = ah.points;
+      let cx = (x1 + x2) / 2;
+      cx = Math.max(M + m.lw / 2 + 4, Math.min(W - M - m.lw / 2 - 4, cx));
+      label = { x: r1(cx), y: r1(labelY), anchor: 'middle', lines: m.lines, w: m.lw };
+      y = ay + 22;
+    }
+    out.push({ key: `m:${m.i}`, i: m.i, kind: m.kind || 'sync', step: m.step, from: m.from, to: m.to, x1: r1(x1), x2: r1(x2), y: r1(ay), d, head, label, self, y0: labelY, y1: y - 12 });
+  }
+  const bottom = y + 6;
+  const frameOut = frames.map((f) => {
+    const inside = out.filter((m) => m.i >= f.from - 1 && m.i <= f.to - 1);
+    if (!inside.length) return null;
+    const lanes = inside.flatMap((m) => (m.kind === 'note' ? [m.box.x + 18, m.box.x + m.box.w - 18] : [m.x1, m.x2, ...(m.self ? [m.x1 + 50] : [])]));
+    const x0 = Math.max(4, Math.min(...lanes) - 30), x1 = Math.min(W - 4, Math.max(...lanes) + 30);
+    const y0 = inside[0].y0 - 26, y1 = Math.max(...inside.map((m) => m.y1)) + 8;
+    return { key: `f:${f.k}`, kind: f.kind, label: f.label, x: r1(x0), y: r1(y0), w: r1(x1 - x0), h: r1(y1 - y0) };
+  }).filter(Boolean);
+  const partOut = ps.map((p, k) => ({ key: `p:${p.id}`, id: p.id, type: p.type, x: r1(xs[k]), box: { x: r1(xs[k] - heads[k].w / 2), y: M, w: heads[k].w, h: headH }, lines: heads[k].lines, sub: heads[k].sub }));
+  return { kind: 'sequence', compact: narrow, lh, width: W, height: Math.ceil(bottom + M - 6), participants: partOut, lifelines: partOut.map((p) => ({ key: `l:${p.id}`, x: p.x, y1: M + headH, y2: r1(bottom) })), messages: out, frames: frameOut, half };
+}
+
+// ── chart ───────────────────────────────────────────────────────────────────────────────────────────────────────────
+export function niceTicks(lo, hi, want = 5) {
+  if (!(hi > lo)) hi = lo + 1;
+  const raw = (hi - lo) / Math.max(1, want);
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((k) => k * p).find((s) => s >= raw) || 10 * p;
+  const start = Math.floor(lo / step + 1e-9) * step, end = Math.ceil(hi / step - 1e-9) * step;
+  const out = [];
+  for (let v = start; v <= end + step * 1e-6; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+export const fmtNum = (v) => {
+  const a = Math.abs(v);
+  if (a >= 1e6) return `${+(v / 1e6).toFixed(1)}M`;
+  if (a >= 1e4) return `${+(v / 1e3).toFixed(1)}K`;
+  return Number.isInteger(v) ? v.toLocaleString('en-US') : String(+v.toFixed(3));
+};
+
+export function layoutChart(spec, { measure = approxMeasure, width = 680 } = {}) {
+  const type = spec.type || 'line';
+  const series = spec.series || [];
+  const cats = spec.x?.categories;
+  const W = Math.max(280, width);
+  const narrow = W < 480;
+  const H = Math.round(narrow ? Math.max(240, W * 0.78) : Math.max(220, Math.min(330, W * 0.56)));
+  const pts = series.flatMap((s) => (s.points || (s.values || []).map((v, i) => [i, v])));
+  const ys = pts.map((p) => p[1]).filter(Number.isFinite);
+  const yLo = spec.y?.min ?? Math.min(0, ...ys), yHi = spec.y?.max ?? Math.max(...ys, yLo + 1);
+  const yT = niceTicks(yLo, yHi, H < 260 ? 4 : 5);
+  const y0 = spec.y?.min ?? yT[0], y1 = spec.y?.max ?? yT[yT.length - 1];
+  let xT, x0, x1;
+  if (cats) { x0 = -0.5; x1 = cats.length - 0.5; xT = cats.map((c, i) => [i, String(c)]); }
+  else {
+    const xs = pts.map((p) => p[0]).filter(Number.isFinite);
+    const lo = spec.x?.min ?? Math.min(...xs), hi = spec.x?.max ?? Math.max(...xs);
+    const ticks = niceTicks(lo, hi, W < 420 ? 4 : 6);
+    x0 = spec.x?.min ?? ticks[0]; x1 = spec.x?.max ?? ticks[ticks.length - 1];
+    xT = ticks.filter((t) => t >= x0 - 1e-9 && t <= x1 + 1e-9).map((t) => [t, fmtNum(t)]);
+  }
+  const yLab = yT.filter((t) => t >= y0 - 1e-9 && t <= y1 + 1e-9).map((t) => [t, fmtNum(t)]);
+  const tickW = Math.max(...yLab.map(([, l]) => measure(l, FONT.sub)));
+  const multi = series.length > 1 && type !== 'bar' && !narrow; // on a phone the legend alone names the lines
+  const endW = multi ? Math.max(...series.map((s) => measure(s.label, FONT.small))) + 16 : 0;
+  const plot = { x: Math.ceil(tickW + 14), y: 34, w: 0, h: 0 };
+  plot.w = W - plot.x - 14 - endW;
+  plot.h = H - plot.y - 46;
+  const sx = (v) => plot.x + ((v - x0) / (x1 - x0 || 1)) * plot.w;
+  const sy = (v) => plot.y + plot.h - ((v - y0) / (y1 - y0 || 1)) * plot.h;
+  const unit = (a) => (a?.unit ? ` (${a.unit})` : '');
+  const sOut = series.map((s, k) => {
+    const raw = s.points || (s.values || []).map((v, i) => [i, v]);
+    const p = raw.map(([x, y]) => pt(r1(sx(x)), r1(sy(y))));
+    const out = { key: `s:${k}`, k, label: s.label, points: p, data: raw };
+    if (type === 'bar') {
+      const band = plot.w / (cats ? cats.length : raw.length) ;
+      const bw = Math.min(28, (band * 0.7) / series.length);
+      out.bars = raw.map(([x, y], i) => {
+        const cx = sx(x) + (k - (series.length - 1) / 2) * (bw + 2);
+        const top = sy(Math.max(y, 0)), base = sy(Math.max(y0, Math.min(0, y)));
+        return { x: r1(cx - bw / 2), y: r1(top), w: r1(bw), h: r1(Math.max(1, base - top)), v: y, xi: i };
+      });
+    } else {
+      out.d = p.map((q, i) => `${i ? 'L' : 'M'}${q.x},${q.y}`).join('');
+      if (type === 'area') out.area = `${out.d}L${p[p.length - 1].x},${r1(sy(Math.max(y0, 0)))}L${p[0].x},${r1(sy(Math.max(y0, 0)))}Z`;
+      if (multi) out.end = { x: p[p.length - 1].x + 8, y: p[p.length - 1].y };
+      out.last = p[p.length - 1];
+    }
+    return out;
+  });
+  // end labels: nudge apart so two lines that end close do not overlap
+  const ends = sOut.filter((s) => s.end).sort((a, b) => a.end.y - b.end.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].end.y - ends[i - 1].end.y < 16) ends[i].end.y = ends[i - 1].end.y + 16;
+  // annotation labels: the first of eight spots around the point that stays inside the plot and off every line,
+  // bar, end label and earlier annotation
+  const segs = sOut.filter((x) => x.points && !x.bars).flatMap((x) => x.points.slice(1).map((q, i) => [x.points[i], q]));
+  const taken = [...sOut.filter((x) => x.end).map((x) => ({ x: x.end.x - 2, y: x.end.y - 9, w: measure(x.label, FONT.small) + 4, h: 18 })), ...sOut.flatMap((x) => x.bars || []),
+    { x: 0, y: 0, w: measure(`${spec.y?.label || ''} (${spec.y?.unit || ''})`, FONT.small) + 12, h: 22 }];
+  const hits = (b) => segs.reduce((n, [p0, p1]) => { for (let k = 0; k <= 24; k++) { const t = k / 24; const X = p0.x + (p1.x - p0.x) * t, Y = p0.y + (p1.y - p0.y) * t; if (X > b.x - 3 && X < b.x + b.w + 3 && Y > b.y - 3 && Y < b.y + b.h + 3) n++; } return n; }, 0);
+  const hitSeg = (b) => hits(b) > 0;
+  const ann = (spec.annotations || []).map((a, i) => {
+    const ax = sx(a.x), ay = sy(a.y);
+    const lines = wrapText(a.label, Math.min(170, Math.max(110, plot.w * 0.45)), FONT.small, measure, 3);
+    const lw = widest(lines, FONT.small, measure) + (a.step ? 22 : 0);
+    const lh = lines.length * LH.edge;
+    const spots = [[1, -1], [-1, -1], [1, 1], [-1, 1], [1, 0], [-1, 0], [0, -1], [0, 1]].map(([h, v]) => {
+      const x = h > 0 ? ax + 10 : h < 0 ? ax - 10 - lw : ax - lw / 2;
+      const y = v < 0 ? ay - 12 - lh : v > 0 ? ay + 12 : ay - lh / 2;
+      return { x, y, w: lw, h: lh, anchor: h > 0 ? 'start' : h < 0 ? 'end' : 'middle', tx: h > 0 ? ax + 10 + (a.step ? 22 : 0) : h < 0 ? ax - 10 : ax };
+    });
+    const inside = (b) => b.x >= plot.x - 4 && b.x + b.w <= W - 4 && b.y >= 4 && b.y + b.h <= plot.y + plot.h - 2;
+    const free = (b) => !taken.some((t) => overlap(t, b, 2));
+    const pick = spots.find((b) => inside(b) && !hitSeg(b) && free(b))
+      || spots.filter((b) => inside(b) && free(b)).sort((a, b) => hits(a) - hits(b))[0] || spots.find(inside) || spots[0];
+    taken.push(pick);
+    return { key: `a:${i}`, i, step: a.step, x: r1(ax), y: r1(ay), label: { x: r1(pick.tx), y: r1(pick.y), anchor: pick.anchor, lines, w: lw, h: lh, bx: r1(pick.x) } };
+  });
+  return {
+    kind: 'chart', type, width: W, height: H, plot,
+    xTicks: xT.map(([v, l]) => ({ x: r1(sx(v)), label: l })), yTicks: yLab.map(([v, l]) => ({ y: r1(sy(v)), label: l })),
+    xTitle: `${spec.x?.label || ''}${unit(spec.x)}`, yTitle: `${spec.y?.label || ''}${unit(spec.y)}`,
+    series: sOut, annotations: ann, baseline: r1(sy(Math.max(y0, 0))),
+  };
+}
+
+// ── memory (Python program state) ───────────────────────────────────────────────────────────────────────────────────
+const ROW = 26;
+export function layoutMemory(spec, { measure = approxMeasure, width = 680 } = {}) {
+  const snaps = spec.steps || [];
+  // objects keep one place across every step (positions from the union), so a step changes arrows, not the layout
+  const objs = new Map();
+  const frameIds = new Map();
+  const refsFromFrames = new Set();
+  for (const s of snaps) {
+    for (const o of s.objects || []) if (!objs.has(o.id)) objs.set(o.id, { ...o, fields: [] });
+    for (const o of s.objects || []) { const u = objs.get(o.id); for (const f of o.fields || []) if (!u.fields.some((x) => x.name === f.name)) u.fields.push(f); u.label = u.label || o.label; }
+    for (const f of s.frames || []) { frameIds.set(f.id || f.name, f.name); for (const v of f.vars || []) if (v.ref) refsFromFrames.add(v.ref); }
+  }
+  const col = {};
+  for (const id of objs.keys()) col[id] = refsFromFrames.has(id) ? 0 : 1;
+  // order objects by where their references come from (frame order, then variable order), to keep arrows from crossing
+  const rank = {};
+  const seen = {};
+  for (const st of snaps) {
+    (st.frames || []).forEach((f, fi) => (f.vars || []).forEach((v, vi) => { if (v.ref) (seen[v.ref] ||= []).push(fi * 8 + vi); }));
+  }
+  for (let pass = 0; pass < 2; pass++) for (const st of snaps) for (const o of st.objects || []) for (const f of o.fields || []) if (f.ref && seen[o.id]) (seen[f.ref] ||= []).push(Math.min(...seen[o.id]) + 0.5);
+  [...objs.keys()].forEach((id, i) => { const r = seen[id] || []; rank[id] = r.length ? r.reduce((a, b) => a + b, 0) / r.length : 100 + i; });
+  const order = [...objs.keys()].sort((a, b) => rank[a] - rank[b]);
+  const objW = (o) => Math.ceil(Math.max(112, measure(o.type || '', FONT.head) + measure(o.label || '', { ...FONT.code, weight: 600 }) + 40, ...(o.fields || []).map((f) => measure(f.name, FONT.code) + (f.ref ? 30 : measure(String(f.value ?? ''), FONT.code) + 28) + 16)));
+  const frameW = (f) => Math.ceil(Math.max(120, measure(f.name, { ...FONT.code, weight: 600 }) + 24, ...(f.vars || []).map((v) => measure(v.name, FONT.code) + (v.ref ? 34 : measure(String(v.value ?? ''), FONT.code) + 30) + 16)));
+  const allFrames = snaps.flatMap((s) => s.frames || []);
+  const FW = Math.max(120, ...allFrames.map(frameW));
+  const cols = [order.filter((id) => col[id] === 0).map((id) => objs.get(id)), order.filter((id) => col[id] === 1).map((id) => objs.get(id))];
+  const CW = cols.map((c) => (c.length ? Math.max(...c.map(objW)) : 0));
+  const M = 14, HEAD = 26, LANE = width < 460 ? 44 : 68;
+  const x0 = M, xc0 = M + FW + LANE, xc1 = xc0 + CW[0] + (CW[1] ? LANE - 10 : 0);
+  const objH = (o) => HEAD + Math.max(1, (o.fields || []).length) * ROW + (o.fields?.length ? 4 : -ROW + 10);
+  const place = {};
+  cols.forEach((c, ci) => { let y = M + 20; for (const o of c) { place[o.id] = { x: ci ? xc1 : xc0, y, w: CW[ci], h: objH(o) }; y += objH(o) + 16; } });
+  const W = Math.ceil((CW[1] ? xc1 + CW[1] : xc0 + CW[0]) + M);
+  const steps = snaps.map((s, si) => {
+    const prev = snaps[si - 1];
+    let y = M + 20;
+    const frames = (s.frames || []).map((f) => {
+      const fid = f.id || f.name;
+      const h = HEAD + Math.max(1, (f.vars || []).length) * ROW + 4;
+      const box = { key: `f:${fid}`, id: fid, name: f.name, x: x0, y, w: FW, h,
+        rows: (f.vars || []).map((v, k) => ({ key: `v:${fid}.${v.name}`, name: v.name, value: v.value, ref: v.ref, y: y + HEAD + k * ROW + ROW / 2, dotX: x0 + FW - 16 })) };
+      y += h + 14;
+      return box;
+    });
+    const live = new Set((s.objects || []).map((o) => o.id));
+    const objects = [...objs.values()].filter((o) => live.has(o.id)).map((o) => {
+      const now = (s.objects || []).find((x) => x.id === o.id);
+      const p = place[o.id];
+      const fields = now.fields || [];
+      return { key: `o:${o.id}`, id: o.id, type: now.type || o.type, label: now.label || o.label, ...p,
+        rows: fields.map((f, k) => ({ key: `of:${o.id}.${f.name}`, name: f.name, value: f.value, ref: f.ref, y: p.y + HEAD + k * ROW + ROW / 2, dotX: p.x + p.w - 16 })) };
+    });
+    const ob = Object.fromEntries(objects.map((o) => [o.id, o]));
+    const arrows = [];
+    for (const f of frames) for (const r of f.rows) if (r.ref && ob[r.ref]) {
+      const t = ob[r.ref];
+      const a = pt(r.dotX, r.y), b = pt(t.x - 2, t.y + HEAD / 2 + 1);
+      const k = Math.max(24, (b.x - a.x) * 0.5);
+      const ah = arrowHead(b, pt(b.x - 10, b.y));
+      arrows.push({ key: `r:${r.key}`, from: r.key, to: t.key, d: `M${r1(a.x)},${r1(a.y)}C${r1(a.x + k)},${r1(a.y)} ${r1(ah.base.x - k)},${r1(b.y)} ${r1(ah.base.x)},${r1(b.y)}`, head: ah.points });
+    }
+    for (const o of objects) for (const r of o.rows) if (r.ref && ob[r.ref]) {
+      const t = ob[r.ref];
+      const a = pt(r.dotX, r.y);
+      if (t.x > o.x + 1) {
+        const b = pt(t.x - 2, t.y + HEAD / 2 + 1);
+        const ah = arrowHead(b, pt(b.x - 10, b.y));
+        const k = Math.max(20, (b.x - a.x) * 0.5);
+        arrows.push({ key: `r:${r.key}`, from: r.key, to: t.key, d: `M${r1(a.x)},${r1(a.y)}C${r1(a.x + k)},${r1(a.y)} ${r1(ah.base.x - k)},${r1(b.y)} ${r1(ah.base.x)},${r1(b.y)}`, head: ah.points });
+      } else {
+        // same column: loop out to the right and back into the target's right edge
+        const b = pt(t.x + t.w + 2, t.y + HEAD / 2 + 1);
+        const ah = arrowHead(b, pt(b.x + 10, b.y));
+        const out = Math.max(a.x, b.x) + 30;
+        arrows.push({ key: `r:${r.key}`, from: r.key, to: t.key, d: `M${r1(a.x)},${r1(a.y)}C${r1(out)},${r1(a.y)} ${r1(out)},${r1(b.y)} ${r1(ah.base.x)},${r1(b.y)}`, head: ah.points, loop: true });
+      }
+    }
+    // what changed since the previous step: new frames, variables, objects, fields and arrows
+    const before = new Set();
+    if (prev) {
+      for (const f of prev.frames || []) { const fid = f.id || f.name; before.add(`f:${fid}`); for (const v of f.vars || []) { before.add(`v:${fid}.${v.name}`); before.add(`val:${fid}.${v.name}=${v.ref || v.value}`); } }
+      for (const o of prev.objects || []) { before.add(`o:${o.id}`); for (const f of o.fields || []) { before.add(`of:${o.id}.${f.name}`); before.add(`oval:${o.id}.${f.name}=${f.ref || f.value}`); } }
+    }
+    const changed = new Set();
+    if (prev) {
+      for (const f of frames) { if (!before.has(f.key)) changed.add(f.key); for (const r of f.rows) if (!before.has(r.key) || !before.has(`val:${f.id}.${r.name}=${r.ref || r.value}`)) { changed.add(r.key); if (r.ref) changed.add(`r:${r.key}`); } }
+      for (const o of objects) { if (!before.has(o.key)) changed.add(o.key); for (const r of o.rows) if (!before.has(r.key) || !before.has(`oval:${o.id}.${r.name}=${r.ref || r.value}`)) { changed.add(r.key); if (r.ref) changed.add(`r:${r.key}`); } }
+    }
+    return { frames, objects, arrows, changed: [...changed], bottom: Math.max(y, ...objects.map((o) => o.y + o.h + 14)) };
+  });
+  const loopRoom = steps.some((s) => s.arrows.some((a) => a.loop)) ? 34 : 0;
+  const H = Math.ceil(Math.max(80, ...steps.map((s) => s.bottom)) + M - 8);
+  return { kind: 'memory', width: W + loopRoom, height: H, columns: { frames: { x: x0, w: FW }, objects: { x: xc0, w: (CW[1] ? xc1 + CW[1] : xc0 + CW[0]) - xc0 } }, steps };
+}
+
+// ── one entry point ─────────────────────────────────────────────────────────────────────────────────────────────────
+export function layoutDiagram(block, opts = {}) {
+  const spec = block.spec || {};
+  switch (block.kind) {
+    case 'flow': return layoutGraph(spec, { ...opts, kind: 'flow' });
+    case 'architecture': return layoutGraph(spec, { ...opts, kind: 'architecture' });
+    case 'sequence': return layoutSequence(spec, opts);
+    case 'chart': return layoutChart(spec, opts);
+    case 'memory': return layoutMemory(spec, opts);
+    case 'image': return { kind: 'image', width: spec.width || 0, height: spec.height || 0 };
+    default: throw new Error(`unknown diagram kind "${block.kind}"`);
+  }
+}
+
+// Boxes the gate checks for collisions: nodes, edge labels, participants (named for the error message).
+export function layoutBoxes(L) {
+  if (L.kind === 'flow' || L.kind === 'architecture') return [...L.nodes.map((n) => ({ name: `node ${n.id}`, ...n, node: true })), ...L.edges.filter((e) => e.label).map((e) => ({ name: `label of edge ${e.from} → ${e.to}`, ...e.label }))];
+  if (L.kind === 'sequence') return L.participants.map((p) => ({ name: `participant ${p.id}`, ...p.box, node: true }));
+  return [];
+}
+export { overlap as boxesOverlap };

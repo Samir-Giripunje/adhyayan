@@ -11,6 +11,7 @@ import { HandsOn } from './handson.js';
 import { Interview } from './interview.js';
 import { RealWorld } from './realworld.js';
 import { Button, IconButton, Chip, Field, Textarea } from './kit.js';
+import { DiagramCard, CompareCard } from './diagram.js';
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -183,8 +184,9 @@ function Beat({ beat, n, topic, layer }) {
   </section>`;
 }
 
-export function Block({ block, topic, layer }) {
+export function Block({ block, topic, layer, visual }) {
   switch (block.type) {
+    case 'diagram': return html`<${DiagramCard} block=${block} />`;
     case 'prose': return html`<${Md} src=${block.md} class="prose" />`;
     case 'predict': return html`<div class="predict-card"><${Question} q=${block.question} ctx="predict" topic=${topic.id} layer=${layer} /></div>`;
     case 'check': return html`<${Question} q=${block.question} ctx="lesson" topic=${topic.id} layer=${layer} />`;
@@ -193,7 +195,7 @@ export function Block({ block, topic, layer }) {
     case 'math': return html`<${MathBlock} block=${block} />`;
     case 'code': return html`<${CodeBlock} block=${block} />`;
     case 'callout': return html`<${Callout} block=${block} />`;
-    case 'compare': return html`<${Compare} title=${block.title} columns=${block.columns} rows=${block.rows} />`;
+    case 'compare': return visual ? html`<${CompareCard} block=${block} />` : html`<${Compare} title=${block.title} columns=${block.columns} rows=${block.rows} />`;
     case 'rewind': return html`<details class="rewind"><summary><${Icon} name="rewind" size=${14} /> Rewind: ${block.title} <span class="small muted">(skip if you know this)</span></summary><${Md} src=${block.md} /></details>`;
     default: return html`<div class="unknown-block">Unknown block type <code>${block.type}</code></div>`;
   }
@@ -296,6 +298,7 @@ export function BridgeBlock({ br, topic, layer }) {
     ${b.anchor.quote && html`<blockquote class="sel-quote">${b.anchor.quote}</blockquote>`}
     <h4>${b.title}</h4>
     <${Md} src=${b.md} />
+    ${b.diagram && html`<div class="bridge-diagram"><${DiagramCard} block=${b.diagram} testid="bridge-diagram" /></div>`}
     ${b.verify && html`<${Question} q=${b.verify} ctx="bridge" topic=${topic.id} layer=${layer} onResult=${(r) => emit('bridge_verify', { id: b.id, correct: r.correct, kcs: b.verify.kcs, misconception: r.misconception, topic: topic.id })} />`}
     ${br.verified === false && html`<p class="small warn-text">This explanation didn't settle it yet. Ask a follow-up and the tutor will go one level more basic.</p>`}
     ${json && html`<${Modal} title="Patch: one schema-valid block" onClose=${() => setJson(false)} wide>

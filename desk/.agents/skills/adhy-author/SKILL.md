@@ -14,11 +14,11 @@ You return one JSON object (the job schema). You never touch `atlas/` or `course
 
 Modes: **lesson** (write; or revise when `inputs.revise` is present), **kcfix**, **sections**.
 
-## Mode `lesson` → `{ "topic": { answer, example, how, check, deeper, glossary, misconceptions, recap, anticipated_doubts, depth_threads } }`
+## Mode `lesson` → `{ "topic": { answer, example, how, check, deeper, visual_fit, glossary, misconceptions, recap, anticipated_doubts, depth_threads } }`
 
 Inputs: the stub (id, title, size, KCs, requires, introduces, uses, problem ideas, sources), the course (target, depth, outcomes), the unit (title, outcome, `case_study`; the bench only when the unit is a case study), the prerequisites' KCs and glossary terms, `terms_known` (introduced by earlier topics), `size_rules` (the caps below), `running_example`, `fixes` (critic KC corrections already applied to the stub; honour them), and a shape exemplar from another course (copy its structure and tone, never its subject).
 
-Return only those ten fields. Do not return `parts`: the Referee derives them from your fields (one part, one beat holding every KC) and keeps the stub's identity fields (id, title, size, est_min, KCs, requires, introduces, uses, sources). It sets `mode`, `status`, `provenance` and the exit ticket (the setter writes it).
+Return only those eleven fields. Do not return `parts`: the Referee derives them from your fields (one part, one beat holding every KC) and keeps the stub's identity fields (id, title, size, est_min, KCs, requires, introduces, uses, sources). It sets `mode`, `status`, `provenance` and the exit ticket (the setter writes it).
 
 ### The lesson, in reading order (gate G1)
 
@@ -26,9 +26,10 @@ Return only those ten fields. Do not return `parts`: the Referee derives them fr
 |---|---|---|
 | `answer` | Answers "what is X?" directly, like a teacher at a whiteboard. Name the thing, then say what it does. Define the term in the sentence where it first appears. | **≤ 40 words, ≤ 2 sentences** |
 | `example` | One small, concrete, **real** example: `google.com`, a browser, a phone, a bank transfer. One input, one visible result. | **≤ 80 words** |
-| `how` | `{ md, visual? }`. The smallest chain of steps that makes the example work, then **one** visual: either a generic widget in `visual` or a short text diagram in a ```` ```text ```` block inside `md`. | **≤ 150 words** (the diagram does not count) |
+| `how` | `{ md, visual? }`. The smallest chain of steps that makes the example work, as a numbered list when it is a sequence. Then at most **one** visual in `visual`: a typed **diagram** (below), a comparison table, or a generic widget. Never ASCII art or a ```` ```text ```` diagram. | **≤ 150 words** (the diagram does not count) |
 | `check` | One quick-check question (mcq, 3 options, each with a one-line `why_md`) on the core idea. | 1 question |
-| `deeper` | 0–3 collapsed `{ title, md }` sections: edge cases, caveats, numbers, records, history, "why it's like that", the interview angle. A descriptive title each. | **≤ 3 items, ≤ 250 words each** |
+| `deeper` | 0–3 collapsed `{ title, md, visual? }` sections: edge cases, caveats, numbers, records, history, "why it's like that", the interview angle. A descriptive title each. At most one section may carry a diagram. | **≤ 3 items, ≤ 250 words each** |
+| `visual_fit` | `{ kind, why }`: `none` or the kind of the main visual (`flow`, `architecture`, `sequence`, `chart`, `memory`, `image`, `compare`, `widget`), with a one-line reason. | 1 line |
 
 Whole-topic cap, counting every word the learner can read (answer, example, how, the check with its reasons, and Go deeper): **micro ≤ 400, standard ≤ 800, big ≤ 1,200**. Easy topics stay short: if you are under the cap, stop. Never pad and never overflow: cut to the core of each KC (the Referee fails a lesson over its cap, and a topic that cannot fit is split by the architect).
 
@@ -44,10 +45,46 @@ Teach every KC of the stub. The core of each KC belongs in `answer`, `example` o
 - **Numbers the learner needs, with units and the arithmetic** (`3,001 ÷ 500 = 6.002, so 7 servers`).
 - No "simply", "obviously", "of course", "as we saw", no recap or "coming in Part 2" lines, and no locked guess-first question.
 
+### Visuals: when, and which (`visual_fit`, gate G6)
+
+A visual goes in only when it shows what prose cannot: **spatial structure** (parts of a system, where things run), **steps over time** (who talks to whom, in what order), **changing quantities** (a number that grows with another), or **program state** (names, frames and objects in memory). Nothing decorative, no icons for their own sake, no repeat of a list the text already gives. If none of these apply, set `visual_fit: { "kind": "none", "why": "…" }` and stop: a lesson without a visual is fine. At most one main visual in `how`, optionally one diagram in one `deeper` section.
+
+Write a diagram as **data**: `{ "type": "diagram", "id": "dg-<slug>", "kind", "title", "caption_md"?, "alt", "spec" }`. The app lays it out and draws it in the lesson's theme; never write SVG, coordinates or colours.
+
+| kind | use it for | `spec` |
+|---|---|---|
+| `flow` | steps along a path, a value changing as it passes through | `nodes: [{ id, label, sub?, shape?: box\|pill, step? }]`, `edges: [{ from, to, label?, detail?, dashed?, dir?: forward\|both\|none, step? }]` (in order; Play steps walks them), `groups?: [{ label, nodes }]`, `direction?: LR\|TB` |
+| `architecture` | the parts of a system and who talks to whom | `nodes: [{ id, type, label, sub?, count?, step? }]` with `type` one of `user client server lb cache db queue cdn dns service store external`; `edges: [{ from, to, label?, dir?, async?, step? }]`; `zones?: [{ label, nodes }]` (a place: "Region A", "Your data center") |
+| `sequence` | messages between parties over time (handshakes, lookups, request/response) | `participants: [{ id, label, sub? }]`, `messages: [{ from, to, label, kind?: sync\|async\|reply\|note, detail?, step? }]` (a `note` has `from` and optional `to`), `frames?: [{ kind: loop\|alt\|group, label, from, to }]` (message numbers, 1-based) |
+| `chart` | numbers that change with another number | `type: line\|area\|bar`, `x: { label, unit, min?, max? }` or `x: { label, categories }` for bars, `y: { label, unit, min?, max? }`, `series: [{ label, points: [[x, y]…] }]` (bars: `values`), `annotations?: [{ x, y, label, step? }]`. Small data, computed from the lesson's own numbers |
+| `memory` | Python program state: names, frames, objects, references | `code?` (≤ 16 lines), `steps: [{ label, run?, line?, step?, frames: [{ name, vars: [{ name, value? \| ref? }] }], objects: [{ id, type, label, fields?: [{ name, value? \| ref? }] }], output?: [lines printed so far] }]`. Each step is a full snapshot "after this line"; keep object ids the same across steps. One step is a still picture |
+| `image` | a real photograph or scan, rarely | `src` (a file under `atlas/assets/`; never a link to another site), `credit`, `licence` |
+
+Rules the Referee checks (G6, deterministic, before the lesson is saved):
+- the spec validates and lays out cleanly on a desktop and a 390 px phone (no overlaps, legible without shrinking below about 60%);
+- at most **9** nodes, participants, or frames plus objects per step, and at most **10** edges, messages or references;
+- every label **at most 4 words** (notes, details and step labels at most 12), in the lesson's own terms: never a term a later lesson introduces;
+- `alt` (20–400 characters) says what the diagram shows to someone who cannot see it;
+- a chart has units on its axes;
+- `step: n` tags an element with the numbered step `n.` in the text beside it (how.md, or the Go deeper section): hovering either lights the other, so only tag steps that exist.
+
+Example (`sequence`, matching three numbered steps in how.md):
+
+```json
+{ "type": "diagram", "id": "dg-dns-lookup", "kind": "sequence", "title": "One lookup of wikipedia.org, nothing cached",
+  "alt": "Your computer asks a resolver; the resolver asks a root server, a .org server and Wikipedia's server in turn, then returns the address.",
+  "spec": { "participants": [{ "id": "you", "label": "Your computer" }, { "id": "res", "label": "DNS resolver" }, { "id": "root", "label": "Root server" }, { "id": "auth", "label": "Wikipedia's server" }],
+    "messages": [{ "from": "you", "to": "res", "label": "wikipedia.org?" }, { "from": "res", "to": "root", "label": "wikipedia.org?", "step": 1 },
+      { "from": "root", "to": "res", "kind": "reply", "label": "ask .org servers", "step": 1 }, { "from": "res", "kind": "note", "label": "caches each answer" },
+      { "from": "res", "to": "you", "kind": "reply", "label": "103.102.166.224" }] } }
+```
+
+More examples, one per kind: `desk/.agents/skills/adhy-visual/SKILL.md`. A comparison table as the visual is `{ "type": "compare", "title", "columns", "rows" }`; when its cells are a few short values (You / Provider) the app draws it as a grid.
+
 ### Blocks and questions (Strata's shapes)
 
 - `check` and every `verify` question: `{ id: "q-<slug>", kind: mcq|multi|numeric|order, difficulty: 1–4, kcs: [..], prompt_md, options: [{ id: "a".., md, correct, why_md, misconception? }] }`, or for numeric `answer: { value, tolerance, unit? }`, for order `answer: { sequence: [option ids] }`. Every option's `why_md` says why it is right or wrong. Exactly one correct option for `mcq`; ≥ 2 for `multi`.
-- `how.visual` (optional): `{ type: "visual", id: "v-<slug>", widget, params, title?, goal_md, alt (≥ 20 chars), tasks: [{ id: "t1", prompt, when, aha_md }] }`, one of the ten **generic** widgets below. `when` is `{ "all": [conditions] }` or `{ "any": [conditions] }`, condition `{ var, op: < <= > >= == != between, value }`. **Gate G6:** every task is false at the initial params and reachable by deliberate input; give 1–3 tasks. Use a widget only if moving it teaches something text can't; otherwise draw the text diagram.
+- `how.visual` (optional): `{ type: "visual", id: "v-<slug>", widget, params, title?, goal_md, alt (≥ 20 chars), tasks: [{ id: "t1", prompt, when, aha_md }] }`, one of the ten **generic** widgets below. `when` is `{ "all": [conditions] }` or `{ "any": [conditions] }`, condition `{ var, op: < <= > >= == != between, value }`. **Gate G6:** every task is false at the initial params and reachable by deliberate input; give 1–3 tasks. Use a widget only if moving it teaches something text can't; otherwise use a typed diagram, or none.
 
 | widget | params | state vars | initial state |
 |---|---|---|---|
@@ -92,5 +129,5 @@ Inputs: the unit (outline, bench, capstone) and its topics' KCs and misconceptio
 1. Read only your `answer`: does it say what the topic is, in ≤ 40 words, with no caveat and no story? Would a good teacher start like this at a whiteboard?
 2. Every term is defined before use; every `introduces` term has a glossary entry; no running-example name outside a case-study unit.
 3. Every KC is taught in answer, example or how; the topic is within its word cap; Go deeper has ≤ 3 sections.
-4. The visual is a generic widget with tasks false at the start and reachable, or a text diagram.
+4. `visual_fit` says `none` with a reason, or names the kind of the one visual in `how`. A diagram passes the diagram rules below (≤ 9 boxes, ≤ 10 arrows, labels ≤ 4 words in the lesson's own terms, alt text, chart units, step tags that match the numbered steps). A widget has tasks false at the start and reachable.
 5. Every option has `why_md`; every number is right.

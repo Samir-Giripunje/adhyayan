@@ -27,7 +27,18 @@ test('migration is deterministic and matches the committed artifacts; stocking o
   for (const [id, u] of Object.entries(out.units)) assert.equal(canonicalJson(unitShape(u)), canonicalJson(unitShape(bundle.units[id])), id);
   for (const [id, t] of Object.entries(out.topics)) {
     const now = bundle.topics[id];
-    if (now.status !== 'stocked') { assert.equal(canonicalJson(t), canonicalJson(now), id); continue; }
+    if (now.status !== 'stocked') {
+      // authoring after migration only appends: a visual_fit tag and, at the end of a beat, a diagram block
+      const beatsNow = now.parts.flatMap((p) => p.beats), beatsWas = t.parts.flatMap((p) => p.beats);
+      beatsNow.forEach((b, i) => {
+        const was = beatsWas[i].blocks;
+        assert.deepEqual(b.blocks.slice(0, was.length), was, `${id}: migrated blocks keep their ids, content and order`);
+        assert.ok(b.blocks.slice(was.length).every((x) => x.block.type === 'diagram'), `${id}: only diagram blocks are appended`);
+      });
+      const strip = (x) => ({ ...without(x, 'visual_fit'), parts: x.parts.map((p) => ({ ...p, beats: p.beats.map((b, i) => ({ ...b, blocks: b.blocks.filter((y) => y.block.type !== 'diagram') })) })) });
+      assert.equal(canonicalJson(strip(t)), canonicalJson(strip(now)), id);
+      continue;
+    }
     assert.deepEqual(now.kcs, t.kcs, `${id}: KCs unchanged`);
     const was = blocksOf(t), is = blocksOf(now);
     assert.deepEqual(is.slice(0, was.length), was, `${id}: migrated blocks keep their ids, content and order`);

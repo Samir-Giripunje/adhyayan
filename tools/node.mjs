@@ -28,6 +28,19 @@ export function validator() {
   return cached;
 }
 
+// One diagram block against topic-schema.json#/$defs/block_diagram (the diagram gate's schema step).
+let diagramV = null;
+export function diagramValidator() {
+  if (!diagramV) {
+    const ajv = new Ajv2020({ allErrors: true, strict: false });
+    const strata = readJson(code('topic-schema.json'));
+    ajv.addSchema(strata);
+    const v = ajv.getSchema(`${strata.$id}#/$defs/block_diagram`);
+    diagramV = (block) => (v(block) ? [] : v.errors.map((e) => `${e.instancePath || '/'} ${e.message}${e.params?.allowedValues ? ` ${JSON.stringify(e.params.allowedValues)}` : ''}`));
+  }
+  return diagramV;
+}
+
 const list = (dir, test) => (existsSync(dir) ? readdirSync(dir).filter(test).sort() : []);
 
 export function readCompileInputs(dir) {

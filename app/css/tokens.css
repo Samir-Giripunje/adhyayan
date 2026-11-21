@@ -19,6 +19,8 @@
     --success: #11785A; --warning: #A84E07; --danger: #BF2F38;
     --on-state: #FFFFFF;
     --tint-0: #2A55C9; --tint-1: #11785A; --tint-2: #7446C9; --tint-3: #A84E07; --tint-4: #0E7490; --tint-5: #B4386E;
+    /* chart series, in this fixed order (validated with the dataviz palette checker: lightness band, chroma, CVD) */
+    --series-1: #2A55C9; --series-2: #C2570C; --series-3: #7446C9; --series-4: #00869C;
     --scrim: rgb(20 14 8 / .45);
     --glow: none;
     /* Diya, the tutor's oil lamp (app/views/diya.js) */
@@ -43,6 +45,7 @@
       --success: #4FD1A1; --warning: #FF9F5A; --danger: #FF7A7A;
       --on-state: #0E1220;
       --tint-0: #8FB4FF; --tint-1: #4FD1A1; --tint-2: #B794F6; --tint-3: #FF9F5A; --tint-4: #6FD3E8; --tint-5: #F28DB2;
+      --series-1: #5F8CF5; --series-2: #D9732A; --series-3: #9A72E8; --series-4: #00A0B8;
       --scrim: rgb(8 10 20 / .55);
       --glow: radial-gradient(1200px 600px at 70% -10%, rgb(255 181 71 / .07), transparent);
       --diya-clay: #C4683A; --diya-rim: #F0A673; --diya-edge: transparent;
@@ -66,6 +69,7 @@
     --success: #4FD1A1; --warning: #FF9F5A; --danger: #FF7A7A;
     --on-state: #0E1220;
     --tint-0: #8FB4FF; --tint-1: #4FD1A1; --tint-2: #B794F6; --tint-3: #FF9F5A; --tint-4: #6FD3E8; --tint-5: #F28DB2;
+    --series-1: #5F8CF5; --series-2: #D9732A; --series-3: #9A72E8; --series-4: #00A0B8;
     --scrim: rgb(8 10 20 / .55);
     --glow: radial-gradient(1200px 600px at 70% -10%, rgb(255 181 71 / .07), transparent);
     --diya-clay: #C4683A; --diya-rim: #F0A673; --diya-edge: transparent;
@@ -145,6 +149,7 @@
     --ring-done: 0 0 0 2px var(--st-done);
     --ring-edge: 0 0 0 2px var(--accent-edge);
     --edge-accent: inset 0 -2px 0 var(--accent-edge);
+    --mark-accent: inset 3px 0 0 var(--accent); /* the step you are on, in a list or a code listing */
     --underline-accent: inset 0 -2px 0 var(--accent);
     --halo-accent: 0 0 0 3px color-mix(in oklab, var(--accent) 28%, transparent);
     --halo-accent-soft: 0 0 0 4px color-mix(in oklab, var(--accent) 14%, transparent);

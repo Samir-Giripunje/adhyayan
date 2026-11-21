@@ -2,7 +2,49 @@
   "answer": "**IaaS**, **PaaS** and **SaaS** are cloud service models, sorted by how much the provider manages for you. IaaS rents you servers you run yourself, PaaS runs your code for you, and SaaS gives you a finished app.",
   "example": "- **Amazon EC2** (IaaS): you rent a virtual server, a share of an AWS machine that behaves like your own computer. You patch its operating system (such as Linux) and install and run your app.\n- **AWS Elastic Beanstalk** (PaaS): you upload your web app's code. AWS runs the servers and their operating system.\n- **Gmail** (SaaS): you sign in and send email. Google runs the whole app; you manage your messages and, for a company, which staff get accounts.",
   "how": {
-    "md": "Every app sits on a stack of five layers. The model decides where the provider's part ends and yours begins.\n\n1. **Hardware**: servers, storage and networking in the data center.\n2. **Operating system**: the base software, such as Linux or Windows.\n3. **Runtime**: the software your code needs to run, such as Java or Python.\n4. **Application**: your program.\n5. **Data and access**: what the app stores, and who may sign in.\n\nWith IaaS, the provider runs only the hardware; you run the operating system and everything above it. With PaaS, the provider also runs the operating system and runtime, so you deploy the app and own its data. With SaaS, the provider runs the app too; you use it and manage your data and user access.\n\nA common slip: thinking SaaS customers patch servers. They never see the servers at all.\n\n```text\nLayer            IaaS (EC2)   PaaS (Beanstalk)   SaaS (Gmail)\nData + access    You          You                You\nApplication      You          You                Provider\nRuntime          You          Provider           Provider\nOperating system You          Provider           Provider\nHardware         Provider     Provider           Provider\n```"
+    "md": "Every app sits on a stack of five layers. The model decides where the provider's part ends and yours begins.\n\n1. **Hardware**: servers, storage and networking in the data center.\n2. **Operating system**: the base software, such as Linux or Windows.\n3. **Runtime**: the software your code needs to run, such as Java or Python.\n4. **Application**: your program.\n5. **Data and access**: what the app stores, and who may sign in.\n\nWith IaaS, the provider runs only the hardware; you run the operating system and everything above it. With PaaS, the provider also runs the operating system and runtime, so you deploy the app and own its data. With SaaS, the provider runs the app too; you use it and manage your data and user access.\n\nA common slip: thinking SaaS customers patch servers. They never see the servers at all.",
+    "visual": {
+      "type": "compare",
+      "title": "Who runs each layer",
+      "columns": [
+        "Layer",
+        "IaaS (EC2)",
+        "PaaS (Beanstalk)",
+        "SaaS (Gmail)"
+      ],
+      "rows": [
+        [
+          "Data and access",
+          "You",
+          "You",
+          "You"
+        ],
+        [
+          "Application",
+          "You",
+          "You",
+          "Provider"
+        ],
+        [
+          "Runtime",
+          "You",
+          "Provider",
+          "Provider"
+        ],
+        [
+          "Operating system",
+          "You",
+          "Provider",
+          "Provider"
+        ],
+        [
+          "Hardware",
+          "Provider",
+          "Provider",
+          "Provider"
+        ]
+      ]
+    }
   },
   "check": {
     "id": "q-service-model-os-control",
@@ -51,6 +93,10 @@
       "md": "Some AWS services do not fit one label neatly. Amazon RDS, a managed database service, has AWS patch the operating system and database software, while you manage your tables and data. When a service does not fit a box, sort it by asking one question: which layers do I still manage?"
     }
   ],
+  "visual_fit": {
+    "kind": "compare",
+    "why": "Who runs each layer under each model is a grid: the pattern of You and Provider is the lesson."
+  },
   "glossary": [
     {
       "term": "iaas",
@@ -360,7 +406,7 @@
               "id": "blk-clf-service-models-03",
               "block": {
                 "type": "prose",
-                "md": "Every app sits on a stack of five layers. The model decides where the provider's part ends and yours begins.\n\n1. **Hardware**: servers, storage and networking in the data center.\n2. **Operating system**: the base software, such as Linux or Windows.\n3. **Runtime**: the software your code needs to run, such as Java or Python.\n4. **Application**: your program.\n5. **Data and access**: what the app stores, and who may sign in.\n\nWith IaaS, the provider runs only the hardware; you run the operating system and everything above it. With PaaS, the provider also runs the operating system and runtime, so you deploy the app and own its data. With SaaS, the provider runs the app too; you use it and manage your data and user access.\n\nA common slip: thinking SaaS customers patch servers. They never see the servers at all.\n\n```text\nLayer            IaaS (EC2)   PaaS (Beanstalk)   SaaS (Gmail)\nData + access    You          You                You\nApplication      You          You                Provider\nRuntime          You          Provider           Provider\nOperating system You          Provider           Provider\nHardware         Provider     Provider           Provider\n```"
+                "md": "Every app sits on a stack of five layers. The model decides where the provider's part ends and yours begins.\n\n1. **Hardware**: servers, storage and networking in the data center.\n2. **Operating system**: the base software, such as Linux or Windows.\n3. **Runtime**: the software your code needs to run, such as Java or Python.\n4. **Application**: your program.\n5. **Data and access**: what the app stores, and who may sign in.\n\nWith IaaS, the provider runs only the hardware; you run the operating system and everything above it. With PaaS, the provider also runs the operating system and runtime, so you deploy the app and own its data. With SaaS, the provider runs the app too; you use it and manage your data and user access.\n\nA common slip: thinking SaaS customers patch servers. They never see the servers at all."
               }
             },
             {
@@ -427,6 +473,51 @@
                 "kind": "tip",
                 "title": "Services that sit between the boxes",
                 "md": "Some AWS services do not fit one label neatly. Amazon RDS, a managed database service, has AWS patch the operating system and database software, while you manage your tables and data. When a service does not fit a box, sort it by asking one question: which layers do I still manage?"
+              }
+            },
+            {
+              "id": "blk-clf-service-models-08",
+              "block": {
+                "type": "compare",
+                "title": "Who runs each layer",
+                "columns": [
+                  "Layer",
+                  "IaaS (EC2)",
+                  "PaaS (Beanstalk)",
+                  "SaaS (Gmail)"
+                ],
+                "rows": [
+                  [
+                    "Data and access",
+                    "You",
+                    "You",
+                    "You"
+                  ],
+                  [
+                    "Application",
+                    "You",
+                    "You",
+                    "Provider"
+                  ],
+                  [
+                    "Runtime",
+                    "You",
+                    "Provider",
+                    "Provider"
+                  ],
+                  [
+                    "Operating system",
+                    "You",
+                    "Provider",
+                    "Provider"
+                  ],
+                  [
+                    "Hardware",
+                    "Provider",
+                    "Provider",
+                    "Provider"
+                  ]
+                ]
               }
             }
           ]

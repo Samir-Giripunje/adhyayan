@@ -31,7 +31,7 @@
               "id": "blk-sd-ip-addresses-03",
               "block": {
                 "type": "prose",
-                "md": "**Two versions.** An IPv4 address is 32 **bits** (binary digits, each 0 or 1), written as four numbers from 0 to 255. That allows 2³² ≈ 4.3 billion addresses, too few for every device on Earth. **IPv6** was designed because that supply was expected to run out. Its addresses are 128 bits, written as eight groups of **hexadecimal** digits (0–9 and a–f).\n\n**Public and private.** Internet routers deliver packets to **public** addresses. Three ranges are set aside as **private**: `10.x.x.x`, `172.16.x.x` to `172.31.x.x`, and `192.168.x.x`. Internet routers don't deliver to them, so every home and company can reuse them inside its own network.\n\nA device with a private address usually reaches the internet through **NAT** (network address translation): the router swaps the private source address for its own public one, and swaps it back on the reply. An application proxy is another option.\n\n```text\nphone 192.168.1.23 ──► home router (NAT) ──► website\n                       swaps the source to the router's public address;\n                       the reply comes back to the router, which hands it to the phone\n```"
+                "md": "**Two versions.** An IPv4 address is 32 **bits** (binary digits, each 0 or 1), written as four numbers from 0 to 255. That allows 2³² ≈ 4.3 billion addresses, too few for every device on Earth. **IPv6** was designed because that supply was expected to run out. Its addresses are 128 bits, written as eight groups of **hexadecimal** digits (0–9 and a–f).\n\n**Public and private.** Internet routers deliver packets to **public** addresses. Three ranges are set aside as **private**: `10.x.x.x`, `172.16.x.x` to `172.31.x.x`, and `192.168.x.x`. Internet routers don't deliver to them, so every home and company can reuse them inside its own network.\n\nA device with a private address usually reaches the internet through **NAT** (network address translation): the router swaps the private source address for its own public one, and swaps it back on the reply. An application proxy is another option."
               }
             },
             {
@@ -94,6 +94,72 @@
                 "title": "How NAT lets many devices share one public address",
                 "md": "The router keeps a table. When your phone sends from `192.168.1.23` port 51000, the router rewrites the source to its public address and a port of its own, say 40001, and records the pair. A reply that arrives on port 40001 is rewritten back to `192.168.1.23:51000`.\n\nTwo homes can both use `192.168.1.23`: each router has its own public address, so nothing clashes. Nothing on the internet can send packets straight to a private address, because internet routers have no route to it. Letting outsiders in needs extra set-up, such as port forwarding."
               }
+            },
+            {
+              "id": "blk-sd-ip-addresses-08",
+              "block": {
+                "type": "diagram",
+                "id": "dg-nat-swap",
+                "kind": "sequence",
+                "title": "NAT swaps the source address and back",
+                "alt": "A phone at private address 192.168.1.23 sends a request to the home router, which forwards it to a website from its own public address 203.0.113.7. The reply comes back to 203.0.113.7, and the router hands it to the phone at 192.168.1.23.",
+                "caption_md": "`203.0.113.7` stands in for the router's public address; it is from a range set aside for examples.",
+                "spec": {
+                  "participants": [
+                    {
+                      "id": "phone",
+                      "label": "Phone",
+                      "sub": "192.168.1.23",
+                      "type": "client"
+                    },
+                    {
+                      "id": "router",
+                      "label": "Home router",
+                      "sub": "NAT · 203.0.113.7",
+                      "type": "lb"
+                    },
+                    {
+                      "id": "site",
+                      "label": "Website",
+                      "sub": "public address",
+                      "type": "server"
+                    }
+                  ],
+                  "messages": [
+                    {
+                      "from": "phone",
+                      "to": "router",
+                      "label": "from 192.168.1.23",
+                      "detail": "The packet leaves the phone with its private source address."
+                    },
+                    {
+                      "from": "router",
+                      "to": "site",
+                      "label": "from 203.0.113.7",
+                      "detail": "NAT swaps the private source for the router's public address."
+                    },
+                    {
+                      "from": "router",
+                      "kind": "note",
+                      "label": "NAT remembers which device asked"
+                    },
+                    {
+                      "from": "site",
+                      "to": "router",
+                      "kind": "reply",
+                      "label": "to 203.0.113.7",
+                      "detail": "The website can only answer the public address it saw."
+                    },
+                    {
+                      "from": "router",
+                      "to": "phone",
+                      "kind": "reply",
+                      "label": "to 192.168.1.23",
+                      "detail": "NAT swaps the address back and hands the reply to the phone."
+                    }
+                  ]
+                }
+              }
             }
           ]
         }
@@ -103,7 +169,70 @@
   "answer": "An **IP address** is the number that identifies a device on a network, so data can be delivered to it. Data travels in small pieces called **packets**, and each one carries its sender's and destination's IP addresses.",
   "example": "Your phone on home Wi-Fi might have the address `192.168.1.23`. That is an **IPv4** address: four numbers from 0 to 255, separated by dots. Your home router has a different address that the rest of the internet can reach. Many websites also have a longer **IPv6** address. One of Wikipedia's is `2001:df2:e500:ed1a::1`.",
   "how": {
-    "md": "**Two versions.** An IPv4 address is 32 **bits** (binary digits, each 0 or 1), written as four numbers from 0 to 255. That allows 2³² ≈ 4.3 billion addresses, too few for every device on Earth. **IPv6** was designed because that supply was expected to run out. Its addresses are 128 bits, written as eight groups of **hexadecimal** digits (0–9 and a–f).\n\n**Public and private.** Internet routers deliver packets to **public** addresses. Three ranges are set aside as **private**: `10.x.x.x`, `172.16.x.x` to `172.31.x.x`, and `192.168.x.x`. Internet routers don't deliver to them, so every home and company can reuse them inside its own network.\n\nA device with a private address usually reaches the internet through **NAT** (network address translation): the router swaps the private source address for its own public one, and swaps it back on the reply. An application proxy is another option.\n\n```text\nphone 192.168.1.23 ──► home router (NAT) ──► website\n                       swaps the source to the router's public address;\n                       the reply comes back to the router, which hands it to the phone\n```"
+    "md": "**Two versions.** An IPv4 address is 32 **bits** (binary digits, each 0 or 1), written as four numbers from 0 to 255. That allows 2³² ≈ 4.3 billion addresses, too few for every device on Earth. **IPv6** was designed because that supply was expected to run out. Its addresses are 128 bits, written as eight groups of **hexadecimal** digits (0–9 and a–f).\n\n**Public and private.** Internet routers deliver packets to **public** addresses. Three ranges are set aside as **private**: `10.x.x.x`, `172.16.x.x` to `172.31.x.x`, and `192.168.x.x`. Internet routers don't deliver to them, so every home and company can reuse them inside its own network.\n\nA device with a private address usually reaches the internet through **NAT** (network address translation): the router swaps the private source address for its own public one, and swaps it back on the reply. An application proxy is another option.",
+    "visual": {
+      "type": "diagram",
+      "id": "dg-nat-swap",
+      "kind": "sequence",
+      "title": "NAT swaps the source address and back",
+      "alt": "A phone at private address 192.168.1.23 sends a request to the home router, which forwards it to a website from its own public address 203.0.113.7. The reply comes back to 203.0.113.7, and the router hands it to the phone at 192.168.1.23.",
+      "caption_md": "`203.0.113.7` stands in for the router's public address; it is from a range set aside for examples.",
+      "spec": {
+        "participants": [
+          {
+            "id": "phone",
+            "label": "Phone",
+            "sub": "192.168.1.23",
+            "type": "client"
+          },
+          {
+            "id": "router",
+            "label": "Home router",
+            "sub": "NAT · 203.0.113.7",
+            "type": "lb"
+          },
+          {
+            "id": "site",
+            "label": "Website",
+            "sub": "public address",
+            "type": "server"
+          }
+        ],
+        "messages": [
+          {
+            "from": "phone",
+            "to": "router",
+            "label": "from 192.168.1.23",
+            "detail": "The packet leaves the phone with its private source address."
+          },
+          {
+            "from": "router",
+            "to": "site",
+            "label": "from 203.0.113.7",
+            "detail": "NAT swaps the private source for the router's public address."
+          },
+          {
+            "from": "router",
+            "kind": "note",
+            "label": "NAT remembers which device asked"
+          },
+          {
+            "from": "site",
+            "to": "router",
+            "kind": "reply",
+            "label": "to 203.0.113.7",
+            "detail": "The website can only answer the public address it saw."
+          },
+          {
+            "from": "router",
+            "to": "phone",
+            "kind": "reply",
+            "label": "to 192.168.1.23",
+            "detail": "NAT swaps the address back and hands the reply to the phone."
+          }
+        ]
+      }
+    }
   },
   "check": {
     "id": "q-ip-which-private",
@@ -147,6 +276,10 @@
       "md": "The router keeps a table. When your phone sends from `192.168.1.23` port 51000, the router rewrites the source to its public address and a port of its own, say 40001, and records the pair. A reply that arrives on port 40001 is rewritten back to `192.168.1.23:51000`.\n\nTwo homes can both use `192.168.1.23`: each router has its own public address, so nothing clashes. Nothing on the internet can send packets straight to a private address, because internet routers have no route to it. Letting outsiders in needs extra set-up, such as port forwarding."
     }
   ],
+  "visual_fit": {
+    "kind": "sequence",
+    "why": "NAT is a swap of addresses on the way out and back, an exchange over time that prose describes but cannot show."
+  },
   "glossary": [
     {
       "term": "ip address",

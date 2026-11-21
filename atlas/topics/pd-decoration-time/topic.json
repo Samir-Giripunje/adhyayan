@@ -2,7 +2,274 @@
   "answer": "**Decoration time** is the moment Python runs a `def` that has an `@` line above it. The decorator's own body runs then, once; the wrapper it returns runs later, on every call of the decorated name.",
   "example": "```python\ndef shout(func):\n    print(\"decorating\", func.__name__)\n    def wrapper():\n        print(\"calling\", func.__name__)\n        return func()\n    return wrapper\n\n@shout\ndef hello():\n    return \"hi\"\n\nhello()\nhello()\n```\n\nThis prints three lines:\n\n```text\ndecorating hello\ncalling hello\ncalling hello\n```\n\n\"decorating\" prints once, before any call. \"calling\" prints once per call.",
   "how": {
-    "md": "1. Python reaches `@shout` and `def hello`. It creates the function and runs `hello = shout(hello)`.\n2. `shout`'s body runs now. It prints \"decorating hello\", defines `wrapper` and returns it. Defining `wrapper` does not run it: a `def` only creates a function.\n3. The name `hello` now points to `wrapper`.\n4. Each `hello()` call runs `wrapper`'s body. It prints \"calling hello\" and then calls the original function.\n\nSo the rule is about position. Code inside `wrapper` runs on every call. Code in the decorator but outside `wrapper` runs once, at decoration time.\n\nA common wrong idea is that the whole decorator runs on each call. It does not: after step 3, calls never touch `shout` again.\n\nThis also explains import output. Importing a module runs its top-level `def` lines, so it prints \"decorating hello\" even if nothing calls `hello`.\n\n```text\ndef runs ──► shout(hello) runs ──► prints \"decorating\"   (once)\n                  │\n                  └─ returns wrapper ──► bound to name hello\n\nhello() ──► wrapper runs ──► prints \"calling\"           (every call)\nhello() ──► wrapper runs ──► prints \"calling\"\n```"
+    "md": "1. Python reaches `@shout` and `def hello`. It creates the function and runs `hello = shout(hello)`.\n2. `shout`'s body runs now. It prints \"decorating hello\", defines `wrapper` and returns it. Defining `wrapper` does not run it: a `def` only creates a function.\n3. The name `hello` now points to `wrapper`.\n4. Each `hello()` call runs `wrapper`'s body. It prints \"calling hello\" and then calls the original function.\n\nSo the rule is about position. Code inside `wrapper` runs on every call. Code in the decorator but outside `wrapper` runs once, at decoration time.\n\nA common wrong idea is that the whole decorator runs on each call. It does not: after step 3, calls never touch `shout` again.\n\nThis also explains import output. Importing a module runs its top-level `def` lines, so it prints \"decorating hello\" even if nothing calls `hello`.",
+    "visual": {
+      "type": "diagram",
+      "id": "dg-decoration-time",
+      "kind": "memory",
+      "title": "Once at decoration, then wrapper on every call",
+      "alt": "At the decorated def, shout runs with func pointing to the original hello and prints decorating hello. It defines wrapper, which keeps func in a cell, and returns it. The name hello is rebound to wrapper. Each hello() call then runs wrapper, which prints calling hello and calls the original function; shout never runs again.",
+      "spec": {
+        "code": "def shout(func):\n    print(\"decorating\", func.__name__)\n    def wrapper():\n        print(\"calling\", func.__name__)\n        return func()\n    return wrapper\n\n@shout\ndef hello():\n    return \"hi\"\n\nhello()\nhello()",
+        "steps": [
+          {
+            "step": 1,
+            "line": 8,
+            "run": "hello = shout(hello)",
+            "label": "The def builds hello; shout runs with it as func",
+            "frames": [
+              {
+                "name": "global",
+                "vars": [
+                  {
+                    "name": "shout",
+                    "ref": "sh"
+                  }
+                ]
+              },
+              {
+                "name": "shout(func)",
+                "vars": [
+                  {
+                    "name": "func",
+                    "ref": "orig"
+                  }
+                ]
+              }
+            ],
+            "objects": [
+              {
+                "id": "sh",
+                "type": "function",
+                "label": "shout"
+              },
+              {
+                "id": "orig",
+                "type": "function",
+                "label": "hello"
+              }
+            ]
+          },
+          {
+            "step": 2,
+            "line": 3,
+            "run": "def wrapper(): …",
+            "label": "shout's body prints and defines wrapper; wrapper does not run",
+            "frames": [
+              {
+                "name": "global",
+                "vars": [
+                  {
+                    "name": "shout",
+                    "ref": "sh"
+                  }
+                ]
+              },
+              {
+                "name": "shout(func)",
+                "vars": [
+                  {
+                    "name": "func",
+                    "ref": "orig"
+                  },
+                  {
+                    "name": "wrapper",
+                    "ref": "wr"
+                  }
+                ]
+              }
+            ],
+            "objects": [
+              {
+                "id": "sh",
+                "type": "function",
+                "label": "shout"
+              },
+              {
+                "id": "orig",
+                "type": "function",
+                "label": "hello"
+              },
+              {
+                "id": "wr",
+                "type": "function",
+                "label": "wrapper",
+                "fields": [
+                  {
+                    "name": "func",
+                    "ref": "orig"
+                  }
+                ]
+              }
+            ],
+            "output": [
+              "decorating hello"
+            ]
+          },
+          {
+            "step": 3,
+            "line": 8,
+            "run": "hello = <wrapper>",
+            "label": "shout returns: the name hello now points to wrapper",
+            "frames": [
+              {
+                "name": "global",
+                "vars": [
+                  {
+                    "name": "shout",
+                    "ref": "sh"
+                  },
+                  {
+                    "name": "hello",
+                    "ref": "wr"
+                  }
+                ]
+              }
+            ],
+            "objects": [
+              {
+                "id": "sh",
+                "type": "function",
+                "label": "shout"
+              },
+              {
+                "id": "orig",
+                "type": "function",
+                "label": "hello"
+              },
+              {
+                "id": "wr",
+                "type": "function",
+                "label": "wrapper",
+                "fields": [
+                  {
+                    "name": "func",
+                    "ref": "orig"
+                  }
+                ]
+              }
+            ],
+            "output": [
+              "decorating hello"
+            ]
+          },
+          {
+            "step": 4,
+            "line": 12,
+            "run": "hello()",
+            "label": "Each call runs wrapper: it prints, then calls the original",
+            "frames": [
+              {
+                "name": "global",
+                "vars": [
+                  {
+                    "name": "shout",
+                    "ref": "sh"
+                  },
+                  {
+                    "name": "hello",
+                    "ref": "wr"
+                  }
+                ]
+              },
+              {
+                "name": "wrapper()",
+                "vars": [
+                  {
+                    "name": "func",
+                    "ref": "orig"
+                  }
+                ]
+              }
+            ],
+            "objects": [
+              {
+                "id": "sh",
+                "type": "function",
+                "label": "shout"
+              },
+              {
+                "id": "orig",
+                "type": "function",
+                "label": "hello"
+              },
+              {
+                "id": "wr",
+                "type": "function",
+                "label": "wrapper",
+                "fields": [
+                  {
+                    "name": "func",
+                    "ref": "orig"
+                  }
+                ]
+              }
+            ],
+            "output": [
+              "decorating hello",
+              "calling hello"
+            ]
+          },
+          {
+            "line": 13,
+            "run": "hello()",
+            "label": "The second call: wrapper again; shout never runs again",
+            "frames": [
+              {
+                "name": "global",
+                "vars": [
+                  {
+                    "name": "shout",
+                    "ref": "sh"
+                  },
+                  {
+                    "name": "hello",
+                    "ref": "wr"
+                  }
+                ]
+              },
+              {
+                "name": "wrapper()",
+                "vars": [
+                  {
+                    "name": "func",
+                    "ref": "orig"
+                  }
+                ]
+              }
+            ],
+            "objects": [
+              {
+                "id": "sh",
+                "type": "function",
+                "label": "shout"
+              },
+              {
+                "id": "orig",
+                "type": "function",
+                "label": "hello"
+              },
+              {
+                "id": "wr",
+                "type": "function",
+                "label": "wrapper",
+                "fields": [
+                  {
+                    "name": "func",
+                    "ref": "orig"
+                  }
+                ]
+              }
+            ],
+            "output": [
+              "decorating hello",
+              "calling hello",
+              "calling hello"
+            ]
+          }
+        ]
+      }
+    }
   },
   "check": {
     "id": "q-decoration-time-import",
@@ -50,6 +317,10 @@
       "md": "Work that is the same for every call belongs outside the wrapper. Say a setup step takes 0.05 s. Inside the wrapper, 1,000 calls cost 1,000 × 0.05 = 50 s. Outside it, the step runs once: 0.05 s, a saving of 49.95 s. Registration decorators use the same idea: they add the function to a list at decoration time, so the list is full before anything is called."
     }
   ],
+  "visual_fit": {
+    "kind": "memory",
+    "why": "Once versus every call depends on which function runs when; frames and names at each step show it."
+  },
   "glossary": [
     {
       "term": "decoration time",
@@ -311,7 +582,7 @@
               "id": "blk-pd-decoration-time-03",
               "block": {
                 "type": "prose",
-                "md": "1. Python reaches `@shout` and `def hello`. It creates the function and runs `hello = shout(hello)`.\n2. `shout`'s body runs now. It prints \"decorating hello\", defines `wrapper` and returns it. Defining `wrapper` does not run it: a `def` only creates a function.\n3. The name `hello` now points to `wrapper`.\n4. Each `hello()` call runs `wrapper`'s body. It prints \"calling hello\" and then calls the original function.\n\nSo the rule is about position. Code inside `wrapper` runs on every call. Code in the decorator but outside `wrapper` runs once, at decoration time.\n\nA common wrong idea is that the whole decorator runs on each call. It does not: after step 3, calls never touch `shout` again.\n\nThis also explains import output. Importing a module runs its top-level `def` lines, so it prints \"decorating hello\" even if nothing calls `hello`.\n\n```text\ndef runs ──► shout(hello) runs ──► prints \"decorating\"   (once)\n                  │\n                  └─ returns wrapper ──► bound to name hello\n\nhello() ──► wrapper runs ──► prints \"calling\"           (every call)\nhello() ──► wrapper runs ──► prints \"calling\"\n```"
+                "md": "1. Python reaches `@shout` and `def hello`. It creates the function and runs `hello = shout(hello)`.\n2. `shout`'s body runs now. It prints \"decorating hello\", defines `wrapper` and returns it. Defining `wrapper` does not run it: a `def` only creates a function.\n3. The name `hello` now points to `wrapper`.\n4. Each `hello()` call runs `wrapper`'s body. It prints \"calling hello\" and then calls the original function.\n\nSo the rule is about position. Code inside `wrapper` runs on every call. Code in the decorator but outside `wrapper` runs once, at decoration time.\n\nA common wrong idea is that the whole decorator runs on each call. It does not: after step 3, calls never touch `shout` again.\n\nThis also explains import output. Importing a module runs its top-level `def` lines, so it prints \"decorating hello\" even if nothing calls `hello`."
               }
             },
             {
@@ -377,6 +648,276 @@
                 "kind": "tip",
                 "title": "Using decoration time on purpose",
                 "md": "Work that is the same for every call belongs outside the wrapper. Say a setup step takes 0.05 s. Inside the wrapper, 1,000 calls cost 1,000 × 0.05 = 50 s. Outside it, the step runs once: 0.05 s, a saving of 49.95 s. Registration decorators use the same idea: they add the function to a list at decoration time, so the list is full before anything is called."
+              }
+            },
+            {
+              "id": "blk-pd-decoration-time-08",
+              "block": {
+                "type": "diagram",
+                "id": "dg-decoration-time",
+                "kind": "memory",
+                "title": "Once at decoration, then wrapper on every call",
+                "alt": "At the decorated def, shout runs with func pointing to the original hello and prints decorating hello. It defines wrapper, which keeps func in a cell, and returns it. The name hello is rebound to wrapper. Each hello() call then runs wrapper, which prints calling hello and calls the original function; shout never runs again.",
+                "spec": {
+                  "code": "def shout(func):\n    print(\"decorating\", func.__name__)\n    def wrapper():\n        print(\"calling\", func.__name__)\n        return func()\n    return wrapper\n\n@shout\ndef hello():\n    return \"hi\"\n\nhello()\nhello()",
+                  "steps": [
+                    {
+                      "step": 1,
+                      "line": 8,
+                      "run": "hello = shout(hello)",
+                      "label": "The def builds hello; shout runs with it as func",
+                      "frames": [
+                        {
+                          "name": "global",
+                          "vars": [
+                            {
+                              "name": "shout",
+                              "ref": "sh"
+                            }
+                          ]
+                        },
+                        {
+                          "name": "shout(func)",
+                          "vars": [
+                            {
+                              "name": "func",
+                              "ref": "orig"
+                            }
+                          ]
+                        }
+                      ],
+                      "objects": [
+                        {
+                          "id": "sh",
+                          "type": "function",
+                          "label": "shout"
+                        },
+                        {
+                          "id": "orig",
+                          "type": "function",
+                          "label": "hello"
+                        }
+                      ]
+                    },
+                    {
+                      "step": 2,
+                      "line": 3,
+                      "run": "def wrapper(): …",
+                      "label": "shout's body prints and defines wrapper; wrapper does not run",
+                      "frames": [
+                        {
+                          "name": "global",
+                          "vars": [
+                            {
+                              "name": "shout",
+                              "ref": "sh"
+                            }
+                          ]
+                        },
+                        {
+                          "name": "shout(func)",
+                          "vars": [
+                            {
+                              "name": "func",
+                              "ref": "orig"
+                            },
+                            {
+                              "name": "wrapper",
+                              "ref": "wr"
+                            }
+                          ]
+                        }
+                      ],
+                      "objects": [
+                        {
+                          "id": "sh",
+                          "type": "function",
+                          "label": "shout"
+                        },
+                        {
+                          "id": "orig",
+                          "type": "function",
+                          "label": "hello"
+                        },
+                        {
+                          "id": "wr",
+                          "type": "function",
+                          "label": "wrapper",
+                          "fields": [
+                            {
+                              "name": "func",
+                              "ref": "orig"
+                            }
+                          ]
+                        }
+                      ],
+                      "output": [
+                        "decorating hello"
+                      ]
+                    },
+                    {
+                      "step": 3,
+                      "line": 8,
+                      "run": "hello = <wrapper>",
+                      "label": "shout returns: the name hello now points to wrapper",
+                      "frames": [
+                        {
+                          "name": "global",
+                          "vars": [
+                            {
+                              "name": "shout",
+                              "ref": "sh"
+                            },
+                            {
+                              "name": "hello",
+                              "ref": "wr"
+                            }
+                          ]
+                        }
+                      ],
+                      "objects": [
+                        {
+                          "id": "sh",
+                          "type": "function",
+                          "label": "shout"
+                        },
+                        {
+                          "id": "orig",
+                          "type": "function",
+                          "label": "hello"
+                        },
+                        {
+                          "id": "wr",
+                          "type": "function",
+                          "label": "wrapper",
+                          "fields": [
+                            {
+                              "name": "func",
+                              "ref": "orig"
+                            }
+                          ]
+                        }
+                      ],
+                      "output": [
+                        "decorating hello"
+                      ]
+                    },
+                    {
+                      "step": 4,
+                      "line": 12,
+                      "run": "hello()",
+                      "label": "Each call runs wrapper: it prints, then calls the original",
+                      "frames": [
+                        {
+                          "name": "global",
+                          "vars": [
+                            {
+                              "name": "shout",
+                              "ref": "sh"
+                            },
+                            {
+                              "name": "hello",
+                              "ref": "wr"
+                            }
+                          ]
+                        },
+                        {
+                          "name": "wrapper()",
+                          "vars": [
+                            {
+                              "name": "func",
+                              "ref": "orig"
+                            }
+                          ]
+                        }
+                      ],
+                      "objects": [
+                        {
+                          "id": "sh",
+                          "type": "function",
+                          "label": "shout"
+                        },
+                        {
+                          "id": "orig",
+                          "type": "function",
+                          "label": "hello"
+                        },
+                        {
+                          "id": "wr",
+                          "type": "function",
+                          "label": "wrapper",
+                          "fields": [
+                            {
+                              "name": "func",
+                              "ref": "orig"
+                            }
+                          ]
+                        }
+                      ],
+                      "output": [
+                        "decorating hello",
+                        "calling hello"
+                      ]
+                    },
+                    {
+                      "line": 13,
+                      "run": "hello()",
+                      "label": "The second call: wrapper again; shout never runs again",
+                      "frames": [
+                        {
+                          "name": "global",
+                          "vars": [
+                            {
+                              "name": "shout",
+                              "ref": "sh"
+                            },
+                            {
+                              "name": "hello",
+                              "ref": "wr"
+                            }
+                          ]
+                        },
+                        {
+                          "name": "wrapper()",
+                          "vars": [
+                            {
+                              "name": "func",
+                              "ref": "orig"
+                            }
+                          ]
+                        }
+                      ],
+                      "objects": [
+                        {
+                          "id": "sh",
+                          "type": "function",
+                          "label": "shout"
+                        },
+                        {
+                          "id": "orig",
+                          "type": "function",
+                          "label": "hello"
+                        },
+                        {
+                          "id": "wr",
+                          "type": "function",
+                          "label": "wrapper",
+                          "fields": [
+                            {
+                              "name": "func",
+                              "ref": "orig"
+                            }
+                          ]
+                        }
+                      ],
+                      "output": [
+                        "decorating hello",
+                        "calling hello",
+                        "calling hello"
+                      ]
+                    }
+                  ]
+                }
               }
             }
           ]

@@ -7,6 +7,7 @@ import { Button, IconButton, Tag, Chip, Card, Field, Input, Textarea, Select, Se
 import { Tick } from './ui.js';
 import { Ring, Diff, Health } from './ui.js';
 import { Diya } from './diya.js';
+import { DiagramCard, CompareCard } from './diagram.js';
 
 const SWATCHES = [
   ['Surfaces', ['--bg-0', '--bg-1', '--bg-2', '--bg-3', '--line', '--line-2', '--line-strong']],
@@ -125,6 +126,28 @@ function StepDone() {
   return html`<span key=${k}><${StateNode} state="done" size=${22} fresh /></span><${Button} size="sm" variant="ghost" icon="undo" onClick=${() => setK(k + 1)}>Replay</${Button}>`;
 }
 
+// One example of every diagram kind (app/core/diagram.js): the author writes this data, the app draws it.
+const DG_EXAMPLES = [
+  { type: 'diagram', id: 'dg-kit-flow', kind: 'flow', title: 'Flow: steps along a path', alt: 'A request goes from a browser to a cache; on a miss the cache asks the server, and the answer comes back through the cache.', caption_md: 'Edges are in order: **Play steps** walks them. A node or edge tagged `step: n` lights up with step n of the lesson text.',
+    spec: { nodes: [{ id: 'b', label: 'Browser', shape: 'pill' }, { id: 'c', label: 'Cache', sub: 'keeps 60 s' }, { id: 's', label: 'Server', sub: 'slow' }], edges: [{ from: 'b', to: 'c', label: 'request', step: 1 }, { from: 'c', to: 's', label: 'on a miss', step: 2 }, { from: 's', to: 'c', label: 'answer', step: 3 }] } },
+  { type: 'diagram', id: 'dg-kit-arch', kind: 'architecture', title: 'Architecture: parts of a system', alt: 'Users reach a CDN and a load balancer, which spreads requests over three app servers. The servers read a cache and a database, and put jobs on a queue for a worker.', caption_md: 'Twelve part types, each with a line icon: user, client, server, lb, cache, db, queue, cdn, dns, service, store, external. Zones group parts by place.',
+    spec: { nodes: [{ id: 'u', type: 'user', label: 'Users' }, { id: 'lb', type: 'lb', label: 'Load balancer' }, { id: 'app', type: 'server', label: 'App servers', count: 3 }, { id: 'cache', type: 'cache', label: 'Cache' }, { id: 'db', type: 'db', label: 'Database' }, { id: 'q', type: 'queue', label: 'Job queue' }],
+      edges: [{ from: 'u', to: 'lb', label: 'HTTPS' }, { from: 'lb', to: 'app' }, { from: 'app', to: 'cache', label: 'read' }, { from: 'app', to: 'db', label: 'read, write' }, { from: 'app', to: 'q', label: 'enqueue', async: true }], zones: [{ label: 'Region A', nodes: ['app', 'cache', 'db', 'q'] }] } },
+  { type: 'diagram', id: 'dg-kit-seq', kind: 'sequence', title: 'Sequence: messages over time', alt: 'A client asks a server for a page; the server reads the database, which replies; the server returns 200 OK. A note says the server caches the result. In a loop, the client polls for updates.',
+    spec: { participants: [{ id: 'c', label: 'Client' }, { id: 's', label: 'Server' }, { id: 'd', label: 'Database' }], messages: [{ from: 'c', to: 's', label: 'GET /page' }, { from: 's', to: 'd', label: 'SELECT …' }, { from: 'd', to: 's', kind: 'reply', label: 'rows' }, { from: 's', kind: 'note', label: 'caches the result' }, { from: 's', to: 'c', kind: 'reply', label: '200 OK' }, { from: 'c', to: 's', kind: 'async', label: 'poll' }], frames: [{ kind: 'loop', label: 'every 30 s', from: 6, to: 6 }] } },
+  { type: 'diagram', id: 'dg-kit-chart', kind: 'chart', title: 'Chart: numbers that change', alt: 'A line chart of response time against load. Response time stays near 20 ms up to 600 requests per second, then climbs to 180 ms at 1,000.', caption_md: 'Units on both axes are required. Small data only: up to 4 series of 24 points.',
+    spec: { type: 'area', x: { label: 'Load', unit: 'requests/s', min: 0, max: 1000 }, y: { label: 'Response time', unit: 'ms', min: 0 }, series: [{ label: 'p50', points: [[0, 18], [200, 19], [400, 21], [600, 26], [800, 60], [1000, 180]] }], annotations: [{ x: 800, y: 60, label: 'queues start to build' }] } },
+  { type: 'diagram', id: 'dg-kit-mem', kind: 'memory', title: 'Memory: Python program state', alt: 'After a = [1, 2], the name a points to a list. After b = a, b points to the same list. After b.append(3), the one list holds 1, 2, 3, seen through both names.',
+    spec: { code: 'a = [1, 2]\nb = a\nb.append(3)', steps: [
+      { line: 1, run: 'a = [1, 2]', label: 'a names a new list', frames: [{ name: 'global', vars: [{ name: 'a', ref: 'l' }] }], objects: [{ id: 'l', type: 'list', label: 'list', fields: [{ name: '0', value: '1' }, { name: '1', value: '2' }] }] },
+      { line: 2, run: 'b = a', label: 'b names the same list: no copy', frames: [{ name: 'global', vars: [{ name: 'a', ref: 'l' }, { name: 'b', ref: 'l' }] }], objects: [{ id: 'l', type: 'list', label: 'list', fields: [{ name: '0', value: '1' }, { name: '1', value: '2' }] }] },
+      { line: 3, run: 'b.append(3)', label: 'Changing it through b changes what a sees', frames: [{ name: 'global', vars: [{ name: 'a', ref: 'l' }, { name: 'b', ref: 'l' }] }], objects: [{ id: 'l', type: 'list', label: 'list', fields: [{ name: '0', value: '1' }, { name: '1', value: '2' }, { name: '2', value: '3' }] }], output: [] },
+    ] } },
+  { type: 'diagram', id: 'dg-kit-image', kind: 'image', title: 'Image: a real picture, rarely', alt: 'A drawing of three server racks with status lights.', caption_md: 'Local files only (`app/assets/` or `atlas/assets/`), with a credit and a licence. Never a link to another site.',
+    spec: { src: 'app/assets/server-rack.svg', credit: 'Drawn for Adhyayan', licence: 'CC0', width: 480, height: 240 } },
+];
+const CMP_EXAMPLE = { type: 'compare', title: 'Compare: a grid when the values are few', columns: ['Layer', 'Option A', 'Option B'], rows: [['Code', 'You', 'You'], ['Servers', 'You', 'Provider'], ['Hardware', 'Provider', 'Provider']] };
+
 function Components() {
   const [seg, setSeg] = useState('map');
   const [tab, setTab] = useState('ask');
@@ -216,6 +239,9 @@ function Components() {
       <${Row} label="toast"><${Toast} tone="xp" title="+20 XP">Practice done</${Toast}><${Toast} tone="warn" title="Offline">Saved on this device</${Toast}><${Button} size="sm" onClick=${() => setToast(true)}>Show a toast</${Button}></${Row}>
       <${Row} label="tooltip"><${Tooltip} text="Zoom in"><${IconButton} icon="plus" label="Zoom in" /></${Tooltip}><${Tooltip} text="Fit the level you are in" below><${Button} size="sm" icon="fit">Fit</${Button}></${Tooltip}><span class="small muted">Hover, or Tab to the control</span></${Row}>
     </${Section}>
+    <${Section} id="diagram" title="Diagrams" note="Typed lesson diagrams: the author writes data, the app lays it out and draws themed SVG. Each card has a title, the diagram, a caption and a text version; flow, sequence and memory diagrams can be played step by step (arrow keys work). Marigold marks only the step you are on. Expand opens a full-screen view.">
+      <div class="sg-diagrams">${DG_EXAMPLES.map((b) => html`<${DiagramCard} key=${b.id} block=${b} testid="sg-diagram" />`)}<${CompareCard} block=${CMP_EXAMPLE} /></div>
+    </${Section}>
     <${Section} id="empty" title="EmptyState · Skeleton" note="Empty: Diya (an icon in plain mode), a title, the words and one action. Skeleton: the shape of what is loading, quietly shimmering; never a bare “Loading…” line.">
       <div class="sg-grid">
         <${Card}><${EmptyState} title="Nothing due today" action=${html`<${Button} size="sm">Practice anyway</${Button}>`}>Recall questions come back here when they are due.</${EmptyState}></${Card}>
@@ -239,7 +265,7 @@ export function StyleGuidePage() {
   const [theme, setTheme] = useState(start.current || 'system');
   useEffect(() => () => { if (start.current) root.setAttribute('data-theme', start.current); else root.removeAttribute('data-theme'); }, []);
   const pick = (t) => { setTheme(t); if (t === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t); };
-  const nav = [['colour', 'Colour'], ['type', 'Type'], ['space', 'Space'], ['radius', 'Radius'], ['elevation', 'Elevation'], ['motion', 'Motion'], ['layers', 'Layers'], ['button', 'Button'], ['tag', 'Tag'], ['chip', 'Chip'], ['card', 'Card'], ['field', 'Field'], ['switch', 'Switch · RadioCard'], ['segmented', 'Segmented · Tabs'], ['menu', 'Menu · Popover'], ['progress', 'Progress'], ['state', 'StateNode'], ['feedback', 'Toast · Tooltip'], ['empty', 'Empty · Skeleton'], ['overlay', 'Overlay']];
+  const nav = [['colour', 'Colour'], ['type', 'Type'], ['space', 'Space'], ['radius', 'Radius'], ['elevation', 'Elevation'], ['motion', 'Motion'], ['layers', 'Layers'], ['button', 'Button'], ['tag', 'Tag'], ['chip', 'Chip'], ['card', 'Card'], ['field', 'Field'], ['switch', 'Switch · RadioCard'], ['segmented', 'Segmented · Tabs'], ['menu', 'Menu · Popover'], ['progress', 'Progress'], ['state', 'StateNode'], ['feedback', 'Toast · Tooltip'], ['diagram', 'Diagrams'], ['empty', 'Empty · Skeleton'], ['overlay', 'Overlay']];
   return html`<div class="page sg-page" data-testid="style-guide">
     <header class="sg-top">
       <div><span class="kicker">Design system · dev</span><h1 class="display">Lamplight kit</h1><p class="lede">Tokens and components in every variant and state. Build screens from these.</p></div>

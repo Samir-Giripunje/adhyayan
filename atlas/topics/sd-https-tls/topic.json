@@ -32,7 +32,7 @@
               "id": "blk-sd-https-tls-03",
               "block": {
                 "type": "prose",
-                "md": "**The handshake** runs once per new connection (over TCP, right after TCP's own):\n\n1. The browser sends **ClientHello**: the TLS versions and settings it supports.\n2. The server replies **ServerHello**, choosing the settings, then sends its **certificate**: \"this **public key** belongs to wikipedia.org\", signed by a **certificate authority** (CA) the browser trusts. Only the site holds the matching **private key**.\n3. The browser checks the signature and the name; the server proves it holds the private key, and both sides agree on **session keys** for this connection.\n\nThen HTTP travels encrypted with fast **symmetric encryption** (one shared key).\n\n**Where encryption ends.** An **edge proxy** in front of the app servers often finishes TLS (**TLS termination**), keeping certificates in one place. Behind it, traffic goes on as plain HTTP or is encrypted again.\n\n**mTLS** (mutual TLS) makes the client present a certificate too, so a company's services can prove who's calling.\n\n```text\nbrowser ══ TLS ══► edge proxy ── plain or re-encrypted ──► app servers\n```"
+                "md": "**The handshake** runs once per new connection (over TCP, right after TCP's own):\n\n1. The browser sends **ClientHello**: the TLS versions and settings it supports.\n2. The server replies **ServerHello**, choosing the settings, then sends its **certificate**: \"this **public key** belongs to wikipedia.org\", signed by a **certificate authority** (CA) the browser trusts. Only the site holds the matching **private key**.\n3. The browser checks the signature and the name; the server proves it holds the private key, and both sides agree on **session keys** for this connection.\n\nThen HTTP travels encrypted with fast **symmetric encryption** (one shared key).\n\n**Where encryption ends.** An **edge proxy** in front of the app servers often finishes TLS (**TLS termination**), keeping certificates in one place. Behind it, traffic goes on as plain HTTP or is encrypted again.\n\n**mTLS** (mutual TLS) makes the client present a certificate too, so a company's services can prove who's calling."
               }
             },
             {
@@ -96,6 +96,97 @@
                 "title": "Terminate, re-encrypt or pass through?",
                 "md": "To route requests by path, a proxy has to decrypt them, so it terminates TLS. If data such as card numbers must be encrypted on every hop, the proxy opens a second TLS connection to the app server (re-encryption). A proxy that only passes TLS through to the app servers can't read paths at all.\n\nBrowsers rarely use mTLS, because every user would need their own certificate installed; users log in with passwords inside HTTPS instead. Between services, a company's own CA can issue certificates automatically."
               }
+            },
+            {
+              "id": "blk-sd-https-tls-08",
+              "block": {
+                "type": "diagram",
+                "id": "dg-tls-handshake",
+                "kind": "sequence",
+                "title": "The TLS handshake, then HTTP through an edge proxy",
+                "alt": "The browser sends ClientHello to the edge proxy, which replies with ServerHello and its certificate. The browser checks the signature and the name, and both agree on session keys. Then the browser sends an encrypted GET; the edge proxy finishes TLS and passes the request to the app servers as plain or re-encrypted traffic, and the response returns the same way.",
+                "spec": {
+                  "participants": [
+                    {
+                      "id": "browser",
+                      "label": "Browser",
+                      "type": "client"
+                    },
+                    {
+                      "id": "edge",
+                      "label": "Edge proxy",
+                      "sub": "TLS ends here",
+                      "type": "lb"
+                    },
+                    {
+                      "id": "app",
+                      "label": "App servers",
+                      "type": "server"
+                    }
+                  ],
+                  "messages": [
+                    {
+                      "from": "browser",
+                      "to": "edge",
+                      "label": "ClientHello",
+                      "step": 1,
+                      "detail": "The TLS versions and settings the browser supports."
+                    },
+                    {
+                      "from": "edge",
+                      "to": "browser",
+                      "kind": "reply",
+                      "label": "ServerHello + certificate",
+                      "step": 2,
+                      "detail": "The certificate says this public key is wikipedia.org's, signed by a CA."
+                    },
+                    {
+                      "from": "browser",
+                      "kind": "note",
+                      "label": "checks the signature and the name",
+                      "step": 3
+                    },
+                    {
+                      "from": "browser",
+                      "to": "edge",
+                      "label": "agree on session keys",
+                      "step": 3,
+                      "detail": "The server proves it holds the private key; both share session keys."
+                    },
+                    {
+                      "from": "browser",
+                      "to": "edge",
+                      "label": "GET / (encrypted)"
+                    },
+                    {
+                      "from": "edge",
+                      "to": "app",
+                      "label": "plain or re-encrypted",
+                      "detail": "TLS termination: the edge proxy decrypts, so certificates live in one place."
+                    },
+                    {
+                      "from": "app",
+                      "to": "edge",
+                      "kind": "reply",
+                      "label": "response"
+                    },
+                    {
+                      "from": "edge",
+                      "to": "browser",
+                      "kind": "reply",
+                      "label": "encrypted response"
+                    }
+                  ],
+                  "frames": [
+                    {
+                      "kind": "group",
+                      "label": "handshake",
+                      "from": 1,
+                      "to": 4
+                    }
+                  ]
+                }
+              }
             }
           ]
         }
@@ -105,7 +196,95 @@
   "answer": "**HTTPS** is HTTP sent through **TLS** (Transport Layer Security), an encrypted connection. TLS proves to your browser that it is talking to the real site, then encrypts everything, so others on the network can't read or alter it unnoticed.",
   "example": "Open `https://en.wikipedia.org` on café Wi-Fi. Before any HTTP is sent, your browser and Wikipedia's server run a TLS handshake. The server presents a certificate for `*.wikipedia.org`, issued by Let's Encrypt, a certificate authority your browser trusts. From then on, the page address, your cookies and the page itself travel encrypted.",
   "how": {
-    "md": "**The handshake** runs once per new connection (over TCP, right after TCP's own):\n\n1. The browser sends **ClientHello**: the TLS versions and settings it supports.\n2. The server replies **ServerHello**, choosing the settings, then sends its **certificate**: \"this **public key** belongs to wikipedia.org\", signed by a **certificate authority** (CA) the browser trusts. Only the site holds the matching **private key**.\n3. The browser checks the signature and the name; the server proves it holds the private key, and both sides agree on **session keys** for this connection.\n\nThen HTTP travels encrypted with fast **symmetric encryption** (one shared key).\n\n**Where encryption ends.** An **edge proxy** in front of the app servers often finishes TLS (**TLS termination**), keeping certificates in one place. Behind it, traffic goes on as plain HTTP or is encrypted again.\n\n**mTLS** (mutual TLS) makes the client present a certificate too, so a company's services can prove who's calling.\n\n```text\nbrowser ══ TLS ══► edge proxy ── plain or re-encrypted ──► app servers\n```"
+    "md": "**The handshake** runs once per new connection (over TCP, right after TCP's own):\n\n1. The browser sends **ClientHello**: the TLS versions and settings it supports.\n2. The server replies **ServerHello**, choosing the settings, then sends its **certificate**: \"this **public key** belongs to wikipedia.org\", signed by a **certificate authority** (CA) the browser trusts. Only the site holds the matching **private key**.\n3. The browser checks the signature and the name; the server proves it holds the private key, and both sides agree on **session keys** for this connection.\n\nThen HTTP travels encrypted with fast **symmetric encryption** (one shared key).\n\n**Where encryption ends.** An **edge proxy** in front of the app servers often finishes TLS (**TLS termination**), keeping certificates in one place. Behind it, traffic goes on as plain HTTP or is encrypted again.\n\n**mTLS** (mutual TLS) makes the client present a certificate too, so a company's services can prove who's calling.",
+    "visual": {
+      "type": "diagram",
+      "id": "dg-tls-handshake",
+      "kind": "sequence",
+      "title": "The TLS handshake, then HTTP through an edge proxy",
+      "alt": "The browser sends ClientHello to the edge proxy, which replies with ServerHello and its certificate. The browser checks the signature and the name, and both agree on session keys. Then the browser sends an encrypted GET; the edge proxy finishes TLS and passes the request to the app servers as plain or re-encrypted traffic, and the response returns the same way.",
+      "spec": {
+        "participants": [
+          {
+            "id": "browser",
+            "label": "Browser",
+            "type": "client"
+          },
+          {
+            "id": "edge",
+            "label": "Edge proxy",
+            "sub": "TLS ends here",
+            "type": "lb"
+          },
+          {
+            "id": "app",
+            "label": "App servers",
+            "type": "server"
+          }
+        ],
+        "messages": [
+          {
+            "from": "browser",
+            "to": "edge",
+            "label": "ClientHello",
+            "step": 1,
+            "detail": "The TLS versions and settings the browser supports."
+          },
+          {
+            "from": "edge",
+            "to": "browser",
+            "kind": "reply",
+            "label": "ServerHello + certificate",
+            "step": 2,
+            "detail": "The certificate says this public key is wikipedia.org's, signed by a CA."
+          },
+          {
+            "from": "browser",
+            "kind": "note",
+            "label": "checks the signature and the name",
+            "step": 3
+          },
+          {
+            "from": "browser",
+            "to": "edge",
+            "label": "agree on session keys",
+            "step": 3,
+            "detail": "The server proves it holds the private key; both share session keys."
+          },
+          {
+            "from": "browser",
+            "to": "edge",
+            "label": "GET / (encrypted)"
+          },
+          {
+            "from": "edge",
+            "to": "app",
+            "label": "plain or re-encrypted",
+            "detail": "TLS termination: the edge proxy decrypts, so certificates live in one place."
+          },
+          {
+            "from": "app",
+            "to": "edge",
+            "kind": "reply",
+            "label": "response"
+          },
+          {
+            "from": "edge",
+            "to": "browser",
+            "kind": "reply",
+            "label": "encrypted response"
+          }
+        ],
+        "frames": [
+          {
+            "kind": "group",
+            "label": "handshake",
+            "from": 1,
+            "to": 4
+          }
+        ]
+      }
+    }
   },
   "check": {
     "id": "q-tls-cert-proves",
@@ -150,6 +329,10 @@
       "md": "To route requests by path, a proxy has to decrypt them, so it terminates TLS. If data such as card numbers must be encrypted on every hop, the proxy opens a second TLS connection to the app server (re-encryption). A proxy that only passes TLS through to the app servers can't read paths at all.\n\nBrowsers rarely use mTLS, because every user would need their own certificate installed; users log in with passwords inside HTTPS instead. Between services, a company's own CA can issue certificates automatically."
     }
   ],
+  "visual_fit": {
+    "kind": "sequence",
+    "why": "The handshake is an ordered exchange, and where encryption ends is about who talks to whom."
+  },
   "glossary": [
     {
       "term": "https",

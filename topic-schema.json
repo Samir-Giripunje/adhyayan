@@ -236,7 +236,7 @@
         { "$ref": "#/$defs/block_callout" },
         { "$ref": "#/$defs/block_compare" },
         { "$ref": "#/$defs/block_rewind" },
-        { "$ref": "#/$defs/block_bridge" }
+        { "$ref": "#/$defs/block_bridge" }, { "$ref": "#/$defs/block_diagram" }
       ]
     },
     "block_prose": {
@@ -419,6 +419,7 @@
         },
         "from_doubt": { "type": "string" },
         "verify": { "$ref": "#/$defs/question" },
+        "diagram": { "$ref": "#/$defs/block_diagram", "description": "Optional: one typed diagram drawn under the explanation, held to the same gate as a lesson's." },
         "provenance": {
           "type": "object",
           "properties": {
@@ -430,6 +431,393 @@
         }
       },
       "additionalProperties": false
+    },
+    "diagram_flow": {
+      "type": "object",
+      "required": ["nodes", "edges"],
+      "properties": {
+        "direction": { "enum": ["LR", "TB"], "description": "LR (default) lays the steps left to right; the app switches to top to bottom on a narrow screen." },
+        "nodes": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": ["id", "label"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$", "maxLength": 40},
+              "label": { "type": "string", "minLength": 1, "maxLength": 60},
+              "sub": { "type": "string", "minLength": 1, "maxLength": 40},
+              "shape": { "enum": ["box", "pill"] },
+              "step": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12,
+                "description": "The numbered step in the lesson text (1., 2., …) this element shows; hovering either lights the other."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "edges": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 14,
+          "description": "In order: Play steps walks them one at a time.",
+          "items": {
+            "type": "object",
+            "required": ["from", "to"],
+            "properties": {
+              "from": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$", "maxLength": 40},
+              "to": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$", "maxLength": 40},
+              "label": { "type": "string", "minLength": 1, "maxLength": 60},
+              "detail": { "type": "string", "minLength": 1, "maxLength": 140},
+              "dashed": { "type": "boolean" },
+              "dir": { "enum": ["forward", "both", "none"] },
+              "step": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12,
+                "description": "The numbered step in the lesson text (1., 2., …) this element shows; hovering either lights the other."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "groups": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["label", "nodes"],
+            "properties": {
+              "label": { "type": "string", "minLength": 1, "maxLength": 60},
+              "nodes": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$", "maxLength": 40}, "minItems": 1}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "diagram_architecture": {
+      "type": "object",
+      "required": ["nodes", "edges"],
+      "properties": {
+        "direction": { "enum": ["LR", "TB"] },
+        "nodes": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": ["id", "type", "label"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$", "maxLength": 40},
+              "type": { "enum": ["user", "client", "server", "lb", "cache", "db", "queue", "cdn", "dns", "service", "store", "external"] },
+              "label": { "type": "string", "minLength": 1, "maxLength": 60},
+              "sub": { "type": "string", "minLength": 1, "maxLength": 40},
+              "count": { "type": "integer", "minimum": 2, "maximum": 9, "description": "Draw it as a stack of this many copies (replicas)." },
+              "step": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12,
+                "description": "The numbered step in the lesson text (1., 2., …) this element shows; hovering either lights the other."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "edges": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 14,
+          "items": {
+            "type": "object",
+            "required": ["from", "to"],
+            "properties": {
+              "from": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$", "maxLength": 40},
+              "to": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$", "maxLength": 40},
+              "label": { "type": "string", "minLength": 1, "maxLength": 60},
+              "dir": { "enum": ["forward", "both", "none"] },
+              "async": { "type": "boolean", "description": "Fire and forget (drawn dashed)." },
+              "step": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12,
+                "description": "The numbered step in the lesson text (1., 2., …) this element shows; hovering either lights the other."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "zones": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["label", "nodes"],
+            "properties": {
+              "label": { "type": "string", "minLength": 1, "maxLength": 60},
+              "nodes": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$", "maxLength": 40}, "minItems": 1}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "diagram_sequence": {
+      "type": "object",
+      "required": ["participants", "messages"],
+      "properties": {
+        "participants": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "required": ["id", "label"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$", "maxLength": 40},
+              "label": { "type": "string", "minLength": 1, "maxLength": 60},
+              "sub": { "type": "string", "minLength": 1, "maxLength": 40},
+              "type": { "enum": ["user", "client", "server", "lb", "cache", "db", "queue", "cdn", "dns", "service", "store", "external"] }
+            },
+            "additionalProperties": false
+          }
+        },
+        "messages": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 14,
+          "description": "In time order. kind: sync (default, solid arrow), async (open arrow), reply (dashed, open arrow), note (a note over `from`, or from `from` to `to`).",
+          "items": {
+            "type": "object",
+            "required": ["from", "label"],
+            "properties": {
+              "from": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$", "maxLength": 40},
+              "to": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$", "maxLength": 40},
+              "label": { "type": "string", "minLength": 1, "maxLength": 90},
+              "kind": { "enum": ["sync", "async", "reply", "note"] },
+              "detail": { "type": "string", "minLength": 1, "maxLength": 140},
+              "step": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12,
+                "description": "The numbered step in the lesson text (1., 2., …) this element shows; hovering either lights the other."
+              }
+            },
+            "additionalProperties": false,
+            "if": { "not": { "properties": { "kind": { "const": "note" } }, "required": ["kind"] } },
+            "then": { "required": ["to"] }
+          }
+        },
+        "frames": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "required": ["kind", "label", "from", "to"],
+            "properties": {
+              "kind": { "enum": ["loop", "alt", "group"] },
+              "label": { "type": "string", "minLength": 1, "maxLength": 60},
+              "from": { "type": "integer", "minimum": 1},
+              "to": { "type": "integer", "minimum": 1}
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "diagram_chart": {
+      "type": "object",
+      "required": ["type", "x", "y", "series"],
+      "properties": {
+        "type": { "enum": ["line", "area", "bar"] },
+        "x": {
+          "type": "object",
+          "required": ["label"],
+          "properties": {
+            "label": { "type": "string", "minLength": 1, "maxLength": 60},
+            "unit": { "type": "string", "minLength": 1, "maxLength": 24},
+            "min": { "type": "number" },
+            "max": { "type": "number" },
+            "categories": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 30}, "minItems": 1, "maxItems": 12}
+          },
+          "additionalProperties": false
+        },
+        "y": {
+          "type": "object",
+          "required": ["label"],
+          "properties": {
+            "label": { "type": "string", "minLength": 1, "maxLength": 60},
+            "unit": { "type": "string", "minLength": 1, "maxLength": 24},
+            "min": { "type": "number" },
+            "max": { "type": "number" },
+            "categories": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 30}, "minItems": 1, "maxItems": 12}
+          },
+          "additionalProperties": false
+        },
+        "series": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "required": ["label"],
+            "properties": {
+              "label": { "type": "string", "minLength": 1, "maxLength": 60},
+              "points": { "type": "array", "maxItems": 40, "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2} },
+              "values": { "type": "array", "maxItems": 40, "items": { "type": "number" } }
+            },
+            "additionalProperties": false,
+            "oneOf": [{ "required": ["points"] }, { "required": ["values"] }]
+          }
+        },
+        "annotations": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "required": ["x", "y", "label"],
+            "properties": {
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "label": { "type": "string", "minLength": 1, "maxLength": 80},
+              "step": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12,
+                "description": "The numbered step in the lesson text (1., 2., …) this element shows; hovering either lights the other."
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "diagram_memory": {
+      "type": "object",
+      "required": ["steps"],
+      "properties": {
+        "code": { "type": "string", "maxLength": 900, "description": "Optional: the program, shown beside the diagram with the step's line lit." },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "description": "Snapshots of program state, in order (\"after this line\"). One snapshot is a still picture.",
+          "items": {
+            "type": "object",
+            "required": ["label", "frames", "objects"],
+            "properties": {
+              "label": { "type": "string", "minLength": 1, "maxLength": 120},
+              "run": { "type": "string", "maxLength": 80, "description": "The statement that just ran, shown as code." },
+              "line": { "type": "integer", "minimum": 1},
+              "step": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12,
+                "description": "The numbered step in the lesson text (1., 2., …) this element shows; hovering either lights the other."
+              },
+              "frames": {
+                "type": "array",
+                "maxItems": 6,
+                "items": {
+                  "type": "object",
+                  "required": ["name", "vars"],
+                  "properties": {
+                    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$", "maxLength": 40},
+                    "name": { "type": "string", "minLength": 1, "maxLength": 40},
+                    "vars": {
+                      "type": "array",
+                      "maxItems": 8,
+                      "items": {
+                        "type": "object",
+                        "required": ["name"],
+                        "properties": {
+                          "name": { "type": "string", "minLength": 1, "maxLength": 30},
+                          "value": { "type": "string", "maxLength": 40},
+                          "ref": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$", "maxLength": 40}
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "objects": {
+                "type": "array",
+                "maxItems": 8,
+                "items": {
+                  "type": "object",
+                  "required": ["id", "type", "label"],
+                  "properties": {
+                    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$", "maxLength": 40},
+                    "type": {
+                      "enum": ["function", "cell", "dict", "list", "tuple", "set", "str", "int", "float", "bool", "none", "object", "class", "module"]
+                    },
+                    "label": { "type": "string", "minLength": 1, "maxLength": 40},
+                    "fields": {
+                      "type": "array",
+                      "maxItems": 6,
+                      "items": {
+                        "type": "object",
+                        "required": ["name"],
+                        "properties": {
+                          "name": { "type": "string", "minLength": 1, "maxLength": 30},
+                          "value": { "type": "string", "maxLength": 40},
+                          "ref": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$", "maxLength": 40}
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "output": { "type": "array", "maxItems": 8, "items": { "type": "string", "maxLength": 80}, "description": "Everything printed so far." }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "diagram_image": {
+      "type": "object",
+      "required": ["src", "credit", "licence"],
+      "properties": {
+        "src": {
+          "type": "string",
+          "pattern": "^(atlas|app)/assets/[A-Za-z0-9_./-]+\\.(png|jpe?g|webp|svg)$",
+          "description": "A local file in the repo. Remote links are not allowed."
+        },
+        "credit": { "type": "string", "minLength": 1, "maxLength": 160},
+        "licence": { "type": "string", "minLength": 1, "maxLength": 80},
+        "width": { "type": "integer", "minimum": 1},
+        "height": { "type": "integer", "minimum": 1}
+      },
+      "additionalProperties": false
+    },
+    "block_diagram": {
+      "description": "A typed diagram the app lays out and draws as themed SVG: the author writes data, never SVG. See desk/.agents/skills/adhy-visual/SKILL.md.",
+      "type": "object",
+      "required": ["type", "id", "kind", "title", "alt", "spec"],
+      "properties": {
+        "type": { "const": "diagram" },
+        "id": { "type": "string", "pattern": "^dg-[a-z0-9-]+$" },
+        "kind": { "enum": ["flow", "architecture", "sequence", "chart", "memory", "image"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80},
+        "caption_md": { "$ref": "#/$defs/md" },
+        "alt": { "type": "string", "minLength": 20, "maxLength": 400, "description": "What a screen-reader user should understand from the diagram." },
+        "spec": { "type": "object" }
+      },
+      "additionalProperties": false,
+      "allOf": [{ "if": { "properties": { "kind": { "const": "flow" } }, "required": ["kind"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/diagram_flow" } }} }, { "if": { "properties": { "kind": { "const": "architecture" } }, "required": ["kind"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/diagram_architecture" } }} }, { "if": { "properties": { "kind": { "const": "sequence" } }, "required": ["kind"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/diagram_sequence" } }} }, { "if": { "properties": { "kind": { "const": "chart" } }, "required": ["kind"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/diagram_chart" } }} }, { "if": { "properties": { "kind": { "const": "memory" } }, "required": ["kind"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/diagram_memory" } }} }, { "if": { "properties": { "kind": { "const": "image" } }, "required": ["kind"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/diagram_image" } }} }]
     },
 
     "question": {
