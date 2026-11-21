@@ -82,7 +82,7 @@ test('the topic drawer opens from a map node and from an outline row: the same d
     assert.ok(await drawer.locator('.td-learn li').count() >= 2, 'what you will learn, in plain words');
     assert.doesNotMatch(await drawer.innerText(), /\bkc-[a-z0-9-]+/, 'never an idea id');
     await drawer.locator('.td-teaser').waitFor();
-    await drawer.locator('.td-links a').first().waitFor();
+    assert.equal(await drawer.getByText('Where this comes from').count() + await drawer.locator('.td-links').count(), 0, 'no sources section');
     assert.equal(await drawer.getByRole('button', { name: /^Done$|mark .*done/i }).count(), 0, 'done is checked, never ticked by hand');
     assert.equal(await drawer.getByTestId('drawer-open').innerText().then((t) => t.trim()), 'Continue lesson');
     await assertNoJargon(page, 'Topic drawer');

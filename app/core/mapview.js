@@ -149,38 +149,6 @@ export function answerLine(topic) {
 // "What you'll learn": the topic's ideas in plain words (never their ids).
 export const learnLines = (topic) => (topic?.kcs || []).map((k) => (typeof k === 'string' ? null : k.statement)).filter(Boolean);
 
-// Sources a topic was written from that a learner can open: [{ title, href, site }]. A topic names an entry as
-// "section/entry" or just "entry". A raw GitHub README links to its repository page, named after the repository.
-const human = (slug) => { const t = String(slug).replace(/[-_]+/g, ' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
-export function sourceHome(ref) {
-  let u;
-  try { u = new URL(ref); } catch { return null; }
-  if (u.hostname === 'raw.githubusercontent.com') {
-    const [owner, repo] = u.pathname.split('/').filter(Boolean);
-    return owner && repo ? { href: `https://github.com/${owner}/${repo}`, site: human(repo) } : null;
-  }
-  return { href: ref, site: u.hostname.replace(/^www\./, '') };
-}
-export function sourceLinks(topic, sources) {
-  const entries = sources?.entries || [];
-  const out = [];
-  for (const s of topic?.sources || []) {
-    const src = entries.find((e) => e.id === s.source);
-    if (!src || !/^https?:\/\//.test(src.ref || '')) continue;
-    const home = sourceHome(src.ref);
-    if (!home) continue;
-    const [secId, entId] = String(s.entry || '').includes('/') ? String(s.entry).split('/') : [null, s.entry];
-    const secs = src.sections || [];
-    const sec = secId ? secs.find((x) => x.id === secId) : null;
-    const pool = sec ? [sec, ...(sec.entries || [])] : secs.flatMap((x) => [x, ...(x.entries || [])]);
-    const entry = pool.find((e) => e.id === entId) || sec;
-    const title = entry?.title || src.title || home.site;
-    if (out.some((o) => o.href === home.href && o.title === title)) continue;
-    out.push({ title, site: home.site, href: home.href });
-  }
-  return out.slice(0, 6);
-}
-
 // Steps that turned done since this learner last saw the course: they get the "step done" moment once.
 // `prev` null (first visit) → none, so a returning learner is not greeted by a burst of old ticks.
 export function freshlyDone(prev, now) {

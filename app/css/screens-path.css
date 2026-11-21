@@ -280,13 +280,7 @@
   .td-learn { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2_5); }
   .td-learn li { position: relative; padding-left: var(--sp-6); font-size: var(--fs-md); line-height: 1.5; color: var(--text); }
   .td-learn li::before { content: ''; position: absolute; left: 3px; top: .42em; width: 9px; height: 9px; border-radius: var(--r-round); border: 2px solid var(--wire); }
-  .td-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1_5); }
-  .td-links a { display: flex; align-items: center; gap: var(--sp-2_5); padding: var(--sp-2_5) var(--sp-3); border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--bg-2); color: var(--text); font-size: var(--fs-md); text-decoration: none; }
-  @media (hover: hover) {
-    .td-links a:hover { border-color: var(--line-strong); }
-  }
-  .td-links small { margin-left: auto; color: var(--text-3); font-size: var(--fs-xs); }
-  .topic-node.unwritten .tn-title, .td-links .icon { color: var(--text-3); }
+  .topic-node.unwritten .tn-title { color: var(--text-3); }
   .td-gen { display: contents; }
   .td-gen .lstate { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2_5); }
   .level details > summary::-webkit-details-marker, .unit-fold > summary::-webkit-details-marker, .unit-fold .unit-head, .cm-branch:only-child::after, .cm-dots .shape-done::after, .td-gen .lstate-label { display: none; }
@@ -349,9 +343,9 @@
 }
 
 @layer screens {
-  /* pressed: map nodes, outline rows and drawer links settle back down under the finger */
+  /* pressed: map nodes and outline rows settle back down under the finger */
   .cm-node:active { transform: translateY(0) scale(.985); }
-  .cm-hub-card.folded:active, .unit-fold > summary:active, .td-links a:active { transform: scale(.99); }
+  .cm-hub-card.folded:active, .unit-fold > summary:active { transform: scale(.99); }
   .outline .row:active:not(.current) { background: var(--bg-3); }
-  .td-links a, .unit-fold > summary { transition: background-color var(--dur-1) var(--ease-standard), border-color var(--dur-1) var(--ease-standard), transform var(--dur-1) var(--ease-standard); }
+  .unit-fold > summary { transition: background-color var(--dur-1) var(--ease-standard), border-color var(--dur-1) var(--ease-standard), transform var(--dur-1) var(--ease-standard); }
 }

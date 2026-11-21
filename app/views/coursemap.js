@@ -5,7 +5,7 @@ import { html, useState, useEffect, useLayoutEffect, useRef, cx, Icon } from '..
 import { useStore } from '../store.js';
 import { evidenceState } from '../core/evidence.js';
 import { sectionsOf } from '../core/sections.js';
-import { mapModel, defaultOpen, reviewTopics, openHref, openLabel, stateWords, answerLine, learnLines, sourceLinks, stepZoom, fitZoom, ZOOMS, SMALL_COURSE, PHONE_MAX } from '../core/mapview.js';
+import { mapModel, defaultOpen, reviewTopics, openHref, openLabel, stateWords, answerLine, learnLines, stepZoom, fitZoom, ZOOMS, SMALL_COURSE, PHONE_MAX } from '../core/mapview.js';
 import { SHAPE_LABEL, hoursLabel } from '../core/steps.js';
 import { hrefFor, go } from '../learner.js';
 import { formatOfFor } from './stepbar.js';
@@ -190,18 +190,6 @@ function Legend() {
 }
 
 // ── the topic drawer ────────────────────────────────────────────────────────────────────────────────────────────
-const sourceCache = {};
-function useSources(courseId) {
-  const [s, setS] = useState(sourceCache[courseId] || null);
-  useEffect(() => {
-    if (sourceCache[courseId]) { setS(sourceCache[courseId]); return undefined; }
-    let live = true;
-    fetch(`courses/${courseId}/sources.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => { sourceCache[courseId] = j || { entries: [] }; if (live) setS(sourceCache[courseId]); });
-    return () => { live = false; };
-  }, [courseId]);
-  return s;
-}
-
 function kcStatementsOf(content, ids) {
   const out = [];
   const all = Object.values(content.courses.atlas.topics);
@@ -230,7 +218,6 @@ function DrawerBody({ courseId, n, nodeKey, lessons, onClose }) {
   const { byKey } = useMapNodes(courseId, n);
   const x = byKey[nodeKey];
   const headRef = useRef();
-  const sources = useSources(courseId);
   // focus is on the title the moment the drawer paints (a quick Enter then Escape still closes it)
   useLayoutEffect(() => { headRef.current?.focus({ preventScroll: true }); }, [nodeKey]);
   if (!x) return null;
@@ -243,7 +230,6 @@ function DrawerBody({ courseId, n, nodeKey, lessons, onClose }) {
   const href = openHref(x, courseId, x.type === 'test' ? testHrefFor(n, derived.E, courseId, x.unit) : null);
   const learn = x.type === 'lesson' ? (topic ? learnLines(topic) : (model.info[x.id]?.kcStatements || [])) : x.type === 'activity' ? kcStatementsOf(content, section?.brief?.kcs) : [];
   const teaser = topic && !x.unwritten ? answerLine(topic) : null;
-  const links = topic ? sourceLinks(topic, sources) : [];
   const anchor = x.anchor ? model.info[x.anchor]?.title : null;
   const ask = askWords(!!state.settings.plain);
   const askDiya = () => {
@@ -273,8 +259,6 @@ function DrawerBody({ courseId, n, nodeKey, lessons, onClose }) {
         ${x.type === 'test' && unit && html`<section class="td-sec"><h3 class="td-h">What it covers</h3>
           <ul class="td-learn">${unit.topics.map((t) => html`<li class=${cx(t.state === 'done' && 'done')}><span data-content>${t.title}</span>${t.state === 'done' ? html`<span class="sr-only"> (done)</span>` : ''}</li>`)}</ul>
           <p class="small muted">No hints during a test, and questions wait until it is over. A miss costs nothing: it comes back as a retest.</p></section>`}
-        ${links.length > 0 && html`<section class="td-sec"><h3 class="td-h">Where this comes from</h3>
-          <ul class="td-links">${links.map((s) => html`<li><a href=${s.href} target="_blank" rel="noopener noreferrer"><span data-content>${s.title}</span><small>${s.site}</small><${Icon} name="arrow" size=${13} /></a></li>`)}</ul></section>`}
         ${x.unwritten && html`<p class="small muted td-gen-note">This lesson is not written yet. Generate writes it for you, from the ideas above; it opens here as soon as it is ready.</p>`}
       </div>
       <footer class="td-foot">

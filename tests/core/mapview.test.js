@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nodeKey, defaultView, defaultOpen, reviewTopics, splitUnit, mapModel, openHref, openLabel, stateWords, stripMd, firstSentence, answerLine, learnLines, sourceLinks, freshlyDone, doneKeys, stepZoom, fitZoom, ZOOMS } from '../../app/core/mapview.js';
+import { nodeKey, defaultView, defaultOpen, reviewTopics, splitUnit, mapModel, openHref, openLabel, stateWords, stripMd, firstSentence, answerLine, learnLines, freshlyDone, doneKeys, stepZoom, fitZoom, ZOOMS } from '../../app/core/mapview.js';
 import { nextLabel, handsOnCount, stepBar } from '../../app/core/steps.js';
 import { jargonHits } from '../../app/core/jargon.js';
 
@@ -95,7 +95,7 @@ test('the drawer: where a node opens, its button, and its state in plain words',
   assert.deepEqual(jargonHits(words.join(' ')), [], 'drawer words pass the jargon lint');
 });
 
-test('the teaser: the first sentence of the answer, without markdown; ideas in plain words; sources a learner can open', () => {
+test('the teaser: the first sentence of the answer, without markdown; ideas in plain words', () => {
   assert.equal(stripMd('**Cosine** is `a·b` over [lengths](http://x). Next.'), 'Cosine is a·b over lengths. Next.');
   assert.equal(firstSentence('One idea. Two ideas.'), 'One idea.');
   assert.equal(stripMd('An [[embedding model]] turns [[vector|vectors]] into text.'), 'An embedding model turns vectors into text.', 'glossary links read as plain words');
@@ -105,14 +105,6 @@ test('the teaser: the first sentence of the answer, without markdown; ideas in p
   assert.equal(answerLine({ ...v2, status: 'stub' }), null);
   assert.equal(answerLine(null), null);
   assert.deepEqual(learnLines(v2), ['Plain idea.'], 'statements only, never ids');
-  const sources = { entries: [{ id: 'rm', ref: 'https://roadmap.sh/ai-engineer', sections: [{ entries: [{ id: 'sim', title: 'Similarity search' }] }] }, { id: 'pack', ref: 'strata://pack' }] };
-  assert.deepEqual(sourceLinks({ sources: [{ source: 'rm', entry: 'sim' }, { source: 'pack', entry: 'x' }, { source: 'gone' }] }, sources), [{ title: 'Similarity search', site: 'roadmap.sh', href: 'https://roadmap.sh/ai-engineer' }]);
-  assert.deepEqual(sourceLinks({}, null), []);
-  const primer = { entries: [{ id: 'p', ref: 'https://raw.githubusercontent.com/donnemartin/system-design-primer/master/README.md', sections: [{ id: 'communication', title: 'Communication', entries: [{ id: 'rest', title: 'Representational state transfer (REST)' }] }] }] };
-  assert.deepEqual(sourceLinks({ sources: [{ source: 'p', entry: 'communication/rest' }, { source: 'p', entry: 'communication/gone' }] }, primer), [
-    { title: 'Representational state transfer (REST)', site: 'System design primer', href: 'https://github.com/donnemartin/system-design-primer' },
-    { title: 'Communication', site: 'System design primer', href: 'https://github.com/donnemartin/system-design-primer' },
-  ], '"section/entry" ids; a raw README links to its repository, named after it');
 });
 
 test('the step-done moment: only steps that turned done since last seen, never on a first visit', () => {
