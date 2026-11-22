@@ -211,8 +211,9 @@ browser version once first (double-click `Adhyayan.command`): it uploads that pr
 in the browser, You → Settings → Save a copy, then in the app use Settings → Back up my progress → **Restore from a
 file**.
 
-**App updates** (not course updates). Off unless the app was built with a release feed: `ADHY_RELEASE_REPO=Samir-Giripunje/adhyayan npm run dist`. To
-publish a version: bump `version` in package.json, run that command, create a GitHub release tagged `v<version>` in that
+**App updates** (not course updates). The app's update feed is this repository's GitHub Releases
+(`ADHY_RELEASE_REPO=<owner>/<repo>` at build time points it elsewhere, `ADHY_RELEASE_REPO=none` builds without one). To
+publish a version: bump `version` in package.json, run `npm run dist:mac`, create a GitHub release tagged `v<version>` in that
 repository, and upload everything in `dist/` it made (`.dmg`, `.zip`, `.zip.blockmap` and `latest-mac.yml`; on
 Windows the `.exe` and `latest.yml`). The app then checks at start-up; an unsigned Mac app cannot install updates
 itself, so it offers the download page; Windows and Linux download and install on quit.

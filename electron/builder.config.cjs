@@ -13,9 +13,11 @@
 // preview in Adhyayan (electron/main.mjs handles open-file and the command line); nothing is installed until the
 // learner confirms.
 //
-// Not code-signed (identity: null). Updates: set ADHY_RELEASE_REPO=<owner>/<repo> when building to point the app at that
-// repository's GitHub Releases (electron/updater.mjs); without it the app has no update feed and never checks.
-const [owner, repo] = (process.env.ADHY_RELEASE_REPO || '').split('/');
+// Not code-signed (identity: null). Updates: the app's update feed is this repository's GitHub Releases
+// (Samir-Giripunje/adhyayan; electron/updater.mjs), so a build writes app-update.yml into the app and latest-mac.yml
+// (latest.yml on Windows) next to the installers. ADHY_RELEASE_REPO=<owner>/<repo> points a build at another
+// repository; ADHY_RELEASE_REPO=none builds without a feed (the app then never checks).
+const [owner, repo] = (process.env.ADHY_RELEASE_REPO || 'Samir-Giripunje/adhyayan').split('/');
 
 module.exports = {
   appId: 'app.adhyayan.desktop',

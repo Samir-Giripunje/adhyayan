@@ -1,8 +1,9 @@
 // Updates from GitHub Releases (electron-updater), off unless a release feed is configured.
 //
-// A feed is configured when the app was built with ADHY_RELEASE_REPO=<owner>/<repo> (electron/builder.config.cjs then
-// sets `publish`, and electron-builder writes resources/app-update.yml into the app). Without that file, or in
-// development, nothing is loaded, nothing is checked and nothing can fail.
+// A feed is configured when the build had a `publish` entry (electron/builder.config.cjs: GitHub Releases of
+// Samir-Giripunje/adhyayan by default, ADHY_RELEASE_REPO to change it), and electron-builder wrote
+// resources/app-update.yml into the app. Without that file, or in development, nothing is loaded, nothing is checked
+// and nothing can fail.
 //
 // The builds are not code-signed, and macOS only installs an update into a signed app, so on a Mac the app only says a
 // new version is out and opens its release page. On Windows and Linux it downloads the update when the learner agrees,
