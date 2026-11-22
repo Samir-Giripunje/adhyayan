@@ -275,10 +275,12 @@ function ctxLabel(c) {
   const content = getContent();
   const t = content && topicFor(content, c.topic);
   const bits = [];
-  if (t) bits.push(t.title);
-  if (c.layer && LAYER_META[c.layer]) bits.push(LAYER_META[c.layer].short);
-  if (c.beatTitle) bits.push(c.beatTitle);
-  else if (c.section) bits.push(c.section);
+  // A part titled like the lesson itself ("HTTP › HTTP") is said once.
+  const add = (x) => { if (x && !bits.includes(x)) bits.push(x); };
+  if (t) add(t.title);
+  if (c.layer && LAYER_META[c.layer]) add(LAYER_META[c.layer].short);
+  if (c.beatTitle) add(c.beatTitle);
+  else if (c.section) add(c.section);
   return bits.join(' › ') || c.section || 'Anywhere';
 }
 
@@ -480,6 +482,8 @@ export function TutorPanel() {
   const suggestions = here ? (here.anticipated_doubts || []).filter((d) => !c.beat || d.beat === c.beat).slice(0, 3) : [];
   const sugg = here ? (suggestions.length ? suggestions : (here.anticipated_doubts || []).slice(0, 3)) : GENERAL_ASKS.map((question) => ({ question }));
   const thread = derived.doubts.slice(-8);
+  // Starter questions only before the first doubt: after that the thread gets the room, and each answer has Follow up.
+  const starters = thread.length === 0 ? sugg : [];
   const send = (q) => {
     const body = (q ?? text).trim();
     if (!body && !sel) return;
@@ -509,9 +513,10 @@ export function TutorPanel() {
     <${Overlay} open=${open} onClose=${() => setOpen(false)} variant="drawer" sheetBelow=${641} initialFocus=${false} panelTag="aside" class="tutor" label=${ask.text} panelProps=${{ 'data-testid': 'tutor-panel' }}>
       <header class="tutor-head">
         <${TutorAvatar} size=${32} state=${face} />
-        <div><h4>${ask.text}</h4><${TutorChip} st=${st} /></div>
+        <h4>${ask.text}</h4>
         <${Tabs} class="tutor-tabs" label="Doubt window" value=${tab} onChange=${setTab} tabs=${[['chat', 'Ask'], ['log', `History ${derived.doubts.length ? `(${derived.doubts.length})` : ''}`.trim()]]} />
         <${IconButton} icon="close" label="Close" onClick=${() => setOpen(false)} />
+        <${TutorChip} st=${st} />
       </header>
       ${tab === 'chat' ? html`
         <${StatusBar} st=${st} />
@@ -523,7 +528,7 @@ export function TutorPanel() {
           ${thread.length === 0 && html`<div class="tutor-empty">${!state.settings.plain && html`<${Diya} size=${56} state=${st.live && mood !== 'off' ? 'idle' : 'off'} />`}<p><b>Stuck? Ask anything.</b> I already know where you are${sel ? ' and what you highlighted' : ''}. Tip: highlight any sentence in a lesson and hit <i>Ask tutor</i>.</p><p class="small">Every doubt is saved in Notes and doubts. An explanation you add to your lesson comes back later as a quick recall question.</p></div>`}
           ${thread.map((d) => html`<${DoubtMessage} key=${d.id} d=${d} fresh=${d.id === freshId} />`)}
         </div>
-        <div class="suggest">${sugg.map((s) => html`<${Chip} onClick=${() => send(s.question)}>${s.question}</${Chip}>`)}</div>
+        ${starters.length > 0 && html`<div class="suggest">${starters.map((s) => html`<${Chip} onClick=${() => send(s.question)}>${s.question}</${Chip}>`)}</div>`}
         <div class="composer">
           <${Textarea} inputRef=${inputRef} rows="2" aria-label="Your question" placeholder=${sel ? 'What about the highlighted text is unclear?' : 'What is confusing you?'} value=${text} onInput=${(e) => setText(e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
           <${Button} variant="primary" class="icon" aria-label="Send" onClick=${() => send()} icon="send" />

@@ -197,7 +197,8 @@ export function collectCourse(root, courseId, { generator = null, created = null
     created: created || newestDate(parsed),
     generator: generator || `Adhyayan ${v} (course files only: no progress, notes or doubts)`,
     needs: { app: '0.1.0' },
-    summary: String(course.goal?.text || '').slice(0, 2000),
+    // The catalogue's one-line description: the course's own summary, else its goal (which is often just the title).
+    summary: String(course.summary || course.goal?.text || '').slice(0, 2000),
     lessons: { written, total: topics.length },
     topics,
     index: entry,

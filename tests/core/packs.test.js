@@ -126,6 +126,18 @@ test('course file round trip: the same course gives the same bytes, and an insta
   assert.equal(readdirSync(B).filter((n) => n.startsWith('.adhy-')).length, 0, 'no staging folders left');
 });
 
+test('the course file’s summary is the course’s own summary when it has one, else its goal', () => {
+  const A = rootWith([PD]);
+  const course = rj(join(A, 'courses', PD, 'course.json'));
+  assert.equal(course.summary, undefined);
+  assert.equal(read(make(A, PD)).manifest.summary, course.goal.text, 'no summary: the goal stands in');
+  const summary = 'Understand what @ really does, then write your own decorators.';
+  wj(join(A, 'courses', PD, 'course.json'), { ...course, summary });
+  assert.deepEqual(v('course', { ...course, summary }), []);
+  assert.equal(read(make(A, PD)).manifest.summary, summary);
+  assert.ok(v('course', { ...course, summary: 'x'.repeat(301) }).length > 0, 'a summary is short: 300 characters at most');
+});
+
 test('export leaves out change requests, uploads, build records, unlisted sections and question sets that are not the course’s to share (own files, third-party without permission)', () => {
   const root = rootWith([PD]);
   const cdir = join(root, 'courses', PD);

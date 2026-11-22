@@ -345,7 +345,6 @@
 
   .sel-quote { margin: var(--sp-1_5) 0; padding: var(--sp-1) var(--sp-2_5); border-left: 3px solid var(--accent); color: var(--text-2); font-size: var(--fs-sm); font-style: italic; background: color-mix(in oklab, var(--accent) 4%, transparent); }
   .fab-badge { position: absolute; top: -5px; right: -3px; min-width: 21px; height: 21px; padding: 0 var(--sp-1_5); border-radius: var(--r-pill); background: var(--accent); color: var(--on-state); font-size: var(--fs-xs); display: grid; place-items: center; }
-  .tutor-head > div:first-child { flex: 1; }
   .tutor-tabs button { border: 0; background: none; padding: var(--sp-1) var(--sp-2_5); border-radius: var(--r-xs); font-size: var(--fs-sm); cursor: pointer; color: var(--text-3); }
   .ctx-chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-xs); }
   .thread { flex: 1; overflow: auto; padding: var(--sp-3) var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-3); }
@@ -405,7 +404,11 @@
   /* the doubt window is an Overlay (components.css): a side drawer on desktop, a sheet on a phone */
   .tutor { --ov-width: 420px; }
   .ov-sheet.tutor { height: 85vh; }
-  .tutor-head { display: flex; align-items: center; padding: var(--sp-3) var(--sp-3) var(--sp-2_5) var(--sp-4); border-bottom: 1px solid var(--line); gap: var(--sp-3); }
+  /* Avatar | title, tabs, close; the tutor's status on its own line under the title, the full width (it never wraps
+     beside the tabs). */
+  .tutor-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; padding: var(--sp-3) var(--sp-3) var(--sp-2_5) var(--sp-4); border-bottom: 1px solid var(--line); column-gap: var(--sp-3); row-gap: var(--sp-0_5); }
+  .tutor-head > .tutor-avatar { grid-row: span 2; }
+  .tutor-head > .tutor-chip { grid-column: 2 / -1; grid-row: 2; }
   .tutor-head h4 { font: 700 var(--fs-lg)/1.2 var(--display); }
   /* the doubt window's Ask / History tabs (kit Tabs) look like a segmented control */
   .tutor-tabs { display: flex; flex-wrap: nowrap; gap: var(--sp-0_5); margin: 0; border: 0; border-radius: var(--r-sm); padding: var(--sp-0_5); background: var(--bg-3); }

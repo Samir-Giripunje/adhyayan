@@ -83,6 +83,9 @@ function compileCmd() {
   const dir = at(rest.find((x) => !x.startsWith('--')) || join('courses', flag('course', 'embeddings-semantic-search')));
   const inputs = readCompileInputs(dir);
   const out = compile(inputs);
+  // The catalogue summary is written by hand, not compiled: keep it.
+  const before = existsSync(join(dir, 'course.json')) ? readJson(join(dir, 'course.json')) : null;
+  if (before?.summary) out.course.summary = before.summary;
   const unitDir = join(dir, 'units');
   const written = out.course.stages.flatMap((s) => s.units).filter((u) => existsSync(join(unitDir, `${u}.json`)) && readJson(join(unitDir, `${u}.json`)).status !== 'stub');
   out.course.resolution.written = written;

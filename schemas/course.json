@@ -18,6 +18,12 @@
       "type": "string",
       "minLength": 1
     },
+    "summary": {
+      "description": "Optional: one or two sentences for the course catalogue and the Library (what you learn, in plain words). Without it, the catalogue shows goal.text.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
     "archetype": {
       "$ref": "defs.json#/$defs/Archetype"
     },
