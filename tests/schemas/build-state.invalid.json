@@ -1,0 +1,16 @@
+{
+  "format": "adhy.build-state/1",
+  "generated": "2026-11-22T10:00:00.000Z",
+  "courses": {
+    "python-decorators": {
+      "revision": 0,
+      "content_sha256": "not-a-checksum",
+      "lesson_index": {
+        "pd-attribute-tagging": {
+          "sha": "F5C8",
+          "written": "yes"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adhyayan.local/schemas/build-state.json",
+  "title": "Build state · build-state.json · adhy.build-state/1. What the next catalogue build needs and the app does not: per course its revision, content checksum and per-lesson fingerprints. Written by `node tools/adhy.mjs publish` next to catalog.json on the same site; the next build reads the live copy to say what changed (\"1 new lesson, 2 improved\"). The app never reads it.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "adhy.build-state/1"
+    },
+    "generated": {
+      "description": "When this state was built: the same time as the catalog.json next to it.",
+      "$ref": "defs.json#/$defs/DateTime"
+    },
+    "courses": {
+      "description": "Per published course id. An entry is used only when its revision and content checksum match the catalogue entry it sits next to.",
+      "type": "object",
+      "maxProperties": 500,
+      "propertyNames": {
+        "$ref": "defs.json#/$defs/Id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "description": "The catalogue revision (catalog.json `version`) this entry describes.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "content_sha256": {
+            "description": "The course file's content checksum at that revision.",
+            "$ref": "defs.json#/$defs/Sha256"
+          },
+          "lesson_index": {
+            "$ref": "#/$defs/lesson_index"
+          }
+        },
+        "required": [
+          "revision",
+          "content_sha256",
+          "lesson_index"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "format",
+    "generated",
+    "courses"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "lesson_index": {
+      "description": "Per lesson: a short checksum of its files and whether it is written, so the next build can say what changed.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "defs.json#/$defs/Id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "sha": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{16}$"
+          },
+          "written": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sha",
+          "written"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

@@ -139,7 +139,7 @@ export function createPacks({ root, code, home = null, log = () => {}, allowLoca
       const courses = cat.courses.map((e) => ({ ...e, state: courseState(e, mine[e.id], { workingCopy }), installed: mine[e.id] ? { version: mine[e.id].version, revision: mine[e.id].revision ?? mine[e.id].version } : null }));
       const lists = (cat.lists || []).map((l) => ({ ...l, state: listState(l) }));
       return {
-        ok: true, url: cat.url, defaultUrl: reader.defaultUrl, title: cat.title, generated: cat.generated, checked: cat.checked, from: cat.from,
+        ok: true, url: cat.url, defaultUrl: reader.defaultUrl, title: cat.title, generated: cat.generated, checked: cat.checked, from: cat.from, notModified: !!cat.notModified,
         stale: !!cat.stale, error: cat.error || null, workingCopy, courses, lists, updates: courses.filter((c) => c.state === 'update').length,
       };
     },

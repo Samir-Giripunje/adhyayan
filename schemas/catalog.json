@@ -187,28 +187,8 @@
           "additionalProperties": false
         },
         "lesson_index": {
-          "description": "Per lesson: a short checksum of its files and whether it is written, so the next build can say what changed.",
-          "type": "object",
-          "propertyNames": {
-            "$ref": "defs.json#/$defs/Id"
-          },
-          "additionalProperties": {
-            "type": "object",
-            "properties": {
-              "sha": {
-                "type": "string",
-                "pattern": "^[a-f0-9]{16}$"
-              },
-              "written": {
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "sha",
-              "written"
-            ],
-            "additionalProperties": false
-          }
+          "description": "Read only, from catalogues built before build-state.json: the per-lesson fingerprints now live there (schemas/build-state.json). Builds no longer write it; the app ignores it.",
+          "$ref": "build-state.json#/$defs/lesson_index"
         }
       },
       "required": [

@@ -1,15 +1,16 @@
 // The course catalogue (bridge/catalog.mjs, tools/publish.mjs, bridge/packs.mjs): the revision rule and the what's-new
-// line; `adhy publish` building a deterministic site from a course repository (and refusing to guess when the live
-// catalogue cannot be read); the client reading over https only, caching for offline use, checking when the app opens
-// and at most once a day; Get and Update through the bridge with the sha256 checked; problem lists. Everything is
-// served by a local http server; nothing reaches the network.
+// line; `adhy publish` building a deterministic site from a course repository: catalog.json for the app and
+// build-state.json for the next build (and refusing to guess when either live file cannot be read); the client
+// reading over https only, caching for offline use with its validators, asking again with If-None-Match (304), checking
+// when the app opens and at most once a day; Get and Update through the bridge with the sha256 checked; problem lists.
+// Everything is served by a local http server; nothing reaches the network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
-import { nextRevision, lessonChanges, whatsNewLine, lessonIndex, createCatalogReader, courseState, DAY, DEFAULT_CATALOG } from '../../bridge/catalog.mjs';
+import { nextRevision, lessonChanges, whatsNewLine, lessonIndex, previousIndex, createCatalogReader, courseState, DAY, DEFAULT_CATALOG, UPDATED } from '../../bridge/catalog.mjs';
 import { createPacks } from '../../bridge/packs.mjs';
 import { readPack, collectCourse, packBytes, sha256 } from '../../bridge/pack.mjs';
 import { listen } from '../../bridge/server.mjs';
@@ -51,6 +52,16 @@ function improveLesson(root, id) {
   wj(p, { ...rj(p), title: `${rj(p).title} (revised)` });
   return t;
 }
+
+// The live site as the next build sees it: catalog.json and build-state.json side by side (or only the catalogue).
+function liveCopy(site, { state = true } = {}) {
+  const dir = tmp('adhy-live-');
+  cpSync(join(site, 'catalog.json'), join(dir, 'catalog.json'));
+  if (state) cpSync(join(site, 'build-state.json'), join(dir, 'build-state.json'));
+  return join(dir, 'catalog.json');
+}
+// What the app shows for a course: everything the next build must carry over when the content did not change.
+const shown = (c) => ({ id: c.id, version: c.version, published: c.published, whats_new: c.whats_new, changes: c.changes });
 
 async function host(routes) {
   const hits = {};
@@ -131,11 +142,10 @@ test('adhy publish: validates, builds a deterministic site and a schema-valid ca
   // Same commit, same site, byte for byte.
   const again = join(tmp('adhy-site-'), 'site');
   await publish(['--root', root, '--out', again, '--generated', '2026-11-22T08:00:00Z']);
-  for (const f of ['catalog.json', cat1.courses[0].url, cat1.courses[1].url]) assert.ok(readFileSync(join(out, f)).equals(readFileSync(join(again, f))), f);
+  for (const f of ['catalog.json', 'build-state.json', cat1.courses[0].url, cat1.courses[1].url]) assert.ok(readFileSync(join(out, f)).equals(readFileSync(join(again, f))), f);
   // A lesson improved without bumping course.json: its course goes to revision 2, the other stays at 1 with its date.
   improveLesson(root, PD);
-  const live = join(tmp('adhy-live-'), 'catalog.json');
-  cpSync(join(out, 'catalog.json'), live);
+  const live = liveCopy(out);
   const out2 = join(tmp('adhy-site-'), 'site');
   const two = await publish(['--root', root, '--out', out2, '--previous', live, '--generated', '2026-12-01T08:00:00Z']);
   assert.equal(two.code, 0, two.stderr + two.stdout);
@@ -145,8 +155,7 @@ test('adhy publish: validates, builds a deterministic site and a schema-valid ca
   assert.deepEqual(cat2.courses.find((c) => c.id === EMB), cat1.courses.find((c) => c.id === EMB), 'unchanged course: the same entry');
   // Dropping a course keeps its last revision in `retired`.
   wj(join(root, 'published.json'), { title: 'Test courses', courses: [EMB], lists: [] });
-  const live2 = join(tmp('adhy-live-'), 'catalog.json');
-  cpSync(join(out2, 'catalog.json'), live2);
+  const live2 = liveCopy(out2);
   const three = await publish(['--root', root, '--check', '--json', '--previous', live2, '--generated', '2026-12-02T08:00:00Z']);
   assert.equal(three.code, 0, three.stdout);
   assert.deepEqual(JSON.parse(three.stdout).catalog.retired, [{ id: PD, version: 2 }]);
@@ -290,8 +299,7 @@ test('Get and Update through the bridge: sha256 checked before anything is opene
     assert.deepEqual((await packs.catalog(url)).courses.map((c) => c.state), ['current']);
     // The author improves a lesson without bumping course.json; CI publishes revision 2.
     const lesson = improveLesson(src, PD);
-    const live = join(tmp('adhy-live-'), 'catalog.json');
-    cpSync(join(site, 'catalog.json'), live);
+    const live = liveCopy(site);
     const site2 = join(tmp('adhy-site-'), 'site');
     assert.equal((await publish(['--root', src, '--out', site2, '--previous', live, '--generated', '2026-12-01T08:00:00Z'])).code, 0);
     serveSite(site2, routes);
@@ -327,3 +335,254 @@ test('Get and Update through the bridge: sha256 checked before anything is opene
     assert.deepEqual([(await fresh.catalog('http://example.com/catalog.json')).reason], ['not_https']);
   } finally { await h.close(); }
 });
+
+// ── Build state (build-state.json) and conditional reads ────────────────────────────────────────────────────────
+
+test('build state: catalog.json keeps only what the app uses, build-state.json holds the fingerprints; both deterministic; a rebuild with unchanged content, or only a newer app, changes nothing', async () => {
+  const root = repo([PD, EMB]);
+  const out = join(tmp('adhy-site-'), 'site');
+  const one = await publish(['--root', root, '--out', out, '--generated', '2026-11-22T08:00:00Z']);
+  assert.equal(one.code, 0, one.stderr + one.stdout);
+  assert.match(one.stdout, /wrote .*: catalog\.json, build-state\.json/);
+  const cat = rj(join(out, 'catalog.json'));
+  const state = rj(join(out, 'build-state.json'));
+  const APP = ['id', 'title', 'summary', 'tags', 'lessons', 'hours', 'size', 'version', 'course_version', 'content_sha256', 'sha256', 'url', 'min_app', 'published', 'whats_new', 'changes'];
+  for (const c of cat.courses) assert.deepEqual(Object.keys(c), APP, `${c.id}: exactly what the app uses`);
+  assert.ok(!readFileSync(join(out, 'catalog.json'), 'utf8').includes('lesson_index'));
+  assert.deepEqual(v('catalog', cat), []);
+  assert.deepEqual(v('build-state', state), []);
+  assert.deepEqual([state.format, state.generated, Object.keys(state.courses)], ['adhy.build-state/1', cat.generated, [PD, EMB]]);
+  for (const c of cat.courses) {
+    const s = state.courses[c.id];
+    assert.deepEqual(Object.keys(s), ['revision', 'content_sha256', 'lesson_index']);
+    assert.deepEqual([s.revision, s.content_sha256], [c.version, c.content_sha256]);
+    assert.deepEqual(s.lesson_index, lessonIndex(readPack(readFileSync(join(out, c.url)), { validate: v })));
+  }
+  // A week later, nothing changed: every entry is the same, url and date included, and so is the state.
+  const build = async (previous, generated) => {
+    const dir = join(tmp('adhy-site-'), 'site');
+    const r = await publish(['--root', root, '--out', dir, '--previous', previous, '--generated', generated]);
+    assert.equal(r.code, 0, r.stderr + r.stdout);
+    return dir;
+  };
+  const live = liveCopy(out);
+  const two = await build(live, '2026-11-29T08:00:00Z');
+  assert.deepEqual(rj(join(two, 'catalog.json')).courses, cat.courses, 'no revision, date, what’s new or file moved');
+  assert.deepEqual(rj(join(two, 'build-state.json')).courses, state.courses);
+  const twoAgain = await build(live, '2026-11-29T08:00:00Z');
+  for (const f of ['catalog.json', 'build-state.json']) assert.ok(readFileSync(join(two, f)).equals(readFileSync(join(twoAgain, f))), `${f}: the same input gives the same bytes`);
+  // The live files were built by an older app (other file checksums and names, an older generator): the content is the
+  // same, so it is not an update either.
+  const older = liveCopy(out);
+  const oc = rj(older);
+  wj(older, { ...oc, app: '0.0.1', courses: oc.courses.map((c) => ({ ...c, sha256: 'f'.repeat(64), url: `courses/${c.id}-${c.version}-ffffffff.adhy` })) });
+  const three = await publish(['--root', root, '--check', '--json', '--previous', older, '--generated', '2026-12-05T08:00:00Z']);
+  assert.equal(three.code, 0, three.stdout);
+  assert.deepEqual(JSON.parse(three.stdout).catalog.courses.map(shown), cat.courses.map(shown));
+});
+
+test('build state: a real change is counted from build-state.json; the transition reads lesson_index from an old catalogue; with no fingerprints, or a state out of step with the catalogue, it says only "Updated"', async () => {
+  const root = repo([PD]);
+  const out = join(tmp('adhy-site-'), 'site');
+  assert.equal((await publish(['--root', root, '--out', out, '--generated', '2026-11-22T08:00:00Z'])).code, 0);
+  const cat = rj(join(out, 'catalog.json'));
+  const state = rj(join(out, 'build-state.json'));
+  improveLesson(root, PD);
+  const check = async (previous) => {
+    const r = await publish(['--root', root, '--check', '--json', '--previous', previous, '--generated', '2026-12-01T08:00:00Z']);
+    assert.equal(r.code, 0, r.stdout + r.stderr);
+    const j = JSON.parse(r.stdout);
+    assert.deepEqual(v('build-state', j.state), []);
+    return j.catalog.courses[0];
+  };
+  const improved = { first: false, added: 0, improved: 1, removed: 0 };
+  const none = { first: false, added: 0, improved: 0, removed: 0 };
+  // From the live build state.
+  const a = await check(liveCopy(out));
+  assert.deepEqual([a.version, a.published, a.whats_new, a.changes, a.lesson_index], [2, '2026-12-01', '1 improved', improved, undefined]);
+  // The transition: the live catalogue still has lesson_index and there is no build-state.json yet.
+  const old = liveCopy(out, { state: false });
+  wj(old, { ...cat, courses: cat.courses.map((c) => ({ ...c, lesson_index: state.courses[c.id].lesson_index })) });
+  assert.deepEqual(v('catalog', rj(old)), [], 'an old catalogue still validates');
+  const b = await check(old);
+  assert.deepEqual([b.version, b.whats_new, b.changes, b.lesson_index], [2, '1 improved', improved, undefined]);
+  // Neither file has fingerprints: the revision still follows the content, and the line claims no counts.
+  const c = await check(liveCopy(out, { state: false }));
+  assert.deepEqual([c.version, c.published, c.whats_new, c.changes], [2, '2026-12-01', UPDATED, none]);
+  // A state that describes another revision or other content (an older cached copy) is not used.
+  for (const skew of [{ revision: 7 }, { content_sha256: 'e'.repeat(64) }]) {
+    const live = liveCopy(out);
+    const st = join(live, '..', 'build-state.json');
+    wj(st, { ...state, courses: { [PD]: { ...state.courses[PD], ...skew } } });
+    assert.deepEqual((await check(live)).whats_new, UPDATED, JSON.stringify(skew));
+  }
+  // previousIndex directly: the state entry when it matches, else the entry's own, else null.
+  const e = cat.courses[0];
+  assert.deepEqual(previousIndex(e, state), state.courses[PD].lesson_index);
+  assert.equal(previousIndex(e, null), null);
+  assert.deepEqual(previousIndex({ ...e, lesson_index: { x: { sha: '0'.repeat(16), written: true } } }, null), { x: { sha: '0'.repeat(16), written: true } });
+  assert.equal(previousIndex({ ...e, id: 'constructor' }, state), null);
+  assert.equal(previousIndex(null, state), null);
+  assert.deepEqual(nextRevision({ ...e, lesson_index: null }, { course_version: 1, content_sha256: 'b'.repeat(64), lesson_index: {} }, { today: 'd' }), { version: 2, published: 'd', whats_new: UPDATED, changes: none });
+});
+
+test('adhy publish: the live build state is read next to --previous (or from --previous-state); a 404 falls back, any other failure stops the build', async () => {
+  const root = repo([PD]);
+  const out = join(tmp('adhy-site-'), 'site');
+  assert.equal((await publish(['--root', root, '--out', out, '--generated', '2026-11-22T08:00:00Z'])).code, 0);
+  improveLesson(root, PD);
+  const goodState = { type: 'application/json', body: readFileSync(join(out, 'build-state.json')) };
+  const routes = { '/catalog.json': { type: 'application/json', body: readFileSync(join(out, 'catalog.json')) }, '/build-state.json': goodState };
+  const h = await host(routes);
+  const env = { ADHY_ALLOW_LOCAL_HTTP: '1' };
+  const args = ['--root', root, '--check', '--previous', `${h.url}/catalog.json`, '--generated', '2026-12-01T08:00:00Z'];
+  const run = async (extra = []) => { const r = await publish([...args, '--json', ...extra], env); return { ...r, j: JSON.parse(r.stdout) }; };
+  try {
+    const ok = await run();
+    assert.equal(ok.code, 0, ok.stdout);
+    assert.deepEqual([ok.j.catalog.courses[0].version, ok.j.catalog.courses[0].whats_new], [2, '1 improved']);
+    assert.equal(h.hits['/build-state.json'], 1, 'read next to the catalogue');
+    const text = await publish(args, env);
+    assert.match(text.stdout, /live catalogue: 1 course\(s\).* live build state: 1 course\(s\)/);
+    assert.match(text.stdout, /✓ python-decorators r2 .* 1 improved/);
+    for (const status of [500, 503, 403]) {
+      routes['/build-state.json'] = { status, body: 'nope' };
+      const r = await run();
+      assert.equal(r.code, 1, `${status}`);
+      assert.equal(r.j.code, 'previous_unreadable');
+      assert.match(r.j.error, /live build state at .* could not be read .*refusing to build/);
+    }
+    routes['/build-state.json'] = { type: 'application/json', body: '{"format":"adhy.build-state/1"' };
+    assert.match((await run()).j.error, /live build state .* is not JSON; refusing to build/);
+    routes['/build-state.json'] = { type: 'application/json', body: '{"format":"adhy.build-state/9","generated":"2026-11-22T08:00:00.000Z","courses":{}}' };
+    assert.match((await run()).j.error, /live build state .* fails its schema; refusing to build/);
+    const unreachable = await run(['--previous-state', 'http://127.0.0.1:9/build-state.json']);
+    assert.deepEqual([unreachable.code, unreachable.j.code], [1, 'previous_unreadable']);
+    // Not there (404): the build goes on with the catalogue's own fingerprints, and this one has none.
+    delete routes['/build-state.json'];
+    const fallback = await run();
+    assert.equal(fallback.code, 0, fallback.stdout);
+    assert.deepEqual([fallback.j.catalog.courses[0].version, fallback.j.catalog.courses[0].whats_new], [2, UPDATED]);
+    assert.match((await publish(args, env)).stdout, /live build state: none yet/);
+    // --previous-state names it somewhere else.
+    routes['/elsewhere/state.json'] = goodState;
+    assert.equal((await run(['--previous-state', `${h.url}/elsewhere/state.json`])).j.catalog.courses[0].whats_new, '1 improved');
+    // The catalogue's rule still holds with a good state next to it.
+    routes['/build-state.json'] = goodState;
+    routes['/catalog.json'] = { status: 500, body: 'oops' };
+    assert.match((await run()).j.error, /live catalogue at .* could not be read .*refusing to build/);
+  } finally { await h.close(); }
+});
+
+// A catalogue server that answers conditional requests the way GitHub Pages does (ETag, Last-Modified, 304).
+async function conditionalHost() {
+  const st = { body: null, etag: null, lastModified: null, status: null, seen: [] };
+  const server = createServer((req, res) => {
+    st.seen.push({ url: req.url, inm: req.headers['if-none-match'] || null, ims: req.headers['if-modified-since'] || null });
+    if (req.url === '/old') { res.writeHead(301, { location: '/catalog.json' }); return res.end(); }
+    if (req.url === '/always-304') { res.writeHead(304); return res.end(); }
+    if (req.url !== '/catalog.json') { res.writeHead(404); return res.end(); }
+    if (st.status) { res.writeHead(st.status); return res.end('down'); }
+    const vh = { ...(st.etag ? { etag: st.etag } : {}), ...(st.lastModified ? { 'last-modified': st.lastModified } : {}) };
+    if (st.etag && req.headers['if-none-match'] === st.etag) { res.writeHead(304, vh); return res.end(); }
+    res.writeHead(200, { 'content-type': 'application/json', ...vh });
+    res.end(st.body);
+  });
+  const port = await listen(server, 0);
+  return { st, base: `http://127.0.0.1:${port}`, close: () => new Promise((d) => { server.closeAllConnections(); server.close(d); }) };
+}
+
+test('catalogue client: ETag and Last-Modified are kept with the cached copy and sent back; a 304 reuses the copy as freshly checked; no readable cache, no validators', async () => {
+  const root = repo([PD]);
+  const site = join(tmp('adhy-site-'), 'site');
+  assert.equal((await publish(['--root', root, '--out', site, '--generated', '2026-11-22T08:00:00Z'])).code, 0);
+  const h = await conditionalHost();
+  Object.assign(h.st, { body: readFileSync(join(site, 'catalog.json')), etag: '"6b02954d-a539"', lastModified: 'Sun, 22 Nov 2026 07:10:05 GMT' });
+  const url = `${h.base}/catalog.json`;
+  const home = tmp('adhy-home-');
+  const cacheFile = join(home, 'cache', 'catalog.json');
+  let t = Date.parse('2026-11-22T09:00:00Z');
+  const logs = [];
+  const reader = () => createCatalogReader({ home, getValidate: async () => v, allowLocalHttp: true, now: () => t, log: (l) => logs.push(l) });
+  const last = () => h.st.seen.at(-1);
+  try {
+    const r = reader();
+    const a = await r.read(url);
+    assert.deepEqual([a.from, a.notModified], ['network', undefined]);
+    assert.deepEqual(last(), { url: '/catalog.json', inm: null, ims: null }, 'nothing cached: nothing to send back');
+    assert.deepEqual([rj(cacheFile).url, rj(cacheFile).etag, rj(cacheFile).last_modified], [url, '"6b02954d-a539"', 'Sun, 22 Nov 2026 07:10:05 GMT']);
+    // Check for updates: asked with the validators, answered 304, the cached copy reused and marked checked now.
+    t += 3600e3;
+    const b = await r.read(url, { force: true });
+    assert.deepEqual(last(), { url: '/catalog.json', inm: '"6b02954d-a539"', ims: 'Sun, 22 Nov 2026 07:10:05 GMT' });
+    assert.deepEqual([b.from, b.notModified, b.checked, b.stale], ['network', true, new Date(t).toISOString(), undefined]);
+    assert.deepEqual(b.courses, a.courses);
+    assert.deepEqual([rj(cacheFile).checked, rj(cacheFile).etag], [new Date(t).toISOString(), '"6b02954d-a539"']);
+    assert.match(logs.at(-1), /304 not modified, kept the cached copy \(1 course\(s\)\)/);
+    // Freshly checked: an ordinary ask the same day stays off the network.
+    const n = h.st.seen.length;
+    assert.equal((await r.read(url)).from, 'cache');
+    assert.equal(h.st.seen.length, n);
+    // The next launch reads at once, conditionally; so does the next day.
+    assert.equal((await reader().read(url)).notModified, true);
+    t += DAY + 1;
+    assert.equal((await r.read(url)).notModified, true);
+    // Through the bridge as well: the answer says it was a 304.
+    const packs = createPacks({ root: join(home, 'library'), code: REPO, home, allowLocalHttp: true, catalog: reader() });
+    const st = await packs.catalog(url, { force: true });
+    assert.deepEqual([st.ok, st.from, st.notModified, st.courses.map((c) => [c.id, c.state])], [true, 'network', true, [[PD, 'get']]]);
+    // A redirect: every hop is still checked, and the validators of that address's own copy go along.
+    const via = `${h.base}/old`;
+    assert.equal((await r.read(via)).notModified, undefined, 'the cache holds another address: a full read');
+    assert.deepEqual(h.st.seen.slice(-2).map((s) => s.inm), [null, null]);
+    assert.equal((await r.read(via, { force: true })).notModified, true);
+    assert.deepEqual(h.st.seen.slice(-2), [{ url: '/old', inm: '"6b02954d-a539"', ims: 'Sun, 22 Nov 2026 07:10:05 GMT' }, { url: '/catalog.json', inm: '"6b02954d-a539"', ims: 'Sun, 22 Nov 2026 07:10:05 GMT' }]);
+    assert.equal((await r.read(url, { force: true })).notModified, undefined);
+    assert.equal(last().inm, null, 'the cached copy is for the other address: no validators');
+    // The catalogue changes: a new ETag, a full read, and the new validators are kept.
+    Object.assign(h.st, { body: Buffer.from(JSON.stringify({ ...rj(join(site, 'catalog.json')), title: 'Changed courses' })), etag: '"6b0299ff-a540"' });
+    const c = await r.read(url, { force: true });
+    assert.deepEqual([c.title, c.notModified, rj(cacheFile).etag], ['Changed courses', undefined, '"6b0299ff-a540"']);
+    // An unreadable cache (or a missing one) never sends validators.
+    writeFileSync(cacheFile, '{"url": "not json');
+    assert.equal((await r.read(url, { force: true })).from, 'network');
+    assert.deepEqual([last().inm, last().ims], [null, null]);
+    const { rmSync } = await import('node:fs');
+    rmSync(cacheFile);
+    await reader().read(url);
+    assert.deepEqual([last().inm, last().ims], [null, null]);
+    // A 304 that was not asked for is a failure, never an empty catalogue.
+    await assert.rejects(createCatalogReader({ home: tmp('adhy-home-'), getValidate: async () => v, allowLocalHttp: true }).read(`${h.base}/always-304`), (e) => e.code === 'offline');
+    // Plain http is still refused without the test switch, validators or not.
+    await assert.rejects(createCatalogReader({ home, getValidate: async () => v }).read(url, { force: true }), (e) => e.code === 'not_https');
+  } finally { await h.close(); }
+});
+
+test('catalogue client: an old cached copy (lesson_index inside, no validators) is still read offline; an old catalogue with lesson_index is still accepted', async () => {
+  const root = repo([PD]);
+  const site = join(tmp('adhy-site-'), 'site');
+  assert.equal((await publish(['--root', root, '--out', site, '--generated', '2026-11-22T08:00:00Z'])).code, 0);
+  const cat = rj(join(site, 'catalog.json'));
+  const index = rj(join(site, 'build-state.json')).courses[PD].lesson_index;
+  const oldCat = { ...cat, courses: cat.courses.map((c) => ({ ...c, lesson_index: index })) };
+  const h = await conditionalHost();
+  const url = `${h.base}/catalog.json`;
+  const home = tmp('adhy-home-');
+  // The cache as an older build of the app may have left it: no ETag, the index still inside each course.
+  wj(join(home, 'cache', 'catalog.json'), { url, checked: '2026-11-21T09:00:00.000Z', catalog: { format: oldCat.format, title: oldCat.title, generated: oldCat.generated, app: oldCat.app, courses: oldCat.courses.map((c) => ({ ...c, url: `${h.base}/${c.url}` })), lists: [] } });
+  const r = createCatalogReader({ home, getValidate: async () => v, allowLocalHttp: true });
+  try {
+    h.st.status = 503;
+    const stale = await r.read(url);
+    assert.deepEqual([stale.from, stale.stale, stale.courses[0].id, stale.courses[0].lesson_index], ['cache', true, PD, undefined]);
+    assert.equal(last(h).inm, null, 'an old cache has no validators to send');
+    assert.equal(r.cachedFor(url).courses[0].lesson_index, undefined);
+    // Back online, serving a catalogue that still carries lesson_index: read, validated, the index dropped.
+    Object.assign(h.st, { status: null, body: JSON.stringify(oldCat), etag: '"old"' });
+    const fresh = await r.read(url, { force: true });
+    assert.deepEqual([fresh.from, fresh.courses[0].lesson_index, fresh.courses[0].version], ['network', undefined, 1]);
+    assert.ok(!readFileSync(join(home, 'cache', 'catalog.json'), 'utf8').includes('lesson_index'));
+    assert.equal((await r.read(url, { force: true })).notModified, true);
+  } finally { await h.close(); }
+});
+const last = (h) => h.st.seen.at(-1);

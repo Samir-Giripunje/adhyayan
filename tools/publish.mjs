@@ -1,16 +1,22 @@
 #!/usr/bin/env node
 // `adhy publish`: builds the course catalogue site from a course repository checkout (Samir-Giripunje/adhyayan-courses):
-// one course file per published course, the problem lists, and catalog.json (schemas/catalog.json). The course
+// one course file per published course, the problem lists, catalog.json (schemas/catalog.json: what the app reads)
+// and build-state.json (schemas/build-state.json: what the next build reads, per-lesson fingerprints). The course
 // repository's GitHub Action runs it on every push to main and deploys the folder to GitHub Pages; its
 // `npm run build` runs the same command against a sibling app checkout for a local preview.
 //
-//   node tools/publish.mjs --root <course repo> --out <dir> [--previous <url|file>] [--generated <ISO time>] [--check] [--json]
+//   node tools/publish.mjs --root <course repo> --out <dir> [--previous <url|file>] [--previous-state <url|file>]
+//                          [--generated <ISO time>] [--check] [--json]
 //   (also: node tools/adhy.mjs publish …)
 //
 //   --root       the course repository checkout: published.json, courses/, atlas/topics/, sheets/
 //   --out        the site folder to write (replaced; it must be empty, missing, or a folder this command wrote)
 //   --previous   the catalogue that is live now (CI: the Pages address). A 404 means "first publish"; any other failure
 //                stops the build, so revisions can never restart because of a network blip. A file path works too.
+//   --previous-state  the build state that is live now (default: build-state.json next to --previous). The same rule:
+//                a 404 (or a missing file) means "none yet", and the build then takes the fingerprints from the live
+//                catalogue's own lesson_index (catalogues built before build-state.json have it), or says only
+//                "Updated" for a changed course when neither has them; any other failure stops the build.
 //   --generated  the catalogue's date (CI: the commit time), so the same commit builds the same catalogue
 //   --check      validate and build everything in memory, write nothing (pull requests)
 //
@@ -24,13 +30,13 @@
 // line are bridge/catalog.mjs nextRevision. Files are named <id>-<revision>-<sha8>.adhy and lists/<id>-<sha8>.json,
 // so a cached old file can never be served under a new catalogue's name.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, validator } from './node.mjs';
 import { exportCourse } from './pack.mjs';
 import { readPack, appVersion, PackError, ID, sha256 } from '../bridge/pack.mjs';
 import { fetchBytes } from '../bridge/remote.mjs';
-import { CATALOG_FORMAT, MAX_CATALOG, lessonIndex, nextRevision } from '../bridge/catalog.mjs';
+import { CATALOG_FORMAT, BUILD_STATE_FORMAT, MAX_CATALOG, UPDATED, lessonIndex, nextRevision, previousIndex } from '../bridge/catalog.mjs';
 import { hoursFor } from '../app/core/estimate.js';
 
 const kb = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
@@ -49,25 +55,35 @@ export function readPublished(root) {
   return { title: String(p.title || 'Adhyayan courses'), courses, lists };
 }
 
-// The live catalogue, or null when there is none yet (404, or a file path that does not exist).
-export async function readPrevious(src, { validate, allowLocalHttp = false, fetchImpl } = {}) {
+const isUrl = (src) => /^https?:\/\//i.test(src);
+
+// A live file (`schema`: 'catalog' or 'build-state'), or null when there is none yet (404, or a file path that does
+// not exist). Anything else (a network error, another status, not JSON, not its schema) stops the build.
+async function readLive(src, schema, { validate, allowLocalHttp = false, fetchImpl, what, why }) {
   if (!src) return null;
   let text;
-  if (/^https?:\/\//i.test(src)) {
+  if (isUrl(src)) {
     try { text = (await fetchBytes(src, { allowLocalHttp, max: MAX_CATALOG, fetchImpl, accept: 'application/json' })).buf.toString('utf8'); } catch (e) {
       if (e?.status === 404) return null;
-      throw new PackError('previous_unreadable', `the live catalogue at ${src} could not be read (${e?.message || e}); refusing to build, so revisions do not restart`);
+      throw new PackError('previous_unreadable', `${what} at ${src} could not be read (${e?.message || e}); refusing to build, so ${why}`);
     }
   } else {
     if (!existsSync(src)) return null;
     text = readFileSync(src, 'utf8');
   }
-  let cat;
-  try { cat = JSON.parse(text); } catch { throw new PackError('previous_unreadable', `the live catalogue at ${src} is not JSON`); }
-  const errors = validate('catalog', cat);
-  if (errors.length) throw new PackError('previous_unreadable', `the live catalogue at ${src} fails its schema`, errors.slice(0, 10));
-  return cat;
+  let data;
+  try { data = JSON.parse(text); } catch { throw new PackError('previous_unreadable', `${what} at ${src} is not JSON; refusing to build`); }
+  const errors = validate(schema, data);
+  if (errors.length) throw new PackError('previous_unreadable', `${what} at ${src} fails its schema; refusing to build`, errors.slice(0, 10));
+  return data;
 }
+
+// The live catalogue, or null when there is none yet.
+export const readPrevious = (src, opts = {}) => readLive(src, 'catalog', { ...opts, what: 'the live catalogue', why: 'revisions do not restart' });
+// The live build state, or null when there is none yet.
+export const readPreviousState = (src, opts = {}) => readLive(src, 'build-state', { ...opts, what: 'the live build state', why: 'what\'s new is not counted wrong' });
+// Where the build state sits next to a catalogue address or file.
+export const stateNextTo = (src) => (!src ? null : isUrl(src) ? new URL('build-state.json', src).href : join(dirname(resolve(src)), 'build-state.json'));
 
 function courseHours(pack, id) {
   const j = (rel) => pack.json.get(`courses/${id}/${rel}`) || null;
@@ -83,15 +99,18 @@ function courseHours(pack, id) {
   return hoursFor(src, course.goal.depth);
 }
 
-// Builds everything in memory. Returns { catalog, files: [{ path, data }], report: [lines], failures: [lines] }.
-export async function buildSite({ root = ROOT, previous = null, generated = null, validate = validator() } = {}) {
+// Builds everything in memory. `previous`: the live catalogue (or null); `previousState`: the live build state (or
+// null). Returns { catalog, state, files: [{ path, data }], report: [lines], failures: [lines] }.
+export async function buildSite({ root = ROOT, previous = null, previousState = null, generated = null, validate = validator() } = {}) {
   const pub = readPublished(root);
   const when = new Date(generated || (process.env.SOURCE_DATE_EPOCH ? +process.env.SOURCE_DATE_EPOCH * 1000 : Date.now()));
   if (Number.isNaN(when.getTime())) throw new PackError('bad_date', `--generated ${generated} is not a date`);
   const today = when.toISOString().slice(0, 10);
-  const prevBy = Object.fromEntries((previous?.courses || []).map((c) => [c.id, c]));
+  // Each live entry with the lesson index to compare against: build-state.json's, else its own (old catalogues), else
+  // null (not known: a changed course then says "Updated", with no counts).
+  const prevBy = Object.fromEntries((previous?.courses || []).map((c) => [c.id, { ...c, lesson_index: previousIndex(c, previousState) }]));
   const retiredBy = Object.fromEntries((previous?.retired || []).map((r) => [r.id, r.version]));
-  const files = [], courses = [], lists = [], report = [], failures = [];
+  const files = [], courses = [], lists = [], report = [], failures = [], state = {};
   for (const { id, tags } of pub.courses) {
     let r;
     try { r = exportCourse(id, { root }); } catch (e) {
@@ -110,10 +129,11 @@ export async function buildSite({ root = ROOT, previous = null, generated = null
       lessons: pack.manifest.lessons, hours: courseHours(pack, id), size: r.buf.length,
       version: rev.version, course_version: built.course_version, content_sha256: built.content_sha256, sha256: sha, url: path,
       min_app: pack.manifest.needs.app, published: rev.published, whats_new: rev.whats_new, changes: rev.changes,
-      lesson_index: built.lesson_index,
     });
+    state[id] = { revision: rev.version, content_sha256: built.content_sha256, lesson_index: built.lesson_index };
     const third = pack.manifest.left_out['third-party question sets'] || 0;
-    report.push(`✓ ${id} r${rev.version} (course v${built.course_version}) · ${pack.manifest.lessons.written}/${pack.manifest.lessons.total} lessons written · ${kb(r.buf.length)} · ${rev.whats_new}${third ? ` · left out ${third} third-party question set(s): not ours to share` : ''}`);
+    const unknown = prevBy[id] && !prevBy[id].lesson_index && prevBy[id].content_sha256 !== built.content_sha256 ? ' (no earlier lesson fingerprints to count against)' : '';
+    report.push(`✓ ${id} r${rev.version} (course v${built.course_version}) · ${pack.manifest.lessons.written}/${pack.manifest.lessons.total} lessons written · ${kb(r.buf.length)} · ${rev.whats_new}${unknown && rev.whats_new === UPDATED ? unknown : ''}${third ? ` · left out ${third} third-party question set(s): not ours to share` : ''}`);
   }
   for (const id of pub.lists) {
     const file = join(root, 'sheets', `${id}.json`);
@@ -139,7 +159,10 @@ export async function buildSite({ root = ROOT, previous = null, generated = null
   };
   const errors = validate('catalog', catalog);
   if (errors.length) failures.push(`✗ catalog.json fails its schema: ${errors.slice(0, 10).join('; ')}`);
-  return { catalog, files, report, failures };
+  const buildState = { format: BUILD_STATE_FORMAT, generated: catalog.generated, courses: state };
+  const stateErrors = validate('build-state', buildState);
+  if (stateErrors.length) failures.push(`✗ build-state.json fails its schema: ${stateErrors.slice(0, 10).join('; ')}`);
+  return { catalog, state: buildState, files, report, failures };
 }
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -152,11 +175,12 @@ function landing(catalog) {
 }
 
 // Writes the site. The folder is replaced only when it is missing, empty, or was written by this command before.
-export function writeSite(out, { catalog, files }) {
+export function writeSite(out, { catalog, state, files }) {
   if (existsSync(out) && readdirSync(out).length && !existsSync(join(out, MARK))) throw new PackError('out_not_empty', `${out} is not empty and was not written by adhy publish; pick another --out`);
   rmSync(out, { recursive: true, force: true });
   for (const f of files) { mkdirSync(join(out, f.path, '..'), { recursive: true }); writeFileSync(join(out, f.path), f.data); }
   writeFileSync(join(out, 'catalog.json'), `${JSON.stringify(catalog, null, 2)}\n`);
+  writeFileSync(join(out, 'build-state.json'), `${JSON.stringify(state)}\n`);
   writeFileSync(join(out, 'index.html'), landing(catalog));
   writeFileSync(join(out, '.nojekyll'), '');
   writeFileSync(join(out, MARK), 'written by adhy publish\n');
@@ -168,10 +192,15 @@ export async function publishCmd(rest, flag, has) {
     const root = ROOT;
     const v = validator();
     const prevSrc = flag('previous', null);
-    const previous = await readPrevious(prevSrc, { validate: v, allowLocalHttp: process.env.ADHY_ALLOW_LOCAL_HTTP === '1' });
-    const site = await buildSite({ root, previous, generated: flag('generated', null), validate: v });
+    const stateSrc = flag('previous-state', null) || stateNextTo(prevSrc);
+    const opts = { validate: v, allowLocalHttp: process.env.ADHY_ALLOW_LOCAL_HTTP === '1' };
+    // Both are read before anything is built, and either one failing (other than 404) stops the build.
+    const previous = await readPrevious(prevSrc, opts);
+    const previousState = await readPreviousState(stateSrc, opts);
+    const site = await buildSite({ root, previous, previousState, generated: flag('generated', null), validate: v });
     if (!json) {
-      console.log(`adhy publish · ${root}${prevSrc ? ` · live catalogue: ${previous ? `${previous.courses.length} course(s), ${previous.generated}` : 'none yet (first publish)'}` : ''}`);
+      const stateLine = !previous ? '' : previousState ? ` · live build state: ${Object.keys(previousState.courses).length} course(s)` : ' · live build state: none yet (lesson fingerprints from the live catalogue where it has them)';
+      console.log(`adhy publish · ${root}${prevSrc ? ` · live catalogue: ${previous ? `${previous.courses.length} course(s), ${previous.generated}` : 'none yet (first publish)'}${stateLine}` : ''}`);
       for (const l of site.report) console.log(`  ${l}`);
       for (const l of site.failures) console.error(`  ${l}`);
     }
@@ -180,12 +209,12 @@ export async function publishCmd(rest, flag, has) {
       process.exitCode = 1;
       return;
     }
-    if (has('check')) { if (json) console.log(JSON.stringify({ ok: true, check: true, catalog: site.catalog })); else console.log('  checked: nothing written (--check)'); return; }
+    if (has('check')) { if (json) console.log(JSON.stringify({ ok: true, check: true, catalog: site.catalog, state: site.state })); else console.log('  checked: nothing written (--check)'); return; }
     const out = flag('out', null);
-    if (!out) throw new PackError('no_out', 'usage: adhy publish --root <course repo> --out <dir> [--previous <url|file>] [--generated <time>] [--check]');
+    if (!out) throw new PackError('no_out', 'usage: adhy publish --root <course repo> --out <dir> [--previous <url|file>] [--previous-state <url|file>] [--generated <time>] [--check]');
     writeSite(resolve(out), site);
     if (json) console.log(JSON.stringify({ ok: true, out: resolve(out), catalog: site.catalog }));
-    else console.log(`  wrote ${resolve(out)}: catalog.json, ${site.files.length} file(s)`);
+    else console.log(`  wrote ${resolve(out)}: catalog.json, build-state.json, ${site.files.length} file(s)`);
   } catch (e) {
     if (!(e instanceof PackError)) throw e;
     if (json) console.log(JSON.stringify({ ok: false, code: e.code, error: e.message, details: e.details }));

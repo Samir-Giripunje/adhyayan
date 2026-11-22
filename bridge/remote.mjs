@@ -6,6 +6,10 @@
 // localhost and only when the caller asks for it (the tests' local server). Sizes are capped while reading (the index
 // at 1 MB, a course file at bridge/pack.mjs PACK_LIMITS.maxPack), and a download must match the sha256 the index gives
 // before it is even opened; the importer then checks every file inside against pack.json.
+//
+// Conditional reads (the catalogue): `validators` { etag, last_modified } from the last good copy are sent back as
+// If-None-Match / If-Modified-Since on every hop, and a 304 then answers { notModified: true } instead of bytes. A 304
+// is accepted only when validators were sent; without them it is an error like any other non-2xx answer.
 import { createHash } from 'node:crypto';
 import { PackError, PACK_LIMITS, ID } from './pack.mjs';
 
@@ -21,17 +25,28 @@ export function checkUrl(raw, { allowLocalHttp = false } = {}) {
   throw new PackError('not_https', 'only https:// addresses are used for course files');
 }
 
-export async function fetchBytes(raw, { allowLocalHttp, max, fetchImpl = fetch, accept = '*/*', signal } = {}) {
+// The validators worth keeping from a response (null when it sent none).
+const validatorsOf = (r) => {
+  const etag = r.headers.get('etag'), last = r.headers.get('last-modified');
+  return etag || last ? { ...(etag ? { etag } : {}), ...(last ? { last_modified: last } : {}) } : null;
+};
+
+export async function fetchBytes(raw, { allowLocalHttp, max, fetchImpl = fetch, accept = '*/*', signal, validators = null } = {}) {
   let url = checkUrl(raw, { allowLocalHttp });
+  const headers = { accept, 'user-agent': 'Adhyayan' };
+  if (validators?.etag) headers['if-none-match'] = validators.etag;
+  if (validators?.last_modified) headers['if-modified-since'] = validators.last_modified;
+  const conditional = 'if-none-match' in headers || 'if-modified-since' in headers;
   for (let hop = 0; hop <= 5; hop++) {
     let r;
-    try { r = await fetchImpl(url.href, { redirect: 'manual', headers: { accept, 'user-agent': 'Adhyayan' }, signal }); } catch (e) { throw new PackError('network', `could not reach ${url.host}: ${e?.cause?.code || e?.message || e}`); }
+    try { r = await fetchImpl(url.href, { redirect: 'manual', headers, signal }); } catch (e) { throw new PackError('network', `could not reach ${url.host}: ${e?.cause?.code || e?.message || e}`); }
     if ([301, 302, 303, 307, 308].includes(r.status)) {
       const loc = r.headers.get('location');
       if (!loc) throw new PackError('network', `${url.host} sent a redirect without an address`);
       url = checkUrl(new URL(loc, url).href, { allowLocalHttp });
       continue;
     }
+    if (r.status === 304 && conditional) { await r.body?.cancel?.().catch(() => {}); return { notModified: true, url, validators: validatorsOf(r) }; }
     if (!r.ok) throw Object.assign(new PackError('network', `${url.host} answered ${r.status}`), { status: r.status });
     const declared = +r.headers.get('content-length');
     if (declared && declared > max) throw new PackError('too_large', `the file at ${url.host} is larger than ${Math.round(max / 1048576)} MB`);
@@ -42,7 +57,7 @@ export async function fetchBytes(raw, { allowLocalHttp, max, fetchImpl = fetch, 
       if (n > max) throw new PackError('too_large', `the file at ${url.host} is larger than ${Math.round(max / 1048576)} MB`);
       chunks.push(Buffer.from(c));
     }
-    return { buf: Buffer.concat(chunks), url };
+    return { buf: Buffer.concat(chunks), url, validators: validatorsOf(r) };
   }
   throw new PackError('network', 'too many redirects');
 }

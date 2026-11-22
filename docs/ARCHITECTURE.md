@@ -174,23 +174,36 @@ id, title, summary, tags, lessons written and planned, estimated hours (`app/cor
 course preview), file size, `version` (the catalogue revision), `course_version` (`course.json`'s own), the course
 file's `sha256` and its `content_sha256`, the file's `url` (relative to the catalogue), the oldest app version that
 reads it (`min_app`), the day the revision was published, a `whats_new` line and its counts (lessons added, improved,
-removed; "New course" the first time), and a per-lesson fingerprint the next build compares against. Problem lists
-(`lists`) and the last revision of courses taken out of the catalogue (`retired`) are listed too.
+removed; "New course" the first time). Problem lists (`lists`) and the last revision of courses taken out of the
+catalogue (`retired`) are listed too. That is all the app reads, and all the file holds.
+
+**The build state** (`schemas/build-state.json`, format `adhy.build-state/1`): `build-state.json`, published next to
+`catalog.json` on the same site, holds what only the next build needs: per course its revision, content checksum and a
+per-lesson fingerprint (`lesson_index`) to compare against. It grows with every lesson, so it is kept out of the file
+every learner downloads. The app never reads it. Catalogues built before it existed carry `lesson_index` in each
+course; the schema still accepts it there and the app drops it.
 
 **The revision rule** (`bridge/catalog.mjs` `nextRevision`, tested in `tests/core/catalog.test.js`). The build reads
 the catalogue that is live now. A course not in it starts at its `course.json` version (or one past its `retired`
 revision); a course whose content checksum is unchanged keeps its revision, date and what's new; a course whose content
 changed gets `max(live revision + 1, course.json version)`, even when `course.json` kept its version. A rebuild with a
-newer app (which only changes the file's generator note) is not an update. The build refuses to run when the live
-catalogue can't be read for any reason other than a 404 (first publish), so a network blip can never restart
-revisions. Nothing is committed back: the live catalogue is the state.
+newer app (which only changes the file's generator note) is not an update. The build reads the live
+`build-state.json` too (next to `--previous`, or `--previous-state`), and the what's-new counts compare against its
+fingerprints, used only when its entry has the same revision and content checksum as the live catalogue entry (Pages
+caches the two files separately, so one can briefly be older). When it is not there yet (404) the build takes the
+fingerprints from the live catalogue's own `lesson_index`; when neither has them, a changed course still gets its new
+revision and the line says only "Updated", never a guessed count. The build refuses to run when either live file can't
+be read for any reason other than a 404, so a network blip can never restart revisions or produce wrong counts.
+Nothing is committed back: the live site is the state.
 
 **The client** (`bridge/catalog.mjs` `createCatalogReader`, `bridge/packs.mjs`): the default address is
 `https://samir-giripunje.github.io/adhyayan-courses/catalog.json` (`ADHY_CATALOG` overrides it for tests and local
 previews; Settings → Advanced for a learner). It reads the network once when the app opens and at most once a day after
 that, whatever the screens ask; **Check for updates** in the Library always reads. The last good catalogue is kept in
-`~/Adhyayan/cache/catalog.json` and used offline (marked as such); with nothing cached the screens say plainly to try
-again. Only https is accepted, every redirect included (plain http only to 127.0.0.1 with `ADHY_ALLOW_LOCAL_HTTP=1`,
+`~/Adhyayan/cache/catalog.json` with the response's `ETag` and `Last-Modified`, and used offline (marked as such); with
+nothing cached the screens say plainly to try again. Each read sends those back (`If-None-Match`,
+`If-Modified-Since`), so an unchanged catalogue costs a 304 and no download: the cached copy is reused and counts as
+checked now. A missing or unreadable cache, or one for another address, sends nothing and reads in full. Only https is accepted, every redirect included (plain http only to 127.0.0.1 with `ADHY_ALLOW_LOCAL_HTTP=1`,
 for tests). A course is **Update available** when the catalogue's revision is above the installed one
 (`~/Adhyayan/library/.courses.json` records the revision and content checksum at install) and the content differs. A
 course folder that is a course repository checkout (it has `published.json`) is a working copy: the catalogue never
@@ -232,6 +245,7 @@ files are swapped in with renames (rolled back if one fails).
 node tools/adhy.mjs pack export --course python-decorators --root ../adhyayan-courses   # → python-decorators-v1.adhy (validated first)
 node tools/adhy.mjs pack import <file|https-url> [--dry-run] [--force] [--root <dir> | --library]
 node tools/publish.mjs --root ../adhyayan-courses --out site [--previous <url|file>]      # the catalogue site, as CI builds it
+#   (--previous-state <url|file> when build-state.json is not next to the previous catalogue)
 ```
 
 Bridge endpoints (same token, Origin and Host checks as the rest; no request names a path on disk): `GET /library`,

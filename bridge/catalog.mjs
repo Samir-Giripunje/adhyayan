@@ -5,6 +5,10 @@
 //   building (tools/publish.mjs): per-lesson fingerprints, the "what's new" line, and the revision rule;
 //   reading (the bridge, bridge/packs.mjs): fetch, validate, cache for offline use, and when to check again.
 //
+// Two files, both published next to each other: catalog.json is what the app reads, and only that (no per-lesson
+// fingerprints: they grow with every lesson and only the build uses them); build-state.json (schemas/build-state.json,
+// adhy.build-state/1) is state for the next build: per course its revision, content checksum and lesson index.
+//
 // The revision rule. A catalogue entry's `version` is its revision, and it is what the app compares to decide
 // "Update available". It must never go down, and it must go up whenever the course's content changes, even when the
 // author forgot to bump course.json's version. The build reads the catalogue that is live now (CI fetches it from
@@ -14,16 +18,21 @@
 //     are carried over unchanged (rebuilding with a newer app, which only changes the file's generator note, is not
 //     an update);
 //   - different checksum: revision = max(live revision + 1, course.json version), published = the build's date, and
-//     what's new is computed against the live entry's lesson index.
+//     what's new is computed against the course's previous lesson index (previousIndex): the live build-state.json
+//     entry when it describes the same revision and content as the live catalogue entry (the two files are cached
+//     separately, so one can briefly be older than the other); else the live entry's own lesson_index (catalogues
+//     built before build-state.json existed); else none, and the line says only "Updated", never a guessed count.
 // A course dropped from published.json is kept in `retired` with its last revision, so bringing it back continues
-// from there. Nothing is committed back to the repository: the live catalogue is the state. CI refuses to build when
-// the live catalogue cannot be read for any reason other than "not there yet" (404), so a network blip can never
-// restart revisions from course.json's version.
+// from there. Nothing is committed back to the repository: the live site is the state. CI refuses to build when the
+// live catalogue or the live build state cannot be read for any reason other than "not there yet" (404), so a network
+// blip can never restart revisions from course.json's version or produce wrong counts.
 //
 // The reading side checks once when the app opens and at most once a day after that (any number of screens may ask;
 // the bridge answers from its cache in between), keeps the last good catalogue in <home>/cache/catalog.json for
-// offline use, accepts https only (plain http to 127.0.0.1 only when the caller allows it: tests), and resolves every
-// relative url against the catalogue's own address. Downloads are checked against the catalogue's sha256 before they
+// offline use with the response's ETag and Last-Modified, sends those back on the next read (If-None-Match,
+// If-Modified-Since) so an unchanged catalogue costs a 304 and no download, accepts https only (plain http to
+// 127.0.0.1 only when the caller allows it: tests), and resolves every relative url against the catalogue's own
+// address. Downloads are checked against the catalogue's sha256 before they
 // are opened (bridge/remote.mjs downloadPack), and the course file is then checked file by file (bridge/pack.mjs).
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -31,6 +40,7 @@ import { PackError, ID, sha256, writtenOf } from './pack.mjs';
 import { checkUrl, fetchBytes } from './remote.mjs';
 
 export const CATALOG_FORMAT = 'adhy.catalog/1';
+export const BUILD_STATE_FORMAT = 'adhy.build-state/1';
 export const DEFAULT_CATALOG = 'https://samir-giripunje.github.io/adhyayan-courses/catalog.json';
 export const MAX_CATALOG = 4 * 1024 * 1024;
 export const DAY = 24 * 3600e3;
@@ -75,9 +85,23 @@ export function whatsNewLine(c) {
   return parts.join(', ').replace(/^./, (x) => x.toUpperCase());
 }
 
+// The what's-new line when the previous lesson index is not known: generic, with no counts claimed.
+export const UPDATED = 'Updated';
+
+// The lesson index a course's next revision is compared against. `entry`: the live catalogue's entry (or null);
+// `state`: the live build-state.json (or null). The state's entry counts only when it describes the same revision and
+// content as the catalogue entry; otherwise the entry's own lesson_index (old catalogues); otherwise null (unknown).
+export function previousIndex(entry, state) {
+  if (!entry) return null;
+  const s = state?.courses && Object.hasOwn(state.courses, entry.id) ? state.courses[entry.id] : null;
+  if (s && s.revision === entry.version && s.content_sha256 === entry.content_sha256) return s.lesson_index;
+  return entry.lesson_index || null;
+}
+
 // The catalogue fields that depend on the live catalogue: version, published, whats_new, changes. `prev`: the live
-// entry for this course (or null); `retired`: its last revision if it was published once and dropped (or null);
-// `built`: { course_version, content_sha256, lesson_index }; `today`: YYYY-MM-DD.
+// entry for this course (or null), with `lesson_index` set to previousIndex's answer (missing or null: not known);
+// `retired`: its last revision if it was published once and dropped (or null); `built`: { course_version,
+// content_sha256, lesson_index }; `today`: YYYY-MM-DD.
 export function nextRevision(prev, built, { today, retired = null } = {}) {
   if (prev && prev.content_sha256 === built.content_sha256) {
     return { version: prev.version, published: prev.published, whats_new: prev.whats_new, changes: prev.changes };
@@ -87,16 +111,27 @@ export function nextRevision(prev, built, { today, retired = null } = {}) {
     const version = retired ? Math.max(retired + 1, built.course_version) : built.course_version;
     return { version, published: today, whats_new: whatsNewLine(changes), changes };
   }
-  const changes = { first: false, ...lessonChanges(prev.lesson_index || {}, built.lesson_index || {}) };
-  return { version: Math.max(prev.version + 1, built.course_version), published: today, whats_new: whatsNewLine(changes), changes };
+  const version = Math.max(prev.version + 1, built.course_version);
+  if (!prev.lesson_index) return { version, published: today, whats_new: UPDATED, changes: { first: false, added: 0, improved: 0, removed: 0 } };
+  const changes = { first: false, ...lessonChanges(prev.lesson_index, built.lesson_index || {}) };
+  return { version, published: today, whats_new: whatsNewLine(changes), changes };
 }
 
 // ── Reading ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 // A catalogue from `url`, validated, every url made absolute against the address it was finally read from and checked
-// to be https (or loopback http when allowed). Entries with a bad id or url are dropped, duplicates keep the first.
-export async function fetchCatalog(url, { validate, allowLocalHttp = false, fetchImpl } = {}) {
-  const { buf, url: at } = await fetchBytes(url, { allowLocalHttp, max: MAX_CATALOG, fetchImpl, accept: 'application/json' });
+// to be https (or loopback http when allowed). Entries with a bad id or url are dropped, duplicates keep the first; a
+// lesson_index (catalogues built before build-state.json) is dropped too.
+export async function fetchCatalog(url, opts = {}) {
+  return (await readCatalog(url, opts)).catalog;
+}
+
+// fetchCatalog with validators: { catalog, validators } or, when `validators` were sent and the server says the copy
+// is current (304), { notModified: true, validators }.
+export async function readCatalog(url, { validate, allowLocalHttp = false, fetchImpl, validators = null } = {}) {
+  const got = await fetchBytes(url, { allowLocalHttp, max: MAX_CATALOG, fetchImpl, accept: 'application/json', validators });
+  if (got.notModified) return { notModified: true, validators: got.validators };
+  const { buf, url: at } = got;
   let cat;
   try { cat = JSON.parse(buf.toString('utf8')); } catch { throw new PackError('bad_catalog', 'the course catalogue is not JSON'); }
   const errors = validate('catalog', cat);
@@ -106,11 +141,19 @@ export async function fetchCatalog(url, { validate, allowLocalHttp = false, fetc
     const seen = new Set();
     return (list || []).filter((x) => ID.test(x.id) && !seen.has(x.id) && seen.add(x.id)).map((x) => ({ ...x, url: abs(x.url) })).filter((x) => x.url);
   };
-  return { format: cat.format, title: cat.title, generated: cat.generated, app: cat.app || null, courses: keep(cat.courses).map(({ lesson_index: _, ...x }) => x), lists: keep(cat.lists) };
+  return { catalog: { format: cat.format, title: cat.title, generated: cat.generated, app: cat.app || null, courses: keep(cat.courses).map(withoutIndex), lists: keep(cat.lists) }, validators: got.validators };
 }
+const withoutIndex = ({ lesson_index: _, ...x }) => x;
 
+// The cached copy: { url, checked, catalog, etag?, last_modified? } (copies from before conditional reads have no
+// validators, and are then read in full the next time).
 function readCache(file) {
-  try { const c = JSON.parse(readFileSync(file, 'utf8')); return c && c.url && c.catalog ? c : null; } catch { return null; }
+  try { const c = JSON.parse(readFileSync(file, 'utf8')); return c && c.url && c.catalog && Array.isArray(c.catalog.courses) ? c : null; } catch { return null; }
+}
+const str = (x) => (typeof x === 'string' && x && x.length <= 200 ? x : null);
+function validatorsOf(c) {
+  const etag = str(c?.etag), last = str(c?.last_modified);
+  return etag || last ? { ...(etag ? { etag } : {}), ...(last ? { last_modified: last } : {}) } : null;
 }
 function writeCache(file, data) {
   mkdirSync(dirname(file), { recursive: true });
@@ -128,7 +171,7 @@ export function createCatalogReader({ home, getValidate, allowLocalHttp = false,
   let inflight = null;
 
   const urlOf = (url) => String(url || '').trim() || defaultUrl;
-  const fromCache = (c, extra = {}) => ({ ...c.catalog, url: c.url, checked: c.checked, from: 'cache', ...extra });
+  const fromCache = (c, extra = {}) => ({ ...c.catalog, courses: c.catalog.courses.map(withoutIndex), url: c.url, checked: c.checked, from: 'cache', ...extra });
 
   async function read(url, { force = false } = {}) {
     const u = urlOf(url);
@@ -145,12 +188,23 @@ export function createCatalogReader({ home, getValidate, allowLocalHttp = false,
     if (inflight?.url === u) return inflight.p;
     const p = (async () => {
       try {
-        const cat = await fetchCatalog(u, { validate: await getValidate(), allowLocalHttp, fetchImpl });
+        // Validators only from a readable copy of this very address; anything else reads in full.
+        const sent = cached ? validatorsOf(cached) : null;
+        const got = await readCatalog(u, { validate: await getValidate(), allowLocalHttp, fetchImpl, validators: sent });
         const at = new Date(now()).toISOString();
-        writeCache(cacheFile, { url: u, checked: at, catalog: cat });
+        if (got.notModified) {
+          const keep = { ...sent, ...(got.validators || {}) };
+          writeCache(cacheFile, { url: u, checked: at, catalog: cached.catalog, ...keep });
+          checked.set(u, now());
+          failed.delete(u);
+          log(`[catalogue] read ${u}: 304 not modified, kept the cached copy (${cached.catalog.courses.length} course(s))`);
+          return { ...fromCache({ ...cached, checked: at }), from: 'network', notModified: true };
+        }
+        const cat = got.catalog;
+        writeCache(cacheFile, { url: u, checked: at, catalog: cat, ...(got.validators || {}) });
         checked.set(u, now());
         failed.delete(u);
-        log(`[catalogue] read ${u}: ${cat.courses.length} course(s)`);
+        log(`[catalogue] read ${u}: ${cat.courses.length} course(s)${got.validators?.etag ? ` (ETag ${got.validators.etag})` : ''}`);
         return { ...cat, url: u, checked: at, from: 'network' };
       } catch (e) {
         failed.set(u, now());
