@@ -15,6 +15,7 @@
     "dist:linux": "npm run vendor && electron-builder --linux --x64 --publish never --config electron/builder.config.cjs",
     "icons": "node tools/icons.mjs",
     "vendor": "node tools/vendor.mjs",
+    "media": "node tools/readme-media.mjs",
     "test": "npm run test:core && npm run test:smoke && npm run test:desktop",
     "test:core": "node --test --test-global-setup=tests/tmp.js \"tests/core/**/*.test.js\"",
     "test:smoke": "node --test --test-global-setup=tests/tmp.js --test-concurrency=6 \"tests/smoke/**/*.test.js\"",

@@ -44,6 +44,7 @@ module.exports = {
     'electron/*.mjs',
     'electron/preload.cjs',
     'tools/*.mjs',
+    '!tools/readme-media.mjs',
     'tools/*.py',
     'tools/vendor-manifest.json',
     'tools/migrate/**',
