@@ -12,11 +12,11 @@
 // No provider is called and nothing reaches the network.
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { execFileSync } from 'node:child_process';
+import { browserEnv } from '../tmp-browser.js';
 import { chromium } from 'playwright';
 import { ROOT, CONTENT, isolateDesk, assertNoErrors, assertNoJargon, assertLayout, learnerText, routeDone, WAIT_MS, THEMES } from './harness.js';
 import { staticServer } from '../../bridge/start.mjs';
@@ -26,6 +26,7 @@ import { createCatalogReader } from '../../bridge/catalog.mjs';
 import { collectCourse, packBytes } from '../../bridge/pack.mjs';
 import { ensureRoot } from '../../bridge/install.mjs';
 import { validator } from '../../tools/node.mjs';
+import { tmp } from '../tmp.js';
 
 const TOKEN = 'smoke-catalog-token-0123456789';
 const PD = 'python-decorators';
@@ -37,7 +38,7 @@ const NO_IMPORT = /\bimport(s|ed|ing)?\b/i;
 
 // A course repository checkout with copies of the fixture courses, and a site built from it.
 function checkout(ids) {
-  const root = mkdtempSync(join(tmpdir(), 'adhy-smoke-courses-'));
+  const root = tmp('adhy-smoke-courses-');
   const ix = rj(join(CONTENT, 'courses', 'index.json'));
   const pick = (k, id) => (Array.isArray(ix[k]) ? ix[k].includes(id) : ix[k]?.[id]);
   const index = { courses: ids, sections: {}, practice: [], forecast: [], migrated: [], findings: {}, probe_pools: {} };
@@ -53,7 +54,7 @@ function checkout(ids) {
   return root;
 }
 function build(root, previous = null) {
-  const out = join(mkdtempSync(join(tmpdir(), 'adhy-smoke-site-')), 'site');
+  const out = join(tmp('adhy-smoke-site-'), 'site');
   execFileSync(process.execPath, [join(ROOT, 'tools', 'publish.mjs'), '--root', root, '--out', out, '--generated', '2026-11-22T08:00:00Z', ...(previous ? ['--previous', join(previous, 'catalog.json')] : [])], { stdio: 'pipe' });
   return out;
 }
@@ -65,7 +66,7 @@ function improve(root, id) {
 }
 
 async function setup({ catalog = true } = {}) {
-  const home = mkdtempSync(join(tmpdir(), 'adhy-smoke-home-'));
+  const home = tmp('adhy-smoke-home-');
   const content = join(home, 'library');
   ensureRoot(content, ROOT);
   const repo = checkout([PD, EMB]);
@@ -91,7 +92,7 @@ async function setup({ catalog = true } = {}) {
   const providers = { claude: { detect: async () => ({ connected: false, models: [] }) }, codex: { detect: async () => ({ connected: false, models: [] }) } };
   const bridge = createBridge({ providers, token: TOKEN, origins: [base], healthTtl: 0, packs, builds: { status: () => ({ state: 'idle' }) } });
   const bridgeUrl = `http://127.0.0.1:${await listen(bridge, 0)}`;
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ env: browserEnv() });
   const close = async () => {
     await browser.close();
     for (const s of [app, bridge, remote]) { s.closeAllConnections(); await new Promise((r) => s.close(r)); }

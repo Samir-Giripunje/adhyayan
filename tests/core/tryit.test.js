@@ -1,8 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
-import { mkdtempSync, symlinkSync, cpSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { symlinkSync, cpSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { CODE } from './desk-fixture.js';
@@ -19,6 +18,7 @@ import { JUDGE_SYSTEM, judgePrompt } from '../../bridge/prompt.mjs';
 import { jargonHits } from '../../app/core/jargon.js';
 import { loadCourse } from './course-fixtures.js';
 import { CONTENT } from '../content.mjs';
+import { tmp } from '../tmp.js';
 
 const v = validator();
 const PD = 'python-decorators', SD = 'system-design';
@@ -245,7 +245,7 @@ test('change box: "add a design question after X" adds a try-it there through ad
 });
 
 test('the try-it writer: a good answer is saved; one whose code fails the python3 gate is refused and nothing is saved', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'adhy-tryit-'));
+  const root = tmp('adhy-tryit-');
   symlinkSync(join(CODE, 'framework'), join(root, 'framework'));
   cpSync(join(CONTENT, 'courses', PD), join(root, 'courses', PD), { recursive: true });
   for (const t of Object.keys(readJson(at('courses', PD, 'course.json')).placements)) cpSync(join(CONTENT, 'atlas', 'topics', t), join(root, 'atlas', 'topics', t), { recursive: true });
@@ -282,7 +282,7 @@ test('the try-it writer: a good answer is saved; one whose code fails the python
 test('generation hook: when a lesson is generated, its planned try-it is written in the same run, right after it', async () => {
   const { createLessons } = await import('../../bridge/lessons.mjs');
   const { mkdirSync } = await import('node:fs');
-  const root = mkdtempSync(join(tmpdir(), 'adhy-tryit-gen-'));
+  const root = tmp('adhy-tryit-gen-');
   const course = readJson(at('courses', PD, 'course.json'));
   mkdirSync(join(root, 'courses', PD, 'sections'), { recursive: true });
   writeFileSync(join(root, 'courses', PD, 'course.json'), JSON.stringify(course));

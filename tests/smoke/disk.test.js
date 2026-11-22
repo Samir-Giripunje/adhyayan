@@ -4,20 +4,20 @@
 // ADHY_HOME, with a fake folder opener; no provider is called.
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { useApp, isolateDesk, assertNoErrors, assertNoJargon, assertLayout, WAIT_MS, THEMES } from './harness.js';
 import { walkedProgress, EMB } from './state.js';
 import { createBridge, listen } from '../../bridge/server.mjs';
 import { createMe } from '../../bridge/me.mjs';
+import { tmp } from '../tmp.js';
 
 const app = useApp();
 const TOKEN = 'smoke-disk-token-0123456789';
 const practiced = () => walkedProgress({ until: (E) => E.topics['emb-features']?.practicedDay != null }).progress;
 
 async function withBridge() {
-  const home = mkdtempSync(join(tmpdir(), 'adhy-smoke-home-'));
+  const home = tmp('adhy-smoke-home-');
   const opened = [];
   const me = createMe({ home, opener: (p) => opened.push(p) });
   const providers = { claude: { detect: async () => ({ connected: false, models: [] }) }, codex: { detect: async () => ({ connected: false, models: [] }) } };

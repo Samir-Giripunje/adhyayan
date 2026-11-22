@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, cpSync, symlinkSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { cpSync, symlinkSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -11,6 +10,7 @@ import { readAttachment, normalisePaper, importPapers } from '../../tools/papers
 import { claudeArgs } from '../../tools/agent.mjs';
 import { jargonHits } from '../../app/core/jargon.js';
 import { CONTENT } from '../content.mjs';
+import { tmp } from '../tmp.js';
 
 const run = promisify(execFile);
 const SD = 'system-design';
@@ -26,7 +26,7 @@ const HTML = `<!doctype html><html><head><title>Free practice set</title><script
 <h2>Question 3</h2><p>How many bits are in an IPv4 address?</p><ul><li>16</li><li>32</li><li>64</li></ul></main><footer>© Example</footer></body></html>`;
 
 function sdRoot() {
-  const root = mkdtempSync(join(tmpdir(), 'adhy-papers-'));
+  const root = tmp('adhy-papers-');
   symlinkSync(join(CODE, 'framework'), join(root, 'framework'));
   cpSync(join(CONTENT, 'courses', SD), join(root, 'courses', SD), { recursive: true });
   writeFileSync(join(root, 'courses', 'index.json'), JSON.stringify({ courses: [SD] }));

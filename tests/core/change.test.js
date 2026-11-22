@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, cpSync, symlinkSync, readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, cpSync, symlinkSync, readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -18,6 +17,7 @@ import { statusOf } from '../../app/kinds/index.js';
 import { coursePath } from '../../app/core/next.js';
 import { createChanges, linksIn } from '../../bridge/change.mjs';
 import { CONTENT } from '../content.mjs';
+import { tmp } from '../tmp.js';
 
 const run = promisify(execFile);
 const SD = 'system-design';
@@ -26,7 +26,7 @@ const rj = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const ADHY = join(CODE, 'tools', 'adhy.mjs');
 
 function sdRoot() {
-  const root = mkdtempSync(join(tmpdir(), 'adhy-change-'));
+  const root = tmp('adhy-change-');
   symlinkSync(join(CODE, 'framework'), join(root, 'framework'));
   cpSync(join(CONTENT, 'courses', SD), join(root, 'courses', SD), { recursive: true });
   writeFileSync(join(root, 'courses', 'index.json'), JSON.stringify({ courses: [SD] }));

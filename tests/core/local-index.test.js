@@ -4,8 +4,7 @@
 // exam whose bank is missing still validates and draws from the course's own questions.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -16,6 +15,7 @@ import { collectCourse } from '../../bridge/pack.mjs';
 import { staticServer } from '../../bridge/start.mjs';
 import { listen } from '../../bridge/server.mjs';
 import { CONTENT, REPO } from '../content.mjs';
+import { tmp, scratch } from '../tmp.js';
 
 const run = promisify(execFile);
 const v = validator();
@@ -29,7 +29,7 @@ const mocks = { schema: 'adhy.section/1', id: MOCKS, course: AWS, kind: 'mock-ex
 // A course repository checkout with the AWS course as it is published: the papers file is on disk (gitignored) and
 // listed only in courses/index.local.json; the tracked index lists a mock exam that names the papers bank.
 function checkout({ local = true } = {}) {
-  const root = mkdtempSync(join(tmpdir(), 'adhy-local-index-'));
+  const root = tmp('adhy-local-index-');
   cpSync(join(CONTENT, 'courses', AWS), join(root, 'courses', AWS), { recursive: true });
   for (const t of Object.keys(rj(join(CONTENT, 'courses', AWS, 'course.json')).placements)) if (existsSync(join(CONTENT, 'atlas', 'topics', t))) cpSync(join(CONTENT, 'atlas', 'topics', t), join(root, 'atlas', 'topics', t), { recursive: true });
   const ix = rj(join(CONTENT, 'courses', 'index.json'));
@@ -41,7 +41,7 @@ function checkout({ local = true } = {}) {
 }
 // Runs `code` (an ES module body with tools/node.mjs imported) over ADHY_ROOT=root and returns its JSON output.
 async function inRoot(root, code) {
-  const { stdout } = await run(process.execPath, ['--input-type=module', '-e', `import * as N from ${JSON.stringify(join(REPO, 'tools', 'node.mjs'))}; import * as S from ${JSON.stringify(join(REPO, 'tools', 'sections.mjs'))}; ${code}`], { env: { ...process.env, ADHY_ROOT: root }, cwd: tmpdir() });
+  const { stdout } = await run(process.execPath, ['--input-type=module', '-e', `import * as N from ${JSON.stringify(join(REPO, 'tools', 'node.mjs'))}; import * as S from ${JSON.stringify(join(REPO, 'tools', 'sections.mjs'))}; ${code}`], { env: { ...process.env, ADHY_ROOT: root }, cwd: scratch() });
   return JSON.parse(stdout);
 }
 
@@ -93,12 +93,12 @@ test('the command-line tools: loadCourseBundle adds local sections (not with loc
 test('the AWS course without its papers bank: adhy validate passes with and without index.local.json, the mock exam draws from the course, and course files leave the papers out', async () => {
   for (const local of [true, false]) {
     const root = checkout({ local });
-    const out = await run(process.execPath, [join(REPO, 'tools', 'adhy.mjs'), 'validate', '--course', AWS], { env: { ...process.env, ADHY_ROOT: root }, cwd: tmpdir() });
+    const out = await run(process.execPath, [join(REPO, 'tools', 'adhy.mjs'), 'validate', '--course', AWS], { env: { ...process.env, ADHY_ROOT: root }, cwd: scratch() });
     assert.match(out.stdout, /blocking lints: 0 · schema errors: 0/, `local ${local}`);
     const c = collectCourse(root, AWS);
     assert.ok(!c.entries.some((e) => e.path.includes(PAPERS)), 'the papers are never packed');
     assert.deepEqual(c.manifest.index.sections, [MOCKS]);
-    const pub = await run(process.execPath, [join(REPO, 'tools', 'publish.mjs'), '--root', root, '--check'], { cwd: tmpdir() });
+    const pub = await run(process.execPath, [join(REPO, 'tools', 'publish.mjs'), '--root', root, '--check'], { cwd: scratch() });
     assert.match(pub.stdout, new RegExp(`✓ ${AWS} r\\d+ `), `local ${local}`);
   }
   assert.deepEqual(v('section', mocks), []);

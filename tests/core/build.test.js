@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createBuilds } from '../../bridge/build.mjs';
 import { architectVendor } from '../../tools/architect.mjs';
 import { sleep, alive, setup, client, until } from './build-fixture.js';
+import { tmp } from '../tmp.js';
 
 test('Make my course: the bridge starts the course builder, reports outline ready then first lesson ready, logs the provider, allows one build at a time and survives a reload', async () => {
   const { root, server, lines } = setup('ok');
@@ -73,7 +73,7 @@ test('a build can be cancelled, and a usage limit is reported plainly with its r
 });
 
 test('a build that was running when Adhyayan closed reads as interrupted, not as running forever', () => {
-  const root = mkdtempSync(join(tmpdir(), 'adhy-build-'));
+  const root = tmp('adhy-build-');
   mkdirSync(join(root, 'desk'), { recursive: true });
   writeFileSync(join(root, 'desk', 'build.json'), JSON.stringify({ id: 'x', goal: 'X', state: 'running', steps: { sources: 'running' }, pid: 999999, started: 1 }));
   const b = createBuilds({ root }).status();

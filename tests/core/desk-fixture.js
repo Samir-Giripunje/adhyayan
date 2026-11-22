@@ -1,8 +1,8 @@
-import { mkdtempSync, mkdirSync, cpSync, symlinkSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, cpSync, symlinkSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { join, delimiter } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONTENT } from '../content.mjs';
+import { tmp, childTmpEnv } from '../tmp.js';
 
 export const CODE = fileURLToPath(new URL('../../', import.meta.url));
 export const BIN = join(CODE, 'tests', 'fixtures', 'bin');
@@ -14,7 +14,7 @@ const rj = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const wj = (p, x) => { mkdirSync(join(p, '..'), { recursive: true }); writeFileSync(p, `${JSON.stringify(x, null, 2)}\n`); };
 
 export function makeRoot({ stubTopics = U1_TOPICS, stubUnit = true } = {}) {
-  const root = mkdtempSync(join(tmpdir(), 'adhy-root-'));
+  const root = tmp('adhy-root-');
   symlinkSync(join(CODE, 'framework'), join(root, 'framework'));
   symlinkSync(join(CONTENT, 'sheets'), join(root, 'sheets'));
   const course = rj(join(CONTENT, 'courses', COURSE, 'course.json'));
@@ -42,7 +42,7 @@ export function makeRoot({ stubTopics = U1_TOPICS, stubUnit = true } = {}) {
 
 export function fakeEnv(root, extra = {}) {
   const state = join(root, '.fake-state');
-  return { ...process.env, ADHY_ROOT: root, FAKE_SRC: CONTENT, FAKE_STATE: state, FAKE_COURSE: COURSE, ADHY_TEST_WORKER_POLL_MS: '100', PATH: `${BIN}${delimiter}${process.env.PATH}`, ...extra };
+  return { ...process.env, ...childTmpEnv(), ADHY_ROOT: root, FAKE_SRC: CONTENT, FAKE_STATE: state, FAKE_COURSE: COURSE, ADHY_TEST_WORKER_POLL_MS: '100', PATH: `${BIN}${delimiter}${process.env.PATH}`, ...extra };
 }
 
 export function useFakeEnv(root, extra = {}) {

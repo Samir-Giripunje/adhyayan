@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { rmSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { architect, stagePrechecks, atlasStub, jobSchemas, outputValidator } from '../../tools/architect.mjs';
 import { bundle, promptFor, CLAUDE_FLAGS, CODEX_FLAGS } from '../../tools/agent.mjs';
 import { validator } from '../../tools/node.mjs';
+import { tmp } from '../tmp.js';
 
 const node = (id, type, label, y) => ({ id, type, position: { x: 0, y }, width: 100, height: 40, data: { label } });
 const ROADMAP = JSON.stringify({ title: { page: 'Widgets' }, nodes: [node('a', 'topic', 'Gears', 0), node('b', 'topic', 'Springs', 100), node('c', 'topic', 'Levers', 200)], edges: [] });
@@ -47,7 +47,7 @@ const AGENT = (job, n) => {
 const CRITIC = (job, n) => ({ items: n === 1 ? [{ id: 'f1', severity: 'blocking', rule: '', target: 'wd-lever', claim: 'serves the wrong outcome', evidence_source: '', evidence_quote: '', fix: 'serve o2' }, { id: 'f2', severity: 'warn', rule: 'L19', target: 'wd-gear', claim: 'title', evidence_source: 'roadmap-widgets', evidence_quote: 'Gears', fix: 'rename' }] : [] });
 
 test('architect: scout pins fetched sources only, lint failures go back to the stage, critic findings go back once, then it is clean', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'adhy-arch-'));
+  const dir = tmp('adhy-arch-');
   try {
     const agent = fakeAgent('claude', AGENT), critic = fakeAgent('codex', CRITIC);
     const r = await architect({ goal: 'Widgets (interview-focused)', agent, critic, fetchText, outDir: dir, writeAtlas: false });
@@ -71,7 +71,7 @@ test('architect: scout pins fetched sources only, lint failures go back to the s
 });
 
 test('architect: lint failures that survive the repair rounds are kept and recorded, not fatal; a dangling prerequisite is dropped; only a real blocker fails', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'adhy-arch-'));
+  const dir = tmp('adhy-arch-');
   try {
     const patchOf = (pass) => (job) => ({ topics: pass.topics.filter((t) => job.input.editable.includes(t.id)), remove: [] });
     const stubborn = (job, n) => (job.mode === 'patch' ? patchOf(PASS(true))(job) : AGENT(job, n));

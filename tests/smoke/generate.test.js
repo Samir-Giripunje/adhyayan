@@ -1,7 +1,6 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, isolateDesk, animationsDone, watchRequests, WAIT_MS, ROOT, THEMES } from './harness.js';
@@ -9,10 +8,11 @@ import { walkedProgress, withSkipped } from './state.js';
 import { fakeBridge as bridgeFor, closeBridges } from './fake-bridge.js';
 import { nextTopics } from '../../app/core/planner.js';
 import { CONTENT } from '../content.mjs';
+import { tmp } from '../tmp.js';
 
 const SD = 'system-design';
-// The screenshot goes to ADHY_SHOTS, or a folder under the system temp folder (never outside it).
-const SHOT = join(process.env.ADHY_SHOTS || join(tmpdir(), 'adhy-smoke-shots'), '18-path-generate.png');
+// The screenshot goes to ADHY_SHOTS, or a folder in the run's temp folder (tests/tmp.js), removed when the run ends.
+const SHOT = join(process.env.ADHY_SHOTS || tmp('adhy-smoke-shots-'), '18-path-generate.png');
 const rj = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const course = rj(join(CONTENT, 'courses', SD, 'course.json'));
 const UNITS = course.stages.flatMap((s) => s.units);

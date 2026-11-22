@@ -1,7 +1,6 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, ROOT, THEMES } from './harness.js';
@@ -10,6 +9,7 @@ import { nextTopics } from '../../app/core/planner.js';
 import { createBridge, listen } from '../../bridge/server.mjs';
 import { createBuilds } from '../../bridge/build.mjs';
 import { CONTENT } from '../content.mjs';
+import { tmp, childTmpEnv } from '../tmp.js';
 
 const FAKE = fileURLToPath(new URL('../fixtures/fake-adhy.mjs', import.meta.url));
 const TOKEN = 'smoke-build-token-0123456789';
@@ -23,10 +23,10 @@ after(() => Promise.all(open.map(async ({ server, builds }) => {
 
 // With `gate`, the builder stays at its first step (“Being built”) until the test calls release().
 async function fakeBridge(mode, { step = 100, gate = false } = {}) {
-  const root = mkdtempSync(join(tmpdir(), 'adhy-smoke-build-'));
+  const root = tmp('adhy-smoke-build-');
   mkdirSync(join(root, 'courses'), { recursive: true });
   writeFileSync(join(root, 'courses', 'index.json'), JSON.stringify({ courses: [] }));
-  const builds = createBuilds({ root, cli: [process.execPath, FAKE], env: { ...process.env, ADHY_ROOT: root, FAKE_BUILD: mode, FAKE_COURSE_FROM: CONTENT, FAKE_STEP_MS: String(step), ...(gate ? { FAKE_GATE: '1' } : {}) }, pollMs: 50 });
+  const builds = createBuilds({ root, cli: [process.execPath, FAKE], env: { ...process.env, ...childTmpEnv(), ADHY_ROOT: root, FAKE_BUILD: mode, FAKE_COURSE_FROM: CONTENT, FAKE_STEP_MS: String(step), ...(gate ? { FAKE_GATE: '1' } : {}) }, pollMs: 50 });
   const calls = [];
   const spy = { ...builds, start: (b) => { calls.push(b); return builds.start(b); }, cancel: () => { calls.push('cancel'); return builds.cancel(); } };
   const providers = { claude: { detect: async () => ({ connected: true, models: [] }) }, codex: { detect: async () => ({ connected: false, models: [] }) } };

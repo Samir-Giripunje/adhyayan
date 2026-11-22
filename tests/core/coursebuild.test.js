@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync, readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { architect, scout, outputValidator } from '../../tools/architect.mjs';
 import { makeAgent } from '../../tools/agent.mjs';
@@ -9,6 +8,7 @@ import { intentFor } from '../../app/core/intake.js';
 import { lint, blocking } from '../../app/core/lint.js';
 import { parseMarkdownToc, sourceQuality } from '../../app/core/scout.js';
 import { useFakeEnv } from './desk-fixture.js';
+import { tmp } from '../tmp.js';
 
 const SITE = 'https://docs.widgets.example/exam/wdg-c01';
 const GUIDE_HTML = `<!doctype html><html><body><main><h1>Widgets exam guide</h1><p>Rendered by scripts.</p></main></body></html>`;
@@ -88,7 +88,7 @@ const SCRIPT = (stage) => ({
 });
 
 function fakeCli(script, extra = {}) {
-  const root = mkdtempSync(join(tmpdir(), 'adhy-cb-'));
+  const root = tmp('adhy-cb-');
   const file = join(root, 'script.json');
   writeFileSync(file, JSON.stringify(script));
   const restore = useFakeEnv(root, { FAKE_ARCHITECT: file, ...extra });

@@ -5,8 +5,7 @@
 // served by a local http server; nothing reaches the network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
@@ -17,9 +16,9 @@ import { listen } from '../../bridge/server.mjs';
 import { readRegistry } from '../../bridge/install.mjs';
 import { validator } from '../../tools/node.mjs';
 import { CONTENT, REPO } from '../content.mjs';
+import { tmp, scratch, childTmpEnv } from '../tmp.js';
 
 const v = validator();
-const tmp = (p) => mkdtempSync(join(tmpdir(), p));
 const rj = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const wj = (p, x) => { mkdirSync(join(p, '..'), { recursive: true }); writeFileSync(p, `${JSON.stringify(x, null, 2)}\n`); };
 const PD = 'python-decorators';
@@ -43,7 +42,7 @@ function repo(ids, { lists = ['blind-75'] } = {}) {
   wj(join(root, 'published.json'), { title: 'Test courses', courses: ids.map((id) => ({ id, tags: ['test'] })), lists });
   return root;
 }
-const publish = (args, env = {}) => new Promise((resolve) => execFile(process.execPath, [join(REPO, 'tools', 'publish.mjs'), ...args], { env: { ...process.env, ...env }, cwd: tmpdir() }, (err, stdout, stderr) => resolve({ code: err ? err.code : 0, stdout, stderr })));
+const publish = (args, env = {}) => new Promise((resolve) => execFile(process.execPath, [join(REPO, 'tools', 'publish.mjs'), ...args], { env: { ...process.env, ...childTmpEnv(), ...env }, cwd: scratch() }, (err, stdout, stderr) => resolve({ code: err ? err.code : 0, stdout, stderr })));
 // Edits one written lesson's title (the content changes; course.json does not).
 function improveLesson(root, id) {
   const placed = Object.keys(rj(join(root, 'courses', id, 'course.json')).placements);

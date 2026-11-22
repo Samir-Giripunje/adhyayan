@@ -6,6 +6,7 @@ import { TutorError, subscriptionEnv } from '../../bridge/env.mjs';
 import { claudeProvider } from '../../bridge/claude.mjs';
 import { codexProvider, codexConfig, LOCKED_FEATURES } from '../../bridge/codex.mjs';
 import { TUTOR_SYSTEM, PATCH_SYSTEM } from '../../bridge/prompt.mjs';
+import { tmp } from '../tmp.js';
 
 const ORIGIN = 'http://127.0.0.1:5999';
 const TOKEN = 'test-token-0123456789';
@@ -383,10 +384,9 @@ test('Codex adapter: a usage-limit failure is a quota error; detection reads log
 });
 
 test('codexConfig reads the CLI default model and effort and the MCP server names', async () => {
-  const { mkdtempSync, writeFileSync } = await import('node:fs');
+  const { writeFileSync } = await import('node:fs');
   const { join } = await import('node:path');
-  const { tmpdir } = await import('node:os');
-  const dir = mkdtempSync(join(tmpdir(), 'codex-home-'));
+  const dir = tmp('codex-home-');
   writeFileSync(join(dir, 'config.toml'), 'model = "gpt-6.1-sol"\nmodel_reasoning_effort = "low"\n\n[projects."/x"]\ntrust_level = "trusted"\n\n[mcp_servers.linear]\ncommand = "x"\n\n[mcp_servers.computer-use]\ncommand = "y"\n[mcp_servers.computer-use.env]\nA = "1"\n');
   assert.deepEqual(codexConfig(dir), { model: 'gpt-6.1-sol', effort: 'low', mcp: ['linear', 'computer-use'] });
 });

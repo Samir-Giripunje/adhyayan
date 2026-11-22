@@ -62,12 +62,13 @@ async function main() {
   if (process.platform === 'darwin') {
     const set = join(tmpdir(), `adhyayan-${process.pid}.iconset`);
     mkdirSync(set, { recursive: true });
-    for (const n of [16, 32, 128, 256, 512]) {
-      writeFileSync(join(set, `icon_${n}x${n}.png`), await render(n, 0.1));
-      writeFileSync(join(set, `icon_${n}x${n}@2x.png`), await render(n * 2, 0.1));
-    }
-    execFileSync('iconutil', ['-c', 'icns', set, '-o', join(OUT, 'icon.icns')]);
-    rmSync(set, { recursive: true, force: true });
+    try {
+      for (const n of [16, 32, 128, 256, 512]) {
+        writeFileSync(join(set, `icon_${n}x${n}.png`), await render(n, 0.1));
+        writeFileSync(join(set, `icon_${n}x${n}@2x.png`), await render(n * 2, 0.1));
+      }
+      execFileSync('iconutil', ['-c', 'icns', set, '-o', join(OUT, 'icon.icns')]);
+    } finally { rmSync(set, { recursive: true, force: true }); }
   } else if (!existsSync(join(OUT, 'icon.icns'))) console.warn('icon.icns is made with iconutil, on a Mac; electron-builder can also make it from icon.png');
   await browser.close();
   console.log(`icons written to ${OUT}: icon.svg, icon.png, icon.icns, icon.ico, icons/ (${readFileSync(join(OUT, 'icon.ico')).length} bytes of .ico)`);

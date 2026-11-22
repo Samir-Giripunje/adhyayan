@@ -1,18 +1,18 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, cpSync, symlinkSync, writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, symlinkSync, writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, primaryButtons, assertLayout, animationsDone, ROOT, THEMES } from './harness.js';
 import { createBridge, listen } from '../../bridge/server.mjs';
 import { createChanges } from '../../bridge/change.mjs';
 import { fakeEnv } from '../core/desk-fixture.js';
 import { CONTENT } from '../content.mjs';
+import { tmp } from '../tmp.js';
 
 const SD = 'system-design';
 const TOKEN = 'smoke-change-token-0123456789';
-// Screenshots go to ADHY_SHOTS, or a folder under the system temp folder (never outside it).
-const SHOTS = process.env.ADHY_SHOTS || join(tmpdir(), 'adhy-smoke-shots');
+// Screenshots go to ADHY_SHOTS, or a folder in the run's temp folder (tests/tmp.js), removed when the run ends.
+const SHOTS = process.env.ADHY_SHOTS || tmp('adhy-smoke-shots-');
 const app = useApp();
 const open = [];
 after(() => Promise.all(open.map(async ({ server, changes }) => { await changes.close(); await new Promise((r) => { server.closeAllConnections(); server.close(r); }); })));
@@ -20,7 +20,7 @@ const rj = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const op = (o) => ({ topic: null, after: null, title: null, date: null, size: null, kind: null, format: null, kcs: [], introduces: [], uses: [], ideas: [], activity: null, anchor: null, scope: [], instruction: null, why: 'You asked for it.', ...o });
 
 function sdRoot() {
-  const root = mkdtempSync(join(tmpdir(), 'adhy-smoke-change-'));
+  const root = tmp('adhy-smoke-change-');
   symlinkSync(join(ROOT, 'framework'), join(root, 'framework'));
   cpSync(join(CONTENT, 'courses', SD), join(root, 'courses', SD), { recursive: true });
   writeFileSync(join(root, 'courses', 'index.json'), JSON.stringify({ courses: [SD] }));

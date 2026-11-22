@@ -11,25 +11,26 @@
 // ADHY_APP=dist/mac-arm64/Adhyayan.app runs the same checks against a built app (npm run dist), installed-style.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, existsSync, readdirSync, mkdirSync, writeFileSync, cpSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, mkdirSync, writeFileSync, cpSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { execFileSync } from 'node:child_process';
-import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { browserEnv } from '../tmp-browser.js';
 import { _electron as electron } from 'playwright';
 import electronPath from 'electron';
 import { walkedProgress } from '../smoke/state.js';
 import { descendants, processTable } from '../../electron/processes.mjs';
 import { collectCourse, packBytes } from '../../bridge/pack.mjs';
 import { CONTENT } from '../content.mjs';
+import { tmp } from '../tmp.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const BUILT = process.env.ADHY_APP ? resolve(ROOT, process.env.ADHY_APP) : null;
 const EXE = BUILT ? join(BUILT, 'Contents', 'MacOS', 'Adhyayan') : electronPath;
 const ARGS = BUILT ? [] : [ROOT];
-const SHOTS = process.env.ADHY_SHOTS || join(tmpdir(), 'adhy-desktop-shots');
+const SHOTS = process.env.ADHY_SHOTS || tmp('adhy-desktop-shots-');
 const WAIT = 60000;
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const rj = (p) => JSON.parse(readFileSync(p, 'utf8'));
@@ -38,7 +39,7 @@ const wj = (p, x) => { mkdirSync(join(p, '..'), { recursive: true }); writeFileS
 // A course repository checkout (copies of fixture courses), a site built from it with the app's own publish tool, and a
 // local server for it whose files can be swapped for a newer build.
 function checkout(ids) {
-  const root = mkdtempSync(join(tmpdir(), 'adhy-desktop-courses-'));
+  const root = tmp('adhy-desktop-courses-');
   const ix = rj(join(CONTENT, 'courses', 'index.json'));
   wj(join(root, 'courses', 'index.json'), { courses: ids, sections: Object.fromEntries(ids.filter((id) => ix.sections?.[id]).map((id) => [id, ix.sections[id]])), practice: ids.filter((id) => ix.practice?.includes(id)), migrated: ids.filter((id) => ix.migrated?.includes(id)), forecast: ids.filter((id) => ix.forecast?.includes(id)), findings: {}, probe_pools: Object.fromEntries(ids.filter((id) => ix.probe_pools?.[id]).map((id) => [id, ix.probe_pools[id]])) });
   for (const id of ids) {
@@ -49,7 +50,7 @@ function checkout(ids) {
   return root;
 }
 const publish = (root, previous = null) => {
-  const out = join(mkdtempSync(join(tmpdir(), 'adhy-desktop-site-')), 'site');
+  const out = join(tmp('adhy-desktop-site-'), 'site');
   execFileSync(process.execPath, [join(ROOT, 'tools', 'publish.mjs'), '--root', root, '--out', out, '--generated', '2026-11-22T08:00:00Z', ...(previous ? ['--previous', join(previous, 'catalog.json')] : [])], { stdio: 'pipe' });
   return out;
 };
@@ -68,12 +69,12 @@ async function catalogServer(site) {
 const until = async (f, what, ms = WAIT) => { const end = Date.now() + ms; for (;;) { const v = await f(); if (v) return v; if (Date.now() > end) throw new Error(`timed out: ${what}`); await new Promise((r) => setTimeout(r, 100)); } };
 
 test('desktop app: loads sandboxed with no courses, Explore → Get → Start, an update and Update, saves progress to ADHY_HOME, answers /health, keeps links out, opens a course file, one instance, quits clean', { timeout: 240000 }, async (t) => {
-  const home = mkdtempSync(join(tmpdir(), 'adhy-desktop-home-'));
+  const home = tmp('adhy-desktop-home-');
   const repo = checkout(['python-decorators', 'embeddings-semantic-search']);
   const site1 = publish(repo);
   const cat = await catalogServer(site1);
   t.after(() => cat.close());
-  const env = { ...process.env, ADHY_HOME: home, ADHY_CATALOG: cat.url, ADHY_ALLOW_LOCAL_HTTP: '1', ...(BUILT ? {} : { ADHY_PACKAGED: '1' }) };
+  const env = browserEnv({ ...process.env, ADHY_HOME: home, ADHY_CATALOG: cat.url, ADHY_ALLOW_LOCAL_HTTP: '1', ...(BUILT ? {} : { ADHY_PACKAGED: '1' }) });
   delete env.ELECTRON_RUN_AS_NODE;
   const app = await electron.launch({ executablePath: EXE, args: ARGS, env, timeout: WAIT });
   const mainPid = app.process().pid;
@@ -240,8 +241,8 @@ test('desktop app: loads sandboxed with no courses, Explore → Get → Start, a
 });
 
 test('desktop app: a Quit during start-up (while the login shell is still asked for its PATH) starts nothing and leaves nothing', { timeout: 120000 }, async () => {
-  const home = mkdtempSync(join(tmpdir(), 'adhy-desktop-early-'));
-  const env = { ...process.env, ADHY_HOME: home, ...(BUILT ? {} : { ADHY_PACKAGED: '1' }) };
+  const home = tmp('adhy-desktop-early-');
+  const env = browserEnv({ ...process.env, ADHY_HOME: home, ...(BUILT ? {} : { ADHY_PACKAGED: '1' }) });
   delete env.ELECTRON_RUN_AS_NODE;
   const app = await electron.launch({ executablePath: EXE, args: ARGS, env, timeout: WAIT });
   const mainPid = app.process().pid;
@@ -261,5 +262,5 @@ test('npm start is unchanged: still a plain node server, and the desktop scripts
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts.start, 'node bridge/start.mjs');
   assert.equal(pkg.scripts.desktop, 'electron .');
-  writeFileSync(join(mkdtempSync(join(tmpdir(), 'adhy-x-')), 'ok'), '1');
+  writeFileSync(join(tmp('adhy-x-'), 'ok'), '1');
 });

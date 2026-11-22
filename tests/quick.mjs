@@ -5,6 +5,8 @@
 import { readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+// The run's temp folder (tests/tmp.js): this process owns it, both runs below share it, and it goes when this ends.
+import './tmp.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const SLOW = /^(worker|genstate|build|change|coursebuild)(-[a-z]+)?\.test\.js$/;

@@ -4,15 +4,16 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
-import { mkdtempSync, readFileSync, writeFileSync, readdirSync, existsSync, appendFileSync, utimesSync } from 'node:fs';
-import { tmpdir, homedir } from 'node:os';
+import { readFileSync, writeFileSync, readdirSync, existsSync, appendFileSync, utimesSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createMe, DAILY_KEEP } from '../../bridge/me.mjs';
 import { adhyHome, layout } from '../../bridge/paths.mjs';
 import { createBridge, listen } from '../../bridge/server.mjs';
+import { tmp } from '../tmp.js';
 
 const ev = (id, ts, dev = 'dev-a', seq = 0, extra = {}) => ({ v: 1, id, dev, seq, ts, day: '2026-11-21', type: 'quiz', ...extra });
-const tmpHome = () => mkdtempSync(join(tmpdir(), 'adhy-me-'));
+const tmpHome = () => tmp('adhy-me-');
 const progress = (events, over = {}) => ({ format: 'adhy.progress/1', device: 'dev-a', seq: events.length, created: 1000, events, cards: {}, notes: {}, drafts: {}, settings: { theme: 'dark' }, ...over });
 const DAY = 86400e3;
 

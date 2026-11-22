@@ -4,8 +4,7 @@
 // the repo's own courses are only read. A course file is untrusted input: each refusal case is built here byte by byte.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { createServer, request } from 'node:http';
 import { deflateRawSync } from 'node:zlib';
@@ -22,12 +21,12 @@ import { layout } from '../../bridge/paths.mjs';
 import { reanchorBlock } from '../../app/core/migrate.js';
 import { validator } from '../../tools/node.mjs';
 import { CONTENT } from '../content.mjs';
+import { tmp, scratch, childTmpEnv } from '../tmp.js';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const v = validator();
 const rj = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const wj = (p, x) => { mkdirSync(join(p, '..'), { recursive: true }); writeFileSync(p, `${JSON.stringify(x, null, 2)}\n`); };
-const tmp = (p) => mkdtempSync(join(tmpdir(), p));
 const PD = 'python-decorators';
 const EMB = 'embeddings-semantic-search';
 
@@ -174,7 +173,7 @@ test('export leaves out change requests, uploads, build records, unlisted sectio
   assert.equal(bare.manifest.left_out['third-party question sets'], 1);
 });
 
-const cli = (args, env) => new Promise((resolve) => execFile(process.execPath, [join(REPO, 'tools', 'adhy.mjs'), ...args], { env: { ...process.env, ...env }, cwd: tmpdir() }, (err, stdout, stderr) => resolve({ code: err ? err.code : 0, stdout, stderr })));
+const cli = (args, env) => new Promise((resolve) => execFile(process.execPath, [join(REPO, 'tools', 'adhy.mjs'), ...args], { env: { ...process.env, ...childTmpEnv(), ...env }, cwd: scratch() }, (err, stdout, stderr) => resolve({ code: err ? err.code : 0, stdout, stderr })));
 
 test('adhy pack: export validates first (a missing lesson is refused), writes the file; pack index lists it; pack import installs it', async () => {
   const root = rootWith([PD]);

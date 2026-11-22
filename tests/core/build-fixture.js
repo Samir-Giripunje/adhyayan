@@ -1,10 +1,10 @@
 // Shared by build*.test.js: the course builder behind a real bridge, with the fake CLI (tests/fixtures/fake-adhy.mjs).
-import { mkdtempSync, writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createBridge, listen } from '../../bridge/server.mjs';
 import { createBuilds } from '../../bridge/build.mjs';
+import { tmp, childTmpEnv } from '../tmp.js';
 
 export const FAKE = fileURLToPath(new URL('../fixtures/fake-adhy.mjs', import.meta.url));
 export const ORIGIN = 'http://127.0.0.1:9999';
@@ -12,11 +12,11 @@ export const TOKEN = 'build-test-token-0123456789';
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
-export function setup(mode = 'ok', root = mkdtempSync(join(tmpdir(), 'adhy-build-')), opts = {}) {
+export function setup(mode = 'ok', root = tmp('adhy-build-'), opts = {}) {
   mkdirSync(join(root, 'courses'), { recursive: true });
   if (!existsSync(join(root, 'courses', 'index.json'))) writeFileSync(join(root, 'courses', 'index.json'), JSON.stringify({ courses: ['system-design'] }));
   const lines = [];
-  const builds = createBuilds({ root, cli: [process.execPath, FAKE], env: { ...process.env, ADHY_ROOT: root, FAKE_BUILD: mode }, pollMs: 30, log: (m) => lines.push(m), ...opts });
+  const builds = createBuilds({ root, cli: [process.execPath, FAKE], env: { ...process.env, ...childTmpEnv(), ADHY_ROOT: root, FAKE_BUILD: mode }, pollMs: 30, log: (m) => lines.push(m), ...opts });
   const providers = { claude: { detect: async () => ({ connected: true, models: [] }) }, codex: { detect: async () => ({ connected: false, models: [] }) } };
   const server = createBridge({ providers, token: TOKEN, origins: [ORIGIN], builds });
   return { root, builds, lines, server };

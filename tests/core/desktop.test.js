@@ -5,8 +5,7 @@
 // state and leftover-process helpers (electron/*.mjs), and the tutor's "not installed" answers.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, chmodSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, chmodSync, rmSync } from 'node:fs';
 import { join, delimiter } from 'node:path';
 import { spawn } from 'node:child_process';
 import { request } from 'node:http';
@@ -24,8 +23,8 @@ import { codexProvider } from '../../bridge/codex.mjs';
 import { tutorStatus } from '../../app/core/tutor.js';
 import { restoreBounds, visibleOn } from '../../electron/window-state.mjs';
 import { descendants, reapDescendants } from '../../electron/processes.mjs';
+import { tmp } from '../tmp.js';
 
-const tmp = (p) => mkdtempSync(join(tmpdir(), p));
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const get = (port, path, headers = {}) => new Promise((resolve, reject) => {
   const req = request({ host: '127.0.0.1', port, path, headers }, (res) => { let t = ''; res.on('data', (c) => { t += c; }); res.on('end', () => resolve({ status: res.statusCode, text: t, headers: res.headers })); });

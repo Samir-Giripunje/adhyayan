@@ -16,9 +16,9 @@
     "icons": "node tools/icons.mjs",
     "vendor": "node tools/vendor.mjs",
     "test": "npm run test:core && npm run test:smoke && npm run test:desktop",
-    "test:core": "node --test \"tests/core/**/*.test.js\"",
-    "test:smoke": "node --test --test-concurrency=6 \"tests/smoke/**/*.test.js\"",
-    "test:desktop": "node --test \"tests/desktop/**/*.test.js\"",
+    "test:core": "node --test --test-global-setup=tests/tmp.js \"tests/core/**/*.test.js\"",
+    "test:smoke": "node --test --test-global-setup=tests/tmp.js --test-concurrency=6 \"tests/smoke/**/*.test.js\"",
+    "test:desktop": "node --test --test-global-setup=tests/tmp.js \"tests/desktop/**/*.test.js\"",
     "test:quick": "node tests/quick.mjs"
   },
   "devDependencies": {

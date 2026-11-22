@@ -1,15 +1,16 @@
-import { readFileSync, writeFileSync, mkdirSync, renameSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync, mkdirSync, renameSync, statSync, utimesSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { before, after } from 'node:test';
+import { browserEnv } from '../tmp-browser.js';
 import { chromium } from 'playwright';
 import { staticServer } from '../../bridge/start.mjs';
 import { listen } from '../../bridge/server.mjs';
 import { readManifest, localFor } from '../../tools/vendor.mjs';
 import { CONTENT, repoPath } from '../content.mjs';
+import { CDN_CACHE, pruneCache } from '../tmp.js';
 
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 // The courses the tests read: tests/fixtures/content/ (tests/content.mjs).
@@ -35,7 +36,7 @@ export function useApp() {
   before(async () => {
     app.server = staticServer({ root: ROOT, content: CONTENT, bridgeInfo: () => null });
     app.base = `http://127.0.0.1:${await listen(app.server, 0)}`;
-    app.browser = await chromium.launch();
+    app.browser = await chromium.launch({ env: browserEnv() });
   });
   after(async () => {
     await app.browser?.close();
@@ -47,8 +48,9 @@ export function useApp() {
 // The page's libraries come from app/vendor (npm run vendor), served by the app's own server. A file that is not
 // vendored makes the page fall back to its CDN URL; those requests are answered from the local copy when it exists
 // (tools/vendor-manifest.json maps the URL), else from a cache outside the repo, fetched once, so the smoke tests do
-// not depend on the network after the first run.
-const CDN_CACHE = join(tmpdir(), 'adhy-smoke-cdn');
+// not depend on the network after the first run. That cache (<os temp>/adhy-smoke-cdn) is the one thing the tests keep
+// between runs; it is bounded by age and size (pruneCache in tests/tmp.js), and a hit marks the entry as used.
+pruneCache();
 const MANIFEST = readManifest();
 const VENDOR_TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.zip': 'application/zip', '.json': 'application/json' };
 function vendored(url) {
@@ -63,7 +65,9 @@ async function fromCdnCache(route) {
   const base = join(CDN_CACHE, createHash('sha256').update(url).digest('hex').slice(0, 32));
   try {
     const meta = JSON.parse(readFileSync(`${base}.json`, 'utf8'));
-    return await route.fulfill({ status: 200, headers: { 'content-type': meta.type, 'access-control-allow-origin': '*' }, body: readFileSync(base) });
+    const body = readFileSync(base);
+    try { const now = new Date(); utimesSync(base, now, now); } catch { /* pruned meanwhile */ }
+    return await route.fulfill({ status: 200, headers: { 'content-type': meta.type, 'access-control-allow-origin': '*' }, body });
   } catch { /* not cached yet */ }
   try {
     const r = await route.fetch();

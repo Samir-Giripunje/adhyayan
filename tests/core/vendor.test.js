@@ -2,12 +2,12 @@
 // the Python worker load exactly the manifest's files, with the manifest's CDN URL as the fallback.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, writeFileSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { readManifest, manifestProblems, checkVendor, syncVendor, localFor, sizes } from '../../tools/vendor.mjs';
 import { vendorNotice, shouldOpen } from '../../bridge/start.mjs';
+import { tmp } from '../tmp.js';
 
 const at = (p) => new URL(`../../${p}`, import.meta.url);
 const M = readManifest();
@@ -31,7 +31,7 @@ test('what is committed: every small library (under about 1 MB in all); Pyodide 
 });
 
 test('checkVendor finds missing and changed files; syncVendor fetches only those, verifies the hash, and is idempotent', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'adhy-vendor-'));
+  const dir = tmp('adhy-vendor-');
   const files = { 'lib-1.0.0/a.js': Buffer.from('console.log("a")\n'), 'lib-1.0.0/fonts/b.woff2': Buffer.from([0, 1, 2, 3]) };
   const manifest = { format: 'adhy.vendor/1', files: Object.entries(files).map(([path, buf]) => ({ path, url: `https://cdn.jsdelivr.net/npm/lib@1.0.0/${path.split('/').slice(1).join('/')}`, sha256: sha(buf), bytes: buf.length, committed: true })) };
   const served = new Map(manifest.files.map((f) => [f.url, files[f.path]]));

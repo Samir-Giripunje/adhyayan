@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, cpSync, symlinkSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, symlinkSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -14,6 +13,7 @@ import { jargonHits } from '../../app/core/jargon.js';
 import { setItems, bankItem, mockPaper, dedupe, compareSolve, topicMisses, topicQuestions, banksOf, lastAttempt, answeredBank } from '../../app/core/sections.js';
 import { defaultActivities as defaultSections, makeActivity as makeSection, ARCHETYPE_SECTIONS } from '../../app/kinds/index.js';
 import { CONTENT } from '../content.mjs';
+import { tmp } from '../tmp.js';
 
 const run = promisify(execFile);
 const rj = (p) => JSON.parse(readFileSync(p, 'utf8'));
@@ -76,7 +76,7 @@ test('import helpers: near-duplicate questions are dropped against each other an
 });
 
 function sdRoot() {
-  const root = mkdtempSync(join(tmpdir(), 'adhy-sections-'));
+  const root = tmp('adhy-sections-');
   symlinkSync(join(CODE, 'framework'), join(root, 'framework'));
   cpSync(join(CONTENT, 'courses', SD), join(root, 'courses', SD), { recursive: true, filter: (src) => !src.startsWith(join(CONTENT, 'courses', SD, 'sections')) });
   writeFileSync(join(root, 'courses', 'index.json'), JSON.stringify({ courses: [SD] }));
