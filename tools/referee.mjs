@@ -32,7 +32,10 @@ export function g2(items, heldOut) {
 
 const g1 = (checks, ids) => checks.filter((c) => ids.includes(c.id) && !c.ok).map((c) => `G1 ${c.id}: ${c.detail}`);
 
-export const lessonSha = (t) => sha256(JSON.stringify({ parts: t.parts, glossary: t.glossary, recap: t.recap, doubts: t.anticipated_doubts, kcs: t.kcs }));
+// A flow lesson's checksum also covers its authored fields (hook, answer, flow with step ids and kinds, deeper,
+// visual_fit): a change of step kind or of visual_fit alone is a change. Old-shape lessons keep their checksum.
+export const lessonSha = (t) => sha256(JSON.stringify({ parts: t.parts, glossary: t.glossary, recap: t.recap, doubts: t.anticipated_doubts, kcs: t.kcs,
+  ...(isFlow(t) ? { flow: { hook: t.hook, answer: t.answer, steps: t.flow, deeper: t.deeper, visual_fit: t.visual_fit } } : {}) }));
 export const contentSha = (t) => sha256(JSON.stringify({ lesson: lessonSha(readTopic(t)), items: readItems(t), sealed: readSealed(t) }));
 
 const stripMcs = (x, known) => ({ ...x, ...(x.options ? { options: x.options.map((o) => (o.misconception && !known.has(o.misconception) ? Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'misconception')) : o)) } : {}), ...(x.parts ? { parts: x.parts.map((q) => stripMcs(q, known)) } : {}) });
@@ -298,7 +301,8 @@ function mergeHeld(t, held) {
 
 // A text diagram (```text) in lesson prose reads as code and clips on a phone: refused before anything else.
 export function textDiagrams(topic) {
-  const fenced = (x) => /```text\n/.test(mdText(x));
+  // CRLF or CR line ends, up to 3 spaces of indent, ``` or ~~~ fences of 3 or more, spaces before the info string
+  const fenced = (x) => /(^|\n) {0,3}(?:`{3,}|~{3,})[ \t]*text[ \t]*(\n|$)/i.test(mdText(x).replace(/\r\n?/g, '\n'));
   return [...(fenced(topic?.hook?.md) ? ['hook.md'] : []), ...(topic?.flow || []).flatMap((s, i) => (fenced(s?.md) ? [`step ${i + 1} md`] : [])),
     ...(topic?.deeper || []).flatMap((d, i) => (fenced(d?.md) ? [`Go deeper ${i + 1} md`] : []))];
 }
@@ -315,6 +319,45 @@ const formatFailure = (topic) => {
   const was = isV2(topic) ? 'an answer-first lesson (answer, example, how, check)' : topic.parts ? 'a lesson in the old beat format (parts)' : 'no flow';
   return `G1 format: return a flow lesson (hook with a guess, answer, flow of 3–6 steps, recap with ask, points and pitfall, deeper, visual_fit, plus glossary, misconceptions, anticipated_doubts, depth_threads); this came back as ${was}. example, how, check and parts are not written: the Referee derives parts`;
 };
+// The author's raw fields, before anything scans or derives from them: a field of the wrong shape is reported by its
+// path (G0 shape), never thrown from deep inside the derivation. A flow result never carries the answer-first fields
+// or parts (G1 format); the merge would drop them silently.
+const obj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+const kind = (x) => (x === null ? 'null' : Array.isArray(x) ? 'a list' : typeof x === 'object' ? 'an object' : typeof x);
+export function authorShapeIssues(t) {
+  const out = [];
+  const want = (path, x, ok, what) => { if (x !== undefined && !ok(x)) out.push(`G0 shape ${path}: must be ${what} (got ${kind(x)})`); };
+  const str = (x) => typeof x === 'string';
+  want('/hook', t.hook, obj, 'an object { md, guess }');
+  if (obj(t.hook)) { want('/hook/md', t.hook.md, str, 'text'); want('/hook/guess', t.hook.guess, obj, 'a turn object'); }
+  want('/answer', t.answer, str, 'text');
+  (Array.isArray(t.flow) ? t.flow : []).forEach((x, i) => {
+    want(`/flow/${i}`, x, obj, 'a step object { id, kind, title, md?, block?, turn? }');
+    if (!obj(x)) return;
+    for (const k of ['id', 'kind', 'title', 'md']) want(`/flow/${i}/${k}`, x[k], str, 'text');
+    for (const k of ['block', 'turn']) want(`/flow/${i}/${k}`, x[k], obj, 'a block object');
+  });
+  want('/recap', t.recap, obj, 'an object { ask, points, pitfall, formula? }');
+  if (obj(t.recap)) { want('/recap/points', t.recap.points, Array.isArray, 'a list'); for (const k of ['ask', 'pitfall', 'formula']) want(`/recap/${k}`, t.recap[k], str, 'text'); }
+  want('/deeper', t.deeper, Array.isArray, 'a list of { title, md, visual? }');
+  (Array.isArray(t.deeper) ? t.deeper : []).forEach((x, i) => {
+    want(`/deeper/${i}`, x, obj, 'an object { title, md, visual? }');
+    if (obj(x)) { want(`/deeper/${i}/title`, x.title, str, 'text'); want(`/deeper/${i}/md`, x.md, str, 'text'); want(`/deeper/${i}/visual`, x.visual, obj, 'a diagram object'); }
+  });
+  want('/visual_fit', t.visual_fit, obj, 'an object { kind, why }');
+  for (const k of ['glossary', 'misconceptions', 'anticipated_doubts', 'depth_threads']) {
+    want(`/${k}`, t[k], Array.isArray, 'a list');
+    (Array.isArray(t[k]) ? t[k] : []).forEach((x, i) => want(`/${k}/${i}`, x, obj, 'an object'));
+  }
+  return out;
+}
+const forbiddenFailure = (topic) => {
+  const extra = ['example', 'how', 'check', 'parts'].filter((k) => topic[k] !== undefined);
+  const template = obj(topic.recap) && topic.recap.template !== undefined;
+  if (!extra.length && !template) return null;
+  return `G1 format: a flow lesson does not write ${[...extra.map((k) => `/${k}`), ...(template ? ['/recap/template'] : [])].join(', ')}: example, how and check belong to the answer-first shape, recap.template to old lessons, and the Referee derives parts; remove ${extra.length + (template ? 1 : 0) === 1 ? 'it' : 'them'}`;
+};
+
 const fencedFailure = (topic) => {
   const fenced = textDiagrams(topic);
   return fenced.length ? `G6 visual: a text diagram (\`\`\`text) in ${fenced.join(', ')} reads as code and clips on a phone; draw it as a typed diagram in that step's block (flow, architecture, sequence, chart or memory), put literal text (a request, a record, a log line) in a code block of lang text or http, or set visual_fit to none with a reason` : null;
@@ -343,16 +386,25 @@ function topicGates(topic, { ctx = {}, items = [], sealed = {}, heldOut = {}, re
 // { merged, failures }. Also used by tools/lesson-apply.mjs.
 export function lessonGates(cur, outTopic, { job, ctx = {}, items = [], sealed = {}, heldOut = {}, refs = {}, provenance = null, validate = validator() } = {}) {
   const topic = stripNulls(outTopic || {});
-  const early = formatFailure(topic) || fencedFailure(topic);
-  if (early) return { merged: null, failures: [early] };
+  const format = formatFailure(topic);
+  if (format) return { merged: null, failures: [format] };
+  const shape = authorShapeIssues(topic);
+  const forbidden = forbiddenFailure(topic);
+  if (shape.length || forbidden) return { merged: null, failures: [...(forbidden ? [forbidden] : []), ...shape] };
+  const fenced = fencedFailure(topic);
+  if (fenced) return { merged: null, failures: [fenced] };
   const merged = mergeLesson(cur, topic, { job, exitTicket: cur.status === 'stub' ? [] : cur.exit_ticket || [], provenance });
   return { merged, failures: topicGates(merged, { ctx, items, sealed, heldOut, refs, validate, revisedFrom: cur.status !== 'stub' ? cur : null }) };
 }
 
 // The same gates on a topic.json as stored (no merge, no revision check, nothing written): `lesson-apply --check`.
 export function storedLessonGates(topic, { ctx = {}, items = [], sealed = {}, heldOut = {}, refs = {}, validate = validator() } = {}) {
-  const early = formatFailure(topic || {}) || fencedFailure(topic);
-  if (early) return [early];
+  const format = formatFailure(topic || {});
+  if (format) return [format];
+  const shape = authorShapeIssues(topic);
+  if (shape.length) return shape;
+  const fenced = fencedFailure(topic);
+  if (fenced) return [fenced];
   return topicGates(topic, { ctx, items, sealed, heldOut, refs, validate });
 }
 

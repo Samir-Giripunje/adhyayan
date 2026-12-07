@@ -41,6 +41,12 @@ const SEG = '[a-z0-9][a-z0-9-]*';
 // The app version a course file needs: flow lessons (hook, steps, turns, recap) first show in 0.2.0; a course with
 // none of them still opens in 0.1.0.
 export const NEEDS_APP = { base: '0.1.0', flow: '0.2.0' };
+// Any field or block only the flow format has: a flow, a hook, a recap ask or points, a turn or remember block.
+export function needsFlowApp(t) {
+  if (!t || typeof t !== 'object') return false;
+  if (isFlow(t) || t.hook != null || t.recap?.ask != null || t.recap?.points != null) return true;
+  return (t.parts || []).some((p) => (p?.beats || []).some((b) => (b?.blocks || []).some((x) => ['turn', 'remember'].includes(x?.block?.type))));
+}
 
 export class PackError extends Error {
   constructor(code, message, details = []) { super(message); this.code = code; this.details = details; }
@@ -174,11 +180,13 @@ export function collectCourse(root, courseId, { generator = null, created = null
   for (const t of topics) {
     const tdir = join(root, 'atlas', 'topics', t);
     if (!existsSync(join(tdir, 'topic.json'))) { problems.push(`the lesson “${t}” the course places has no topic.json`); continue; }
-    try { const tj = JSON.parse(readFileSync(join(tdir, 'topic.json'), 'utf8')); if (writtenOf(tj)) written++; if (isFlow(tj)) flow = true; } catch { problems.push(`atlas/topics/${t}/topic.json is not JSON`); }
+    // topic.json is read once: the bytes archived are the bytes needs.app is decided from
+    const topicBytes = readFileSync(join(tdir, 'topic.json'));
+    try { const tj = JSON.parse(topicBytes.toString('utf8')); if (writtenOf(tj)) written++; if (needsFlowApp(tj)) flow = true; } catch { problems.push(`atlas/topics/${t}/topic.json is not JSON`); }
     for (const rel of filesUnder(tdir, '')) {
       const path = `atlas/topics/${t}/${rel}`;
       if (ruleFor(path, courseId, topicSet) === undefined) { out('other files'); continue; }
-      files.push({ path, data: readFileSync(join(tdir, rel)) });
+      files.push({ path, data: rel === 'topic.json' ? topicBytes : readFileSync(join(tdir, rel)) });
     }
   }
   files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));

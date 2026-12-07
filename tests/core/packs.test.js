@@ -540,3 +540,18 @@ test('a course file needs app 0.2.0 when it holds a flow lesson, and 0.1.0 when 
   assert.equal(read(buf, { app: '0.2.0' }).manifest.needs.app, '0.2.0');
   assert.equal(read(make(rootWith([PD]), PD), { app: '0.1.0' }).manifest.needs.app, '0.1.0');
 });
+
+test('needs.app is decided from the archived topic bytes, and any new-only field or block raises it', async () => {
+  const { needsFlowApp } = await import('../../bridge/pack.mjs');
+  const dns = rj(join(CONTENT, 'atlas', 'topics', 'sd-dns', 'topic.json'));
+  assert.equal(needsFlowApp(dns), false);
+  assert.equal(needsFlowApp({ ...dns, recap: { ...dns.recap, points: ['x'] } }), true);
+  assert.equal(needsFlowApp({ ...dns, recap: { ...dns.recap, ask: 'Why?' } }), true);
+  const turn = structuredClone(dns);
+  turn.parts[0].beats[0].blocks.push({ id: 'blk-sd-dns-99', block: { type: 'remember', ask: 'x', points: ['y'], pitfall: 'z' } });
+  assert.equal(needsFlowApp(turn), true);
+  const SD = 'system-design';
+  const c = collectCourse(rootWith([SD]), SD);
+  const archived = JSON.parse(c.entries.find((f) => f.path === 'atlas/topics/sd-cache-basics/topic.json').data.toString('utf8'));
+  assert.equal(needsFlowApp(archived), true, 'the archived bytes hold the flow lesson needs.app was raised for');
+});

@@ -146,6 +146,33 @@ test('answer-first: a term the topic introduces, a glossary term or a significan
   assert.deepEqual(failing(mut((t) => { t.answer = 'Imagine a cache hit. It is a read answered from memory.'; })), ['answer-first'], 'the story-opening refusal is unchanged');
 });
 
+test('flow: step ids are present, well formed and unique; a try step with a block has md; a caption is at most 30 words', () => {
+  assert.match(detail(mut((t) => { delete t.flow[1].id; }), 'flow'), /step 2 \(try “Spot the misses”\): no id: give it one, s-<slug> from its title/);
+  assert.match(detail(mut((t) => { t.flow[1].id = 's-recap'; }), 'flow'), /id "s-recap" is not s-<slug>/);
+  assert.match(detail(mut((t) => { t.flow[1].id = 'Spot'; }), 'flow'), /id "Spot" is not s-<slug>/);
+  assert.match(detail(mut((t) => { t.flow[1].id = t.flow[0].id; }), 'flow'), /step id s-first-read-misses-second-hits is used twice/);
+  const tryBlock = mut((t) => { delete t.flow[1].md; t.flow[1].block = { type: 'code', lang: 'text', code: 'A B A C D' }; });
+  assert.match(detail(tryBlock, 'flow'), /step 2 \(try “Spot the misses”\): has a block but no md/);
+  assert.match(detail(mut((t) => { t.flow[0].block.caption_md = W(31); }), 'flow'), /step 1 .*: the diagram's caption is 31 words \(at most 30\)/);
+  assert.match(detail(mut((t) => { t.deeper[0].visual = { ...t.flow[2].block, id: 'dg-deep', caption_md: W(31) }; }), 'deeper'), /the diagram's caption is 31 words \(at most 30\)/);
+});
+
+test('the running-example scan reads every learner-visible field; a diagram\'s own text never exempts its labels from the later-terms check', () => {
+  const where = {
+    'a diagram label': (t) => { t.flow[0].block.spec.participants[0].label = 'Stubwhistle'; },
+    'a Go deeper diagram title': (t) => { t.deeper[0].visual = { ...t.flow[2].block, id: 'dg-deep', title: 'Stubwhistle reads' }; },
+    'an option\'s feedback': (t) => { t.hook.guess.explain_md = 'Stubwhistle measured it.'; },
+    'a pick option': (t) => { t.flow[1].turn.spec.options[0].md = 'Stubwhistle'; },
+    'a table cell': (t) => { t.flow[2].block = { type: 'compare', title: 'Reads', columns: ['Shop', 'Hits'], rows: [['Stubwhistle', '90%']] }; },
+  };
+  for (const [name, fn] of Object.entries(where)) assert.ok(failing(mut(fn)).includes('running-example'), name);
+  const later = { ...ctx, later: ['write-back'] };
+  const titled = mut((t) => { t.flow[0].block.title = 'Write-back, read twice'; t.flow[0].block.spec.participants[1].label = 'Write-back'; });
+  assert.match(detail(titled, 'diagram', later), /write-back/i, 'the term in the diagram\'s own title does not make it the lesson\'s');
+  const defined = mut((t) => { t.flow[0].md += ' A write-back cache stores writes first.'; t.flow[0].block.spec.participants[1].label = 'Write-back'; });
+  assert.equal(lessonReport(defined, later).find((x) => x.id === 'diagram').ok, true, 'a term the lesson\'s prose uses is its own');
+});
+
 test('turn: every turn, the guess included, passes turnIssues; turn ids are unique', () => {
   const chip = mut((t) => { t.flow[1].turn.spec.options[0].md = 'a very long chip text'; });
   assert.deepEqual(failing(chip), ['turn']);

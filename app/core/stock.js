@@ -154,9 +154,11 @@ export function namesTopic(t, answer) {
   return subjectTerms(t).some((x) => lower.includes(x)) || topicTerms(t).some(hit);
 }
 
-// Everything a learner can read in a flow lesson, as plain text (the running-example and later-term checks read it).
+// The lesson's own prose, as plain text: what the later-term check of the diagram gate counts as "defined here". A
+// diagram's own title, caption, alt and labels are left out, so a term never exempts itself by appearing only in the
+// picture under test.
 function flowBlockText(b) {
-  if (!b) return '';
+  if (!b || b.type === 'diagram') return '';
   if (b.type === 'turn') return turnText(b);
   if (b.type === 'worked_example') return [b.title, b.problem_md, ...(b.steps || []).flatMap((x) => [x.md, x.why_md]), b.answer_md].map(mdText).join(' ');
   if (b.type === 'compare') return [b.title, ...(b.columns || []), ...(b.rows || []).flat()].map(mdText).join(' ');
@@ -168,6 +170,21 @@ export function flowFullText(t) {
   return [t.hook?.md, flowBlockText(t.hook?.guess), t.answer, ...(t.flow || []).flatMap((s) => [s.title, s.md, flowBlockText(s.block), flowBlockText(s.turn)]),
     r.ask, ...(r.points || []), r.pitfall, r.formula, ...(t.deeper || []).flatMap((d) => [d.title, d.md]), ...(t.glossary || []).map((g) => g.md),
     ...(t.anticipated_doubts || []).flatMap((d) => [d.question, d.answer_md, d.deeper_md, d.bridge?.md])].map(mdText).join('\n');
+}
+
+// Every string a learner can see in a flow lesson (diagram labels and titles, options and their feedback, table cells,
+// code, Go deeper pictures, glossary, doubts), for the running-example scan. Structural keys are skipped.
+const NOT_SHOWN = new Set(['id', 'type', 'kind', 'form', 'widget', 'lang', 'layout', 'var', 'op', 'bucket', 'beat', 'from', 'to', 'ref', 'shape', 'dir', 'direction', 'tags', 'kcs', 'match', 'src', 'status', 'level', 'difficulty']);
+export function flowVisibleText(t) {
+  const out = [];
+  const walk = (x, key) => {
+    if (NOT_SHOWN.has(key)) return;
+    if (typeof x === 'string') out.push(x);
+    else if (Array.isArray(x)) x.forEach((y) => walk(y, null));
+    else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) walk(v, k);
+  };
+  for (const k of ['hook', 'answer', 'flow', 'recap', 'deeper', 'glossary', 'anticipated_doubts']) walk(t[k], null);
+  return out.join('\n');
 }
 
 export function lessonFullText(t) {
@@ -372,7 +389,7 @@ export function flowChecks(topic, { bench = [], caseStudy = false } = {}) {
   if (w.total > totalCap) wordIssues.push(`everything the learner can read is ${w.total} words (cap ${totalCap} for ${size}, recap ${w.recap} and Go deeper ${w.deeper.reduce((a, n) => a + n, 0)} included, feedback not): cut, or split a topic that needs more`);
 
   const callouts = flow.map((s, i) => (s?.block?.type === 'callout' ? i + 1 : 0)).filter(Boolean);
-  const hits = caseStudy ? [] : benchHits(flowFullText(topic), bench);
+  const hits = caseStudy ? [] : benchHits(flowVisibleText(topic), bench);
   const skeleton = JSON.stringify(topic.parts) === JSON.stringify(flowParts(topic));
 
   return [

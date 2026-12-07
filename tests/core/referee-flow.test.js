@@ -63,6 +63,9 @@ test('lessonSha changes whenever learner-visible flow content changes', () => {
     'turn option': (t) => { t.flow[1].turn.spec.options[0].md = 'Z'; },
     'turn explanation': (t) => { t.flow[3].turn.explain_md = 'Ten times fewer.'; },
     'step order': (t) => { [t.flow[1], t.flow[2]] = [t.flow[2], t.flow[1]]; },
+    'step kind only': (t) => { t.flow[2].kind = 'example'; },
+    'step id only': (t) => { t.flow[2].id = 's-average-read-time'; },
+    'visual_fit only': (t) => { t.visual_fit = { ...t.visual_fit, why: 'Another reason.' }; },
     'recap ask': (t) => { t.recap.ask = 'Why?'; },
     'recap point': (t) => { t.recap.points[0] = 'Hits are fast.'; },
     'recap pitfall': (t) => { t.recap.pitfall = 'Small steps add up.'; },
@@ -137,4 +140,17 @@ test('lesson gates check references with the course context, as the item gates d
   assert.deepEqual(lessonGates(cur, named('mc-root-knows-ip'), { job: 'b', ctx, refs }).failures, []);
   assert.deepEqual(lessonGates(cur, named('mc-nowhere'), { job: 'b', ctx, refs }).failures, ['G0 ref turn tn-spot-misses: option c names unknown misconception mc-nowhere']);
   assert.match(lessonGates(cur, named('Not an id'), { job: 'b', ctx }).failures.join('\n'), /^G0 schema .*misconception/m);
+});
+
+test('lesson gates: malformed author fields are reported by path before anything is derived; example, how, check, parts and recap.template are refused before the merge', () => {
+  const g = (edit) => { const o = author(); edit(o); return lessonGates(stub(), o, { job: 'x', ctx }).failures; };
+  assert.deepEqual(g((o) => { o.flow[0] = null; }), ['G0 shape /flow/0: must be a step object { id, kind, title, md?, block?, turn? } (got null)']);
+  assert.deepEqual(g((o) => { o.deeper = {}; }), ['G0 shape /deeper: must be a list of { title, md, visual? } (got an object)']);
+  assert.deepEqual(g((o) => { o.hook = 'A string'; }), ['G0 shape /hook: must be an object { md, guess } (got string)']);
+  assert.deepEqual(g((o) => { o.flow[1].md = 7; o.recap.points = 'one'; }), ['G0 shape /flow/1/md: must be text (got number)', 'G0 shape /recap/points: must be a list (got string)']);
+  assert.deepEqual(g((o) => { o.example = 'An example.'; o.parts = dns.parts; }), ['G1 format: a flow lesson does not write /example, /parts: example, how and check belong to the answer-first shape, recap.template to old lessons, and the Referee derives parts; remove them']);
+  assert.match(g((o) => { o.recap.template = 'x'; })[0], /^G1 format: a flow lesson does not write \/recap\/template/);
+  // CRLF and spaced fences are still text diagrams
+  assert.match(g((o) => { o.flow[2].md += '\r\n\r\n``` text\r\nx\r\n```'; })[0], /^G6 visual: a text diagram/);
+  assert.match(g((o) => { o.flow[2].md += '\n\n  ~~~text\nx\n~~~'; })[0], /^G6 visual: a text diagram/);
 });

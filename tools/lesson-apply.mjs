@@ -72,10 +72,12 @@ const course = basename(atlas) === 'atlas' ? courseOf(opt.topic) : null;
 const ctx = lessonCtx(opt.topic, course || undefined);
 const refs = course ? refsOf(opt.topic, { others: true }) : {};
 const focus = (fs) => [...focusErrors(fs.filter((f) => f.startsWith('G0 schema ')).map((f) => f.slice(10))).map((f) => `G0 schema ${f}`), ...fs.filter((f) => !f.startsWith('G0 schema '))];
+// A gate that cannot read the input reports it as a failure, never as a stack trace.
+const guarded = (fn) => { try { return fn(); } catch (e) { return [`the gates could not read this lesson: ${e.message}`]; } };
 const where = course ? ` · course ${course}` : ' · no course found: running-example, later-term and course reference checks skipped';
 
 if (opt.check) {
-  const failures = focus(storedLessonGates(cur, { ctx, items, sealed, heldOut, refs }));
+  const failures = focus(guarded(() => storedLessonGates(cur, { ctx, items, sealed, heldOut, refs })));
   console.log(`lesson-apply --check · ${opt.topic} · version ${cur.version || 1} (${cur.status})${where}`);
   if (failures.length) {
     for (const f of failures) console.log(`  ✗ ${f}`);
@@ -91,7 +93,9 @@ const out = raw && typeof raw === 'object' && raw.topic && typeof raw.topic === 
 const today = new Date().toISOString().slice(0, 10);
 const provenance = { origin: 'static', job: 'manual', note: `manual rewrite applied with tools/lesson-apply.mjs from ${basename(opt.from)} on ${today}` };
 
-const r = lessonGates(cur, out, { job: 'manual', ctx, items, sealed, heldOut, refs, provenance });
+if (!out || typeof out !== 'object' || Array.isArray(out)) fail(`the author output ${opt.from} is not an object (expected { "topic": { hook, answer, flow, … } })`);
+let r;
+try { r = lessonGates(cur, out, { job: 'manual', ctx, items, sealed, heldOut, refs, provenance }); } catch (e) { r = { merged: null, failures: [`the gates could not read this lesson: ${e.message}`] }; }
 const merged = r.merged;
 // schema notes as the worker reports them: the real error, not the oneOf noise
 const failures = focus(r.failures);

@@ -180,3 +180,18 @@ test('courseReport runs the lesson rows on every drafted flow lesson, and on old
   const cache = r.g1.find((g) => g.topic === T).checks;
   assert.ok(cache.some((c) => c.id === 'rhythm') && !cache.some((c) => c.id === 'practice'), 'lesson rows only, no stock quota for a drafted topic');
 });
+
+test('lesson-apply prints a clean message for malformed author output, never a stack trace', () => {
+  const root = content();
+  const nullStep = output(root, (t) => { t.flow[0] = null; });
+  const r = apply(['--atlas', join(root, 'atlas'), '--topic', T, '--from', nullStep]);
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /✗ G0 shape \/flow\/0: must be a step object/);
+  assert.doesNotMatch(r.stdout + r.stderr, /at .*\.(m?js):\d+/);
+  const arr = join(root, 'arr.json');
+  writeFileSync(arr, '[1, 2]');
+  const a = apply(['--atlas', join(root, 'atlas'), '--topic', T, '--from', arr]);
+  assert.equal(a.status, 2);
+  assert.match(a.stderr, /is not an object/);
+  assert.doesNotMatch(a.stderr, /at .*\.(m?js):\d+/);
+});

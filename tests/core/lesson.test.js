@@ -270,5 +270,17 @@ test('the topic schema: a flow topic needs a hook, an answer and the new recap, 
   assert.ok(v('topic', { ...t, flow: [...t.flow.slice(0, 3), { id: 's-text', kind: 'explain', title: 'Text', md: 'x', turn: t.flow[1].turn }] }).length > 0, 'an explain step does nothing');
   assert.ok(v('topic', { ...t, flow: [...t.flow.slice(0, 3), { id: 's-no-text', kind: 'explain', title: 'No text' }] }).length > 0, 'an explain step needs md');
   assert.ok(v('topic', { ...t, hook: { ...t.hook, guess: { ...t.hook.guess, spec: { min: 1 } } } }).length > 0, 'the guess spec is checked for its form');
-  assert.deepEqual(v('topic', { ...dns, recap: { ...dns.recap, points: ['A point.'] } }), [], 'old lessons may carry the new recap fields');
+  // fields and blocks only the flow format has are valid only on a flow topic, so a course file holding them always needs the new app
+  assert.ok(v('topic', { ...dns, recap: { ...dns.recap, points: ['A point.'] } }).length > 0, 'an old lesson cannot carry recap points');
+  assert.ok(v('topic', { ...dns, recap: { ...dns.recap, ask: 'Why?' } }).length > 0, 'nor a recap ask');
+  assert.ok(v('topic', { ...dns, hook: t.hook }).length > 0, 'nor a hook');
+  const withTurn = structuredClone(dns);
+  withTurn.parts[0].beats[0].blocks.push({ id: 'blk-sd-dns-99', block: t.flow[1].turn });
+  assert.ok(v('topic', withTurn).length > 0, 'nor a turn block');
+  assert.deepEqual(v('topic', dns), []);
+  assert.ok(v('topic', { ...t, recap: { ...t.recap, template: 'x' } }).length > 0, 'recap.template is for old lessons only');
+  // every step has an id, s-<slug>, never a reserved one
+  const { id, ...noId } = t.flow[0];
+  assert.ok(v('topic', { ...t, flow: [noId, ...t.flow.slice(1)] }).length > 0, 'a step needs its id');
+  for (const bad of ['s-hook', 's-recap', 's-deeper2', 's-f', 'x-step', 's-Step', `s-${'a'.repeat(39)}`]) assert.ok(v('topic', { ...t, flow: [{ ...t.flow[0], id: bad }, ...t.flow.slice(1)] }).length > 0, bad);
 });
