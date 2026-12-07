@@ -611,6 +611,10 @@
         },
         "critic_hash": {
           "type": "string"
+        },
+        "note": {
+          "type": "string",
+          "description": "How the lesson got here when it did not come from the queue, e.g. a manual rewrite applied with tools/lesson-apply.mjs."
         }
       },
       "required": [
