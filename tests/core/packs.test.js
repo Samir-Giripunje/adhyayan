@@ -523,3 +523,20 @@ test('the content folder: ADHY_CONTENT (or a --content folder) moves course cont
   assert.equal(layout('/tmp/h', { env: {}, code: join(tmp('adhy-lonely-'), 'adhyayan') }).content, '/tmp/h/library', 'no course repository checkout next to the app: the library');
   assert.equal(createHash('sha256').update('').digest('hex'), sha256(''));
 });
+
+test('a course file needs app 0.2.0 when it holds a flow lesson, and 0.1.0 when it holds none', async () => {
+  const { appVersion, NEEDS_APP } = await import('../../bridge/pack.mjs');
+  assert.equal(appVersion(), '0.2.0');
+  assert.deepEqual(NEEDS_APP, { base: '0.1.0', flow: '0.2.0' });
+  const old = collectCourse(rootWith([PD]), PD).manifest;
+  assert.equal(old.needs.app, '0.1.0', 'no flow lesson: the older app still opens it');
+  const SD = 'system-design';
+  const root = rootWith([SD]);
+  assert.equal(rj(join(root, 'atlas', 'topics', 'sd-cache-basics', 'topic.json')).flow.length > 0, true);
+  const c = collectCourse(root, SD);
+  assert.equal(c.manifest.needs.app, '0.2.0');
+  const buf = packBytes(c);
+  refused(() => read(buf, { app: '0.1.0' }), 'needs_newer_app');
+  assert.equal(read(buf, { app: '0.2.0' }).manifest.needs.app, '0.2.0');
+  assert.equal(read(make(rootWith([PD]), PD), { app: '0.1.0' }).manifest.needs.app, '0.1.0');
+});

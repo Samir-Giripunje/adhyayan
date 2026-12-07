@@ -26,6 +26,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeZip, readZip, ZipError, DEFAULT_LIMITS } from './zip.mjs';
+import { isFlow } from '../app/core/lesson.js';
 
 export const PACK_FORMAT = 'adhy.pack/1';
 export const INDEX_FORMAT = 'adhy.pack-index/1';
@@ -36,6 +37,10 @@ export const PACK_LIMITS = { ...DEFAULT_LIMITS, maxPack: 128 * 1024 * 1024 };
 export const ID = /^[a-z0-9][a-z0-9-]*$/;
 const NUM = '[0-9]+';
 const SEG = '[a-z0-9][a-z0-9-]*';
+
+// The app version a course file needs: flow lessons (hook, steps, turns, recap) first show in 0.2.0; a course with
+// none of them still opens in 0.1.0.
+export const NEEDS_APP = { base: '0.1.0', flow: '0.2.0' };
 
 export class PackError extends Error {
   constructor(code, message, details = []) { super(message); this.code = code; this.details = details; }
@@ -165,11 +170,11 @@ export function collectCourse(root, courseId, { generator = null, created = null
     if (rel.split('/').length <= 2 && rel !== 'runs/architect-1.json') { try { parsed.push(JSON.parse(data.toString('utf8'))); } catch { /* checked later */ } }
     files.push({ path, data });
   }
-  let written = 0;
+  let written = 0, flow = false;
   for (const t of topics) {
     const tdir = join(root, 'atlas', 'topics', t);
     if (!existsSync(join(tdir, 'topic.json'))) { problems.push(`the lesson “${t}” the course places has no topic.json`); continue; }
-    try { if (writtenOf(JSON.parse(readFileSync(join(tdir, 'topic.json'), 'utf8')))) written++; } catch { problems.push(`atlas/topics/${t}/topic.json is not JSON`); }
+    try { const tj = JSON.parse(readFileSync(join(tdir, 'topic.json'), 'utf8')); if (writtenOf(tj)) written++; if (isFlow(tj)) flow = true; } catch { problems.push(`atlas/topics/${t}/topic.json is not JSON`); }
     for (const rel of filesUnder(tdir, '')) {
       const path = `atlas/topics/${t}/${rel}`;
       if (ruleFor(path, courseId, topicSet) === undefined) { out('other files'); continue; }
@@ -196,7 +201,7 @@ export function collectCourse(root, courseId, { generator = null, created = null
     version: course.version,
     created: created || newestDate(parsed),
     generator: generator || `Adhyayan ${v} (course files only: no progress, notes or doubts)`,
-    needs: { app: '0.1.0' },
+    needs: { app: flow ? NEEDS_APP.flow : NEEDS_APP.base },
     // The catalogue's one-line description: the course's own summary, else its goal (which is often just the title).
     summary: String(course.summary || course.goal?.text || '').slice(0, 2000),
     lessons: { written, total: topics.length },
