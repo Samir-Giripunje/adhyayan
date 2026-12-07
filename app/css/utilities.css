@@ -11,7 +11,7 @@
   body.plain-mode .cm-node.st-current { box-shadow: var(--ring-edge); }
   body.plain-mode .cm-ln, body.plain-mode .cm-lv-facts { text-shadow: none; }
   @media print {
-    .topbar, .foot, .fab, .tutor, .toasts, .sheet-foot, .sel-toolbar, .stepbar { display: none; }
+    .topbar, .foot, .fab, .tutor, .toasts, .sheet-foot, .sel-toolbar, .stepbar, .app-update { display: none; }
     .q { box-shadow: none; break-inside: avoid; }
   }
 }

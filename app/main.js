@@ -30,7 +30,7 @@ import { CountUp } from './views/moments.js';
 import { StyleGuidePage } from './views/styleguide.js';
 import { Toast, Menu, Overlay, Button, EmptyState, IconButton } from './views/kit.js';
 import { connectDisk, useDisk, dismissNote } from './disk.js';
-import { DesktopWelcome } from './views/desktop.js';
+import { DesktopWelcome, AppUpdate } from './views/desktop.js';
 import { LibraryPage } from './views/library.js';
 import { ExplorePage, UpdateDot, useCatalog, loadCatalog, updatesCount } from './views/catalog.js';
 
@@ -196,7 +196,7 @@ function App() {
   if (!content) return null;
   return html`<${Header} />${isDev() && html`<${MockBanner} />`}<div class=${cx('app-body', state.settings.plain && 'plain')}>${route(r)}</div>
     ${isDev() && html`<footer class="foot"><span>Adhyayan · dev mode</span><span>${DEV_MENU.map(([href, label]) => html`<a href=${href}>${label}</a> `)}</span></footer>`}
-    <${QueueSignal} /><${TutorPanel} /><${SelectionToolbar} /><${TermPopover} /><${Celebrations} /><${DesktopWelcome} />`;
+    <${QueueSignal} /><${TutorPanel} /><${SelectionToolbar} /><${TermPopover} /><${Celebrations} /><${DesktopWelcome} /><${AppUpdate} />`;
 }
 
 async function boot() {

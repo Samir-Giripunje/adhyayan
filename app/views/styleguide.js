@@ -7,6 +7,7 @@ import { Button, IconButton, Tag, Chip, Card, Field, Input, Textarea, Select, Se
 import { Tick } from './ui.js';
 import { Ring, Diff, Health } from './ui.js';
 import { Diya } from './diya.js';
+import { UpdateCard } from './desktop.js';
 import { DiagramCard, CompareCard } from './diagram.js';
 import { TurnBlock, GuessCard, RecapCard, freshTurn } from './turns.js';
 import { answerOfTurn } from '../core/turn.js';
@@ -281,6 +282,9 @@ function Components() {
       <${Row} label="toast"><${Toast} tone="xp" title="+20 XP">Practice done</${Toast}><${Toast} tone="warn" title="Offline">Saved on this device</${Toast}><${Button} size="sm" onClick=${() => setToast(true)}>Show a toast</${Button}></${Row}>
       <${Row} label="tooltip"><${Tooltip} text="Zoom in"><${IconButton} icon="plus" label="Zoom in" /></${Tooltip}><${Tooltip} text="Fit the level you are in" below><${Button} size="sm" icon="fit">Fit</${Button}></${Tooltip}><span class="small muted">Hover, or Tab to the control</span></${Row}>
     </${Section}>
+    <${Section} id="app-update" title="App update" note="Desktop app only, fixed at the bottom right on every screen while an update needs the learner: above Ask Diya, above the step bar where there is one. Later hides it until the next start. When this copy cannot update itself (run from the disk image, a folder it cannot write), the button opens the download page instead.">
+      <div class="sg-grid">${[['available', { status: 'available', version: '0.2.2' }], ['downloading', { status: 'downloading', version: '0.2.2', percent: 43 }], ['ready', { status: 'ready', version: '0.2.2' }], ['cannot update itself', { status: 'available', version: '0.2.2', manual: true }]].map(([label, st]) => html`<div class="sg-flow-item" data-testid="sg-app-update"><span class="sg-label">${label}</span><${UpdateCard} class="inline" state=${{ current: '0.2.1', ...st }} onAct=${() => {}} onLater=${() => {}} /></div>`)}</div>
+    </${Section}>
     <${Section} id="diagram" title="Diagrams" note="Typed lesson diagrams: the author writes data, the app lays it out and draws themed SVG. Each card has a title, the diagram, a caption and a text version; flow, sequence and memory diagrams can be played step by step (arrow keys work). Marigold marks only the step you are on. Expand opens a full-screen view.">
       <div class="sg-diagrams">${DG_EXAMPLES.map((b) => html`<${DiagramCard} key=${b.id} block=${b} testid="sg-diagram" />`)}<${CompareCard} block=${CMP_EXAMPLE} /></div>
     </${Section}>
@@ -310,7 +314,7 @@ export function StyleGuidePage() {
   const [theme, setTheme] = useState(start.current || 'system');
   useEffect(() => () => { if (start.current) root.setAttribute('data-theme', start.current); else root.removeAttribute('data-theme'); }, []);
   const pick = (t) => { setTheme(t); if (t === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t); };
-  const nav = [['colour', 'Colour'], ['type', 'Type'], ['space', 'Space'], ['radius', 'Radius'], ['elevation', 'Elevation'], ['motion', 'Motion'], ['layers', 'Layers'], ['button', 'Button'], ['tag', 'Tag'], ['chip', 'Chip'], ['card', 'Card'], ['field', 'Field'], ['switch', 'Switch · RadioCard'], ['segmented', 'Segmented · Tabs'], ['menu', 'Menu · Popover'], ['progress', 'Progress'], ['state', 'StateNode'], ['feedback', 'Toast · Tooltip'], ['diagram', 'Diagrams'], ['flow', 'Lesson flow'], ['empty', 'Empty · Skeleton'], ['overlay', 'Overlay']];
+  const nav = [['colour', 'Colour'], ['type', 'Type'], ['space', 'Space'], ['radius', 'Radius'], ['elevation', 'Elevation'], ['motion', 'Motion'], ['layers', 'Layers'], ['button', 'Button'], ['tag', 'Tag'], ['chip', 'Chip'], ['card', 'Card'], ['field', 'Field'], ['switch', 'Switch · RadioCard'], ['segmented', 'Segmented · Tabs'], ['menu', 'Menu · Popover'], ['progress', 'Progress'], ['state', 'StateNode'], ['feedback', 'Toast · Tooltip'], ['app-update', 'App update'], ['diagram', 'Diagrams'], ['flow', 'Lesson flow'], ['empty', 'Empty · Skeleton'], ['overlay', 'Overlay']];
   return html`<div class="page sg-page" data-testid="style-guide">
     <header class="sg-top">
       <div><span class="kicker">Design system · dev</span><h1 class="display">Lamplight kit</h1><p class="lede">Tokens and components in every variant and state. Build screens from these.</p></div>

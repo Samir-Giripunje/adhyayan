@@ -14,7 +14,7 @@ import { Ring, Modal } from './ui.js';
 import { isDev } from '../dev.js';
 import { Button, Progress as ProgressBar, NavTabs, Card, Segmented, Switch, EmptyState, StateNode, Chip, Input } from './kit.js';
 import { useDisk, openFolder } from '../disk.js';
-import { BrowserCopyHow } from './desktop.js';
+import { BrowserCopyHow, AppVersionRow } from './desktop.js';
 import { stageCourseFile, COURSE_FILE } from '../library-client.js';
 import { DEFAULT_CATALOG, useCatalog, loadCatalog } from './catalog.js';
 
@@ -182,6 +182,7 @@ function Settings() {
     ${startedCourses().map((id) => { const on = handsOnOn(s, id); return html`<div class="set-row" data-testid="handson-switch" data-course=${id}><div><b>Hands-on tasks</b><span class="small muted">${derived.models[id].title}: short tasks to write code, explain or design. Off hides them from Next and folds them on the path.</span></div><${Switch} checked=${on} onChange=${(v) => setSetting('handson', { ...(s.handson || {}), [id]: v })} label=${`Hands-on tasks for ${derived.models[id].title}`} hideLabel /></div>`; })}
     <${TutorSettings} />
     <${Backup} />
+    <${AppVersionRow} />
     <${Advanced} />
     ${isDev() && html`<div class="set-group dev-only"><div class="kicker">Dev</div><div class="set-row"><${WorkerToggle} compact /></div>
       <div class="set-row"><div><b>Demo clock</b><span class="small muted">Jump ahead to see reviews and tests come due.</span></div><div class="btn-row"><${Chip}>${s.clock_offset_days ? `+${s.clock_offset_days} days` : 'real time'}</${Chip}><${Button} size="sm" onClick=${() => setSetting('clock_offset_days', (s.clock_offset_days || 0) + 1)}>+1 day</${Button}><${Button} size="sm" onClick=${() => setSetting('clock_offset_days', (s.clock_offset_days || 0) + 7)}>+7 days</${Button}><${Button} variant="ghost" size="sm" onClick=${() => setSetting('clock_offset_days', 0)}>Reset</${Button}></div></div></div>`}
