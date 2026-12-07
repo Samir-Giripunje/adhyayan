@@ -594,3 +594,49 @@ test('downloads give each address of a host a fair wait to connect, not Node’s
   assert.ok(CONNECT_ATTEMPT_MS >= 2000);
   assert.ok(net.getDefaultAutoSelectFamilyAttemptTimeout() >= CONNECT_ATTEMPT_MS);
 });
+
+// A publish replaces a course's file. An app that read the list before the publish still names the old one.
+test('Get with a list read before a publish: the missing file makes the app read the list again and get the new one; the publish also keeps the previous file', async () => {
+  const src = repo([PD]);
+  const site = join(tmp('adhy-site-'), 'site');
+  assert.equal((await publish(['--root', src, '--out', site, '--generated', '2026-11-22T08:00:00Z'])).code, 0);
+  const oldFile = rj(join(site, 'catalog.json')).courses[0].url;
+  const routes = serveSite(site);
+  const h = await host(routes);
+  const url = `${h.url}/catalog.json`;
+  const mk = () => { const home = tmp('adhy-home-'); return createPacks({ root: join(home, 'library'), code: REPO, home, allowLocalHttp: true }); };
+  try {
+    const packs = mk();
+    assert.deepEqual((await packs.catalog(url)).courses.map((c) => [c.version, c.state]), [[1, 'get']]);
+    // The next publish, built against the live site itself (as CI does): revision 2, and revision 1's file is kept.
+    improveLesson(src, PD);
+    const site2 = join(tmp('adhy-site-'), 'site');
+    const built = await publish(['--root', src, '--out', site2, '--previous', join(site, 'catalog.json'), '--generated', '2026-12-01T08:00:00Z']);
+    assert.equal(built.code, 0);
+    const newFile = rj(join(site2, 'catalog.json')).courses[0].url;
+    assert.notEqual(newFile, oldFile);
+    assert.equal(existsSync(join(site2, oldFile)), true, 'the previous revision’s file is still published');
+    assert.deepEqual(readFileSync(join(site2, oldFile)), readFileSync(join(site, oldFile)));
+    // A site without the old file (what a publish did before): the app's own list is a day fresh and names it.
+    for (const k of Object.keys(routes)) delete routes[k];
+    serveSite(site2, routes);
+    delete routes[`/${oldFile}`];
+    assert.equal((await packs.catalog(url)).from, 'cache');
+    const got = await packs.get(PD, url);
+    assert.deepEqual([got.entry.version, got.preview.action, got.preview.version], [2, 'install', 2]);
+    assert.equal((await packs.catalog(url)).courses[0].version, 2, 'and the list on this computer is now the new one');
+    // With the old file kept, an app holding the old list simply gets revision 1 and sees the update at its next check.
+    const other = mk();
+    for (const k of Object.keys(routes)) delete routes[k];
+    serveSite(site, routes);
+    await other.catalog(url);
+    for (const k of Object.keys(routes)) delete routes[k];
+    serveSite(site2, routes);
+    assert.equal((await other.get(PD, url)).entry.version, 1);
+    // A file that is missing while the list has not changed stays an error.
+    const third = mk();
+    await third.catalog(url);
+    delete routes[`/${newFile}`];
+    await assert.rejects(third.get(PD, url), (e) => e.code === 'network' && e.status === 404);
+  } finally { await h.close(); }
+});

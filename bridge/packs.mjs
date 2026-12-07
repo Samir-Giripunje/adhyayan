@@ -80,6 +80,15 @@ export function createPacks({ root, code, home = null, log = () => {}, allowLoca
   async function catalogFor(url, { refresh = true } = {}) {
     return reader.cachedFor(url) || (refresh ? reader.read(url) : null);
   }
+  // After a download failed with `err`: when the file is gone (404) or is not the one the list describes (checksum),
+  // the list read again from the network may name another file. Returns that entry, or null when there is nothing
+  // new to try (another kind of failure, the list could not be read, or it still names the same file).
+  async function freshEntry(err, url, pick, old) {
+    if (!(err instanceof PackError) || !(err.status === 404 || err.code === 'bad_checksum')) return null;
+    let entry;
+    try { entry = pick(await reader.read(url, { force: true })); } catch { return null; }
+    return entry && (entry.url !== old.url || entry.sha256 !== old.sha256) ? entry : null;
+  }
 
   function listState(entry) {
     const file = join(root, 'sheets', `${entry.id}.json`);
@@ -151,7 +160,15 @@ export function createPacks({ root, code, home = null, log = () => {}, allowLoca
       let entry = cat?.courses.find((c) => c.id === course);
       if (!entry) { cat = await reader.read(url, { force: true }); entry = cat.courses.find((c) => c.id === course); }
       if (!entry) throw new PackError('not_in_catalog', `“${course}” is not in the course catalogue`);
-      const buf = await downloadPack(entry.url, entry.sha256, { allowLocalHttp, fetchImpl });
+      // The list kept on this computer can be up to a day old, and a newer publish may have replaced the file it names.
+      // Gone (404) or changed (checksum): read the list again and, when it now names another file, get that one.
+      let buf;
+      try { buf = await downloadPack(entry.url, entry.sha256, { allowLocalHttp, fetchImpl }); } catch (e) {
+        const fresh = await freshEntry(e, url, (c) => c.courses.find((x) => x.id === course), entry);
+        if (!fresh) throw e;
+        entry = fresh;
+        buf = await downloadPack(entry.url, entry.sha256, { allowLocalHttp, fetchImpl });
+      }
       const r = await stage(buf, 'catalogue', { catalog: { revision: entry.version, whats_new: entry.whats_new } });
       if (staged.get(r.id).pack.manifest.course !== course) { staged.delete(r.id); throw new PackError('mismatch', `the catalogue's file for “${course}” holds another course; nothing was installed`); }
       return { ...r, entry: { id: entry.id, title: entry.title, version: entry.version, whats_new: entry.whats_new } };
@@ -161,10 +178,20 @@ export function createPacks({ root, code, home = null, log = () => {}, allowLoca
       if (!ID.test(String(list || ''))) throw new PackError('bad_list', 'which problem list?');
       if (workingCopy) throw new PackError('working_copy', 'this folder is the course repository checkout; problem lists here change through git');
       const cat = await catalogFor(url);
-      const entry = cat?.lists?.find((l) => l.id === list);
+      let entry = cat?.lists?.find((l) => l.id === list);
       if (!entry) throw new PackError('not_in_catalog', `“${list}” is not in the course catalogue`);
-      const { buf } = await fetchBytes(entry.url, { allowLocalHttp, max: MAX_LIST, fetchImpl, accept: 'application/json' });
-      if (sha256(buf) !== entry.sha256) throw new PackError('bad_checksum', 'the downloaded list does not match the checksum in the catalogue; nothing was saved');
+      const fetchList = async (e) => {
+        const { buf: got } = await fetchBytes(e.url, { allowLocalHttp, max: MAX_LIST, fetchImpl, accept: 'application/json' });
+        if (sha256(got) !== e.sha256) throw new PackError('bad_checksum', 'the downloaded list does not match the checksum in the catalogue; nothing was saved');
+        return got;
+      };
+      let buf;
+      try { buf = await fetchList(entry); } catch (e) {
+        const fresh = await freshEntry(e, url, (c) => (c.lists || []).find((x) => x.id === list), entry);
+        if (!fresh) throw e;
+        entry = fresh;
+        buf = await fetchList(entry);
+      }
       let sheet;
       try { sheet = JSON.parse(buf.toString('utf8')); } catch { throw new PackError('bad_json', 'the problem list is not valid JSON'); }
       const errors = (await getValidate())('sheet', sheet);

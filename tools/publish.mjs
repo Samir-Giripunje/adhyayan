@@ -34,7 +34,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, validator } from './node.mjs';
 import { exportCourse } from './pack.mjs';
-import { readPack, appVersion, PackError, ID, sha256 } from '../bridge/pack.mjs';
+import { readPack, appVersion, PackError, PACK_LIMITS, ID, sha256 } from '../bridge/pack.mjs';
 import { fetchBytes } from '../bridge/remote.mjs';
 import { CATALOG_FORMAT, BUILD_STATE_FORMAT, MAX_CATALOG, UPDATED, lessonIndex, nextRevision, previousIndex } from '../bridge/catalog.mjs';
 import { hoursFor } from '../app/core/estimate.js';
@@ -186,6 +186,34 @@ export function writeSite(out, { catalog, state, files }) {
   writeFileSync(join(out, MARK), 'written by adhy publish\n');
 }
 
+// Keeps the files the live catalogue names that this build no longer does (a course's previous revision, a list's
+// previous copy), so an app still holding yesterday's catalogue, or a catalogue a cache has not yet let go of, does
+// not get "not found" between a publish and its next check. One generation back: what the live catalogue lists now.
+// A file that cannot be read or fails its checksum is left out with a note; the build never fails over it.
+export async function keepPrevious(site, previous, prevSrc, { allowLocalHttp = false, fetchImpl } = {}) {
+  if (!previous || !prevSrc) return [];
+  const have = new Set(site.files.map((f) => f.path));
+  const notes = [];
+  for (const e of [...(previous.courses || []), ...(previous.lists || [])]) {
+    const rel = String(e.url || '');
+    if (!/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(rel) || rel.split('/').includes('..') || have.has(rel)) continue;
+    try {
+      let data;
+      if (isUrl(prevSrc)) data = (await fetchBytes(new URL(rel, prevSrc).href, { allowLocalHttp, max: PACK_LIMITS.maxPack, fetchImpl })).buf;
+      else {
+        const file = join(dirname(resolve(prevSrc)), rel);
+        if (!existsSync(file)) throw new Error('not there');
+        data = readFileSync(file);
+      }
+      if (sha256(data) !== e.sha256) throw new Error('its checksum is not the one the live catalogue gives');
+      site.files.push({ path: rel, data });
+      have.add(rel);
+      notes.push(`kept ${rel} for apps that still hold the previous catalogue`);
+    } catch (err) { notes.push(`previous file ${rel} not kept: ${err?.message || err}`); }
+  }
+  return notes;
+}
+
 export async function publishCmd(rest, flag, has) {
   const json = has('json');
   try {
@@ -212,6 +240,8 @@ export async function publishCmd(rest, flag, has) {
     if (has('check')) { if (json) console.log(JSON.stringify({ ok: true, check: true, catalog: site.catalog, state: site.state })); else console.log('  checked: nothing written (--check)'); return; }
     const out = flag('out', null);
     if (!out) throw new PackError('no_out', 'usage: adhy publish --root <course repo> --out <dir> [--previous <url|file>] [--previous-state <url|file>] [--generated <time>] [--check]');
+    const kept = await keepPrevious(site, previous, prevSrc, opts);
+    if (!json) for (const l of kept) console.log(`  ${l}`);
     writeSite(resolve(out), site);
     if (json) console.log(JSON.stringify({ ok: true, out: resolve(out), catalog: site.catalog }));
     else console.log(`  wrote ${resolve(out)}: catalog.json, build-state.json, ${site.files.length} file(s)`);
