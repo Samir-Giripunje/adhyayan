@@ -1,5 +1,5 @@
 import { contractItems, addCounts, unitPapers } from './contracts.js';
-import { isV2, V2_MINUTES } from './lesson.js';
+import { isV2, isFlow, V2_MINUTES, EXIT_MIN, readingMinutes } from './lesson.js';
 import { sectionSchema } from '../kinds/index.js';
 
 export const SCHEMA_BASE = 'https://adhyayan.local/schemas/';
@@ -26,7 +26,7 @@ export const LINTS = {
   L16: ['U', 'block', 'two disjoint unit-test forms satisfy every contract'],
   L17: ['S', 'block', 'single-child levels collapse'],
   L18: ['T', 'block', 'bridge anchors reference existing block ids'],
-  L19: ['S', 'warn', 'est_min within ±25% of its size norm (v1 lessons or v2 answer-first lessons)'],
+  L19: ['S', 'warn', 'est_min within ±25% of its size norm (v1 lessons, v2 answer-first lessons, or a written flow lesson\'s reading time plus its exit ticket)'],
   L20: ['S', 'warn', '≥ 2 independent sources (3 for field scope)'],
   L21: ['S', 'block', 'every claimed route topic has an audit slot'],
   L22: ['U', 'warn', 'full-contract unit paper ≤ 60 planned minutes'],
@@ -239,8 +239,10 @@ const phaseS = {
     const f = [];
     for (const id of m.order) {
       const t = m.topics[id];
-      const norms = [10 * t.kcs.length, V2_NORM[t.kcs.length]].filter(Boolean);
-      if (norms.every((norm) => Math.abs(t.est_min - norm) > 0.25 * norm)) f.push({ target: id, message: `${t.est_min} min vs norm ${norms.join(' (v1) or ')} (v2)` });
+      // a written flow lesson also has its own norm: its reading time (words, pictures, turns) plus the exit ticket
+      const flow = isFlow(t) ? readingMinutes(t) + (EXIT_MIN[t.size] || 0) : null;
+      const norms = [10 * t.kcs.length, V2_NORM[t.kcs.length], flow].filter(Boolean);
+      if (norms.every((norm) => Math.abs(t.est_min - norm) > 0.25 * norm)) f.push({ target: id, message: `${t.est_min} min vs norm ${10 * t.kcs.length} (v1)${V2_NORM[t.kcs.length] ? ` or ${V2_NORM[t.kcs.length]} (v2)` : ''}${flow ? ` or ${flow} (flow: ${readingMinutes(t)} min to read + ${EXIT_MIN[t.size] || 0} min exit ticket)` : ''}` });
     }
     return row('L19', f, f.length ? `${f.length} outside ±25%` : 'pass');
   },
@@ -320,7 +322,9 @@ const phaseT = {
       const practice = (b.items?.[id] || []).filter((x) => x.use === 'set');
       const sealed = [...(b.sealed?.[id]?.A || []), ...(b.sealed?.[id]?.B || [])];
       for (const k of t.kcs) {
-        const worked = isV2(t) ? blocksOf(t).some((x) => x.beat.kcs.includes(k.id)) : blocksOf(t).some((x) => x.block.type === 'worked_example' && x.beat.kcs.includes(k.id));
+        // a flow lesson's one beat holds every KC; it needs a concrete case (an example or worked step) to count
+        const worked = isFlow(t) ? (t.flow || []).some((s) => ['example', 'worked'].includes(s.kind)) && blocksOf(t).some((x) => x.beat.kcs.includes(k.id))
+          : isV2(t) ? blocksOf(t).some((x) => x.beat.kcs.includes(k.id)) : blocksOf(t).some((x) => x.block.type === 'worked_example' && x.beat.kcs.includes(k.id));
         if (!worked) f.push({ target: `${id}:${k.id}`, message: 'no worked example' });
         if (!practice.some((x) => x.kcs.includes(k.id))) f.push({ target: `${id}:${k.id}`, message: 'no practice item' });
         if (!sealed.some((x) => x.kcs.includes(k.id))) f.push({ target: `${id}:${k.id}`, message: 'no sealed contract item' });
@@ -339,8 +343,15 @@ const phaseT = {
   L18(m, b, topics) {
     const f = [];
     const ids = new Set(Object.values(b.topics).flatMap((t) => blocksOf(t).map((x) => x.id)));
-    for (const a of b.anchors || []) if (topics.includes(a.topic) && !ids.has(a.block)) f.push({ target: a.block, message: `anchor on ${a.topic} references a missing block` });
-    return row('L18', f, `${(b.anchors || []).length} anchor(s)`);
+    // A lesson rewritten as a flow lesson has new block ids (blk-<topic>-f-NN) on purpose: an anchor to an old id is
+    // re-anchored when the lesson is read (the "id vanished" path), never pointed at different content.
+    let moved = 0;
+    for (const a of b.anchors || []) {
+      if (!topics.includes(a.topic) || ids.has(a.block)) continue;
+      if (isFlow(b.topics[a.topic] || {})) moved++;
+      else f.push({ target: a.block, message: `anchor on ${a.topic} references a missing block` });
+    }
+    return row('L18', f, `${(b.anchors || []).length} anchor(s)${moved ? `; ${moved} on rewritten flow lessons re-anchor when read` : ''}`);
   },
   L23(m, b, topics) {
     const kinds = b.profiles?.kinds || {};

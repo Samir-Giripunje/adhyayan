@@ -1,6 +1,7 @@
 import { diagramSummary } from './diagram.js';
 import { gradeItem, leftRows } from './items.js';
-import { isV2, v2Parts, mdText, V2_FIELDS } from './lesson.js';
+import { isV2, isFlow, v2Parts, flowParts, mdText, V2_FIELDS, FLOW_FIELDS, V2_BEAT } from './lesson.js';
+import { turnText, answerOfTurn } from './turn.js';
 
 const KEY_FIELDS = ['answer', 'solution_md', 'hints', 'derivation', 'common_wrong', 'rubric', 'mutants'];
 export const PREFIX = { set: 'set', exit: 'exit', transfer: 'transfer', placement: 'placement', forge: 'forge', check: 'check' };
@@ -109,17 +110,25 @@ export function renumberBlocks(topic) {
   return { ...topic, parts };
 }
 
-export const LESSON_FIELDS = ['parts', 'recap', 'glossary', 'misconceptions', 'anticipated_doubts', 'depth_threads', 'visual_fit', ...V2_FIELDS];
+export const LESSON_FIELDS = ['parts', 'recap', 'glossary', 'misconceptions', 'anticipated_doubts', 'depth_threads', 'visual_fit', ...V2_FIELDS, ...FLOW_FIELDS.filter((k) => !V2_FIELDS.includes(k) && k !== 'recap')];
+// What an author may return for each shape. A flow lesson never keeps example, how or check (nor parts: derived).
+const SHAPE_FIELDS = {
+  flow: new Set(['recap', 'glossary', 'misconceptions', 'anticipated_doubts', 'depth_threads', 'visual_fit', ...FLOW_FIELDS]),
+  v2: new Set(['recap', 'glossary', 'misconceptions', 'anticipated_doubts', 'depth_threads', 'visual_fit', ...V2_FIELDS]),
+  legacy: new Set(['parts', 'recap', 'glossary', 'misconceptions', 'anticipated_doubts', 'depth_threads', 'visual_fit']),
+};
 
-export function mergeLesson(stub, out, { job, exitTicket = [] }) {
+export function mergeLesson(stub, out, { job, exitTicket = [], provenance = null }) {
   const keep = ['schema', 'id', 'version', 'title', 'size', 'est_min', 'kcs', 'mode_hint', 'requires', 'suggests', 'confusable_with', 'introduces', 'uses', 'problem_ideas', 'sources'];
-  const v2 = isV2(out);
+  const shape = isFlow(out) ? 'flow' : isV2(out) ? 'v2' : 'legacy';
+  const v2 = shape === 'v2';
   const t = {
-    ...Object.fromEntries(Object.entries(out).filter(([k]) => LESSON_FIELDS.includes(k) && (v2 ? k !== 'parts' : !V2_FIELDS.includes(k)))),
+    ...Object.fromEntries(Object.entries(out).filter(([k]) => SHAPE_FIELDS[shape].has(k))),
     ...Object.fromEntries(keep.filter((k) => stub[k] !== undefined).map((k) => [k, stub[k]])),
-    mode: stub.mode_hint, exit_ticket: exitTicket, status: 'drafted', provenance: { origin: 'generated', job },
+    mode: stub.mode_hint, exit_ticket: exitTicket, status: 'drafted', provenance: provenance || { origin: 'generated', job },
   };
   t.depth_threads = (t.depth_threads || []).map((d, i) => ({ ...d, id: d.id || `dt-${stub.id}-${i + 1}`, status: d.status || 'stub' }));
+  if (shape === 'flow') return { ...t, parts: flowParts(t), anticipated_doubts: (t.anticipated_doubts || []).map((d) => ({ ...d, beat: V2_BEAT })) };
   if (v2) return { ...t, parts: v2Parts(t), anticipated_doubts: (t.anticipated_doubts || []).map((d) => ({ ...d, beat: v2Parts(t)[0].beats[0].id })) };
   return renumberBlocks(t);
 }
@@ -190,7 +199,42 @@ function v2Text(t, { answers }) {
     t.recap && `\n**Recap** ${[t.recap.formula, t.recap.template, t.recap.pitfall].filter(Boolean).join(' · ')}`].filter(Boolean).join('\n');
 }
 
+// A turn's right answer in words, for the critic (never the novice).
+function turnKey(b) {
+  const s = b.spec || {};
+  const a = answerOfTurn(b);
+  switch (b.form) {
+    case 'pick': return [].concat(a).join(', ');
+    case 'number': return `${a}${s.unit ? ` ${s.unit}` : ''}${Number.isFinite(s.tolerance) ? ` (± ${s.tolerance})` : ''}`;
+    case 'order': return a.map((id) => mdText(s.items.find((x) => x.id === id)?.md)).join(' → ');
+    case 'sort': return (s.items || []).map((x) => `${mdText(x.md)} → ${(s.buckets || []).find((k) => k.id === x.bucket)?.label ?? x.bucket}`).join('; ');
+    case 'fill': return Object.entries(a).map(([k, v]) => `{{${k}}} = ${v}`).join(', ');
+    case 'output': return JSON.stringify(a);
+    default: return '';
+  }
+}
+const turnBlock = (b, answers, { guess = false } = {}) => `${turnText(b).replace(/^Your turn: /, guess ? 'Guess first: ' : 'Your turn: ')}${answers ? `\nAnswer: ${turnKey(b)}` : ''}`;
+function stepBlockText(b) {
+  if (!b) return null;
+  if (b.type === 'worked_example') return `**Worked example: ${b.title || ''}** ${mdText(b.problem_md)}\n${(b.steps || []).map((x, i) => `${i + 1}. ${typeof x === 'string' ? x : mdText(x.md)}${x?.why_md ? ` (why: ${mdText(x.why_md)})` : ''}`).join('\n')}\nAnswer: ${mdText(b.answer_md)}`;
+  if (b.type === 'code') return `\`\`\`${b.lang || ''}\n${b.code}\n\`\`\`${b.explain_md ? `\n${mdText(b.explain_md)}` : ''}`;
+  if (b.type === 'callout') return `**${b.title || b.kind || 'Note'}** ${mdText(b.md)}`;
+  return visualText(b);
+}
+
+// A flow lesson in reading order: hook, the guess as a question, the answer, each step under its title (turns as
+// questions with their explanation; the critic also sees each turn's answer), the points to remember, Go deeper.
+function flowText(t, { answers }) {
+  const r = t.recap || {};
+  return [`# ${t.title}`, `\n## Hook\n${mdText(t.hook?.md)}`, t.hook?.guess && turnBlock(t.hook.guess, answers, { guess: true }),
+    `\n## Answer\n${mdText(t.answer)}`,
+    ...(t.flow || []).map((s, i) => [`\n## Step ${i + 1} (${s.kind}): ${s.title}`, s.md ? mdText(s.md) : null, stepBlockText(s.block), s.turn ? turnBlock(s.turn, answers) : null].filter(Boolean).join('\n')),
+    `\n## To remember\n${[r.ask && `Ask yourself: ${mdText(r.ask)}`, ...(r.points || []).map((p) => `- ${mdText(p)}`), r.pitfall && `Pitfall: ${mdText(r.pitfall)}`, r.formula && `Formula: ${mdText(r.formula)}`].filter(Boolean).join('\n')}`,
+    ...(t.deeper || []).map((d) => `\n## Go deeper (collapsed): ${d.title}\n${mdText(d.md)}${d.visual ? `\n${visualText(d.visual)}` : ''}`)].filter(Boolean).join('\n');
+}
+
 export function lessonText(topic, { answers = false } = {}) {
+  if (isFlow(topic)) return flowText(topic, { answers });
   if (isV2(topic)) return v2Text(topic, { answers });
   const lines = [`# ${topic.title}`];
   for (const p of topic.parts || []) {

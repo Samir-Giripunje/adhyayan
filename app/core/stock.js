@@ -1,6 +1,7 @@
 import { contractItems } from './contracts.js';
-import { isV2, v2Parts, mdText, lessonWords, hasDiagram, benchHits, WORD_CAPS, PART_CAPS } from './lesson.js';
-import { lessonDiagrams, diagramIssues, visualFitIssues, notOwn } from './diagram.js';
+import { isV2, isFlow, v2Parts, flowParts, flowWords, stepWords, mdText, words, lessonWords, hasDiagram, benchHits, WORD_CAPS, PART_CAPS, FLOW_CAPS, STEP_KINDS, STEP_BLOCKS, V2_BEAT } from './lesson.js';
+import { lessonDiagrams, diagramIssues, visualFitIssues, flowVisuals, notOwn } from './diagram.js';
+import { turnIssues, turnText, GUESS_FORMS } from './turn.js';
 
 export const QUOTA = {
   micro: { practice: [2, 2, 2], exit: 2 },
@@ -120,7 +121,24 @@ const CAVEAT = /\b(unless|except|however|although|though|caveats?|edge cases?|in
 const sentences = (s) => mdText(s).trim().split(/(?<=[.!?])\s+(?=[A-Z`*"“(])/).filter(Boolean).length;
 const subjectTerms = (t) => [...(t.introduces || []), ...String(t.title || '').split(/[:—(]/)[0].split(/\s+(?:vs\.?|and|or)\s+|,\s*/)].map((x) => x.trim().toLowerCase()).filter((x) => x.length >= 2);
 
+// Everything a learner can read in a flow lesson, as plain text (the running-example and later-term checks read it).
+function flowBlockText(b) {
+  if (!b) return '';
+  if (b.type === 'turn') return turnText(b);
+  if (b.type === 'worked_example') return [b.title, b.problem_md, ...(b.steps || []).flatMap((x) => [x.md, x.why_md]), b.answer_md].map(mdText).join(' ');
+  if (b.type === 'compare') return [b.title, ...(b.columns || []), ...(b.rows || []).flat()].map(mdText).join(' ');
+  if (b.type === 'code') return mdText(b.explain_md);
+  return [b.title, b.md, b.caption_md, b.alt, b.goal_md].map(mdText).join(' ');
+}
+export function flowFullText(t) {
+  const r = t.recap || {};
+  return [t.hook?.md, flowBlockText(t.hook?.guess), t.answer, ...(t.flow || []).flatMap((s) => [s.title, s.md, flowBlockText(s.block), flowBlockText(s.turn)]),
+    r.ask, ...(r.points || []), r.pitfall, r.formula, ...(t.deeper || []).flatMap((d) => [d.title, d.md]), ...(t.glossary || []).map((g) => g.md),
+    ...(t.anticipated_doubts || []).flatMap((d) => [d.question, d.answer_md, d.deeper_md, d.bridge?.md])].map(mdText).join('\n');
+}
+
 export function lessonFullText(t) {
+  if (isFlow(t)) return flowFullText(t);
   const q = t.check;
   return [t.answer, t.example, t.how?.md, q?.prompt_md, ...(q?.options || []).flatMap((o) => [o.md, o.why_md]), ...(t.deeper || []).flatMap((d) => [d.title, d.md]),
     ...(t.glossary || []).map((g) => g.md), t.recap?.pitfall, ...(t.anticipated_doubts || []).flatMap((d) => [d.question, d.answer_md, d.deeper_md, d.bridge?.md])].map(mdText).join('\n');
@@ -130,12 +148,19 @@ export function lessonFullText(t) {
 // ctx.later: terms a later lesson introduces; ctx.validate: schema check for one diagram; ctx.exists: image files.
 export function visualChecks(topic, ctx = {}) {
   const ds = lessonDiagrams(topic);
-  const own = isV2(topic) ? lessonFullText(topic) : blocksOf(topic).map((x) => [x.block.md, x.block.problem_md, x.block.title].map(mdText).join(' ')).join('\n');
+  const own = isFlow(topic) || isV2(topic) ? lessonFullText(topic) : blocksOf(topic).map((x) => [x.block.md, x.block.problem_md, x.block.title].map(mdText).join(' ')).join('\n');
   const later = notOwn(ctx.later || [], own);
   const issues = ds.flatMap((d) => diagramIssues(d.block, { validate: ctx.validate, later, exists: ctx.exists, howMd: d.howMd }));
   const fit = visualFitIssues(topic);
   const deeper = (topic.deeper || []).filter((d) => d.visual).length;
   if (deeper > 1) fit.push(`${deeper} diagrams in Go deeper (at most 1)`);
+  if (isFlow(topic)) {
+    if (!topic.visual_fit) fit.push('no visual_fit: give { kind, why }, the kind of the lesson\'s main picture, or none with a one-line reason');
+    const shown = flowVisuals(topic);
+    const pictures = shown.filter((x) => x.type !== 'visual'), widgets = shown.filter((x) => x.type === 'visual');
+    if (pictures.length > FLOW_CAPS.diagrams) fit.push(`${pictures.length} diagrams or comparison tables in the flow (steps ${pictures.map((x) => x.step).join(', ')}; at most ${FLOW_CAPS.diagrams}): keep the ones that show what words cannot`);
+    if (widgets.length > FLOW_CAPS.widgets) fit.push(`${widgets.length} widgets in the flow (steps ${widgets.map((x) => x.step).join(', ')}; at most ${FLOW_CAPS.widgets})`);
+  }
   return [
     check('diagram', !issues.length, issues.length ? issues.slice(0, 8).join(' · ') : ds.length ? `${ds.length} diagram(s) lay out and pass the gate` : 'no diagrams'),
     check('visual-fit', !fit.length, fit.length ? fit.join(' · ') : topic.visual_fit ? `visual_fit ${topic.visual_fit.kind}: ${topic.visual_fit.why}` : 'no visual_fit tag'),
@@ -169,7 +194,166 @@ export function v2Checks(topic, { bench = [], caseStudy = false } = {}) {
   ];
 }
 
+// ── flow lessons (hook, answer, flow of steps, recap): the G1 rows of the contract ──────────────────────────────────
+const HOOK_OPENER = /^\W*(imagine|picture this|suppose|meet\b|once upon|one day|let'?s|let us|in this lesson|this lesson|today we|we will|you will learn)/i;
+const clip = (x, n = 40) => { const t = mdText(x).replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
+const span = ([lo, hi]) => (lo === hi ? `${lo}` : `${lo}–${hi}`);
+const within = (n, [lo, hi]) => n >= lo && n <= hi;
+const has = (x) => mdText(x).trim().length > 0;
+export const stepLabel = (s, i) => `step ${i + 1} (${STEP_KINDS.includes(s?.kind) ? s.kind : `kind ${JSON.stringify(s?.kind)}`}${has(s?.title) ? ` “${clip(s.title)}”` : ''})`;
+const textOnly = (s) => ['explain', 'example'].includes(s?.kind) && !s.block;
+const doing = (s) => s?.kind === 'try' || (s?.kind === 'worked' && !!s.turn);
+const row = (id, issues, ok) => check(id, !issues.length, issues.length ? issues.join(' · ') : ok);
+
+function stepIssues(s, i) {
+  const C = FLOW_CAPS;
+  const at = stepLabel(s, i);
+  const out = [];
+  const bad = (m) => out.push(`${at}: ${m}`);
+  if (!s || typeof s !== 'object') return [`step ${i + 1}: not an object`];
+  if (!STEP_KINDS.includes(s.kind)) return [`${at}: kind must be one of ${STEP_KINDS.join(', ')}`];
+  if (!has(s.title)) bad(`no title: give it one (≤ ${C.title} words) that states the point`);
+  else if (words(s.title) > C.title) bad(`title is ${words(s.title)} words (at most ${C.title}): state the point in fewer words`);
+  const n = words(s.md);
+  if (['explain', 'example'].includes(s.kind)) {
+    if (!has(s.md)) bad(`needs md (the ${s.kind === 'explain' ? 'idea, stated' : 'concrete case'}, ≤ ${C.step_md} words)`);
+    else if (n > C.step_md) bad(`md is ${n} words (at most ${C.step_md}): cut it, split the step, or move detail to Go deeper`);
+    if (s.turn) bad('has a turn: only a try step or a worked step carries one');
+  } else if (has(s.md) && n > C.lead) bad(`lead-in md is ${n} words (at most ${C.lead} for a ${s.kind} step)`);
+  const allowed = STEP_BLOCKS[s.kind];
+  if (s.block && !allowed.includes(s.block.type)) bad(`block type ${JSON.stringify(s.block.type)} is not allowed here (use ${allowed.join(', ')})`);
+  if (s.kind === 'worked') {
+    if (s.block?.type !== 'worked_example') bad('needs a worked_example block (2–5 steps the learner follows)');
+    else {
+      const steps = s.block.steps || [];
+      if (!within(steps.length, C.worked_steps)) bad(`the worked example has ${steps.length} step${steps.length === 1 ? '' : 's'} (need ${span(C.worked_steps)})`);
+      steps.forEach((x, k) => { const w = words(typeof x === 'string' ? x : x?.md); if (w > C.worked_step) bad(`worked step ${k + 1} is ${w} words (at most ${C.worked_step})`); });
+    }
+  }
+  if (s.kind === 'try' && !s.turn) bad('needs a turn: the thing the learner does');
+  if (s.turn && s.turn.type !== 'turn') bad('turn must be a block of type "turn"');
+  return out;
+}
+
+// The prose a learner reads with nothing else between: runs of text blocks (hook, answer, step text, callouts) in
+// reading order, broken by a turn or any picture, code or worked example. Returns the runs over the cap.
+function longProse(topic) {
+  const seq = [{ where: 'the hook', words: words(topic.hook?.md) }];
+  if (topic.hook?.guess) seq.push(null);
+  seq.push({ where: 'the answer', words: words(topic.answer) });
+  (topic.flow || []).forEach((s, i) => {
+    if (has(s?.md)) seq.push({ where: `step ${i + 1}`, words: words(`${s.title || ''} ${mdText(s.md)}`) });
+    if (s?.block) seq.push(s.block.type === 'callout' ? { where: `step ${i + 1} callout`, words: words(`${s.block.title || ''} ${mdText(s.block.md)}`) } : null);
+    if (s?.turn) seq.push(null);
+  });
+  const runs = [];
+  let cur = [];
+  for (const x of [...seq, null]) {
+    if (x) { cur.push(x); continue; }
+    const total = cur.reduce((a, y) => a + y.words, 0);
+    if (total > FLOW_CAPS.prose_run) runs.push(`${total} words of prose in a row (${cur.map((y) => `${y.where} ${y.words}`).join(' + ')}; at most ${FLOW_CAPS.prose_run} with nothing between): add a picture or a turn between them, or cut`);
+    cur = [];
+  }
+  return runs;
+}
+
+export function flowChecks(topic, { bench = [], caseStudy = false } = {}) {
+  const C = FLOW_CAPS;
+  const size = topic.size;
+  const flow = Array.isArray(topic.flow) ? topic.flow : [];
+  const hook = topic.hook || {};
+  const answer = mdText(topic.answer);
+  const aw = words(topic.answer);
+  const caveat = CAVEAT.exec(answer)?.[0];
+  const named = subjectTerms(topic).some((x) => answer.toLowerCase().includes(x));
+  const story = STORY_OPENER.test(answer);
+
+  const hookIssues = [];
+  if (!has(hook.md)) hookIssues.push(`hook.md is missing: the real situation and the question the lesson answers (≤ ${C.hook} words)`);
+  else {
+    if (words(hook.md) > C.hook) hookIssues.push(`hook.md is ${words(hook.md)} words (at most ${C.hook})`);
+    if (HOOK_OPENER.test(mdText(hook.md))) hookIssues.push(`hook.md opens with “${clip(hook.md, 30)}”: open with a concrete situation (real numbers, real names), not a scene to imagine or a lesson plan`);
+  }
+  if (!hook.guess) hookIssues.push('hook.guess is missing: a pick or number turn on the lesson\'s central idea');
+  else if (hook.guess.type !== 'turn' || !GUESS_FORMS.includes(hook.guess.form)) hookIssues.push(`hook.guess must be a turn of form ${GUESS_FORMS.join(' or ')}${hook.guess.form ? `, not ${hook.guess.form}` : ''}`);
+
+  const range = C.steps[size] || C.steps.standard;
+  const flowIssues = [];
+  if (!Array.isArray(topic.flow)) flowIssues.push('flow is not a list of steps');
+  else if (!within(flow.length, range)) flowIssues.push(`${flow.length} step${flow.length === 1 ? '' : 's'} (need ${span(range)} for ${size})`);
+  for (const k of ['example', 'how', 'check']) if (topic[k] != null) flowIssues.push(`${k} is an answer-first field: a flow lesson does not write it`);
+  flow.forEach((s, i) => flowIssues.push(...stepIssues(s, i)));
+
+  const concreteAt = flow.slice(0, C.concrete_within).findIndex((s) => ['example', 'worked'].includes(s?.kind));
+  const doingAt = flow.map((s, i) => (doing(s) ? i + 1 : 0)).filter(Boolean);
+  const doRange = C.doing[size] || C.doing.standard;
+  const rhythm = [];
+  flow.forEach((s, i) => { if (i && textOnly(s) && textOnly(flow[i - 1])) rhythm.push(`steps ${i} and ${i + 1} are both text only (explain or example with no block): give one a diagram, table, code or callout, or put a try step between them`); });
+  rhythm.push(...longProse(topic));
+
+  const turns = [...(hook.guess ? [{ where: 'hook guess', block: hook.guess, guess: true }] : []), ...flow.flatMap((s, i) => (s?.turn ? [{ where: stepLabel(s, i), block: s.turn }] : []))];
+  const turnBad = turns.flatMap((x) => turnIssues(x.block, { guess: !!x.guess }).map((m) => `${x.where}: ${m}`));
+  const ids = turns.map((x) => x.block?.id).filter(Boolean);
+  const dup = ids.find((x, i) => ids.indexOf(x) !== i);
+  if (dup) turnBad.push(`turn id ${dup} is used twice: every turn needs its own id`);
+
+  const r = topic.recap || {};
+  const recap = [];
+  if (!has(r.ask)) recap.push(`recap.ask is missing: one question the learner answers in their head before the points show (≤ ${C.ask} words)`);
+  else if (words(r.ask) > C.ask) recap.push(`recap.ask is ${words(r.ask)} words (at most ${C.ask})`);
+  const points = Array.isArray(r.points) ? r.points : [];
+  if (!within(points.length, C.points)) recap.push(`recap has ${points.length} point${points.length === 1 ? '' : 's'} (need ${span(C.points)}, each one thing to remember)`);
+  points.forEach((p, i) => { if (!has(p)) recap.push(`recap point ${i + 1} is empty`); else if (words(p) > C.point) recap.push(`recap point ${i + 1} is ${words(p)} words (at most ${C.point})`); });
+  if (!has(r.pitfall)) recap.push(`recap.pitfall is missing: the one mistake to avoid (≤ ${C.pitfall} words)`);
+  else if (words(r.pitfall) > C.pitfall) recap.push(`recap.pitfall is ${words(r.pitfall)} words (at most ${C.pitfall})`);
+
+  const deeper = topic.deeper || [];
+  const deeperIssues = [];
+  if (deeper.length > C.deeper_sections) deeperIssues.push(`${deeper.length} Go deeper sections (at most ${C.deeper_sections})`);
+  deeper.forEach((d) => { const w = words(`${d.title} ${mdText(d.md)}`); if (w > C.deeper) deeperIssues.push(`Go deeper “${clip(d.title)}” is ${w} words (at most ${C.deeper})`); });
+
+  const w = flowWords(topic);
+  const mainCap = C.main[size] ?? C.main.standard, totalCap = C.total[size] ?? C.total.standard;
+  const longest = flow.map((s, i) => [i + 1, stepWords(s)]).sort((a, b) => b[1] - a[1])[0];
+  const wordIssues = [];
+  if (w.main > mainCap) wordIssues.push(`main text is ${w.main} words (cap ${mainCap} for ${size}: hook ${w.hook}, answer ${w.answer}, steps ${w.steps.join(' + ')}${longest ? `; the longest is step ${longest[0]}` : ''}): cut, or move detail to Go deeper`);
+  if (w.total > totalCap) wordIssues.push(`everything the learner can read is ${w.total} words (cap ${totalCap} for ${size}, recap ${w.recap} and Go deeper ${w.deeper.reduce((a, n) => a + n, 0)} included): cut, or split a topic that needs more`);
+
+  const callouts = flow.map((s, i) => (s?.block?.type === 'callout' ? i + 1 : 0)).filter(Boolean);
+  const hits = caseStudy ? [] : benchHits(flowFullText(topic), bench);
+  const skeleton = JSON.stringify(topic.parts) === JSON.stringify(flowParts(topic));
+
+  return [
+    row('hook', hookIssues, `hook ${words(hook.md)} words with a ${hook.guess?.form} guess`),
+    check('answer', aw > 0 && aw <= C.answer && sentences(answer) <= 2, `answer ${aw} words, ${sentences(answer)} sentence(s) (need 1–${C.answer} words, ≤ 2 sentences)`),
+    check('answer-first', named && !story, story ? `the answer opens with a story or scene: “${answer.slice(0, 60)}…”; the situation belongs in the hook` : named ? 'the answer names the topic' : `the answer never names the topic (${subjectTerms(topic).slice(0, 3).join(', ')})`),
+    check('answer-caveats', !caveat, caveat ? `the answer carries a caveat (“${caveat}”): move it to Go deeper` : 'no caveats in the answer'),
+    row('flow', flowIssues, `${flow.length} steps: ${flow.map((s) => s.kind).join(', ')}`),
+    check('concrete', concreteAt >= 0, concreteAt >= 0 ? `a concrete case at step ${concreteAt + 1}` : `no example or worked step among the first ${C.concrete_within} steps (they are ${flow.slice(0, C.concrete_within).map((s) => s?.kind).join(', ') || 'missing'}): show a concrete case before or with the rule`),
+    check('doing', within(doingAt.length, doRange), `${doingAt.length} thing(s) to do${doingAt.length ? ` (step ${doingAt.join(', ')})` : ''}, counting try steps and worked steps with a turn (need ${span(doRange)} for ${size})`),
+    row('rhythm', rhythm, 'no two text-only steps in a row; no long run of prose'),
+    row('turn', turnBad, `${turns.length} turn(s), the guess included, pass the turn checks`),
+    row('recap', recap, `recap: an ask, ${points.length} points and a pitfall`),
+    row('deeper', deeperIssues, `${deeper.length} Go deeper section(s)`),
+    row('words', wordIssues, `main ${w.main} words (cap ${mainCap}), ${w.total} in all (cap ${totalCap})`),
+    check('callouts', callouts.length <= C.callouts, `${callouts.length} callout(s) in the flow${callouts.length ? ` (step ${callouts.join(', ')})` : ''} (at most ${C.callouts})`),
+    check('skeleton', skeleton, skeleton ? 'parts derived from the lesson fields' : 'parts are not the skeleton derived from hook, answer, flow, recap and deeper (flowParts)'),
+    check('running-example', !hits.length, hits.length ? `names the unit's running example (${hits.join(', ')}) outside a case-study unit` : caseStudy ? 'case-study unit: a running example is allowed' : 'no running example'),
+  ];
+}
+
 export function lessonReport(topic, ctx = {}) {
+  if (isFlow(topic)) {
+    const doubts = (topic.anticipated_doubts || []).filter((d) => d.beat === V2_BEAT).length;
+    const glossary = new Set((topic.glossary || []).map((g) => String(g.term).toLowerCase()));
+    const unglossed = (topic.introduces || []).filter((t) => !glossary.has(t.toLowerCase()));
+    return [
+      ...flowChecks(topic, ctx),
+      ...visualChecks(topic, ctx),
+      check('doubts', doubts >= 2, `${doubts} anticipated doubt(s) on ${V2_BEAT} (need ≥ 2)`),
+      check('glossary', !unglossed.length, unglossed.length ? `no glossary entry for ${unglossed.join(', ')} (each term in introduces needs one, spelled the same)` : 'every introduced term glossed'),
+    ];
+  }
   if (isV2(topic)) {
     const beats = (topic.parts || []).flatMap((p) => p.beats);
     const doubts = (topic.anticipated_doubts || []).filter((d) => beats.some((b) => b.id === d.beat)).length;

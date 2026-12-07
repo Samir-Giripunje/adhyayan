@@ -140,3 +140,29 @@ test('lint failures a build kept and recorded do not count as blocking; anything
   assert.deepEqual(splitKept(results, null).open.map((r) => r.id), ['L6', 'L9']);
 });
 
+
+test('flow lessons: L19 also accepts the lesson\'s reading time plus its exit ticket, L7 needs an example or worked step, L18 lets vanished ids re-anchor', async () => {
+  const { readingMinutes, EXIT_MIN } = await import('../../app/core/lesson.js');
+  const b = loadCourseBundle('system-design');
+  const id = 'sd-cache-basics';
+  const t = b.topics[id];
+  t.deeper = [{ title: 'A long aside', md: 'word '.repeat(1000) }];
+  const flow = readingMinutes(t) + EXIT_MIN[t.size];
+  assert.ok(Math.abs(flow - 10) > 2.5 && Math.abs(flow - 30) > 7.5, `${flow} fits neither the v1 nor the v2 norm`);
+  const l19 = () => lint(b, { phases: ['S'] }).find((x) => x.id === 'L19').failures.filter((f) => f.target === id);
+  t.est_min = flow;
+  assert.deepEqual(l19(), [], 'within ±25% of the flow norm only');
+  t.est_min = 21;
+  assert.equal(l19()[0].message, `21 min vs norm 30 (v1) or 10 (v2) or ${flow} (flow: ${flow - 3} min to read + 3 min exit ticket)`);
+  b.topics[id] = { ...t, status: 'stocked' };
+  const l7 = () => lint(b, { phases: ['T'] }).find((x) => x.id === 'L7').failures.filter((f) => f.target.startsWith(id)).map((f) => f.message);
+  assert.ok(!l7().includes('no worked example'), JSON.stringify(l7()));
+  b.topics[id] = { ...t, status: 'stocked', flow: t.flow.filter((s) => !['example', 'worked'].includes(s.kind)) };
+  assert.equal(l7().filter((m) => m === 'no worked example').length, t.kcs.length);
+  b.anchors = [{ topic: id, block: `blk-${id}-03` }];
+  const l18 = lint(b, { phases: ['T'] }).find((x) => x.id === 'L18');
+  assert.equal(l18.result, 'pass');
+  assert.match(l18.detail, /1 on rewritten flow lessons re-anchor when read/);
+  b.topics[id] = { ...b.topics[id], flow: undefined };
+  assert.equal(lint(b, { phases: ['T'] }).find((x) => x.id === 'L18').result, 'fail', 'any other lesson still needs its anchored blocks');
+});

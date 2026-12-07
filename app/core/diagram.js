@@ -288,9 +288,15 @@ export function diagramIssues(block, { validate, later = [], exists, howMd } = {
   return [...new Set(out)];
 }
 
-// Every diagram block in a lesson: v2 (how.visual, deeper[].visual) or any appended to a beat.
+// Every diagram block in a lesson: a flow lesson's step blocks (step tags checked against that step's own md) and
+// Go deeper visuals; v2 (how.visual, deeper[].visual); or any appended to a beat.
 export function lessonDiagrams(topic) {
   const out = [];
+  if (Array.isArray(topic.flow)) {
+    topic.flow.forEach((s, i) => { if (s?.block?.type === 'diagram') out.push({ block: s.block, howMd: s.md ?? '', where: `step ${i + 1}` }); });
+    (topic.deeper || []).forEach((d, i) => { if (d.visual?.type === 'diagram') out.push({ block: d.visual, howMd: d.md, where: `deeper ${i + 1}` }); });
+    return out;
+  }
   if (topic.how?.visual?.type === 'diagram') out.push({ block: topic.how.visual, howMd: topic.how.md, where: 'how' });
   (topic.deeper || []).forEach((d, i) => { if (d.visual?.type === 'diagram') out.push({ block: d.visual, howMd: d.md, where: `deeper ${i + 1}` }); });
   if (!out.length && !topic.answer) for (const p of topic.parts || []) for (const b of p.beats) for (const x of b.blocks) if (x.block.type === 'diagram') out.push({ block: x.block, howMd: null, where: x.id });
@@ -304,9 +310,25 @@ export function visualFitIssues(topic) {
   const out = [];
   if (!VISUAL_FIT.includes(f.kind)) out.push(`visual_fit "${f.kind}" is not one of ${VISUAL_FIT.join(', ')}`);
   if (!String(f.why || '').trim()) out.push('visual_fit has no reason');
+  if (Array.isArray(topic.flow)) {
+    const shown = flowVisuals(topic);
+    const list = shown.map((x) => `${x.kind} (step ${x.step})`).join(', ');
+    if (f.kind === 'none' && shown.length) out.push(`visual_fit is none, but the flow has pictures: ${list}`);
+    if (f.kind !== 'none' && !shown.some((x) => x.kind === f.kind)) out.push(`visual_fit says ${f.kind}, but no step shows one (${shown.length ? `the steps show ${list}` : 'no step has a picture'}): name the kind of the lesson's main picture, or none with a reason`);
+    return out;
+  }
   const v = topic.answer ? topic.how?.visual : (topic.parts || []).flatMap((p) => p.beats.flatMap((b) => b.blocks.map((x) => x.block))).find((x) => ['diagram', 'visual'].includes(x.type));
   const actual = !v ? 'none' : v.type === 'diagram' ? v.kind : v.type === 'compare' ? 'compare' : 'widget';
   if (f.kind === 'none' && v) out.push(`visual_fit is none, but the lesson has a ${actual} visual`);
   if (f.kind !== 'none' && actual !== f.kind) out.push(`visual_fit says ${f.kind}, but the lesson's visual is ${actual}`);
   return out;
+}
+
+// The pictures in a flow lesson's steps, in order: { step (1-based), kind (a diagram kind, compare or widget), type }.
+export function flowVisuals(topic) {
+  return (topic.flow || []).flatMap((s, i) => {
+    const b = s?.block;
+    if (!b || !['diagram', 'compare', 'visual'].includes(b.type)) return [];
+    return [{ step: i + 1, type: b.type, kind: b.type === 'diagram' ? b.kind : b.type === 'compare' ? 'compare' : 'widget' }];
+  });
 }

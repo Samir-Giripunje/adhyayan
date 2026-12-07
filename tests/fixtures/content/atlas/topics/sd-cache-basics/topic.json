@@ -364,7 +364,7 @@
       "md": "A read the cache has no copy for, so it goes on to the slower database."
     },
     {
-      "term": "hit ratio",
+      "term": "cache hit ratio",
       "md": "The share of reads that are hits: hits ÷ (hits + misses). 9 hits in 10 reads is 90%."
     }
   ],
