@@ -8,8 +8,10 @@
 // work exactly as in the browser.
 //
 // The page is sandboxed: context isolation on, no Node, no remote module, a Content-Security-Policy on every response
-// (bridge/start.mjs contentPolicy), and a three-call preload (electron/preload.cjs). Links that leave the app open in
-// the default browser. Quitting stops the bridge, every process it started and its timers before the app exits.
+// (bridge/start.mjs contentPolicy), and a small preload (electron/preload.cjs: Open folder, first-run facts, app
+// updates). Links that leave the app open in the default browser. Quitting stops the bridge, every process it started
+// and its timers before the app exits; then a downloaded Mac update is handed to its install helper
+// (electron/updater.mjs, electron/mac-update.mjs).
 //
 // Course files (.adhy) open with the app: the installer registers the file type (electron/builder.config.cjs); macOS
 // sends `open-file` (also before the app is ready, when a double-click launches it), Windows and Linux pass the path
@@ -66,6 +68,7 @@ let appOrigin = null;
 let shutdown = null;
 let starting = null;
 let quitNow = false;
+let updates = null;
 
 // Course files to open once the bridge is up (a double-click can launch the app with one).
 const pendingFiles = [];
@@ -177,6 +180,12 @@ function harden() {
     return (await shell.openPath(dir)) === '';
   });
   ipcMain.handle('adhy:info', (e) => (fromApp(e) ? { version: app.getVersion(), packaged: PACKAGED, firstRun: !readState(stateFile('desktop.json'))?.welcomed, home: server?.home || null, me: server?.me?.paths?.me || null, library: server?.where?.library || null, cli: lookup && { claude: lookup.claude, codex: lookup.codex, shell: lookup.shell } } : null));
+  // App updates (electron/updater.mjs): state | check | download | restart | open-page. Off until set up.
+  ipcMain.handle('adhy:update', async (e, action) => {
+    if (!fromApp(e)) return null;
+    if (!['state', 'check', 'download', 'restart', 'open-page'].includes(action)) return null;
+    return updates ? updates.act(action) : { status: 'off', current: app.getVersion() };
+  });
   ipcMain.handle('adhy:welcomed', (e) => { if (fromApp(e)) writeState(stateFile('desktop.json'), { ...(readState(stateFile('desktop.json')) || {}), welcomed: new Date().toISOString() }); return true; });
 }
 
@@ -214,12 +223,13 @@ async function boot() {
   Menu.setApplicationMenu(menu());
   if (win && !win.isDestroyed()) win.loadURL(server.url);
   for (const f of pendingFiles.splice(0)) openCourseFile(f);
-  setupUpdates({ app, dialog, shell, log, getWindow: () => win }).then((u) => log(`[desktop] updates: ${u.enabled ? 'on' : `off (${u.reason})`}`));
+  setupUpdates({ app, shell, log, getWindow: () => win }).then((u) => { updates = u; log(`[desktop] updates: ${u.enabled ? `on (${u.mode})` : `off (${u.reason})`}`); }, (e) => log(`[desktop] updates: off (${e?.message || e})`));
 }
 
 // Quitting, in this order: the window closes first, while the bridge still runs, so the page's last changes reach the
 // progress files (it sends them as it unloads); then the bridge stops (workers get a few seconds to finish the job in
-// hand) and anything still left under this process is stopped; then the app exits. Runs once; a second Quit while it
+// hand) and anything still left under this process is stopped; then a Mac update that is ready is handed to its install
+// helper (started last, so the clean-up above never stops it); then the app exits. Runs once; a second Quit while it
 // runs waits for the same one.
 function closeWindows(ms = 3000) {
   const open = BrowserWindow.getAllWindows().filter((w) => !w.isDestroyed());
@@ -244,7 +254,11 @@ async function stopAll() {
 app.on('before-quit', (e) => {
   if (quitNow) return;
   e.preventDefault();
-  shutdown ||= stopAll().catch((err) => log(`[desktop] ${err?.stack || err}`)).finally(() => { quitNow = true; app.quit(); });
+  shutdown ||= stopAll().catch((err) => log(`[desktop] ${err?.stack || err}`)).finally(() => {
+    try { updates?.onQuit(); } catch (err) { log(`[update] could not start the install: ${err?.message || err}`); }
+    quitNow = true;
+    app.quit();
+  });
 });
 app.on('will-quit', () => log('[desktop] will-quit'));
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
