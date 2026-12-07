@@ -304,6 +304,10 @@ export async function bundleProblem(staged, { keys, arch }) {
   return archs.includes(arch) ? null : `its program is built for ${archs.join(', ') || 'no Mac processor'}, not ${arch}`;
 }
 
+// Removes a folder tree with /bin/rm. Inside Electron, Node's fs sees an app bundle's app.asar as a folder and cannot
+// delete through it, so fs.rm on a bundle fails (Electron's asar support); /bin/rm does not have that problem.
+export const removeTree = (p) => run('/bin/rm', ['-rf', '--', p]).then(() => true, () => false);
+
 export const writable = (p) => { try { accessSync(p, FS.W_OK); return true; } catch { return false; } };
 
 // Downloads, verifies and stages `info`'s zip for `arch` under `dir`. Resolves { staged, stage, version } or throws an
@@ -336,7 +340,7 @@ export async function prepareUpdate({ info, arch, current, dir, localFeed: local
     log(`[update] ${info.version} is ready in ${stage}`);
     return { staged, stage, version: info.version };
   } catch (e) {
-    await rm(stage, { recursive: true, force: true });
+    await removeTree(stage);
     throw e;
   } finally {
     await rm(zip, { force: true });
@@ -348,7 +352,7 @@ export async function cleanUpdates(dir) {
   let names = [];
   try { names = await readdir(dir); } catch { return []; }
   const gone = names.filter((n) => /^staging-|\.zip(\.part)?$/.test(n));
-  for (const n of gone) await rm(join(dir, n), { recursive: true, force: true });
+  for (const n of gone) await removeTree(join(dir, n));
   try { if ((await stat(join(dir, 'swap.log'))).size > 256 * 1024) await rename(join(dir, 'swap.log'), join(dir, 'swap.log.1')); } catch { /* no log yet */ }
   return gone;
 }
@@ -360,8 +364,9 @@ export async function removeLeftovers(bundle) {
   let names = [];
   try { names = await readdir(dir); } catch { return []; }
   const gone = names.filter((n) => n.startsWith(`${name}.previous-`) || n.startsWith(`${name}.new-`));
-  for (const n of gone) await rm(join(dir, n), { recursive: true, force: true }).catch(() => {});
-  return gone;
+  const removed = [];
+  for (const n of gone) if (await removeTree(join(dir, n))) removed.push(n);
+  return removed;
 }
 
 // What the last swap helper reported ('ok', 'failed' or null), read once: the file is removed.
