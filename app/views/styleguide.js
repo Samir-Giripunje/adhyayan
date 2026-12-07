@@ -9,6 +9,7 @@ import { Ring, Diff, Health } from './ui.js';
 import { Diya } from './diya.js';
 import { DiagramCard, CompareCard } from './diagram.js';
 import { TurnBlock, GuessCard, RecapCard, freshTurn } from './turns.js';
+import { answerOfTurn } from '../core/turn.js';
 
 const SWATCHES = [
   ['Surfaces', ['--bg-0', '--bg-1', '--bg-2', '--bg-3', '--line', '--line-2', '--line-strong']],
@@ -181,6 +182,7 @@ function FlowKit() {
       <div class="sg-flow-item"><span class="sg-label">wrong</span><${TurnBlock} block=${chips} initial=${{ v: ['a', 'c'], s: 'wrong', n: 2 }} /></div>
       <div class="sg-flow-item"><span class="sg-label">right</span><${TurnBlock} block=${TURNS[0][1]} initial=${{ v: 'a', s: 'right', n: 0 }} /></div>
       <div class="sg-flow-item"><span class="sg-label">shown</span><${TurnBlock} block=${TURNS[3][1]} initial=${{ ...freshTurn(TURNS[3][1]), v: ['a', 'b', 'c', 'd'], s: 'shown', n: 2 }} /></div>
+      ${[['number', 2], ['order', 3], ['sort', 4], ['output', 7]].map(([label, i]) => html`<div class="sg-flow-item"><span class="sg-label">${label} · right</span><${TurnBlock} block=${TURNS[i][1]} initial=${{ v: answerOfTurn(TURNS[i][1]), s: 'right', n: 1 }} /></div>`)}
     </div>
     <h3 class="sg-sub">The recap (asked · open)</h3>
     <div class="sg-flow-grid"><${RecapCard} block=${RECAP} answer="A **cache hit** is a read the cache answers from memory." shown=${shown} onShow=${() => setShown(true)} /><${RecapCard} block=${RECAP} answer="A **cache hit** is a read the cache answers from memory." /></div>`;

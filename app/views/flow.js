@@ -17,7 +17,8 @@ import { StepBar } from './stepbar.js';
 import { Button, Card, Tag, Segments } from './kit.js';
 import { Turn, GuessCard, RecapCard, attempted } from './turns.js';
 
-const KICKER = { example: 'Example', worked: 'Worked example', try: 'Your turn' };
+// A try step's turn card already says "Your turn", so the step has no kicker of its own.
+const KICKER = { example: 'Example', worked: 'Worked example' };
 const draftKey = (courseId, topicId) => `flow:${courseId}:${topicId}`;
 const BLANK = { at: 0, guess: null, turns: {}, recap: false, all: false };
 
@@ -123,15 +124,17 @@ export function FlowLesson({ courseId, topicId, topic, L, sample, bridges, orpha
   return html`<div class=${`page v2-page lesson-v2 fl-page${sample ? ' sample' : ''}`} ref=${root} data-testid=${sample ? 'sample-lesson-page' : 'lesson'} data-topic=${topicId} data-flow="">
     ${head}
     <header class="v2-head lesson-head fl-head">
-      <p class="kicker"><${Tag}>Lesson</${Tag}> ${meta}</p>
-      <h1 class="display" data-vt=${`lesson:${topicId}`}>${topic.title}</h1>
-      <div class="fl-rail">
-        <${Segments} total=${total} done=${doneSegs} now=${st.all || st.recap ? -1 : st.at} value=${doneSegs} label=${label} class="fl-segs" />
-        <span class="fl-rail-n small muted tnum" aria-hidden="true">${st.all ? 'All open' : `${Math.min(st.at + 1, total)} / ${total}`}</span>
+      <div class="fl-head-row">
+        <p class="kicker"><${Tag}>Lesson</${Tag}> ${meta}</p>
         <${Button} variant="quiet" class="fl-all" data-testid="flow-show-all" aria-pressed=${String(!!st.all)}
           onClick=${() => { focusTo.current = null; save({ ...st, all: !st.all }); }}>${st.all ? 'One step at a time' : 'Show the whole lesson'}</${Button}>
       </div>
+      <h1 class="display" data-vt=${`lesson:${topicId}`}>${topic.title}</h1>
     </header>
+    <div class="fl-rail" data-testid="flow-rail">
+      <${Segments} total=${total} done=${doneSegs} now=${st.all || st.recap ? -1 : st.at} value=${doneSegs} label=${label} class="fl-segs" />
+      <span class="fl-rail-n tnum" aria-hidden="true">${st.all ? 'All open' : `${Math.min(st.at + 1, total)} / ${total}`}</span>
+    </div>
     ${notes}
     <main class="lesson-col fl-col" data-askable=${sample ? undefined : ''}>
       <div ref=${mainRef} data-beat=${L.beat?.id} data-beat-title=${L.beat?.title}>

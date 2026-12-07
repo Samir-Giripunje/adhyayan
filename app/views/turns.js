@@ -40,7 +40,7 @@ function wrongLine(block, v, g) {
   const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   switch (block.form) {
     case 'pick': {
-      if (!s.multi) return '';
+      if (!s.multi) return 'That is not the one. Have another look.';
       const right = (s.options || []).filter((o) => o.correct === true);
       const found = right.filter((o) => (v || []).includes(o.id)).length;
       const extra = (v || []).filter((id) => !right.some((o) => o.id === id)).length;
@@ -49,8 +49,8 @@ function wrongLine(block, v, g) {
     case 'number': return `The answer is ${+v < s.answer ? 'higher' : 'lower'} than ${withUnit(s, v)}.`;
     case 'order': return `${marks.filter(Boolean).length} of ${marks.length} are in the right place.`;
     case 'sort': return `${marks.filter(Boolean).length} of ${marks.length} are in the right group.`;
-    case 'fill': return marks.length > 1 ? `${marks.filter(Boolean).length} of ${marks.length} blanks are right.` : 'That is not the word.';
-    case 'output': return 'That is not what it prints.';
+    case 'fill': return marks.length > 1 ? `${marks.filter(Boolean).length} of ${marks.length} blanks are right.` : 'That does not fit. Have another look.';
+    case 'output': return 'It prints something else. Have another look.';
     default: return '';
   }
 }
@@ -75,11 +75,26 @@ function PickList({ block, v, set, view, marks }) {
   })}</div>`;
 }
 
+// Chips sit in equal columns, never leaving one alone on a last row: 10 short chips are one row of 10 on a desktop and
+// two rows of 5 on a phone. Longer labels get fewer columns.
+export function chipCols(n, max) {
+  for (let rows = Math.ceil(n / max); rows <= n; rows++) {
+    const cols = Math.ceil(n / rows);
+    if (cols <= max && (n % cols !== 1 || cols === 1)) return cols;
+  }
+  return 1;
+}
+function chipGrid(opts) {
+  const len = Math.max(1, ...opts.map((o) => plain(o.md).length));
+  const wide = len <= 3 ? 10 : len <= 8 ? 5 : len <= 14 ? 4 : 3;
+  const phone = len <= 3 ? 5 : len <= 8 ? 3 : 2;
+  return `--cols:${chipCols(opts.length, wide)};--cols-phone:${chipCols(opts.length, phone)}`;
+}
 function PickChips({ block, v, set, view, marks }) {
   const s = S(block);
   const picked = Array.isArray(v) ? v : v ? [v] : [];
   const toggle = (id) => set(s.multi ? (picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]) : id);
-  return html`<div class="fl-chips" role="group" aria-label="Choices">${(s.options || []).map((o) => {
+  return html`<div class="fl-chips" role="group" aria-label="Choices" style=${chipGrid(s.options || [])}>${(s.options || []).map((o) => {
     const chosen = picked.includes(o.id);
     const st = view === 'solved' ? (chosen ? 'right' : '') : view === 'marks' ? (chosen ? (marks[o.id] ? 'right' : 'wrong') : '') : '';
     return html`<button type="button" key=${o.id} class=${cx('fl-chip', chosen && 'on', st)} aria-pressed=${String(chosen)} disabled=${!set} data-option=${o.id} onClick=${() => set && toggle(o.id)}>
@@ -250,7 +265,7 @@ export function Turn({ block, rec, onChange, lead = false, testid = 'turn' }) {
     <${Md} src=${block.prompt_md} class="fl-prompt" />
     <div class="fl-turn-body"><${TurnControl} block=${block} v=${r.v} set=${set} view=${view} marks=${g.marks} rec=${r} label=${plain(block.prompt_md)} /></div>
     <div class="fl-fb-slot" aria-live="polite">
-      ${r.s === 'wrong' && html`<div class="fl-fb wrong" tabindex="-1"><p class="fl-fb-head"><${Icon} name="loop" size=${15} /><span>Not quite. ${wrongLine(block, r.v, g)}</span></p>
+      ${r.s === 'wrong' && html`<div class="fl-fb wrong" tabindex="-1"><p class="fl-fb-head"><${Icon} name="loop" size=${15} /><span>${wrongLine(block, r.v, g)}</span></p>
         ${chosenWhy && html`<${Md} src=${chosenWhy} class="fl-fb-md" />`}</div>`}
       ${r.s === 'right' && html`<div class="fl-fb right" tabindex="-1"><p class="fl-fb-head"><span class="fl-tick"><${Tick} /></span><span>Right.</span></p>
         ${chosenWhy && html`<${Md} src=${chosenWhy} class="fl-fb-md" />`}${block.explain_md && html`<${Md} src=${block.explain_md} class="fl-fb-md" />`}</div>`}

@@ -1,7 +1,7 @@
 import { html, useEffect, useLayoutEffect, useRef, useMemo, Md, Icon } from '../lib.js';
 import { emitMany, useStore, setSetting, setNote, getState, setReadOnly } from '../store.js';
 import { reanchor, reanchorBlock, placeBridges } from '../core/migrate.js';
-import { lessonLayout, finishEvents } from '../core/lesson.js';
+import { lessonLayout, finishEvents, readingMinutes } from '../core/lesson.js';
 import { lessonNumber, routeTopics } from '../core/next.js';
 import { Block, BridgeBlock } from './lesson.js';
 import { useCourse } from './course.js';
@@ -124,7 +124,8 @@ export function LessonPage({ courseId, topicId, sample = false }) {
   const num = model ? lessonNumber(model, topicId) : null;
   const total = model ? routeTopics(model).length : null;
   const one = (x) => (x ? (x.md ? [] : [x]) : []);
-  const meta = `${sample ? 'Sample lesson · ' : num && total ? `Topic ${num} of ${total} · ` : ''}${topic.est_min} min`;
+  // a flow lesson says how long the lesson itself takes to read and do (est_min also counts the practice after it)
+  const meta = `${sample ? 'Sample lesson · ' : num && total ? `Topic ${num} of ${total} · ` : ''}about ${readingMinutes(topic)} min`;
   const notes = html`${sample && html`<p class="sample-note small" data-testid="sample-note"><${Icon} name="eye" size=${14} /> A look inside this course. Nothing here is saved, and the course doesn't start until you choose to.</p>`}
     ${gap && html`<p class="heads-up small" data-testid="heads-up"><${Icon} name="shield" size=${14} /> Parts of this lesson are still being double-checked. If something looks off, raise a doubt.</p>`}`;
   if (L.flow) {
