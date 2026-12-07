@@ -1,0 +1,263 @@
+// A turn: something the learner does inside a flow lesson (pick, number, order, sort, fill, output). Never scored:
+// the page grades it to say "right" or to show the answer, nothing is recorded. Pure, used by the lesson page and by
+// the authoring gates. The caps live in FLOW_CAPS (lesson.js); both modules use each other only inside functions, so
+// the import cycle is safe whichever one loads first.
+import { words, mdText, FLOW_CAPS } from './lesson.js';
+import { rng, shuffle } from './util.js';
+
+export const TURN_FORMS = ['pick', 'number', 'order', 'sort', 'fill', 'output'];
+export const GUESS_FORMS = ['pick', 'number'];
+const NEEDS_EXPLAIN = new Set(['number', 'order', 'fill', 'output']);
+
+const spec = (b) => b?.spec || {};
+const chips = (b) => b.form === 'pick' && spec(b).layout === 'chips';
+const has = (x) => mdText(x).trim().length > 0;
+const dupe = (ids) => ids.find((x, i) => ids.indexOf(x) !== i);
+const inRange = (n, [lo, hi]) => n >= lo && n <= hi;
+const range = ([lo, hi]) => (lo === hi ? `${lo}` : `${lo}–${hi}`);
+
+// Numbers: decimals of the step, so a slider value is 1.5 and never 1.5000000000000002.
+const decimals = (x) => { const s = String(x); const e = /e-(\d+)$/.exec(s); return e ? +e[1] : (s.split('.')[1] || '').length; };
+const roundTo = (x, d) => +(+x).toFixed(Math.min(d, 12));
+export function snap(s, v) {
+  const d = Math.max(decimals(s.step), decimals(s.min));
+  const k = Math.round((v - s.min) / s.step + 1e-9); // 0.15 / 0.1 is 1.4999999999999998: round it up as on paper
+  return roundTo(Math.min(s.max, Math.max(s.min, s.min + k * s.step)), d);
+}
+const close = (a, b, tol) => Math.abs(a - b) <= tol + 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+const tolOf = (s) => (Number.isFinite(s.tolerance) ? s.tolerance : s.step);
+const num = (x) => { const t = String(x ?? '').trim().replace(/,/g, ''); return t && Number.isFinite(+t) ? +t : null; };
+
+// Text answers: case-insensitive, trimmed, inner spaces collapsed. Output: line by line, trailing spaces dropped.
+export const normText = (x) => String(x ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+export const normOutput = (x) => String(x ?? '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.replace(/[ \t]+$/, '')).join('\n').replace(/\n+$/, '');
+
+export const fillSlots = (text) => [...String(text ?? '').matchAll(/\{\{(\d+)\}\}/g)].map((m) => m[1]);
+
+// ── the gate ────────────────────────────────────────────────────────────────────────────────────────────────────────
+export function turnIssues(block, { guess = false } = {}) {
+  const C = FLOW_CAPS;
+  const where = `turn ${block?.id || '?'}`;
+  const out = [];
+  const bad = (m) => out.push(`${where}: ${m}`);
+  if (!block || block.type !== 'turn') return [`${where}: not a turn block`];
+  if (!/^tn-[a-z0-9-]+$/.test(String(block.id || ''))) bad('id must look like tn-<slug>');
+  if (!TURN_FORMS.includes(block.form)) return [...out, `${where}: unknown form "${block.form}" (use ${TURN_FORMS.join(', ')})`];
+  if (guess && !GUESS_FORMS.includes(block.form)) bad(`a guess must be a pick or a number turn, not ${block.form}`);
+  if (!has(block.prompt_md)) bad('no prompt');
+  else if (words(block.prompt_md) > C.prompt) bad(`prompt is ${words(block.prompt_md)} words (at most ${C.prompt})`);
+  if (has(block.explain_md) && words(block.explain_md) > C.explain) bad(`explanation is ${words(block.explain_md)} words (at most ${C.explain})`);
+  if ((NEEDS_EXPLAIN.has(block.form) || chips(block)) && !has(block.explain_md)) bad('needs explain_md: the reason, shown once the learner is right or gives up');
+  const s = spec(block);
+  if (!block.spec || typeof block.spec !== 'object') return [...out, `${where}: no spec`];
+  ({ pick: pickIssues, number: numberIssues, order: orderIssues, sort: sortIssues, fill: fillIssues, output: outputIssues })[block.form](block, s, bad, C);
+  return [...new Set(out)];
+}
+
+function pickIssues(block, s, bad, C) {
+  const opts = s.options || [];
+  const ids = opts.map((o) => o.id);
+  if (dupe(ids)) bad(`duplicate option id ${dupe(ids)}`);
+  if (ids.some((x) => !/^[a-z]$/.test(String(x)))) bad('option ids are single letters a, b, c…');
+  if (s.layout != null && !['list', 'chips'].includes(s.layout)) bad(`layout "${s.layout}" (use list or chips)`);
+  if (opts.some((o) => !has(o.md))) bad('an option has no text');
+  if (chips(block)) {
+    if (!inRange(opts.length, C.pick_chips)) bad(`${opts.length} chips (${range(C.pick_chips)})`);
+    for (const o of opts) if (words(o.md) > C.chip_words) bad(`chip "${mdText(o.md)}" is ${words(o.md)} words (at most ${C.chip_words})`);
+  } else {
+    if (!inRange(opts.length, C.pick_list)) bad(`${opts.length} options (${range(C.pick_list)})`);
+    for (const o of opts) if (!has(o.why_md)) bad(`option ${o.id} has no why_md: say what that choice would imply`);
+  }
+  const right = opts.filter((o) => o.correct === true).length;
+  if (s.multi) { if (right < 1) bad('no option is marked correct'); } else if (right !== 1) bad(`${right} options marked correct (a single pick has exactly one)`);
+}
+
+function numberIssues(block, s, bad) {
+  const fin = ['min', 'max', 'step', 'answer'].filter((k) => !Number.isFinite(s[k]));
+  if (fin.length) return bad(`spec needs numbers for ${fin.join(', ')}`);
+  if (!(s.max > s.min)) bad('max must be above min');
+  if (!(s.step > 0)) return bad('step must be above 0');
+  const n = (s.max - s.min) / s.step;
+  if (Math.abs(n - Math.round(n)) > 1e-6) bad('max − min is not a whole number of steps');
+  if (n > 1000) bad(`${Math.round(n)} slider positions (at most 1000): use a bigger step`);
+  if (s.answer < s.min || s.answer > s.max) bad(`answer ${s.answer} is outside ${s.min}–${s.max}`);
+  else if (!close(snap(s, s.answer), s.answer, tolOf(s))) bad(`the slider cannot reach ${s.answer} within the tolerance (step ${s.step})`);
+  if (s.tolerance != null && !(Number.isFinite(s.tolerance) && s.tolerance >= 0)) bad('tolerance must be a number ≥ 0');
+  if (s.start != null && (!Number.isFinite(s.start) || s.start < s.min || s.start > s.max)) bad(`start ${s.start} is outside ${s.min}–${s.max}`);
+  else if (close(initialTurn(block), s.answer, tolOf(s))) bad('the slider starts on the answer');
+}
+
+function orderIssues(block, s, bad, C) {
+  const items = s.items || [];
+  if (!inRange(items.length, C.order_items)) bad(`${items.length} items to order (${range(C.order_items)})`);
+  if (dupe(items.map((x) => x.id))) bad(`duplicate item id ${dupe(items.map((x) => x.id))}`);
+  if (items.some((x) => !x.id || !has(x.md))) bad('every item needs an id and text');
+}
+
+function sortIssues(block, s, bad, C) {
+  const buckets = s.buckets || [], items = s.items || [];
+  if (!inRange(buckets.length, C.sort_buckets)) bad(`${buckets.length} buckets (${range(C.sort_buckets)})`);
+  if (!inRange(items.length, C.sort_items)) bad(`${items.length} items to sort (${range(C.sort_items)})`);
+  if (dupe(buckets.map((x) => x.id))) bad(`duplicate bucket id ${dupe(buckets.map((x) => x.id))}`);
+  if (dupe(items.map((x) => x.id))) bad(`duplicate item id ${dupe(items.map((x) => x.id))}`);
+  if (buckets.some((b) => !b.id || !has(b.label))) bad('every bucket needs an id and a label');
+  if (items.some((x) => !x.id || !has(x.md))) bad('every item needs an id and text');
+  const ids = new Set(buckets.map((b) => b.id));
+  for (const x of items) if (!ids.has(x.bucket)) bad(`item ${x.id} goes in unknown bucket ${x.bucket}`);
+  for (const b of buckets) if (!items.some((x) => x.bucket === b.id)) bad(`bucket ${b.id} gets no item`);
+}
+
+function fillIssues(block, s, bad, C) {
+  const blanks = s.blanks || [];
+  const slots = fillSlots(s.text);
+  if (!String(s.text ?? '').trim()) bad('no text');
+  if (!inRange(blanks.length, C.fill_blanks)) bad(`${blanks.length} blanks (${range(C.fill_blanks)})`);
+  if (dupe(blanks.map((b) => String(b.id)))) bad(`duplicate blank id ${dupe(blanks.map((b) => String(b.id)))}`);
+  if (dupe(slots)) bad(`{{${dupe(slots)}}} appears twice in the text`);
+  for (const b of blanks) {
+    const id = String(b.id);
+    if (!slots.includes(id)) bad(`blank ${id} has no {{${id}}} in the text`);
+    if (!String(b.answer ?? '').trim()) bad(`blank ${id} has no answer`);
+    if (b.options != null) {
+      if (!inRange(b.options.length, C.fill_options)) bad(`blank ${id} has ${b.options.length} options (${range(C.fill_options)})`);
+      if (dupe(b.options.map(normText))) bad(`blank ${id} lists an option twice`);
+      if (!b.options.some((o) => normText(o) === normText(b.answer))) bad(`blank ${id}: the answer "${b.answer}" is not one of its options`);
+    }
+    if (b.numeric && num(b.answer) == null) bad(`blank ${id} is numeric but its answer "${b.answer}" is not a number`);
+    if (b.tolerance != null && !(Number.isFinite(b.tolerance) && b.tolerance >= 0)) bad(`blank ${id}: tolerance must be a number ≥ 0`);
+  }
+  for (const k of slots) if (!blanks.some((b) => String(b.id) === k)) bad(`{{${k}}} in the text has no blank`);
+}
+
+function outputIssues(block, s, bad, C) {
+  if (s.lang !== 'python') bad(`lang "${s.lang}" (only python)`);
+  const code = String(s.code ?? '');
+  if (!code.trim()) bad('no code');
+  else if (code.replace(/\n+$/, '').split('\n').length > C.output_lines) bad(`code is ${code.replace(/\n+$/, '').split('\n').length} lines (at most ${C.output_lines})`);
+  if (!normOutput(s.answer)) bad('no answer: exactly what the code prints');
+  if (s.options != null) {
+    if (!inRange(s.options.length, C.output_options)) bad(`${s.options.length} options (${range(C.output_options)})`);
+    if (dupe(s.options.map(normOutput))) bad('an option is listed twice');
+    if (!s.options.some((o) => normOutput(o) === normOutput(s.answer))) bad('the answer is not one of the options');
+  }
+}
+
+// ── the learner's value ─────────────────────────────────────────────────────────────────────────────────────────────
+// order: shuffled by the block id (the same every time), and never left in the right order.
+function shuffled(block) {
+  const ids = (spec(block).items || []).map((x) => x.id);
+  if (ids.length < 2) return ids;
+  const a = shuffle(ids, rng(`turn:${block.id}`));
+  return a.every((x, i) => x === ids[i]) ? [...a.slice(1), a[0]] : a;
+}
+
+export function initialTurn(block) {
+  const s = spec(block);
+  switch (block?.form) {
+    case 'pick': return s.multi ? [] : '';
+    case 'number': return Number.isFinite(s.start) ? s.start : snap(s, (s.min + s.max) / 2);
+    case 'order': return shuffled(block);
+    case 'sort': case 'fill': return {};
+    case 'output': return '';
+    default: return null;
+  }
+}
+
+export function answerOfTurn(block) {
+  const s = spec(block);
+  switch (block?.form) {
+    case 'pick': { const right = (s.options || []).filter((o) => o.correct === true).map((o) => o.id); return s.multi ? right : right[0] ?? ''; }
+    case 'number': return s.answer;
+    case 'order': return (s.items || []).map((x) => x.id);
+    case 'sort': return Object.fromEntries((s.items || []).map((x) => [x.id, x.bucket]));
+    case 'fill': return Object.fromEntries((s.blanks || []).map((b) => [String(b.id), String(b.answer)]));
+    case 'output': return String(s.answer ?? '');
+    default: return null;
+  }
+}
+
+const blankRight = (b, v) => {
+  if (b.numeric) { const x = num(v), a = num(b.answer); return x != null && a != null && close(x, a, Number.isFinite(b.tolerance) ? b.tolerance : 0); }
+  return [b.answer, ...(b.accept || [])].some((a) => normText(a) === normText(v));
+};
+
+export function gradeTurn(block, value) {
+  const s = spec(block);
+  const done = (complete, marks) => ({ complete, correct: complete && Object.values(marks).every(Boolean), marks });
+  switch (block?.form) {
+    case 'pick': {
+      const opts = s.options || [];
+      if (s.multi) {
+        const picked = new Set(Array.isArray(value) ? value : []);
+        return done(opts.some((o) => picked.has(o.id)), Object.fromEntries(opts.map((o) => [o.id, picked.has(o.id) === (o.correct === true)])));
+      }
+      const o = opts.find((x) => x.id === value);
+      return o ? done(true, { [o.id]: o.correct === true }) : done(false, {});
+    }
+    case 'number': {
+      const v = typeof value === 'number' ? value : num(value);
+      return Number.isFinite(v) ? { complete: true, correct: close(v, s.answer, tolOf(s)), marks: {} } : { complete: false, correct: false, marks: {} };
+    }
+    case 'order': {
+      const ids = (s.items || []).map((x) => x.id);
+      const v = Array.isArray(value) ? value : [];
+      const complete = v.length === ids.length && ids.every((id) => v.includes(id));
+      return done(complete, Object.fromEntries(ids.map((id) => [id, v[ids.indexOf(id)] === id])));
+    }
+    case 'sort': {
+      const v = value && typeof value === 'object' ? value : {};
+      const items = s.items || [];
+      const placed = items.filter((x) => v[x.id] != null && v[x.id] !== '');
+      return done(placed.length === items.length && items.length > 0, Object.fromEntries(placed.map((x) => [x.id, v[x.id] === x.bucket])));
+    }
+    case 'fill': {
+      const v = value && typeof value === 'object' ? value : {};
+      const blanks = s.blanks || [];
+      const filled = blanks.filter((b) => String(v[b.id] ?? '').trim());
+      return done(filled.length === blanks.length && blanks.length > 0, Object.fromEntries(filled.map((b) => [String(b.id), blankRight(b, v[b.id])])));
+    }
+    case 'output': {
+      const complete = !!normOutput(value).trim();
+      return { complete, correct: complete && normOutput(value) === normOutput(s.answer), marks: {} };
+    }
+    default: return { complete: false, correct: false, marks: {} };
+  }
+}
+
+// ── text ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// What the learner reads (prompt, choices, explanation), never which choice is right: the tutor and the critic read it.
+export function turnText(block) {
+  const s = spec(block);
+  const lines = [`Your turn: ${mdText(block?.prompt_md)}`];
+  switch (block?.form) {
+    case 'pick': lines.push(...(s.options || []).map((o) => `(${o.id}) ${mdText(o.md)}`)); if (s.multi) lines.push('(pick every one that applies)'); break;
+    case 'number': lines.push(`A slider from ${s.min} to ${s.max}${s.unit ? ` ${s.unit}` : ''}, in steps of ${s.step}.`); break;
+    case 'order': lines.push('Put in order:', ...shuffled(block).map((id) => `- ${mdText(s.items.find((x) => x.id === id).md)}`)); break;
+    case 'sort': lines.push(`Sort into: ${(s.buckets || []).map((b) => b.label).join(' / ')}`, ...(s.items || []).map((x) => `- ${mdText(x.md)}`)); break;
+    case 'fill': {
+      const opts = Object.fromEntries((s.blanks || []).filter((b) => b.options).map((b) => [String(b.id), b.options]));
+      const text = String(s.text ?? '').replace(/\{\{(\d+)\}\}/g, (_, k) => (opts[k] ? `[${opts[k].join(' / ')}]` : '____'));
+      lines.push(s.code ? `\`\`\`\n${text}\n\`\`\`` : text);
+      break;
+    }
+    case 'output': lines.push(`\`\`\`${s.lang || ''}\n${s.code ?? ''}\n\`\`\``, ...(s.options ? [`Choices: ${s.options.map((o) => JSON.stringify(o)).join(', ')}`] : [])); break;
+    default: break;
+  }
+  if (has(block?.explain_md)) lines.push(`Why: ${mdText(block.explain_md)}`);
+  return lines.join('\n');
+}
+
+// Words a learner reads in a turn: prompt, choices and their reasons, items, buckets, the sentence to fill, the
+// explanation. Code is not prose and does not count.
+export function turnWords(block) {
+  const s = spec(block);
+  const text = [block?.prompt_md, block?.explain_md];
+  switch (block?.form) {
+    case 'pick': for (const o of s.options || []) text.push(o.md, o.why_md); break;
+    case 'order': for (const x of s.items || []) text.push(x.md); break;
+    case 'sort': for (const b of s.buckets || []) text.push(b.label); for (const x of s.items || []) text.push(x.md, x.why_md); break;
+    case 'fill': if (!s.code) text.push(String(s.text ?? '').replace(/\{\{\d+\}\}/g, ' ')); for (const b of s.blanks || []) text.push(...(b.options || [])); break;
+    default: break;
+  }
+  return words(text.filter((x) => x != null).map(mdText).join(' '));
+}

@@ -1,11 +1,30 @@
+import { turnWords } from './turn.js';
+
 export const V2_FIELDS = ['answer', 'example', 'how', 'check', 'deeper'];
-export const isV2 = (topic) => typeof topic.answer === 'string' && topic.answer.trim().length > 0;
+// A flow lesson (hook, answer, flow of steps, recap) also has an answer: test isFlow before isV2 everywhere.
+export const isFlow = (topic) => Array.isArray(topic?.flow);
+export const isV2 = (topic) => typeof topic.answer === 'string' && topic.answer.trim().length > 0 && !isFlow(topic);
 
 export const WORD_CAPS = { micro: 400, standard: 800, big: 1200 };
 export const PART_CAPS = { answer: 40, example: 80, how: 150, deeper: 250 };
 export const V2_MINUTES = { micro: [5, 8], standard: [6, 12], big: [10, 16] };
 export const EXIT_MIN = { micro: 2, standard: 3, big: 4 };
 export const V2_BEAT = 'b-lesson';
+
+// Every cap a flow lesson is held to (the contract's numbers; the gates and the turn checks read them from here).
+export const FLOW_FIELDS = ['hook', 'answer', 'flow', 'recap', 'deeper'];
+export const STEP_KINDS = ['explain', 'example', 'worked', 'try'];
+export const FLOW_CAPS = {
+  hook: 60, answer: 40, title: 8, step_md: 90, lead: 40, worked_step: 40, worked_steps: [2, 5],
+  steps: { micro: [3, 4], standard: [3, 5], big: [4, 6] },
+  doing: { micro: [1, 2], standard: [1, 2], big: [1, 3] },
+  main: { micro: 300, standard: 450, big: 650 }, total: WORD_CAPS,
+  concrete_within: 3, prose_run: 130, diagrams: 2, widgets: 1, deeper_diagrams: 1, callouts: 1,
+  ask: 25, points: [2, 3], point: 20, pitfall: 30, deeper: 200, deeper_sections: 3,
+  prompt: 40, explain: 40, pick_list: [2, 4], pick_chips: [4, 10], chip_words: 3, order_items: [3, 6],
+  sort_buckets: [2, 3], sort_items: [4, 8], fill_blanks: [1, 3], fill_options: [2, 4], output_lines: 12, output_options: [2, 4],
+};
+export const STEP_BLOCKS = { explain: ['diagram', 'compare', 'code', 'callout', 'visual'], example: ['diagram', 'compare', 'code', 'callout', 'visual'], worked: ['worked_example'], try: ['diagram', 'code'] };
 
 export const mdText = (md) => (Array.isArray(md) ? md.join('\n\n') : String(md ?? ''));
 export const hasDiagram = (md) => /```[\s\S]*?```/.test(mdText(md));
@@ -25,6 +44,11 @@ export function lessonWords(topic) {
 }
 
 export function readingMinutes(topic) {
+  if (isFlow(topic)) {
+    const blocks = flowBlocks(topic);
+    const pictures = blocks.filter((b) => b.type === 'diagram' || b.type === 'visual').length;
+    return Math.ceil(flowWords(topic).total / 200 + pictures + 0.5 * blocks.filter((b) => b.type === 'turn').length);
+  }
   const visual = topic.how?.visual || hasDiagram(topic.how?.md) ? 1 : 0;
   return Math.ceil(lessonWords(topic).total / 200) + visual + (topic.check ? 1 : 0);
 }
@@ -51,6 +75,83 @@ export function v2Parts(topic) {
   }] }];
 }
 
+// ── flow lessons ───────────────────────────────────────────────────────────────────────────────────────────────────
+const workedWords = (b) => words([b.title, b.problem_md, ...(b.steps || []).flatMap((x) => [x.md, x.why_md]), b.answer_md].filter((x) => x != null).map(mdText).join(' '));
+const blockWords = (b) => (!b ? 0 : b.type === 'worked_example' ? workedWords(b) : b.type === 'callout' ? words(`${b.title || ''} ${mdText(b.md)}`) : b.type === 'turn' ? turnWords(b) : 0);
+export const stepWords = (s) => words(`${s.title || ''} ${mdText(s.md)}`) + blockWords(s.block) + blockWords(s.turn);
+
+// Per part, `main` (hook, answer, the steps: the cap per size in FLOW_CAPS.main) and `total` (all the learner can read,
+// recap and Go deeper included: FLOW_CAPS.total).
+export function flowWords(topic) {
+  const r = topic.recap || {};
+  const hook = words(topic.hook?.md) + (topic.hook?.guess ? turnWords(topic.hook.guess) : 0);
+  const answer = words(topic.answer);
+  const steps = (topic.flow || []).map(stepWords);
+  const recap = words([r.ask, ...(r.points || []), r.pitfall, r.formula].filter((x) => x != null).map(mdText).join(' '));
+  const deeper = (topic.deeper || []).map((d) => words(`${d.title} ${mdText(d.md)}`));
+  const main = hook + answer + steps.reduce((a, n) => a + n, 0);
+  return { hook, answer, steps, recap, deeper, main, total: main + recap + deeper.reduce((a, n) => a + n, 0) };
+}
+
+// The step's blocks in reading order. A step with no md carries its title on its worked example, else on its turn
+// (the two block types with a step_title).
+function stepBlocks(s) {
+  const titled = !s.md && (s.block?.type === 'worked_example' ? 'block' : s.turn ? 'turn' : null);
+  const put = (b, k) => (titled === k ? { ...b, step_title: s.title } : b);
+  return {
+    text: s.md ? { type: 'prose', title: s.title, md: s.md } : null,
+    block: s.block ? put(s.block, 'block') : null,
+    turn: s.turn ? put(s.turn, 'turn') : null,
+  };
+}
+
+function remember(r = {}) {
+  return { type: 'remember', ...(r.ask != null ? { ask: r.ask } : {}), points: r.points || [], pitfall: r.pitfall, ...(r.formula != null ? { formula: r.formula } : {}) };
+}
+
+function flowBlocks(topic) {
+  return [
+    { type: 'prose', md: topic.hook?.md },
+    ...(topic.hook?.guess ? [topic.hook.guess] : []),
+    { type: 'prose', md: topic.answer },
+    ...(topic.flow || []).flatMap((s) => Object.values(stepBlocks(s)).filter(Boolean)),
+    remember(topic.recap),
+    ...(topic.deeper || []).map((d) => ({ type: 'callout', kind: 'tip', title: d.title, md: d.md })),
+    ...(topic.deeper || []).filter((d) => d.visual).map((d) => d.visual),
+  ];
+}
+
+// The engine skeleton of a flow lesson, stored in `parts`. Ids carry `f-` so they never collide with the ids of the
+// lesson's old shape: a saved tutor bridge whose block vanished is re-anchored instead of landing on new content.
+export function flowParts(topic) {
+  let n = 0;
+  return [{ id: 'p1', title: topic.title, beats: [{
+    id: V2_BEAT, title: topic.title, kcs: topic.kcs.map((k) => k.id), est_minutes: Math.max(1, topic.est_min - EXIT_MIN[topic.size]),
+    blocks: flowBlocks(topic).map((block) => ({ id: `blk-${topic.id}-f-${String(++n).padStart(2, '0')}`, block })),
+  }] }];
+}
+
+function flowLayout(topic, beats) {
+  const ids = flowParts(topic)[0].beats[0].blocks;
+  let k = 0;
+  const next = () => ids[k++];
+  const hookId = next().id;
+  const guess = topic.hook?.guess ? next() : null;
+  const hook = { id: hookId, md: topic.hook?.md, guess: guess && { id: guess.id, block: guess.block } };
+  const answer = { id: next().id, md: topic.answer };
+  const steps = (topic.flow || []).map((s, i) => {
+    const b = stepBlocks(s);
+    const at = (x) => (x ? next() : null);
+    const text = at(b.text), block = at(b.block), turn = at(b.turn);
+    return { n: i + 1, kind: s.kind, title: s.title, text: text && { id: text.id, md: s.md }, block: block && { id: block.id, block: block.block }, turn: turn && { id: turn.id, block: turn.block } };
+  });
+  const r = next();
+  const recap = { id: r.id, block: r.block };
+  const deeper = (topic.deeper || []).map((d) => ({ id: next().id, title: d.title, md: d.md }));
+  (topic.deeper || []).forEach((d, i) => { if (d.visual) { const v = next(); deeper[i].visual = { id: v.id, block: v.block }; } });
+  return { flow: true, v2: false, beats, beat: beats[0] || null, hook, answer, steps, recap, deeper };
+}
+
 export function benchNames(unit) {
   const head = String(unit?.bench?.title || '').split(/[:(–—]| - /)[0].trim();
   return /^[A-Z][\w.-]{2,}$/.test(head) ? [head] : [];
@@ -66,6 +167,7 @@ export function lessonBeats(topic) {
 
 export function lessonLayout(topic) {
   const beats = lessonBeats(topic);
+  if (isFlow(topic)) return flowLayout(topic, beats);
   if (isV2(topic)) {
     const ids = v2Parts(topic)[0].beats[0].blocks.map((x) => x.id);
     let k = 0;
@@ -98,8 +200,11 @@ export function lessonLayout(topic) {
   };
 }
 
-// Where a bridge with no focus goes: after the main body, never inside Go deeper or after an appended diagram.
+// Where a bridge with no focus goes: after the main body, never inside Go deeper or after an appended diagram. In a
+// flow lesson the main body ends with the last step, just before the points to remember.
 export const mainEnd = (beat) => {
+  const recap = beat.blocks.findIndex((x) => x.block.type === 'remember');
+  if (recap >= 0) return recap - 1;
   const tail = beat.blocks.findLastIndex((x) => x.block.type !== 'diagram');
   return beat.id === V2_BEAT ? beat.blocks.findLastIndex((x) => !['callout', 'diagram', 'compare'].includes(x.block.type)) : tail < 0 ? beat.blocks.length - 1 : tail;
 };
