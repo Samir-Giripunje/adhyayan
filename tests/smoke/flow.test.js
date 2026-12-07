@@ -271,7 +271,7 @@ const VARIANTS = {
       { id: 's-raw-request', kind: 'explain', title: 'A raw request', md: 'This is what the browser sends.', block: { type: 'code', lang: 'http', code: HTTP } },
     ],
   }),
-  shorter: (t) => ({ ...t, flow: t.flow.slice(0, 2) }),
+  shorter: (t) => ({ ...t, flow: t.flow.slice(0, 2), recap: { ...t.recap, ask: 'Why is the second `GET /logo.png` a hit?' } }),
 };
 async function serveVariant(page, which) {
   await page.route('**/atlas/topics/sd-cache-basics/topic.json', (route) => route.fulfill({ json: VARIANTS[which.v](structuredClone(TOPIC)) }));
@@ -345,6 +345,8 @@ describe('flow lesson · a saved place against changed content', () => {
       await page.getByTestId('flow-recap').waitFor();
       assert.equal(await steps(page).count(), 2);
       assert.equal(await page.getByTestId('flow-recap').getAttribute('data-state'), 'asked');
+      assert.equal(await page.locator('.fl-recap-ask code').innerText(), 'GET /logo.png', 'the recap question shows code as code');
+      assert.doesNotMatch(await page.locator('.fl-recap-ask').innerText(), /`/);
       assert.equal((await page.getByTestId('flow-rail').innerText()).trim(), 'Part 4 of 4');
       assert.equal(await page.locator('.fl-rail .progress-segs i').count(), 4);
       assertNoErrors(s.errors);

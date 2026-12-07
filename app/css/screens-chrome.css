@@ -113,7 +113,7 @@
     .sb-mid { justify-content: flex-start; }
     .sb-prev { padding: var(--sp-2) var(--sp-2_5); }
     .sb-ask { padding: var(--sp-2) var(--sp-2_5); min-width: 44px; min-height: 44px; }
-    .sb-next { max-width: 46vw; min-height: 44px; font-size: var(--fs-md); padding: var(--sp-2) var(--sp-3); }
+    .sb-next { max-width: 54vw; min-height: 44px; font-size: var(--fs-md); padding: var(--sp-2) var(--sp-3); }
     .sb-where { overflow: hidden; }
     .sb-count { color: var(--text-2); font-size: var(--fs-2xs); letter-spacing: .04em; }
   }

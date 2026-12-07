@@ -405,7 +405,7 @@ export function RecapCard({ block, answer, shown = true, onShow, headingProps = 
   useEffect(() => { if (open && asked.current) { asked.current = false; body.current?.focus({ preventScroll: true }); } }, [open]);
   return html`<section class=${cx('fl-recap', open && 'is-open')} data-testid="flow-recap" data-state=${open ? 'shown' : 'asked'} aria-label="Points to remember">
     <p class="fl-kicker"><${Icon} name="spark" size=${13} /> Remember</p>
-    ${block.ask && html`<h2 class="fl-recap-ask" ...${headingProps}>${block.ask}</h2>`}
+    ${block.ask && html`<h2 class="fl-recap-ask" ...${headingProps}><${Md} src=${block.ask} inline /></h2>`}
     ${!open && html`<p class="fl-recap-think muted">Think of your answer, then look.</p>
       <div class="fl-actions"><${Button} data-testid="recap-show" onClick=${() => { asked.current = true; onShow(); }}>Show the points</${Button}></div>`}
     ${open && html`<div class="fl-recap-body" ref=${body} role="region" aria-label="The points" tabindex="-1" data-testid="recap-points">

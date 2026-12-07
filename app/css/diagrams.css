@@ -177,7 +177,8 @@
     .dg-table th, .dg-table td { padding: var(--sp-2) var(--sp-1); }
     .dg-table th:first-child, .dg-table td:first-child { padding-left: var(--sp-3); }
     .dg-table table { font-size: var(--fs-sm); table-layout: fixed; }
-    .dg-table thead th { overflow-wrap: anywhere; }
+    .dg-table thead th, .dg-table td, .dg-table tbody th { overflow-wrap: anywhere; }
+    .dg-table td code, .dg-table th code { padding-inline: var(--sp-1); }
     .dg-table thead th { letter-spacing: .02em; }
     .dg-chip { padding: var(--sp-0_5) var(--sp-1_5); font-size: var(--fs-xs); }
     .dg-chip.v-0::before { display: none; }
