@@ -45,6 +45,11 @@ test('item rules: option counts, assert-reason key, match rows, trace blanks, co
   const tr = item('set', 1, 'trace', { options: undefined, context_md: '| a | b |\n|---|---|\n| 1 | ? |', answer: { cells: { '0,0': '1' } }, derivation: { lang: 'python', code: 'answer={}' } });
   assert.match(itemIssues(tr, profiles)[0], /\? cell/);
   assert.deepEqual(traceCells(tr.context_md).blanks, ['0,1']);
+  // An escaped pipe inside a cell is text, not a column break.
+  const piped = traceCells('| step | a \\| b |\n|---|---|\n| 1 | ? |\n| 2 | {1} \\| {2} |');
+  assert.deepEqual(piped.header, ['step', 'a | b']);
+  assert.deepEqual(piped.body, [['1', '?'], ['2', '{1} | {2}']]);
+  assert.deepEqual(piped.blanks, ['0,1']);
   assert.match(itemIssues(item('set', 2, 'code', { options: undefined }), profiles)[0], /starter code/);
   assert.match(itemIssues(item('set', 2, 'numeric', { options: undefined, answer: { value: 1, tolerance: 0 } }), profiles)[0], /derivation/);
   assert.match(itemIssues(item('set', 1, 'multi'), profiles).join(), /below the kind's minimum/);

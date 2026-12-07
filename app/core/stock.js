@@ -20,7 +20,8 @@ export const sizeKey = (t) => (t.size === 'standard' ? `standard-${t.kcs.length}
 const check = (id, ok, detail) => ({ id, ok: !!ok, detail });
 
 export function traceCells(md) {
-  const rows = String(md || '').split('\n').filter((l) => /^\s*\|/.test(l)).map((l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim()));
+  // Cells split on unescaped pipes only; `\|` inside a cell (Python's set union, say) is a literal |.
+  const rows = String(md || '').split('\n').filter((l) => /^\s*\|/.test(l)).map((l) => l.trim().replace(/^\||(?<!\\)\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|')));
   if (rows.length < 2) return { header: [], body: [], blanks: [] };
   const [header, , ...body] = rows;
   const blanks = [];
