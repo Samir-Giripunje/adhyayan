@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import * as mac from '../../electron/mac-update.mjs';
 import { createUpdater, feedRepo, releasesPage } from '../../electron/updater.mjs';
@@ -81,6 +81,10 @@ test('versions compare numerically, a pre-release before its release', () => {
   assert.equal(mac.compareVersions('v1.0.0', '0.9.9'), 1);
   assert.equal(mac.compareVersions('1.0.0-beta.1', '1.0.0'), -1);
   assert.equal(mac.compareVersions('0.2.1', '0.2.99'), -1);
+  assert.equal(mac.compareVersions('1.0.0-beta.10', '1.0.0-beta.9'), 1, 'pre-release numbers compare as numbers');
+  assert.equal(mac.compareVersions('1.0.0-beta', '1.0.0-beta.1'), -1);
+  assert.equal(mac.compareVersions('1.0.0-1', '1.0.0-alpha'), -1, 'a number comes before a word');
+  assert.equal(mac.compareVersions('1.0.0-rc.1', '1.0.0-beta.2'), 1);
 });
 
 test('download: streams to the file, follows only allowed redirects, caps the size, checks size and sha512', async () => {
@@ -148,7 +152,10 @@ test('prepare: download, unpack, check and stage; any failure leaves nothing beh
   const unpack = async (zip, stage) => { unpacked.push(readFileSync(zip)); mkdirSync(join(stage, 'Adhyayan.app', 'Contents'), { recursive: true }); };
   const readKeys = async () => ({ CFBundleIdentifier: 'app.adhyayan.desktop', CFBundleShortVersionString: '0.2.2' });
   const cleared = [];
-  const r = await mac.prepareUpdate({ info, arch: 'arm64', current: '0.2.1', dir, localFeed: true, fetchImpl, unpack, readKeys, unquarantine: async (p) => cleared.push(p) });
+  const checked = [];
+  const checkBundle = async (staged, x) => { checked.push([staged.endsWith('/Adhyayan.app'), x.arch]); return null; };
+  const r = await mac.prepareUpdate({ info, arch: 'arm64', current: '0.2.1', dir, localFeed: true, fetchImpl, unpack, readKeys, checkBundle, unquarantine: async (p) => cleared.push(p) });
+  assert.deepEqual(checked, [[true, 'arm64']]);
   assert.deepEqual(unpacked, [ZIP]);
   assert.ok(existsSync(r.staged) && r.staged.endsWith('/Adhyayan.app') && r.stage.includes('staging-'));
   assert.deepEqual(cleared, [r.staged]);
@@ -157,12 +164,54 @@ test('prepare: download, unpack, check and stage; any failure leaves nothing beh
   const dir2 = tmp('adhy-upd-prep-');
   await assert.rejects(mac.prepareUpdate({ info, arch: 'arm64', current: '0.2.1', dir: dir2, localFeed: true, fetchImpl, unpack, readKeys: async () => ({ CFBundleIdentifier: 'app.adhyayan.desktop', CFBundleShortVersionString: '0.2.0' }), unquarantine: async () => {} }), (e) => e.code === 'bundle');
   assert.deepEqual(readdirSync(dir2), [], 'a refused bundle is removed with its staging folder');
+  await assert.rejects(mac.prepareUpdate({ info, arch: 'arm64', current: '0.2.1', dir: dir2, localFeed: true, fetchImpl, unpack, readKeys }), (e) => e.code === 'bundle' && /names no program/.test(e.detail), 'the real check: this bundle names no program');
+  assert.deepEqual(readdirSync(dir2), [], 'a bundle without its program is removed with its staging folder');
   await assert.rejects(mac.prepareUpdate({ info, arch: 'arm64', current: '0.2.1', dir: dir2, localFeed: true, fetchImpl: fakeFetch({}), unpack, readKeys }), (e) => e.code === 'network');
   assert.deepEqual(readdirSync(dir2), [], 'a failed download leaves no .part');
   await assert.rejects(mac.prepareUpdate({ info, arch: 'arm64', current: '0.2.1', dir: dir2, localFeed: true, fetchImpl, unpack: async () => { throw Object.assign(new Error('ditto'), { stderr: 'No space left on device' }); }, readKeys }), (e) => e.code === 'space' && /free space/.test(e.message));
   assert.deepEqual(readdirSync(dir2), []);
   await assert.rejects(mac.prepareUpdate({ info, arch: 'ia32', current: '0.2.1', dir: dir2, localFeed: true, fetchImpl, unpack, readKeys }), (e) => e.code === 'no_file');
   await assert.rejects(mac.prepareUpdate({ info, arch: 'arm64', current: '0.2.1', dir: dir2, fetchImpl, unpack, readKeys }), (e) => e.code === 'bad_host', 'without the test feed, 127.0.0.1 is refused');
+});
+
+test('a staged bundle must be a real folder whose program is built for this Mac', async () => {
+  const head = (magic, cpu) => { const b = Buffer.alloc(32); b.writeUInt32BE(magic, 0); b.writeUInt32LE(cpu, 4); return b; };
+  const ARM = head(0xcffaedfe, 0x0100000c), INTEL = head(0xcffaedfe, 0x01000007);
+  const fat = Buffer.alloc(64); fat.writeUInt32BE(0xcafebabe, 0); fat.writeUInt32BE(2, 4); fat.writeUInt32BE(0x01000007, 8); fat.writeUInt32BE(0x0100000c, 28);
+  assert.deepEqual(mac.machArchs(ARM), ['arm64']);
+  assert.deepEqual(mac.machArchs(INTEL), ['x64']);
+  assert.deepEqual(mac.machArchs(fat), ['x64', 'arm64']);
+  assert.deepEqual(mac.machArchs(Buffer.from('#!/bin/sh\necho hi\n')), []);
+  assert.deepEqual(mac.machArchs(Buffer.alloc(2)), []);
+
+  const dir = tmp('adhy-upd-bundle-');
+  const app = join(dir, 'Adhyayan.app');
+  mkdirSync(join(app, 'Contents', 'MacOS'), { recursive: true });
+  const keys = { CFBundleExecutable: 'Adhyayan' };
+  assert.match(await mac.bundleProblem(app, { keys, arch: 'arm64' }), /is missing/);
+  writeFileSync(join(app, 'Contents', 'MacOS', 'Adhyayan'), ARM);
+  assert.equal(await mac.bundleProblem(app, { keys, arch: 'arm64' }), null);
+  assert.match(await mac.bundleProblem(app, { keys, arch: 'x64' }), /built for arm64, not x64/, 'an Apple-silicon build under the Intel name is refused');
+  writeFileSync(join(app, 'Contents', 'MacOS', 'Adhyayan'), '#!/bin/sh\n');
+  assert.match(await mac.bundleProblem(app, { keys, arch: 'arm64' }), /no Mac processor/);
+  assert.match(await mac.bundleProblem(app, { keys: {}, arch: 'arm64' }), /names no program/);
+  assert.match(await mac.bundleProblem(app, { keys: { CFBundleExecutable: '../x' }, arch: 'arm64' }), /names no program/);
+  symlinkSync(app, join(dir, 'Link.app'));
+  assert.match(await mac.bundleProblem(join(dir, 'Link.app'), { keys, arch: 'arm64' }), /a link, not a folder/);
+});
+
+test('a server that answers and then sends nothing does not leave the download waiting for ever', async () => {
+  const dir = tmp('adhy-upd-idle-');
+  const url = 'https://github.com/o/r/releases/download/v0.2.2/Adhyayan-0.2.2-arm64-mac.zip';
+  const stalled = async (u, { signal }) => new Response(new ReadableStream({
+    start(c) { c.enqueue(new Uint8Array([1, 2, 3])); signal.addEventListener('abort', () => c.error(signal.reason)); },
+  }), { status: 200 });
+  const t0 = Date.now();
+  await assert.rejects(mac.downloadFile({ url, dest: join(dir, 'a.part'), size: 100, sha512: sha(ZIP), fetchImpl: stalled, idleMs: 150 }), (e) => e.code === 'network' && /nothing received/.test(e.detail) && jargonHits(e.message).length === 0);
+  assert.ok(Date.now() - t0 < 5000);
+  const silent = (u, { signal }) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+  await assert.rejects(mac.downloadFile({ url, dest: join(dir, 'b.part'), size: 100, sha512: sha(ZIP), fetchImpl: silent, idleMs: 150 }), (e) => e.code === 'network' && /nothing received/.test(e.detail));
+  await assert.rejects(mac.readFeed('http://127.0.0.1:4555/', { fetchImpl: stalled, idleMs: 150 }), (e) => e.code === 'network' && /nothing received/.test(e.detail));
 });
 
 test('start-up clean-up removes staging folders and partial files, keeps the log; the swap result is read once', async () => {

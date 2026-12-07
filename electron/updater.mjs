@@ -159,6 +159,7 @@ export async function setupUpdates({ app, shell, log = () => {}, getWindow = () 
     const block = mac.selfUpdateBlock({ packaged: app.isPackaged, bundle, parentWritable: !!bundle && mac.writable(join(bundle, '..')), bundleWritable: !!bundle && mac.writable(bundle) });
     if (block) { manual = true; log(`[update] this copy cannot update itself: ${block}`); }
     const gone = await mac.cleanUpdates(dir);
+    if (bundle && !block) gone.push(...await mac.removeLeftovers(bundle));
     if (gone.length) log(`[update] removed ${gone.length} leftover update file(s)`);
     const last = await mac.takeSwapResult(dir);
     if (last === 'failed') { initial = { status: 'error', message: swapFailed(current), manual: true, notice: true }; log(`[update] the last update could not be installed (see ${join(dir, 'swap.log')})`); }
@@ -169,7 +170,8 @@ export async function setupUpdates({ app, shell, log = () => {}, getWindow = () 
     if (testFeed) return mac.readFeed(testFeed, { fetchImpl });
     const r = await autoUpdater.checkForUpdates();
     const i = r?.updateInfo;
-    if (!i) return null;
+    // electron-updater decides whether this copy may have the release (newer, staged roll-out, minimum system).
+    if (!i || r.isUpdateAvailable === false) return null;
     if (!isMac) return { version: i.version, files: i.files || [] };
     const tag = i.tag || `v${i.version}`;
     return { version: i.version, files: (i.files || []).map((f) => ({ ...f, url: /^https:/.test(f.url) ? f.url : mac.githubAsset({ ...repo, tag, name: f.url }) })) };
@@ -198,7 +200,7 @@ export async function setupUpdates({ app, shell, log = () => {}, getWindow = () 
   const onQuit = () => {
     if (!isMac || installed || u.state.status !== 'ready' || !u.staged) return;
     installed = true;
-    const helper = mac.startSwap({ pid, bundle, staged: u.staged.staged, stage: u.staged.stage, dir, relaunch, env });
+    const helper = mac.startSwap({ pid, bundle, staged: u.staged.staged, stage: u.staged.stage, dir, expect: current, relaunch, env });
     log(`[update] installing ${u.staged.version} after quitting (helper pid ${helper}${relaunch ? ', then opening it' : ''}; log in ${join(dir, 'swap.log')})`);
   };
 

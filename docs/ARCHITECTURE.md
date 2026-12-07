@@ -182,10 +182,13 @@ quit"). **Later** hides it until the next start. Settings → **Adhyayan x.y.z**
   only (every redirect is checked), never more than the size in `latest-mac.yml`, and uses it only if its size and
   sha512 match that file: integrity rests on https and that sha512, there is no signature. It unpacks it with `ditto`
   into a staging folder, checks that the app inside is Adhyayan (`app.adhyayan.desktop`) at the announced, newer
-  version, and removes the quarantine flag. When the app quits, a small detached helper waits for it to exit (60 s at
-  most), moves the old app aside, moves the new one into its place (and the old one back if that fails), removes the old
-  one and the staging folder, and with Restart opens the new version. Its log is `updates/swap.log`; a failed swap is
-  reported once at the next start, with the download page as the way out. Your progress (`~/Adhyayan`) is never touched.
+  version with a program built for this Mac's processor, and removes the quarantine flag. A download that receives
+  nothing for a minute is given up. When the app quits, a small detached helper waits for it to exit (60 s at most),
+  checks that the installed app is still the version that started it, brings the new app next to the installed one,
+  moves the old app aside and the new one into its place (and the old one back if that fails), and with Restart opens
+  the new version. The old app stays beside it (`Adhyayan.app.previous-<number>`) until the new version has started
+  once, which removes it. Its log is `updates/swap.log`; a failed swap is reported once at the next start, with the
+  download page as the way out. Your progress (`~/Adhyayan`) is never touched.
 - A copy that cannot replace itself (run from the disk image, translocated by macOS, or in a folder you cannot write)
   never tries: the control says **Version x.y.z is out** and **Get it** opens the release page.
 - For tests, `ADHY_UPDATE_FEED=http://127.0.0.1:<port>/` makes the Mac app read `latest-mac.yml` and the zip from a
