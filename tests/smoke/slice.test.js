@@ -58,6 +58,11 @@ describe('step 11 · the vertical slice through the v2 flow · light', () => {
     const s = await openScreen(app, 'light', '#/');
     const { page } = s;
     try {
+      // The walk starts on a Wednesday whatever today is. Started early in the week, the placement claims turn three
+      // days old on the course's weekly slot (Friday) and a weekly recall test falls due before the unit test; the
+      // fixture has no questions for it, so its page says "Not ready yet" and the walk can never reach the unit test.
+      await page.evaluate(async () => { const m = await import('./app/store.js'); m.setSetting('clock_offset_days', (3 - new Date(m.now()).getDay() + 7) % 7); m.flush(); });
+      await page.reload();
       await page.getByTestId('goal-input').fill('System design for interviews');
       await page.getByTestId('make-course').click();
       await page.getByTestId('preview').waitFor();
