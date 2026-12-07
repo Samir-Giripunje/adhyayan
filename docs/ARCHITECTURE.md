@@ -130,8 +130,9 @@ sandboxed (context isolation, no Node, no webview, no remote module) and every r
 Content-Security-Policy: scripts, styles, fonts and fetches from the app's own origin, fetches also to the bridge,
 `data:`/`blob:` for images, fonts and workers, inline scripts only by hash, no CDN (`'unsafe-eval'` because Ajv compiles
 the lesson schemas and Pyodide evaluates its own glue; `'wasm-unsafe-eval'` for Pyodide). `electron/preload.cjs` gives
-the page three calls: Open folder (`shell.openPath` in the main process, for the progress or backups folder only), the
-first-run facts, and "welcome seen". Links that leave the app open in the default browser. A second launch focuses the
+the page a few calls: Open folder (`shell.openPath` in the main process, for the progress or backups folder only), the
+first-run facts, "welcome seen", and app updates (the state, check, download, restart, the download page, and a
+listener for state changes). Links that leave the app open in the default browser. A second launch focuses the
 running window; the window's size and place are remembered; the menu has About, Hide, Quit, Edit (copy and paste) and
 View (reload only in `npm run desktop`); light and dark follow the system. Quitting closes the window first (its last
 changes reach the files), then stops the bridge, every process it started (workers, builds) and its timers, then anything
@@ -166,8 +167,29 @@ file**.
 (`ADHY_RELEASE_REPO=<owner>/<repo>` at build time points it elsewhere, `ADHY_RELEASE_REPO=none` builds without one). To
 publish a version: bump `version` in package.json, run `npm run dist:mac`, create a GitHub release tagged `v<version>` in that
 repository, and upload everything in `dist/` it made (`.dmg`, `.zip`, `.zip.blockmap` and `latest-mac.yml`; on
-Windows the `.exe` and `latest.yml`). The app then checks at start-up; an unsigned Mac app cannot install updates
-itself, so it offers the download page; Windows and Linux download and install on quit.
+Windows the `.exe` and `latest.yml`). The zips and `latest-mac.yml` are what the Mac app updates itself from.
+
+The app checks at start-up and every 6 hours (`electron/updater.mjs`, with electron-updater's check; no dialog). When a
+newer version is out, a small control at the bottom right of every screen says **Update to x.y.z**; pressed, it
+downloads in the background (**Downloading update… 43%**), then offers **Restart to update** ("or it installs when you
+quit"). **Later** hides it until the next start. Settings → **Adhyayan x.y.z** shows the same state in words, with
+**Check for updates**. In development builds, or a build without a feed, updates are off and the page shows nothing.
+
+- **Windows and Linux:** electron-updater downloads and installs on quit (Restart is `quitAndInstall`).
+- **Mac:** the builds are still unsigned, and electron-updater's Mac installer (Squirrel.Mac) only installs into a
+  signed app, so the app updates itself (`electron/mac-update.mjs`). It downloads the release zip for this Mac
+  (Apple silicon or Intel) into `<app settings>/updates/`, over https from github.com or GitHub's release-asset hosts
+  only (every redirect is checked), never more than the size in `latest-mac.yml`, and uses it only if its size and
+  sha512 match that file: integrity rests on https and that sha512, there is no signature. It unpacks it with `ditto`
+  into a staging folder, checks that the app inside is Adhyayan (`app.adhyayan.desktop`) at the announced, newer
+  version, and removes the quarantine flag. When the app quits, a small detached helper waits for it to exit (60 s at
+  most), moves the old app aside, moves the new one into its place (and the old one back if that fails), removes the old
+  one and the staging folder, and with Restart opens the new version. Its log is `updates/swap.log`; a failed swap is
+  reported once at the next start, with the download page as the way out. Your progress (`~/Adhyayan`) is never touched.
+- A copy that cannot replace itself (run from the disk image, translocated by macOS, or in a folder you cannot write)
+  never tries: the control says **Version x.y.z is out** and **Get it** opens the release page.
+- For tests, `ADHY_UPDATE_FEED=http://127.0.0.1:<port>/` makes the Mac app read `latest-mac.yml` and the zip from a
+  local server (127.0.0.1 or localhost only).
 
 ## Courses and the catalogue
 

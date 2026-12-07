@@ -167,6 +167,12 @@ reviews that come back at the right time, and a tutor you can ask anything.
 
 3. **Get a course.** Choose **Explore courses**, press **Get** on one you like, then **Start**. That's it.
 
+**Updates.** When a new version is out, Adhyayan shows **Update to x.y.z** at the bottom right. Press it, keep
+learning while it downloads, then choose **Restart to update** (or just quit: it installs then). Your progress stays
+where it is. The app is still not signed by Apple; it checks each download against the release's checksum before
+using it. If Adhyayan is somewhere it can't replace itself (for example, opened straight from the disk image), it
+offers the download page instead.
+
 > **Windows and Linux:** there are no ready-made installers yet. You can [run it from source](#run-from-source) on any
 > computer with Node.js.
 
