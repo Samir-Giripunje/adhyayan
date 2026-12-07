@@ -3,8 +3,11 @@
 // the points to remember. Nothing in it is scored: practice follows the lesson. Every guess and turn can be skipped,
 // and "Show the whole lesson" opens everything at once.
 //
-// The learner's place (how far they have revealed, each turn, the guess, whole-lesson on or off) is kept per course
-// and topic in the store's drafts, never in sample mode. A lesson already finished opens fully revealed.
+// The learner's place (how far they have revealed, each turn, the guess, each worked example's revealed steps,
+// whole-lesson on or off) is kept per course and topic in the store's drafts, never in sample mode. A saved draft is
+// reconciled with the lesson as it is now (restore): per-step state is keyed by the step's id (by position when it has
+// none), a turn or guess comes back only when its content signature is unchanged and its value fits, and the place is
+// clamped to the parts there are. A lesson already finished opens fully revealed, keeping the learner's turns.
 // Blocks keep the old page's wrappers (.block-wrap[data-content] with the block id and index) and tutor explanations
 // sit after the block they belong to: Ask Diya, notes and the selection toolbar read them.
 import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
@@ -15,12 +18,41 @@ import { useBeatCtx, Deeper } from './topic.js';
 import { AskedBefore } from './section.js';
 import { StepBar } from './stepbar.js';
 import { Button, Card, Tag, Segments } from './kit.js';
-import { Turn, GuessCard, RecapCard, attempted } from './turns.js';
+import { Turn, GuessCard, RecapCard, attempted, turnSig, cleanTurn, cleanGuess } from './turns.js';
 
 // A try step's turn card already says "Your turn", so the step has no kicker of its own.
 const KICKER = { example: 'Example', worked: 'Worked example' };
 const draftKey = (courseId, topicId) => `flow:${courseId}:${topicId}`;
-const BLANK = { at: 0, guess: null, turns: {}, recap: false, all: false };
+const BLANK = { at: 0, guess: null, turns: {}, worked: {}, recap: false, all: false };
+const stepKey = (s) => s.id || `n${s.n}`;
+const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+const workedOf = (s) => (s.block?.block.type === 'worked_example' ? s.block.block : null);
+
+// A saved draft, made to fit the lesson as it is now.
+export function restore(raw, L, finished) {
+  const d = isObj(raw) ? raw : {};
+  const RECAP = L.steps.length + 1;
+  const turns = {}, worked = {};
+  for (const s of L.steps) {
+    const k = stepKey(s);
+    const t = s.turn?.block;
+    const saved = isObj(d.turns) ? d.turns[k] : null;
+    if (t && isObj(saved) && saved.sig === turnSig(t)) { const c = cleanTurn(t, saved); if (c) turns[k] = { ...c, sig: saved.sig }; }
+    const w = workedOf(s);
+    const at = isObj(d.worked) ? d.worked[k] : undefined;
+    if (w && Number.isInteger(at)) worked[k] = clamp(at, 0, w.steps.length);
+  }
+  const g = L.hook.guess?.block;
+  let guess = null;
+  if (g && isObj(d.guess) && d.guess.sig === turnSig(g)) { const c = cleanGuess(g, d.guess); if (c) guess = { ...c, sig: d.guess.sig }; }
+  // the place: by the step's key when it is still there, else the saved number, clamped
+  let at = d.place === 'recap' ? RECAP : d.place === 'open' ? 0 : L.steps.find((s) => stepKey(s) === d.place)?.n;
+  if (at == null) at = clamp(Number.isInteger(d.at) ? d.at : 0, 0, RECAP);
+  let recap = d.recap === true && at === RECAP;
+  if (finished) { at = RECAP; recap = true; }
+  return { at, guess, turns, worked, recap, all: d.all === true };
+}
 
 // A block in the page: the wrapper the tutor, notes and the selection toolbar know, then its tutor explanations.
 function Item({ id, beat, topic, bridges, children, class: klass }) {
@@ -41,12 +73,9 @@ export function FlowLesson({ courseId, topicId, topic, L, sample, bridges, orpha
   const steps = L.steps;
   const RECAP = steps.length + 1;
   const total = steps.length + 2;
-  const [st, setSt] = useState(() => {
-    const d = sample ? null : getDraft(key);
-    if (d && typeof d === 'object') return { ...BLANK, ...d, turns: d.turns || {} };
-    return finished ? { ...BLANK, at: RECAP, recap: true } : BLANK;
-  });
-  const save = (next) => { setSt(next); if (!sample) setDraft(key, next); };
+  const [st, setSt] = useState(() => restore(sample ? null : getDraft(key), L, finished));
+  const placeOf = (at) => (at === 0 ? 'open' : at >= RECAP ? 'recap' : stepKey(steps[at - 1]));
+  const save = (next) => { setSt(next); if (!sample) setDraft(key, { ...next, place: placeOf(next.at) }); };
   const mainRef = useBeatCtx(L.beat);
   const root = useRef();
   const fresh = useRef(-1);
@@ -58,7 +87,8 @@ export function FlowLesson({ courseId, topicId, topic, L, sample, bridges, orpha
   const shown = (k) => st.all || st.at >= k;
   const recapOpen = st.recap || st.all;
   const recapReached = st.all || st.at >= RECAP;
-  const setTurn = (id, rec) => save({ ...st, turns: { ...st.turns, [id]: rec } });
+  const turnRec = (s) => st.turns[stepKey(s)];
+  const setTurn = (s, rec) => save({ ...st, turns: { ...st.turns, [stepKey(s)]: { ...rec, sig: turnSig(s.turn.block) } } });
 
   const reveal = () => {
     const k = Math.min(RECAP, st.at + 1);
@@ -88,13 +118,13 @@ export function FlowLesson({ courseId, topicId, topic, L, sample, bridges, orpha
     <${Item} id=${L.hook.id} ...${ctx} class="fl-hook"><${Md} src=${L.hook.md} /></${Item}>
     ${L.hook.guess && html`<${Item} id=${L.hook.guess.id} ...${ctx}>
       <${GuessCard} block=${L.hook.guess.block} rec=${st.guess} answered=${answerOut && !guessDone} lead=${!st.all && st.at === 0 && !guessDone}
-        onChange=${(g) => { if (g.s !== 'idle' && !guessDone) fresh.current = 'answer'; save({ ...st, guess: g }); }} /></${Item}>`}
+        onChange=${(g) => { if (g.s !== 'idle' && !guessDone) fresh.current = 'answer'; save({ ...st, guess: { ...g, sig: turnSig(L.hook.guess.block) } }); }} /></${Item}>`}
     ${answerOut && html`<section class=${cx('ls answer fl-answer', fresh.current === 'answer' && 'fl-enter')} data-testid="flow-answer" aria-label="The answer">
       <${Item} id=${L.answer.id} ...${ctx}><${Md} src=${L.answer.md} /></${Item}></section>`}
   </section>`;
 
   const turnOf = (s, k) => s.turn && html`<${Item} id=${s.turn.id} ...${ctx}>
-    <${Turn} block=${s.turn.block} rec=${st.turns[s.turn.block.id]} lead=${!st.all && st.at === k && !attempted(st.turns[s.turn.block.id])} onChange=${(r) => setTurn(s.turn.block.id, r)} /></${Item}>`;
+    <${Turn} block=${s.turn.block} rec=${turnRec(s)} lead=${!st.all && st.at === k && !attempted(turnRec(s))} onChange=${(r) => setTurn(s, r)} /></${Item}>`;
 
   const step = (s) => {
     const k = s.n;
@@ -104,7 +134,8 @@ export function FlowLesson({ courseId, topicId, topic, L, sample, bridges, orpha
       <h2 class="fl-step-title" tabindex="-1" data-part-heading>${s.title}</h2>
       ${s.text && html`<${Item} id=${s.text.id} ...${ctx} class="fl-text"><${Md} src=${s.text.md} /></${Item}>`}
       ${s.block && (worked
-        ? html`<${Item} id=${s.block.id} ...${ctx}><${Worked} block=${s.block.block} open=${st.all || attempted(st.turns[s.turn?.block.id])} turn=${s.turn && turnOf(s, k)} /></${Item}>`
+        ? html`<${Item} id=${s.block.id} ...${ctx}><${Worked} block=${s.block.block} open=${st.all} turn=${s.turn && turnOf(s, k)}
+            at=${st.worked[stepKey(s)] ?? (attempted(turnRec(s)) ? s.block.block.steps.length : 0)} onAt=${(n) => save({ ...st, worked: { ...st.worked, [stepKey(s)]: n } })} /></${Item}>`
         : html`<${Item} id=${s.block.id} ...${ctx} class="fl-block"><${Block} block=${s.block.block} topic=${topic} layer=${L.beat?.part} visual /></${Item}>`)}
       ${!worked && turnOf(s, k)}`;
     const common = { 'data-part': String(k), 'data-testid': 'flow-step', 'data-step': String(k), 'data-kind': s.kind, 'data-diagram-scope': '', 'aria-label': s.title };
@@ -114,12 +145,13 @@ export function FlowLesson({ courseId, topicId, topic, L, sample, bridges, orpha
   };
 
   const cur = st.at >= 1 && st.at <= steps.length ? steps[st.at - 1] : null;
-  const curTurn = cur?.turn ? st.turns[cur.turn.block.id] : null;
+  const curTurn = cur?.turn ? turnRec(cur) : null;
   const skip = !!cur?.turn && !attempted(curTurn);
   const nextTitle = st.at < steps.length ? steps[st.at].title : 'Points to remember';
   const showNext = !st.all && st.at < RECAP && (st.at > 0 || guessDone);
   const doneSegs = st.all || st.recap ? total : st.at;
-  const label = st.all ? 'The whole lesson is open' : `Part ${Math.min(st.at + 1, total)} of ${total}`;
+  const part = Math.min(st.at + 1, total);
+  const label = st.all ? 'Lesson progress: the whole lesson is open' : `Lesson progress: part ${part} of ${total}`;
 
   return html`<div class=${`page v2-page lesson-v2 fl-page${sample ? ' sample' : ''}`} ref=${root} data-testid=${sample ? 'sample-lesson-page' : 'lesson'} data-topic=${topicId} data-flow="">
     ${head}
@@ -133,7 +165,7 @@ export function FlowLesson({ courseId, topicId, topic, L, sample, bridges, orpha
     </header>
     <div class="fl-rail" data-testid="flow-rail">
       <${Segments} total=${total} done=${doneSegs} now=${st.all || st.recap ? -1 : st.at} value=${doneSegs} label=${label} class="fl-segs" />
-      <span class="fl-rail-n tnum" aria-hidden="true">${st.all ? 'All open' : `${Math.min(st.at + 1, total)} / ${total}`}</span>
+      <span class="fl-rail-n tnum" aria-hidden="true">${st.all ? 'All open' : `Part ${part} of ${total}`}</span>
     </div>
     ${notes}
     <main class="lesson-col fl-col" data-askable=${sample ? undefined : ''}>

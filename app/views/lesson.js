@@ -233,10 +233,16 @@ function VisualBlock({ block, topic, layer }) {
 
 // A worked example, revealed step by step. In a flow lesson its last step can be left to the learner: `turn` is that
 // step (a rendered Turn), shown once the worked steps are out; `open` starts with every step shown.
-export function Worked({ block, turn = null, open = false }) {
-  const [shown, setShown] = useState(open ? block.steps.length : 0);
-  useEffect(() => { if (open) setShown(block.steps.length); }, [open]);
-  const all = shown >= block.steps.length;
+// How many steps are revealed: kept here, or (a flow lesson) by the page through at/onAt, so it survives a reload and
+// "Show the whole lesson". open shows every step without changing that count.
+export function Worked({ block, turn = null, open = false, at, onAt }) {
+  const N = block.steps.length;
+  const [local, setLocal] = useState(open ? N : 0);
+  useEffect(() => { if (open && !onAt) setLocal(N); }, [open]);
+  const kept = onAt ? Math.max(0, Math.min(N, at | 0)) : local;
+  const shown = onAt && open ? N : kept;
+  const setShown = (k) => (onAt ? onAt(k) : setLocal(k));
+  const all = shown >= N;
   return html`<div class=${cx('worked', turn && 'has-turn')}>
     <div class="worked-head"><span class="kicker"><${Icon} name="list" size=${13} /> Worked example</span><h4>${block.title}</h4></div>
     <${Md} src=${block.problem_md} class="worked-problem" />
@@ -257,6 +263,7 @@ function MathBlock({ block }) {
   </div>`;
 }
 
+// Only Python is coloured. Any other language (text and http among them: a raw request, a DNS record) is literal text.
 export function CodeBlock({ block }) {
   const ref = useRef();
   const [copied, setCopied] = useState(false);

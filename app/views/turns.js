@@ -2,7 +2,7 @@
 // opens it and the points that close it. Nothing here is scored or recorded as an answer: app/core/turn.js grades a
 // turn only to say "Right." or to show the answer. A wrong check gets the reason and another go; after two, "Show me".
 // Styles: app/css/flow.css. Every form is in the style guide (#/dev/kit?dev=1, "Lesson flow").
-import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
+import { html, useState, useEffect, useRef, Md, mdToHtml, cx, Icon } from '../lib.js';
 import { gradeTurn, answerOfTurn, initialTurn, snap, normOutput } from '../core/turn.js';
 import { Button, IconButton, Segmented, Select, Input, Textarea } from './kit.js';
 import { CodeBlock } from './lesson.js';
@@ -18,6 +18,82 @@ const plain = (md) => String(md ?? '').replace(/[*_`]/g, '');
 // One state per turn, saved with the learner's place: v (the value), s (idle · wrong · right · shown), n (wrong checks).
 export const freshTurn = (block) => ({ v: initialTurn(block), s: 'idle', n: 0 });
 export const attempted = (rec) => !!rec && (rec.s !== 'idle' || rec.n > 0);
+
+// ── saved state against changed content ─────────────────────────────────────────────────────────────────────────────
+// A saved answer comes back only onto the same question: the page keeps a short signature of the content beside each
+// saved state (hashOf), and a value of the wrong shape for the question as it is now never reaches a form.
+export function hashOf(x) {
+  const str = JSON.stringify(x ?? null);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(36);
+}
+export const turnSig = (block) => hashOf({ form: block?.form, spec: block?.spec ?? null });
+const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+const isStr = (x) => typeof x === 'string';
+export function validTurnValue(block, v) {
+  const s = S(block);
+  switch (block?.form) {
+    case 'pick': {
+      const ids = new Set((s.options || []).map((o) => o.id));
+      return s.multi ? Array.isArray(v) && v.every((x) => ids.has(x)) && new Set(v).size === v.length : v === '' || (isStr(v) && ids.has(v));
+    }
+    case 'number': return typeof v === 'number' && Number.isFinite(v) && v >= s.min && v <= s.max;
+    case 'order': {
+      const ids = (s.items || []).map((x) => x.id);
+      return Array.isArray(v) && v.length === ids.length && new Set(v).size === v.length && ids.every((id) => v.includes(id));
+    }
+    case 'sort': {
+      const items = new Set((s.items || []).map((x) => x.id));
+      const buckets = new Set((s.buckets || []).map((b) => b.id));
+      return isObj(v) && Object.keys(v).every((k) => items.has(k) && buckets.has(v[k]));
+    }
+    case 'fill': return isObj(v) && Object.keys(v).every((k) => {
+      const b = (s.blanks || []).find((x) => String(x.id) === k);
+      return !!b && isStr(v[k]) && (!b.options || v[k] === '' || b.options.map(String).includes(v[k]));
+    });
+    case 'output': return isStr(v) && (!s.options || v === '' || s.options.includes(v));
+    default: return false;
+  }
+}
+// A saved turn as it can be shown now, or null (then the turn starts fresh).
+export function cleanTurn(block, rec) {
+  if (!isObj(rec) || !['idle', 'wrong', 'right', 'shown'].includes(rec.s)) return null;
+  const n = Number.isInteger(rec.n) && rec.n >= 0 ? rec.n : 0;
+  if (rec.s === 'shown') return { v: answerOfTurn(block), s: 'shown', n };
+  if (!validTurnValue(block, rec.v)) return null;
+  const g = gradeTurn(block, rec.v);
+  if (rec.s === 'right' && !g.correct) return null;
+  if (rec.s === 'wrong' && !g.complete) return null;
+  return { v: rec.v, s: rec.s, n };
+}
+export function cleanGuess(block, rec) {
+  if (!isObj(rec) || !['idle', 'locked', 'skipped'].includes(rec.s)) return null;
+  const ok = validTurnValue(block, rec.v);
+  if (rec.s === 'skipped') return { v: ok ? rec.v : initialTurn(block), s: 'skipped' };
+  if (!ok || (rec.s === 'locked' && !gradeTurn(block, rec.v).complete)) return null;
+  return { v: rec.v, s: rec.s };
+}
+
+// Text inside a choice (a button, a row that moves, a sort item): formatting only. Links and glossary terms become
+// plain text, so there is never a control inside a control.
+const plainCache = new Map();
+function choiceHtml(src) {
+  const key = String(src ?? '');
+  if (plainCache.has(key)) return plainCache.get(key);
+  const t = document.createElement('template');
+  t.innerHTML = mdToHtml(key, true);
+  for (const el of t.content.querySelectorAll('a, button, input, select, textarea, label, details, summary, [tabindex], [href]')) {
+    const span = document.createElement('span');
+    if (el.classList.contains('term')) span.className = 'term-text';
+    span.append(...el.childNodes);
+    el.replaceWith(span);
+  }
+  const out = t.innerHTML;
+  plainCache.set(key, out);
+  return out;
+}
+export const ChoiceMd = ({ src }) => html`<span class="md-inline fl-choice-md" dangerouslySetInnerHTML=${{ __html: choiceHtml(src) }}></span>`;
 
 // "Try again" keeps what was right and clears what was not.
 function keepRight(block, v, marks) {
@@ -67,7 +143,7 @@ function PickList({ block, v, set, view, marks }) {
     return html`<div class=${cx('opt', st, chosen && 'picked')} key=${o.id}>
       <button type="button" class="opt-btn" disabled=${!set} aria-pressed=${String(chosen)} data-option=${o.id} onClick=${() => set && toggle(o.id)}>
         <span class="opt-mark" aria-hidden="true">${st === 'right' ? html`<${Tick} />` : st === 'wrong' ? html`<${Icon} name="x" size=${14} />` : s.multi ? html`<${Icon} name=${chosen ? 'check' : 'dot'} size=${12} />` : String.fromCharCode(65 + i)}</span>
-        <${Md} src=${o.md} inline />
+        <${ChoiceMd} src=${o.md} />
         ${view === 'marks' && st && html`<${Mark} ok=${st === 'right'} />`}
       </button>
       ${view === 'marks' && st === 'wrong' && o.why_md && html`<div class="opt-why"><${Md} src=${o.why_md} /></div>`}
@@ -98,7 +174,7 @@ function PickChips({ block, v, set, view, marks }) {
     const chosen = picked.includes(o.id);
     const st = view === 'solved' ? (chosen ? 'right' : '') : view === 'marks' ? (chosen ? (marks[o.id] ? 'right' : 'wrong') : '') : '';
     return html`<button type="button" key=${o.id} class=${cx('fl-chip', chosen && 'on', st)} aria-pressed=${String(chosen)} disabled=${!set} data-option=${o.id} onClick=${() => set && toggle(o.id)}>
-      <${Md} src=${o.md} inline />
+      <${ChoiceMd} src=${o.md} />
       ${st && html`<span class="fl-chip-mark" aria-hidden="true"><${Icon} name=${st === 'right' ? 'check' : 'x'} size=${12} /></span><span class="sr-only">${st === 'right' ? ', right' : ', not one of them'}</span>`}
     </button>`;
   })}</div>`;
@@ -146,7 +222,7 @@ function OrderForm({ block, v, set, view, marks }) {
   return html`<ol class="order-list fl-order" ref=${ref}>${list.map((id, i) => {
     const st = view === 'solved' ? 'right' : view === 'marks' ? (marks[id] ? 'right' : 'wrong') : '';
     return html`<li key=${id} data-item=${id} class=${cx(st)}>
-      <span class="ord-n" aria-hidden="true">${i + 1}</span><span class="fl-order-text"><${Md} src=${md(id)} inline /></span>
+      <span class="ord-n" aria-hidden="true">${i + 1}</span><span class="fl-order-text"><${ChoiceMd} src=${md(id)} /></span>
       ${view === 'marks' && html`<${Mark} ok=${st === 'right'} yes="In place" no="Not here" />`}
       ${set && html`<span class="ord-btns">
         <${IconButton} icon="up" size=${16} label=${`Move “${plain(md(id))}” up`} data-move="up" disabled=${i === 0} onClick=${() => move(i, -1)} />
@@ -162,7 +238,7 @@ function SortForm({ block, v, set, view, marks }) {
   return html`<ul class="fl-sort">${(s.items || []).map((x) => {
     const st = view === 'solved' ? 'right' : view === 'marks' && marks[x.id] != null ? (marks[x.id] ? 'right' : 'wrong') : '';
     return html`<li key=${x.id} class=${cx(st)}>
-      <div class="fl-sort-item"><${Md} src=${x.md} inline />${view === 'marks' && st && html`<${Mark} ok=${st === 'right'} yes="Right group" no="Other group" />`}</div>
+      <div class="fl-sort-item"><${ChoiceMd} src=${x.md} />${view === 'marks' && st && html`<${Mark} ok=${st === 'right'} yes="Right group" no="Other group" />`}</div>
       <${Segmented} radio class="fl-sort-seg" label=${plain(x.md)} value=${val[x.id] ?? null} options=${opts} onChange=${(b) => set && set({ ...val, [x.id]: b })} />
       ${view === 'marks' && st === 'wrong' && x.why_md && html`<div class="opt-why fl-sort-why"><${Md} src=${x.why_md} /></div>`}
     </li>`;
@@ -194,15 +270,10 @@ function FillForm({ block, v, set, view, marks }) {
   return s.code ? html`<pre class="fl-fill code"><code>${parts}</code></pre>` : html`<p class="fl-fill">${parts}</p>`;
 }
 
-function OutputForm({ block, v, set, view, rec }) {
+// The learner predicts what the code prints and the turn compares that with the output the lesson states. The code is
+// shown, never run: lesson content does not execute in the app.
+function OutputForm({ block, v, set, view }) {
   const s = S(block);
-  const [run, setRun] = useState(null);
-  const go = async () => {
-    setRun({ busy: true });
-    const { runPython } = await import('../runner.js');
-    const r = await runPython({ code: s.code });
-    setRun({ out: r.error ? `${r.stdout || ''}${r.error.type}: ${r.error.message}` : r.stdout });
-  };
   return html`<div class="fl-output">
     <${CodeBlock} block=${{ lang: s.lang || 'python', code: s.code }} />
     ${s.options ? html`<div class="opts fl-opts" role="group" aria-label="What it prints">${s.options.map((o, i) => {
@@ -215,15 +286,11 @@ function OutputForm({ block, v, set, view, rec }) {
     })}</div>`
       : html`<${Textarea} class="fl-out-in" rows=${Math.max(2, String(s.answer || '').split('\n').length + 1)} aria-label="What it prints" placeholder="What it prints" spellcheck="false" value=${v || ''} disabled=${!set} onInput=${(e) => set && set(e.target.value)} />`}
     ${view === 'solved' && html`<div class="fl-printed"><span class="fl-label">It prints</span><pre>${s.answer}</pre></div>`}
-    ${attempted(rec) && (s.lang || 'python') === 'python' && html`<div class="fl-run">
-      <${Button} size="sm" variant="ghost" icon="play" loading=${run?.busy} onClick=${go} data-testid="turn-run">${run?.busy ? 'Starting Python' : 'Run it'}</${Button}>
-      ${run && !run.busy && html`<pre class="fl-run-out" aria-live="polite">${run.out || '(nothing printed)'}</pre>`}
-    </div>`}
   </div>`;
 }
 
-export function TurnControl({ block, v, set, view, marks, rec, label }) {
-  const p = { block, v, set, view, marks: marks || {}, rec, label };
+export function TurnControl({ block, v, set, view, marks, label }) {
+  const p = { block, v, set, view, marks: marks || {}, label };
   switch (block.form) {
     case 'pick': return S(block).layout === 'chips' ? html`<${PickChips} ...${p} />` : html`<${PickList} ...${p} />`;
     case 'number': return html`<${NumberForm} ...${p} />`;
@@ -239,7 +306,7 @@ export function TurnControl({ block, v, set, view, marks, rec, label }) {
 // rec: the saved state (freshTurn when none). lead: this is the next thing to do on the page, so Check is the one
 // marigold button. A turn whose step has no text carries the step's title (step_title); the page shows it as the h2.
 export function Turn({ block, rec, onChange, lead = false, testid = 'turn' }) {
-  const r = rec || freshTurn(block);
+  const r = cleanTurn(block, rec) || freshTurn(block);
   const ref = useRef();
   const seen = useRef(r.s);
   const s = S(block);
@@ -263,7 +330,7 @@ export function Turn({ block, rec, onChange, lead = false, testid = 'turn' }) {
   return html`<section class=${cx('fl-turn', `fl-f-${block.form}`)} ref=${ref} data-testid=${testid} data-form=${block.form} data-state=${r.s} data-turn=${block.id} aria-label="Your turn">
     <p class="fl-kicker"><${Icon} name="pen" size=${13} /> Your turn · no marks</p>
     <${Md} src=${block.prompt_md} class="fl-prompt" />
-    <div class="fl-turn-body"><${TurnControl} block=${block} v=${r.v} set=${set} view=${view} marks=${g.marks} rec=${r} label=${plain(block.prompt_md)} /></div>
+    <div class="fl-turn-body"><${TurnControl} block=${block} v=${r.v} set=${set} view=${view} marks=${g.marks} label=${plain(block.prompt_md)} /></div>
     <div class="fl-fb-slot" aria-live="polite">
       ${r.s === 'wrong' && html`<div class="fl-fb wrong" tabindex="-1"><p class="fl-fb-head"><${Icon} name="loop" size=${15} /><span>${wrongLine(block, r.v, g)}</span></p>
         ${chosenWhy && html`<${Md} src=${chosenWhy} class="fl-fb-md" />`}</div>`}
@@ -301,7 +368,7 @@ const guessText = (block, v) => {
   return (s.options || []).filter((o) => ids.includes(o.id)).map((o) => o.md).join(', ');
 };
 export function GuessCard({ block, rec, onChange, lead = false, answered = false }) {
-  const r = rec || { v: initialTurn(block), s: 'idle' };
+  const r = cleanGuess(block, rec) || { v: initialTurn(block), s: 'idle' };
   const s = S(block);
   const ref = useRef();
   const seen = useRef(r.s);
@@ -330,14 +397,18 @@ export function GuessCard({ block, rec, onChange, lead = false, answered = false
 // ── the points to remember ──────────────────────────────────────────────────────────────────────────────────────────
 // block: a remember block (ask, points, pitfall, formula). answer: the lesson's one line. shown/onShow: controlled by
 // the lesson page; without onShow it is open.
+// After "Show the points", focus moves to the points (a labelled region), so a screen reader reads them out.
 export function RecapCard({ block, answer, shown = true, onShow, headingProps = {} }) {
   const open = shown || !onShow;
+  const body = useRef();
+  const asked = useRef(false);
+  useEffect(() => { if (open && asked.current) { asked.current = false; body.current?.focus({ preventScroll: true }); } }, [open]);
   return html`<section class=${cx('fl-recap', open && 'is-open')} data-testid="flow-recap" data-state=${open ? 'shown' : 'asked'} aria-label="Points to remember">
     <p class="fl-kicker"><${Icon} name="spark" size=${13} /> Remember</p>
     ${block.ask && html`<h2 class="fl-recap-ask" ...${headingProps}>${block.ask}</h2>`}
     ${!open && html`<p class="fl-recap-think muted">Think of your answer, then look.</p>
-      <div class="fl-actions"><${Button} data-testid="recap-show" onClick=${onShow}>Show the points</${Button}></div>`}
-    ${open && html`<div class="fl-recap-body">
+      <div class="fl-actions"><${Button} data-testid="recap-show" onClick=${() => { asked.current = true; onShow(); }}>Show the points</${Button}></div>`}
+    ${open && html`<div class="fl-recap-body" ref=${body} role="region" aria-label="The points" tabindex="-1" data-testid="recap-points">
       ${answer && html`<div class="fl-recap-row"><p class="fl-label">In one line</p><${Md} src=${answer} class="fl-recap-line" /></div>`}
       ${block.points?.length > 0 && html`<ol class="fl-points">${block.points.map((p) => html`<li><${Md} src=${p} inline /></li>`)}</ol>`}
       ${block.pitfall && html`<div class="fl-watch"><span class="fl-watch-label"><${Icon} name="bolt" size=${14} /> Watch out</span><${Md} src=${block.pitfall} inline /></div>`}

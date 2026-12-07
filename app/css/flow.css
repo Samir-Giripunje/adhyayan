@@ -172,9 +172,7 @@
   .fl-output .code-block { margin: 0; }
   .fl-out-opt { font: var(--fs-md)/1.5 var(--mono); white-space: pre-wrap; }
   .fl-out-in { width: 100%; font: var(--fs-md)/1.5 var(--mono); }
-  .fl-printed pre, .fl-run-out { margin: 0; padding: var(--sp-2_5) var(--sp-4); border-radius: var(--r-sm); background: var(--code-bg); color: var(--code-ink); font: var(--fs-sm)/1.55 var(--mono); white-space: pre-wrap; overflow-x: auto; }
-  .fl-run { display: grid; gap: var(--sp-2); justify-items: start; }
-  .fl-run-out { width: 100%; }
+  .fl-printed pre { margin: 0; padding: var(--sp-2_5) var(--sp-4); border-radius: var(--r-sm); background: var(--code-bg); color: var(--code-ink); font: var(--fs-sm)/1.55 var(--mono); white-space: pre-wrap; overflow-x: auto; }
 
   /* ── the guess: your guess beside the answer ── */
   .fl-compare-wrap { margin-top: var(--sp-4); }
@@ -198,6 +196,8 @@
   .fl-recap { padding: var(--sp-6) var(--sp-7) var(--sp-7); border-color: var(--done-line); background: color-mix(in oklab, var(--st-done) 4%, var(--bg-2)); }
   .fl-recap-ask { margin: var(--sp-1) 0 0; font: var(--fw-semibold) var(--fs-2xl)/var(--lh-2xl) var(--display); letter-spacing: var(--tr-2xl); color: var(--text); text-wrap: balance; max-width: 34ch; }
   .fl-recap-think { margin: var(--sp-2) 0 0; font-size: var(--fs-base); }
+  .fl-recap-body:focus { outline: none; }
+  .fl-recap-body:focus-visible { box-shadow: var(--focus-ring); border-radius: var(--r-sm); }
   .fl-recap-body { display: grid; gap: var(--sp-5); margin-top: var(--sp-5); padding-top: var(--sp-5); border-top: 1px solid var(--line); }
   .fl-recap.is-open .fl-recap-body { animation: fl-in var(--dur-3) var(--ease-out) both; }
   .lesson-col .fl-recap-line, .fl-recap-line { font-size: var(--fs-base); line-height: var(--lh-base); max-width: none; }
