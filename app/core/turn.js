@@ -16,23 +16,64 @@ const dupe = (ids) => ids.find((x, i) => ids.indexOf(x) !== i);
 const inRange = (n, [lo, hi]) => n >= lo && n <= hi;
 const range = ([lo, hi]) => (lo === hi ? `${lo}` : `${lo}–${hi}`);
 
-// Numbers: decimals of the step, so a slider value is 1.5 and never 1.5000000000000002.
-const decimals = (x) => { const s = String(x); const e = /e-(\d+)$/.exec(s); return e ? +e[1] : (s.split('.')[1] || '').length; };
-const roundTo = (x, d) => +(+x).toFixed(Math.min(d, 12));
-export function snap(s, v) {
+// Numbers. A slider is a grid: tick i is min + i × step, rounded to the decimals of min and step (so 1.5, never
+// 1.5000000000000002, and 4.5e-9 stays 4.5e-9). The page, the starting value, grading and the gate all use this one grid.
+export const decimals = (x) => {
+  const m = /^[+-]?\d*(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(String(x));
+  return m ? Math.max(0, (m[1] || '').length - (+m[2] || 0)) : 0;
+};
+const roundTo = (x, d) => +(+x).toFixed(Math.min(d, 100));
+export function numberGrid(s) {
   const d = Math.max(decimals(s.step), decimals(s.min));
-  const k = Math.round((v - s.min) / s.step + 1e-9); // 0.15 / 0.1 is 1.4999999999999998: round it up as on paper
-  return roundTo(Math.min(s.max, Math.max(s.min, s.min + k * s.step)), d);
+  const exact = (s.max - s.min) / s.step;
+  const count = Math.round(exact);
+  const at = (v) => (v - s.min) / s.step;
+  const value = (i) => roundTo(s.min + i * s.step, d);
+  const index = (v) => Math.min(count, Math.max(0, Math.round(at(v) + 1e-9))); // 0.15 / 0.1 is 1.4999999999999998: round up as on paper
+  return {
+    decimals: d, count, value, index,
+    snap: (v) => value(index(v)),
+    onGrid: (v) => Number.isFinite(v) && Math.abs(at(v) - Math.round(at(v))) < 1e-6,
+    whole: Math.abs(exact - count) < 1e-6,
+  };
 }
-const close = (a, b, tol) => Math.abs(a - b) <= tol + 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+export const snap = (s, v) => numberGrid(s).snap(v);
+// Equal within tol, plus only floating-point noise: relative to the numbers (1e-13 of them, so neighbouring ticks of a
+// slider at 10^12 stay apart) or to the slider's step.
+const near = (a, b, tol, step = 0) => Math.abs(a - b) <= tol + Math.max(1e-13 * Math.max(Math.abs(a), Math.abs(b)), step * 1e-9);
 const tolOf = (s) => (Number.isFinite(s.tolerance) ? s.tolerance : s.step);
-const num = (x) => { const t = String(x ?? '').trim().replace(/,/g, ''); return t && Number.isFinite(+t) ? +t : null; };
+// A typed number: optional sign, digits with or without thousands commas (1,500, never 1,5,0), a decimal part, an exponent.
+const NUMBER = /^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d*)?(?:e[+-]?\d+)?$/i;
+export const parseNumber = (x) => {
+  if (typeof x === 'number') return Number.isFinite(x) ? x : null;
+  const t = String(x ?? '').trim();
+  if (!/\d/.test(t) || !NUMBER.test(t)) return null;
+  const v = +t.replace(/,/g, '');
+  return Number.isFinite(v) ? v : null;
+};
+const num = parseNumber;
 
 // Text answers: case-insensitive, trimmed, inner spaces collapsed. Output: line by line, trailing spaces dropped.
 export const normText = (x) => String(x ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
-export const normOutput = (x) => String(x ?? '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.replace(/[ \t]+$/, '')).join('\n').replace(/\n+$/, '');
+// Output: CRLF read as LF, trailing spaces dropped on each line, and the one final newline print() adds dropped; other
+// blank lines are kept (print(1); print() prints "1" and a blank line).
+export const normOutput = (x) => String(x ?? '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.replace(/[ \t]+$/, '')).join('\n').replace(/\n$/, '');
 
-export const fillSlots = (text) => [...String(text ?? '').matchAll(/\{\{(\d+)\}\}/g)].map((m) => m[1]);
+// The fill sentence, parsed once for the page and the gate: text and {{n}} blanks in order. Any other {{…}} is a token
+// the page would show literally; the gate reports it.
+export function fillParts(text) {
+  const out = [];
+  const t = String(text ?? '');
+  let at = 0;
+  for (const m of t.matchAll(/\{\{([^{}]*)\}\}/g)) {
+    if (m.index > at) out.push({ text: t.slice(at, m.index) });
+    out.push(/^\d+$/.test(m[1]) ? { blank: m[1] } : { text: m[0], unknown: m[1] });
+    at = m.index + m[0].length;
+  }
+  if (at < t.length) out.push({ text: t.slice(at) });
+  return out;
+}
+export const fillSlots = (text) => fillParts(text).filter((p) => p.blank).map((p) => p.blank);
 
 // ── the gate ────────────────────────────────────────────────────────────────────────────────────────────────────────
 export function turnIssues(block, { guess = false } = {}) {
@@ -48,6 +89,7 @@ export function turnIssues(block, { guess = false } = {}) {
   else if (words(block.prompt_md) > C.prompt) bad(`prompt is ${words(block.prompt_md)} words (at most ${C.prompt})`);
   if (has(block.explain_md) && words(block.explain_md) > C.explain) bad(`explanation is ${words(block.explain_md)} words (at most ${C.explain})`);
   if ((NEEDS_EXPLAIN.has(block.form) || chips(block)) && !has(block.explain_md)) bad('needs explain_md: the reason, shown once the learner is right or gives up');
+  else if (guess && !has(block.explain_md)) bad('a guess needs explain_md: the reasoning the answer then confirms');
   const s = spec(block);
   if (!block.spec || typeof block.spec !== 'object') return [...out, `${where}: no spec`];
   ({ pick: pickIssues, number: numberIssues, order: orderIssues, sort: sortIssues, fill: fillIssues, output: outputIssues })[block.form](block, s, bad, C);
@@ -79,14 +121,16 @@ function numberIssues(block, s, bad) {
   if (fin.length) return bad(`spec needs numbers for ${fin.join(', ')}`);
   if (!(s.max > s.min)) bad('max must be above min');
   if (!(s.step > 0)) return bad('step must be above 0');
-  const n = (s.max - s.min) / s.step;
-  if (Math.abs(n - Math.round(n)) > 1e-6) bad('max − min is not a whole number of steps');
-  if (n > 1000) bad(`${Math.round(n)} slider positions (at most 1000): use a bigger step`);
+  const g = numberGrid(s);
+  if (!g.whole) bad('max − min is not a whole number of steps (max must be on the grid min + k × step)');
+  if (g.count > 1000) bad(`${g.count} slider positions (at most 1000): use a bigger step`);
+  const tol = tolOf(s);
   if (s.answer < s.min || s.answer > s.max) bad(`answer ${s.answer} is outside ${s.min}–${s.max}`);
-  else if (!close(snap(s, s.answer), s.answer, tolOf(s))) bad(`the slider cannot reach ${s.answer} within the tolerance (step ${s.step})`);
+  else if (!near(g.snap(s.answer), s.answer, tol, s.step)) bad(`the slider cannot reach ${s.answer} within the tolerance (step ${s.step})`);
   if (s.tolerance != null && !(Number.isFinite(s.tolerance) && s.tolerance >= 0)) bad('tolerance must be a number ≥ 0');
   if (s.start != null && (!Number.isFinite(s.start) || s.start < s.min || s.start > s.max)) bad(`start ${s.start} is outside ${s.min}–${s.max}`);
-  else if (close(initialTurn(block), s.answer, tolOf(s))) bad('the slider starts on the answer');
+  else if (s.start != null && !g.onGrid(s.start)) bad(`start ${s.start} is not on the slider's grid (min + k × step); the slider would show ${g.snap(s.start)}`);
+  else if (near(initialTurn(block), s.answer, tol, s.step)) bad('the slider starts on the answer');
 }
 
 function orderIssues(block, s, bad, C) {
@@ -94,6 +138,9 @@ function orderIssues(block, s, bad, C) {
   if (!inRange(items.length, C.order_items)) bad(`${items.length} items to order (${range(C.order_items)})`);
   if (dupe(items.map((x) => x.id))) bad(`duplicate item id ${dupe(items.map((x) => x.id))}`);
   if (items.some((x) => !x.id || !has(x.md))) bad('every item needs an id and text');
+  const labels = items.map((x) => normText(mdText(x.md)));
+  const same = labels.find((x, i) => x && labels.indexOf(x) !== i);
+  if (same != null) bad(`two items read the same (“${same}”): the learner cannot tell them apart`);
 }
 
 function sortIssues(block, s, bad, C) {
@@ -112,8 +159,12 @@ function sortIssues(block, s, bad, C) {
 
 function fillIssues(block, s, bad, C) {
   const blanks = s.blanks || [];
-  const slots = fillSlots(s.text);
+  const parts = fillParts(s.text);
+  const slots = parts.filter((p) => p.blank).map((p) => p.blank);
   if (!String(s.text ?? '').trim()) bad('no text');
+  for (const p of parts) if (p.unknown != null) bad(`${p.text} is not a blank: blanks are {{1}}, {{2}}… (the page would show it as text)`);
+  const want = Array.from({ length: slots.length }, (_, i) => String(i + 1));
+  if ([...new Set(slots)].sort((a, b) => a - b).join() !== want.join()) bad(`blanks are numbered {{1}} to {{${slots.length}}} (found ${slots.map((x) => `{{${x}}}`).join(', ')})`);
   if (!inRange(blanks.length, C.fill_blanks)) bad(`${blanks.length} blanks (${range(C.fill_blanks)})`);
   if (dupe(blanks.map((b) => String(b.id)))) bad(`duplicate blank id ${dupe(blanks.map((b) => String(b.id)))}`);
   if (dupe(slots)) bad(`{{${dupe(slots)}}} appears twice in the text`);
@@ -124,9 +175,11 @@ function fillIssues(block, s, bad, C) {
     if (b.options != null) {
       if (!inRange(b.options.length, C.fill_options)) bad(`blank ${id} has ${b.options.length} options (${range(C.fill_options)})`);
       if (dupe(b.options.map(normText))) bad(`blank ${id} lists an option twice`);
+      if (b.options.some((o) => !String(o ?? '').trim())) bad(`blank ${id} has an empty option`);
       if (!b.options.some((o) => normText(o) === normText(b.answer))) bad(`blank ${id}: the answer "${b.answer}" is not one of its options`);
     }
     if (b.numeric && num(b.answer) == null) bad(`blank ${id} is numeric but its answer "${b.answer}" is not a number`);
+    if (b.accept != null && b.accept.some((a) => !String(a ?? '').trim())) bad(`blank ${id} accepts an empty answer`);
     if (b.tolerance != null && !(Number.isFinite(b.tolerance) && b.tolerance >= 0)) bad(`blank ${id}: tolerance must be a number ≥ 0`);
   }
   for (const k of slots) if (!blanks.some((b) => String(b.id) === k)) bad(`{{${k}}} in the text has no blank`);
@@ -134,13 +187,15 @@ function fillIssues(block, s, bad, C) {
 
 function outputIssues(block, s, bad, C) {
   if (s.lang !== 'python') bad(`lang "${s.lang}" (only python)`);
-  const code = String(s.code ?? '');
+  const code = String(s.code ?? '').replace(/\r\n?/g, '\n');
+  const lines = code.replace(/\n+$/, '').split('\n').length;
   if (!code.trim()) bad('no code');
-  else if (code.replace(/\n+$/, '').split('\n').length > C.output_lines) bad(`code is ${code.replace(/\n+$/, '').split('\n').length} lines (at most ${C.output_lines})`);
-  if (!normOutput(s.answer)) bad('no answer: exactly what the code prints');
+  else if (lines > C.output_lines) bad(`code is ${lines} lines (at most ${C.output_lines})`);
+  if (!normOutput(s.answer).trim()) bad('no answer: exactly what the code prints (a turn whose code prints only blank lines cannot be answered)');
   if (s.options != null) {
     if (!inRange(s.options.length, C.output_options)) bad(`${s.options.length} options (${range(C.output_options)})`);
     if (dupe(s.options.map(normOutput))) bad('an option is listed twice');
+    if (s.options.some((o) => !normOutput(o).trim())) bad('an option is blank: the learner could pick it but never check it');
     if (!s.options.some((o) => normOutput(o) === normOutput(s.answer))) bad('the answer is not one of the options');
   }
 }
@@ -158,7 +213,7 @@ export function initialTurn(block) {
   const s = spec(block);
   switch (block?.form) {
     case 'pick': return s.multi ? [] : '';
-    case 'number': return Number.isFinite(s.start) ? s.start : snap(s, (s.min + s.max) / 2);
+    case 'number': return snap(s, Number.isFinite(s.start) ? s.start : (s.min + s.max) / 2);
     case 'order': return shuffled(block);
     case 'sort': case 'fill': return {};
     case 'output': return '';
@@ -173,15 +228,18 @@ export function answerOfTurn(block) {
     case 'number': return s.answer;
     case 'order': return (s.items || []).map((x) => x.id);
     case 'sort': return Object.fromEntries((s.items || []).map((x) => [x.id, x.bucket]));
-    case 'fill': return Object.fromEntries((s.blanks || []).map((b) => [String(b.id), String(b.answer)]));
+    case 'fill': return Object.fromEntries((s.blanks || []).map((b) => [String(b.id), String((b.options || []).find((o) => normText(o) === normText(b.answer)) ?? b.answer)]));
     case 'output': return String(s.answer ?? '');
     default: return null;
   }
 }
 
+// A numeric blank takes a number within its tolerance, or any text it lists in accept ("1/2" for 0.5).
 const blankRight = (b, v) => {
-  if (b.numeric) { const x = num(v), a = num(b.answer); return x != null && a != null && close(x, a, Number.isFinite(b.tolerance) ? b.tolerance : 0); }
-  return [b.answer, ...(b.accept || [])].some((a) => normText(a) === normText(v));
+  const text = [b.answer, ...(b.accept || [])].some((a) => normText(a) === normText(v));
+  if (!b.numeric) return text;
+  const x = num(v), a = num(b.answer);
+  return text || (x != null && a != null && near(x, a, Number.isFinite(b.tolerance) ? b.tolerance : 0));
 };
 
 export function gradeTurn(block, value) {
@@ -199,7 +257,8 @@ export function gradeTurn(block, value) {
     }
     case 'number': {
       const v = typeof value === 'number' ? value : num(value);
-      return Number.isFinite(v) ? { complete: true, correct: close(v, s.answer, tolOf(s)), marks: {} } : { complete: false, correct: false, marks: {} };
+      // graded on the grid, as the slider shows it
+      return Number.isFinite(v) ? { complete: true, correct: near(snap(s, v), s.answer, tolOf(s), s.step), marks: {} } : { complete: false, correct: false, marks: {} };
     }
     case 'order': {
       const ids = (s.items || []).map((x) => x.id);
@@ -210,13 +269,14 @@ export function gradeTurn(block, value) {
     case 'sort': {
       const v = value && typeof value === 'object' ? value : {};
       const items = s.items || [];
-      const placed = items.filter((x) => v[x.id] != null && v[x.id] !== '');
+      const buckets = new Set((s.buckets || []).map((b) => b.id));
+      const placed = items.filter((x) => Object.prototype.hasOwnProperty.call(v, x.id) && buckets.has(v[x.id]));
       return done(placed.length === items.length && items.length > 0, Object.fromEntries(placed.map((x) => [x.id, v[x.id] === x.bucket])));
     }
     case 'fill': {
       const v = value && typeof value === 'object' ? value : {};
       const blanks = s.blanks || [];
-      const filled = blanks.filter((b) => String(v[b.id] ?? '').trim());
+      const filled = blanks.filter((b) => Object.prototype.hasOwnProperty.call(v, String(b.id)) && String(v[b.id] ?? '').trim());
       return done(filled.length === blanks.length && blanks.length > 0, Object.fromEntries(filled.map((b) => [String(b.id), blankRight(b, v[b.id])])));
     }
     case 'output': {
@@ -260,6 +320,7 @@ export function turnWords(block) {
     case 'order': for (const x of s.items || []) text.push(x.md); break;
     case 'sort': for (const b of s.buckets || []) text.push(b.label); for (const x of s.items || []) text.push(x.md); break;
     case 'fill': if (!s.code) text.push(String(s.text ?? '').replace(/\{\{\d+\}\}/g, ' ')); for (const b of s.blanks || []) text.push(...(b.options || [])); break;
+    case 'output': text.push(...(s.options || [])); break;
     default: break;
   }
   return words(text.filter((x) => x != null).map(mdText).join(' '));

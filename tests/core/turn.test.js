@@ -51,6 +51,7 @@ test('turnIssues: shape, caps and the guess rule', () => {
   has(longWhy, /item r1's why_md is 31 words \(at most 30\)/);
   has({ ...number(), explain_md: undefined }, /needs explain_md/);
   assert.deepEqual(turnIssues({ ...pick(), explain_md: undefined }), [], 'a list pick explains through each option');
+  has({ ...pick(), explain_md: undefined }, /a guess needs explain_md/, { guess: true });
   has({ ...multi(), explain_md: undefined }, /needs explain_md/);
   has({ ...pick(), spec: undefined }, /no spec/);
 });
@@ -197,7 +198,7 @@ test('gradeTurn: fill compares text case-insensitively with spaces collapsed, ac
   assert.equal(gradeTurn(f, { 1: 'miss', 2: '' }).complete, false);
   assert.equal(gradeTurn(f, { 1: 'miss', 2: 'ninety' }).marks[2], false);
   const strict = fill([{ id: '1', answer: 'miss' }, { id: '2', answer: '2,000', numeric: true }]);
-  assert.equal(gradeTurn(strict, { 1: 'miss', 2: '2000' }).correct, true, 'thousands separators are ignored');
+  assert.equal(gradeTurn(strict, { 1: 'miss', 2: '2000' }).correct, true, 'thousands separators are read');
   assert.equal(gradeTurn(strict, { 1: 'miss', 2: '2000.5' }).correct, false, 'numeric with no tolerance is exact');
   const menu = fill([{ id: '1', answer: 'miss', options: ['hit', 'miss'] }, { id: '2', answer: 10, options: ['1.1', '9', '10'] }]);
   assert.deepEqual(turnIssues(menu), []);
@@ -206,14 +207,82 @@ test('gradeTurn: fill compares text case-insensitively with spaces collapsed, ac
   assert.deepEqual(fillSlots('{{1}} and {{2}}, not {3}'), ['1', '2']);
 });
 
-test('gradeTurn: output compares line by line, trailing spaces and final newlines dropped', () => {
+test('gradeTurn: output compares line by line, CRLF as LF, trailing spaces and the one final newline dropped; other blank lines count', () => {
   const o = output();
   assert.equal(gradeTurn(o, '0\n1').correct, true);
-  assert.equal(gradeTurn(o, '0  \r\n1\t\n\n').correct, true);
+  assert.equal(gradeTurn(o, '0  \r\n1\t\r\n').correct, true);
+  assert.equal(gradeTurn(o, '0\n1\n\n').correct, false, 'an extra blank line is extra output');
   assert.equal(gradeTurn(o, ' 0\n1').correct, false, 'leading spaces count');
   assert.equal(gradeTurn(o, '0 1').correct, false);
   assert.deepEqual(gradeTurn(o, '   '), { complete: false, correct: false, marks: {} });
-  assert.equal(normOutput('a  \nb\n\n'), 'a\nb');
+  assert.equal(normOutput('a  \nb\n'), 'a\nb');
+  const blank = output({ code: 'print(1)\nprint()', answer: '1\n\n' });
+  assert.deepEqual(turnIssues(blank), []);
+  assert.equal(gradeTurn(blank, '1').correct, false, 'print() adds a blank line the answer keeps');
+  assert.equal(gradeTurn(blank, '1\n\n').correct, true, 'the line, the blank line and print()\'s final newline');
+  assert.match(turnIssues(output({ options: ['0\n1', '\n'] })).join(), /an option is blank/);
+  assert.match(turnIssues(output({ answer: '\n\n' })).join(), /no answer/);
+  assert.match(turnIssues(output({ code: Array.from({ length: 13 }, (_, i) => `print(${i})`).join('\r\n'), answer: '0' })).join(), /code is 13 lines/, 'CRLF lines are counted');
+});
+
+test('number turns: one grid for the start, the slider, grading and the gate', async () => {
+  const { numberGrid } = await import('../../app/core/turn.js');
+  // an off-grid start is refused: the slider would show 5 while 4.6 is graded
+  assert.match(turnIssues(number({ min: 0, max: 10, step: 1, start: 4.6, answer: 5, tolerance: 0 })).join(), /start 4\.6 is not on the slider's grid .*would show 5/);
+  assert.equal(initialTurn(number({ min: 0, max: 10, step: 1, start: 4.6, answer: 5, tolerance: 0 })), 5, 'and the start is snapped anyway');
+  // large magnitudes: a neighbouring tick is not the answer, and a start 50 ticks away is not "on the answer"
+  const big = number({ min: 1000000000000, max: 1000000000100, step: 1, start: 1000000000000, answer: 1000000000050, tolerance: 0 });
+  assert.deepEqual(turnIssues(big), []);
+  assert.equal(gradeTurn(big, 1000000000051).correct, false);
+  assert.equal(gradeTurn(big, 1000000000050).correct, true);
+  // tiny magnitudes: ticks keep their value (4.5e-9, never 4e-9)
+  const tiny = number({ min: 0, max: 1.5e-8, step: 1.5e-9, start: 0, answer: 4.5e-9, tolerance: 0 });
+  assert.deepEqual(turnIssues(tiny), []);
+  assert.equal(snap(tiny.spec, 4.5e-9), 4.5e-9);
+  assert.equal(numberGrid(tiny.spec).value(3), 4.5e-9);
+  assert.equal(numberGrid(tiny.spec).count, 10);
+  assert.equal(gradeTurn(tiny, 4.5e-9).correct, true);
+  assert.equal(gradeTurn(tiny, 6e-9).correct, false);
+  // graded as the slider shows it: a value between ticks counts as its tick
+  assert.equal(gradeTurn(number({ tolerance: 0 }), 1.5000001).correct, true);
+  assert.match(turnIssues(number({ max: 10.55 })).join(), /max must be on the grid/);
+  assert.match(turnIssues(number({ min: 0, max: 2000, step: 1, start: 0, answer: 7 })).join(), /2000 slider positions \(at most 1000\)/);
+});
+
+test('fill: strict numbers, accept alongside numeric matching, placeholders parsed as the page does, menu answers as written in the menu', async () => {
+  const { fillParts, parseNumber } = await import('../../app/core/turn.js');
+  const n150 = fill([{ id: '1', answer: 'miss' }, { id: '2', answer: '150', numeric: true }]);
+  assert.equal(gradeTurn(n150, { 1: 'miss', 2: '1,5,0' }).correct, false, 'not a number');
+  assert.equal(gradeTurn(n150, { 1: 'miss', 2: '150.0' }).correct, true);
+  assert.equal(parseNumber('1,500'), 1500);
+  assert.equal(parseNumber('1e3'), 1000);
+  for (const bad of ['1,5,0', '12,34', '1.2.3', '', '-', 'abc', '1 000']) assert.equal(parseNumber(bad), null, bad);
+  const half = fill([{ id: '1', answer: 'miss' }, { id: '2', answer: '0.5', numeric: true, accept: ['1/2'] }]);
+  assert.equal(gradeTurn(half, { 1: 'miss', 2: '1/2' }).correct, true, 'accept is honoured on a numeric blank');
+  assert.equal(gradeTurn(half, { 1: 'miss', 2: '.5' }).correct, true);
+  const big = fill([{ id: '1', answer: 'miss' }, { id: '2', answer: '1000000000050', numeric: true }]);
+  assert.equal(gradeTurn(big, { 1: 'miss', 2: '1000000000051' }).correct, false, 'no slack at large magnitudes');
+  // placeholders
+  assert.deepEqual(fillParts('First {{1}}, second {{word}}.'), [{ text: 'First ' }, { blank: '1' }, { text: ', second ' }, { text: '{{word}}', unknown: 'word' }, { text: '.' }]);
+  const word = T('fill', { text: 'First {{1}}, second {{word}}.', blanks: [{ id: '1', answer: 'a' }] });
+  assert.match(turnIssues(word).join(), /\{\{word\}\} is not a blank/);
+  const gap = T('fill', { text: 'First {{1}}, then {{3}}.', blanks: [{ id: '1', answer: 'a' }, { id: '3', answer: 'b' }] });
+  assert.match(turnIssues(gap).join(), /blanks are numbered \{\{1\}\} to \{\{2\}\}/);
+  assert.match(turnIssues(fill([{ id: '1', answer: 'miss', options: ['miss', '  '] }, { id: '2', answer: '1' }])).join(), /blank 1 has an empty option/);
+  // "Show me" fills the menu with the option as written
+  const caps = fill([{ id: '1', answer: 'MISS', options: ['miss', 'hit'] }, { id: '2', answer: '1' }]);
+  assert.deepEqual(answerOfTurn(caps), { 1: 'miss', 2: '1' });
+  assert.equal(gradeTurn(caps, answerOfTurn(caps)).correct, true);
+});
+
+test('sort reads own properties and current buckets only; order refuses items that read the same', () => {
+  const s = T('sort', { buckets: [{ id: 'hit', label: 'Hit' }, { id: 'miss', label: 'Miss' }], items: [{ id: 'constructor', md: 'First read of A', bucket: 'miss' }, { id: 'r2', md: 'Second read of A', bucket: 'hit' }, { id: 'r3', md: 'First read of B', bucket: 'miss' }, { id: 'r4', md: 'Third read of A', bucket: 'hit' }] });
+  assert.deepEqual(gradeTurn(s, {}), { complete: false, correct: false, marks: {} }, 'an inherited property is not a placement');
+  assert.equal(gradeTurn(s, { r2: 'hit', r3: 'miss', r4: 'hit' }).complete, false);
+  assert.equal(gradeTurn(s, { constructor: 'gone', r2: 'hit', r3: 'miss', r4: 'hit' }).complete, false, 'a value that is no bucket is not a placement');
+  assert.equal(gradeTurn(s, answerOfTurn(s)).correct, true);
+  const twins = T('order', { items: [{ id: 'a', md: 'Check cache' }, { id: 'b', md: 'Read database' }, { id: 'c', md: 'check  CACHE' }] });
+  assert.match(turnIssues(twins).join(), /two items read the same \(“check cache”\)/);
 });
 
 test('answerOfTurn gives the right value in the shape initialTurn uses, and grading it is correct', () => {
