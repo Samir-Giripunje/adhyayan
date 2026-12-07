@@ -49,14 +49,14 @@ Output: an Architect stage pass (`stage`, `sections`, `topics`, `groups`).
 - `title`: a learner-facing title, ≤ 60 characters.
 - **Size, KCs and minutes must agree** (lint L10, warn L19):
 
-  | size | KCs | est_min | sweet spot | lesson words |
-  |---|---|---|---|---|
-  | `micro` | 1 | 5–8 | 6 | ≤ 400 |
-  | `standard` | 2 | 6–10 | 8 | ≤ 800 |
-  | `standard` | 3 | 8–12 | 10 | ≤ 800 |
-  | `big` | 4 | 12–16 | 14 | ≤ 1,200 |
+  | size | KCs | est_min | sweet spot | lesson words (main text / all) | steps |
+  |---|---|---|---|---|---|
+  | `micro` | 1 | 5–8 | 6 | ≤ 300 / ≤ 400 | 3–4 |
+  | `standard` | 2 | 6–10 | 8 | ≤ 450 / ≤ 800 | 3–5 |
+  | `standard` | 3 | 8–12 | 10 | ≤ 450 / ≤ 800 | 3–5 |
+  | `big` | 4 | 12–16 | 14 | ≤ 650 / ≤ 1,200 | 4–6 |
 
-  `est_min` is the answer-first lesson plus its exit ticket (practice sets are scheduled separately). An idea that needs more than a big topic's words is two topics: split it (name → address, then records and caching, then routing).
+  `est_min` is the lesson (a flow lesson: a hook and a guess, the answer, a few short steps with pictures and things to try, the points to remember) plus its exit ticket (practice sets are scheduled separately). An idea that needs more than a big topic's words is two topics: split it (name → address, then records and caching, then routing).
 
 - `kcs`: 1–4 `{ id, statement }`; `id` = `kc-<slug>`, unique across the course. Statements are precise, testable, and factually correct; no two KCs in the course say the same thing.
 - `section`: the unit hint. A section is a contiguous run of 3–8 topics around one theme (a future unit), ≤ 25 KCs. Topics of one section appear contiguously in `topics[]`. A stage has 1–6 sections.

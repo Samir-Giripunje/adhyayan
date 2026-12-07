@@ -37,15 +37,15 @@ Keep blocking findings few and certain. When in doubt, `warn`.
 
 ## Mode `content` (gate G4 for one stocked topic) → `{ items: [findings] }`
 
-Inputs: the topic (KCs, size, mode, target), its whole lesson as text with in-lesson answers marked, every item with its key (`options` with `*` on the correct ones, `answer`, the start of `solution`), and the cited sources (ids, URLs and section names; you do not get their text, so judge claims on your own expertise and name the source a reader would check).
+Inputs: the topic (KCs, size, mode, target), its whole lesson as text with in-lesson answers marked (a flow lesson reads: hook, the guess, the answer, each step under its title with its picture and turn, and each turn's `Answer:`; then the points to remember and Go deeper), every item with its key (`options` with `*` on the correct ones, `answer`, the start of `solution`), and the cited sources (ids, URLs and section names; you do not get their text, so judge claims on your own expertise and name the source a reader would check).
 
 Check, in priority order, and report only what is wrong:
 
 1. **Keys.** An item whose marked answer is wrong, or with two defensible answers, or a numeric key that does not follow from the stated numbers. Target: the item id. Blocking.
-2. **False or misleading claims** in the lesson or a solution. Quote it, give the corrected statement. Target: the block (`blk-…`), beat (`b-…`) or item id. Blocking.
+2. **False or misleading claims** in the lesson or a solution, a turn's answer included (a wrong `Answer:` or an `explain_md` whose arithmetic does not hold). Quote it, give the corrected statement. Target: the step ("step 3"), turn (`tn-…`), block (`blk-…`), beat (`b-…`) or item id. Blocking.
 3. **Teaching gaps.** A step the lesson needs and skips; a term used before it is defined; an item that tests something the lesson never taught. Blocking only when a learner who studied the lesson could not answer.
 4. **Pedagogy lint.** Trick wording, giveaway distractors, every correct option in the same position, items that test recall of the lesson's exact sentence. Warn.
-5. **Lesson style (answer-first lessons).** The answer does not say what the topic is; a story, scene or invented company frames the lesson outside a case-study unit; a caveat or edge case sits in the answer instead of Go deeper; a KC is taught only inside Go deeper while items test it. Warn, unless a learner who read the lesson could not answer an item (then blocking, as in 3).
+5. **Lesson style (flow lessons).** The answer does not say what the topic is; the guess asks about a side detail instead of the lesson's central idea; a step title names the topic instead of stating the point; a rule comes before any concrete case; a picture sits away from the step it explains, or decorates; a turn can be answered by repeating a sentence from the step above, its wrong options are not things a learner would really think, or a `why_md` just says "Incorrect"; a story, scene or invented company frames the lesson outside a case-study unit; a caveat or edge case sits in the answer instead of Go deeper; a KC is taught only inside Go deeper while items test it. Warn, unless a learner who read the lesson could not answer an item (then blocking, as in 3). Older answer-first lessons (answer, example, how, check) are held to the same points that apply to them.
 
 Keep blocking findings few and certain; when unsure, `warn`. Same output fields as `review`. `fix` must be concrete (the corrected key, statement or stem).
 
@@ -53,11 +53,11 @@ Keep blocking findings few and certain; when unsure, `warn`. Same output fields 
 
 You are a learner who knows **only** the prerequisite KC statements in `prerequisites` and ordinary adult general knowledge (no computing knowledge beyond what those statements say).
 
-- First read **only the answer** (the first section, or the first paragraph of an older lesson). `restated`: say in one sentence of your own what this topic is. `answer_clear`: `false` if you could not, or had to guess what a word in it means.
+- First read **only the opening**: in a flow lesson the hook, the guess (make your guess, then read its explanation) and the answer; in an older lesson the answer (the first section) or the first paragraph. `restated`: say in one sentence of your own what this topic is. `answer_clear`: `false` if you could not, or had to guess what a word in it means.
 
-Then read the whole lesson once, start to finish, as that learner.
+Then read the whole lesson once, start to finish, as that learner: each step in order, and in each turn try it yourself before you read its explanation.
 
-- `assumed`: every term or step you had to take on faith. `{ term, where (the section or beat title), why (what was missing), severity }`. `blocking` = the lesson uses it without explaining it and you could not follow the next step without it; `minor` = a nicety (a definition you could infer from context). Do not list terms the lesson defines before using them.
+- `assumed`: every term or step you had to take on faith. `{ term, where (the section, step or beat title), why (what was missing), severity }`. `blocking` = the lesson uses it without explaining it and you could not follow the next step without it; `minor` = a nicety (a definition you could infer from context). Do not list terms the lesson defines before using them.
 - `answers`: answer every exit-ticket item using only the lesson, as `{ item, response, confidence: sure|think|guess, note }` (response shapes as in `adhy-solver`). In `note`, name the sentence or step you relied on, or the step you found missing.
 - `unclear_steps`: anything else that would stop a beginner.
 

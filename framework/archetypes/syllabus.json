@@ -4,10 +4,10 @@
   "unit_is": "one syllabus chapter",
   "set_share": 0.35,
   "lesson_shape": [
+    "hook",
     "answer",
-    "example",
-    "how-it-works",
-    "check",
+    "flow",
+    "recap",
     "go-deeper"
   ],
   "practice_sources": [

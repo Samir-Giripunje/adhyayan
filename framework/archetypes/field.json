@@ -4,10 +4,10 @@
   "unit_is": "3–8 topics around one theme; a shared bench only for the capstone and Field cases; a stage is one capability",
   "set_share": 0.25,
   "lesson_shape": [
+    "hook",
     "answer",
-    "example",
-    "how-it-works",
-    "check",
+    "flow",
+    "recap",
     "go-deeper"
   ],
   "practice_sources": [

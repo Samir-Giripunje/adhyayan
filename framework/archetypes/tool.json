@@ -4,12 +4,13 @@
   "unit_is": "one task or milestone",
   "set_share": 0.4,
   "lesson_shape": [
-    "goal",
-    "command",
-    "what-happened",
-    "why",
-    "pitfall",
-    "check"
+    "hook: the goal",
+    "answer",
+    "example: the command and what happened",
+    "explain: why",
+    "try: predict the output",
+    "recap: the pitfall",
+    "go-deeper"
   ],
   "practice_sources": [
     "labs",

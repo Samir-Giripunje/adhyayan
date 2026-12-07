@@ -20,6 +20,7 @@
       "maximum": 1
     },
     "lesson_shape": {
+      "description": "The usual reading order of this archetype's flow lessons (hook, answer, the kinds of steps, recap, Go deeper), for people and agents to read; the author's recipes and the Referee's G1 rows decide the actual shape.",
       "type": "array",
       "items": {
         "type": "string"

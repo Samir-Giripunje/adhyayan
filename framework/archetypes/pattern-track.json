@@ -4,13 +4,14 @@
   "unit_is": "one pattern, 3–6 pattern topics",
   "set_share": 0.5,
   "lesson_shape": [
-    "signals",
-    "template-and-invariant",
-    "trace",
-    "complexity",
-    "pitfalls",
-    "when-it-fails",
-    "check"
+    "hook: which pattern fits",
+    "answer: the signals",
+    "example: a trace",
+    "explain: template and invariant",
+    "worked: complexity",
+    "try: when it fails",
+    "recap: pitfalls",
+    "go-deeper"
   ],
   "practice_sources": [
     "warm-ups",

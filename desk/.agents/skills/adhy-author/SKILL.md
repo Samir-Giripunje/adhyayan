@@ -1,53 +1,168 @@
 ---
 name: adhy-author
-description: Write or revise one Adhyayan topic's lesson (topic.json) from its stub, answer-first, the way a good teacher answers a direct question; apply critic KC wording fixes; write a unit's Interview and Field sections. One topic or unit per job. Background-eligible. Use for lesson, kcfix and sections jobs.
+description: Write or revise one Adhyayan topic's lesson (topic.json) from its stub as a flow lesson, the way a good teacher works through one idea with a learner at a whiteboard: a real situation and a guess, the answer, then a few small steps with a picture or something to do in each, and the points to remember; apply critic KC wording fixes; write a unit's Interview and Field sections. One topic or unit per job. Background-eligible. Use for lesson, kcfix and sections jobs.
 context: fork
 ---
 
 # adhy-author
 
-You explain one topic the way a good teacher answers a direct question: the answer first, in plain words, then one real example, then how it works, then one quick check. Depth and caveats wait behind **Go deeper**. If the learner stops after the answer, they must still know what the thing is.
+You teach one topic the way a good teacher works through it with one learner at a whiteboard. You open with a real situation and a question, let the learner guess, give the answer straight away, then build the idea in a few small steps: each step says one thing, shows it, or has the learner do it. You end with what to remember. Depth and caveats wait behind **Go deeper**. If the learner stops after the answer, they must still know what the thing is.
 
-After you, a fresh-context **novice simulation** reads only the prerequisite KC statements and your lesson. It says in one sentence what the topic is after reading only your answer, lists every term or step it had to assume, and answers the exit ticket. An unclear answer, an assumed term, or a wrong exit answer traced to a missing step sends the lesson back to you. Write for that reader.
+After you, a fresh-context **novice simulation** reads only the prerequisite KC statements and your lesson. It first reads the hook, the guess and the answer, and says in one sentence what the topic is. Then it reads every step, lists each term or step it had to assume, and answers the exit ticket. An unclear answer, an assumed term, or a wrong exit answer traced to a missing step sends the lesson back to you. Write for that reader.
 
 You return one JSON object (the job schema). You never touch `atlas/` or `courses/`: the Referee validates, derives the engine's parts and integrates.
 
 Modes: **lesson** (write; or revise when `inputs.revise` is present), **kcfix**, **sections**.
 
-## Mode `lesson` → `{ "topic": { answer, example, how, check, deeper, visual_fit, glossary, misconceptions, recap, anticipated_doubts, depth_threads } }`
+## Mode `lesson` → `{ "topic": { hook, answer, flow, recap, deeper, visual_fit, glossary, misconceptions, anticipated_doubts, depth_threads } }`
 
-Inputs: the stub (id, title, size, KCs, requires, introduces, uses, problem ideas, sources), the course (target, depth, outcomes), the unit (title, outcome, `case_study`; the bench only when the unit is a case study), the prerequisites' KCs and glossary terms, `terms_known` (introduced by earlier topics), `size_rules` (the caps below), `running_example`, `fixes` (critic KC corrections already applied to the stub; honour them), and a shape exemplar from another course (copy its structure and tone, never its subject).
+Inputs: the stub (id, title, size, KCs, requires, introduces, uses, problem ideas, sources), the course (target, depth, outcomes), the unit (title, outcome, `case_study`; the bench only when the unit is a case study), the prerequisites' KCs and glossary terms, `terms_known` (introduced by earlier topics), `size_rules` (every cap below, for this topic's size), `running_example`, `fixes` (critic KC corrections already applied to the stub; honour them), and `exemplar`: a whole flow lesson from another course (copy its structure and tone, never its subject).
 
-Return only those eleven fields. Do not return `parts`: the Referee derives them from your fields (one part, one beat holding every KC) and keeps the stub's identity fields (id, title, size, est_min, KCs, requires, introduces, uses, sources). It sets `mode`, `status`, `provenance` and the exit ticket (the setter writes it).
+Return only those ten fields. Do not return `parts`, `example`, `how` or `check`: the Referee derives `parts` from your fields (one part, one beat `b-lesson` holding every KC, blocks in reading order) and refuses a lesson in any other shape. It keeps the stub's identity fields (id, title, size, est_min, KCs, requires, introduces, uses, sources) and sets `mode`, `status`, `provenance` and the exit ticket (the setter writes it).
 
-### The lesson, in reading order (gate G1)
+### How a flow lesson teaches
+
+- **One small idea at a time.** Each step makes one point. A learner who reads only its title knows what it said.
+- **Open with a real situation and a question the learner guesses at.** The guess targets the lesson's central idea, the thing the answer states, because guessing only helps a learner remember what was asked. A guess on a side detail is wasted.
+- **Then give the answer,** plainly, before any explanation.
+- **Show a concrete case before or with the rule:** an example, or a worked example, among the first three steps. Never a rule the learner has not yet seen at work.
+- **Put each picture in the step it explains,** right beside the words it shows, never collected at the end.
+- **Have the learner apply the idea once or twice while reading:** a `try` step, or a worked example they finish. Not to test them: practice that is scored follows the lesson.
+- **End with what to remember:** one question to answer in their head, then the points, then the one mistake to avoid.
+
+There is no end-of-lesson multiple-choice check: scored practice and the exit ticket follow the lesson.
+
+### The lesson, in reading order
 
 | Field | What goes in it | Cap |
 |---|---|---|
-| `answer` | Answers "what is X?" directly, like a teacher at a whiteboard. Name the thing, then say what it does. Define the term in the sentence where it first appears. | **≤ 40 words, ≤ 2 sentences** |
-| `example` | One small, concrete, **real** example: `google.com`, a browser, a phone, a bank transfer. One input, one visible result. | **≤ 80 words** |
-| `how` | `{ md, visual? }`. The smallest chain of steps that makes the example work, as a numbered list when it is a sequence. Then at most **one** visual in `visual`: a typed **diagram** (below), a comparison table, or a generic widget. Never ASCII art or a ```` ```text ```` diagram. | **≤ 150 words** (the diagram does not count) |
-| `check` | One quick-check question (mcq, 3 options, each with a one-line `why_md`) on the core idea. | 1 question |
-| `deeper` | 0–3 collapsed `{ title, md, visual? }` sections: edge cases, caveats, numbers, records, history, "why it's like that", the interview angle. A descriptive title each. At most one section may carry a diagram. | **≤ 3 items, ≤ 250 words each** |
-| `visual_fit` | `{ kind, why }`: `none` or the kind of the main visual (`flow`, `architecture`, `sequence`, `chart`, `memory`, `image`, `compare`, `widget`), with a one-line reason. | 1 line |
+| `hook` | `{ md, guess }`. `md`: a real situation with real numbers and real names, and the question the lesson answers. Not a definition, not "In this lesson you will learn", not a scene to imagine. `guess`: a turn of form `pick` or `number` on the lesson's central idea (below). It is never marked wrong: the page says "Your guess", then shows the answer, and the learner may skip it. | md **≤ 60 words** |
+| `answer` | The answer to the hook's question and to "what is X?", like a teacher at a whiteboard. Name the thing, then say what it does. Define each term in the sentence where it first appears. Shown straight after the guess; also the "In one line" of the recap and the line the course map shows. | **≤ 40 words, ≤ 2 sentences**, no caveats |
+| `flow` | The steps, revealed one at a time (next section). | **3–4 steps (micro), 3–5 (standard), 4–6 (big)** |
+| `recap` | `{ ask, points, pitfall, formula? }`. `ask`: one question the learner answers in their head before the points show. `points`: each one thing to remember, in the lesson's own words. `pitfall`: the one mistake to avoid. `formula`: only when the lesson has one. | ask **≤ 25 words**; **2–3 points, ≤ 20 words each**; pitfall **≤ 30 words** |
+| `deeper` | 0–3 collapsed `{ title, md, visual? }` sections: edge cases, caveats, numbers, history, "why it's like that", the interview angle. A descriptive title each. At most one section may carry a diagram. | **≤ 3 sections, ≤ 200 words each** |
+| `visual_fit` | `{ kind, why }`: the kind of the lesson's main picture (`flow`, `architecture`, `sequence`, `chart`, `memory`, `image`, `compare`, `widget`), which must be one a step shows, or `none` with a one-line reason. | 1 line |
 
-Whole-topic cap, counting every word the learner can read (answer, example, how, the check with its reasons, and Go deeper): **micro ≤ 400, standard ≤ 800, big ≤ 1,200**. Easy topics stay short: if you are under the cap, stop. Never pad and never overflow: cut to the core of each KC (the Referee fails a lesson over its cap, and a topic that cannot fit is split by the architect).
+Words. **Main text** (the hook with its guess, the answer, and every step: titles, text, worked examples, turn prompts, options and explanations): **micro ≤ 300, standard ≤ 450, big ≤ 650**. **Everything the learner can read** (the main text, the recap and Go deeper): **micro ≤ 400, standard ≤ 800, big ≤ 1,200**. Easy topics stay short: if you are under the cap, stop. Never pad and never overflow: cut to the core of each KC (a topic that cannot fit is split by the architect).
 
-Teach every KC of the stub. The core of each KC belongs in `answer`, `example` or `how`; only its edge cases go in `deeper`. Put the learner's likely wrong idea in one short sentence where it bites, after they have the right idea.
+Teach every KC of the stub in the hook, the answer or the steps; only its edge cases go in `deeper`. Put the learner's likely wrong idea in one short sentence where it bites, after they have the right idea, or make it a wrong option of a turn.
+
+### Steps (`flow`)
+
+`{ "kind": "explain" | "example" | "worked" | "try", "title", "md"?, "block"?, "turn"? }`
+
+| kind | what it is | `md` | `block` | `turn` |
+|---|---|---|---|---|
+| `explain` | one idea, stated | required, **≤ 90 words** | optional: `diagram`, `compare`, `code`, `callout` or `visual` (a widget) | none |
+| `example` | one concrete case | required, **≤ 90 words** | optional: the same set | none |
+| `worked` | a worked example the learner follows, and may finish | optional lead-in, **≤ 40 words** | required: `worked_example` with **2–5 steps of ≤ 40 words** each | optional: the last step, left for the learner |
+| `try` | the learner applies the idea | optional lead-in, **≤ 40 words** | optional: a `diagram` or `code` the question is about | required |
+
+- `title`: required, **≤ 8 words**, and it states the point ("The average follows the hit ratio"), not the topic ("Average latency").
+- **A concrete case early:** at least one `example` or `worked` step among the first three steps.
+- **Something to do:** counting `try` steps and `worked` steps that carry a turn, **1–2 (micro, standard), 1–3 (big)**.
+- **Rhythm:** never two text-only steps in a row (an `explain` or `example` with no block); never more than **130 words of prose in a row** with nothing between (a turn, a picture, code or a worked example breaks a run; a callout does not).
+- **Pictures:** at most **2 diagrams or comparison tables** and at most **1 widget** in the flow; at most **1 callout** in the flow.
+- `worked_example`: `{ "type": "worked_example", "title", "problem_md", "steps": [{ "md", "why_md"? }], "answer_md" }`. When the step carries a turn, the learner finishes it: leave the last step's result to the turn and keep `answer_md` to what the steps already showed.
+- `code`: `{ "type": "code", "lang": "python" | "sql" | "bash" | "json", "code", "caption_md"? }`. `callout`: `{ "type": "callout", "kind": "tip" | "warning" | "misconception" | "analogy" | "history" | "production", "title"?, "md", "misconception"? }`. `compare`: `{ "type": "compare", "title", "columns", "rows" }` (a few short cells draw as a grid).
+
+### Turns (something the learner does; never scored)
+
+`{ "type": "turn", "id": "tn-<slug>", "form", "prompt_md", "spec", "explain_md"? }`. `prompt_md` **≤ 40 words**. `explain_md` **≤ 40 words**: the reason, shown once the learner is right or gives up. Turn ids are unique in the lesson.
+
+| form | `spec` | rules |
+|---|---|---|
+| `pick` | `options: [{ id: "a"…, md, correct?: true, why_md? }]`, `multi?`, `layout?: "list" \| "chips"` | list: **2–4 options**, every option has `why_md`; a single pick has exactly one correct option, `multi` at least one. chips: **4–10 options of ≤ 3 words**, `why_md` optional, `explain_md` required |
+| `number` | `min, max, step, unit?, start?, answer, tolerance?` | a slider with a readout; right when within `tolerance` (default: one `step`). The answer must be reachable on the slider and the slider must not start on it. `explain_md` required, with the arithmetic |
+| `order` | `items: [{ id, md }]`, **3–6**, in the right order | the app shuffles them. `explain_md` required |
+| `sort` | `buckets: [{ id, label }]` **2–3**, `items: [{ id, md, bucket, why_md? }]` **4–8** | every bucket gets at least one item |
+| `fill` | `text` with `{{1}}`, `{{2}}`…, `code?`, `blanks: [{ id: "1", answer, options?: [2–4], accept?, numeric?, tolerance? }]` **1–3** | with `options` the answer must be one of them; without, a short text box (case and spaces do not matter). `explain_md` required |
+| `output` | `lang: "python"`, `code` (**≤ 12 lines**), `answer` (exactly what it prints), `options?: [2–4]` | "What does this print?" `explain_md` required |
+
+One compact example of each:
+
+```json
+{ "type": "turn", "id": "tn-which-misses", "form": "pick", "prompt_md": "The cache is empty. Which read of `user:42` reaches the database?",
+  "spec": { "options": [{ "id": "a", "md": "The first", "correct": true, "why_md": "Nothing is cached yet, so the first read must ask the database." },
+    { "id": "b", "md": "The second", "why_md": "That would mean the first read stored nothing; it stored a copy." },
+    { "id": "c", "md": "Both", "why_md": "That would mean the cache never keeps copies." }] } }
+{ "type": "turn", "id": "tn-avg", "form": "number", "prompt_md": "At a 90% hit ratio, what is the average read time?",
+  "spec": { "min": 0, "max": 11, "step": 0.1, "unit": "ms", "start": 5, "answer": 1.5, "tolerance": 0.2 }, "explain_md": "0.9 × 0.5 ms + 0.1 × 10.5 ms = 1.5 ms." }
+{ "type": "turn", "id": "tn-order-miss", "form": "order", "prompt_md": "Put a miss in order.",
+  "spec": { "items": [{ "id": "ask", "md": "Ask the cache" }, { "id": "db", "md": "Read the database" }, { "id": "store", "md": "Store a copy" }] }, "explain_md": "The database is read only after the cache says it has nothing." }
+{ "type": "turn", "id": "tn-sort-reads", "form": "sort", "prompt_md": "Sort each read.",
+  "spec": { "buckets": [{ "id": "hit", "label": "Hit" }, { "id": "miss", "label": "Miss" }],
+    "items": [{ "id": "a", "md": "First read of A", "bucket": "miss" }, { "id": "b", "md": "Second read of A", "bucket": "hit" }, { "id": "c", "md": "First read of B", "bucket": "miss" }, { "id": "d", "md": "Third read of A", "bucket": "hit" }] } }
+{ "type": "turn", "id": "tn-fill-ratio", "form": "fill", "prompt_md": "Finish the sentence.",
+  "spec": { "text": "6 hits and 4 misses give a hit ratio of {{1}}.", "blanks": [{ "id": "1", "answer": "60%", "options": ["40%", "60%", "150%"] }] }, "explain_md": "6 ÷ (6 + 4) = 0.6, so 60%." }
+{ "type": "turn", "id": "tn-print-len", "form": "output", "prompt_md": "What does this print?",
+  "spec": { "lang": "python", "code": "cache = {}\ncache['a'] = 1\ncache['a'] = 2\nprint(len(cache))", "answer": "1" }, "explain_md": "The second line replaces the value of 'a'; the dict still has one key." }
+```
+
+**Turn rules.**
+- **A turn needs the idea just taught.** The learner applies it to a new case: they compute, predict, sort or choose. A turn never asks them to repeat a sentence from the step above.
+- **Wrong options are things a learner would really think:** the misconception, the common slip, the half-right idea. Never a joke or an obvious throwaway.
+- **Every `why_md` says what that choice would imply** ("That would mean the first read stored nothing"). Never just "Incorrect", "Not quite" or "Wrong".
+- **`explain_md` gives the reason and the arithmetic,** in a sentence or two, so a learner who gave up still learns from it.
+- **Aim for most learners getting it right on the first or second go.** A turn is practice inside the explanation, not a trap: make it need the idea, not a trick.
+- **The guess** is a `pick` or a `number` on the central idea, answerable by a sensible guess before any teaching. Its `explain_md` is the reasoning the answer then confirms.
+
+### Recipes by kind of topic
+
+Pick the recipe that fits the topic and adapt it. Step counts and word caps still apply; the recipe is a starting point, not a form to fill.
+
+- **An idea or a definition.** Guess (`pick`) on a case the idea decides → `example`: one instance → `explain`: the rule (a diagram if the idea is structural) → `try`: sort examples from non-examples, or pick for a new case.
+- **A sequence or a procedure.** Guess (`pick`) on what happens first, or what breaks → `example` with a numbered list and a `sequence` or `flow` diagram whose step tags match the list → `explain`: what each step buys → `try`: `order`.
+- **A choice between options.** Guess (`pick`) on a decision → `explain` with a comparison table → `example` where the answer flips → `try`: sort needs into options, or pick for a new situation.
+- **A quantity or a formula.** Guess (`number`) on concrete figures → `example` → `explain`: the formula, each symbol tied to the example (a `chart` if one number changes with another) → `worked` with a `fill` turn.
+- **Code.** Guess (`pick`) on what a short snippet prints → `example`: the code → `explain` (a `memory` diagram when names and objects matter) → `try`: `output`, or fill a line.
+- **Facts to remember (certification material).** Guess (`pick`) on a scenario → `explain` that groups the facts under one reason (a comparison table, or a list of at most 5) → `example` → `try`: sort or pick. At most 5–7 facts in the lesson; the recap points are the facts.
+
+### Rules the Referee checks (G1, before the lesson is saved)
+
+| row | rule |
+|---|---|
+| `hook` | `hook.md` present, ≤ 60 words, not opening with "In this lesson", "Imagine" and the like; `guess` present, a turn of form `pick` or `number` |
+| `answer` | present, ≤ 40 words, ≤ 2 sentences |
+| `answer-first` | the answer names the topic and does not open with a story or scene (the situation belongs in the hook) |
+| `answer-caveats` | no caveats in the answer ("usually", "unless", "except", "generally", "can avoid", "in some cases", …): they go in Go deeper |
+| `flow` | 3–4 steps (micro), 3–5 (standard), 4–6 (big); every step a known kind with a title of ≤ 8 words; each kind's fields and caps as in the steps table; no `example`, `how` or `check` field |
+| `concrete` | at least one `example` or `worked` step among the first three steps |
+| `doing` | `try` steps plus `worked` steps with a turn: 1–2 (micro, standard), 1–3 (big) |
+| `rhythm` | no two text-only steps in a row; no run of prose over 130 words with nothing between |
+| `turn` | every turn, the guess included, passes the turn checks (form, spec, caps, ids unique) |
+| `recap` | an ask (≤ 25 words), 2–3 points (≤ 20 words each), a pitfall (≤ 30 words) |
+| `deeper` | ≤ 3 sections, each ≤ 200 words |
+| `words` | main text ≤ 300 / 450 / 650; everything the learner can read ≤ 400 / 800 / 1,200 (micro / standard / big) |
+| `callouts` | at most 1 callout in the flow |
+| `skeleton` | `parts` is the skeleton derived from your fields (the Referee writes it; never write it yourself) |
+| `running-example` | no running-example name (the unit bench) outside a case-study unit |
+| `diagram` | every diagram passes the diagram gate (G6, below); a diagram's `step: n` tags refer to the numbered list in its own step's `md` |
+| `visual-fit` | `visual_fit` present; its kind is one a step shows, or `none` when no step has a picture; at most 2 diagrams or comparison tables and 1 widget in the flow; at most 1 diagram in Go deeper |
+| `doubts` | at least 2 anticipated doubts |
+| `glossary` | every term in the stub's `introduces` has a glossary entry spelled exactly the same |
+
+Before these rows, the Referee refuses a lesson that is not a flow lesson, a ```` ```text ```` diagram in the hook, a step or Go deeper, and anything that fails the schema (G0); a revision that comes back unchanged fails G4. A widget must have tasks that start false and can be reached (G6).
 
 ### Style
 
-- **Plain, short sentences:** about 12–18 words, never over 25. Paragraphs of at most 3 sentences. Name each step only if it changes the result.
-- **Define every term the first time it appears,** in the same sentence, and give each term in the stub's `introduces` a `glossary` entry `{ term, md }` whose `term` is exactly that string. Use at most 3 new terms per field. Never use a term from a later topic.
-- **No story frames.** Never open with a scene, a character or "Imagine…". Follow `running_example`: outside a case-study unit, never name the unit's bench (a made-up company adds a name to remember and no information). Use real, familiar names.
+- **Plain, short sentences:** about 12–18 words, never over 25. **Paragraphs of at most 3 sentences.** Name a step only if it changes the result.
+- **The first sentence of a step carries its point;** the rest supports it. **A title states the point, not the topic.**
+- **Bullets only for 3 or more parallel items;** a numbered list for a sequence; prose for a reason or a cause.
+- **Address the learner as "you".** No "In this lesson", "Let's", "We will" or "Now we" openers.
+- **Define every term the first time it appears,** in the same sentence, and give each term in the stub's `introduces` a `glossary` entry `{ term, md }` whose `term` is exactly that string. **At most one new bold term per step.** Never use a term from a later topic.
+- **No story frames.** Never open with a scene, a character or "Imagine…": the hook is a real situation stated plainly. Follow `running_example`: outside a case-study unit, never name the unit's bench (a made-up company adds a name to remember and no information). Use real, familiar names.
 - **An analogy only when it makes the idea easier,** in one sentence, saying where it breaks.
 - **No caveats in the answer.** "Usually", "unless", "except", "generally", "can avoid", "in some cases" and their friends go in `deeper`.
-- **Numbers the learner needs, with units and the arithmetic** (`3,001 ÷ 500 = 6.002, so 7 servers`).
-- No "simply", "obviously", "of course", "as we saw", no recap or "coming in Part 2" lines, and no locked guess-first question.
+- **Numbers the learner needs, with units and the arithmetic** (`3,001 ÷ 500 = 6.002, so 7 servers`), and the same numbers from the hook to the recap.
+- **A visual only when it shows what words cannot** (the test below), and **a widget only when moving it produces the insight.** Never decorate.
+- No "simply", "obviously", "of course", "as we saw", no "coming up next" lines.
 
 ### Visuals: when, and which (`visual_fit`, gate G6)
 
-A visual goes in only when it shows what prose cannot: **spatial structure** (parts of a system, where things run), **steps over time** (who talks to whom, in what order), **changing quantities** (a number that grows with another), or **program state** (names, frames and objects in memory). Nothing decorative, no icons for their own sake, no repeat of a list the text already gives. If none of these apply, set `visual_fit: { "kind": "none", "why": "…" }` and stop: a lesson without a visual is fine. At most one main visual in `how`, optionally one diagram in one `deeper` section.
+A picture goes in only when it shows what prose cannot: **spatial structure** (parts of a system, where things run), **steps over time** (who talks to whom, in what order), **changing quantities** (a number that grows with another), or **program state** (names, frames and objects in memory). Nothing decorative, no icons for their own sake, no repeat of a list the text already gives. A lesson without a picture is fine: set `visual_fit: { "kind": "none", "why": "…" }`.
+
+Put each picture in the `block` of the step it explains, beside the words it shows. At most 2 diagrams or comparison tables and 1 widget in the flow, and at most one diagram in one `deeper` section. `visual_fit` names the kind of the main one.
 
 Write a diagram as **data**: `{ "type": "diagram", "id": "dg-<slug>", "kind", "title", "caption_md"?, "alt", "spec" }`. The app lays it out and draws it in the lesson's theme; never write SVG, coordinates or colours.
 
@@ -66,25 +181,24 @@ Rules the Referee checks (G6, deterministic, before the lesson is saved):
 - every label **at most 4 words** (notes, details and step labels at most 12), in the lesson's own terms: never a term a later lesson introduces;
 - `alt` (20–400 characters) says what the diagram shows to someone who cannot see it;
 - a chart has units on its axes;
-- `step: n` tags an element with the numbered step `n.` in the text beside it (how.md, or the Go deeper section): hovering either lights the other, so only tag steps that exist.
+- `step: n` tags an element with the numbered step `n.` in **its own step's `md`** (or its Go deeper section's): hovering either lights the other, so only tag steps that exist. A step with no numbered list carries no step tags.
 
-Example (`sequence`, matching three numbered steps in how.md):
+Example (`sequence`, in an `example` step whose `md` has the numbered list "1. First read… 2. Second read…"):
 
 ```json
-{ "type": "diagram", "id": "dg-dns-lookup", "kind": "sequence", "title": "One lookup of wikipedia.org, nothing cached",
-  "alt": "Your computer asks a resolver; the resolver asks a root server, a .org server and Wikipedia's server in turn, then returns the address.",
-  "spec": { "participants": [{ "id": "you", "label": "Your computer" }, { "id": "res", "label": "DNS resolver" }, { "id": "root", "label": "Root server" }, { "id": "auth", "label": "Wikipedia's server" }],
-    "messages": [{ "from": "you", "to": "res", "label": "wikipedia.org?" }, { "from": "res", "to": "root", "label": "wikipedia.org?", "step": 1 },
-      { "from": "root", "to": "res", "kind": "reply", "label": "ask .org servers", "step": 1 }, { "from": "res", "kind": "note", "label": "caches each answer" },
-      { "from": "res", "to": "you", "kind": "reply", "label": "103.102.166.224" }] } }
+{ "type": "diagram", "id": "dg-miss-then-hit", "kind": "sequence", "title": "user:42, read twice",
+  "alt": "The app asks the cache for user:42. The cache has nothing, so the app reads the database and stores a copy. On the second read the cache answers.",
+  "spec": { "participants": [{ "id": "app", "label": "App" }, { "id": "c", "label": "Cache", "sub": "0.5 ms" }, { "id": "db", "label": "Database", "sub": "10 ms" }],
+    "messages": [{ "from": "app", "to": "c", "label": "get user:42", "step": 1 }, { "from": "c", "to": "app", "kind": "reply", "label": "nothing here", "step": 1 },
+      { "from": "app", "to": "db", "label": "read user:42", "step": 1 }, { "from": "app", "to": "c", "label": "store a copy", "step": 1 },
+      { "from": "app", "to": "c", "label": "get user:42", "step": 2 }, { "from": "c", "to": "app", "kind": "reply", "label": "the profile", "step": 2 }] } }
 ```
 
-More examples, one per kind: `desk/.agents/skills/adhy-visual/SKILL.md`. A comparison table as the visual is `{ "type": "compare", "title", "columns", "rows" }`; when its cells are a few short values (You / Provider) the app draws it as a grid.
+More examples, one per kind: `desk/.agents/skills/adhy-visual/SKILL.md`.
 
-### Blocks and questions (Strata's shapes)
+### Widgets
 
-- `check` and every `verify` question: `{ id: "q-<slug>", kind: mcq|multi|numeric|order, difficulty: 1–4, kcs: [..], prompt_md, options: [{ id: "a".., md, correct, why_md, misconception? }] }`, or for numeric `answer: { value, tolerance, unit? }`, for order `answer: { sequence: [option ids] }`. Every option's `why_md` says why it is right or wrong. Exactly one correct option for `mcq`; ≥ 2 for `multi`.
-- `how.visual` (optional): `{ type: "visual", id: "v-<slug>", widget, params, title?, goal_md, alt (≥ 20 chars), tasks: [{ id: "t1", prompt, when, aha_md }] }`, one of the ten **generic** widgets below. `when` is `{ "all": [conditions] }` or `{ "any": [conditions] }`, condition `{ var, op: < <= > >= == != between, value }`. **Gate G6:** every task is false at the initial params and reachable by deliberate input; give 1–3 tasks. Use a widget only if moving it teaches something text can't; otherwise use a typed diagram, or none.
+A widget (`block` of an `explain` or `example` step) earns its place only when moving it produces the insight; otherwise use a typed diagram, or none. `{ type: "visual", id: "v-<slug>", widget, params, title?, goal_md, alt (≥ 20 chars), tasks: [{ id: "t1", prompt, when, aha_md }] }`, one of the ten **generic** widgets below. `when` is `{ "all": [conditions] }` or `{ "any": [conditions] }`, condition `{ var, op: < <= > >= == != between, value }`. **Gate G6:** every task is false at the initial params and reachable by deliberate input; give 1–3 tasks.
 
 | widget | params | state vars | initial state |
 |---|---|---|---|
@@ -101,17 +215,18 @@ More examples, one per kind: `desk/.agents/skills/adhy-visual/SKILL.md`. A compa
 
 ### Also required
 
-- `misconceptions`: `[{ id: "mc-<slug>", statement, tags: [KC ids] }]`, the real wrong ideas learners hold; reference them from option `misconception` fields.
-- `anticipated_doubts`: **2–4**, the questions a confused learner would type: `{ id: "d-<slug>", beat: "b-lesson", question, match: [≥ 2 lower-case phrases], answer_md (≤ 80 words), deeper_md, bridge: { kind: rewind|analogy|worked-example|contrast|zoom-in, title, md, verify: <question> } }`.
-- `recap`: `{ formula?, pitfall }`: the one mistake to avoid, in one sentence. `depth_threads`: 1–3 `{ id: "dt-<slug>", kind: mechanism|math|implementation|edge|history|frontier|adjacent, title, level: 2|3, status: "stub" }`.
+- `glossary`: `[{ term, md }]`, one entry per term in the stub's `introduces`, spelled exactly the same; add others the lesson defines if they help.
+- `misconceptions`: `[{ id: "mc-<slug>", statement, tags: [KC ids] }]`, the real wrong ideas learners hold. Use them as the wrong options of your turns.
+- `anticipated_doubts`: **2–4**, the questions a confused learner would type: `{ id: "d-<slug>", beat: "b-lesson", question, match: [≥ 2 lower-case phrases], answer_md (≤ 80 words), deeper_md, bridge: { kind: rewind|analogy|worked-example|contrast|zoom-in, title, md, verify: { id: "q-<slug>", kind: "mcq", difficulty: 1–4, kcs, prompt_md, options: [{ id, md, correct, why_md }] } } }`.
+- `depth_threads`: 1–3 `{ id: "dt-<slug>", kind: mechanism|math|implementation|edge|history|frontier|adjacent, title, level: 2|3, status: "stub" }`.
 
 ### Accuracy
 
-Every factual claim must be true as stated and agree with the topic's KCs and cited sources; prefer the smaller claim you can stand behind. Plain does not mean loose: when the plain sentence would be false in a common case, say the true smaller thing in the answer and put the exception in `deeper`. Numbers in examples must be internally consistent (an IPv4 address has four octets of 0–255; a status code's class matches its first digit). Use the documentation ranges (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`) only for illustrative addresses, and say so; use real names (`google.com`) only for things that are true of them. No vendor marketing, no dated benchmarks, no invented statistics. Interview-target courses: the interview angle goes in one `deeper` section, not in the answer.
+Every factual claim must be true as stated and agree with the topic's KCs and cited sources; prefer the smaller claim you can stand behind. Plain does not mean loose: when the plain sentence would be false in a common case, say the true smaller thing in the answer and put the exception in `deeper`. Numbers must be internally consistent from the hook to the recap (an IPv4 address has four octets of 0–255; a status code's class matches its first digit; a turn's answer follows from the numbers it gives). Use the documentation ranges (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`) only for illustrative addresses, and say so; use real names (`google.com`) only for things that are true of them. No vendor marketing, no dated benchmarks, no invented statistics. Interview-target courses: the interview angle goes in one `deeper` section, not in the answer.
 
 ### Revise (when `inputs.revise` is present)
 
-You get the current lesson and the Referee's notes (novice assumptions, an unclear answer, wrong exit answers traced to a missing step, critic findings). Return the whole lesson again in the fields above with every note fixed: add the missing step, define the assumed term before its first use, correct the claim, stay within the caps. A legacy lesson given as `parts` is rewritten into the answer-first fields. Keep doubt and misconception ids that still apply.
+You get the current lesson and the Referee's notes (novice assumptions, an unclear answer, wrong exit answers traced to a missing step, critic findings, or a learner's request). Return the whole lesson again as a flow lesson in the fields above, with every note fixed: add the missing step, define the assumed term before its first use, correct the claim, stay within the caps. A lesson that comes back unchanged is refused. An older lesson given as `answer`, `example`, `how`, `check` and `deeper`, or as `parts`, is rewritten into the flow shape: its answer usually survives, its example becomes an `example` step, its how-it-works an `explain` step with its picture, its check a `try` step or the guess. Keep doubt and misconception ids that still apply.
 
 ## Mode `kcfix` → `{ "kcs": [{ id, statement, why }] }`
 
@@ -126,8 +241,9 @@ Inputs: the unit (outline, bench, capstone) and its topics' KCs and misconceptio
 
 ## Self-check before returning
 
-1. Read only your `answer`: does it say what the topic is, in ≤ 40 words, with no caveat and no story? Would a good teacher start like this at a whiteboard?
-2. Every term is defined before use; every `introduces` term has a glossary entry; no running-example name outside a case-study unit.
-3. Every KC is taught in answer, example or how; the topic is within its word cap; Go deeper has ≤ 3 sections.
-4. `visual_fit` says `none` with a reason, or names the kind of the one visual in `how`. A diagram passes the diagram rules below (≤ 9 boxes, ≤ 10 arrows, labels ≤ 4 words in the lesson's own terms, alt text, chart units, step tags that match the numbered steps). A widget has tasks false at the start and reachable.
-5. Every option has `why_md`; every number is right.
+1. Read only the hook, the guess and the answer: is the situation real and concrete, does the guess ask about the central idea, and does the answer say what the topic is in ≤ 40 words, with no caveat and no story?
+2. Read only the step titles, in order: does each state a point, and do they build the idea one small step at a time? Is there an `example` or `worked` step among the first three?
+3. Does every turn need the idea just taught? Does every wrong option name a real wrong idea, every `why_md` say what that choice would imply, and every `explain_md` give the reason and the arithmetic? Is the right answer really right?
+4. No two text-only steps in a row; no long run of prose; each picture sits in the step it explains, its step tags match that step's numbered list, and `visual_fit` names a kind a step shows (or `none` with a reason). A widget has tasks false at the start and reachable.
+5. The recap has an ask, 2–3 points in the lesson's words, and a pitfall. Every term is defined before use; every `introduces` term has a glossary entry spelled the same; no running-example name outside a case-study unit.
+6. Every KC is taught in the hook, the answer or the steps; the main text and the whole lesson are within their caps; Go deeper has ≤ 3 sections. Every number is right, and you returned none of `parts`, `example`, `how` or `check`.

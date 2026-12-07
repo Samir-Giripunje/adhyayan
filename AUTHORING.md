@@ -12,9 +12,95 @@ python3 tools/check_topic.py topics/<id>.json   # exercises execute, references 
 
 ---
 
-## 0. Lesson style: the answer-first contract (v2)
+## 0. Lesson style: the flow contract
 
-**This section supersedes the lesson ladder and the lesson minimums below (§2, §3 "Basics, Intermediate, Advanced" and "Per layer") for every Adhyayan lesson.** Items, interview questions, real-world material and accuracy rules (§4–§9) still apply. The live contract is `desk/.agents/skills/adhy-author/SKILL.md`; the gates are `lessonReport` / `v2Checks` in `app/core/stock.js` (G1).
+**This section supersedes the lesson ladder and the lesson minimums below (§2, §3 "Basics, Intermediate, Advanced" and "Per layer") for every Adhyayan lesson.** Items, interview questions, real-world material and accuracy rules (§4–§9) still apply. The live contract is `desk/.agents/skills/adhy-author/SKILL.md` (with the recipes per kind of topic and the turn rules); the gates are `lessonReport` / `flowChecks` in `app/core/stock.js` (G1), the turn checks in `app/core/turn.js`, the diagram gate in `app/core/diagram.js` (G6). The exemplar is [`framework/lesson-exemplar.json`](framework/lesson-exemplar.json): a whole standard lesson (cache hits, misses and hit ratio) that passes every row.
+
+A lesson is a short sequence of small steps, revealed one at a time. It opens with a real situation and a question the learner guesses at, gives the answer straight away, builds the idea in 3–6 steps (each a little text plus at most one picture, example or thing to do), and closes with points to remember. Depth and caveats wait behind Go deeper. There is no end-of-lesson check: scored practice and the exit ticket follow the lesson.
+
+```jsonc
+{
+  "hook":   { "md": "A page needs a user's profile. Reading it from the database takes 10 ms…",   // ≤ 60 words: a real situation and its question
+              "guess": { "type": "turn", "form": "number", "…": "…" } },                              // pick or number, on the central idea; never marked wrong
+  "answer": "A **cache hit** is a read the cache answers from memory; …",                              // ≤ 40 words, ≤ 2 sentences, no caveats
+  "flow": [                                                                                           // 3–4 (micro), 3–5 (standard), 4–6 (big)
+    { "kind": "example", "title": "The first read misses, the second hits", "md": "1. … 2. …", "block": { "type": "diagram", "kind": "sequence", "…": "…" } },
+    { "kind": "try",     "title": "Spot the misses", "md": "…", "turn": { "type": "turn", "form": "pick", "…": "…" } },
+    { "kind": "explain", "title": "The average follows the hit ratio", "md": "…", "block": { "type": "diagram", "kind": "chart", "…": "…" } },
+    { "kind": "worked",  "title": "What 99% buys the database", "block": { "type": "worked_example", "…": "…" }, "turn": { "form": "fill", "…": "…" } }
+  ],
+  "recap":  { "ask": "…?", "points": ["…", "…"], "pitfall": "…", "formula": "…" },                   // ask ≤ 25, 2–3 points ≤ 20, pitfall ≤ 30 words
+  "deeper": [{ "title": "Why a cache that just started is slow", "md": "…" }],                         // ≤ 3 collapsed sections, ≤ 200 words each
+  "visual_fit": { "kind": "sequence", "why": "…" },                                                   // the main picture's kind (one a step shows), or none + reason
+  "glossary": [ … ], "misconceptions": [ … ], "anticipated_doubts": [ … ], "depth_threads": [ … ]
+}
+```
+
+**What each part is for.**
+
+| Part | For |
+|---|---|
+| `hook` | Makes the learner want the answer: a real situation (real numbers, real names) and the question the lesson answers. The guess commits them to an expectation on the central idea; the page says "Your guess", then shows the answer. Not a definition, not "In this lesson you will learn". |
+| `answer` | The answer, stated plainly before any explanation. Also the "In one line" of the recap and the line the course map shows. |
+| `explain` step | One idea, stated (≤ 90 words), with at most one support: a diagram, a comparison table, code, a callout or a widget. |
+| `example` step | One concrete case (≤ 90 words), with the same optional support. At least one `example` or `worked` step comes among the first three steps. |
+| `worked` step | A worked example of 2–5 steps (≤ 40 words each) after an optional lead-in (≤ 40 words); with a turn, the learner finishes it. |
+| `try` step | The learner applies the idea to a new case: a turn, after an optional lead-in, with an optional diagram or code it is about. |
+| `recap` | One question to answer in your head, then 2–3 points to remember, the pitfall, and the formula if there is one. |
+| `deeper` | Edge cases, caveats, numbers, history, the interview angle, collapsed. |
+
+Every step has a `title` of at most 8 words that states the point ("The average follows the hit ratio"), not the topic ("Average latency").
+
+**Turns** (`{ "type": "turn", "id": "tn-…", "form", "prompt_md" (≤ 40 words), "spec", "explain_md"? (≤ 40 words) }`): something the learner does. Never scored; the page says whether they are right and shows the answer on request.
+
+| form | spec | rules |
+|---|---|---|
+| `pick` | `options: [{ id, md, correct?, why_md? }]`, `multi?`, `layout?: list \| chips` | list: 2–4 options, each with a `why_md` that says what that choice would imply; one correct (or ≥ 1 with `multi`). chips: 4–10 options of ≤ 3 words, `explain_md` required |
+| `number` | `min, max, step, unit?, start?, answer, tolerance?` | a slider; the answer reachable, the start not on it; `explain_md` with the arithmetic |
+| `order` | `items` (3–6, in the right order) | shuffled by the app; `explain_md` required |
+| `sort` | `buckets` (2–3), `items: [{ id, md, bucket, why_md? }]` (4–8) | every bucket gets an item |
+| `fill` | `text` with `{{1}}`…, `blanks` (1–3) with `answer`, `options?` (2–4), `accept?`, `numeric?`, `tolerance?` | the answer is one of its options when there are options; `explain_md` required |
+| `output` | `lang: python`, `code` (≤ 12 lines), `answer`, `options?` (2–4) | "What does this print?"; `explain_md` required |
+
+A turn needs the idea just taught (apply it, never repeat a sentence back); wrong options are things a learner would really think; most learners should get it on the first or second go.
+
+**Rules the Referee enforces** (G1 rows, in `lessonReport` order):
+
+| Rule | Gate (G1 row) |
+|---|---|
+| `hook.md` present, ≤ 60 words, not an "In this lesson" or "Imagine" opener; `hook.guess` a `pick` or `number` turn | `hook` |
+| The answer is present, ≤ 40 words and ≤ 2 sentences | `answer` |
+| The answer names the topic and does not open with a story or scene (the situation belongs in the hook) | `answer-first` |
+| No caveats in the answer ("usually", "unless", "except", "generally", "can avoid", "in some cases", …): they go in Go deeper | `answer-caveats` |
+| 3–4 steps (micro), 3–5 (standard), 4–6 (big); every step a known kind with a title ≤ 8 words; fields and caps per kind (above); no `example`, `how` or `check` field | `flow` |
+| An `example` or `worked` step among the first three steps | `concrete` |
+| `try` steps plus `worked` steps with a turn: 1–2 (micro, standard), 1–3 (big) | `doing` |
+| No two text-only steps in a row (an `explain` or `example` without a block); no run of prose over 130 words with nothing between (a turn, a picture, code or a worked example breaks a run) | `rhythm` |
+| Every turn, the guess included, passes `turnIssues` (`app/core/turn.js`); turn ids unique | `turn` |
+| Recap: an ask (≤ 25 words), 2–3 points (≤ 20 words each), a pitfall (≤ 30 words) | `recap` |
+| ≤ 3 Go deeper sections, each ≤ 200 words | `deeper` |
+| Main text (hook, answer, every step's text, worked examples, turn prompts, options and explanations) ≤ 300 / 450 / 650 words; everything the learner can read, recap and Go deeper included, ≤ 400 / 800 / 1,200 (micro / standard / big). A topic that needs more is split | `words` |
+| At most 1 callout in the flow | `callouts` |
+| `parts` is the skeleton the Referee derives (`flowParts`: one part, one beat `b-lesson` with every KC, block ids `blk-<topic>-f-NN` in reading order), never hand-written | `skeleton` |
+| No running-example name (the unit bench, e.g. "Stubwhistle") outside a case-study unit (`unit.case_study`). Items are held to the same rule | `running-example`, item G1 |
+| Every diagram passes the diagram gate: valid spec that lays out at 680 and 358 px, ≤ 9 boxes and ≤ 10 arrows, labels ≤ 4 words in the lesson's own terms (none a later lesson introduces), alt text, chart units; a diagram's `step: n` tags refer to the numbered list in **its own step's** `md` | `diagram` (G6 in the Referee) |
+| `visual_fit` present; its kind is one a step shows (or `none` when no step has a picture); at most 2 diagrams or comparison tables and 1 widget in the flow; at most 1 diagram in Go deeper | `visual-fit` |
+| At least 2 anticipated doubts | `doubts` |
+| Every term in `introduces` has a glossary entry spelled the same | `glossary` |
+
+Before the rows, the Referee refuses any lesson that is not a flow lesson (new or revised: `G1 format`), a ```` ```text ```` diagram in the hook, a step or Go deeper (G6), and schema errors (G0); a revision that comes back unchanged fails G4. Widgets must have tasks that start false and can be reached (G6). After the deterministic gates, the novice simulation reads the hook, the guess and the answer first and must restate the topic in one sentence (`answer_clear`), then reads every step and answers the exit ticket; the critic reads the lesson in reading order with each turn's answer marked.
+
+Style: plain sentences of about 12–18 words and paragraphs of at most 3; the first sentence of a step carries its point; bullets only for 3 or more parallel items, a numbered list for a sequence, prose for a reason; at most one new bold term per step; "you", never "In this lesson"; define each term in the sentence where it first appears; one concrete, real example (`google.com`, a browser, a phone), never an invented company; an analogy only when it makes the idea easier. Topic minutes (`est_min`, lesson plus exit ticket) follow the architect's size table: micro 5–8, standard 6–12, big 12–16; lint L19 also accepts the lesson's reading time (`readingMinutes`) plus its exit ticket.
+
+**Visuals.** A picture goes in only when it shows what prose can't: spatial structure, steps over time, changing quantities or program state; a widget only when moving it produces the insight. Each sits in the `block` of the step it explains. It is data the app draws, never drawn SVG and never a ```` ```text ```` diagram: a typed **diagram** `{ "type": "diagram", "id": "dg-…", "kind", "title", "caption_md"?, "alt", "spec" }` of kind `flow`, `architecture`, `sequence`, `chart`, `memory` or `image` (a local file with credit and licence), a comparison table (`compare`), or a generic widget with tasks. The schemas are `topic-schema.json#/$defs/block_diagram` and `diagram_<kind>`; the kinds, spec shapes and one example each are in `desk/.agents/skills/adhy-visual/SKILL.md`. An element tagged `step: n` lights up with step `n.` of its step's text. The style guide (`#/dev/kit?dev=1`, Diagrams) shows every kind in both themes.
+
+**A lesson written outside the queue** (by hand, or by an agent in a chat) goes in through the same deterministic gates: `node tools/lesson-apply.mjs --atlas <dir containing topics/> --topic <id> --from <author-output.json> [--dry]`. It prints every failing row with its message and writes `topic.json` (drafted; the version bumped on a rewrite; provenance noting the manual rewrite) only when all pass. The novice and critic rounds then run in the queue as for any drafted lesson.
+
+**Course files.** A course file (`.adhy`) that holds any flow lesson declares `needs.app` 0.2.0; an app older than that refuses it with a clear message. A course with none still opens in 0.1.0.
+
+### 0.1 Legacy: the answer-first contract (v2)
+
+*Legacy. Lessons written before the flow format (installed courses hold many) keep this shape and keep passing these rows (`v2Checks` in `app/core/stock.js`); the app shows them as before. No new lesson is written this way: a lesson job or a revision that returns these fields is refused, and `framework/lesson-exemplar-v2.json` is kept only for the tests.*
 
 A lesson answers its title the way a good teacher answers a direct question.
 
@@ -87,7 +173,7 @@ A **stub** topic (`"status": "stub"`) needs only `id`, `title`, `summary_md`, `k
 
 ## 2. What “ground-up” means (legacy Strata lessons)
 
-*Superseded for Adhyayan lessons by §0. The ladder below is how the migrated Strata topics were written; its rungs survive as optional tools (a worked example in `how`, a predict question in Go deeper), never as a mandatory per-beat structure.*
+*Superseded for Adhyayan lessons by §0. The ladder below is how the migrated Strata topics were written; its rungs survive in the flow lesson as tools (the guess is the predict rung, a `worked` step the worked example), never as a mandatory per-beat structure.*
 
 The learner is smart and knows **nothing** about this topic. Every beat climbs the same ladder, and you may skip a rung only when the previous beat already stands on it.
 
@@ -109,7 +195,7 @@ Hard rules:
 - **Name the cartoon.** A 2-D picture of a 384-D space must say it's a teaching cartoon.
 - **Each layer builds on the one below** and refers back to it by name (“the identity from the Intermediate layer”).
 
-## 3. Minimum depth per section
+## 3. Minimum depth per section (legacy lesson rows)
 
 The lesson rows (Basics, Intermediate, Advanced; Per layer; Per beat) are legacy Strata minimums; Adhyayan lessons follow §0 instead.
 
