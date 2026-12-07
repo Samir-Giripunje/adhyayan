@@ -24,10 +24,10 @@ A lesson is a short sequence of small steps, revealed one at a time. It opens wi
               "guess": { "type": "turn", "form": "number", "…": "…" } },                              // pick or number, on the central idea; never marked wrong
   "answer": "A **cache hit** is a read the cache answers from memory; …",                              // ≤ 40 words, ≤ 2 sentences, no caveats
   "flow": [                                                                                           // 3–4 (micro), 3–5 (standard), 4–6 (big)
-    { "kind": "example", "title": "The first read misses, the second hits", "md": "1. … 2. …", "block": { "type": "diagram", "kind": "sequence", "…": "…" } },
-    { "kind": "try",     "title": "Spot the misses", "md": "…", "turn": { "type": "turn", "form": "pick", "…": "…" } },
-    { "kind": "explain", "title": "The average follows the hit ratio", "md": "…", "block": { "type": "diagram", "kind": "chart", "…": "…" } },
-    { "kind": "worked",  "title": "What 99% buys the database", "block": { "type": "worked_example", "…": "…" }, "turn": { "form": "fill", "…": "…" } }
+    { "id": "s-first-read-misses-second-hits", "kind": "example", "title": "The first read misses, the second hits", "md": "1. … 2. …", "block": { "type": "diagram", "kind": "sequence", "…": "…" } },
+    { "id": "s-spot-misses", "kind": "try", "title": "Spot the misses", "md": "…", "turn": { "type": "turn", "form": "pick", "…": "…" } },
+    { "id": "s-average-follows-hit-ratio", "kind": "explain", "title": "The average follows the hit ratio", "md": "…", "block": { "type": "diagram", "kind": "chart", "…": "…" } },
+    { "id": "s-what-99-buys-database", "kind": "worked", "title": "What 99% buys the database", "block": { "type": "worked_example", "…": "…" }, "turn": { "form": "fill", "…": "…" } }
   ],
   "recap":  { "ask": "…?", "points": ["…", "…"], "pitfall": "…", "formula": "…" },                   // ask ≤ 25, 2–3 points ≤ 20, pitfall ≤ 30 words
   "deeper": [{ "title": "Why a cache that just started is slow", "md": "…" }],                         // ≤ 3 collapsed sections, ≤ 200 words each
@@ -49,7 +49,7 @@ A lesson is a short sequence of small steps, revealed one at a time. It opens wi
 | `recap` | One question to answer in your head, then 2–3 points to remember, the pitfall, and the formula if there is one. |
 | `deeper` | Edge cases, caveats, numbers, history, the interview angle, collapsed. |
 
-Every step has a `title` of at most 8 words (not counted in the step's 90 words). An explain, example or worked step's title states the point ("The average follows the hit ratio"), not the topic ("Average latency"); a `try` step's title names the task ("Sort the three cases") and never gives the answer away. Show the case before or with the rule: the example step comes before the explain step unless the rule is needed to read the example. A micro lesson is one idea: three steps, one turn.
+Every step has an `id` (`s-<slug>` of its title, at most 40 characters, unique in the lesson): its blocks' ids derive from it (`blk-<topic>-<slug>-01` text, `-02` block, `-03` turn), so a learner's saved tutor explanations stay on the right content when the lesson changes; a revision keeps the id of every step it keeps. Every step has a `title` of at most 8 words (not counted in the step's 90 words). An explain, example or worked step's title states the point ("The average follows the hit ratio"), not the topic ("Average latency"); a `try` step's title names the task ("Sort the three cases") and never gives the answer away. Show the case before or with the rule: the example step comes before the explain step unless the rule is needed to read the example. A micro lesson is one idea: three steps, one turn.
 
 **Blocks in a step.** A comparison table (`compare`) is a small grid of short facts: at most 4 columns and 6 rows, no cell over 12 words. Literal text (a raw HTTP request, a DNS record, a log line) goes in a `code` block of lang `text` or `http`, at most 12 lines, that does not draw (no box-drawing characters, `+---` rules, `|` column rules or arrows such as `-->`); a ```` ```text ```` fence inside `md` is refused. Code never goes inside a turn's `prompt_md`: it goes in the step's `code` block, or the turn is an `output` turn. Widgets: one of the ten generic widgets for a new lesson; a revision keeps a purpose-built widget of its course (params and tasks), fixing task wording that refers to things that no longer exist.
 
@@ -58,11 +58,11 @@ Every step has a `title` of at most 8 words (not counted in the step's 90 words)
 | form | spec | rules |
 |---|---|---|
 | `pick` | `options: [{ id, md, correct?, why_md?, misconception? }]`, `multi?`, `layout?: list \| chips` | list: 2–4 options, each with a `why_md` (≤ 30 words) that says what that choice would imply; one correct (or ≥ 1 with `multi`). chips: 4–10 options of ≤ 3 words, `explain_md` required. `misconception`: the `mc-…` id (of the lesson or the course) a wrong choice reveals |
-| `number` | `min, max, step, unit?, start?, answer, tolerance?` | a slider; the answer reachable, the start not on it; `explain_md` with the arithmetic |
-| `order` | `items` (3–6, in the right order) | shuffled by the app; `explain_md` required; asks for an order the learner reasons out, not the list just above it |
+| `number` | `min, max, step, unit?, start?, answer, tolerance?` | a slider on the grid `min + k × step` (`max` and `start` on it, ≤ 1,000 positions); the answer reachable, the start not on it; `explain_md` with the arithmetic |
+| `order` | `items` (3–6, in the right order, no two reading the same) | shuffled by the app; `explain_md` required; asks for an order the learner reasons out, not the list just above it |
 | `sort` | `buckets` (2–3), `items: [{ id, md, bucket, why_md? }]` (4–8) | every bucket gets an item; `why_md` ≤ 30 words |
-| `fill` | `text` with `{{1}}`…, `blanks` (1–3) with `answer`, `options?` (2–4), `accept?`, `numeric?`, `tolerance?` | the answer is one of its options when there are options; `explain_md` required |
-| `output` | `lang: python`, `code` (≤ 12 lines), `answer`, `options?` (2–4) | "What does this print?"; `explain_md` required |
+| `fill` | `text` with `{{1}}`…, `blanks` (1–3) with `answer`, `options?` (2–4), `accept?`, `numeric?`, `tolerance?` | blanks numbered `{{1}}`–`{{n}}`, no other `{{…}}`; the answer is one of its options when there are options (none empty); a numeric blank takes a plain number within `tolerance` or any `accept` text; `explain_md` required |
+| `output` | `lang: python`, `code` (≤ 12 lines), `answer`, `options?` (2–4) | "What does this print?"; only the final newline is dropped, blank lines count; answer and options not blank; the gates do not run the code (the critic traces it); `explain_md` required |
 
 A turn needs the idea just taught (apply it, never repeat a sentence back); wrong options are things a learner would really think; most learners should get it on the first or second go.
 
@@ -72,15 +72,15 @@ A turn needs the idea just taught (apply it, never repeat a sentence back); wron
 
 | Rule | Gate (G1 row) |
 |---|---|
-| `hook.md` present, ≤ 60 words, not an "In this lesson" or "Imagine" opener; `hook.guess` a `pick` or `number` turn | `hook` |
+| `hook.md` present, ≤ 60 words, not an "In this lesson" or "Imagine" opener; `hook.guess` a `pick` or `number` turn (whether the hook is a concrete situation with a question is the critic's check) | `hook` |
 | The answer is present, ≤ 40 words and ≤ 2 sentences | `answer` |
 | The answer names the topic (a term it introduces, a glossary term or a significant word of its title, ignoring case and simple inflection) and does not open with a story or scene (the situation belongs in the hook) | `answer-first` |
 | No caveats in the answer ("usually", "unless", "except", "generally", "can avoid", "in some cases", …): they go in Go deeper | `answer-caveats` |
-| 3–4 steps (micro), 3–5 (standard), 4–6 (big); every step a known kind with a title ≤ 8 words; fields and caps per kind (above); a comparison table ≤ 4 columns, ≤ 6 rows, cells ≤ 12 words; a `text` or `http` code block ≤ 12 lines that does not draw; no `example`, `how` or `check` field | `flow` |
+| 3–4 steps (micro), 3–5 (standard), 4–6 (big); every step a known kind with a unique `id` (`s-<slug>`) and a title ≤ 8 words; fields and caps per kind (above); a `try` step with a block has `md`; a caption ≤ 30 words; a comparison table ≤ 4 columns, ≤ 6 rows, cells ≤ 12 words; a `text` or `http` code block ≤ 12 lines that does not draw; no `example`, `how` or `check` field | `flow` |
 | An `example` or `worked` step among the first three steps | `concrete` |
 | `try` steps plus `worked` steps with a turn: 1–2 (micro, standard), 1–3 (big) | `doing` |
 | No two text-only steps in a row (an `explain` or `example` without a block) | `rhythm` |
-| Every turn, the guess included, passes `turnIssues` (`app/core/turn.js`): each `why_md` ≤ 30 words, `explain_md` ≤ 40; turn ids unique | `turn` |
+| Every turn, the guess included, passes `turnIssues` (`app/core/turn.js`): each `why_md` ≤ 30 words, `explain_md` ≤ 40, the guess with an `explain_md`; turn ids unique | `turn` |
 | Recap: an ask (≤ 25 words), 2–3 points (≤ 20 words each), a pitfall (≤ 30 words) | `recap` |
 | ≤ 3 Go deeper sections, each ≤ 200 words | `deeper` |
 | Main text (what the learner reads before acting, above) ≤ 300 / 450 / 650 words; everything the learner can read, recap and Go deeper included, ≤ 400 / 800 / 1,200 (micro / standard / big); feedback counts towards neither. A topic that needs more is split | `words` |
@@ -92,7 +92,7 @@ A turn needs the idea just taught (apply it, never repeat a sentence back); wron
 | At least 2 anticipated doubts (write 2–4 for a new lesson; keep the existing ones when revising) | `doubts` |
 | Every term in `introduces` has a glossary entry spelled the same | `glossary` |
 
-Before the rows, the Referee refuses any lesson that is not a flow lesson (new or revised: `G1 format`), a ```` ```text ```` diagram in the hook, a step or Go deeper (G6), and schema errors (G0); references (G0 ref) are checked against the lesson and the whole course, with the topic's items, sealed pools and held-out tests, as for items, so a lesson never copies another topic's misconception; a revision that comes back unchanged fails G4. Widgets must have tasks that start false and can be reached (G6). After the deterministic gates, the novice simulation reads the hook, the guess and the answer first and must restate the topic in one sentence (`answer_clear`), then reads every step and answers the exit ticket; the critic reads the lesson in reading order with each turn's answer marked.
+Before the rows, the Referee refuses any lesson that is not a flow lesson (new or revised: `G1 format`) or that also writes `example`, `how`, `check`, `parts` or `recap.template`, a field of the wrong shape (`G0 shape`, by path), a ```` ```text ```` diagram in the hook, a step or Go deeper (G6), and schema errors (G0); references (G0 ref) are checked against the lesson and the whole course, with the topic's items, sealed pools and held-out tests, as for items, so a lesson never copies another topic's misconception; a revision that comes back unchanged fails G4. Widgets must have tasks that start false and can be reached (G6). After the deterministic gates, the novice simulation reads the hook, the guess and the answer first and must restate the topic in one sentence (`answer_clear`), then reads every step and answers the exit ticket; the critic reads the lesson in reading order with each turn's answer marked.
 
 Style: plain sentences of about 12–18 words and paragraphs of at most 3; the first sentence of a step carries its point; bullets only for 3 or more parallel items, a numbered list for a sequence, prose for a reason; the answer bolds at most three terms and a step at most one new term; never "step 1" in prose when the lesson has a numbered list (name the thing: "the first read"); "you", never "In this lesson"; define each term in the sentence where it first appears; real names when there is an honest real example (`google.com`, a browser, a phone), otherwise a plain generic ("a web server"), never an invented company; an analogy only when it makes the idea easier. Topic minutes (`est_min`, lesson plus exit ticket) follow the architect's size table: micro 5–8, standard 6–12, big 12–16; lint L19 also accepts the lesson's reading time (`readingMinutes`) plus its exit ticket.
 

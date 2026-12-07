@@ -36,27 +36,29 @@ There is no end-of-lesson multiple-choice check: scored practice and the exit ti
 
 | Field | What goes in it | Cap |
 |---|---|---|
-| `hook` | `{ md, guess }`. `md`: a real situation with real numbers and real names, and the question the lesson answers. Not a definition, not "In this lesson you will learn", not a scene to imagine. `guess`: a turn of form `pick` or `number` on the lesson's central idea (below). It is never marked wrong: the page says "Your guess", then shows the answer, and the learner may skip it. | md **≤ 60 words** |
+| `hook` | `{ md, guess }`. `md`: a real situation with real numbers and real names, and the question the lesson answers. Not a definition, not "In this lesson you will learn", not a scene to imagine. `guess`: a turn of form `pick` or `number` on the lesson's central idea (below), always with an `explain_md`. It is never marked wrong: the page says "Your guess", then shows the answer, and the learner may skip it. | md **≤ 60 words** |
 | `answer` | The answer to the hook's question and to "what is X?", like a teacher at a whiteboard. Name the thing, then say what it does, in a natural sentence: any term the topic introduces, a glossary term or a main word of the title (in any form: "choose", "choosing") names the topic. Define each term in the sentence where it first appears; bold at most three terms. Shown straight after the guess; also the "In one line" of the recap and the line the course map shows. | **≤ 40 words, ≤ 2 sentences**, no caveats |
 | `flow` | The steps, revealed one at a time (next section). | **3–4 steps (micro), 3–5 (standard), 4–6 (big)** |
 | `recap` | `{ ask, points, pitfall, formula? }`. `ask`: one question the learner answers in their head before the points show. `points`: each one thing to remember, in the lesson's own words. `pitfall`: the one mistake to avoid. `formula`: only when the lesson has one. | ask **≤ 25 words**; **2–3 points, ≤ 20 words each**; pitfall **≤ 30 words** |
 | `deeper` | 0–3 collapsed `{ title, md, visual? }` sections: edge cases, caveats, numbers, history, "why it's like that", the interview angle. A descriptive title each. At most one section may carry a diagram. | **≤ 3 sections, ≤ 200 words each** |
 | `visual_fit` | `{ kind, why }`: the kind of the lesson's main picture (`flow`, `architecture`, `sequence`, `chart`, `memory`, `image`, `compare`, `widget`), which must be one a step shows, or `none` with a one-line reason. | 1 line |
 
-**Words.** The **main text** is what the learner reads before acting: the hook's `md`, the guess's prompt and options, the answer, each step's title and `md`, a callout, a worked example (title, problem, steps and their `why_md`, answer), and each turn's prompt, option text, items, bucket labels and fill sentence. Cap: **micro ≤ 300, standard ≤ 450, big ≤ 650**. **Everything the learner can read** is the main text plus the recap and Go deeper: **micro ≤ 400, standard ≤ 800, big ≤ 1,200**. **Feedback counts towards neither cap:** an option's or a sort item's `why_md` (**≤ 30 words each**) and a turn's `explain_md` (**≤ 40 words**) are capped one by one instead. Write feedback that teaches; it does not cost you words. Code, diagram labels and comparison-table cells count towards no cap (a table has its own limits, below). A step's title does not count towards its 90-word `md` cap. Easy topics stay short: if you are under the cap, stop. Never pad and never overflow: cut to the core of each KC (a topic that cannot fit is split by the architect).
+**Words.** The **main text** is what the learner reads before acting: the hook's `md`, the guess's prompt and options, the answer, each step's title and `md`, a callout, a worked example (title, problem, steps and their `why_md`, answer), and each turn's prompt, option text (an `output` turn's choices included), items, bucket labels and fill sentence. Cap: **micro ≤ 300, standard ≤ 450, big ≤ 650**. **Everything the learner can read** is the main text plus the recap and Go deeper: **micro ≤ 400, standard ≤ 800, big ≤ 1,200**. **Feedback counts towards neither cap:** an option's or a sort item's `why_md` (**≤ 30 words each**) and a turn's `explain_md` (**≤ 40 words**) are capped one by one instead. Write feedback that teaches; it does not cost you words. Code, diagram labels and comparison-table cells count towards no cap (a table has its own limits, below). A step's title does not count towards its 90-word `md` cap. Easy topics stay short: if you are under the cap, stop. Never pad and never overflow: cut to the core of each KC (a topic that cannot fit is split by the architect).
 
 Teach every KC of the stub in the hook, the answer or the steps; only its edge cases go in `deeper`. Put the learner's likely wrong idea in one short sentence where it bites, after they have the right idea, or make it a wrong option of a turn.
 
 ### Steps (`flow`)
 
-`{ "kind": "explain" | "example" | "worked" | "try", "title", "md"?, "block"?, "turn"? }`
+`{ "id": "s-<slug>", "kind": "explain" | "example" | "worked" | "try", "title", "md"?, "block"?, "turn"? }`
+
+- `id`: required, `s-` and a slug of the title (lower-case letters, digits and hyphens, at most 40 characters, unique in the lesson; never `s-hook`, `s-recap`, `s-deeper…` or `s-f`). The step's blocks take their ids from it, so a learner's saved tutor explanation stays on the right content when the lesson changes later. **When revising, keep the id of every step you keep** (even if you retitle it); give new steps new ids.
 
 | kind | what it is | `md` | `block` | `turn` |
 |---|---|---|---|---|
 | `explain` | one idea, stated | required, **≤ 90 words** | optional: `diagram`, `compare`, `code`, `callout` or `visual` (a widget) | none |
 | `example` | one concrete case | required, **≤ 90 words** | optional: the same set | none |
 | `worked` | a worked example the learner follows, and may finish | optional lead-in, **≤ 40 words** | required: `worked_example` with **2–5 steps of ≤ 40 words** each | optional: the last step, left for the learner |
-| `try` | the learner applies the idea | optional lead-in, **≤ 40 words** | optional: a `diagram` or `code` the question is about | required |
+| `try` | the learner applies the idea | optional lead-in, **≤ 40 words** (required when the step has a block) | optional: a `diagram` or `code` the question is about | required |
 
 - `title`: required, **≤ 8 words**. An `explain`, `example` or `worked` step's title states the point ("The average follows the hit ratio"), not the topic ("Average latency"). A `try` step's title names the task ("Sort the three cases") and never gives the answer away.
 - **A concrete case early:** at least one `example` or `worked` step among the first three steps.
@@ -65,6 +67,7 @@ Teach every KC of the stub in the hook, the answer or the steps; only its edge c
 - **Pictures:** at most **2 diagrams or comparison tables** and at most **1 widget** in the flow; at most **1 callout** in the flow.
 - `worked_example`: `{ "type": "worked_example", "title", "problem_md", "steps": [{ "md", "why_md"? }], "answer_md" }`. When the step carries a turn, the learner finishes it: leave the last step's result to the turn and keep `answer_md` to what the steps already showed.
 - `code`: `{ "type": "code", "lang": "python" | "sql" | "bash" | "json" | "text" | "http", "code", "caption_md"? }`. **Code never goes inside a turn's `prompt_md`:** put it in the step's `code` block, or use an `output` turn. **Literal text** (a raw HTTP request, a DNS record, a log line) goes in a `code` block of lang `text` or `http`: at most **12 lines**, and it must not draw: no box-drawing characters, no `+---` rules, no `|` column rules, no arrows such as `-->`, `==>`, `<--` (a picture is a typed diagram). A ```` ```text ```` fence inside `md` is still refused.
+- A block's `caption_md` (a diagram's or code's) is **at most 30 words**.
 - `callout`: `{ "type": "callout", "kind": "tip" | "warning" | "misconception" | "analogy" | "history" | "production", "title"?, "md", "misconception"? }`.
 - `compare`: `{ "type": "compare", "title", "columns", "rows" }`, a small grid of short facts: **at most 4 columns and 6 rows, no cell over 12 words**. The reasoning goes in the step's `md`, not in the cells.
 
@@ -75,11 +78,11 @@ Teach every KC of the stub in the hook, the answer or the steps; only its edge c
 | form | `spec` | rules |
 |---|---|---|
 | `pick` | `options: [{ id: "a"…, md, correct?: true, why_md?, misconception? }]`, `multi?`, `layout?: "list" \| "chips"` | list: **2–4 options**, every option has `why_md` (**≤ 30 words**); a single pick has exactly one correct option, `multi` at least one. chips: **4–10 options of ≤ 3 words**, `why_md` optional, `explain_md` required. A wrong option may name the misconception it reveals (`misconception`: an `mc-…` id of this lesson or of another topic of the course) |
-| `number` | `min, max, step, unit?, start?, answer, tolerance?` | a slider with a readout; right when within `tolerance` (default: one `step`). The answer must be reachable on the slider and the slider must not start on it. `explain_md` required, with the arithmetic |
-| `order` | `items: [{ id, md }]`, **3–6**, in the right order | the app shuffles them. `explain_md` required. Ask for an order the learner has to reason out, never the list shown just above it |
+| `number` | `min, max, step, unit?, start?, answer, tolerance?` | a slider with a readout; right when the tick the learner sets is within `tolerance` of the answer (default: one `step`). The slider is the grid `min + k × step`: `max` and `start` must be on it, at most **1,000 positions**, the answer reachable within the tolerance, and the slider must not start on it. `explain_md` required, with the arithmetic |
+| `order` | `items: [{ id, md }]`, **3–6**, in the right order, no two reading the same | the app shuffles them. `explain_md` required. Ask for an order the learner has to reason out, never the list shown just above it |
 | `sort` | `buckets: [{ id, label }]` **2–3**, `items: [{ id, md, bucket, why_md? }]` **4–8** | every bucket gets at least one item; an item's `why_md` **≤ 30 words** |
-| `fill` | `text` with `{{1}}`, `{{2}}`…, `code?`, `blanks: [{ id: "1", answer, options?: [2–4], accept?, numeric?, tolerance? }]` **1–3** | with `options` the answer must be one of them; without, a short text box (case and spaces do not matter). `explain_md` required |
-| `output` | `lang: "python"`, `code` (**≤ 12 lines**), `answer` (exactly what it prints), `options?: [2–4]` | "What does this print?" `explain_md` required |
+| `fill` | `text` with `{{1}}`, `{{2}}`…, `code?`, `blanks: [{ id: "1", answer, options?: [2–4], accept?, numeric?, tolerance? }]` **1–3** | blanks are numbered `{{1}}` to `{{n}}`, and any other `{{…}}` is refused. With `options` (none empty) the answer must be one of them; without, a short text box (case and spaces do not matter). A `numeric` blank takes a plain number (`1500`, `1,500`, `1.5e3`) within `tolerance`, or any text in `accept` (`"1/2"`). `explain_md` required |
+| `output` | `lang: "python"`, `code` (**≤ 12 lines**), `answer` (exactly what it prints), `options?: [2–4]` | "What does this print?" Lines compare without trailing spaces, and only the one final newline is dropped (a blank line from `print()` counts). The answer and every option are not blank. Trace the code yourself: the gates do not run it. `explain_md` required |
 
 One compact example of each:
 
@@ -129,15 +132,15 @@ In every recipe the `example` comes before the `explain` step, unless the rule i
 
 | row | rule |
 |---|---|
-| `hook` | `hook.md` present, ≤ 60 words, not opening with "In this lesson", "Imagine" and the like; `guess` present, a turn of form `pick` or `number` |
+| `hook` | `hook.md` present, ≤ 60 words, not opening with "In this lesson", "Imagine" and the like; `guess` present, a turn of form `pick` or `number` (that it is a concrete situation with a question is checked by the critic, not this row) |
 | `answer` | present, ≤ 40 words, ≤ 2 sentences |
 | `answer-first` | the answer names the topic (a term it introduces, a glossary term or a significant word of its title, in any case and simple inflection) and does not open with a story or scene (the situation belongs in the hook) |
 | `answer-caveats` | no caveats in the answer ("usually", "unless", "except", "generally", "can avoid", "in some cases", …): they go in Go deeper |
-| `flow` | 3–4 steps (micro), 3–5 (standard), 4–6 (big); every step a known kind with a title of ≤ 8 words; each kind's fields and caps as in the steps table (the title is not counted in a step's 90 words); a comparison table ≤ 4 columns, ≤ 6 rows, no cell over 12 words; a `text` or `http` code block ≤ 12 lines that does not draw; no `example`, `how` or `check` field |
+| `flow` | 3–4 steps (micro), 3–5 (standard), 4–6 (big); every step a known kind with an `id` (`s-<slug>`, unique) and a title of ≤ 8 words; a `try` step with a block has `md`; a caption ≤ 30 words; each kind's fields and caps as in the steps table (the title is not counted in a step's 90 words); a comparison table ≤ 4 columns, ≤ 6 rows, no cell over 12 words; a `text` or `http` code block ≤ 12 lines that does not draw; no `example`, `how` or `check` field |
 | `concrete` | at least one `example` or `worked` step among the first three steps |
 | `doing` | `try` steps plus `worked` steps with a turn: 1–2 (micro, standard), 1–3 (big) |
 | `rhythm` | no two text-only steps in a row |
-| `turn` | every turn, the guess included, passes the turn checks (form, spec, caps, ids unique); each `why_md` ≤ 30 words, `explain_md` ≤ 40 |
+| `turn` | every turn, the guess included, passes the turn checks (form, spec, caps, ids unique); each `why_md` ≤ 30 words, `explain_md` ≤ 40; the guess has an `explain_md` |
 | `recap` | an ask (≤ 25 words), 2–3 points (≤ 20 words each), a pitfall (≤ 30 words) |
 | `deeper` | ≤ 3 sections, each ≤ 200 words |
 | `words` | main text (what the learner reads before acting) ≤ 300 / 450 / 650; everything the learner can read ≤ 400 / 800 / 1,200 (micro / standard / big); feedback (`why_md`, `explain_md`) counts towards neither |
@@ -149,7 +152,7 @@ In every recipe the `example` comes before the `explain` step, unless the rule i
 | `doubts` | at least 2 anticipated doubts |
 | `glossary` | every term in the stub's `introduces` has a glossary entry spelled exactly the same |
 
-Before these rows, the Referee refuses a lesson that is not a flow lesson, a ```` ```text ```` diagram in the hook, a step or Go deeper, and anything that fails the schema (G0) or cites a KC or misconception that exists neither in the lesson nor in the course (G0 ref; the topic's items and sealed pools are checked too, as for the item gates, so citing another topic's misconception is fine: never copy it into this lesson); a revision that comes back unchanged fails G4. A widget must have tasks that start false and can be reached (G6).
+Before these rows, the Referee refuses a lesson that is not a flow lesson, one that also writes `example`, `how`, `check`, `parts` or `recap.template`, a field of the wrong shape (named by its path), a ```` ```text ```` diagram in the hook, a step or Go deeper, and anything that fails the schema (G0) or cites a KC or misconception that exists neither in the lesson nor in the course (G0 ref; the topic's items and sealed pools are checked too, as for the item gates, so citing another topic's misconception is fine: never copy it into this lesson); a revision that comes back unchanged fails G4. A widget must have tasks that start false and can be reached (G6).
 
 ### Style
 
@@ -234,7 +237,7 @@ Every factual claim must be true as stated and agree with the topic's KCs and ci
 
 ### Revise (when `inputs.revise` is present)
 
-You get the current lesson and the Referee's notes (novice assumptions, an unclear answer, wrong exit answers traced to a missing step, critic findings, or a learner's request). Return the whole lesson again as a flow lesson in the fields above, with every note fixed: add the missing step, define the assumed term before its first use, correct the claim, stay within the caps. A lesson that comes back unchanged is refused. An older lesson given as `answer`, `example`, `how`, `check` and `deeper`, or as `parts`, is rewritten into the flow shape: its answer usually survives, its example becomes an `example` step, its how-it-works an `explain` step with its picture, its check a `try` step or the guess. Keep doubt and misconception ids that still apply, keep the existing anticipated doubts, and keep a purpose-built widget (see Widgets).
+You get the current lesson and the Referee's notes (novice assumptions, an unclear answer, wrong exit answers traced to a missing step, critic findings, or a learner's request). Return the whole lesson again as a flow lesson in the fields above, with every note fixed: add the missing step, define the assumed term before its first use, correct the claim, stay within the caps. A lesson that comes back unchanged is refused. An older lesson given as `answer`, `example`, `how`, `check` and `deeper`, or as `parts`, is rewritten into the flow shape: its answer usually survives, its example becomes an `example` step, its how-it-works an `explain` step with its picture, its check a `try` step or the guess. Keep the id of every step you keep, keep doubt and misconception ids that still apply, keep the existing anticipated doubts, and keep a purpose-built widget (see Widgets).
 
 ## Mode `kcfix` → `{ "kcs": [{ id, statement, why }] }`
 
