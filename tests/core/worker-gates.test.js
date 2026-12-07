@@ -31,7 +31,18 @@ test('G4 novice: an assumed term sends the lesson back with the note; after 2 re
   assert.match(v.novice.notes[0], /quantum flux/);
   assert.equal(readRoot(root, 'atlas', 'topics', 'emb-keyword-gap', 'topic.json').status, 'drafted', 'never marked stocked over a G4 failure');
   const rev = jobs(root).find((j) => j.id === 'lesson-emb-keyword-gap-r2');
-  assert.match(readFileSync(join(root, 'desk', 'jobs', rev.id, 'inputs', 'inputs.json'), 'utf8'), /quantum flux/, 'the author sees the novice notes');
+  const inputs = readFileSync(join(root, 'desk', 'jobs', rev.id, 'inputs', 'inputs.json'), 'utf8');
+  assert.match(inputs, /quantum flux/, 'the author sees the novice notes');
+  // a lesson job yields a flow lesson, and its revision is sent back to the author in the flow fields
+  const t = readRoot(root, 'atlas', 'topics', 'emb-keyword-gap', 'topic.json');
+  assert.ok(Array.isArray(t.flow) && t.hook?.guess && t.recap?.ask, 'the integrated lesson is a flow lesson');
+  for (const k of ['example', 'how', 'check']) assert.equal(t[k], undefined, k);
+  assert.ok(t.parts[0].beats[0].blocks.every((x) => x.id.startsWith('blk-emb-keyword-gap-f-')));
+  assert.match(t.recap.pitfall, /\(revision 2\)/, 'both revisions were integrated');
+  const lesson = JSON.parse(inputs).revise.lesson;
+  assert.deepEqual(Object.keys(lesson).filter((k) => ['hook', 'answer', 'flow', 'deeper', 'visual_fit', 'example', 'how', 'check', 'parts'].includes(k)).sort(), ['answer', 'deeper', 'flow', 'hook', 'visual_fit']);
+  assert.ok(JSON.parse(inputs).size_rules.main_words_max > 0, 'size rules come from FLOW_CAPS');
+  assert.equal(JSON.parse(inputs).exemplar.topic.flow.length, 4, 'the flow exemplar');
 });
 
 test('G4 critic: blocking findings go to patch jobs; after 3 reviews that still block, the topic keeps a visible gap (never stocked)', () => {

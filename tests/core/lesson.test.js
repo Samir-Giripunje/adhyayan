@@ -59,7 +59,7 @@ test('finishing a lesson records every unread beat and each part once', () => {
   assert.deepEqual(finishEvents(dns, { beats: new Set(lessonBeats(dns).map((b) => b.id)), parts: new Set(dns.parts.map((p) => p.id)) }), []);
 });
 
-const exemplar = readJson('framework/lesson-exemplar.json').topic;
+const exemplar = readJson('framework/lesson-exemplar-v2.json').topic;
 const v2Topic = (over = {}) => {
   const t = { schema: 'adhy.topic/2', id: 'emb-cos', version: 1, title: 'Cosine similarity', size: 'micro', est_min: 6, kcs: [{ id: 'kc-cosine', version: 1, statement: 'Cosine similarity is the dot product divided by both lengths.' }], introduces: ['cosine similarity', 'dot product'], ...exemplar, ...over };
   return { ...t, parts: v2Parts(t) };
@@ -125,7 +125,7 @@ test('items that name the unit bench are refused outside a case-study unit, and 
 });
 
 // ── flow lessons ───────────────────────────────────────────────────────────────────────────────────────────────────
-const flowEx = readJson('framework/lesson-exemplar-flow.json');
+const flowEx = readJson('framework/lesson-exemplar.json');
 const cache = readJson('atlas/topics/sd-cache-basics/topic.json');
 const flowTopic = (over = {}) => {
   const { parts, ...head } = cache;

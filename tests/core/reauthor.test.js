@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { at, readJson } from '../../tools/node.mjs';
 import { lessonReport } from '../../app/core/stock.js';
-import { isV2, lessonWords, benchNames, WORD_CAPS } from '../../app/core/lesson.js';
+import { isV2, isFlow, lessonWords, flowWords, benchNames, WORD_CAPS, FLOW_CAPS } from '../../app/core/lesson.js';
 import { parseFlowchart } from '../../app/core/mermaid.js';
 
 const SD = 'system-design';
@@ -55,4 +55,13 @@ test('DNS is split in three: each topic owns its KCs and items; unit, route, hal
   const g = parseFlowchart(unit.concept_map);
   assert.deepEqual(ids.filter((t) => !g.nodes.some((n) => n.id === t)), []);
   assert.ok(dns.every((t) => unit.capstone.uses.includes(t)));
+});
+
+test('a lesson written since the flow format is a flow lesson that passes every flow row (sd-cache-basics, drafted)', () => {
+  const t = topic('sd-cache-basics');
+  const u = readJson(at('courses', SD, 'units', `${course.placements['sd-cache-basics'].unit}.json`));
+  assert.ok(isFlow(t) && !isV2(t));
+  assert.deepEqual(lessonReport(t, { bench: benchNames(u), caseStudy: !!u.case_study }).filter((c) => !c.ok).map((c) => `${c.id}: ${c.detail}`), []);
+  assert.ok(flowWords(t).main <= FLOW_CAPS.main[t.size] && flowWords(t).total <= FLOW_CAPS.total[t.size]);
+  assert.doesNotMatch(JSON.stringify([t.hook, t.answer, t.flow, t.deeper, t.recap]), /stubwhistle/i);
 });

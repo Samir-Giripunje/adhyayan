@@ -8,7 +8,7 @@ import { accept, reject, submit, validating, stale, unbindable } from '../app/co
 import { refreshInputs } from './stock.mjs';
 import { assignIds, normaliseItem, mergeLesson, refIssues, compareSolver, dedupe, lessonText, stripNulls, focusErrors, itemText } from '../app/core/referee.js';
 import { stockReport, lessonReport } from '../app/core/stock.js';
-import { isV2, benchHits } from '../app/core/lesson.js';
+import { isV2, isFlow, benchHits, mdText } from '../app/core/lesson.js';
 import { checkVisual } from '../app/core/vstate.js';
 import { parseFlowchart } from '../app/core/mermaid.js';
 import { unitComplete } from '../app/core/stockplan.js';
@@ -102,21 +102,9 @@ export const HANDLERS = {
   lesson(job, out) {
     const t = job.spec.topic;
     const cur = readTopic(t);
-    const merged = mergeLesson(cur, out.topic || {}, { job: job.spec.id, exitTicket: cur.status === 'stub' ? [] : cur.exit_ticket || [] });
-    if (!isV2(out.topic || {})) return { failures: ['G1 format: return the answer-first lesson (answer, example, how, check, deeper, visual_fit, plus glossary, misconceptions, recap, anticipated_doubts, depth_threads); the Referee derives parts'] };
-    if (/```text\n/.test(String(out.topic.how?.md || ''))) return { failures: ['G6 visual: a text diagram in how.md reads as code and clips on a phone; draw it as a typed diagram in how.visual (flow, architecture, sequence, chart or memory), or set visual_fit to none with a reason'] };
-    const failures = validator()('topic', merged).map((e) => `G0 schema ${e}`);
-    if (cur.status !== 'stub' && lessonSha(merged) === lessonSha(cur)) failures.push('G4 revision: the lesson came back unchanged; apply every note');
-    if (!failures.length) {
-      failures.push(...refIssues(merged, cur.status === 'stub' ? [] : readItems(t)).filter((m) => !m.startsWith('exit_ticket')).map((m) => `G0 ref ${m}`));
-      const report = lessonReport(merged, lessonCtx(t, job.spec.course));
-      failures.push(...report.filter((c) => !c.ok && c.id !== 'diagram').map((c) => `G1 ${c.id}: ${c.detail}`));
-      for (const v of merged.parts.flatMap((p) => p.beats.flatMap((b) => b.blocks.filter((x) => x.block.type === 'visual').map((x) => x.block)))) failures.push(...checkVisual(v).map((m) => `G6 ${m}`));
-      // G6 for typed diagrams: schema, size, label length, term-first-use, alt text, chart units, and that it lays out
-      const dg = report.find((c) => c.id === 'diagram');
-      if (dg && !dg.ok) failures.push(...dg.detail.split(' · ').map((m) => `G6 ${m}`));
-    }
-    if (failures.length) return { failures };
+    const r = lessonGates(cur, out.topic, { job: job.spec.id, ctx: lessonCtx(t, job.spec.course), items: cur.status === 'stub' ? [] : readItems(t) });
+    if (r.failures.length) return { failures: r.failures };
+    const merged = r.merged;
     return { integrate: () => { writeJson(join(tdir(t), 'topic.json'), merged); return `${t}: drafted, ${merged.parts.flatMap((p) => p.beats).length} beats, ${merged.parts.flatMap((p) => p.beats.flatMap((b) => b.blocks)).length} blocks`; } };
   },
 
@@ -273,7 +261,7 @@ export const HANDLERS = {
     const topic = readTopic(job.spec.topic);
     const known = new Set([...(topic.glossary || []).map((g) => g.term.toLowerCase()), ...(i.known || []).map((x) => x.toLowerCase())]);
     const blocking = (out.assumed || []).filter((a) => a.severity === 'blocking' && !known.has(String(a.term).toLowerCase()));
-    const unclear = out.answer_clear === false ? [{ term: 'the answer', where: 'Answer', why: `after reading only the answer, the novice could not say what the topic is (restated: “${String(out.restated || '').slice(0, 200)}”)`, severity: 'blocking' }] : [];
+    const unclear = out.answer_clear === false ? [{ term: 'the answer', where: 'Answer', why: `after reading the hook, the guess and the answer, the novice could not say what the topic is (restated: “${String(out.restated || '').slice(0, 200)}”)`, severity: 'blocking' }] : [];
     return { verdict: { blocking: [...unclear, ...blocking], wrong: compareSolver(i.exit_full, out.answers || []).disagree, minor: (out.assumed || []).length - blocking.length, lesson: i.lesson_sha } };
   },
 
@@ -300,6 +288,39 @@ function markFixes(courseId, topic, job, kcs) {
 }
 function mergeHeld(t, held) {
   if (held && Object.keys(held).length) writeJson(join(tdir(t), 'held-out.json'), { ...readHeldOut(t), ...held });
+}
+
+// A text diagram (```text) in lesson prose reads as code and clips on a phone: refused before anything else.
+export function textDiagrams(topic) {
+  const fenced = (x) => /```text\n/.test(mdText(x));
+  return [...(fenced(topic?.hook?.md) ? ['hook.md'] : []), ...(topic?.flow || []).flatMap((s, i) => (fenced(s?.md) ? [`step ${i + 1} md`] : [])),
+    ...(topic?.deeper || []).flatMap((d, i) => (fenced(d?.md) ? [`Go deeper ${i + 1} md`] : []))];
+}
+
+// Every deterministic gate a lesson job runs on the author's output (no model rounds): format, G6 text diagrams, G0
+// schema and references, G4 revision (a rewrite must change the lesson), the G1 rows, and G6 for widgets and typed
+// diagrams. `cur` is the stub or the current topic. Returns { merged, failures }. Also used by tools/lesson-apply.mjs.
+export function lessonGates(cur, outTopic, { job, ctx = {}, items = [], provenance = null, validate = validator() } = {}) {
+  const topic = stripNulls(outTopic || {});
+  if (!isFlow(topic)) {
+    const was = isV2(topic) ? 'an answer-first lesson (answer, example, how, check)' : topic.parts ? 'a lesson in the old beat format (parts)' : 'no flow';
+    return { merged: null, failures: [`G1 format: return a flow lesson (hook with a guess, answer, flow of 3–6 steps, recap with ask, points and pitfall, deeper, visual_fit, plus glossary, misconceptions, anticipated_doubts, depth_threads); this came back as ${was}. example, how, check and parts are not written: the Referee derives parts`] };
+  }
+  const fenced = textDiagrams(topic);
+  if (fenced.length) return { merged: null, failures: [`G6 visual: a text diagram (\`\`\`text) in ${fenced.join(', ')} reads as code and clips on a phone; draw it as a typed diagram in that step's block (flow, architecture, sequence, chart or memory), or set visual_fit to none with a reason`] };
+  const merged = mergeLesson(cur, topic, { job, exitTicket: cur.status === 'stub' ? [] : cur.exit_ticket || [], provenance });
+  const failures = validate('topic', merged).map((e) => `G0 schema ${e}`);
+  if (cur.status !== 'stub' && lessonSha(merged) === lessonSha(cur)) failures.push('G4 revision: the lesson came back unchanged; apply every note');
+  if (!failures.length) {
+    failures.push(...refIssues(merged, items).filter((m) => !m.startsWith('exit_ticket')).map((m) => `G0 ref ${m}`));
+    const report = lessonReport(merged, ctx);
+    failures.push(...report.filter((c) => !c.ok && c.id !== 'diagram').map((c) => `G1 ${c.id}: ${c.detail}`));
+    for (const v of merged.parts.flatMap((p) => p.beats.flatMap((b) => b.blocks.filter((x) => x.block.type === 'visual').map((x) => x.block)))) failures.push(...checkVisual(v).map((m) => `G6 ${m}`));
+    // G6 for typed diagrams: schema, size, label length, term-first-use, alt text, chart units, and that it lays out
+    const dg = report.find((c) => c.id === 'diagram');
+    if (dg && !dg.ok) failures.push(...dg.detail.split(' · ').map((m) => `G6 ${m}`));
+  }
+  return { merged, failures };
 }
 
 export const STAGED_FILES = { stock: ['items.json'], forms: ['A.json', 'B.json'], transfer: ['transfer.json'], forge: ['items.json'], restock: ['items.json'], probe: ['pools.json'], patch: ['items.json'] };
@@ -436,7 +457,8 @@ function onSolve(v, { now, log }) {
 
 function enqueueRevision(t, courseId, notes, { now, priority = 1 }) {
   const topic = readTopic(t);
-  const body = isV2(topic) ? { answer: topic.answer, example: topic.example, how: topic.how, check: topic.check, deeper: topic.deeper, visual_fit: topic.visual_fit } : { parts: topic.parts };
+  const body = isFlow(topic) ? { hook: topic.hook, answer: topic.answer, flow: topic.flow, deeper: topic.deeper, visual_fit: topic.visual_fit }
+    : isV2(topic) ? { answer: topic.answer, example: topic.example, how: topic.how, check: topic.check, deeper: topic.deeper, visual_fit: topic.visual_fit } : { parts: topic.parts };
   return enqueue({ kind: 'lesson', course: courseId, topic: t, priority, now, inputs: { inputs: { ...lessonInputs(t, courseId), revise: { lesson: { ...body, glossary: topic.glossary, recap: topic.recap, misconceptions: topic.misconceptions, anticipated_doubts: topic.anticipated_doubts, depth_threads: topic.depth_threads }, notes } } }, bind: { topic: `atlas/topics/${t}/topic.json` } });
 }
 

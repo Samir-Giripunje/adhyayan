@@ -4,7 +4,7 @@ import { at, code, readJson, diagramValidator } from './node.mjs';
 import { QUOTA, sizeKey } from '../app/core/stock.js';
 import { contractItems } from '../app/core/contracts.js';
 import { lessonText, stripKeys } from '../app/core/referee.js';
-import { benchNames, WORD_CAPS, PART_CAPS } from '../app/core/lesson.js';
+import { benchNames, FLOW_CAPS, STEP_BLOCKS } from '../app/core/lesson.js';
 import { laterTerms } from '../app/core/diagram.js';
 
 const tdir = (t) => at('atlas', 'topics', t);
@@ -99,6 +99,24 @@ export function courseOf(topicId) {
 
 export const lessonExemplar = () => readJson(code('framework', 'lesson-exemplar.json'));
 
+// The caps a flow lesson of this size is held to (the Referee's G1 rows read the same FLOW_CAPS).
+export function flowSizeRules(size) {
+  const C = FLOW_CAPS;
+  const k = C.steps[size] ? size : 'standard';
+  return {
+    size,
+    steps: C.steps[k], doing_steps: C.doing[k], concrete_within_first_steps: C.concrete_within,
+    main_words_max: C.main[k], words_max: C.total[k],
+    hook_words_max: C.hook, answer_words_max: C.answer, answer_sentences_max: 2, title_words_max: C.title,
+    step_md_words_max: C.step_md, lead_in_words_max: C.lead, worked_steps: C.worked_steps, worked_step_words_max: C.worked_step,
+    step_blocks: STEP_BLOCKS, prose_run_words_max: C.prose_run,
+    diagrams_or_tables_in_flow_max: C.diagrams, widgets_in_flow_max: C.widgets, callouts_in_flow_max: C.callouts, deeper_diagrams_max: C.deeper_diagrams,
+    turn_prompt_words_max: C.prompt, turn_explain_words_max: C.explain,
+    recap: { ask_words_max: C.ask, points: C.points, point_words_max: C.point, pitfall_words_max: C.pitfall },
+    deeper_max: C.deeper_sections, deeper_words_max: C.deeper,
+  };
+}
+
 export function lessonInputs(topicId, courseId, { fixes = [], previous = null } = {}) {
   const ctx = courseContext(courseId);
   const stub = readTopic(topicId);
@@ -109,7 +127,7 @@ export function lessonInputs(topicId, courseId, { fixes = [], previous = null } 
     unit: unitBrief(u, { lesson: true }),
     prerequisites: prereqs(stub, ctx),
     ...earlierTerms(topicId, ctx),
-    size_rules: { size: stub.size, words_max: WORD_CAPS[stub.size], answer_words_max: PART_CAPS.answer, example_words_max: PART_CAPS.example, how_words_max: PART_CAPS.how, deeper_max: 3, deeper_words_max: PART_CAPS.deeper },
+    size_rules: flowSizeRules(stub.size),
     running_example: u?.case_study ? 'case-study unit: the unit bench may run through the lesson, after the answer' : `no running example: do not name ${benchNames(u).join(', ') || "the unit's bench"}; pick the simplest real example (a browser, google.com, a phone)`,
     fixes,
     exemplar: lessonExemplar(),

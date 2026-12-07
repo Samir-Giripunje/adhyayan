@@ -91,15 +91,18 @@ test('a Forge set off the requested rungs is rejected by the Referee with the ru
   assert.equal(readRoot(root, 'desk', 'jobs', next.id, 'state.json').state, 'queued', 'retried with the note');
 });
 
-test('author contract v2: a lesson in the old beat format is rejected (G1 format); an answer the novice cannot restate goes back to the author', () => {
-  const legacy = makeRoot({ stubTopics: ['emb-keyword-gap'], stubUnit: false });
-  signal(legacy, { scope: U1 });
-  const r = adhy(legacy, ['worker', '--course', COURSE, '--port', '0', '--max-jobs', '1'], { FAKE_LEGACY_LESSON: '1' });
-  assert.match(r.stdout, /G1 format: return the answer-first lesson/, r.stdout);
-  assert.equal(readRoot(legacy, 'atlas', 'topics', 'emb-keyword-gap', 'topic.json').status, 'stub', 'nothing integrated');
+test('author contract flow: a lesson in the old beat format or the answer-first format is rejected (G1 format); an answer the novice cannot restate goes back to the author', () => {
+  for (const [env, was] of [['FAKE_LEGACY_LESSON', /came back as a lesson in the old beat format/], ['FAKE_V2_LESSON', /came back as an answer-first lesson/]]) {
+    const old = makeRoot({ stubTopics: ['emb-keyword-gap'], stubUnit: false });
+    signal(old, { scope: U1 });
+    const r = adhy(old, ['worker', '--course', COURSE, '--port', '0', '--max-jobs', '1'], { [env]: '1' });
+    assert.match(r.stdout, /G1 format: return a flow lesson/, r.stdout);
+    assert.match(readRoot(old, 'desk', 'jobs', 'lesson-emb-keyword-gap', 'state.json').note || JSON.stringify(readRoot(old, 'desk', 'jobs', 'lesson-emb-keyword-gap', 'state.json')), was);
+    assert.equal(readRoot(old, 'atlas', 'topics', 'emb-keyword-gap', 'topic.json').status, 'stub', 'nothing integrated');
+  }
   const root = makeRoot({ stubTopics: ['emb-keyword-gap'], stubUnit: false });
   signal(root, { scope: U1 });
   const u = adhy(root, ['worker', '--course', COURSE, '--port', '0'], { FAKE_NOVICE_UNCLEAR: '1' });
   assert.match(u.stdout, /lesson revision lesson-emb-keyword-gap-r2 queued after G4 novice/, u.stdout);
-  assert.match(readRoot(root, 'atlas', 'topics', 'emb-keyword-gap', 'verify.json').novice.notes[0], /after reading only the answer, the novice could not say what the topic is/);
+  assert.match(readRoot(root, 'atlas', 'topics', 'emb-keyword-gap', 'verify.json').novice.notes[0], /after reading the hook, the guess and the answer, the novice could not say what the topic is/);
 });

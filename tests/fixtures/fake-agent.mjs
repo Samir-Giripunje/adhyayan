@@ -59,6 +59,27 @@ function fakeV2(stub, t) {
   };
 }
 
+// A flow lesson (hook, answer, flow of steps, recap) that passes every G1 row at any size.
+function fakeFlow(stub, { revision = 0 } = {}) {
+  const term = stub.introduces[0] || stub.title;
+  const pick = (id, prompt) => ({ type: 'turn', id, form: 'pick', prompt_md: prompt, spec: { options: [
+    { id: 'a', md: 'This one', correct: true, why_md: 'Right: it follows from the case.' },
+    { id: 'b', md: 'That one', why_md: 'That would mean the case went the other way.' }] }, explain_md: 'The case decides it.' });
+  return {
+    hook: { md: 'A shop serves 1,200 requests a second from 3 servers. One server goes quiet. What happens next?', guess: pick('tn-guess', 'What do you expect?') },
+    answer: `${term[0].toUpperCase()}${term.slice(1)} is the idea this lesson explains in one plain sentence.`,
+    flow: [
+      { kind: 'example', title: 'One real case shows it', md: 'One small, real example with real numbers: 2 requests, 1 answer.' },
+      { kind: 'try', title: 'You apply it once', turn: pick('tn-apply', 'Which one follows?') },
+      { kind: 'explain', title: 'The rule behind the case', md: 'Step one leads to step two.' },
+      { kind: 'worked', title: 'Work one case through', block: { type: 'worked_example', title: 'One more case', problem_md: 'Two requests arrive.', steps: [{ md: 'The first is served.' }, { md: 'The second is served too.' }], answer_md: 'Both are served.' } },
+    ],
+    recap: { ask: `What does ${term} do, in one sentence?`, points: ['The first thing to remember.', 'The second thing to remember.'], pitfall: `Mixing it up with its neighbour${revision ? ` (revision ${revision})` : ''}.` },
+    visual_fit: { kind: 'none', why: 'One short chain of two steps; the sentence says it all.' },
+    deeper: [{ title: 'An edge case', md: 'The caveat lives here.' }],
+  };
+}
+
 export function record(cli, args, prompt) {
   if (!STATE) return;
   mkdirSync(STATE, { recursive: true });
@@ -90,7 +111,8 @@ export function respond(prompt) {
   switch (mode) {
     case 'lesson': if (STATE && existsSync(join(STATE, 'fail-lesson'))) throw new Error('fake: the lesson came back empty');
       if (process.env.FAKE_LEGACY_LESSON) return { topic: { parts: t.parts, glossary: t.glossary, misconceptions: t.misconceptions, recap: t.recap, anticipated_doubts: t.anticipated_doubts, depth_threads: t.depth_threads } };
-      return { topic: { ...fakeV2(inputs.stub, t), glossary: inputs.stub.introduces.map((term) => ({ term, md: `What ${term} means, in one plain sentence.` })), misconceptions: t.misconceptions, recap: inputs.revise ? { ...t.recap, pitfall: `${t.recap.pitfall} (revision ${bump('revise')})` } : t.recap, anticipated_doubts: t.anticipated_doubts.slice(0, 2), depth_threads: t.depth_threads } };
+      if (process.env.FAKE_V2_LESSON) return { topic: { ...fakeV2(inputs.stub, t), glossary: inputs.stub.introduces.map((term) => ({ term, md: `What ${term} means, in one plain sentence.` })), misconceptions: t.misconceptions, recap: t.recap, anticipated_doubts: t.anticipated_doubts.slice(0, 2), depth_threads: t.depth_threads } };
+      return { topic: { ...fakeFlow(inputs.stub, { revision: inputs.revise ? bump('revise') : 0 }), glossary: inputs.stub.introduces.map((term) => ({ term, md: `What ${term} means, in one plain sentence.` })), misconceptions: t.misconceptions, anticipated_doubts: t.anticipated_doubts.slice(0, 2), depth_threads: t.depth_threads } };
     case 'stock': {
       const items = topicFile(topic, 'items.json');
       return { items: items.filter((x) => ['set', 'exit'].includes(x.use)), exit_ticket: t.exit_ticket, held_out: topicFile(topic, 'held-out.json') || {} };
