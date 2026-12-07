@@ -88,9 +88,9 @@ function itemGates(topic, items, { heldOut = {}, others = [], checks = [], pool 
 const stagedOf = (t, kind) => loadJobs().find((j) => j.spec.kind === kind && j.spec.topic === t && j.state.state === 'validating');
 function practiceFor(t) {
   const integrated = readItems(t);
-  if (integrated.some((x) => x.use === 'set')) return { items: integrated, exit: readTopic(t).exit_ticket || [] };
+  if (integrated.some((x) => x.use === 'set')) return { items: integrated, exit: readTopic(t).exit_ticket || [], heldOut: readHeldOut(t) };
   const st = stagedOf(t, 'stock');
-  return st ? { items: readStaged(st.spec.id, 'items.json') || [], exit: readStaged(st.spec.id, 'exit.json') || [] } : { items: [], exit: [] };
+  return st ? { items: readStaged(st.spec.id, 'items.json') || [], exit: readStaged(st.spec.id, 'exit.json') || [], heldOut: { ...readHeldOut(t), ...(readStaged(st.spec.id, 'held-out.json') || {}) } } : { items: [], exit: [], heldOut: readHeldOut(t) };
 }
 
 function extraItems(job, out, { forge }) {
@@ -136,7 +136,7 @@ export const HANDLERS = {
     const raw = [...(out.A || []).map((x) => ({ ...x, form: 'A' })), ...(out.B || []).map((x) => ({ ...x, form: 'B' }))].map((x) => ({ ...x, use: x.kind === 'code' ? 'lab-check' : 'test', seal: 'sealed' }));
     const { items, held } = prepareItems(raw, { topic: t, job: job.spec.id, existing: [...practice.items, ...Object.values(readSealed(t)).flat()].map((x) => x.id), heldOut: out.held_out });
     const sealed = { A: items.filter((x) => x.form === 'A'), B: items.filter((x) => x.form === 'B') };
-    const failures = itemGates({ ...topic, exit_ticket: practice.exit }, items, { heldOut: held, checks: ['form-A', 'form-B', 'forms-disjoint', 'families', 'lab-check'], pool: practice.items, sealed, others: practice.items, ctx: lessonCtx(t, job.spec.course) });
+    const failures = itemGates({ ...topic, exit_ticket: practice.exit }, items, { heldOut: { ...practice.heldOut, ...held }, checks: ['form-A', 'form-B', 'forms-disjoint', 'families', 'lab-check'], pool: practice.items, sealed, others: practice.items, ctx: lessonCtx(t, job.spec.course) });
     return failures.length ? { failures } : { stage: { 'A.json': sealed.A, 'B.json': sealed.B, 'held-out.json': held } };
   },
 
@@ -146,7 +146,7 @@ export const HANDLERS = {
     const all = [...readItems(t), ...Object.values(readSealed(t)).flat()];
     const raw = (out.items || []).map((x) => ({ ...x, use: 'transfer', seal: 'sealed' }));
     const { items, held } = prepareItems(raw, { topic: t, job: job.spec.id, existing: all.map((x) => x.id), heldOut: out.held_out });
-    const failures = itemGates(topic, items, { heldOut: held, checks: ['transfer'], pool: readItems(t), sealed: { ...readSealed(t), transfer: items }, others: all, ctx: lessonCtx(t, job.spec.course) });
+    const failures = itemGates(topic, items, { heldOut: { ...readHeldOut(t), ...held }, checks: ['transfer'], pool: readItems(t), sealed: { ...readSealed(t), transfer: items }, others: all, ctx: lessonCtx(t, job.spec.course) });
     return failures.length ? { failures } : { stage: { 'transfer.json': items, 'held-out.json': held } };
   },
 
