@@ -1,5 +1,5 @@
 import { contractItems } from './contracts.js';
-import { isV2, isFlow, v2Parts, flowParts, flowWords, stepWords, mdText, words, lessonWords, hasDiagram, benchHits, WORD_CAPS, PART_CAPS, FLOW_CAPS, STEP_KINDS, STEP_BLOCKS, V2_BEAT } from './lesson.js';
+import { isV2, isFlow, v2Parts, flowParts, STEP_ID, RESERVED_STEP_SLUGS, stepSlug, flowWords, stepWords, mdText, words, lessonWords, hasDiagram, benchHits, WORD_CAPS, PART_CAPS, FLOW_CAPS, STEP_KINDS, STEP_BLOCKS, V2_BEAT } from './lesson.js';
 import { lessonDiagrams, diagramIssues, visualFitIssues, flowVisuals, notOwn } from './diagram.js';
 import { turnIssues, turnText, GUESS_FORMS } from './turn.js';
 
@@ -264,6 +264,10 @@ function stepIssues(s, i) {
     }
   }
   if (s.kind === 'try' && !s.turn) bad('needs a turn: the thing the learner does');
+  if (s.kind === 'try' && s.block && !has(s.md)) bad('has a block but no md: give it a lead-in, so the step\'s title sits on its text');
+  if (s.block && has(s.block.caption_md) && words(s.block.caption_md) > C.caption) bad(`the ${s.block.type}'s caption is ${words(s.block.caption_md)} words (at most ${C.caption})`);
+  if (s.id == null || s.id === '') bad('no id: give it one, s-<slug> from its title, and keep it when the lesson is revised');
+  else if (!STEP_ID.test(String(s.id)) || RESERVED_STEP_SLUGS.test(stepSlug(s))) bad(`id ${JSON.stringify(s.id)} is not s-<slug> (lower-case letters, digits and hyphens, at most 40 characters; not s-hook, s-recap, s-deeper…, s-f)`);
   if (s.turn && s.turn.type !== 'turn') bad('turn must be a block of type "turn"');
   if (s.block?.type === 'compare') out.push(...compareIssues(s.block).map((m) => `${at}: ${m}`));
   if (s.block?.type === 'code') out.push(...literalCodeIssues(s.block).map((m) => `${at}: ${m}`));
@@ -328,6 +332,9 @@ export function flowChecks(topic, { bench = [], caseStudy = false } = {}) {
   else if (!within(flow.length, range)) flowIssues.push(`${flow.length} step${flow.length === 1 ? '' : 's'} (need ${span(range)} for ${size})`);
   for (const k of ['example', 'how', 'check']) if (topic[k] != null) flowIssues.push(`${k} is an answer-first field: a flow lesson does not write it`);
   flow.forEach((s, i) => flowIssues.push(...stepIssues(s, i)));
+  const stepIds = flow.map((s) => s?.id).filter(Boolean);
+  const dupStep = [...new Set(stepIds.filter((x, i) => stepIds.indexOf(x) !== i))];
+  if (dupStep.length) flowIssues.push(`step id ${dupStep.join(', ')} is used twice: every step needs its own id`);
 
   const concreteAt = flow.slice(0, C.concrete_within).findIndex((s) => ['example', 'worked'].includes(s?.kind));
   const doingAt = flow.map((s, i) => (doing(s) ? i + 1 : 0)).filter(Boolean);
@@ -355,6 +362,7 @@ export function flowChecks(topic, { bench = [], caseStudy = false } = {}) {
   const deeperIssues = [];
   if (deeper.length > C.deeper_sections) deeperIssues.push(`${deeper.length} Go deeper sections (at most ${C.deeper_sections})`);
   deeper.forEach((d) => { const w = words(`${d.title} ${mdText(d.md)}`); if (w > C.deeper) deeperIssues.push(`Go deeper “${clip(d.title)}” is ${w} words (at most ${C.deeper})`); });
+  deeper.forEach((d) => { if (has(d?.visual?.caption_md) && words(d.visual.caption_md) > C.caption) deeperIssues.push(`Go deeper “${clip(d.title)}”: the diagram's caption is ${words(d.visual.caption_md)} words (at most ${C.caption})`); });
 
   const w = flowWords(topic);
   const mainCap = C.main[size] ?? C.main.standard, totalCap = C.total[size] ?? C.total.standard;

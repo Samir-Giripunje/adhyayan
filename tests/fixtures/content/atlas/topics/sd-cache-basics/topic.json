@@ -84,6 +84,7 @@
   "answer": "A **cache hit** is a read the cache answers from memory; a **cache miss** is one it must pass on to the slower database. The **hit ratio** is the share of reads that are hits.",
   "flow": [
     {
+      "id": "s-first-read-misses-second-hits",
       "kind": "example",
       "title": "The first read misses, the second hits",
       "md": "The cache starts empty. Your app reads `user:42` twice.\n\n1. **First read.** The cache has no copy: a miss. The app reads the database, then stores a copy in the cache.\n2. **Second read.** The cache has the copy: a hit. The database is not touched.",
@@ -163,6 +164,7 @@
       }
     },
     {
+      "id": "s-spot-misses",
       "kind": "try",
       "title": "Spot the misses",
       "md": "The cache starts empty and keeps every copy. These ten reads arrive from left to right.",
@@ -225,6 +227,7 @@
       }
     },
     {
+      "id": "s-average-follows-hit-ratio",
       "kind": "explain",
       "title": "The average follows the hit ratio",
       "md": "Average read time = hit share × cache time + miss share × (cache time + database time).\n\nAt a 90% hit ratio that is 0.9 × 0.5 ms + 0.1 × 10.5 ms = 1.5 ms. A miss is 21 times slower than a hit, but it happens once in ten reads.",
@@ -294,6 +297,7 @@
       }
     },
     {
+      "id": "s-what-99-buys-database",
       "kind": "worked",
       "title": "What 99% buys the database",
       "block": {
@@ -506,14 +510,14 @@
           "est_minutes": 25,
           "blocks": [
             {
-              "id": "blk-sd-cache-basics-f-01",
+              "id": "blk-sd-cache-basics-hook-01",
               "block": {
                 "type": "prose",
                 "md": "A page needs a user's profile. Reading it from the database takes 10 ms. A **cache** in front of the database keeps copies of recent answers in memory, and replies in 0.5 ms when it has one. Nine reads out of ten find their copy there."
               }
             },
             {
-              "id": "blk-sd-cache-basics-f-02",
+              "id": "blk-sd-cache-basics-hook-02",
               "block": {
                 "type": "turn",
                 "id": "tn-guess-average",
@@ -532,14 +536,14 @@
               }
             },
             {
-              "id": "blk-sd-cache-basics-f-03",
+              "id": "blk-sd-cache-basics-hook-03",
               "block": {
                 "type": "prose",
                 "md": "A **cache hit** is a read the cache answers from memory; a **cache miss** is one it must pass on to the slower database. The **hit ratio** is the share of reads that are hits."
               }
             },
             {
-              "id": "blk-sd-cache-basics-f-04",
+              "id": "blk-sd-cache-basics-first-read-misses-second-hits-01",
               "block": {
                 "type": "prose",
                 "title": "The first read misses, the second hits",
@@ -547,7 +551,7 @@
               }
             },
             {
-              "id": "blk-sd-cache-basics-f-05",
+              "id": "blk-sd-cache-basics-first-read-misses-second-hits-02",
               "block": {
                 "type": "diagram",
                 "id": "dg-miss-then-hit",
@@ -624,7 +628,7 @@
               }
             },
             {
-              "id": "blk-sd-cache-basics-f-06",
+              "id": "blk-sd-cache-basics-spot-misses-01",
               "block": {
                 "type": "prose",
                 "title": "Spot the misses",
@@ -632,7 +636,7 @@
               }
             },
             {
-              "id": "blk-sd-cache-basics-f-07",
+              "id": "blk-sd-cache-basics-spot-misses-03",
               "block": {
                 "type": "turn",
                 "id": "tn-spot-misses",
@@ -692,7 +696,7 @@
               }
             },
             {
-              "id": "blk-sd-cache-basics-f-08",
+              "id": "blk-sd-cache-basics-average-follows-hit-ratio-01",
               "block": {
                 "type": "prose",
                 "title": "The average follows the hit ratio",
@@ -700,7 +704,7 @@
               }
             },
             {
-              "id": "blk-sd-cache-basics-f-09",
+              "id": "blk-sd-cache-basics-average-follows-hit-ratio-02",
               "block": {
                 "type": "diagram",
                 "id": "dg-latency-by-hit-ratio",
@@ -767,7 +771,7 @@
               }
             },
             {
-              "id": "blk-sd-cache-basics-f-10",
+              "id": "blk-sd-cache-basics-what-99-buys-database-02",
               "block": {
                 "type": "worked_example",
                 "title": "From 90% to 99%",
@@ -786,7 +790,7 @@
               }
             },
             {
-              "id": "blk-sd-cache-basics-f-11",
+              "id": "blk-sd-cache-basics-what-99-buys-database-03",
               "block": {
                 "type": "turn",
                 "id": "tn-factor",
@@ -810,7 +814,7 @@
               }
             },
             {
-              "id": "blk-sd-cache-basics-f-12",
+              "id": "blk-sd-cache-basics-recap-01",
               "block": {
                 "type": "remember",
                 "ask": "Why is the average read so close to the fast number when the database is 20 times slower?",
@@ -824,7 +828,7 @@
               }
             },
             {
-              "id": "blk-sd-cache-basics-f-13",
+              "id": "blk-sd-cache-basics-deeper1-01",
               "block": {
                 "type": "callout",
                 "kind": "tip",

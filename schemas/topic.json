@@ -249,6 +249,12 @@
       "items": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^s-[a-z](?:[a-z0-9-]{0,36}[a-z0-9])?$",
+            "not": { "pattern": "^s-(hook|recap|deeper[0-9]*|f)$" },
+            "description": "The step's own id, s-<slug>, unique in the lesson and kept when the lesson is revised: its blocks' ids derive from it, so a learner's saved tutor explanations stay on the right content."
+          },
           "kind": {
             "enum": [
               "explain",
@@ -293,6 +299,7 @@
           }
         },
         "required": [
+          "id",
           "kind",
           "title"
         ],

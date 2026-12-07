@@ -20,7 +20,7 @@ export const FLOW_CAPS = {
   doing: { micro: [1, 2], standard: [1, 2], big: [1, 3] },
   main: { micro: 300, standard: 450, big: 650 }, total: WORD_CAPS,
   concrete_within: 3, diagrams: 2, widgets: 1, deeper_diagrams: 1, callouts: 1,
-  compare_columns: 4, compare_rows: 6, compare_cell: 12, text_code_lines: 12,
+  compare_columns: 4, compare_rows: 6, compare_cell: 12, text_code_lines: 12, caption: 30,
   ask: 25, points: [2, 3], point: 20, pitfall: 30, deeper: 200, deeper_sections: 3,
   prompt: 40, explain: 40, why: 30, pick_list: [2, 4], pick_chips: [4, 10], chip_words: 3, order_items: [3, 6],
   sort_buckets: [2, 3], sort_items: [4, 8], fill_blanks: [1, 3], fill_options: [2, 4], output_lines: 12, output_options: [2, 4],
@@ -46,7 +46,7 @@ export function lessonWords(topic) {
 
 export function readingMinutes(topic) {
   if (isFlow(topic)) {
-    const blocks = flowBlocks(topic);
+    const blocks = flowSlots(topic).map(([, b]) => b);
     const pictures = blocks.filter((b) => b.type === 'diagram' || b.type === 'visual').length;
     const w = flowWords(topic);
     return Math.ceil((w.total + w.feedback) / 200 + pictures + 0.5 * blocks.filter((b) => b.type === 'turn').length);
@@ -117,25 +117,38 @@ function remember(r = {}) {
   return { type: 'remember', ...(r.ask != null ? { ask: r.ask } : {}), points: r.points || [], pitfall: r.pitfall, ...(r.formula != null ? { formula: r.formula } : {}) };
 }
 
-function flowBlocks(topic) {
+// A step's id (`s-<slug>`, written by the author, kept when the lesson is revised) names its blocks, so editing the
+// lesson later (adding, removing or moving a step, adding a picture) never moves a learner's saved tutor explanation
+// onto other content. Reserved slugs would collide with the fixed blocks' ids or with the old ids.
+export const STEP_ID = /^s-[a-z](?:[a-z0-9-]{0,36}[a-z0-9])?$/; // at most 40 characters
+export const RESERVED_STEP_SLUGS = /^(hook|recap|deeper\d*|f)$/;
+export const stepSlug = (s) => String(s?.id || '').replace(/^s-/, '');
+// Every step carries a well-formed id: the lesson uses stable ids. Otherwise (a flow lesson written before step ids,
+// as in an installed course) the blocks keep their old positional ids blk-<topic>-f-NN.
+export const stableIds = (topic) => (topic.flow || []).length > 0 && (topic.flow || []).every((s) => STEP_ID.test(String(s?.id || '')) && !RESERVED_STEP_SLUGS.test(stepSlug(s)));
+
+// [id suffix, block] in reading order: hook-01 the hook, hook-02 the guess, hook-03 the answer; <slug>-01 a step's text,
+// -02 its block, -03 its turn (fixed slots); recap-01; deeper<i>-01 a Go deeper section and -02 its picture.
+function flowSlots(topic) {
+  const deeper = topic.deeper || [];
   return [
-    { type: 'prose', md: topic.hook?.md },
-    ...(topic.hook?.guess ? [topic.hook.guess] : []),
-    { type: 'prose', md: topic.answer },
-    ...(topic.flow || []).flatMap((s) => Object.values(stepBlocks(s)).filter(Boolean)),
-    remember(topic.recap),
-    ...(topic.deeper || []).map((d) => ({ type: 'callout', kind: 'tip', title: d.title, md: d.md })),
-    ...(topic.deeper || []).filter((d) => d.visual).map((d) => d.visual),
+    ['hook-01', { type: 'prose', md: topic.hook?.md }],
+    ...(topic.hook?.guess ? [['hook-02', topic.hook.guess]] : []),
+    ['hook-03', { type: 'prose', md: topic.answer }],
+    ...(topic.flow || []).flatMap((s) => { const b = stepBlocks(s); return [['01', b.text], ['02', b.block], ['03', b.turn]].filter(([, x]) => x).map(([k, x]) => [`${stepSlug(s)}-${k}`, x]); }),
+    ['recap-01', remember(topic.recap)],
+    ...deeper.map((d, i) => [`deeper${i + 1}-01`, { type: 'callout', kind: 'tip', title: d.title, md: d.md }]),
+    ...deeper.map((d, i) => [`deeper${i + 1}-02`, d.visual]).filter(([, x]) => x),
   ];
 }
 
-// The engine skeleton of a flow lesson, stored in `parts`. Ids carry `f-` so they never collide with the ids of the
-// lesson's old shape: a saved tutor bridge whose block vanished is re-anchored instead of landing on new content.
+// The engine skeleton of a flow lesson, stored in `parts`: one part, one beat, block ids from the step ids (above).
 export function flowParts(topic) {
+  const stable = stableIds(topic);
   let n = 0;
   return [{ id: 'p1', title: topic.title, beats: [{
     id: V2_BEAT, title: topic.title, kcs: topic.kcs.map((k) => k.id), est_minutes: Math.max(1, topic.est_min - EXIT_MIN[topic.size]),
-    blocks: flowBlocks(topic).map((block) => ({ id: `blk-${topic.id}-f-${String(++n).padStart(2, '0')}`, block })),
+    blocks: flowSlots(topic).map(([slot, block]) => ({ id: stable ? `blk-${topic.id}-${slot}` : `blk-${topic.id}-f-${String(++n).padStart(2, '0')}`, block })),
   }] }];
 }
 
@@ -151,7 +164,7 @@ function flowLayout(topic, beats) {
     const b = stepBlocks(s);
     const at = (x) => (x ? next() : null);
     const text = at(b.text), block = at(b.block), turn = at(b.turn);
-    return { n: i + 1, kind: s.kind, title: s.title, text: text && { id: text.id, md: s.md }, block: block && { id: block.id, block: block.block }, turn: turn && { id: turn.id, block: turn.block } };
+    return { n: i + 1, id: s.id ?? null, kind: s.kind, title: s.title, text: text && { id: text.id, md: s.md }, block: block && { id: block.id, block: block.block }, turn: turn && { id: turn.id, block: turn.block } };
   });
   const r = next();
   const recap = { id: r.id, block: r.block };

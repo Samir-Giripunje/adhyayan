@@ -163,6 +163,15 @@ test('flow lessons: L19 also accepts the lesson\'s reading time plus its exit ti
   const l18 = lint(b, { phases: ['T'] }).find((x) => x.id === 'L18');
   assert.equal(l18.result, 'pass');
   assert.match(l18.detail, /1 on rewritten flow lessons re-anchor when read/);
+  b.anchors = [{ topic: id, block: `blk-${id}-f-05` }];
+  assert.equal(lint(b, { phases: ['T'] }).find((x) => x.id === 'L18').result, 'pass', 'a first-flow positional id re-anchors too');
+  for (const block of [`blk-${id}-gone-01`, `blk-${id}-recap-02`, `blk-${id}x-03`]) {
+    b.anchors = [{ topic: id, block }];
+    const r = lint(b, { phases: ['T'] }).find((x) => x.id === 'L18');
+    assert.equal(r.result, 'fail', block);
+    assert.match(r.failures[0].message, /references a missing block/);
+  }
+  b.anchors = [{ topic: id, block: `blk-${id}-03` }];
   b.topics[id] = { ...b.topics[id], flow: undefined };
   assert.equal(lint(b, { phases: ['T'] }).find((x) => x.id === 'L18').result, 'fail', 'any other lesson still needs its anchored blocks');
 });

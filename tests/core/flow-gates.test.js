@@ -78,7 +78,7 @@ test('flow: step count per size, titles, kinds, fields and caps per kind, no ans
 test('concrete: an example or worked step among the first three steps', () => {
   const t = mut((x) => {
     const [ex, tr, expl] = x.flow;
-    x.flow = [expl, tr, { kind: 'explain', title: 'Misses cost the database', md: 'Each miss is one read the database must serve.' }, ex];
+    x.flow = [expl, tr, { id: 's-misses-cost-the-database', kind: 'explain', title: 'Misses cost the database', md: 'Each miss is one read the database must serve.' }, ex];
   });
   assert.deepEqual(failing(t), ['concrete']);
   assert.match(detail(t, 'concrete'), /no example or worked step among the first 3 steps \(they are explain, try, explain\): show a concrete case before or with the rule/);
@@ -88,16 +88,16 @@ test('doing: try steps and worked steps with a turn, 1–2 for a standard lesson
   const none = mut((t) => { delete t.flow[3].turn; t.flow = [t.flow[0], t.flow[2], t.flow[3]]; });
   assert.deepEqual(failing(none), ['doing']);
   assert.match(detail(none, 'doing'), /^0 thing\(s\) to do, counting try steps and worked steps with a turn \(need 1–2 for standard\)/);
-  const three = mut((t) => { t.flow.push({ kind: 'try', title: 'One more go', turn: pick('tn-more') }); });
+  const three = mut((t) => { t.flow.push({ id: 's-one-more-go', kind: 'try', title: 'One more go', turn: pick('tn-more') }); });
   assert.deepEqual(failing(three), ['doing']);
   assert.match(detail(three, 'doing'), /3 thing\(s\) to do \(step 2, 4, 5\)/);
-  assert.deepEqual(failing(mut((t) => { t.size = 'big'; t.flow.push({ kind: 'try', title: 'One more go', turn: pick('tn-more') }); })).filter((x) => x === 'doing'), [], 'a big lesson may have 3');
+  assert.deepEqual(failing(mut((t) => { t.size = 'big'; t.flow.push({ id: 's-one-more-go', kind: 'try', title: 'One more go', turn: pick('tn-more') }); })).filter((x) => x === 'doing'), [], 'a big lesson may have 3');
 });
 
 test('rhythm: no two text-only steps in a row; a long run of prose is no longer refused (each step is revealed on its own)', () => {
   const twin = mut((t) => {
     delete t.flow[2].block;
-    t.flow.splice(2, 0, { kind: 'example', title: 'Two more reads hit', md: 'Read user:42 twice more: two hits.' });
+    t.flow.splice(2, 0, { id: 's-two-more-reads-hit', kind: 'example', title: 'Two more reads hit', md: 'Read user:42 twice more: two hits.' });
   });
   assert.deepEqual(failing(twin), ['rhythm']);
   assert.match(detail(twin, 'rhythm'), /steps 3 and 4 are both text only \(explain or example with no block\)/);
@@ -188,7 +188,7 @@ test('visual-fit and diagram read the steps: counts, the kind named, and step ta
   const three = mut((t) => { t.flow[1].block = { ...t.flow[2].block, id: 'dg-again' }; });
   assert.deepEqual(failing(three), ['visual-fit']);
   assert.match(detail(three, 'visual-fit'), /3 diagrams or comparison tables in the flow \(steps 1, 2, 3; at most 2\)/);
-  const widgets = mut((t) => { t.size = 'big'; t.flow[2].block = widget('v-one'); t.flow.splice(3, 0, { kind: 'explain', title: 'Walk it again', md: 'Step through it once more.', block: widget('v-two') }); });
+  const widgets = mut((t) => { t.size = 'big'; t.flow[2].block = widget('v-one'); t.flow.splice(3, 0, { id: 's-walk-it-again', kind: 'explain', title: 'Walk it again', md: 'Step through it once more.', block: widget('v-two') }); });
   assert.deepEqual(failing(widgets), ['visual-fit']);
   assert.match(detail(widgets, 'visual-fit'), /2 widgets in the flow \(steps 3, 4; at most 1\)/);
   const deeper = mut((t) => { t.deeper = [0, 1].map((i) => ({ title: `More ${i}`, md: 'Words.', visual: { ...t.flow[2].block, id: `dg-deep-${i}` } })); });
@@ -206,7 +206,7 @@ test('visual-fit and diagram read the steps: counts, the kind named, and step ta
 test('callouts, skeleton, doubts, glossary and the running example', () => {
   const two = mut((t) => {
     t.flow[2].block = { type: 'callout', kind: 'tip', title: 'Note', md: 'Misses cost the most.' };
-    t.flow.splice(3, 0, { kind: 'explain', title: 'Count only the misses', md: 'Only misses reach the database.', block: { type: 'callout', kind: 'warning', title: 'Careful', md: 'Not the hits.' } });
+    t.flow.splice(3, 0, { id: 's-count-only-the-misses', kind: 'explain', title: 'Count only the misses', md: 'Only misses reach the database.', block: { type: 'callout', kind: 'warning', title: 'Careful', md: 'Not the hits.' } });
   });
   assert.deepEqual(failing(two), ['callouts']);
   assert.match(detail(two, 'callouts'), /2 callout\(s\) in the flow \(step 3, 4\) \(at most 1\)/);

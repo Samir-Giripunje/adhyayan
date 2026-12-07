@@ -343,12 +343,14 @@ const phaseT = {
   L18(m, b, topics) {
     const f = [];
     const ids = new Set(Object.values(b.topics).flatMap((t) => blocksOf(t).map((x) => x.id)));
-    // A lesson rewritten as a flow lesson has new block ids (blk-<topic>-f-NN) on purpose: an anchor to an old id is
-    // re-anchored when the lesson is read (the "id vanished" path), never pointed at different content.
+    // A lesson rewritten as a flow lesson has new block ids on purpose: an anchor to one of its old-shape ids
+    // (blk-<topic>-NN, or the first flow ids blk-<topic>-f-NN) is re-anchored when the lesson is read (the "id vanished"
+    // path). Any other missing anchor is reported.
     let moved = 0;
+    const esc = (x) => String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     for (const a of b.anchors || []) {
       if (!topics.includes(a.topic) || ids.has(a.block)) continue;
-      if (isFlow(b.topics[a.topic] || {})) moved++;
+      if (isFlow(b.topics[a.topic] || {}) && new RegExp(`^blk-${esc(a.topic)}-(?:f-)?[0-9]{2,}$`).test(a.block)) moved++;
       else f.push({ target: a.block, message: `anchor on ${a.topic} references a missing block` });
     }
     return row('L18', f, `${(b.anchors || []).length} anchor(s)${moved ? `; ${moved} on rewritten flow lessons re-anchor when read` : ''}`);

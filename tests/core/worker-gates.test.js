@@ -37,7 +37,7 @@ test('G4 novice: an assumed term sends the lesson back with the note; after 2 re
   const t = readRoot(root, 'atlas', 'topics', 'emb-keyword-gap', 'topic.json');
   assert.ok(Array.isArray(t.flow) && t.hook?.guess && t.recap?.ask, 'the integrated lesson is a flow lesson');
   for (const k of ['example', 'how', 'check']) assert.equal(t[k], undefined, k);
-  assert.ok(t.parts[0].beats[0].blocks.every((x) => x.id.startsWith('blk-emb-keyword-gap-f-')));
+  assert.ok(t.parts[0].beats[0].blocks.every((x) => /^blk-emb-keyword-gap-(hook|recap|deeper\d+|one-real-case|apply-it-once|rule-behind-case|work-one-case)-0[1-3]$/.test(x.id)), 'block ids from the step ids');
   assert.match(t.recap.pitfall, /\(revision 2\)/, 'both revisions were integrated');
   const lesson = JSON.parse(inputs).revise.lesson;
   assert.deepEqual(Object.keys(lesson).filter((k) => ['hook', 'answer', 'flow', 'deeper', 'visual_fit', 'example', 'how', 'check', 'parts'].includes(k)).sort(), ['answer', 'deeper', 'flow', 'hook', 'visual_fit']);

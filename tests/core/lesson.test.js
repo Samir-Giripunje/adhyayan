@@ -143,7 +143,7 @@ test('a flow lesson is told apart from the answer-first format: isFlow, and isV2
   assert.equal(lessonLayout(dns).flow, undefined, 'old layouts keep their shape');
 });
 
-test('flowParts: one beat, blocks in reading order with f- ids; a step with no text carries its title on its first block', () => {
+test('flowParts: one beat, blocks in reading order with ids from the step ids (fixed slots); a step with no text carries its title on its first block', () => {
   const t = flowTopic();
   const [p] = flowParts(t);
   assert.equal(p.id, 'p1');
@@ -153,7 +153,23 @@ test('flowParts: one beat, blocks in reading order with f- ids; a step with no t
   assert.deepEqual(beat.kcs, t.kcs.map((k) => k.id));
   assert.equal(beat.est_minutes, t.est_min - EXIT_MIN[t.size]);
   assert.deepEqual(beat.blocks.map((x) => x.block.type), ['prose', 'turn', 'prose', 'prose', 'diagram', 'prose', 'turn', 'prose', 'diagram', 'worked_example', 'turn', 'remember', 'callout']);
-  assert.deepEqual(beat.blocks.map((x) => x.id), beat.blocks.map((_, i) => `blk-sd-cache-basics-f-${String(i + 1).padStart(2, '0')}`));
+  const T = 'blk-sd-cache-basics';
+  assert.deepEqual(beat.blocks.map((x) => x.id), [`${T}-hook-01`, `${T}-hook-02`, `${T}-hook-03`, `${T}-first-read-misses-second-hits-01`, `${T}-first-read-misses-second-hits-02`,
+    `${T}-spot-misses-01`, `${T}-spot-misses-03`, `${T}-average-follows-hit-ratio-01`, `${T}-average-follows-hit-ratio-02`, `${T}-what-99-buys-database-02`, `${T}-what-99-buys-database-03`, `${T}-recap-01`, `${T}-deeper1-01`]);
+  // removing or moving a step, or adding a picture, never gives a kept block another id
+  const ids = (x) => flowParts(x)[0].beats[0].blocks.map((b) => b.id);
+  const before = new Set(ids(t));
+  const edited = flowTopic();
+  edited.flow = [edited.flow[2], edited.flow[1], edited.flow[3]];
+  edited.flow[1] = { ...edited.flow[1], block: { type: 'code', lang: 'text', code: 'A B A C' } };
+  const after = flowParts(edited)[0].beats[0].blocks;
+  for (const x of after) if (before.has(x.id)) assert.deepEqual(x.block, beat.blocks.find((y) => y.id === x.id).block, x.id);
+  assert.ok(!after.some((x) => x.id.startsWith(`${T}-first-read`)), 'a removed step\'s ids vanish: its bridges re-anchor');
+  assert.ok(after.some((x) => x.id === `${T}-spot-misses-02` && x.block.type === 'code'), 'a picture added later takes its own slot');
+  // a flow lesson written before step ids keeps its positional ids
+  const legacy = flowTopic();
+  legacy.flow = legacy.flow.map(({ id, ...s }) => s);
+  assert.deepEqual(ids(legacy), ids(legacy).map((_, i) => `${T}-f-${String(i + 1).padStart(2, '0')}`));
   const b = beat.blocks.map((x) => x.block);
   assert.deepEqual(b[0], { type: 'prose', md: t.hook.md });
   assert.equal(b[1], t.hook.guess);
@@ -166,7 +182,7 @@ test('flowParts: one beat, blocks in reading order with f- ids; a step with no t
   assert.deepEqual(b[11], { type: 'remember', ...t.recap });
   assert.deepEqual(Object.keys(b[11]), ['type', 'ask', 'points', 'pitfall', 'formula']);
   assert.deepEqual(b[12], { type: 'callout', kind: 'tip', title: t.deeper[0].title, md: t.deeper[0].md });
-  const tryOnly = flowTopic({ flow: [...t.flow.slice(0, 3), { kind: 'try', title: 'Your go', turn: t.flow[3].turn }] });
+  const tryOnly = flowTopic({ flow: [...t.flow.slice(0, 3), { id: 's-your-go', kind: 'try', title: 'Your go', turn: t.flow[3].turn }] });
   const last = tryOnly.parts[0].beats[0].blocks.at(-3).block;
   assert.equal(last.type, 'turn');
   assert.equal(last.step_title, 'Your go');
@@ -187,7 +203,7 @@ test('lessonLayout of a flow lesson: hook, answer, numbered steps, recap and Go 
   assert.deepEqual(L.hook, { id: ids[0], md: t.hook.md, guess: { id: ids[1], block: t.hook.guess } });
   assert.deepEqual(L.answer, { id: ids[2], md: t.answer });
   assert.deepEqual(L.steps.map((s) => [s.n, s.kind, s.title]), t.flow.map((s, i) => [i + 1, s.kind, s.title]));
-  assert.deepEqual(L.steps[0], { n: 1, kind: 'example', title: t.flow[0].title, text: { id: ids[3], md: t.flow[0].md }, block: { id: ids[4], block: t.flow[0].block }, turn: null });
+  assert.deepEqual(L.steps[0], { n: 1, id: t.flow[0].id, kind: 'example', title: t.flow[0].title, text: { id: ids[3], md: t.flow[0].md }, block: { id: ids[4], block: t.flow[0].block }, turn: null });
   assert.deepEqual(L.steps[1].block, null);
   assert.equal(L.steps[1].turn.block.id, 'tn-spot-misses');
   assert.equal(L.steps[3].text, null);
@@ -202,7 +218,7 @@ test('lessonLayout of a flow lesson: hook, answer, numbered steps, recap and Go 
   assert.equal(mainEnd(t.parts[0].beats[0]), 10, 'a bridge with no focus goes after the last step, before the points to remember');
   const noGuess = lessonLayout(flowTopic({ hook: { md: 'Just the situation.' } }));
   assert.equal(noGuess.hook.guess, null);
-  assert.equal(noGuess.answer.id, ids[1]);
+  assert.equal(noGuess.answer.id, 'blk-sd-cache-basics-hook-03', 'the answer keeps its slot without a guess');
 });
 
 test('flowWords counts each part; main stays within the cap for its size, total within the cap for everything', () => {
@@ -249,10 +265,10 @@ test('the topic schema: a flow topic needs a hook, an answer and the new recap, 
   assert.ok(v('topic', { ...t, check: dns.check }).length > 0);
   assert.ok(v('topic', { ...t, recap: { pitfall: 'x' } }).length > 0, 'ask and points');
   assert.ok(v('topic', { ...t, flow: t.flow.slice(0, 2) }).length > 0, 'at least 3 steps');
-  assert.ok(v('topic', { ...t, flow: [...t.flow.slice(0, 3), { kind: 'try', title: 'No turn' }] }).length > 0, 'a try step needs a turn');
-  assert.ok(v('topic', { ...t, flow: [...t.flow.slice(0, 3), { kind: 'worked', title: 'No example', md: 'x' }] }).length > 0, 'a worked step needs its worked example');
-  assert.ok(v('topic', { ...t, flow: [...t.flow.slice(0, 3), { kind: 'explain', title: 'Text', md: 'x', turn: t.flow[1].turn }] }).length > 0, 'an explain step does nothing');
-  assert.ok(v('topic', { ...t, flow: [...t.flow.slice(0, 3), { kind: 'explain', title: 'No text' }] }).length > 0, 'an explain step needs md');
+  assert.ok(v('topic', { ...t, flow: [...t.flow.slice(0, 3), { id: 's-no-turn', kind: 'try', title: 'No turn' }] }).length > 0, 'a try step needs a turn');
+  assert.ok(v('topic', { ...t, flow: [...t.flow.slice(0, 3), { id: 's-no-example', kind: 'worked', title: 'No example', md: 'x' }] }).length > 0, 'a worked step needs its worked example');
+  assert.ok(v('topic', { ...t, flow: [...t.flow.slice(0, 3), { id: 's-text', kind: 'explain', title: 'Text', md: 'x', turn: t.flow[1].turn }] }).length > 0, 'an explain step does nothing');
+  assert.ok(v('topic', { ...t, flow: [...t.flow.slice(0, 3), { id: 's-no-text', kind: 'explain', title: 'No text' }] }).length > 0, 'an explain step needs md');
   assert.ok(v('topic', { ...t, hook: { ...t.hook, guess: { ...t.hook.guess, spec: { min: 1 } } } }).length > 0, 'the guess spec is checked for its form');
   assert.deepEqual(v('topic', { ...dns, recap: { ...dns.recap, points: ['A point.'] } }), [], 'old lessons may carry the new recap fields');
 });
