@@ -248,8 +248,12 @@ test('desktop files: the window is sandboxed, the preload exposes only its few c
   for (const s of ['contextIsolation: true', 'nodeIntegration: false', 'sandbox: true', 'webviewTag: false', 'setWindowOpenHandler', "'will-navigate'", 'requestSingleInstanceLock', 'nativeTheme.themeSource', 'RESERVED_PORTS']) assert.ok(main.includes(s), s);
   assert.doesNotMatch(main, /enableRemoteModule|nodeIntegration: true|contextIsolation: false|sandbox: false/);
   const preload = readFileSync(join(REPO, 'electron', 'preload.cjs'), 'utf8');
-  assert.deepEqual([...preload.matchAll(/ipcRenderer\.invoke\('([^']+)'/g)].map((m) => m[1]), ['adhy:open-folder', 'adhy:info', 'adhy:welcomed']);
-  assert.doesNotMatch(preload, /ipcRenderer\.(on|once|send|sendSync|postMessage)|:\s*ipcRenderer\b|require\('(?!electron')/, 'no raw ipcRenderer handed to the page, and no other module');
+  assert.deepEqual([...preload.matchAll(/ipcRenderer\.invoke\('([^']+)'/g)].map((m) => m[1]), ['adhy:update', 'adhy:open-folder', 'adhy:info', 'adhy:welcomed']);
+  // One listener, on one fixed channel (app update state), handing the page a plain copy, never the event.
+  assert.deepEqual([...preload.matchAll(/ipcRenderer\.(on|removeListener)\('([^']+)'/g)].map((m) => `${m[1]} ${m[2]}`), ['on adhy:update-state', 'removeListener adhy:update-state']);
+  assert.match(preload, /const h = \(_e, s\) => cb\(plain\(s\)\);/);
+  assert.doesNotMatch(preload.replace(/ipcRenderer\.(on|removeListener)\('adhy:update-state', h\)/g, ''), /ipcRenderer\.(on|once|send|sendSync|postMessage|removeListener)|:\s*ipcRenderer\b|require\('(?!electron')/, 'no raw ipcRenderer handed to the page, and no other module');
+  for (const s of ["ipcMain.handle('adhy:update'", 'updates?.onQuit()']) assert.ok(main.includes(s), s);
   const pkg = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8'));
   assert.match(pkg.scripts.dist, /^npm run vendor && electron-builder /);
   for (const s of ["app.on('open-file'", "'second-instance'", 'stageFile(']) assert.ok(main.includes(s), s);

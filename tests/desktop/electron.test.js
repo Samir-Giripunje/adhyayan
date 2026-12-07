@@ -106,7 +106,7 @@ test('desktop app: loads sandboxed with no courses, Explore → Get → Start, a
 
     // Sandboxed: no Node in the page, only the preload's few calls.
     const scope = await page.evaluate(() => ({ require: typeof require, process: typeof process, keys: Object.keys(window.adhyDesktop || {}).sort() }));
-    assert.deepEqual(scope, { require: 'undefined', process: 'undefined', keys: ['desktop', 'info', 'openFolder', 'platform', 'welcomed'] });
+    assert.deepEqual(scope, { require: 'undefined', process: 'undefined', keys: ['desktop', 'info', 'openFolder', 'platform', 'update', 'welcomed'] });
     const prefs = await app.evaluate(({ BrowserWindow }) => { const p = BrowserWindow.getAllWindows()[0].webContents.getLastWebPreferences(); return { contextIsolation: p.contextIsolation, nodeIntegration: p.nodeIntegration, sandbox: p.sandbox, webviewTag: p.webviewTag }; });
     assert.deepEqual(prefs, { contextIsolation: true, nodeIntegration: false, sandbox: true, webviewTag: false });
 
