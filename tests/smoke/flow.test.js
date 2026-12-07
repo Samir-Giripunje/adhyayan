@@ -24,6 +24,11 @@ async function withExitTicket(context) {
     await route.fulfill({ response: r, json: { ...(await r.json()), exit_ticket: EXIT.map((x) => x.id) } });
   });
 }
+// Focus moves in an effect, just after the paint.
+async function focused(loc, what) {
+  await loc.evaluate((el) => new Promise((ok) => { const t0 = performance.now(); (function poll() { if (el === document.activeElement || performance.now() - t0 > 2000) ok(); else requestAnimationFrame(poll); })(); }));
+  assert.ok(await loc.evaluate((el) => el === document.activeElement), what);
+}
 const isPrimary = (loc) => loc.evaluate((b) => b.classList.contains('primary'));
 
 async function checkScreen(page, where) {
@@ -107,6 +112,8 @@ for (const theme of THEMES) {
         await chips.getByTestId('turn-check').click();
         assert.equal(await chips.getAttribute('data-state'), 'right');
         assert.match(await chips.locator('.fl-fb').innerText(), /^Right\.\s+Only the first read of each key misses/);
+        await focused(chips.locator('.fl-fb'), 'after Check, focus moves to the feedback');
+        assert.equal(await chips.locator('.fl-fb-slot').getAttribute('aria-live'), 'polite', 'and the feedback is announced');
         await checkScreen(page, 'chips turn');
 
         // step 3: explain, with the chart
@@ -130,6 +137,7 @@ for (const theme of THEMES) {
         }
         await fill.getByTestId('turn-show').click();
         assert.equal(await fill.getAttribute('data-state'), 'shown');
+        await focused(fill.locator('.fl-fb'), 'after Show me, focus moves to the answer');
         assert.equal(await fill.locator('select').inputValue(), '10', 'Show me fills in the answer');
         assert.match(await fill.locator('.fl-fb').innerText(), /The answer\s+2,000 ÷ 200 = 10/i);
 
@@ -141,8 +149,12 @@ for (const theme of THEMES) {
         assert.equal(await page.getByTestId('flow-continue').count(), 0);
         assert.equal(await isPrimary(page.getByTestId('lesson-practice')), true, 'practice is the primary action once the recap is reached');
         assert.match(await recap.innerText(), /Think of your answer, then look\./);
-        await page.getByTestId('recap-show').click();
+        await page.getByTestId('recap-show').focus();
+        await page.keyboard.press('Enter');
         assert.equal(await recap.getAttribute('data-state'), 'shown');
+        await focused(page.getByTestId('recap-points'), 'focus moves to the points');
+        assert.equal(await page.getByTestId('recap-points').getAttribute('role'), 'region');
+        assert.equal(await page.getByTestId('recap-points').getAttribute('aria-label'), 'The points');
         assert.match(await recap.innerText(), /In one line[\s\S]*cache hit[\s\S]*Watch out[\s\S]*ten times fewer reads[\s\S]*hit ratio = hits/i);
         assert.equal(await recap.locator('.fl-points li').count(), 3);
         await page.getByTestId('go-deeper').waitFor();
@@ -150,7 +162,8 @@ for (const theme of THEMES) {
         const rail = await page.getByTestId('flow-rail').boundingBox();
         const bar = await page.locator('.topbar').boundingBox();
         assert.ok(Math.abs(rail.y - (bar.y + bar.height)) <= 2, `the rail stays under the top bar (rail ${rail.y}, top bar ends ${bar.y + bar.height})`);
-        assert.equal((await page.getByTestId('flow-rail').innerText()).trim(), '6 / 6');
+        assert.equal((await page.getByTestId('flow-rail').innerText()).trim(), 'Part 6 of 6');
+        assert.equal(await page.locator('.fl-rail [role="progressbar"]').getAttribute('aria-label'), 'Lesson progress: part 6 of 6');
         assert.equal((await page.locator('.fl-rail .progress-segs i.done').count()), STEPS.length + 2);
 
         // the place is kept
@@ -227,8 +240,139 @@ for (const theme of THEMES) {
         await page.getByTestId('lesson-practice').click();
         await page.waitForFunction(() => !location.hash.includes('/t/sd-cache-basics'));
         await routeDone(page);
+        // back to the lesson after leaving it early: it is finished now, so it opens fully revealed
+        await page.goto(`${app.base}/index.html${ROUTE}`);
+        await page.getByTestId('flow-recap').waitFor();
+        assert.equal(await steps(page).count(), STEPS.length, 'a finished lesson opens with every step');
+        assert.equal(await page.getByTestId('flow-guess').getAttribute('data-state'), 'skipped', 'and keeps what the learner did');
+        assert.equal(await page.getByTestId('flow-continue').count(), 0);
         assertNoErrors(s.errors);
       } finally { await s.close(); }
     });
   });
 }
+
+// The lesson as the browser gets it, changed (variant) after a place is saved: the saved place meets new content.
+const TOPIC = readJson('atlas/topics/sd-cache-basics/topic.json');
+const HTTP = 'GET /users/42 HTTP/1.1\nHost: api.example.com\nAccept: application/json';
+const VARIANTS = {
+  same: (t) => t,
+  // the guess's answer moves; the chips turn becomes a single pick with links and glossary terms in its choices; a new
+  // last step shows a raw request
+  revised: (t) => ({
+    ...t,
+    hook: { ...t.hook, guess: { ...t.hook.guess, spec: { ...t.hook.guess.spec, answer: 2 } } },
+    flow: [
+      t.flow[0],
+      { ...t.flow[1], turn: { ...t.flow[1].turn, spec: { options: [
+        { id: 'a', md: 'A [[cache]] hit, see [the notes](https://example.com/notes)', correct: true },
+        { id: 'b', md: 'A **miss**' }, { id: 'c', md: 'Neither' } ] } } },
+      t.flow[2], t.flow[3],
+      { kind: 'explain', title: 'A raw request', md: 'This is what the browser sends.', block: { type: 'code', lang: 'http', code: HTTP } },
+    ],
+  }),
+  shorter: (t) => ({ ...t, flow: t.flow.slice(0, 2) }),
+};
+async function serveVariant(page, which) {
+  await page.route('**/atlas/topics/sd-cache-basics/topic.json', (route) => route.fulfill({ json: VARIANTS[which.v](structuredClone(TOPIC)) }));
+}
+
+describe('flow lesson · a saved place against changed content', () => {
+  test('worked reveal survives the whole lesson and a reload; changed turns start fresh; the place is clamped; choices hold no controls; a raw request is a plain code box', async () => {
+    const which = { v: 'same' };
+    const s = await openScreen(app, 'light', ROUTE, { setup: (context) => serveVariant(context, which) });
+    const { page } = s;
+    try {
+      await page.locator('[data-testid="lesson"][data-flow]').waitFor();
+      await page.getByTestId('flow-guess').locator('input[type=range]').fill('3');
+      await page.getByTestId('guess-lock').click();
+      const cont = page.getByTestId('flow-continue');
+      await cont.click();
+      await cont.click();
+      const chips = step(page, 2).getByTestId('turn');
+      for (const id of ['a', 'b', 'd', 'g']) await chips.locator(`[data-option="${id}"]`).click();
+      await chips.getByTestId('turn-check').click();
+      assert.equal(await chips.getAttribute('data-state'), 'right');
+      await cont.click();
+      await cont.click();
+
+      // the worked example's own reveal: one step, then the whole lesson and back, then a reload
+      const worked = step(page, 4);
+      const revealed = () => worked.locator('.worked-steps:not(.worked-last) > li').count();
+      await worked.getByRole('button', { name: /^Reveal step 1 of 2/ }).click();
+      assert.equal(await revealed(), 1);
+      const all = page.getByTestId('flow-show-all');
+      await all.click();
+      assert.equal(await revealed(), 2, 'the whole lesson shows every worked step');
+      assert.equal(await worked.getByTestId('turn').count(), 1, 'and the worked step’s turn');
+      await all.click();
+      assert.equal(await revealed(), 1, 'one step at a time goes back to where the learner was');
+      await page.reload();
+      await worked.waitFor();
+      assert.equal(await revealed(), 1, 'a reload keeps it');
+      await worked.getByRole('button', { name: /^Reveal step 2 of 2/ }).click();
+      const fill = worked.getByTestId('turn');
+      await fill.locator('select').selectOption('9');
+      await page.reload();
+      await fill.waitFor();
+      assert.equal(await fill.locator('select').inputValue(), '9', 'a chosen but unchecked answer comes back with its turn in view');
+
+      // the lesson changes under the saved place
+      which.v = 'revised';
+      await page.reload();
+      await worked.waitFor();
+      assert.equal(await page.getByTestId('flow-guess').getAttribute('data-state'), 'idle', 'a changed guess starts fresh');
+      const pick = step(page, 2).getByTestId('turn');
+      assert.equal(await pick.getAttribute('data-state'), 'idle', 'a changed turn starts fresh, never “Right.” on a new question');
+      assert.equal(await pick.locator('[aria-pressed="true"]').count(), 0);
+      assert.equal(await pick.locator('.opt-btn a, .opt-btn button, .opt-btn [tabindex]').count(), 0, 'no link or term button inside a choice');
+      assert.match(await pick.locator('[data-option="a"]').innerText(), /A cache hit, see the notes/);
+      assert.equal(await pick.locator('[data-option="b"] strong').count(), 1, 'formatting stays');
+      assert.equal(await fill.locator('select').inputValue(), '9', 'an unchanged turn keeps its answer');
+      assert.equal(await steps(page).count(), 4, 'the place is kept by step');
+      assert.match(await page.locator('.fl-next').innerText(), /A raw request/);
+      await cont.click();
+      const req = step(page, 5);
+      await req.waitFor();
+      assert.equal(await req.locator('.code-block .code-bar span').first().innerText(), 'http');
+      assert.equal(await req.locator('.code-block pre code').innerText(), HTTP, 'the request is shown as written');
+      assert.equal(await req.locator('.code-block pre code *').count(), 0, 'no highlighting');
+      assert.equal((await page.getByTestId('flow-rail').innerText()).trim(), 'Part 6 of 7');
+
+      // a shorter lesson: the place is clamped to the parts there are
+      which.v = 'shorter';
+      await page.reload();
+      await page.getByTestId('flow-recap').waitFor();
+      assert.equal(await steps(page).count(), 2);
+      assert.equal(await page.getByTestId('flow-recap').getAttribute('data-state'), 'asked');
+      assert.equal((await page.getByTestId('flow-rail').innerText()).trim(), 'Part 4 of 4');
+      assert.equal(await page.locator('.fl-rail .progress-segs i').count(), 4);
+      assertNoErrors(s.errors);
+    } finally { await s.close(); }
+  });
+});
+
+describe('flow lesson · output turns', () => {
+  test('an output turn compares the prediction with the stated output and never runs the code', async () => {
+    const s = await openScreen(app, 'light', '?dev=1#/dev/kit');
+    const { page } = s;
+    const asked = [];
+    page.on('request', (r) => asked.push(r.url()));
+    try {
+      const kit = page.locator('#sg-flow');
+      await kit.waitFor();
+      const out = kit.locator('[data-testid="turn"][data-form="output"]');
+      assert.ok(await out.count() >= 2);
+      assert.deepEqual([...new Set(await out.evaluateAll((els) => els.map((e) => e.dataset.state)))].sort(), ['idle', 'right']);
+      assert.deepEqual([...new Set(await kit.locator('[data-testid="turn"]').evaluateAll((els) => els.map((e) => e.dataset.state)))].sort(), ['idle', 'right', 'shown', 'wrong'], 'every saved state the style guide shows survives the check on saved values');
+      assert.equal(await page.getByTestId('turn-run').count(), 0, 'no Run it');
+      assert.doesNotMatch(await kit.innerText(), /Run it|Starting Python/);
+      const typed = out.filter({ has: page.locator('textarea') }).first();
+      await typed.locator('textarea').fill('wrong guess');
+      await typed.getByTestId('turn-check').click();
+      assert.equal(await typed.getAttribute('data-state'), 'wrong');
+      assert.equal(asked.filter((u) => /py-worker|pyodide/.test(u)).length, 0, 'nothing that runs code is loaded');
+      assertNoErrors(s.errors);
+    } finally { await s.close(); }
+  });
+});
