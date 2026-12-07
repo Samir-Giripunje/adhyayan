@@ -68,6 +68,8 @@ function pickIssues(block, s, bad, C) {
     if (!inRange(opts.length, C.pick_list)) bad(`${opts.length} options (${range(C.pick_list)})`);
     for (const o of opts) if (!has(o.why_md)) bad(`option ${o.id} has no why_md: say what that choice would imply`);
   }
+  for (const o of opts) if (has(o.why_md) && words(o.why_md) > C.why) bad(`option ${o.id}'s why_md is ${words(o.why_md)} words (at most ${C.why})`);
+  for (const o of opts) if (o.misconception != null && !/^mc-[a-z0-9-]+$/.test(String(o.misconception))) bad(`option ${o.id}: misconception "${o.misconception}" is not an mc-… id`);
   const right = opts.filter((o) => o.correct === true).length;
   if (s.multi) { if (right < 1) bad('no option is marked correct'); } else if (right !== 1) bad(`${right} options marked correct (a single pick has exactly one)`);
 }
@@ -105,6 +107,7 @@ function sortIssues(block, s, bad, C) {
   const ids = new Set(buckets.map((b) => b.id));
   for (const x of items) if (!ids.has(x.bucket)) bad(`item ${x.id} goes in unknown bucket ${x.bucket}`);
   for (const b of buckets) if (!items.some((x) => x.bucket === b.id)) bad(`bucket ${b.id} gets no item`);
+  for (const x of items) if (has(x.why_md) && words(x.why_md) > C.why) bad(`item ${x.id}'s why_md is ${words(x.why_md)} words (at most ${C.why})`);
 }
 
 function fillIssues(block, s, bad, C) {
@@ -247,17 +250,27 @@ export function turnText(block) {
   return lines.join('\n');
 }
 
-// Words a learner reads in a turn: prompt, choices and their reasons, items, buckets, the sentence to fill, the
-// explanation. Code is not prose and does not count.
+// Words a learner reads in a turn before acting: the prompt, the option text, the items, the bucket labels, the
+// sentence to fill and its menus. Code is not prose and does not count. This is what the main word cap counts.
 export function turnWords(block) {
   const s = spec(block);
-  const text = [block?.prompt_md, block?.explain_md];
+  const text = [block?.prompt_md];
   switch (block?.form) {
-    case 'pick': for (const o of s.options || []) text.push(o.md, o.why_md); break;
+    case 'pick': for (const o of s.options || []) text.push(o.md); break;
     case 'order': for (const x of s.items || []) text.push(x.md); break;
-    case 'sort': for (const b of s.buckets || []) text.push(b.label); for (const x of s.items || []) text.push(x.md, x.why_md); break;
+    case 'sort': for (const b of s.buckets || []) text.push(b.label); for (const x of s.items || []) text.push(x.md); break;
     case 'fill': if (!s.code) text.push(String(s.text ?? '').replace(/\{\{\d+\}\}/g, ' ')); for (const b of s.blanks || []) text.push(...(b.options || [])); break;
     default: break;
   }
+  return words(text.filter((x) => x != null).map(mdText).join(' '));
+}
+
+// The feedback a turn shows once the learner acts: each option's or item's why_md and the explanation. It counts
+// towards no word cap (each why_md ≤ FLOW_CAPS.why, explain_md ≤ FLOW_CAPS.explain, checked by turnIssues).
+export function turnFeedbackWords(block) {
+  const s = spec(block);
+  const text = [block?.explain_md];
+  if (block?.form === 'pick') for (const o of s.options || []) text.push(o.why_md);
+  if (block?.form === 'sort') for (const x of s.items || []) text.push(x.why_md);
   return words(text.filter((x) => x != null).map(mdText).join(' '));
 }

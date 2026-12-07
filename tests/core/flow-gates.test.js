@@ -94,7 +94,7 @@ test('doing: try steps and worked steps with a turn, 1–2 for a standard lesson
   assert.deepEqual(failing(mut((t) => { t.size = 'big'; t.flow.push({ kind: 'try', title: 'One more go', turn: pick('tn-more') }); })).filter((x) => x === 'doing'), [], 'a big lesson may have 3');
 });
 
-test('rhythm: no two text-only steps in a row, no run of prose over 130 words', () => {
+test('rhythm: no two text-only steps in a row; a long run of prose is no longer refused (each step is revealed on its own)', () => {
   const twin = mut((t) => {
     delete t.flow[2].block;
     t.flow.splice(2, 0, { kind: 'example', title: 'Two more reads hit', md: 'Read user:42 twice more: two hits.' });
@@ -102,8 +102,48 @@ test('rhythm: no two text-only steps in a row, no run of prose over 130 words', 
   assert.deepEqual(failing(twin), ['rhythm']);
   assert.match(detail(twin, 'rhythm'), /steps 3 and 4 are both text only \(explain or example with no block\)/);
   const run = mut((t) => { t.size = 'big'; t.flow[2].md = W(70); t.flow[2].block = { type: 'callout', kind: 'tip', title: 'Note', md: W(60) }; });
-  assert.deepEqual(failing(run), ['rhythm']);
-  assert.match(detail(run, 'rhythm'), /1\d\d words of prose in a row \(step 3 7\d \+ step 3 callout 6\d; at most 130 with nothing between\)/);
+  assert.deepEqual(failing(run), []);
+  assert.equal(detail(run, 'rhythm'), 'no two text-only steps in a row');
+});
+
+test('flow: a comparison table has at most 4 columns, 6 rows and no cell over 12 words', () => {
+  const table = (cols, rows) => ({ type: 'compare', title: 'Hit or miss', columns: cols, rows });
+  const ok = mut((t) => { t.flow[2].block = table(['Read', 'Cache', 'Database', 'Time'], Array.from({ length: 6 }, (_, i) => [`Read ${i}`, 'hit', 'skipped', '0.5 ms'])); });
+  assert.deepEqual(failing(ok).filter((x) => x !== 'visual-fit'), []);
+  const wide = mut((t) => { t.flow[2].block = table(['A', 'B', 'C', 'D', 'E'], [['1', '2', '3', '4', '5']]); });
+  assert.match(detail(wide, 'flow'), /step 3 \(explain .*\): the comparison table has 5 columns \(at most 4\)/);
+  const tall = mut((t) => { t.flow[2].block = table(['A', 'B'], Array.from({ length: 7 }, () => ['1', '2'])); });
+  assert.match(detail(tall, 'flow'), /the comparison table has 7 rows \(at most 6\)/);
+  const prose = mut((t) => { t.flow[2].block = table(['A', 'B'], [['1', W(13)]]); });
+  assert.match(detail(prose, 'flow'), /1 table cell over 12 words \(“w0 w1 w2 .*” is 13\): a cell holds a short fact/);
+});
+
+test('flow: a code block of lang text or http holds literal text (≤ 12 lines, no drawing); a ```text fence in md is still refused', () => {
+  const code = (lang, text) => mut((t) => { t.flow[2].block = { type: 'code', lang, code: text }; t.visual_fit = { kind: 'sequence', why: 'who is asked, in order' }; });
+  const request = 'GET /users/42 HTTP/1.1\nHost: api.example.com\nAccept: application/json';
+  assert.deepEqual(failing(code('http', request)), []);
+  assert.deepEqual(failing(code('text', 'example.com.  300  IN  A  93.184.216.34')), []);
+  assert.deepEqual(failing(code('text', '2026-12-07T10:00:01Z INFO cache miss key=user:42 took=10ms')), []);
+  assert.match(detail(code('text', Array.from({ length: 13 }, (_, i) => `line ${i}`).join('\n')), 'flow'), /the text code block is 13 lines \(at most 12\)/);
+  assert.match(detail(code('text', '┌──────┐\n│ app  │\n└──────┘'), 'flow'), /the text code block draws \(box-drawing characters/);
+  assert.match(detail(code('text', '+-----+-----+\n| app | db  |\n+-----+-----+'), 'flow'), /draws \(\+--- rules, \| column rules\)/);
+  assert.match(detail(code('http', 'app --> cache ==> db'), 'flow'), /the http code block draws \(arrows/);
+  assert.match(detail(code('text', 'db <-- cache'), 'flow'), /arrows/);
+  assert.deepEqual(failing(code('python', Array.from({ length: 14 }, (_, i) => `x = ${i}`).join('\n'))), [], 'other languages keep their rules');
+});
+
+test('answer-first: a term the topic introduces, a glossary term or a significant title word names it, in any case and simple inflection', async () => {
+  const { namesTopic } = await import('../../app/core/stock.js');
+  const t = { title: 'Choosing a model for embeddings', introduces: ['model card'], glossary: [{ term: 'context window', md: 'x' }] };
+  assert.ok(namesTopic(t, 'Choose the model whose training data matches your text.'), 'choosing ~ choose, model');
+  assert.ok(namesTopic(t, 'An embedding turns text into numbers.'), 'embeddings ~ embedding');
+  assert.ok(namesTopic(t, 'Model cards list what each one was trained on.'), 'an introduced term, plural');
+  assert.ok(namesTopic(t, 'Its Context Windows cap the input.'), 'a glossary term, any case');
+  assert.ok(!namesTopic(t, 'Pick the one that fits your data.'));
+  assert.ok(!namesTopic({ title: 'How caching works' }, 'A copy kept close is fast.'), 'stop words never count');
+  assert.ok(namesTopic({ title: 'How caching works' }, 'A cached copy answers in 0.5 ms.'), 'caching ~ cached');
+  assert.deepEqual(failing(mut((t) => { t.answer = 'Hits and misses decide how fast reads are; the **hit ratio** is the share of hits.'; })), []);
+  assert.deepEqual(failing(mut((t) => { t.answer = 'Imagine a cache hit. It is a read answered from memory.'; })), ['answer-first'], 'the story-opening refusal is unchanged');
 });
 
 test('turn: every turn, the guess included, passes turnIssues; turn ids are unique', () => {
@@ -130,7 +170,14 @@ test('deeper and words: ≤ 3 sections of ≤ 200 words; main and total caps per
   assert.match(detail(mut((t) => { t.deeper[0].md = W(210); }), 'deeper'), /Go deeper “Why a cache that just started is slow” is 2\d\d words \(at most 200\)/);
   const micro = mut((t) => { t.size = 'micro'; });
   assert.deepEqual(failing(micro), ['words']);
-  assert.match(detail(micro, 'words'), /main text is 393 words \(cap 300 for micro: hook 80, answer 35, steps 53 \+ 55 \+ 50 \+ 120; the longest is step 4\): cut, or move detail to Go deeper · everything the learner can read is 541 words \(cap 400 for micro/);
+  assert.match(detail(micro, 'words'), /main text is 332 words \(cap 300 for micro: hook 54, answer 35, steps 53 \+ 36 \+ 50 \+ 104; the longest is step 4; feedback is not counted\): cut, or move detail to Go deeper · everything the learner can read is 480 words \(cap 400 for micro, recap 79 and Go deeper 69 included, feedback not\)/);
+  // feedback (why_md, explain_md) costs no words: a long explanation leaves both counts unchanged
+  const fb = mut((t) => { t.flow[3].turn.explain_md = W(40); t.hook.guess.explain_md = W(40); });
+  assert.deepEqual(failing(fb), []);
+  assert.match(detail(fb, 'words'), /^main 3\d\d words \(cap 450\), \d+ in all \(cap 800\); \d+ words of feedback, not counted$/);
+  assert.equal(detail(fb, 'words').split(';')[0], detail(mut(), 'words').split(';')[0]);
+  // a step's title does not count towards its 90-word cap
+  assert.deepEqual(failing(mut((t) => { t.flow[2].md = W(90); t.flow[2].title = 'The average read follows the hit ratio'; })), []);
 });
 
 test('visual-fit and diagram read the steps: counts, the kind named, and step tags against the step\'s own text', () => {

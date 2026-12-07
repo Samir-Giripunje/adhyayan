@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { turnIssues, initialTurn, gradeTurn, answerOfTurn, turnText, turnWords, snap, normText, normOutput, fillSlots, TURN_FORMS } from '../../app/core/turn.js';
+import { turnIssues, initialTurn, gradeTurn, answerOfTurn, turnText, turnWords, turnFeedbackWords, snap, normText, normOutput, fillSlots, TURN_FORMS } from '../../app/core/turn.js';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { readJson, code } from '../../tools/node.mjs';
 
@@ -44,6 +44,11 @@ test('turnIssues: shape, caps and the guess rule', () => {
   assert.deepEqual(turnIssues(number(), { guess: true }), []);
   has(pick({ prompt_md: 'word '.repeat(41) }), /prompt is 41 words \(at most 40\)/);
   has(pick({ explain_md: 'word '.repeat(41) }), /explanation is 41 words/);
+  has(pick({ spec: { options: [why('a', 'Hit', true), { id: 'b', md: 'Miss', why_md: 'word '.repeat(31) }] } }), /option b's why_md is 31 words \(at most 30\)/);
+  assert.deepEqual(turnIssues(pick({ spec: { options: [why('a', 'Hit', true), { id: 'b', md: 'Miss', why_md: 'word '.repeat(30) }] } })), [], 'a why_md of 30 words is fine');
+  const longWhy = sort();
+  longWhy.spec.items[0].why_md = 'word '.repeat(31);
+  has(longWhy, /item r1's why_md is 31 words \(at most 30\)/);
   has({ ...number(), explain_md: undefined }, /needs explain_md/);
   assert.deepEqual(turnIssues({ ...pick(), explain_md: undefined }), [], 'a list pick explains through each option');
   has({ ...multi(), explain_md: undefined }, /needs explain_md/);
@@ -240,7 +245,10 @@ test('turnText reads as plain text without giving the answer away; turnWords cou
   assert.match(turnText(b.fill), /is a ____\. Nine hits/);
   assert.match(turnText(fill([{ id: '1', answer: 'miss', options: ['hit', 'miss'] }, { id: '2', answer: '1' }])), /is a \[hit \/ miss\]\./);
   assert.match(turnText(b.output), /```python\nfor i in range\(2\):\n {4}print\(i\)\n```/);
-  assert.equal(turnWords(b.pick), 3 + 4 + 3 + 3 * 4);
-  assert.equal(turnWords(b.output), 3 + 4, 'code does not count');
-  assert.equal(turnWords(b.fill), 3 + 4 + 15);
+  assert.equal(turnWords(b.pick), 3 + 3, 'the prompt and the option text: what the learner reads before acting');
+  assert.equal(turnFeedbackWords(b.pick), 4 + 3 * 4, 'the explanation and each option\'s why_md are feedback');
+  assert.equal(turnWords(b.output), 3, 'code does not count');
+  assert.equal(turnFeedbackWords(b.output), 4);
+  assert.equal(turnWords(b.fill), 3 + 15);
+  assert.equal(turnFeedbackWords(b.sort), 4 + 4, 'a sort item\'s why_md is feedback');
 });

@@ -109,9 +109,11 @@ export function flowSizeRules(size) {
     main_words_max: C.main[k], words_max: C.total[k],
     hook_words_max: C.hook, answer_words_max: C.answer, answer_sentences_max: 2, title_words_max: C.title,
     step_md_words_max: C.step_md, lead_in_words_max: C.lead, worked_steps: C.worked_steps, worked_step_words_max: C.worked_step,
-    step_blocks: STEP_BLOCKS, prose_run_words_max: C.prose_run,
+    step_blocks: STEP_BLOCKS,
+    compare_max: { columns: C.compare_columns, rows: C.compare_rows, cell_words: C.compare_cell }, text_code_lines_max: C.text_code_lines,
     diagrams_or_tables_in_flow_max: C.diagrams, widgets_in_flow_max: C.widgets, callouts_in_flow_max: C.callouts, deeper_diagrams_max: C.deeper_diagrams,
-    turn_prompt_words_max: C.prompt, turn_explain_words_max: C.explain,
+    turn_prompt_words_max: C.prompt, turn_explain_words_max: C.explain, turn_why_words_max: C.why,
+    words_counted: 'main: what the learner reads before acting (hook md, guess prompt and options, answer, step titles and md, callouts, worked examples, turn prompts, option text, items, bucket labels, fill sentences). Feedback (why_md, explain_md) counts towards no cap. total: main + recap + Go deeper.',
     recap: { ask_words_max: C.ask, points: C.points, point_words_max: C.point, pitfall_words_max: C.pitfall },
     deeper_max: C.deeper_sections, deeper_words_max: C.deeper,
   };

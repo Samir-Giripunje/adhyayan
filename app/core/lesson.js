@@ -1,4 +1,4 @@
-import { turnWords } from './turn.js';
+import { turnWords, turnFeedbackWords } from './turn.js';
 
 export const V2_FIELDS = ['answer', 'example', 'how', 'check', 'deeper'];
 // A flow lesson (hook, answer, flow of steps, recap) also has an answer: test isFlow before isV2 everywhere.
@@ -19,9 +19,10 @@ export const FLOW_CAPS = {
   steps: { micro: [3, 4], standard: [3, 5], big: [4, 6] },
   doing: { micro: [1, 2], standard: [1, 2], big: [1, 3] },
   main: { micro: 300, standard: 450, big: 650 }, total: WORD_CAPS,
-  concrete_within: 3, prose_run: 130, diagrams: 2, widgets: 1, deeper_diagrams: 1, callouts: 1,
+  concrete_within: 3, diagrams: 2, widgets: 1, deeper_diagrams: 1, callouts: 1,
+  compare_columns: 4, compare_rows: 6, compare_cell: 12, text_code_lines: 12,
   ask: 25, points: [2, 3], point: 20, pitfall: 30, deeper: 200, deeper_sections: 3,
-  prompt: 40, explain: 40, pick_list: [2, 4], pick_chips: [4, 10], chip_words: 3, order_items: [3, 6],
+  prompt: 40, explain: 40, why: 30, pick_list: [2, 4], pick_chips: [4, 10], chip_words: 3, order_items: [3, 6],
   sort_buckets: [2, 3], sort_items: [4, 8], fill_blanks: [1, 3], fill_options: [2, 4], output_lines: 12, output_options: [2, 4],
 };
 export const STEP_BLOCKS = { explain: ['diagram', 'compare', 'code', 'callout', 'visual'], example: ['diagram', 'compare', 'code', 'callout', 'visual'], worked: ['worked_example'], try: ['diagram', 'code'] };
@@ -47,7 +48,8 @@ export function readingMinutes(topic) {
   if (isFlow(topic)) {
     const blocks = flowBlocks(topic);
     const pictures = blocks.filter((b) => b.type === 'diagram' || b.type === 'visual').length;
-    return Math.ceil(flowWords(topic).total / 200 + pictures + 0.5 * blocks.filter((b) => b.type === 'turn').length);
+    const w = flowWords(topic);
+    return Math.ceil((w.total + w.feedback) / 200 + pictures + 0.5 * blocks.filter((b) => b.type === 'turn').length);
   }
   const visual = topic.how?.visual || hasDiagram(topic.how?.md) ? 1 : 0;
   return Math.ceil(lessonWords(topic).total / 200) + visual + (topic.check ? 1 : 0);
@@ -78,10 +80,15 @@ export function v2Parts(topic) {
 // ── flow lessons ───────────────────────────────────────────────────────────────────────────────────────────────────
 const workedWords = (b) => words([b.title, b.problem_md, ...(b.steps || []).flatMap((x) => [x.md, x.why_md]), b.answer_md].filter((x) => x != null).map(mdText).join(' '));
 const blockWords = (b) => (!b ? 0 : b.type === 'worked_example' ? workedWords(b) : b.type === 'callout' ? words(`${b.title || ''} ${mdText(b.md)}`) : b.type === 'turn' ? turnWords(b) : 0);
+// What a learner reads in a step before acting: its title and md, its worked example (title, problem, steps and their
+// why, answer), its callout, and its turn's prompt, options, items, buckets and fill sentence (turnWords). A turn's
+// feedback (why_md, explain_md) is not counted here: see stepFeedbackWords.
 export const stepWords = (s) => words(`${s.title || ''} ${mdText(s.md)}`) + blockWords(s.block) + blockWords(s.turn);
+export const stepFeedbackWords = (s) => (s?.turn?.type === 'turn' ? turnFeedbackWords(s.turn) : 0);
 
 // Per part, `main` (hook, answer, the steps: the cap per size in FLOW_CAPS.main) and `total` (all the learner can read,
-// recap and Go deeper included: FLOW_CAPS.total).
+// recap and Go deeper included: FLOW_CAPS.total). Feedback shown after the learner acts (why_md on options and items,
+// explain_md) counts towards neither: it is `feedback`, capped per piece by the turn checks instead.
 export function flowWords(topic) {
   const r = topic.recap || {};
   const hook = words(topic.hook?.md) + (topic.hook?.guess ? turnWords(topic.hook.guess) : 0);
@@ -90,7 +97,8 @@ export function flowWords(topic) {
   const recap = words([r.ask, ...(r.points || []), r.pitfall, r.formula].filter((x) => x != null).map(mdText).join(' '));
   const deeper = (topic.deeper || []).map((d) => words(`${d.title} ${mdText(d.md)}`));
   const main = hook + answer + steps.reduce((a, n) => a + n, 0);
-  return { hook, answer, steps, recap, deeper, main, total: main + recap + deeper.reduce((a, n) => a + n, 0) };
+  const feedback = (topic.hook?.guess ? turnFeedbackWords(topic.hook.guess) : 0) + (topic.flow || []).reduce((a, s) => a + stepFeedbackWords(s), 0);
+  return { hook, answer, steps, recap, deeper, main, total: main + recap + deeper.reduce((a, n) => a + n, 0), feedback };
 }
 
 // The step's blocks in reading order. A step with no md carries its title on its worked example, else on its turn

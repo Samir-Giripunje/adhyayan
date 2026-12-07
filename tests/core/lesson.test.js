@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lessonLayout, finishEvents, lessonBeats, isV2, v2Parts, lessonWords, benchNames, mainEnd, EXIT_MIN, PART_CAPS, WORD_CAPS, isFlow, flowParts, flowWords, readingMinutes, words, FLOW_CAPS } from '../../app/core/lesson.js';
-import { turnIssues, turnWords } from '../../app/core/turn.js';
+import { turnIssues, turnWords, turnFeedbackWords } from '../../app/core/turn.js';
 import { diagramIssues } from '../../app/core/diagram.js';
 import { lessonReport } from '../../app/core/stock.js';
 import { readJson } from './course-fixtures.js';
@@ -208,7 +208,8 @@ test('lessonLayout of a flow lesson: hook, answer, numbered steps, recap and Go 
 test('flowWords counts each part; main stays within the cap for its size, total within the cap for everything', () => {
   const t = flowTopic();
   const w = flowWords(t);
-  assert.deepEqual(Object.keys(w), ['hook', 'answer', 'steps', 'recap', 'deeper', 'main', 'total']);
+  assert.deepEqual(Object.keys(w), ['hook', 'answer', 'steps', 'recap', 'deeper', 'main', 'total', 'feedback']);
+  assert.equal(w.feedback, turnFeedbackWords(t.hook.guess) + t.flow.reduce((a, s) => a + (s.turn ? turnFeedbackWords(s.turn) : 0), 0), 'why_md and explain_md: counted apart, in no cap');
   assert.equal(w.hook, words(t.hook.md) + turnWords(t.hook.guess));
   assert.equal(w.answer, words(t.answer));
   assert.equal(w.steps.length, 4);
@@ -216,7 +217,7 @@ test('flowWords counts each part; main stays within the cap for its size, total 
   assert.equal(w.main, w.hook + w.answer + w.steps.reduce((a, n) => a + n, 0));
   assert.equal(w.total, w.main + w.recap + w.deeper.reduce((a, n) => a + n, 0));
   assert.ok(w.main <= FLOW_CAPS.main[t.size] && w.total <= FLOW_CAPS.total[t.size], JSON.stringify(w));
-  assert.equal(readingMinutes(t), Math.ceil(w.total / 200 + 2 + 0.5 * 3), 'words / 200, a minute per diagram, half a minute per turn');
+  assert.equal(readingMinutes(t), Math.ceil((w.total + w.feedback) / 200 + 2 + 0.5 * 3), 'words (feedback included) / 200, a minute per diagram, half a minute per turn');
   assert.ok(words(t.hook.md) <= FLOW_CAPS.hook && words(t.answer) <= FLOW_CAPS.answer);
   assert.ok(t.flow.every((s) => words(s.title) <= FLOW_CAPS.title && (!s.md || words(s.md) <= FLOW_CAPS.step_md)));
   assert.ok(inRange(t.flow.length, FLOW_CAPS.steps[t.size]) && inRange(t.recap.points.length, FLOW_CAPS.points));

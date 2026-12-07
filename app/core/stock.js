@@ -121,6 +121,39 @@ const CAVEAT = /\b(unless|except|however|although|though|caveats?|edge cases?|in
 const sentences = (s) => mdText(s).trim().split(/(?<=[.!?])\s+(?=[A-Z`*"“(])/).filter(Boolean).length;
 const subjectTerms = (t) => [...(t.introduces || []), ...String(t.title || '').split(/[:—(]/)[0].split(/\s+(?:vs\.?|and|or)\s+|,\s*/)].map((x) => x.trim().toLowerCase()).filter((x) => x.length >= 2);
 
+// Does the answer name the topic? It does when it contains a term the topic introduces, one of its glossary terms, or a
+// significant word of its title, ignoring case and simple inflection (plural, -ing, -ed): "Choosing a model" is named
+// by "choose the model…", "Caches" by "a cache". The story-opener refusal is a separate check.
+const TITLE_STOP = new Set(['a', 'an', 'the', 'and', 'or', 'vs', 'versus', 'of', 'for', 'to', 'in', 'on', 'at', 'by', 'with', 'from', 'into', 'as', 'is', 'are', 'be', 'it', 'its', 'your', 'you', 'what', 'why', 'how', 'when', 'which', 'who', 'where', 'does', 'do', 'that', 'this', 'between', 'about', 'basics', 'basic', 'intro', 'introduction', 'overview', 'part', 'more', 'one', 'two']);
+export function stem(w) {
+  let s = String(w).toLowerCase();
+  if (s.length > 4 && s.endsWith('ies')) s = `${s.slice(0, -3)}y`;
+  else if (s.length > 4 && /(s|x|z|ch|sh)es$/.test(s)) s = s.slice(0, -2);
+  else if (s.length > 3 && s.endsWith('s') && !s.endsWith('ss')) s = s.slice(0, -1);
+  if (s.length > 5 && s.endsWith('ing')) s = s.slice(0, -3);
+  else if (s.length > 4 && s.endsWith('ed')) s = s.slice(0, -2);
+  if (/([b-df-hj-np-tv-z])\1$/.test(s) && !/(ll|ss|zz)$/.test(s)) s = s.slice(0, -1);
+  if (s.length > 3 && s.endsWith('e')) s = s.slice(0, -1);
+  return s;
+}
+const stems = (x) => (mdText(x).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).map(stem);
+export function topicTerms(t) {
+  const title = String(t.title || '').split(/[:—(]/)[0];
+  const significant = (title.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter((w) => !TITLE_STOP.has(w) && (w.length >= 3 || /\d/.test(w)));
+  return [...new Set([...subjectTerms(t), ...(t.introduces || []), ...(t.glossary || []).map((g) => g?.term).filter(Boolean), ...significant].map((x) => String(x).trim().toLowerCase()).filter((x) => x.length >= 2))];
+}
+export function namesTopic(t, answer) {
+  const a = stems(answer);
+  const hit = (term) => {
+    const s = stems(term);
+    if (!s.length) return false;
+    for (let i = 0; i + s.length <= a.length; i++) if (s.every((w, k) => a[i + k] === w)) return true;
+    return false;
+  };
+  const lower = mdText(answer).toLowerCase();
+  return subjectTerms(t).some((x) => lower.includes(x)) || topicTerms(t).some(hit);
+}
+
 // Everything a learner can read in a flow lesson, as plain text (the running-example and later-term checks read it).
 function flowBlockText(b) {
   if (!b) return '';
@@ -171,7 +204,7 @@ export function v2Checks(topic, { bench = [], caseStudy = false } = {}) {
   const w = lessonWords(topic);
   const answer = mdText(topic.answer);
   const caveat = CAVEAT.exec(answer)?.[0];
-  const named = subjectTerms(topic).some((x) => answer.toLowerCase().includes(x));
+  const named = namesTopic(topic, answer);
   const story = [answer, mdText(topic.example)].find((s) => STORY_OPENER.test(s));
   const visual = topic.how?.visual ? 1 : 0;
   const diagram = hasDiagram(topic.how?.md);
@@ -232,29 +265,41 @@ function stepIssues(s, i) {
   }
   if (s.kind === 'try' && !s.turn) bad('needs a turn: the thing the learner does');
   if (s.turn && s.turn.type !== 'turn') bad('turn must be a block of type "turn"');
+  if (s.block?.type === 'compare') out.push(...compareIssues(s.block).map((m) => `${at}: ${m}`));
+  if (s.block?.type === 'code') out.push(...literalCodeIssues(s.block).map((m) => `${at}: ${m}`));
   return out;
 }
 
-// The prose a learner reads with nothing else between: runs of text blocks (hook, answer, step text, callouts) in
-// reading order, broken by a turn or any picture, code or worked example. Returns the runs over the cap.
-function longProse(topic) {
-  const seq = [{ where: 'the hook', words: words(topic.hook?.md) }];
-  if (topic.hook?.guess) seq.push(null);
-  seq.push({ where: 'the answer', words: words(topic.answer) });
-  (topic.flow || []).forEach((s, i) => {
-    if (has(s?.md)) seq.push({ where: `step ${i + 1}`, words: words(`${s.title || ''} ${mdText(s.md)}`) });
-    if (s?.block) seq.push(s.block.type === 'callout' ? { where: `step ${i + 1} callout`, words: words(`${s.block.title || ''} ${mdText(s.block.md)}`) } : null);
-    if (s?.turn) seq.push(null);
-  });
-  const runs = [];
-  let cur = [];
-  for (const x of [...seq, null]) {
-    if (x) { cur.push(x); continue; }
-    const total = cur.reduce((a, y) => a + y.words, 0);
-    if (total > FLOW_CAPS.prose_run) runs.push(`${total} words of prose in a row (${cur.map((y) => `${y.where} ${y.words}`).join(' + ')}; at most ${FLOW_CAPS.prose_run} with nothing between): add a picture or a turn between them, or cut`);
-    cur = [];
-  }
-  return runs;
+// A comparison table stays a small grid, not prose moved into cells.
+export function compareIssues(b) {
+  const C = FLOW_CAPS;
+  const out = [];
+  const cols = b.columns || [], rows = b.rows || [];
+  if (cols.length > C.compare_columns) out.push(`the comparison table has ${cols.length} columns (at most ${C.compare_columns})`);
+  if (rows.length > C.compare_rows) out.push(`the comparison table has ${rows.length} rows (at most ${C.compare_rows})`);
+  const long = [...cols, ...rows.flat()].filter((c) => words(c) > C.compare_cell);
+  if (long.length) out.push(`${long.length} table cell${long.length === 1 ? '' : 's'} over ${C.compare_cell} words (“${clip(long[0], 30)}” is ${words(long[0])}): a cell holds a short fact; put the reasoning in the step's md`);
+  return out;
+}
+
+// Literal text (a raw HTTP request, a DNS record, a log line) goes in a `code` block of lang text or http: at most
+// FLOW_CAPS.text_code_lines lines, and never a drawing (box-drawing characters, +--- rules, | column rules, arrows).
+const BOX_DRAWING = /[─-╿▀-▟]/;
+const RULE_LINE = /\+-{2,}|-{2,}\+/;
+const COLUMN_RULE = /^\s*\|.*|.*\|\s*$/;
+const ARROW = /(?:-{2,}|={2,})>|<(?:-{2,}|={2,})/;
+export function literalCodeIssues(b) {
+  if (!['text', 'http'].includes(b.lang)) return [];
+  const lines = String(b.code ?? '').replace(/\n+$/, '').split('\n');
+  const out = [];
+  if (lines.length > FLOW_CAPS.text_code_lines) out.push(`the ${b.lang} code block is ${lines.length} lines (at most ${FLOW_CAPS.text_code_lines})`);
+  const draws = [];
+  if (lines.some((l) => BOX_DRAWING.test(l))) draws.push('box-drawing characters');
+  if (lines.some((l) => RULE_LINE.test(l))) draws.push('+--- rules');
+  if (lines.some((l) => COLUMN_RULE.test(l) && l.trim().length > 0)) draws.push('| column rules');
+  if (lines.some((l) => ARROW.test(l))) draws.push('arrows (-->, ==>, <--)');
+  if (draws.length) out.push(`the ${b.lang} code block draws (${draws.join(', ')}): a ${b.lang} block holds literal text such as a request, a record or a log line; draw a picture as a typed diagram`);
+  return out;
 }
 
 export function flowChecks(topic, { bench = [], caseStudy = false } = {}) {
@@ -265,7 +310,7 @@ export function flowChecks(topic, { bench = [], caseStudy = false } = {}) {
   const answer = mdText(topic.answer);
   const aw = words(topic.answer);
   const caveat = CAVEAT.exec(answer)?.[0];
-  const named = subjectTerms(topic).some((x) => answer.toLowerCase().includes(x));
+  const named = namesTopic(topic, answer);
   const story = STORY_OPENER.test(answer);
 
   const hookIssues = [];
@@ -289,7 +334,6 @@ export function flowChecks(topic, { bench = [], caseStudy = false } = {}) {
   const doRange = C.doing[size] || C.doing.standard;
   const rhythm = [];
   flow.forEach((s, i) => { if (i && textOnly(s) && textOnly(flow[i - 1])) rhythm.push(`steps ${i} and ${i + 1} are both text only (explain or example with no block): give one a diagram, table, code or callout, or put a try step between them`); });
-  rhythm.push(...longProse(topic));
 
   const turns = [...(hook.guess ? [{ where: 'hook guess', block: hook.guess, guess: true }] : []), ...flow.flatMap((s, i) => (s?.turn ? [{ where: stepLabel(s, i), block: s.turn }] : []))];
   const turnBad = turns.flatMap((x) => turnIssues(x.block, { guess: !!x.guess }).map((m) => `${x.where}: ${m}`));
@@ -316,8 +360,8 @@ export function flowChecks(topic, { bench = [], caseStudy = false } = {}) {
   const mainCap = C.main[size] ?? C.main.standard, totalCap = C.total[size] ?? C.total.standard;
   const longest = flow.map((s, i) => [i + 1, stepWords(s)]).sort((a, b) => b[1] - a[1])[0];
   const wordIssues = [];
-  if (w.main > mainCap) wordIssues.push(`main text is ${w.main} words (cap ${mainCap} for ${size}: hook ${w.hook}, answer ${w.answer}, steps ${w.steps.join(' + ')}${longest ? `; the longest is step ${longest[0]}` : ''}): cut, or move detail to Go deeper`);
-  if (w.total > totalCap) wordIssues.push(`everything the learner can read is ${w.total} words (cap ${totalCap} for ${size}, recap ${w.recap} and Go deeper ${w.deeper.reduce((a, n) => a + n, 0)} included): cut, or split a topic that needs more`);
+  if (w.main > mainCap) wordIssues.push(`main text is ${w.main} words (cap ${mainCap} for ${size}: hook ${w.hook}, answer ${w.answer}, steps ${w.steps.join(' + ')}${longest ? `; the longest is step ${longest[0]}` : ''}; feedback is not counted): cut, or move detail to Go deeper`);
+  if (w.total > totalCap) wordIssues.push(`everything the learner can read is ${w.total} words (cap ${totalCap} for ${size}, recap ${w.recap} and Go deeper ${w.deeper.reduce((a, n) => a + n, 0)} included, feedback not): cut, or split a topic that needs more`);
 
   const callouts = flow.map((s, i) => (s?.block?.type === 'callout' ? i + 1 : 0)).filter(Boolean);
   const hits = caseStudy ? [] : benchHits(flowFullText(topic), bench);
@@ -331,11 +375,11 @@ export function flowChecks(topic, { bench = [], caseStudy = false } = {}) {
     row('flow', flowIssues, `${flow.length} steps: ${flow.map((s) => s.kind).join(', ')}`),
     check('concrete', concreteAt >= 0, concreteAt >= 0 ? `a concrete case at step ${concreteAt + 1}` : `no example or worked step among the first ${C.concrete_within} steps (they are ${flow.slice(0, C.concrete_within).map((s) => s?.kind).join(', ') || 'missing'}): show a concrete case before or with the rule`),
     check('doing', within(doingAt.length, doRange), `${doingAt.length} thing(s) to do${doingAt.length ? ` (step ${doingAt.join(', ')})` : ''}, counting try steps and worked steps with a turn (need ${span(doRange)} for ${size})`),
-    row('rhythm', rhythm, 'no two text-only steps in a row; no long run of prose'),
+    row('rhythm', rhythm, 'no two text-only steps in a row'),
     row('turn', turnBad, `${turns.length} turn(s), the guess included, pass the turn checks`),
     row('recap', recap, `recap: an ask, ${points.length} points and a pitfall`),
     row('deeper', deeperIssues, `${deeper.length} Go deeper section(s)`),
-    row('words', wordIssues, `main ${w.main} words (cap ${mainCap}), ${w.total} in all (cap ${totalCap})`),
+    row('words', wordIssues, `main ${w.main} words (cap ${mainCap}), ${w.total} in all (cap ${totalCap}); ${w.feedback} words of feedback, not counted`),
     check('callouts', callouts.length <= C.callouts, `${callouts.length} callout(s) in the flow${callouts.length ? ` (step ${callouts.join(', ')})` : ''} (at most ${C.callouts})`),
     check('skeleton', skeleton, skeleton ? 'parts derived from the lesson fields' : 'parts are not the skeleton derived from hook, answer, flow, recap and deeper (flowParts)'),
     check('running-example', !hits.length, hits.length ? `names the unit's running example (${hits.join(', ')}) outside a case-study unit` : caseStudy ? 'case-study unit: a running example is allowed' : 'no running example'),
