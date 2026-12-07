@@ -1,0 +1,78 @@
+# Builds the Mac installers on GitHub and attaches them to a DRAFT release, so a release never depends on anyone's
+# upload speed. Nothing is published by this workflow: a person reads the draft, then publishes it.
+#
+#   Push a tag vX.Y.Z (it must equal package.json's version), or run it by hand (Actions → Build a release → Run
+#   workflow) on the commit to release.
+#
+# What it attaches: Adhyayan-<v>-arm64.dmg and Adhyayan-<v>.dmg (what people download), the two -mac.zip files with
+# their .blockmap files and latest-mac.yml (what the app's own update check and in-app update read). The builds are
+# not code-signed. Release notes: docs/release-notes/<version>.md when it exists (what is new, in plain words), then
+# the standard sections (which file to download, how to open it, checksums) from .github/scripts/release-notes.mjs.
+name: Build a release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Read the version
+        id: v
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "The tag $GITHUB_REF_NAME does not match package.json's version $version" >&2
+            exit 1
+          fi
+
+      - name: Install
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: npm ci
+
+      - name: Core tests
+        run: npm run test:core
+
+      - name: Build the installers (Apple silicon and Intel)
+        run: npm run dist:mac
+
+      - name: Write the release notes
+        run: node .github/scripts/release-notes.mjs "${{ steps.v.outputs.version }}" dist > release-notes.md
+
+      - name: Create or update the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          files=(dist/Adhyayan-"$VERSION"-arm64.dmg dist/Adhyayan-"$VERSION".dmg dist/Adhyayan-"$VERSION"-arm64-mac.zip dist/Adhyayan-"$VERSION"-mac.zip dist/Adhyayan-"$VERSION"-arm64-mac.zip.blockmap dist/Adhyayan-"$VERSION"-mac.zip.blockmap dist/latest-mac.yml)
+          for f in "${files[@]}"; do test -s "$f" || { echo "missing $f" >&2; exit 1; }; done
+          if gh release view "$tag" --json isDraft --jq .isDraft > state.txt 2>/dev/null; then
+            if [[ "$(cat state.txt)" != "true" ]]; then echo "Release $tag is already published; refusing to change it" >&2; exit 1; fi
+            gh release edit "$tag" --title "Adhyayan $VERSION" --notes-file release-notes.md --draft
+            gh release upload "$tag" "${files[@]}" --clobber
+          else
+            gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Adhyayan $VERSION" --notes-file release-notes.md "${files[@]}"
+          fi
+          gh release view "$tag" --json url,isDraft,assets --jq '{url, isDraft, assets: [.assets[] | {name, size}]}'
