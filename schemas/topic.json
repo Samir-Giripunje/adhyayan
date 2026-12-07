@@ -217,11 +217,180 @@
       "minItems": 1,
       "maxItems": 2
     },
+    "hook": {
+      "type": "object",
+      "description": "Flow lesson: the situation and the question the lesson answers (at most 60 words), and a guess (a pick or number turn) that is never marked wrong.",
+      "properties": {
+        "md": {
+          "type": "string",
+          "minLength": 1
+        },
+        "guess": {
+          "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_turn"
+        }
+      },
+      "required": [
+        "md",
+        "guess"
+      ],
+      "additionalProperties": false
+    },
     "answer": {
       "type": "string",
       "minLength": 1,
       "maxLength": 400,
       "description": "v2 lesson: the answer first, at most 40 words, defining the term in the sentence that uses it."
+    },
+    "flow": {
+      "type": "array",
+      "description": "Flow lesson: the steps, revealed one at a time. A topic with a flow is a flow lesson; it has no example, how or check.",
+      "minItems": 3,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "explain",
+              "example",
+              "worked",
+              "try"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "At most 8 words, and it states the point, not the topic."
+          },
+          "md": {
+            "type": "string",
+            "minLength": 1
+          },
+          "block": {
+            "oneOf": [
+              {
+                "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_diagram"
+              },
+              {
+                "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_compare"
+              },
+              {
+                "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_code"
+              },
+              {
+                "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_callout"
+              },
+              {
+                "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_visual"
+              },
+              {
+                "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_worked"
+              }
+            ]
+          },
+          "turn": {
+            "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_turn"
+          }
+        },
+        "required": [
+          "kind",
+          "title"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "explain",
+                    "example"
+                  ]
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "md"
+              ],
+              "not": {
+                "required": [
+                  "turn"
+                ]
+              },
+              "properties": {
+                "block": {
+                  "not": {
+                    "properties": {
+                      "type": {
+                        "const": "worked_example"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "worked"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "block"
+              ],
+              "properties": {
+                "block": {
+                  "properties": {
+                    "type": {
+                      "const": "worked_example"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "try"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "turn"
+              ],
+              "properties": {
+                "block": {
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "diagram",
+                        "code"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
     },
     "example": {
       "type": "string",
@@ -327,6 +496,21 @@
     "recap": {
       "type": "object",
       "properties": {
+        "ask": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Flow lesson: one question the learner answers in their head before the points show."
+        },
+        "points": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Flow lesson: 2–3 things to remember."
+        },
         "formula": {
           "type": "string",
           "minLength": 1
@@ -547,6 +731,48 @@
         "depth_threads",
         "provenance"
       ]
+    }
+  ],
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "flow"
+        ]
+      },
+      "then": {
+        "required": [
+          "hook",
+          "answer"
+        ],
+        "properties": {
+          "recap": {
+            "required": [
+              "ask",
+              "points"
+            ]
+          }
+        },
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "example"
+              ]
+            },
+            {
+              "required": [
+                "how"
+              ]
+            },
+            {
+              "required": [
+                "check"
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }
