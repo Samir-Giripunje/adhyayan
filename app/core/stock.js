@@ -127,7 +127,7 @@ function flowBlockText(b) {
   if (b.type === 'turn') return turnText(b);
   if (b.type === 'worked_example') return [b.title, b.problem_md, ...(b.steps || []).flatMap((x) => [x.md, x.why_md]), b.answer_md].map(mdText).join(' ');
   if (b.type === 'compare') return [b.title, ...(b.columns || []), ...(b.rows || []).flat()].map(mdText).join(' ');
-  if (b.type === 'code') return mdText(b.explain_md);
+  if (b.type === 'code') return mdText(b.caption_md);
   return [b.title, b.md, b.caption_md, b.alt, b.goal_md].map(mdText).join(' ');
 }
 export function flowFullText(t) {

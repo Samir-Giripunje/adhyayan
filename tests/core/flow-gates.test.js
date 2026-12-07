@@ -181,3 +181,20 @@ test('old-shape lessons keep their rows: an answer-first lesson gets no flow row
   assert.deepEqual(ids, ['answer', 'answer-first', 'answer-caveats', 'example', 'how', 'check', 'deeper', 'words', 'running-example', 'skeleton', 'diagram', 'visual-fit', 'doubts', 'glossary', 'recap']);
   assert.equal(lessonLayout(mut()).flow, true);
 });
+
+test('the course map\'s one line for a flow lesson is the first sentence of its answer', async () => {
+  const { answerLine } = await import('../../app/core/mapview.js');
+  assert.equal(answerLine(cache), 'A cache hit is a read the cache answers from memory; a cache miss is one it must pass on to the slower database.');
+});
+
+test('the author skill and AUTHORING.md §0 name exactly the G1 rows the Referee runs on a flow lesson', async () => {
+  const { readFileSync } = await import('node:fs');
+  const rows = lessonReport(mut(), ctx).map((r) => r.id).sort();
+  const skill = readFileSync(code('desk', '.agents', 'skills', 'adhy-author', 'SKILL.md'), 'utf8');
+  const table = skill.slice(skill.indexOf('### Rules the Referee checks'), skill.indexOf('### Style'));
+  assert.deepEqual([...table.matchAll(/^\| `([a-z-]+)` \|/gm)].map((m) => m[1]).sort(), rows);
+  const authoring = readFileSync(code('AUTHORING.md'), 'utf8');
+  const s0 = authoring.slice(authoring.indexOf('**Rules the Referee enforces**'), authoring.indexOf('### 0.1 Legacy'));
+  const named = new Set([...s0.matchAll(/^\|.*\| (`[a-z-]+`(?:, `[a-z-]+`)*)(?:, item G1)?(?: \(G6 in the Referee\))? \|$/gm)].flatMap((m) => [...m[1].matchAll(/`([a-z-]+)`/g)].map((x) => x[1])));
+  assert.deepEqual([...named].sort(), rows);
+});

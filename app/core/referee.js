@@ -217,7 +217,7 @@ const turnBlock = (b, answers, { guess = false } = {}) => `${turnText(b).replace
 function stepBlockText(b) {
   if (!b) return null;
   if (b.type === 'worked_example') return `**Worked example: ${b.title || ''}** ${mdText(b.problem_md)}\n${(b.steps || []).map((x, i) => `${i + 1}. ${typeof x === 'string' ? x : mdText(x.md)}${x?.why_md ? ` (why: ${mdText(x.why_md)})` : ''}`).join('\n')}\nAnswer: ${mdText(b.answer_md)}`;
-  if (b.type === 'code') return `\`\`\`${b.lang || ''}\n${b.code}\n\`\`\`${b.explain_md ? `\n${mdText(b.explain_md)}` : ''}`;
+  if (b.type === 'code') return `\`\`\`${b.lang || ''}\n${b.code}\n\`\`\`${b.caption_md ? `\n${mdText(b.caption_md)}` : ''}`;
   if (b.type === 'callout') return `**${b.title || b.kind || 'Note'}** ${mdText(b.md)}`;
   return visualText(b);
 }
