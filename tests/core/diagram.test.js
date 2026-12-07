@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { diagramIssues, diagramText, diagramSummary, playSteps, stepTargets, stepOfKey, textSteps, laterTerms, notOwn, lessonDiagrams, visualFitIssues, DIAGRAM_KINDS } from '../../app/core/diagram.js';
-import { v2Parts, lessonLayout, mainEnd } from '../../app/core/lesson.js';
+import { v2Parts, lessonLayout, mainEnd, isFlow } from '../../app/core/lesson.js';
 import { lessonReport } from '../../app/core/stock.js';
 import { bridgeProblems, assembleBridge, blockText } from '../../app/core/tutor.js';
 import { diagramValidator, validator } from '../../tools/node.mjs';
@@ -152,6 +152,13 @@ test('every converted lesson carries a visual_fit tag, and every diagram in the 
   for (const id of ids) {
     let t;
     try { t = readJson(`atlas/topics/${id}/topic.json`); } catch { continue; }
+    if (isFlow(t)) {
+      // A flow lesson's pictures sit in its steps (each step's md is the text beside it); visual_fit names the first.
+      const shown = [...t.flow.map((s) => ({ block: s.block, howMd: s.md })), ...(t.deeper || []).map((d) => ({ block: d.visual, howMd: d.md }))].filter((d) => d.block?.type === 'diagram');
+      for (const d of shown) { n++; assert.deepEqual(diagramIssues(d.block, { validate, howMd: d.howMd, exists: () => true }), [], id); }
+      assert.equal(t.visual_fit.kind, t.flow.map((s) => s.block).find((b) => b && ['diagram', 'compare', 'visual'].includes(b.type))?.kind, id);
+      continue;
+    }
     for (const d of lessonDiagrams(t)) { n++; assert.deepEqual(diagramIssues(d.block, { validate, howMd: d.howMd, exists: () => true }), [], id); }
     if (t.answer) assert.ok(t.visual_fit, `${id}: v2 lesson without visual_fit`);
     assert.deepEqual(visualFitIssues(t), [], id);

@@ -3385,7 +3385,8 @@
     ],
     "written": [
       "sd-u0-request-path",
-      "sd-u1-speed-and-apis"
+      "sd-u1-speed-and-apis",
+      "sd-u8-cache-fundamentals"
     ]
   },
   "overrides": []
