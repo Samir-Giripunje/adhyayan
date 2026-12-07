@@ -21,7 +21,7 @@ reviews that come back at the right time, and a tutor you can ask anything.
 
 <br>
 
-<img src="docs/media/demo.gif" width="900" alt="A short tour of Adhyayan: open a course, step through a lesson diagram, answer a question, and ask the tutor a doubt">
+<img src="docs/media/demo.gif" width="900" alt="A short tour of Adhyayan: open a course, guess before a lesson, go through it one step at a time, answer a small question inside it, and ask the tutor a doubt">
 
 </div>
 
@@ -33,8 +33,9 @@ reviews that come back at the right time, and a tutor you can ask anything.
 
 - **You always know what to do next.** Open the app and press **Continue**. It picks the next lesson, practice or
   review for you, so you never waste time deciding.
-- **Lessons you can see.** Each idea is a short read with a diagram you can play step by step, then a quick question
-  that tells you *why* you were right or wrong.
+- **Lessons in small steps.** Each lesson starts with a question to guess at (never marked), gives the answer in one
+  line, then goes one step at a time, each with a picture, an example or something to try. Small questions inside the
+  steps tell you *why* you were right or wrong, and the lesson ends with the points to remember.
 - **You remember what you learn.** Earlier questions come back just as you're about to forget them (spaced recall),
   so the course sticks long after you finish it.
 - **Learn by doing.** Hands-on tasks run real Python inside the app and check your code as you go.
@@ -80,11 +81,11 @@ reviews that come back at the right time, and a tutor you can ask anything.
 </td>
 <td valign="top">
 
-**Diagrams you can step through**
+**Lessons one step at a time**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/lesson-dark.png">
-  <img src="docs/media/lesson-light.png" alt="A lesson about HTTP with a step-by-step sequence diagram">
+  <img src="docs/media/lesson-light.png" alt="A lesson about HTTP part-way through: your guess beside the answer, the answer in one line, and the first step with an example request and response">
 </picture>
 
 </td>
@@ -92,14 +93,26 @@ reviews that come back at the right time, and a tutor you can ask anything.
 <tr>
 <td valign="top">
 
+**Try it inside the lesson**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/lesson-turn-dark.png">
+  <img src="docs/media/lesson-turn-light.png" alt="A small exercise inside the lesson: sort HTTP requests into two groups, with the reason shown for the one in the wrong group">
+</picture>
+
+</td>
+<td valign="top">
+
 **Quick recall that explains every answer**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/recall-dark.png">
-  <img src="docs/media/recall-light.png" alt="A recall question marked correct, with the reason under each answer">
+  <img src="docs/media/recall-light.png" alt="A recall question marked correct, with the reason for the answer">
 </picture>
 
 </td>
+</tr>
+<tr>
 <td valign="top">
 
 **Ask Diya about the lesson you're on**
@@ -110,8 +123,6 @@ reviews that come back at the right time, and a tutor you can ask anything.
 </picture>
 
 </td>
-</tr>
-<tr>
 <td valign="top">
 
 **Write and run real Python**
@@ -122,6 +133,8 @@ reviews that come back at the right time, and a tutor you can ask anything.
 </picture>
 
 </td>
+</tr>
+<tr>
 <td valign="top">
 
 **Courses keep getting better**
@@ -132,6 +145,7 @@ reviews that come back at the right time, and a tutor you can ask anything.
 </picture>
 
 </td>
+<td></td>
 </tr>
 </table>
 

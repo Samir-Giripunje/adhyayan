@@ -18,7 +18,8 @@
 //      app's own progress format (a learner a week into System design, with Python decorators started);
 //   4. answers Ask Diya with a scripted reply streamed through a stand-in tutor: no AI provider is ever called;
 //   5. drives the app with Playwright for the screenshots and the recorded tour (a drawn cursor shows each click), then
-//      encodes the GIF and MP4 with ffmpeg and shrinks the PNGs (pngquant when installed).
+//      encodes the GIF and MP4 with ffmpeg and shrinks the PNGs (pngquant when installed). The lesson screens walk the
+//      flow lesson sd-http (guess, Continue, turns); what they click is read from its topic.json (lessonPlan).
 //
 // It never reads or writes ~/Adhyayan, never binds the ports other servers on this machine use, and removes its work
 // folder at the end (unless --work or --keep). It is not part of npm test.
@@ -195,7 +196,7 @@ function walk(root, id, { until, minutes, dev, miss = 7, endsAgo = 1 }) {
       w.studyDay(d);
       if (nextTopics(c.model, w.E)[0] === until) { reached = d; break; }
     }
-    if (reached != null && reached >= today - endsAgo - 2) return { events: w.log, budget }; // weekends are not study days
+    if (reached != null && reached >= today - endsAgo - 2) return { events: w.log, budget, last: reached }; // weekends are not study days
   }
   throw new Error(`could not walk ${id} to ${until}`);
 }
@@ -204,9 +205,12 @@ function demoProgress(root) {
   const sd = walk(root, 'system-design', { until: 'sd-http', minutes: 30, dev: 'demo' });
   const pd = walk(root, 'python-decorators', { until: 'pd-what-is-a-decorator', minutes: 30, dev: 'demo-py', miss: 5, endsAgo: 3 });
   const events = [...sd.events, ...pd.events].sort((a, b) => a.ts - b.ts);
+  // Run on a Monday, the learner's last study day is Friday and the weekend would show a broken streak: the app's own
+  // clock (the demo clock) is set back so that the last study day is yesterday.
+  const clock = Math.min(0, sd.last + 1 - dayIndex(Date.now()));
   return {
     format: 'adhy.progress/1', device: 'demo', seq: events.length, created: events[0].ts, updated: events.at(-1).ts, events, cards: {}, notes: {}, drafts: {},
-    settings: { theme: 'system', plain: false, worker: 'off', weekly_target: 4, tutor: 'claude-code', reduced_motion: false, course: 'system-design', budgets: { 'system-design': sd.budget, 'python-decorators': pd.budget } },
+    settings: { theme: 'system', plain: false, clock_offset_days: clock, worker: 'off', weekly_target: 4, tutor: 'claude-code', reduced_motion: false, course: 'system-design', budgets: { 'system-design': sd.budget, 'python-decorators': pd.budget } },
   };
 }
 
@@ -343,6 +347,64 @@ async function newPage(browser, env, { theme, viewport, scale = 1, cursor = fals
 // ── 6. Screenshots ──────────────────────────────────────────────────────────────────────────────────────────────
 
 const LESSON = '#/c/system-design/t/sd-http';
+// What the screens click in the flow lesson, read from the lesson itself (atlas/topics/sd-http/topic.json), so a
+// rewritten lesson changes the clicks rather than breaking them: the guess's right option, the first chips turn (its
+// step and its right options), the first sort turn and the step that explains idempotency.
+let PLAN = null;
+function lessonPlan(courses) {
+  const t = readJson(join(courses, 'atlas', 'topics', 'sd-http', 'topic.json'));
+  if (!Array.isArray(t.flow)) throw new Error('sd-http is not a flow lesson');
+  const opts = (turn) => turn.spec.options;
+  const guess = opts(t.hook.guess).find((o) => o.correct === true).id;
+  const at = (pred) => { const i = t.flow.findIndex(pred); if (i < 0) throw new Error('sd-http: a step the media needs is missing'); return i + 1; };
+  const chipsStep = at((s) => s.turn?.form === 'pick' && s.turn.spec.layout === 'chips' && s.turn.spec.multi);
+  const chips = t.flow[chipsStep - 1].turn;
+  const right = opts(chips).filter((o) => o.correct === true).map((o) => o.id);
+  const sortStep = at((s) => s.turn?.form === 'sort');
+  const sort = t.flow[sortStep - 1].turn;
+  const idem = t.flow.findIndex((s) => /idempotent/i.test(`${s.title} ${s.md || ''}`) && !s.turn) + 1 || sortStep;
+  return {
+    guess, chipsStep, chipsTurn: chips.id, right,
+    // the sort as one wrong try: every item in its group (by the group's label), except the first item that belongs in
+    // the second group, placed in the first
+    sortStep, sortTurn: sort.id,
+    sortTry: (() => {
+      const label = (id) => sort.spec.buckets.find((b) => b.id === id).label;
+      const miss = sort.spec.items.find((x) => x.bucket === sort.spec.buckets[1].id).id;
+      return sort.spec.items.map((x) => (x.id === miss ? sort.spec.buckets[0].label : label(x.bucket)));
+    })(),
+    idemStep: idem,
+  };
+}
+
+// Through the flow lesson the quick way (screenshots): the guess locked in, then Continue up to step `upTo`.
+async function lessonTo(page, h, upTo) {
+  await h.open(LESSON); await h.closeDiskNote();
+  const guess = page.getByTestId('flow-guess');
+  await guess.locator(`[data-option="${PLAN.guess}"]`).click();
+  await page.getByTestId('guess-lock').click();
+  await page.getByTestId('flow-answer').waitFor();
+  for (let k = 1; k <= upTo; k++) {
+    await page.getByTestId('flow-continue').click();
+    await page.locator(`[data-testid="flow-step"][data-step="${k}"]`).waitFor();
+  }
+  await h.settle();
+}
+const chipsTurn = (page) => page.locator(`[data-testid="turn"][data-turn="${PLAN.chipsTurn}"]`);
+async function pickChips(turn, ids) { for (const id of ids) await turn.locator(`[data-option="${id}"]`).click(); }
+// The practice item whose wording is on screen (the recall screen), from the courses the screens use.
+let COURSES = null;
+const plainMd = (md) => String(md).replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
+function recallItem(text) {
+  const topics = join(COURSES, 'atlas', 'topics');
+  for (const t of readdirSync(topics)) {
+    for (const x of maybeJson(join(topics, t, 'items.json'), [])) if (x.prompt_md && text.includes(plainMd(x.prompt_md))) return x;
+  }
+  return null;
+}
+// No hover left on whatever was clicked last.
+const parkMouse = (page) => page.mouse.move(2, 790);
+
 const TRY_IT = '#/c/python-decorators/a/python-decorators-tryit-pd-decoration-time';
 // Half of the fix: the registration moved to decoration time, the call counter not added yet, so the checks show
 // both a pass and a helpful fail.
@@ -375,15 +437,31 @@ const SHOTS = {
     },
   },
   lesson: {
-    what: 'A lesson: a plain explanation, then a diagram you step through (here at step 3, its caption in sync)',
+    what: 'A flow lesson part-way: the progress rail, the question, the guess locked in beside the answer, and the first step',
+    viewport: { width: 1280, height: 1300 },
     async run({ page, h }) {
-      await h.open(LESSON); await h.closeDiskNote();
-      const fig = page.locator('figure.dg-card').first();
-      await h.scrollTo(fig, { offset: 300 });
-      await fig.getByRole('button', { name: 'Play steps' }).click();
-      for (let i = 0; i < 2; i++) await fig.getByTestId('dg-next').click();
+      await lessonTo(page, h, 1);
+      await parkMouse(page);
+      await page.evaluate(() => document.activeElement?.blur());
+      // the first step's end just above the step bar
+      await h.scrollBottomTo(page.locator('[data-testid="flow-step"][data-step="1"]'), 1300 - 96);
       await h.settle();
-      await h.scrollBottomTo(fig, 800 - 84);
+    },
+  },
+  'lesson-turn': {
+    what: 'A turn inside a lesson: sort the requests, and a wrong group gets its reason',
+    viewport: { width: 1280, height: 1000 },
+    async run({ page, h }) {
+      await lessonTo(page, h, PLAN.sortStep);
+      const turn = page.locator(`[data-testid="turn"][data-turn="${PLAN.sortTurn}"]`);
+      const rows = turn.locator('.fl-sort > li');
+      for (let i = 0; i < PLAN.sortTry.length; i++) await rows.nth(i).getByRole('radio', { name: PLAN.sortTry[i], exact: true }).click();
+      await turn.getByTestId('turn-check').click();
+      await turn.locator('.fl-fb.wrong').waitFor();
+      await parkMouse(page);
+      await page.evaluate(() => document.activeElement?.blur());
+      await h.settle();
+      await h.scrollTo(page.locator(`[data-testid="flow-step"][data-step="${PLAN.sortStep}"]`), { offset: 96 });
       await h.settle();
     },
   },
@@ -391,10 +469,22 @@ const SHOTS = {
     what: 'Spaced recall: a question from an earlier lesson comes back, with the reason for each answer',
     async run({ page, h }) {
       await h.open('#/review'); await h.closeDiskNote();
-      const want = ['10.0.0.0 – 10.255.255.255', '172.16.0.0 – 172.31.255.255', '192.168.0.0 – 192.168.255.255'];
-      const sels = page.locator('.app-body select');
-      for (let k = 0; k < want.length; k++) await sels.nth(k).selectOption({ label: want[k] });
+      // Which question comes back first depends on the day and the courses: it is looked up in the course files by its
+      // wording and answered right (a choice question; or the private-ranges match, by its selects).
+      const shown = (await page.locator('.app-body').innerText()).replace(/\s+/g, ' ');
+      const item = recallItem(shown);
+      if (item?.kind === 'single' || item?.kind === 'multi') {
+        for (const o of item.options.filter((x) => x.correct === true)) {
+          await page.locator('.app-body .opt').filter({ hasText: plainMd(o.md) }).first().click();
+        }
+      } else {
+        const want = ['10.0.0.0 – 10.255.255.255', '172.16.0.0 – 172.31.255.255', '192.168.0.0 – 192.168.255.255'];
+        const sels = page.locator('.app-body select');
+        for (let k = 0; k < want.length; k++) await sels.nth(k).selectOption({ label: want[k] });
+      }
+      await parkMouse(page);
       await page.getByRole('button', { name: 'Check', exact: true }).click();
+      await parkMouse(page);
       await page.getByText('Correct', { exact: true }).waitFor();
       // The "+5 XP" note comes a moment later and leaves by itself.
       await page.getByTestId('xp-toast').waitFor({ timeout: 4000 }).catch(() => {});
@@ -405,9 +495,19 @@ const SHOTS = {
   'ask-diya': {
     what: 'Ask Diya: a doubt answered inside the lesson, about what is on screen',
     async run({ page, h }) {
-      await h.open(LESSON); await h.closeDiskNote();
-      await h.scrollTo(page.locator('figure.dg-card').first(), { offset: 80 });
+      // at the step on idempotent methods, which the doubt is about (the turn before it answered)
+      await lessonTo(page, h, PLAN.chipsStep);
+      const turn = chipsTurn(page);
+      await pickChips(turn, PLAN.right);
+      await turn.getByTestId('turn-check').click();
+      for (let k = PLAN.chipsStep + 1; k <= PLAN.idemStep; k++) {
+        await page.getByTestId('flow-continue').click();
+        await page.locator(`[data-testid="flow-step"][data-step="${k}"]`).waitFor();
+      }
+      await h.settle();
+      await h.scrollTo(page.locator(`[data-testid="flow-step"][data-step="${PLAN.idemStep}"]`), { offset: 96 });
       const panel = await askDiya(page, h);
+      await parkMouse(page);
       // The doubt and the whole answer, from the top of the thread (it scrolls to its end by itself).
       const fits = await panel.locator('.thread').evaluate((box) => {
         box.scrollTop = 0;
@@ -493,11 +593,11 @@ async function tour(page, h) {
   // ---- the take starts here ----
   const start = Date.now();
   beat('Home');
-  await sleep(850);
+  await sleep(650);
   await h.click(page.getByRole('link', { name: 'See all' }).first(), { after: 200 });
   await h.settle(150);
   beat('Explore courses');
-  await sleep(850);
+  await sleep(650);
   await h.click(page.locator('[data-testid="cat-card"][data-course="system-design"] [data-testid="cat-continue"]'), { after: 200 });
   await h.settle(150);
   beat('Course map');
@@ -506,26 +606,36 @@ async function tour(page, h) {
   await sleep(250);
   await h.click(page.getByTestId('course-map').getByText('HTTP: requests, methods and status codes').first(), { after: 200 });
   beat('Lesson details');
-  await sleep(950);
+  await sleep(800);
   await h.click(page.getByTestId('drawer-open'), { after: 200 });
   await h.settle(150);
-  beat('Lesson');
+  beat('Lesson: guess first');
+  await sleep(450);
+  await h.click(page.getByTestId('flow-guess').locator(`[data-option="${PLAN.guess}"]`), { glide: 420, after: 100 });
+  await h.click(page.getByTestId('guess-lock'), { glide: 380, after: 200 });
+  beat('Your guess beside the answer');
+  await h.scrollBottomTo(page.getByTestId('flow-continue'), TOUR_VIEW.height - 90, { ms: 450 });
   await sleep(800);
-  const diagram = page.getByRole('button', { name: 'Play steps' }).first();
-  await h.scrollTo(diagram, { offset: 330, ms: 600 });
-  await sleep(200);
-  await h.click(diagram, { after: 400 });
-  beat('Diagram, step by step');
-  const next = page.locator('figure.dg-card').first().getByTestId('dg-next');
-  await h.click(next, { glide: 450, after: 1000 });
-  const option = page.locator('.opt, [role=radio]').filter({ hasText: 'The server could not handle it' }).first();
-  await h.scrollTo(option, { offset: 260, ms: 600 });
-  await sleep(250);
-  beat('Practice question');
-  await h.click(option, { after: 200 });
-  await h.click(page.getByRole('button', { name: 'Check', exact: true }), { glide: 550, after: 150 });
-  beat('Feedback');
-  await sleep(1150);
+  beat('Steps, one at a time');
+  // The step bar covers the window's last 70 px: what is clicked next is scrolled up above it first, as a learner would.
+  const above = async (loc) => {
+    const b = await loc.boundingBox();
+    if (b.y + b.height > TOUR_VIEW.height - 96) await h.scrollBottomTo(loc, TOUR_VIEW.height - 100, { ms: 380 });
+  };
+  const cont = page.getByTestId('flow-continue');
+  for (let k = 1; k <= PLAN.chipsStep; k++) {
+    await above(cont);
+    await h.click(cont, { glide: k === 1 ? 380 : 260, after: k === PLAN.chipsStep ? 450 : 520 });
+  }
+  // One right try here (the lesson-turn screenshot shows a wrong one with its reason): the tour stays short.
+  beat('Your turn');
+  const turn = chipsTurn(page);
+  await above(turn);
+  for (const id of PLAN.right) await h.click(turn.locator(`[data-option="${id}"]`), { glide: 220, after: 40 });
+  await h.click(turn.getByTestId('turn-check'), { glide: 320, after: 80 });
+  await h.scrollBottomTo(cont, TOUR_VIEW.height - 90, { ms: 450 });
+  beat('Feedback: right, and why');
+  await sleep(1300);
   beat('Ask Diya');
   await askDiya(page, h, { typing: true });
   beat('Answer streamed in');
@@ -572,7 +682,7 @@ async function recordTour(browser, env) {
 
   const mp4 = join(OUT, 'demo.mp4'), gif = join(OUT, 'demo.gif'), palette = join(dir, 'palette.png');
   run(FFMPEG, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', join(dir, 'list.txt'), '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-movflags', '+faststart', '-an', mp4]);
-  const vf = 'fps=14,scale=1200:-1:flags=lanczos';
+  const vf = 'fps=12,scale=1200:-1:flags=lanczos'; // 12 a second keeps the GIF near 5.5 MB
   run(FFMPEG, ['-y', '-loglevel', 'error', '-i', mp4, '-vf', `${vf},palettegen=max_colors=128:stats_mode=diff`, palette]);
   run(FFMPEG, ['-y', '-loglevel', 'error', '-i', mp4, '-i', palette, '-lavfi', `${vf}[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`, gif]);
   log(`demo.mp4  ${Math.round(statSync(mp4).size / 1024)} KB · demo.gif  ${Math.round(statSync(gif).size / 1024)} KB · ${((took.end - took.start) / 1000).toFixed(1)} s`);
@@ -582,6 +692,8 @@ async function recordTour(browser, env) {
 
 async function main() {
   const env = await setUp();
+  PLAN = lessonPlan(env.courses);
+  COURSES = env.courses;
   if (flag('--serve')) {
     console.log(`\n  ${env.s.url}\n  catalogue ${env.cat.now}\n  Ctrl+C stops.\n`);
     const quit = async () => { await env.s.stop({ graceMs: 0 }); env.cat.server.close(); process.exit(0); };
