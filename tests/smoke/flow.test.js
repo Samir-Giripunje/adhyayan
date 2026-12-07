@@ -268,7 +268,7 @@ const VARIANTS = {
         { id: 'a', md: 'A [[cache]] hit, see [the notes](https://example.com/notes)', correct: true },
         { id: 'b', md: 'A **miss**' }, { id: 'c', md: 'Neither' } ] } } },
       t.flow[2], t.flow[3],
-      { kind: 'explain', title: 'A raw request', md: 'This is what the browser sends.', block: { type: 'code', lang: 'http', code: HTTP } },
+      { id: 's-raw-request', kind: 'explain', title: 'A raw request', md: 'This is what the browser sends.', block: { type: 'code', lang: 'http', code: HTTP } },
     ],
   }),
   shorter: (t) => ({ ...t, flow: t.flow.slice(0, 2) }),
