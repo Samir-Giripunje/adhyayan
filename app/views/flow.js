@@ -1,0 +1,158 @@
+// The flow lesson page (a topic with `flow`, app/core/lesson.js): one small idea at a time. The opening question and a
+// guess, the answer, then the steps one by one (a little text and one picture, example or thing to do each), then
+// the points to remember. Nothing in it is scored: practice follows the lesson. Every guess and turn can be skipped,
+// and "Show the whole lesson" opens everything at once.
+//
+// The learner's place (how far they have revealed, each turn, the guess, whole-lesson on or off) is kept per course
+// and topic in the store's drafts, never in sample mode. A lesson already finished opens fully revealed.
+// Blocks keep the old page's wrappers (.block-wrap[data-content] with the block id and index) and tutor explanations
+// sit after the block they belong to: Ask Diya, notes and the selection toolbar read them.
+import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
+import { getDraft, setDraft } from '../store.js';
+import { quietMotion } from '../motion.js';
+import { Block, BridgeBlock, Worked } from './lesson.js';
+import { useBeatCtx, Deeper } from './topic.js';
+import { AskedBefore } from './section.js';
+import { StepBar } from './stepbar.js';
+import { Button, Card, Tag, Segments } from './kit.js';
+import { Turn, GuessCard, RecapCard, attempted } from './turns.js';
+
+const KICKER = { example: 'Example', worked: 'Worked example', try: 'Your turn' };
+const draftKey = (courseId, topicId) => `flow:${courseId}:${topicId}`;
+const BLANK = { at: 0, guess: null, turns: {}, recap: false, all: false };
+
+// A block in the page: the wrapper the tutor, notes and the selection toolbar know, then its tutor explanations.
+function Item({ id, beat, topic, bridges, children, class: klass }) {
+  const index = beat?.blocks.findIndex((x) => x.id === id) ?? -1;
+  const mine = bridges.filter((b) => b.anchor.block === id && b.status !== 'reverted');
+  return html`<div class=${cx('block-wrap', klass)} id=${id} data-block-id=${id} data-block-index=${index} data-content>${children}</div>${mine.map((br) => html`<${BridgeBlock} key=${br.id} br=${br} topic=${topic} layer=${beat?.part} />`)}`;
+}
+
+function Continue({ next, skip, onClick }) {
+  return html`<div class="fl-next">
+    <${Button} variant=${skip ? 'secondary' : 'primary'} size="lg" iconRight=${skip ? undefined : 'arrow'} data-testid="flow-continue" data-skip=${skip ? '' : undefined} onClick=${onClick}>${skip ? 'Skip this one' : 'Continue'}</${Button}>
+    <p class="fl-next-title"><span class="fl-next-k">Next</span> ${next}</p>
+  </div>`;
+}
+
+export function FlowLesson({ courseId, topicId, topic, L, sample, bridges, orphans, head, meta, notes, n, finish, finished }) {
+  const key = draftKey(courseId, topicId);
+  const steps = L.steps;
+  const RECAP = steps.length + 1;
+  const total = steps.length + 2;
+  const [st, setSt] = useState(() => {
+    const d = sample ? null : getDraft(key);
+    if (d && typeof d === 'object') return { ...BLANK, ...d, turns: d.turns || {} };
+    return finished ? { ...BLANK, at: RECAP, recap: true } : BLANK;
+  });
+  const save = (next) => { setSt(next); if (!sample) setDraft(key, next); };
+  const mainRef = useBeatCtx(L.beat);
+  const root = useRef();
+  const fresh = useRef(-1);
+  const focusTo = useRef(null);
+  const ctx = { beat: L.beat, topic, bridges };
+
+  const guessDone = !!st.guess && st.guess.s !== 'idle';
+  const answerOut = guessDone || st.at > 0 || st.all;
+  const shown = (k) => st.all || st.at >= k;
+  const recapOpen = st.recap || st.all;
+  const recapReached = st.all || st.at >= RECAP;
+  const setTurn = (id, rec) => save({ ...st, turns: { ...st.turns, [id]: rec } });
+
+  const reveal = () => {
+    const k = Math.min(RECAP, st.at + 1);
+    fresh.current = k;
+    focusTo.current = { part: k };
+    save({ ...st, at: k });
+  };
+  // after a reveal: the new part slides in under the top bar and its heading takes focus
+  useEffect(() => {
+    const f = focusTo.current;
+    if (!f) return;
+    focusTo.current = null;
+    const part = root.current?.querySelector(`[data-part="${f.part}"]`);
+    if (!part) return;
+    part.querySelector('[data-part-heading]')?.focus({ preventScroll: true });
+    part.scrollIntoView({ behavior: quietMotion() ? 'auto' : 'smooth', block: 'start' });
+  });
+  // coming back to a lesson part-way: open where the learner was
+  useEffect(() => {
+    if (st.all || st.at === 0) return undefined;
+    const id = requestAnimationFrame(() => root.current?.querySelector(`[data-part="${st.at}"]`)?.scrollIntoView({ block: 'start' }));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  // the opening: the question, the guess, the answer
+  const opening = html`<section class=${cx('fl-part fl-opening', fresh.current === 0 && 'fl-enter')} data-part="0" aria-label="The question">
+    <${Item} id=${L.hook.id} ...${ctx} class="fl-hook"><${Md} src=${L.hook.md} /></${Item}>
+    ${L.hook.guess && html`<${Item} id=${L.hook.guess.id} ...${ctx}>
+      <${GuessCard} block=${L.hook.guess.block} rec=${st.guess} answered=${answerOut && !guessDone} lead=${!st.all && st.at === 0 && !guessDone}
+        onChange=${(g) => { if (g.s !== 'idle' && !guessDone) fresh.current = 'answer'; save({ ...st, guess: g }); }} /></${Item}>`}
+    ${answerOut && html`<section class=${cx('ls answer fl-answer', fresh.current === 'answer' && 'fl-enter')} data-testid="flow-answer" aria-label="The answer">
+      <${Item} id=${L.answer.id} ...${ctx}><${Md} src=${L.answer.md} /></${Item}></section>`}
+  </section>`;
+
+  const turnOf = (s, k) => s.turn && html`<${Item} id=${s.turn.id} ...${ctx}>
+    <${Turn} block=${s.turn.block} rec=${st.turns[s.turn.block.id]} lead=${!st.all && st.at === k && !attempted(st.turns[s.turn.block.id])} onChange=${(r) => setTurn(s.turn.block.id, r)} /></${Item}>`;
+
+  const step = (s) => {
+    const k = s.n;
+    const worked = s.block?.block.type === 'worked_example';
+    const body = html`
+      ${KICKER[s.kind] && html`<p class="ls-h fl-step-kicker">${KICKER[s.kind]}</p>`}
+      <h2 class="fl-step-title" tabindex="-1" data-part-heading>${s.title}</h2>
+      ${s.text && html`<${Item} id=${s.text.id} ...${ctx} class="fl-text"><${Md} src=${s.text.md} /></${Item}>`}
+      ${s.block && (worked
+        ? html`<${Item} id=${s.block.id} ...${ctx}><${Worked} block=${s.block.block} open=${st.all || attempted(st.turns[s.turn?.block.id])} turn=${s.turn && turnOf(s, k)} /></${Item}>`
+        : html`<${Item} id=${s.block.id} ...${ctx} class="fl-block"><${Block} block=${s.block.block} topic=${topic} layer=${L.beat?.part} visual /></${Item}>`)}
+      ${!worked && turnOf(s, k)}`;
+    const common = { 'data-part': String(k), 'data-testid': 'flow-step', 'data-step': String(k), 'data-kind': s.kind, 'data-diagram-scope': '', 'aria-label': s.title };
+    return s.kind === 'example'
+      ? html`<${Card} as="section" key=${k} class=${cx('ls example fl-part fl-step fl-card', fresh.current === k && 'fl-enter')} ...${common}>${body}</${Card}>`
+      : html`<section key=${k} class=${cx('fl-part fl-step', `fl-k-${s.kind}`, fresh.current === k && 'fl-enter')} ...${common}>${body}</section>`;
+  };
+
+  const cur = st.at >= 1 && st.at <= steps.length ? steps[st.at - 1] : null;
+  const curTurn = cur?.turn ? st.turns[cur.turn.block.id] : null;
+  const skip = !!cur?.turn && !attempted(curTurn);
+  const nextTitle = st.at < steps.length ? steps[st.at].title : 'Points to remember';
+  const showNext = !st.all && st.at < RECAP && (st.at > 0 || guessDone);
+  const doneSegs = st.all || st.recap ? total : st.at;
+  const label = st.all ? 'The whole lesson is open' : `Part ${Math.min(st.at + 1, total)} of ${total}`;
+
+  return html`<div class=${`page v2-page lesson-v2 fl-page${sample ? ' sample' : ''}`} ref=${root} data-testid=${sample ? 'sample-lesson-page' : 'lesson'} data-topic=${topicId} data-flow="">
+    ${head}
+    <header class="v2-head lesson-head fl-head">
+      <p class="kicker"><${Tag}>Lesson</${Tag}> ${meta}</p>
+      <h1 class="display" data-vt=${`lesson:${topicId}`}>${topic.title}</h1>
+      <div class="fl-rail">
+        <${Segments} total=${total} done=${doneSegs} now=${st.all || st.recap ? -1 : st.at} value=${doneSegs} label=${label} class="fl-segs" />
+        <span class="fl-rail-n small muted tnum" aria-hidden="true">${st.all ? 'All open' : `${Math.min(st.at + 1, total)} / ${total}`}</span>
+        <${Button} variant="quiet" class="fl-all" data-testid="flow-show-all" aria-pressed=${String(!!st.all)}
+          onClick=${() => { focusTo.current = null; save({ ...st, all: !st.all }); }}>${st.all ? 'One step at a time' : 'Show the whole lesson'}</${Button}>
+      </div>
+    </header>
+    ${notes}
+    <main class="lesson-col fl-col" data-askable=${sample ? undefined : ''}>
+      <div ref=${mainRef} data-beat=${L.beat?.id} data-beat-title=${L.beat?.title}>
+        ${opening}
+        ${steps.filter((s) => shown(s.n)).map(step)}
+        ${showNext && st.at < RECAP && html`<${Continue} next=${nextTitle} skip=${skip} onClick=${reveal} />`}
+        ${shown(RECAP) && html`<section class=${cx('fl-part', fresh.current === RECAP && 'fl-enter')} data-part=${String(RECAP)}>
+          <${Item} id=${L.recap.id} ...${ctx}><${RecapCard} block=${L.recap.block} answer=${L.answer.md} shown=${recapOpen}
+            headingProps=${{ tabindex: '-1', 'data-part-heading': '' }}
+            onShow=${() => { fresh.current = 'points'; save({ ...st, recap: true }); }} /></${Item}></section>`}
+      </div>
+      ${recapOpen && html`
+        ${L.deeper.length > 0 && html`<details class="go-deeper" data-testid="go-deeper"><summary>Go deeper</summary><div class="deeper-list">${L.deeper.map((d) => html`<${Deeper} key=${d.id} d=${d} topic=${topic} bridges=${bridges} lessonBeat=${L.beat} />`)}</div></details>`}
+        ${!sample && html`<${AskedBefore} courseId=${courseId} topicId=${topicId} />`}`}
+      ${orphans.map((br) => html`<${BridgeBlock} key=${br.id} br=${br} topic=${topic} layer=${L.beat?.part} />`)}
+    </main>
+    ${sample ? html`<footer class="lesson-end">
+      <${Button} variant=${recapReached ? 'primary' : 'secondary'} size="lg" data-testid="sample-see-course" href=${`#/preview/${courseId}`}>See the course <${Icon} name="arrow" size=${15} /></${Button}>
+      <${Button} variant="ghost" href="#/">Back home</${Button}>
+    </footer>` : html`${recapOpen && html`<p class="lesson-saved small muted"><${Icon} name="check" size=${14} /> Your place in this lesson is saved as you read.</p>`}
+    <${StepBar} courseId=${courseId} here=${{ type: 'lesson', id: topicId }}
+      next=${{ label: n ? `Practice · ${n} problem${n === 1 ? '' : 's'}` : 'Done · what’s next', onClick: finish, testid: 'lesson-practice', primary: recapReached }} />`}
+  </div>`;
+}
