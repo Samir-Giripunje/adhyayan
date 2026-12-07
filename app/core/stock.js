@@ -119,6 +119,8 @@ const blocksOf = (t) => (t.parts || []).flatMap((p) => p.beats.flatMap((b) => b.
 
 const STORY_OPENER = /^\W*(imagine|picture|suppose|say (you|that)|meet\b|once\b|one day|let'?s|let us|you('re| are) (a|an|the)\b|a (fan|user|customer|shopper|developer|student|team|company|startup)\b)/i;
 const CAVEAT = /\b(unless|except|however|although|though|caveats?|edge cases?|in (some|rare|most) cases|not always|strictly speaking|technically|generally|typically|usually|mostly|often|may not|might not|can avoid|depending on|it depends|note that)\b/i;
+// Words in inline code are code, not hedges: Python's `except` keyword names a topic, it does not soften a claim.
+const caveatIn = (md) => CAVEAT.exec(mdText(String(md ?? '').replace(/`[^`\n]*`/g, ' ')))?.[0];
 const sentences = (s) => mdText(s).trim().split(/(?<=[.!?])\s+(?=[A-Z`*"“(])/).filter(Boolean).length;
 const subjectTerms = (t) => [...(t.introduces || []), ...String(t.title || '').split(/[:—(]/)[0].split(/\s+(?:vs\.?|and|or)\s+|,\s*/)].map((x) => x.trim().toLowerCase()).filter((x) => x.length >= 2);
 
@@ -221,7 +223,7 @@ export function visualChecks(topic, ctx = {}) {
 export function v2Checks(topic, { bench = [], caseStudy = false } = {}) {
   const w = lessonWords(topic);
   const answer = mdText(topic.answer);
-  const caveat = CAVEAT.exec(answer)?.[0];
+  const caveat = caveatIn(topic.answer);
   const named = namesTopic(topic, answer);
   const story = [answer, mdText(topic.example)].find((s) => STORY_OPENER.test(s));
   const visual = topic.how?.visual ? 1 : 0;
@@ -331,7 +333,7 @@ export function flowChecks(topic, { bench = [], caseStudy = false } = {}) {
   const hook = topic.hook || {};
   const answer = mdText(topic.answer);
   const aw = words(topic.answer);
-  const caveat = CAVEAT.exec(answer)?.[0];
+  const caveat = caveatIn(topic.answer);
   const named = namesTopic(topic, answer);
   const story = STORY_OPENER.test(answer);
 

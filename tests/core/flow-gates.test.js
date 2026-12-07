@@ -51,6 +51,9 @@ test('answer, answer-first and answer-caveats as for answer-first lessons; the s
   assert.deepEqual(failing(mut((t) => { t.answer = 'Imagine a busy shop. A cache hit is a read answered from memory.'; })), ['answer-first']);
   assert.match(detail(mut((t) => { t.answer = 'Imagine a busy shop. A cache hit is a read answered from memory.'; }), 'answer-first'), /the situation belongs in the hook/);
   assert.deepEqual(failing(mut((t) => { t.answer = 'A cache hit is usually a read answered from memory.'; })), ['answer-caveats']);
+  // A hedge word inside inline code is code: Python's `except` keyword does not count, the plain word still does.
+  assert.ok(!failing(mut((t) => { t.answer = t.answer.replace(/\.$/, ', as a `try` with an `except` shows.'); })).includes('answer-caveats'));
+  assert.ok(failing(mut((t) => { t.answer = t.answer.replace(/\.$/, ', except on a cold start.'); })).includes('answer-caveats'));
 });
 
 test('flow: step count per size, titles, kinds, fields and caps per kind, no answer-first fields', () => {
