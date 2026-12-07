@@ -144,6 +144,9 @@ export function refIssues(topic, items = [], sealed = {}, heldOut = {}, { course
   for (const id of topic.exit_ticket || []) if (!ids.has(id) || items.find((x) => x.id === id)?.use !== 'exit') out.push(`exit_ticket ${id} is not an exit item in items.json`);
   for (const b of (topic.parts || []).flatMap((p) => p.beats)) for (const k of b.kcs) if (!kcs.has(k)) out.push(`beat ${b.id} tags unknown KC ${k}`);
   for (const d of topic.anticipated_doubts || []) if (!beats.has(d.beat)) out.push(`doubt ${d.id} points at unknown beat ${d.beat}`);
+  // A flow lesson's pick options may name the misconception a wrong choice reveals: it must exist in the lesson or the course.
+  const turns = [topic.hook?.guess, ...(Array.isArray(topic.flow) ? topic.flow.map((s) => s?.turn) : [])].filter((b) => b?.type === 'turn' && b.form === 'pick');
+  for (const b of turns) for (const o of b.spec?.options || []) if (o.misconception && !mcs.has(o.misconception)) out.push(`turn ${b.id}: option ${o.id} names unknown misconception ${o.misconception}`);
   const walk = (x) => {
     if (x.topic !== topic.id) out.push(`${x.id}: topic ${x.topic} ≠ ${topic.id}`);
     for (const k of x.kcs || []) if (!anyKc.has(k)) out.push(`${x.id}: unknown KC ${k}`);

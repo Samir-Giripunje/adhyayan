@@ -39,11 +39,11 @@ function validate() {
       console.log(`  ${mark} ${r.id.padEnd(3)} ${r.phase} ${r.result.padEnd(7)} ${r.detail}`);
       for (const f of r.failures.slice(0, 5)) console.log(`        ${f.target}: ${f.message}`);
     }
-    if (stocked.length) {
-      console.log(`  G1 stock (§7.6, §5.1): ${stocked.length} stocked topic(s), ${g1.length - new Set(g1Failures.map((f) => f.split(' ')[0])).size} meet every quota · ${kinds.length} kinds: ${kinds.join(', ')}`);
+    if (g1.length) {
+      console.log(`  G1 stock and lesson rows (§7.6, §5.1): ${stocked.length} stocked topic(s), ${g1.length - stocked.length} drafted flow lesson(s); ${g1.length - new Set(g1Failures.map((f) => f.split(' ')[0])).size} of ${g1.length} pass every row · ${kinds.length} kinds: ${kinds.join(', ')}`);
       for (const f of g1Failures.slice(0, 20)) console.log(`        ✗ ${f}`);
     }
-    console.log(`blocking lints: ${blockers.length} · schema errors: ${schemaErrors.length}${stocked.length ? ` · G1 failures: ${g1Failures.length}` : ''}${kept.length ? ` · kept by the build (recorded in runs/architect-1.json): ${kept.map((r) => r.id).join(', ')}` : ''}`);
+    console.log(`blocking lints: ${blockers.length} · schema errors: ${schemaErrors.length}${g1.length ? ` · G1 failures: ${g1Failures.length}` : ''}${kept.length ? ` · kept by the build (recorded in runs/architect-1.json): ${kept.map((r) => r.id).join(', ')}` : ''}`);
   }
   process.exitCode = blockers.length || schemaErrors.length || g1Failures.length ? 1 : 0;
 }

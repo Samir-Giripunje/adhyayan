@@ -360,7 +360,7 @@
       "type": "object", "required": ["type", "lang", "code"],
       "properties": {
         "type": { "const": "code" },
-        "lang": { "enum": ["python", "sql", "bash", "json", "text"] },
+        "lang": { "enum": ["python", "sql", "bash", "json", "text", "http"] },
         "code": { "type": "string" },
         "caption_md": { "$ref": "#/$defs/md" },
         "runnable": { "type": "boolean" }
@@ -846,7 +846,7 @@
           "type": "array", "minItems": 2, "maxItems": 10,
           "items": {
             "type": "object", "required": ["id", "md"],
-            "properties": { "id": { "type": "string", "pattern": "^[a-z]$" }, "md": { "$ref": "#/$defs/md" }, "correct": { "type": "boolean" }, "why_md": { "$ref": "#/$defs/md" } },
+            "properties": { "id": { "type": "string", "pattern": "^[a-z]$" }, "md": { "$ref": "#/$defs/md" }, "correct": { "type": "boolean" }, "why_md": { "$ref": "#/$defs/md" }, "misconception": { "$ref": "#/$defs/mcId" } },
             "additionalProperties": false
           }
         },

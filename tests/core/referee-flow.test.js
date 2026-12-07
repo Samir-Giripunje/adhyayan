@@ -112,3 +112,29 @@ test('lesson gates on a revision: a rewrite must come back as a flow lesson and 
   assert.ok(f.includes('G6 visual v-bad task t1: true at the initial params (must start false)'), f.join('\n'));
   assert.ok(f.some((x) => /^G6 diagram dg-miss-then-hit: participant app label "The app that asks first" is 5 words \(at most 4\)/.test(x)), f.join('\n'));
 });
+
+test('lesson gates check references with the course context, as the item gates do: other topics\' KCs and misconceptions, held-out tests, a pick option\'s misconception', () => {
+  const cur = { ...lessonGates(stub(), author(), { job: 'a', ctx }).merged, status: 'drafted' };
+  const changed = author();
+  changed.flow[0].title = 'A first read misses; a second hits';
+  const T = cur.id;
+  const items = [
+    { id: `${T}/p-1`, topic: T, kind: 'single', kcs: ['kc-cache-hit-miss', 'kc-dns-caching'], options: [{ id: 'a', md: 'x', correct: true }, { id: 'b', md: 'y', misconception: 'mc-root-knows-ip' }] },
+    { id: `${T}/p-2`, topic: T, kind: 'code', kcs: ['kc-cache-hit-ratio'] },
+  ];
+  const sealed = { A: [{ id: `${T}/t-1`, topic: T, kind: 'single', kcs: ['kc-effective-latency'], options: [{ id: 'a', md: 'x', misconception: 'mc-dns-one-server' }] }] };
+  const heldOut = { [`${T}/p-2`]: [{ call: 'f()', expect: 1 }] };
+  const refs = { courseKcs: ['kc-dns-caching'], courseMcs: ['mc-root-knows-ip', 'mc-dns-one-server'] };
+  assert.deepEqual(lessonGates(cur, changed, { job: 'b', ctx, items, sealed, heldOut, refs }).failures, []);
+  const bare = lessonGates(cur, changed, { job: 'b', ctx, items, sealed }).failures;
+  assert.ok(bare.includes(`G0 ref ${T}/p-1: unknown KC kc-dns-caching`), bare.join('\n'));
+  assert.ok(bare.includes(`G0 ref ${T}/p-1: option b names unknown misconception mc-root-knows-ip`), bare.join('\n'));
+  assert.ok(bare.includes(`G0 ref ${T}/t-1: option a names unknown misconception mc-dns-one-server`), bare.join('\n'));
+  assert.ok(bare.includes(`G0 ref ${T}/p-2: no held-out tests in held-out.json`), bare.join('\n'));
+  // a pick option may name the misconception a wrong choice reveals: the lesson's own, or the course's
+  const named = (mc) => { const o = author(); o.flow[0].title = 'A first read misses; a second hits'; o.flow[1].turn.spec.options[2].misconception = mc; return o; };
+  assert.deepEqual(lessonGates(cur, named(exemplar.misconceptions[0].id), { job: 'b', ctx }).failures, []);
+  assert.deepEqual(lessonGates(cur, named('mc-root-knows-ip'), { job: 'b', ctx, refs }).failures, []);
+  assert.deepEqual(lessonGates(cur, named('mc-nowhere'), { job: 'b', ctx, refs }).failures, ['G0 ref turn tn-spot-misses: option c names unknown misconception mc-nowhere']);
+  assert.match(lessonGates(cur, named('Not an id'), { job: 'b', ctx }).failures.join('\n'), /^G0 schema .*misconception/m);
+});

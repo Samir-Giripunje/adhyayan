@@ -124,3 +124,59 @@ test('lesson-apply refuses bad arguments with exit 2', () => {
   assert.equal(bad.status, 2);
   assert.match(bad.stderr, /the author output .* is not readable JSON/);
 });
+
+// Items on disk that cite another topic's KC and misconception, and a code item with held-out tests: a lesson rewrite
+// and --check read the course's references and the held-out file, as the item gates do.
+function withItems(root, { held = true } = {}) {
+  const dir = join(root, 'atlas', 'topics', T);
+  writeFileSync(join(dir, 'items.json'), JSON.stringify([
+    { id: `${T}/p-1`, topic: T, kind: 'single', kcs: ['kc-cache-hit-miss', 'kc-dns-caching'], options: [{ id: 'a', md: 'x', correct: true }, { id: 'b', md: 'y', misconception: 'mc-root-knows-ip' }] },
+    { id: `${T}/p-2`, topic: T, kind: 'code', kcs: ['kc-cache-hit-ratio'] },
+  ]));
+  if (held) writeFileSync(join(dir, 'held-out.json'), JSON.stringify({ [`${T}/p-2`]: [{ call: 'f()', expect: 1 }] }));
+}
+
+test('lesson-apply reads references course-wide: items citing another topic\'s KC and misconception, and held-out tests, pass', () => {
+  const root = content();
+  withItems(root);
+  const from = output(root, (t) => { t.flow[0].title = 'A first read misses; a second read hits'; });
+  const r = apply(['--atlas', join(root, 'atlas'), '--topic', T, '--from', from, '--dry']);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const check = apply(['--atlas', join(root, 'atlas'), '--topic', T, '--check']);
+  assert.equal(check.status, 0, check.stdout + check.stderr);
+  const noHeld = content();
+  withItems(noHeld, { held: false });
+  const bad = apply(['--atlas', join(noHeld, 'atlas'), '--topic', T, '--check']);
+  assert.equal(bad.status, 1);
+  assert.match(bad.stdout, /✗ G0 ref sd-cache-basics\/p-2: no held-out tests in held-out\.json/);
+  assert.doesNotMatch(bad.stdout, /kc-dns-caching|mc-root-knows-ip/);
+});
+
+test('lesson-apply --check runs every gate on the topic.json on disk, writes nothing, and fails with the rows', () => {
+  const root = content();
+  const file = join(root, 'atlas', 'topics', T, 'topic.json');
+  const before = snapshot(root);
+  const ok = apply(['--atlas', join(root, 'atlas'), '--topic', T, '--check']);
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  assert.match(ok.stdout, /lesson-apply --check · sd-cache-basics · version 1 \(drafted\) · course system-design\n {2}✓ every gate passes \(4 steps\); nothing written/);
+  assert.deepEqual(snapshot(root), before, 'nothing written');
+  const t = rj(file);
+  t.flow[0].title = 'The first read of a key misses and the second one hits';
+  writeFileSync(file, JSON.stringify(t));
+  const bad = apply(['--atlas', join(root, 'atlas'), '--topic', T, '--check']);
+  assert.equal(bad.status, 1);
+  assert.match(bad.stdout, /✗ G1 flow: step 1 .*title is 12 words/);
+  assert.match(bad.stdout, /✗ G1 skeleton: parts are not the skeleton/, 'the stored parts are checked as stored');
+  assert.match(apply(['--atlas', join(root, 'atlas'), '--topic', T, '--check', '--dry']).stderr, /--check reads the topic\.json on disk/);
+});
+
+test('courseReport runs the lesson rows on every drafted flow lesson, and on old-shape lessons only once stocked', async () => {
+  const { courseReport } = await import('../../tools/validate.mjs');
+  const r = courseReport(SD);
+  const ids = r.g1.map((g) => g.topic);
+  assert.ok(ids.includes(T), 'the drafted flow lesson is checked');
+  assert.ok(!ids.includes('sd-latency-throughput'), 'a drafted old-shape lesson is not');
+  assert.ok(r.stocked.every((t) => ids.includes(t.id)));
+  const cache = r.g1.find((g) => g.topic === T).checks;
+  assert.ok(cache.some((c) => c.id === 'rhythm') && !cache.some((c) => c.id === 'practice'), 'lesson rows only, no stock quota for a drafted topic');
+});

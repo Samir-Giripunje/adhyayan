@@ -47,15 +47,21 @@ function prepareItems(raw, { topic, job, existing, heldOut = {} }) {
   return { items: norm, map, held };
 }
 
+// The course-wide references an item or a lesson may cite: every KC and misconception of the course that places the
+// topic. The item gates and the lesson gates both use it. `others: true` leaves out the topic's own (a lesson brings its
+// own KCs and misconceptions, so one it drops is not found on disk instead).
 let courseRefs = null;
-function refsOf(topicId) {
-  if (courseRefs?.topic === topicId) return courseRefs.refs;
-  const course = readJson(at('courses', 'index.json')).courses.map((c) => courseContext(c).course).find((c) => c.placements[topicId]);
-  const ids = course ? Object.keys(course.placements) : [];
-  const ts = ids.map(readTopic).filter(Boolean);
-  const refs = { courseKcs: ts.flatMap((t) => t.kcs.map((k) => k.id)), courseMcs: ts.flatMap((t) => (t.misconceptions || []).map((m) => m.id)) };
-  courseRefs = { topic: topicId, refs };
-  return refs;
+export function refsOf(topicId, { others = false } = {}) {
+  if (courseRefs?.topic !== topicId) {
+    const idx = at('courses', 'index.json');
+    const listed = existsSync(idx) ? readJson(idx).courses.filter((c) => existsSync(at('courses', c, 'course.json'))) : [];
+    const course = listed.map((c) => courseContext(c).course).find((c) => c.placements?.[topicId]);
+    const ids = course ? Object.keys(course.placements) : [];
+    const ts = ids.map(readTopic).filter(Boolean);
+    const of = (list) => ({ courseKcs: list.flatMap((t) => (t.kcs || []).map((k) => k.id)), courseMcs: list.flatMap((t) => (t.misconceptions || []).map((m) => m.id)) });
+    courseRefs = { topic: topicId, refs: of(ts), others: of(ts.filter((t) => t.id !== topicId)) };
+  }
+  return others ? courseRefs.others : courseRefs.refs;
 }
 
 export function benchFailures(items, ctx) {
@@ -102,7 +108,7 @@ export const HANDLERS = {
   lesson(job, out) {
     const t = job.spec.topic;
     const cur = readTopic(t);
-    const r = lessonGates(cur, out.topic, { job: job.spec.id, ctx: lessonCtx(t, job.spec.course), items: cur.status === 'stub' ? [] : readItems(t) });
+    const r = lessonGates(cur, out.topic, { job: job.spec.id, ctx: lessonCtx(t, job.spec.course), ...lessonRefs(t, cur) });
     if (r.failures.length) return { failures: r.failures };
     const merged = r.merged;
     return { integrate: () => { writeJson(join(tdir(t), 'topic.json'), merged); return `${t}: drafted, ${merged.parts.flatMap((p) => p.beats).length} beats, ${merged.parts.flatMap((p) => p.beats.flatMap((b) => b.blocks)).length} blocks`; } };
@@ -297,30 +303,57 @@ export function textDiagrams(topic) {
     ...(topic?.deeper || []).flatMap((d, i) => (fenced(d?.md) ? [`Go deeper ${i + 1} md`] : []))];
 }
 
+// What a lesson's references are checked against, as for the item gates: the topic's items and sealed pools (a written
+// topic; none for a stub), their held-out tests, and the course's KCs and misconceptions (refsOf).
+export function lessonRefs(t, cur) {
+  const written = cur?.status !== 'stub';
+  return { items: written ? readItems(t) : [], sealed: written ? readSealed(t) : {}, heldOut: written ? readHeldOut(t) : {}, refs: refsOf(t, { others: true }) };
+}
+
+const formatFailure = (topic) => {
+  if (isFlow(topic)) return null;
+  const was = isV2(topic) ? 'an answer-first lesson (answer, example, how, check)' : topic.parts ? 'a lesson in the old beat format (parts)' : 'no flow';
+  return `G1 format: return a flow lesson (hook with a guess, answer, flow of 3–6 steps, recap with ask, points and pitfall, deeper, visual_fit, plus glossary, misconceptions, anticipated_doubts, depth_threads); this came back as ${was}. example, how, check and parts are not written: the Referee derives parts`;
+};
+const fencedFailure = (topic) => {
+  const fenced = textDiagrams(topic);
+  return fenced.length ? `G6 visual: a text diagram (\`\`\`text) in ${fenced.join(', ')} reads as code and clips on a phone; draw it as a typed diagram in that step's block (flow, architecture, sequence, chart or memory), put literal text (a request, a record, a log line) in a code block of lang text or http, or set visual_fit to none with a reason` : null;
+};
+
+// The gates that read a whole topic (as merged, or as stored): G0 schema and references, the G1 rows, G6 for widgets and
+// typed diagrams. `refs` are the course's KCs and misconceptions; `items`, `sealed` and `heldOut` the topic's own.
+function topicGates(topic, { ctx = {}, items = [], sealed = {}, heldOut = {}, refs = {}, validate = validator(), revisedFrom = null } = {}) {
+  const failures = validate('topic', topic).map((e) => `G0 schema ${e}`);
+  if (revisedFrom && lessonSha(topic) === lessonSha(revisedFrom)) failures.push('G4 revision: the lesson came back unchanged; apply every note');
+  if (failures.length) return failures;
+  failures.push(...refIssues(topic, items, sealed, heldOut, refs).filter((m) => !m.startsWith('exit_ticket')).map((m) => `G0 ref ${m}`));
+  const report = lessonReport(topic, ctx);
+  failures.push(...report.filter((c) => !c.ok && c.id !== 'diagram').map((c) => `G1 ${c.id}: ${c.detail}`));
+  for (const v of (topic.parts || []).flatMap((p) => p.beats.flatMap((b) => b.blocks.filter((x) => x.block.type === 'visual').map((x) => x.block)))) failures.push(...checkVisual(v).map((m) => `G6 ${m}`));
+  // G6 for typed diagrams: schema, size, label length, term-first-use, alt text, chart units, and that it lays out
+  const dg = report.find((c) => c.id === 'diagram');
+  if (dg && !dg.ok) failures.push(...dg.detail.split(' · ').map((m) => `G6 ${m}`));
+  return failures;
+}
+
 // Every deterministic gate a lesson job runs on the author's output (no model rounds): format, G6 text diagrams, G0
 // schema and references, G4 revision (a rewrite must change the lesson), the G1 rows, and G6 for widgets and typed
-// diagrams. `cur` is the stub or the current topic. Returns { merged, failures }. Also used by tools/lesson-apply.mjs.
-export function lessonGates(cur, outTopic, { job, ctx = {}, items = [], provenance = null, validate = validator() } = {}) {
+// diagrams. `cur` is the stub or the current topic. References are checked as the item gates check them: against the
+// topic's items, sealed pools and held-out tests and the course's KCs and misconceptions (`lessonRefs`). Returns
+// { merged, failures }. Also used by tools/lesson-apply.mjs.
+export function lessonGates(cur, outTopic, { job, ctx = {}, items = [], sealed = {}, heldOut = {}, refs = {}, provenance = null, validate = validator() } = {}) {
   const topic = stripNulls(outTopic || {});
-  if (!isFlow(topic)) {
-    const was = isV2(topic) ? 'an answer-first lesson (answer, example, how, check)' : topic.parts ? 'a lesson in the old beat format (parts)' : 'no flow';
-    return { merged: null, failures: [`G1 format: return a flow lesson (hook with a guess, answer, flow of 3–6 steps, recap with ask, points and pitfall, deeper, visual_fit, plus glossary, misconceptions, anticipated_doubts, depth_threads); this came back as ${was}. example, how, check and parts are not written: the Referee derives parts`] };
-  }
-  const fenced = textDiagrams(topic);
-  if (fenced.length) return { merged: null, failures: [`G6 visual: a text diagram (\`\`\`text) in ${fenced.join(', ')} reads as code and clips on a phone; draw it as a typed diagram in that step's block (flow, architecture, sequence, chart or memory), or set visual_fit to none with a reason`] };
+  const early = formatFailure(topic) || fencedFailure(topic);
+  if (early) return { merged: null, failures: [early] };
   const merged = mergeLesson(cur, topic, { job, exitTicket: cur.status === 'stub' ? [] : cur.exit_ticket || [], provenance });
-  const failures = validate('topic', merged).map((e) => `G0 schema ${e}`);
-  if (cur.status !== 'stub' && lessonSha(merged) === lessonSha(cur)) failures.push('G4 revision: the lesson came back unchanged; apply every note');
-  if (!failures.length) {
-    failures.push(...refIssues(merged, items).filter((m) => !m.startsWith('exit_ticket')).map((m) => `G0 ref ${m}`));
-    const report = lessonReport(merged, ctx);
-    failures.push(...report.filter((c) => !c.ok && c.id !== 'diagram').map((c) => `G1 ${c.id}: ${c.detail}`));
-    for (const v of merged.parts.flatMap((p) => p.beats.flatMap((b) => b.blocks.filter((x) => x.block.type === 'visual').map((x) => x.block)))) failures.push(...checkVisual(v).map((m) => `G6 ${m}`));
-    // G6 for typed diagrams: schema, size, label length, term-first-use, alt text, chart units, and that it lays out
-    const dg = report.find((c) => c.id === 'diagram');
-    if (dg && !dg.ok) failures.push(...dg.detail.split(' · ').map((m) => `G6 ${m}`));
-  }
-  return { merged, failures };
+  return { merged, failures: topicGates(merged, { ctx, items, sealed, heldOut, refs, validate, revisedFrom: cur.status !== 'stub' ? cur : null }) };
+}
+
+// The same gates on a topic.json as stored (no merge, no revision check, nothing written): `lesson-apply --check`.
+export function storedLessonGates(topic, { ctx = {}, items = [], sealed = {}, heldOut = {}, refs = {}, validate = validator() } = {}) {
+  const early = formatFailure(topic || {}) || fencedFailure(topic);
+  if (early) return [early];
+  return topicGates(topic, { ctx, items, sealed, heldOut, refs, validate });
 }
 
 export const STAGED_FILES = { stock: ['items.json'], forms: ['A.json', 'B.json'], transfer: ['transfer.json'], forge: ['items.json'], restock: ['items.json'], probe: ['pools.json'], patch: ['items.json'] };
