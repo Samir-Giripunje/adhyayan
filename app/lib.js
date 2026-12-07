@@ -46,7 +46,8 @@ export function mdToHtml(src, inline = false, cache = true) {
     let s = t.replace(/\\\$/g, () => put('$'));
     s = s.replace(/`[^`\n]*`/g, (m) => put(window.marked.parseInline(m)));
     s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_, x) => put(katexHtml(x, true)));
-    s = s.replace(/\$([^$\n]+?)\$/g, (_, x) => put(katexHtml(x, false)));
+    // A closing $ straight before a digit is a price, not the end of maths: "from $20 to $15" stays text.
+    s = s.replace(/\$([^$\n]+?)\$(?!\d)/g, (_, x) => put(katexHtml(x, false)));
     return s.replace(/\[\[([^\]]+)\]\]/g, (_, x) => put(`<button type="button" class="term" data-term="${escapeHtml(x)}">${escapeHtml(x)}</button>`));
   };
   const s = src.split(/(^```[^\n]*\n[\s\S]*?^```[ \t]*$)/m).map((part, i) => (i % 2 ? part : prose(part))).join('');
