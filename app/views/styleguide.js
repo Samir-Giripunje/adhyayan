@@ -8,6 +8,7 @@ import { Tick } from './ui.js';
 import { Ring, Diff, Health } from './ui.js';
 import { Diya } from './diya.js';
 import { DiagramCard, CompareCard } from './diagram.js';
+import { TurnBlock, GuessCard, RecapCard, freshTurn } from './turns.js';
 
 const SWATCHES = [
   ['Surfaces', ['--bg-0', '--bg-1', '--bg-2', '--bg-3', '--line', '--line-2', '--line-strong']],
@@ -146,6 +147,45 @@ const DG_EXAMPLES = [
   { type: 'diagram', id: 'dg-kit-image', kind: 'image', title: 'Image: a real picture, rarely', alt: 'A drawing of three server racks with status lights.', caption_md: 'Local files only (`app/assets/` or `atlas/assets/`), with a credit and a licence. Never a link to another site.',
     spec: { src: 'app/assets/server-rack.svg', credit: 'Drawn for Adhyayan', licence: 'CC0', width: 480, height: 240 } },
 ];
+// One turn of every form (app/core/turn.js), as a flow lesson would carry them.
+const T = (id, form, prompt_md, spec, explain_md) => ({ type: 'turn', id: `tn-kit-${id}`, form, prompt_md, spec, ...(explain_md ? { explain_md } : {}) });
+const TURNS = [
+  ['pick · list', T('list', 'pick', 'A cache answers 90 reads out of 100. What is its hit ratio?', { options: [
+    { id: 'a', md: '90%', correct: true, why_md: 'Hits over all reads: 90 ÷ 100.' }, { id: 'b', md: '10%', why_md: 'That is the miss ratio: the reads it passes on.' }, { id: 'c', md: '9 to 1', why_md: 'That compares hits with misses, not with all reads.' }] })],
+  ['pick · chips', T('chips', 'pick', 'Tap every read that misses.', { multi: true, layout: 'chips', options: [
+    { id: 'a', md: 'A', correct: true }, { id: 'b', md: 'B', correct: true }, { id: 'c', md: 'A' }, { id: 'd', md: 'C', correct: true }, { id: 'e', md: 'B' }, { id: 'f', md: 'A' }] }, 'The first read of each key misses; every later one hits.')],
+  ['number', T('number', 'number', 'How many reads a second reach the database at a 95% hit ratio and 20,000 reads a second?', { min: 0, max: 4000, step: 100, unit: 'reads/s', start: 2000, answer: 1000 }, '5% of 20,000 is 1,000.')],
+  ['order', T('order', 'order', 'Put a cache miss in order.', { items: [{ id: 'a', md: 'The app asks the cache' }, { id: 'b', md: 'The cache has no copy' }, { id: 'c', md: 'The app reads the database' }, { id: 'd', md: 'The app stores a copy' }] }, 'Ask, miss, read the source, keep a copy for next time.')],
+  ['sort', T('sort', 'sort', 'Which reads touch the database?', { buckets: [{ id: 'h', label: 'Hit' }, { id: 'm', label: 'Miss' }], items: [
+    { id: 'a', md: 'The first read of a key', bucket: 'm' }, { id: 'b', md: 'A key read a second ago', bucket: 'h', why_md: 'Its copy is still in the cache.' }, { id: 'c', md: 'A key after it expired', bucket: 'm' }, { id: 'd', md: 'A popular key, warm cache', bucket: 'h' }] })],
+  ['fill · menu', T('fill', 'fill', 'Finish it.', { text: 'Going from 90% to 99% cuts database reads by a factor of {{1}}.', blanks: [{ id: '1', options: ['1.1', '9', '10'], answer: '10' }] }, '2,000 ÷ 200 = 10.')],
+  ['fill · code', T('fillcode', 'fill', 'Complete the hit ratio.', { code: true, text: 'ratio = hits / ({{1}} + {{2}})', blanks: [{ id: '1', answer: 'hits' }, { id: '2', answer: 'misses' }] }, 'All reads: the hits and the misses.')],
+  ['output · choices', T('out', 'output', 'What does this print?', { lang: 'python', code: 'hits, misses = 9, 1\nprint(hits / (hits + misses))', answer: '0.9', options: ['0.9', '90', '9'] }, 'Python divides to a float: 9 ÷ 10 = 0.9.')],
+  ['output · typed', T('outtext', 'output', 'What does this print?', { lang: 'python', code: 'cache = {}\nfor k in "ABA":\n    print(k in cache)\n    cache[k] = 1', answer: 'False\nFalse\nTrue' }, 'A and B are new; the second A finds its copy.')],
+];
+const GUESS = T('guess', 'number', 'What is the average time of a read?', { min: 0.5, max: 10.5, step: 0.1, unit: 'ms', start: 5, answer: 1.5, tolerance: 0.3 }, 'Nine reads take 0.5 ms and one takes 10.5 ms: 15 ms over 10 reads, 1.5 ms each.');
+const RECAP = { type: 'remember', ask: 'Why is the average read so close to the fast number?', points: ['A hit is answered from memory. A miss pays for the cache and the database.', 'Hit ratio = hits ÷ (hits + misses), over a window of reads.'], pitfall: '90% to 99% looks small. The database sees ten times fewer reads.', formula: 'hit ratio = hits ÷ (hits + misses)' };
+
+function FlowKit() {
+  const [g1, setG1] = useState(null);
+  const [g2, setG2] = useState({ v: 3, s: 'locked' });
+  const [shown, setShown] = useState(false);
+  const chips = TURNS[1][1];
+  return html`
+    <h3 class="sg-sub">The guess (idle · locked in)</h3>
+    <div class="sg-flow-grid"><${GuessCard} block=${GUESS} rec=${g1} onChange=${setG1} lead /><${GuessCard} block=${GUESS} rec=${g2} onChange=${setG2} /></div>
+    <h3 class="sg-sub">Turns, one of every form</h3>
+    <div class="sg-flow-grid">${TURNS.map(([label, b]) => html`<div class="sg-flow-item"><span class="sg-label">${label}</span><${TurnBlock} key=${b.id} block=${b} /></div>`)}</div>
+    <h3 class="sg-sub">Turn states (wrong · right · shown)</h3>
+    <div class="sg-flow-grid">
+      <div class="sg-flow-item"><span class="sg-label">wrong</span><${TurnBlock} block=${chips} initial=${{ v: ['a', 'c'], s: 'wrong', n: 2 }} /></div>
+      <div class="sg-flow-item"><span class="sg-label">right</span><${TurnBlock} block=${TURNS[0][1]} initial=${{ v: 'a', s: 'right', n: 0 }} /></div>
+      <div class="sg-flow-item"><span class="sg-label">shown</span><${TurnBlock} block=${TURNS[3][1]} initial=${{ ...freshTurn(TURNS[3][1]), v: ['a', 'b', 'c', 'd'], s: 'shown', n: 2 }} /></div>
+    </div>
+    <h3 class="sg-sub">The recap (asked · open)</h3>
+    <div class="sg-flow-grid"><${RecapCard} block=${RECAP} answer="A **cache hit** is a read the cache answers from memory." shown=${shown} onShow=${() => setShown(true)} /><${RecapCard} block=${RECAP} answer="A **cache hit** is a read the cache answers from memory." /></div>`;
+}
+
 const CMP_EXAMPLE = { type: 'compare', title: 'Compare: a grid when the values are few', columns: ['Layer', 'Option A', 'Option B'], rows: [['Code', 'You', 'You'], ['Servers', 'You', 'Provider'], ['Hardware', 'Provider', 'Provider']] };
 
 function Components() {
@@ -242,6 +282,9 @@ function Components() {
     <${Section} id="diagram" title="Diagrams" note="Typed lesson diagrams: the author writes data, the app lays it out and draws themed SVG. Each card has a title, the diagram, a caption and a text version; flow, sequence and memory diagrams can be played step by step (arrow keys work). Marigold marks only the step you are on. Expand opens a full-screen view.">
       <div class="sg-diagrams">${DG_EXAMPLES.map((b) => html`<${DiagramCard} key=${b.id} block=${b} testid="sg-diagram" />`)}<${CompareCard} block=${CMP_EXAMPLE} /></div>
     </${Section}>
+    <${Section} id="flow" title="Lesson flow" note="A flow lesson's pieces (app/views/turns.js): the guess that opens it, a turn of every form and the points that close it. Never scored: a miss gets the reason and another go, two misses offer Show me. Ticks and crosses always come with a word; not yet is violet, never red.">
+      <${FlowKit} />
+    </${Section}>
     <${Section} id="empty" title="EmptyState · Skeleton" note="Empty: Diya (an icon in plain mode), a title, the words and one action. Skeleton: the shape of what is loading, quietly shimmering; never a bare “Loading…” line.">
       <div class="sg-grid">
         <${Card}><${EmptyState} title="Nothing due today" action=${html`<${Button} size="sm">Practice anyway</${Button}>`}>Recall questions come back here when they are due.</${EmptyState}></${Card}>
@@ -265,7 +308,7 @@ export function StyleGuidePage() {
   const [theme, setTheme] = useState(start.current || 'system');
   useEffect(() => () => { if (start.current) root.setAttribute('data-theme', start.current); else root.removeAttribute('data-theme'); }, []);
   const pick = (t) => { setTheme(t); if (t === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t); };
-  const nav = [['colour', 'Colour'], ['type', 'Type'], ['space', 'Space'], ['radius', 'Radius'], ['elevation', 'Elevation'], ['motion', 'Motion'], ['layers', 'Layers'], ['button', 'Button'], ['tag', 'Tag'], ['chip', 'Chip'], ['card', 'Card'], ['field', 'Field'], ['switch', 'Switch · RadioCard'], ['segmented', 'Segmented · Tabs'], ['menu', 'Menu · Popover'], ['progress', 'Progress'], ['state', 'StateNode'], ['feedback', 'Toast · Tooltip'], ['diagram', 'Diagrams'], ['empty', 'Empty · Skeleton'], ['overlay', 'Overlay']];
+  const nav = [['colour', 'Colour'], ['type', 'Type'], ['space', 'Space'], ['radius', 'Radius'], ['elevation', 'Elevation'], ['motion', 'Motion'], ['layers', 'Layers'], ['button', 'Button'], ['tag', 'Tag'], ['chip', 'Chip'], ['card', 'Card'], ['field', 'Field'], ['switch', 'Switch · RadioCard'], ['segmented', 'Segmented · Tabs'], ['menu', 'Menu · Popover'], ['progress', 'Progress'], ['state', 'StateNode'], ['feedback', 'Toast · Tooltip'], ['diagram', 'Diagrams'], ['flow', 'Lesson flow'], ['empty', 'Empty · Skeleton'], ['overlay', 'Overlay']];
   return html`<div class="page sg-page" data-testid="style-guide">
     <header class="sg-top">
       <div><span class="kicker">Design system · dev</span><h1 class="display">Lamplight kit</h1><p class="lede">Tokens and components in every variant and state. Build screens from these.</p></div>
