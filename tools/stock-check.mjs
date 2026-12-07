@@ -70,7 +70,8 @@ const sameCells = (a, b) => a && Object.keys(b).length === Object.keys(a).length
 
 export function runPython(jobs) {
   if (!jobs.length) return {};
-  const r = spawnSync('python3', ['-I', '-c', HARNESS], { input: JSON.stringify(jobs.map(({ item, ...j }) => j)), encoding: 'utf8', timeout: 120e3 });
+  // ADHY_PYTHON picks the interpreter, e.g. a python3.12 to match the app's Pyodide; python3 otherwise.
+  const r = spawnSync(process.env.ADHY_PYTHON || 'python3', ['-I', '-c', HARNESS], { input: JSON.stringify(jobs.map(({ item, ...j }) => j)), encoding: 'utf8', timeout: 120e3 });
   if (r.status !== 0) throw new Error(`python harness failed: ${r.stderr.slice(0, 500)}`);
   return JSON.parse(r.stdout);
 }
