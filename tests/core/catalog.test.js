@@ -586,3 +586,11 @@ test('catalogue client: an old cached copy (lesson_index inside, no validators) 
   } finally { await h.close(); }
 });
 const last = (h) => h.st.seen.at(-1);
+
+// A slow connection: Node's default of 250 ms per address made every download fail with ETIMEDOUT (bridge/remote.mjs).
+test('downloads give each address of a host a fair wait to connect, not Node’s 250 ms', async () => {
+  const net = await import('node:net');
+  const { CONNECT_ATTEMPT_MS } = await import('../../bridge/remote.mjs');
+  assert.ok(CONNECT_ATTEMPT_MS >= 2000);
+  assert.ok(net.getDefaultAutoSelectFamilyAttemptTimeout() >= CONNECT_ATTEMPT_MS);
+});

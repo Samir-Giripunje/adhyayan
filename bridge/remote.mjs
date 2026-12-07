@@ -11,7 +11,14 @@
 // If-None-Match / If-Modified-Since on every hop, and a 304 then answers { notModified: true } instead of bytes. A 304
 // is accepted only when validators were sent; without them it is an error like any other non-2xx answer.
 import { createHash } from 'node:crypto';
+import net from 'node:net';
 import { PackError, PACK_LIMITS, ID } from './pack.mjs';
+
+// A host with several addresses (GitHub Pages has four IPv4 and four IPv6) is tried one address at a time, and Node
+// gives each try only 250 ms by default. On a slow or busy connection no try finishes in that time and every download
+// fails with ETIMEDOUT within a second, although the site is reachable. Give each address a fair wait instead.
+export const CONNECT_ATTEMPT_MS = 2500;
+if (net.getDefaultAutoSelectFamilyAttemptTimeout() < CONNECT_ATTEMPT_MS) net.setDefaultAutoSelectFamilyAttemptTimeout(CONNECT_ATTEMPT_MS);
 
 export const MAX_INDEX = 1024 * 1024;
 const LOCAL = new Set(['127.0.0.1', 'localhost', '[::1]']);
