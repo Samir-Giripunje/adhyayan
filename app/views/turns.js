@@ -1,0 +1,332 @@
+// Turns: the small things a learner does inside a flow lesson (pick, number, order, sort, fill, output), the guess that
+// opens it and the points that close it. Nothing here is scored or recorded as an answer: app/core/turn.js grades a
+// turn only to say "Right." or to show the answer. A wrong check gets the reason and another go; after two, "Show me".
+// Styles: app/css/flow.css. Every form is in the style guide (#/dev/kit?dev=1, "Lesson flow").
+import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
+import { gradeTurn, answerOfTurn, initialTurn, snap, normOutput } from '../core/turn.js';
+import { Button, IconButton, Segmented, Select, Input, Textarea } from './kit.js';
+import { CodeBlock } from './lesson.js';
+import { Tick } from './ui.js';
+
+const S = (b) => b?.spec || {};
+const decs = (x) => (String(x ?? '').split('.')[1] || '').length;
+export const fmtNum = (s, v) => (Number.isFinite(+v) ? (+v).toFixed(Math.max(decs(s.step), decs(s.min))) : '');
+const unitGap = (u) => (!u ? '' : /^[%°]/.test(u) ? u : ` ${u}`);
+export const withUnit = (s, v) => `${fmtNum(s, v)}${unitGap(s.unit)}`;
+const plain = (md) => String(md ?? '').replace(/[*_`]/g, '');
+
+// One state per turn, saved with the learner's place: v (the value), s (idle · wrong · right · shown), n (wrong checks).
+export const freshTurn = (block) => ({ v: initialTurn(block), s: 'idle', n: 0 });
+export const attempted = (rec) => !!rec && (rec.s !== 'idle' || rec.n > 0);
+
+// "Try again" keeps what was right and clears what was not.
+function keepRight(block, v, marks) {
+  const s = S(block);
+  switch (block.form) {
+    case 'pick': return s.multi ? (v || []).filter((id) => marks[id] !== false) : '';
+    case 'sort': case 'fill': return Object.fromEntries(Object.entries(v || {}).filter(([k]) => marks[k] === true));
+    case 'output': return s.options ? '' : v;
+    default: return v;
+  }
+}
+
+// A tick or a cross, always with a word.
+export const Mark = ({ ok, yes = 'Right', no = 'Not this one' }) => html`<span class=${cx('fl-mark', ok ? 'ok' : 'no')}><${Icon} name=${ok ? 'check' : 'x'} size=${13} /><span>${ok ? yes : no}</span></span>`;
+
+// What a wrong check says, in words, without giving the answer away.
+function wrongLine(block, v, g) {
+  const s = S(block);
+  const marks = Object.values(g.marks);
+  const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  switch (block.form) {
+    case 'pick': {
+      if (!s.multi) return '';
+      const right = (s.options || []).filter((o) => o.correct === true);
+      const found = right.filter((o) => (v || []).includes(o.id)).length;
+      const extra = (v || []).filter((id) => !right.some((o) => o.id === id)).length;
+      return `You found ${found} of ${right.length}${extra ? `, and ${count(extra, 'pick is', 'picks are')} not one of them` : ''}.`;
+    }
+    case 'number': return `The answer is ${+v < s.answer ? 'higher' : 'lower'} than ${withUnit(s, v)}.`;
+    case 'order': return `${marks.filter(Boolean).length} of ${marks.length} are in the right place.`;
+    case 'sort': return `${marks.filter(Boolean).length} of ${marks.length} are in the right group.`;
+    case 'fill': return marks.length > 1 ? `${marks.filter(Boolean).length} of ${marks.length} blanks are right.` : 'That is not the word.';
+    case 'output': return 'That is not what it prints.';
+    default: return '';
+  }
+}
+
+// ── the forms ───────────────────────────────────────────────────────────────────────────────────────────────────────
+// Each gets the value, set (null while locked), view (null · 'marks' after a wrong check · 'solved' once right or shown)
+// and the grade's marks.
+function PickList({ block, v, set, view, marks }) {
+  const s = S(block);
+  const toggle = (id) => set(s.multi ? ((v || []).includes(id) ? v.filter((x) => x !== id) : [...(v || []), id]) : id);
+  return html`<div class="opts fl-opts" role="group" aria-label="Choices">${(s.options || []).map((o, i) => {
+    const chosen = s.multi ? (v || []).includes(o.id) : v === o.id;
+    const st = view === 'solved' ? (chosen ? 'right' : '') : view === 'marks' ? (chosen ? (marks[o.id] ? 'right' : 'wrong') : '') : chosen ? 'chosen' : '';
+    return html`<div class=${cx('opt', st, chosen && 'picked')} key=${o.id}>
+      <button type="button" class="opt-btn" disabled=${!set} aria-pressed=${String(chosen)} data-option=${o.id} onClick=${() => set && toggle(o.id)}>
+        <span class="opt-mark" aria-hidden="true">${st === 'right' ? html`<${Tick} />` : st === 'wrong' ? html`<${Icon} name="x" size=${14} />` : s.multi ? html`<${Icon} name=${chosen ? 'check' : 'dot'} size=${12} />` : String.fromCharCode(65 + i)}</span>
+        <${Md} src=${o.md} inline />
+        ${view === 'marks' && st && html`<${Mark} ok=${st === 'right'} />`}
+      </button>
+      ${view === 'marks' && st === 'wrong' && o.why_md && html`<div class="opt-why"><${Md} src=${o.why_md} /></div>`}
+    </div>`;
+  })}</div>`;
+}
+
+function PickChips({ block, v, set, view, marks }) {
+  const s = S(block);
+  const picked = Array.isArray(v) ? v : v ? [v] : [];
+  const toggle = (id) => set(s.multi ? (picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]) : id);
+  return html`<div class="fl-chips" role="group" aria-label="Choices">${(s.options || []).map((o) => {
+    const chosen = picked.includes(o.id);
+    const st = view === 'solved' ? (chosen ? 'right' : '') : view === 'marks' ? (chosen ? (marks[o.id] ? 'right' : 'wrong') : '') : '';
+    return html`<button type="button" key=${o.id} class=${cx('fl-chip', chosen && 'on', st)} aria-pressed=${String(chosen)} disabled=${!set} data-option=${o.id} onClick=${() => set && toggle(o.id)}>
+      <${Md} src=${o.md} inline />
+      ${st && html`<span class="fl-chip-mark" aria-hidden="true"><${Icon} name=${st === 'right' ? 'check' : 'x'} size=${12} /></span><span class="sr-only">${st === 'right' ? ', right' : ', not one of them'}</span>`}
+    </button>`;
+  })}</div>`;
+}
+
+const pct = (s, x) => `${((x - s.min) / (s.max - s.min)) * 100}%`;
+// A number line with "you" above it and the answer below it.
+export function NumberLine({ s, you, answer }) {
+  return html`<div class="fl-line" role="img" aria-label=${`${you != null ? `You: ${withUnit(s, you)}. ` : ''}${answer != null ? `The answer: ${withUnit(s, answer)}.` : ''}`}>
+    <div class="fl-line-track"></div>
+    ${you != null && html`<i class="fl-dot you" style=${`--at:${pct(s, you)}`}></i><span class="fl-pin you" style=${`--at:${pct(s, you)}`}><b>You</b> ${withUnit(s, you)}</span>`}
+    ${answer != null && html`<i class="fl-dot ans" style=${`--at:${pct(s, answer)}`}></i><span class="fl-pin ans" style=${`--at:${pct(s, answer)}`}><b>Answer</b> ${withUnit(s, answer)}</span>`}
+    <span class="fl-line-end lo">${withUnit(s, s.min)}</span><span class="fl-line-end hi">${withUnit(s, s.max)}</span>
+  </div>`;
+}
+
+function NumberForm({ block, v, set, view, label }) {
+  const s = S(block);
+  const val = Number.isFinite(+v) ? +v : initialTurn(block);
+  return html`<div class="fl-num">
+    <output class="fl-readout" aria-hidden="true">${fmtNum(s, val)}${s.unit && html`<small>${s.unit}</small>`}</output>
+    ${view === 'solved' ? html`<${NumberLine} s=${s} you=${val} answer=${s.answer} />` : html`
+      <input type="range" class="fl-range" min=${s.min} max=${s.max} step=${s.step} value=${val} disabled=${!set} aria-label=${label || 'Your answer'} aria-valuetext=${withUnit(s, val)}
+        onInput=${(e) => set && set(snap(s, +e.target.value))} />
+      <div class="fl-range-ends" aria-hidden="true"><span>${withUnit(s, s.min)}</span><span>${withUnit(s, s.max)}</span></div>
+      ${view === 'marks' && html`<${NumberLine} s=${s} you=${val} />`}`}
+  </div>`;
+}
+
+function OrderForm({ block, v, set, view, marks }) {
+  const s = S(block);
+  const list = Array.isArray(v) && v.length ? v : initialTurn(block);
+  const ref = useRef();
+  const refocus = useRef(null);
+  useEffect(() => {
+    const f = refocus.current;
+    if (!f) return;
+    refocus.current = null;
+    const row = ref.current?.querySelector(`[data-item="${CSS.escape(f.id)}"]`);
+    const btn = row?.querySelector(`[data-move="${f.dir}"]:not(:disabled)`) || row?.querySelector('[data-move]:not(:disabled)');
+    btn?.focus();
+  });
+  const move = (i, d) => { const a = list.slice(); [a[i], a[i + d]] = [a[i + d], a[i]]; refocus.current = { id: list[i], dir: d < 0 ? 'up' : 'down' }; set(a); };
+  const md = (id) => (s.items || []).find((x) => x.id === id)?.md;
+  return html`<ol class="order-list fl-order" ref=${ref}>${list.map((id, i) => {
+    const st = view === 'solved' ? 'right' : view === 'marks' ? (marks[id] ? 'right' : 'wrong') : '';
+    return html`<li key=${id} data-item=${id} class=${cx(st)}>
+      <span class="ord-n" aria-hidden="true">${i + 1}</span><span class="fl-order-text"><${Md} src=${md(id)} inline /></span>
+      ${view === 'marks' && html`<${Mark} ok=${st === 'right'} yes="In place" no="Not here" />`}
+      ${set && html`<span class="ord-btns">
+        <${IconButton} icon="up" size=${16} label=${`Move “${plain(md(id))}” up`} data-move="up" disabled=${i === 0} onClick=${() => move(i, -1)} />
+        <${IconButton} icon="down" size=${16} label=${`Move “${plain(md(id))}” down`} data-move="down" disabled=${i === list.length - 1} onClick=${() => move(i, 1)} /></span>`}
+    </li>`;
+  })}</ol>`;
+}
+
+function SortForm({ block, v, set, view, marks }) {
+  const s = S(block);
+  const val = v || {};
+  const opts = (s.buckets || []).map((b) => ({ value: b.id, label: b.label, disabled: !set }));
+  return html`<ul class="fl-sort">${(s.items || []).map((x) => {
+    const st = view === 'solved' ? 'right' : view === 'marks' && marks[x.id] != null ? (marks[x.id] ? 'right' : 'wrong') : '';
+    return html`<li key=${x.id} class=${cx(st)}>
+      <div class="fl-sort-item"><${Md} src=${x.md} inline />${view === 'marks' && st && html`<${Mark} ok=${st === 'right'} yes="Right group" no="Other group" />`}</div>
+      <${Segmented} radio class="fl-sort-seg" label=${plain(x.md)} value=${val[x.id] ?? null} options=${opts} onChange=${(b) => set && set({ ...val, [x.id]: b })} />
+      ${view === 'marks' && st === 'wrong' && x.why_md && html`<div class="opt-why fl-sort-why"><${Md} src=${x.why_md} /></div>`}
+    </li>`;
+  })}</ul>`;
+}
+
+// The sentence split at its {{n}} slots: text, then a slot id, then text…
+const pieces = (text) => String(text ?? '').split(/\{\{(\d+)\}\}/);
+function MdBit({ src }) {
+  const lead = /^\s/.test(src) ? ' ' : '';
+  const tail = /\s$/.test(src) && src.trim() ? ' ' : '';
+  return src.trim() ? html`${lead}<${Md} src=${src.trim()} inline />${tail}` : src;
+}
+function FillForm({ block, v, set, view, marks }) {
+  const s = S(block);
+  const val = v || {};
+  const blank = (k) => (s.blanks || []).find((b) => String(b.id) === k) || {};
+  const many = (s.blanks || []).length > 1;
+  const slot = (k) => {
+    const b = blank(k);
+    const st = view === 'solved' ? 'right' : view === 'marks' && marks[k] != null ? (marks[k] ? 'right' : 'wrong') : '';
+    const name = many ? `Blank ${k}` : 'The blank';
+    const ctl = b.options
+      ? html`<${Select} class="fl-sel" wrapClass=${cx('fl-slot', st)} aria-label=${name} placeholder="Choose" value=${val[k] ?? ''} disabled=${!set} options=${b.options.map((o) => [o, o])} onChange=${(e) => set && set({ ...val, [k]: e.target.value })} />`
+      : html`<${Input} class=${cx('fl-blank', st, s.code && 'mono')} aria-label=${name} value=${val[k] ?? ''} disabled=${!set} size=${Math.max(4, String(b.answer || '').length + 2)} autocomplete="off" spellcheck="false" onInput=${(e) => set && set({ ...val, [k]: e.target.value })} />`;
+    return html`<span class="fl-slot-wrap">${ctl}${view === 'marks' && st && html`<${Mark} ok=${st === 'right'} yes="Right" no="Not this" />`}</span>`;
+  };
+  const parts = pieces(s.text).map((p, i) => (i % 2 ? slot(p) : s.code ? p : html`<${MdBit} src=${p} />`));
+  return s.code ? html`<pre class="fl-fill code"><code>${parts}</code></pre>` : html`<p class="fl-fill">${parts}</p>`;
+}
+
+function OutputForm({ block, v, set, view, rec }) {
+  const s = S(block);
+  const [run, setRun] = useState(null);
+  const go = async () => {
+    setRun({ busy: true });
+    const { runPython } = await import('../runner.js');
+    const r = await runPython({ code: s.code });
+    setRun({ out: r.error ? `${r.stdout || ''}${r.error.type}: ${r.error.message}` : r.stdout });
+  };
+  return html`<div class="fl-output">
+    <${CodeBlock} block=${{ lang: s.lang || 'python', code: s.code }} />
+    ${s.options ? html`<div class="opts fl-opts" role="group" aria-label="What it prints">${s.options.map((o, i) => {
+      const chosen = normOutput(v) === normOutput(o) && !!normOutput(v);
+      const right = normOutput(o) === normOutput(s.answer);
+      const st = view === 'solved' ? (chosen ? 'right' : '') : view === 'marks' ? (chosen ? (right ? 'right' : 'wrong') : '') : chosen ? 'chosen' : '';
+      return html`<div class=${cx('opt', st, chosen && 'picked')} key=${i}><button type="button" class="opt-btn" disabled=${!set} aria-pressed=${String(chosen)} onClick=${() => set && set(o)}>
+        <span class="opt-mark" aria-hidden="true">${st === 'right' ? html`<${Tick} />` : st === 'wrong' ? html`<${Icon} name="x" size=${14} />` : String.fromCharCode(65 + i)}</span><span class="fl-out-opt">${o}</span>
+        ${view === 'marks' && st && html`<${Mark} ok=${st === 'right'} />`}</button></div>`;
+    })}</div>`
+      : html`<${Textarea} class="fl-out-in" rows=${Math.max(2, String(s.answer || '').split('\n').length + 1)} aria-label="What it prints" placeholder="What it prints" spellcheck="false" value=${v || ''} disabled=${!set} onInput=${(e) => set && set(e.target.value)} />`}
+    ${view === 'solved' && html`<div class="fl-printed"><span class="fl-label">It prints</span><pre>${s.answer}</pre></div>`}
+    ${attempted(rec) && (s.lang || 'python') === 'python' && html`<div class="fl-run">
+      <${Button} size="sm" variant="ghost" icon="play" loading=${run?.busy} onClick=${go} data-testid="turn-run">${run?.busy ? 'Starting Python' : 'Run it'}</${Button}>
+      ${run && !run.busy && html`<pre class="fl-run-out" aria-live="polite">${run.out || '(nothing printed)'}</pre>`}
+    </div>`}
+  </div>`;
+}
+
+export function TurnControl({ block, v, set, view, marks, rec, label }) {
+  const p = { block, v, set, view, marks: marks || {}, rec, label };
+  switch (block.form) {
+    case 'pick': return S(block).layout === 'chips' ? html`<${PickChips} ...${p} />` : html`<${PickList} ...${p} />`;
+    case 'number': return html`<${NumberForm} ...${p} />`;
+    case 'order': return html`<${OrderForm} ...${p} />`;
+    case 'sort': return html`<${SortForm} ...${p} />`;
+    case 'fill': return html`<${FillForm} ...${p} />`;
+    case 'output': return html`<${OutputForm} ...${p} />`;
+    default: return null;
+  }
+}
+
+// ── a turn ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+// rec: the saved state (freshTurn when none). lead: this is the next thing to do on the page, so Check is the one
+// marigold button. A turn whose step has no text carries the step's title (step_title); the page shows it as the h2.
+export function Turn({ block, rec, onChange, lead = false, testid = 'turn' }) {
+  const r = rec || freshTurn(block);
+  const ref = useRef();
+  const seen = useRef(r.s);
+  const s = S(block);
+  const g = gradeTurn(block, r.v);
+  const set = r.s === 'idle' ? (v) => onChange({ ...r, v }) : null;
+  const view = r.s === 'wrong' ? 'marks' : r.s === 'right' || r.s === 'shown' ? 'solved' : null;
+  const check = () => { const x = gradeTurn(block, r.v); if (x.complete) onChange(x.correct ? { ...r, s: 'right' } : { ...r, s: 'wrong', n: r.n + 1 }); };
+  const again = () => onChange({ ...r, s: 'idle', v: keepRight(block, r.v, g.marks) });
+  const show = () => onChange({ ...r, s: 'shown', v: answerOfTurn(block) });
+  // focus follows the turn: to "Try again" after a miss, to the words after "Right." or "Show me", back to the
+  // control after "Try again"
+  useEffect(() => {
+    if (seen.current === r.s) return;
+    seen.current = r.s;
+    const el = ref.current;
+    if (!el) return;
+    const to = r.s === 'wrong' ? el.querySelector('[data-act="again"]') : r.s === 'idle' ? el.querySelector('.fl-turn-body :is(button, input, select, textarea):not(:disabled)') : el.querySelector('.fl-fb');
+    to?.focus({ preventScroll: true });
+  }, [r.s]);
+  const chosenWhy = block.form === 'pick' && !s.multi ? (s.options || []).find((o) => o.id === r.v)?.why_md : null;
+  return html`<section class=${cx('fl-turn', `fl-f-${block.form}`)} ref=${ref} data-testid=${testid} data-form=${block.form} data-state=${r.s} data-turn=${block.id} aria-label="Your turn">
+    <p class="fl-kicker"><${Icon} name="pen" size=${13} /> Your turn · no marks</p>
+    <${Md} src=${block.prompt_md} class="fl-prompt" />
+    <div class="fl-turn-body"><${TurnControl} block=${block} v=${r.v} set=${set} view=${view} marks=${g.marks} rec=${r} label=${plain(block.prompt_md)} /></div>
+    <div class="fl-fb-slot" aria-live="polite">
+      ${r.s === 'wrong' && html`<div class="fl-fb wrong" tabindex="-1"><p class="fl-fb-head"><${Icon} name="loop" size=${15} /><span>Not quite. ${wrongLine(block, r.v, g)}</span></p>
+        ${chosenWhy && html`<${Md} src=${chosenWhy} class="fl-fb-md" />`}</div>`}
+      ${r.s === 'right' && html`<div class="fl-fb right" tabindex="-1"><p class="fl-fb-head"><span class="fl-tick"><${Tick} /></span><span>Right.</span></p>
+        ${chosenWhy && html`<${Md} src=${chosenWhy} class="fl-fb-md" />`}${block.explain_md && html`<${Md} src=${block.explain_md} class="fl-fb-md" />`}</div>`}
+      ${r.s === 'shown' && html`<div class="fl-fb shown" tabindex="-1"><p class="fl-label">The answer</p>${block.explain_md ? html`<${Md} src=${block.explain_md} class="fl-fb-md" />` : html`<p class="fl-fb-md">It is filled in above.</p>`}</div>`}
+    </div>
+    ${(r.s === 'idle' || r.s === 'wrong') && html`<div class="fl-actions">
+      ${r.s === 'idle' ? html`<${Button} variant=${lead ? 'primary' : 'secondary'} disabled=${!g.complete} data-act="check" data-testid="turn-check" onClick=${check}>Check</${Button}>`
+        : html`<${Button} data-act="again" data-testid="turn-again" icon="undo" onClick=${again}>Try again</${Button}>`}
+      ${r.n >= 2 && html`<${Button} variant="ghost" data-testid="turn-show" onClick=${show}>Show me</${Button}>`}
+      ${r.s === 'idle' && !g.complete && html`<span class="small muted fl-hint">${hintOf(block)}</span>`}
+    </div>`}
+  </section>`;
+}
+const hintOf = (b) => (b.form === 'pick' ? (S(b).multi ? 'Pick one or more.' : 'Pick one.') : b.form === 'sort' ? 'Place every item.' : b.form === 'fill' ? 'Fill every blank.' : b.form === 'output' ? (S(b).options ? 'Pick one.' : 'Type what it prints.') : '');
+
+// A turn on its own (the Block switch, the style guide): it keeps its state while it is on screen.
+export function TurnBlock({ block, initial }) {
+  const [rec, setRec] = useState(() => initial || freshTurn(block));
+  return html`<${Turn} block=${block} rec=${rec} onChange=${setRec} />`;
+}
+
+// ── the guess ───────────────────────────────────────────────────────────────────────────────────────────────────────
+// Never marked wrong: "Your guess" sits beside "The answer". rec: { v, s: idle · locked · skipped }.
+const answerText = (block) => {
+  const s = S(block);
+  if (block.form === 'number') return withUnit(s, s.answer);
+  return (s.options || []).filter((o) => o.correct === true).map((o) => o.md).join(', ');
+};
+const guessText = (block, v) => {
+  const s = S(block);
+  if (block.form === 'number') return withUnit(s, v);
+  const ids = Array.isArray(v) ? v : [v];
+  return (s.options || []).filter((o) => ids.includes(o.id)).map((o) => o.md).join(', ');
+};
+export function GuessCard({ block, rec, onChange, lead = false, answered = false }) {
+  const r = rec || { v: initialTurn(block), s: 'idle' };
+  const s = S(block);
+  const ref = useRef();
+  const seen = useRef(r.s);
+  const done = r.s !== 'idle';
+  const g = gradeTurn(block, r.v);
+  useEffect(() => { if (seen.current !== r.s) { seen.current = r.s; if (done) ref.current?.querySelector('.fl-compare')?.focus({ preventScroll: true }); } }, [r.s]);
+  return html`<section class=${cx('fl-guess', done && 'is-done')} ref=${ref} data-testid="flow-guess" data-form=${block.form} data-state=${r.s} aria-label="Guess first">
+    <p class="fl-kicker"><${Icon} name="eye" size=${13} /> Guess first · no marks</p>
+    <${Md} src=${block.prompt_md} class="fl-prompt" />
+    ${!done && html`<div class="fl-turn-body"><${TurnControl} block=${block} v=${r.v} set=${(v) => onChange({ ...r, v })} view=${null} label=${plain(block.prompt_md)} /></div>
+      <div class="fl-actions">
+        <${Button} variant=${lead ? 'primary' : 'secondary'} disabled=${!g.complete} data-testid="guess-lock" onClick=${() => onChange({ ...r, s: 'locked' })}>Lock in my guess</${Button}>
+        ${!answered && html`<${Button} variant="quiet" data-testid="guess-skip" onClick=${() => onChange({ ...r, s: 'skipped' })}>Skip, just show me</${Button}>`}
+      </div>`}
+    <div aria-live="polite">${done && html`<div class="fl-compare-wrap">
+      <dl class="fl-compare" tabindex="-1">
+        <div class="fl-stat mine"><dt>Your guess</dt><dd>${r.s === 'skipped' ? html`<span class="muted">Skipped</span>` : html`<${Md} src=${guessText(block, r.v)} inline />`}</dd></div>
+        <div class="fl-stat ans"><dt>The answer</dt><dd><${Md} src=${answerText(block)} inline /></dd></div>
+      </dl>
+      ${block.form === 'number' && html`<${NumberLine} s=${s} you=${r.s === 'locked' ? r.v : null} answer=${s.answer} />`}
+      ${block.explain_md && html`<${Md} src=${block.explain_md} class="fl-fb-md fl-guess-why" />`}
+    </div>`}</div>
+  </section>`;
+}
+
+// ── the points to remember ──────────────────────────────────────────────────────────────────────────────────────────
+// block: a remember block (ask, points, pitfall, formula). answer: the lesson's one line. shown/onShow: controlled by
+// the lesson page; without onShow it is open.
+export function RecapCard({ block, answer, shown = true, onShow, headingProps = {} }) {
+  const open = shown || !onShow;
+  return html`<section class=${cx('fl-recap', open && 'is-open')} data-testid="flow-recap" data-state=${open ? 'shown' : 'asked'} aria-label="Points to remember">
+    <p class="fl-kicker"><${Icon} name="spark" size=${13} /> Remember</p>
+    ${block.ask && html`<h2 class="fl-recap-ask" ...${headingProps}>${block.ask}</h2>`}
+    ${!open && html`<p class="fl-recap-think muted">Think of your answer, then look.</p>
+      <div class="fl-actions"><${Button} data-testid="recap-show" onClick=${onShow}>Show the points</${Button}></div>`}
+    ${open && html`<div class="fl-recap-body">
+      ${answer && html`<div class="fl-recap-row"><p class="fl-label">In one line</p><${Md} src=${answer} class="fl-recap-line" /></div>`}
+      ${block.points?.length > 0 && html`<ol class="fl-points">${block.points.map((p) => html`<li><${Md} src=${p} inline /></li>`)}</ol>`}
+      ${block.pitfall && html`<div class="fl-watch"><span class="fl-watch-label"><${Icon} name="bolt" size=${14} /> Watch out</span><${Md} src=${block.pitfall} inline /></div>`}
+      ${block.formula && html`<div class="fl-formula"><span class="fl-label">Formula</span><code>${block.formula}</code></div>`}
+    </div>`}
+  </section>`;
+}

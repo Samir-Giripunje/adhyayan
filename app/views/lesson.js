@@ -12,6 +12,7 @@ import { Interview } from './interview.js';
 import { RealWorld } from './realworld.js';
 import { Button, IconButton, Chip, Field, Textarea } from './kit.js';
 import { DiagramCard, CompareCard } from './diagram.js';
+import { TurnBlock, RecapCard } from './turns.js';
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -196,6 +197,8 @@ export function Block({ block, topic, layer, visual }) {
     case 'code': return html`<${CodeBlock} block=${block} />`;
     case 'callout': return html`<${Callout} block=${block} />`;
     case 'compare': return visual ? html`<${CompareCard} block=${block} />` : html`<${Compare} title=${block.title} columns=${block.columns} rows=${block.rows} />`;
+    case 'turn': return html`<${TurnBlock} block=${block} />`;
+    case 'remember': return html`<${RecapCard} block=${block} />`;
     case 'rewind': return html`<details class="rewind"><summary><${Icon} name="rewind" size=${14} /> Rewind: ${block.title} <span class="small muted">(skip if you know this)</span></summary><${Md} src=${block.md} /></details>`;
     default: return html`<div class="unknown-block">Unknown block type <code>${block.type}</code></div>`;
   }
@@ -228,15 +231,19 @@ function VisualBlock({ block, topic, layer }) {
   </figure>`;
 }
 
-function Worked({ block }) {
-  const [shown, setShown] = useState(0);
+// A worked example, revealed step by step. In a flow lesson its last step can be left to the learner: `turn` is that
+// step (a rendered Turn), shown once the worked steps are out; `open` starts with every step shown.
+export function Worked({ block, turn = null, open = false }) {
+  const [shown, setShown] = useState(open ? block.steps.length : 0);
+  useEffect(() => { if (open) setShown(block.steps.length); }, [open]);
   const all = shown >= block.steps.length;
-  return html`<div class="worked">
+  return html`<div class=${cx('worked', turn && 'has-turn')}>
     <div class="worked-head"><span class="kicker"><${Icon} name="list" size=${13} /> Worked example</span><h4>${block.title}</h4></div>
     <${Md} src=${block.problem_md} class="worked-problem" />
     <ol class="worked-steps">${block.steps.slice(0, shown).map((s, i) => html`<li class="step-in"><${Md} src=${s.md} />${s.why_md && html`<div class="why"><${Md} src=${s.why_md} inline /></div>`}</li>`)}</ol>
     ${!all ? html`<div class="worked-cta"><span class="small muted">Try step ${shown + 1} yourself first, then reveal.</span><${Button} size="sm" onClick=${() => setShown(shown + 1)}>Reveal step ${shown + 1} of ${block.steps.length}</${Button}>${shown === 0 && html`<${Button} variant="ghost" size="sm" onClick=${() => setShown(block.steps.length)}>Show all</${Button}>`}</div>`
-      : html`<div class="worked-answer"><${Icon} name="check" size=${14} /> <${Md} src=${block.answer_md} inline /></div>`}
+      : html`<div class="worked-answer"><${Icon} name="check" size=${14} /> <${Md} src=${block.answer_md} inline /></div>
+        ${turn && html`<ol class="worked-steps worked-last" start=${block.steps.length + 1}><li class="step-in">${turn}</li></ol>`}`}
   </div>`;
 }
 
