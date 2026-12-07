@@ -1,4 +1,5 @@
 import { diagramSummary, diagramIssues } from './diagram.js';
+import { turnText } from './turn.js';
 import { slug } from './util.js';
 
 export const PROVIDERS = {
@@ -46,11 +47,11 @@ const optionsText = (q) => (q?.options || []).map((o) => `(${o.id}) ${md(o.md)}`
 
 export function blockText(b) {
   switch (b?.type) {
-    case 'prose': return md(b.md);
+    case 'prose': return [b.title, md(b.md)].filter(Boolean).join('\n');
     case 'callout': return [b.title && `${b.title}:`, md(b.md)].filter(Boolean).join(' ');
     case 'predict':
     case 'check': return [`${b.type === 'predict' ? 'Predict' : 'Check'}: ${md(b.question?.prompt_md)}`, optionsText(b.question)].filter(Boolean).join('\n');
-    case 'worked_example': return [`Worked example: ${b.title}`, md(b.problem_md), ...(b.steps || []).map((s, i) => `${i + 1}. ${md(s.md)}`), b.answer_md && `Answer: ${md(b.answer_md)}`].filter(Boolean).join('\n');
+    case 'worked_example': return [b.step_title, `Worked example: ${b.title}`, md(b.problem_md), ...(b.steps || []).map((s, i) => `${i + 1}. ${md(s.md)}`), b.answer_md && `Answer: ${md(b.answer_md)}`].filter(Boolean).join('\n');
     case 'math': return [`$$${b.tex}$$`, md(b.explain_md)].filter(Boolean).join('\n');
     case 'code': return [`\`\`\`${b.lang || ''}\n${b.code}\n\`\`\``, md(b.caption_md)].filter(Boolean).join('\n');
     case 'visual': return `Interactive visual “${b.title || b.widget}”: ${md(b.goal_md)} ${b.alt || ''}`.trim();
@@ -58,6 +59,8 @@ export function blockText(b) {
     case 'rewind': return [`Rewind: ${b.title}`, md(b.md)].join('\n');
     case 'bridge': return [`The learner's own bridge “${b.title}”:`, md(b.md), b.diagram && diagramSummary(b.diagram)].filter(Boolean).join('\n');
     case 'diagram': return diagramSummary(b);
+    case 'turn': return [b.step_title, turnText(b)].filter(Boolean).join('\n');
+    case 'remember': return [b.ask && `Before the recap: ${b.ask}`, 'To remember:', ...(b.points || []).map((p) => `- ${p}`), b.pitfall && `Pitfall: ${b.pitfall}`, b.formula && `Formula: ${b.formula}`].filter(Boolean).join('\n');
     default: return '';
   }
 }

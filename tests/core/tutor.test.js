@@ -42,6 +42,17 @@ test('blockText turns every lesson block type into plain text, without check ans
   assert.equal(blockText({ type: 'unknown' }), '');
 });
 
+test('blockText reads the flow lesson blocks: a titled step, a turn, the points to remember', () => {
+  assert.equal(blockText({ type: 'prose', title: 'The first read misses', md: 'The cache starts empty.' }), 'The first read misses\nThe cache starts empty.');
+  assert.equal(blockText({ type: 'prose', md: 'Plain.' }), 'Plain.');
+  const turn = { type: 'turn', id: 'tn-x', form: 'pick', step_title: 'Spot the misses', prompt_md: 'Which reads miss?', spec: { options: [{ id: 'a', md: 'The first', correct: true, why_md: 'Nothing is cached yet.' }, { id: 'b', md: 'The second', why_md: 'It finds the copy.' }] }, explain_md: 'Only first reads miss.' };
+  const t = blockText(turn);
+  assert.match(t, /^Spot the misses\nYour turn: Which reads miss\?\n\(a\) The first\n\(b\) The second\nWhy: Only first reads miss\.$/);
+  assert.doesNotMatch(t, /correct/);
+  assert.equal(blockText({ type: 'remember', ask: 'Why?', points: ['One.', 'Two.'], pitfall: 'Careful.', formula: 'a = b' }), 'Before the recap: Why?\nTo remember:\n- One.\n- Two.\nPitfall: Careful.\nFormula: a = b');
+  assert.match(blockText({ type: 'worked_example', step_title: 'What 99% buys', title: 'Two rates', problem_md: 'p', steps: [{ md: 's' }], answer_md: 'a' }), /^What 99% buys\nWorked example: Two rates/);
+});
+
 test('the context packet carries course, unit, topic, beat, blocks, selection, level and mistakes, and nothing item-shaped', () => {
   const p = packet();
   assert.equal(p.topic.title, dns.title);
