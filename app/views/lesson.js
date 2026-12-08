@@ -14,6 +14,7 @@ import { Button, IconButton, Chip, Field, Textarea } from './kit.js';
 import { DiagramCard, CompareCard } from './diagram.js';
 import { TurnBlock, RecapCard } from './turns.js';
 import { CodeCell } from './cell.js';
+import { SystemsBlock } from './systems.js';
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -200,6 +201,7 @@ export function Block({ block, topic, layer, visual, state, onState, lead }) {
     case 'math': return html`<${MathBlock} block=${block} />`;
     case 'code': return html`<${CodeBlock} block=${block} />`;
     case 'callout': return html`<${Callout} block=${block} />`;
+    case 'systems': return html`<${SystemsBlock} block=${block} />`;
     case 'compare': return visual ? html`<${CompareCard} block=${block} />` : html`<${Compare} title=${block.title} columns=${block.columns} rows=${block.rows} />`;
     case 'turn': return html`<${TurnBlock} block=${block} />`;
     case 'remember': return html`<${RecapCard} block=${block} />`;
@@ -286,7 +288,7 @@ export function CodeBlock({ block }) {
 
 const CALLOUT_ICON = { misconception: 'x', tip: 'spark', warning: 'bolt', history: 'clock', analogy: 'bridge', production: 'globe' };
 const CALLOUT_LABEL = { misconception: 'Common misconception', tip: 'Tip', warning: 'Watch out', history: 'History', analogy: 'Analogy', production: 'In production' };
-function Callout({ block }) {
+export function Callout({ block }) {
   return html`<aside class=${`callout c-${block.kind}`}>
     <div class="callout-head"><${Icon} name=${CALLOUT_ICON[block.kind]} size=${15} /><span>${CALLOUT_LABEL[block.kind]}</span>${block.title && html`<b>${block.title}</b>`}</div>
     <${Md} src=${block.md} />
