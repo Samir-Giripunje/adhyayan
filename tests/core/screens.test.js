@@ -77,7 +77,7 @@ test('each format: its screen range, its sittings and its signature', () => {
   assert.match(fmt('clear-explanation').detail, /10 screens \(a Clear explanation lesson has 2–6/);
   assert.match(fmt('fluency-drill', (x) => { for (const s of x.screens) if (s.turn?.form === 'pick') delete s.turn; }).detail, /needs reps: at least five marked questions/);
   assert.match(fmt('model-explorer').detail, /needs a widget to explore/);
-  assert.match(fmt('protocol-stepper').detail, /needs a sequence, flow or architecture picture that opens at step 1/);
+  assert.match(fmt('protocol-stepper', (x) => { x.screens[9].blocks.shift(); }).detail, /needs a sequence, flow or architecture picture that opens at step 1/);
   assert.equal(fmt('tinker-lab').ok, true, 'a code cell with a check');
   assert.equal(fmt('do-along-terminal').ok, true, 'a systems block');
   assert.equal(fmt('predict-step').ok, true, 'a guess screen');
@@ -101,7 +101,7 @@ test('per-piece limits: screen md, after_md, titles, options, blocks, two new wo
   assert.match(issue((x) => { x.screens[1].turn.spec.options[0].md = 'word '.repeat(31); }), /option a is 31 words \(at most 30\)/);
   assert.match(issue((x) => { x.screens[1].blocks.push(...[1, 2, 3].map(() => ({ type: 'callout', kind: 'tip', md: 'x' }))); }), /5 blocks \(at most 4\)/);
   assert.match(issue((x) => { x.screens[1].blocks.push({ type: 'prose', md: 'x' }); }), /block type "prose"/);
-  assert.match(issue((x) => { x.screens[9].layout = 'columns'; }), /layout columns puts blocks side by side: it needs two or more/);
+  assert.match(issue((x) => { x.screens[9].blocks.shift(); x.screens[9].layout = 'columns'; }), /layout columns puts blocks side by side: it needs two or more/);
   assert.match(issue((x) => { x.screens[0].introduces = ['cache hit', 'cache miss', 'cache hit ratio']; x.screens[2].introduces = []; }), /introduces 3 new terms \(at most 2 per screen\)/);
   assert.match(issue((x) => { x.screens[2].introduces = []; }), /“cache hit ratio” \(topic introduces\) is not introduced on any screen/);
   assert.match(issue((x) => { x.screens[2].introduces = ['cache hit ratio', 'cache hit']; }), /“cache hit” is introduced on two screens/);

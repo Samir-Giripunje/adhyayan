@@ -3,7 +3,8 @@
 // (a comparison beside a callout); typed numbers with a unit, a tolerance and a common wrong answer; a "you know this"
 // check that skips ahead; typed fill blanks; a wide screen with a code cell whose test runs on every variant against
 // the solution; a second sitting with a "last time" recap; system tabs (Mac/Linux, Command Prompt, PowerShell); an
-// open answer with an authored pushback and a rubric; carried answers shown again; a chart; a recap.
+// open answer with an authored pushback and a rubric; carried answers shown again; a chart; a stepped picture that
+// stops once with a note; a recap.
 // The style guide, the smoke tests and the screenshot run serve it on top of sd-cache-basics (demoScreens); the core
 // tests hold it to every gate the Referee runs, Python included.
 import { screenParts } from './screens.js';
@@ -70,6 +71,26 @@ const LOAD = T('tn-db-load', 'number', '20,000 reads a second reach the cache, a
   { typed: true, answer: 2000, unit: 'reads/s', rel_tolerance: 0.02, common_wrong: [{ value: 18000, why_md: 'That is the hits: the database only sees the misses.' }] },
   { explain_md: 'Misses are 10% of 20,000: 2,000 reads a second.', carry: 'Database load at a 90% hit ratio' });
 
+// A stepped picture that opens at its first message and stops once with a note (no question) before the second read.
+export const MISS_THEN_HIT = {
+  type: 'diagram', id: 'dg-miss-then-hit', kind: 'sequence', title: 'A miss, then a hit',
+  alt: 'The app asks the cache for product 42 and misses, reads it from the database in 20 ms and keeps the copy. The next read of product 42 is answered by the cache in 1 ms.',
+  start: 1,
+  pauses: [{ before: 6, note_md: 'The copy is kept now. The next reader asks for the same product: watch where the answer comes from.' }],
+  spec: {
+    participants: [{ id: 'app', label: 'App' }, { id: 'c', label: 'Cache' }, { id: 'db', label: 'Database' }],
+    messages: [
+      { from: 'app', to: 'c', label: 'get product 42' },
+      { from: 'c', to: 'app', label: 'miss', kind: 'reply' },
+      { from: 'app', to: 'db', label: 'read product 42' },
+      { from: 'db', to: 'app', label: 'row, 20 ms', kind: 'reply' },
+      { from: 'app', to: 'c', label: 'keep the copy' },
+      { from: 'app', to: 'c', label: 'get product 42' },
+      { from: 'c', to: 'app', label: 'hit, 1 ms', kind: 'reply' },
+    ],
+  },
+};
+
 export const SCREENS = [
   { id: 's-the-slow-page', title: 'Why the second visit is fast', introduces: ['cache hit', 'cache miss'],
     md: 'A product page takes 21 ms the first time anyone opens it and 1 ms after that. The app keeps a copy in memory: a **cache**. A read the cache can answer is a **cache hit**; one it cannot is a **cache miss**, and goes on to the database.',
@@ -131,7 +152,7 @@ export const SCREENS = [
     after_md: 'Deleting one key costs one miss. Emptying the cache sends every read to the database at once.' },
   { id: 's-wrap', title: 'The whole idea in one line',
     md: 'A cache answers repeat reads from memory. The hit ratio says how many reads it answers, and the database sees only the rest.',
-    blocks: [{ type: 'callout', kind: 'production', title: 'Watch the ratio', md: 'Watch the hit ratio on a dashboard: a sudden drop usually means a deploy changed the keys.' }] },
+    blocks: [MISS_THEN_HIT, { type: 'callout', kind: 'production', title: 'Watch the ratio', md: 'Watch the hit ratio on a dashboard: a sudden drop usually means a deploy changed the keys.' }] },
 ];
 
 // The demo on top of a real topic (its id, KCs, glossary and course place; the smoke tests use sd-cache-basics).

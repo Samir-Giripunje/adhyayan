@@ -90,7 +90,7 @@ const workedWords = (b) => words([b.title, b.problem_md, ...(b.steps || []).flat
 // A stepped picture's pause questions (diagram.pauses) are read before acting, like a turn.
 const pauseTurns = (b) => (b?.type === 'diagram' && Array.isArray(b.pauses) ? b.pauses.map((p) => p?.turn).filter((t) => t?.type === 'turn') : []);
 const blockWords = (b) => (!b ? 0 : b.type === 'worked_example' ? workedWords(b) : b.type === 'callout' ? words(`${b.title || ''} ${mdText(b.md)}`) : b.type === 'turn' ? turnWords(b)
-  : b.type === 'code_cell' ? cellWords(b) : b.type === 'diagram' ? pauseTurns(b).reduce((a, t) => a + turnWords(t), 0) : 0);
+  : b.type === 'code_cell' ? cellWords(b) : b.type === 'diagram' ? pauseTurns(b).reduce((a, t) => a + turnWords(t), 0) + (Array.isArray(b.pauses) ? b.pauses : []).reduce((a, p) => a + (p?.turn ? 0 : words(mdText(p?.note_md))), 0) : 0);
 // What a learner reads in a step before acting: its title and md, its worked example (title, problem, steps and their
 // why, answer), its callout, and its turn's prompt, options, items, buckets and fill sentence (turnWords). A turn's
 // feedback (why_md, explain_md) is not counted here: see stepFeedbackWords.

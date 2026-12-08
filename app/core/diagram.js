@@ -45,7 +45,8 @@ export function playSteps(block) {
 // ── stepped pictures that open at the first step ──────────────────────────────────────────────────────────────────
 // A playable diagram may open at a step instead of its final state (`start`, 1-based) and stop before a step to ask
 // a question (`pauses`: [{ before, turn, guess? }], `before` 1-based). A guess pause is never marked; a normal one is
-// a marked turn. Without `start` the picture behaves as it always has: final state first, Play steps on demand.
+// a marked turn. A pause may instead be a note with no question ({ before, note_md }): Next stops and shows it, and the
+// next Next goes on. Without `start` the picture behaves as it always has: final state first, Play steps on demand.
 export const steppedFrom = (block) => (Number.isInteger(block?.start) && block.start >= 1 && PLAYABLE.has(block.kind) ? block.start : null);
 // The pause that stops the move to frame k (0-based), if any.
 export const pauseBefore = (block, k) => (steppedFrom(block) ? (block.pauses || []).find((p) => p?.before === k + 1) || null : null);
@@ -70,7 +71,10 @@ export function playIssues(block) {
     if (!Number.isInteger(b) || b <= (block.start || 1) || b > n) out.push(`a pause before step ${JSON.stringify(b)}: it must stop before a step after the first one shown (${(block.start || 1) + 1} to ${n})`);
     else if (seen.has(b)) out.push(`two pauses before step ${b}`);
     seen.add(b);
-    if (p?.turn?.type !== 'turn') out.push(`the pause before step ${b} has no turn: the question it asks`);
+    const note = typeof p?.note_md === 'string' && p.note_md.trim() !== '';
+    if (p?.turn != null && p?.note_md != null) out.push(`the pause before step ${b} has both a turn and a note: a pause either asks or tells`);
+    else if (note) { if (p.guess != null) out.push(`the note before step ${b} has guess: only a question is a guess`); }
+    else if (p?.turn?.type !== 'turn') out.push(`the pause before step ${b} has no turn and no note: the question it asks, or note_md`);
     else if (p.guess === true && !GUESS_FORMS.includes(p.turn.form)) out.push(`the guess pause before step ${b} is ${/^[aeiou]/.test(p.turn.form) ? 'an' : 'a'} ${p.turn.form} turn: a guess is a pick or a number`);
   }
   return out;
@@ -234,7 +238,8 @@ export function diagramText(block) {
 
 // One paragraph for the tutor packet and the novice simulation.
 export function diagramSummary(block) {
-  const asks = (steppedFrom(block) ? (block.pauses || []).filter((p) => p?.turn).map((p) => `\nBefore step ${p.before} it stops and asks${p.guess ? ' (a guess, no marks)' : ''}: ${md(p.turn.prompt_md)}`).join('') : '')
+  const asks = (steppedFrom(block) ? (block.pauses || []).map((p) => (p?.turn ? `\nBefore step ${p.before} it stops and asks${p.guess ? ' (a guess, no marks)' : ''}: ${md(p.turn.prompt_md)}`
+    : p?.note_md ? `\nBefore step ${p.before} it stops with a note: ${md(p.note_md)}` : '')).join('') : '')
     + (block.kind === 'traceback' && block.spec?.ask?.turn ? `\nIt asks the learner to tap the answer: ${md(block.spec.ask.turn.prompt_md)}` : '')
     + (block.kind === 'sequence' && block.spec?.faults ? `\nThe learner moves a fault between ${block.spec.faults.points.length} places${block.spec.faults.predict ? ' and predicts the outcome before it shows' : ''}.` : '');
   return `[${KIND_WORD[block.kind] || 'Diagram'} diagram] ${block.title}. ${block.alt}${(diagramText(block).length ? `\n${diagramText(block).map((l, i) => `${i + 1}. ${l}`).join('\n')}` : '')}${asks}`;

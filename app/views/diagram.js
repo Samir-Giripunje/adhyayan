@@ -382,8 +382,9 @@ function FaultPanel({ faults, pics, onPlace, onPick }) {
 
 // ── the card ───────────────────────────────────────────────────────────────────────────────────────────────────────
 // A stepped picture's saved state (block.start, block.pauses): { at (the frame shown, 0-based), ask (the step whose
-// pause question is open, or null), pauses: { [before]: a turn or guess record with its content signature } }, made
-// to fit the picture as it is now. A record comes back only onto the same question (turnSig), as a lesson turn does.
+// pause question is open, or null), pauses: { [before]: a turn or guess record with its content signature, or
+// { seen: true } for a note once shown } }, made to fit the picture as it is now. A record comes back only onto the
+// same question (turnSig), as a lesson turn does.
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 // A sequence with fault toggles adds { fault (the place in use, or null), picks: { [place]: the outcome predicted } };
 // a traceback with a tap question adds { tap: its turn record }.
@@ -398,6 +399,7 @@ export function cleanPics(block, raw) {
     const pauses = {};
     for (const p of block.pauses || []) {
       const rec = isObj(d.pauses) ? d.pauses[p.before] : null;
+      if (!p?.turn && p?.note_md) { if (isObj(rec) && rec.seen === true) pauses[p.before] = { seen: true }; continue; }
       if (!p?.turn || !isObj(rec) || rec.sig !== turnSig(p.turn)) continue;
       const c = p.guess ? cleanGuess(p.turn, rec) : cleanTurn(p.turn, rec);
       if (c) pauses[p.before] = { ...c, sig: rec.sig };
@@ -418,15 +420,15 @@ export function cleanPics(block, raw) {
   }
   return out;
 }
-const pauseDone = (p, rec) => !!rec && (p.guess ? rec.s !== 'idle' : attempted(rec));
+const pauseDone = (p, rec) => !!rec && (!p.turn ? rec.seen === true : p.guess ? rec.s !== 'idle' : attempted(rec));
 const STEP_WORD = { memory: 'Line', sequence: 'Message', flow: 'Arrow' };
 
-// The question a stepped picture stops for, above its controls.
+// The question (or note) a stepped picture stops for, above its controls.
 function PauseCard({ block, pause, rec, onChange }) {
   const set = (r) => onChange({ ...r, sig: turnSig(pause.turn) });
-  return html`<div class="dg-pause" data-testid="dg-pause" data-before=${pause.before} data-guess=${pause.guess ? '' : undefined}>
+  return html`<div class="dg-pause" data-testid="dg-pause" data-before=${pause.before} data-guess=${pause.guess ? '' : undefined} data-note=${pause.turn ? undefined : ''}>
     <p class="dg-pause-h"><${Icon} name="eye" size=${13} /> ${block.kind === 'memory' ? `Before line ${pause.before} runs` : `Before step ${pause.before}`}</p>
-    ${pause.guess ? html`<${GuessCard} block=${pause.turn} rec=${rec} onChange=${set} answered=${false} />` : html`<${Turn} block=${pause.turn} rec=${rec} onChange=${set} testid="dg-pause-turn" />`}
+    ${!pause.turn ? html`<div class="dg-pause-note" data-testid="dg-pause-note"><${Md} src=${pause.note_md} /></div>` : pause.guess ? html`<${GuessCard} block=${pause.turn} rec=${rec} onChange=${set} answered=${false} />` : html`<${Turn} block=${pause.turn} rec=${rec} onChange=${set} testid="dg-pause-turn" />`}
   </div>`;
 }
 
@@ -464,7 +466,10 @@ export function DiagramCard({ block, testid = 'diagram', state = null, onState =
   const waiting = !!asking && !pauseDone(asking, pics.pauses[asking.before]);
   const next = () => {
     if (!stepped || at >= frames.length - 1) return;
-    if (pending && !asking && !pauseDone(pending, pics.pauses[pending.before])) { setZoom(false); setPics({ ...pics, ask: pending.before }); return; }
+    if (pending && !asking && !pauseDone(pending, pics.pauses[pending.before])) {
+      // a note is shown once: it counts as seen the moment Next stops for it, so the next Next goes on
+      setZoom(false); setPics({ ...pics, ask: pending.before, pauses: pending.turn ? pics.pauses : { ...pics.pauses, [pending.before]: { seen: true } } }); return;
+    }
     setPics({ ...pics, at: at + 1, ask: null });
   };
   const back = () => { if (stepped && at > 0) setPics({ ...pics, at: at - 1, ask: null }); };

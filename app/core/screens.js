@@ -27,7 +27,7 @@ const pauseTurnsOf = (s) => (s?.blocks || []).filter((b) => b?.type === 'diagram
 const need = (ok, msg) => (ok ? null : msg);
 export const FORMATS = {
   'predict-step': { n: 1, title: 'Predict and step', screens: [6, 14], sittings: 2,
-    needs: (t) => need(blocksIn(t, (b) => b?.type === 'diagram' && steppedFrom(b) && (b.pauses || []).length) || (t.screens || []).some((s) => s?.guess && s.turn), 'a prediction before the reveal: a picture that opens at step 1 and pauses, or a guess screen') },
+    needs: (t) => need(blocksIn(t, (b) => b?.type === 'diagram' && steppedFrom(b) && (b.pauses || []).some((p) => p?.turn)) || (t.screens || []).some((s) => s?.guess && s.turn), 'a prediction before the reveal: a picture that opens at step 1 and pauses, or a guess screen') },
   'tinker-lab': { n: 2, title: 'Tinker lab', screens: [5, 14], sittings: 2,
     needs: (t) => need(blocksIn(t, (b) => b?.type === 'code_cell' && !b.readonly && b.check), 'a code cell with a check: the learner finds the rule by running code') },
   'before-pain-after': { n: 3, title: 'Before, pain, after', screens: [6, 16], sittings: 2,
@@ -167,7 +167,7 @@ function blockWords(b) {
   if (b.type === 'code_cell') return cellWords(b);
   if (b.type === 'systems') return Math.max(0, ...(b.variants || []).map((v) => words(v.md) + (v.blocks || []).reduce((a, x) => a + blockWords(x), 0)));
   if (b.type === 'worked_example') return words([b.title, b.problem_md, ...(b.steps || []).flatMap((x) => [x?.md, x?.why_md]), b.answer_md].filter((x) => x != null).map(mdText).join(' '));
-  if (b.type === 'diagram') return (b.pauses || []).reduce((a, p) => a + (p?.turn ? turnWords(p.turn) : 0), 0);
+  if (b.type === 'diagram') return (b.pauses || []).reduce((a, p) => a + (p?.turn ? turnWords(p.turn) : words(mdText(p?.note_md))), 0);
   return 0;
 }
 export const screenWords = (s) => words(`${s?.title || ''} ${mdText(s?.md)}`) + (s?.blocks || []).reduce((a, b) => a + blockWords(b), 0) + (s?.turn ? turnWords(s.turn) : 0);

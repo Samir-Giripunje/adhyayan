@@ -4,7 +4,8 @@
 // 2k); "know this already?" jumping ahead with the screens in between folded and still answerable; a code cell whose
 // test runs on every variant against the solution (the app's own Pyodide); the end of part 1, stopping, and coming back
 // to part 2 with "Last time" and the carried answers; system tabs remembered across lessons; an open answer with its
-// pushback, rubric and model answer; carried answers shown again; everything back after a reload. Then the tutor check
+// pushback, rubric and model answer; carried answers shown again; a stepped picture that stops once with a note;
+// everything back after a reload. Then the tutor check
 // of an open answer through a real bridge with a fake provider (no AI provider is called).
 import { describe, test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -204,6 +205,23 @@ describe('screen lessons', () => {
       await pick(turnIn(screen(page, 's-check-plan')), 'a');
       await screen(page, 's-check-plan').getByTestId('screen-after').waitFor();
       await cont(page).click();
+
+      // the last screen: a stepped picture that stops once with a note before message 6, then goes on
+      const pic = screen(page, 's-wrap').getByTestId('diagram');
+      const nextLine = pic.getByTestId('dg-next-line');
+      for (let k = 0; k < 4; k += 1) await nextLine.click();
+      assert.match(await pic.getByTestId('dg-stepper').innerText(), /Message 5 of 7/i);
+      assert.equal(await pic.getByTestId('dg-pause').count(), 0);
+      await nextLine.click();
+      assert.match(await pic.getByTestId('dg-pause-note').innerText(), /The copy is kept now\./);
+      assert.match(await pic.getByTestId('dg-stepper').innerText(), /Message 5 of 7/i, 'Next stopped for the note');
+      assert.equal(await nextLine.getAttribute('data-skip'), null, 'a note asks nothing: Next is not a skip');
+      await nextLine.click();
+      assert.match(await pic.getByTestId('dg-stepper').innerText(), /Message 6 of 7/i);
+      assert.equal(await pic.getByTestId('dg-pause').count(), 0);
+      await pic.getByTestId('dg-back').click();
+      await nextLine.click();
+      assert.match(await pic.getByTestId('dg-stepper').innerText(), /Message 6 of 7/i, 'a note stops once');
       await cont(page).click();
       await page.getByTestId('recap-show').click();
       await page.getByTestId('recap-points').waitFor();
