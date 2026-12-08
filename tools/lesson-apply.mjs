@@ -7,8 +7,8 @@
 //   node tools/lesson-apply.mjs --atlas <dir containing topics/> --topic <id> --from <author-output.json> [--dry]
 //   node tools/lesson-apply.mjs --atlas <dir containing topics/> --topic <id> --check
 //
-// <author-output.json> is what the author skill returns in mode lesson: { "topic": { hook, answer, flow, … } } (a
-// bare topic object is accepted too). On success it writes <atlas>/topics/<id>/topic.json and nothing else: status
+// <author-output.json> is what the author skill returns in mode lesson: { "topic": { hook, answer, flow, … } } for a flow
+// lesson, or { "topic": { format, screens, recall?, … } } for a screen lesson (a bare topic object is accepted too). On success it writes <atlas>/topics/<id>/topic.json and nothing else: status
 // drafted, the version bumped when the topic already had a lesson, provenance noting a manual rewrite. --dry checks
 // and prints without writing. --check runs every deterministic gate on the topic.json already on disk (no revision
 // check, nothing written), so a whole course can be re-checked after the gates change. Exit code 0 only on success
@@ -60,6 +60,9 @@ const { writeJson, readJson } = await import('./node.mjs');
 const { lessonGates, storedLessonGates, refsOf } = await import('./referee.mjs');
 const { lessonCtx, courseOf } = await import('./inputs.mjs');
 const { focusErrors } = await import('../app/core/referee.js');
+const { isScreens, sittingsOf } = await import('../app/core/screens.js');
+// What the summary line says about the lesson's shape: a flow lesson's steps, a screen lesson's format, screens and sittings.
+const shape = (t) => (isScreens(t) ? `${t.format}, ${t.screens.length} screens, ${sittingsOf(t).length} sitting(s)` : Array.isArray(t.flow) ? `${t.flow.length} steps` : 'not a flow or screen lesson');
 
 const cur = readJsonFile(file, 'the topic');
 const existed = cur.status !== 'stub';
@@ -84,7 +87,7 @@ if (opt.check) {
     console.log(`${failures.length} gate failure(s).`);
     process.exit(1);
   }
-  console.log(`  ✓ every gate passes (${Array.isArray(cur.flow) ? `${cur.flow.length} steps` : 'not a flow lesson'}); nothing written`);
+  console.log(`  ✓ every gate passes (${shape(cur)}); nothing written`);
   process.exit(0);
 }
 
@@ -93,7 +96,7 @@ const out = raw && typeof raw === 'object' && raw.topic && typeof raw.topic === 
 const today = new Date().toISOString().slice(0, 10);
 const provenance = { origin: 'static', job: 'manual', note: `manual rewrite applied with tools/lesson-apply.mjs from ${basename(opt.from)} on ${today}` };
 
-if (!out || typeof out !== 'object' || Array.isArray(out)) fail(`the author output ${opt.from} is not an object (expected { "topic": { hook, answer, flow, … } })`);
+if (!out || typeof out !== 'object' || Array.isArray(out)) fail(`the author output ${opt.from} is not an object (expected { "topic": { hook, answer, flow, … } } or { "topic": { format, screens, … } })`);
 let r;
 try { r = lessonGates(cur, out, { job: 'manual', ctx, items, sealed, heldOut, refs, provenance }); } catch (e) { r = { merged: null, failures: [`the gates could not read this lesson: ${e.message}`] }; }
 const merged = r.merged;
@@ -108,8 +111,8 @@ if (failures.length) {
 const topic = { ...merged, version: existed ? (cur.version || 1) + 1 : cur.version || 1 };
 const blocks = topic.parts.flatMap((p) => p.beats.flatMap((b) => b.blocks)).length;
 if (opt.dry) {
-  console.log(`  ✓ every gate passes (${topic.flow.length} steps, ${blocks} blocks); --dry: nothing written`);
+  console.log(`  ✓ every gate passes (${shape(topic)}, ${blocks} blocks); --dry: nothing written`);
   process.exit(0);
 }
 writeJson(file, topic);
-console.log(`  ✓ every gate passes; wrote ${file} (drafted, version ${topic.version}, ${topic.flow.length} steps, ${blocks} blocks)`);
+console.log(`  ✓ every gate passes; wrote ${file} (drafted, version ${topic.version}, ${shape(topic)}, ${blocks} blocks)`);

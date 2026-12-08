@@ -195,3 +195,30 @@ test('lesson-apply prints a clean message for malformed author output, never a s
   assert.match(a.stderr, /is not an object/);
   assert.doesNotMatch(a.stderr, /at .*\.(m?js):\d+/);
 });
+
+test('lesson-apply writes a screen lesson over a stub that names its format; --dry and --check describe its screens', async () => {
+  const { demoScreens, SCREENS } = await import('../../app/core/demo-screens.js');
+  const root = content({ stub: true });
+  const file = join(root, 'atlas', 'topics', T, 'topic.json');
+  writeFileSync(file, JSON.stringify({ ...rj(file), format: 'design-walkthrough' }));
+  const base = rj(join(CONTENT, 'atlas', 'topics', T, 'topic.json'));
+  const { parts, schema, id, version, title, size, est_min, kcs, mode_hint, requires, suggests, confusable_with, introduces, uses, problem_ideas, sources, mode, exit_ticket, status, provenance, ...authored } = demoScreens(base);
+  const from = join(root, 'screens.json');
+  writeFileSync(from, JSON.stringify({ topic: authored }));
+  const shape = `design-walkthrough, ${SCREENS.length} screens, \\d sitting\\(s\\), \\d+ blocks`;
+  const dry = apply(['--atlas', join(root, 'atlas'), '--topic', T, '--from', from, '--dry']);
+  assert.equal(dry.status, 0, dry.stdout + dry.stderr);
+  assert.match(dry.stdout, new RegExp(`✓ every gate passes \\(${shape}\\); --dry: nothing written`));
+  assert.equal(rj(file).status, 'stub');
+  const r = apply(['--atlas', join(root, 'atlas'), '--topic', T, '--from', from]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, new RegExp(`wrote .*topic\\.json \\(drafted, version 1, ${shape}\\)`));
+  const t = rj(file);
+  assert.equal(t.status, 'drafted');
+  assert.equal(t.format, 'design-walkthrough');
+  assert.equal(t.screens.length, SCREENS.length);
+  assert.equal(t.flow, undefined);
+  const check = apply(['--atlas', join(root, 'atlas'), '--topic', T, '--check']);
+  assert.equal(check.status, 0, check.stdout + check.stderr);
+  assert.match(check.stdout, new RegExp(`✓ every gate passes \\(design-walkthrough, ${SCREENS.length} screens, \\d sitting\\(s\\)\\); nothing written`));
+});
