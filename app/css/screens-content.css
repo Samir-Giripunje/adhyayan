@@ -352,7 +352,7 @@
   .hr-server.is-off rect { fill: var(--bg-2); stroke: var(--c); stroke-dasharray: 3 2.5; stroke-width: 1.5; }
   .hr-slabel { font-size: var(--fs-md); font-weight: 700; fill: var(--text); }
   .hr-server.is-off .hr-slabel { fill: var(--text-3); font-weight: 600; }
-  .hr-side { flex: 1 1 270px; display: grid; gap: var(--sp-3); align-content: start; min-width: 0; }
+  .hr-side { flex: 1 1 250px; display: grid; gap: var(--sp-3); align-content: start; min-width: 0; }
   .hr-toggles { display: flex; flex-wrap: wrap; gap: var(--sp-1_5); align-items: center; }
   .hr-tog { display: inline-flex; align-items: center; gap: var(--sp-1_5); min-height: 32px; padding: var(--sp-1) var(--sp-2_5); border: 1px solid var(--line-2); border-radius: var(--r-pill); background: var(--bg-1); color: var(--text-2); font: var(--fw-semibold) var(--fs-sm) var(--sans); cursor: pointer; }
   .hr-tog i { width: 10px; height: 10px; border-radius: var(--r-2xs); border: 1.5px dashed var(--c); }
