@@ -1,9 +1,10 @@
-// Turns: the small things a learner does inside a flow lesson (pick, number, order, sort, fill, output), the guess that
-// opens it and the points that close it. Nothing here is scored or recorded as an answer: app/core/turn.js grades a
+// Turns: the small things a learner does inside a lesson (pick, number on a slider or typed, order, sort, fill, output,
+// and in a screen lesson an open answer: app/views/open.js), the guess that opens it and the points that close it. Nothing here is scored or recorded as an answer: app/core/turn.js grades a
 // turn only to say "Right." or to show the answer. A wrong check gets the reason and another go; after two, "Show me".
 // Styles: app/css/flow.css. Every form is in the style guide (#/dev/kit?dev=1, "Lesson flow").
 import { html, useState, useEffect, useRef, Md, mdToHtml, cx, Icon } from '../lib.js';
-import { gradeTurn, answerOfTurn, initialTurn, snap, normOutput, normText } from '../core/turn.js';
+import { gradeTurn, answerOfTurn, initialTurn, snap, normOutput, normText, isTyped, fmtAmount } from '../core/turn.js';
+import { OpenTurn, cleanOpen } from './open.js';
 import { Button, IconButton, Segmented, Select, Input, Textarea } from './kit.js';
 import { CodeBlock } from './lesson.js';
 import { Tick } from './ui.js';
@@ -38,7 +39,8 @@ export function validTurnValue(block, v) {
       const ids = new Set((s.options || []).map((o) => o.id));
       return s.multi ? Array.isArray(v) && v.every((x) => ids.has(x)) && new Set(v).size === v.length : v === '' || (isStr(v) && ids.has(v));
     }
-    case 'number': return typeof v === 'number' && Number.isFinite(v) && v >= s.min && v <= s.max;
+    case 'number': return s.typed === true ? isStr(v) && v.length <= 80 : typeof v === 'number' && Number.isFinite(v) && v >= s.min && v <= s.max;
+    case 'open': return isObj(v) && isStr(v.text) && (v.again == null || isStr(v.again)) && (v.ticks == null || (isObj(v.ticks) && Object.values(v.ticks).every((x) => typeof x === 'boolean')));
     case 'order': {
       const ids = (s.items || []).map((x) => x.id);
       return Array.isArray(v) && v.length === ids.length && new Set(v).size === v.length && ids.every((id) => v.includes(id));
@@ -58,6 +60,7 @@ export function validTurnValue(block, v) {
 }
 // A saved turn as it can be shown now, or null (then the turn starts fresh).
 export function cleanTurn(block, rec) {
+  if (block?.form === 'open') return cleanOpen(block, rec, validTurnValue(block, rec?.v));
   if (!isObj(rec) || !['idle', 'wrong', 'right', 'shown'].includes(rec.s)) return null;
   const n = Number.isInteger(rec.n) && rec.n >= 0 ? rec.n : 0;
   if (rec.s === 'shown') return { v: answerOfTurn(block), s: 'shown', n };
@@ -122,7 +125,9 @@ function wrongLine(block, v, g) {
       const extra = (v || []).filter((id) => !right.some((o) => o.id === id)).length;
       return `You found ${found} of ${right.length}${extra ? `, and ${count(extra, 'pick is', 'picks are')} not one of them` : ''}.`;
     }
-    case 'number': return `The answer is ${+v < s.answer ? 'higher' : 'lower'} than ${withUnit(s, v)}.`;
+    case 'number':
+      if (s.typed === true) return g.wrong ? 'Not quite.' : `Not quite: ${fmtAmount(g.value)}${unitGap(s.unit)} is ${g.value < s.answer ? 'too low' : 'too high'}.`;
+      return `The answer is ${+v < s.answer ? 'higher' : 'lower'} than ${withUnit(s, v)}.`;
     case 'order': return `${marks.filter(Boolean).length} of ${marks.length} are in the right place.`;
     case 'sort': return `${marks.filter(Boolean).length} of ${marks.length} are in the right group.`;
     case 'fill': return marks.length > 1 ? `${marks.filter(Boolean).length} of ${marks.length} blanks are right.` : 'That does not fit. Have another look.';
@@ -188,6 +193,22 @@ export function NumberLine({ s, you, answer }) {
     ${you != null && html`<i class="fl-dot you" style=${`--at:${pct(s, you)}`}></i><span class="fl-pin you" style=${`--at:${pct(s, you)}`}><b>You</b> ${withUnit(s, you)}</span>`}
     ${answer != null && html`<i class="fl-dot ans" style=${`--at:${pct(s, answer)}`}></i><span class="fl-pin ans" style=${`--at:${pct(s, answer)}`}><b>Answer</b> ${withUnit(s, answer)}</span>`}
     <span class="fl-line-end lo">${withUnit(s, s.min)}</span><span class="fl-line-end hi">${withUnit(s, s.max)}</span>
+  </div>`;
+}
+
+// A typed number: a box, the unit after it. 20,000, 20000, 2e4 and 20k all read as 20000 (app/core/turn.js parseAmount).
+// Enter checks. Text that cannot be read as one number says so instead of being marked wrong.
+function TypedForm({ block, v, set, view, label, onEnter }) {
+  const s = S(block);
+  const g = gradeTurn(block, v);
+  const st = view === 'solved' ? 'right' : view === 'marks' ? 'wrong' : '';
+  return html`<div class="fl-typed">
+    <label class="fl-typed-row"><span class="sr-only">${label || 'Your answer'}</span>
+      <${Input} class=${cx('fl-typed-in', st)} inputmode="decimal" autocomplete="off" spellcheck="false" data-testid="typed-number" value=${v ?? ''} disabled=${!set} placeholder="Type a number"
+        aria-invalid=${g.unreadable ? 'true' : undefined} onInput=${(e) => set && set(e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter' && onEnter) { e.preventDefault(); onEnter(); } }} />
+      ${s.unit && html`<span class="fl-typed-unit">${s.unit}</span>`}
+      ${view === 'marks' && html`<${Mark} ok=${false} no="Not this" />`}</label>
+    ${set && g.unreadable && html`<p class="small fl-typed-help" data-testid="typed-unreadable">That doesn't read as one number. Try 20000, 20,000, 2e4 or 20k.</p>`}
   </div>`;
 }
 
@@ -289,11 +310,11 @@ function OutputForm({ block, v, set, view }) {
   </div>`;
 }
 
-export function TurnControl({ block, v, set, view, marks, label }) {
+export function TurnControl({ block, v, set, view, marks, label, onEnter }) {
   const p = { block, v, set, view, marks: marks || {}, label };
   switch (block.form) {
     case 'pick': return S(block).layout === 'chips' ? html`<${PickChips} ...${p} />` : html`<${PickList} ...${p} />`;
-    case 'number': return html`<${NumberForm} ...${p} />`;
+    case 'number': return isTyped(block) ? html`<${TypedForm} ...${p} onEnter=${onEnter} />` : html`<${NumberForm} ...${p} />`;
     case 'order': return html`<${OrderForm} ...${p} />`;
     case 'sort': return html`<${SortForm} ...${p} />`;
     case 'fill': return html`<${FillForm} ...${p} />`;
@@ -305,7 +326,12 @@ export function TurnControl({ block, v, set, view, marks, label }) {
 // ── a turn ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 // rec: the saved state (freshTurn when none). lead: this is the next thing to do on the page, so Check is the one
 // marigold button. A turn whose step has no text carries the step's title (step_title); the page shows it as the h2.
-export function Turn({ block, rec, onChange, lead = false, testid = 'turn' }) {
+// kicker: what the card says above the prompt (a screen lesson's marked turns say "Your turn"). An open answer has
+// its own card (app/views/open.js); `tutor` is what it sends when the learner asks the tutor to check it.
+export function Turn(props) {
+  return props.block?.form === 'open' ? html`<${OpenTurn} ...${props} />` : html`<${Checked} ...${props} />`;
+}
+function Checked({ block, rec, onChange, lead = false, testid = 'turn', kicker = 'Your turn · no marks' }) {
   const r = cleanTurn(block, rec) || freshTurn(block);
   const ref = useRef();
   const seen = useRef(r.s);
@@ -326,17 +352,19 @@ export function Turn({ block, rec, onChange, lead = false, testid = 'turn' }) {
     const to = r.s === 'wrong' ? el.querySelector('[data-act="again"]') : r.s === 'idle' ? el.querySelector('.fl-turn-body :is(button, input, select, textarea):not(:disabled)') : el.querySelector('.fl-fb');
     to?.focus({ preventScroll: true });
   }, [r.s]);
+  // a wrong pick's reason is shown once, under the option picked (PickList), never again in the feedback box
   const chosenWhy = block.form === 'pick' && !s.multi ? (s.options || []).find((o) => o.id === r.v)?.why_md : null;
-  return html`<section class=${cx('fl-turn', `fl-f-${block.form}`)} ref=${ref} data-testid=${testid} data-form=${block.form} data-state=${r.s} data-turn=${block.id} aria-label="Your turn">
-    <p class="fl-kicker"><${Icon} name="pen" size=${13} /> Your turn · no marks</p>
+  const typedWhy = r.s === 'wrong' && isTyped(block) ? g.wrong?.why_md : null;
+  return html`<section class=${cx('fl-turn', `fl-f-${block.form}`, isTyped(block) && 'fl-f-typed')} ref=${ref} data-testid=${testid} data-form=${block.form} data-state=${r.s} data-turn=${block.id} aria-label="Your turn">
+    <p class="fl-kicker"><${Icon} name="pen" size=${13} /> ${kicker}</p>
     <${Md} src=${block.prompt_md} class="fl-prompt" />
-    <div class="fl-turn-body"><${TurnControl} block=${block} v=${r.v} set=${set} view=${view} marks=${g.marks} label=${plain(block.prompt_md)} /></div>
+    <div class="fl-turn-body"><${TurnControl} block=${block} v=${r.v} set=${set} view=${view} marks=${g.marks} label=${plain(block.prompt_md)} onEnter=${check} /></div>
     <div class="fl-fb-slot" aria-live="polite">
-      ${r.s === 'wrong' && html`<div class="fl-fb wrong" tabindex="-1"><p class="fl-fb-head"><${Icon} name="loop" size=${15} /><span>${wrongLine(block, r.v, g)}</span></p>
-        ${chosenWhy && html`<${Md} src=${chosenWhy} class="fl-fb-md" />`}</div>`}
+      ${r.s === 'wrong' && html`<div class="fl-fb wrong" tabindex="-1" data-testid="turn-wrong"><p class="fl-fb-head"><${Icon} name="loop" size=${15} /><span>${wrongLine(block, r.v, g)}</span></p>
+        ${typedWhy && html`<${Md} src=${typedWhy} class="fl-fb-md" />`}</div>`}
       ${r.s === 'right' && html`<div class="fl-fb right" tabindex="-1"><p class="fl-fb-head"><span class="fl-tick"><${Tick} /></span><span>Right.</span></p>
         ${chosenWhy && html`<${Md} src=${chosenWhy} class="fl-fb-md" />`}${block.explain_md && html`<${Md} src=${block.explain_md} class="fl-fb-md" />`}</div>`}
-      ${r.s === 'shown' && html`<div class="fl-fb shown" tabindex="-1"><p class="fl-label">The answer</p>${block.explain_md ? html`<${Md} src=${block.explain_md} class="fl-fb-md" />` : html`<p class="fl-fb-md">It is filled in above.</p>`}</div>`}
+      ${r.s === 'shown' && html`<div class="fl-fb shown" tabindex="-1"><p class="fl-label">The answer${isTyped(block) ? `: ${fmtAmount(s.answer)}${unitGap(s.unit)}` : ''}</p>${block.explain_md ? html`<${Md} src=${block.explain_md} class="fl-fb-md" />` : html`<p class="fl-fb-md">It is filled in above.</p>`}</div>`}
     </div>
     ${(r.s === 'idle' || r.s === 'wrong') && html`<div class="fl-actions">
       ${r.s === 'idle' ? html`<${Button} variant=${lead ? 'primary' : 'secondary'} disabled=${!g.complete} data-act="check" data-testid="turn-check" onClick=${check}>Check</${Button}>`
@@ -346,7 +374,7 @@ export function Turn({ block, rec, onChange, lead = false, testid = 'turn' }) {
     </div>`}
   </section>`;
 }
-const hintOf = (b) => (b.form === 'pick' ? (S(b).multi ? 'Pick one or more.' : 'Pick one.') : b.form === 'sort' ? 'Place every item.' : b.form === 'fill' ? 'Fill every blank.' : b.form === 'output' ? (S(b).options ? 'Pick one.' : 'Type what it prints.') : '');
+const hintOf = (b) => (b.form === 'pick' ? (S(b).multi ? 'Pick one or more.' : 'Pick one.') : b.form === 'sort' ? 'Place every item.' : b.form === 'fill' ? 'Fill every blank.' : b.form === 'output' ? (S(b).options ? 'Pick one.' : 'Type what it prints.') : isTyped(b) ? 'Type a number.' : '');
 
 // A turn on its own (the Block switch, the style guide): it keeps its state while it is on screen.
 export function TurnBlock({ block, initial }) {
@@ -367,7 +395,7 @@ const guessText = (block, v) => {
   const ids = Array.isArray(v) ? v : [v];
   return (s.options || []).filter((o) => ids.includes(o.id)).map((o) => o.md).join(', ');
 };
-export function GuessCard({ block, rec, onChange, lead = false, answered = false }) {
+export function GuessCard({ block, rec, onChange, lead = false, answered = false, kicker = 'Guess first · no marks', testid = 'flow-guess', label = 'Guess first' }) {
   const r = cleanGuess(block, rec) || { v: initialTurn(block), s: 'idle' };
   const s = S(block);
   const ref = useRef();
@@ -375,8 +403,8 @@ export function GuessCard({ block, rec, onChange, lead = false, answered = false
   const done = r.s !== 'idle';
   const g = gradeTurn(block, r.v);
   useEffect(() => { if (seen.current !== r.s) { seen.current = r.s; if (done) ref.current?.querySelector('.fl-compare')?.focus({ preventScroll: true }); } }, [r.s]);
-  return html`<section class=${cx('fl-guess', done && 'is-done')} ref=${ref} data-testid="flow-guess" data-form=${block.form} data-state=${r.s} aria-label="Guess first">
-    <p class="fl-kicker"><${Icon} name="eye" size=${13} /> Guess first · no marks</p>
+  return html`<section class=${cx('fl-guess', done && 'is-done')} ref=${ref} data-testid=${testid} data-form=${block.form} data-state=${r.s} data-turn=${block.id} aria-label=${label}>
+    <p class="fl-kicker"><${Icon} name="eye" size=${13} /> ${kicker}</p>
     <${Md} src=${block.prompt_md} class="fl-prompt" />
     ${!done && html`<div class="fl-turn-body"><${TurnControl} block=${block} v=${r.v} set=${(v) => onChange({ ...r, v })} view=${null} label=${plain(block.prompt_md)} /></div>
       <div class="fl-actions">
