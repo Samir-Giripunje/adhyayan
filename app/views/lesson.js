@@ -295,7 +295,7 @@ const CALLOUT_ICON = { misconception: 'x', tip: 'spark', warning: 'bolt', histor
 const CALLOUT_LABEL = { misconception: 'Common misconception', tip: 'Tip', warning: 'Watch out', history: 'History', analogy: 'Analogy', production: 'In production' };
 export function Callout({ block }) {
   return html`<aside class=${`callout c-${block.kind}`}>
-    <div class="callout-head"><${Icon} name=${CALLOUT_ICON[block.kind]} size=${15} /><span>${CALLOUT_LABEL[block.kind]}</span>${block.title && html`<b>${block.title}</b>`}</div>
+    <div class="callout-head"><${Icon} name=${CALLOUT_ICON[block.kind]} size=${15} /><span>${CALLOUT_LABEL[block.kind]}</span>${block.title && html`<b class="callout-title"><${Md} src=${block.title} inline /></b>`}</div>
     <${Md} src=${block.md} />
   </aside>`;
 }

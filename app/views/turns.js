@@ -352,16 +352,21 @@ function Checked({ block, rec, onChange, lead = false, testid = 'turn', kicker =
     const to = r.s === 'wrong' ? el.querySelector('[data-act="again"]') : r.s === 'idle' ? el.querySelector('.fl-turn-body :is(button, input, select, textarea):not(:disabled)') : el.querySelector('.fl-fb');
     to?.focus({ preventScroll: true });
   }, [r.s]);
-  // a wrong pick's reason is shown once, under the option picked (PickList), never again in the feedback box
+  // a wrong pick's reason is shown once, under the option picked (PickList), never again in the feedback box; with a
+  // reason of its own, the box says nothing more on screen (no generic "Have another look") and only tells a screen
+  // reader. Chips have no room for reasons: their box shows the reason instead of the generic line.
   const chosenWhy = block.form === 'pick' && !s.multi ? (s.options || []).find((o) => o.id === r.v)?.why_md : null;
-  const typedWhy = r.s === 'wrong' && isTyped(block) ? g.wrong?.why_md : null;
+  const ownWhy = r.s === 'wrong' && chosenWhy ? (s.layout === 'chips' ? 'box' : 'option') : null;
+  const typedWhy = r.s === 'wrong' && isTyped(block) ? g.wrong?.why_md : ownWhy === 'box' ? chosenWhy : null;
   return html`<section class=${cx('fl-turn', `fl-f-${block.form}`, isTyped(block) && 'fl-f-typed')} ref=${ref} data-testid=${testid} data-form=${block.form} data-state=${r.s} data-turn=${block.id} aria-label="Your turn">
     <p class="fl-kicker"><${Icon} name="pen" size=${13} /> ${kicker}</p>
     <${Md} src=${block.prompt_md} class="fl-prompt" />
     <div class="fl-turn-body"><${TurnControl} block=${block} v=${r.v} set=${set} view=${view} marks=${g.marks} label=${plain(block.prompt_md)} onEnter=${check} /></div>
     <div class="fl-fb-slot" aria-live="polite">
-      ${r.s === 'wrong' && html`<div class="fl-fb wrong" tabindex="-1" data-testid="turn-wrong"><p class="fl-fb-head"><${Icon} name="loop" size=${15} /><span>${wrongLine(block, r.v, g)}</span></p>
-        ${typedWhy && html`<${Md} src=${typedWhy} class="fl-fb-md" />`}</div>`}
+      ${r.s === 'wrong' && (ownWhy === 'option'
+        ? html`<div class="sr-only" data-testid="turn-wrong" data-own-reason="">Not this one. ${plain(chosenWhy)}</div>`
+        : html`<div class="fl-fb wrong" tabindex="-1" data-testid="turn-wrong"><p class="fl-fb-head"><${Icon} name="loop" size=${15} /><span>${ownWhy === 'box' ? 'Not this one.' : wrongLine(block, r.v, g)}</span></p>
+        ${typedWhy && html`<${Md} src=${typedWhy} class="fl-fb-md" />`}</div>`)}
       ${r.s === 'right' && html`<div class="fl-fb right" tabindex="-1"><p class="fl-fb-head"><span class="fl-tick"><${Tick} /></span><span>Right.</span></p>
         ${chosenWhy && html`<${Md} src=${chosenWhy} class="fl-fb-md" />`}${block.explain_md && html`<${Md} src=${block.explain_md} class="fl-fb-md" />`}</div>`}
       ${r.s === 'shown' && html`<div class="fl-fb shown" tabindex="-1"><p class="fl-label">The answer${isTyped(block) ? `: ${fmtAmount(s.answer)}${unitGap(s.unit)}` : ''}</p>${block.explain_md ? html`<${Md} src=${block.explain_md} class="fl-fb-md" />` : html`<p class="fl-fb-md">It is filled in above.</p>`}</div>`}

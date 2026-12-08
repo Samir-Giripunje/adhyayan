@@ -256,7 +256,14 @@
   .tb-t { white-space: pre; }
   .tb-line.is-named .tb-n { color: var(--code-ink); }
   .tb-line.is-lit { background: color-mix(in oklab, var(--accent) 20%, transparent); box-shadow: var(--mark-accent); }
-  .tb-ref { margin-left: auto; padding-left: var(--sp-3); color: var(--code-comment); font-size: var(--fs-2xs); white-space: nowrap; }
+  /* the "entry n" tag stays inside the pane on a long line: it sticks to the right edge, over the end of the line,
+     which scrolls into view as before (its background is the line's, tint included) */
+  .tb-ref { position: sticky; right: 0; margin-left: auto; padding: 0 var(--sp-2) 0 var(--sp-3); color: var(--code-comment); font-size: var(--fs-2xs); white-space: nowrap;
+    background: linear-gradient(var(--tb-tint, transparent), var(--tb-tint, transparent)), var(--code-bg); }
+  .tb-line.is-lit { --tb-tint: color-mix(in oklab, var(--accent) 20%, transparent); }
+  .tb-line.is-picked { --tb-tint: color-mix(in oklab, var(--accent) 16%, transparent); }
+  .tb-line.v-right, .tb-line.v-shown { --tb-tint: color-mix(in oklab, var(--success) 18%, transparent); }
+  .tb-line.v-wrong { --tb-tint: color-mix(in oklab, var(--st-review) 16%, transparent); }
   .tb-ask { display: grid; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4) var(--sp-4); border-top: 1px solid var(--line); background: var(--bg-2); }
   @media (hover: hover) {
     .dg-fz:hover .dg-fz-dot { stroke: var(--fz); }

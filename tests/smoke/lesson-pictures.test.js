@@ -147,6 +147,43 @@ describe('lesson pictures and widgets', () => {
     } finally { await s.close(); }
   });
 
+  // A long line of the program that a traceback entry names: its "entry 2" tag stays inside the source pane (it was
+  // cut off at the pane's right edge), at 1440 and 1280; the line still scrolls to its end.
+  test('a traceback entry\'s tag stays inside the source pane on a long line, at 1440 and 1280', async () => {
+    const SHORT = 'print(team, average(counts))';
+    const LONG = 'print(team, "tickets on average, per working day, over the last full week of the quarter so far:", average(counts))';
+    const carets = (line) => `${' '.repeat(4 + line.indexOf('average('))}${'^'.repeat('average(counts)'.length)}`;
+    const json = JSON.stringify(DEMO, (k, v) => (typeof v !== 'string' || !v.includes(SHORT) ? v
+      : v.includes('Traceback') ? v.replace(`    ${SHORT}\n${carets(SHORT)}`, `    ${LONG}\n${carets(LONG)}`) : v.replace(SHORT, LONG)));
+    const LONGDEMO = JSON.parse(json);
+    assert.match(JSON.stringify(LONGDEMO), /per working day/);
+    for (const viewport of [{ width: 1440, height: 900 }, LAPTOP]) {
+      const s = await openScreen(app, 'light', ROUTE, { setup: (context) => context.route('**/atlas/topics/sd-cache-basics/topic.json', (route) => route.fulfill({ json: LONGDEMO })), viewport });
+      const { page } = s;
+      try {
+        await openAll(page);
+        const tb = page.locator('#dg-tickets-traceback');
+        await page.mouse.move(2, 2);
+        const tab = tb.locator('.tb-tab', { hasText: 'tickets.py' });
+        if ((await tab.getAttribute('aria-selected')) !== 'true') await tab.click();
+        const line = tb.locator('.tb-line[data-key="src:tickets.py:7"]');
+        assert.match(await line.innerText(), /per working day/);
+        await line.scrollIntoViewIfNeeded();
+        await page.mouse.move(2, 2);
+        const [pane, tag] = [await tb.locator('.tb-code').boundingBox(), await line.locator('.tb-ref').boundingBox()];
+        assert.ok(await tb.locator('.tb-code').evaluate((el) => el.scrollWidth > el.clientWidth + 1), `${viewport.width}: the line is longer than the pane`);
+        assert.ok(tag.x >= pane.x && tag.x + tag.width <= pane.x + pane.width + 1, `${viewport.width}: the tag (${Math.round(tag.x)}–${Math.round(tag.x + tag.width)}) is inside the pane (${Math.round(pane.x)}–${Math.round(pane.x + pane.width)})`);
+        assert.equal(await line.locator('.tb-ref').evaluate((el) => { const b = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)); }), true, `${viewport.width}: the tag is on top, readable`);
+        assert.equal(await line.locator('.tb-ref').innerText(), 'entry 2');
+        // scrolled to the end, the whole line shows and the tag sits after it
+        await tb.locator('.tb-code').evaluate((el) => { el.scrollLeft = el.scrollWidth; });
+        const [text, tag2] = [await line.locator('.tb-t').boundingBox(), await line.locator('.tb-ref').boundingBox()];
+        assert.ok(tag2.x >= text.x + text.width - 1, `${viewport.width}: scrolled to the end, the tag follows the line`);
+        assertNoErrors(s.errors);
+      } finally { await s.close(); }
+    }
+  });
+
   test('the style guide shows every new picture and widget, in both themes, with no errors', async () => {
     for (const theme of ['light', 'dark']) {
       const s = await openScreen(app, theme, '?dev=1#/dev/kit', { viewport: { width: 1440, height: 900 } });

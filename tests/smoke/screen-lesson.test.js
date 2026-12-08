@@ -9,7 +9,7 @@
 // of an open answer through a real bridge with a fake provider (no AI provider is called).
 import { describe, test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, readJson, animationsDone } from './harness.js';
+import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, readJson, animationsDone, learnerText } from './harness.js';
 import { createBridge, listen } from '../../bridge/server.mjs';
 import { demoScreens } from '../../app/core/demo-screens.js';
 import { screenParts } from '../../app/core/screens.js';
@@ -45,6 +45,8 @@ describe('screen lessons', () => {
       const lesson = page.locator('[data-testid="lesson"][data-screens]');
       await lesson.waitFor();
       assert.equal(await lesson.getAttribute('data-format'), 'design-walkthrough');
+      // the header's minutes are the topic's est_min, as the course page shows them
+      assert.match(await page.locator('.fl-head .kicker').innerText(), new RegExp(`· about ${DEMO.est_min} min · 2 parts$`, 'i'));
       assert.equal(await page.getByTestId('screen').count(), 0, 'the recall comes first');
       await look(page, 'recall');
 
@@ -82,7 +84,11 @@ describe('screen lessons', () => {
       await pick(t2, 'a');
       const why = 'The cache was checked first, and that took 1 ms too.';
       assert.equal(await t2.locator('.opt-why').innerText(), why);
-      assert.doesNotMatch(await t2.getByTestId('turn-wrong').innerText(), /checked first/, 'the reason is not repeated in the feedback box');
+      // the option's own reason is the feedback: no box repeating it, no generic "Have another look" beside it (only
+      // a screen reader hears "Not this one" and the reason)
+      assert.equal(await t2.locator('.fl-fb.wrong').count(), 0, 'no feedback box under an option that explains itself');
+      assert.equal(await t2.getByTestId('turn-wrong').getAttribute('data-own-reason'), '');
+      assert.doesNotMatch(await learnerText(page), /Have another look/);
       await t2.getByTestId('turn-again').click();
       await pick(t2, 'b');
       assert.equal(await t2.getAttribute('data-state'), 'right');
@@ -285,13 +291,13 @@ describe('screen lessons', () => {
   // A code block in a columns screen: once, as written, side by side, on a 1440 and a 1280 laptop. The narrow column
   // made the block scroll sideways, the re-render put the plain text back after the highlighted lines, and the code
   // showed twice ("print(original)amounts = …").
-  test('code blocks side by side in a columns screen show their code once, at 1440 and 1280', async () => {
+  test('code blocks side by side in a columns screen show their code once, at 1440 and 1280; a callout title reads markdown', async () => {
     const SHARED = 'amounts = [1200, 850, 430]\nbackup = amounts\nbackup.append(99)\nprint("after the append, amounts is", amounts, "and backup is", backup)';
     const COPIED = 'amounts = [1200, 850, 430]\nbackup = amounts[:]\nbackup.append(99)\nprint("after the append, amounts is", amounts, "and backup is", backup)';
-    const t = { ...DEMO, screens: DEMO.screens.map((x) => (x.id !== 's-hit-or-miss' ? x : { ...x, blocks: [
+    const t = { ...DEMO, screens: DEMO.screens.map((x) => (x.id === 's-hit-or-miss' ? { ...x, blocks: [
       { type: 'code', lang: 'python', code: SHARED, caption_md: 'Two names, one list' },
       { type: 'code', lang: 'python', code: COPIED, caption_md: 'A copy' },
-    ] })) };
+    ] } : x.id === 's-wrap' ? { ...x, blocks: x.blocks.map((b) => (b.type === 'callout' ? { ...b, title: 'Watch `hit_ratio` on a *dashboard*' } : b)) } : x)) };
     const COLS = { ...t, parts: screenParts(t) };
     for (const viewport of [LAPTOP, { width: 1280, height: 800 }]) {
       const s = await openScreen(app, 'light', ROUTE, { setup: (context) => context.route('**/atlas/topics/sd-cache-basics/topic.json', (route) => route.fulfill({ json: COLS })), viewport });
@@ -312,6 +318,11 @@ describe('screen lessons', () => {
         await page.setViewportSize(viewport);
         await page.waitForTimeout(300);
         assert.deepEqual(await codes.evaluateAll((els) => els.map((e) => e.textContent)), [SHARED, COPIED], `${viewport.width}: still once after a resize`);
+        // a callout title reads inline markdown: code, not backticks
+        const title = screen(page, 's-wrap').locator('.callout-title');
+        assert.equal(await title.innerText(), 'Watch hit_ratio on a dashboard');
+        assert.equal(await title.locator('code').innerText(), 'hit_ratio');
+        assert.equal(await title.locator('em').innerText(), 'dashboard');
         assertNoErrors(s.errors);
       } finally { await s.close(); }
     }
