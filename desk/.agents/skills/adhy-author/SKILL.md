@@ -1,6 +1,6 @@
 ---
 name: adhy-author
-description: Write or revise one Adhyayan topic's lesson (topic.json) from its stub as a flow lesson, the way a good teacher works through one idea with a learner at a whiteboard: a real situation and a guess, the answer, then a few small steps with a picture or something to do in each, and the points to remember; apply critic KC wording fixes; write a unit's Interview and Field sections. One topic or unit per job. Background-eligible. Use for lesson, kcfix and sections jobs.
+description: Write or revise one Adhyayan topic's lesson (topic.json) from its stub as a flow lesson (or, when the stub names a format, a screen lesson: recall, one screen at a time, sittings), the way a good teacher works through one idea with a learner at a whiteboard: a real situation and a guess, the answer, then a few small steps with a picture or something to do in each, and the points to remember; apply critic KC wording fixes; write a unit's Interview and Field sections. One topic or unit per job. Background-eligible. Use for lesson, kcfix and sections jobs.
 context: fork
 ---
 
@@ -17,6 +17,8 @@ Modes: **lesson** (write; or revise when `inputs.revise` is present), **kcfix**,
 ## Mode `lesson` → `{ "topic": { hook, answer, flow, recap, deeper, visual_fit, glossary, misconceptions, anticipated_doubts, depth_threads } }`
 
 Inputs: the stub (id, title, size, KCs, requires, introduces, uses, problem ideas, sources), the course (target, depth, outcomes), the unit (title, outcome, `case_study`; the bench only when the unit is a case study), the prerequisites' KCs and glossary terms, `terms_known` (introduced by earlier topics), `size_rules` (every cap below, for this topic's size), `running_example`, `fixes` (critic KC corrections already applied to the stub; honour them), and `exemplar`: a whole flow lesson from another course (copy its structure and tone, never its subject).
+
+**When `inputs.shape` says "screen lesson"** (the stub names a `format`, and the inputs carry `screen_rules` instead of `size_rules`), write a screen lesson instead: see **Screen lessons** below. Everything else in this file (turns, blocks, pictures, widgets, style, accuracy) applies to both shapes.
 
 Return only those ten fields. Do not return `parts`, `example`, `how` or `check`: the Referee derives `parts` from your fields (one part, one beat `b-lesson` holding every KC, blocks in reading order) and refuses a lesson in any other shape. It keeps the stub's identity fields (id, title, size, est_min, KCs, requires, introduces, uses, sources) and sets `mode`, `status`, `provenance` and the exit ticket (the setter writes it).
 
@@ -55,10 +57,10 @@ Teach every KC of the stub in the hook, the answer or the steps; only its edge c
 
 | kind | what it is | `md` | `block` | `turn` |
 |---|---|---|---|---|
-| `explain` | one idea, stated | required, **≤ 90 words** | optional: `diagram`, `compare`, `code`, `callout` or `visual` (a widget) | none |
+| `explain` | one idea, stated | required, **≤ 90 words** | optional: `diagram`, `compare`, `code`, `code_cell`, `callout` or `visual` (a widget) | none |
 | `example` | one concrete case | required, **≤ 90 words** | optional: the same set | none |
 | `worked` | a worked example the learner follows, and may finish | optional lead-in, **≤ 40 words** | required: `worked_example` with **2–5 steps of ≤ 40 words** each | optional: the last step, left for the learner |
-| `try` | the learner applies the idea | optional lead-in, **≤ 40 words** (required when the step has a block) | optional: a `diagram` or `code` the question is about | required |
+| `try` | the learner applies the idea | optional lead-in, **≤ 40 words** (required when the step has a block) | optional: a `diagram`, `code` or `code_cell` the question is about | required |
 
 - `title`: required, **≤ 8 words**. An `explain`, `example` or `worked` step's title states the point ("The average follows the hit ratio"), not the topic ("Average latency"). A `try` step's title names the task ("Sort the three cases") and never gives the answer away.
 - **A concrete case early:** at least one `example` or `worked` step among the first three steps.
@@ -70,6 +72,19 @@ Teach every KC of the stub in the hook, the answer or the steps; only its edge c
 - A block's `caption_md` (a diagram's or code's) is **at most 30 words**.
 - `callout`: `{ "type": "callout", "kind": "tip" | "warning" | "misconception" | "analogy" | "history" | "production", "title"?, "md", "misconception"? }`.
 - `compare`: `{ "type": "compare", "title", "columns", "rows" }`, a small grid of short facts: **at most 4 columns and 6 rows, no cell over 12 words**. The reasoning goes in the step's `md`, not in the cells.
+- `code_cell`: Python the learner edits and runs (next section).
+
+### Code cells (`code_cell`)
+
+`{ "type": "code_cell", "id": "cc-<slug>", "lang": "python", "code", "file"?, "goal_md"?, "readonly"?, "raises"?, "locked"?, "check"?: { "output"?, "tests"?, "variants"? }, "hints"?, "solution"?, "success_md"?, "caption_md"? }`. Use one when running and changing code is how the learner finds the idea; otherwise a `code` block or an `output` turn is enough.
+
+- The starter (`code`) is **≤ 20 lines of ≤ 60 characters**; `goal_md` and `success_md` **≤ 40 words**; **1–3 hints of ≤ 30 words**; `file` is the name a traceback shows (`report.py`; default `main.py`).
+- `readonly: true` is an example to run: no check, hints, solution or locked lines. `raises: "KeyError"` names the exception a readonly cell (or one with no check) is meant to end with, so the learner reads a real traceback; otherwise the starter must run cleanly.
+- `locked: [line numbers from 1]`: lines shown but not editable (the given data, or every line but the one to fix). The solution keeps them exactly; leave at least one line free.
+- `check.output`: what a right run prints (**≤ 20 lines**, not blank). `check.tests`: **1–5** `{ id, name, code, fail_md? }`, Python run after the learner's code; the learner sees `name` when one fails.
+- `check.variants`: **2–6** `{ "lines": { "<n>": "<another value for locked line n>" } }`. The check runs the learner's code and the solution on the data shown and on each variant and compares what they print, so typing in the printed answer passes the data shown and fails the rest. A variant changes only locked lines and must differ from the data shown.
+- `every_variant: true` on a test runs it on the data shown and every variant, with `ref` holding the names the solution defined on that same data: `{ "id": "ratio", "name": "ratio is hits out of all reads", "code": "assert ratio == ref.ratio", "every_variant": true }`. Use it when you check a value rather than printed output. A test that reads `ref` must be marked; marked tests need variants.
+- A cell with a check needs a `solution`. The Referee runs it with real Python before the lesson is saved: the solution must pass every check on every variant, and the starter must not already pass.
 
 ### Turns (something the learner does; never scored)
 
@@ -83,6 +98,12 @@ Teach every KC of the stub in the hook, the answer or the steps; only its edge c
 | `sort` | `buckets: [{ id, label }]` **2–3**, `items: [{ id, md, bucket, why_md? }]` **4–8** | every bucket gets at least one item; an item's `why_md` **≤ 30 words** |
 | `fill` | `text` with `{{1}}`, `{{2}}`…, `code?`, `blanks: [{ id: "1", answer, options?: [2–4], accept?, numeric?, tolerance? }]` **1–3** | blanks are numbered `{{1}}` to `{{n}}`, and any other `{{…}}` is refused. With `options` (none empty) the answer must be one of them; without, a short text box (case and spaces do not matter). A `numeric` blank takes a plain number (`1500`, `1,500`, `1.5e3`) within `tolerance`, or any text in `accept` (`"1/2"`). `explain_md` required |
 | `output` | `lang: "python"`, `code` (**≤ 12 lines**), `answer` (exactly what it prints), `options?: [2–4]` | "What does this print?" Lines compare without trailing spaces, and only the one final newline is dropped (a blank line from `print()` counts). The answer and every option are not blank. Trace the code yourself: the gates do not run it. `explain_md` required |
+| `number`, typed | `typed: true, answer, unit?, tolerance?, rel_tolerance?, factor?, bound?, common_wrong?: [{ value, why_md }]` | the learner types the number (`2k`, `2,000`, `2e3` all read as 2,000). Right within `tolerance` (absolute) or `rel_tolerance` (a share of the key, 0 to 1), or `factor` (> 1: an estimate, half to twice the key for 2) on its own; `bound: at_least \| at_most` for a one-sided answer. A `common_wrong` value is outside the right band and has a `why_md` (≤ 30 words) saying what the learner probably did. No `min`, `max`, `step` or `start`. Not a guess. `explain_md` required |
+| `open` | `rubric: [{ id, md }]` **3–5** (≤ 25 words each), `model_md` (≤ 160 words), `pushback?: { md, model_md? }`, `lines?` | the learner writes a few sentences, never marked, then ticks the rubric against the model answer; with a `pushback` (an interviewer's follow-up, ≤ 40 words) they first write a short second answer. `prompt_md` ≤ 60 words. Used in screen lessons (a design walkthrough needs one) |
+
+A `fill` blank with no `options` is a typed blank: case, outer spaces, a final full stop, the kind of quote and the spaces around brackets and operators do not count; put other right wordings in `accept`.
+
+A turn may carry `carry: "<label>"` (≤ 8 words) in a screen lesson: the learner's answer is shown again later (see Screen lessons).
 
 One compact example of each:
 
@@ -185,6 +206,13 @@ Write a diagram as **data**: `{ "type": "diagram", "id": "dg-<slug>", "kind", "t
 | `chart` | numbers that change with another number | `type: line\|area\|bar`, `x: { label, unit, min?, max? }` or `x: { label, categories }` for bars, `y: { label, unit, min?, max? }`, `series: [{ label, points: [[x, y]…] }]` (bars: `values`), `annotations?: [{ x, y, label, step? }]`. Small data, computed from the lesson's own numbers |
 | `memory` | Python program state: names, frames, objects, references | `code?` (≤ 16 lines), `steps: [{ label, run?, line?, step?, frames: [{ name, vars: [{ name, value? \| ref? }] }], objects: [{ id, type, label, fields?: [{ name, value? \| ref? }] }], output?: [lines printed so far] }]`. Each step is a full snapshot "after this line"; keep object ids the same across steps. One step is a still picture |
 | `image` | a real photograph or scan, rarely | `src` (a file under `atlas/assets/`; never a link to another site), `credit`, `licence` |
+| `traceback` | a real Python error, read entry by entry | `text` (the traceback exactly as Python 3.12 printed it, `^` and `~` markers included), `sources: [{ file, code, first? }]` (1–3 files, named as the traceback names them), `labels?: [{ part: "header" \| "error" \| <entry number>, text }]` (≤ 6 gutter letters), `ask?: { turn (a pick), targets: { <option id>: "header" \| "error" \| "entry:<n>" \| "line:<file>:<n>" } }` (the learner answers by tapping) |
+
+**Memory pictures: functions and calls.** `def` makes an object of `type: "function"` (label: its name); its `fields` can point at what it keeps, such as a default list (`{ "name": "default notes", "ref": "d" }`), and the global frame's name points at it. Give each call's frame an `id` (`{ "id": "c1", "name": "add_note", "vars": [ … ] }`): a frame there in one step and gone in the next is drawn as a dashed outline for one step, so the learner sees the call end.
+
+**Faults on a sequence** (`spec.faults`): places where the learner puts a crash, a slow step or a cut link, and sees the outcome you wrote. `{ prompt_md?, outcomes: [2–4 words in a fixed order], ok? (the outcome with no fault), predict? (the learner says the outcome first), start?, points: [2–6 { id, kind: crash | slow | cut, after: <message number, 0 before the first>, at (crash, slow) or between: [a, b] (cut), label (≤ 50 characters), outcome, md, skip?: [messages that never happen with the fault there] }] }`. Every outcome you give is one of `outcomes`.
+
+**Stepped pictures.** A `flow`, `sequence` or `memory` diagram with `start: 1` opens at its first step, with Back and Next, instead of the final state. `pauses` (**1–3**, each `before` a step after the first shown) stop Next: `{ before, turn }` asks a marked question; `{ before, guess: true, turn }` asks for a guess (a pick or slider, never marked); `{ before, note_md }` is a **note** with no question: Next stops once and shows it, and the next Next goes on. Stop where a prediction matters; use a note to point at what to watch.
 
 Rules the Referee checks (G6, deterministic, before the lesson is saved):
 - the spec validates and lays out cleanly on a desktop and a 390 px phone (no overlaps, legible without shrinking below about 60%);
@@ -209,7 +237,7 @@ More examples, one per kind: `desk/.agents/skills/adhy-visual/SKILL.md`.
 
 ### Widgets
 
-A widget (`block` of an `explain` or `example` step) earns its place only when moving it produces the insight; otherwise use a typed diagram, or none. `{ type: "visual", id: "v-<slug>", widget, params, title?, goal_md, alt (≥ 20 chars), tasks: [{ id: "t1", prompt, when, aha_md }] }`. A **new lesson** uses one of the ten **generic** widgets below. When **revising** a lesson that already has a purpose-built widget of its course, keep it (its `widget`, `params` and tasks) and only fix task wording that refers to things the lesson no longer has. `when` is `{ "all": [conditions] }` or `{ "any": [conditions] }`, condition `{ var, op: < <= > >= == != between, value }`. **Gate G6:** every task is false at the initial params and reachable by deliberate input; give 1–3 tasks.
+A widget (`block` of an `explain` or `example` step) earns its place only when moving it produces the insight; otherwise use a typed diagram, or none. `{ type: "visual", id: "v-<slug>", widget, params, title?, goal_md, alt (≥ 20 chars), tasks: [{ id: "t1", prompt, when, aha_md }] }`. A **new lesson** uses one of the twelve **generic** widgets below. When **revising** a lesson that already has a purpose-built widget of its course, keep it (its `widget`, `params` and tasks) and only fix task wording that refers to things the lesson no longer has. `when` is `{ "all": [conditions] }` or `{ "any": [conditions] }`, condition `{ var, op: < <= > >= == != between, value }`. **Gate G6:** every task is false at the initial params and reachable by deliberate input; give 1–3 tasks.
 
 | widget | params | state vars | initial state |
 |---|---|---|---|
@@ -223,6 +251,8 @@ A widget (`block` of an `explain` or `example` step) earns its place only when m
 | `matrix` | `rows`, `cols`, `values: [[numbers]]` | `row`, `col`, `value` (clicked) | none |
 | `array` | `values`, `pointers: [{ name, at }]` | each pointer's index, `value_<name>` | the `at` values |
 | `plot` | `x: { label, min, max }`, `y?`, `sliders: [{ name, label, min, max, step, value }]`, `curves: [{ label, expr in x and slider names }]` | each slider | the slider values |
+| `queue-sim` | `profile: [{ until, rate }]` (the peak), `arrivals` (a second, after it), `workers`, `job_s` (each a number or a slider `{ value, min, max, step, label? }`), `horizon`, `y_max?`, `peak_word?`, `peak_label?`, `last_label?`, `x_label?`, `y_label?`, `answer?` (a "This is my answer" button label) | `workers`, `job_s`, `arrivals`, `drain`, `backlog_end`, `wait_last`, `clears_after` (0 never builds up, −1 never), `grows`, `stays`, `answered` | from the params; `answered` 0 |
+| `hash-ring` | `size`, `servers: [{ id, label?, pos }]`, `spare?` (servers the learner can switch on), `keys: [{ id, label?, pos }]`, `compare_mod?` | `servers`, `moved`, `moved_pct`, `mod_moved`, `max_load`, `added`, `removed` | nothing moved, nothing added or removed |
 
 ### Also required
 
@@ -238,6 +268,48 @@ Every factual claim must be true as stated and agree with the topic's KCs and ci
 ### Revise (when `inputs.revise` is present)
 
 You get the current lesson and the Referee's notes (novice assumptions, an unclear answer, wrong exit answers traced to a missing step, critic findings, or a learner's request). Return the whole lesson again as a flow lesson in the fields above, with every note fixed: add the missing step, define the assumed term before its first use, correct the claim, stay within the caps. A lesson that comes back unchanged is refused. An older lesson given as `answer`, `example`, `how`, `check` and `deeper`, or as `parts`, is rewritten into the flow shape: its answer usually survives, its example becomes an `example` step, its how-it-works an `explain` step with its picture, its check a `try` step or the guess. Keep the id of every step you keep, keep doubt and misconception ids that still apply, keep the existing anticipated doubts, and keep a purpose-built widget (see Widgets).
+
+## Screen lessons (when `inputs.shape` says "screen lesson")
+
+Return `{ "topic": { format, recall?, screens, recap?, deeper?, visual_fit, glossary, misconceptions, anticipated_doubts, depth_threads } }`. `format` is the stub's. Never return `hook`, `answer`, `flow`, `example`, `how`, `check` or `parts` (the Referee derives `parts`). The caps are in `inputs.screen_rules`; the demo `app/core/demo-screens.js` is a whole correct one. There is no total word cap and no step count: the format sets the number of screens, and each piece has its cap.
+
+The learner sees the recall first (if any), then **one screen at a time**. Each screen makes one point, shows it, and usually has the learner do something with it. A screen that asks must not show the answer first: put the answer in `after_md` (the reveal) or on a later screen.
+
+| format | screens | sittings | must have |
+|---|---|---|---|
+| `predict-step` | 6–14 | 2 | a guess screen, or a stepped picture with a question pause |
+| `tinker-lab` | 5–14 | 2 | a code cell with a check |
+| `before-pain-after` | 6–16 | 2 | a guess, an open answer or a code cell in the first half |
+| `diagnosis-clinic` | 6–14 | 2 | a broken code block or cell, and ≥ 2 marked questions |
+| `do-along-terminal` | 6–16 | 2 | a `systems` block or a shell code block |
+| `model-explorer` | 6–14 | 2 | a widget and a typed number |
+| `protocol-stepper` | 6–16 | 2 | a sequence, flow or architecture picture with `start` |
+| `contrasting-cases` | 5–14 | 2 | a `compare` block or a `columns` screen, and ≥ 3 marked questions |
+| `design-walkthrough` | 8–32 | 3 | an open answer, carried answers and a `carried` block |
+| `fluency-drill` | 4–12 | 1 | ≥ 5 marked questions |
+| `family-map` | 5–14 | 1 | a `compare` block or a `sort` turn, and ≥ 3 marked questions |
+| `edge-sweep` | 5–12 | 1 | ≥ 6 marked questions |
+| `clear-explanation` | 2–6 | 1 | ≥ 1 marked question |
+
+A marked question is a screen's turn that is not a guess and not an open answer.
+
+**A screen:** `{ "id": "s-<slug>", "title", "md"?, "blocks"?, "turn"?, "guess"?, "after_md"?, "introduces"?, "layout"?, "skip"?, "sitting"? }`.
+- `title` **≤ 10 words**, stating the point; `md` **≤ 160 words** (split a screen rather than fill it); never empty.
+- `blocks`: **≤ 4** of `code`, `code_cell`, `diagram`, `compare`, `callout`, `visual`, `systems`, `carried`, `worked_example`. `layout: "columns"` puts two or more blocks side by side on a laptop; `layout: "wide"` gives a code cell or a picture the full width (a picture is wide anyway).
+- `turn` with `guess: true` is a guess (a pick or slider, never marked). `after_md` (**≤ 120 words**) is shown once the turn is answered: the reveal.
+- `introduces`: **at most 2 new terms per screen**, each with a glossary entry; every term of the stub's `introduces` is introduced on exactly one screen.
+- `skip`: `{ "label"? (≤ 12 words), "turn" (a marked check), "to": "s-<later screen>" }`. When the learner passes the check, they may jump to `to` (at least two screens later, same sitting); the screens between fold and stay answerable. Offer it where a learner who already knows the idea would be bored.
+- `sitting`: `{ "title" (≤ 8 words), "recap_md"? (≤ 60 words) }` on the first screen of sitting 2 or 3. A sitting has **3–16 screens**. The learner may stop at the end of a sitting; when they come back, a **Last time** card shows `recap_md` and their carried answers.
+
+**Recall** (`recall`, **1–3** turns, before screen 1): short pick or slider questions on earlier topics' ideas the lesson builds on. Never marked; the learner may skip them. Never carried.
+
+**Carried answers.** `carry: "<label>"` on a screen's turn (a typed number, an open answer…) keeps the learner's answer; a `carried` block on a later screen (`{ "type": "carried", "title"?, "turns": [1–6 turn ids from earlier screens] }`) shows those answers again, in their own words. Use it when a later screen builds on what they worked out.
+
+**System tabs** (`systems`): commands that differ by system. `{ "type": "systems", "title"?, "variants": [2–4 { "system", "md"?, "blocks": [1–3 code or callout] }] }`, `system` one of `mac`, `linux`, `mac-linux`, `windows`, `windows-cmd`, `windows-ps`, covering Mac, Linux, Command Prompt and PowerShell between them. The learner sees their own system first.
+
+**The rows the Referee runs** (G1): `format` (a known format, its screen range, its "must have"), `screens` (every rule above, and each block's own checks), `reveal` (no screen shows the answer to its own question before it is answered), `turn` (every turn, recall, skip checks and picture pauses included), `recall`, `sittings`, `recap` (optional; the flow caps when given), `deeper` (≤ 4 sections of ≤ 200 words), `skeleton`, `running-example`, then `diagram`, `visual-fit`, `doubts` and `glossary` as for a flow lesson.
+
+**Self-check for a screen lesson.** Read only the titles: does each state one point, in an order that builds the idea? Does every screen that asks hold back the answer until `after_md` or a later screen? Is the format's "must have" there, and the screen count in range? Are sittings 3–16 screens, each later one with a title? Does every turn need the idea just shown, with wrong options a learner would really pick?
 
 ## Mode `kcfix` → `{ "kcs": [{ id, statement, why }] }`
 
@@ -255,6 +327,6 @@ Inputs: the unit (outline, bench, capstone) and its topics' KCs and misconceptio
 1. Read only the hook, the guess and the answer: is the situation real and concrete, does the guess ask about the central idea, and does the answer say what the topic is in ≤ 40 words, with no caveat and no story?
 2. Read only the step titles, in order: does each state a point (a `try` title names the task without the answer), and do they build the idea one small step at a time? Is there an `example` or `worked` step among the first three?
 3. Does every turn need the idea just taught? Does every wrong option name a real wrong idea, every `why_md` say what that choice would imply, and every `explain_md` give the reason and the arithmetic? Is the right answer really right?
-4. No two text-only steps in a row; each picture sits in the step it explains, its step tags match that step's numbered list, and `visual_fit` names a kind a step shows (or `none` with a reason). A widget has tasks false at the start and reachable.
+4. No two text-only steps in a row; each picture sits in the step it explains, its step tags match that step's numbered list, and `visual_fit` names a kind a step shows (or `none` with a reason). A widget has tasks false at the start and reachable. A code cell with a check has a solution that passes on every variant, and a starter that does not.
 5. The recap has an ask, 2–3 points in the lesson's words, and a pitfall. Every term is defined before use; every `introduces` term has a glossary entry spelled the same; no running-example name outside a case-study unit.
 6. Every KC is taught in the hook, the answer or the steps; the main text and the whole lesson are within their caps; Go deeper has ≤ 3 sections. Every number is right, and you returned none of `parts`, `example`, `how` or `check`.
