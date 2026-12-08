@@ -3,6 +3,7 @@ import { isV2, isFlow, v2Parts, flowParts, STEP_ID, RESERVED_STEP_SLUGS, stepSlu
 import { lessonDiagrams, diagramIssues, visualFitIssues, flowVisuals, notOwn } from './diagram.js';
 import { turnIssues, turnText, GUESS_FORMS } from './turn.js';
 import { cellIssues, isTask } from './cell.js';
+import { isScreens, FORMATS, FORMAT_IDS, SCREEN_CAPS, SCREEN_BLOCKS, SCREEN_LAYOUTS, SYSTEMS, LEARNER_SYSTEMS, covers, screenSlug, sittingsOf, sittingAt, screenParts, screenWords, revealIssues, carriedTurns, screenBlocks, screensText } from './screens.js';
 
 export const QUOTA = {
   micro: { practice: [2, 2, 2], exit: 2 },
@@ -167,6 +168,8 @@ function flowBlockText(b) {
   if (b.type === 'worked_example') return [b.title, b.problem_md, ...(b.steps || []).flatMap((x) => [x.md, x.why_md]), b.answer_md].map(mdText).join(' ');
   if (b.type === 'compare') return [b.title, ...(b.columns || []), ...(b.rows || []).flat()].map(mdText).join(' ');
   if (b.type === 'code') return mdText(b.caption_md);
+  if (b.type === 'systems') return (b.variants || []).flatMap((v) => [mdText(v.md), ...(v.blocks || []).map(flowBlockText)]).join(' ');
+  if (b.type === 'carried') return mdText(b.title);
   if (b.type === 'code_cell') return [b.goal_md, b.caption_md, ...(b.hints || []), b.success_md].map(mdText).join(' ');
   return [b.title, b.md, b.caption_md, b.alt, b.goal_md].map(mdText).join(' ');
 }
@@ -180,7 +183,8 @@ export function flowFullText(t) {
 // Every string a learner can see in a flow lesson (diagram labels and titles, options and their feedback, table cells,
 // code, Go deeper pictures, glossary, doubts), for the running-example scan. Structural keys are skipped.
 const NOT_SHOWN = new Set(['id', 'type', 'kind', 'form', 'widget', 'lang', 'layout', 'var', 'op', 'bucket', 'beat', 'from', 'to', 'ref', 'shape', 'dir', 'direction', 'tags', 'kcs', 'match', 'src', 'status', 'level', 'difficulty']);
-export function flowVisibleText(t) {
+export const flowVisibleText = (t) => flowVisibleTextOf(t, ['hook', 'answer', 'flow', 'recap', 'deeper', 'glossary', 'anticipated_doubts']);
+export function flowVisibleTextOf(t, fields) {
   const out = [];
   const walk = (x, key) => {
     if (NOT_SHOWN.has(key)) return;
@@ -188,11 +192,12 @@ export function flowVisibleText(t) {
     else if (Array.isArray(x)) x.forEach((y) => walk(y, null));
     else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) walk(v, k);
   };
-  for (const k of ['hook', 'answer', 'flow', 'recap', 'deeper', 'glossary', 'anticipated_doubts']) walk(t[k], null);
+  for (const k of fields) walk(t[k], null);
   return out.join('\n');
 }
 
 export function lessonFullText(t) {
+  if (isScreens(t)) return screensText(t, { block: (b) => flowBlockText(b), turn: (b) => turnText(b) });
   if (isFlow(t)) return flowFullText(t);
   const q = t.check;
   return [t.answer, t.example, t.how?.md, q?.prompt_md, ...(q?.options || []).flatMap((o) => [o.md, o.why_md]), ...(t.deeper || []).flatMap((d) => [d.title, d.md]),
@@ -203,7 +208,7 @@ export function lessonFullText(t) {
 // ctx.later: terms a later lesson introduces; ctx.validate: schema check for one diagram; ctx.exists: image files.
 export function visualChecks(topic, ctx = {}) {
   const ds = lessonDiagrams(topic);
-  const own = isFlow(topic) || isV2(topic) ? lessonFullText(topic) : blocksOf(topic).map((x) => [x.block.md, x.block.problem_md, x.block.title].map(mdText).join(' ')).join('\n');
+  const own = isScreens(topic) || isFlow(topic) || isV2(topic) ? lessonFullText(topic) : blocksOf(topic).map((x) => [x.block.md, x.block.problem_md, x.block.title].map(mdText).join(' ')).join('\n');
   const later = notOwn(ctx.later || [], own);
   const issues = ds.flatMap((d) => diagramIssues(d.block, { validate: ctx.validate, later, exists: ctx.exists, howMd: d.howMd }));
   const fit = visualFitIssues(topic);
@@ -424,7 +429,207 @@ export function flowChecks(topic, { bench = [], caseStudy = false } = {}) {
   ];
 }
 
+// ── screen lessons (format + screens, app/core/screens.js): the G1 rows ────────────────────────────────────────────
+// Format-aware: the format sets the number of screens and its signature move; per-piece limits keep each screen
+// readable (SCREEN_CAPS, and the turn and cell caps in FLOW_CAPS); there is no total word cap or step count.
+const SCREEN_FORMS = { recall: GUESS_FORMS, skip: ['pick', 'number', 'fill', 'output', 'order', 'sort'] };
+const screenLabel = (s, i) => `screen ${i + 1}${has(s?.title) ? ` “${clip(s.title)}”` : ''}`;
+export function systemsIssues(b) {
+  const C = SCREEN_CAPS;
+  const out = [];
+  const vs = Array.isArray(b?.variants) ? b.variants : [];
+  if (!within(vs.length, C.systems)) out.push(`a systems block has ${vs.length} variants (${span(C.systems)}: one per system)`);
+  const sys = vs.map((v) => v?.system);
+  for (const x of sys) if (!SYSTEMS[x]) out.push(`system "${x}" is not one of ${Object.keys(SYSTEMS).join(', ')}`);
+  const dup = sys.find((x, i) => sys.indexOf(x) !== i);
+  if (dup) out.push(`system ${dup} is listed twice`);
+  for (const m of LEARNER_SYSTEMS) if (vs.length && !vs.some((v) => covers(v.system, m))) out.push(`no variant for ${SYSTEMS[m]}: a learner on it would see another system's commands first (add one, or use mac-linux / windows)`);
+  vs.forEach((v) => {
+    const bs = v?.blocks || [];
+    if (!within(bs.length, C.system_blocks)) out.push(`the ${SYSTEMS[v?.system] || v?.system} variant has ${bs.length} blocks (${span(C.system_blocks)})`);
+    for (const x of bs) {
+      if (!['code', 'callout'].includes(x?.type)) out.push(`the ${v.system} variant holds a ${x?.type} block (code or callout only)`);
+      if (x?.type === 'code') out.push(...literalCodeIssues(x));
+    }
+    if (has(v?.md) && words(v.md) > SCREEN_CAPS.md) out.push(`the ${v.system} variant's md is ${words(v.md)} words (at most ${SCREEN_CAPS.md})`);
+  });
+  return out;
+}
+
+export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
+  const C = SCREEN_CAPS, F = FLOW_CAPS;
+  const screens = Array.isArray(topic.screens) ? topic.screens : [];
+  const fmt = FORMATS[topic.format];
+  const formatIssues = [];
+  if (!fmt) formatIssues.push(`format "${topic.format}" is not one of ${FORMAT_IDS.join(', ')}`);
+  else {
+    if (!within(screens.length, fmt.screens)) formatIssues.push(`${screens.length} screens (a ${fmt.title} lesson has ${span(fmt.screens)}; split it into sittings or topics, or choose another format)`);
+    const sig = fmt.needs(topic);
+    if (sig) formatIssues.push(`a ${fmt.title} lesson needs ${sig}`);
+  }
+  for (const k of ['flow', 'hook', 'answer', 'example', 'how', 'check']) if (topic[k] != null) formatIssues.push(`${k} belongs to another lesson shape: a screen lesson does not write it`);
+
+  // each screen: id, title, words, blocks, turn and reveal
+  const screenIssues = [], reveal = [];
+  const ids = screens.map((s) => s?.id);
+  const dupId = ids.find((x, i) => x && ids.indexOf(x) !== i);
+  if (dupId) screenIssues.push(`screen id ${dupId} is used twice`);
+  screens.forEach((s, i) => {
+    const at = screenLabel(s, i);
+    const bad = (m) => screenIssues.push(`${at}: ${m}`);
+    if (!s || typeof s !== 'object') return bad('not an object');
+    if (!STEP_ID.test(String(s.id || '')) || RESERVED_STEP_SLUGS.test(screenSlug(s)) || /^recall/.test(screenSlug(s))) bad(`id ${JSON.stringify(s.id)} is not s-<slug> (lower-case letters, digits and hyphens, at most 40 characters; not s-hook, s-recap…, s-recall…)`);
+    if (!has(s.title)) bad('no title');
+    else if (words(s.title) > C.title) bad(`title is ${words(s.title)} words (at most ${C.title})`);
+    if (has(s.md) && words(s.md) > C.md) bad(`md is ${words(s.md)} words (at most ${C.md}): split the screen`);
+    if (!has(s.md) && !(s.blocks || []).length && !s.turn) bad('is empty: give it md, a block or a turn');
+    if (s.after_md != null) {
+      if (!s.turn) bad('has after_md but no turn: after_md is the reveal shown once the turn is answered');
+      else if (words(s.after_md) > C.after_md) bad(`after_md is ${words(s.after_md)} words (at most ${C.after_md})`);
+    }
+    if (s.guess != null && s.guess !== true) bad('guess is true or left out');
+    if (s.guess && s.turn && !GUESS_FORMS.includes(s.turn.form)) bad(`a guess is a pick or a slider, not ${s.turn.form}`);
+    if (s.guess && !s.turn) bad('guess with no turn');
+    if (s.layout != null && !SCREEN_LAYOUTS.includes(s.layout)) bad(`layout "${s.layout}" (use ${SCREEN_LAYOUTS.join(' or ')})`);
+    if (s.layout === 'columns' && (s.blocks || []).length < 2) bad('layout columns puts blocks side by side: it needs two or more');
+    const bs = Array.isArray(s.blocks) ? s.blocks : [];
+    if (s.blocks != null && !Array.isArray(s.blocks)) bad('blocks must be a list');
+    if (bs.length > C.blocks) bad(`${bs.length} blocks (at most ${C.blocks}): one idea per screen`);
+    bs.forEach((b, j) => {
+      const bw = `${at}, block ${j + 1}`;
+      if (!SCREEN_BLOCKS.includes(b?.type)) return screenIssues.push(`${bw}: block type ${JSON.stringify(b?.type)} (use ${SCREEN_BLOCKS.join(', ')})`);
+      if (has(b.caption_md) && words(b.caption_md) > F.caption) screenIssues.push(`${bw}: caption is ${words(b.caption_md)} words (at most ${F.caption})`);
+      if (b.type === 'compare') screenIssues.push(...compareIssues(b).map((m) => `${bw}: ${m}`));
+      if (b.type === 'code') screenIssues.push(...literalCodeIssues(b).map((m) => `${bw}: ${m}`));
+      if (b.type === 'code_cell') screenIssues.push(...cellIssues(b).map((m) => `${bw}: ${m}`));
+      if (b.type === 'callout' && words(`${b.title || ''} ${mdText(b.md)}`) > C.md) screenIssues.push(`${bw}: the callout is over ${C.md} words`);
+      if (b.type === 'systems') screenIssues.push(...systemsIssues(b).map((m) => `${bw}: ${m}`));
+      if (b.type === 'carried') {
+        const want = Array.isArray(b.turns) ? b.turns : [];
+        if (!within(want.length, C.carried_turns)) screenIssues.push(`${bw}: a carried block lists ${want.length} turns (${span(C.carried_turns)})`);
+        const earlier = carriedTurns(topic).filter((x) => x.screen < i).map((x) => x.turn.id);
+        for (const id of want) if (!earlier.includes(id)) screenIssues.push(`${bw}: ${id} is not a carried turn (one with carry) on an earlier screen`);
+      }
+    });
+    if (s.turn && s.turn.type !== 'turn') bad('turn must be a block of type "turn"');
+    if (s.turn?.form === 'pick') for (const o of s.turn.spec?.options || []) if (words(o.md) > C.option) bad(`option ${o.id} is ${words(o.md)} words (at most ${C.option})`);
+    reveal.push(...revealIssues(s).map((m) => `${at}: ${m}`));
+    if (s.skip != null) {
+      const k = s.skip;
+      const to = screens.findIndex((x) => x?.id === k.to);
+      if (to < 0) bad(`skip.to ${JSON.stringify(k.to)} is not a screen id`);
+      else if (to <= i + 1) bad(`skip.to ${k.to} must be at least two screens later (it skips the screens between)`);
+      else if (sittingAt(topic, to)?.n !== sittingAt(topic, i)?.n) bad(`skip.to ${k.to} is in another sitting`);
+      if (!k.turn || k.turn.type !== 'turn') bad('skip needs a turn: the check that, when passed, skips ahead');
+      else if (!SCREEN_FORMS.skip.includes(k.turn.form)) bad(`a skip check is a marked question (${SCREEN_FORMS.skip.join(', ')}), not ${k.turn.form}`);
+      if (has(k.label) && words(k.label) > C.skip_label) bad(`skip.label is ${words(k.label)} words (at most ${C.skip_label})`);
+    }
+    // at most two new words per screen, each glossed
+    const intro = s.introduces;
+    if (intro != null) {
+      if (!Array.isArray(intro)) bad('introduces must be a list of terms');
+      else {
+        if (intro.length > C.introduces) bad(`introduces ${intro.length} new terms (at most ${C.introduces} per screen): spread them out`);
+        const gloss = new Set((topic.glossary || []).map((g) => String(g.term).toLowerCase()));
+        for (const x of intro) if (!gloss.has(String(x).toLowerCase())) bad(`introduces “${x}”, which has no glossary entry`);
+      }
+    }
+  });
+  const perScreen = screens.some((s) => Array.isArray(s?.introduces));
+  if (perScreen) {
+    const named = screens.flatMap((s) => (Array.isArray(s?.introduces) ? s.introduces.map((x) => String(x).toLowerCase()) : []));
+    for (const x of topic.introduces || []) if (!named.includes(String(x).toLowerCase())) screenIssues.push(`“${x}” (topic introduces) is not introduced on any screen`);
+    const twice = named.find((x, i) => named.indexOf(x) !== i);
+    if (twice) screenIssues.push(`“${twice}” is introduced on two screens`);
+  }
+
+  // every turn: the screens', the recall's, the skip checks' and the pauses'
+  const turns = [
+    ...(topic.recall || []).map((b, i) => ({ where: `recall ${i + 1}`, block: b, guess: true })),
+    ...screens.flatMap((s, i) => [
+      ...(s?.turn ? [{ where: screenLabel(s, i), block: s.turn, guess: s.guess === true }] : []),
+      ...(s?.skip?.turn ? [{ where: `${screenLabel(s, i)} skip check`, block: s.skip.turn }] : []),
+      ...(s?.blocks || []).filter((b) => b?.type === 'diagram' && Array.isArray(b.pauses)).flatMap((b) => b.pauses.filter((p) => p?.turn).map((p) => ({ where: `${screenLabel(s, i)} pause before step ${p.before}`, block: p.turn, guess: p.guess === true }))),
+    ]),
+  ];
+  const turnBad = turns.flatMap((x) => turnIssues(x.block, { guess: !!x.guess }).map((m) => `${x.where}: ${m}`));
+  const tids = turns.map((x) => x.block?.id).filter(Boolean);
+  const dupT = tids.find((x, i) => tids.indexOf(x) !== i);
+  if (dupT) turnBad.push(`turn id ${dupT} is used twice`);
+  const cells = screenBlocks(topic).filter((x) => x.block.type === 'code_cell').map((x) => x.block.id);
+  const dupC = cells.find((x, i) => cells.indexOf(x) !== i);
+  if (dupC) turnBad.push(`code cell id ${dupC} is used twice`);
+
+  // recall: 1–3 short questions from earlier topics, never marked
+  const recall = [];
+  if (topic.recall != null) {
+    const r = Array.isArray(topic.recall) ? topic.recall : [];
+    if (!within(r.length, C.recall)) recall.push(`recall has ${r.length} questions (${span(C.recall)})`);
+    for (const b of r) if (b?.carry) recall.push(`recall ${b.id} carries: recall answers are not carried`);
+  }
+
+  // sittings
+  const sits = sittingsOf(topic);
+  const sitIssues = [];
+  if (fmt && sits.length > fmt.sittings) sitIssues.push(`${sits.length} sittings (a ${fmt.title} lesson has at most ${fmt.sittings})`);
+  for (const x of sits) {
+    const n = x.to - x.from + 1;
+    if (sits.length > 1 && !within(n, C.sitting_screens)) sitIssues.push(`sitting ${x.n} has ${n} screens (${span(C.sitting_screens)})`);
+    const s = screens[x.from];
+    if (x.n > 1 && !has(s?.sitting?.title)) sitIssues.push(`sitting ${x.n} has no title`);
+    if (has(s?.sitting?.title) && words(s.sitting.title) > C.sitting_title) sitIssues.push(`sitting ${x.n}'s title is ${words(s.sitting.title)} words (at most ${C.sitting_title})`);
+    if (has(s?.sitting?.recap_md)) {
+      if (x.n === 1) sitIssues.push('sitting 1 has recap_md: "last time" opens a later sitting');
+      else if (words(s.sitting.recap_md) > C.sitting_recap) sitIssues.push(`sitting ${x.n}'s recap_md is ${words(s.sitting.recap_md)} words (at most ${C.sitting_recap})`);
+    }
+  }
+
+  // the recap is optional; when given, it is held to the flow lesson's caps
+  const r = topic.recap;
+  const recap = [];
+  if (r && (r.ask != null || r.points != null)) {
+    if (has(r.ask) && words(r.ask) > F.ask) recap.push(`recap.ask is ${words(r.ask)} words (at most ${F.ask})`);
+    const pts = Array.isArray(r.points) ? r.points : [];
+    if (!within(pts.length, F.points)) recap.push(`recap has ${pts.length} points (${span(F.points)})`);
+    pts.forEach((p, i) => { if (words(p) > F.point) recap.push(`recap point ${i + 1} is ${words(p)} words (at most ${F.point})`); });
+    if (has(r.pitfall) && words(r.pitfall) > F.pitfall) recap.push(`recap.pitfall is ${words(r.pitfall)} words (at most ${F.pitfall})`);
+  }
+  const deeper = topic.deeper || [];
+  const deeperIssues = [];
+  if (deeper.length > F.deeper_sections + 1) deeperIssues.push(`${deeper.length} Go deeper sections (at most ${F.deeper_sections + 1})`);
+  deeper.forEach((d) => { const w = words(`${d.title} ${mdText(d.md)}`); if (w > F.deeper) deeperIssues.push(`Go deeper “${clip(d.title)}” is ${w} words (at most ${F.deeper})`); });
+
+  const hits = caseStudy ? [] : benchHits(screensFullText(topic), bench);
+  const skeleton = JSON.stringify(topic.parts) === JSON.stringify(screenParts(topic));
+  const longest = screens.map((s, i) => [i + 1, screenWords(s)]).sort((a, b) => b[1] - a[1])[0];
+  return [
+    row('format', formatIssues, `${fmt?.title || topic.format}: ${screens.length} screens (${fmt ? span(fmt.screens) : '?'}), ${sits.length} sitting(s)`),
+    row('screens', screenIssues, `${screens.length} screens within the per-piece limits${longest ? ` (the longest, screen ${longest[0]}, reads ${longest[1]} words)` : ''}`),
+    row('reveal', reveal, 'no screen shows the answer to its own question before it is answered'),
+    row('turn', turnBad, `${turns.length} turn(s), recall and skip checks included, pass the turn checks`),
+    row('recall', recall, topic.recall ? `${topic.recall.length} recall question(s)` : 'no recall'),
+    row('sittings', sitIssues, `${sits.length} sitting(s): ${sits.map((x) => x.to - x.from + 1).join(' + ')} screens`),
+    row('recap', recap, r?.points ? `recap: ${r.points.length} points` : 'no recap (optional in a screen lesson)'),
+    row('deeper', deeperIssues, `${deeper.length} Go deeper section(s)`),
+    check('skeleton', skeleton, skeleton ? 'parts derived from the screens' : 'parts are not the skeleton derived from recall, screens, recap and deeper (screenParts)'),
+    check('running-example', !hits.length, hits.length ? `names the unit's running example (${hits.join(', ')}) outside a case-study unit` : caseStudy ? 'case-study unit: a running example is allowed' : 'no running example'),
+  ];
+}
+// Every string a learner can read in a screen lesson, for the running-example scan.
+export const screensFullText = (t) => flowVisibleTextOf(t, ['recall', 'screens', 'recap', 'deeper', 'glossary', 'anticipated_doubts']);
+
 export function lessonReport(topic, ctx = {}) {
+  if (isScreens(topic)) {
+    const doubts = (topic.anticipated_doubts || []).filter((d) => d.beat === V2_BEAT).length;
+    const glossary = new Set((topic.glossary || []).map((g) => String(g.term).toLowerCase()));
+    const unglossed = (topic.introduces || []).filter((t) => !glossary.has(t.toLowerCase()));
+    return [
+      ...screenChecks(topic, ctx),
+      ...visualChecks(topic, ctx),
+      check('doubts', doubts >= 2, `${doubts} anticipated doubt(s) on ${V2_BEAT} (need ≥ 2)`),
+      check('glossary', !unglossed.length, unglossed.length ? `no glossary entry for ${unglossed.join(', ')} (each term in introduces needs one, spelled the same)` : 'every introduced term glossed'),
+    ];
+  }
   if (isFlow(topic)) {
     const doubts = (topic.anticipated_doubts || []).filter((d) => d.beat === V2_BEAT).length;
     const glossary = new Set((topic.glossary || []).map((g) => String(g.term).toLowerCase()));

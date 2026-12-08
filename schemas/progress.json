@@ -67,6 +67,10 @@
         "reduced_motion": {
           "type": "boolean"
         },
+        "system": {
+          "enum": ["mac", "linux", "windows-cmd", "windows-ps"],
+          "description": "The learner's system: which variant a screen lesson's systems block opens on."
+        },
         "course": {
           "type": [
             "string",

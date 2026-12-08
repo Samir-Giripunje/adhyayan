@@ -1,0 +1,237 @@
+// Screen lessons (app/core/screens.js): the shape a topic opts into with `format` and `screens`, next to the flow lesson.
+// The demo (app/core/demo-screens.js) is a correct lesson to copy: it validates, passes every G1 row, the Referee's
+// author gates and the Python run. Then each gate the Referee runs on screens, the reveal rule, sittings, the skip
+// check, carried answers, system tabs, the block ids the tutor's notes anchor to, and the text the tutor reads.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { at, readJson, validator, diagramValidator } from '../../tools/node.mjs';
+import { demoScreens, SCREENS, SYSTEMS_TTL, PLAN, CELL_RATIO } from '../../app/core/demo-screens.js';
+import { demoTopic } from '../../app/core/demo-lesson.js';
+import { FORMATS, FORMAT_IDS, isScreens, screenParts, screenLayout, sittingsOf, sittingAt, revealIssues, carriedTurns, carriedText, variantFor, guessSystem, covers, screenBlocks, screensMinutes } from '../../app/core/screens.js';
+import { lessonReport, screenChecks, systemsIssues } from '../../app/core/stock.js';
+import { isFlow, isV2, lessonLayout, readingMinutes } from '../../app/core/lesson.js';
+import { mergeLesson, lessonText } from '../../app/core/referee.js';
+import { blockText } from '../../app/core/tutor.js';
+import { lessonGates, lessonSha, lessonCellFailures, textDiagrams } from '../../tools/referee.mjs';
+
+const base = readJson(at('atlas', 'topics', 'sd-cache-basics', 'topic.json'));
+const ctx = { validate: diagramValidator(), exists: () => true };
+const demo = () => demoScreens(base);
+const rows = (t) => Object.fromEntries(lessonReport(t, ctx).map((r) => [r.id, r]));
+const failing = (t) => lessonReport(t, ctx).filter((x) => !x.ok).map((x) => `${x.id}: ${x.detail}`);
+const row = (t, id) => rows(t)[id];
+const with_ = (fn) => { const t = structuredClone(demo()); fn(t); return { ...t, parts: screenParts(t) }; };
+const has = (list, re) => list.some((m) => re.test(m));
+
+test('the old shapes are untouched: a flow lesson and an answer-first lesson keep their rows and layout', () => {
+  const flow = demoTopic(base);
+  assert.deepEqual(failing(flow), []);
+  assert.ok(!lessonReport(flow, ctx).some((r) => ['format', 'screens', 'reveal', 'sittings'].includes(r.id)));
+  assert.ok(lessonLayout(flow, flow.parts[0].beats).flow);
+  assert.equal(lessonLayout(flow, flow.parts[0].beats).screens, undefined);
+  assert.equal(isScreens(base), false);
+});
+
+test('the Referee takes a screen lesson from a stub; a topic that names a format must come back as screens', () => {
+  const IDENTITY = ['schema', 'id', 'version', 'title', 'size', 'est_min', 'kcs', 'mode_hint', 'requires', 'suggests', 'confusable_with', 'introduces', 'uses', 'problem_ideas', 'sources'];
+  const stub = (over = {}) => ({ ...Object.fromEntries(IDENTITY.map((k) => [k, structuredClone(base[k])])), status: 'stub', ...over });
+  const { parts, schema, id, version, title, size, est_min, kcs, mode_hint, requires, suggests, confusable_with, introduces, uses, problem_ideas, sources, mode, exit_ticket, status, provenance, ...authored } = demo();
+  const ok = lessonGates(stub(), authored, { job: 'lesson-x', ctx });
+  assert.deepEqual(ok.failures, []);
+  assert.deepEqual(ok.merged.parts, screenParts(ok.merged));
+  assert.equal(ok.merged.format, 'design-walkthrough');
+  assert.match(lessonGates(stub({ format: 'tinker-lab' }), { hook: base.hook, answer: base.answer, flow: base.flow }, { job: 'x', ctx }).failures[0], /^G1 format: this topic is a tinker-lab screen lesson/);
+  assert.match(lessonGates(stub(), { ...authored, format: 'lecture' }, { job: 'x', ctx }).failures[0], /^G1 format: format "lecture" is not one of predict-step/);
+  assert.match(lessonGates(stub(), { ...authored, hook: base.hook }, { job: 'x', ctx }).failures[0], /^G1 format: a screen lesson does not write \/hook/);
+  assert.match(lessonGates(stub(), { ...authored, screens: [{ ...SCREENS[0], blocks: 'a chart' }, ...SCREENS.slice(1)] }, { job: 'x', ctx }).failures[0], /^G0 shape \/screens\/0\/blocks: must be a list/);
+  const fenced = { ...authored, screens: [{ ...SCREENS[0], md: 'Look:\n\n```text\n+--+\n```' }, ...SCREENS.slice(1)] };
+  assert.deepEqual(textDiagrams(fenced), ['screen 1 md']);
+  // a merged screen lesson validates; the stub's identity is kept
+  const m = mergeLesson(stub(), { ...authored, title: 'Renamed' }, { job: 'x' });
+  assert.equal(m.title, base.title);
+  assert.deepEqual(validator()('topic', m), []);
+});
+
+test('the schema: screens need a format and never carry the other shapes\' fields; a screen lesson\'s recap is optional', () => {
+  const v = (t) => validator()('topic', t);
+  const t = demo();
+  const { format, ...noFormat } = t;
+  assert.ok(v(noFormat).some((e) => /format/.test(e)));
+  assert.ok(v({ ...t, hook: base.hook }).length > 0);
+  const { recap, ...noRecap } = t;
+  assert.deepEqual(v({ ...noRecap, parts: screenParts(noRecap) }), []);
+  assert.ok(v({ ...base, format: 'tinker-lab' }).length > 0, 'a flow lesson has no format');
+  assert.ok(v({ ...t, screens: [{ ...SCREENS[0], id: 's-recall' }, ...SCREENS.slice(1)] }).length > 0, 's-recall… is reserved');
+  const { recap: r2, ...flowNoRecap } = base;
+  assert.ok(v(flowNoRecap).some((e) => /recap/.test(e)), 'a written flow lesson still needs its recap');
+});
+
+test('each format: its screen range, its sittings and its signature', () => {
+  assert.equal(FORMAT_IDS.length, 13);
+  for (const [id, f] of Object.entries(FORMATS)) {
+    assert.ok(f.screens[0] >= 2 && f.screens[1] <= 32 && f.screens[0] < f.screens[1], id);
+    assert.equal(typeof f.needs, 'function', id);
+  }
+  const t = demo();
+  const fmt = (format, fn = () => {}) => row(with_((x) => { x.format = format; fn(x); }), 'format');
+  assert.match(fmt('clear-explanation').detail, /10 screens \(a Clear explanation lesson has 2–6/);
+  assert.match(fmt('fluency-drill', (x) => { for (const s of x.screens) if (s.turn?.form === 'pick') delete s.turn; }).detail, /needs reps: at least five marked questions/);
+  assert.match(fmt('model-explorer').detail, /needs a widget to explore/);
+  assert.match(fmt('protocol-stepper').detail, /needs a sequence, flow or architecture picture that opens at step 1/);
+  assert.equal(fmt('tinker-lab').ok, true, 'a code cell with a check');
+  assert.equal(fmt('do-along-terminal').ok, true, 'a systems block');
+  assert.equal(fmt('predict-step').ok, true, 'a guess screen');
+  assert.equal(fmt('diagnosis-clinic').ok, true, 'a code cell and marked questions');
+  const noOpen = fmt('design-walkthrough', (x) => { x.screens[7].turn = { ...x.screens[8].turn, id: 'tn-z' }; });
+  assert.match(noOpen.detail, /needs the learner decides and says it/);
+  assert.match(row(with_((x) => { x.format = 'tinker-lab'; x.screens[3].sitting = { title: 'Three' }; }), 'sittings').detail, /^3 sittings \(a Tinker lab lesson has at most 2\)$/);
+  assert.match(fmt('design-walkthrough', (x) => { x.screens.length = 7; x.screens[6].blocks.splice(0, 1); }).detail, /7 screens/);
+  // no total word cap and no step cap: a long lesson within the format's range is fine
+  const long = with_((x) => { for (let i = 0; i < 12; i++) x.screens.push({ id: `s-more-${i}`, title: `More ${i}`, md: 'word '.repeat(150) }); });
+  assert.equal(row(long, 'format').ok, true);
+  assert.equal(row(long, 'screens').ok, true);
+});
+
+test('per-piece limits: screen md, after_md, titles, options, blocks, two new words per screen', () => {
+  const issue = (fn) => row(with_(fn), 'screens').detail;
+  assert.match(issue((x) => { x.screens[1].md = 'word '.repeat(161); }), /screen 2 “What a hit and a miss cost”: md is 161 words \(at most 160\)/);
+  assert.match(issue((x) => { x.screens[0].after_md = 'word '.repeat(121); }), /after_md is 121 words \(at most 120\)/);
+  assert.match(issue((x) => { x.screens[9].after_md = 'Shown later.'; }), /has after_md but no turn/);
+  assert.match(issue((x) => { x.screens[0].title = 'word '.repeat(11); }), /title is 11 words \(at most 10\)/);
+  assert.match(issue((x) => { x.screens[1].turn.spec.options[0].md = 'word '.repeat(31); }), /option a is 31 words \(at most 30\)/);
+  assert.match(issue((x) => { x.screens[1].blocks.push(...[1, 2, 3].map(() => ({ type: 'callout', kind: 'tip', md: 'x' }))); }), /5 blocks \(at most 4\)/);
+  assert.match(issue((x) => { x.screens[1].blocks.push({ type: 'prose', md: 'x' }); }), /block type "prose"/);
+  assert.match(issue((x) => { x.screens[9].layout = 'columns'; }), /layout columns puts blocks side by side: it needs two or more/);
+  assert.match(issue((x) => { x.screens[0].introduces = ['cache hit', 'cache miss', 'cache hit ratio']; x.screens[2].introduces = []; }), /introduces 3 new terms \(at most 2 per screen\)/);
+  assert.match(issue((x) => { x.screens[2].introduces = []; }), /“cache hit ratio” \(topic introduces\) is not introduced on any screen/);
+  assert.match(issue((x) => { x.screens[2].introduces = ['cache hit ratio', 'cache hit']; }), /“cache hit” is introduced on two screens/);
+  assert.match(issue((x) => { x.screens[1].id = 's-the-slow-page'; }), /screen id s-the-slow-page is used twice/);
+  assert.match(issue((x) => { x.screens[0].guess = true; x.screens[0].turn = { ...x.screens[3].turn }; }), /a guess is a pick or a slider, not fill/);
+  assert.match(row(with_((x) => { x.screens[0].turn.prompt_md = 'word '.repeat(41); }), 'turn').detail, /screen 1 “Why the second visit is fast”: turn tn-guess-first: prompt is 41 words/);
+});
+
+test('the reveal rule: a screen must not show the answer to its own question', () => {
+  const r = (s) => revealIssues(s);
+  const pick = (md, right) => ({ title: 'X', md, turn: { type: 'turn', id: 'tn-x', form: 'pick', prompt_md: 'Which?', spec: { options: [{ id: 'a', md: right, correct: true }, { id: 'b', md: 'Something else entirely' }] } } });
+  assert.match(r(pick('The answer is that the read goes to the database.', 'the read goes to the database'))[0], /md shows the right choice/);
+  assert.deepEqual(r(pick('Either the read goes to the database or something else entirely.', 'the read goes to the database')), [], 'both choices named: nothing given away');
+  assert.deepEqual(r({ ...pick('x', 'the read goes to the database'), after_md: 'Yes: the read goes to the database.' }), [], 'after_md is shown after');
+  const num = (md, answer = 2000) => ({ title: 'X', md, turn: { type: 'turn', id: 'tn-n', form: 'number', prompt_md: 'How many?', spec: { typed: true, answer, unit: 'reads/s' } } });
+  assert.match(r(num('About 2,000 reads a second reach it.'))[0], /shows the answer, 2,000/);
+  assert.match(r(num('About 2000 reads a second reach it.'))[0], /the answer, 2,000/);
+  assert.deepEqual(r(num('20,000 reads a second, 90% hits.')), [], '20,000 is not 2,000');
+  assert.deepEqual(r(num('One read in 4.', 4)), [], 'small whole numbers are too common to judge');
+  const out = { title: 'X', blocks: [{ type: 'code_cell', id: 'cc-a', lang: 'python', code: 'print(1 + 1)', readonly: true }], turn: { type: 'turn', id: 'tn-o', form: 'output', prompt_md: 'What prints?', spec: { lang: 'python', code: 'print(1 + 1)', answer: '2' } } };
+  assert.match(r(out)[0], /the same code as a cell the learner can run/);
+  const fill = { title: 'X', md: 'Divide hits by reads.', turn: { type: 'turn', id: 'tn-f', form: 'fill', prompt_md: 'Fill it.', spec: { text: '{{1}} ÷ reads', blanks: [{ id: '1', answer: 'hits' }] } } };
+  assert.match(r(fill)[0], /blank 1's answer \("hits"\)/);
+  const t = with_((x) => { x.screens[4].md = 'At 90%, 2,000 reads a second reach the database.'; });
+  assert.match(row(t, 'reveal').detail, /screen 5 “What reaches the database”: md shows the answer, 2,000/);
+});
+
+test('sittings: where each starts, the screens in each, a "last time" recap only on a later sitting', () => {
+  const t = demo();
+  assert.deepEqual(sittingsOf(t).map(({ n, title, from, to }) => [n, title, from, to]), [[1, null, 0, 5], [2, 'Design a cache', 6, 9]]);
+  assert.equal(sittingAt(t, 7).n, 2);
+  assert.match(sittingsOf(t)[1].recap_md, /^Last time: a hit costs 1 ms/);
+  const sit = (fn) => row(with_(fn), 'sittings').detail;
+  assert.match(sit((x) => { x.screens[8].sitting = { title: 'Short' }; }), /sitting 2 has 2 screens \(3–16\)/);
+  assert.match(sit((x) => { x.screens[0].sitting = { title: 'One', recap_md: 'Nothing yet.' }; }), /sitting 1 has recap_md/);
+  assert.match(sit((x) => { x.screens[6].sitting = { title: 'word '.repeat(9) }; }), /title is 9 words \(at most 8\)/);
+  assert.equal(screensMinutes(t), readingMinutes(t));
+  assert.ok(screensMinutes(t) >= 5);
+});
+
+test('recall: 1–3 questions, never marked, never carried; they come before screen 1', () => {
+  const rc = (fn) => row(with_(fn), 'recall');
+  assert.match(rc((x) => { x.recall = [...x.recall, ...x.recall.map((b) => ({ ...b, id: `${b.id}-2` }))]; }).detail, /recall has 4 questions \(1–3\)/);
+  assert.match(rc((x) => { x.recall[0].carry = 'Mine'; }).detail, /recall tn-recall-fastest carries/);
+  assert.match(row(with_((x) => { x.recall[0] = { ...SCREENS[3].turn, id: 'tn-recall-fill' }; }), 'turn').detail, /recall 1: turn tn-recall-fill: a guess must be a pick or a number turn/);
+  assert.equal(row(with_((x) => { delete x.recall; }), 'recall').detail, 'no recall');
+  const L = screenLayout(demo(), demo().parts[0].beats);
+  assert.deepEqual(L.recall.map((x) => x.id), ['blk-sd-cache-basics-recall-01', 'blk-sd-cache-basics-recall-02']);
+});
+
+test('"you know this": the skip check jumps at least two screens ahead within the sitting, and is a marked question', () => {
+  const sk = (fn) => row(with_(fn), 'screens').detail;
+  assert.match(sk((x) => { x.screens[2].skip.to = 's-nowhere'; }), /skip.to "s-nowhere" is not a screen id/);
+  assert.match(sk((x) => { x.screens[2].skip.to = 's-ratio-words'; }), /must be at least two screens later/);
+  assert.match(sk((x) => { x.screens[2].skip.to = 's-write-plan'; }), /is in another sitting/);
+  assert.match(sk((x) => { x.screens[2].skip.turn = PLAN; }), /a skip check is a marked question .* not open/);
+  assert.match(sk((x) => { delete x.screens[2].skip.turn; }), /skip needs a turn/);
+  const L = screenLayout(demo(), demo().parts[0].beats);
+  assert.deepEqual(L.steps[2].skip, { id: 'blk-sd-cache-basics-hit-ratio-05', block: SCREENS[2].skip.turn, to: 's-count-in-code', label: 'Know hit ratios? Check and skip ahead' });
+});
+
+test('carried answers: labelled turns, shown again on later screens as the learner wrote them', () => {
+  const t = demo();
+  assert.deepEqual(carriedTurns(t).map((x) => [x.turn.id, x.screen, x.label]), [['tn-db-load', 4, 'Database load at a 90% hit ratio'], ['tn-cache-plan', 7, 'Your cache plan']]);
+  const load = SCREENS[4].turn;
+  assert.equal(carriedText(load, { v: '2k', s: 'right', n: 1 }), '2k reads/s');
+  assert.equal(carriedText(load, { v: '2000 reads/s', s: 'right', n: 1 }), '2000 reads/s');
+  assert.equal(carriedText(load, { v: '', s: 'idle', n: 0 }), null);
+  assert.equal(carriedText(PLAN, { v: { text: 'Cache by id.', again: 'Checkout reads the DB.', ticks: {} }, s: 'idle', n: 1 }), 'Cache by id.\n\nThen: Checkout reads the DB.');
+  assert.equal(carriedText(SCREENS[1].turn, { v: 'b', s: 'right', n: 1 }), '21 ms: the check, then the database');
+  const cr = (fn) => row(with_(fn), 'screens').detail;
+  assert.match(cr((x) => { x.screens[6].blocks[0].turns = ['tn-cache-plan']; }), /tn-cache-plan is not a carried turn \(one with carry\) on an earlier screen/);
+  assert.match(cr((x) => { x.screens[6].blocks[0].turns = []; }), /a carried block lists 0 turns \(1–6\)/);
+});
+
+test('system tabs: one variant per system, the learner\'s first, every learner system covered', () => {
+  assert.deepEqual(systemsIssues(SYSTEMS_TTL), []);
+  assert.equal(variantFor(SYSTEMS_TTL, 'linux').system, 'mac-linux');
+  assert.equal(variantFor(SYSTEMS_TTL, 'windows-ps').system, 'windows-ps');
+  assert.ok(covers('windows', 'windows-cmd') && !covers('mac', 'linux'));
+  assert.equal(guessSystem({ platform: 'Win32', userAgent: '' }), 'windows-cmd');
+  assert.equal(guessSystem({ platform: 'MacIntel', userAgent: '' }), 'mac');
+  assert.equal(guessSystem({ platform: 'Linux x86_64', userAgent: '' }), 'linux');
+  const two = { ...SYSTEMS_TTL, variants: SYSTEMS_TTL.variants.slice(0, 2) };
+  assert.ok(has(systemsIssues(two), /no variant for Windows PowerShell/));
+  assert.ok(has(systemsIssues({ ...SYSTEMS_TTL, variants: [...SYSTEMS_TTL.variants, { system: 'beos', blocks: [{ type: 'code', lang: 'bash', code: 'x' }] }] }), /system "beos"/));
+  assert.ok(has(systemsIssues({ ...SYSTEMS_TTL, variants: [SYSTEMS_TTL.variants[0], { ...SYSTEMS_TTL.variants[0] }, SYSTEMS_TTL.variants[2]] }), /system mac-linux is listed twice/));
+  assert.ok(has(systemsIssues({ ...SYSTEMS_TTL, variants: SYSTEMS_TTL.variants.map((v) => ({ ...v, blocks: [CELL_RATIO] })) }), /holds a code_cell block \(code or callout only\)/));
+  assert.ok(validator()('topic', with_((x) => { x.screens[6].blocks[1].variants[0].system = 'macos'; })).length > 0, 'the schema knows the systems');
+  assert.match(blockText(SYSTEMS_TTL), /Windows PowerShell:\nIn PowerShell:\n```text\n\$env:CACHE_TTL = "60"/);
+});
+
+test('block ids are stable: they derive from screen ids, so a revision that keeps a screen keeps its notes', () => {
+  const t = demo();
+  const ids = t.parts[0].beats[0].blocks.map((b) => b.id.replace('blk-sd-cache-basics-', ''));
+  assert.deepEqual(ids.slice(0, 9), ['recall-01', 'recall-02', 'the-slow-page-01', 'the-slow-page-03', 'the-slow-page-04', 'hit-or-miss-01', 'hit-or-miss-11', 'hit-or-miss-12', 'hit-or-miss-03']);
+  assert.ok(ids.includes('hit-ratio-05'), 'the skip check');
+  assert.equal(ids.at(-1), 'recap-01');
+  const moved = with_((x) => { [x.screens[3], x.screens[4]] = [x.screens[4], x.screens[3]]; });
+  const idOf = (tt, sid) => screenLayout(tt, tt.parts[0].beats).steps.find((s) => s.id === sid).turn.id;
+  assert.equal(idOf(moved, 's-what-reaches-the-db'), idOf(t, 's-what-reaches-the-db'));
+  assert.deepEqual(screenBlocks(t).filter((x) => x.block.type === 'code').length, 3, 'nested systems code blocks are found');
+  assert.notEqual(lessonSha(t), lessonSha(with_((x) => { x.screens[0].after_md += ' Really.'; })));
+  assert.notEqual(lessonSha(t), lessonSha(with_((x) => { x.format = 'tinker-lab'; })));
+  assert.notEqual(lessonSha(t), lessonSha(with_((x) => { x.recall[0].prompt_md = 'Changed?'; })));
+});
+
+test('the text the tutor and the critic read: every screen in order, sittings, recall; answers only for the critic', () => {
+  const t = demo();
+  const novice = lessonText(t);
+  const heads = ['Format: Design walkthrough', '## Quick recall (no marks, can be skipped)', '## Screen 1: Why the second visit is fast', '(After the learner answers) Only the first reader waits',
+    '## Screen 3: Hit ratio', '(“You know this” check: passing it skips to Count hits in code)', '# Sitting 2: Design a cache', 'Last time: a hit costs 1 ms',
+    "The learner's own earlier answers are shown here again (“From last time”)", 'Commands for each system', '## Screen 8: Your plan for the product page', 'Names what is cached', '## To remember'];
+  let at0 = -1;
+  for (const h of heads) { const i = novice.indexOf(h); assert.ok(i > at0, `${h} after the previous heading\n${novice}`); at0 = i; }
+  assert.doesNotMatch(novice, /ref\.ratio|len\(reads\)/, 'never the solution');
+  const critic = lessonText(t, { answers: true });
+  assert.match(critic, /Answer: 2,000/);
+  assert.ok(critic.length > novice.length);
+});
+
+test('screen layout: steps with their blocks, turns, reveals, skip checks, guess flags, layouts and sittings', () => {
+  const t = demo();
+  const L = lessonLayout(t, t.parts[0].beats);
+  assert.ok(L.screens && !L.flow);
+  assert.equal(L.steps.length, 10);
+  assert.deepEqual(L.steps.map((s) => s.sitting), [1, 1, 1, 1, 1, 1, 2, 2, 2, 2]);
+  assert.deepEqual(L.steps.map((s) => s.layout), [null, 'columns', null, null, 'wide', 'wide', null, null, null, null]);
+  assert.equal(L.steps[0].guess, true);
+  assert.equal(L.steps[0].after.id, 'blk-sd-cache-basics-the-slow-page-04');
+  assert.equal(L.recap.block.type, 'remember');
+  assert.equal(screenChecks(t, {}).length, 10);
+});

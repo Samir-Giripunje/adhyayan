@@ -330,6 +330,12 @@ export function diagramIssues(block, { validate, later = [], exists, howMd } = {
 // Go deeper visuals; v2 (how.visual, deeper[].visual); or any appended to a beat.
 export function lessonDiagrams(topic) {
   const out = [];
+  // a screen lesson (app/core/screens.js): every diagram on a screen, checked against that screen's md
+  if (Array.isArray(topic.screens)) {
+    topic.screens.forEach((s, i) => (s?.blocks || []).forEach((b) => { if (b?.type === 'diagram') out.push({ block: b, howMd: s.md ?? '', where: `screen ${i + 1}` }); }));
+    (topic.deeper || []).forEach((d, i) => { if (d.visual?.type === 'diagram') out.push({ block: d.visual, howMd: d.md, where: `deeper ${i + 1}` }); });
+    return out;
+  }
   if (Array.isArray(topic.flow)) {
     topic.flow.forEach((s, i) => { if (s?.block?.type === 'diagram') out.push({ block: s.block, howMd: s.md ?? '', where: `step ${i + 1}` }); });
     (topic.deeper || []).forEach((d, i) => { if (d.visual?.type === 'diagram') out.push({ block: d.visual, howMd: d.md, where: `deeper ${i + 1}` }); });
@@ -348,7 +354,7 @@ export function visualFitIssues(topic) {
   const out = [];
   if (!VISUAL_FIT.includes(f.kind)) out.push(`visual_fit "${f.kind}" is not one of ${VISUAL_FIT.join(', ')}`);
   if (!String(f.why || '').trim()) out.push('visual_fit has no reason');
-  if (Array.isArray(topic.flow)) {
+  if (Array.isArray(topic.flow) || Array.isArray(topic.screens)) {
     const shown = flowVisuals(topic);
     const list = shown.map((x) => `${x.kind} (step ${x.step})`).join(', ');
     if (f.kind === 'none' && shown.length) out.push(`visual_fit is none, but the flow has pictures: ${list}`);
@@ -364,6 +370,10 @@ export function visualFitIssues(topic) {
 
 // The pictures in a flow lesson's steps, in order: { step (1-based), kind (a diagram kind, compare or widget), type }.
 export function flowVisuals(topic) {
+  if (Array.isArray(topic.screens)) {
+    return topic.screens.flatMap((s, i) => (s?.blocks || []).filter((b) => ['diagram', 'compare', 'visual'].includes(b?.type))
+      .map((b) => ({ step: i + 1, type: b.type, kind: b.type === 'diagram' ? b.kind : b.type === 'compare' ? 'compare' : 'widget' })));
+  }
   return (topic.flow || []).flatMap((s, i) => {
     const b = s?.block;
     if (!b || !['diagram', 'compare', 'visual'].includes(b.type)) return [];

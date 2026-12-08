@@ -1,5 +1,6 @@
 import { contractItems, addCounts, unitPapers } from './contracts.js';
 import { isV2, isFlow, V2_MINUTES, EXIT_MIN, readingMinutes } from './lesson.js';
+import { isScreens } from './screens.js';
 import { sectionSchema } from '../kinds/index.js';
 
 export const SCHEMA_BASE = 'https://adhyayan.local/schemas/';
@@ -240,7 +241,7 @@ const phaseS = {
     for (const id of m.order) {
       const t = m.topics[id];
       // a written flow lesson also has its own norm: its reading time (words, pictures, turns) plus the exit ticket
-      const flow = isFlow(t) ? readingMinutes(t) + (EXIT_MIN[t.size] || 0) : null;
+      const flow = isFlow(t) || isScreens(t) ? readingMinutes(t) + (EXIT_MIN[t.size] || 0) : null;
       const norms = [10 * t.kcs.length, V2_NORM[t.kcs.length], flow].filter(Boolean);
       if (norms.every((norm) => Math.abs(t.est_min - norm) > 0.25 * norm)) f.push({ target: id, message: `${t.est_min} min vs norm ${10 * t.kcs.length} (v1)${V2_NORM[t.kcs.length] ? ` or ${V2_NORM[t.kcs.length]} (v2)` : ''}${flow ? ` or ${flow} (flow: ${readingMinutes(t)} min to read + ${EXIT_MIN[t.size] || 0} min exit ticket)` : ''}` });
     }
@@ -324,7 +325,7 @@ const phaseT = {
       for (const k of t.kcs) {
         // a flow lesson's one beat holds every KC; it needs a concrete case (an example or worked step) to count
         const worked = isFlow(t) ? (t.flow || []).some((s) => ['example', 'worked'].includes(s.kind)) && blocksOf(t).some((x) => x.beat.kcs.includes(k.id))
-          : isV2(t) ? blocksOf(t).some((x) => x.beat.kcs.includes(k.id)) : blocksOf(t).some((x) => x.block.type === 'worked_example' && x.beat.kcs.includes(k.id));
+          : isV2(t) || isScreens(t) ? blocksOf(t).some((x) => x.beat.kcs.includes(k.id)) : blocksOf(t).some((x) => x.block.type === 'worked_example' && x.beat.kcs.includes(k.id));
         if (!worked) f.push({ target: `${id}:${k.id}`, message: 'no worked example' });
         if (!practice.some((x) => x.kcs.includes(k.id))) f.push({ target: `${id}:${k.id}`, message: 'no practice item' });
         if (!sealed.some((x) => x.kcs.includes(k.id))) f.push({ target: `${id}:${k.id}`, message: 'no sealed contract item' });

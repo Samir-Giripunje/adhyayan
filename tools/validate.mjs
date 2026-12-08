@@ -8,6 +8,7 @@ import { lint, splitKept } from '../app/core/lint.js';
 import { stockReport, lessonReport, kindCoverage } from '../app/core/stock.js';
 import { lessonCtx } from './inputs.mjs';
 import { benchNames, isFlow } from '../app/core/lesson.js';
+import { isScreens } from '../app/core/screens.js';
 
 // `local: false` checks only what courses/index.json lists (what pack export and publish share), not the sections in
 // the gitignored courses/index.local.json.
@@ -19,7 +20,7 @@ export function courseReport(courseId, phases = ['S', 'U', 'T'], { local = true 
   const { open: blockers, kept } = splitKept(results, existsSync(runFile) ? readJson(runFile).accepted : null);
   const schemaErrors = schema.filter((s) => s.errors.length);
   const stocked = phases.includes('T') ? Object.values(bundle.topics).filter((t) => t.status === 'stocked') : [];
-  const lessons = phases.includes('T') ? Object.values(bundle.topics).filter((t) => t.status === 'stocked' || (t.status === 'drafted' && isFlow(t))) : [];
+  const lessons = phases.includes('T') ? Object.values(bundle.topics).filter((t) => t.status === 'stocked' || (t.status === 'drafted' && (isFlow(t) || isScreens(t)))) : [];
   const unitOf = (t) => bundle.units[bundle.course.placements[t.id]?.unit];
   const g1 = lessons.map((t) => ({ topic: t.id, checks: [...(t.status === 'stocked' ? stockReport(t, bundle.items[t.id] || [], bundle.sealed[t.id] || {}, bundle.profiles) : []), ...lessonReport(t, { ...lessonCtx(t.id, courseId), bench: benchNames(unitOf(t)), caseStudy: !!unitOf(t)?.case_study })] }));
   const g1Failures = g1.flatMap((g) => g.checks.filter((c) => !c.ok).map((c) => `${g.topic} ${c.id}: ${c.detail}`));

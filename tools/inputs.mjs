@@ -5,6 +5,7 @@ import { QUOTA, sizeKey } from '../app/core/stock.js';
 import { contractItems } from '../app/core/contracts.js';
 import { lessonText, stripKeys } from '../app/core/referee.js';
 import { benchNames, FLOW_CAPS, STEP_BLOCKS } from '../app/core/lesson.js';
+import { FORMATS, SCREEN_CAPS, SCREEN_BLOCKS, SCREEN_LAYOUTS, SYSTEMS } from '../app/core/screens.js';
 import { laterTerms } from '../app/core/diagram.js';
 
 const tdir = (t) => at('atlas', 'topics', t);
@@ -119,6 +120,21 @@ export function flowSizeRules(size) {
   };
 }
 
+// The rules a screen lesson is held to (the Referee's G1 rows read the same SCREEN_CAPS and FORMATS): per-piece limits,
+// no total word cap and no step count; each format's screen range, sittings and signature.
+export function screenRules() {
+  const C = SCREEN_CAPS, F = FLOW_CAPS;
+  const span = ([a, b]) => `${a}–${b}`;
+  return {
+    formats: Object.fromEntries(Object.entries(FORMATS).map(([id, f]) => [id, { title: f.title, screens: span(f.screens), sittings_max: f.sittings, needs: f.needs({ screens: [] }) }])),
+    screen: { title_words_max: C.title, md_words_max: C.md, after_md_words_max: C.after_md, blocks_max: C.blocks, blocks: SCREEN_BLOCKS, layouts: SCREEN_LAYOUTS, introduces_max: C.introduces, option_words_max: C.option },
+    turns: { prompt_words_max: F.prompt, open_prompt_words_max: F.open_prompt, explain_words_max: F.explain, why_words_max: F.why, open_rubric: span(F.open_rubric), open_point_words_max: F.open_point, open_model_words_max: F.open_model, carry_label_words_max: F.carry_label },
+    recall: span(C.recall), sitting_screens: span(C.sitting_screens), sitting_title_words_max: C.sitting_title, sitting_recap_words_max: C.sitting_recap, skip_label_words_max: C.skip_label,
+    carried_turns: span(C.carried_turns), systems: Object.keys(SYSTEMS), systems_variants: span(C.systems), system_blocks: span(C.system_blocks),
+    recap: 'optional; when given, held to the flow lesson recap caps', deeper_max: F.deeper_sections + 1, deeper_words_max: F.deeper,
+  };
+}
+
 export function lessonInputs(topicId, courseId, { fixes = [], previous = null } = {}) {
   const ctx = courseContext(courseId);
   const stub = readTopic(topicId);
@@ -129,7 +145,7 @@ export function lessonInputs(topicId, courseId, { fixes = [], previous = null } 
     unit: unitBrief(u, { lesson: true }),
     prerequisites: prereqs(stub, ctx),
     ...earlierTerms(topicId, ctx),
-    size_rules: flowSizeRules(stub.size),
+    ...(stub.format ? { shape: `screen lesson, format ${stub.format}`, screen_rules: screenRules() } : { size_rules: flowSizeRules(stub.size) }),
     running_example: u?.case_study ? 'case-study unit: the unit bench may run through the lesson, after the answer' : `no running example: do not name ${benchNames(u).join(', ') || "the unit's bench"}; pick the simplest real example (a browser, google.com, a phone)`,
     fixes,
     exemplar: lessonExemplar(),

@@ -423,6 +423,167 @@
         ]
       }
     },
+    "format": {
+      "enum": [
+        "predict-step",
+        "tinker-lab",
+        "before-pain-after",
+        "diagnosis-clinic",
+        "do-along-terminal",
+        "model-explorer",
+        "protocol-stepper",
+        "contrasting-cases",
+        "design-walkthrough",
+        "fluency-drill",
+        "family-map",
+        "edge-sweep",
+        "clear-explanation"
+      ],
+      "description": "Screen lesson: the lesson format (docs/LESSON-DESIGN.md §4). A topic with screens is a screen lesson; app/core/screens.js FORMATS has each format's screen range and signature."
+    },
+    "recall": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 3,
+      "description": "Screen lesson: 1–3 short questions on earlier topics before screen 1. Never marked, each with feedback; the learner may skip them.",
+      "items": {
+        "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_turn"
+      }
+    },
+    "screens": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 32,
+      "description": "Screen lesson: the screens, one idea each, revealed one at a time.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^s-[a-z](?:[a-z0-9-]{0,36}[a-z0-9])?$",
+            "not": {
+              "pattern": "^s-(hook|recap|deeper[0-9]*|f|recall.*)$"
+            },
+            "description": "The screen's own id, s-<slug>, unique and kept when the lesson is revised: its blocks' ids derive from it."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "md": {
+            "type": "string",
+            "minLength": 1
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_code"
+                },
+                {
+                  "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_code_cell"
+                },
+                {
+                  "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_diagram"
+                },
+                {
+                  "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_compare"
+                },
+                {
+                  "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_callout"
+                },
+                {
+                  "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_visual"
+                },
+                {
+                  "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_worked"
+                },
+                {
+                  "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_systems"
+                },
+                {
+                  "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_carried"
+                }
+              ]
+            }
+          },
+          "turn": {
+            "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_turn"
+          },
+          "guess": {
+            "const": true,
+            "description": "The turn is a guess: never marked wrong."
+          },
+          "after_md": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Shown once the turn is answered: the reveal."
+          },
+          "introduces": {
+            "type": "array",
+            "maxItems": 2,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "sitting": {
+            "type": "object",
+            "required": [
+              "title"
+            ],
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "recap_md": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false,
+            "description": "This screen starts a sitting: the learner may stop here and come back later."
+          },
+          "skip": {
+            "type": "object",
+            "required": [
+              "turn",
+              "to"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "turn": {
+                "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_turn"
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^s-[a-z0-9-]+$"
+              }
+            },
+            "additionalProperties": false,
+            "description": "\"You know this\": pass the check and jump to the screen `to`; the screens between stay reachable."
+          },
+          "layout": {
+            "enum": [
+              "wide",
+              "columns"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    },
     "example": {
       "type": "string",
       "minLength": 1,
@@ -717,7 +878,6 @@
         "mode",
         "parts",
         "exit_ticket",
-        "recap",
         "glossary",
         "misconceptions",
         "anticipated_doubts",
@@ -759,7 +919,6 @@
         "mode",
         "parts",
         "exit_ticket",
-        "recap",
         "glossary",
         "misconceptions",
         "anticipated_doubts",
@@ -809,11 +968,94 @@
               "required": [
                 "check"
               ]
+            },
+            {
+              "required": [
+                "screens"
+              ]
+            },
+            {
+              "required": [
+                "format"
+              ]
+            },
+            {
+              "required": [
+                "recall"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "screens"
+        ]
+      },
+      "then": {
+        "description": "A screen lesson: format and screens; none of the other shapes' fields.",
+        "required": [
+          "format"
+        ],
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "hook"
+              ]
+            },
+            {
+              "required": [
+                "answer"
+              ]
+            },
+            {
+              "required": [
+                "example"
+              ]
+            },
+            {
+              "required": [
+                "how"
+              ]
+            },
+            {
+              "required": [
+                "check"
+              ]
             }
           ]
         }
       },
       "else": {
+        "description": "A topic stub may name the format its screen lesson will have; recall belongs to screen lessons.",
+        "not": {
+          "required": [
+            "recall"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "flow"
+              ]
+            },
+            {
+              "required": [
+                "screens"
+              ]
+            }
+          ]
+        }
+      },
+      "then": {
         "description": "Fields and blocks only a flow lesson has: an answer-first or beat lesson never carries them, so a course file that holds them always declares the app that reads them.",
         "not": {
           "anyOf": [
@@ -872,6 +1114,32 @@
             }
           }
         }
+      }
+    },
+    {
+      "description": "A written lesson has a recap; a screen lesson's is optional.",
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "drafted",
+              "stocked"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "not": {
+          "required": [
+            "screens"
+          ]
+        }
+      },
+      "then": {
+        "required": [
+          "recap"
+        ]
       }
     }
   ]

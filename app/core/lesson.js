@@ -1,10 +1,12 @@
 import { turnWords, turnFeedbackWords } from './turn.js';
 import { cellWords, cellFeedbackWords } from './cell.js';
+import { isScreens, screenLayout, screensMinutes } from './screens.js';
 
 export const V2_FIELDS = ['answer', 'example', 'how', 'check', 'deeper'];
 // A flow lesson (hook, answer, flow of steps, recap) also has an answer: test isFlow before isV2 everywhere.
 export const isFlow = (topic) => Array.isArray(topic?.flow);
-export const isV2 = (topic) => typeof topic.answer === 'string' && topic.answer.trim().length > 0 && !isFlow(topic);
+// A screen lesson (format + screens, app/core/screens.js) is neither: test isScreens first where the shapes differ.
+export const isV2 = (topic) => typeof topic.answer === 'string' && topic.answer.trim().length > 0 && !isFlow(topic) && !Array.isArray(topic?.screens);
 
 export const WORD_CAPS = { micro: 400, standard: 800, big: 1200 };
 export const PART_CAPS = { answer: 40, example: 80, how: 150, deeper: 250 };
@@ -27,6 +29,8 @@ export const FLOW_CAPS = {
   sort_buckets: [2, 3], sort_items: [4, 8], fill_blanks: [1, 3], fill_options: [2, 4], output_lines: 12, output_options: [2, 4],
   // code cells (app/core/cell.js) and the questions a stepped picture stops for (app/core/diagram.js, pauseIssues)
   cell_lines: 20, cell_width: 60, cell_goal: 40, cell_hints: [1, 3], cell_hint: 30, cell_output_lines: 20, cell_tests: [1, 5], cell_variants: [2, 6], pauses: 3,
+  // open answers and carried answers (app/core/turn.js), used by screen lessons (app/core/screens.js)
+  open_prompt: 60, open_rubric: [3, 5], open_point: 25, open_model: 160, carry_label: 8,
 };
 export const STEP_BLOCKS = { explain: ['diagram', 'compare', 'code', 'code_cell', 'callout', 'visual'], example: ['diagram', 'compare', 'code', 'code_cell', 'callout', 'visual'], worked: ['worked_example'], try: ['diagram', 'code', 'code_cell'] };
 
@@ -48,6 +52,7 @@ export function lessonWords(topic) {
 }
 
 export function readingMinutes(topic) {
+  if (isScreens(topic)) return screensMinutes(topic);
   if (isFlow(topic)) {
     const blocks = flowSlots(topic).map(([, b]) => b);
     const pictures = blocks.filter((b) => b.type === 'diagram' || b.type === 'visual').length;
@@ -195,6 +200,7 @@ export function lessonBeats(topic) {
 
 export function lessonLayout(topic) {
   const beats = lessonBeats(topic);
+  if (isScreens(topic)) return screenLayout(topic, beats);
   if (isFlow(topic)) return flowLayout(topic, beats);
   if (isV2(topic)) {
     const ids = v2Parts(topic)[0].beats[0].blocks.map((x) => x.id);

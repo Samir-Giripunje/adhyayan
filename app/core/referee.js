@@ -3,6 +3,7 @@ import { gradeItem, leftRows } from './items.js';
 import { isV2, isFlow, v2Parts, flowParts, mdText, V2_FIELDS, FLOW_FIELDS, V2_BEAT } from './lesson.js';
 import { turnText, answerOfTurn } from './turn.js';
 import { cellText } from './cell.js';
+import { isScreens, screenParts, screensText, systemsText, carriedBlockText, SCREEN_FIELDS } from './screens.js';
 
 const KEY_FIELDS = ['answer', 'solution_md', 'hints', 'derivation', 'common_wrong', 'rubric', 'mutants'];
 export const PREFIX = { set: 'set', exit: 'exit', transfer: 'transfer', placement: 'placement', forge: 'forge', check: 'check' };
@@ -111,17 +112,18 @@ export function renumberBlocks(topic) {
   return { ...topic, parts };
 }
 
-export const LESSON_FIELDS = ['parts', 'recap', 'glossary', 'misconceptions', 'anticipated_doubts', 'depth_threads', 'visual_fit', ...V2_FIELDS, ...FLOW_FIELDS.filter((k) => !V2_FIELDS.includes(k) && k !== 'recap')];
+export const LESSON_FIELDS = ['parts', 'recap', 'glossary', 'misconceptions', 'anticipated_doubts', 'depth_threads', 'visual_fit', ...V2_FIELDS, ...FLOW_FIELDS.filter((k) => !V2_FIELDS.includes(k) && k !== 'recap'), ...SCREEN_FIELDS];
 // What an author may return for each shape. A flow lesson never keeps example, how or check (nor parts: derived).
 const SHAPE_FIELDS = {
   flow: new Set(['recap', 'glossary', 'misconceptions', 'anticipated_doubts', 'depth_threads', 'visual_fit', ...FLOW_FIELDS]),
+  screens: new Set(['recap', 'glossary', 'misconceptions', 'anticipated_doubts', 'depth_threads', 'visual_fit', 'deeper', ...SCREEN_FIELDS]),
   v2: new Set(['recap', 'glossary', 'misconceptions', 'anticipated_doubts', 'depth_threads', 'visual_fit', ...V2_FIELDS]),
   legacy: new Set(['parts', 'recap', 'glossary', 'misconceptions', 'anticipated_doubts', 'depth_threads', 'visual_fit']),
 };
 
 export function mergeLesson(stub, out, { job, exitTicket = [], provenance = null }) {
   const keep = ['schema', 'id', 'version', 'title', 'size', 'est_min', 'kcs', 'mode_hint', 'requires', 'suggests', 'confusable_with', 'introduces', 'uses', 'problem_ideas', 'sources'];
-  const shape = isFlow(out) ? 'flow' : isV2(out) ? 'v2' : 'legacy';
+  const shape = isScreens(out) ? 'screens' : isFlow(out) ? 'flow' : isV2(out) ? 'v2' : 'legacy';
   const v2 = shape === 'v2';
   const t = {
     ...Object.fromEntries(Object.entries(out).filter(([k]) => SHAPE_FIELDS[shape].has(k))),
@@ -129,6 +131,7 @@ export function mergeLesson(stub, out, { job, exitTicket = [], provenance = null
     mode: stub.mode_hint, exit_ticket: exitTicket, status: 'drafted', provenance: provenance || { origin: 'generated', job },
   };
   t.depth_threads = (t.depth_threads || []).map((d, i) => ({ ...d, id: d.id || `dt-${stub.id}-${i + 1}`, status: d.status || 'stub' }));
+  if (shape === 'screens') return { ...t, parts: screenParts(t), anticipated_doubts: (t.anticipated_doubts || []).map((d) => ({ ...d, beat: V2_BEAT })) };
   if (shape === 'flow') return { ...t, parts: flowParts(t), anticipated_doubts: (t.anticipated_doubts || []).map((d) => ({ ...d, beat: V2_BEAT })) };
   if (v2) return { ...t, parts: v2Parts(t), anticipated_doubts: (t.anticipated_doubts || []).map((d) => ({ ...d, beat: v2Parts(t)[0].beats[0].id })) };
   return renumberBlocks(t);
@@ -146,7 +149,8 @@ export function refIssues(topic, items = [], sealed = {}, heldOut = {}, { course
   for (const b of (topic.parts || []).flatMap((p) => p.beats)) for (const k of b.kcs) if (!kcs.has(k)) out.push(`beat ${b.id} tags unknown KC ${k}`);
   for (const d of topic.anticipated_doubts || []) if (!beats.has(d.beat)) out.push(`doubt ${d.id} points at unknown beat ${d.beat}`);
   // A flow lesson's pick options may name the misconception a wrong choice reveals: it must exist in the lesson or the course.
-  const turns = [topic.hook?.guess, ...(Array.isArray(topic.flow) ? topic.flow.map((s) => s?.turn) : [])].filter((b) => b?.type === 'turn' && b.form === 'pick');
+  const turns = [topic.hook?.guess, ...(Array.isArray(topic.flow) ? topic.flow.map((s) => s?.turn) : []), ...(topic.recall || []),
+    ...(Array.isArray(topic.screens) ? topic.screens.flatMap((s) => [s?.turn, s?.skip?.turn]) : [])].filter((b) => b?.type === 'turn' && b.form === 'pick');
   for (const b of turns) for (const o of b.spec?.options || []) if (o.misconception && !mcs.has(o.misconception)) out.push(`turn ${b.id}: option ${o.id} names unknown misconception ${o.misconception}`);
   const walk = (x) => {
     if (x.topic !== topic.id) out.push(`${x.id}: topic ${x.topic} ≠ ${topic.id}`);
@@ -226,6 +230,13 @@ function stepBlockText(b) {
   if (b.type === 'code_cell') return cellText(b);
   return visualText(b);
 }
+// A screen's block for the critic: as a flow step's, plus systems variants, carried answers and a picture's pauses.
+function screenBlockText(b) {
+  if (b?.type === 'systems') return systemsText(b);
+  if (b?.type === 'carried') return carriedBlockText(b);
+  const pauses = b?.type === 'diagram' ? (b.pauses || []).filter((p) => p?.turn).map((p) => `(The picture stops before its step ${p.before}.) ${turnBlock(p.turn, false, { guess: p.guess === true })}`) : [];
+  return [stepBlockText(b), ...pauses].filter(Boolean).join('\n');
+}
 
 // A flow lesson in reading order: hook, the guess as a question, the answer, each step under its title (turns as
 // questions with their explanation; the critic also sees each turn's answer), the points to remember, Go deeper.
@@ -241,6 +252,7 @@ function flowText(t, { answers }) {
 }
 
 export function lessonText(topic, { answers = false } = {}) {
+  if (isScreens(topic)) return screensText(topic, { answers, block: screenBlockText, turn: (b, a, o) => turnBlock(b, a, o) });
   if (isFlow(topic)) return flowText(topic, { answers });
   if (isV2(topic)) return v2Text(topic, { answers });
   const lines = [`# ${topic.title}`];

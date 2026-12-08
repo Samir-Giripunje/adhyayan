@@ -1,6 +1,7 @@
 import { diagramSummary, diagramIssues } from './diagram.js';
 import { turnText } from './turn.js';
 import { cellText } from './cell.js';
+import { systemsText, carriedBlockText } from './screens.js';
 import { slug } from './util.js';
 
 export const PROVIDERS = {
@@ -62,6 +63,8 @@ export function blockText(b) {
     case 'diagram': return diagramSummary(b);
     case 'turn': return [b.step_title, turnText(b)].filter(Boolean).join('\n');
     case 'code_cell': return cellText(b);
+    case 'systems': return systemsText(b);
+    case 'carried': return carriedBlockText(b);
     case 'remember': return [b.ask && `Before the recap: ${b.ask}`, 'To remember:', ...(b.points || []).map((p) => `- ${p}`), b.pitfall && `Pitfall: ${b.pitfall}`, b.formula && `Formula: ${b.formula}`].filter(Boolean).join('\n');
     default: return '';
   }

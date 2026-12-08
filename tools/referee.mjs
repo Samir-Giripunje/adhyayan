@@ -9,6 +9,7 @@ import { refreshInputs } from './stock.mjs';
 import { assignIds, normaliseItem, mergeLesson, refIssues, compareSolver, dedupe, lessonText, stripNulls, focusErrors, itemText } from '../app/core/referee.js';
 import { stockReport, lessonReport } from '../app/core/stock.js';
 import { isV2, isFlow, benchHits, mdText } from '../app/core/lesson.js';
+import { isScreens, FORMAT_IDS } from '../app/core/screens.js';
 import { checkVisual } from '../app/core/vstate.js';
 import { parseFlowchart } from '../app/core/mermaid.js';
 import { unitComplete } from '../app/core/stockplan.js';
@@ -33,9 +34,11 @@ export function g2(items, heldOut) {
 const g1 = (checks, ids) => checks.filter((c) => ids.includes(c.id) && !c.ok).map((c) => `G1 ${c.id}: ${c.detail}`);
 
 // A flow lesson's checksum also covers its authored fields (hook, answer, flow with step ids and kinds, deeper,
-// visual_fit): a change of step kind or of visual_fit alone is a change. Old-shape lessons keep their checksum.
+// visual_fit): a change of step kind or of visual_fit alone is a change. A screen lesson's covers its format, recall
+// and screens the same way. Old-shape lessons keep their checksum.
 export const lessonSha = (t) => sha256(JSON.stringify({ parts: t.parts, glossary: t.glossary, recap: t.recap, doubts: t.anticipated_doubts, kcs: t.kcs,
-  ...(isFlow(t) ? { flow: { hook: t.hook, answer: t.answer, steps: t.flow, deeper: t.deeper, visual_fit: t.visual_fit } } : {}) }));
+  ...(isFlow(t) ? { flow: { hook: t.hook, answer: t.answer, steps: t.flow, deeper: t.deeper, visual_fit: t.visual_fit } } : {}),
+  ...(isScreens(t) ? { screens: { format: t.format, recall: t.recall, screens: t.screens, deeper: t.deeper, visual_fit: t.visual_fit } } : {}) }));
 export const contentSha = (t) => sha256(JSON.stringify({ lesson: lessonSha(readTopic(t)), items: readItems(t), sealed: readSealed(t) }));
 
 const stripMcs = (x, known) => ({ ...x, ...(x.options ? { options: x.options.map((o) => (o.misconception && !known.has(o.misconception) ? Object.fromEntries(Object.entries(o).filter(([k]) => k !== 'misconception')) : o)) } : {}), ...(x.parts ? { parts: x.parts.map((q) => stripMcs(q, known)) } : {}) });
@@ -304,6 +307,7 @@ export function textDiagrams(topic) {
   // CRLF or CR line ends, up to 3 spaces of indent, ``` or ~~~ fences of 3 or more, spaces before the info string
   const fenced = (x) => /(^|\n) {0,3}(?:`{3,}|~{3,})[ \t]*text[ \t]*(\n|$)/i.test(mdText(x).replace(/\r\n?/g, '\n'));
   return [...(fenced(topic?.hook?.md) ? ['hook.md'] : []), ...(topic?.flow || []).flatMap((s, i) => (fenced(s?.md) ? [`step ${i + 1} md`] : [])),
+    ...(Array.isArray(topic?.screens) ? topic.screens : []).flatMap((s, i) => ['md', 'after_md'].filter((k) => fenced(s?.[k])).map((k) => `screen ${i + 1} ${k}`)),
     ...(topic?.deeper || []).flatMap((d, i) => (fenced(d?.md) ? [`Go deeper ${i + 1} md`] : []))];
 }
 
@@ -314,7 +318,11 @@ export function lessonRefs(t, cur) {
   return { items: written ? readItems(t) : [], sealed: written ? readSealed(t) : {}, heldOut: written ? readHeldOut(t) : {}, refs: refsOf(t, { others: true }) };
 }
 
-const formatFailure = (topic) => {
+// A topic stub that names a format (a screen lesson) must come back as one; any other comes back as a flow lesson or,
+// when the author chose a format, a screen lesson.
+const formatFailure = (topic, cur = null) => {
+  if (cur?.format && !isScreens(topic)) return `G1 format: this topic is a ${cur.format} screen lesson: return format, screens (and recall, recap, deeper, visual_fit, glossary, misconceptions, anticipated_doubts, depth_threads); hook, answer and flow belong to the flow lesson`;
+  if (isScreens(topic)) return FORMAT_IDS.includes(topic.format) ? null : `G1 format: format ${JSON.stringify(topic.format)} is not one of ${FORMAT_IDS.join(', ')}`;
   if (isFlow(topic)) return null;
   const was = isV2(topic) ? 'an answer-first lesson (answer, example, how, check)' : topic.parts ? 'a lesson in the old beat format (parts)' : 'no flow';
   return `G1 format: return a flow lesson (hook with a guess, answer, flow of 3–6 steps, recap with ask, points and pitfall, deeper, visual_fit, plus glossary, misconceptions, anticipated_doubts, depth_threads); this came back as ${was}. example, how, check and parts are not written: the Referee derives parts`;
@@ -331,6 +339,19 @@ export function authorShapeIssues(t) {
   want('/hook', t.hook, obj, 'an object { md, guess }');
   if (obj(t.hook)) { want('/hook/md', t.hook.md, str, 'text'); want('/hook/guess', t.hook.guess, obj, 'a turn object'); }
   want('/answer', t.answer, str, 'text');
+  want('/format', t.format, str, 'text');
+  want('/recall', t.recall, Array.isArray, 'a list of turn objects');
+  (Array.isArray(t.recall) ? t.recall : []).forEach((x, i) => want(`/recall/${i}`, x, obj, 'a turn object'));
+  want('/screens', t.screens, Array.isArray, 'a list of screen objects');
+  (Array.isArray(t.screens) ? t.screens : []).forEach((x, i) => {
+    want(`/screens/${i}`, x, obj, 'a screen object { id, title, md?, blocks?, turn?, after_md?, … }');
+    if (!obj(x)) return;
+    for (const k of ['id', 'title', 'md', 'after_md']) want(`/screens/${i}/${k}`, x[k], str, 'text');
+    want(`/screens/${i}/blocks`, x.blocks, Array.isArray, 'a list of block objects');
+    (Array.isArray(x.blocks) ? x.blocks : []).forEach((b, j) => want(`/screens/${i}/blocks/${j}`, b, obj, 'a block object'));
+    for (const k of ['turn', 'sitting', 'skip']) want(`/screens/${i}/${k}`, x[k], obj, 'an object');
+    if (obj(x.skip)) want(`/screens/${i}/skip/turn`, x.skip.turn, obj, 'a turn object');
+  });
   (Array.isArray(t.flow) ? t.flow : []).forEach((x, i) => {
     want(`/flow/${i}`, x, obj, 'a step object { id, kind, title, md?, block?, turn? }');
     if (!obj(x)) return;
@@ -352,10 +373,11 @@ export function authorShapeIssues(t) {
   return out;
 }
 const forbiddenFailure = (topic) => {
-  const extra = ['example', 'how', 'check', 'parts'].filter((k) => topic[k] !== undefined);
+  const screens = isScreens(topic);
+  const extra = ['example', 'how', 'check', 'parts', ...(screens ? ['hook', 'answer'] : [])].filter((k) => topic[k] !== undefined);
   const template = obj(topic.recap) && topic.recap.template !== undefined;
   if (!extra.length && !template) return null;
-  return `G1 format: a flow lesson does not write ${[...extra.map((k) => `/${k}`), ...(template ? ['/recap/template'] : [])].join(', ')}: example, how and check belong to the answer-first shape, recap.template to old lessons, and the Referee derives parts; remove ${extra.length + (template ? 1 : 0) === 1 ? 'it' : 'them'}`;
+  return `G1 format: a ${screens ? 'screen' : 'flow'} lesson does not write ${[...extra.map((k) => `/${k}`), ...(template ? ['/recap/template'] : [])].join(', ')}: example, how and check belong to the answer-first shape, recap.template to old lessons, and the Referee derives parts; remove ${extra.length + (template ? 1 : 0) === 1 ? 'it' : 'them'}`;
 };
 
 const fencedFailure = (topic) => {
@@ -395,7 +417,7 @@ export function lessonCellFailures(topic) {
 // { merged, failures }. Also used by tools/lesson-apply.mjs.
 export function lessonGates(cur, outTopic, { job, ctx = {}, items = [], sealed = {}, heldOut = {}, refs = {}, provenance = null, validate = validator() } = {}) {
   const topic = stripNulls(outTopic || {});
-  const format = formatFailure(topic);
+  const format = formatFailure(topic, cur);
   if (format) return { merged: null, failures: [format] };
   const shape = authorShapeIssues(topic);
   const forbidden = forbiddenFailure(topic);
@@ -551,7 +573,8 @@ function onSolve(v, { now, log }) {
 
 function enqueueRevision(t, courseId, notes, { now, priority = 1 }) {
   const topic = readTopic(t);
-  const body = isFlow(topic) ? { hook: topic.hook, answer: topic.answer, flow: topic.flow, deeper: topic.deeper, visual_fit: topic.visual_fit }
+  const body = isScreens(topic) ? { format: topic.format, recall: topic.recall, screens: topic.screens, deeper: topic.deeper, visual_fit: topic.visual_fit }
+    : isFlow(topic) ? { hook: topic.hook, answer: topic.answer, flow: topic.flow, deeper: topic.deeper, visual_fit: topic.visual_fit }
     : isV2(topic) ? { answer: topic.answer, example: topic.example, how: topic.how, check: topic.check, deeper: topic.deeper, visual_fit: topic.visual_fit } : { parts: topic.parts };
   return enqueue({ kind: 'lesson', course: courseId, topic: t, priority, now, inputs: { inputs: { ...lessonInputs(t, courseId), revise: { lesson: { ...body, glossary: topic.glossary, recap: topic.recap, misconceptions: topic.misconceptions, anticipated_doubts: topic.anticipated_doubts, depth_threads: topic.depth_threads }, notes } } }, bind: { topic: `atlas/topics/${t}/topic.json` } });
 }
