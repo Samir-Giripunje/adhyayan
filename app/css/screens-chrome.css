@@ -122,6 +122,7 @@
   .sb-next { flex: none; max-width: min(380px, 40vw); justify-content: flex-start; min-width: 0; }
   .sb-next-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sb-count { font: 600 var(--fs-2xs)/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent-text); white-space: nowrap; }
+  .sb-count-n { display: none; }
   @media (max-width: 900px) {
     .sb-unit { display: none; }
   }
@@ -134,6 +135,8 @@
     .sb-next { max-width: 54vw; min-height: 44px; font-size: var(--fs-md); padding: var(--sp-2) var(--sp-3); }
     .sb-where { overflow: hidden; }
     .sb-count { color: var(--text-2); font-size: var(--fs-2xs); letter-spacing: .04em; }
+    .sb-count-w { display: none; }
+    .sb-count-n { display: inline; }
   }
   .section-h { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-4); }
   .section-h .h-sm { margin: 0; }

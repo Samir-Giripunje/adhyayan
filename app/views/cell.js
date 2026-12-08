@@ -13,7 +13,7 @@
 // rec/onChange: the learner's state (freshCell / cleanCell), saved with their place by the lesson page. Without
 // onChange (the style guide, a cell outside a flow lesson) it keeps its own state while on screen.
 // Styles: app/css/flow.css (.cc-*).
-import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
+import { html, useState, useEffect, useRef, Md, cx, Icon, useOverflowX } from '../lib.js';
 import { runPython, pyStatus, onPyStatus } from '../runner.js';
 import { gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, hasCheck, cellFile, lockedLines, lockedAt, withVariant, variantsOf, variantLines } from '../core/cell.js';
 import { Button } from './kit.js';
@@ -69,17 +69,23 @@ function useStarting() {
   return st;
 }
 
+// "Scroll for more" beside a box's label while what it holds is wider than the box (a long line on a phone).
+const More = ({ on }) => on && html`<span class="code-more" data-testid="cell-more">Scroll for more <${Icon} name="arrow" size=${12} /></span>`;
+
 // The output: what was printed, then the traceback with its last line emphasised.
 function Output({ run, starting }) {
+  const out = useRef(), tbox = useRef();
+  const wideOut = useOverflowX(out, [run]), wideTb = useOverflowX(tbox, [run]);
+  const wide = wideOut || wideTb;
   if (starting) return html`<div class="cc-out is-starting" data-testid="cell-output" data-state="starting"><span class="cc-spin" aria-hidden="true"></span> Starting Python… <span class="small muted">The first run takes a few seconds.</span></div>`;
   if (!run) return null;
   const err = run.error;
   const tb = err ? tracebackParts(err) : null;
   const printed = String(run.stdout || '');
   return html`<div class="cc-out" data-testid="cell-output" data-state=${err ? 'error' : 'ok'}>
-    <p class="cc-out-h">${err ? 'Python stopped' : 'Output'}</p>
-    ${printed ? html`<pre class="cc-stdout" data-testid="cell-stdout" tabindex="0">${printed.replace(/\n$/, '')}</pre>` : !err && html`<p class="small muted cc-none">It ran and printed nothing.</p>`}
-    ${err && html`<pre class="cc-tb" data-testid="cell-traceback" tabindex="0">${tb.head}<b class="cc-tb-last">${tb.last}</b></pre>`}
+    <p class="cc-out-h"><span>${err ? 'Python stopped' : 'Output'}</span><${More} on=${wide} /></p>
+    ${printed ? html`<pre ref=${out} class="cc-stdout" data-testid="cell-stdout" tabindex="0">${printed.replace(/\n$/, '')}</pre>` : !err && html`<p class="small muted cc-none">It ran and printed nothing.</p>`}
+    ${err && html`<pre ref=${tbox} class="cc-tb" data-testid="cell-traceback" tabindex="0">${tb.head}<b class="cc-tb-last">${tb.last}</b></pre>`}
   </div>`;
 }
 

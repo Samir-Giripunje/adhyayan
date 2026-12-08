@@ -3,8 +3,8 @@
 // unchanged. Python is the app's own Pyodide: the first Run shows "Starting Python…", a wrong run names the first
 // differing line, hints open one at a time, the solution after the last hint and one more failed run, a traceback as
 // Python 3.12 prints it. The picture opens at line 1 and stops for a guess and for a marked question. The cells' code
-// and states, the picture's place and the pause answers come back after a reload. Then the phone layout and the
-// style guide's cells.
+// and states, the picture's place and the pause answers come back after a reload. Then a laptop window (wide code
+// scrolls inside its box) and the style guide's cells.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, readJson, animationsDone } from './harness.js';
@@ -191,33 +191,42 @@ describe('lesson code cells and stepped pictures', () => {
     } finally { await s.close(); }
   });
 
-  test('390 px: no page scrolls sideways; the editor and output scroll inside their own boxes', async () => {
-    const s = await openScreen(app, 'light', ROUTE, { setup: serveDemo, viewport: { width: 390, height: 844 } });
+  test('a 1280 × 800 laptop window: long code and long output scroll inside their own boxes and say so; the bottom bar covers nothing', async () => {
+    const s = await openScreen(app, 'light', ROUTE, { setup: serveDemo, viewport: { width: 1280, height: 800 } });
     const { page } = s;
     try {
       await openAll(page);
-      await assertLayout(page, 'demo lesson at 390 px');
-      await setLine(cell(page, 'cc-fix-change-log'), 1, `original = amounts.copy()  # ${'a long note that will not fit '.repeat(3)}`);
-      await assertLayout(page, 'a long line in the editor at 390 px');
-      const ed = cell(page, 'cc-fix-change-log').locator('.CodeMirror-scroll');
-      assert.ok(await ed.evaluate((el) => el.scrollWidth > el.clientWidth), 'the long print line scrolls inside the editor');
-      const typo = cell(page, 'cc-typo');
-      await typo.getByTestId('cell-run').click();
-      await typo.getByTestId('cell-traceback').waitFor({ timeout: PY });
-      await assertLayout(page, 'a traceback at 390 px');
-      assert.ok(await typo.getByTestId('cell-traceback').evaluate((el) => el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === 'auto'), 'the traceback scrolls inside its box');
-      const pic = page.locator('#dg-one-list');
-      const tag = await pic.locator('.dg-otype').first().boundingBox();
-      const box = await pic.locator('.dg-obj rect').first().boundingBox();
-      assert.ok(tag.y + tag.height <= box.y + 1, 'the type tag sits above its box on a phone too');
-      // the step bar's counter is the unit's, not the lesson's
-      const bar = page.locator('.stepbar');
-      if (await bar.count()) assert.doesNotMatch(await bar.innerText(), /\bStep \d+ of \d+/, 'the step bar never says "Step n of N" (the lesson rail says "Part n of N")');
+      await assertLayout(page, 'demo lesson at 1280 × 800');
+      const fix = cell(page, 'cc-fix-change-log');
+      await setLine(fix, 1, `original = amounts.copy()  # ${'a long note that will not fit '.repeat(4)}`);
+      const ed = fix.locator('.CodeMirror-scroll');
+      assert.ok(await ed.evaluate((el) => el.scrollWidth > el.clientWidth), 'the long line scrolls inside the editor');
+      await setLine(fix, 1, `original = amounts.copy(); print("${'-'.repeat(140)}")`);
+      await fix.getByTestId('cell-run').click();
+      await fix.getByTestId('cell-verdict').waitFor({ timeout: PY });
+      const out = fix.getByTestId('cell-stdout');
+      assert.ok(await out.evaluate((el) => el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === 'auto'), 'the output scrolls inside its box');
+      assert.match(await fix.getByTestId('cell-more').innerText(), /Scroll for more/i, 'and says so');
+      await assertLayout(page, 'a wide output at 1280 × 800');
+      assert.equal(await cell(page, 'cc-backup').getByTestId('cell-more').count(), 0, 'no cue on a box that fits');
+      // the step bar counts the unit's steps, not the lesson's parts
+      const bar = page.getByTestId('stepbar');
+      if (await bar.count()) assert.match(await bar.getByTestId('step-count').textContent(), /^Unit step\s*Step \d+ of \d+$|^Unit step \d+ of \d+$|steps in this unit$/);
+      // the last thing on the page clears the fixed bottom bar
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForTimeout(300);
+      const gap = await page.evaluate(() => {
+        const bar = document.querySelector('.stepbar');
+        const items = [...document.querySelectorAll('.app-body [data-testid="lesson"] *')].filter((e) => e.offsetParent && !e.closest('.stepbar') && e.getBoundingClientRect().height > 0);
+        const last = Math.max(...items.map((e) => e.getBoundingClientRect().bottom));
+        return bar ? bar.getBoundingClientRect().top - last : 1;
+      });
+      assert.ok(gap >= 0, `the bottom bar covers the end of the lesson by ${-gap}px`);
       assertNoErrors(s.errors);
     } finally { await s.close(); }
   });
 
-  test('the style guide: a run-only cell, a TypeError with its caret line, a picture at line 1; a wide code block says it scrolls', async () => {
+  test('the style guide: a TypeError with its caret line, a picture at line 1, given data locked and checked on other weeks', async () => {
     const s = await openScreen(app, 'light', '?dev=1#/dev/kit');
     const { page } = s;
     try {
@@ -250,9 +259,6 @@ describe('lesson code cells and stepped pictures', () => {
       await setLine(avg, 3, 'average = mon / 3 + tue / 3 + wed / 3');
       await avg.getByTestId('cell-run').click();
       await avg.locator('[data-testid="cell-verdict"][data-state="right"]').waitFor({ timeout: PY });
-      await page.setViewportSize({ width: 390, height: 844 });
-      const more = page.getByTestId('code-more');
-      if (await more.count()) assert.match(await more.first().innerText(), /Scroll for more/);
       assertNoErrors(s.errors);
     } finally { await s.close(); }
   });

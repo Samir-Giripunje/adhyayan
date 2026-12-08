@@ -45,7 +45,8 @@ export function StepBar({ courseId, here, next = null, where = null }) {
   if (!m) return null;
   const cur = m.steps[m.index];
   // the unit's place, worded apart from a lesson's own "Part 1 of 7" so the two counters never read alike
-  const count = m.index >= 0 ? `Unit step ${m.index + 1} of ${m.steps.length}` : m.steps.length ? `${m.steps.length} steps in this unit` : '';
+  // (on a narrow window the bar has room for "Step 3 of 7" only)
+  const count = m.index >= 0 ? html`<span class="sb-count-w">Unit step</span><span class="sb-count-n">Step</span> ${m.index + 1} of ${m.steps.length}` : m.steps.length ? `${m.steps.length} steps in this unit` : '';
   const title = where || (cur ? `${cur.tag} · ${cur.title}` : m.unit ? `Hands-on · ${m.unit.title}` : '');
   const nx = next || (m.next && { label: nextLabel(m.next, cur?.title), href: m.next.href });
   const ask = askWords(!!state.settings.plain);

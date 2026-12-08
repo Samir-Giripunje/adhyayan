@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useRef, Md, cx, Icon, fmt, plain, relTime } from '../lib.js';
+import { html, useState, useEffect, useRef, Md, cx, Icon, fmt, plain, relTime, useOverflowX } from '../lib.js';
 import { emit, useStore, setNote, getDraft, setDraft, now } from '../store.js';
 import { LAYERS, LAYER_META, layerProgress, sectionProgress, topicEvidence, EVIDENCE_LABEL, topicHealth, kcHealth, proofAvailability } from '../core/rules.js';
 import { WIDGETS } from '../widgets.js';
@@ -269,21 +269,6 @@ function MathBlock({ block }) {
 
 // Only Python is coloured. Any other language (text and http among them: a raw request, a DNS record) is literal text.
 // A block wider than its box (a long line, a list of ten reads on a phone) scrolls inside it and says so in the bar.
-export function useOverflowX(ref, deps = []) {
-  const [wide, setWide] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return undefined;
-    const read = () => setWide(el.scrollWidth > el.clientWidth + 1);
-    read();
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const ro = new ResizeObserver(read);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, deps);
-  return wide;
-}
-
 export function CodeBlock({ block }) {
   const ref = useRef();
   const pre = useRef();

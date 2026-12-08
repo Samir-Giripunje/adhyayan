@@ -244,8 +244,8 @@
   .cc-editor .CodeMirror-lines { padding: var(--sp-2) 0; }
   .cc-editor.is-readonly .CodeMirror-cursors { display: none; }
   /* locked lines: grey, on the panel colour, with a muted gutter; the learner can type between them, never in them */
-  .cc-editor .cc-locked { background: var(--code-panel); }
-  .cc-editor .cc-locked .CodeMirror-line > span { opacity: .72; }
+  .cc-editor .cc-locked { background: color-mix(in oklab, var(--code-line) 75%, transparent); }
+  .cc-editor .cc-locked .CodeMirror-line { opacity: .6; }
   .cc-editor .cc-locked .CodeMirror-linenumber { color: var(--code-dim); }
   .cc-lock-note { display: flex; align-items: center; gap: var(--sp-1_5); margin: 0 0 var(--sp-2); }
   .cc-plain { display: block; width: 100%; min-height: 0; margin: 0; padding: var(--sp-2_5) var(--sp-3); border: 0; background: var(--code-bg); color: var(--code-ink); font: var(--fs-md)/1.6 var(--mono); white-space: pre; overflow-x: auto; resize: vertical; }
@@ -254,7 +254,7 @@
   .cc-out { min-width: 0; margin-top: var(--sp-4); }
   .cc-out.is-starting { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--bg-3); color: var(--text-2); }
   .cc-spin { width: 14px; height: 14px; border-radius: var(--r-round); border: 2px solid var(--line-strong); border-top-color: var(--accent-text); animation: spin var(--dur-4) linear infinite; }
-  .cc-out-h { margin: 0 0 var(--sp-1); font: var(--fw-semibold) var(--fs-2xs)/var(--lh-2xs) var(--mono); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--text-3); }
+  .cc-out-h { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-1); font: var(--fw-semibold) var(--fs-2xs)/var(--lh-2xs) var(--mono); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--text-3); }
   .cc-stdout, .cc-tb, .cc-sol-code, .cc-variant-code { --sx-bg: var(--code-bg); margin: 0; padding: var(--sp-2_5) var(--sp-4); border-radius: var(--r-sm); background-color: var(--code-bg); color: var(--code-ink); font: var(--fs-sm)/1.55 var(--mono); white-space: pre; overflow-x: auto; max-width: 100%; }
   .cc-stdout + .cc-tb { margin-top: var(--sp-2); }
   .cc-tb { color: var(--code-ink-2); }
@@ -298,7 +298,7 @@
   }
   .code-block pre { --sx-bg: var(--bg-3); }
   .fl-printed pre { --sx-bg: var(--code-bg); }
-  .fl-printed pre, .cc-stdout, .cc-tb, .cc-sol-code, .cc-variant-code, .dg-mem .dg-code { --sx-shade: color-mix(in oklab, var(--code-ink) 45%, transparent); }
+  .fl-printed pre, .cc-stdout, .cc-tb, .cc-sol-code, .cc-variant-code, .dg-mem .dg-code { --sx-shade: color-mix(in oklab, var(--code-ink) 60%, transparent); }
   .code-more { display: inline-flex; align-items: center; gap: var(--sp-1); margin-left: auto; margin-right: var(--sp-2); font: var(--fw-semibold) var(--fs-2xs)/1 var(--mono); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--accent-text); white-space: nowrap; }
 }
 

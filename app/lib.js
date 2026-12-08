@@ -152,3 +152,20 @@ const ICONS = {
   external: '<path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 11.4 3.3 3.3 0 0 0 7 18z"/>',
 };
 export const iconPaths = (name) => ICONS[name] || ICONS.dot;
+
+// True while the element is wider than its box (it scrolls sideways): the page then says "Scroll for more".
+export function useOverflowX(ref, deps = []) {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const read = () => setWide(el.scrollWidth > el.clientWidth + 1);
+    read();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, deps);
+  return wide;
+}
+
