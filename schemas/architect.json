@@ -189,7 +189,8 @@
               "additionalProperties": false
             },
             "minItems": 0,
-            "maxItems": 3
+            "maxItems": 5,
+            "description": "At most 5 prerequisites, each with the reason this topic cannot be stated or checked without it."
           },
           "suggests": {
             "type": "array",

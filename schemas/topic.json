@@ -65,7 +65,8 @@
         "$ref": "defs.json#/$defs/Id"
       },
       "minItems": 0,
-      "maxItems": 3
+      "maxItems": 5,
+      "description": "At most 5 prerequisite topics; the architect's pass gives each edge a reason (architect.json requires[].reason)."
     },
     "suggests": {
       "type": "array",

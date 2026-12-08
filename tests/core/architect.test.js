@@ -155,3 +155,18 @@ test('I13: each stage pass gets only its slice of the sources and candidates; re
   assert.deepEqual(await limit(4, tasks), [1, 1, 1, 1, 1, 1, 1]);
   assert.equal(max, 4, 'seven repairs run four at a time');
 });
+
+test('a topic may require up to five topics, and every edge keeps its reason', () => {
+  const v = validator();
+  const reqs = (n) => Array.from({ length: n }, (_, i) => ({ topic: `wd-pre-${i + 1}`, reason: `needs pre ${i + 1}` }));
+  const pass = (r) => ({ ...PASS(false), topics: PASS(false).topics.map((t) => (t.id === 'wd-lever' ? { ...t, requires: r } : t)) });
+  assert.deepEqual(v('architect', pass(reqs(5))), []);
+  assert.ok(v('architect', pass(reqs(6))).some((m) => /requires.*(more than 5|maxItems)/i.test(m)), 'six is too many');
+  assert.ok(v('architect', pass([{ topic: 'wd-gear' }])).length > 0, 'an edge with no reason is refused');
+  assert.ok(v('architect', pass([{ topic: 'wd-gear', reason: '' }])).length > 0, 'an empty reason is refused');
+  const stub = atlasStub(topic('lever', 3, { requires: reqs(5) }));
+  assert.deepEqual(stub.requires, ['wd-pre-1', 'wd-pre-2', 'wd-pre-3', 'wd-pre-4', 'wd-pre-5']);
+  assert.deepEqual(v('topic', stub), []);
+  assert.ok(v('topic', { ...stub, requires: [...stub.requires, 'wd-pre-6'] }).length > 0);
+  assert.equal(jobSchemas().stage.properties.topics.items.properties.requires.maxItems, 5, 'the architect is told five');
+});
