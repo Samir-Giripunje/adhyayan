@@ -3,7 +3,7 @@ import { isV2, isFlow, v2Parts, flowParts, STEP_ID, RESERVED_STEP_SLUGS, stepSlu
 import { lessonDiagrams, diagramIssues, visualFitIssues, flowVisuals, notOwn } from './diagram.js';
 import { turnIssues, turnText, GUESS_FORMS } from './turn.js';
 import { cellIssues, isTask } from './cell.js';
-import { isScreens, FORMATS, FORMAT_IDS, SCREEN_CAPS, SCREEN_BLOCKS, SCREEN_LAYOUTS, SYSTEMS, LEARNER_SYSTEMS, covers, screenSlug, sittingsOf, sittingAt, screenParts, screenWords, revealIssues, carriedTurns, screenBlocks, screensText } from './screens.js';
+import { isScreens, screenShaped, SCREEN_TOPIC, FORMATS, FORMAT_IDS, SCREEN_CAPS, SCREEN_BLOCKS, SCREEN_LAYOUTS, SYSTEMS, LEARNER_SYSTEMS, covers, screenSlug, sittingsOf, sittingAt, screenParts, screenWords, revealIssues, carriedTurns, screenBlocks, screensText } from './screens.js';
 
 // exit: the exit ticket's size as a range [fewest, most], so a design's exit ticket is neither padded nor cut to fit.
 export const QUOTA = {
@@ -96,6 +96,8 @@ export function stockReport(topic, items, sealed, profiles) {
   const byLevel = [1, 2, 3].map((l) => practice.filter((x) => x.level === l).length);
   const kinds = new Set(practice.map((x) => x.kind));
   const exitIds = topic.exit_ticket || [];
+  // a screen lesson's exit ticket may ask a level-3 question; a flow lesson's stays at L1–L2
+  const exitTop = screenShaped(topic) ? SCREEN_TOPIC.exit_level_max : 2;
   const exits = exitIds.map((id) => items.find((x) => x.id === id));
   const A = (sealed.A || []).filter((x) => x.use === 'test'), B = (sealed.B || []).filter((x) => x.use === 'test');
   const need = contractItems(mode, topic.kcs.length);
@@ -111,7 +113,7 @@ export function stockReport(topic, items, sealed, profiles) {
   return [
     check('practice', byLevel.every((n, i) => n >= q.practice[i]), `L1/L2/L3 ${byLevel.join('/')} (need ${q.practice.join('/')})`),
     check('kinds', kinds.size >= 4, `${kinds.size} kinds in practice: ${[...kinds].sort().join(', ')}`),
-    check('exit', exitIds.length >= q.exit[0] && exitIds.length <= q.exit[1] && exits.every((x) => x && x.use === 'exit' && x.level <= 2), `${exitIds.length} exit items (need ${exitSpan(q.exit)}, L1–L2, use exit)`),
+    check('exit', exitIds.length >= q.exit[0] && exitIds.length <= q.exit[1] && exits.every((x) => x && x.use === 'exit' && x.level <= exitTop), `${exitIds.length} exit items (need ${exitSpan(q.exit)}, L1–L${exitTop}, use exit)`),
     contractCheck('form-A', A, topic, need, mode === 'code' ? {} : {}),
     contractCheck('form-B', B, topic, need),
     check('forms-disjoint', !shared.length, shared.length ? `shared: ${shared.join(', ')}` : 'A ∩ B = ∅'),
@@ -602,7 +604,7 @@ export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
   }
   const deeper = topic.deeper || [];
   const deeperIssues = [];
-  if (deeper.length > F.deeper_sections + 1) deeperIssues.push(`${deeper.length} Go deeper sections (at most ${F.deeper_sections + 1})`);
+  if (deeper.length > SCREEN_TOPIC.deeper_sections) deeperIssues.push(`${deeper.length} Go deeper sections (at most ${SCREEN_TOPIC.deeper_sections})`);
   deeper.forEach((d) => { const w = words(`${d.title} ${mdText(d.md)}`); if (w > F.deeper) deeperIssues.push(`Go deeper “${clip(d.title)}” is ${w} words (at most ${F.deeper})`); });
 
   const hits = caseStudy ? [] : benchHits(screensFullText(topic), bench);

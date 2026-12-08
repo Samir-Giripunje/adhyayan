@@ -1,6 +1,6 @@
 import { contractItems, addCounts, unitPapers } from './contracts.js';
 import { isV2, isFlow, V2_MINUTES, exitMinutes, readingMinutes } from './lesson.js';
-import { isScreens } from './screens.js';
+import { isScreens, screenShaped, SCREEN_TOPIC, SITTING_MINUTES, sittingMinutes } from './screens.js';
 import { sectionSchema } from '../kinds/index.js';
 
 export const SCHEMA_BASE = 'https://adhyayan.local/schemas/';
@@ -32,6 +32,7 @@ export const LINTS = {
   L21: ['S', 'block', 'every claimed route topic has an audit slot'],
   L22: ['U', 'warn', 'full-contract unit paper ≤ 60 planned minutes'],
   L23: ['T', 'block', 'every item kind has a registered renderer'],
+  L24: ['S', 'warn', `each sitting of a screen lesson stays under about ${SITTING_MINUTES} minutes`],
 };
 
 export function createValidator(Ajv, schemas, strataSchema) {
@@ -46,6 +47,9 @@ export function createValidator(Ajv, schemas, strataSchema) {
 }
 
 const SIZE_RULE = { micro: { kcs: [1, 1], min: [5, 12] }, standard: { kcs: [2, 3], min: [V2_MINUTES.standard[0], 30] }, big: { kcs: [4, 4], min: [V2_MINUTES.big[0], 40] } };
+// A screen lesson (or a stub that names its format) has no minute cap, and a big one may hold up to six KCs: minutes and
+// words do not decide what it teaches. Sittings split a long one (L24 warns on a long sitting).
+const SCREEN_SIZE_RULE = { micro: { kcs: [1, 1], min: [5, Infinity] }, standard: { kcs: [2, 3], min: [V2_MINUTES.standard[0], Infinity] }, big: { kcs: SCREEN_TOPIC.big_kcs, min: [V2_MINUTES.big[0], Infinity] } };
 const V2_NORM = { 1: 6, 2: 8, 3: 10, 4: 14 };
 const lower = (s) => s.trim().toLowerCase();
 
@@ -155,9 +159,10 @@ const phaseS = {
       const t = m.topics[id];
       const n = t.kcs.length;
       max = Math.max(max, t.est_min);
-      const rule = SIZE_RULE[t.size];
-      if (t.est_min > 40) f.push({ target: id, message: `${t.est_min} min > 40` });
-      if (n < 1 || n > 4) f.push({ target: id, message: `${n} KCs` });
+      const screen = screenShaped(t);
+      const rule = (screen ? SCREEN_SIZE_RULE : SIZE_RULE)[t.size];
+      if (!screen && t.est_min > 40) f.push({ target: id, message: `${t.est_min} min > 40` });
+      if (n < 1 || n > (screen ? SCREEN_TOPIC.kcs_max : 4)) f.push({ target: id, message: `${n} KCs` });
       if (!rule || n < rule.kcs[0] || n > rule.kcs[1] || t.est_min < rule.min[0] || t.est_min > rule.min[1]) f.push({ target: id, message: `size ${t.size} does not match ${n} KCs and ${t.est_min} min` });
       if ((t.mode_hint || t.mode) === 'code' && t.size === 'micro') f.push({ target: id, message: 'code mode on a micro topic' });
     }
@@ -258,6 +263,17 @@ const phaseS = {
     if (claimed.length && !m.course.budget.days.includes(m.course.budget.weekly_slot)) f.push({ target: m.course.id, message: 'weekly slot is not a study day' });
     for (const id of claimed) if (!m.course.overrides.some((o) => o.op === 'claim' && o.topic === id && o.at)) f.push({ target: id, message: 'claim has no dated override, so no audit slot' });
     return row('L21', f, claimed.length ? `${claimed.length} claim(s)` : 'no claims');
+  },
+  L24(m) {
+    const f = [];
+    let n = 0;
+    for (const id of m.order) {
+      const t = m.topics[id];
+      if (!isScreens(t)) continue;
+      n++;
+      for (const x of sittingMinutes(t)) if (x.min > SITTING_MINUTES) f.push({ target: id, message: `sitting ${x.n}${x.title ? ` (${x.title})` : ''} reads about ${x.min} min (${x.screens} screens), over ${SITTING_MINUTES}: add a sitting break` });
+    }
+    return row('L24', f, n ? `${n} screen lesson(s)${f.length ? `, ${f.length} long sitting(s)` : ''}` : 'no screen lessons');
   },
 };
 

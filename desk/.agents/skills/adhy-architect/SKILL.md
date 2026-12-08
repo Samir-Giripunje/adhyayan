@@ -56,6 +56,8 @@ Output: an Architect stage pass (`stage`, `sections`, `topics`, `groups`).
   | `standard` | 3 | 8–12 | 10 | ≤ 450 / ≤ 800 | 3–5 |
   | `big` | 4 | 12–16 | 14 | ≤ 650 / ≤ 1,200 | 4–6 |
 
+  A topic whose lesson will be a screen lesson (its stub names a `format`) has no minute cap and a big one may hold 4–6 KCs: the lesson writer may grow it; plan it at the sizes above.
+
   `est_min` is the lesson (a flow lesson: a hook and a guess, the answer, a few short steps with pictures and things to try, the points to remember) plus its exit ticket (practice sets are scheduled separately). An idea that needs more than a big topic's words is two topics: split it (name → address, then records and caching, then routing).
 
 - `kcs`: 1–4 `{ id, statement }`; `id` = `kc-<slug>`, unique across the course. Statements are precise, testable, and factually correct; no two KCs in the course say the same thing.

@@ -117,3 +117,13 @@ test('the exit ticket is a range per size: micro 2, standard 3–5, big 4–6; i
   assert.ok(v('topic', { ...stocked, exit_ticket: Array.from({ length: 7 }, (_, i) => `emb-cosine/exit-${i + 1}`) }).some((e) => /exit_ticket/.test(e)));
   assert.deepEqual([exitMinutes({ size: 'standard', exit_ticket: ['a', 'b', 'c'] }), exitMinutes({ size: 'standard', exit_ticket: ['a', 'b', 'c', 'd', 'e'] }), exitMinutes({ size: 'big' })], [3, 5, 4]);
 });
+
+test('a screen lesson\'s exit ticket may ask at L3; a flow lesson\'s stays at L1–L2', () => {
+  const { items, sealed } = microStock();
+  const l3 = items.map((x) => (x.id === 't/exit-2' ? { ...x, level: 3 } : x));
+  const exit = (t) => stockReport(t, l3, sealed, profiles).find((c) => c.id === 'exit');
+  assert.equal(exit(topic).ok, false);
+  assert.match(exit(topic).detail, /L1–L2/);
+  assert.equal(exit({ ...topic, format: 'predict-step' }).ok, true);
+  assert.match(exit({ ...topic, format: 'predict-step' }).detail, /L1–L3/);
+});

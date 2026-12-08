@@ -661,6 +661,11 @@
       "id": "L21",
       "result": "pass",
       "detail": "no claims"
+    },
+    {
+      "id": "L24",
+      "result": "pass",
+      "detail": "no screen lessons"
     }
   ]
 }

@@ -29,12 +29,12 @@ test('status variants: a drafted unit must carry its drafted fields', () => {
   assert.ok(v('topic', { ...topic, status: 'stocked' }).length > 0);
 });
 
-test('the 23 lints are registered with the phases of Appendix F.6', () => {
-  assert.equal(Object.keys(LINTS).length, 23);
+test('the 24 lints are registered with the phases of Appendix F.6', () => {
+  assert.equal(Object.keys(LINTS).length, 24);
   const byPhase = (p) => Object.entries(LINTS).filter(([, x]) => x[0] === p).map(([id]) => id);
   assert.deepEqual(byPhase('U'), ['L4', 'L16', 'L22']);
   assert.deepEqual(byPhase('T'), ['L7', 'L8', 'L18', 'L23']);
-  assert.deepEqual(Object.entries(LINTS).filter(([, x]) => x[1] === 'warn').map(([id]) => id), ['L19', 'L20', 'L22']);
+  assert.deepEqual(Object.entries(LINTS).filter(([, x]) => x[1] === 'warn').map(([id]) => id), ['L19', 'L20', 'L22', 'L24']);
 });
 
 test('embeddings validates: every file matches its schema and no lint blocks for its phase', () => {
@@ -89,6 +89,8 @@ const PHASE_S_FAILURES = {
   L19: (b) => { topic(b, 'emb-model').est_min = 20; },
   L20: (b) => { b.course.sources = b.course.sources.slice(0, 1); },
   L21: (b) => { b.course.placements['emb-ivf'].status = 'claimed'; },
+  // one sitting of twelve open-answer screens reads well over 25 minutes
+  L24: (b) => { Object.assign(topic(b, 'emb-model'), { format: 'design-walkthrough', screens: Array.from({ length: 12 }, (_, i) => ({ id: `s-${i + 1}`, title: 'A screen', md: 'word '.repeat(120), turn: { type: 'turn', id: `tn-${i + 1}`, form: 'open', prompt_md: 'Why?', spec: {} } })) }); },
 };
 
 test('the golden embeddings course passes every phase-S lint before mutation', () => {
@@ -174,4 +176,24 @@ test('flow lessons: L19 also accepts the lesson\'s reading time plus its exit ti
   b.anchors = [{ topic: id, block: `blk-${id}-03` }];
   b.topics[id] = { ...b.topics[id], flow: undefined };
   assert.equal(lint(b, { phases: ['T'] }).find((x) => x.id === 'L18').result, 'fail', 'any other lesson still needs its anchored blocks');
+});
+
+test('L10: a screen lesson (or a stub naming its format) has no minute cap and a big one may hold 4–6 KCs; a flow topic keeps 40 min and 4 KCs', () => {
+  const kcs = (n) => Array.from({ length: n }, (_, i) => ({ id: `kc-big${i + 1}`, statement: `Claim ${i + 1}.` }));
+  const run = (over) => { const b = golden(); Object.assign(topic(b, 'emb-model'), { size: 'big', ...over }); return lint(b, { phases: ['S'] }).find((x) => x.id === 'L10').failures.filter((f) => f.target === 'emb-model').map((f) => f.message); };
+  assert.deepEqual(run({ format: 'design-walkthrough', kcs: kcs(6), est_min: 70 }), []);
+  assert.deepEqual(run({ format: 'design-walkthrough', kcs: kcs(4), est_min: 45 }), []);
+  assert.ok(run({ format: 'design-walkthrough', kcs: kcs(7), est_min: 45 }).includes('7 KCs'));
+  const flow = run({ kcs: kcs(6), est_min: 70 });
+  assert.ok(flow.includes('70 min > 40') && flow.includes('6 KCs'), flow.join(' | '));
+  assert.deepEqual(run({ kcs: kcs(4), est_min: 14 }), []);
+});
+
+test('L24 warns on a long sitting only, naming the sitting and its minutes', () => {
+  const b = golden();
+  PHASE_S_FAILURES.L24(b);
+  const r = lint(b, { phases: ['S'] }).find((x) => x.id === 'L24');
+  assert.equal(r.result, 'warn');
+  assert.match(r.failures[0].message, /^sitting 1 reads about \d+ min \(12 screens\), over 25: add a sitting break$/);
+  assert.equal(blocking([r]).length, 0);
 });

@@ -61,6 +61,11 @@ export const SCREEN_CAPS = {
   title: 10, md: 160, after_md: 120, option: 30, blocks: 4, introduces: 2, recall: [1, 3], sitting_screens: [3, 16],
   sitting_title: 8, sitting_recap: 60, skip_label: 12, carried_turns: [1, 6], systems: [2, 4], system_blocks: [1, 3],
 };
+// Minutes and words do not decide what a screen lesson teaches: it has no minute cap. A sitting that runs past about
+// this many minutes is only a warning (lint L24): split it with a sitting break.
+export const SITTING_MINUTES = 25;
+// What a screen lesson may hold that a flow lesson may not (the topic schema and lint L10 read the same numbers).
+export const SCREEN_TOPIC = { kcs_max: 6, big_kcs: [4, 6], deeper_sections: 5, exit_level_max: 3 };
 export const SCREEN_BLOCKS = ['code', 'code_cell', 'diagram', 'compare', 'callout', 'visual', 'systems', 'carried', 'worked_example'];
 export const SCREEN_LAYOUTS = ['wide', 'columns'];
 // Systems a `systems` block's variants are labelled with. The learner picks theirs (mac, linux, windows-cmd or
@@ -86,6 +91,8 @@ export function guessSystem(nav = typeof navigator !== 'undefined' ? navigator :
 }
 
 export const isScreens = (t) => Array.isArray(t?.screens);
+// A screen lesson, or a stub that names the format its screen lesson will have.
+export const screenShaped = (t) => isScreens(t) || (typeof t?.format === 'string' && t.format !== '');
 // The fields an author writes for a screen lesson (besides recap, deeper, glossary and the rest every shape has).
 export const SCREEN_FIELDS = ['format', 'screens', 'recall'];
 export const screenSlug = (s) => String(s?.id || '').replace(/^s-/, '');
@@ -183,6 +190,10 @@ export function screensMinutes(t) {
   const open = turns.filter((x) => x.form === 'open').length;
   return Math.ceil(read / 200 + pictures + cells * 1.5 + 0.5 * (turns.length - open) + 3 * open + 0.5 * (t.recall || []).length);
 }
+
+// Each sitting's minutes, read the way screensMinutes reads the whole lesson (the recall opens sitting 1).
+export const sittingMinutes = (t) => sittingsOf(t).map((x) => ({ n: x.n, title: x.title, screens: x.to - x.from + 1,
+  min: screensMinutes({ screens: (t.screens || []).slice(x.from, x.to + 1), recall: x.n === 1 ? t.recall || [] : [] }) }));
 
 // ── the reveal rule: a screen never shows the answer to its own question ───────────────────────────────────────────
 // What the screen itself shows before the learner answers: its md and its blocks (code, cells, callouts, tables,

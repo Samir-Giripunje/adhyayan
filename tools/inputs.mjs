@@ -5,7 +5,7 @@ import { QUOTA, sizeKey } from '../app/core/stock.js';
 import { contractItems } from '../app/core/contracts.js';
 import { lessonText, stripKeys } from '../app/core/referee.js';
 import { benchNames, FLOW_CAPS, STEP_BLOCKS } from '../app/core/lesson.js';
-import { FORMATS, SCREEN_CAPS, SCREEN_BLOCKS, SCREEN_LAYOUTS, SYSTEMS } from '../app/core/screens.js';
+import { FORMATS, screenShaped, SCREEN_TOPIC, SITTING_MINUTES, SCREEN_CAPS, SCREEN_BLOCKS, SCREEN_LAYOUTS, SYSTEMS } from '../app/core/screens.js';
 import { laterTerms } from '../app/core/diagram.js';
 
 const tdir = (t) => at('atlas', 'topics', t);
@@ -131,7 +131,9 @@ export function screenRules() {
     turns: { prompt_words_max: F.prompt, open_prompt_words_max: F.open_prompt, explain_words_max: F.explain, why_words_max: F.why, open_rubric: span(F.open_rubric), open_point_words_max: F.open_point, open_model_words_max: F.open_model, carry_label_words_max: F.carry_label },
     recall: span(C.recall), sitting_screens: span(C.sitting_screens), sitting_title_words_max: C.sitting_title, sitting_recap_words_max: C.sitting_recap, skip_label_words_max: C.skip_label,
     carried_turns: span(C.carried_turns), systems: Object.keys(SYSTEMS), systems_variants: span(C.systems), system_blocks: span(C.system_blocks),
-    recap: 'optional; when given, held to the flow lesson recap caps', deeper_max: F.deeper_sections + 1, deeper_words_max: F.deeper,
+    recap: 'optional; when given, held to the flow lesson recap caps', deeper_max: SCREEN_TOPIC.deeper_sections, deeper_words_max: F.deeper,
+    minutes: `no minute cap: the screens the lesson needs decide its length; keep each sitting under about ${SITTING_MINUTES} minutes (a warning, L24) by adding a sitting break`,
+    kcs: `micro 1, standard 2–3, big ${SCREEN_TOPIC.big_kcs.join('–')}`,
   };
 }
 
@@ -163,7 +165,7 @@ export function stockInputs(topicId, courseId) {
   const q = QUOTA[sizeKey(t)];
   return {
     topic: topicDigest(t), lesson: lessonText(t), unit: unitBrief(ctx.unit(ctx.unitOf(topicId)), { lesson: true }),
-    quotas: { practice_L1_L2_L3: q.practice, exit_ticket: { min: q.exit[0], max: q.exit[1] }, kinds_in_practice_min: 4, ids: `${topicId}/set-<n> and ${topicId}/exit-<n> (the Referee renumbers)` },
+    quotas: { practice_L1_L2_L3: q.practice, exit_ticket: { min: q.exit[0], max: q.exit[1], levels: screenShaped(t) ? `L1–L${SCREEN_TOPIC.exit_level_max}` : 'L1–L2' }, kinds_in_practice_min: 4, ids: `${topicId}/set-<n> and ${topicId}/exit-<n> (the Referee renumbers)` },
     exemplars: exemplars().items,
   };
 }

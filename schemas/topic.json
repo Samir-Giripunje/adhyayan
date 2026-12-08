@@ -24,7 +24,7 @@
     "est_min": {
       "type": "integer",
       "minimum": 5,
-      "maximum": 40
+      "description": "Minutes for the lesson and its exit ticket. At most 40 for a flow or older lesson; a screen lesson (or a stub that names its format) has no cap: sittings split a long one."
     },
     "kcs": {
       "type": "array",
@@ -51,7 +51,8 @@
         "additionalProperties": false
       },
       "minItems": 1,
-      "maxItems": 4
+      "maxItems": 6,
+      "description": "1–4 KCs; a big screen lesson (or a stub that names its format) may hold up to 6."
     },
     "mode_hint": {
       "$ref": "defs.json#/$defs/Mode"
@@ -624,8 +625,8 @@
     },
     "deeper": {
       "type": "array",
-      "description": "v2 lesson: Go deeper, collapsed. Edge cases and caveats live here.",
-      "maxItems": 3,
+      "description": "v2 lesson: Go deeper, collapsed. Edge cases and caveats live here. At most 3 sections, or 5 in a screen lesson.",
+      "maxItems": 5,
       "items": {
         "type": "object",
         "properties": {
@@ -1142,6 +1143,38 @@
         "required": [
           "recap"
         ]
+      }
+    },
+    {
+      "if": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "screens"
+              ]
+            },
+            {
+              "required": [
+                "format"
+              ]
+            }
+          ]
+        }
+      },
+      "then": {
+        "description": "A flow lesson, an older lesson or a stub with no format keeps the old limits: at most 40 minutes, 4 KCs and 3 Go deeper sections.",
+        "properties": {
+          "est_min": {
+            "maximum": 40
+          },
+          "kcs": {
+            "maxItems": 4
+          },
+          "deeper": {
+            "maxItems": 3
+          }
+        }
       }
     }
   ]

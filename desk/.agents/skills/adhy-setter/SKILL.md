@@ -29,11 +29,11 @@ Return one JSON object (the job schema). Use any item ids you like (`s1`, `x7`�
 | micro | 2/2/2 | 2 | ≥ 4 | the mode contract | the Retained contract |
 | standard, 2 KCs | 3/4/3 | 3–5 | ≥ 4 | ″ | ″ |
 | standard, 3 KCs | 3/5/4 | 3–5 | ≥ 4 | ″ | ″ |
-| big (4 KCs) | 4/5/5 | 4–6 | ≥ 4 | ″ | ″ |
+| big (4 KCs; 4–6 in a screen lesson) | 4/5/5 | 4–6 | ≥ 4 | ″ | ″ |
 
 - **Mode contract per form**: quiz → 2 **mcq-class** items per KC (every KC covered twice); prediction → n_KC + 1 **predict-class** items covering every KC; code → the prediction contract plus one held-out `code` item.
 - **Retained contract**: quiz → 2 scenario MCQs per KC in contexts the lesson did not use; prediction → n_KC + 1 predicts from a different template family.
-- Exit-ticket items are L1–L2, quick, one KC each, covering different KCs. The count is a range (`quotas.exit_ticket`: `{ min, max }`): write as many as the design's exit ticket needs within it, never padding or cutting to a number.
+- Exit-ticket items are L1–L2, quick, one KC each, covering different KCs. A screen lesson's exit ticket may also ask at L3 (`quotas.exit_ticket.levels`). The count is a range (`quotas.exit_ticket`: `{ min, max }`): write as many as the design's exit ticket needs within it, never padding or cutting to a number.
 - **Contexts.** Use plain, real-world contexts (a browser loading `example.com`, a phone app, a bank transfer). Name the unit's bench only when `unit.case_study` is true: outside a case-study unit the Referee rejects an item that names it (G1 running-example).
 - **Families.** Items that are variants of one template share a `family` string. No form or transfer item may share a family with a practice item; forms A and B share no family either. Keep form items in contexts unlike the practice items listed in `practice_to_avoid`.
 - Classes: **mcq** = single, multi, assert_reason, match, order, pattern_id, case · **predict** = numeric, predict_output, trace, complexity, estimate · **code** = code, debug · **judged** = design, explain (never in forms, transfer or probes).

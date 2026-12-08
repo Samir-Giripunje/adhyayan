@@ -236,3 +236,32 @@ test('screen layout: steps with their blocks, turns, reveals, skip checks, guess
   assert.equal(L.recap.block.type, 'remember');
   assert.equal(screenChecks(t, {}).length, 10);
 });
+
+test('minutes do not decide a screen lesson: no minute cap, a big one holds 4–6 KCs, up to 5 Go deeper sections; a flow lesson keeps its limits', async () => {
+  const { SCREEN_TOPIC, SITTING_MINUTES, sittingMinutes, screenShaped } = await import('../../app/core/screens.js');
+  const { flowChecks } = await import('../../app/core/stock.js');
+  const v = (t) => validator()('topic', t);
+  const kcs = (n) => Array.from({ length: n }, (_, i) => ({ id: `kc-x${i + 1}`, version: 1, statement: `Claim ${i + 1} holds.` }));
+  const deeper = (n) => Array.from({ length: n }, (_, i) => ({ title: `More ${i + 1}`, md: 'A short note.' }));
+  const t = demo();
+  const big = { ...t, size: 'big', est_min: 75, kcs: kcs(6), deeper: deeper(5) };
+  assert.deepEqual(v({ ...big, parts: screenParts(big) }).filter((e) => /est_min|kcs|deeper/.test(e)), []);
+  assert.ok(v({ ...big, kcs: kcs(7) }).some((e) => /kcs/.test(e)), 'seven KCs is too many even for a screen lesson');
+  assert.ok(v({ ...big, deeper: deeper(6) }).some((e) => /deeper/.test(e)));
+  // a stub that names its format may already carry the bigger numbers
+  const { screens, recall, ...stubbish } = t;
+  assert.equal(screenShaped(stubbish), true);
+  // the flow lesson keeps 40 minutes, 4 KCs and 3 Go deeper sections
+  for (const [k, x] of [['est_min', 41], ['kcs', kcs(5)], ['deeper', deeper(4)]]) assert.ok(v({ ...base, [k]: x }).some((e) => e.includes(k)), k);
+  assert.equal(screenShaped(base), false);
+  // the deeper row: 5 sections pass in a screen lesson, 6 fail; a flow lesson still stops at 3
+  assert.equal(row(with_((x) => { x.deeper = deeper(5); }), 'deeper').ok, true);
+  assert.match(row(with_((x) => { x.deeper = deeper(6); }), 'deeper').detail, /6 Go deeper sections \(at most 5\)/);
+  assert.equal(SCREEN_TOPIC.deeper_sections, 5);
+  assert.ok(!flowChecks({ ...base, deeper: deeper(4) }).find((r) => r.id === 'deeper').ok);
+  // each sitting's minutes, recall in the first; the demo's sittings are all under the warning line
+  const sits = sittingMinutes(t);
+  assert.equal(sits.length, sittingsOf(t).length);
+  assert.ok(sits.every((x) => x.min > 0 && x.min <= SITTING_MINUTES), JSON.stringify(sits));
+  assert.ok(sits.reduce((a, x) => a + x.min, 0) >= screensMinutes(t) - sits.length);
+});
