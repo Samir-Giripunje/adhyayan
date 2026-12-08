@@ -86,6 +86,11 @@
     "code": {
       "type": "string"
     },
+    "file": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,30}\\.py$",
+      "description": "A code or debug item: the file name the learner's code runs under, as its traceback shows it (invoice.py, as the prompt names it). Without it the code runs as \"<your code>\". A test that reads the learner's source back reads linecache.getlines(__file__)."
+    },
     "options": {
       "type": "array",
       "items": {

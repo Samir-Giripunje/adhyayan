@@ -36,6 +36,10 @@ export function itemIssues(item, profiles) {
   const out = [];
   const bad = (m) => out.push(`${item.id}: ${m}`);
   if (!p?.renderer) return [`${item.id}: kind ${item.kind} has no registered renderer`];
+  if (item.file != null && !['code', 'debug'].includes(item.kind)) bad(`file is for code and debug items (the name their code runs under), not ${item.kind}`);
+  // a check that reads the learner's source back by the default name finds nothing when the code runs under its own
+  // file, and passes without running (app/py-worker.js, tools/stock-check.mjs)
+  if (item.file != null && ['code', 'debug'].includes(item.kind)) for (const t of item.tests?.visible || []) if (String(t?.code || '').includes('<your code>')) bad(`test ${t.id} reads "<your code>", but this item runs as ${item.file}: read linecache.getlines(__file__)`);
   if (item.class !== p.class) bad(`class ${item.class} ≠ ${p.class}`);
   if (item.level < p.min_rung) bad(`level L${item.level} below the kind's minimum L${p.min_rung}`);
   const opts = item.options || [];

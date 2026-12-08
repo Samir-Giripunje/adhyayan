@@ -1,19 +1,26 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { at, code, readJson, validator } from './node.mjs';
 import { stockReport, lessonReport } from '../app/core/stock.js';
 import { lessonCtx } from './inputs.mjs';
-import { hasCheck, firstDiff, cellFile, variantsOf, withVariant, variantLines, cellRun, valuesOnly } from '../app/core/cell.js';
+import { hasCheck, firstDiff, cellFile, variantsOf, withVariant, variantLines, cellRun, valuesOnly, practiceFile } from '../app/core/cell.js';
 import { screenBlocks } from '../app/core/screens.js';
 
+// Each job runs as the app runs it (app/py-worker.js): the code is compiled under its file name with its source in
+// linecache (a check that reads the learner's source back, to run it on other data, finds it here as in the app), in a
+// namespace with __name__ "__main__" and __file__. Jobs run in a temp folder (runPython), never in the repo.
 const HARNESS = String.raw`
-import json, sys, contextlib, io
+import json, sys, contextlib, io, linecache
 jobs = json.load(sys.stdin)
 out = {}
+def seed(src, f):
+    linecache.cache[f] = (len(src), None, src.splitlines(True), f)
 for j in jobs:
-    ns = {}
+    f = j.get('file') or '<your code>'
+    ns = {'__name__': '__main__', '__file__': f} if j['kind'] != 'derive' else {}
     try:
         with contextlib.redirect_stdout(io.StringIO()):
             if j['kind'] == 'cell':
@@ -22,8 +29,9 @@ for j in jobs:
                 try:
                     if j.get('prelude'):
                         exec(j['prelude'], ns)
+                    seed(j['code'], f)
                     with contextlib.redirect_stdout(buf):
-                        exec(compile(j['code'], j['file'], 'exec'), ns)
+                        exec(compile(j['code'], f, 'exec'), ns)
                 except BaseException as e:
                     err = type(e).__name__
                 res = []
@@ -43,7 +51,8 @@ for j in jobs:
                 printed = [l for l in buf.getvalue().strip().splitlines() if l.strip()]
                 out[j['id']] = {'answer': ns['answer'] if 'answer' in ns else (printed[-1].strip() if printed else None)}
             else:
-                exec(j['setup'], ns)
+                seed(j['setup'], f)
+                exec(compile(j['setup'], f, 'exec'), ns)
                 res = []
                 for t in j['tests']:
                     try:
@@ -67,8 +76,9 @@ export function pythonJobs(items, heldOut) {
     for (const p of x.parts || []) walk(p);
     if (['code', 'debug'].includes(x.kind)) {
       const tests = [...(x.tests?.visible || []), ...(heldOut[x.id] || [])];
-      jobs.push({ kind: 'tests', id: `ref:${x.id}`, item: x, setup: fence(x.solution_md), tests });
-      jobs.push({ kind: 'tests', id: `starter:${x.id}`, item: x, setup: x.code, tests: x.tests?.visible || [] });
+      // under the item's file name, as the app runs the learner's code (practiceFile): the reference, then the starter
+      jobs.push({ kind: 'tests', id: `ref:${x.id}`, item: x, setup: fence(x.solution_md), tests, file: practiceFile(x) });
+      jobs.push({ kind: 'tests', id: `starter:${x.id}`, item: x, setup: x.code, tests: x.tests?.visible || [], file: practiceFile(x) });
     }
   };
   items.forEach(walk);
@@ -153,12 +163,19 @@ export function judge(job, r, all = {}) {
 
 const sameCells = (a, b) => a && Object.keys(b).length === Object.keys(a).length && Object.entries(b).every(([k, v]) => String(a[k]) === String(v));
 
+// The harness runs in a new empty folder, removed afterwards: code that writes files (open("ra1.txt", "w") in a
+// files lesson) writes them there, never into the folder the command was started from. Under the tests, the folder is
+// inside the test run's own temp folder (tests/tmp.js).
 export function runPython(jobs) {
   if (!jobs.length) return {};
-  // ADHY_PYTHON picks the interpreter, e.g. a python3.12 to match the app's Pyodide; python3 otherwise.
-  const r = spawnSync(process.env.ADHY_PYTHON || 'python3', ['-I', '-c', HARNESS], { input: JSON.stringify(jobs.map(({ item, ...j }) => j)), encoding: 'utf8', timeout: 120e3 });
-  if (r.status !== 0) throw new Error(`python harness failed: ${r.stderr.slice(0, 500)}`);
-  return JSON.parse(r.stdout);
+  const base = process.env.ADHY_TEST_TMP && existsSync(process.env.ADHY_TEST_TMP) ? process.env.ADHY_TEST_TMP : tmpdir();
+  const cwd = mkdtempSync(join(base, 'adhy-py-'));
+  try {
+    // ADHY_PYTHON picks the interpreter, e.g. a python3.12 to match the app's Pyodide; python3 otherwise.
+    const r = spawnSync(process.env.ADHY_PYTHON || 'python3', ['-I', '-c', HARNESS], { cwd, input: JSON.stringify(jobs.map(({ item, ...j }) => j)), encoding: 'utf8', timeout: 120e3 });
+    if (r.status !== 0) throw new Error(`python harness failed: ${(r.stderr || r.error?.message || '').slice(0, 500)}`);
+    return JSON.parse(r.stdout);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
 }
 
 export function loadTopicDir(dir) {

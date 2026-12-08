@@ -3,6 +3,7 @@ import { html, useState, useEffect, useRef, Md, cx, Icon, rng, shuffle } from '.
 import { gradeItem, isAnswered, emptyResponse, rendererFor, leftRows, rightChoices, COMPLEXITY_CLASSES, normBigO } from '../core/items.js';
 import { traceCells } from '../core/stock.js';
 import { runPython, warmPython } from '../runner.js';
+import { practiceFile, tracebackParts } from '../core/cell.js';
 import { Button, IconButton, Input, Select, Textarea, Chip } from './kit.js';
 import { Tick } from './ui.js';
 
@@ -111,7 +112,7 @@ function CodeR({ item, value, set, locked, onCode, heldOut }) {
   const run = async (submit) => {
     setBusy(true);
     const held = submit ? await heldOut() : [];
-    const r = await runPython({ prelude: '', code: code(), tests: [...item.tests.visible, ...held] });
+    const r = await runPython({ prelude: '', code: code(), tests: [...item.tests.visible, ...held], file: practiceFile(item) });
     const ids = new Set(held.map((t) => t.id));
     const vis = item.tests.visible.map((t) => !!r.tests.find((x) => x.id === t.id)?.passed);
     const hid = held.map((t) => !!r.tests.find((x) => x.id === t.id)?.passed);
@@ -124,7 +125,8 @@ function CodeR({ item, value, set, locked, onCode, heldOut }) {
     <div class="cm-host" ref=${host}>${!window.CodeMirror && html`<textarea class="short-in mono" rows="10" value=${value || item.code} onInput=${(e) => set(e.target.value)}></textarea>`}</div>
     <div class="btn-row"><${Button} size="sm" disabled=${busy || locked} onClick=${() => run(false)}><${Icon} name="play" size=${13} /> Run visible tests</${Button}>
       <${Button} variant="primary" size="sm" disabled=${busy || locked} onClick=${() => run(true)}>Submit (adds held-out tests)</${Button}>${busy && html`<span class="small muted">running in Pyodide…</span>`}</div>
-    ${out && html`<div class="test-out">${out.error ? html`<div class="bad-text small"><b>${out.error.type}</b>: ${out.error.message}${out.error.line ? ` (line ${out.error.line})` : ''}</div>` : null}
+    ${out && html`<div class="test-out">${out.error?.traceback ? html`<pre class="cc-tb" data-testid="item-traceback" tabindex="0">${tracebackParts(out.error).head}<b class="cc-tb-last">${tracebackParts(out.error).last}</b></pre>`
+      : out.error ? html`<div class="bad-text small"><b>${out.error.type}</b>: ${out.error.message}${out.error.line ? ` (line ${out.error.line})` : ''}</div>` : null}
       ${item.tests.visible.map((t) => { const r = out.tests.find((x) => x.id === t.id); return html`<div class=${cx('test-row', r?.passed ? 'ok' : 'bad')}><${Icon} name=${r?.passed ? 'check' : 'x'} size=${13} /> ${t.name}${!r?.passed && t.fail_md ? html` · <${Md} src=${t.fail_md} inline />` : ''}</div>`; })}
       ${out.submit && html`<div class="test-row muted small">${out.tests.filter((x) => !item.tests.visible.some((v) => v.id === x.id)).filter((x) => x.passed).length}/${out.held} held-out tests passed</div>`}</div>`}
   </div>`;

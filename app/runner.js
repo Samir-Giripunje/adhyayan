@@ -26,7 +26,8 @@ function spawn() {
 
 export function warmPython() { if (!worker) spawn(); }
 
-// file: the name the code runs under, as a traceback shows it (practice items: "<your code>"; lesson cells: "main.py").
+// file: the name the code runs under, as a traceback shows it (practice items: their own file, else "<your code>"; lesson
+// cells: their own file, else "main.py").
 export function runPython({ prelude, code, tests, file }) {
   if (!worker) spawn();
   const id = ++seq;

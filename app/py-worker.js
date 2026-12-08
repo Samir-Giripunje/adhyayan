@@ -14,11 +14,12 @@ async function pyodideBase() {
 const HARNESS = `
 import sys, io, json, traceback, linecache
 
-# file: the name the code runs under ("<your code>" for practice items, "main.py" for lesson cells). The source is put
-# in linecache, so a traceback shows each line as Python prints it; frames of this harness are left out.
+# file: the name the code runs under ("<your code>" or the item's own file for practice items, "main.py" or the cell's
+# file for lesson cells). The source is put in linecache, so a traceback shows each line as Python prints it, and a
+# test can read the learner's source back (linecache.getlines(__file__)); frames of this harness are left out.
 def __adhy_run(prelude, code, tests, file="<your code>"):
     out = io.StringIO()
-    ns = {"__name__": "__main__"}
+    ns = {"__name__": "__main__", "__file__": file}
     res = {"stdout": "", "error": None, "tests": []}
     old = sys.stdout
     sys.stdout = out

@@ -20,6 +20,10 @@ export const CELL_ID = /^cc-[a-z0-9-]+$/;
 export const CELL_FILE = /^[a-z][a-z0-9_]{0,30}\.py$/;
 export const DEFAULT_FILE = 'main.py';
 export const cellFile = (b) => (CELL_FILE.test(String(b?.file || '')) ? b.file : DEFAULT_FILE);
+// A practice code or debug item runs under its own `file` (invoice.py, as its prompt names it), else "<your code>": the
+// name its traceback shows, in the app (app/views/items.js) and in the Referee's run (tools/stock-check.mjs).
+export const PRACTICE_FILE = '<your code>';
+export const practiceFile = (x) => (['code', 'debug'].includes(x?.kind) && CELL_FILE.test(String(x?.file || '')) ? x.file : PRACTICE_FILE);
 const TEST_ID = /^[a-z0-9][a-z0-9_-]*$/;
 const EXC = /^[A-Z][A-Za-z0-9]*$/;
 const has = (x) => mdText(x).trim().length > 0;
