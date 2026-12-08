@@ -7,12 +7,13 @@
 // scrolls inside its box) and the style guide's cells.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, readJson, animationsDone } from './harness.js';
+import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, animationsDone } from './harness.js';
 import { demoTopic, CELL_FIX } from '../../app/core/demo-lesson.js';
+import { flowLesson } from '../content.mjs';
 
 const app = useApp();
 const ROUTE = '#/c/system-design/t/sd-cache-basics';
-const DEMO = demoTopic(readJson('atlas/topics/sd-cache-basics/topic.json'));
+const DEMO = demoTopic(flowLesson());
 const PY = 60000;
 const serveDemo = (context) => context.route('**/atlas/topics/sd-cache-basics/topic.json', (route) => route.fulfill({ json: DEMO }));
 

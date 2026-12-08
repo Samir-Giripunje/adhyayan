@@ -4,7 +4,7 @@
 // check, carried answers, system tabs, the block ids the tutor's notes anchor to, and the text the tutor reads.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { at, readJson, validator, diagramValidator } from '../../tools/node.mjs';
+import { validator, diagramValidator } from '../../tools/node.mjs';
 import { demoScreens, SCREENS, SYSTEMS_TTL, PLAN, CELL_RATIO } from '../../app/core/demo-screens.js';
 import { demoTopic } from '../../app/core/demo-lesson.js';
 import { FORMATS, FORMAT_IDS, isScreens, screenParts, screenLayout, sittingsOf, sittingAt, revealIssues, carriedTurns, carriedText, variantFor, guessSystem, covers, screenBlocks, screensMinutes } from '../../app/core/screens.js';
@@ -13,8 +13,9 @@ import { isFlow, isV2, lessonLayout, readingMinutes } from '../../app/core/lesso
 import { mergeLesson, lessonText } from '../../app/core/referee.js';
 import { blockText } from '../../app/core/tutor.js';
 import { lessonGates, lessonSha, lessonCellFailures, textDiagrams } from '../../tools/referee.mjs';
+import { flowLesson } from '../content.mjs';
 
-const base = readJson(at('atlas', 'topics', 'sd-cache-basics', 'topic.json'));
+const base = flowLesson(); // the frozen flow lesson (tests/fixtures/lessons), never the live topic
 const ctx = { validate: diagramValidator(), exists: () => true };
 const demo = () => demoScreens(base);
 const rows = (t) => Object.fromEntries(lessonReport(t, ctx).map((r) => [r.id, r]));

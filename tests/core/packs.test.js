@@ -20,7 +20,7 @@ import { createBridge, listen } from '../../bridge/server.mjs';
 import { layout } from '../../bridge/paths.mjs';
 import { reanchorBlock } from '../../app/core/migrate.js';
 import { validator } from '../../tools/node.mjs';
-import { CONTENT } from '../content.mjs';
+import { CONTENT, flowLesson } from '../content.mjs';
 import { tmp, scratch, childTmpEnv } from '../tmp.js';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
@@ -31,6 +31,8 @@ const PD = 'python-decorators';
 const EMB = 'embeddings-semantic-search';
 
 // A content folder holding copies of the given repo courses (course folder, its topics, its index entries).
+// sd-cache-basics as the frozen flow lesson (tests/fixtures/lessons), whatever the content copy holds.
+const withFlowLesson = (root) => { writeFileSync(join(root, 'atlas', 'topics', 'sd-cache-basics', 'topic.json'), JSON.stringify(flowLesson())); return root; };
 function rootWith(ids) {
   const root = tmp('adhy-pack-root-');
   const ix = rj(join(CONTENT, 'courses', 'index.json'));
@@ -531,7 +533,7 @@ test('a course file needs app 0.2.0 when it holds a flow lesson, and 0.1.0 when 
   const old = collectCourse(rootWith([PD]), PD).manifest;
   assert.equal(old.needs.app, '0.1.0', 'no flow lesson: the older app still opens it');
   const SD = 'system-design';
-  const root = rootWith([SD]);
+  const root = withFlowLesson(rootWith([SD]));
   assert.equal(rj(join(root, 'atlas', 'topics', 'sd-cache-basics', 'topic.json')).flow.length > 0, true);
   const c = collectCourse(root, SD);
   assert.equal(c.manifest.needs.app, '0.2.0');
@@ -551,7 +553,7 @@ test('needs.app is decided from the archived topic bytes, and any new-only field
   turn.parts[0].beats[0].blocks.push({ id: 'blk-sd-dns-99', block: { type: 'remember', ask: 'x', points: ['y'], pitfall: 'z' } });
   assert.equal(needsFlowApp(turn), true);
   const SD = 'system-design';
-  const c = collectCourse(rootWith([SD]), SD);
+  const c = collectCourse(withFlowLesson(rootWith([SD])), SD);
   const archived = JSON.parse(c.entries.find((f) => f.path === 'atlas/topics/sd-cache-basics/topic.json').data.toString('utf8'));
   assert.equal(needsFlowApp(archived), true, 'the archived bytes hold the flow lesson needs.app was raised for');
 });

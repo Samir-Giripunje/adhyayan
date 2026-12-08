@@ -1,0 +1,844 @@
+{
+  "schema": "adhy.topic/2",
+  "id": "sd-cache-basics",
+  "version": 1,
+  "title": "Cache hits, misses and hit ratio",
+  "size": "standard",
+  "est_min": 28,
+  "kcs": [
+    {
+      "id": "kc-cache-hit-miss",
+      "version": 1,
+      "statement": "A cache hit returns data from the cache without touching the backing store; a cache miss forces a read from the slower backing store."
+    },
+    {
+      "id": "kc-cache-hit-ratio",
+      "version": 1,
+      "statement": "Cache hit ratio = hits / (hits + misses), measured over a window of requests."
+    },
+    {
+      "id": "kc-effective-latency",
+      "version": 1,
+      "statement": "Average read latency ≈ hit ratio × cache latency + (1 − hit ratio) × (cache check + store latency), and raising the hit ratio from 90% to 99% cuts reads reaching the store tenfold."
+    }
+  ],
+  "mode_hint": "prediction",
+  "requires": [],
+  "suggests": [
+    "sd-latency-numbers"
+  ],
+  "confusable_with": [],
+  "introduces": [
+    "cache hit",
+    "cache miss",
+    "cache hit ratio"
+  ],
+  "uses": [
+    "latency",
+    "latency numbers",
+    "qps"
+  ],
+  "problem_ideas": [
+    "Cache 0.5 ms, database 10 ms, hit ratio 95%: compute average read latency",
+    "A database handles 2,000 QPS; reads are 20,000 QPS. What hit ratio keeps the database within capacity?",
+    "Given a log of 20 hits and misses, compute the hit ratio",
+    "Hit ratio drops from 99% to 90% after a deploy: by what factor does database read load grow?",
+    "Explain why a 50% hit ratio cache may not be worth its network hop",
+    "Product page reads at 30,000 QPS with 80% hits: how many reads per second reach the database?",
+    "Decide whether a 1 ms cache in front of a 2 ms store is worth it at a 60% hit ratio"
+  ],
+  "sources": [
+    {
+      "source": "roadmap-system-design",
+      "entry": "caching/caching"
+    },
+    {
+      "source": "karan-sd",
+      "entry": "cache-hit-and-cache-miss/cache-hit-and-cache-miss"
+    },
+    {
+      "source": "awesome-sd",
+      "entry": "caching-fundamentals/caching-101"
+    }
+  ],
+  "mode": "prediction",
+  "hook": {
+    "md": "A page needs a user's profile. Reading it from the database takes 10 ms. A **cache** in front of the database keeps copies of recent answers in memory, and replies in 0.5 ms when it has one. Nine reads out of ten find their copy there.",
+    "guess": {
+      "type": "turn",
+      "id": "tn-guess-average",
+      "form": "number",
+      "prompt_md": "What is the average time of a read?",
+      "spec": {
+        "min": 0.5,
+        "max": 10.5,
+        "step": 0.1,
+        "unit": "ms",
+        "start": 5,
+        "answer": 1.5,
+        "tolerance": 0.3
+      },
+      "explain_md": "Nine reads take 0.5 ms and one takes 10.5 ms (the cache check, then the database). That is 15 ms over 10 reads: 1.5 ms each."
+    }
+  },
+  "answer": "A **cache hit** is a read the cache answers from memory; a **cache miss** is one it must pass on to the slower database. The **hit ratio** is the share of reads that are hits.",
+  "flow": [
+    {
+      "id": "s-first-read-misses-second-hits",
+      "kind": "example",
+      "title": "The first read misses, the second hits",
+      "md": "The cache starts empty. Your app reads `user:42` twice.\n\n1. **First read.** The cache has no copy: a miss. The app reads the database, then stores a copy in the cache.\n2. **Second read.** The cache has the copy: a hit. The database is not touched.",
+      "block": {
+        "type": "diagram",
+        "id": "dg-miss-then-hit",
+        "kind": "sequence",
+        "title": "user:42, read twice",
+        "alt": "The app asks the cache for user:42. The cache has nothing, so the app reads the database and stores the answer in the cache. On the second read the cache answers and the database is not asked.",
+        "spec": {
+          "participants": [
+            {
+              "id": "app",
+              "label": "App"
+            },
+            {
+              "id": "c",
+              "label": "Cache",
+              "sub": "0.5 ms"
+            },
+            {
+              "id": "db",
+              "label": "Database",
+              "sub": "10 ms"
+            }
+          ],
+          "messages": [
+            {
+              "from": "app",
+              "to": "c",
+              "label": "get user:42",
+              "step": 1
+            },
+            {
+              "from": "c",
+              "to": "app",
+              "kind": "reply",
+              "label": "nothing here",
+              "step": 1,
+              "detail": "A miss."
+            },
+            {
+              "from": "app",
+              "to": "db",
+              "label": "read user:42",
+              "step": 1
+            },
+            {
+              "from": "db",
+              "to": "app",
+              "kind": "reply",
+              "label": "the profile",
+              "step": 1
+            },
+            {
+              "from": "app",
+              "to": "c",
+              "label": "store a copy",
+              "step": 1
+            },
+            {
+              "from": "app",
+              "to": "c",
+              "label": "get user:42",
+              "step": 2
+            },
+            {
+              "from": "c",
+              "to": "app",
+              "kind": "reply",
+              "label": "the profile",
+              "step": 2,
+              "detail": "A hit: the database is not asked."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "s-spot-misses",
+      "kind": "try",
+      "title": "Spot the misses",
+      "md": "The cache starts empty and keeps every copy. These ten reads arrive from left to right.",
+      "turn": {
+        "type": "turn",
+        "id": "tn-spot-misses",
+        "form": "pick",
+        "prompt_md": "Tap every read that is a miss.",
+        "spec": {
+          "multi": true,
+          "layout": "chips",
+          "options": [
+            {
+              "id": "a",
+              "md": "A",
+              "correct": true
+            },
+            {
+              "id": "b",
+              "md": "B",
+              "correct": true
+            },
+            {
+              "id": "c",
+              "md": "A"
+            },
+            {
+              "id": "d",
+              "md": "C",
+              "correct": true
+            },
+            {
+              "id": "e",
+              "md": "A"
+            },
+            {
+              "id": "f",
+              "md": "B"
+            },
+            {
+              "id": "g",
+              "md": "D",
+              "correct": true
+            },
+            {
+              "id": "h",
+              "md": "A"
+            },
+            {
+              "id": "i",
+              "md": "C"
+            },
+            {
+              "id": "j",
+              "md": "A"
+            }
+          ]
+        },
+        "explain_md": "Only the first read of each key misses: 4 misses, 6 hits. The hit ratio is 6 ÷ 10 = 60%."
+      }
+    },
+    {
+      "id": "s-average-follows-hit-ratio",
+      "kind": "explain",
+      "title": "The average follows the hit ratio",
+      "md": "Average read time = hit share × cache time + miss share × (cache time + database time).\n\nAt a 90% hit ratio that is 0.9 × 0.5 ms + 0.1 × 10.5 ms = 1.5 ms. A miss is 21 times slower than a hit, but it happens once in ten reads.",
+      "block": {
+        "type": "diagram",
+        "id": "dg-latency-by-hit-ratio",
+        "kind": "chart",
+        "title": "Average read time falls as hits rise",
+        "alt": "Average read time against hit ratio from 50% to 100%: 5.5 ms at 50%, 1.5 ms at 90%, 0.6 ms at 99% and 0.5 ms at 100%.",
+        "spec": {
+          "type": "line",
+          "x": {
+            "label": "Hit ratio",
+            "unit": "%",
+            "min": 50,
+            "max": 100
+          },
+          "y": {
+            "label": "Average read time",
+            "unit": "ms",
+            "min": 0,
+            "max": 6
+          },
+          "series": [
+            {
+              "label": "Average read time",
+              "points": [
+                [
+                  50,
+                  5.5
+                ],
+                [
+                  60,
+                  4.5
+                ],
+                [
+                  70,
+                  3.5
+                ],
+                [
+                  80,
+                  2.5
+                ],
+                [
+                  90,
+                  1.5
+                ],
+                [
+                  99,
+                  0.6
+                ],
+                [
+                  100,
+                  0.5
+                ]
+              ]
+            }
+          ],
+          "annotations": [
+            {
+              "x": 90,
+              "y": 1.5,
+              "label": "90%: 1.5 ms"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "s-what-99-buys-database",
+      "kind": "worked",
+      "title": "What 99% buys the database",
+      "block": {
+        "type": "worked_example",
+        "title": "From 90% to 99%",
+        "problem_md": "Reads arrive at 20,000 per second. How many reach the database at a 90% hit ratio, and at 99%?",
+        "steps": [
+          {
+            "md": "At 90%, one read in ten misses: 20,000 × 0.10 = **2,000 reads per second** reach the database.",
+            "why_md": "Only misses reach the database, so multiply by the miss share, not the hit share."
+          },
+          {
+            "md": "At 99%, one read in a hundred misses: 20,000 × 0.01 = **200 reads per second**."
+          }
+        ],
+        "answer_md": "2,000 reads per second at 90%, and 200 at 99%."
+      },
+      "turn": {
+        "type": "turn",
+        "id": "tn-factor",
+        "form": "fill",
+        "prompt_md": "Finish it.",
+        "spec": {
+          "text": "Going from 90% to 99% cuts the reads that reach the database by a factor of {{1}}.",
+          "blanks": [
+            {
+              "id": "1",
+              "options": [
+                "1.1",
+                "9",
+                "10"
+              ],
+              "answer": "10"
+            }
+          ]
+        },
+        "explain_md": "2,000 ÷ 200 = 10. Nine more points of hit ratio removed nine tenths of the database's work."
+      }
+    }
+  ],
+  "recap": {
+    "ask": "Why is the average read so close to the fast number when the database is 20 times slower?",
+    "points": [
+      "A hit is answered from memory. A miss pays for the cache check and the database.",
+      "Hit ratio = hits ÷ (hits + misses), counted over a window of reads.",
+      "The average read time is each case's time, weighted by how often it happens."
+    ],
+    "pitfall": "90% to 99% looks like a small step. The database sees ten times fewer reads.",
+    "formula": "hit ratio = hits ÷ (hits + misses)"
+  },
+  "deeper": [
+    {
+      "title": "Why a cache that just started is slow",
+      "md": "A cache that has just started is empty, so every key misses once before it can hit. This is a **cold cache**. Its hit ratio starts at 0% and climbs as copies arrive. Measure the hit ratio after the cache has warmed up, over a window such as the last five minutes, or the first minutes will pull the number down."
+    }
+  ],
+  "visual_fit": {
+    "kind": "sequence",
+    "why": "A miss and a hit differ in who is asked and in what order; a sequence shows the database being skipped."
+  },
+  "glossary": [
+    {
+      "term": "cache hit",
+      "md": "A read the cache answers from its own copy, without asking the database."
+    },
+    {
+      "term": "cache miss",
+      "md": "A read the cache has no copy for, so it goes on to the slower database."
+    },
+    {
+      "term": "cache hit ratio",
+      "md": "The share of reads that are hits: hits ÷ (hits + misses). 9 hits in 10 reads is 90%."
+    }
+  ],
+  "misconceptions": [
+    {
+      "id": "mc-cache-average-is-midpoint",
+      "statement": "The average read time sits halfway between the cache time and the database time.",
+      "tags": [
+        "kc-effective-latency"
+      ]
+    },
+    {
+      "id": "mc-cache-ratio-small-step",
+      "statement": "Going from a 90% to a 99% hit ratio only helps the database by about 10%.",
+      "tags": [
+        "kc-cache-hit-ratio",
+        "kc-effective-latency"
+      ]
+    }
+  ],
+  "anticipated_doubts": [
+    {
+      "id": "d-cache-miss-cost",
+      "beat": "b-lesson",
+      "question": "Why does a miss cost 10.5 ms and not just 10 ms?",
+      "match": [
+        "10.5",
+        "miss cost",
+        "why not 10",
+        "cache check"
+      ],
+      "answer_md": "The app asks the cache first. Only when the cache has no copy does it go to the database. So a miss pays for both: 0.5 ms + 10 ms.",
+      "deeper_md": "Think of checking your pocket for keys before going back home. A miss is the pocket check plus the trip home.",
+      "bridge": {
+        "kind": "worked-example",
+        "title": "Adding up a miss",
+        "md": "Cache check: 0.5 ms, and nothing is there. Database read: 10 ms. Total for the miss: 0.5 + 10 = 10.5 ms.",
+        "verify": {
+          "id": "q-br-cache-miss-cost",
+          "kind": "mcq",
+          "difficulty": 1,
+          "kcs": [
+            "kc-effective-latency"
+          ],
+          "prompt_md": "The cache takes 1 ms and the database 20 ms. How long does a miss take?",
+          "options": [
+            {
+              "id": "a",
+              "md": "21 ms",
+              "correct": true,
+              "why_md": "Right. The cache is checked first, then the database is read."
+            },
+            {
+              "id": "b",
+              "md": "20 ms",
+              "correct": false,
+              "why_md": "That leaves out the cache check, which happens before every database read."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d-cache-ratio-window",
+      "beat": "b-lesson",
+      "question": "Over which reads do you count the hit ratio?",
+      "match": [
+        "which reads",
+        "count the hit ratio",
+        "window",
+        "measure hit ratio"
+      ],
+      "answer_md": "Over a recent window, such as the last five minutes. A count since the cache started mixes in the early misses of a cold cache.",
+      "deeper_md": "A cache that just started misses every key once. Counting from then pulls the number down long after the cache has warmed up.",
+      "bridge": {
+        "kind": "contrast",
+        "title": "All reads or recent reads",
+        "md": "Since start: 600 misses in the first minute, then 1 miss in 100. The total looks poor. Over the last five minutes: 1 miss in 100, a 99% hit ratio.",
+        "verify": {
+          "id": "q-br-cache-ratio-window",
+          "kind": "mcq",
+          "difficulty": 1,
+          "kcs": [
+            "kc-cache-hit-ratio"
+          ],
+          "prompt_md": "A cache restarted an hour ago. Which hit ratio tells you how it is doing now?",
+          "options": [
+            {
+              "id": "a",
+              "md": "The one over the last five minutes",
+              "correct": true,
+              "why_md": "Right. A recent window leaves out the misses of the cold start."
+            },
+            {
+              "id": "b",
+              "md": "The one since it restarted",
+              "correct": false,
+              "why_md": "That count still carries the misses from when the cache was empty."
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "depth_threads": [
+    {
+      "id": "dt-cache-latency-tail",
+      "kind": "math",
+      "title": "Why the slowest reads are all misses",
+      "level": 2,
+      "status": "stub"
+    },
+    {
+      "id": "dt-cache-eviction",
+      "kind": "adjacent",
+      "title": "What a full cache throws away",
+      "level": 2,
+      "status": "stub"
+    }
+  ],
+  "exit_ticket": [],
+  "provenance": {
+    "origin": "static"
+  },
+  "status": "drafted",
+  "parts": [
+    {
+      "id": "p1",
+      "title": "Cache hits, misses and hit ratio",
+      "beats": [
+        {
+          "id": "b-lesson",
+          "title": "Cache hits, misses and hit ratio",
+          "kcs": [
+            "kc-cache-hit-miss",
+            "kc-cache-hit-ratio",
+            "kc-effective-latency"
+          ],
+          "est_minutes": 25,
+          "blocks": [
+            {
+              "id": "blk-sd-cache-basics-hook-01",
+              "block": {
+                "type": "prose",
+                "md": "A page needs a user's profile. Reading it from the database takes 10 ms. A **cache** in front of the database keeps copies of recent answers in memory, and replies in 0.5 ms when it has one. Nine reads out of ten find their copy there."
+              }
+            },
+            {
+              "id": "blk-sd-cache-basics-hook-02",
+              "block": {
+                "type": "turn",
+                "id": "tn-guess-average",
+                "form": "number",
+                "prompt_md": "What is the average time of a read?",
+                "spec": {
+                  "min": 0.5,
+                  "max": 10.5,
+                  "step": 0.1,
+                  "unit": "ms",
+                  "start": 5,
+                  "answer": 1.5,
+                  "tolerance": 0.3
+                },
+                "explain_md": "Nine reads take 0.5 ms and one takes 10.5 ms (the cache check, then the database). That is 15 ms over 10 reads: 1.5 ms each."
+              }
+            },
+            {
+              "id": "blk-sd-cache-basics-hook-03",
+              "block": {
+                "type": "prose",
+                "md": "A **cache hit** is a read the cache answers from memory; a **cache miss** is one it must pass on to the slower database. The **hit ratio** is the share of reads that are hits."
+              }
+            },
+            {
+              "id": "blk-sd-cache-basics-first-read-misses-second-hits-01",
+              "block": {
+                "type": "prose",
+                "title": "The first read misses, the second hits",
+                "md": "The cache starts empty. Your app reads `user:42` twice.\n\n1. **First read.** The cache has no copy: a miss. The app reads the database, then stores a copy in the cache.\n2. **Second read.** The cache has the copy: a hit. The database is not touched."
+              }
+            },
+            {
+              "id": "blk-sd-cache-basics-first-read-misses-second-hits-02",
+              "block": {
+                "type": "diagram",
+                "id": "dg-miss-then-hit",
+                "kind": "sequence",
+                "title": "user:42, read twice",
+                "alt": "The app asks the cache for user:42. The cache has nothing, so the app reads the database and stores the answer in the cache. On the second read the cache answers and the database is not asked.",
+                "spec": {
+                  "participants": [
+                    {
+                      "id": "app",
+                      "label": "App"
+                    },
+                    {
+                      "id": "c",
+                      "label": "Cache",
+                      "sub": "0.5 ms"
+                    },
+                    {
+                      "id": "db",
+                      "label": "Database",
+                      "sub": "10 ms"
+                    }
+                  ],
+                  "messages": [
+                    {
+                      "from": "app",
+                      "to": "c",
+                      "label": "get user:42",
+                      "step": 1
+                    },
+                    {
+                      "from": "c",
+                      "to": "app",
+                      "kind": "reply",
+                      "label": "nothing here",
+                      "step": 1,
+                      "detail": "A miss."
+                    },
+                    {
+                      "from": "app",
+                      "to": "db",
+                      "label": "read user:42",
+                      "step": 1
+                    },
+                    {
+                      "from": "db",
+                      "to": "app",
+                      "kind": "reply",
+                      "label": "the profile",
+                      "step": 1
+                    },
+                    {
+                      "from": "app",
+                      "to": "c",
+                      "label": "store a copy",
+                      "step": 1
+                    },
+                    {
+                      "from": "app",
+                      "to": "c",
+                      "label": "get user:42",
+                      "step": 2
+                    },
+                    {
+                      "from": "c",
+                      "to": "app",
+                      "kind": "reply",
+                      "label": "the profile",
+                      "step": 2,
+                      "detail": "A hit: the database is not asked."
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": "blk-sd-cache-basics-spot-misses-01",
+              "block": {
+                "type": "prose",
+                "title": "Spot the misses",
+                "md": "The cache starts empty and keeps every copy. These ten reads arrive from left to right."
+              }
+            },
+            {
+              "id": "blk-sd-cache-basics-spot-misses-03",
+              "block": {
+                "type": "turn",
+                "id": "tn-spot-misses",
+                "form": "pick",
+                "prompt_md": "Tap every read that is a miss.",
+                "spec": {
+                  "multi": true,
+                  "layout": "chips",
+                  "options": [
+                    {
+                      "id": "a",
+                      "md": "A",
+                      "correct": true
+                    },
+                    {
+                      "id": "b",
+                      "md": "B",
+                      "correct": true
+                    },
+                    {
+                      "id": "c",
+                      "md": "A"
+                    },
+                    {
+                      "id": "d",
+                      "md": "C",
+                      "correct": true
+                    },
+                    {
+                      "id": "e",
+                      "md": "A"
+                    },
+                    {
+                      "id": "f",
+                      "md": "B"
+                    },
+                    {
+                      "id": "g",
+                      "md": "D",
+                      "correct": true
+                    },
+                    {
+                      "id": "h",
+                      "md": "A"
+                    },
+                    {
+                      "id": "i",
+                      "md": "C"
+                    },
+                    {
+                      "id": "j",
+                      "md": "A"
+                    }
+                  ]
+                },
+                "explain_md": "Only the first read of each key misses: 4 misses, 6 hits. The hit ratio is 6 ÷ 10 = 60%."
+              }
+            },
+            {
+              "id": "blk-sd-cache-basics-average-follows-hit-ratio-01",
+              "block": {
+                "type": "prose",
+                "title": "The average follows the hit ratio",
+                "md": "Average read time = hit share × cache time + miss share × (cache time + database time).\n\nAt a 90% hit ratio that is 0.9 × 0.5 ms + 0.1 × 10.5 ms = 1.5 ms. A miss is 21 times slower than a hit, but it happens once in ten reads."
+              }
+            },
+            {
+              "id": "blk-sd-cache-basics-average-follows-hit-ratio-02",
+              "block": {
+                "type": "diagram",
+                "id": "dg-latency-by-hit-ratio",
+                "kind": "chart",
+                "title": "Average read time falls as hits rise",
+                "alt": "Average read time against hit ratio from 50% to 100%: 5.5 ms at 50%, 1.5 ms at 90%, 0.6 ms at 99% and 0.5 ms at 100%.",
+                "spec": {
+                  "type": "line",
+                  "x": {
+                    "label": "Hit ratio",
+                    "unit": "%",
+                    "min": 50,
+                    "max": 100
+                  },
+                  "y": {
+                    "label": "Average read time",
+                    "unit": "ms",
+                    "min": 0,
+                    "max": 6
+                  },
+                  "series": [
+                    {
+                      "label": "Average read time",
+                      "points": [
+                        [
+                          50,
+                          5.5
+                        ],
+                        [
+                          60,
+                          4.5
+                        ],
+                        [
+                          70,
+                          3.5
+                        ],
+                        [
+                          80,
+                          2.5
+                        ],
+                        [
+                          90,
+                          1.5
+                        ],
+                        [
+                          99,
+                          0.6
+                        ],
+                        [
+                          100,
+                          0.5
+                        ]
+                      ]
+                    }
+                  ],
+                  "annotations": [
+                    {
+                      "x": 90,
+                      "y": 1.5,
+                      "label": "90%: 1.5 ms"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "id": "blk-sd-cache-basics-what-99-buys-database-02",
+              "block": {
+                "type": "worked_example",
+                "title": "From 90% to 99%",
+                "problem_md": "Reads arrive at 20,000 per second. How many reach the database at a 90% hit ratio, and at 99%?",
+                "steps": [
+                  {
+                    "md": "At 90%, one read in ten misses: 20,000 × 0.10 = **2,000 reads per second** reach the database.",
+                    "why_md": "Only misses reach the database, so multiply by the miss share, not the hit share."
+                  },
+                  {
+                    "md": "At 99%, one read in a hundred misses: 20,000 × 0.01 = **200 reads per second**."
+                  }
+                ],
+                "answer_md": "2,000 reads per second at 90%, and 200 at 99%.",
+                "step_title": "What 99% buys the database"
+              }
+            },
+            {
+              "id": "blk-sd-cache-basics-what-99-buys-database-03",
+              "block": {
+                "type": "turn",
+                "id": "tn-factor",
+                "form": "fill",
+                "prompt_md": "Finish it.",
+                "spec": {
+                  "text": "Going from 90% to 99% cuts the reads that reach the database by a factor of {{1}}.",
+                  "blanks": [
+                    {
+                      "id": "1",
+                      "options": [
+                        "1.1",
+                        "9",
+                        "10"
+                      ],
+                      "answer": "10"
+                    }
+                  ]
+                },
+                "explain_md": "2,000 ÷ 200 = 10. Nine more points of hit ratio removed nine tenths of the database's work."
+              }
+            },
+            {
+              "id": "blk-sd-cache-basics-recap-01",
+              "block": {
+                "type": "remember",
+                "ask": "Why is the average read so close to the fast number when the database is 20 times slower?",
+                "points": [
+                  "A hit is answered from memory. A miss pays for the cache check and the database.",
+                  "Hit ratio = hits ÷ (hits + misses), counted over a window of reads.",
+                  "The average read time is each case's time, weighted by how often it happens."
+                ],
+                "pitfall": "90% to 99% looks like a small step. The database sees ten times fewer reads.",
+                "formula": "hit ratio = hits ÷ (hits + misses)"
+              }
+            },
+            {
+              "id": "blk-sd-cache-basics-deeper1-01",
+              "block": {
+                "type": "callout",
+                "kind": "tip",
+                "title": "Why a cache that just started is slow",
+                "md": "A cache that has just started is empty, so every key misses once before it can hit. This is a **cold cache**. Its hit ratio starts at 0% and climbs as copies arrive. Measure the hit ratio after the cache has warmed up, over a window such as the last five minutes, or the first minutes will pull the number down."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -6,10 +6,11 @@ import { at, code, readJson, validator, diagramValidator } from '../../tools/nod
 import { mergeLesson, lessonText } from '../../app/core/referee.js';
 import { flowParts, isFlow, V2_FIELDS } from '../../app/core/lesson.js';
 import { lessonGates, lessonSha, textDiagrams } from '../../tools/referee.mjs';
+import { flowLesson, answerFirstLesson } from '../content.mjs';
 
 const exemplar = readJson(code('framework', 'lesson-exemplar.json')).topic;
-const cache = readJson(at('atlas', 'topics', 'sd-cache-basics', 'topic.json'));
-const dns = readJson(at('atlas', 'topics', 'sd-dns', 'topic.json'));
+const cache = flowLesson(); // the frozen flow lesson (tests/fixtures/lessons), never the live topic
+const dns = answerFirstLesson(); // frozen, never the live topic
 const IDENTITY = ['schema', 'id', 'version', 'title', 'size', 'est_min', 'kcs', 'mode_hint', 'requires', 'suggests', 'confusable_with', 'introduces', 'uses', 'problem_ideas', 'sources'];
 const stub = () => ({ ...Object.fromEntries(IDENTITY.filter((k) => cache[k] !== undefined).map((k) => [k, structuredClone(cache[k])])), introduces: ['cache hit', 'cache miss', 'hit ratio'], status: 'stub' });
 const author = () => structuredClone(exemplar);

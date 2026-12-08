@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { cpSync, readFileSync, writeFileSync, readdirSync, statSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { CONTENT, REPO } from '../content.mjs';
+import { CONTENT, REPO, flowLesson } from '../content.mjs';
 import { tmp, childTmpEnv } from '../tmp.js';
 
 const SD = 'system-design';
@@ -21,6 +21,8 @@ function content({ stub = false } = {}) {
   cpSync(join(CONTENT, 'courses', SD), join(root, 'courses', SD), { recursive: true });
   writeFileSync(join(root, 'courses', 'index.json'), JSON.stringify({ courses: [SD] }));
   for (const t of Object.keys(course.placements)) cpSync(join(CONTENT, 'atlas', 'topics', t), join(root, 'atlas', 'topics', t), { recursive: true });
+  // sd-cache-basics is the frozen flow lesson (tests/fixtures/lessons), whatever the content copy holds
+  writeFileSync(join(root, 'atlas', 'topics', T, 'topic.json'), JSON.stringify(flowLesson()));
   if (stub) {
     const cur = rj(join(root, 'atlas', 'topics', T, 'topic.json'));
     const keep = ['schema', 'id', 'version', 'title', 'size', 'est_min', 'kcs', 'mode_hint', 'requires', 'suggests', 'confusable_with', 'introduces', 'uses', 'problem_ideas', 'sources'];
@@ -201,7 +203,7 @@ test('lesson-apply writes a screen lesson over a stub that names its format; --d
   const root = content({ stub: true });
   const file = join(root, 'atlas', 'topics', T, 'topic.json');
   writeFileSync(file, JSON.stringify({ ...rj(file), format: 'design-walkthrough' }));
-  const base = rj(join(CONTENT, 'atlas', 'topics', T, 'topic.json'));
+  const base = flowLesson();
   const { parts, schema, id, version, title, size, est_min, kcs, mode_hint, requires, suggests, confusable_with, introduces, uses, problem_ideas, sources, mode, exit_ticket, status, provenance, ...authored } = demoScreens(base);
   const from = join(root, 'screens.json');
   writeFileSync(from, JSON.stringify({ topic: authored }));

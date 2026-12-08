@@ -9,16 +9,17 @@
 // of an open answer through a real bridge with a fake provider (no AI provider is called).
 import { describe, test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, readJson, animationsDone, learnerText } from './harness.js';
+import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, animationsDone, learnerText } from './harness.js';
 import { createBridge, listen } from '../../bridge/server.mjs';
 import { demoScreens } from '../../app/core/demo-screens.js';
 import { screenParts } from '../../app/core/screens.js';
+import { flowLesson } from '../content.mjs';
 
 const app = useApp();
 const servers = [];
 after(() => Promise.all(servers.map((s) => new Promise((r) => { s.closeAllConnections(); s.close(r); }))));
 const ROUTE = '#/c/system-design/t/sd-cache-basics';
-const DEMO = demoScreens(readJson('atlas/topics/sd-cache-basics/topic.json'));
+const DEMO = demoScreens(flowLesson());
 const PY = 60000;
 const serveDemo = (context) => context.route('**/atlas/topics/sd-cache-basics/topic.json', (route) => route.fulfill({ json: DEMO }));
 const LAPTOP = { width: 1440, height: 900 };

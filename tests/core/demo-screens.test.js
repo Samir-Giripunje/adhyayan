@@ -2,7 +2,7 @@
 // shape, validates, passes every G1 row, and its code cell runs right with real Python (tests on every variant).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { at, readJson, validator, diagramValidator } from '../../tools/node.mjs';
+import { validator, diagramValidator } from '../../tools/node.mjs';
 import { demoScreens, SCREENS, CELL_RATIO, SYSTEMS_TTL, PLAN, RECALL, MISS_THEN_HIT } from '../../app/core/demo-screens.js';
 import { diagramIssues, diagramSummary, pauseBefore, playSteps, playIssues } from '../../app/core/diagram.js';
 import { isScreens, carriedTurns } from '../../app/core/screens.js';
@@ -10,8 +10,9 @@ import { isFlow, isV2 } from '../../app/core/lesson.js';
 import { lessonReport } from '../../app/core/stock.js';
 import { cellIssues, valuesOnly } from '../../app/core/cell.js';
 import { lessonCellFailures } from '../../tools/referee.mjs';
+import { flowLesson } from '../content.mjs';
 
-const base = readJson(at('atlas', 'topics', 'sd-cache-basics', 'topic.json'));
+const base = flowLesson(); // the frozen flow lesson (tests/fixtures/lessons), never the live topic
 const ctx = { validate: diagramValidator(), exists: () => true };
 const demo = () => demoScreens(base);
 const failing = (t) => lessonReport(t, ctx).filter((x) => !x.ok).map((x) => `${x.id}: ${x.detail}`);

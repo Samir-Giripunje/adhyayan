@@ -111,7 +111,7 @@ test('the exit ticket is a range per size: micro 2, standard 3–5, big 4–6; i
   assert.equal(exitRow({ ...topic, ...sizes.micro }, 2).detail, '2 exit items (need 2, L1–L2, use exit)');
   // the schema takes six; L19 counts a minute a question, never under the size's base
   const v = validator();
-  const stocked = loadCourseBundle('embeddings-semantic-search').topics['emb-cosine'];
+  const stocked = JSON.parse(readFileSync(new URL('../fixtures/content/atlas/topics/emb-cosine/topic.json', import.meta.url)));
   assert.equal(stocked.status, 'stocked');
   assert.deepEqual(v('topic', { ...stocked, exit_ticket: Array.from({ length: 6 }, (_, i) => `emb-cosine/exit-${i + 1}`) }).filter((e) => /exit_ticket/.test(e)), []);
   assert.ok(v('topic', { ...stocked, exit_ticket: Array.from({ length: 7 }, (_, i) => `emb-cosine/exit-${i + 1}`) }).some((e) => /exit_ticket/.test(e)));

@@ -5,6 +5,7 @@
 // hold every block to the gates the Referee runs, so the demo stays a correct example to copy. The content follows
 // the pilot designs: py-mutability-aliasing (1b), py-reading-tracebacks, sd-message-queues (screens 3 and 7).
 import { flowParts } from './lesson.js';
+import { demoBase } from './demo-base.js';
 
 // ── memory: a table of rows, and three arrows to one row ──────────────────────────────────────────────────────────
 const G = 'global';
@@ -210,10 +211,11 @@ export const RING = {
   ],
 };
 
-// The demo as a flow lesson on top of a real topic (its id, KCs and place; the smoke tests use sd-cache-basics).
+// The demo as a flow lesson, served in place of a real topic: it takes only that topic's id and course place (demoBase);
+// the smoke tests use sd-cache-basics.
 export function picturesTopic(base) {
   const t = {
-    ...base,
+    ...demoBase(base),
     title: 'Pictures and widgets',
     hook: { md: 'Every picture a redesigned lesson needs, one per step.' },
     answer: 'A demo of the batch 3 pictures and widgets.',

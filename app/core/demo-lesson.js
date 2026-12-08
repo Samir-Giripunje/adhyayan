@@ -5,6 +5,7 @@
 // gates the Referee runs, Python included, so the demo stays a correct example to copy. The content follows the
 // mutability and aliasing pilot design (screens 3, 8 and 10).
 import { flowParts } from './lesson.js';
+import { demoBase } from './demo-base.js';
 
 const SCRIPT = 'amounts = [1200, 850, 430, 2150]\noriginal = amounts\namounts.remove(430)\namounts.append(990)\nprint("Before:", original)\nprint("After: ", amounts)';
 
@@ -103,10 +104,11 @@ const GUESS = { type: 'turn', id: 'tn-demo-guess', form: 'pick', prompt_md: 'Wha
     { id: 'b', md: 'The changed figures, with 990', correct: true, why_md: 'Both names reach one list.' }] },
   explain_md: '`original = amounts` made a second name, not a second list.' };
 
-// The demo as a flow lesson, on top of a real topic (its id, KCs and course place; the smoke tests use sd-cache-basics).
+// The demo as a flow lesson, served in place of a real topic: it takes only that topic's id and course place (demoBase);
+// the smoke tests use sd-cache-basics.
 export function demoTopic(base) {
   const t = {
-    ...base,
+    ...demoBase(base),
     title: 'Two names, one list',
     hook: { md: 'A report script keeps a copy of the invoice figures before it adjusts them: `original = amounts`. The Before line comes out wrong.', guess: GUESS },
     answer: 'Assignment never copies a list: `original = amounts` gives the one list a second name, so a change through either name shows through both.',

@@ -8,6 +8,7 @@
 // The style guide, the smoke tests and the screenshot run serve it on top of sd-cache-basics (demoScreens); the core
 // tests hold it to every gate the Referee runs, Python included.
 import { screenParts } from './screens.js';
+import { demoBase } from './demo-base.js';
 
 const T = (id, form, prompt_md, spec, over = {}) => ({ type: 'turn', id, form, prompt_md, spec, ...over });
 
@@ -155,11 +156,12 @@ export const SCREENS = [
     blocks: [MISS_THEN_HIT, { type: 'callout', kind: 'production', title: 'Watch the ratio', md: 'Watch the hit ratio on a dashboard: a sudden drop usually means a deploy changed the keys.' }] },
 ];
 
-// The demo on top of a real topic (its id, KCs, glossary and course place; the smoke tests use sd-cache-basics).
+// The demo as a screen lesson, served in place of a real topic: it takes only that topic's id and course place
+// (demoBase); the smoke tests use sd-cache-basics.
 export function demoScreens(base) {
-  const { hook, answer, flow, example, how, check, ...rest } = base;
+  const own = demoBase(base);
   const t = {
-    ...rest,
+    ...own,
     title: 'Caches: hits, misses and the database',
     format: 'design-walkthrough',
     recall: RECALL,
@@ -167,7 +169,7 @@ export function demoScreens(base) {
     recap: { ask: 'At a 95% hit ratio, what share of reads reaches the database?', points: ['A hit costs the check; a miss costs the check and the database.', 'Hit ratio is hits out of all reads.', 'The database sees only the misses.'], pitfall: 'Counting hits as the database\'s load: it is the misses.' },
     deeper: [],
     visual_fit: { kind: 'chart', why: 'The average read time changes with the hit ratio. A chart shows how fast it falls and where it flattens.' },
-    glossary: [...(base.glossary || []), { term: 'time to live', md: 'How long a cached entry is kept before a read misses on purpose and reloads it.' }].filter((g, i, a) => a.findIndex((x) => x.term === g.term) === i),
+    glossary: [...own.glossary, { term: 'time to live', md: 'How long a cached entry is kept before a read misses on purpose and reloads it.' }].filter((g, i, a) => a.findIndex((x) => x.term === g.term) === i),
   };
   return { ...t, parts: screenParts(t) };
 }

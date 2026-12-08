@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { at, readJson, validator, code } from '../../tools/node.mjs';
+import { readJson, validator, code } from '../../tools/node.mjs';
+import { repoPath } from '../content.mjs';
+
+// The example topics come from the frozen fixture content (tests/fixtures/content), never the live content root.
+const at = (...p) => repoPath(p.join('/'));
 import { assignIds, normaliseItem, stripKeys, compareSolver, mergeLesson, refIssues, dedupe, lessonText, keyOf, nextNumbers, LESSON_FIELDS } from '../../app/core/referee.js';
 import { lessonReport } from '../../app/core/stock.js';
 

@@ -3,7 +3,7 @@
 // (start, pauses) and on try steps whose thing to do is a code cell.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { at, readJson, validator, diagramValidator } from '../../tools/node.mjs';
+import { validator, diagramValidator } from '../../tools/node.mjs';
 import { demoTopic, PICTURE, CELL_FIX, CELL_RUN } from '../../app/core/demo-lesson.js';
 import { lessonReport } from '../../app/core/stock.js';
 import { flowParts } from '../../app/core/lesson.js';
@@ -11,8 +11,9 @@ import { diagramIssues, diagramSummary, steppedFrom, pauseBefore, playSteps } fr
 import { lessonText } from '../../app/core/referee.js';
 import { blockText } from '../../app/core/tutor.js';
 import { lessonCellFailures } from '../../tools/referee.mjs';
+import { flowLesson } from '../content.mjs';
 
-const base = readJson(at('atlas', 'topics', 'sd-cache-basics', 'topic.json'));
+const base = flowLesson(); // the frozen flow lesson (tests/fixtures/lessons), never the live topic
 const ctx = { validate: diagramValidator(), exists: () => true };
 const opts = { validate: diagramValidator(), exists: () => true };
 const failing = (t) => lessonReport(t, ctx).filter((x) => !x.ok).map((x) => `${x.id}: ${x.detail}`);

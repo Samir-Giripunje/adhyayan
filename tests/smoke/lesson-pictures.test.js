@@ -6,12 +6,13 @@
 // answers come back after a reload. Then the style guide's section, on a laptop window.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, readJson, animationsDone } from './harness.js';
+import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, animationsDone } from './harness.js';
 import { picturesTopic } from '../../app/core/demo-pictures.js';
+import { flowLesson } from '../content.mjs';
 
 const app = useApp();
 const ROUTE = '#/c/system-design/t/sd-cache-basics';
-const DEMO = picturesTopic(readJson('atlas/topics/sd-cache-basics/topic.json'));
+const DEMO = picturesTopic(flowLesson());
 const serveDemo = (context) => context.route('**/atlas/topics/sd-cache-basics/topic.json', (route) => route.fulfill({ json: DEMO }));
 const LAPTOP = { width: 1280, height: 800 };
 

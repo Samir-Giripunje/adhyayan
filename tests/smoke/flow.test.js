@@ -4,6 +4,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, resize, routeDone, readJson, THEMES } from './harness.js';
+import { flowLesson } from '../content.mjs';
 
 const app = useApp();
 const ROUTE = '#/c/system-design/t/sd-cache-basics';
@@ -14,15 +15,15 @@ const step = (page, n) => page.locator(`[data-testid="flow-step"][data-step="${n
 // The fixture lesson has no practice items yet. For the practice button, this browser is served the lesson with a
 // three-question exit ticket: sd-ip-addresses' exit items, renamed and pointed at the cache lesson's ideas. The files
 // on disk are unchanged.
-const CACHE_KCS = readJson('atlas/topics/sd-cache-basics/topic.json').kcs.map((k) => k.id);
+const CACHE_KCS = flowLesson().kcs.map((k) => k.id);
 const EXIT = readJson('atlas/topics/sd-ip-addresses/items.json').filter((x) => x.use === 'exit')
   .map((x, i) => ({ ...x, id: `sd-cache-basics/exit-${i + 1}`, family: `sd-cache-basics-exit-${i + 1}`, topic: 'sd-cache-basics', kcs: [CACHE_KCS[i % CACHE_KCS.length]] }));
+// Every page here is served the frozen flow lesson (tests/fixtures/lessons) in place of the topic on disk, so a
+// rewrite of the live topic changes nothing.
+const serveFlow = (context, over = {}) => context.route('**/atlas/topics/sd-cache-basics/topic.json', (route) => route.fulfill({ json: { ...flowLesson(), ...over } }));
 async function withExitTicket(context) {
   await context.route('**/atlas/topics/sd-cache-basics/items.json', (route) => route.fulfill({ json: EXIT }));
-  await context.route('**/atlas/topics/sd-cache-basics/topic.json', async (route) => {
-    const r = await route.fetch();
-    await route.fulfill({ response: r, json: { ...(await r.json()), exit_ticket: EXIT.map((x) => x.id) } });
-  });
+  await serveFlow(context, { exit_ticket: EXIT.map((x) => x.id) });
 }
 // Focus moves in an effect, just after the paint.
 async function focused(loc, what) {
@@ -40,7 +41,7 @@ async function checkScreen(page, where) {
 for (const theme of THEMES) {
   describe(`flow lesson · ${theme}`, () => {
     test('guess, answer, steps one at a time, a wrong then a right try, Show me, the recap, the place kept, practice', async () => {
-      const s = await openScreen(app, theme, ROUTE);
+      const s = await openScreen(app, theme, ROUTE, { setup: (context) => serveFlow(context) });
       const { page } = s;
       try {
         const root = page.locator('[data-testid="lesson"][data-flow]');
@@ -211,7 +212,7 @@ for (const theme of THEMES) {
     });
 
     test('Show the whole lesson opens everything, One step at a time goes back; the practice button works before the recap; 390 px', async () => {
-      const s = await openScreen(app, theme, ROUTE);
+      const s = await openScreen(app, theme, ROUTE, { setup: (context) => serveFlow(context) });
       const { page } = s;
       try {
         await page.locator('[data-testid="lesson"][data-flow]').waitFor();
@@ -255,7 +256,7 @@ for (const theme of THEMES) {
 }
 
 // The lesson as the browser gets it, changed (variant) after a place is saved: the saved place meets new content.
-const TOPIC = readJson('atlas/topics/sd-cache-basics/topic.json');
+const TOPIC = flowLesson();
 const HTTP = 'GET /users/42 HTTP/1.1\nHost: api.example.com\nAccept: application/json';
 const VARIANTS = {
   same: (t) => t,

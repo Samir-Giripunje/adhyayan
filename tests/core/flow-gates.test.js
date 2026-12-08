@@ -6,9 +6,10 @@ import { at, code, readJson, diagramValidator } from '../../tools/node.mjs';
 import { lessonReport, visualChecks } from '../../app/core/stock.js';
 import { flowParts, lessonLayout } from '../../app/core/lesson.js';
 import { lessonDiagrams, visualFitIssues } from '../../app/core/diagram.js';
+import { flowLesson, answerFirstLesson } from '../content.mjs';
 
 const exemplar = readJson(code('framework', 'lesson-exemplar.json')).topic;
-const cache = readJson(at('atlas', 'topics', 'sd-cache-basics', 'topic.json'));
+const cache = flowLesson(); // the frozen flow lesson (tests/fixtures/lessons), never the live topic
 const ctx = { bench: ['Stubwhistle'], validate: diagramValidator() };
 const base = () => {
   const { parts, ...head } = cache;
@@ -256,7 +257,7 @@ test('callouts, skeleton, doubts, glossary and the running example', () => {
 });
 
 test('old-shape lessons keep their rows: an answer-first lesson gets no flow rows, a flow lesson no answer-first rows', () => {
-  const dns = readJson(at('atlas', 'topics', 'sd-dns', 'topic.json'));
+  const dns = answerFirstLesson();
   const ids = lessonReport(dns).map((r) => r.id);
   assert.deepEqual(ids, ['answer', 'answer-first', 'answer-caveats', 'example', 'how', 'check', 'deeper', 'words', 'running-example', 'skeleton', 'diagram', 'visual-fit', 'doubts', 'glossary', 'recap']);
   assert.equal(lessonLayout(mut()).flow, true);

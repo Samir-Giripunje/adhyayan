@@ -5,6 +5,7 @@ import { turnIssues, turnWords, turnFeedbackWords } from '../../app/core/turn.js
 import { diagramIssues } from '../../app/core/diagram.js';
 import { lessonReport } from '../../app/core/stock.js';
 import { readJson } from './course-fixtures.js';
+import { flowLesson } from '../content.mjs';
 import { validator, diagramValidator } from '../../tools/node.mjs';
 
 const dns = readJson('atlas/topics/sd-dns/topic.json');
@@ -133,7 +134,7 @@ test('practice items may name the unit\'s running product; exit-ticket and seale
 
 // ── flow lessons ───────────────────────────────────────────────────────────────────────────────────────────────────
 const flowEx = readJson('framework/lesson-exemplar.json');
-const cache = readJson('atlas/topics/sd-cache-basics/topic.json');
+const cache = flowLesson(); // the frozen flow lesson, never the live topic
 const flowTopic = (over = {}) => {
   const { parts, ...head } = cache;
   const t = { ...head, ...flowEx.topic, ...over };

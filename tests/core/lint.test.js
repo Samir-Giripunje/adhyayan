@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { SCHEMA_NAMES, lint, blocking, LINTS, splitKept } from '../../app/core/lint.js';
 import { validator, loadCourseBundle, schemaChecks, readJson, at, readCompileInputs, code } from '../../tools/node.mjs';
+import { flowLesson } from '../content.mjs';
 
 const v = validator();
 const fixtures = readdirSync(code('tests', 'schemas'));
@@ -147,7 +148,8 @@ test('flow lessons: L19 also accepts the lesson\'s reading time plus its exit ti
   const { readingMinutes, EXIT_MIN } = await import('../../app/core/lesson.js');
   const b = loadCourseBundle('system-design');
   const id = 'sd-cache-basics';
-  const t = b.topics[id];
+  const t = flowLesson(); // the frozen flow lesson, whatever the content holds
+  b.topics[id] = t;
   t.deeper = [{ title: 'A long aside', md: 'word '.repeat(1000) }];
   const flow = readingMinutes(t) + EXIT_MIN[t.size];
   assert.ok(Math.abs(flow - 10) > 2.5 && Math.abs(flow - 30) > 7.5, `${flow} fits neither the v1 nor the v2 norm`);
