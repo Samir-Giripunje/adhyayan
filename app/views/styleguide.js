@@ -15,6 +15,8 @@ import { CELL_FIX, CELL_TESTS, CELL_RUN, CELL_TRACEBACK, CELL_TYPE_ERROR, CELL_A
 import { answerOfTurn } from '../core/turn.js';
 import { MEM_TABLE, MEM_GRID, MEM_DEFAULT, TRACEBACK, TRACEBACK_LINES, FAULTS, QUEUE, RING } from '../core/demo-pictures.js';
 import { GENERIC } from '../visuals.js';
+import { SCREENS, SYSTEMS_TTL, PLAN, MISS_THEN_HIT } from '../core/demo-screens.js';
+import { SystemsBlock } from './systems.js';
 
 const SWATCHES = [
   ['Surfaces', ['--bg-0', '--bg-1', '--bg-2', '--bg-3', '--line', '--line-2', '--line-strong']],
@@ -242,6 +244,31 @@ function PictureKit() {
     <div class="sg-cell" data-testid="sg-ring"><${WidgetDemo} block=${RING} /></div>`;
 }
 
+// The pieces a screen lesson adds (app/core/demo-screens.js, the demo screen lesson): typed numbers and typed blanks,
+// an open answer with its rubric, system tabs and a stepped picture that stops with a note.
+const RATIO = SCREENS.find((x) => x.id === 's-hit-ratio').turn;
+const WORDS = SCREENS.find((x) => x.id === 's-ratio-words').turn;
+const OPEN_DONE = { v: { text: 'Cache the product record by id for 60 seconds. Delete the key when the price changes.', again: 'Checkout reads the price from the database.', ticks: { what: true, change: true } }, s: 'review', n: 0 };
+function ScreenKit() {
+  return html`
+    <h3 class="sg-sub">Typed number · with a unit (idle · a common wrong answer)</h3>
+    <div class="sg-flow-grid">
+      <div class="sg-flow-item"><span class="sg-label">idle</span><${TurnBlock} block=${RATIO} /></div>
+      <div class="sg-flow-item"><span class="sg-label">wrong · 25</span><${TurnBlock} block=${RATIO} initial=${{ v: '25', s: 'wrong', n: 1 }} /></div>
+    </div>
+    <h3 class="sg-sub">Typed blanks · any listed wording is accepted</h3>
+    <div class="sg-cell"><${TurnBlock} block=${WORDS} /></div>
+    <h3 class="sg-sub">Open answer · write it · checked against the rubric (two of four ticked)</h3>
+    <div class="sg-flow-grid">
+      <div class="sg-flow-item"><span class="sg-label">idle</span><${TurnBlock} block=${PLAN} /></div>
+      <div class="sg-flow-item"><span class="sg-label">review</span><${TurnBlock} block=${PLAN} initial=${OPEN_DONE} /></div>
+    </div>
+    <h3 class="sg-sub">System tabs · open on the learner's system; a switch is remembered</h3>
+    <div class="sg-cell" data-testid="sg-systems"><${SystemsBlock} block=${SYSTEMS_TTL} /></div>
+    <h3 class="sg-sub">A sequence that opens at message 1 and stops once with a note before message 6</h3>
+    <div class="sg-cell" data-testid="sg-note-pause"><${DiagramCard} block=${MISS_THEN_HIT} testid="sg-pic" /></div>`;
+}
+
 const CMP_EXAMPLE = { type: 'compare', title: 'Compare: a grid when the values are few', columns: ['Layer', 'Option A', 'Option B'], rows: [['Code', 'You', 'You'], ['Servers', 'You', 'Provider'], ['Hardware', 'Provider', 'Provider']] };
 
 function Components() {
@@ -350,6 +377,9 @@ function Components() {
     <${Section} id="pictures" title="Pictures and widgets" note="Memory pictures with lists inside lists and a function's own default list (a call's frame that has just gone stays as a dashed outline for one step). A traceback exactly as Python prints it, each entry tied to its line in the program beside it; a question can be answered by tapping a part or a line, or from the list. Fault toggles move a crash, a slow step or a cut link between the places the author marks, and the outcome follows. The queue simulator and the hash ring are widgets with tasks.">
       <${PictureKit} />
     </${Section}>
+    <${Section} id="screens" title="Screen lessons" note="The pieces a screen lesson adds (app/views/screens.js, the demo in app/core/demo-screens.js). One screen at a time in a 700px column; wide screens and side-by-side blocks use up to 1100px. Typed numbers read 2k, 2,000 and 75 %; text they cannot read says so before Check. An open answer is never marked: the learner ticks the rubric, and the tutor can check it when it is running. System tabs open on the learner's system.">
+      <${ScreenKit} />
+    </${Section}>
     <${Section} id="empty" title="EmptyState · Skeleton" note="Empty: Diya (an icon in plain mode), a title, the words and one action. Skeleton: the shape of what is loading, quietly shimmering; never a bare “Loading…” line.">
       <div class="sg-grid">
         <${Card}><${EmptyState} title="Nothing due today" action=${html`<${Button} size="sm">Practice anyway</${Button}>`}>Recall questions come back here when they are due.</${EmptyState}></${Card}>
@@ -373,7 +403,7 @@ export function StyleGuidePage() {
   const [theme, setTheme] = useState(start.current || 'system');
   useEffect(() => () => { if (start.current) root.setAttribute('data-theme', start.current); else root.removeAttribute('data-theme'); }, []);
   const pick = (t) => { setTheme(t); if (t === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t); };
-  const nav = [['colour', 'Colour'], ['type', 'Type'], ['space', 'Space'], ['radius', 'Radius'], ['elevation', 'Elevation'], ['motion', 'Motion'], ['layers', 'Layers'], ['button', 'Button'], ['tag', 'Tag'], ['chip', 'Chip'], ['card', 'Card'], ['field', 'Field'], ['switch', 'Switch · RadioCard'], ['segmented', 'Segmented · Tabs'], ['menu', 'Menu · Popover'], ['progress', 'Progress'], ['state', 'StateNode'], ['feedback', 'Toast · Tooltip'], ['app-update', 'App update'], ['diagram', 'Diagrams'], ['flow', 'Lesson flow'], ['cells', 'Code cells'], ['pictures', 'Pictures · widgets'], ['empty', 'Empty · Skeleton'], ['overlay', 'Overlay']];
+  const nav = [['colour', 'Colour'], ['type', 'Type'], ['space', 'Space'], ['radius', 'Radius'], ['elevation', 'Elevation'], ['motion', 'Motion'], ['layers', 'Layers'], ['button', 'Button'], ['tag', 'Tag'], ['chip', 'Chip'], ['card', 'Card'], ['field', 'Field'], ['switch', 'Switch · RadioCard'], ['segmented', 'Segmented · Tabs'], ['menu', 'Menu · Popover'], ['progress', 'Progress'], ['state', 'StateNode'], ['feedback', 'Toast · Tooltip'], ['app-update', 'App update'], ['diagram', 'Diagrams'], ['flow', 'Lesson flow'], ['cells', 'Code cells'], ['pictures', 'Pictures · widgets'], ['screens', 'Screen lessons'], ['empty', 'Empty · Skeleton'], ['overlay', 'Overlay']];
   return html`<div class="page sg-page" data-testid="style-guide">
     <header class="sg-top">
       <div><span class="kicker">Design system · dev</span><h1 class="display">Lamplight kit</h1><p class="lede">Tokens and components in every variant and state. Build screens from these.</p></div>

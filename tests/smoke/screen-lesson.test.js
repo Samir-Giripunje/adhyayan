@@ -280,4 +280,23 @@ describe('screen lessons', () => {
       assertNoErrors(s.errors);
     } finally { await s.close(); }
   });
+
+  test('the style guide shows the screen lesson pieces in both themes, with no errors', async () => {
+    for (const theme of ['light', 'dark']) {
+      const s = await openScreen(app, theme, '?dev=1#/dev/kit', { viewport: LAPTOP });
+      const { page } = s;
+      try {
+        const kit = page.locator('#sg-screens');
+        await kit.waitFor();
+        await kit.scrollIntoViewIfNeeded();
+        assert.equal(await kit.getByTestId('typed-number').count(), 2);
+        assert.match(await kit.getByTestId('turn-wrong').innerText(), /That is the share of misses\./);
+        assert.equal(await kit.getByTestId('open-count').innerText(), '2 of 4 ticked');
+        assert.equal(await kit.getByTestId('system-tab').count(), 3);
+        await kit.getByTestId('sg-note-pause').scrollIntoViewIfNeeded();
+        assert.match(await kit.getByTestId('dg-stepper').innerText(), /Message 1 of 7/i);
+        assertNoErrors(s.errors);
+      } finally { await s.close(); }
+    }
+  });
 });
