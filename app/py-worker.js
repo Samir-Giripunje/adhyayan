@@ -12,22 +12,28 @@ async function pyodideBase() {
 }
 
 const HARNESS = `
-import sys, io, json, traceback
+import sys, io, json, traceback, linecache
 
-def __adhy_run(prelude, code, tests):
+# file: the name the code runs under ("<your code>" for practice items, "main.py" for lesson cells). The source is put
+# in linecache, so a traceback shows each line as Python prints it; frames of this harness are left out.
+def __adhy_run(prelude, code, tests, file="<your code>"):
     out = io.StringIO()
     ns = {"__name__": "__main__"}
     res = {"stdout": "", "error": None, "tests": []}
     old = sys.stdout
     sys.stdout = out
+    linecache.cache[file] = (len(code), None, code.splitlines(True), file)
     try:
         exec(prelude, ns)
         try:
-            exec(compile(code, "<your code>", "exec"), ns)
+            exec(compile(code, file, "exec"), ns)
         except BaseException as e:
-            frames = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == "<your code>"]
-            line = frames[-1].lineno if frames else None
-            res["error"] = {"type": type(e).__name__, "message": str(e), "line": line}
+            frames = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == file]
+            line = frames[-1].lineno if frames else (e.lineno if isinstance(e, SyntaxError) and e.filename == file else None)
+            tb = e.__traceback__
+            while tb is not None and tb.tb_frame.f_code.co_filename != file:
+                tb = tb.tb_next
+            res["error"] = {"type": type(e).__name__, "message": str(e), "line": line, "traceback": "".join(traceback.format_exception(type(e), e, tb))[-4000:]}
         if res["error"] is None:
             for t in json.loads(tests):
                 try:
@@ -57,12 +63,12 @@ const ready = (async () => {
 })();
 
 onmessage = async (e) => {
-  const { id, prelude, code, tests } = e.data;
+  const { id, prelude, code, tests, file } = e.data;
   await ready;
   if (!pyodide) { postMessage({ type: 'result', id, result: { error: { type: 'RuntimeUnavailable', message: 'Python runtime failed to load (offline?)' }, tests: [], stdout: '' } }); return; }
   try {
     const run = pyodide.globals.get('__adhy_run');
-    const json = run(prelude || '', code, JSON.stringify(tests || []));
+    const json = run(prelude || '', code, JSON.stringify(tests || []), file || '<your code>');
     run.destroy();
     postMessage({ type: 'result', id, result: JSON.parse(json) });
   } catch (err) {

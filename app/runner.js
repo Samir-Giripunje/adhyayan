@@ -26,7 +26,8 @@ function spawn() {
 
 export function warmPython() { if (!worker) spawn(); }
 
-export function runPython({ prelude, code, tests }) {
+// file: the name the code runs under, as a traceback shows it (practice items: "<your code>"; lesson cells: "main.py").
+export function runPython({ prelude, code, tests, file }) {
   if (!worker) spawn();
   const id = ++seq;
   return new Promise((resolve) => {
@@ -38,6 +39,6 @@ export function runPython({ prelude, code, tests }) {
       setStatus({ state: 'idle', message: 'Runtime restarted after a timeout.' });
     }, TIMEOUT_MS + (status.state === 'ready' ? 0 : 60000));
     pending.set(id, { resolve, timer });
-    worker.postMessage({ id, prelude, code, tests });
+    worker.postMessage({ id, prelude, code, tests, file });
   });
 }
