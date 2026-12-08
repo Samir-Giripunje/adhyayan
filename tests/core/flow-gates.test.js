@@ -229,7 +229,7 @@ test('visual-fit and diagram read the steps: counts, the kind named, and step ta
   const moved = mut((t) => { [t.flow[0].block, t.flow[2].block] = [t.flow[2].block, t.flow[0].block]; });
   assert.deepEqual(failing(moved), ['diagram']);
   assert.match(detail(moved, 'diagram'), /an element is tagged step 1, but the text beside the diagram has no numbered steps/);
-  assert.deepEqual(visualFitIssues({ ...mut(), visual_fit: { kind: 'doodle', why: 'x' } }), ['visual_fit "doodle" is not one of none, flow, architecture, sequence, chart, memory, image, compare, widget', 'visual_fit says doodle, but no step shows one (the steps show sequence (step 1), chart (step 3)): name the kind of the lesson\'s main picture, or none with a reason']);
+  assert.deepEqual(visualFitIssues({ ...mut(), visual_fit: { kind: 'doodle', why: 'x' } }), ['visual_fit "doodle" is not one of none, flow, architecture, sequence, chart, memory, image, traceback, compare, widget', 'visual_fit says doodle, but no step shows one (the steps show sequence (step 1), chart (step 3)): name the kind of the lesson\'s main picture, or none with a reason']);
   assert.equal(visualChecks(mut(), ctx).every((r) => r.ok), true);
 });
 

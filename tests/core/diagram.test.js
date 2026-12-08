@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
-import { diagramIssues, diagramText, diagramSummary, playSteps, stepTargets, stepOfKey, textSteps, laterTerms, notOwn, lessonDiagrams, visualFitIssues, DIAGRAM_KINDS } from '../../app/core/diagram.js';
+import { diagramIssues, diagramText, diagramSummary, playSteps, stepTargets, stepOfKey, textSteps, laterTerms, notOwn, lessonDiagrams, visualFitIssues, DIAGRAM_KINDS, faultIssues, faultWhere, goneFrames, keepsState, picShape } from '../../app/core/diagram.js';
+import { FAULTS, TRACEBACK, MEM_DEFAULT } from '../../app/core/demo-pictures.js';
 import { v2Parts, lessonLayout, mainEnd, isFlow } from '../../app/core/lesson.js';
 import { lessonReport } from '../../app/core/stock.js';
 import { bridgeProblems, assembleBridge, blockText } from '../../app/core/tutor.js';
@@ -20,7 +21,8 @@ const mem = () => D('memory', { code: 'a = [1]\nb = a', steps: [
   { line: 2, run: 'b = a', label: 'b names the same list', step: 2, frames: [{ name: 'global', vars: [{ name: 'a', ref: 'l' }, { name: 'b', ref: 'l' }] }], objects: [{ id: 'l', type: 'list', label: 'list', fields: [{ name: '0', value: '1' }] }], output: [] },
 ] });
 const img = () => D('image', { src: 'app/assets/server-rack.svg', credit: 'Drawn for Adhyayan', licence: 'CC0', width: 480, height: 240 });
-const ALL = { flow, architecture: arch, sequence: seq, chart, memory: mem, image: img };
+const tb = () => D('traceback', { text: TRACEBACK.spec.text, sources: TRACEBACK.spec.sources });
+const ALL = { flow, architecture: arch, sequence: seq, chart, memory: mem, image: img, traceback: tb };
 
 test('every kind has a good example that validates against its schema and passes the gate', () => {
   assert.deepEqual(Object.keys(ALL).sort(), [...DIAGRAM_KINDS].sort());
@@ -173,4 +175,63 @@ test('a tutor bridge may carry one diagram, held to the same gate', () => {
   const block = assembleBridge({ out: { ...out, diagram: flow() }, anchor: { topic: 't', layer: 'p1', beat: 'b-lesson' }, doubt: 'd1', n: 1, agent: 'test', created: 'now' });
   assert.equal(block.diagram.kind, 'flow');
   assert.equal(assembleBridge({ out, anchor: { topic: 't', layer: 'p1', beat: 'b-lesson' }, doubt: 'd1', n: 1, agent: 'test', created: 'now' }).diagram, undefined);
+});
+
+// ── batch 3: fault toggles, call frames that end, traceback pictures, state kept in the lesson draft ──────────────
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const fz = (fn) => { const b = clone(FAULTS); fn(b.spec.faults, b); return faultIssues(b); };
+
+test('fault toggles: the demo passes; each place is a real spot with an outcome from the list and the reason', () => {
+  assert.deepEqual(faultIssues(FAULTS), []);
+  assert.deepEqual(diagramIssues(FAULTS, { validate, exists: () => true }), []);
+  assert.deepEqual(FAULTS.spec.faults.points.map((p) => faultWhere(FAULTS, p)), [
+    'Queue crashes between messages 1 and 2', 'Worker A crashes between messages 4 and 5', 'Worker A is slow between messages 4 and 5',
+    'Worker A crashes between messages 6 and 7', 'the link Worker A–Queue is cut between messages 6 and 7',
+  ]);
+  assert.deepEqual(fz((f) => { f.outcomes = ['one book']; }).slice(0, 1), ['faults: 1 outcomes (2 to 4: lost / once / twice, or which side answers)']);
+  assert.deepEqual(fz((f) => { f.ok = 'three books'; }), ['faults: ok "three books" is not one of the outcomes']);
+  assert.deepEqual(fz((f) => { f.points = f.points.slice(0, 1); }), ['faults: 1 places for the fault (2 to 6)']);
+  assert.deepEqual(fz((f) => { f.points[1].id = f.points[0].id; }), ['faults: two places with id q-before-store']);
+  assert.deepEqual(fz((f) => { f.start = 'nowhere'; }), ['faults: start "nowhere" is not one of the places']);
+  assert.deepEqual(fz((f) => { f.points[0].kind = 'flood'; }), ['fault q-before-store: kind "flood" (use crash, slow, cut)']);
+  assert.deepEqual(fz((f) => { f.points[0].after = 9; f.points[0].skip = []; }), ['fault q-before-store: after 9 must be a message number from 0 (before the first) to 8']);
+  assert.deepEqual(fz((f) => { f.points[0].at = 'zz'; }), ['fault q-before-store: at "zz" is not a participant (the one that crashes)']);
+  assert.deepEqual(fz((f) => { f.points[4].between = ['wa', 'wa']; }), ['fault ack-lost: a cut link is between two different participants (between: [a, b])']);
+  assert.deepEqual(fz((f) => { f.points[0].outcome = 'a fire'; }), ['fault q-before-store: outcome "a fire" is not one of "no book", "one book", "two books"']);
+  assert.deepEqual(fz((f) => { f.points[0].md = ' '; }), ['fault q-before-store: no md (what happens and why, shown with the outcome)']);
+  assert.deepEqual(fz((f) => { f.points[3].skip = [6, 7]; }), ['fault a-after-ok: skip 6 must be a message after the fault (7 to 8)']);
+  assert.deepEqual(fz((f) => { f.points[2].kind = 'crash'; }), ['faults: a-before-send and a-slow put the same fault in the same place']);
+  assert.deepEqual(fz((f) => { f.points.forEach((p) => { p.outcome = 'one book'; }); }), ['faults: every place gives the same outcome, so moving the fault teaches nothing']);
+  // the schema holds the shape too
+  const bad = clone(FAULTS); bad.spec.faults.points[0].color = 'red';
+  assert.ok(validate(bad).length > 0);
+});
+
+test('memory: the frame of a call that has returned is named, for one step, in the picture and its text', () => {
+  const steps = MEM_DEFAULT.spec.steps;
+  assert.deepEqual(steps.map((st) => goneFrames(steps, st).map((f) => f.id)), [[], [], [], ['c1'], [], [], ['c2']]);
+  assert.match(diagramText(MEM_DEFAULT).join('\n'), /add_note finished, its frame is gone/);
+});
+
+test('pictures that keep state: a stepped picture keeps its old signature; faults and a tap question add theirs', () => {
+  const stepped = { ...mem(), start: 1 };
+  assert.deepEqual(picShape(stepped), { start: 1, n: 2 }, 'a stepped picture saved before batch 3 still comes back');
+  assert.equal(keepsState(stepped), true);
+  assert.equal(keepsState(mem()), false, 'a picture that plays freely keeps nothing');
+  assert.equal(keepsState(FAULTS), true);
+  assert.deepEqual(picShape(FAULTS).faults, FAULTS.spec.faults.points.map((p) => [p.id, p.outcome]));
+  assert.equal(keepsState(TRACEBACK), true);
+  assert.equal(keepsState(tb()), false, 'a traceback with no question keeps nothing');
+  assert.deepEqual(picShape(TRACEBACK).ask.targets, TRACEBACK.spec.ask.targets);
+  // an answer saved against other options does not come back onto a changed question
+  const moved = clone(TRACEBACK); moved.spec.ask.targets.c = 'error';
+  assert.notDeepEqual(picShape(moved), picShape(TRACEBACK));
+});
+
+test('a traceback picture: its gate runs through diagramIssues, and its summary names the question', () => {
+  assert.deepEqual(diagramIssues(TRACEBACK, { validate, exists: () => true }), []);
+  const bad = clone(TRACEBACK); bad.spec.sources[0].code = bad.spec.sources[0].code.replace('item, amount = parse(row)', 'item, amount = parse(line)');
+  assert.match(diagramIssues(bad, { validate, exists: () => true }).join(' | '), /entry 2 quotes "item, amount = parse\(row\)"/);
+  assert.match(diagramSummary(TRACEBACK), /tap/i);
+  assert.ok(diagramText(TRACEBACK).length === 4);
 });

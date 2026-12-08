@@ -1,7 +1,9 @@
 import { evalOutputs, compileExpr } from './expr.js';
 import { evalPredicate } from './predicate.js';
+import { queueParams, queueControls, queueVars } from './queue.js';
+import { ringParams, ringVars, ringLayouts } from './ring.js';
 
-export const GENERIC_KINDS = ['calc', 'flow', 'trace-table', 'array', 'tree', 'compare', 'graph', 'matrix', 'plot', 'timeline'];
+export const GENERIC_KINDS = ['calc', 'flow', 'trace-table', 'array', 'tree', 'compare', 'graph', 'matrix', 'plot', 'timeline', 'queue-sim', 'hash-ring'];
 export const BESPOKE = ['cosine-dial', 'embedding-map', 'onehot-dense', 'contrastive', 'chunker', 'ivf', 'hnsw', 'rrf', 'memory-calc', 'search-pipeline'];
 const LIMIT = 4000;
 
@@ -76,6 +78,26 @@ export function visualStates(widget, params = {}) {
       const sliders = params.sliders || [];
       for (const c of params.curves || []) compileExpr(c.expr);
       return { initial: Object.fromEntries(sliders.map((s) => [s.name, s.value])), reachable: grid(sliders) };
+    }
+    case 'queue-sim': {
+      // every setting of the controls the author opens up (each on its own grid, all of it: a task at 75 workers must
+      // be reachable at exactly 75), with and without "This is my answer" pressed there
+      const P = queueParams(params);
+      const ctrls = queueControls(P);
+      for (const [k, c] of ctrls) {
+        if (!(c.value >= c.min && c.value <= c.max)) throw new Error(`${k} starts at ${c.value}, outside ${c.min} to ${c.max}`);
+        if (k !== 'arrivals' && c.min <= 0) throw new Error(`${k} must stay above 0 (min ${c.min})`);
+      }
+      if (!(P.workers.value > 0)) throw new Error('workers must be above 0');
+      const axes = ctrls.map(([k, c]) => [k, range(c.min, c.max, c.step || 1)]);
+      let combos = [{ workers: P.workers.value, job_s: P.jobS.value, arrivals: P.arrivals.value }];
+      for (const [k, vals] of axes) { const next = []; for (const x of combos) for (const v of vals) if (next.length < LIMIT) next.push({ ...x, [k]: v }); combos = next; }
+      const at = (c, answered = 0) => queueVars(P, { ...c, answered });
+      return { initial: at({ workers: P.workers.value, job_s: P.jobS.value, arrivals: P.arrivals.value }), reachable: combos.flatMap((c) => [at(c), at(c, c.workers)]) };
+    }
+    case 'hash-ring': {
+      const P = ringParams(params);
+      return { initial: ringVars(P, P.servers.map((x) => x.id)), reachable: ringLayouts(P).map((on) => ringVars(P, on)) };
     }
     default: return null;
   }

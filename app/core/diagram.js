@@ -6,12 +6,13 @@
 import { layoutDiagram, layoutBoxes, boxesOverlap, approxMeasure } from './diagram-layout.js';
 import { FLOW_CAPS } from './lesson.js';
 import { GUESS_FORMS } from './turn.js';
+import { tracebackIssues, tracebackText } from './traceback.js';
 
-export const DIAGRAM_KINDS = ['flow', 'architecture', 'sequence', 'chart', 'memory', 'image'];
+export const DIAGRAM_KINDS = ['flow', 'architecture', 'sequence', 'chart', 'memory', 'image', 'traceback'];
 export const ARCH_TYPES = ['user', 'client', 'server', 'lb', 'cache', 'db', 'queue', 'cdn', 'dns', 'service', 'store', 'external'];
 export const VISUAL_FIT = ['none', ...DIAGRAM_KINDS, 'compare', 'widget'];
 export const PLAYABLE = new Set(['flow', 'sequence', 'memory']);
-export const KIND_WORD = { flow: 'Flow', architecture: 'System', sequence: 'Sequence', chart: 'Chart', memory: 'Program state', image: 'Picture' };
+export const KIND_WORD = { flow: 'Flow', architecture: 'System', sequence: 'Sequence', chart: 'Chart', memory: 'Program state', image: 'Picture', traceback: 'Traceback' };
 export const LIMITS = { nodes: 9, edges: 10, label_words: 4, note_words: 12, title_words: 9, snapshots: 8, series: 4, points: 24, annotations: 4, alt_max: 400, phone_scale: 0.62 };
 export const IMAGE_DIRS = ['atlas/assets/', 'app/assets/'];
 
@@ -75,6 +76,85 @@ export function playIssues(block) {
   return out;
 }
 
+// ── fault toggles on a sequence picture ────────────────────────────────────────────────────────────────────────────
+// spec.faults: { outcomes: ["no book", "one book", "two books"], ok?: the outcome with no fault, predict?: the learner
+// picks the outcome before it shows, start?: the point placed first, points: [{ id, kind: crash | slow | cut, after
+// (the fault falls after this message, 0 = before the first), at (crash, slow: the participant) or between (cut: two
+// participants), label, outcome, md (why), skip?: [messages that then never happen] }] }. The learner moves the fault
+// between the author's points; each point's outcome and explanation are the author's.
+export const FAULT_KINDS = ['crash', 'slow', 'cut'];
+export const FAULT_LIMITS = { points: [2, 6], outcomes: [2, 4], label_words: 6, outcome_words: 3, md_words: 60 };
+const FAULT_WORD = { crash: 'crashes', slow: 'is slow', cut: 'link cut' };
+export function faultWhere(block, p) {
+  const ps = block.spec?.participants || [];
+  const n = (block.spec?.messages || []).length;
+  const when = p.after <= 0 ? 'before message 1' : p.after >= n ? `after message ${n}` : `between messages ${p.after} and ${p.after + 1}`;
+  return p.kind === 'cut' ? `the link ${nameOf(ps, p.between?.[0])}–${nameOf(ps, p.between?.[1])} is cut ${when}` : `${nameOf(ps, p.at)} ${FAULT_WORD[p.kind] || p.kind} ${when}`;
+}
+export function faultIssues(block) {
+  const f = block.spec?.faults;
+  const out = [];
+  if (!f || typeof f !== 'object') return ['faults must be an object { outcomes, points }'];
+  const ps = new Set((block.spec.participants || []).map((p) => p.id));
+  const n = (block.spec.messages || []).length;
+  const outcomes = f.outcomes || [];
+  const [olo, ohi] = FAULT_LIMITS.outcomes, [plo, phi] = FAULT_LIMITS.points;
+  if (outcomes.length < olo || outcomes.length > ohi) out.push(`faults: ${outcomes.length} outcomes (${olo} to ${ohi}: lost / once / twice, or which side answers)`);
+  if (new Set(outcomes).size !== outcomes.length) out.push('faults: an outcome is listed twice');
+  if (f.ok != null && !outcomes.includes(f.ok)) out.push(`faults: ok "${f.ok}" is not one of the outcomes`);
+  const points = f.points || [];
+  if (points.length < plo || points.length > phi) out.push(`faults: ${points.length} places for the fault (${plo} to ${phi})`);
+  const ids = points.map((p) => p.id);
+  const dup = ids.find((x, i) => ids.indexOf(x) !== i);
+  if (dup) out.push(`faults: two places with id ${dup}`);
+  if (f.start != null && !ids.includes(f.start)) out.push(`faults: start "${f.start}" is not one of the places`);
+  const spots = new Map();
+  for (const p of points) {
+    const w = `fault ${p.id}`;
+    if (!FAULT_KINDS.includes(p.kind)) { out.push(`${w}: kind "${p.kind}" (use ${FAULT_KINDS.join(', ')})`); continue; }
+    if (!Number.isInteger(p.after) || p.after < 0 || p.after > n) out.push(`${w}: after ${JSON.stringify(p.after)} must be a message number from 0 (before the first) to ${n}`);
+    if (p.kind === 'cut') {
+      const b = p.between || [];
+      if (b.length !== 2 || b[0] === b[1] || !b.every((x) => ps.has(x))) out.push(`${w}: a cut link is between two different participants (between: [a, b])`);
+      if (p.at != null) out.push(`${w}: a cut link has between, not at`);
+    } else {
+      if (!ps.has(p.at)) out.push(`${w}: at "${p.at}" is not a participant (the one that ${FAULT_WORD[p.kind]})`);
+      if (p.between != null) out.push(`${w}: ${p.kind} happens at one participant (at), not between two`);
+    }
+    if (!outcomes.includes(p.outcome)) out.push(`${w}: outcome "${p.outcome}" is not one of ${outcomes.map((o) => `"${o}"`).join(', ')}`);
+    if (!String(md(p.md)).trim()) out.push(`${w}: no md (what happens and why, shown with the outcome)`);
+    for (const k of p.skip || []) if (!Number.isInteger(k) || k <= p.after || k > n) out.push(`${w}: skip ${JSON.stringify(k)} must be a message after the fault (${p.after + 1} to ${n})`);
+    const spot = `${p.kind}|${p.after}|${p.kind === 'cut' ? [...(p.between || [])].sort().join('-') : p.at}`;
+    if (spots.has(spot)) out.push(`faults: ${spots.get(spot)} and ${p.id} put the same fault in the same place`);
+    spots.set(spot, p.id);
+  }
+  const seen = new Set([...points.map((p) => p.outcome), ...(f.ok != null ? [f.ok] : [])]);
+  if (points.length >= plo && seen.size < 2) out.push('faults: every place gives the same outcome, so moving the fault teaches nothing');
+  return out;
+}
+
+// ── memory pictures: a call's frame that has just gone ────────────────────────────────────────────────────────────
+// The frames present in the step before and missing from this one (by id, or name when there is no id): the view draws
+// each as a dashed outline for one step, so a call ending is something the learner sees, not an absence.
+export function goneFrames(steps, st) {
+  const i = (steps || []).indexOf(st);
+  if (i <= 0) return [];
+  const now = new Set((st.frames || []).map((f) => f.id || f.name));
+  return (steps[i - 1].frames || []).filter((f) => !now.has(f.id || f.name));
+}
+
+// ── pictures that keep the learner's state in the lesson draft ────────────────────────────────────────────────────
+// A stepped picture (its place and pause answers), a sequence with fault toggles (where the fault is, the predictions)
+// and a traceback with a tap question (the answer). The lesson page saves it beside the step (app/views/flow.js), and
+// it comes back only onto the same picture (picShape: a stepped picture's shape is what it has always been).
+export const keepsState = (b) => !!b && b.type === 'diagram' && !!(steppedFrom(b) || (b.kind === 'sequence' && b.spec?.faults) || (b.kind === 'traceback' && b.spec?.ask));
+export function picShape(b) {
+  const shape = { start: b.start, n: playSteps(b).length };
+  if (b.kind === 'sequence' && b.spec?.faults) shape.faults = (b.spec.faults.points || []).map((p) => [p.id, p.outcome]);
+  if (b.kind === 'traceback' && b.spec?.ask) shape.ask = { spec: b.spec.ask.turn?.spec ?? null, targets: b.spec.ask.targets ?? null };
+  return shape;
+}
+
 // Lesson-text step n → the element keys it lights (and back). Elements carry `step: n`; memory snapshots too.
 export function stepTargets(block) {
   const s = block.spec || {};
@@ -125,6 +205,7 @@ export function diagramText(block) {
         if (fr) lines.push(`[${fr.kind}${fr.label ? `: ${fr.label}` : ''}]`);
         lines.push(m.kind === 'note' ? `Note at ${nameOf(ps, m.from)}: ${m.label}` : `${nameOf(ps, m.from)} → ${nameOf(ps, m.to)}: ${m.label}${m.kind === 'reply' ? ' (reply)' : m.kind === 'async' ? ' (async)' : ''}`);
       });
+      for (const p of s.faults?.points || []) lines.push(`Fault: ${p.label} (${faultWhere(block, p)}). Outcome: ${p.outcome}.${p.skip?.length ? ` Messages ${p.skip.join(', ')} do not happen.` : ''}`);
       break;
     }
     case 'chart': {
@@ -140,10 +221,12 @@ export function diagramText(block) {
       (s.steps || []).forEach((st) => {
         const fr = (st.frames || []).map((f) => `${f.name}: ${(f.vars || []).map((v) => `${v.name} ${ref(v)}`).join(', ') || 'empty'}`).join('; ');
         const ob = (st.objects || []).map((o) => `${o.id} = ${o.label}${(o.fields || []).length ? ` [${o.fields.map((f) => `${f.name} ${ref(f)}`).join(', ')}]` : ''}`).join('; ');
-        lines.push(`${st.run ? `${st.run}: ` : ''}${st.label}. Frames: ${fr || 'none'}. Objects: ${ob || 'none'}.${(st.output || []).length ? ` Printed so far: ${st.output.join(' / ')}.` : ''}`);
+        const gone = goneFrames(s.steps, st).map((f) => `${f.name} finished, its frame is gone`).join('; ');
+        lines.push(`${st.run ? `${st.run}: ` : ''}${st.label}. Frames: ${fr || 'none'}.${gone ? ` ${gone}.` : ''} Objects: ${ob || 'none'}.${(st.output || []).length ? ` Printed so far: ${st.output.join(' / ')}.` : ''}`);
       });
       break;
     case 'image': lines.push(`${s.credit ? `Credit: ${s.credit}` : ''}${s.licence ? ` (${s.licence})` : ''}`.trim()); break;
+    case 'traceback': lines.push(...tracebackText(s)); break;
     default: break;
   }
   return lines.filter(Boolean);
@@ -151,7 +234,9 @@ export function diagramText(block) {
 
 // One paragraph for the tutor packet and the novice simulation.
 export function diagramSummary(block) {
-  const asks = steppedFrom(block) ? (block.pauses || []).filter((p) => p?.turn).map((p) => `\nBefore step ${p.before} it stops and asks${p.guess ? ' (a guess, no marks)' : ''}: ${md(p.turn.prompt_md)}`).join('') : '';
+  const asks = (steppedFrom(block) ? (block.pauses || []).filter((p) => p?.turn).map((p) => `\nBefore step ${p.before} it stops and asks${p.guess ? ' (a guess, no marks)' : ''}: ${md(p.turn.prompt_md)}`).join('') : '')
+    + (block.kind === 'traceback' && block.spec?.ask?.turn ? `\nIt asks the learner to tap the answer: ${md(block.spec.ask.turn.prompt_md)}` : '')
+    + (block.kind === 'sequence' && block.spec?.faults ? `\nThe learner moves a fault between ${block.spec.faults.points.length} places${block.spec.faults.predict ? ' and predicts the outcome before it shows' : ''}.` : '');
   return `[${KIND_WORD[block.kind] || 'Diagram'} diagram] ${block.title}. ${block.alt}${(diagramText(block).length ? `\n${diagramText(block).map((l, i) => `${i + 1}. ${l}`).join('\n')}` : '')}${asks}`;
 }
 
@@ -171,6 +256,8 @@ export function diagramLabels(block) {
       (s.participants || []).forEach((p) => { L(`participant ${p.id}`, p.label); L(`participant ${p.id} sub`, p.sub); });
       (s.messages || []).forEach((m, i) => { L(`message ${i + 1}`, m.label, m.kind === 'note' ? LIMITS.note_words : LIMITS.label_words); L(`message ${i + 1} detail`, m.detail, LIMITS.note_words); });
       (s.frames || []).forEach((f, i) => L(`frame ${i + 1}`, f.label));
+      (s.faults?.points || []).forEach((p) => { L(`fault ${p.id}`, p.label, FAULT_LIMITS.label_words); L(`fault ${p.id} feedback`, md(p.md), FAULT_LIMITS.md_words); });
+      (s.faults?.outcomes || []).forEach((o, i) => L(`outcome ${i + 1}`, o, FAULT_LIMITS.outcome_words));
       break;
     case 'chart':
       L('x axis', s.x?.label); L('y axis', s.y?.label);
@@ -250,8 +337,10 @@ export function diagramIssues(block, { validate, later = [], exists, howMd } = {
         if (m.kind === 'note' && m.to != null && !ids.has(m.to)) bad(`note ${i + 1} spans to unknown participant ${m.to}`);
       });
       (s.frames || []).forEach((f, i) => { if (!(f.from >= 1 && f.to >= f.from && f.to <= ms.length)) bad(`frame ${i + 1} covers messages ${f.from}–${f.to}, outside 1–${ms.length}`); });
+      if (s.faults != null) for (const m of faultIssues(block)) bad(m);
       break;
     }
+    case 'traceback': for (const m of tracebackIssues(s)) bad(m); break;
     case 'chart': {
       const series = s.series || [];
       if (!s.y?.unit) bad('the y axis has no unit: say what the numbers count (ms, requests/s, GB, %)');
