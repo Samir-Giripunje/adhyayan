@@ -3,8 +3,9 @@
 // the points to remember. Nothing in it is scored: practice follows the lesson. Every guess and turn can be skipped,
 // and "Show the whole lesson" opens everything at once.
 //
-// The learner's place (how far they have revealed, each turn, the guess, each worked example's revealed steps,
-// whole-lesson on or off) is kept per course and topic in the store's drafts, never in sample mode. A saved draft is
+// The learner's place (how far they have revealed, each turn, the guess, each worked example's revealed steps, each
+// code cell's code and state, each stepped picture's step and pause answers, whole-lesson on or off) is kept per
+// course and topic in the store's drafts, never in sample mode. A saved draft is
 // reconciled with the lesson as it is now (restore): per-step state is keyed by the step's id (by position when it has
 // none), a turn or guess comes back only when its content signature is unchanged and its value fits, and the place is
 // clamped to the parts there are. A lesson already finished opens fully revealed, keeping the learner's turns.
@@ -18,22 +19,30 @@ import { useBeatCtx, Deeper } from './topic.js';
 import { AskedBefore } from './section.js';
 import { StepBar } from './stepbar.js';
 import { Button, Card, Tag, Segments } from './kit.js';
-import { Turn, GuessCard, RecapCard, attempted, turnSig, cleanTurn, cleanGuess } from './turns.js';
+import { Turn, GuessCard, RecapCard, attempted, turnSig, cleanTurn, cleanGuess, hashOf } from './turns.js';
+import { cleanPics } from './diagram.js';
+import { isCell, isTask, cleanCell, cellTried } from '../core/cell.js';
+import { steppedFrom, playSteps } from '../core/diagram.js';
 
 // A try step's turn card already says "Your turn", so the step has no kicker of its own.
 const KICKER = { example: 'Example', worked: 'Worked example' };
 const draftKey = (courseId, topicId) => `flow:${courseId}:${topicId}`;
-const BLANK = { at: 0, guess: null, turns: {}, worked: {}, recap: false, all: false };
+const BLANK = { at: 0, guess: null, turns: {}, worked: {}, cells: {}, pics: {}, recap: false, all: false };
 const stepKey = (s) => s.id || `n${s.n}`;
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const workedOf = (s) => (s.block?.block.type === 'worked_example' ? s.block.block : null);
+const cellOf = (s) => (isCell(s.block?.block) ? s.block.block : null);
+const picOf = (s) => (s.block?.block.type === 'diagram' && steppedFrom(s.block.block) ? s.block.block : null);
+// A saved cell or picture comes back only onto the same content: a cell's starter and check, a picture's steps.
+export const cellSig = (b) => hashOf({ code: b.code, check: b.check ?? null, readonly: !!b.readonly });
+export const picSig = (b) => hashOf({ start: b.start, n: playSteps(b).length });
 
 // A saved draft, made to fit the lesson as it is now.
 export function restore(raw, L, finished) {
   const d = isObj(raw) ? raw : {};
   const RECAP = L.steps.length + 1;
-  const turns = {}, worked = {};
+  const turns = {}, worked = {}, cells = {}, pics = {};
   for (const s of L.steps) {
     const k = stepKey(s);
     const t = s.turn?.block;
@@ -42,6 +51,12 @@ export function restore(raw, L, finished) {
     const w = workedOf(s);
     const at = isObj(d.worked) ? d.worked[k] : undefined;
     if (w && Number.isInteger(at)) worked[k] = clamp(at, 0, w.steps.length);
+    const c = cellOf(s);
+    const cs = isObj(d.cells) ? d.cells[k] : null;
+    if (c && isObj(cs) && cs.sig === cellSig(c)) { const x = cleanCell(c, cs); if (x) cells[k] = { ...x, sig: cs.sig }; }
+    const p = picOf(s);
+    const ps = isObj(d.pics) ? d.pics[k] : null;
+    if (p && isObj(ps) && ps.sig === picSig(p)) { const x = cleanPics(p, ps); if (x) pics[k] = { ...x, sig: ps.sig }; }
   }
   const g = L.hook.guess?.block;
   let guess = null;
@@ -51,7 +66,7 @@ export function restore(raw, L, finished) {
   if (at == null) at = clamp(Number.isInteger(d.at) ? d.at : 0, 0, RECAP);
   let recap = d.recap === true && at === RECAP;
   if (finished) { at = RECAP; recap = true; }
-  return { at, guess, turns, worked, recap, all: d.all === true };
+  return { at, guess, turns, worked, cells, pics, recap, all: d.all === true };
 }
 
 // A block in the page: the wrapper the tutor, notes and the selection toolbar know, then its tutor explanations.
@@ -75,7 +90,10 @@ export function FlowLesson({ courseId, topicId, topic, L, sample, bridges, orpha
   const total = steps.length + 2;
   const [st, setSt] = useState(() => restore(sample ? null : getDraft(key), L, finished));
   const placeOf = (at) => (at === 0 ? 'open' : at >= RECAP ? 'recap' : stepKey(steps[at - 1]));
-  const save = (next) => { setSt(next); if (!sample) setDraft(key, { ...next, place: placeOf(next.at) }); };
+  const save = (next) => { stRef.current = next; setSt(next); if (!sample) setDraft(key, { ...next, place: placeOf(next.at) }); };
+  // a code cell saves after a pause in typing: it merges into the newest state, never an older render's
+  const stRef = useRef(st);
+  stRef.current = st;
   const mainRef = useBeatCtx(L.beat);
   const root = useRef();
   const fresh = useRef(-1);
@@ -89,6 +107,11 @@ export function FlowLesson({ courseId, topicId, topic, L, sample, bridges, orpha
   const recapReached = st.all || st.at >= RECAP;
   const turnRec = (s) => st.turns[stepKey(s)];
   const setTurn = (s, rec) => save({ ...st, turns: { ...st.turns, [stepKey(s)]: { ...rec, sig: turnSig(s.turn.block) } } });
+  const cellRec = (s) => st.cells[stepKey(s)];
+  const setCell = (s, rec) => { const cur = stRef.current; save({ ...cur, cells: { ...cur.cells, [stepKey(s)]: { ...rec, sig: cellSig(cellOf(s)) } } }); };
+  const setPic = (s, rec) => { const cur = stRef.current; save({ ...cur, pics: { ...cur.pics, [stepKey(s)]: { ...rec, sig: picSig(picOf(s)) } } }); };
+  // the thing to do in a step: its turn, or a code cell with a check
+  const todo = (s) => (s.turn && !attempted(turnRec(s))) || (isTask(cellOf(s)) && !cellTried(cellRec(s)));
 
   const reveal = () => {
     const k = Math.min(RECAP, st.at + 1);
@@ -136,7 +159,8 @@ export function FlowLesson({ courseId, topicId, topic, L, sample, bridges, orpha
       ${s.block && (worked
         ? html`<${Item} id=${s.block.id} ...${ctx}><${Worked} block=${s.block.block} open=${st.all} turn=${s.turn && turnOf(s, k)}
             at=${st.worked[stepKey(s)] ?? (attempted(turnRec(s)) ? s.block.block.steps.length : 0)} onAt=${(n) => save({ ...st, worked: { ...st.worked, [stepKey(s)]: n } })} /></${Item}>`
-        : html`<${Item} id=${s.block.id} ...${ctx} class="fl-block"><${Block} block=${s.block.block} topic=${topic} layer=${L.beat?.part} visual /></${Item}>`)}
+        : html`<${Item} id=${s.block.id} ...${ctx} class="fl-block"><${Block} block=${s.block.block} topic=${topic} layer=${L.beat?.part} visual
+            ...${cellOf(s) ? { state: cellRec(s), onState: (r) => setCell(s, r), lead: !st.all && st.at === k && !cellTried(cellRec(s)) } : picOf(s) ? { state: st.pics[stepKey(s)], onState: (r) => setPic(s, r) } : {}} /></${Item}>`)}
       ${!worked && turnOf(s, k)}`;
     const common = { 'data-part': String(k), 'data-testid': 'flow-step', 'data-step': String(k), 'data-kind': s.kind, 'data-diagram-scope': '', 'aria-label': s.title };
     return s.kind === 'example'
@@ -145,8 +169,7 @@ export function FlowLesson({ courseId, topicId, topic, L, sample, bridges, orpha
   };
 
   const cur = st.at >= 1 && st.at <= steps.length ? steps[st.at - 1] : null;
-  const curTurn = cur?.turn ? turnRec(cur) : null;
-  const skip = !!cur?.turn && !attempted(curTurn);
+  const skip = !!cur && todo(cur);
   const nextTitle = st.at < steps.length ? steps[st.at].title : 'Points to remember';
   const showNext = !st.all && st.at < RECAP && (st.at > 0 || guessDone);
   const doneSegs = st.all || st.recap ? total : st.at;
@@ -174,7 +197,7 @@ export function FlowLesson({ courseId, topicId, topic, L, sample, bridges, orpha
         ${steps.filter((s) => shown(s.n)).map(step)}
         ${showNext && st.at < RECAP && html`<${Continue} next=${nextTitle} skip=${skip} onClick=${reveal} />`}
         ${shown(RECAP) && html`<section class=${cx('fl-part', fresh.current === RECAP && 'fl-enter')} data-part=${String(RECAP)}>
-          <${Item} id=${L.recap.id} ...${ctx}><${RecapCard} block=${L.recap.block} answer=${L.answer.md} shown=${recapOpen}
+          <${Item} id=${L.recap.id} ...${ctx}><${RecapCard} block=${L.recap.block} answer=${L.answer.md} seen=${[L.answer.md]} shown=${recapOpen}
             headingProps=${{ tabindex: '-1', 'data-part-heading': '' }}
             onShow=${() => { fresh.current = 'points'; save({ ...st, recap: true }); }} /></${Item}></section>`}
       </div>

@@ -13,6 +13,7 @@ import { RealWorld } from './realworld.js';
 import { Button, IconButton, Chip, Field, Textarea } from './kit.js';
 import { DiagramCard, CompareCard } from './diagram.js';
 import { TurnBlock, RecapCard } from './turns.js';
+import { CodeCell } from './cell.js';
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -185,9 +186,12 @@ function Beat({ beat, n, topic, layer }) {
   </section>`;
 }
 
-export function Block({ block, topic, layer, visual }) {
+// state/onState: what the lesson page keeps for a block (a code cell's code, a stepped picture's place); lead: the
+// block is the next thing to do. Other blocks ignore them.
+export function Block({ block, topic, layer, visual, state, onState, lead }) {
   switch (block.type) {
-    case 'diagram': return html`<${DiagramCard} block=${block} />`;
+    case 'diagram': return html`<${DiagramCard} block=${block} state=${state} onState=${onState} />`;
+    case 'code_cell': return html`<${CodeCell} block=${block} rec=${state} onChange=${onState} lead=${lead} />`;
     case 'prose': return html`<${Md} src=${block.md} class="prose" />`;
     case 'predict': return html`<div class="predict-card"><${Question} q=${block.question} ctx="predict" topic=${topic.id} layer=${layer} /></div>`;
     case 'check': return html`<${Question} q=${block.question} ctx="lesson" topic=${topic.id} layer=${layer} />`;
@@ -264,15 +268,33 @@ function MathBlock({ block }) {
 }
 
 // Only Python is coloured. Any other language (text and http among them: a raw request, a DNS record) is literal text.
+// A block wider than its box (a long line, a list of ten reads on a phone) scrolls inside it and says so in the bar.
+export function useOverflowX(ref, deps = []) {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const read = () => setWide(el.scrollWidth > el.clientWidth + 1);
+    read();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, deps);
+  return wide;
+}
+
 export function CodeBlock({ block }) {
   const ref = useRef();
+  const pre = useRef();
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (ref.current && window.CodeMirror?.runMode && block.lang === 'python') { ref.current.textContent = ''; window.CodeMirror.runMode(block.code, 'python', ref.current); }
   }, [block.code]);
-  return html`<figure class="code-block">
-    <div class="code-bar"><span>${block.lang}</span><${Button} variant="ghost" size="sm" icon=${copied ? 'check' : 'copy'} aria-live="polite" onClick=${() => { navigator.clipboard?.writeText(block.code); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>${copied ? 'Copied' : 'Copy'}</${Button}></div>
-    <pre class="cm-s-strata"><code ref=${ref}>${block.code}</code></pre>
+  const wide = useOverflowX(pre, [block.code]);
+  return html`<figure class="code-block" data-wide=${wide ? '' : undefined}>
+    <div class="code-bar"><span>${block.lang}</span>${wide && html`<span class="code-more" data-testid="code-more">Scroll for more <${Icon} name="arrow" size=${12} /></span>`}<${Button} variant="ghost" size="sm" icon=${copied ? 'check' : 'copy'} aria-live="polite" onClick=${() => { navigator.clipboard?.writeText(block.code); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>${copied ? 'Copied' : 'Copy'}</${Button}></div>
+    <pre class="cm-s-strata" ref=${pre} tabindex=${wide ? '0' : undefined}><code ref=${ref}>${block.code}</code></pre>
     ${block.caption_md && html`<figcaption><${Md} src=${block.caption_md} inline /></figcaption>`}
   </figure>`;
 }

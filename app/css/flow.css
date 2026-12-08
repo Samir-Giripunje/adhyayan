@@ -101,6 +101,7 @@
   }
   .fl-chip:active:not(:disabled) { transform: scale(.97); }
   .fl-chip:disabled { cursor: default; }
+  .fl-chip code, .fl-choice-md code { white-space: nowrap; overflow-wrap: normal; }
   .fl-chip.on { border-color: var(--text); background: var(--bg-3); box-shadow: var(--ring-strong); }
   .fl-chip.on::before { content: ''; position: absolute; top: var(--sp-1_5); right: var(--sp-1_5); width: 6px; height: 6px; border-radius: var(--r-round); background: var(--text); }
   .fl-chip.right { border-color: var(--st-done); background: color-mix(in oklab, var(--st-done) 12%, var(--bg-1)); box-shadow: none; }
@@ -231,6 +232,76 @@
   }
 }
 
+/* ── code cells (app/views/cell.js) ──
+   A card like a turn. The editor and every output box scroll sideways inside themselves (min-width: 0 all the way
+   down), so a long line never widens the page on a phone; the traceback's last line, the error, is emphasised. */
+@layer screens {
+  .cc { position: relative; min-width: 0; padding: var(--sp-5) var(--sp-6) var(--sp-6); border-radius: var(--r-md); background: var(--bg-2); border: 1px solid var(--line); box-shadow: var(--e1); font-size: var(--fs-base); line-height: var(--lh-base); }
+  .cc .fl-kicker { color: var(--text-3); }
+  .cc-goal { margin-bottom: var(--sp-3); }
+  .cc-editor { min-width: 0; max-width: 100%; border: 1px solid var(--code-line); border-radius: var(--r-sm); overflow: hidden; background: var(--code-bg); }
+  .cc-editor .CodeMirror, .cc-editor .cm-s-adhy.CodeMirror { height: auto; min-height: 0; font: var(--fs-md)/1.6 var(--mono); }
+  .cc-editor .CodeMirror-lines { padding: var(--sp-2) 0; }
+  .cc-editor.is-readonly .CodeMirror-cursors { display: none; }
+  /* locked lines: grey, on the panel colour, with a muted gutter; the learner can type between them, never in them */
+  .cc-editor .cc-locked { background: var(--code-panel); }
+  .cc-editor .cc-locked .CodeMirror-line > span { opacity: .72; }
+  .cc-editor .cc-locked .CodeMirror-linenumber { color: var(--code-dim); }
+  .cc-lock-note { display: flex; align-items: center; gap: var(--sp-1_5); margin: 0 0 var(--sp-2); }
+  .cc-plain { display: block; width: 100%; min-height: 0; margin: 0; padding: var(--sp-2_5) var(--sp-3); border: 0; background: var(--code-bg); color: var(--code-ink); font: var(--fs-md)/1.6 var(--mono); white-space: pre; overflow-x: auto; resize: vertical; }
+  .cc-actions { margin-top: var(--sp-3); }
+  .cc-below { min-width: 0; }
+  .cc-out { min-width: 0; margin-top: var(--sp-4); }
+  .cc-out.is-starting { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--bg-3); color: var(--text-2); }
+  .cc-spin { width: 14px; height: 14px; border-radius: var(--r-round); border: 2px solid var(--line-strong); border-top-color: var(--accent-text); animation: spin var(--dur-4) linear infinite; }
+  .cc-out-h { margin: 0 0 var(--sp-1); font: var(--fw-semibold) var(--fs-2xs)/var(--lh-2xs) var(--mono); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--text-3); }
+  .cc-stdout, .cc-tb, .cc-sol-code, .cc-variant-code { --sx-bg: var(--code-bg); margin: 0; padding: var(--sp-2_5) var(--sp-4); border-radius: var(--r-sm); background-color: var(--code-bg); color: var(--code-ink); font: var(--fs-sm)/1.55 var(--mono); white-space: pre; overflow-x: auto; max-width: 100%; }
+  .cc-stdout + .cc-tb { margin-top: var(--sp-2); }
+  .cc-tb { color: var(--code-ink-2); }
+  .cc-tb-last { display: inline-block; margin-top: var(--sp-0_5); color: var(--code-ink); font-weight: var(--fw-bold); border-left: 3px solid var(--code-bad); padding-left: var(--sp-2); margin-left: calc(var(--sp-2) * -1 - 3px); }
+  .cc-none { margin: 0; }
+  .cc-fb { margin-top: var(--sp-3); }
+  .cc-diff { display: grid; gap: var(--sp-1); margin: var(--sp-2) 0 0; min-width: 0; }
+  .cc-diff div { display: grid; grid-template-columns: 9ch minmax(0, 1fr); align-items: baseline; gap: var(--sp-2); min-width: 0; }
+  .cc-diff dt { font: var(--fw-semibold) var(--fs-2xs)/var(--lh-2xs) var(--mono); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--text-3); }
+  .cc-diff dd { margin: 0; min-width: 0; overflow-x: auto; }
+  .cc-diff code { white-space: pre; }
+  .cc-variant { margin-top: var(--sp-2); min-width: 0; }
+  .cc-variant .fl-label { margin-bottom: var(--sp-1); }
+  .cc-hints { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: grid; gap: var(--sp-2); }
+  .cc-hints li { padding: var(--sp-2_5) var(--sp-3); border-radius: var(--r-sm); background: var(--bg-3); border: 1px solid var(--line); }
+  .cc-hints .fl-label { display: inline; margin-right: var(--sp-1); }
+  .cc-solution { margin-top: var(--sp-3); }
+  .cc-solution .fl-actions { margin-top: var(--sp-2); }
+  .cc-passed { display: flex; align-items: center; gap: var(--sp-1_5); margin: var(--sp-3) 0 0; color: var(--st-done); }
+  .cc-cap { margin-top: var(--sp-3); }
+  .fl-step > .fl-block .cc { margin: 0; }
+  @media (max-width: 640px) {
+    .cc { padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+    .cc-editor .CodeMirror { font-size: var(--fs-sm); }
+  }
+}
+
+/* ── boxes that scroll sideways say so ──
+   Code, output and data never clip silently on a phone: a box wider than its room scrolls inside itself, and a soft
+   shade at the edge that has more (background-attachment: local covers it at the end) shows there is more to see.
+   A lesson code block also says "Scroll for more" in its bar (CodeBlock, app/views/lesson.js). */
+@layer screens {
+  .code-block pre, .fl-printed pre, .cc-stdout, .cc-tb, .cc-sol-code, .cc-variant-code, .dg-mem .dg-code {
+    --sx-shade: color-mix(in oklab, var(--text) 30%, transparent);
+    background:
+      linear-gradient(to right, var(--sx-bg) 30%, transparent) left center / var(--sp-10) 100% no-repeat local,
+      linear-gradient(to left, var(--sx-bg) 30%, transparent) right center / var(--sp-10) 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, var(--sx-shade), transparent) left center / var(--sp-3) 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, var(--sx-shade), transparent) right center / var(--sp-3) 100% no-repeat scroll,
+      var(--sx-bg);
+  }
+  .code-block pre { --sx-bg: var(--bg-3); }
+  .fl-printed pre { --sx-bg: var(--code-bg); }
+  .fl-printed pre, .cc-stdout, .cc-tb, .cc-sol-code, .cc-variant-code, .dg-mem .dg-code { --sx-shade: color-mix(in oklab, var(--code-ink) 45%, transparent); }
+  .code-more { display: inline-flex; align-items: center; gap: var(--sp-1); margin-left: auto; margin-right: var(--sp-2); font: var(--fw-semibold) var(--fs-2xs)/1 var(--mono); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--accent-text); white-space: nowrap; }
+}
+
 /* Text inside the cards reads at body size, without the lesson column's paragraph gaps. */
 @layer screens {
   .lesson-col .fl-fb .md, .lesson-col .fl-recap .md, .lesson-col .fl-guess-why, .lesson-col .fl-turn .opt-why .md { font-size: var(--fs-base); line-height: var(--lh-base); max-width: none; }
@@ -242,4 +313,5 @@
 @layer screens {
   .sg-flow-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: var(--sp-5); align-items: start; margin-bottom: var(--sp-6); }
   .sg-flow-item { display: grid; gap: var(--sp-2); min-width: 0; }
+  .sg-cell { max-width: 720px; min-width: 0; margin-bottom: var(--sp-6); }
 }

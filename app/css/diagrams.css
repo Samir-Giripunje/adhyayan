@@ -96,7 +96,7 @@
   .dg-obj.o-cell .dg-box { fill: color-mix(in oklab, var(--tint-2) 7%, var(--bg-2)); }
   .dg-ref { fill: var(--wire); }
   .dg-mem { align-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--sp-4) var(--sp-5); }
-  .dg-mem .dg-code { flex: 0 1 auto; min-width: 0; }
+  .dg-mem .dg-code { --sx-bg: var(--code-bg); flex: 0 1 auto; min-width: 0; max-width: 100%; }
   .dg-code { margin: 0; padding: var(--sp-2) 0; border-radius: var(--r-sm); background: var(--code-bg); color: var(--code-ink); font-family: var(--mono); font-size: var(--fs-xs); line-height: 1.6; overflow-x: auto; }
   .dg-cl { display: block; padding: 0 var(--sp-3); white-space: pre; transition: background-color var(--dur-2) var(--ease-standard); }
   .dg-cl i { display: inline-block; width: 2.2em; font-style: normal; color: var(--code-gutter); user-select: none; }
@@ -127,6 +127,11 @@
   .dg-play-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-0_5); padding: 0 var(--sp-1); }
   .dg-play-n { font-family: var(--mono); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--accent-text); }
   .dg-play-cap { font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text); }
+  /* a stepped picture (block.start): Back · Line n of N · Next line, and the question it stops for */
+  .dg-stepper .btn { flex: none; min-height: var(--tap); }
+  .dg-pause { padding: var(--sp-3) var(--sp-4) var(--sp-4); border-top: 1px solid var(--line); background: var(--bg-1); animation: rise var(--dur-2) var(--ease-out); }
+  .dg-pause-h { display: flex; align-items: center; gap: var(--sp-1_5); margin: 0 0 var(--sp-2); font: var(--fw-semibold) var(--fs-2xs)/var(--lh-2xs) var(--mono); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--accent-text); }
+  .dg-pause .fl-turn, .dg-pause .fl-guess { box-shadow: none; }
   .dg-cap { padding: var(--sp-3) var(--sp-5); border-top: 1px solid var(--line); font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); }
   .dg-credit { display: block; margin-top: var(--sp-1); font-size: var(--fs-xs); color: var(--text-3); }
   .dg-text { border-top: 1px solid var(--line); padding: 0 var(--sp-5); }

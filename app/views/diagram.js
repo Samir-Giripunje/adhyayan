@@ -5,8 +5,9 @@
 // focused (and the other way round), zooms to a full-screen Overlay, and carries a text version.
 import { html, useState, useEffect, useLayoutEffect, useRef, useMemo, cx, Icon, Md, iconPaths } from '../lib.js';
 import { layoutDiagram, FONT, approxMeasure } from '../core/diagram-layout.js';
-import { playSteps, stepTargets, stepOfKey, diagramText, KIND_WORD, PLAYABLE } from '../core/diagram.js';
+import { playSteps, stepTargets, stepOfKey, diagramText, KIND_WORD, PLAYABLE, steppedFrom, pauseBefore } from '../core/diagram.js';
 import { Button, IconButton, Overlay } from './kit.js';
+import { Turn, GuessCard, attempted, turnSig, cleanTurn, cleanGuess } from './turns.js';
 
 // ── text measuring with the real fonts ─────────────────────────────────────────────────────────────────────────────
 let canvas = null;
@@ -169,8 +170,8 @@ function MemorySvg({ L, ctx, snap }) {
     ${S.objects.map((o, k) => html`<g ...${itemProps(o.key, ctx, S.frames.length + k)} class=${cx('dg-item dg-obj', `o-${o.type}`, lit(o.key) && 'is-lit')} key=${o.key}>
       <rect class="dg-box" x=${o.x} y=${o.y} width=${o.w} height=${o.h} rx="10" />
       ${o.rows.length > 0 && html`<path class="dg-boxhead" d=${`M${o.x + 1},${o.y + 26}h${o.w - 2}`} />`}
-      <text class="dg-otype" x=${o.x + 12} y=${o.y + 17}>${o.type}</text>
-      <text class="dg-olabel" x=${o.x + o.w - 12} y=${o.y + 17} text-anchor="end">${o.label}</text>
+      <text class="dg-otype" x=${o.x + 2} y=${o.y - 6}>${o.type}</text>
+      <text class="dg-olabel" x=${o.x + 12} y=${o.y + 17}>${o.label}</text>
       ${o.rows.map((r) => row(r, o.x, o.w))}
     </g>`)}
     ${S.arrows.map((a, k) => html`<g class=${cx('dg-item dg-arrow', lit(a.key) && 'is-lit')} style=${`--i:${Math.min(12, S.frames.length + S.objects.length + k)}`} key=${a.key}><path class="dg-wire" d=${a.d} /><polygon class="dg-head" points=${pts(a.head)} /></g>`)}`;
@@ -245,7 +246,53 @@ function Body({ block, at, width, hotKeys, onHover, zoom, svgRef }) {
 }
 
 // ── the card ───────────────────────────────────────────────────────────────────────────────────────────────────────
-export function DiagramCard({ block, testid = 'diagram' }) {
+// A stepped picture's saved state (block.start, block.pauses): { at (the frame shown, 0-based), ask (the step whose
+// pause question is open, or null), pauses: { [before]: a turn or guess record with its content signature } }, made
+// to fit the picture as it is now. A record comes back only onto the same question (turnSig), as a lesson turn does.
+const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+export function cleanPics(block, raw) {
+  const start = steppedFrom(block);
+  if (!start) return null;
+  const n = playSteps(block).length;
+  const d = isObj(raw) ? raw : {};
+  const at = Number.isInteger(d.at) ? Math.max(0, Math.min(n - 1, d.at)) : Math.min(n - 1, start - 1);
+  const pauses = {};
+  for (const p of block.pauses || []) {
+    const rec = isObj(d.pauses) ? d.pauses[p.before] : null;
+    if (!p?.turn || !isObj(rec) || rec.sig !== turnSig(p.turn)) continue;
+    const c = p.guess ? cleanGuess(p.turn, rec) : cleanTurn(p.turn, rec);
+    if (c) pauses[p.before] = { ...c, sig: rec.sig };
+  }
+  const ask = Number.isInteger(d.ask) && d.ask === at + 2 && pauseBefore(block, at + 1) ? d.ask : null;
+  return { at, ask, pauses };
+}
+const pauseDone = (p, rec) => !!rec && (p.guess ? rec.s !== 'idle' : attempted(rec));
+const STEP_WORD = { memory: 'Line', sequence: 'Message', flow: 'Arrow' };
+
+// The question a stepped picture stops for, above its controls.
+function PauseCard({ block, pause, rec, onChange }) {
+  const set = (r) => onChange({ ...r, sig: turnSig(pause.turn) });
+  return html`<div class="dg-pause" data-testid="dg-pause" data-before=${pause.before} data-guess=${pause.guess ? '' : undefined}>
+    <p class="dg-pause-h"><${Icon} name="eye" size=${13} /> ${block.kind === 'memory' ? `Before line ${pause.before} runs` : `Before step ${pause.before}`}</p>
+    ${pause.guess ? html`<${GuessCard} block=${pause.turn} rec=${rec} onChange=${set} answered=${false} />` : html`<${Turn} block=${pause.turn} rec=${rec} onChange=${set} testid="dg-pause-turn" />`}
+  </div>`;
+}
+
+// Back · Line n of N and the step's caption · Next line. Next stops at a pause until its question is answered (or
+// skipped: then the button says so).
+function StepperBar({ block, frames, at, onBack, onNext, waiting, testid }) {
+  const f = frames[at];
+  const word = STEP_WORD[block.kind] || 'Step';
+  return html`<div class="dg-play dg-stepper" data-testid=${testid}>
+    <${Button} size="sm" variant="ghost" icon="chevl" disabled=${at <= 0} onClick=${onBack} data-testid="dg-back">Back</${Button}>
+    <div class="dg-play-text" aria-live="polite"><span class="dg-play-n tnum">${word} ${at + 1} of ${frames.length}</span><span class="dg-play-cap">${f?.run && html`<code>${f.run}</code> `}${f?.caption}</span></div>
+    <${Button} size="sm" variant="secondary" iconRight=${waiting ? undefined : 'chev'} disabled=${at >= frames.length - 1} onClick=${onNext} data-testid="dg-next-line" data-skip=${waiting ? '' : undefined}>${waiting ? 'Skip this one' : `Next ${word.toLowerCase()}`}</${Button}>
+  </div>`;
+}
+
+// state/onState: a stepped picture's place and pause answers, kept by the lesson page (cleanPics); without them the
+// card keeps its own while it is on screen. A picture with no `start` ignores both and behaves as before.
+export function DiagramCard({ block, testid = 'diagram', state = null, onState = null }) {
   const card = useRef();
   const stage = useRef();
   const svgRef = useRef();
@@ -253,7 +300,22 @@ export function DiagramCard({ block, testid = 'diagram' }) {
   const frames = useMemo(() => playSteps(block), [block]);
   const targets = useMemo(() => stepTargets(block), [block]);
   const playable = PLAYABLE.has(block.kind) && frames.length > 1;
-  const [at, setAt] = useState(-1);
+  const stepped = playable && !!steppedFrom(block);
+  const [ownPics, setOwnPics] = useState(() => cleanPics(block, null));
+  const pics = stepped ? (onState ? cleanPics(block, state) : ownPics || cleanPics(block, null)) : null;
+  const setPics = (n) => (onState ? onState(n) : setOwnPics(n));
+  const [free, setAt] = useState(-1);
+  const at = stepped ? pics.at : free;
+  const pending = stepped ? pauseBefore(block, at + 1) : null;
+  const asking = stepped && pending && pics.ask === pending.before ? pending : null;
+  const waiting = !!asking && !pauseDone(asking, pics.pauses[asking.before]);
+  const next = () => {
+    if (!stepped || at >= frames.length - 1) return;
+    if (pending && !asking && !pauseDone(pending, pics.pauses[pending.before])) { setZoom(false); setPics({ ...pics, ask: pending.before }); return; }
+    setPics({ ...pics, at: at + 1, ask: null });
+  };
+  const back = () => { if (stepped && at > 0) setPics({ ...pics, at: at - 1, ask: null }); };
+  const moveTo = (k) => (k > at ? next() : k < at ? back() : null);
   const [hover, setHover] = useState(null);
   const [textStep, setTextStep] = useState(null);
   const [zoom, setZoom] = useState(false);
@@ -289,14 +351,14 @@ export function DiagramCard({ block, testid = 'diagram' }) {
   }, [litStep]);
   const hotKeys = textStep != null ? targets.get(textStep) || [] : hoverStep != null ? targets.get(hoverStep) || [] : hover ? [hover] : [];
   const stop = () => setAt(-1);
-  const keys = useStepKeys(playable, at, setAt, frames.length, stop);
+  const keys = useStepKeys(playable, at, stepped ? moveTo : setAt, frames.length, stepped ? () => {} : stop);
   const scaled = () => +(svgRef.current?.getAttribute('data-scale') || 1) < 0.92;
   const lines = useMemo(() => diagramText(block), [block]);
   return html`<figure ref=${card} class=${cx('dg-card', `dg-k-${block.kind}`, entered && 'dg-in', at >= 0 && 'is-playing')} id=${block.id} data-testid=${testid} data-kind=${block.kind} onKeyDown=${keys}>
     <header class="dg-head">
       <div class="dg-titles"><span class="dg-kicker">${KIND_WORD[block.kind]}</span><h4 class="dg-title">${block.title}</h4></div>
       <div class="dg-tools">
-        ${playable && at < 0 && html`<${Button} size="sm" variant="ghost" icon="play" onClick=${() => setAt(0)} data-testid="dg-play">Play steps</${Button}>`}
+        ${playable && !stepped && at < 0 && html`<${Button} size="sm" variant="ghost" icon="play" onClick=${() => setAt(0)} data-testid="dg-play">Play steps</${Button}>`}
         ${block.kind !== 'image' && html`<${IconButton} icon="expand" size=${16} label="Zoom in on the diagram" onClick=${() => setZoom(true)} data-testid="dg-zoom" />`}
       </div>
     </header>
@@ -304,10 +366,12 @@ export function DiagramCard({ block, testid = 'diagram' }) {
       onClick=${(e) => { if (block.kind !== 'image' && !e.target.closest('button') && scaled()) setZoom(true); }}>
       <${Body} block=${block} at=${at} width=${width} hotKeys=${hotKeys} onHover=${setHover} svgRef=${svgRef} />
     </div>
-    ${at >= 0 && html`<${PlayBar} frames=${frames} at=${at} setAt=${setAt} onDone=${stop} testid="dg-playbar" />`}
+    ${asking && html`<${PauseCard} block=${block} pause=${asking} rec=${pics.pauses[asking.before]} onChange=${(r) => setPics({ ...pics, pauses: { ...pics.pauses, [asking.before]: r } })} />`}
+    ${stepped ? html`<${StepperBar} block=${block} frames=${frames} at=${at} onBack=${back} onNext=${next} waiting=${waiting} testid="dg-stepper" />`
+      : at >= 0 && html`<${PlayBar} frames=${frames} at=${at} setAt=${setAt} onDone=${stop} testid="dg-playbar" />`}
     ${(block.caption_md || block.kind === 'image') && html`<figcaption class="dg-cap">${block.caption_md && html`<${Md} src=${block.caption_md} inline />`}${block.kind === 'image' && html`<span class="dg-credit">${block.spec.credit} · ${block.spec.licence}</span>`}</figcaption>`}
     ${lines.length > 0 && html`<details class="dg-text"><summary>Text version</summary><ol>${lines.map((l) => html`<li>${l}</li>`)}</ol></details>`}
-    <${ZoomView} open=${zoom} block=${block} at=${at} setAt=${setAt} onClose=${() => setZoom(false)} />
+    <${ZoomView} open=${zoom} block=${block} at=${at} setAt=${stepped ? moveTo : setAt} stepped=${stepped} onClose=${() => setZoom(false)} />
   </figure>`;
 }
 
@@ -319,16 +383,17 @@ function ZoomBody({ block, at, keys }) {
   return html`<div class="dg-zoom-body" ref=${box} tabindex="0" onKeyDown=${keys} data-testid="dg-zoom-body"><${Body} block=${block} at=${at} width=${Math.max(680, w - 48)} zoom /></div>`;
 }
 
-function ZoomView({ open, block, at, setAt, onClose }) {
+function ZoomView({ open, block, at, setAt, onClose, stepped = false }) {
   const frames = useMemo(() => playSteps(block), [block]);
   const playable = PLAYABLE.has(block.kind) && frames.length > 1;
-  const keys = useStepKeys(playable, at, setAt, frames.length, () => setAt(-1));
+  const keys = useStepKeys(playable, at, setAt, frames.length, stepped ? () => {} : () => setAt(-1));
   return html`<${Overlay} open=${open} onClose=${onClose} variant="modal" label=${`${block.title} (zoomed)`} class="dg-zoom" rootClass="dg-zoom-root">
     <div class="dg-zoom-head"><div class="dg-titles"><span class="dg-kicker">${KIND_WORD[block.kind]}</span><h3 class="dg-title">${block.title}</h3></div>
-      ${playable && at < 0 && html`<${Button} size="sm" variant="ghost" icon="play" onClick=${() => setAt(0)}>Play steps</${Button}>`}
+      ${playable && !stepped && at < 0 && html`<${Button} size="sm" variant="ghost" icon="play" onClick=${() => setAt(0)}>Play steps</${Button}>`}
       <${IconButton} icon="close" label="Close" onClick=${onClose} data-testid="dg-zoom-close" /></div>
     ${open && html`<${ZoomBody} block=${block} at=${at} keys=${keys} />`}
-    ${at >= 0 && html`<${PlayBar} frames=${frames} at=${at} setAt=${setAt} onDone=${() => setAt(-1)} testid="dg-zoom-playbar" />`}
+    ${stepped ? html`<${StepperBar} block=${block} frames=${frames} at=${at} onBack=${() => setAt(at - 1)} onNext=${() => setAt(at + 1)} testid="dg-zoom-stepper" />`
+      : at >= 0 && html`<${PlayBar} frames=${frames} at=${at} setAt=${setAt} onDone=${() => setAt(-1)} testid="dg-zoom-playbar" />`}
   </${Overlay}>`;
 }
 

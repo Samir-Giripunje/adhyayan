@@ -1,0 +1,189 @@
+// A code cell in a lesson step (app/core/cell.js): an editor with the starter code, Run and Reset, and the output
+// below it: what the code printed and, when Python stops with an error, the traceback as Python prints it (its last
+// line, the error, emphasised). With a check, Run also checks: a pass says so; a miss says, kindly, which line of the
+// output differs (expected and got) or which test did not pass. Hints open one at a time; the solution once the check
+// passes, or after the last hint and one more failed run. A readonly cell is an example to run.
+// Locked lines (block.locked) are grey and cannot be edited; Reset puts the starter back. With variants, Run and check
+// also runs the code and the solution with other values in the locked lines; a miss names the data set and the line.
+//
+// Python is the runner practice code items use (app/runner.js, Pyodide in a worker), started on the first Run, never
+// on page load: "Starting Python…" until it is ready. On a phone the editor and the output scroll sideways inside their
+// own boxes; the page never widens.
+//
+// rec/onChange: the learner's state (freshCell / cleanCell), saved with their place by the lesson page. Without
+// onChange (the style guide, a cell outside a flow lesson) it keeps its own state while on screen.
+// Styles: app/css/flow.css (.cc-*).
+import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
+import { runPython, pyStatus, onPyStatus } from '../runner.js';
+import { gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, hasCheck, cellFile, lockedLines, lockedAt, withVariant, variantsOf, variantLines } from '../core/cell.js';
+import { Button } from './kit.js';
+import { Tick } from './ui.js';
+
+// Grey, read-only spans over the lines lock(code) returns (0-based). A span starts at its first line's start and ends at
+// the start of the next line, so the learner can add lines between locked ones but never change or join them.
+function applyLocks(ed, lock) {
+  ed.getAllMarks().forEach((m) => { if (m.className === 'cc-lock-span') m.clear(); });
+  for (let i = 0; i < ed.lineCount(); i++) ed.removeLineClass(i, 'wrap', 'cc-locked');
+  const at = (lock && lock(ed.getValue())) || [];
+  const last = ed.lineCount() - 1;
+  for (let k = 0; k < at.length;) {
+    let j = k;
+    while (j + 1 < at.length && at[j + 1] === at[j] + 1) j++;
+    const a = at[k], b = at[j], end = b === last;
+    ed.markText({ line: a, ch: 0 }, end ? { line: b, ch: ed.getLine(b).length } : { line: b + 1, ch: 0 }, { readOnly: true, inclusiveLeft: true, inclusiveRight: end, className: 'cc-lock-span' });
+    for (let i = a; i <= b; i++) ed.addLineClass(i, 'wrap', 'cc-locked');
+    k = j + 1;
+  }
+}
+
+// CodeMirror when it loaded (app/vendor), else a plain text area. Tab indents; Escape lets Tab leave the editor.
+function Editor({ value, readonly, onInput, label, api, lock }) {
+  const host = useRef();
+  const cm = useRef(null);
+  const [plain, setPlain] = useState(!window.CodeMirror);
+  useEffect(() => {
+    if (!window.CodeMirror || !host.current) { setPlain(true); return undefined; }
+    const ed = window.CodeMirror(host.current, {
+      value, mode: 'python', theme: 'adhy', lineNumbers: true, indentUnit: 4, tabSize: 4, matchBrackets: true, viewportMargin: Infinity,
+      readOnly: !!readonly, screenReaderLabel: label, lineWrapping: false,
+      extraKeys: { Tab: (c) => c.execCommand(c.somethingSelected() ? 'indentMore' : 'insertSoftTab'), 'Shift-Tab': 'indentLess', Esc: (c) => c.getInputField().blur() },
+    });
+    ed.on('change', (_, ch) => { if (ch.origin !== 'setValue') onInput(ed.getValue()); });
+    applyLocks(ed, lock);
+    cm.current = ed;
+    return () => { cm.current = null; host.current && (host.current.textContent = ''); };
+  }, []);
+  api.current = {
+    set: (code) => { if (cm.current) { cm.current.setValue(code); applyLocks(cm.current, lock); } onInput(code); },
+    get: () => (cm.current ? cm.current.getValue() : null),
+  };
+  return html`<div class=${cx('cc-editor', readonly && 'is-readonly')} data-testid="cell-editor">
+    <div class="cc-cm" ref=${host}></div>
+    ${plain && html`<textarea class="cc-plain" aria-label=${label} spellcheck="false" readonly=${!!readonly} rows=${Math.max(3, String(value).split('\n').length + 1)} value=${value} onInput=${(e) => onInput(e.target.value)}></textarea>`}
+  </div>`;
+}
+
+function useStarting() {
+  const [st, setSt] = useState(pyStatus());
+  useEffect(() => onPyStatus(setSt), []);
+  return st;
+}
+
+// The output: what was printed, then the traceback with its last line emphasised.
+function Output({ run, starting }) {
+  if (starting) return html`<div class="cc-out is-starting" data-testid="cell-output" data-state="starting"><span class="cc-spin" aria-hidden="true"></span> Starting Python… <span class="small muted">The first run takes a few seconds.</span></div>`;
+  if (!run) return null;
+  const err = run.error;
+  const tb = err ? tracebackParts(err) : null;
+  const printed = String(run.stdout || '');
+  return html`<div class="cc-out" data-testid="cell-output" data-state=${err ? 'error' : 'ok'}>
+    <p class="cc-out-h">${err ? 'Python stopped' : 'Output'}</p>
+    ${printed ? html`<pre class="cc-stdout" data-testid="cell-stdout" tabindex="0">${printed.replace(/\n$/, '')}</pre>` : !err && html`<p class="small muted cc-none">It ran and printed nothing.</p>`}
+    ${err && html`<pre class="cc-tb" data-testid="cell-traceback" tabindex="0">${tb.head}<b class="cc-tb-last">${tb.last}</b></pre>`}
+  </div>`;
+}
+
+function Verdict({ block, g, rec }) {
+  const v = g?.variant;
+  if (!hasCheck(block) || block.readonly || !g || g.passed == null) return null;
+  if (g.passed) {
+    return html`<div class="fl-fb right cc-fb" tabindex="-1" data-testid="cell-verdict" data-state="right">
+      <p class="fl-fb-head"><span class="fl-tick"><${Tick} /></span><span>Right. ${block.check.output != null ? 'It prints what it should.' : 'Every check passes.'}</span></p>
+      ${block.success_md && html`<${Md} src=${block.success_md} class="fl-fb-md" />`}</div>`;
+  }
+  const d = g.diff;
+  return html`<div class="fl-fb wrong cc-fb" tabindex="-1" data-testid="cell-verdict" data-state="wrong">
+    <p class="fl-fb-head"><${Icon} name="loop" size=${15} /><span>${failLine(g)}</span></p>
+    ${v && html`<div class="cc-variant" data-testid="cell-variant"><p class="fl-label">Data set ${v.n}: the grey lines were</p><pre class="cc-variant-code" tabindex="0">${v.lines.join('\n')}</pre></div>`}
+    ${d && html`<dl class="cc-diff" data-testid="cell-diff">
+      <div><dt>Expected</dt><dd><code>${d.expected ?? '(nothing)'}</code></dd></div>
+      <div><dt>Got</dt><dd><code>${d.got ?? '(nothing)'}</code></dd></div></dl>`}
+    ${v && g.error && html`<dl class="cc-diff" data-testid="cell-diff"><div><dt>Got</dt><dd><code>${tracebackParts(g.error).last}</code></dd></div></dl>`}
+    ${g.failed?.fail_md && html`<${Md} src=${g.failed.fail_md} class="fl-fb-md" />`}
+    ${rec.fails === 1 && !g.error && html`<p class="small muted">Change the code and run it again. Nothing is lost.</p>`}
+  </div>`;
+}
+
+export function CodeCell({ block, rec: saved, onChange, lead = false, testid = 'code-cell' }) {
+  const [local, setLocal] = useState(() => freshCell(block));
+  const controlled = !!onChange;
+  const rec = (controlled ? cleanCell(block, saved) : local) || freshCell(block);
+  const latest = useRef(rec);
+  latest.current = rec;
+  const commit = (r) => { latest.current = r; if (controlled) onChange(r); else setLocal(r); };
+  // typing: kept here and saved after a short pause (and before a run), so the page does not redraw per key
+  const [code, setCode] = useState(rec.code);
+  const timer = useRef(null);
+  const typed = (c) => { setCode(c); clearTimeout(timer.current); timer.current = setTimeout(() => { if (latest.current.code !== c) commit({ ...latest.current, code: c }); }, 400); };
+  useEffect(() => () => { clearTimeout(timer.current); }, []);
+  const editor = useRef(null);
+  const [res, setRes] = useState(null);
+  const run = res?.run || null;
+  const [busy, setBusy] = useState(false);
+  const py = useStarting();
+  const fb = useRef();
+  const check = hasCheck(block) && !block.readonly;
+  const g = run && check ? res.g : null;
+  const locks = lockedLines(block).length > 0;
+  const lock = locks ? (c) => lockedAt(block, c) : null;
+
+  const go = async () => {
+    clearTimeout(timer.current);
+    const now = editor.current?.get() ?? code;
+    setBusy(true);
+    const file = cellFile(block);
+    const py = (c, tests = []) => runPython({ prelude: '', code: c, tests, file });
+    const r = await py(now, check ? block.check.tests || [] : []);
+    let verdict = { passed: null };
+    if (check) {
+      // with variants: the solution's output is the answer on each data set (and on the data shown, when the check
+      // states no output); a changed locked line fails before anything else runs
+      const vs = variantsOf(block);
+      const more = { locked: locks && !lockedAt(block, now) ? false : undefined };
+      if (vs.length && more.locked !== false && !r.error) {
+        if (block.check.output == null) more.expected = (await py(block.solution)).stdout;
+        if (gradeCell(block, r, more).passed) {
+          more.variants = [];
+          for (const v of vs) {
+            const mine = await py(withVariant(block, now, v)), ours = await py(withVariant(block, block.solution, v));
+            more.variants.push({ run: mine, expected: ours.stdout, lines: variantLines(v) });
+          }
+        }
+      }
+      verdict = gradeCell(block, r, more);
+    }
+    setBusy(false);
+    setRes({ run: r, g: verdict });
+    commit(afterRun(block, { ...latest.current, code: now }, verdict));
+    requestAnimationFrame(() => fb.current?.querySelector('.cc-fb')?.focus({ preventScroll: true }));
+  };
+  const reset = () => { editor.current?.set(String(block.code)); setCode(String(block.code)); setRes(null); commit({ ...latest.current, code: String(block.code) }); };
+  const useSolution = () => { editor.current?.set(String(block.solution)); setCode(String(block.solution)); commit({ ...latest.current, code: String(block.solution) }); };
+  const hints = block.hints || [];
+  const changed = code !== String(block.code);
+  const ready = solutionReady(block, rec);
+  const starting = busy && py.state !== 'ready';
+  const label = block.readonly ? 'Example code (read only)' : 'Your code';
+  return html`<section class=${cx('cc', block.readonly && 'is-readonly')} data-testid=${testid} data-cell=${block.id} data-state=${rec.s} aria-label=${block.readonly ? 'Code to run' : 'Your turn: code'}>
+    <p class="fl-kicker"><${Icon} name=${block.readonly ? 'play' : 'terminal'} size=${13} /> ${block.readonly ? 'Run it · an example' : check ? 'Your turn · write and run' : 'Try it · change and run'}</p>
+    ${block.goal_md && html`<${Md} src=${block.goal_md} class="fl-prompt cc-goal" />`}
+    ${locks && html`<p class="small muted cc-lock-note" data-testid="cell-lock-note"><${Icon} name="lock" size=${12} /> ${variantsOf(block).length ? 'Grey lines hold the given data: the check also runs your code with other values in them.' : 'Grey lines are locked. Change the others.'}</p>`}
+    <${Editor} value=${rec.code} readonly=${block.readonly} onInput=${typed} label=${label} api=${editor} lock=${lock} />
+    <div class="fl-actions cc-actions">
+      <${Button} variant=${lead && rec.s !== 'right' ? 'primary' : 'secondary'} icon="play" disabled=${busy} data-testid="cell-run" onClick=${go}>${busy ? 'Running…' : check ? 'Run and check' : 'Run'}</${Button}>
+      ${!block.readonly && html`<${Button} variant="ghost" icon="undo" disabled=${busy || !changed} data-testid="cell-reset" onClick=${reset}>Reset</${Button}>`}
+      ${check && rec.s !== 'right' && rec.hints < hints.length && html`<${Button} variant="quiet" data-testid="cell-hint" onClick=${() => commit({ ...latest.current, hints: latest.current.hints + 1, late: 0 })}>${rec.hints ? `Another hint (${rec.hints + 1} of ${hints.length})` : 'A hint'}</${Button}>`}
+    </div>
+    <div class="cc-below" ref=${fb} aria-live="polite">
+      <${Output} run=${busy ? null : run} starting=${starting} />
+      ${!busy && html`<${Verdict} block=${block} g=${g} rec=${rec} />`}
+      ${!run && !busy && rec.s === 'right' && html`<p class="small cc-passed" data-testid="cell-passed"><${Icon} name="check" size=${13} /> You passed this check before. Run it again any time.</p>`}
+      ${rec.hints > 0 && html`<ol class="cc-hints" data-testid="cell-hints">${hints.slice(0, rec.hints).map((h, i) => html`<li><span class="fl-label">Hint ${i + 1}</span> <${Md} src=${h} inline /></li>`)}</ol>`}
+      ${ready && !rec.sol && html`<div class="fl-actions"><${Button} variant="ghost" data-testid="cell-show-solution" onClick=${() => commit({ ...latest.current, sol: true })}>${rec.s === 'right' ? 'Compare with our solution' : 'Show the solution'}</${Button}></div>`}
+      ${rec.sol && html`<div class="cc-solution" data-testid="cell-solution"><p class="fl-label">${rec.s === 'right' ? 'One solution' : 'The solution'}</p>
+        <pre class="cc-sol-code" tabindex="0">${block.solution}</pre>
+        ${rec.s !== 'right' && html`<div class="fl-actions"><${Button} size="sm" variant="secondary" data-testid="cell-use-solution" onClick=${useSolution}>Put it in the editor</${Button}><span class="small muted">Then run it and see why it works.</span></div>`}</div>`}
+    </div>
+    ${block.caption_md && html`<${Md} src=${block.caption_md} class="small muted cc-cap" />`}
+  </section>`;
+}

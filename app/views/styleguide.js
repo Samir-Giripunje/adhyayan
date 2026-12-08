@@ -10,6 +10,8 @@ import { Diya } from './diya.js';
 import { UpdateCard } from './desktop.js';
 import { DiagramCard, CompareCard } from './diagram.js';
 import { TurnBlock, GuessCard, RecapCard, freshTurn } from './turns.js';
+import { CodeCell } from './cell.js';
+import { CELL_FIX, CELL_TESTS, CELL_RUN, CELL_TRACEBACK, CELL_TYPE_ERROR, CELL_AVERAGE, PICTURE } from '../core/demo-lesson.js';
 import { answerOfTurn } from '../core/turn.js';
 
 const SWATCHES = [
@@ -189,6 +191,26 @@ function FlowKit() {
     <div class="sg-flow-grid"><${RecapCard} block=${RECAP} answer="A **cache hit** is a read the cache answers from memory." shown=${shown} onShow=${() => setShown(true)} /><${RecapCard} block=${RECAP} answer="A **cache hit** is a read the cache answers from memory." /></div>`;
 }
 
+// Code cells and stepped pictures (app/views/cell.js, app/views/diagram.js), from the demo lesson
+// (app/core/demo-lesson.js). Python starts on the first Run.
+function CellKit() {
+  return html`
+    <h3 class="sg-sub">Code cell · only line 2 can change; a check on the output and on two other data sets; two hints</h3>
+    <div class="sg-cell" data-testid="sg-cell-output"><${CodeCell} block=${CELL_FIX} /></div>
+    <h3 class="sg-sub">Code cell · the given data locked; checked against the solution on three weeks (450 is not 450.0)</h3>
+    <div class="sg-cell" data-testid="sg-cell-average"><${CodeCell} block=${CELL_AVERAGE} /></div>
+    <h3 class="sg-sub">Code cell · tests, as practice code items use</h3>
+    <div class="sg-cell" data-testid="sg-cell-tests"><${CodeCell} block=${CELL_TESTS} /></div>
+    <h3 class="sg-sub">Run-only examples · one prints, two end in a traceback</h3>
+    <div class="sg-flow-grid">
+      <div class="sg-flow-item" data-testid="sg-cell-run"><${CodeCell} block=${CELL_RUN} /></div>
+      <div class="sg-flow-item" data-testid="sg-cell-traceback"><${CodeCell} block=${CELL_TRACEBACK} /></div>
+      <div class="sg-flow-item" data-testid="sg-cell-type-error"><${CodeCell} block=${CELL_TYPE_ERROR} /></div>
+    </div>
+    <h3 class="sg-sub">A memory picture that opens at line 1 and stops twice (a guess, then a marked question)</h3>
+    <div class="sg-cell" data-testid="sg-stepped"><${DiagramCard} block=${PICTURE} testid="stepped-diagram" /></div>`;
+}
+
 const CMP_EXAMPLE = { type: 'compare', title: 'Compare: a grid when the values are few', columns: ['Layer', 'Option A', 'Option B'], rows: [['Code', 'You', 'You'], ['Servers', 'You', 'Provider'], ['Hardware', 'Provider', 'Provider']] };
 
 function Components() {
@@ -291,6 +313,9 @@ function Components() {
     <${Section} id="flow" title="Lesson flow" note="A flow lesson's pieces (app/views/turns.js): the guess that opens it, a turn of every form and the points that close it. Never scored: a miss gets the reason and another go, two misses offer Show me. Ticks and crosses always come with a word; not yet is violet, never red.">
       <${FlowKit} />
     </${Section}>
+    <${Section} id="cells" title="Code cells · stepped pictures" note="Runnable cells in a lesson step: Run (and check), Reset, hints one at a time, the solution after a pass or after the last hint and one more miss. The output shows what was printed and the traceback as Python prints it, its last line emphasised. A stepped picture opens at its first step; Next line stops for a question where the lesson asks one.">
+      <${CellKit} />
+    </${Section}>
     <${Section} id="empty" title="EmptyState · Skeleton" note="Empty: Diya (an icon in plain mode), a title, the words and one action. Skeleton: the shape of what is loading, quietly shimmering; never a bare “Loading…” line.">
       <div class="sg-grid">
         <${Card}><${EmptyState} title="Nothing due today" action=${html`<${Button} size="sm">Practice anyway</${Button}>`}>Recall questions come back here when they are due.</${EmptyState}></${Card}>
@@ -314,7 +339,7 @@ export function StyleGuidePage() {
   const [theme, setTheme] = useState(start.current || 'system');
   useEffect(() => () => { if (start.current) root.setAttribute('data-theme', start.current); else root.removeAttribute('data-theme'); }, []);
   const pick = (t) => { setTheme(t); if (t === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t); };
-  const nav = [['colour', 'Colour'], ['type', 'Type'], ['space', 'Space'], ['radius', 'Radius'], ['elevation', 'Elevation'], ['motion', 'Motion'], ['layers', 'Layers'], ['button', 'Button'], ['tag', 'Tag'], ['chip', 'Chip'], ['card', 'Card'], ['field', 'Field'], ['switch', 'Switch · RadioCard'], ['segmented', 'Segmented · Tabs'], ['menu', 'Menu · Popover'], ['progress', 'Progress'], ['state', 'StateNode'], ['feedback', 'Toast · Tooltip'], ['app-update', 'App update'], ['diagram', 'Diagrams'], ['flow', 'Lesson flow'], ['empty', 'Empty · Skeleton'], ['overlay', 'Overlay']];
+  const nav = [['colour', 'Colour'], ['type', 'Type'], ['space', 'Space'], ['radius', 'Radius'], ['elevation', 'Elevation'], ['motion', 'Motion'], ['layers', 'Layers'], ['button', 'Button'], ['tag', 'Tag'], ['chip', 'Chip'], ['card', 'Card'], ['field', 'Field'], ['switch', 'Switch · RadioCard'], ['segmented', 'Segmented · Tabs'], ['menu', 'Menu · Popover'], ['progress', 'Progress'], ['state', 'StateNode'], ['feedback', 'Toast · Tooltip'], ['app-update', 'App update'], ['diagram', 'Diagrams'], ['flow', 'Lesson flow'], ['cells', 'Code cells'], ['empty', 'Empty · Skeleton'], ['overlay', 'Overlay']];
   return html`<div class="page sg-page" data-testid="style-guide">
     <header class="sg-top">
       <div><span class="kicker">Design system · dev</span><h1 class="display">Lamplight kit</h1><p class="lede">Tokens and components in every variant and state. Build screens from these.</p></div>
