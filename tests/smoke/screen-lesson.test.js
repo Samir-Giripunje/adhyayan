@@ -1,0 +1,265 @@
+// The screen lesson (app/views/screens.js) on a laptop, on the demo (app/core/demo-screens.js) served in place of
+// sd-cache-basics' topic.json; the files on disk are unchanged. Quick recall before screen 1; a guess and its reveal;
+// a columns screen and a wrong pick that explains itself once; typed numbers (unreadable text, a common wrong answer,
+// 2k); "know this already?" jumping ahead with the screens in between folded and still answerable; a code cell whose
+// test runs on every variant against the solution (the app's own Pyodide); the end of part 1, stopping, and coming back
+// to part 2 with "Last time" and the carried answers; system tabs remembered across lessons; an open answer with its
+// pushback, rubric and model answer; carried answers shown again; everything back after a reload. Then the tutor check
+// of an open answer through a real bridge with a fake provider (no AI provider is called).
+import { describe, test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, readJson, animationsDone } from './harness.js';
+import { createBridge, listen } from '../../bridge/server.mjs';
+import { demoScreens } from '../../app/core/demo-screens.js';
+
+const app = useApp();
+const servers = [];
+after(() => Promise.all(servers.map((s) => new Promise((r) => { s.closeAllConnections(); s.close(r); }))));
+const ROUTE = '#/c/system-design/t/sd-cache-basics';
+const DEMO = demoScreens(readJson('atlas/topics/sd-cache-basics/topic.json'));
+const PY = 60000;
+const serveDemo = (context) => context.route('**/atlas/topics/sd-cache-basics/topic.json', (route) => route.fulfill({ json: DEMO }));
+const LAPTOP = { width: 1440, height: 900 };
+
+const screen = (page, id) => page.locator(`section[data-testid="screen"][data-screen="${id}"]`);
+const turnIn = (loc) => loc.locator('[data-testid="turn"]').first();
+const pick = async (t, id) => { await t.locator(`[data-option="${id}"]`).click(); await t.getByTestId('turn-check').click(); };
+const cont = (page) => page.getByTestId('screen-continue');
+const box = (loc) => loc.evaluate((el) => { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, r: b.right }; });
+
+async function look(page, where) {
+  await animationsDone(page);
+  await assertNoJargon(page, where);
+  const p = await primaryButtons(page);
+  assert.ok(p.length <= 1, `${where}: ${p.length} primary buttons: ${p.join(' | ')}`);
+  await assertLayout(page, where);
+}
+
+describe('screen lessons', () => {
+  test('recall, screens one at a time, typed answers, skipping ahead, a cell checked on every variant, sittings, system tabs, an open answer; all kept', async () => {
+    const s = await openScreen(app, 'light', ROUTE, { setup: serveDemo, viewport: LAPTOP });
+    const { page } = s;
+    try {
+      const lesson = page.locator('[data-testid="lesson"][data-screens]');
+      await lesson.waitFor();
+      assert.equal(await lesson.getAttribute('data-format'), 'design-walkthrough');
+      assert.equal(await page.getByTestId('screen').count(), 0, 'the recall comes first');
+      await look(page, 'recall');
+
+      // the reading column is about 700px on a 1440 laptop
+      const col = await box(page.locator('.sc-recall .block-wrap').first());
+      assert.ok(col.w >= 660 && col.w <= 720, `recall column ${col.w}px`);
+
+      // recall: never marked; answer one, skip the other, then start
+      const rc = page.getByTestId('recall-turn');
+      assert.equal(await rc.count(), 2);
+      assert.match(await rc.first().innerText(), /Recall · no marks/i);
+      await rc.first().locator('[data-option="a"]').click();
+      await rc.first().getByTestId('guess-lock').click();
+      assert.match(await rc.first().innerText(), /Your guess[\s\S]*The answer/i);
+      await rc.nth(1).getByTestId('guess-skip').click();
+      await page.getByTestId('recall-start').click();
+
+      // screen 1: a guess, then its reveal
+      const s1 = screen(page, 's-the-slow-page');
+      await s1.waitFor();
+      assert.equal(await s1.getByTestId('screen-after').count(), 0, 'the reveal waits for the guess');
+      assert.equal(await cont(page).getAttribute('data-skip'), '', 'a screen with something to do: Skip this one');
+      await s1.locator('[data-option="b"]').click();
+      await s1.getByTestId('guess-lock').click();
+      await s1.getByTestId('screen-after').waitFor();
+      await cont(page).click();
+
+      // screen 2: columns side by side; a wrong pick explains itself once, under the option
+      const s2 = screen(page, 's-hit-or-miss');
+      await s2.waitFor();
+      // side by side once the blocks have settled in
+      await page.waitForFunction(() => { const [a, b] = [...document.querySelectorAll('[data-screen="s-hit-or-miss"] .sc-columns > .block-wrap')].map((e) => e.getBoundingClientRect()); return a && b && Math.abs(a.top - b.top) < 2 && b.left > a.right; }, null, { timeout: 5000 });
+      assert.ok((await box(s2.locator('.sc-columns'))).w > 1000, 'side-by-side cases use the wide width');
+      const t2 = turnIn(s2);
+      await pick(t2, 'a');
+      const why = 'The cache was checked first, and that took 1 ms too.';
+      assert.equal(await t2.locator('.opt-why').innerText(), why);
+      assert.doesNotMatch(await t2.getByTestId('turn-wrong').innerText(), /checked first/, 'the reason is not repeated in the feedback box');
+      await t2.getByTestId('turn-again').click();
+      await pick(t2, 'b');
+      assert.equal(await t2.getAttribute('data-state'), 'right');
+      await look(page, 'a columns screen');
+      await cont(page).click();
+
+      // screen 3: a typed number with a unit; unreadable text says so; a common wrong answer brings its reason
+      const s3 = screen(page, 's-hit-ratio');
+      await s3.waitFor();
+      const t3 = turnIn(s3);
+      const typed = t3.getByTestId('typed-number');
+      await typed.fill('1,5');
+      await t3.getByTestId('typed-unreadable').waitFor();
+      assert.equal(await t3.getByTestId('turn-check').isDisabled(), true);
+      await typed.fill('25');
+      await typed.press('Enter');
+      assert.equal(await t3.getAttribute('data-state'), 'wrong');
+      assert.match(await t3.getByTestId('turn-wrong').innerText(), /Not quite\.\s+That is the share of misses\./);
+      await t3.getByTestId('turn-again').click();
+      await typed.fill('75 %');
+      await t3.getByTestId('turn-check').click();
+      assert.equal(await t3.getAttribute('data-state'), 'right');
+
+      // "know this already?": pass the check, jump to screen 6; screens 4 and 5 fold, one tap from open
+      await s3.getByTestId('skip-open').click();
+      const sk = s3.getByTestId('skip-turn');
+      await sk.getByTestId('typed-number').fill('80');
+      await sk.getByTestId('typed-number').press('Enter');
+      await s3.getByTestId('skip-ahead').click();
+      const s6 = screen(page, 's-count-in-code');
+      await s6.waitFor();
+      assert.equal(await page.getByTestId('screen-skipped').count(), 2);
+      const folded = page.locator('[data-testid="screen-skipped"][data-screen="s-what-reaches-the-db"]');
+      await folded.locator(':scope > summary').click();
+      const t5 = turnIn(folded);
+      await t5.getByTestId('typed-number').fill('2k');
+      await t5.getByTestId('turn-check').click();
+      assert.equal(await t5.getAttribute('data-state'), 'right', '2k reads as 2,000');
+      await folded.getByTestId('screen-after').waitFor();
+
+      // screen 6, wide: the code cell beside its output; its test compares the learner's ratio with the solution's
+      // on the data shown and on each variant, so typing in 0.5 (right for the data shown) fails on another data set
+      const cell = s6.getByTestId('code-cell');
+      assert.ok((await box(cell)).w > 1000, 'a wide screen uses the wide width');
+      const [ed, below] = [await box(cell.locator('.cc-editor')), await box(cell.locator('.cc-below'))];
+      assert.ok(below.x >= ed.r, 'the output sits beside the code');
+      const setLine = (n, text) => cell.locator('.CodeMirror').evaluate((el, [k, t]) => { const cm = el.CodeMirror; cm.replaceRange(t, { line: k, ch: 0 }, { line: k, ch: cm.getLine(k).length }, '+input'); }, [n, text]);
+      await setLine(7, 'ratio = 0.5');
+      await cell.getByTestId('cell-run').click();
+      const verdict = cell.getByTestId('cell-verdict');
+      await verdict.waitFor({ timeout: PY });
+      assert.match(await verdict.innerText(), /With data set \d of 3, one check did not pass: ratio is hits out of all reads\./);
+      await setLine(7, 'ratio = hits / len(reads)');
+      await cell.getByTestId('cell-run').click();
+      await cell.locator('[data-testid="cell-verdict"][data-state="right"]').waitFor({ timeout: PY });
+      await look(page, 'a wide screen with a code cell');
+
+      // the last screen of part 1 ends with the end of the part in place of Continue: stop here, come back to part 2
+      assert.equal(await cont(page).count(), 0);
+      const end = page.getByTestId('sitting-end');
+      await end.waitFor();
+      assert.match(await end.innerText(), /End of part 1 of 2/i);
+      await look(page, 'the end of a sitting');
+      await page.getByTestId('sitting-stop').click();
+      await page.waitForFunction(() => /#\/c\/system-design$/.test(location.hash));
+      await page.goto(`${app.base}/index.html${ROUTE}`);
+      await lesson.waitFor();
+      const last = page.getByTestId('last-time');
+      await last.waitFor();
+      assert.match(await last.innerText(), /Part 2 of 2\s+Design a cache[\s\S]*Last time[\s\S]*A hit costs 1 ms[\s\S]*Database load at a 90% hit ratio\s+2k reads\/s/i);
+      assert.equal(await page.getByTestId('sitting-done').count(), 1, 'part 1 folds');
+      assert.equal(await page.locator('[data-testid="sitting-done"]').evaluate((d) => d.open), false);
+      assert.equal(await page.getByTestId('recall').count(), 1, 'the recall stays, answered');
+
+      // screen 7: system tabs open on the learner's system; another tab is remembered for every lesson
+      const s7 = screen(page, 's-ttl-by-system');
+      const sys = s7.getByTestId('systems');
+      assert.equal(await sys.getAttribute('data-system'), 'mac-linux', 'a Mac learner sees Mac or Linux first');
+      await sys.locator('[data-system="windows-ps"]').click();
+      assert.match(await sys.getByTestId('system-panel').innerText(), /\$env:CACHE_TTL = "60"/);
+      assert.equal(await page.evaluate(async () => (await import('./app/store.js')).getState().settings.system), 'windows-ps');
+      await pick(turnIn(s7), 'a');
+      await cont(page).click();
+
+      // screen 8: an open answer: write, the interviewer's pushback, a second answer, then the rubric and model
+      const s8 = screen(page, 's-write-plan');
+      await s8.waitFor();
+      const op = turnIn(s8);
+      assert.equal(await op.getAttribute('data-form'), 'open');
+      const plan = 'Cache the product record by id for 60 seconds. Delete the key when the price changes.';
+      await op.getByTestId('open-text').fill(plan);
+      await op.getByTestId('open-submit').click();
+      await op.getByTestId('open-pushback').waitFor();
+      assert.equal(await op.getByTestId('open-model').count(), 0, 'the model answer waits for the second answer');
+      await op.getByTestId('open-again').fill('Checkout reads the price from the database.');
+      await op.getByTestId('open-again-submit').click();
+      await op.getByTestId('open-review').waitFor();
+      assert.equal(await op.getByTestId('open-tick').count(), 4);
+      await op.getByTestId('open-tick').nth(0).check();
+      await op.getByTestId('open-tick').nth(2).check();
+      assert.equal(await op.getByTestId('open-count').innerText(), '2 of 4 ticked');
+      assert.match(await op.getByTestId('open-model').innerText(), /Cache the product record by id for 60 seconds[\s\S]*Checkout must read the price from the database/);
+      assert.equal(await op.getByTestId('open-ask-tutor').count(), 0, 'no tutor running: no tutor check');
+      await look(page, 'an open answer, checked against the rubric');
+      await cont(page).click();
+
+      // screen 9: the learner's own answers again
+      const s9 = screen(page, 's-check-plan');
+      const carried = s9.getByTestId('carried');
+      assert.match(await carried.innerText(), /Database load at a 90% hit ratio\s+2k reads\/s\s+Your cache plan\s+Cache the product record by id for 60 seconds\. Delete the key when the price changes\.\s+Then: Checkout reads the price from the database\./);
+
+      // a reload keeps everything: the place, the open answer and its ticks, the tab, the folded part
+      await page.reload();
+      await lesson.waitFor();
+      await screen(page, 's-check-plan').waitFor();
+      const op2 = turnIn(screen(page, 's-write-plan'));
+      assert.equal(await op2.getAttribute('data-state'), 'review');
+      assert.equal(await op2.getByTestId('open-count').innerText(), '2 of 4 ticked');
+      assert.equal(await screen(page, 's-ttl-by-system').getByTestId('systems').getAttribute('data-system'), 'windows-ps');
+      assert.equal(await turnIn(screen(page, 's-ttl-by-system')).getAttribute('data-state'), 'right');
+      await pick(turnIn(screen(page, 's-check-plan')), 'a');
+      await screen(page, 's-check-plan').getByTestId('screen-after').waitFor();
+      await cont(page).click();
+      await cont(page).click();
+      await page.getByTestId('recap-show').click();
+      await page.getByTestId('recap-points').waitFor();
+      assertNoErrors(s.errors);
+    } finally { await s.close(); }
+  });
+
+  test('an open answer checked by the tutor: a verdict per point and one follow-up question (a fake provider)', async () => {
+    const calls = [];
+    const setup = async (context) => {
+      await serveDemo(context);
+      const TOKEN = 'smoke-screens-token-0123456789';
+      const provider = {
+        detect: async () => ({ connected: true, models: [{ id: 'm1', label: 'Model One', efforts: ['low', 'high'] }], defaultModel: 'm1' }),
+        run: async (args) => {
+          calls.push(args);
+          const answer = /<<<ANSWER\n([\s\S]*)\nANSWER>>>/.exec(args.prompt)[1];
+          return { text: '', model: 'm1', latency_ms: 3, usage: { input: 1, cache_read: 0, cache_write: 0, output: 1 }, structured: { criteria: [
+            { id: 'what', verdict: 'pass', quote: answer.split('.')[0] }, { id: 'ttl', verdict: 'revise', quote: '' }, { id: 'change', verdict: 'uncertain', quote: '' }, { id: 'miss', verdict: 'revise', quote: '' },
+          ], feedback: 'Say how long an entry lives, and why.', followup: 'What happens to the database when the cache restarts empty?' } };
+        },
+      };
+      const server = createBridge({ providers: { claude: provider, codex: { detect: async () => ({ connected: false, models: [] }) } }, token: TOKEN, origins: [app.base], healthTtl: 0 });
+      servers.push(server);
+      const url = `http://127.0.0.1:${await listen(server, 0)}`;
+      await context.route('**/tutor-bridge.json', (route) => route.fulfill({ json: { url, token: TOKEN } }));
+    };
+    const s = await openScreen(app, 'dark', ROUTE, { setup, viewport: { width: 1280, height: 800 } });
+    const { page } = s;
+    try {
+      await page.locator('[data-testid="lesson"][data-screens]').waitFor();
+      await page.getByTestId('recall-skip').click();
+      await screen(page, 's-the-slow-page').waitFor();
+      await page.getByTestId('flow-show-all').click();
+      const op = turnIn(screen(page, 's-write-plan'));
+      await op.getByTestId('open-text').fill('Cache the product record by id. Expire it after a while.');
+      await op.getByTestId('open-submit').click();
+      await op.getByTestId('open-again').fill('Checkout reads the database.');
+      await op.getByTestId('open-again-submit').click();
+      await op.getByTestId('open-ask-tutor').click();
+      await op.getByTestId('open-tutor').waitFor();
+      assert.deepEqual(await op.getByTestId('open-verdict').allInnerTexts(), ['Meets it', 'Not yet', 'Not sure', 'Not yet']);
+      assert.equal(await op.getByTestId('open-tutor-feedback').innerText(), 'Say how long an entry lives, and why.');
+      assert.match(await op.getByTestId('open-tutor-followup').innerText(), /What happens to the database when the cache restarts empty\?/);
+      assert.equal(calls.length, 1);
+      assert.deepEqual(calls[0].schema.required, ['criteria', 'feedback', 'followup']);
+      assert.match(calls[0].prompt, /## Rubric\n- what: Names what is cached/);
+      assert.match(calls[0].prompt, /Follow-up question: A shopper sees the old price at checkout[\s\S]*My answer: Checkout reads the database\./);
+      // kept with the answer; rewriting clears the check
+      await page.reload();
+      const op2 = turnIn(screen(page, 's-write-plan'));
+      await op2.getByTestId('open-tutor').waitFor();
+      await op2.getByTestId('open-rewrite').click();
+      assert.equal(await op2.getAttribute('data-state'), 'idle');
+      assert.equal(await op2.getByTestId('open-text').inputValue(), 'Cache the product record by id. Expire it after a while.');
+      assertNoErrors(s.errors);
+    } finally { await s.close(); }
+  });
+});

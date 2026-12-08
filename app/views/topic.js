@@ -12,6 +12,7 @@ import { AskedBefore } from './section.js';
 import { StepBar } from './stepbar.js';
 import { Button, Card, Chip, Tag, EmptyState, Loading, Skeleton, SkeletonText } from './kit.js';
 import { FlowLesson } from './flow.js';
+import { ScreenLesson } from './screens.js';
 import { hashOf } from './turns.js';
 
 export function bridgesFor(derived, topic, migration, moved = null) {
@@ -129,6 +130,10 @@ export function LessonPage({ courseId, topicId, sample = false }) {
   const meta = `${sample ? 'Sample lesson · ' : num && total ? `Topic ${num} of ${total} · ` : ''}about ${readingMinutes(topic)} min`;
   const notes = html`${sample && html`<p class="sample-note small" data-testid="sample-note"><${Icon} name="eye" size=${14} /> A look inside this course. Nothing here is saved, and the course doesn't start until you choose to.</p>`}
     ${gap && html`<p class="heads-up small" data-testid="heads-up"><${Icon} name="shield" size=${14} /> Parts of this lesson are still being double-checked. If something looks off, raise a doubt.</p>`}`;
+  if (L.screens) {
+    return html`<${ScreenLesson} key=${`${courseId}:${topicId}:${hashOf([topic.format, topic.recall, topic.screens])}`} courseId=${courseId} courseTitle=${c.course.title} topicId=${topicId} topic=${topic} L=${L} sample=${sample} bridges=${bridges} orphans=${orphans}
+      head=${head} meta=${meta} notes=${notes} n=${n} finish=${finish} finished=${!!tp?.beats?.has(L.beat?.id)} />`;
+  }
   if (L.flow) {
     return html`<${FlowLesson} key=${`${courseId}:${topicId}:${hashOf([topic.hook, topic.flow])}`} courseId=${courseId} topicId=${topicId} topic=${topic} L=${L} sample=${sample} bridges=${bridges} orphans=${orphans}
       head=${head} meta=${meta} notes=${notes} n=${n} finish=${finish} finished=${!!tp?.beats?.has(L.beat?.id)} />`;

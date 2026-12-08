@@ -133,7 +133,7 @@ test('sittings: where each starts, the screens in each, a "last time" recap only
   const t = demo();
   assert.deepEqual(sittingsOf(t).map(({ n, title, from, to }) => [n, title, from, to]), [[1, null, 0, 5], [2, 'Design a cache', 6, 9]]);
   assert.equal(sittingAt(t, 7).n, 2);
-  assert.match(sittingsOf(t)[1].recap_md, /^Last time: a hit costs 1 ms/);
+  assert.match(sittingsOf(t)[1].recap_md, /^A hit costs 1 ms/);
   const sit = (fn) => row(with_(fn), 'sittings').detail;
   assert.match(sit((x) => { x.screens[8].sitting = { title: 'Short' }; }), /sitting 2 has 2 screens \(3–16\)/);
   assert.match(sit((x) => { x.screens[0].sitting = { title: 'One', recap_md: 'Nothing yet.' }; }), /sitting 1 has recap_md/);
@@ -173,8 +173,9 @@ test('carried answers: labelled turns, shown again on later screens as the learn
   assert.equal(carriedText(PLAN, { v: { text: 'Cache by id.', again: 'Checkout reads the DB.', ticks: {} }, s: 'idle', n: 1 }), 'Cache by id.\n\nThen: Checkout reads the DB.');
   assert.equal(carriedText(SCREENS[1].turn, { v: 'b', s: 'right', n: 1 }), '21 ms: the check, then the database');
   const cr = (fn) => row(with_(fn), 'screens').detail;
-  assert.match(cr((x) => { x.screens[6].blocks[0].turns = ['tn-cache-plan']; }), /tn-cache-plan is not a carried turn \(one with carry\) on an earlier screen/);
-  assert.match(cr((x) => { x.screens[6].blocks[0].turns = []; }), /a carried block lists 0 turns \(1–6\)/);
+  assert.match(cr((x) => { x.screens[8].blocks[0].turns = ['tn-price-change']; }), /tn-price-change is not a carried turn \(one with carry\) on an earlier screen/);
+  assert.match(cr((x) => { x.screens[6].blocks.unshift({ type: 'carried', turns: ['tn-cache-plan'] }); }), /tn-cache-plan is not a carried turn/);
+  assert.match(cr((x) => { x.screens[8].blocks[0].turns = []; }), /a carried block lists 0 turns \(1–6\)/);
 });
 
 test('system tabs: one variant per system, the learner\'s first, every learner system covered', () => {
@@ -190,7 +191,7 @@ test('system tabs: one variant per system, the learner\'s first, every learner s
   assert.ok(has(systemsIssues({ ...SYSTEMS_TTL, variants: [...SYSTEMS_TTL.variants, { system: 'beos', blocks: [{ type: 'code', lang: 'bash', code: 'x' }] }] }), /system "beos"/));
   assert.ok(has(systemsIssues({ ...SYSTEMS_TTL, variants: [SYSTEMS_TTL.variants[0], { ...SYSTEMS_TTL.variants[0] }, SYSTEMS_TTL.variants[2]] }), /system mac-linux is listed twice/));
   assert.ok(has(systemsIssues({ ...SYSTEMS_TTL, variants: SYSTEMS_TTL.variants.map((v) => ({ ...v, blocks: [CELL_RATIO] })) }), /holds a code_cell block \(code or callout only\)/));
-  assert.ok(validator()('topic', with_((x) => { x.screens[6].blocks[1].variants[0].system = 'macos'; })).length > 0, 'the schema knows the systems');
+  assert.ok(validator()('topic', with_((x) => { x.screens[6].blocks[0].variants[0].system = 'macos'; })).length > 0, 'the schema knows the systems');
   assert.match(blockText(SYSTEMS_TTL), /Windows PowerShell:\nIn PowerShell:\n```text\n\$env:CACHE_TTL = "60"/);
 });
 
@@ -199,6 +200,7 @@ test('block ids are stable: they derive from screen ids, so a revision that keep
   const ids = t.parts[0].beats[0].blocks.map((b) => b.id.replace('blk-sd-cache-basics-', ''));
   assert.deepEqual(ids.slice(0, 9), ['recall-01', 'recall-02', 'the-slow-page-01', 'the-slow-page-03', 'the-slow-page-04', 'hit-or-miss-01', 'hit-or-miss-11', 'hit-or-miss-12', 'hit-or-miss-03']);
   assert.ok(ids.includes('hit-ratio-05'), 'the skip check');
+  assert.ok(ids.includes('ttl-by-system-11') && ids.includes('check-plan-11'));
   assert.equal(ids.at(-1), 'recap-01');
   const moved = with_((x) => { [x.screens[3], x.screens[4]] = [x.screens[4], x.screens[3]]; });
   const idOf = (tt, sid) => screenLayout(tt, tt.parts[0].beats).steps.find((s) => s.id === sid).turn.id;
@@ -213,8 +215,7 @@ test('the text the tutor and the critic read: every screen in order, sittings, r
   const t = demo();
   const novice = lessonText(t);
   const heads = ['Format: Design walkthrough', '## Quick recall (no marks, can be skipped)', '## Screen 1: Why the second visit is fast', '(After the learner answers) Only the first reader waits',
-    '## Screen 3: Hit ratio', '(“You know this” check: passing it skips to Count hits in code)', '# Sitting 2: Design a cache', 'Last time: a hit costs 1 ms',
-    "The learner's own earlier answers are shown here again (“From last time”)", 'Commands for each system', '## Screen 8: Your plan for the product page', 'Names what is cached', '## To remember'];
+    '## Screen 3: Hit ratio', '(“You know this” check: passing it skips to Count hits in code)', '# Sitting 2: Design a cache', 'Last time: A hit costs 1 ms', 'Commands for each system', '## Screen 8: Your plan for the product page', 'Names what is cached', "The learner's own earlier answers are shown here again (“Your answers so far”)", '## To remember'];
   let at0 = -1;
   for (const h of heads) { const i = novice.indexOf(h); assert.ok(i > at0, `${h} after the previous heading\n${novice}`); at0 = i; }
   assert.doesNotMatch(novice, /ref\.ratio|len\(reads\)/, 'never the solution');

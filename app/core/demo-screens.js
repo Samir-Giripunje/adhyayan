@@ -111,12 +111,9 @@ export const SCREENS = [
     md: 'This script counts hits for a list of reads: a key seen before is a hit.',
     blocks: [CELL_RATIO] },
   { id: 's-ttl-by-system', title: 'Entries live for a set time',
-    sitting: { title: 'Design a cache', recap_md: 'Last time: a hit costs 1 ms, a miss 21 ms, and the database only sees the misses.' },
+    sitting: { title: 'Design a cache', recap_md: 'A hit costs 1 ms, a miss 21 ms, and the database only sees the misses. At 90% hits, you worked out its load.' },
     md: 'A cached copy can go stale. A **time to live** (TTL) says how long an entry is kept before the next read misses on purpose. Here is how to set one for a local test server.',
-    blocks: [
-      { type: 'carried', title: 'From last time', turns: ['tn-db-load'] },
-      SYSTEMS_TTL,
-    ],
+    blocks: [SYSTEMS_TTL],
     turn: T('tn-ttl-effect', 'pick', 'You shorten the TTL from 60 s to 5 s. What happens to the hit ratio?', { options: [
       { id: 'a', md: 'It falls: entries expire sooner, so more reads miss', correct: true, why_md: 'Each expiry turns the next read into a miss.' },
       { id: 'b', md: 'It stays the same', why_md: 'The TTL decides when a read misses on purpose.' },
@@ -126,7 +123,7 @@ export const SCREENS = [
     turn: PLAN },
   { id: 's-check-plan', title: 'Check the plan against the load',
     md: 'Here are your own answers again.',
-    blocks: [{ type: 'carried', turns: ['tn-db-load', 'tn-cache-plan'] }],
+    blocks: [{ type: 'carried', title: 'Your answers so far', turns: ['tn-db-load', 'tn-cache-plan'] }],
     turn: T('tn-price-change', 'pick', 'A price changes. Which step keeps browsing fresh without hurting the database?', { options: [
       { id: 'a', md: 'Delete that product\'s key, so the next read loads the new price', correct: true, why_md: 'One miss for one product: the database barely notices.' },
       { id: 'b', md: 'Empty the whole cache', why_md: 'Every product misses at once, and the database takes the full 20,000 reads.' },
@@ -134,7 +131,7 @@ export const SCREENS = [
     after_md: 'Deleting one key costs one miss. Emptying the cache sends every read to the database at once.' },
   { id: 's-wrap', title: 'The whole idea in one line',
     md: 'A cache answers repeat reads from memory. The hit ratio says how many reads it answers, and the database sees only the rest.',
-    blocks: [{ type: 'callout', kind: 'production', title: 'In production', md: 'Watch the hit ratio on a dashboard: a sudden drop usually means a deploy changed the keys.' }] },
+    blocks: [{ type: 'callout', kind: 'production', title: 'Watch the ratio', md: 'Watch the hit ratio on a dashboard: a sudden drop usually means a deploy changed the keys.' }] },
 ];
 
 // The demo on top of a real topic (its id, KCs, glossary and course place; the smoke tests use sd-cache-basics).
