@@ -614,7 +614,11 @@ export function layoutMemory(spec, { measure = approxMeasure, width = 680 } = {}
   for (let pass = 0; pass < 2; pass++) for (const st of snaps) for (const o of st.objects || []) for (const f of o.fields || []) if (f.ref && seen[o.id]) (seen[f.ref] ||= []).push(Math.min(...seen[o.id]) + 0.5);
   [...objs.keys()].forEach((id, i) => { const r = seen[id] || []; rank[id] = r.length ? r.reduce((a, b) => a + b, 0) / r.length : 100 + i; });
   const order = [...objs.keys()].sort((a, b) => rank[a] - rank[b]);
-  const objW = (o) => Math.ceil(Math.max(112, measure(o.type || '', FONT.head) + measure(o.label || '', { ...FONT.code, weight: 600 }) + 40, ...(o.fields || []).map((f) => measure(f.name, FONT.code) + (f.ref ? 30 : measure(String(f.value ?? ''), FONT.code) + 28) + 16)));
+  // An object's type tag ("list") sits above its box, outside it, so it never runs into the value in the box's head
+  // (the head once read "LIS[1, 2, 3, 4]"): the box is as wide as its value or fields; the tag is set in caps.
+  const TAG = 14;
+  const tagW = (o) => measure(String(o.type || '').toUpperCase(), FONT.head) * 1.12 + 6;
+  const objW = (o) => Math.ceil(Math.max(112, tagW(o), measure(o.label || '', { ...FONT.code, weight: 600 }) + 24, ...(o.fields || []).map((f) => measure(f.name, FONT.code) + (f.ref ? 30 : measure(String(f.value ?? ''), FONT.code) + 28) + 16)));
   const frameW = (f) => Math.ceil(Math.max(120, measure(f.name, { ...FONT.code, weight: 600 }) + 24, ...(f.vars || []).map((v) => measure(v.name, FONT.code) + (v.ref ? 34 : measure(String(v.value ?? ''), FONT.code) + 30) + 16)));
   const allFrames = snaps.flatMap((s) => s.frames || []);
   const FW = Math.max(120, ...allFrames.map(frameW));
@@ -624,7 +628,7 @@ export function layoutMemory(spec, { measure = approxMeasure, width = 680 } = {}
   const x0 = M, xc0 = M + FW + LANE, xc1 = xc0 + CW[0] + (CW[1] ? LANE - 10 : 0);
   const objH = (o) => HEAD + Math.max(1, (o.fields || []).length) * ROW + (o.fields?.length ? 4 : -ROW + 10);
   const place = {};
-  cols.forEach((c, ci) => { let y = M + 20; for (const o of c) { place[o.id] = { x: ci ? xc1 : xc0, y, w: CW[ci], h: objH(o) }; y += objH(o) + 16; } });
+  cols.forEach((c, ci) => { let y = M + 20 + TAG; for (const o of c) { place[o.id] = { x: ci ? xc1 : xc0, y, w: CW[ci], h: objH(o) }; y += objH(o) + 16 + TAG; } });
   const W = Math.ceil((CW[1] ? xc1 + CW[1] : xc0 + CW[0]) + M);
   const steps = snaps.map((s, si) => {
     const prev = snaps[si - 1];

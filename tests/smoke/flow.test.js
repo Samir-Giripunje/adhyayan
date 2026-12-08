@@ -155,7 +155,9 @@ for (const theme of THEMES) {
         await focused(page.getByTestId('recap-points'), 'focus moves to the points');
         assert.equal(await page.getByTestId('recap-points').getAttribute('role'), 'region');
         assert.equal(await page.getByTestId('recap-points').getAttribute('aria-label'), 'The points');
-        assert.match(await recap.innerText(), /In one line[\s\S]*cache hit[\s\S]*Watch out[\s\S]*ten times fewer reads[\s\S]*hit ratio = hits/i);
+        assert.match(await recap.innerText(), /hit ratio[\s\S]*Watch out[\s\S]*ten times fewer reads[\s\S]*hit ratio = hits/i);
+        assert.doesNotMatch(await recap.innerText(), /In one line/i, 'the points do not repeat the answer the page already shows');
+        assert.equal(await recap.getByTestId('recap-line').count(), 0);
         assert.equal(await recap.locator('.fl-points li').count(), 3);
         await page.getByTestId('go-deeper').waitFor();
         await checkScreen(page, 'recap');

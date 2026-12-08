@@ -80,7 +80,8 @@
   .page { max-width: 1180px; margin: 0 auto; padding: var(--sp-8) var(--sp-6) var(--sp-20); padding-left: var(--gutter); padding-right: var(--gutter); }
   .v2-page { max-width: 760px; padding: var(--sp-10) var(--sp-6) var(--sp-10); padding-left: var(--gutter); padding-right: var(--gutter); }
   .app-body.plain .xp-chip, .app-body.plain .rung-meta, body:has(.stepbar) .fab { display: none; }
-  body:has(.stepbar) .app-body { padding-bottom: var(--sp-28); }
+  body:has(.stepbar) .app-body { padding-bottom: calc(var(--sp-28) + var(--sp-10)); }
+  html:has(.stepbar) { scroll-padding-bottom: calc(var(--sp-22) + var(--sp-4)); }
   body:has(.stepbar) .toasts { bottom: 96px; }
   body:has(.stepbar) .tutor { bottom: 88px; }
   /* The app update control (desktop app, app/views/desktop.js AppUpdate): bottom right, above the Ask Diya button; with a

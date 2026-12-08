@@ -28,6 +28,7 @@
   @media (hover: hover) { a:hover { text-decoration: underline; text-underline-offset: 3px; } }
   code, pre, kbd { font-family: var(--mono); font-size: .88em; font-variant-ligatures: none; }
   :not(pre) > code { background: var(--bg-3); border: 1px solid var(--line); padding: 1px var(--sp-1_5); border-radius: var(--r-xs); }
+  :not(pre) > code.nw { white-space: nowrap; }
   h1, h2, h3 { font-family: var(--display); line-height: 1.25; letter-spacing: var(--tr-tight); text-wrap: balance; }
   h4, h5 { line-height: 1.25; }
   p { margin: .55em 0; text-wrap: pretty; }

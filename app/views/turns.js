@@ -3,7 +3,7 @@
 // turn only to say "Right." or to show the answer. A wrong check gets the reason and another go; after two, "Show me".
 // Styles: app/css/flow.css. Every form is in the style guide (#/dev/kit?dev=1, "Lesson flow").
 import { html, useState, useEffect, useRef, Md, mdToHtml, cx, Icon } from '../lib.js';
-import { gradeTurn, answerOfTurn, initialTurn, snap, normOutput } from '../core/turn.js';
+import { gradeTurn, answerOfTurn, initialTurn, snap, normOutput, normText } from '../core/turn.js';
 import { Button, IconButton, Segmented, Select, Input, Textarea } from './kit.js';
 import { CodeBlock } from './lesson.js';
 import { Tick } from './ui.js';
@@ -396,9 +396,12 @@ export function GuessCard({ block, rec, onChange, lead = false, answered = false
 
 // ── the points to remember ──────────────────────────────────────────────────────────────────────────────────────────
 // block: a remember block (ask, points, pitfall, formula). answer: the lesson's one line. shown/onShow: controlled by
-// the lesson page; without onShow it is open.
+// the lesson page; without onShow it is open. seen: text the page already shows (a flow lesson's answer box): the
+// "In one line" row is left out when it would repeat it word for word.
 // After "Show the points", focus moves to the points (a labelled region), so a screen reader reads them out.
-export function RecapCard({ block, answer, shown = true, onShow, headingProps = {} }) {
+const sameText = (a, b) => normText(String(a ?? '').replace(/[*_`]/g, '')) === normText(String(b ?? '').replace(/[*_`]/g, ''));
+export function RecapCard({ block, answer, shown = true, onShow, headingProps = {}, seen = [] }) {
+  const line = answer && !seen.some((x) => sameText(x, answer)) ? answer : null;
   const open = shown || !onShow;
   const body = useRef();
   const asked = useRef(false);
@@ -409,7 +412,7 @@ export function RecapCard({ block, answer, shown = true, onShow, headingProps = 
     ${!open && html`<p class="fl-recap-think muted">Think of your answer, then look.</p>
       <div class="fl-actions"><${Button} data-testid="recap-show" onClick=${() => { asked.current = true; onShow(); }}>Show the points</${Button}></div>`}
     ${open && html`<div class="fl-recap-body" ref=${body} role="region" aria-label="The points" tabindex="-1" data-testid="recap-points">
-      ${answer && html`<div class="fl-recap-row"><p class="fl-label">In one line</p><${Md} src=${answer} class="fl-recap-line" /></div>`}
+      ${line && html`<div class="fl-recap-row" data-testid="recap-line"><p class="fl-label">In one line</p><${Md} src=${line} class="fl-recap-line" /></div>`}
       ${block.points?.length > 0 && html`<ol class="fl-points">${block.points.map((p) => html`<li><${Md} src=${p} inline /></li>`)}</ol>`}
       ${block.pitfall && html`<div class="fl-watch"><span class="fl-watch-label"><${Icon} name="bolt" size=${14} /> Watch out</span><${Md} src=${block.pitfall} inline /></div>`}
       ${block.formula && html`<div class="fl-formula"><span class="fl-label">Formula</span><code>${block.formula}</code></div>`}

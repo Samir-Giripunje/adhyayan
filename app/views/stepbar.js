@@ -1,5 +1,5 @@
 // The bottom step bar on learning screens (lesson, practice, Try it, Lab): Previous · the current unit's steps as
-// dots with their state shapes · Ask Diya · Next, naming where it goes. On a phone the dots become "Step 3 of 7"
+// dots with their state shapes · Ask Diya · Next, naming where it goes. On a phone the dots become "Unit step 3 of 7"
 // and the doubt button lives here, so the floating one never covers the content.
 // It only shows where things are. What Next does is the page's call (a lesson's practice, #/next, …); with no call
 // from the page it opens the next step on the path. It never redirects anywhere by itself.
@@ -44,7 +44,8 @@ export function StepBar({ courseId, here, next = null, where = null }) {
   const m = stepBar(path, courseId, here, formatOfFor(content, courseId)) || (next ? { unit: null, steps: [], index: -1, prev: null, next: null } : null);
   if (!m) return null;
   const cur = m.steps[m.index];
-  const count = m.index >= 0 ? `Step ${m.index + 1} of ${m.steps.length}` : m.steps.length ? `${m.steps.length} steps` : '';
+  // the unit's place, worded apart from a lesson's own "Part 1 of 7" so the two counters never read alike
+  const count = m.index >= 0 ? `Unit step ${m.index + 1} of ${m.steps.length}` : m.steps.length ? `${m.steps.length} steps in this unit` : '';
   const title = where || (cur ? `${cur.tag} · ${cur.title}` : m.unit ? `Hands-on · ${m.unit.title}` : '');
   const nx = next || (m.next && { label: nextLabel(m.next, cur?.title), href: m.next.href });
   const ask = askWords(!!state.settings.plain);

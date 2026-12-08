@@ -25,6 +25,7 @@ export function escapeHtml(s) {
 }
 
 const mdCache = new Map();
+export const INLINE_CODE_WHOLE = 28; // characters: longer inline code may wrap, so it never widens a phone's column
 // Bare addresses in lesson text ("www.example.com", "api.example.com/v1") stay text: they are examples, not links.
 // Written links ([text](url) and <https://…>) still link.
 let mdReady = false;
@@ -44,7 +45,8 @@ export function mdToHtml(src, inline = false, cache = true) {
   const put = (htmlStr) => `\uE000${slots.push(htmlStr) - 1}\uE001`;
   const prose = (t) => {
     let s = t.replace(/\\\$/g, () => put('$'));
-    s = s.replace(/`[^`\n]*`/g, (m) => put(window.marked.parseInline(m)));
+    // short inline code (`total = total + 5`) never breaks across lines: the line breaks around it instead
+    s = s.replace(/`[^`\n]*`/g, (m) => put(m.length - 2 <= INLINE_CODE_WHOLE ? window.marked.parseInline(m).replace(/^<code>/, '<code class="nw">') : window.marked.parseInline(m)));
     s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_, x) => put(katexHtml(x, true)));
     // A closing $ straight before a digit is a price, not the end of maths: "from $20 to $15" stays text.
     s = s.replace(/\$([^$\n]+?)\$(?!\d)/g, (_, x) => put(katexHtml(x, false)));
