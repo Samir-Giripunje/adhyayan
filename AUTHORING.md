@@ -16,6 +16,8 @@ python3 tools/check_topic.py topics/<id>.json   # exercises execute, references 
 
 **This section supersedes the lesson ladder and the lesson minimums below (§2, §3 "Basics, Intermediate, Advanced" and "Per layer") for every Adhyayan lesson.** Items, interview questions, real-world material and accuracy rules (§4–§9) still apply. The live contract is `desk/.agents/skills/adhy-author/SKILL.md` (with the recipes per kind of topic and the turn rules); the gates are `lessonReport` / `flowChecks` in `app/core/stock.js` (G1), the turn checks in `app/core/turn.js`, the diagram gate in `app/core/diagram.js` (G6). The exemplar is [`framework/lesson-exemplar.json`](framework/lesson-exemplar.json): a whole standard lesson (cache hits, misses and hit ratio) that passes every row.
 
+A topic that names a `format` is a screen lesson instead: see §0b, which also covers the blocks any lesson may use (code cells, stepped pictures and their pauses, memory functions and call frames, tracebacks, faults, the queue and hash-ring widgets).
+
 A lesson is a short sequence of small steps, revealed one at a time. It opens with a real situation and a question the learner guesses at, gives the answer straight away, builds the idea in 3–6 steps (each a little text plus at most one picture, example or thing to do), and closes with points to remember. Depth and caveats wait behind Go deeper. There is no end-of-lesson check: scored practice and the exit ticket follow the lesson.
 
 ```jsonc
@@ -136,6 +138,238 @@ Style: plain sentences of about 12–18 words; define each term in the sentence 
 **Visuals.** A visual goes in only when it shows what prose can't: spatial structure, steps over time, changing quantities or program state. It is data the app draws, never drawn SVG and never a ```` ```text ```` diagram (the Referee refuses those): a typed **diagram** `{ "type": "diagram", "id": "dg-…", "kind", "title", "caption_md"?, "alt", "spec" }` of kind `flow`, `architecture`, `sequence`, `chart`, `memory` or `image` (a local file with credit and licence), a comparison table (`compare`), or a generic widget with tasks. The schemas are `topic-schema.json#/$defs/block_diagram` and `diagram_<kind>`; the gate is `diagramIssues` in `app/core/diagram.js`; the kinds, spec shapes and one example each are in `desk/.agents/skills/adhy-visual/SKILL.md`. A diagram's block is appended after every other block of the lesson, so adding one never renumbers what tutor explanations are anchored to; an element tagged `step: n` lights up with step `n.` of the text beside it. The style guide (`#/dev/kit?dev=1`, Diagrams) shows every kind in both themes.
 
 The novice simulation reads only the answer first and must restate the topic in one sentence (`answer_clear`); then it reads the whole lesson as before.
+
+## 0b. Screen lessons: the learner-first shape
+
+A topic that sets `format` and `screens` is a **screen lesson**. A topic with `flow` stays a flow lesson (§0), and nothing about it changes. Use the screen shape for a new lesson when the course plan names a format. The design behind it is in `docs/LESSON-DESIGN.md`. The code is `app/core/screens.js` (shape and formats), the `screenChecks` rows in `app/core/stock.js` (G1) and `app/views/screens.js` (the page). The demo `app/core/demo-screens.js` is a correct screen lesson that uses every feature below; the core tests hold it to every gate, Python included. The style guide (`#/dev/kit?dev=1`, Screen lessons) shows the pieces.
+
+The learner sees the quick recall first, if there is one, then **one screen at a time**: Continue reveals the next screen. A screen with something left to do offers "Skip this one" instead of Continue. Answers, the place and the open tabs are kept when the learner leaves and comes back. On a laptop the text sits in a 700 px column. A `wide` screen, a screen with a picture, and side-by-side blocks use up to 1,100 px; a code cell on a wide screen puts its output beside the code.
+
+```jsonc
+{
+  "format": "design-walkthrough",                  // one of the 13 formats below; it sets the number of screens
+  "recall": [ turn ],                              // 1–3 questions from earlier topics, before screen 1: pick or slider, never marked, skippable
+  "screens": [{
+    "id": "s-hit-ratio",                           // s-<slug>, unique; its blocks' ids derive from it (below)
+    "title": "Hit ratio: hits out of all reads",   // ≤ 10 words
+    "md": "…",                                     // ≤ 160 words
+    "introduces": ["cache hit ratio"],             // ≤ 2 new terms per screen, each with a glossary entry
+    "blocks": [ block ],                           // ≤ 4: code, code_cell, diagram, compare, callout, visual, systems, carried, worked_example
+    "layout": "wide",                              // or "columns": two or more blocks side by side
+    "turn": turn, "guess": true,                   // guess: a pick or slider turn, never marked
+    "after_md": "…",                               // ≤ 120 words: the reveal, shown once the turn is answered
+    "skip": { "label": "…", "turn": turn, "to": "s-count-in-code" },   // "you know this": pass the check, jump ahead
+    "sitting": { "title": "Design a cache", "recap_md": "…" }        // this screen starts sitting 2, 3…
+  }],
+  "recap": { "ask", "points", "pitfall" },         // optional; held to the flow caps when given
+  "deeper": [ … ],                                 // optional
+  "visual_fit": { … }, "glossary": [ … ], "misconceptions": [ … ], "anticipated_doubts": [ … ], "depth_threads": [ … ]
+}
+```
+
+A screen lesson never writes `hook`, `answer`, `flow`, `example`, `how` or `check`. Block ids, which tutor notes anchor to: `blk-<topic>-<slug>-01` the screen's md, `-11` to `-14` its blocks, `-03` its turn, `-04` its after_md, `-05` its skip check; `blk-<topic>-recall-01`… for the recall. Keep a screen's id when you revise it.
+
+**Formats.** Each format has a range of screens, a most number of sittings and a signature the Referee checks.
+
+| `format` | screens | sittings | signature (the `format` row) |
+|---|---|---|---|
+| `predict-step` | 6–14 | 2 | a prediction before the reveal: a stepped picture with a question pause, or a guess screen |
+| `tinker-lab` | 5–14 | 2 | a code cell with a check |
+| `before-pain-after` | 6–16 | 2 | the pain first: a guess, an open answer or a code cell in the first half |
+| `diagnosis-clinic` | 6–14 | 2 | a broken artefact (code block or cell) and ≥ 2 marked questions |
+| `do-along-terminal` | 6–16 | 2 | commands to type: a `systems` block or a shell code block |
+| `model-explorer` | 6–14 | 2 | a widget (`visual` block) and a typed number |
+| `protocol-stepper` | 6–16 | 2 | a sequence, flow or architecture picture that opens at step 1 (`start`) |
+| `contrasting-cases` | 5–14 | 2 | the options side by side (`compare` or a `columns` screen) and ≥ 3 decisions |
+| `design-walkthrough` | 8–32 | 3 | an open answer, carried answers and a `carried` block |
+| `fluency-drill` | 4–12 | 1 | ≥ 5 marked questions |
+| `family-map` | 5–14 | 1 | the members in one layout (`compare` or a `sort`) and ≥ 3 "which one is this?" questions |
+| `edge-sweep` | 5–12 | 1 | ≥ 6 predictions |
+| `clear-explanation` | 2–6 | 1 | one check |
+
+A "marked question" is a screen's turn that is not a guess and not an open answer.
+
+### One example per feature
+
+These come from the demo, trimmed. The `turn` blocks follow §0 (`type`, `id`, `form`, `prompt_md`, `spec`, `explain_md`).
+
+**Recall** (before screen 1; a pick or a slider, never marked):
+
+```json
+"recall": [{ "type": "turn", "id": "tn-recall-fastest", "form": "pick", "prompt_md": "From the last topic: which read is fastest?",
+  "spec": { "options": [{ "id": "a", "md": "A read from memory on the same machine", "correct": true, "why_md": "Memory is about a thousand times quicker than a network hop." },
+    { "id": "b", "md": "A read from a database across the network", "why_md": "The network hop alone costs more than a memory read." }] },
+  "explain_md": "Memory on the same machine answers in well under a millisecond; a database across the network takes milliseconds." }]
+```
+
+**A guess and its reveal**: the guess is never marked; `after_md` shows once it is locked in or skipped.
+
+```json
+{ "id": "s-the-slow-page", "title": "Why the second visit is fast", "md": "A product page takes 21 ms the first time…", "guess": true,
+  "turn": { "type": "turn", "id": "tn-guess-first", "form": "pick", "prompt_md": "Ten people open the page, one after another. How many of them wait 21 ms?", "spec": { "options": [ … ] }, "explain_md": "…" },
+  "after_md": "Only the first reader waits: that read misses, and its answer is kept." }
+```
+
+**Columns**: two to four blocks side by side on a laptop (one under the other when the window is narrow).
+
+```json
+{ "id": "s-hit-or-miss", "title": "What a hit and a miss cost", "layout": "columns", "md": "…",
+  "blocks": [{ "type": "compare", "title": "One read", "columns": ["", "Hit", "Miss"], "rows": [["Cache check", "1 ms", "1 ms"], ["Database", "none", "20 ms"]] },
+             { "type": "callout", "kind": "tip", "title": "Count misses, not reads", "md": "The database only feels the misses." }], "turn": { … } }
+```
+
+**A typed number** (`spec.typed: true`): the learner types it, with the unit after the field. `2k`, `2,000`, `2000` and `2e3` all read as 2,000; text it cannot read says so before Check. Right within `tolerance` (absolute) and/or `rel_tolerance` (a share of the key, 0.02 is 2%); or `factor` (an estimate: 2 accepts half to twice the key); `bound: "at_least" | "at_most"` for a one-sided answer. A `common_wrong` value gets its own reason when the learner types it. No `min`, `max`, `step` or `start` (those are the slider's).
+
+```json
+{ "type": "turn", "id": "tn-db-load", "form": "number", "prompt_md": "20,000 reads a second reach the cache, and 90% of them are hits. How many reads a second reach the database?",
+  "spec": { "typed": true, "answer": 2000, "unit": "reads/s", "rel_tolerance": 0.02,
+            "common_wrong": [{ "value": 18000, "why_md": "That is the hits: the database only sees the misses." }] },
+  "explain_md": "Misses are 10% of 20,000: 2,000 reads a second.", "carry": "Database load at a 90% hit ratio" }
+```
+
+**A typed blank**: a `fill` blank with no `options` is a text box. Case, outer spaces, a final full stop, the kind of quote and spaces around brackets and operators do not count; list other wordings in `accept`.
+
+```json
+{ "type": "turn", "id": "tn-ratio-fill", "form": "fill", "prompt_md": "Fill in both blanks.",
+  "spec": { "text": "hit ratio = {{1}} ÷ {{2}}", "blanks": [{ "id": "1", "answer": "hits", "accept": ["cache hits"] }, { "id": "2", "answer": "reads", "accept": ["all reads", "hits + misses"] }] },
+  "explain_md": "Hits on top, every read underneath: misses count in the total." }
+```
+
+**"You know this"**: a marked check (pick, number, fill, output, order or sort). Passing it offers to jump to `to`, at least two screens later and in the same sitting; the screens between fold, and the learner can still open and answer them.
+
+```json
+"skip": { "label": "Know hit ratios? Check and skip ahead", "to": "s-count-in-code",
+  "turn": { "type": "turn", "id": "tn-skip-ratio", "form": "number", "prompt_md": "Out of 50 reads, 40 were hits. What is the hit ratio?", "spec": { "typed": true, "answer": 80, "unit": "%", "tolerance": 0.5 }, "explain_md": "40 ÷ 50 = 0.8: 80%." } }
+```
+
+**Sittings**: `sitting` on a screen starts the next sitting (3–16 screens each; the format sets how many). The last screen of a sitting ends with "End of part 1 of 2", with Go on and Stop here. When the learner comes back, the lesson opens at the next part with a **Last time** card: `recap_md` (≤ 60 words) and every carried answer so far. Finished parts fold.
+
+```json
+{ "id": "s-ttl-by-system", "title": "Entries live for a set time",
+  "sitting": { "title": "Design a cache", "recap_md": "A hit costs 1 ms, a miss 21 ms, and the database only sees the misses. At 90% hits, you worked out its load." }, … }
+```
+
+**System tabs** (`systems`): one variant per system, 2–4 of them, each `md` plus 1–3 `code` or `callout` blocks. Systems: `mac`, `linux`, `mac-linux`, `windows`, `windows-cmd`, `windows-ps`; together the variants must cover Mac, Linux, Command Prompt and PowerShell. The tabs open on the learner's system, and a tab the learner picks is remembered for every lesson.
+
+```json
+{ "type": "systems", "title": "Set how long entries live", "variants": [
+  { "system": "mac-linux", "md": "In Terminal:", "blocks": [{ "type": "code", "lang": "bash", "code": "export CACHE_TTL=60\necho $CACHE_TTL" }] },
+  { "system": "windows-cmd", "md": "In Command Prompt:", "blocks": [{ "type": "code", "lang": "text", "code": "set CACHE_TTL=60\necho %CACHE_TTL%" }] },
+  { "system": "windows-ps", "md": "In PowerShell:", "blocks": [{ "type": "code", "lang": "text", "code": "$env:CACHE_TTL = \"60\"\necho $env:CACHE_TTL" }] }] }
+```
+
+**An open answer** (`form: "open"`): the learner writes a few sentences, never marked. With a `pushback` the interviewer's follow-up comes next and the learner writes a short second answer; then the learner ticks the rubric (3–5 points, ≤ 25 words each) against the model answer (≤ 160 words; the pushback's own `model_md` too). `prompt_md` ≤ 60 words; `lines` is the height of the box. When the learner's tutor is running, "Ask the tutor to check" gives a verdict per rubric point and one follow-up question; it never counts toward progress.
+
+```json
+{ "type": "turn", "id": "tn-cache-plan", "form": "open", "carry": "Your cache plan",
+  "prompt_md": "Your product page gets 20,000 reads a second. In three or four sentences: what do you cache, for how long, and what happens when a price changes?",
+  "spec": { "lines": 5,
+    "rubric": [{ "id": "what", "md": "Names what is cached: the rendered page or the product record" }, { "id": "ttl", "md": "Gives a time to live and a reason for it" },
+               { "id": "change", "md": "Says what happens to the cached copy when the price changes" }, { "id": "miss", "md": "Says what the database sees on a miss" }],
+    "model_md": "Cache the product record by id for 60 seconds: …",
+    "pushback": { "md": "A shopper sees the old price at checkout and is charged the new one. Does your plan allow that? What would you change?",
+                  "model_md": "Checkout must read the price from the database, never the cache: …" } } }
+```
+
+**Carried answers**: `carry` (≤ 8 words) on a screen's turn labels the answer. A `carried` block on a later screen shows the learner's own answers again (1–6 turns, each a carried turn on an earlier screen); the Last time card shows them all. Recall answers are not carried.
+
+```json
+{ "type": "carried", "title": "Your answers so far", "turns": ["tn-db-load", "tn-cache-plan"] }
+```
+
+**A code cell whose test runs on every variant**: below, under "Blocks any lesson may use".
+
+### The rows the Referee runs on a screen lesson (G1, then the shared rows)
+
+| row | rule |
+|---|---|
+| `format` | `format` is one of the 13; the screen count is in its range; its signature holds (table above); no `flow`, `hook`, `answer`, `example`, `how` or `check` |
+| `screens` | each screen: an `s-<slug>` id (not `s-recall…`, `s-hook`, `s-recap…`), unique; a title ≤ 10 words; md ≤ 160 words; not empty; `after_md` only with a turn, ≤ 120 words; a guess is a pick or slider; `layout` wide or columns, columns with ≥ 2 blocks; ≤ 4 blocks of the allowed types, each passing its own checks (compare, code, code cell, systems, carried, a callout ≤ 160 words, a caption ≤ 30 words); a pick option ≤ 30 words; `skip.to` an existing screen at least two later in the same sitting, with a marked check and a label ≤ 12 words; ≤ 2 `introduces` per screen, each glossed, each topic term introduced on exactly one screen |
+| `reveal` | no screen shows the answer to its own question before it is answered (the right pick's text, a typed answer, a fill answer, an output turn's output or code in a cell): move it to `after_md` or a later screen |
+| `turn` | every turn (screens, recall, skip checks, picture pauses) passes the turn checks; turn ids and code cell ids unique |
+| `recall` | 1–3 questions; none carries |
+| `sittings` | at most the format's number; 3–16 screens each when there are two or more; every later sitting has a title (≤ 8 words); `recap_md` ≤ 60 words and only on a later sitting |
+| `recap` | optional; when given, the flow caps (ask ≤ 25, 2–3 points ≤ 20, pitfall ≤ 30) |
+| `deeper` | ≤ 4 sections of ≤ 200 words |
+| `skeleton` | `parts` is derived by the Referee (`screenParts`), never written |
+| `running-example` | no unit bench name outside a case-study unit |
+| `diagram`, `visual-fit` | as for a flow lesson (§0) |
+| `doubts`, `glossary` | as for a flow lesson |
+
+There is no total word cap and no step count: the format sets the screens, and each piece has its own cap. Before the rows the Referee refuses a screen lesson that writes `hook` or `answer` (G0 forbidden), names an unknown format, or fails the schema. When the stub names a format, the author's inputs carry `shape` and `screen_rules` instead of `size_rules`. Every code cell runs with real Python before the lesson is saved, as in a flow lesson.
+
+### Blocks any lesson may use (flow steps and screens)
+
+**Code cell** (`code_cell`; a flow step's block in `explain`, `example` and `try`, or a screen's block): Python the learner edits and runs.
+
+```json
+{ "type": "code_cell", "id": "cc-hit-ratio", "lang": "python", "file": "ratio.py",
+  "goal_md": "The ratio comes out as 1.0, which cannot be right. Fix the last-but-one line so `ratio` is hits out of **all** reads.",
+  "code": "reads = [\"a\", \"b\", \"a\", \"c\", \"a\", \"b\"]\nseen = set()\nhits = 0\nfor key in reads:\n    if key in seen:\n        hits += 1\n    seen.add(key)\nratio = hits / len(seen)\nprint(ratio)",
+  "locked": [1, 2, 3, 4, 5, 6, 7, 9],
+  "check": { "tests": [{ "id": "ratio", "name": "ratio is hits out of all reads", "code": "assert ratio == ref.ratio", "every_variant": true }],
+             "variants": [{ "lines": { "1": "reads = [\"x\", \"x\", \"x\", \"y\"]" } }, { "lines": { "1": "reads = [\"p\", \"q\", \"p\", \"p\", \"r\"]" } }] },
+  "hints": ["`seen` holds each key once. What should you divide by instead?", "Divide by `len(reads)`."],
+  "solution": "…the starter with line 8 fixed…", "success_md": "Three hits in six reads: 0.5. And it stays right for any reads." }
+```
+
+- The starter is ≤ 20 lines of ≤ 60 characters; `goal_md` and `success_md` ≤ 40 words; 1–3 hints of ≤ 30 words; `file` is the name a traceback shows (default `main.py`).
+- `readonly: true` makes an example to run: no check, hints, solution or locked lines. `raises: "KeyError"` names the exception a readonly cell (or one with no check) is meant to end with, so the learner reads a real traceback.
+- `locked` lists the lines (from 1) the learner cannot edit: the given data, or every line but the one to fix. The solution keeps them exactly; at least one line stays free.
+- `check.output` is what a right run prints (≤ 20 lines). `check.tests` are 1–5 `{ id, name, code, fail_md? }`: Python run after the learner's code; the learner sees `name` when one fails.
+- `check.variants` (2–6) swap other values into locked lines (`{ "lines": { "1": "…" } }`). The check runs the learner's code and the solution on the data shown and on each variant and compares what they print, so typing in the printed answer passes the data shown and fails the rest.
+- A test marked `every_variant: true` runs on the data shown and on every variant, with `ref` holding the names the solution defined on that same data (`assert ratio == ref.ratio`). Use it when the cell checks a value rather than printed output. A test that reads `ref` must be marked; a cell with every-variant tests needs variants.
+- A cell with a check needs a `solution`, and the Referee runs it: the solution must pass every check, and the starter must not.
+
+**A stepped picture** (a `flow`, `sequence` or `memory` diagram): `start: 1` opens it at that step with Back and Next instead of the final state. `pauses` (1–3, each `before` a later step) stop Next to ask: a `turn` (marked), a `turn` with `guess: true` (a pick or slider, never marked), or a **note** with no question, `{ "before": n, "note_md": "…" }`: Next stops once and shows the note, and the next Next goes on.
+
+```json
+{ "type": "diagram", "id": "dg-miss-then-hit", "kind": "sequence", "title": "A miss, then a hit", "alt": "…", "start": 1,
+  "pauses": [{ "before": 2, "guess": true, "turn": { "type": "turn", "id": "tn-what-cache-says", "form": "pick", "…": "…" } },
+             { "before": 6, "note_md": "The copy is kept now. The next reader asks for the same product: watch where the answer comes from." }],
+  "spec": { "participants": [ … ], "messages": [ … ] } }
+```
+
+**Memory pictures: functions and call frames.** An object of `type: "function"` is the function `def` made; its `fields` can point at what it keeps (a default list). A call's frame is a frame with an `id` (`{ "id": "c1", "name": "add_note", "vars": [ … ] }`): give each call its own id. A frame present in one step and gone in the next is drawn as a dashed outline for one step, so the learner sees the call end.
+
+```json
+"objects": [{ "id": "fn", "type": "function", "label": "add_note", "fields": [{ "name": "default notes", "ref": "d" }] }, { "id": "d", "type": "list", "label": "['printer jam']" }],
+"frames": [{ "name": "global", "vars": [{ "name": "add_note", "ref": "fn" }] }, { "id": "c1", "name": "add_note", "vars": [{ "name": "note", "value": "\"printer jam\"" }, { "name": "notes", "ref": "d" }] }]
+```
+
+**Traceback** (`kind: "traceback"`): a real Python 3.12 traceback, drawn exactly, each entry tied to its line in the numbered source beside it. `text` is the traceback as Python printed it (markers `^` and `~` included); `sources` holds 1–3 files `{ file, code, first? }` named as the traceback names them. `labels` (≤ 6) put gutter letters beside `"header"`, an entry (by number) or `"error"`. `ask` is a pick the learner answers by tapping: `targets` maps each option to `header`, `error`, `entry:<n>` or `line:<file>:<n>`.
+
+```json
+{ "type": "diagram", "id": "dg-sales-traceback", "kind": "traceback", "title": "The weekly report stops", "alt": "…",
+  "spec": { "text": "Traceback (most recent call last):\n  File \"sales.py\", line 19, in <module>\n …\nValueError: invalid literal for int() with base 10: ''",
+    "sources": [{ "file": "sales.py", "code": "…" }],
+    "labels": [{ "part": "header", "text": "A" }, { "part": 3, "text": "D" }, { "part": "error", "text": "E" }],
+    "ask": { "turn": { "type": "turn", "id": "tn-where-stopped", "form": "pick", "prompt_md": "Where was Python when it stopped?", "spec": { "options": [ … ] }, "explain_md": "…" },
+             "targets": { "a": "entry:1", "b": "entry:2", "c": "entry:3" } } } }
+```
+
+**Faults on a sequence** (`spec.faults`): places in the exchange where the learner puts a crash, a slow step or a cut link; each place's outcome and explanation are yours. `outcomes`: 2–4 outcome words in a fixed order; `ok`: the outcome with no fault (adds a No fault choice); `predict: true` asks the learner for the outcome before it shows; `start`: the place the fault is in at first. Each of 2–6 `points`: `{ id, kind: crash | slow | cut, after (the message it falls after, 0 for before the first), at (crash or slow: the participant) or between (cut: two participants), label (≤ 50 characters), outcome, md, skip?: [messages that never happen with the fault here, drawn faded] }`.
+
+```json
+"faults": { "prompt_md": "Only the fault shown goes wrong; the next attempt always works. How many books get printed?",
+  "outcomes": ["no book", "one book", "two books"], "ok": "one book", "predict": true,
+  "points": [{ "id": "a-slow", "kind": "slow", "at": "wa", "after": 4, "label": "A is slow", "outcome": "two books", "md": "A was slower than its lease, so the queue handed #8812 to another worker, and then A sent the files too." },
+             { "id": "ack-lost", "kind": "cut", "between": ["wa", "q"], "after": 6, "label": "The ack is lost", "outcome": "two books", "skip": [7, 8], "md": "To the queue a lost ack looks just like a crash: it hands the job out again." }] }
+```
+
+**Two more generic widgets** (`visual` blocks with tasks, as in §0):
+
+- `queue-sim`: jobs arriving at a peak rate, workers starting them, the backlog over time. Params: `profile: [{ until, rate }]`, `arrivals` (after the peak), `workers` and `job_s` (each a number or a slider `{ value, min, max, step, label? }`), `horizon`, and optional `y_max`, `peak_word`, `peak_label`, `last_label`, `x_label`, `y_label`, `answer` (a "This is my answer" button). Task vars: `workers`, `job_s`, `arrivals`, `drain`, `backlog_end`, `wait_last`, `clears_after` (0 never builds up, −1 never), `grows`, `stays`, `answered`.
+- `hash-ring`: servers and keys on a ring; switching a server on or off shows which keys move. Params: `size`, `servers: [{ id, label?, pos }]`, `spare?` (servers the learner can switch on), `keys: [{ id, label?, pos }]`, `compare_mod?` (shows what hash mod N would move). Task vars: `servers`, `moved`, `moved_pct`, `mod_moved`, `max_load`, `added`, `removed`.
+
+```json
+{ "type": "visual", "id": "v-hash-ring", "widget": "hash-ring", "title": "Add a cache server", "goal_md": "Switch server **D** on and watch which keys move.", "alt": "…",
+  "params": { "size": 360, "compare_mod": true, "servers": [{ "id": "a", "label": "A", "pos": 40 }, { "id": "b", "label": "B", "pos": 160 }, { "id": "c", "label": "C", "pos": 280 }],
+              "spare": [{ "id": "d", "label": "D", "pos": 220 }], "keys": [{ "id": "k1", "label": "u1", "pos": 12 }, …] },
+  "tasks": [{ "id": "t1", "prompt": "Switch server D on. How many keys move?", "when": { "all": [{ "var": "added", "op": "==", "value": 1 }] }, "aha_md": "Only the keys between B and D move." }] }
+```
+
+The style guide shows each of these in both themes (`#/dev/kit?dev=1`: Code cells, Pictures and widgets, Screen lessons); `app/core/demo-pictures.js` and `app/core/demo-lesson.js` hold complete, gate-passing examples.
 
 ---
 
