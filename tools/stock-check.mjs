@@ -5,7 +5,8 @@ import { join, resolve } from 'node:path';
 import { at, code, readJson, validator } from './node.mjs';
 import { stockReport, lessonReport } from '../app/core/stock.js';
 import { lessonCtx } from './inputs.mjs';
-import { hasCheck, firstDiff, cellFile, variantsOf, withVariant, variantLines } from '../app/core/cell.js';
+import { hasCheck, firstDiff, cellFile, variantsOf, withVariant, variantLines, cellRun, valuesOnly } from '../app/core/cell.js';
+import { screenBlocks } from '../app/core/screens.js';
 
 const HARNESS = String.raw`
 import json, sys, contextlib, io
@@ -19,6 +20,8 @@ for j in jobs:
                 buf = io.StringIO()
                 err = None
                 try:
+                    if j.get('prelude'):
+                        exec(j['prelude'], ns)
                     with contextlib.redirect_stdout(buf):
                         exec(compile(j['code'], j['file'], 'exec'), ns)
                 except BaseException as e:
@@ -72,29 +75,32 @@ export function pythonJobs(items, heldOut) {
   return jobs;
 }
 
-// A flow lesson's code cells (app/core/cell.js), run with real Python before a learner sees them: a cell with a check
+// A flow or screen lesson's code cells (app/core/cell.js), run with real Python before a learner sees them: a cell with a check
 // runs its solution, which must print check.output and pass the tests, and its starter, which must not already pass;
 // a cell with no check runs its starter, which must end with the exception it names in `raises`, or run cleanly.
 // A cell with variants also runs the solution and the starter on each variant: the solution must run cleanly and print
 // something other than it prints for the data shown (else typing in the answer would pass), and the starter must not
-// pass on the shown data and every variant.
+// pass on the shown data and every variant. Tests marked every_variant run on every variant too, with `ref` holding
+// the names the solution left on the same data (app/core/cell.js cellRun): the solution must pass them everywhere.
+const cellsOf = (topic) => [
+  ...(Array.isArray(topic?.flow) ? topic.flow.map((s) => s?.block) : []),
+  ...(Array.isArray(topic?.screens) ? screenBlocks(topic).map((x) => x.block) : []),
+].filter((c) => c?.type === 'code_cell');
 export function lessonCellJobs(topic) {
   const jobs = [];
-  for (const s of Array.isArray(topic?.flow) ? topic.flow : []) {
-    const c = s?.block;
-    if (c?.type !== 'code_cell' || c.lang !== 'python' || typeof c.code !== 'string') continue;
-    const tests = c.readonly ? [] : c.check?.tests || [];
-    const job = (id, code, t = tests) => jobs.push({ kind: 'cell', id, item: c, code, tests: t, file: cellFile(c) });
+  for (const c of cellsOf(topic)) {
+    if (c.lang !== 'python' || typeof c.code !== 'string') continue;
+    const job = (id, run) => jobs.push({ kind: 'cell', id, item: c, code: run.code, prelude: run.prelude || '', tests: run.tests, file: cellFile(c) });
     if (!c.readonly && hasCheck(c)) {
       const sol = typeof c.solution === 'string' ? c.solution : null;
-      if (sol) job(`cell-solution:${c.id}`, sol);
-      job(`cell-starter:${c.id}`, c.code);
+      if (sol) job(`cell-solution:${c.id}`, cellRun(c, sol));
+      job(`cell-starter:${c.id}`, cellRun(c, c.code));
       variantsOf(c).forEach((v, k) => {
-        const vs = sol && withVariant(c, sol, v), vc = withVariant(c, c.code, v);
-        if (vs != null) job(`cell-variant:${c.id}:${k + 1}`, vs, []);
-        if (vc != null) job(`cell-starter-variant:${c.id}:${k + 1}`, vc, []);
+        const vs = sol && cellRun(c, sol, v), vc = cellRun(c, c.code, v);
+        if (vs?.code != null) job(`cell-variant:${c.id}:${k + 1}`, vs);
+        if (vc.code != null) job(`cell-starter-variant:${c.id}:${k + 1}`, vc);
       });
-    } else job(`cell-run:${c.id}`, c.code, []);
+    } else job(`cell-run:${c.id}`, { code: c.code, tests: [] });
   }
   return jobs;
 }
@@ -103,7 +109,8 @@ function judgeCell(job, r, all) {
   const c = job.item;
   const [kind, , k] = job.id.split(':');
   const main = all[`cell-solution:${c.id}`];
-  const expected = c.check?.output ?? (main && !main.raised ? main.stdout : null);
+  const values = valuesOnly(c);
+  const expected = c.check?.output ?? (main && !main.raised && !values ? main.stdout : null);
   if (kind === 'cell-solution') {
     if (r.raised) return `${job.id}: the solution raises ${r.raised}`;
     const d = c.check?.output != null ? firstDiff(c.check.output, r.stdout) : null;
@@ -113,14 +120,16 @@ function judgeCell(job, r, all) {
   }
   if (kind === 'cell-variant') {
     if (r.raised) return `${job.id}: the solution raises ${r.raised} on variant ${k} (${variantLines(variantsOf(c)[k - 1]).join('; ')})`;
-    if (main && !main.raised && !firstDiff(main.stdout, r.stdout)) return `${job.id}: on variant ${k} the solution prints the same as on the data shown, so typing in the answer would pass: change the values so the output changes`;
+    const failing = r.tests.map((ok, i) => (ok ? null : job.tests[i]?.id)).filter(Boolean);
+    if (failing.length) return `${job.id}: on variant ${k} the solution fails test ${failing.join(', ')}`;
+    if (!values && main && !main.raised && !firstDiff(main.stdout, r.stdout)) return `${job.id}: on variant ${k} the solution prints the same as on the data shown, so typing in the answer would pass: change the values so the output changes`;
     return null;
   }
   if (kind === 'cell-starter-variant') return null;
   if (kind === 'cell-starter') {
     const ok = (x, exp, tests = true) => x && !x.raised && (exp == null || !firstDiff(exp, x.stdout)) && (!tests || x.tests.every(Boolean));
     const vs = variantsOf(c).map((_, i) => [all[`cell-starter-variant:${c.id}:${i + 1}`], all[`cell-variant:${c.id}:${i + 1}`]]);
-    const passes = ok(r, expected) && vs.every(([st, so]) => so && !so.raised && ok(st, so.stdout, false));
+    const passes = ok(r, expected) && vs.every(([st, so]) => so && !so.raised && ok(st, values ? null : so.stdout, values));
     return passes ? `${job.id}: the starter already passes the check: there is nothing for the learner to do` : null;
   }
   if (c.raises) return r.raised === c.raises ? null : `${job.id}: the code should end with ${c.raises} (raises), but it ${r.raised ? `raises ${r.raised}` : 'runs cleanly'}`;

@@ -62,6 +62,39 @@ export const variantLines = (v) => Object.entries(v?.lines || {}).sort((a, b) =>
 // A cell the learner has to make pass: it is a thing to do, like a turn.
 export const isTask = (b) => isCell(b) && !b.readonly && hasCheck(b);
 
+// ── tests on every variant, against the solution ───────────────────────────────────────────────────────────────────
+// A test marked every_variant runs on the data shown and on every variant. Before the learner's code runs, the
+// solution runs on the same data (silently) and its names are given to the tests as `ref`, so a test compares values,
+// not printed text: `assert amounts == ref.amounts`. A cell whose check has such tests and no `output` compares no
+// printed text at all (spaces and wording do not matter); otherwise the printed output is compared as before.
+export const everyTests = (b) => (b?.readonly ? [] : (b?.check?.tests || []).filter((t) => t?.every_variant === true));
+export const valuesOnly = (b) => everyTests(b).length > 0 && b?.check?.output == null;
+// The Python run before the learner's code: `ref` holds the names the solution (with the same data) left behind.
+export const refPrelude = (solution) => [
+  'def __adhy_ref(src, file):',
+  '    import io, sys, types',
+  '    g = {"__name__": "__main__"}',
+  '    old = sys.stdout',
+  '    sys.stdout = io.StringIO()',
+  '    try:',
+  '        exec(compile(src, file, "exec"), g)',
+  '    finally:',
+  '        sys.stdout = old',
+  '    return types.SimpleNamespace(**{k: v for k, v in g.items() if isinstance(k, str) and not k.startswith("__")})',
+  `ref = __adhy_ref(${JSON.stringify(String(solution ?? ''))}, "<reference>")`,
+  'del __adhy_ref',
+].join('\n');
+// What one run of the cell needs: the prelude (when tests compare with ref) and the tests to run.
+export function cellRun(block, code, variant = null) {
+  const every = everyTests(block);
+  const sol = variant ? withVariant(block, String(block.solution ?? ''), variant) : String(block.solution ?? '');
+  return {
+    code: variant ? withVariant(block, code, variant) : code,
+    prelude: every.length && sol != null ? refPrelude(sol) : '',
+    tests: variant ? every : block.readonly ? [] : block.check?.tests || [],
+  };
+}
+
 // ── the gate ────────────────────────────────────────────────────────────────────────────────────────────────────────
 export function cellIssues(block) {
   const C = FLOW_CAPS;
@@ -134,7 +167,10 @@ export function cellIssues(block) {
       if (!String(t?.name || '').trim()) bad(`test ${t?.id || '?'} has no name: the learner sees it when it fails`);
       if (!String(t?.code || '').trim()) bad(`test ${t?.id || '?'} has no code`);
       if (has(t?.fail_md) && words(t.fail_md) > C.why) bad(`test ${t.id}'s fail_md is ${words(t.fail_md)} words (at most ${C.why})`);
+      if (t?.every_variant != null && t.every_variant !== true) bad(`test ${t.id}: every_variant is true or left out`);
+      if (t?.every_variant === true && !variantsOf(block).length) bad(`test ${t.id} runs on every variant, but the cell has no variants: add check.variants (other values in the locked lines)`);
     }
+    if (/\bref\./.test(tests.map((t) => t?.code || '').join('\n')) && !everyTests(block).length) bad('a test reads ref (the solution\'s names), but no test is marked every_variant: mark the tests that compare with ref');
     if (!String(block.solution ?? '').trim()) bad('a check needs a solution: the code the Referee runs to prove the check can pass (the learner sees it after the hints)');
     if (block.raises != null) bad('raises is for a readonly cell or one with no check: a cell with a check must run cleanly when solved');
   } else if (block.solution != null) bad('a solution with no check: say what a right answer prints (check.output) or add tests');
@@ -186,7 +222,8 @@ export function gradeCell(block, run, more = {}) {
   if (more.locked === false) return { ...none, passed: false, locked: true };
   if (r.error) return { ...none, passed: false, error: r.error };
   const ck = block.check;
-  const expected = ck.output != null ? ck.output : more.expected;
+  const values = valuesOnly(block);
+  const expected = ck.output != null ? ck.output : values ? null : more.expected;
   const diff = expected != null ? firstDiff(expected, r.stdout || '') : null;
   let failed = null;
   for (const t of ck.tests || []) {
@@ -198,8 +235,12 @@ export function gradeCell(block, run, more = {}) {
   for (let i = 0; i < vs.length; i++) {
     const v = vs[i], variant = { n: i + 2, of: vs.length + 1, lines: v.lines || [] };
     if (v.run?.error) return { ...none, passed: false, error: v.run.error, variant };
-    const d = firstDiff(v.expected ?? '', v.run?.stdout ?? '');
+    const d = values ? null : firstDiff(v.expected ?? '', v.run?.stdout ?? '');
     if (d) return { ...none, passed: false, diff: d, variant };
+    for (const t of everyTests(block)) {
+      const x = (v.run?.tests || []).find((y) => y.id === t.id);
+      if (!x || !x.passed) return { ...none, passed: false, failed: { ...t, message: x?.message || 'it did not run' }, variant };
+    }
   }
   return { ...none, passed: true };
 }
@@ -211,6 +252,7 @@ export function failLine(g) {
   if (g.variant) {
     const at = `It works for the values shown. With data set ${g.variant.n} of ${g.variant.of}, `;
     if (g.error) return `${at}Python stopped with ${/^[AEIOU]/.test(g.error.type) ? 'an' : 'a'} ${g.error.type}.`;
+    if (g.failed) return `${at}one check did not pass: ${g.failed.name}.`;
     return `${at}line ${g.diff.line} of the output is different. Use the names, not the numbers they hold, so it works for any values.`;
   }
   if (g.error) return g.error.type === 'Timeout' ? 'It ran for too long and was stopped. Is there a loop that never ends?' : `Python stopped with ${/^[AEIOU]/.test(g.error.type) ? 'an' : 'a'} ${g.error.type}. The last line of the message says what went wrong.`;
@@ -274,7 +316,7 @@ export function cellText(b) {
   const out = [`${b.readonly ? 'Code to run' : 'Code to edit and run'}${has(b.goal_md) ? `: ${mdText(b.goal_md)}` : ''}`, `\`\`\`python\n${b.code ?? ''}\n\`\`\``];
   if (b.check?.output != null) out.push(`A right answer prints:\n\`\`\`\n${normOutput(b.check.output)}\n\`\`\``);
   for (const t of b.check?.tests || []) out.push(`Check: ${t.name}`);
-  if (variantsOf(b).length) out.push(`The check also runs it with ${variantsOf(b).length} other sets of values in the grey lines.`);
+  if (variantsOf(b).length) out.push(`The check also runs it with ${variantsOf(b).length} other sets of values in the grey lines${valuesOnly(b) ? ', and compares the values its names hold with the solution\'s, not the printed text' : ''}.`);
   if (lockedLines(b).length) out.push(`Lines ${lockedLines(b).join(', ')} are grey: the learner cannot edit them.`);
   if (b.raises) out.push(`It ends with a ${b.raises}.`);
   return out.join('\n');

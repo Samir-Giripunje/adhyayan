@@ -15,7 +15,7 @@
 // Styles: app/css/flow.css (.cc-*).
 import { html, useState, useEffect, useRef, Md, cx, Icon, useOverflowX } from '../lib.js';
 import { runPython, pyStatus, onPyStatus } from '../runner.js';
-import { gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, hasCheck, cellFile, lockedLines, lockedAt, withVariant, variantsOf, variantLines } from '../core/cell.js';
+import { gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, hasCheck, cellFile, lockedLines, lockedAt, withVariant, variantsOf, variantLines, cellRun, valuesOnly } from '../core/cell.js';
 import { Button } from './kit.js';
 import { Tick } from './ui.js';
 
@@ -138,21 +138,26 @@ export function CodeCell({ block, rec: saved, onChange, lead = false, testid = '
     const now = editor.current?.get() ?? code;
     setBusy(true);
     const file = cellFile(block);
-    const py = (c, tests = []) => runPython({ prelude: '', code: c, tests, file });
-    const r = await py(now, check ? block.check.tests || [] : []);
+    const py = (c, tests = [], prelude = '') => runPython({ prelude, code: c, tests, file });
+    const plan = (v) => cellRun(block, now, v);
+    const first = check ? plan(null) : { code: now, tests: [], prelude: '' };
+    const r = await py(first.code, first.tests, first.prelude);
     let verdict = { passed: null };
     if (check) {
       // with variants: the solution's output is the answer on each data set (and on the data shown, when the check
-      // states no output); a changed locked line fails before anything else runs
+      // states no output); tests marked every_variant run on each data set too, against the solution's names (ref).
+      // A changed locked line fails before anything else runs.
       const vs = variantsOf(block);
+      const values = valuesOnly(block);
       const more = { locked: locks && !lockedAt(block, now) ? false : undefined };
       if (vs.length && more.locked !== false && !r.error) {
-        if (block.check.output == null) more.expected = (await py(block.solution)).stdout;
+        if (block.check.output == null && !values) more.expected = (await py(block.solution)).stdout;
         if (gradeCell(block, r, more).passed) {
           more.variants = [];
           for (const v of vs) {
-            const mine = await py(withVariant(block, now, v)), ours = await py(withVariant(block, block.solution, v));
-            more.variants.push({ run: mine, expected: ours.stdout, lines: variantLines(v) });
+            const x = plan(v);
+            const mine = await py(x.code, x.tests, x.prelude), ours = values ? null : await py(withVariant(block, block.solution, v));
+            more.variants.push({ run: mine, expected: ours?.stdout ?? '', lines: variantLines(v) });
           }
         }
       }

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { cellIssues, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, withVariant, variantLines } from '../../app/core/cell.js';
+import { cellIssues, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, withVariant, variantLines, cellRun, valuesOnly, everyTests } from '../../app/core/cell.js';
 import { CELL_FIX, CELL_TESTS, CELL_RUN, CELL_TRACEBACK, CELL_TYPE_ERROR, CELL_AVERAGE } from '../../app/core/demo-lesson.js';
 import { lessonCellJobs, judge, runPython } from '../../tools/stock-check.mjs';
 import { lessonCellFailures } from '../../tools/referee.mjs';
@@ -331,4 +331,62 @@ test('the Python the Referee runs answers the same as runPython in stock-check f
   const res = runPython([job]);
   assert.equal(res[job.id].raised, 'NameError');
   assert.equal(res[job.id].stdout, '');
+});
+
+// A cell whose test compares the learner's names with the solution's (ref) on the data shown and on every variant.
+const TOP3 = {
+  type: 'code_cell', id: 'cc-top-three', lang: 'python', file: 'scores.py',
+  goal_md: 'Fix the sort so `top3` holds the three highest scorers, best first.',
+  code: 'scores = {"ana": 91, "raj": 78, "li": 85, "eve": 88}\nranked = sorted(scores, key=scores.get)\ntop3 = ranked[:3]\nprint(top3)',
+  locked: [1],
+  check: {
+    tests: [{ id: 'top3', name: 'top3 holds the three highest scorers, best first', code: 'assert top3 == ref.top3', every_variant: true }],
+    variants: [{ lines: { 1: 'scores = {"a": 5, "b": 9, "c": 7, "d": 1}' } }, { lines: { 1: 'scores = {"x": 40, "y": 70, "z": 55, "w": 90, "v": 10}' } }],
+  },
+  hints: ['Which end of the sorted list are the highest scores at?'],
+  solution: 'scores = {"ana": 91, "raj": 78, "li": 85, "eve": 88}\nranked = sorted(scores, key=scores.get, reverse=True)\ntop3 = ranked[:3]\nprint(top3)',
+};
+function checkEvery(block, code) {
+  const first = cellRun(block, code);
+  const vs = block.check.variants || [];
+  const jobs = [{ kind: 'cell', id: 'me', ...first, file: 'x.py' }, ...vs.map((v, i) => ({ kind: 'cell', id: `me${i}`, ...cellRun(block, code, v), file: 'x.py' }))];
+  const r = runPython(jobs);
+  const asRun = (x, j) => ({ stdout: x.stdout, error: x.raised ? { type: x.raised, message: '' } : null, tests: j.tests.map((t, i) => ({ id: t.id, passed: x.tests[i] })) });
+  return gradeCell(block, asRun(r.me, jobs[0]), { variants: vs.map((v, i) => ({ run: asRun(r[`me${i}`], jobs[i + 1]), expected: '', lines: variantLines(v) })) });
+}
+
+test('tests on every variant: the gate, the run plan, and the learner\'s names against the solution\'s on the same data', () => {
+  assert.deepEqual(cellIssues(TOP3), []);
+  assert.ok(valuesOnly(TOP3), 'no check.output: the printed text is not compared, the names are');
+  assert.equal(everyTests(TOP3).length, 1);
+  const noVariants = { ...structuredClone(TOP3), check: { tests: TOP3.check.tests } };
+  assert.ok(has(cellIssues(noVariants), /runs on every variant, but the cell has no variants/));
+  const unmarked = structuredClone(TOP3);
+  delete unmarked.check.tests[0].every_variant;
+  assert.ok(has(cellIssues(unmarked), /a test reads ref .* no test is marked every_variant/));
+  const plan = cellRun(TOP3, TOP3.code, TOP3.check.variants[0]);
+  assert.match(plan.code, /^scores = \{"a": 5/);
+  assert.match(plan.prelude, /ref = __adhy_ref\("scores = \{\\"a\\": 5/, 'ref is the solution run on the same variant');
+  assert.equal(plan.tests.length, 1);
+
+  // real Python
+  assert.equal(checkEvery(TOP3, TOP3.solution).passed, true, 'the solution');
+  assert.equal(checkEvery(TOP3, TOP3.code.replace('key=scores.get)', 'key=lambda k: -scores[k])')).passed, true, 'another right fix');
+  const start = checkEvery(TOP3, TOP3.code);
+  assert.deepEqual([start.passed, start.variant, start.failed?.id], [false, null, 'top3'], 'the starter fails on the data shown');
+  const typed = checkEvery(TOP3, TOP3.code.replace('top3 = ranked[:3]', 'top3 = ["ana", "eve", "li"]'));
+  assert.deepEqual([typed.passed, typed.variant?.n, typed.failed?.id], [false, 2, 'top3'], 'typing in the names passes the data shown and fails a variant');
+  assert.equal(failLine(typed), 'It works for the values shown. With data set 2 of 3, one check did not pass: top3 holds the three highest scorers, best first.');
+
+  // the Referee: the solution passes every variant; a test the solution cannot pass fails the lesson
+  assert.deepEqual(lessonCellFailures(topic(TOP3)), []);
+  const jobs = lessonCellJobs(topic(TOP3));
+  assert.deepEqual(jobs.map((j) => j.id), ['cell-solution:cc-top-three', 'cell-starter:cc-top-three', 'cell-variant:cc-top-three:1', 'cell-starter-variant:cc-top-three:1', 'cell-variant:cc-top-three:2', 'cell-starter-variant:cc-top-three:2']);
+  const strict = structuredClone(TOP3);
+  strict.check.tests[0].code = 'assert top3 == ref.top3 and top3[0] == "ana"';
+  assert.ok(has(lessonCellFailures(topic(strict)), /cell-variant:cc-top-three:1: on variant 1 the solution fails test top3/));
+  const solved = { ...structuredClone(TOP3), code: TOP3.solution };
+  assert.ok(has(lessonCellFailures(topic(solved)), /starter already passes/));
+  // a cell in a screen lesson is run too
+  assert.equal(lessonCellJobs({ screens: [{ id: 's-a', title: 'A', blocks: [TOP3] }] }).length, 6);
 });
