@@ -13,6 +13,8 @@ import { TurnBlock, GuessCard, RecapCard, freshTurn } from './turns.js';
 import { CodeCell } from './cell.js';
 import { CELL_FIX, CELL_TESTS, CELL_RUN, CELL_TRACEBACK, CELL_TYPE_ERROR, CELL_AVERAGE, PICTURE } from '../core/demo-lesson.js';
 import { answerOfTurn } from '../core/turn.js';
+import { MEM_TABLE, MEM_GRID, MEM_DEFAULT, TRACEBACK, TRACEBACK_LINES, FAULTS, QUEUE, RING } from '../core/demo-pictures.js';
+import { GENERIC } from '../visuals.js';
 
 const SWATCHES = [
   ['Surfaces', ['--bg-0', '--bg-1', '--bg-2', '--bg-3', '--line', '--line-2', '--line-strong']],
@@ -211,6 +213,35 @@ function CellKit() {
     <div class="sg-cell" data-testid="sg-stepped"><${DiagramCard} block=${PICTURE} testid="stepped-diagram" /></div>`;
 }
 
+// Pictures and widgets for the redesigned lessons (app/core/demo-pictures.js): memory pictures with lists in lists and
+// a function's default list, tracebacks beside their source, fault toggles, the queue simulator and the hash ring.
+function WidgetDemo({ block }) {
+  const W = GENERIC[block.widget];
+  return html`<figure class="visual" id=${block.id}>
+    <div class="visual-head"><span class="visual-kicker"><${Icon} name="spark" size=${13} /> Interactive</span><h4>${block.title}</h4></div>
+    <div class="visual-stage" aria-label=${block.alt}><${W.Component} params=${block.params} /></div>
+  </figure>`;
+}
+function PictureKit() {
+  return html`
+    <h3 class="sg-sub">Memory · a copied table: two outer lists, three shared rows</h3>
+    <div class="sg-cell" data-testid="sg-mem-table"><${DiagramCard} block=${MEM_TABLE} testid="sg-pic" /></div>
+    <h3 class="sg-sub">Memory · [[0] * 3] * 3: three slots, one row</h3>
+    <div class="sg-cell" data-testid="sg-mem-grid"><${DiagramCard} block=${MEM_GRID} testid="sg-pic" /></div>
+    <h3 class="sg-sub">Memory · the function made at def keeps its default list; frames come and go per call (opens at line 1, a guess before the second call)</h3>
+    <div class="sg-cell" data-testid="sg-mem-default"><${DiagramCard} block=${MEM_DEFAULT} testid="sg-pic" /></div>
+    <h3 class="sg-sub">Traceback · beside its numbered source, gutter labels, tap the entry</h3>
+    <div class="sg-cell" data-testid="sg-traceback"><${DiagramCard} block=${TRACEBACK} testid="sg-pic" /></div>
+    <h3 class="sg-sub">Traceback · two files, a ~ marker; tap a line of the program</h3>
+    <div class="sg-cell" data-testid="sg-traceback-lines"><${DiagramCard} block=${TRACEBACK_LINES} testid="sg-pic" /></div>
+    <h3 class="sg-sub">Sequence · fault toggles: a crash, a slow step, a lost ack; predict, then see</h3>
+    <div class="sg-cell" data-testid="sg-faults"><${DiagramCard} block=${FAULTS} testid="sg-pic" /></div>
+    <h3 class="sg-sub">Queue simulator · a sale peak, workers to size</h3>
+    <div class="sg-cell" data-testid="sg-queue"><${WidgetDemo} block=${QUEUE} /></div>
+    <h3 class="sg-sub">Hash ring · add or remove a server, see which keys move</h3>
+    <div class="sg-cell" data-testid="sg-ring"><${WidgetDemo} block=${RING} /></div>`;
+}
+
 const CMP_EXAMPLE = { type: 'compare', title: 'Compare: a grid when the values are few', columns: ['Layer', 'Option A', 'Option B'], rows: [['Code', 'You', 'You'], ['Servers', 'You', 'Provider'], ['Hardware', 'Provider', 'Provider']] };
 
 function Components() {
@@ -316,6 +347,9 @@ function Components() {
     <${Section} id="cells" title="Code cells · stepped pictures" note="Runnable cells in a lesson step: Run (and check), Reset, hints one at a time, the solution after a pass or after the last hint and one more miss. The output shows what was printed and the traceback as Python prints it, its last line emphasised. A stepped picture opens at its first step; Next line stops for a question where the lesson asks one.">
       <${CellKit} />
     </${Section}>
+    <${Section} id="pictures" title="Pictures and widgets" note="Memory pictures with lists inside lists and a function's own default list (a call's frame that has just gone stays as a dashed outline for one step). A traceback exactly as Python prints it, each entry tied to its line in the program beside it; a question can be answered by tapping a part or a line, or from the list. Fault toggles move a crash, a slow step or a cut link between the places the author marks, and the outcome follows. The queue simulator and the hash ring are widgets with tasks.">
+      <${PictureKit} />
+    </${Section}>
     <${Section} id="empty" title="EmptyState · Skeleton" note="Empty: Diya (an icon in plain mode), a title, the words and one action. Skeleton: the shape of what is loading, quietly shimmering; never a bare “Loading…” line.">
       <div class="sg-grid">
         <${Card}><${EmptyState} title="Nothing due today" action=${html`<${Button} size="sm">Practice anyway</${Button}>`}>Recall questions come back here when they are due.</${EmptyState}></${Card}>
@@ -339,7 +373,7 @@ export function StyleGuidePage() {
   const [theme, setTheme] = useState(start.current || 'system');
   useEffect(() => () => { if (start.current) root.setAttribute('data-theme', start.current); else root.removeAttribute('data-theme'); }, []);
   const pick = (t) => { setTheme(t); if (t === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t); };
-  const nav = [['colour', 'Colour'], ['type', 'Type'], ['space', 'Space'], ['radius', 'Radius'], ['elevation', 'Elevation'], ['motion', 'Motion'], ['layers', 'Layers'], ['button', 'Button'], ['tag', 'Tag'], ['chip', 'Chip'], ['card', 'Card'], ['field', 'Field'], ['switch', 'Switch · RadioCard'], ['segmented', 'Segmented · Tabs'], ['menu', 'Menu · Popover'], ['progress', 'Progress'], ['state', 'StateNode'], ['feedback', 'Toast · Tooltip'], ['app-update', 'App update'], ['diagram', 'Diagrams'], ['flow', 'Lesson flow'], ['cells', 'Code cells'], ['empty', 'Empty · Skeleton'], ['overlay', 'Overlay']];
+  const nav = [['colour', 'Colour'], ['type', 'Type'], ['space', 'Space'], ['radius', 'Radius'], ['elevation', 'Elevation'], ['motion', 'Motion'], ['layers', 'Layers'], ['button', 'Button'], ['tag', 'Tag'], ['chip', 'Chip'], ['card', 'Card'], ['field', 'Field'], ['switch', 'Switch · RadioCard'], ['segmented', 'Segmented · Tabs'], ['menu', 'Menu · Popover'], ['progress', 'Progress'], ['state', 'StateNode'], ['feedback', 'Toast · Tooltip'], ['app-update', 'App update'], ['diagram', 'Diagrams'], ['flow', 'Lesson flow'], ['cells', 'Code cells'], ['pictures', 'Pictures · widgets'], ['empty', 'Empty · Skeleton'], ['overlay', 'Overlay']];
   return html`<div class="page sg-page" data-testid="style-guide">
     <header class="sg-top">
       <div><span class="kicker">Design system · dev</span><h1 class="display">Lamplight kit</h1><p class="lede">Tokens and components in every variant and state. Build screens from these.</p></div>

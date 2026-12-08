@@ -633,6 +633,38 @@
             },
             "additionalProperties": false
           }
+        },
+        "faults": {
+          "type": "object",
+          "description": "Fault toggles: places in the exchange where a crash, a slow step or a cut link can go. The learner moves the fault; each place's outcome and explanation are the author's. See app/core/diagram.js (faultIssues).",
+          "required": ["outcomes", "points"],
+          "properties": {
+            "prompt_md": { "$ref": "#/$defs/md" },
+            "outcomes": { "type": "array", "minItems": 2, "maxItems": 4, "items": { "type": "string", "minLength": 1, "maxLength": 30 }, "description": "The outcome words, in a fixed order: no book / one book / two books, or which side answers." },
+            "ok": { "type": "string", "minLength": 1, "maxLength": 30, "description": "The outcome with no fault (adds a No fault choice)." },
+            "predict": { "type": "boolean", "description": "The learner says what will happen at a place before its outcome shows." },
+            "start": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$", "description": "The place the fault is in when the picture opens." },
+            "points": {
+              "type": "array", "minItems": 2, "maxItems": 6,
+              "items": {
+                "type": "object",
+                "required": ["id", "kind", "after", "label", "outcome", "md"],
+                "properties": {
+                  "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$", "maxLength": 30 },
+                  "kind": { "enum": ["crash", "slow", "cut"] },
+                  "after": { "type": "integer", "minimum": 0, "maximum": 14, "description": "The fault falls after this message (0: before the first)." },
+                  "at": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$", "maxLength": 40, "description": "crash or slow: the participant." },
+                  "between": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$", "maxLength": 40 }, "description": "cut: the two participants whose link is cut." },
+                  "label": { "type": "string", "minLength": 1, "maxLength": 50 },
+                  "outcome": { "type": "string", "minLength": 1, "maxLength": 30 },
+                  "md": { "$ref": "#/$defs/md" },
+                  "skip": { "type": "array", "maxItems": 14, "uniqueItems": true, "items": { "type": "integer", "minimum": 1, "maximum": 14 }, "description": "Messages that never happen with the fault here (drawn faded)." }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -793,6 +825,48 @@
       },
       "additionalProperties": false
     },
+    "diagram_traceback": {
+      "type": "object",
+      "description": "A real Python 3.12 traceback, drawn exactly, each entry tied to its line in the numbered source beside it. See app/core/traceback.js.",
+      "required": ["text", "sources"],
+      "properties": {
+        "text": { "type": "string", "minLength": 10, "maxLength": 3000, "description": "The traceback as Python printed it, markers (^ and ~) included." },
+        "sources": {
+          "type": "array", "minItems": 1, "maxItems": 3,
+          "items": {
+            "type": "object", "required": ["file", "code"],
+            "properties": {
+              "file": { "type": "string", "minLength": 1, "maxLength": 120, "description": "As the traceback names it; the folders may differ." },
+              "code": { "type": "string", "minLength": 1, "maxLength": 3000 },
+              "first": { "type": "integer", "minimum": 1, "description": "The number of the first line shown (default 1)." }
+            },
+            "additionalProperties": false
+          }
+        },
+        "labels": {
+          "type": "array", "maxItems": 6,
+          "items": {
+            "type": "object", "required": ["part", "text"],
+            "properties": {
+              "part": { "oneOf": [{ "enum": ["header", "error"] }, { "type": "integer", "minimum": 1 }] },
+              "text": { "type": "string", "minLength": 1, "maxLength": 12 }
+            },
+            "additionalProperties": false
+          },
+          "description": "Gutter labels (A, B, …) beside the header, an entry (by number) or the error line."
+        },
+        "ask": {
+          "type": "object", "required": ["turn", "targets"],
+          "description": "A pick question answered by tapping: each option names the part or line it taps.",
+          "properties": {
+            "turn": { "$ref": "#/$defs/block_turn" },
+            "targets": { "type": "object", "additionalProperties": { "type": "string", "pattern": "^(header|error|entry:[0-9]+|line:(.+:)?[0-9]+)$" } }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
     "diagram_image": {
       "type": "object",
       "required": ["src", "credit", "licence"],
@@ -816,7 +890,7 @@
       "properties": {
         "type": { "const": "diagram" },
         "id": { "type": "string", "pattern": "^dg-[a-z0-9-]+$" },
-        "kind": { "enum": ["flow", "architecture", "sequence", "chart", "memory", "image"] },
+        "kind": { "enum": ["flow", "architecture", "sequence", "chart", "memory", "image", "traceback"] },
         "title": { "type": "string", "minLength": 1, "maxLength": 80},
         "caption_md": { "$ref": "#/$defs/md" },
         "alt": { "type": "string", "minLength": 20, "maxLength": 400, "description": "What a screen-reader user should understand from the diagram." },
@@ -833,7 +907,7 @@
         }
       },
       "additionalProperties": false,
-      "allOf": [{ "if": { "properties": { "kind": { "const": "flow" } }, "required": ["kind"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/diagram_flow" } }} }, { "if": { "properties": { "kind": { "const": "architecture" } }, "required": ["kind"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/diagram_architecture" } }} }, { "if": { "properties": { "kind": { "const": "sequence" } }, "required": ["kind"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/diagram_sequence" } }} }, { "if": { "properties": { "kind": { "const": "chart" } }, "required": ["kind"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/diagram_chart" } }} }, { "if": { "properties": { "kind": { "const": "memory" } }, "required": ["kind"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/diagram_memory" } }} }, { "if": { "properties": { "kind": { "const": "image" } }, "required": ["kind"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/diagram_image" } }} }]
+      "allOf": [{ "if": { "properties": { "kind": { "const": "flow" } }, "required": ["kind"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/diagram_flow" } }} }, { "if": { "properties": { "kind": { "const": "architecture" } }, "required": ["kind"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/diagram_architecture" } }} }, { "if": { "properties": { "kind": { "const": "sequence" } }, "required": ["kind"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/diagram_sequence" } }} }, { "if": { "properties": { "kind": { "const": "chart" } }, "required": ["kind"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/diagram_chart" } }} }, { "if": { "properties": { "kind": { "const": "memory" } }, "required": ["kind"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/diagram_memory" } }} }, { "if": { "properties": { "kind": { "const": "image" } }, "required": ["kind"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/diagram_image" } }} }, { "if": { "properties": { "kind": { "const": "traceback" } }, "required": ["kind"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/diagram_traceback" } }} }]
     },
 
     "block_code_cell": {

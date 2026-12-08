@@ -425,7 +425,9 @@ export function layoutSequence(spec, { measure = approxMeasure, width = 680 } = 
   const W = Math.ceil(natural());
   const headH = Math.max(...heads.map((h) => h.h));
   heads.forEach((h) => { h.h = headH; });
-  let y = M + headH + 22;
+  // fault toggles need a strip of room between messages, where a crash, a slow step or a cut link is drawn
+  const fz = spec.faults ? 18 : 0;
+  let y = M + headH + 22 + fz;
   const frames = (spec.frames || []).map((f, k) => ({ ...f, k }));
   const frameTop = (i) => frames.filter((f) => f.from - 1 === i).length;
   const out = [];
@@ -445,7 +447,7 @@ export function layoutSequence(spec, { measure = approxMeasure, width = 680 } = 
       bx = Math.max(4, Math.min(W - w - 4, bx));
       const h = mh + 12;
       out.push({ key: `m:${m.i}`, i: m.i, kind: 'note', step: m.step, box: { x: r1(bx), y: r1(y), w: r1(w), h }, lines: m.lines, textX: r1(bx + pad + (w - pad) / 2), y0: y, y1: y + h });
-      y += h + 16;
+      y += h + 16 + fz;
       continue;
     }
     const x1 = xs[m.a], x2 = xs[m.b];
@@ -472,8 +474,25 @@ export function layoutSequence(spec, { measure = approxMeasure, width = 680 } = 
       y = ay + 22;
     }
     out.push({ key: `m:${m.i}`, i: m.i, kind: m.kind || 'sync', step: m.step, from: m.from, to: m.to, x1: r1(x1), x2: r1(x2), y: r1(ay), d, head, label, self, y0: labelY, y1: y - 12 });
+    y += fz;
   }
   const bottom = y + 6;
+  // each fault point sits in the strip after its message: on a lifeline (crash, slow) or across two (a cut link)
+  const gapY = (after) => {
+    if (after <= 0) return (out[0] ? out[0].y0 : bottom) - fz / 2 - 6;
+    const a = out[after - 1];
+    if (!a) return bottom - fz / 2;
+    const b = out[after];
+    return b ? (a.y1 + b.y0 - frameTop(after) * 26) / 2 : a.y1 + (fz + 4) / 2;
+  };
+  const faults = (spec.faults?.points || []).map((p) => {
+    const y0 = r1(gapY(p.after));
+    if (p.kind === 'cut') {
+      const [a, b] = (p.between || []).map((id) => xs[ix[id]]);
+      return { key: `fz:${p.id}`, id: p.id, kind: p.kind, y: y0, x: r1(((a ?? 0) + (b ?? 0)) / 2), x1: r1(Math.min(a ?? 0, b ?? 0)), x2: r1(Math.max(a ?? 0, b ?? 0)) };
+    }
+    return { key: `fz:${p.id}`, id: p.id, kind: p.kind, y: y0, x: r1(xs[ix[p.at]] ?? 0) };
+  });
   const frameOut = frames.map((f) => {
     const inside = out.filter((m) => m.i >= f.from - 1 && m.i <= f.to - 1);
     if (!inside.length) return null;
@@ -483,7 +502,7 @@ export function layoutSequence(spec, { measure = approxMeasure, width = 680 } = 
     return { key: `f:${f.k}`, kind: f.kind, label: f.label, x: r1(x0), y: r1(y0), w: r1(x1 - x0), h: r1(y1 - y0) };
   }).filter(Boolean);
   const partOut = ps.map((p, k) => ({ key: `p:${p.id}`, id: p.id, type: p.type, x: r1(xs[k]), box: { x: r1(xs[k] - heads[k].w / 2), y: M, w: heads[k].w, h: headH }, lines: heads[k].lines, sub: heads[k].sub }));
-  return { kind: 'sequence', compact: narrow, lh, width: W, height: Math.ceil(bottom + M - 6), participants: partOut, lifelines: partOut.map((p) => ({ key: `l:${p.id}`, x: p.x, y1: M + headH, y2: r1(bottom) })), messages: out, frames: frameOut, half };
+  return { kind: 'sequence', compact: narrow, lh, width: W, height: Math.ceil(bottom + M - 6), participants: partOut, lifelines: partOut.map((p) => ({ key: `l:${p.id}`, x: p.x, y1: M + headH, y2: r1(bottom) })), messages: out, frames: frameOut, faults, half };
 }
 
 // ── chart ───────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -618,7 +637,10 @@ export function layoutMemory(spec, { measure = approxMeasure, width = 680 } = {}
   // (the head once read "LIS[1, 2, 3, 4]"): the box is as wide as its value or fields; the tag is set in caps.
   const TAG = 14;
   const tagW = (o) => measure(String(o.type || '').toUpperCase(), FONT.head) * 1.12 + 6;
-  const objW = (o) => Math.ceil(Math.max(112, tagW(o), measure(o.label || '', { ...FONT.code, weight: 600 }) + 24, ...(o.fields || []).map((f) => measure(f.name, FONT.code) + (f.ref ? 30 : measure(String(f.value ?? ''), FONT.code) + 28) + 16)));
+  // as wide as the widest it ever gets: a list's label is its value, and it grows as the steps run
+  const versions = (id) => snaps.flatMap((st) => (st.objects || []).filter((x) => x.id === id));
+  const objW1 = (o) => Math.max(112, tagW(o), measure(o.label || '', { ...FONT.code, weight: 600 }) + 24, ...(o.fields || []).map((f) => measure(f.name, FONT.code) + (f.ref ? 30 : measure(String(f.value ?? ''), FONT.code) + 28) + 16));
+  const objW = (o) => Math.ceil(Math.max(objW1(o), ...versions(o.id).map(objW1)));
   const frameW = (f) => Math.ceil(Math.max(120, measure(f.name, { ...FONT.code, weight: 600 }) + 24, ...(f.vars || []).map((v) => measure(v.name, FONT.code) + (v.ref ? 34 : measure(String(v.value ?? ''), FONT.code) + 30) + 16)));
   const allFrames = snaps.flatMap((s) => s.frames || []);
   const FW = Math.max(120, ...allFrames.map(frameW));
@@ -628,7 +650,16 @@ export function layoutMemory(spec, { measure = approxMeasure, width = 680 } = {}
   const x0 = M, xc0 = M + FW + LANE, xc1 = xc0 + CW[0] + (CW[1] ? LANE - 10 : 0);
   const objH = (o) => HEAD + Math.max(1, (o.fields || []).length) * ROW + (o.fields?.length ? 4 : -ROW + 10);
   const place = {};
-  cols.forEach((c, ci) => { let y = M + 20 + TAG; for (const o of c) { place[o.id] = { x: ci ? xc1 : xc0, y, w: CW[ci], h: objH(o) }; y += objH(o) + 16 + TAG; } });
+  { let y = M + 20 + TAG; for (const o of cols[0]) { place[o.id] = { x: xc0, y, w: CW[0], h: objH(o) }; y += objH(o) + 16 + TAG; } }
+  // the second column (lists held in another list's slots, a function's default): each object sits level with the
+  // slots that point at it (their mean), pushed down only to clear the one above, so arrows fan in instead of all
+  // climbing to the top (a copied table's rows, three slots of [[0] * 3] * 3 on one row)
+  const want = (o) => {
+    const ys = [];
+    for (const p of cols[0]) (p.fields || []).forEach((f, k) => { if (f.ref === o.id) ys.push(place[p.id].y + HEAD + k * ROW + ROW / 2); });
+    return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length - HEAD / 2 : null;
+  };
+  { let y = M + 20 + TAG; for (const { o, w } of cols[1].map((o, i) => ({ o, i, w: want(o) })).sort((a, b) => (a.w ?? Infinity) - (b.w ?? Infinity) || a.i - b.i)) { const at = Math.max(y, w ?? y); place[o.id] = { x: xc1, y: at, w: CW[1], h: objH(o) }; y = at + objH(o) + 16 + TAG; } }
   const W = Math.ceil((CW[1] ? xc1 + CW[1] : xc0 + CW[0]) + M);
   const steps = snaps.map((s, si) => {
     const prev = snaps[si - 1];
@@ -639,6 +670,14 @@ export function layoutMemory(spec, { measure = approxMeasure, width = 680 } = {}
       const box = { key: `f:${fid}`, id: fid, name: f.name, x: x0, y, w: FW, h,
         rows: (f.vars || []).map((v, k) => ({ key: `v:${fid}.${v.name}`, name: v.name, value: v.value, ref: v.ref, y: y + HEAD + k * ROW + ROW / 2, dotX: x0 + FW - 16 })) };
       y += h + 14;
+      return box;
+    });
+    // a frame that was there one step ago and is gone now (its call returned): a dashed outline, for this step only
+    const prevIds = new Set((s.frames || []).map((f) => f.id || f.name));
+    const ghosts = (prev?.frames || []).filter((f) => !prevIds.has(f.id || f.name)).map((f) => {
+      const fid = f.id || f.name;
+      const box = { key: `gf:${fid}`, id: fid, name: f.name, x: x0, y, w: FW, h: HEAD + 22, ghost: true };
+      y += box.h + 14;
       return box;
     });
     const live = new Set((s.objects || []).map((o) => o.id));
@@ -678,14 +717,16 @@ export function layoutMemory(spec, { measure = approxMeasure, width = 680 } = {}
     const before = new Set();
     if (prev) {
       for (const f of prev.frames || []) { const fid = f.id || f.name; before.add(`f:${fid}`); for (const v of f.vars || []) { before.add(`v:${fid}.${v.name}`); before.add(`val:${fid}.${v.name}=${v.ref || v.value}`); } }
-      for (const o of prev.objects || []) { before.add(`o:${o.id}`); for (const f of o.fields || []) { before.add(`of:${o.id}.${f.name}`); before.add(`oval:${o.id}.${f.name}=${f.ref || f.value}`); } }
+      for (const o of prev.objects || []) { before.add(`o:${o.id}`); before.add(`olab:${o.id}=${o.label}`); for (const f of o.fields || []) { before.add(`of:${o.id}.${f.name}`); before.add(`oval:${o.id}.${f.name}=${f.ref || f.value}`); } }
     }
     const changed = new Set();
     if (prev) {
       for (const f of frames) { if (!before.has(f.key)) changed.add(f.key); for (const r of f.rows) if (!before.has(r.key) || !before.has(`val:${f.id}.${r.name}=${r.ref || r.value}`)) { changed.add(r.key); if (r.ref) changed.add(`r:${r.key}`); } }
-      for (const o of objects) { if (!before.has(o.key)) changed.add(o.key); for (const r of o.rows) if (!before.has(r.key) || !before.has(`oval:${o.id}.${r.name}=${r.ref || r.value}`)) { changed.add(r.key); if (r.ref) changed.add(`r:${r.key}`); } }
+      // an object is new, or its value changed (a list after append: its label is its value)
+      for (const o of objects) { if (!before.has(o.key) || !before.has(`olab:${o.id}=${o.label}`)) changed.add(o.key); for (const r of o.rows) if (!before.has(r.key) || !before.has(`oval:${o.id}.${r.name}=${r.ref || r.value}`)) { changed.add(r.key); if (r.ref) changed.add(`r:${r.key}`); } }
     }
-    return { frames, objects, arrows, changed: [...changed], bottom: Math.max(y, ...objects.map((o) => o.y + o.h + 14)) };
+    for (const g of ghosts) changed.add(g.key);
+    return { frames, ghosts, objects, arrows, changed: [...changed], bottom: Math.max(y, ...objects.map((o) => o.y + o.h + 14)) };
   });
   const loopRoom = steps.some((s) => s.arrows.some((a) => a.loop)) ? 34 : 0;
   const H = Math.ceil(Math.max(80, ...steps.map((s) => s.bottom)) + M - 8);
@@ -702,6 +743,7 @@ export function layoutDiagram(block, opts = {}) {
     case 'chart': return layoutChart(spec, opts);
     case 'memory': return layoutMemory(spec, opts);
     case 'image': return { kind: 'image', width: spec.width || 0, height: spec.height || 0 };
+    case 'traceback': return { kind: 'traceback', width: 0, height: 0 };
     default: throw new Error(`unknown diagram kind "${block.kind}"`);
   }
 }

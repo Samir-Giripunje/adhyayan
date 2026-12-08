@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { MEM_DEFAULT, MEM_GRID, FAULTS } from '../../app/core/demo-pictures.js';
 import { layoutGraph, layoutSequence, layoutChart, layoutMemory, layoutDiagram, layoutBoxes, boxesOverlap, wrapText, approxMeasure, niceTicks } from '../../app/core/diagram-layout.js';
 
 const chain = (n, label = (i) => `Step ${i}`) => ({ nodes: Array.from({ length: n }, (_, i) => ({ id: `n${i}`, label: label(i) })), edges: Array.from({ length: n - 1 }, (_, i) => ({ from: `n${i}`, to: `n${i + 1}`, label: 'next' })) });
@@ -103,8 +104,52 @@ test('memory: objects keep one place across steps, and each step marks what chan
   assert.ok(L.steps.every((s) => s.bottom <= L.height + 1), 'one height fits every step');
 });
 
+test('memory: a call frame that ends is drawn as a ghost for one step, then gone; an object is as wide as its widest version', () => {
+  const L = layoutMemory(MEM_DEFAULT.spec, { width: 680 });
+  const ghosts = L.steps.map((s) => s.ghosts.map((g) => g.id));
+  assert.deepEqual(ghosts, [[], [], [], ['c1'], [], [], ['c2']]);
+  const g = L.steps[3].ghosts[0];
+  assert.ok(g.ghost && L.steps[3].changed.includes(g.key), 'the ghost is lit as a change');
+  assert.ok(L.steps[3].frames.every((f) => f.y + f.h <= g.y), 'the ghost sits below the live frames');
+  // the default list keeps one box: wide enough for ['printer jam', 'late delivery'] from step 1 on
+  const d = (k) => L.steps[k].objects.find((o) => o.id === 'd');
+  assert.equal(d(0).w, d(6).w);
+  assert.ok(d(0).w >= approxMeasure("['printer jam', 'late delivery']", { mono: true, size: 12 }));
+  // a list whose value changes is lit on that step
+  assert.ok(L.steps[2].changed.includes('o:d') && !L.steps[1].changed.includes('o:d'));
+  // the function object holds an arrow to its default list
+  assert.deepEqual(L.steps[0].arrows.map((a) => [a.from, a.to]), [['v:global.add_note', 'o:fn'], ['of:fn.default notes', 'o:d']]);
+});
+
+test('memory: a second-column object sits level with the slots that point at it', () => {
+  // [[0]*3]*3: one outer list, three slots, three arrows to the same row
+  const last = layoutMemory(MEM_GRID.spec, { width: 680 }).steps.at(-1);
+  const outer = last.objects.find((o) => o.id === 'o'), row = last.objects.find((o) => o.id === 'r');
+  assert.deepEqual(last.arrows.filter((a) => a.to === 'o:r').map((a) => a.from), ['of:o.0', 'of:o.1', 'of:o.2']);
+  assert.ok(row.x > outer.x, 'the row is in the second column');
+  const mid = row.y + row.h / 2, slots = outer.y + outer.h / 2;
+  assert.ok(Math.abs(mid - slots) < 24, `the row (centre ${mid}) sits level with the slots (centre ${slots}), not at the top`);
+});
+
+test('a sequence with faults: a strip between messages for each place, on a lifeline or across a cut link', () => {
+  const L = layoutSequence(FAULTS.spec, { width: 680 });
+  const plain = layoutSequence({ ...FAULTS.spec, faults: undefined }, { width: 680 });
+  assert.ok(L.height > plain.height, 'room is made for the fault marks');
+  assert.deepEqual(L.faults.map((f) => f.id), FAULTS.spec.faults.points.map((p) => p.id));
+  const byId = Object.fromEntries(L.faults.map((f) => [f.id, f]));
+  const msg = (n) => L.messages[n - 1];
+  // after message 4 and before message 5
+  assert.ok(byId['a-before-send'].y > msg(4).y && byId['a-before-send'].y < msg(5).y);
+  assert.ok(byId['q-before-store'].y > msg(1).y && byId['q-before-store'].y < msg(2).y);
+  // a cut link spans its two lanes
+  const cut = byId['ack-lost'];
+  assert.ok(cut.x2 > cut.x1 && cut.x > cut.x1 && cut.x < cut.x2);
+  assert.equal(plain.faults.length, 0);
+});
+
 test('layoutDiagram dispatches every kind and refuses an unknown one', () => {
   assert.equal(layoutDiagram({ kind: 'flow', spec: chain(2) }).kind, 'flow');
   assert.equal(layoutDiagram({ kind: 'image', spec: { width: 10, height: 5 } }).width, 10);
+  assert.equal(layoutDiagram({ kind: 'traceback', spec: {} }).kind, 'traceback');
   assert.throws(() => layoutDiagram({ kind: 'doodle', spec: {} }), /unknown diagram kind/);
 });

@@ -5,9 +5,10 @@
 // focused (and the other way round), zooms to a full-screen Overlay, and carries a text version.
 import { html, useState, useEffect, useLayoutEffect, useRef, useMemo, cx, Icon, Md, iconPaths } from '../lib.js';
 import { layoutDiagram, FONT, approxMeasure } from '../core/diagram-layout.js';
-import { playSteps, stepTargets, stepOfKey, diagramText, KIND_WORD, PLAYABLE, steppedFrom, pauseBefore } from '../core/diagram.js';
+import { playSteps, stepTargets, stepOfKey, diagramText, KIND_WORD, PLAYABLE, steppedFrom, pauseBefore, keepsState } from '../core/diagram.js';
+import { parseTraceback, sourceOf, sourceLines, baseName, readTarget, targetKey, labelKey } from '../core/traceback.js';
 import { Button, IconButton, Overlay } from './kit.js';
-import { Turn, GuessCard, attempted, turnSig, cleanTurn, cleanGuess } from './turns.js';
+import { Turn, GuessCard, Mark, attempted, turnSig, cleanTurn, cleanGuess, freshTurn } from './turns.js';
 
 // ── text measuring with the real fonts ─────────────────────────────────────────────────────────────────────────────
 let canvas = null;
@@ -91,7 +92,22 @@ function GraphSvg({ L, ctx }) {
     ${L.groups.map((g) => html`<text class="dg-glabel" key=${`${g.key}t`} x=${g.x + 12} y=${g.y + 16}>${g.label}</text>`)}`;
 }
 
+// A fault point on a sequence: a crash (a cross on the lifeline), a slow step (a clock) or a cut link (a break across
+// the line between two lifelines). The one in place is drawn in full; the others are faint rings the learner can press.
+function FaultMark({ f, on, onPick }) {
+  const r = on ? 10 : 7;
+  const glyph = f.kind === 'crash' ? html`<path class="dg-fz-glyph" d=${`M${f.x - 4.5},${f.y - 4.5}l9,9m0,-9l-9,9`} />`
+    : f.kind === 'slow' ? html`<path class="dg-fz-glyph" d=${`M${f.x},${f.y - 5}v5l3.5,2.5`} />`
+    : html`<path class="dg-fz-glyph" d=${`M${f.x - 6},${f.y + 5}l4,-10m4,10l4,-10`} />`;
+  return html`<g class=${cx('dg-fz', `k-${f.kind}`, on && 'is-on')} data-key=${f.key} data-fault=${f.id} aria-hidden="true" onClick=${onPick ? () => onPick(f.id) : undefined}>
+    ${f.kind === 'cut' && on && html`<line class="dg-fz-link" x1=${f.x1} x2=${f.x2} y1=${f.y} y2=${f.y} />`}
+    <circle class="dg-fz-dot" cx=${f.x} cy=${f.y} r=${r} />${on ? glyph : null}
+    <circle class="dg-fz-hit" cx=${f.x} cy=${f.y} r="14" />
+  </g>`;
+}
+
 function SequenceSvg({ L, ctx }) {
+  const skipped = (m) => ctx.skip?.has(m.i + 1);
   return html`
     ${L.frames.map((f) => html`<g class="dg-frame" key=${f.key}><rect x=${f.x} y=${f.y} width=${f.w} height=${f.h} rx="10" /></g>`)}
     ${L.lifelines.map((l) => html`<line class="dg-life" key=${l.key} x1=${l.x} y1=${l.y1} x2=${l.x} y2=${l.y2} />`)}
@@ -105,13 +121,14 @@ function SequenceSvg({ L, ctx }) {
       ${p.sub && html`<text class="dg-sub" x=${p.x} y=${ty + p.lines.length * L.lh.label - 1} text-anchor="middle">${p.sub}</text>`}
     </g>`; })}
     ${L.messages.map((m, k) => (m.kind === 'note'
-      ? html`<g ...${itemProps(m.key, ctx, L.participants.length + k)} class=${cx('dg-item dg-note', ctx.lit.has(m.key) && 'is-lit')} key=${m.key}><rect x=${m.box.x} y=${m.box.y} width=${m.box.w} height=${m.box.h} rx="6" />${Lines({ x: m.textX, y: m.box.y + 6 + L.lh.edge - 3, lines: m.lines, lh: L.lh.edge, cls: 'dg-ntext' })}${m.step && html`<${Badge} x=${m.box.x + 15} y=${m.box.y + m.box.h / 2} n=${m.step} />`}</g>`
-      : html`<g ...${itemProps(m.key, ctx, L.participants.length + k)} class=${cx('dg-item dg-msg', `k-${m.kind}`, ctx.lit.has(m.key) && 'is-lit')} key=${m.key}>
+      ? html`<g ...${itemProps(m.key, ctx, L.participants.length + k)} class=${cx('dg-item dg-note', ctx.lit.has(m.key) && 'is-lit', skipped(m) && 'is-skipped')} key=${m.key}><rect x=${m.box.x} y=${m.box.y} width=${m.box.w} height=${m.box.h} rx="6" />${Lines({ x: m.textX, y: m.box.y + 6 + L.lh.edge - 3, lines: m.lines, lh: L.lh.edge, cls: 'dg-ntext' })}${m.step && html`<${Badge} x=${m.box.x + 15} y=${m.box.y + m.box.h / 2} n=${m.step} />`}</g>`
+      : html`<g ...${itemProps(m.key, ctx, L.participants.length + k)} class=${cx('dg-item dg-msg', `k-${m.kind}`, ctx.lit.has(m.key) && 'is-lit', skipped(m) && 'is-skipped')} key=${m.key}>
         <path class="dg-wire" d=${m.d} />
         ${m.kind === 'sync' ? html`<polygon class="dg-head" points=${pts(m.head)} />` : html`<polyline class="dg-head open" points=${pts([m.head[1], m.head[0], m.head[2]])} />`}
         ${Lines({ x: m.label.x, y: m.label.y + L.lh.edge - 3, lines: m.label.lines, lh: L.lh.edge, cls: 'dg-mtext', anchor: m.label.anchor })}
         ${m.step && html`<${Badge} x=${m.label.anchor === 'middle' ? m.label.x - m.label.w / 2 - 14 : m.label.x - 14} y=${m.label.y + 8} n=${m.step} />`}
-      </g>`))}`;
+      </g>`))}
+    ${(L.faults || []).map((f) => html`<${FaultMark} key=${f.key} f=${f} on=${ctx.fault === f.id} onPick=${ctx.onFault} />`)}`;
 }
 
 function ChartSvg({ L, ctx, spec }) {
@@ -167,6 +184,11 @@ function MemorySvg({ L, ctx, snap }) {
       <text class="dg-fname" x=${f.x + 12} y=${f.y + 17}>${f.name}</text>
       ${f.rows.map((r) => row(r, f.x, f.w))}
     </g>`)}
+    ${(S.ghosts || []).map((g) => html`<g class="dg-item dg-frame-box dg-ghost" key=${g.key} data-key=${g.key}>
+      <rect class="dg-box" x=${g.x} y=${g.y} width=${g.w} height=${g.h} rx="10" />
+      <text class="dg-fname" x=${g.x + 12} y=${g.y + 17}>${g.name}</text>
+      <text class="dg-ghost-note" x=${g.x + 12} y=${g.y + 38}>call finished</text>
+    </g>`)}
     ${S.objects.map((o, k) => html`<g ...${itemProps(o.key, ctx, S.frames.length + k)} class=${cx('dg-item dg-obj', `o-${o.type}`, lit(o.key) && 'is-lit')} key=${o.key}>
       <rect class="dg-box" x=${o.x} y=${o.y} width=${o.w} height=${o.h} rx="10" />
       ${o.rows.length > 0 && html`<path class="dg-boxhead" d=${`M${o.x + 1},${o.y + 26}h${o.w - 2}`} />`}
@@ -178,7 +200,7 @@ function MemorySvg({ L, ctx, snap }) {
 }
 
 // ── the diagram itself (used inline and in the zoom overlay) ───────────────────────────────────────────────────────
-function DiagramSvg({ block, width, play, hotKeys, onHover, zoom, svgRef }) {
+function DiagramSvg({ block, width, play, hotKeys, onHover, zoom, svgRef, fault = null, onFault = null }) {
   const fonts = useFonts();
   const L = useMemo(() => {
     try { return layoutDiagram(block, { width: Math.max(260, width), measure: fonts ? measure : approxMeasure }); } catch (e) { return { error: e.message }; }
@@ -189,11 +211,12 @@ function DiagramSvg({ block, width, play, hotKeys, onHover, zoom, svgRef }) {
   const frame = play >= 0 ? frames[play] : null;
   let lit = new Set(hotKeys || []);
   if (frame) lit = new Set([...frame.keys, ...(block.kind === 'memory' ? L.steps[frame.snapshot]?.changed || [] : [])]);
-  const ctx = { lit, stepOf: (k) => stepOfKey(block, k), hover: onHover || (() => {}) };
+  const fp = fault ? (block.spec?.faults?.points || []).find((p) => p.id === fault) : null;
+  const ctx = { lit, stepOf: (k) => stepOfKey(block, k), hover: onHover || (() => {}), fault, onFault, skip: new Set(fp?.skip || []) };
   const snap = block.kind === 'memory' ? (frame ? frame.snapshot : L.steps.length - 1) : 0;
   const scale = zoom ? 1 : Math.min(1, width / L.width);
   const dim = lit.size > 0 && block.kind !== 'memory';
-  return html`<svg ref=${svgRef} class=${cx('dg-svg', `dg-${block.kind}`, dim && 'dg-dim', L.compact && 'dg-compact')} viewBox=${`0 0 ${L.width} ${L.height}`} width=${Math.round(L.width * scale)} height=${Math.round(L.height * scale)} role="img" aria-label=${block.alt} data-scale=${scale.toFixed(2)} data-targets=${targets.size}>
+  return html`<svg ref=${svgRef} class=${cx('dg-svg', `dg-${block.kind}`, dim && 'dg-dim', L.compact && 'dg-compact', fault && 'has-fault')} viewBox=${`0 0 ${L.width} ${L.height}`} width=${Math.round(L.width * scale)} height=${Math.round(L.height * scale)} role="img" aria-label=${block.alt} data-scale=${scale.toFixed(2)} data-targets=${targets.size}>
     <title>${block.title}</title><desc>${block.alt}</desc>
     ${(block.kind === 'flow' || block.kind === 'architecture') && html`<${GraphSvg} L=${L} ctx=${ctx} />`}
     ${block.kind === 'sequence' && html`<${SequenceSvg} L=${L} ctx=${ctx} />`}
@@ -231,11 +254,12 @@ function useStepKeys(playable, at, setAt, total, stop) {
   };
 }
 
-function Body({ block, at, width, hotKeys, onHover, zoom, svgRef }) {
+function Body({ block, at, width, hotKeys, onHover, zoom, svgRef, fault, onFault, tb }) {
   const frames = useMemo(() => playSteps(block), [block]);
   const s = block.spec || {};
   if (block.kind === 'image') return html`<img class="dg-img" src=${s.src} alt=${block.alt} width=${s.width} height=${s.height} loading="lazy" />`;
-  const svg = html`<${DiagramSvg} block=${block} width=${width} play=${at} hotKeys=${hotKeys} onHover=${onHover} zoom=${zoom} svgRef=${svgRef} />`;
+  if (block.kind === 'traceback') return html`<${TracebackView} spec=${s} width=${width} ...${tb || {}} />`;
+  const svg = html`<${DiagramSvg} block=${block} width=${width} play=${at} hotKeys=${hotKeys} onHover=${onHover} zoom=${zoom} svgRef=${svgRef} fault=${fault} onFault=${onFault} />`;
   if (block.kind === 'chart' && (s.series || []).length > 1) return html`<div class="dg-legend" aria-hidden="true">${s.series.map((x, k) => html`<span><i class=${`dg-sw s-${k % 4}`}></i>${x.label}</span>`)}</div>${svg}`;
   if (block.kind !== 'memory') return svg;
   const steps = s.steps || [];
@@ -245,26 +269,154 @@ function Body({ block, at, width, hotKeys, onHover, zoom, svgRef }) {
   return html`<div class="dg-mem">${s.code && html`<${CodePanel} code=${s.code} line=${cur.line} />`}${svg}</div>${steps.some((x) => (x.output || []).length) && html`<${Output} lines=${cur.output || []} fresh=${at >= 0 ? Math.max(0, (cur.output || []).length - prevOut) : 0} />`}`;
 }
 
+// ── a traceback beside its numbered source ─────────────────────────────────────────────────────────────────────────
+// Every line exactly as Python printed it (the markers stay under the code they mark), grouped into its parts: the
+// header, one entry per call, the error line. Pointing at an entry (hover or focus) lights the line it names in the
+// source; a gutter label (A, B, …) sits outside the text. With a tap question, the parts (or the source lines) are
+// the answer: tapping one picks its option in the question below, which is also the keyboard way to answer.
+const TB_KIND = { header: 'The header', error: 'The error line' };
+function TracebackView({ spec, width, picked = null, verdict = null, tappable = null, onTap = null }) {
+  const T = useMemo(() => parseTraceback(spec.text), [spec.text]);
+  const [point, setPoint] = useState(null);
+  const sources = spec.sources || [];
+  const last = T.entries.at(-1);
+  // the entry in view: the one pointed at, else the one picked, else where Python stopped
+  const pickedEntry = picked?.startsWith('tb:e') ? T.entries[+picked.slice(4) - 1] : null;
+  const shown = point?.startsWith('tb:e') ? T.entries[+point.slice(4) - 1] : pickedEntry || last;
+  // the file in view: the one pointed at (an entry's file or a line's), else the tab chosen, else the file of the line
+  // picked or of the lines a question asks about, else the file where Python stopped
+  const fileOf = (k) => k.slice(4, k.lastIndexOf(':'));
+  const lineTargets = tappable ? [...tappable].filter((k) => k.startsWith('src:')) : [];
+  const fileOfEntry = (e) => (e && sourceOf(spec, e.file) ? baseName(sourceOf(spec, e.file).file) : null);
+  const pointFile = point?.startsWith('src:') ? fileOf(point) : point?.startsWith('tb:e') ? fileOfEntry(shown) : null;
+  const homeFile = picked?.startsWith('src:') ? fileOf(picked) : lineTargets.length ? fileOf(lineTargets[0]) : fileOfEntry(shown) || baseName(sources[0]?.file);
+  const [tab, setTab] = useState(null);
+  const cur = sources.find((x) => baseName(x.file) === (pointFile || tab || homeFile)) || sources[0];
+  const lineKey = (src, n) => `src:${baseName(src.file)}:${n}`;
+  const entryOfLine = (src, n) => T.entries.find((e) => sourceOf(spec, e.file) === src && e.line === n);
+  const litLine = point?.startsWith('src:') ? point : shown && sourceOf(spec, shown.file) ? lineKey(sourceOf(spec, shown.file), shown.line) : null;
+  const litEntry = point?.startsWith('src:') ? (() => { const e = entryOfLine(sources.find((x) => baseName(x.file) === fileOf(point)), +point.slice(point.lastIndexOf(':') + 1)); return e ? `tb:e${e.n}` : null; })() : point || (shown ? `tb:e${shown.n}` : null);
+  const labels = Object.fromEntries((spec.labels || []).map((l) => [labelKey(l), l.text]));
+  const tapParts = !!tappable && [...tappable].some((k) => k.startsWith('tb:'));
+  const tapLines = !!tappable && [...tappable].some((k) => k.startsWith('src:'));
+  const part = (key, from, to, aria) => {
+    const lit = key === litEntry;
+    const isPicked = key === picked;
+    const can = tapParts && tappable.has(key) && !!onTap;
+    const body = T.lines.slice(from, to + 1).map((l, i) => html`<span class=${cx('tb-l', from + i === T.error?.at && 'tb-err', /^ +[\^~]+ *$/.test(l) && 'tb-marks')}>${l || ' '}</span>`);
+    const common = { class: cx('tb-part', lit && 'is-lit', isPicked && 'is-picked', isPicked && verdict && `v-${verdict}`, can && 'can-tap'), 'data-key': key, 'aria-label': aria,
+      onMouseEnter: () => setPoint(key), onMouseLeave: () => setPoint(null), onFocus: () => setPoint(key), onBlur: () => setPoint(null) };
+    return html`<div class="tb-row" key=${key}>
+      <span class="tb-gutter" aria-hidden="true">${labels[key] && html`<b class="tb-label">${labels[key]}</b>`}</span>
+      ${can ? html`<button type="button" ...${common} aria-pressed=${isPicked} onClick=${() => onTap(key)}>${body}</button>` : html`<div ...${common} tabindex="0">${body}</div>`}
+    </div>`;
+  };
+  const wide = width >= 820;
+  return html`<div class=${cx('tb', wide && 'tb-wide', tappable && 'is-asking')} data-testid="traceback">
+    <div class="tb-trace" role="group" aria-label="The traceback">
+      <div class="tb-pre">
+        ${T.header != null && part('tb:header', T.header, T.header, TB_KIND.header)}
+        ${T.entries.map((e) => part(`tb:e${e.n}`, e.from, e.to, `Entry ${e.n}: ${baseName(e.file)} line ${e.line}${e.func ? `, in ${e.func}` : ''}`))}
+        ${T.error && part('tb:error', T.error.at, T.error.at, `${TB_KIND.error}: ${T.lines[T.error.at]}`)}
+      </div>
+    </div>
+    ${sources.length > 0 && html`<div class="tb-src" aria-label="The program, with line numbers">
+      ${sources.length > 1 ? html`<div class="tb-tabs" role="tablist">${sources.map((x) => html`<button type="button" role="tab" aria-selected=${x === cur} class=${cx('tb-tab', x === cur && 'on')} onClick=${() => setTab(baseName(x.file))}>${baseName(x.file)}</button>`)}</div>`
+        : html`<p class="tb-file">${baseName(cur.file)}</p>`}
+      <div class="tb-code">${sourceLines(cur).map((l, i) => {
+        const n = (Number.isInteger(cur.first) ? cur.first : 1) + i;
+        const key = lineKey(cur, n);
+        const named = entryOfLine(cur, n);
+        const can = tapLines && tappable.has(key) && !!onTap;
+        const cls = cx('tb-line', named && 'is-named', key === litLine && 'is-lit', key === picked && 'is-picked', key === picked && verdict && `v-${verdict}`, can && 'can-tap');
+        const inner = html`<i class="tb-n">${n}</i><span class="tb-t">${l || ' '}</span>${named && html`<span class="tb-ref" aria-hidden="true">entry ${named.n}</span>`}`;
+        return can ? html`<button type="button" class=${cls} data-key=${key} aria-pressed=${key === picked} aria-label=${`Line ${n}: ${l.trim()}`} onClick=${() => onTap(key)} onMouseEnter=${() => setPoint(key)} onMouseLeave=${() => setPoint(null)}>${inner}</button>`
+          : html`<div class=${cls} data-key=${key} onMouseEnter=${named ? () => setPoint(key) : undefined} onMouseLeave=${named ? () => setPoint(null) : undefined}>${inner}</div>`;
+      })}</div>
+    </div>`}
+  </div>`;
+}
+
+// The tap question under a traceback: a pick turn whose options are the parts (or lines) to tap.
+function TapAsk({ ask, rec, onChange }) {
+  const kinds = new Set(Object.values(ask.targets || {}).map((t) => readTarget(t)?.kind));
+  return html`<div class="tb-ask" data-testid="tb-ask">
+    <p class="tb-ask-h small muted"><${Icon} name="eye" size=${13} /> Tap ${kinds.has('line') ? 'the line in the program' : 'the part of the traceback'}, or choose it in the list.</p>
+    <${Turn} block=${ask.turn} rec=${rec} onChange=${onChange} testid="tb-turn" />
+  </div>`;
+}
+
+// Fault toggles under a sequence: one chip per place the fault can go (and "No fault" when the author gives the
+// outcome without one). With predict, the outcome stays hidden until the learner says what will happen there.
+const FAULT_ICON = { crash: 'x', slow: 'clock', cut: 'unlink' };
+function FaultPanel({ faults, pics, onPlace, onPick }) {
+  const points = faults.points || [];
+  const choices = [...(faults.ok != null ? [{ id: null, label: 'No fault', kind: 'none' }] : []), ...points];
+  const p = points.find((x) => x.id === pics.fault) || null;
+  const outcome = p ? p.outcome : pics.fault == null ? faults.ok ?? null : null;
+  const guessed = p ? pics.picks[p.id] : null;
+  const hidden = !!p && faults.predict && !guessed;
+  const keys = (e) => {
+    if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
+    e.preventDefault(); e.stopPropagation();
+    const i = choices.findIndex((c) => c.id === (pics.fault ?? null));
+    const j = (i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length;
+    onPlace(choices[j].id);
+    requestAnimationFrame(() => e.currentTarget?.querySelectorAll('[role="radio"]')[j]?.focus());
+  };
+  return html`<div class="dg-faults" data-testid="dg-faults" data-fault=${pics.fault ?? ''}>
+    ${faults.prompt_md ? html`<${Md} src=${faults.prompt_md} class="dg-faults-h" />` : html`<p class="dg-faults-h">Put the fault somewhere, then see what happens.</p>`}
+    <div class="dg-fchips" role="radiogroup" aria-label="Where the fault is" onKeyDown=${keys}>
+      ${choices.map((c) => { const on = (pics.fault ?? null) === c.id; return html`<button type="button" role="radio" aria-checked=${on} tabindex=${on || (pics.fault == null && c === choices[0] && !choices.some((x) => x.id === null)) ? 0 : -1} class=${cx('dg-fchip', `k-${c.kind}`, on && 'on')} data-testid="dg-fchip" data-id=${c.id ?? ''} onClick=${() => onPlace(c.id)}>
+        ${c.kind !== 'none' && html`<${Icon} name=${FAULT_ICON[c.kind]} size=${13} />`}<span>${c.label}</span></button>`; })}
+    </div>
+    <div class="dg-fout" aria-live="polite" data-testid="dg-fout" data-state=${!outcome ? 'none' : hidden ? 'ask' : 'shown'}>
+      ${!outcome ? html`<p class="small muted">Pick a place for the fault.</p>`
+        : hidden ? html`<p class="dg-fout-q">What happens now?</p><div class="dg-fouts">${faults.outcomes.map((o) => html`<button type="button" class="dg-fo can-pick" data-testid="dg-fpredict" onClick=${() => onPick(p.id, o)}>${o}</button>`)}</div>`
+        : html`<div class="dg-fouts" role="list" aria-label="Outcomes">${faults.outcomes.map((o) => html`<span role="listitem" class=${cx('dg-fo', o === outcome && 'on')} aria-current=${o === outcome ? 'true' : undefined}>${o === outcome && html`<${Icon} name="check" size=${12} />`}${o}</span>`)}</div>
+          ${guessed && html`<p class="dg-fout-mark"><${Mark} ok=${guessed === outcome} yes="As you said" no=${`You said ${guessed}`} /></p>`}
+          ${p ? html`<${Md} src=${p.md} class="dg-fout-md" />` : html`<p class="dg-fout-md small muted">Nothing goes wrong: every message arrives.</p>`}`}
+    </div>
+  </div>`;
+}
+
 // ── the card ───────────────────────────────────────────────────────────────────────────────────────────────────────
 // A stepped picture's saved state (block.start, block.pauses): { at (the frame shown, 0-based), ask (the step whose
 // pause question is open, or null), pauses: { [before]: a turn or guess record with its content signature } }, made
 // to fit the picture as it is now. A record comes back only onto the same question (turnSig), as a lesson turn does.
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+// A sequence with fault toggles adds { fault (the place in use, or null), picks: { [place]: the outcome predicted } };
+// a traceback with a tap question adds { tap: its turn record }.
 export function cleanPics(block, raw) {
-  const start = steppedFrom(block);
-  if (!start) return null;
-  const n = playSteps(block).length;
+  if (!keepsState(block)) return null;
   const d = isObj(raw) ? raw : {};
-  const at = Number.isInteger(d.at) ? Math.max(0, Math.min(n - 1, d.at)) : Math.min(n - 1, start - 1);
-  const pauses = {};
-  for (const p of block.pauses || []) {
-    const rec = isObj(d.pauses) ? d.pauses[p.before] : null;
-    if (!p?.turn || !isObj(rec) || rec.sig !== turnSig(p.turn)) continue;
-    const c = p.guess ? cleanGuess(p.turn, rec) : cleanTurn(p.turn, rec);
-    if (c) pauses[p.before] = { ...c, sig: rec.sig };
+  const out = {};
+  const start = steppedFrom(block);
+  if (start) {
+    const n = playSteps(block).length;
+    const at = Number.isInteger(d.at) ? Math.max(0, Math.min(n - 1, d.at)) : Math.min(n - 1, start - 1);
+    const pauses = {};
+    for (const p of block.pauses || []) {
+      const rec = isObj(d.pauses) ? d.pauses[p.before] : null;
+      if (!p?.turn || !isObj(rec) || rec.sig !== turnSig(p.turn)) continue;
+      const c = p.guess ? cleanGuess(p.turn, rec) : cleanTurn(p.turn, rec);
+      if (c) pauses[p.before] = { ...c, sig: rec.sig };
+    }
+    const ask = Number.isInteger(d.ask) && d.ask === at + 2 && pauseBefore(block, at + 1) ? d.ask : null;
+    Object.assign(out, { at, ask, pauses });
   }
-  const ask = Number.isInteger(d.ask) && d.ask === at + 2 && pauseBefore(block, at + 1) ? d.ask : null;
-  return { at, ask, pauses };
+  const f = block.kind === 'sequence' ? block.spec?.faults : null;
+  if (f) {
+    const ids = (f.points || []).map((p) => p.id);
+    out.fault = d.fault === null || ids.includes(d.fault) ? d.fault : ids.includes(f.start) ? f.start : null;
+    out.picks = Object.fromEntries(Object.entries(isObj(d.picks) ? d.picks : {}).filter(([k, v]) => ids.includes(k) && (f.outcomes || []).includes(v)));
+  }
+  const q = block.kind === 'traceback' ? block.spec?.ask?.turn : null;
+  if (q) {
+    const c = isObj(d.tap) && d.tap.sig === turnSig(q) ? cleanTurn(q, d.tap) : null;
+    out.tap = c ? { ...c, sig: d.tap.sig } : null;
+  }
+  return out;
 }
 const pauseDone = (p, rec) => !!rec && (p.guess ? rec.s !== 'idle' : attempted(rec));
 const STEP_WORD = { memory: 'Line', sequence: 'Message', flow: 'Arrow' };
@@ -301,8 +453,9 @@ export function DiagramCard({ block, testid = 'diagram', state = null, onState =
   const targets = useMemo(() => stepTargets(block), [block]);
   const playable = PLAYABLE.has(block.kind) && frames.length > 1;
   const stepped = playable && !!steppedFrom(block);
+  const kept = keepsState(block);
   const [ownPics, setOwnPics] = useState(() => cleanPics(block, null));
-  const pics = stepped ? (onState ? cleanPics(block, state) : ownPics || cleanPics(block, null)) : null;
+  const pics = kept ? (onState ? cleanPics(block, state) : ownPics || cleanPics(block, null)) : null;
   const setPics = (n) => (onState ? onState(n) : setOwnPics(n));
   const [free, setAt] = useState(-1);
   const at = stepped ? pics.at : free;
@@ -353,19 +506,35 @@ export function DiagramCard({ block, testid = 'diagram', state = null, onState =
   const stop = () => setAt(-1);
   const keys = useStepKeys(playable, at, stepped ? moveTo : setAt, frames.length, stepped ? () => {} : stop);
   const scaled = () => +(svgRef.current?.getAttribute('data-scale') || 1) < 0.92;
+  // fault toggles (a sequence) and a tap question (a traceback)
+  const faults = block.kind === 'sequence' ? block.spec?.faults || null : null;
+  const placeFault = (id) => setPics({ ...pics, fault: id });
+  const ask = block.kind === 'traceback' ? block.spec?.ask || null : null;
+  const tapRec = ask ? cleanTurn(ask.turn, pics.tap) || freshTurn(ask.turn) : null;
+  const tb = block.kind !== 'traceback' ? null : {
+    picked: ask && tapRec.v ? targetKey(block.spec, ask.targets?.[tapRec.v]) : null,
+    verdict: ask ? tapRec.s : null,
+    tappable: ask ? new Set(Object.values(ask.targets || {}).map((t) => targetKey(block.spec, t)).filter(Boolean)) : null,
+    onTap: ask && tapRec.s === 'idle' ? (key) => {
+      const id = Object.keys(ask.targets || {}).find((o) => targetKey(block.spec, ask.targets[o]) === key);
+      if (id) setPics({ ...pics, tap: { ...tapRec, v: id, sig: turnSig(ask.turn) } });
+    } : null,
+  };
   const lines = useMemo(() => diagramText(block), [block]);
   return html`<figure ref=${card} class=${cx('dg-card', `dg-k-${block.kind}`, entered && 'dg-in', at >= 0 && 'is-playing')} id=${block.id} data-testid=${testid} data-kind=${block.kind} onKeyDown=${keys}>
     <header class="dg-head">
       <div class="dg-titles"><span class="dg-kicker">${KIND_WORD[block.kind]}</span><h4 class="dg-title">${block.title}</h4></div>
       <div class="dg-tools">
         ${playable && !stepped && at < 0 && html`<${Button} size="sm" variant="ghost" icon="play" onClick=${() => setAt(0)} data-testid="dg-play">Play steps</${Button}>`}
-        ${block.kind !== 'image' && html`<${IconButton} icon="expand" size=${16} label="Zoom in on the diagram" onClick=${() => setZoom(true)} data-testid="dg-zoom" />`}
+        ${!['image', 'traceback'].includes(block.kind) && html`<${IconButton} icon="expand" size=${16} label="Zoom in on the diagram" onClick=${() => setZoom(true)} data-testid="dg-zoom" />`}
       </div>
     </header>
+    ${faults && html`<${FaultPanel} faults=${faults} pics=${pics} onPlace=${placeFault} onPick=${(id, o) => setPics({ ...pics, picks: { ...pics.picks, [id]: o } })} />`}
     <div class="dg-stage" ref=${stage} tabindex=${playable ? 0 : undefined} role=${playable ? 'group' : undefined} aria-label=${playable ? `${block.title}. Use the left and right arrow keys to step through it.` : undefined}
-      onClick=${(e) => { if (block.kind !== 'image' && !e.target.closest('button') && scaled()) setZoom(true); }}>
-      <${Body} block=${block} at=${at} width=${width} hotKeys=${hotKeys} onHover=${setHover} svgRef=${svgRef} />
+      onClick=${(e) => { if (!['image', 'traceback'].includes(block.kind) && !e.target.closest('button, .dg-fz') && scaled()) setZoom(true); }}>
+      <${Body} block=${block} at=${at} width=${width} hotKeys=${hotKeys} onHover=${setHover} svgRef=${svgRef} fault=${faults ? pics.fault : null} onFault=${faults ? placeFault : null} tb=${tb} />
     </div>
+    ${ask && html`<${TapAsk} ask=${ask} rec=${pics.tap} onChange=${(r) => setPics({ ...pics, tap: { ...r, sig: turnSig(ask.turn) } })} />`}
     ${asking && html`<${PauseCard} block=${block} pause=${asking} rec=${pics.pauses[asking.before]} onChange=${(r) => setPics({ ...pics, pauses: { ...pics.pauses, [asking.before]: r } })} />`}
     ${stepped ? html`<${StepperBar} block=${block} frames=${frames} at=${at} onBack=${back} onNext=${next} waiting=${waiting} testid="dg-stepper" />`
       : at >= 0 && html`<${PlayBar} frames=${frames} at=${at} setAt=${setAt} onDone=${stop} testid="dg-playbar" />`}
