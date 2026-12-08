@@ -107,8 +107,8 @@ Only for a structural problem a patch cannot fix: a stage over 30 topics, a unit
 Inputs: the course (goal, target, depth, outcomes), the stage, the unit's compiled topics in order (title, tier, KCs, requires, introduces) and earlier units' benches.
 
 - `outcome`: one sentence, a verb plus something observable the learner can do after the unit.
-- `bench`: `{ id: <slug>, title, description }`: the **shared scenario** for the unit's capstone, Lab and Field cases: one concrete, realistic system small enough to reason about by hand (name its parts, its scale and the numbers the capstone uses). Lessons do not use it: each lesson picks its own simplest real example.
-- `case_study`: `true` only when the unit is itself a design case study (design a URL shortener, a chat app). Then, and only then, the bench may run through the unit's lessons as their example.
+- `bench`: `{ id: <slug>, title, description }`: the **shared scenario** for the unit's capstone, Lab and Field cases: one concrete, realistic system small enough to reason about by hand (name its parts, its scale and the numbers the capstone uses). It is also the unit's running product: its lessons and practice items may use it, so the numbers carry from lesson to lesson; exit tickets and sealed forms never name it.
+- `case_study`: `true` only when the unit is itself a design case study (design a URL shortener, a chat app). Then the bench may also appear in exit tickets and sealed forms.
 - `concept_map`: a Mermaid flowchart (`flowchart TD`), one node per unit topic with the topic id as the node id and a quoted label (`sd-dns["DNS: names to addresses"]`), `-->` for prerequisite edges, `-.->` for "helps with" links. Only nodes, edges and edge labels; no subgraphs or styles.
 - `capstone`: `{ prompt_md, uses: [topic ids] }`: one task that pulls the unit together on the bench; `uses` must include **at least 60% of the unit's must topics** (L4).
 - `confusables`: pairs of topic ids in this unit that learners mix up (they drive interleaving); may be empty.

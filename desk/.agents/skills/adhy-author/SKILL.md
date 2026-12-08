@@ -16,7 +16,7 @@ Modes: **lesson** (write; or revise when `inputs.revise` is present), **kcfix**,
 
 ## Mode `lesson` → `{ "topic": { hook, answer, flow, recap, deeper, visual_fit, glossary, misconceptions, anticipated_doubts, depth_threads } }`
 
-Inputs: the stub (id, title, size, KCs, requires, introduces, uses, problem ideas, sources), the course (target, depth, outcomes), the unit (title, outcome, `case_study`; the bench only when the unit is a case study), the prerequisites' KCs and glossary terms, `terms_known` (introduced by earlier topics), `size_rules` (every cap below, for this topic's size), `running_example`, `fixes` (critic KC corrections already applied to the stub; honour them), and `exemplar`: a whole flow lesson from another course (copy its structure and tone, never its subject).
+Inputs: the stub (id, title, size, KCs, requires, introduces, uses, problem ideas, sources), the course (target, depth, outcomes), the unit (title, outcome, `case_study`, and its bench: the unit's running product), the prerequisites' KCs and glossary terms, `terms_known` (introduced by earlier topics), `size_rules` (every cap below, for this topic's size), `running_example`, `fixes` (critic KC corrections already applied to the stub; honour them), and `exemplar`: a whole flow lesson from another course (copy its structure and tone, never its subject).
 
 **When `inputs.shape` says "screen lesson"** (the stub names a `format`, and the inputs carry `screen_rules` instead of `size_rules`), write a screen lesson instead: see **Screen lessons** below. Everything else in this file (turns, blocks, pictures, widgets, style, accuracy) applies to both shapes.
 
@@ -167,7 +167,7 @@ In every recipe the `example` comes before the `explain` step, unless the rule i
 | `words` | main text (what the learner reads before acting) ≤ 300 / 450 / 650; everything the learner can read ≤ 400 / 800 / 1,200 (micro / standard / big); feedback (`why_md`, `explain_md`) counts towards neither |
 | `callouts` | at most 1 callout in the flow |
 | `skeleton` | `parts` is the skeleton derived from your fields (the Referee writes it; never write it yourself) |
-| `running-example` | no running-example name (the unit bench) outside a case-study unit |
+| `running-example` | reports where the lesson names the unit's running product (the bench); allowed in a lesson (never fails) |
 | `diagram` | every diagram passes the diagram gate (G6, below); a diagram's `step: n` tags refer to the numbered list in its own step's `md` |
 | `visual-fit` | `visual_fit` present; its kind is one a step shows, or `none` when no step has a picture; at most 2 diagrams or comparison tables and 1 widget in the flow; at most 1 diagram in Go deeper |
 | `doubts` | at least 2 anticipated doubts |
@@ -183,7 +183,7 @@ Before these rows, the Referee refuses a lesson that is not a flow lesson, one t
 - **Address the learner as "you".** No "In this lesson", "Let's", "We will" or "Now we" openers.
 - **Define every term the first time it appears,** in the same sentence, and give each term in the stub's `introduces` a `glossary` entry `{ term, md }` whose `term` is exactly that string. **The answer bolds at most three terms; a step bolds at most one new term.** Never use a term from a later topic.
 - **Never write "step 1" in prose when the lesson also has a numbered list** (or numbered steps): name the thing instead ("the first read").
-- **No story frames.** Never open with a scene, a character or "Imagine…": the hook is a real situation stated plainly. Follow `running_example`: outside a case-study unit, never name the unit's bench. **Use real names when there is an honest real example** (`google.com`, a browser, PostgreSQL); otherwise a plain generic ("a web server", "an online shop"), **never an invented company**.
+- **No story frames.** Never open with a scene, a character or "Imagine…": the hook is a real situation stated plainly. Follow `running_example`: the unit's running product (its bench) may run through the lesson, with the bench's numbers, so they carry from lesson to lesson in the unit; it is optional, and the simplest real example wins where it teaches better. The exit ticket and the sealed forms never name it. **Use real names when there is an honest real example** (`google.com`, a browser, PostgreSQL); otherwise a plain generic ("a web server", "an online shop"), **never an invented company** other than the unit's running product.
 - **An analogy only when it makes the idea easier,** in one sentence, saying where it breaks.
 - **No caveats in the answer.** "Usually", "unless", "except", "generally", "can avoid", "in some cases" and their friends go in `deeper`.
 - **Numbers the learner needs, with units and the arithmetic** (`3,001 ÷ 500 = 6.002, so 7 servers`), and the same numbers from the hook to the recap.
@@ -328,5 +328,5 @@ Inputs: the unit (outline, bench, capstone) and its topics' KCs and misconceptio
 2. Read only the step titles, in order: does each state a point (a `try` title names the task without the answer), and do they build the idea one small step at a time? Is there an `example` or `worked` step among the first three?
 3. Does every turn need the idea just taught? Does every wrong option name a real wrong idea, every `why_md` say what that choice would imply, and every `explain_md` give the reason and the arithmetic? Is the right answer really right?
 4. No two text-only steps in a row; each picture sits in the step it explains, its step tags match that step's numbered list, and `visual_fit` names a kind a step shows (or `none` with a reason). A widget has tasks false at the start and reachable. A code cell with a check has a solution that passes on every variant, and a starter that does not.
-5. The recap has an ask, 2–3 points in the lesson's words, and a pitfall. Every term is defined before use; every `introduces` term has a glossary entry spelled the same; no running-example name outside a case-study unit.
+5. The recap has an ask, 2–3 points in the lesson's words, and a pitfall. Every term is defined before use; every `introduces` term has a glossary entry spelled the same; where the running product appears, its numbers match the bench.
 6. Every KC is taught in the hook, the answer or the steps; the main text and the whole lesson are within their caps; Go deeper has ≤ 3 sections. Every number is right, and you returned none of `parts`, `example`, `how` or `check`.

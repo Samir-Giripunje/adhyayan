@@ -235,6 +235,11 @@ export function visualChecks(topic, ctx = {}) {
   ];
 }
 
+// The unit's running product (its bench) may run through a lesson and its practice items: numbers carry from lesson to
+// lesson inside a unit (LESSON-DESIGN §5). Exit tickets and sealed forms must not name it, since they test the idea in a
+// fresh context (tools/referee.mjs benchFailures); this row only reports where the lesson names it.
+const runningRow = (hits, caseStudy) => check('running-example', true, hits.length ? `names the unit's running product (${hits.join(', ')}): allowed in a lesson and its practice; exit tickets and sealed forms must not name it` : caseStudy ? 'case-study unit: a running example is allowed' : 'no running product named');
+
 export function v2Checks(topic, { bench = [], caseStudy = false } = {}) {
   const w = lessonWords(topic);
   const answer = mdText(topic.answer);
@@ -257,7 +262,7 @@ export function v2Checks(topic, { bench = [], caseStudy = false } = {}) {
     check('check', !!topic.check, topic.check ? 'one quick check' : 'no quick check'),
     check('deeper', (topic.deeper || []).length <= 3 && !longDeeper.length, longDeeper.length ? `Go deeper over ${PART_CAPS.deeper} words: ${longDeeper.map(([t, n]) => `${t} (${n})`).join(', ')}` : `${(topic.deeper || []).length} Go deeper section(s)`),
     check('words', w.total <= cap, `${w.total} words (cap ${cap} for ${topic.size}; split a topic that needs more)`),
-    check('running-example', !hits.length, hits.length ? `names the unit's running example (${hits.join(', ')}) outside a case-study unit` : caseStudy ? 'case-study unit: a running example is allowed' : 'no running example'),
+    runningRow(hits, caseStudy),
     check('skeleton', skeleton, skeleton ? 'parts derived from the lesson fields' : 'parts are not the skeleton derived from answer/example/how/check/deeper'),
   ];
 }
@@ -433,7 +438,7 @@ export function flowChecks(topic, { bench = [], caseStudy = false } = {}) {
     row('words', wordIssues, `main ${w.main} words (cap ${mainCap}), ${w.total} in all (cap ${totalCap}); ${w.feedback} words of feedback, not counted`),
     check('callouts', callouts.length <= C.callouts, `${callouts.length} callout(s) in the flow${callouts.length ? ` (step ${callouts.join(', ')})` : ''} (at most ${C.callouts})`),
     check('skeleton', skeleton, skeleton ? 'parts derived from the lesson fields' : 'parts are not the skeleton derived from hook, answer, flow, recap and deeper (flowParts)'),
-    check('running-example', !hits.length, hits.length ? `names the unit's running example (${hits.join(', ')}) outside a case-study unit` : caseStudy ? 'case-study unit: a running example is allowed' : 'no running example'),
+    runningRow(hits, caseStudy),
   ];
 }
 
@@ -620,7 +625,7 @@ export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
     row('recap', recap, r?.points ? `recap: ${r.points.length} points` : 'no recap (optional in a screen lesson)'),
     row('deeper', deeperIssues, `${deeper.length} Go deeper section(s)`),
     check('skeleton', skeleton, skeleton ? 'parts derived from the screens' : 'parts are not the skeleton derived from recall, screens, recap and deeper (screenParts)'),
-    check('running-example', !hits.length, hits.length ? `names the unit's running example (${hits.join(', ')}) outside a case-study unit` : caseStudy ? 'case-study unit: a running example is allowed' : 'no running example'),
+    runningRow(hits, caseStudy),
   ];
 }
 // Every string a learner can read in a screen lesson, for the running-example scan.

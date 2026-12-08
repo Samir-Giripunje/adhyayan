@@ -70,10 +70,16 @@ function earlierTerms(topicId, ctx) {
   };
 }
 
+// The unit's bench is its running product: a lesson and its practice items may use it, so its numbers carry from lesson
+// to lesson (LESSON-DESIGN §5); exit tickets and sealed forms must not name it.
 const unitBrief = (u, { lesson = false } = {}) => (u ? {
   id: u.id, title: u.title, outcome: u.outcome || null, case_study: !!u.case_study,
-  ...(!lesson || u.case_study ? { bench: u.bench || null } : {}), ...(!lesson ? { capstone: u.capstone?.prompt_md || null } : {}),
+  bench: u.bench || null, ...(!lesson ? { capstone: u.capstone?.prompt_md || null } : {}),
 } : null);
+const productName = (u) => benchNames(u).join(', ') || "the unit's bench";
+export const runningProduct = (u) => `the unit's running product (${productName(u)}) may run through the lesson and its practice items, with the bench's numbers; it is optional: where the simplest real example (a browser, google.com, a phone) teaches better, use that. Exit-ticket items and sealed forms never name it`;
+const unitFor = (topicId, courseId) => { try { const ctx = courseContext(courseId); return ctx.unit(ctx.unitOf(topicId)); } catch { return null; } };
+const freshContexts = (u, what) => (u?.case_study ? 'case-study unit: the unit bench may appear in every item' : `${what} never name the unit's running product (${productName(u)}): they test the idea in a fresh, plain real-world context`);
 
 // What the lesson gates need beyond the topic: the unit's bench (G1) and, for the diagram gate (G6), the terms a later
 // lesson of the course introduces, the diagram schema and a check that an image file exists.
@@ -148,7 +154,7 @@ export function lessonInputs(topicId, courseId, { fixes = [], previous = null } 
     prerequisites: prereqs(stub, ctx),
     ...earlierTerms(topicId, ctx),
     ...(stub.format ? { shape: `screen lesson, format ${stub.format}`, screen_rules: screenRules() } : { size_rules: flowSizeRules(stub.size) }),
-    running_example: u?.case_study ? 'case-study unit: the unit bench may run through the lesson, after the answer' : `no running example: do not name ${benchNames(u).join(', ') || "the unit's bench"}; pick the simplest real example (a browser, google.com, a phone)`,
+    running_example: u?.case_study ? 'case-study unit: the unit bench may run through the lesson, after the answer' : runningProduct(u),
     fixes,
     exemplar: lessonExemplar(),
     ...(previous ? { previous_attempt: previous } : {}),
@@ -163,8 +169,10 @@ export function stockInputs(topicId, courseId) {
   const t = readTopic(topicId);
   const ctx = courseContext(courseId);
   const q = QUOTA[sizeKey(t)];
+  const u = ctx.unit(ctx.unitOf(topicId));
   return {
-    topic: topicDigest(t), lesson: lessonText(t), unit: unitBrief(ctx.unit(ctx.unitOf(topicId)), { lesson: true }),
+    topic: topicDigest(t), lesson: lessonText(t), unit: unitBrief(u, { lesson: true }),
+    running_example: u?.case_study ? 'case-study unit: the unit bench may appear in every item' : `practice items (use set) may use the unit's running product (${productName(u)}); exit-ticket items never name it: they test the idea in a fresh, plain real-world context`,
     quotas: { practice_L1_L2_L3: q.practice, exit_ticket: { min: q.exit[0], max: q.exit[1], levels: screenShaped(t) ? `L1–L${SCREEN_TOPIC.exit_level_max}` : 'L1–L2' }, kinds_in_practice_min: 4, ids: `${topicId}/set-<n> and ${topicId}/exit-<n> (the Referee renumbers)` },
     exemplars: exemplars().items,
   };
@@ -177,6 +185,7 @@ export function formsInputs(topicId, courseId, { practice = [] } = {}) {
     topic: topicDigest(t), lesson: lessonText(t),
     contract: { mode, per_form: contractItems(mode, t.kcs.length), rule: mode === 'quiz' ? '2 mcq-class items per KC in each form' : 'n_KC + 1 predict-class items covering every KC in each form', disjoint: true },
     practice_to_avoid: practice.map((x) => ({ id: x.id, family: x.family, kind: x.kind, prompt: x.prompt_md.slice(0, 160) })),
+    running_example: freshContexts(unitFor(topicId, courseId), 'sealed items'),
     exemplars: exemplars().items,
   };
 }
@@ -184,7 +193,7 @@ export function formsInputs(topicId, courseId, { practice = [] } = {}) {
 export function transferInputs(topicId, courseId, { avoid = [] } = {}) {
   const t = readTopic(topicId);
   const mode = t.mode || t.mode_hint;
-  return { topic: topicDigest(t), lesson: lessonText(t), contract: mode === 'quiz' ? { mcq: 2 * t.kcs.length, predict: 0, note: 'scenario MCQs in new contexts' } : { mcq: 0, predict: t.kcs.length + 1, note: 'predicts from a different template family' }, avoid: avoid.map((x) => ({ family: x.family, prompt: x.prompt_md.slice(0, 120) })), exemplars: exemplars().items };
+  return { topic: topicDigest(t), lesson: lessonText(t), contract: mode === 'quiz' ? { mcq: 2 * t.kcs.length, predict: 0, note: 'scenario MCQs in new contexts' } : { mcq: 0, predict: t.kcs.length + 1, note: 'predicts from a different template family' }, running_example: freshContexts(unitFor(topicId, courseId), 'transfer items'), avoid: avoid.map((x) => ({ family: x.family, prompt: x.prompt_md.slice(0, 120) })), exemplars: exemplars().items };
 }
 
 export function probeInputs(topics, courseId) {

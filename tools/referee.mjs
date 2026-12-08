@@ -70,9 +70,12 @@ export function refsOf(topicId, { others = false } = {}) {
   return others ? courseRefs.others : courseRefs.refs;
 }
 
+// The unit's running product may appear in practice items (as in the lesson); an exit-ticket item or a sealed form's item
+// must not name it outside a case-study unit: those test the idea in a fresh context (LESSON-DESIGN §5).
+export const freshContext = (x) => x?.use === 'exit' || x?.seal === 'sealed';
 export function benchFailures(items, ctx) {
   if (!ctx?.bench?.length || ctx.caseStudy) return [];
-  return items.flatMap((x) => benchHits(`${itemText(x)} ${x.solution_md || ''}`, ctx.bench).map((n) => `G1 ${x.id}: names the unit's running example (${n}) outside a case-study unit; use a plain real-world context`));
+  return items.filter(freshContext).flatMap((x) => benchHits(`${itemText(x)} ${x.solution_md || ''}`, ctx.bench).map((n) => `G1 ${x.id}: names the unit's running product (${n}) in ${x.use === 'exit' ? 'an exit-ticket item' : 'a sealed item'}; exit tickets and sealed forms test the idea in a fresh context: use a plain real-world one`));
 }
 
 function itemGates(topic, items, { heldOut = {}, others = [], checks = [], pool = items, sealed = {}, ctx = null }) {

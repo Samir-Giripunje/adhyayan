@@ -80,7 +80,7 @@ test('author contract v2: the exemplar lesson passes every G1 check, and the eng
   assert.ok(w.answer <= PART_CAPS.answer && w.total <= WORD_CAPS.micro, JSON.stringify(w));
 });
 
-test('author contract v2 lints: answer length, story openers, caveats in the answer, word caps, a running example outside a case study, skeleton drift', () => {
+test('author contract v2 lints: answer length, story openers, caveats in the answer, word caps, the running product reported, skeleton drift', () => {
   const long = `Cosine similarity ${'measures direction '.repeat(20)}.`;
   assert.deepEqual(failing(v2Topic({ answer: long })), ['answer']);
   assert.deepEqual(failing(v2Topic({ answer: 'Imagine two arrows on a page. Cosine similarity says how closely they point the same way.' })), ['answer-first']);
@@ -91,8 +91,11 @@ test('author contract v2 lints: answer length, story openers, caveats in the ans
   assert.deepEqual(failing(v2Topic({ deeper: [padded, padded] })), ['words'], 'micro cap 400 words, Go deeper included');
   assert.deepEqual(failing(v2Topic({ size: 'standard', est_min: 8, deeper: [padded, padded] })), [], 'the same text fits a standard topic (800)');
   assert.deepEqual(failing(v2Topic({ size: 'standard', est_min: 8, deeper: [{ title: 'Too long', md: 'word '.repeat(260) }] })), ['deeper']);
-  assert.deepEqual(failing(v2Topic({ example: 'At Stubwhistle, a fan compares two vectors.' }), { bench: ['Stubwhistle'] }), ['running-example']);
-  assert.deepEqual(failing(v2Topic({ example: 'At Stubwhistle, a fan compares two vectors.' }), { bench: ['Stubwhistle'], caseStudy: true }), [], 'a case-study unit may run its bench through the lesson');
+  // the unit's running product may run through a lesson (LESSON-DESIGN §5): the row reports it and passes
+  const named = v2Topic({ example: 'At Stubwhistle, a fan compares two vectors.' });
+  assert.deepEqual(failing(named, { bench: ['Stubwhistle'] }), []);
+  assert.match(lessonReport(named, { bench: ['Stubwhistle'] }).find((c) => c.id === 'running-example').detail, /^names the unit's running product \(Stubwhistle\): allowed in a lesson and its practice; exit tickets and sealed forms must not name it$/);
+  assert.deepEqual(failing(named, { bench: ['Stubwhistle'], caseStudy: true }), [], 'a case-study unit may run its bench through the lesson');
   assert.deepEqual(failing(v2Topic({ how: { md: 'Divide the dot product by both lengths.' }, visual_fit: undefined })), ['how'], 'how it works needs one visual, or visual_fit none with a reason');
   assert.deepEqual(failing(v2Topic({ how: { md: 'Divide the dot product by both lengths.' }, visual_fit: { kind: 'none', why: 'one formula; nothing to draw' } })), []);
   assert.deepEqual(failing(v2Topic({ how: { md: 'Divide the dot product by both lengths.' } })), ['how', 'visual-fit'], 'visual_fit must match the visual');
@@ -114,14 +117,18 @@ test('mergeLesson takes a v2 answer: derives parts, ignores returned parts, poin
   assert.match(text, /\(correct\)/);
 });
 
-test('items that name the unit bench are refused outside a case-study unit, and the bench name comes from the unit title', async () => {
+test('practice items may name the unit\'s running product; exit-ticket and sealed items may not outside a case-study unit; the name comes from the unit title', async () => {
   const { benchFailures } = await import('../../tools/referee.mjs');
   assert.deepEqual(benchNames({ bench: { title: 'Stubwhistle: a concert-ticket booking site' } }), ['Stubwhistle']);
   assert.deepEqual(benchNames({ bench: { title: '25-article help centre' } }), [], 'a generic bench is not a name');
-  const item = { id: 'sd-dns/set-1', prompt_md: 'A fan opens www.stubwhistle.example…', options: [{ id: 'a', md: 'x' }] };
-  assert.equal(benchFailures([item], { bench: ['Stubwhistle'] }).length, 1);
-  assert.deepEqual(benchFailures([item], { bench: ['Stubwhistle'], caseStudy: true }), []);
-  assert.deepEqual(benchFailures([{ ...item, prompt_md: 'A browser opens example.com' }], { bench: ['Stubwhistle'] }), []);
+  const item = { id: 'sd-dns/set-1', use: 'set', seal: 'public', prompt_md: 'A fan opens www.stubwhistle.example…', options: [{ id: 'a', md: 'x' }] };
+  const exit = { ...item, id: 'sd-dns/exit-1', use: 'exit' };
+  const sealed = { A: { ...item, id: 'sd-dns/A-1', use: 'test', seal: 'sealed' }, transfer: { ...item, id: 'sd-dns/T-1', use: 'transfer', seal: 'sealed' }, lab: { ...item, id: 'sd-dns/L-1', use: 'lab-check', seal: 'sealed' } };
+  assert.deepEqual(benchFailures([item], { bench: ['Stubwhistle'] }), [], 'practice may use the running product');
+  assert.deepEqual(benchFailures([exit], { bench: ['Stubwhistle'] }), ['G1 sd-dns/exit-1: names the unit\'s running product (Stubwhistle) in an exit-ticket item; exit tickets and sealed forms test the idea in a fresh context: use a plain real-world one']);
+  for (const [k, x] of Object.entries(sealed)) assert.match(benchFailures([x], { bench: ['Stubwhistle'] })[0] || '', /in a sealed item;/, k);
+  assert.deepEqual(benchFailures([exit, ...Object.values(sealed)], { bench: ['Stubwhistle'], caseStudy: true }), []);
+  assert.deepEqual(benchFailures([{ ...exit, prompt_md: 'A browser opens example.com' }], { bench: ['Stubwhistle'] }), []);
 });
 
 // ── flow lessons ───────────────────────────────────────────────────────────────────────────────────────────────────

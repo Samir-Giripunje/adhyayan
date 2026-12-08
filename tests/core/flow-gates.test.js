@@ -168,7 +168,9 @@ test('the running-example scan reads every learner-visible field; a diagram\'s o
     'a pick option': (t) => { t.flow[1].turn.spec.options[0].md = 'Stubwhistle'; },
     'a table cell': (t) => { t.flow[2].block = { type: 'compare', title: 'Reads', columns: ['Shop', 'Hits'], rows: [['Stubwhistle', '90%']] }; },
   };
-  for (const [name, fn] of Object.entries(where)) assert.ok(failing(mut(fn)).includes('running-example'), name);
+  // the scan still finds the running product anywhere; naming it is reported, not failed (LESSON-DESIGN §5)
+  for (const [name, fn] of Object.entries(where)) { assert.ok(!failing(mut(fn)).includes('running-example'), name); assert.match(detail(mut(fn), 'running-example'), /running product \(Stubwhistle\)/, name); }
+  assert.equal(detail(mut(), 'running-example'), 'no running product named');
   const later = { ...ctx, later: ['write-back'] };
   const titled = mut((t) => { t.flow[0].block.title = 'Write-back, read twice'; t.flow[0].block.spec.participants[1].label = 'Write-back'; });
   assert.match(detail(titled, 'diagram', later), /write-back/i, 'the term in the diagram\'s own title does not make it the lesson\'s');
@@ -248,7 +250,8 @@ test('callouts, skeleton, doubts, glossary and the running example', () => {
   assert.deepEqual(failing(mut((t) => { t.glossary = t.glossary.slice(1); })), ['glossary']);
   assert.match(detail(mut((t) => { t.glossary = t.glossary.slice(1); }), 'glossary'), /no glossary entry for cache hit/);
   const bench = mut((t) => { t.hook.md = t.hook.md.replace('A page', 'A Stubwhistle page'); });
-  assert.deepEqual(failing(bench), ['running-example']);
+  assert.deepEqual(failing(bench), [], 'the running product may appear in a lesson');
+  assert.match(detail(bench, 'running-example'), /^names the unit's running product \(Stubwhistle\)/);
   assert.deepEqual(failing(bench, { ...ctx, caseStudy: true }), [], 'a case-study unit may run its bench through the lesson');
 });
 
