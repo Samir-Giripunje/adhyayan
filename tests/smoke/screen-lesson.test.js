@@ -1,9 +1,10 @@
 // The screen lesson (app/views/screens.js) on a laptop, on the demo (app/core/demo-screens.js) served in place of
 // sd-cache-basics' topic.json; the files on disk are unchanged. Quick recall before screen 1; a guess and its reveal;
-// a columns screen and a wrong pick that explains itself once; typed numbers (unreadable text, a common wrong answer,
-// 2k); "know this already?" jumping ahead with the screens in between folded and still answerable; a code cell whose
-// test runs on every variant against the solution (the app's own Pyodide); the end of part 1, stopping, and coming back
-// to part 2 with "Last time" and the carried answers; system tabs remembered across lessons; an open answer with its
+// a columns screen and a wrong pick that explains itself once, then a second turn that opens once the first is
+// answered (then); typed numbers (unreadable text, a common wrong answer, 2k); "know this already?" jumping ahead with
+// the screens in between folded and still answerable; a code cell whose test runs on every variant against the
+// solution (the app's own Pyodide); the end of part 1 with its own points to remember, stopping, and coming back to
+// part 2 with "Last time" and the carried answers; system tabs remembered across lessons; an open answer with its
 // pushback, rubric and model answer; carried answers shown again; a stepped picture that stops once with a note;
 // everything back after a reload. Then the tutor check
 // of an open answer through a real bridge with a fake provider (no AI provider is called).
@@ -82,6 +83,7 @@ describe('screen lessons', () => {
       await page.waitForFunction(() => { const [a, b] = [...document.querySelectorAll('[data-screen="s-hit-or-miss"] .sc-columns > .block-wrap')].map((e) => e.getBoundingClientRect()); return a && b && Math.abs(a.top - b.top) < 2 && b.left > a.right; }, null, { timeout: 5000 });
       assert.ok((await box(s2.locator('.sc-columns'))).w > 1000, 'side-by-side cases use the wide width');
       const t2 = turnIn(s2);
+      assert.equal(await s2.getByTestId('screen-then').count(), 0, 'the second turn waits for the first');
       await pick(t2, 'a');
       const why = 'The cache was checked first, and that took 1 ms too.';
       assert.equal(await t2.locator('.opt-why').innerText(), why);
@@ -93,7 +95,23 @@ describe('screen lessons', () => {
       await t2.getByTestId('turn-again').click();
       await pick(t2, 'b');
       assert.equal(await t2.getAttribute('data-state'), 'right');
-      await look(page, 'a columns screen');
+      // then: the second turn opens under the first, with its own reveal once answered
+      const th = s2.getByTestId('screen-then');
+      await th.waitFor();
+      const t2b = turnIn(th);
+      assert.match(await t2b.innerText(), /^Now this/i);
+      assert.equal(await cont(page).getAttribute('data-skip'), '', 'the open second turn is still to do');
+      assert.equal(await s2.getByTestId('screen-then-after').count(), 0);
+      await t2b.getByTestId('typed-number').fill('23');
+      await t2b.getByTestId('turn-check').click();
+      assert.match(await t2b.getByTestId('turn-wrong').innerText(), /The miss pays for the cache check too/);
+      await t2b.getByTestId('turn-again').click();
+      await t2b.getByTestId('typed-number').fill('24 ms');
+      await t2b.getByTestId('turn-check').click();
+      assert.equal(await t2b.getAttribute('data-state'), 'right');
+      assert.match(await s2.getByTestId('screen-then-after').innerText(), /The one miss takes 21 of the 24 ms/);
+      assert.equal(await cont(page).getAttribute('data-skip'), null, 'both turns answered: Continue');
+      await look(page, 'a columns screen with a second turn');
       await cont(page).click();
 
       // screen 3: a typed number with a unit; unreadable text says so; a common wrong answer brings its reason
@@ -152,6 +170,14 @@ describe('screen lessons', () => {
       const end = page.getByTestId('sitting-end');
       await end.waitFor();
       assert.match(await end.innerText(), /End of part 1 of 2/i);
+      // the part's own points to remember close it: think of the answer, then show them
+      const sr = page.locator('[data-testid="sitting-recap"][data-sitting="1"]');
+      const card = sr.getByTestId('sitting-recap-card');
+      assert.equal(await card.getAttribute('data-state'), 'asked');
+      assert.match(await card.innerText(), /Remember from part 1[\s\S]*A read misses\. What does the database see\?/i);
+      assert.ok((await box(sr)).y < (await box(end)).y, 'the recap sits above the end of the part');
+      await card.getByTestId('recap-show').click();
+      assert.match(await card.getByTestId('recap-points').innerText(), /The database sees only the misses\.[\s\S]*Watch out[\s\S]*Leaving out the 1 ms check/i);
       await look(page, 'the end of a sitting');
       await page.getByTestId('sitting-stop').click();
       await page.waitForFunction(() => /#\/c\/system-design$/.test(location.hash));
@@ -162,6 +188,11 @@ describe('screen lessons', () => {
       assert.match(await last.innerText(), /Part 2 of 2\s+Design a cache[\s\S]*Last time[\s\S]*A hit costs 1 ms[\s\S]*Database load at a 90% hit ratio\s+2k reads\/s/i);
       assert.equal(await page.getByTestId('sitting-done').count(), 1, 'part 1 folds');
       assert.equal(await page.locator('[data-testid="sitting-done"]').evaluate((d) => d.open), false);
+      // part 1 keeps both of screen 2's answers and its shown recap
+      await page.locator('[data-testid="sitting-done"] > summary').click();
+      assert.equal(await turnIn(screen(page, 's-hit-or-miss').getByTestId('screen-then')).getAttribute('data-state'), 'right');
+      assert.equal(await page.locator('[data-testid="sitting-recap"][data-sitting="1"] [data-testid="sitting-recap-card"]').getAttribute('data-state'), 'shown');
+      await page.locator('[data-testid="sitting-done"] > summary').click();
       assert.equal(await page.getByTestId('recall').count(), 1, 'the recall stays, answered');
 
       // screen 7: system tabs open on the learner's system; another tab is remembered for every lesson
@@ -231,8 +262,8 @@ describe('screen lessons', () => {
       await nextLine.click();
       assert.match(await pic.getByTestId('dg-stepper').innerText(), /Message 6 of 7/i, 'a note stops once');
       await cont(page).click();
-      await page.getByTestId('recap-show').click();
-      await page.getByTestId('recap-points').waitFor();
+      await page.getByTestId('flow-recap').getByTestId('recap-show').click();
+      await page.getByTestId('flow-recap').getByTestId('recap-points').waitFor();
       assertNoErrors(s.errors);
     } finally { await s.close(); }
   });
@@ -337,7 +368,11 @@ describe('screen lessons', () => {
         const kit = page.locator('#sg-screens');
         await kit.waitFor();
         await kit.scrollIntoViewIfNeeded();
-        assert.equal(await kit.getByTestId('typed-number').count(), 2);
+        assert.equal(await kit.getByTestId('typed-number').count(), 3);
+        const then = kit.getByTestId('sg-then');
+        assert.match(await then.innerText(), /^Your turn[\s\S]*A read misses[\s\S]*Now this[\s\S]*Four reads/i);
+        assert.deepEqual(await kit.getByTestId('sg-sit-recap').evaluateAll((els) => els.map((e) => e.dataset.state)), ['asked', 'shown']);
+        assert.match(await kit.getByTestId('sg-sitting-recap').innerText(), /Remember from part 1[\s\S]*Watch out/i);
         assert.match(await kit.getByTestId('turn-wrong').innerText(), /That is the share of misses\./);
         assert.equal(await kit.getByTestId('open-count').innerText(), '2 of 4 ticked');
         assert.equal(await kit.getByTestId('system-tab').count(), 3);

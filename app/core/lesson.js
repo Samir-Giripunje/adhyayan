@@ -239,9 +239,10 @@ export function lessonLayout(topic) {
 }
 
 // Where a bridge with no focus goes: after the main body, never inside Go deeper or after an appended diagram. In a
-// flow lesson the main body ends with the last step, just before the points to remember.
+// flow lesson the main body ends with the last step, just before the points to remember (the last remember block: in a
+// screen lesson a sitting's own recap comes earlier, at the end of that sitting).
 export const mainEnd = (beat) => {
-  const recap = beat.blocks.findIndex((x) => x.block.type === 'remember');
+  const recap = beat.blocks.findLastIndex((x) => x.block.type === 'remember');
   if (recap >= 0) return recap - 1;
   const tail = beat.blocks.findLastIndex((x) => x.block.type !== 'diagram');
   return beat.id === V2_BEAT ? beat.blocks.findLastIndex((x) => !['callout', 'diagram', 'compare'].includes(x.block.type)) : tail < 0 ? beat.blocks.length - 1 : tail;

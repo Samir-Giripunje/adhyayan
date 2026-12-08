@@ -4,7 +4,9 @@
 // earlier answers…), and a thing to do: a guess (never marked) or a marked question, and after it the reveal
 // (after_md). A screen may offer "Know this already?": a quick check that, passed, jumps ahead; the screens jumped over
 // stay on the page, folded, one tap from open. A long lesson comes in sittings: at the end of one the learner can stop,
-// and the next opens with "Last time" (its recap and the answers the learner carried forward). Earlier sittings fold.
+// and the next opens with "Last time" (its recap and the answers the learner carried forward). A sitting may end with
+// its own points to remember (sitting.recap); the lesson's recap closes the last. Earlier sittings fold. A screen may
+// ask twice: its second turn (then) opens once the first is answered, after the first reveal, with a reveal of its own.
 //
 // Everything the learner does (the place, each turn and recall answer, skip checks and jumps, code cells, stepped
 // pictures, whole-lesson on or off) is kept per course and topic in the store's drafts (never in sample mode), and
@@ -36,28 +38,33 @@ const stepKey = (s) => s.key;
 const cellsOf = (s) => s.blocks.map((x) => x.block).filter((b) => isCell(b));
 const picsOf = (s) => s.blocks.map((x) => x.block).filter((b) => b.type === 'diagram' && steppedFrom(b));
 const cleanAny = (block, rec, guess) => (guess ? cleanGuess(block, rec) : cleanTurn(block, rec));
+// a screen's second turn (then) is kept beside its first, under the screen's key with ":then"
+export const thenKey = (s) => `${stepKey(s)}:then`;
+const sitKey = (L, sit) => L.steps[sit.from] ? stepKey(L.steps[sit.from]) : `sit${sit.n}`;
 
 // A saved draft, made to fit the lesson as it is now. at: screens revealed (1…N), N + 1 once the recap is out.
 export function restoreScreens(raw, L, finished) {
   const d = isObj(raw) ? raw : {};
   const N = L.steps.length;
-  const turns = {}, skips = {}, cells = {}, pics = {}, recall = {}, jumped = {};
+  const turns = {}, skips = {}, cells = {}, pics = {}, recall = {}, jumped = {}, sitRecaps = {};
   const keep = (into, k, block, saved, guess) => { if (block && isObj(saved) && saved.sig === turnSig(block)) { const c = cleanAny(block, saved, guess); if (c) into[k] = { ...c, sig: saved.sig }; } };
   for (const s of L.steps) {
     const k = stepKey(s);
     keep(turns, k, s.turn?.block, isObj(d.turns) ? d.turns[k] : null, s.guess);
+    keep(turns, thenKey(s), s.then?.block, isObj(d.turns) ? d.turns[thenKey(s)] : null, s.then?.guess);
     keep(skips, k, s.skip?.block, isObj(d.skips) ? d.skips[k] : null, false);
     for (const c of cellsOf(s)) { const cs = isObj(d.cells) ? d.cells[c.id] : null; if (isObj(cs) && cs.sig === cellSig(c)) { const x = cleanCell(c, cs); if (x) cells[c.id] = { ...x, sig: cs.sig }; } }
     for (const p of picsOf(s)) { const ps = isObj(d.pics) ? d.pics[p.id] : null; if (isObj(ps) && ps.sig === picSig(p)) { const x = cleanPics(p, ps); if (x) pics[p.id] = { ...x, sig: ps.sig }; } }
     if (isObj(d.jumped) && d.jumped[k] === true) jumped[k] = true;
   }
   for (const r of L.recall) keep(recall, r.block.id, r.block, isObj(d.recall) ? d.recall[r.block.id] : null, true);
+  for (const sit of L.sittings) if (sit.recap && isObj(d.sitRecaps) && d.sitRecaps[sitKey(L, sit)] === true) sitRecaps[sitKey(L, sit)] = true;
   let at = d.place === 'recap' ? N + 1 : L.steps.find((s) => stepKey(s) === d.place)?.n;
   if (at == null) at = clamp(Number.isInteger(d.at) ? d.at : 1, 1, N + 1);
   let recap = d.recap === true && at === N + 1;
   let recallDone = !L.recall.length || d.recallDone === true || at > 1;
   if (finished) { at = N + 1; recap = true; recallDone = true; }
-  return { at, recallDone, recall, turns, skips, jumped, cells, pics, recap, all: d.all === true };
+  return { at, recallDone, recall, turns, skips, jumped, cells, pics, recap, sitRecaps, all: d.all === true };
 }
 
 // The answers a carried block shows again: each turn's label and what the learner wrote or chose.
@@ -67,7 +74,7 @@ function Carried({ block, topic, L, st, testid = 'carried' }) {
     const c = all.find((x) => x.turn.id === id);
     if (!c) return null;
     const s = L.steps[c.screen];
-    return { id, label: c.label, text: carriedText(c.turn, st.turns[stepKey(s)]), where: s.title };
+    return { id, label: c.label, text: carriedText(c.turn, st.turns[c.then ? thenKey(s) : stepKey(s)]), where: s.title };
   }).filter(Boolean);
   return html`<section class="sc-carried" data-testid=${testid} aria-label=${block.title || 'Your earlier answers'}>
     <p class="fl-kicker"><${Icon} name="note" size=${13} /> ${block.title || 'Your earlier answers'}</p>
@@ -107,8 +114,12 @@ export function ScreenLesson({ courseId, courseTitle, topicId, topic, L, sample,
   const setTurn = (s, rec) => merge((cur) => ({ turns: { ...cur.turns, [stepKey(s)]: { ...rec, sig: turnSig(s.turn.block) } } }));
   const setCell = (c, rec) => merge((cur) => ({ cells: { ...cur.cells, [c.id]: { ...rec, sig: cellSig(c) } } }));
   const setPic = (p, rec) => merge((cur) => ({ pics: { ...cur.pics, [p.id]: { ...rec, sig: picSig(p) } } }));
-  const answered = (s) => { const r = turnRec(s); if (!s.turn || !r) return false; return s.guess ? r.s !== 'idle' : s.turn.block.form === 'open' ? r.s === 'review' : r.s === 'right' || r.s === 'shown'; };
-  const todo = (s) => (s.turn && !attempted(turnRec(s))) || cellsOf(s).some((c) => isTask(c) && !cellTried(st.cells[c.id]));
+  const done = (block, guess, r) => (!block || !r ? false : guess ? r.s !== 'idle' : block.form === 'open' ? r.s === 'review' : r.s === 'right' || r.s === 'shown');
+  const answered = (s) => !!s.turn && done(s.turn.block, s.guess, turnRec(s));
+  const thenRec = (s) => st.turns[thenKey(s)];
+  const thenOpen = (s) => !!s.then && (st.all || answered(s));
+  const setThen = (s, rec) => merge((cur) => ({ turns: { ...cur.turns, [thenKey(s)]: { ...rec, sig: turnSig(s.then.block) } } }));
+  const todo = (s) => (s.turn && !attempted(turnRec(s))) || (thenOpen(s) && !attempted(thenRec(s))) || cellsOf(s).some((c) => isTask(c) && !cellTried(st.cells[c.id]));
 
   const moveTo = (k, extra = {}) => { fresh.current = k; focusTo.current = { part: k }; save({ ...stRef.current, ...extra, at: k }); };
   useEffect(() => {
@@ -177,7 +188,11 @@ export function ScreenLesson({ courseId, courseTitle, topicId, topic, L, sample,
       ${s.turn && html`<${Item} id=${s.turn.id} ...${ctx}>${s.guess
         ? html`<${GuessCard} block=${s.turn.block} rec=${r} lead=${lead} onChange=${(g) => setTurn(s, g)} />`
         : html`<${Turn} block=${s.turn.block} rec=${r} lead=${lead} kicker="Your turn" tutor=${tutor && { packet: { ...tutor.packet, section: s.title } }} onChange=${(x) => setTurn(s, x)} />`}</${Item}>`}
-      ${s.after && (answered(s) || st.all) && html`<${Item} id=${s.after.id} ...${ctx} class="fl-text sc-after"><div data-testid="screen-after"><${Md} src=${s.after.md} /></div></${Item}>`}`;
+      ${s.after && (answered(s) || st.all) && html`<${Item} id=${s.after.id} ...${ctx} class="fl-text sc-after"><div data-testid="screen-after"><${Md} src=${s.after.md} /></div></${Item}>`}
+      ${thenOpen(s) && html`<${Item} id=${s.then.id} ...${ctx} class="sc-then"><div data-testid="screen-then">${s.then.guess
+        ? html`<${GuessCard} block=${s.then.block} rec=${thenRec(s)} lead=${!st.all && st.at === s.n && !attempted(thenRec(s))} onChange=${(g) => setThen(s, g)} />`
+        : html`<${Turn} block=${s.then.block} rec=${thenRec(s)} lead=${!st.all && st.at === s.n && !attempted(thenRec(s))} kicker="Now this" tutor=${tutor && { packet: { ...tutor.packet, section: s.title } }} onChange=${(x) => setThen(s, x)} />`}</div></${Item}>`}
+      ${s.then?.after && thenOpen(s) && (done(s.then.block, s.then.guess, thenRec(s)) || st.all) && html`<${Item} id=${s.then.after.id} ...${ctx} class="fl-text sc-after"><div data-testid="screen-then-after"><${Md} src=${s.then.after.md} /></div></${Item}>`}`;
   };
   const screen = (s) => {
     const common = { 'data-part': String(s.n), 'data-testid': 'screen', 'data-screen': s.id || s.key, 'data-diagram-scope': '', 'aria-label': s.title };
@@ -200,10 +215,21 @@ export function ScreenLesson({ courseId, courseTitle, topicId, topic, L, sample,
   };
 
   const sitScreens = (sit) => steps.slice(sit.from, sit.to + 1).filter((s) => shown(s.n));
+  // a sitting's own points to remember, after its last screen: once that screen is done, or the learner has gone on
+  const sitRecap = (sit) => {
+    if (!sit.recap) return null;
+    const last = steps[sit.to];
+    if (!(st.all || st.at > sit.to + 1 || (st.at === sit.to + 1 && !todo(last)))) return null;
+    const k = sitKey(L, sit);
+    return html`<section class="sc-part sc-sit-recap" data-testid="sitting-recap" data-sitting=${sit.n}>
+      <${Item} id=${sit.recap.id} ...${ctx}><${RecapCard} block=${sit.recap.block} testid="sitting-recap-card" kicker=${`Remember from part ${sit.n}`}
+        shown=${st.all || !sit.recap.block.ask || st.sitRecaps?.[k] === true}
+        onShow=${sit.recap.block.ask ? () => merge((cur) => ({ sitRecaps: { ...cur.sitRecaps, [k]: true } })) : undefined} /></${Item}></section>`;
+  };
   const sitting = (sit) => {
     const list = sitScreens(sit);
     if (!list.length) return null;
-    const body = html`${sit.n > 1 && lastTime(sit)}${list.map(screen)}`;
+    const body = html`${sit.n > 1 && lastTime(sit)}${list.map(screen)}${sitRecap(sit)}`;
     // a finished earlier sitting folds once the learner is in a later one
     if (!st.all && curSit && sit.n < curSit.n) {
       return html`<details key=${`sit${sit.n}`} class="sc-sitting-done" data-testid="sitting-done" data-sitting=${sit.n}>

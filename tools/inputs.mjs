@@ -136,6 +136,8 @@ export function screenRules() {
     screen: { title_words_max: C.title, md_words_max: C.md, after_md_words_max: C.after_md, blocks_max: C.blocks, blocks: SCREEN_BLOCKS, layouts: SCREEN_LAYOUTS, introduces_max: C.introduces, option_words_max: C.option },
     turns: { prompt_words_max: F.prompt, open_prompt_words_max: F.open_prompt, explain_words_max: F.explain, why_words_max: F.why, open_rubric: span(F.open_rubric), open_point_words_max: F.open_point, open_model_words_max: F.open_model, carry_label_words_max: F.carry_label },
     recall: span(C.recall), sitting_screens: span(C.sitting_screens), sitting_title_words_max: C.sitting_title, sitting_recap_words_max: C.sitting_recap, skip_label_words_max: C.skip_label,
+    then: 'optional second turn on a screen ({ turn, guess?, after_md? }): it opens once the first turn is answered, after its after_md; the same turn caps; after_md_words_max as for a screen',
+    sitting_end_recap: { where: 'sitting.recap on the first screen of every sitting but the last; shown at the end of that sitting', points: span(C.sitting_points), point_words_max: F.point, ask_words_max: F.ask, pitfall_words_max: F.pitfall },
     carried_turns: span(C.carried_turns), systems: Object.keys(SYSTEMS), systems_variants: span(C.systems), system_blocks: span(C.system_blocks),
     recap: 'optional; when given, held to the flow lesson recap caps', deeper_max: SCREEN_TOPIC.deeper_sections, deeper_words_max: F.deeper,
     minutes: `no minute cap: the screens the lesson needs decide its length; keep each sitting under about ${SITTING_MINUTES} minutes (a warning, L24) by adding a sitting break`,

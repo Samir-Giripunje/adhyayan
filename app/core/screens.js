@@ -8,8 +8,10 @@
 //          visual_fit, … }
 // screen: { id: "s-<slug>", title, md?, blocks?: [code · code_cell · diagram · compare · callout · visual · systems ·
 //           carried · worked_example], turn?, guess?: true (the turn is a guess: never marked), after_md? (shown once the
-//           turn is answered: the reveal), introduces?: [term] (at most two), sitting?: { title, recap_md? } (this screen
-//           starts a sitting), skip?: { label?, turn, to: "s-<slug>" } ("you know this": pass the check, jump ahead),
+//           turn is answered: the reveal), then?: { turn, guess?: true, after_md? } (a second turn that opens once the
+//           first is answered, with its own reveal), introduces?: [term] (at most two), sitting?: { title, recap_md?,
+//           recap?: { ask, points: [1–3], pitfall } } (this screen starts a sitting; its recap is shown at the
+//           sitting's end), skip?: { label?, turn, to: "s-<slug>" } ("you know this": pass the check, jump ahead),
 //           layout?: "wide" | "columns" }
 // A turn with `carry: "<label>"` is a carried answer: a `carried` block ({ type: "carried", title?, turns: [turn ids] })
 // on a later screen shows what the learner answered, and the "Last time" card of a later sitting shows them all.
@@ -20,8 +22,10 @@ import { steppedFrom } from './diagram.js';
 
 // The formats (§4) and what each must show to be that format. `screens`: the range of screens over the whole lesson;
 // `sittings`: at most this many; `needs`: the format's signature, as a check (null when it holds).
-const turnsOf = (t) => (t.screens || []).flatMap((s) => [s?.turn, s?.skip?.turn, ...pauseTurnsOf(s)]).filter((x) => x?.type === 'turn');
-const marked = (t) => (t.screens || []).filter((s) => s?.turn?.type === 'turn' && s.guess !== true && s.turn.form !== 'open').length;
+const turnsOf = (t) => (t.screens || []).flatMap((s) => [s?.turn, s?.then?.turn, s?.skip?.turn, ...pauseTurnsOf(s)]).filter((x) => x?.type === 'turn');
+// marked questions: a screen's turn and its second turn (then), unless a guess or an open answer
+const isMarked = (b, guess) => b?.type === 'turn' && guess !== true && b.form !== 'open';
+const marked = (t) => (t.screens || []).reduce((a, s) => a + isMarked(s?.turn, s?.guess) + isMarked(s?.then?.turn, s?.then?.guess), 0);
 const blocksIn = (t, pred) => (t.screens || []).some((s) => (s?.blocks || []).some(pred));
 const pauseTurnsOf = (s) => (s?.blocks || []).filter((b) => b?.type === 'diagram' && Array.isArray(b.pauses)).flatMap((b) => b.pauses.map((p) => p?.turn));
 const need = (ok, msg) => (ok ? null : msg);
@@ -59,7 +63,7 @@ export const FORMAT_IDS = Object.keys(FORMATS);
 // number of screens. Words count as in a flow lesson (code, labels and table cells do not count).
 export const SCREEN_CAPS = {
   title: 10, md: 160, after_md: 120, option: 30, blocks: 4, introduces: 2, recall: [1, 3], sitting_screens: [3, 16],
-  sitting_title: 8, sitting_recap: 60, skip_label: 12, carried_turns: [1, 6], systems: [2, 4], system_blocks: [1, 3],
+  sitting_title: 8, sitting_recap: 60, sitting_points: [1, 3], skip_label: 12, carried_turns: [1, 6], systems: [2, 4], system_blocks: [1, 3],
 };
 // Minutes and words do not decide what a screen lesson teaches: it has no minute cap. A sitting that runs past about
 // this many minutes is only a warning (lint L24): split it with a sitting break.
@@ -113,10 +117,12 @@ export function sittingsOf(t) {
 export const sittingAt = (t, i) => sittingsOf(t).find((x) => i >= x.from && i <= x.to) || null;
 
 // ── block ids (stable, from the screen ids, like a flow lesson's steps) ─────────────────────────────────────────────
-// <slug>-01 the screen's md, -11…-14 its blocks, -03 its turn, -04 its after_md, -05 its skip check; recall-01…03; recap-01;
+// <slug>-01 the screen's md, -11…-14 its blocks, -03 its turn, -04 its after_md, -06 its second turn (then), -07 that
+// turn's after_md, -05 its skip check, -08 the recap at the end of the sitting it starts; recall-01…03; recap-01;
 // deeper<i>-01 and -02.
 function screenSlots(t) {
   const deeper = t.deeper || [];
+  const recaps = sittingRecaps(t);
   return [
     ...(t.recall || []).map((b, i) => [`recall-0${i + 1}`, b]),
     ...(t.screens || []).flatMap((s, i) => {
@@ -126,7 +132,11 @@ function screenSlots(t) {
         ...(s?.blocks || []).map((b, j) => [`${k}-1${j + 1}`, b]),
         ...(s?.turn ? [[`${k}-03`, s.turn]] : []),
         ...(s?.after_md ? [[`${k}-04`, { type: 'prose', md: s.after_md }]] : []),
+        ...(s?.then?.turn ? [[`${k}-06`, s.then.turn]] : []),
+        ...(s?.then?.after_md ? [[`${k}-07`, { type: 'prose', md: s.then.after_md }]] : []),
         ...(s?.skip?.turn ? [[`${k}-05`, s.skip.turn]] : []),
+        // a sitting's recap closes the sitting, after its last screen; its id is the sitting's first screen's
+        ...recaps.filter((x) => x.to === i).map((x) => [`${x.slug}-08`, x.block]),
       ];
     }),
     ...(t.recap && (t.recap.ask || t.recap.points) ? [['recap-01', { type: 'remember', ...(t.recap.ask != null ? { ask: t.recap.ask } : {}), points: t.recap.points || [], pitfall: t.recap.pitfall, ...(t.recap.formula != null ? { formula: t.recap.formula } : {}) }]] : []),
@@ -134,6 +144,13 @@ function screenSlots(t) {
     ...deeper.map((d, i) => [`deeper${i + 1}-02`, d.visual]).filter(([, x]) => x),
   ];
 }
+
+// The recaps that close a sitting: [{ n (the sitting), slug, block (a remember block) }], in lesson order. Only a sitting
+// that is not the last has one shown (the lesson's own recap closes the last); the gate refuses one on the last.
+const slugAt = (t, i) => (stableScreenIds(t) ? screenSlug(t.screens[i]) : `n${i + 1}`);
+export const remember = (r) => ({ type: 'remember', ...(r.ask != null ? { ask: r.ask } : {}), points: r.points || [], ...(r.pitfall != null ? { pitfall: r.pitfall } : {}) });
+export const sittingRecaps = (t) => sittingsOf(t).map((x) => ({ x, r: (t.screens || [])[x.from]?.sitting?.recap }))
+  .filter(({ r }) => r && typeof r === 'object' && Array.isArray(r.points)).map(({ x, r }) => ({ n: x.n, to: x.to, slug: slugAt(t, x.from), block: remember(r) }));
 
 // The engine skeleton (`parts`): one part, one beat, as a flow lesson's.
 export function screenParts(t) {
@@ -153,15 +170,17 @@ export function screenLayout(t, beats) {
     blocks: (s?.blocks || []).map((b) => ({ id: id(b), block: b })),
     turn: s?.turn ? { id: id(s.turn), block: s.turn } : null,
     after: s?.after_md ? { id: `blk-${t.id}-${stableScreenIds(t) ? screenSlug(s) : `n${i + 1}`}-04`, md: s.after_md } : null,
+    then: s?.then?.turn ? { id: id(s.then.turn), block: s.then.turn, guess: s.then.guess === true,
+      after: s.then.after_md ? { id: `blk-${t.id}-${stableScreenIds(t) ? screenSlug(s) : `n${i + 1}`}-07`, md: s.then.after_md } : null } : null,
     skip: s?.skip?.turn ? { id: id(s.skip.turn), block: s.skip.turn, to: s.skip.to, label: s.skip.label || null } : null,
     guess: s?.guess === true, layout: s?.layout || null, sitting: sittingAt(t, i)?.n || 1,
   }));
   const beat = beats[0] || null;
-  const recapId = beat?.blocks.find((x) => x.block?.type === 'remember')?.id || null;
+  const recapId = beat?.blocks.find((x) => x.id === `blk-${t.id}-recap-01`)?.id || null;
   return {
     screens: true, flow: false, v2: false, format: t.format, beats, beat,
     recall: (t.recall || []).map((b) => ({ id: id(b), block: b })),
-    steps: screens, sittings: sittingsOf(t),
+    steps: screens, sittings: sittingsOf(t).map((x) => { const r = sittingRecaps(t).find((y) => y.n === x.n); return { ...x, recap: r ? { id: `blk-${t.id}-${r.slug}-08`, block: r.block } : null }; }),
     recap: recapId ? { id: recapId, block: beat.blocks.find((x) => x.id === recapId).block } : null,
     deeper: (t.deeper || []).map((d, i) => ({ id: `blk-${t.id}-deeper${i + 1}-01`, title: d.title, md: d.md, ...(d.visual ? { visual: { id: `blk-${t.id}-deeper${i + 1}-02`, block: d.visual } } : {}) })),
   };
@@ -177,8 +196,8 @@ function blockWords(b) {
   if (b.type === 'diagram') return (b.pauses || []).reduce((a, p) => a + (p?.turn ? turnWords(p.turn) : words(mdText(p?.note_md))), 0);
   return 0;
 }
-export const screenWords = (s) => words(`${s?.title || ''} ${mdText(s?.md)}`) + (s?.blocks || []).reduce((a, b) => a + blockWords(b), 0) + (s?.turn ? turnWords(s.turn) : 0);
-export const screenFeedbackWords = (s) => words(mdText(s?.after_md)) + (s?.turn ? turnFeedbackWords(s.turn) : 0)
+export const screenWords = (s) => words(`${s?.title || ''} ${mdText(s?.md)}`) + (s?.blocks || []).reduce((a, b) => a + blockWords(b), 0) + (s?.turn ? turnWords(s.turn) : 0) + (s?.then?.turn ? turnWords(s.then.turn) : 0);
+export const screenFeedbackWords = (s) => words(mdText(s?.after_md)) + words(mdText(s?.then?.after_md)) + (s?.turn ? turnFeedbackWords(s.turn) : 0) + (s?.then?.turn ? turnFeedbackWords(s.then.turn) : 0)
   + (s?.blocks || []).reduce((a, b) => a + (b?.type === 'code_cell' ? cellFeedbackWords(b) : 0), 0);
 export function screensMinutes(t) {
   const screens = t.screens || [];
@@ -186,7 +205,7 @@ export function screensMinutes(t) {
   const blocks = screens.flatMap((s) => s?.blocks || []);
   const pictures = blocks.filter((b) => ['diagram', 'visual'].includes(b?.type)).length;
   const cells = blocks.filter((b) => b?.type === 'code_cell').length;
-  const turns = screens.filter((s) => s?.turn).map((s) => s.turn);
+  const turns = screens.flatMap((s) => [s?.turn, s?.then?.turn]).filter(Boolean);
   const open = turns.filter((x) => x.form === 'open').length;
   return Math.ceil(read / 200 + pictures + cells * 1.5 + 0.5 * (turns.length - open) + 3 * open + 0.5 * (t.recall || []).length);
 }
@@ -224,12 +243,18 @@ const hasNumber = (text, v) => {
   const forms = new Set([String(v), fmtAmount(v)]);
   return [...forms].some((f) => new RegExp(`(^|[^\\d.,])${esc(f)}(?![\\d]|[.,]\\d)`).test(text));
 };
+// A screen's second turn (then) is checked the same way against everything shown before it: the screen, the first
+// turn's reveal (after_md) and the first turn's own explanation.
 export function revealIssues(s) {
-  const t = s?.turn;
+  const first = turnReveal(s?.turn, shownBits(s), 'after_md');
+  if (!s?.then?.turn) return first;
+  const before = [...shownBits(s), { where: 'after_md', text: mdText(s.after_md) }, { where: 'the first turn\'s explanation', text: mdText(s.turn?.explain_md) }].filter((x) => x.text && x.text.trim());
+  return [...first, ...turnReveal(s.then.turn, before, 'then.after_md').map((m) => `then: ${m}`)];
+}
+function turnReveal(t, bits, later) {
   if (!t || t.type !== 'turn') return [];
-  const bits = shownBits(s);
   const out = [];
-  const bad = (where, what) => out.push(`${where} shows ${what} before the learner answers: move it to after_md or a later screen`);
+  const bad = (where, what) => out.push(`${where} shows ${what} before the learner answers: move it to ${later} or a later screen`);
   const sp = t.spec || {};
   if (t.form === 'output') {
     const ans = normOutput(sp.answer).trim();
@@ -262,8 +287,11 @@ export function revealIssues(s) {
 }
 
 // ── carried answers ─────────────────────────────────────────────────────────────────────────────────────────────────
-// Every turn with `carry`, in lesson order: { turn, screen (index), label }.
-export const carriedTurns = (t) => (t.screens || []).flatMap((s, i) => (s?.turn?.carry ? [{ turn: s.turn, screen: i, label: s.turn.carry }] : []));
+// Every turn with `carry`, in lesson order: { turn, screen (index), label, then (true for a screen's second turn) }.
+export const carriedTurns = (t) => (t.screens || []).flatMap((s, i) => [
+  ...(s?.turn?.carry ? [{ turn: s.turn, screen: i, label: s.turn.carry, then: false }] : []),
+  ...(s?.then?.turn?.carry ? [{ turn: s.then.turn, screen: i, label: s.then.turn.carry, then: true }] : []),
+]);
 // What the learner answered, as one line of text, or null when they have not answered (or the record does not fit).
 export function carriedText(block, rec) {
   if (!rec || typeof rec !== 'object') return null;
@@ -286,9 +314,12 @@ export function systemsText(b) {
   return [`Commands for each system (the learner sees theirs):`, ...(b.variants || []).map((v) => [`${SYSTEMS[v.system] || v.system}:`, mdText(v.md), ...(v.blocks || []).map((x) => (x.type === 'code' ? `\`\`\`${x.lang || ''}\n${x.code}\n\`\`\`${x.label ? ` (${x.label})` : ''}` : mdText(x.md)))].filter(Boolean).join('\n'))].join('\n');
 }
 export const carriedBlockText = (b) => `The learner's own earlier answers are shown here again${b.title ? ` (“${b.title}”)` : ''}.`;
+const rememberText = (r) => [r.ask && `Ask yourself: ${mdText(r.ask)}`, ...(r.points || []).map((p) => `- ${mdText(p)}`), r.pitfall && `Pitfall: ${mdText(r.pitfall)}`].filter(Boolean).join('\n');
 export function screensText(t, { answers = false, block = (b) => '', turn = (b, a, o) => turnText(b) } = {}) {
   const r = t.recap || {};
   const sits = sittingsOf(t);
+  const recaps = sittingRecaps(t);
+  const recapsAt = (i) => recaps.filter((x) => x.to === i);
   return [`# ${t.title}`, `Format: ${FORMATS[t.format]?.title || t.format}`,
     ...(t.recall?.length ? [`\n## Quick recall (no marks, can be skipped)`, ...t.recall.map((b) => turn(b, answers, { guess: true }))] : []),
     ...(t.screens || []).flatMap((s, i) => {
@@ -297,9 +328,12 @@ export function screensText(t, { answers = false, block = (b) => '', turn = (b, 
         [`\n## Screen ${i + 1}: ${s.title}`, s.md ? mdText(s.md) : null, ...(s.blocks || []).map(block),
           s.turn ? turn(s.turn, answers, { guess: s.guess === true }) : null,
           s.after_md ? `(After the learner answers) ${mdText(s.after_md)}` : null,
+          s.then?.turn ? `(Then, once that is answered) ${turn(s.then.turn, answers, { guess: s.then.guess === true })}` : null,
+          s.then?.after_md ? `(After the learner answers that) ${mdText(s.then.after_md)}` : null,
+          ...recapsAt(i).map((x) => `\n## To remember from part ${x.n}\n${rememberText(x.block)}`),
           s.skip?.turn ? `(“You know this” check: passing it skips to ${(t.screens || []).find((x) => x.id === s.skip.to)?.title || s.skip.to}) ${turn(s.skip.turn, answers, {})}` : null].filter(Boolean).join('\n')];
     }).filter(Boolean),
-    (r.ask || r.points) ? `\n## To remember\n${[r.ask && `Ask yourself: ${mdText(r.ask)}`, ...(r.points || []).map((p) => `- ${mdText(p)}`), r.pitfall && `Pitfall: ${mdText(r.pitfall)}`].filter(Boolean).join('\n')}` : null,
+    (r.ask || r.points) ? `\n## To remember\n${rememberText(r)}` : null,
     ...(t.deeper || []).map((d) => `\n## Go deeper (collapsed): ${d.title}\n${mdText(d.md)}`)].filter(Boolean).join('\n');
 }
 

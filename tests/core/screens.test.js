@@ -132,7 +132,7 @@ test('the reveal rule: a screen must not show the answer to its own question', (
 
 test('sittings: where each starts, the screens in each, a "last time" recap only on a later sitting', () => {
   const t = demo();
-  assert.deepEqual(sittingsOf(t).map(({ n, title, from, to }) => [n, title, from, to]), [[1, null, 0, 5], [2, 'Design a cache', 6, 9]]);
+  assert.deepEqual(sittingsOf(t).map(({ n, title, from, to }) => [n, title, from, to]), [[1, 'Hits and misses', 0, 5], [2, 'Design a cache', 6, 9]]);
   assert.equal(sittingAt(t, 7).n, 2);
   assert.match(sittingsOf(t)[1].recap_md, /^A hit costs 1 ms/);
   const sit = (fn) => row(with_(fn), 'sittings').detail;
@@ -216,9 +216,9 @@ test('the text the tutor and the critic read: every screen in order, sittings, r
   const t = demo();
   const novice = lessonText(t);
   const heads = ['Format: Design walkthrough', '## Quick recall (no marks, can be skipped)', '## Screen 1: Why the second visit is fast', '(After the learner answers) Only the first reader waits',
-    '## Screen 3: Hit ratio', '(“You know this” check: passing it skips to Count hits in code)', '# Sitting 2: Design a cache', 'Last time: A hit costs 1 ms', 'Commands for each system', '## Screen 8: Your plan for the product page', 'Names what is cached', "The learner's own earlier answers are shown here again (“Your answers so far”)", '## To remember'];
+    '(Then, once that is answered) Your turn: Four reads', '(After the learner answers that) The one miss takes 21', '## Screen 3: Hit ratio', '(“You know this” check: passing it skips to Count hits in code)', '## To remember from part 1', 'Pitfall: Leaving out the 1 ms check', '# Sitting 2: Design a cache', 'Last time: A hit costs 1 ms', 'Commands for each system', '## Screen 8: Your plan for the product page', 'Names what is cached', "The learner's own earlier answers are shown here again (“Your answers so far”)", '## To remember\n'];
   let at0 = -1;
-  for (const h of heads) { const i = novice.indexOf(h); assert.ok(i > at0, `${h} after the previous heading\n${novice}`); at0 = i; }
+  for (const h of heads) { const i = novice.indexOf(h, at0 + 1); assert.ok(i > at0, `${h} after the previous heading\n${novice}`); at0 = i; }
   assert.doesNotMatch(novice, /ref\.ratio|len\(reads\)/, 'never the solution');
   const critic = lessonText(t, { answers: true });
   assert.match(critic, /Answer: 2,000/);
@@ -265,4 +265,72 @@ test('minutes do not decide a screen lesson: no minute cap, a big one holds 4–
   assert.equal(sits.length, sittingsOf(t).length);
   assert.ok(sits.every((x) => x.min > 0 && x.min <= SITTING_MINUTES), JSON.stringify(sits));
   assert.ok(sits.reduce((a, x) => a + x.min, 0) >= screensMinutes(t) - sits.length);
+});
+
+test('then: a second turn on a screen that opens once the first is answered, with its own reveal', () => {
+  const t = demo();
+  const L = screenLayout(t, t.parts[0].beats);
+  const s = L.steps[1];
+  assert.equal(s.then.id, 'blk-sd-cache-basics-hit-or-miss-06');
+  assert.equal(s.then.block.id, 'tn-four-reads');
+  assert.equal(s.then.guess, false);
+  assert.equal(s.then.after.id, 'blk-sd-cache-basics-hit-or-miss-07');
+  assert.match(s.then.after.md, /^The one miss takes 21/);
+  assert.equal(L.steps[0].then, null, 'a screen without then keeps its shape');
+  const ids = t.parts[0].beats[0].blocks.map((b) => b.id.replace('blk-sd-cache-basics-', ''));
+  assert.deepEqual(ids.slice(ids.indexOf('hit-or-miss-01'), ids.indexOf('hit-ratio-01')), ['hit-or-miss-01', 'hit-or-miss-11', 'hit-or-miss-12', 'hit-or-miss-03', 'hit-or-miss-06', 'hit-or-miss-07']);
+  assert.deepEqual(validator()('topic', t), []);
+  assert.deepEqual(failing(t), []);
+  // the schema: then needs its turn, a guess is only `true`, nothing else is allowed
+  const v = (fn) => validator()('topic', with_(fn));
+  assert.ok(v((x) => { delete x.screens[1].then.turn; }).some((m) => /then must have required property 'turn'/.test(m)));
+  assert.ok(v((x) => { x.screens[1].then.guess = false; }).length > 0);
+  assert.ok(v((x) => { x.screens[1].then.why = 'x'; }).some((m) => /then must NOT have additional properties/.test(m)));
+  // the G1 rows
+  const issue = (fn) => row(with_(fn), 'screens').detail;
+  assert.match(issue((x) => { x.screens[5].then = { turn: x.screens[1].then.turn }; }), /has then but no turn/);
+  assert.match(issue((x) => { x.screens[1].then = { turn: { type: 'prose', md: 'x' } }; }), /then needs a turn/);
+  assert.match(issue((x) => { x.screens[1].then = { guess: true, turn: { ...x.screens[3].turn, id: 'tn-fill-again' } }; }), /then: a guess is a pick or a slider, not fill/);
+  assert.match(issue((x) => { x.screens[1].then.after_md = 'word '.repeat(121); }), /then\.after_md is 121 words \(at most 120\)/);
+  assert.match(row(with_((x) => { x.screens[1].then.turn.prompt_md = 'word '.repeat(41); }), 'turn').detail, /screen 2 “What a hit and a miss cost” then: turn tn-four-reads: prompt is 41 words/);
+  // the reveal rule: the screen, its first reveal and the first turn's explanation are all shown before the second turn
+  assert.match(row(with_((x) => { x.screens[1].after_md = 'Three hits and a miss: 24 ms in all.'; }), 'reveal').detail, /then: after_md shows the answer, 24/);
+  assert.match(row(with_((x) => { x.screens[1].turn.explain_md = 'So four reads with one miss take 24 ms.'; }), 'reveal').detail, /then: the first turn's explanation shows the answer, 24/);
+  assert.deepEqual(revealIssues({ ...SCREENS[1], then: { ...SCREENS[1].then, after_md: 'It is 24 ms.' } }), [], 'then.after_md is shown after');
+  // carried: a then turn can be carried like any other
+  const c = with_((x) => { x.screens[1].then.turn.carry = 'Four reads'; x.screens[8].blocks[0].turns.push('tn-four-reads'); });
+  assert.deepEqual(carriedTurns(c).find((x) => x.turn.id === 'tn-four-reads') && carriedTurns(c).find((x) => x.turn.id === 'tn-four-reads').then, true);
+  assert.deepEqual(failing(c), []);
+});
+
+test('sitting recap: the points to remember close every sitting but the last; the lesson recap closes the last', () => {
+  const t = demo();
+  const L = screenLayout(t, t.parts[0].beats);
+  assert.deepEqual(L.sittings.map((x) => x.recap && x.recap.id), ['blk-sd-cache-basics-the-slow-page-08', null]);
+  assert.equal(L.sittings[0].recap.block.type, 'remember');
+  assert.equal(L.recap.id, 'blk-sd-cache-basics-recap-01', 'the lesson recap stays the lesson recap');
+  const ids = t.parts[0].beats[0].blocks.map((b) => b.id.replace('blk-sd-cache-basics-', ''));
+  assert.equal(ids[ids.indexOf('count-in-code-11') + 1], 'the-slow-page-08', 'it sits after the last screen of its sitting');
+  assert.equal(ids.at(-1), 'recap-01');
+  const sit = (fn) => row(with_(fn), 'sittings').detail;
+  assert.match(sit((x) => { x.screens[6].sitting.recap = structuredClone(x.screens[0].sitting.recap); }), /sitting 2's recap: the last part ends with the lesson's recap/);
+  assert.match(sit((x) => { x.screens[0].sitting.recap.points = []; }), /sitting 1's recap has 0 points \(1–3\)/);
+  assert.match(sit((x) => { x.screens[0].sitting.recap.points.push('One more.'); }), /sitting 1's recap has 4 points/);
+  assert.match(sit((x) => { delete x.screens[0].sitting.recap.ask; }), /sitting 1's recap: ask is missing/);
+  assert.match(sit((x) => { delete x.screens[0].sitting.recap.pitfall; }), /sitting 1's recap: pitfall is missing/);
+  assert.match(sit((x) => { x.screens[0].sitting.recap.points[0] = 'word '.repeat(21); }), /sitting 1's recap point 1 is 21 words \(at most 20\)/);
+  assert.match(sit((x) => { delete x.recap; }), /the lesson needs its recap to close the last part/);
+  const v = (fn) => validator()('topic', with_(fn));
+  assert.ok(v((x) => { delete x.screens[0].sitting.recap.pitfall; }).some((m) => /recap must have required property 'pitfall'/.test(m)));
+  assert.ok(v((x) => { x.screens[0].sitting.recap.formula = 'x'; }).some((m) => /recap must NOT have additional properties/.test(m)));
+});
+
+test('old screen lessons stay valid: no then and no sitting recap is the same lesson as before', () => {
+  const old = with_((x) => { delete x.screens[1].then; delete x.screens[0].sitting; });
+  assert.deepEqual(validator()('topic', old), []);
+  assert.deepEqual(failing(old), []);
+  const L = screenLayout(old, old.parts[0].beats);
+  assert.ok(L.steps.every((s) => s.then === null));
+  assert.ok(L.sittings.every((x) => x.recap === null));
+  assert.ok(!old.parts[0].beats[0].blocks.some((b) => /-0[678]$/.test(b.id)));
 });

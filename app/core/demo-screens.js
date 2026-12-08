@@ -2,7 +2,8 @@
 // correct lesson to copy. Recall questions before screen 1; a guess screen with a reveal (after_md); a columns screen
 // (a comparison beside a callout); typed numbers with a unit, a tolerance and a common wrong answer; a "you know this"
 // check that skips ahead; typed fill blanks; a wide screen with a code cell whose test runs on every variant against
-// the solution; a second sitting with a "last time" recap; system tabs (Mac/Linux, Command Prompt, PowerShell); an
+// the solution; a second turn that opens once the first is answered (then); a recap closing the first sitting; a second
+// sitting with a "last time" recap; system tabs (Mac/Linux, Command Prompt, PowerShell); an
 // open answer with an authored pushback and a rubric; carried answers shown again; a chart; a stepped picture that
 // stops once with a note; a recap.
 // The style guide, the smoke tests and the screenshot run serve it on top of sd-cache-basics (demoScreens); the core
@@ -94,6 +95,7 @@ export const MISS_THEN_HIT = {
 
 export const SCREENS = [
   { id: 's-the-slow-page', title: 'Why the second visit is fast', introduces: ['cache hit', 'cache miss'],
+    sitting: { title: 'Hits and misses', recap: { ask: 'A read misses. What does the database see?', points: ['A hit costs the 1 ms check; a miss costs the check and the database: 21 ms.', 'Hit ratio is hits out of all reads.', 'The database sees only the misses.'], pitfall: 'Leaving out the 1 ms check when you add up a miss.' } },
     md: 'A product page takes 21 ms the first time anyone opens it and 1 ms after that. The app keeps a copy in memory: a **cache**. A read the cache can answer is a **cache hit**; one it cannot is a **cache miss**, and goes on to the database.',
     guess: true,
     turn: T('tn-guess-first', 'pick', 'Ten people open the page, one after another. How many of them wait 21 ms?', { options: [
@@ -111,7 +113,12 @@ export const SCREENS = [
     turn: T('tn-which-costs', 'pick', 'A read misses. What does it cost?', { options: [
       { id: 'a', md: '20 ms: just the database', why_md: 'The cache was checked first, and that took 1 ms too.' },
       { id: 'b', md: '21 ms: the check, then the database', correct: true, why_md: 'Every read pays for the check.' },
-    ] }) },
+    ] }),
+    then: {
+      turn: T('tn-four-reads', 'number', 'Four reads: three hit and one misses. How long do the four take together?', { typed: true, answer: 24, unit: 'ms', tolerance: 0.5,
+        common_wrong: [{ value: 23, why_md: 'The miss pays for the cache check too: 21 ms, not 20.' }] },
+      { explain_md: 'Three hits at 1 ms each, plus one miss at 21 ms: 3 + 21 = 24 ms.' }),
+      after_md: 'The one miss takes 21 of the 24 ms. Misses are where the time goes.' } },
   { id: 's-hit-ratio', title: 'Hit ratio: hits out of all reads', introduces: ['cache hit ratio'],
     md: 'The **cache hit ratio** is hits divided by all reads. Out of 120 reads, 90 were hits.',
     turn: T('tn-ratio-typed', 'number', 'What is the hit ratio?', { typed: true, answer: 75, unit: '%', tolerance: 0.5, common_wrong: [{ value: 25, why_md: 'That is the share of misses.' }] },

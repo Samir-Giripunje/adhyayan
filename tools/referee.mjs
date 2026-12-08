@@ -315,7 +315,7 @@ export function textDiagrams(topic) {
   // CRLF or CR line ends, up to 3 spaces of indent, ``` or ~~~ fences of 3 or more, spaces before the info string
   const fenced = (x) => textFenceBodies(x).some((body) => DRAWS.test(body));
   return [...(fenced(topic?.hook?.md) ? ['hook.md'] : []), ...(topic?.flow || []).flatMap((s, i) => (fenced(s?.md) ? [`step ${i + 1} md`] : [])),
-    ...(Array.isArray(topic?.screens) ? topic.screens : []).flatMap((s, i) => ['md', 'after_md'].filter((k) => fenced(s?.[k])).map((k) => `screen ${i + 1} ${k}`)),
+    ...(Array.isArray(topic?.screens) ? topic.screens : []).flatMap((s, i) => [...['md', 'after_md'].filter((k) => fenced(s?.[k])).map((k) => `screen ${i + 1} ${k}`), ...(fenced(s?.then?.after_md) ? [`screen ${i + 1} then.after_md`] : [])]),
     ...(topic?.deeper || []).flatMap((d, i) => (fenced(d?.md) ? [`Go deeper ${i + 1} md`] : []))];
 }
 
@@ -357,8 +357,10 @@ export function authorShapeIssues(t) {
     for (const k of ['id', 'title', 'md', 'after_md']) want(`/screens/${i}/${k}`, x[k], str, 'text');
     want(`/screens/${i}/blocks`, x.blocks, Array.isArray, 'a list of block objects');
     (Array.isArray(x.blocks) ? x.blocks : []).forEach((b, j) => want(`/screens/${i}/blocks/${j}`, b, obj, 'a block object'));
-    for (const k of ['turn', 'sitting', 'skip']) want(`/screens/${i}/${k}`, x[k], obj, 'an object');
+    for (const k of ['turn', 'sitting', 'skip', 'then']) want(`/screens/${i}/${k}`, x[k], obj, 'an object');
     if (obj(x.skip)) want(`/screens/${i}/skip/turn`, x.skip.turn, obj, 'a turn object');
+    if (obj(x.then)) { want(`/screens/${i}/then/turn`, x.then.turn, obj, 'a turn object'); want(`/screens/${i}/then/after_md`, x.then.after_md, str, 'text'); }
+    if (obj(x.sitting)) want(`/screens/${i}/sitting/recap`, x.sitting.recap, obj, 'an object { ask, points, pitfall }');
   });
   (Array.isArray(t.flow) ? t.flow : []).forEach((x, i) => {
     want(`/flow/${i}`, x, obj, 'a step object { id, kind, title, md?, block?, turn? }');

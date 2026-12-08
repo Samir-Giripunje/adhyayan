@@ -248,6 +248,8 @@ function PictureKit() {
 // an open answer with its rubric, system tabs and a stepped picture that stops with a note.
 const RATIO = SCREENS.find((x) => x.id === 's-hit-ratio').turn;
 const WORDS = SCREENS.find((x) => x.id === 's-ratio-words').turn;
+const COST = SCREENS.find((x) => x.id === 's-hit-or-miss');
+const SIT_RECAP = { type: 'remember', ...SCREENS[0].sitting.recap };
 const OPEN_DONE = { v: { text: 'Cache the product record by id for 60 seconds. Delete the key when the price changes.', again: 'Checkout reads the price from the database.', ticks: { what: true, change: true } }, s: 'review', n: 0 };
 function ScreenKit() {
   return html`
@@ -262,6 +264,16 @@ function ScreenKit() {
     <div class="sg-flow-grid">
       <div class="sg-flow-item"><span class="sg-label">idle</span><${TurnBlock} block=${PLAN} /></div>
       <div class="sg-flow-item"><span class="sg-label">review</span><${TurnBlock} block=${PLAN} initial=${OPEN_DONE} /></div>
+    </div>
+    <h3 class="sg-sub">A second turn · “Now this” opens under the first once that is answered, with its own reveal (then)</h3>
+    <div class="sg-cell sg-then" data-testid="sg-then">
+      <${TurnBlock} block=${COST.turn} initial=${{ v: 'b', s: 'right', n: 1 }} kicker="Your turn" />
+      <${TurnBlock} block=${COST.then.turn} kicker="Now this" />
+    </div>
+    <h3 class="sg-sub">The end of a sitting · its own points to remember (asked · shown); the lesson's recap closes the last</h3>
+    <div class="sg-flow-grid" data-testid="sg-sitting-recap">
+      <div class="sg-flow-item"><span class="sg-label">asked</span><${RecapCard} block=${SIT_RECAP} testid="sg-sit-recap" kicker="Remember from part 1" shown=${false} onShow=${() => {}} /></div>
+      <div class="sg-flow-item"><span class="sg-label">shown</span><${RecapCard} block=${SIT_RECAP} testid="sg-sit-recap" kicker="Remember from part 1" /></div>
     </div>
     <h3 class="sg-sub">System tabs · open on the learner's system; a switch is remembered</h3>
     <div class="sg-cell" data-testid="sg-systems"><${SystemsBlock} block=${SYSTEMS_TTL} /></div>
@@ -377,7 +389,7 @@ function Components() {
     <${Section} id="pictures" title="Pictures and widgets" note="Memory pictures with lists inside lists and a function's own default list (a call's frame that has just gone stays as a dashed outline for one step). A traceback exactly as Python prints it, each entry tied to its line in the program beside it; a question can be answered by tapping a part or a line, or from the list. Fault toggles move a crash, a slow step or a cut link between the places the author marks, and the outcome follows. The queue simulator and the hash ring are widgets with tasks.">
       <${PictureKit} />
     </${Section}>
-    <${Section} id="screens" title="Screen lessons" note="The pieces a screen lesson adds (app/views/screens.js, the demo in app/core/demo-screens.js). One screen at a time in a 700px column; wide screens and side-by-side blocks use up to 1100px. Typed numbers read 2k, 2,000 and 75 %; text they cannot read says so before Check. An open answer is never marked: the learner ticks the rubric, and the tutor can check it when it is running. System tabs open on the learner's system.">
+    <${Section} id="screens" title="Screen lessons" note="The pieces a screen lesson adds (app/views/screens.js, the demo in app/core/demo-screens.js). One screen at a time in a 700px column; wide screens and side-by-side blocks use up to 1100px. Typed numbers read 2k, 2,000 and 75 %; text they cannot read says so before Check. An open answer is never marked: the learner ticks the rubric, and the tutor can check it when it is running. System tabs open on the learner's system. A screen may ask a second question (then) once the first is answered, and each sitting but the last may end with its own points to remember.">
       <${ScreenKit} />
     </${Section}>
     <${Section} id="empty" title="EmptyState · Skeleton" note="Empty: Diya (an icon in plain mode), a title, the words and one action. Skeleton: the shape of what is loading, quietly shimmering; never a bare “Loading…” line.">

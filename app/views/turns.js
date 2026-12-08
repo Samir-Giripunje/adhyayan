@@ -382,9 +382,9 @@ function Checked({ block, rec, onChange, lead = false, testid = 'turn', kicker =
 const hintOf = (b) => (b.form === 'pick' ? (S(b).multi ? 'Pick one or more.' : 'Pick one.') : b.form === 'sort' ? 'Place every item.' : b.form === 'fill' ? 'Fill every blank.' : b.form === 'output' ? (S(b).options ? 'Pick one.' : 'Type what it prints.') : isTyped(b) ? 'Type a number.' : '');
 
 // A turn on its own (the Block switch, the style guide): it keeps its state while it is on screen.
-export function TurnBlock({ block, initial }) {
+export function TurnBlock({ block, initial, kicker }) {
   const [rec, setRec] = useState(() => initial || freshTurn(block));
-  return html`<${Turn} block=${block} rec=${rec} onChange=${setRec} />`;
+  return html`<${Turn} block=${block} rec=${rec} onChange=${setRec} ...${kicker ? { kicker } : {}} />`;
 }
 
 // ── the guess ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -433,14 +433,14 @@ export function GuessCard({ block, rec, onChange, lead = false, answered = false
 // "In one line" row is left out when it would repeat it word for word.
 // After "Show the points", focus moves to the points (a labelled region), so a screen reader reads them out.
 const sameText = (a, b) => normText(String(a ?? '').replace(/[*_`]/g, '')) === normText(String(b ?? '').replace(/[*_`]/g, ''));
-export function RecapCard({ block, answer, shown = true, onShow, headingProps = {}, seen = [] }) {
+export function RecapCard({ block, answer, shown = true, onShow, headingProps = {}, seen = [], testid = 'flow-recap', kicker = 'Remember' }) {
   const line = answer && !seen.some((x) => sameText(x, answer)) ? answer : null;
   const open = shown || !onShow;
   const body = useRef();
   const asked = useRef(false);
   useEffect(() => { if (open && asked.current) { asked.current = false; body.current?.focus({ preventScroll: true }); } }, [open]);
-  return html`<section class=${cx('fl-recap', open && 'is-open')} data-testid="flow-recap" data-state=${open ? 'shown' : 'asked'} aria-label="Points to remember">
-    <p class="fl-kicker"><${Icon} name="spark" size=${13} /> Remember</p>
+  return html`<section class=${cx('fl-recap', open && 'is-open')} data-testid=${testid} data-state=${open ? 'shown' : 'asked'} aria-label="Points to remember">
+    <p class="fl-kicker"><${Icon} name="spark" size=${13} /> ${kicker}</p>
     ${block.ask && html`<h2 class="fl-recap-ask" ...${headingProps}><${Md} src=${block.ask} inline /></h2>`}
     ${!open && html`<p class="fl-recap-think muted">Think of your answer, then look.</p>
       <div class="fl-actions"><${Button} data-testid="recap-show" onClick=${() => { asked.current = true; onShow(); }}>Show the points</${Button}></div>`}

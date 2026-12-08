@@ -3,7 +3,7 @@ import { isV2, isFlow, v2Parts, flowParts, STEP_ID, RESERVED_STEP_SLUGS, stepSlu
 import { lessonDiagrams, diagramIssues, visualFitIssues, flowVisuals, notOwn } from './diagram.js';
 import { turnIssues, turnText, GUESS_FORMS } from './turn.js';
 import { cellIssues, isTask } from './cell.js';
-import { isScreens, screenShaped, SCREEN_TOPIC, FORMATS, FORMAT_IDS, SCREEN_CAPS, SCREEN_BLOCKS, SCREEN_LAYOUTS, SYSTEMS, LEARNER_SYSTEMS, covers, screenSlug, sittingsOf, sittingAt, screenParts, screenWords, revealIssues, carriedTurns, screenBlocks, screensText } from './screens.js';
+import { isScreens, screenShaped, SCREEN_TOPIC, sittingRecaps, FORMATS, FORMAT_IDS, SCREEN_CAPS, SCREEN_BLOCKS, SCREEN_LAYOUTS, SYSTEMS, LEARNER_SYSTEMS, covers, screenSlug, sittingsOf, sittingAt, screenParts, screenWords, revealIssues, carriedTurns, screenBlocks, screensText } from './screens.js';
 
 // exit: the exit ticket's size as a range [fewest, most], so a design's exit ticket is neither padded nor cut to fit.
 export const QUOTA = {
@@ -500,6 +500,18 @@ export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
       if (!s.turn) bad('has after_md but no turn: after_md is the reveal shown once the turn is answered');
       else if (words(s.after_md) > C.after_md) bad(`after_md is ${words(s.after_md)} words (at most ${C.after_md})`);
     }
+    if (s.then != null) {
+      const th = s.then;
+      if (!th || typeof th !== 'object') bad('then must be an object { turn, guess?, after_md? }');
+      else {
+        if (!s.turn) bad('has then but no turn: then is a second turn that opens once the first is answered');
+        if (!th.turn || th.turn.type !== 'turn') bad('then needs a turn: a block of type "turn"');
+        if (th.guess != null && th.guess !== true) bad('then.guess is true or left out');
+        if (th.guess && th.turn && !GUESS_FORMS.includes(th.turn.form)) bad(`then: a guess is a pick or a slider, not ${th.turn.form}`);
+        if (th.after_md != null && words(th.after_md) > C.after_md) bad(`then.after_md is ${words(th.after_md)} words (at most ${C.after_md})`);
+        if (th.turn?.form === 'pick') for (const o of th.turn.spec?.options || []) if (words(o.md) > C.option) bad(`then: option ${o.id} is ${words(o.md)} words (at most ${C.option})`);
+      }
+    }
     if (s.guess != null && s.guess !== true) bad('guess is true or left out');
     if (s.guess && s.turn && !GUESS_FORMS.includes(s.turn.form)) bad(`a guess is a pick or a slider, not ${s.turn.form}`);
     if (s.guess && !s.turn) bad('guess with no turn');
@@ -561,6 +573,7 @@ export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
     ...(topic.recall || []).map((b, i) => ({ where: `recall ${i + 1}`, block: b, guess: true })),
     ...screens.flatMap((s, i) => [
       ...(s?.turn ? [{ where: screenLabel(s, i), block: s.turn, guess: s.guess === true }] : []),
+      ...(s?.then?.turn ? [{ where: `${screenLabel(s, i)} then`, block: s.then.turn, guess: s.then.guess === true }] : []),
       ...(s?.skip?.turn ? [{ where: `${screenLabel(s, i)} skip check`, block: s.skip.turn }] : []),
       ...(s?.blocks || []).filter((b) => b?.type === 'diagram' && Array.isArray(b.pauses)).flatMap((b) => b.pauses.filter((p) => p?.turn).map((p) => ({ where: `${screenLabel(s, i)} pause before step ${p.before}`, block: p.turn, guess: p.guess === true }))),
     ]),
@@ -595,7 +608,25 @@ export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
       if (x.n === 1) sitIssues.push('sitting 1 has recap_md: "last time" opens a later sitting');
       else if (words(s.sitting.recap_md) > C.sitting_recap) sitIssues.push(`sitting ${x.n}'s recap_md is ${words(s.sitting.recap_md)} words (at most ${C.sitting_recap})`);
     }
+    // the points to remember from this sitting, shown at its end: the flow recap's caps; the last sitting ends with the
+    // lesson's own recap instead
+    const sr = s?.sitting?.recap;
+    if (sr != null) {
+      const at = `sitting ${x.n}'s recap`;
+      if (typeof sr !== 'object' || Array.isArray(sr)) sitIssues.push(`${at} must be an object { ask, points, pitfall }`);
+      else {
+        if (x.n === sits.length) sitIssues.push(`${at}: the last part ends with the lesson's recap; put these points in recap`);
+        const pts = Array.isArray(sr.points) ? sr.points : [];
+        if (!within(pts.length, C.sitting_points)) sitIssues.push(`${at} has ${pts.length} points (${span(C.sitting_points)})`);
+        pts.forEach((p, k) => { if (words(p) > F.point) sitIssues.push(`${at} point ${k + 1} is ${words(p)} words (at most ${F.point})`); });
+        if (!has(sr.ask)) sitIssues.push(`${at}: ask is missing: one question the learner answers in their head before the points show (≤ ${F.ask} words)`);
+        else if (words(sr.ask) > F.ask) sitIssues.push(`${at}: ask is ${words(sr.ask)} words (at most ${F.ask})`);
+        if (!has(sr.pitfall)) sitIssues.push(`${at}: pitfall is missing: the one mistake to avoid (≤ ${F.pitfall} words)`);
+        else if (words(sr.pitfall) > F.pitfall) sitIssues.push(`${at}: pitfall is ${words(sr.pitfall)} words (at most ${F.pitfall})`);
+      }
+    }
   }
+  if (sittingRecaps(topic).length && !(topic.recap?.points || []).length) sitIssues.push('the parts end with their own recaps, so the lesson needs its recap to close the last part');
 
   // the recap is optional; when given, it is held to the flow lesson's caps
   const r = topic.recap;

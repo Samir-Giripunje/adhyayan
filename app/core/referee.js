@@ -150,7 +150,7 @@ export function refIssues(topic, items = [], sealed = {}, heldOut = {}, { course
   for (const d of topic.anticipated_doubts || []) if (!beats.has(d.beat)) out.push(`doubt ${d.id} points at unknown beat ${d.beat}`);
   // A flow lesson's pick options may name the misconception a wrong choice reveals: it must exist in the lesson or the course.
   const turns = [topic.hook?.guess, ...(Array.isArray(topic.flow) ? topic.flow.map((s) => s?.turn) : []), ...(topic.recall || []),
-    ...(Array.isArray(topic.screens) ? topic.screens.flatMap((s) => [s?.turn, s?.skip?.turn]) : [])].filter((b) => b?.type === 'turn' && b.form === 'pick');
+    ...(Array.isArray(topic.screens) ? topic.screens.flatMap((s) => [s?.turn, s?.then?.turn, s?.skip?.turn]) : [])].filter((b) => b?.type === 'turn' && b.form === 'pick');
   for (const b of turns) for (const o of b.spec?.options || []) if (o.misconception && !mcs.has(o.misconception)) out.push(`turn ${b.id}: option ${o.id} names unknown misconception ${o.misconception}`);
   const walk = (x) => {
     if (x.topic !== topic.id) out.push(`${x.id}: topic ${x.topic} ≠ ${topic.id}`);
