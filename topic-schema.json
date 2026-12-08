@@ -835,7 +835,7 @@
     },
 
     "block_code_cell": {
-      "description": "Flow lesson: Python the learner edits and runs in the step, with an optional goal and check (expected output and/or assert tests), hints and a solution. readonly: an example to run. See app/core/cell.js.",
+      "description": "Flow lesson: Python the learner edits and runs in the step, with an optional goal and check (expected output and/or assert tests, and variants: other values in the locked lines), hints and a solution. locked: lines shown but not editable. readonly: an example to run. See app/core/cell.js.",
       "type": "object", "required": ["type", "id", "lang", "code"],
       "properties": {
         "type": { "const": "code_cell" },
@@ -846,15 +846,25 @@
         "goal_md": { "$ref": "#/$defs/md" },
         "readonly": { "type": "boolean" },
         "raises": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$", "description": "The exception the starter is meant to end with (a traceback to read). Only on a cell with no check." },
+        "locked": { "type": "array", "minItems": 1, "maxItems": 19, "uniqueItems": true, "items": { "type": "integer", "minimum": 1, "maximum": 20 }, "description": "Line numbers (from 1) shown but not editable: the given data, or every line but the one to fix. Reset restores the rest." },
         "check": {
           "type": "object", "minProperties": 1,
           "properties": {
-            "output": { "type": "string", "maxLength": 2000, "description": "Exactly what a right answer prints (trailing spaces on each line and the final newline are ignored)." },
+            "output": { "type": "string", "maxLength": 2000, "description": "What a right answer prints, line by line: trailing spaces and blank lines at the end are ignored, words match exactly, numbers match in kind (3 is not 3.0) and value." },
             "tests": {
               "type": "array", "minItems": 1, "maxItems": 5,
               "items": {
                 "type": "object", "required": ["id", "name", "code"],
                 "properties": { "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" }, "name": { "type": "string", "minLength": 1, "maxLength": 120 }, "code": { "type": "string", "minLength": 1 }, "fail_md": { "$ref": "#/$defs/md" } },
+                "additionalProperties": false
+              }
+            },
+            "variants": {
+              "type": "array", "minItems": 2, "maxItems": 6,
+              "description": "Other data sets, each putting other lines in place of locked lines. The learner's code and the solution both run on each and must print the same, so typing in the answer fails.",
+              "items": {
+                "type": "object", "required": ["lines"],
+                "properties": { "lines": { "type": "object", "minProperties": 1, "propertyNames": { "pattern": "^[1-9][0-9]?$" }, "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 120 } } },
                 "additionalProperties": false
               }
             }

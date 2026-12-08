@@ -5,10 +5,14 @@
 // every cell with real Python before a lesson is saved (tools/stock-check.mjs, lessonCellJobs).
 //
 // { type: "code_cell", id: "cc-<slug>", lang: "python", code (the starter), file? (the name a traceback shows, default
-//   main.py), goal_md?, readonly?, raises?,
-//   check?: { output?, tests?: [{ id, name, code, fail_md? }] }, hints?: [md], solution?, success_md?, caption_md? }
+//   main.py), goal_md?, readonly?, raises?, locked?: [line numbers, from 1],
+//   check?: { output?, tests?: [{ id, name, code, fail_md? }], variants?: [{ lines: { "<n>": "<new line n>" } }] },
+//   hints?: [md], solution?, success_md?, caption_md? }
 // A readonly cell is an example to run; it has no check, hints or solution. `raises` names the exception the starter
 // is meant to end with (a traceback to read); otherwise the starter of a readonly cell must run cleanly.
+// `locked` lines are shown but cannot be edited (the given data, or every line but the one to fix). A variant swaps
+// other values into locked lines; the check runs the learner's code and the solution on each variant and compares what
+// they print, so typing in the printed answer passes the data shown and fails the others.
 import { words, mdText, FLOW_CAPS } from './lesson.js';
 import { normOutput } from './turn.js';
 
@@ -24,7 +28,37 @@ const inRange = (n, [lo, hi]) => n >= lo && n <= hi;
 const range = ([lo, hi]) => (lo === hi ? `${lo}` : `${lo}–${hi}`);
 
 export const isCell = (b) => b?.type === 'code_cell';
-export const hasCheck = (b) => !!b?.check && (b.check.output != null || (b.check.tests || []).length > 0);
+export const hasCheck = (b) => !!b?.check && (b.check.output != null || (b.check.tests || []).length > 0 || (b.check.variants || []).length > 0);
+export const variantsOf = (b) => (b?.readonly ? [] : Array.isArray(b?.check?.variants) ? b.check.variants : []);
+
+// ── locked lines and variants ───────────────────────────────────────────────────────────────────────────────────────
+const srcLines = (s) => String(s ?? '').replace(/\r\n?/g, '\n').split('\n');
+export const lockedLines = (b) => (Array.isArray(b?.locked) && !b.readonly ? [...new Set(b.locked.filter(Number.isInteger))].sort((x, y) => x - y) : []);
+// Where the starter's locked lines sit in `code` (0-based, in order), or null when one of them is gone or changed. The
+// learner may add lines between them, so they are found in order rather than by number.
+export function lockedAt(block, code) {
+  const want = lockedLines(block);
+  if (!want.length) return [];
+  const start = srcLines(block.code), have = srcLines(code);
+  const at = [];
+  let j = 0;
+  for (const n of want) {
+    while (j < have.length && have[j] !== start[n - 1]) j++;
+    if (j >= have.length) return null;
+    at.push(j++);
+  }
+  return at;
+}
+// `code` with a variant's lines in place of the locked lines they name; null when a locked line was changed.
+export function withVariant(block, code, variant) {
+  const at = lockedAt(block, code);
+  if (!at) return null;
+  const want = lockedLines(block), out = srcLines(code);
+  for (const [k, line] of Object.entries(variant?.lines || {})) { const i = want.indexOf(Number(k)); if (i >= 0) out[at[i]] = line; }
+  return out.join('\n');
+}
+// What a variant changes, as the lines the learner is shown ("mon = 300").
+export const variantLines = (v) => Object.entries(v?.lines || {}).sort((a, b) => Number(a[0]) - Number(b[0])).map(([, l]) => l);
 // A cell the learner has to make pass: it is a thing to do, like a turn.
 export const isTask = (b) => isCell(b) && !b.readonly && hasCheck(b);
 
@@ -47,8 +81,41 @@ export function cellIssues(block) {
   if (block.raises != null && !EXC.test(String(block.raises))) bad(`raises "${block.raises}" is not an exception name (KeyError, ZeroDivisionError…)`);
   const hints = block.hints || [];
   if (block.readonly) {
-    for (const k of ['check', 'hints', 'solution', 'success_md']) if (block[k] != null) bad(`a readonly cell is an example to run: it has no ${k}`);
+    for (const k of ['check', 'hints', 'solution', 'success_md', 'locked']) if (block[k] != null) bad(`a readonly cell is an example to run: it has no ${k}`);
     return out;
+  }
+  const n = lines(code).length, start = srcLines(code);
+  if (block.locked != null) {
+    const L = block.locked;
+    if (!Array.isArray(L) || !L.length) bad('locked lists the line numbers that cannot be edited, from 1');
+    else {
+      for (const x of L) if (!Number.isInteger(x) || x < 1 || x > n) bad(`locked line ${JSON.stringify(x)} is not a line of the code (1 to ${n})`);
+      if (new Set(L).size !== L.length) bad('a locked line is listed twice');
+      if (lockedLines(block).length >= n) bad('every line is locked: leave the learner a line to change (or make the cell readonly)');
+      if (block.solution != null && lockedAt(block, block.solution) === null) bad('the solution changes a locked line: keep the given lines exactly as the starter has them');
+    }
+  }
+  const vs = block.check?.variants;
+  if (vs != null) {
+    const locked = lockedLines(block);
+    if (!Array.isArray(vs) || !inRange(vs.length, C.cell_variants)) bad(`${Array.isArray(vs) ? vs.length : 0} variants (${range(C.cell_variants)})`);
+    else {
+      if (!locked.length) bad('variants swap in other values for locked lines: lock the given data lines first');
+      const seen = new Set();
+      vs.forEach((v, i) => {
+        const e = Object.entries(v?.lines || {});
+        if (!e.length) bad(`variant ${i + 1} changes no line`);
+        for (const [k, l] of e) {
+          if (!locked.includes(Number(k))) bad(`variant ${i + 1} changes line ${k}, which is not locked`);
+          if (typeof l !== 'string' || !l.trim() || /\n/.test(l)) bad(`variant ${i + 1}'s line ${k} must be one line of code`);
+          else if (l.length > C.cell_width) bad(`variant ${i + 1}'s line ${k} is over ${C.cell_width} characters`);
+        }
+        if (e.length && e.every(([k, l]) => l === start[Number(k) - 1])) bad(`variant ${i + 1} is the data shown: change at least one value`);
+        const key = JSON.stringify(e.sort());
+        if (seen.has(key)) bad(`variant ${i + 1} repeats another variant`);
+        seen.add(key);
+      });
+    }
   }
   if (block.check != null) {
     const ck = block.check;
@@ -81,35 +148,71 @@ export function cellIssues(block) {
 }
 
 // ── checking a run ──────────────────────────────────────────────────────────────────────────────────────────────────
-// The first line where two outputs differ (1-based), after dropping trailing spaces on each line and the final newline
-// print() adds. "(nothing)" stands for a line one side does not have.
+// The first line where two outputs differ (1-based), after dropping trailing spaces on each line and trailing blank
+// lines; null when they match. Words must match exactly; a number must match in kind (3 is not 3.0) and in value, to a
+// relative 1e-9, so two right ways of writing a float sum both pass. A missing line is null.
+const NUM = /-?(?:\d+\.\d*(?:[eE][-+]?\d+)?|\d+[eE][-+]?\d+|\.\d+(?:[eE][-+]?\d+)?|\d+)/g;
+const isFloat = (x) => /[.eE]/.test(x);
+function sameNumber(x, y) {
+  if (isFloat(x) !== isFloat(y)) return false;
+  if (!isFloat(x)) return x.replace(/^-0+(?=\d)|^0+(?=\d)/, '') === y.replace(/^-0+(?=\d)|^0+(?=\d)/, '');
+  const X = Number(x), Y = Number(y);
+  return X === Y || Math.abs(X - Y) <= 1e-9 * Math.max(Math.abs(X), Math.abs(Y));
+}
+export function sameLine(a, b) {
+  if (a === b) return true;
+  if (a == null || b == null) return false;
+  const na = a.match(NUM) || [], nb = b.match(NUM) || [];
+  return na.length === nb.length && a.split(NUM).join('\u0000') === b.split(NUM).join('\u0000') && na.every((x, i) => sameNumber(x, nb[i]));
+}
+const outLines = (x) => normOutput(x).replace(/\n+$/, '').split('\n');
 export function firstDiff(expected, got) {
-  const a = normOutput(expected).split('\n'), b = normOutput(got).split('\n');
+  const a = outLines(expected), b = outLines(got);
   const n = Math.max(a.length, b.length);
-  for (let i = 0; i < n; i++) if (a[i] !== b[i]) return { line: i + 1, expected: a[i] ?? null, got: b[i] ?? null };
+  for (let i = 0; i < n; i++) if (!sameLine(a[i] ?? null, b[i] ?? null)) return { line: i + 1, expected: a[i] ?? null, got: b[i] ?? null };
   return null;
 }
 
 // A run of the runner ({ stdout, error, tests: [{ id, passed, message }] }) against the cell's check:
-// { passed, error, diff, failed (the first failing test as authored), missing (tests that did not run) }.
-// A cell with no check never passes or fails: it only ran.
-export function gradeCell(block, run) {
+// { passed, error, diff, failed (the first failing test as authored), variant ({ n, of, lines }: the data set that
+// failed), locked (a locked line was changed) }. A cell with no check never passes or fails: it only ran.
+// `more`, for a cell with variants: { expected (what the solution prints on the data shown, when the check has no
+// output), variants: [{ run (the learner's code on the variant), expected (the solution's output on it), lines }],
+// locked: false when a locked line was changed }.
+export function gradeCell(block, run, more = {}) {
   const r = run || {};
-  if (!hasCheck(block)) return { passed: null, error: r.error || null, diff: null, failed: null };
-  if (r.error) return { passed: false, error: r.error, diff: null, failed: null };
+  const none = { error: null, diff: null, failed: null, variant: null, locked: false };
+  if (!hasCheck(block)) return { ...none, passed: null, error: r.error || null };
+  if (more.locked === false) return { ...none, passed: false, locked: true };
+  if (r.error) return { ...none, passed: false, error: r.error };
   const ck = block.check;
-  const diff = ck.output != null ? firstDiff(ck.output, r.stdout || '') : null;
+  const expected = ck.output != null ? ck.output : more.expected;
+  const diff = expected != null ? firstDiff(expected, r.stdout || '') : null;
   let failed = null;
   for (const t of ck.tests || []) {
     const x = (r.tests || []).find((y) => y.id === t.id);
     if (!x || !x.passed) { failed = { ...t, message: x?.message || 'it did not run' }; break; }
   }
-  return { passed: !diff && !failed, error: null, diff, failed };
+  if (diff || failed) return { ...none, passed: false, diff, failed };
+  const vs = more.variants || [];
+  for (let i = 0; i < vs.length; i++) {
+    const v = vs[i], variant = { n: i + 2, of: vs.length + 1, lines: v.lines || [] };
+    if (v.run?.error) return { ...none, passed: false, error: v.run.error, variant };
+    const d = firstDiff(v.expected ?? '', v.run?.stdout ?? '');
+    if (d) return { ...none, passed: false, diff: d, variant };
+  }
+  return { ...none, passed: true };
 }
 
 // What a failed check says: kind, specific, and never the answer.
 export function failLine(g) {
   if (!g || g.passed !== false) return '';
+  if (g.locked) return 'One of the grey lines was changed. Reset puts the given lines back; your other lines go too.';
+  if (g.variant) {
+    const at = `It works for the values shown. With data set ${g.variant.n} of ${g.variant.of}, `;
+    if (g.error) return `${at}Python stopped with ${/^[AEIOU]/.test(g.error.type) ? 'an' : 'a'} ${g.error.type}.`;
+    return `${at}line ${g.diff.line} of the output is different. Use the names, not the numbers they hold, so it works for any values.`;
+  }
   if (g.error) return g.error.type === 'Timeout' ? 'It ran for too long and was stopped. Is there a loop that never ends?' : `Python stopped with ${/^[AEIOU]/.test(g.error.type) ? 'an' : 'a'} ${g.error.type}. The last line of the message says what went wrong.`;
   if (g.diff) {
     const d = g.diff;
@@ -171,6 +274,8 @@ export function cellText(b) {
   const out = [`${b.readonly ? 'Code to run' : 'Code to edit and run'}${has(b.goal_md) ? `: ${mdText(b.goal_md)}` : ''}`, `\`\`\`python\n${b.code ?? ''}\n\`\`\``];
   if (b.check?.output != null) out.push(`A right answer prints:\n\`\`\`\n${normOutput(b.check.output)}\n\`\`\``);
   for (const t of b.check?.tests || []) out.push(`Check: ${t.name}`);
+  if (variantsOf(b).length) out.push(`The check also runs it with ${variantsOf(b).length} other sets of values in the grey lines.`);
+  if (lockedLines(b).length) out.push(`Lines ${lockedLines(b).join(', ')} are grey: the learner cannot edit them.`);
   if (b.raises) out.push(`It ends with a ${b.raises}.`);
   return out.join('\n');
 }

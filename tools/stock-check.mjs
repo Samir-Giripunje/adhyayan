@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { at, code, readJson, validator } from './node.mjs';
 import { stockReport, lessonReport } from '../app/core/stock.js';
 import { lessonCtx } from './inputs.mjs';
-import { hasCheck, firstDiff, cellFile } from '../app/core/cell.js';
+import { hasCheck, firstDiff, cellFile, variantsOf, withVariant, variantLines } from '../app/core/cell.js';
 
 const HARNESS = String.raw`
 import json, sys, contextlib, io
@@ -75,39 +75,63 @@ export function pythonJobs(items, heldOut) {
 // A flow lesson's code cells (app/core/cell.js), run with real Python before a learner sees them: a cell with a check
 // runs its solution, which must print check.output and pass the tests, and its starter, which must not already pass;
 // a cell with no check runs its starter, which must end with the exception it names in `raises`, or run cleanly.
+// A cell with variants also runs the solution and the starter on each variant: the solution must run cleanly and print
+// something other than it prints for the data shown (else typing in the answer would pass), and the starter must not
+// pass on the shown data and every variant.
 export function lessonCellJobs(topic) {
   const jobs = [];
   for (const s of Array.isArray(topic?.flow) ? topic.flow : []) {
     const c = s?.block;
     if (c?.type !== 'code_cell' || c.lang !== 'python' || typeof c.code !== 'string') continue;
     const tests = c.readonly ? [] : c.check?.tests || [];
+    const job = (id, code, t = tests) => jobs.push({ kind: 'cell', id, item: c, code, tests: t, file: cellFile(c) });
     if (!c.readonly && hasCheck(c)) {
-      if (typeof c.solution === 'string') jobs.push({ kind: 'cell', id: `cell-solution:${c.id}`, item: c, code: c.solution, tests, file: cellFile(c) });
-      jobs.push({ kind: 'cell', id: `cell-starter:${c.id}`, item: c, code: c.code, tests, file: cellFile(c) });
-    } else jobs.push({ kind: 'cell', id: `cell-run:${c.id}`, item: c, code: c.code, tests: [], file: cellFile(c) });
+      const sol = typeof c.solution === 'string' ? c.solution : null;
+      if (sol) job(`cell-solution:${c.id}`, sol);
+      job(`cell-starter:${c.id}`, c.code);
+      variantsOf(c).forEach((v, k) => {
+        const vs = sol && withVariant(c, sol, v), vc = withVariant(c, c.code, v);
+        if (vs != null) job(`cell-variant:${c.id}:${k + 1}`, vs, []);
+        if (vc != null) job(`cell-starter-variant:${c.id}:${k + 1}`, vc, []);
+      });
+    } else job(`cell-run:${c.id}`, c.code, []);
   }
   return jobs;
 }
 
-function judgeCell(job, r) {
+function judgeCell(job, r, all) {
   const c = job.item;
-  const passes = () => !r.raised && (c.check?.output == null || !firstDiff(c.check.output, r.stdout)) && r.tests.every(Boolean);
-  if (job.id.startsWith('cell-solution:')) {
+  const [kind, , k] = job.id.split(':');
+  const main = all[`cell-solution:${c.id}`];
+  const expected = c.check?.output ?? (main && !main.raised ? main.stdout : null);
+  if (kind === 'cell-solution') {
     if (r.raised) return `${job.id}: the solution raises ${r.raised}`;
     const d = c.check?.output != null ? firstDiff(c.check.output, r.stdout) : null;
     if (d) return `${job.id}: the solution prints ${JSON.stringify(d.got)} on line ${d.line}, but check.output says ${JSON.stringify(d.expected)}`;
     const bad = r.tests.map((ok, i) => (ok ? null : c.check.tests[i].id)).filter(Boolean);
     return bad.length ? `${job.id}: the solution fails test ${bad.join(', ')}` : null;
   }
-  if (job.id.startsWith('cell-starter:')) return passes() ? `${job.id}: the starter already passes the check: there is nothing for the learner to do` : null;
+  if (kind === 'cell-variant') {
+    if (r.raised) return `${job.id}: the solution raises ${r.raised} on variant ${k} (${variantLines(variantsOf(c)[k - 1]).join('; ')})`;
+    if (main && !main.raised && !firstDiff(main.stdout, r.stdout)) return `${job.id}: on variant ${k} the solution prints the same as on the data shown, so typing in the answer would pass: change the values so the output changes`;
+    return null;
+  }
+  if (kind === 'cell-starter-variant') return null;
+  if (kind === 'cell-starter') {
+    const ok = (x, exp, tests = true) => x && !x.raised && (exp == null || !firstDiff(exp, x.stdout)) && (!tests || x.tests.every(Boolean));
+    const vs = variantsOf(c).map((_, i) => [all[`cell-starter-variant:${c.id}:${i + 1}`], all[`cell-variant:${c.id}:${i + 1}`]]);
+    const passes = ok(r, expected) && vs.every(([st, so]) => so && !so.raised && ok(st, so.stdout, false));
+    return passes ? `${job.id}: the starter already passes the check: there is nothing for the learner to do` : null;
+  }
   if (c.raises) return r.raised === c.raises ? null : `${job.id}: the code should end with ${c.raises} (raises), but it ${r.raised ? `raises ${r.raised}` : 'runs cleanly'}`;
   return r.raised ? `${job.id}: the code raises ${r.raised}; a cell that is meant to fail names the exception in raises` : null;
 }
 
-export function judge(job, r) {
+// all: every job's result by id (a cell's variants are judged against its solution's run on the data shown).
+export function judge(job, r, all = {}) {
   const x = job.item;
   if (!r || r.error) return `${job.id}: ${r?.error || 'no result'}`;
-  if (job.kind === 'cell') return judgeCell(job, r);
+  if (job.kind === 'cell') return judgeCell(job, r, all);
   if (job.kind === 'derive') {
     const a = r.answer, key = x.answer;
     if (x.kind === 'trace') return sameCells(a, key.cells) ? null : `${job.id}: derivation gives ${JSON.stringify(a)}, key ${JSON.stringify(key.cells)}`;
@@ -144,7 +168,7 @@ export function checkTopicDir(dir) {
   const all = [...items, ...Object.values(sealed).flat()];
   const jobs = [...pythonJobs(all, heldOut), ...lessonCellJobs(topic)];
   const results = runPython(jobs);
-  const python = jobs.map((j) => judge(j, results[j.id])).filter(Boolean);
+  const python = jobs.map((j) => judge(j, results[j.id], results)).filter(Boolean);
   const stock = stockReport(topic, items, sealed, profiles);
   // the diagram gate (G6) needs the course: terms a later lesson introduces, the diagram schema, image files
   const lesson = lessonReport(topic, lessonCtx(topic.id));

@@ -8,11 +8,15 @@ import { flowParts } from './lesson.js';
 
 const SCRIPT = 'amounts = [1200, 850, 430, 2150]\noriginal = amounts\namounts.remove(430)\namounts.append(990)\nprint("Before:", original)\nprint("After: ", amounts)';
 
+// Only line 2 can change. The check also runs the script with other figures on line 1, so typing the four numbers
+// into line 2 passes the figures shown and fails the others.
 export const CELL_FIX = {
   type: 'code_cell', id: 'cc-fix-change-log', lang: 'python', file: 'report.py',
-  goal_md: 'Make the **Before** line show the figures as they came in. Change one line.',
+  goal_md: 'Make the **Before** line show the figures as they came in. Change line 2 only.',
   code: SCRIPT,
-  check: { output: 'Before: [1200, 850, 430, 2150]\nAfter:  [1200, 850, 2150, 990]' },
+  locked: [1, 3, 4, 5, 6],
+  check: { output: 'Before: [1200, 850, 430, 2150]\nAfter:  [1200, 850, 2150, 990]',
+    variants: [{ lines: { 1: 'amounts = [300, 430, 75]' } }, { lines: { 1: 'amounts = [430, 90, 610, 25]' } }] },
   hints: ['Line 2 needs to make a second list.', 'Use `amounts.copy()` on the right of `=`.'],
   solution: SCRIPT.replace('original = amounts', 'original = amounts.copy()'),
   success_md: 'The change log is right now. `amounts[:]` and `list(amounts)` make a new list too.',
@@ -30,6 +34,20 @@ export const CELL_TESTS = {
   hints: ['`figures + [late]` makes a new list.'],
   solution: LATE.replace('    # your code here\n    pass', '    return figures + [late]'),
   success_md: 'That is a function you can reuse in the report.',
+};
+
+// From the numbers lesson: the given data is locked, and the check has no output of its own: it compares with what
+// the solution prints, on the data shown and on two other weeks (a float answer to 1e-9, and 450 is not 450.0).
+const WEEK = 'mon = 450\ntue = 510\nwed = 390\naverage = mon + tue + wed / 3\nprint("Daily average:", average)';
+export const CELL_AVERAGE = {
+  type: 'code_cell', id: 'cc-fix-average', lang: 'python', file: 'week.py',
+  goal_md: 'Change the average line so it adds all three days first, then divides by 3.',
+  code: WEEK,
+  locked: [1, 2, 3],
+  check: { variants: [{ lines: { 1: 'mon = 300', 2: 'tue = 420', 3: 'wed = 480' } }, { lines: { 1: 'mon = 451' } }] },
+  hints: ['Which part should happen before the divide?', 'Put `mon + tue + wed` in brackets.'],
+  solution: WEEK.replace('mon + tue + wed / 3', '(mon + tue + wed) / 3'),
+  success_md: 'That is the right daily average, and it stays right when the minutes change.',
 };
 
 export const CELL_RUN = {

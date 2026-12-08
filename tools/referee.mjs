@@ -385,7 +385,7 @@ export function lessonCellFailures(topic) {
   const jobs = lessonCellJobs(topic);
   if (!jobs.length) return [];
   const res = runPython(jobs);
-  return jobs.map((j) => judge(j, res[j.id])).filter(Boolean);
+  return jobs.map((j) => judge(j, res[j.id], res)).filter(Boolean);
 }
 
 // Every deterministic gate a lesson job runs on the author's output (no model rounds): format, G6 text diagrams, G0

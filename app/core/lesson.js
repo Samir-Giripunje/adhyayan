@@ -26,7 +26,7 @@ export const FLOW_CAPS = {
   prompt: 40, explain: 40, why: 30, pick_list: [2, 4], pick_chips: [4, 10], chip_words: 3, order_items: [3, 6],
   sort_buckets: [2, 3], sort_items: [4, 8], fill_blanks: [1, 3], fill_options: [2, 4], output_lines: 12, output_options: [2, 4],
   // code cells (app/core/cell.js) and the questions a stepped picture stops for (app/core/diagram.js, pauseIssues)
-  cell_lines: 20, cell_width: 60, cell_goal: 40, cell_hints: [1, 3], cell_hint: 30, cell_output_lines: 20, cell_tests: [1, 5], pauses: 3,
+  cell_lines: 20, cell_width: 60, cell_goal: 40, cell_hints: [1, 3], cell_hint: 30, cell_output_lines: 20, cell_tests: [1, 5], cell_variants: [2, 6], pauses: 3,
 };
 export const STEP_BLOCKS = { explain: ['diagram', 'compare', 'code', 'code_cell', 'callout', 'visual'], example: ['diagram', 'compare', 'code', 'code_cell', 'callout', 'visual'], worked: ['worked_example'], try: ['diagram', 'code', 'code_cell'] };
 

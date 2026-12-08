@@ -5,8 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { cellIssues, cellFile, firstDiff, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords } from '../../app/core/cell.js';
-import { CELL_FIX, CELL_TESTS, CELL_RUN, CELL_TRACEBACK, CELL_TYPE_ERROR } from '../../app/core/demo-lesson.js';
+import { cellIssues, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, withVariant, variantLines } from '../../app/core/cell.js';
+import { CELL_FIX, CELL_TESTS, CELL_RUN, CELL_TRACEBACK, CELL_TYPE_ERROR, CELL_AVERAGE } from '../../app/core/demo-lesson.js';
 import { lessonCellJobs, judge, runPython } from '../../tools/stock-check.mjs';
 import { lessonCellFailures } from '../../tools/referee.mjs';
 import { validator } from '../../tools/node.mjs';
@@ -21,7 +21,7 @@ const blockSchema = (() => {
 })();
 
 test('the demo cells pass the gate and the schema', () => {
-  for (const b of [CELL_FIX, CELL_TESTS, CELL_RUN, CELL_TRACEBACK, CELL_TYPE_ERROR]) {
+  for (const b of [CELL_FIX, CELL_TESTS, CELL_RUN, CELL_TRACEBACK, CELL_TYPE_ERROR, CELL_AVERAGE]) {
     assert.deepEqual(cellIssues(b), [], b.id);
     assert.deepEqual(blockSchema(b), [], `${b.id} schema`);
   }
@@ -143,11 +143,12 @@ const topic = (...blocks) => ({ flow: blocks.map((b, i) => ({ id: `s-${i}`, kind
 test('stock-check runs every cell with real Python: the solution, the starter, the run-only cells', () => {
   const t = topic(CELL_FIX, CELL_TESTS, CELL_RUN, CELL_TRACEBACK, CELL_TYPE_ERROR);
   const jobs = lessonCellJobs(t);
-  assert.deepEqual(jobs.map((j) => j.id), ['cell-solution:cc-fix-change-log', 'cell-starter:cc-fix-change-log', 'cell-solution:cc-with-late', 'cell-starter:cc-with-late', 'cell-run:cc-backup', 'cell-run:cc-typo', 'cell-run:cc-label']);
+  assert.deepEqual(jobs.map((j) => j.id), ['cell-solution:cc-fix-change-log', 'cell-starter:cc-fix-change-log', 'cell-variant:cc-fix-change-log:1', 'cell-starter-variant:cc-fix-change-log:1', 'cell-variant:cc-fix-change-log:2', 'cell-starter-variant:cc-fix-change-log:2', 'cell-solution:cc-with-late', 'cell-starter:cc-with-late', 'cell-run:cc-backup', 'cell-run:cc-typo', 'cell-run:cc-label']);
+  assert.match(jobs[2].code, /^amounts = \[300, 430, 75\]\noriginal = amounts\.copy\(\)/, 'the solution with variant 1 in line 1');
   assert.equal(jobs[0].file, 'report.py');
   assert.deepEqual(lessonCellFailures(t), [], 'the demo cells are right');
 
-  const wrongOut = C({ check: { output: 'Before: [1200, 850, 430, 2150]\nAfter: [1200, 850, 2150, 990]' } });
+  const wrongOut = C({ check: { ...CELL_FIX.check, output: 'Before: [1200, 850, 430, 2150]\nAfter: [1200, 850, 2150, 990]' } });
   assert.deepEqual(lessonCellFailures(topic(wrongOut)), ['cell-solution:cc-fix-change-log: the solution prints "After:  [1200, 850, 2150, 990]" on line 2, but check.output says "After: [1200, 850, 2150, 990]"']);
   const solved = C({ code: CELL_FIX.solution, solution: `${CELL_FIX.solution}\n` });
   assert.ok(has(lessonCellFailures(topic(solved)), /starter already passes/));
@@ -163,6 +164,113 @@ test('stock-check runs every cell with real Python: the solution, the starter, t
   // judge alone, on a made-up result
   assert.equal(judge(jobs[1], { stdout: 'x', raised: null, tests: [] }), null, 'a starter that does not pass is the point');
   assert.match(judge(jobs[0], { error: 'boom' }), /boom/);
+});
+
+test('locked lines and variants: the gate, finding the locked lines in edited code, swapping in a variant', () => {
+  assert.deepEqual(lockedLines(CELL_FIX), [1, 3, 4, 5, 6]);
+  assert.deepEqual(lockedLines(CELL_RUN), [], 'a readonly cell has no locked list');
+  // the learner may add lines between locked ones; a changed locked line is found missing
+  const added = CELL_FIX.code.replace('original = amounts', 'backup = 1\noriginal = list(amounts)\n# done');
+  assert.deepEqual(lockedAt(CELL_FIX, added), [0, 4, 5, 6, 7]);
+  assert.equal(lockedAt(CELL_FIX, CELL_FIX.code.replace('remove(430)', 'remove(850)')), null);
+  assert.equal(withVariant(CELL_FIX, added, CELL_FIX.check.variants[0]).split('\n')[0], 'amounts = [300, 430, 75]');
+  assert.equal(withVariant(CELL_FIX, 'print(1)', CELL_FIX.check.variants[0]), null);
+  assert.deepEqual(variantLines(CELL_AVERAGE.check.variants[0]), ['mon = 300', 'tue = 420', 'wed = 480']);
+
+  const A = (over = {}, check = {}) => ({ ...structuredClone(CELL_AVERAGE), ...over, check: { ...structuredClone(CELL_AVERAGE.check), ...check } });
+  assert.ok(has(cellIssues(A({ locked: [0, 2] })), /locked line 0 is not a line/));
+  assert.ok(has(cellIssues(A({ locked: [1, 1] })), /listed twice/));
+  assert.ok(has(cellIssues(A({ locked: [1, 2, 3, 4, 5] })), /every line is locked/));
+  assert.ok(has(cellIssues(A({ solution: CELL_AVERAGE.solution.replace('mon = 450', 'mon = 451') })), /the solution changes a locked line/));
+  assert.ok(has(cellIssues({ ...structuredClone(CELL_RUN), locked: [1] }), /readonly cell .* no locked/));
+  assert.ok(has(cellIssues(A({}, { variants: [CELL_AVERAGE.check.variants[0]] })), /1 variants \(2–6\)/));
+  assert.ok(has(cellIssues(A({}, { variants: Array(7).fill(0).map((_, i) => ({ lines: { 1: `mon = ${i}` } })) })), /7 variants/));
+  assert.ok(has(cellIssues(A({ locked: undefined })), /lock the given data lines first/));
+  assert.ok(has(cellIssues(A({}, { variants: [{ lines: { 4: 'average = 0' } }, { lines: { 1: 'mon = 1' } }] })), /variant 1 changes line 4, which is not locked/));
+  assert.ok(has(cellIssues(A({}, { variants: [{ lines: { 1: 'mon = 450' } }, { lines: { 1: 'mon = 1' } }] })), /variant 1 is the data shown/));
+  assert.ok(has(cellIssues(A({}, { variants: [{ lines: { 1: 'mon = 1' } }, { lines: { 1: 'mon = 1' } }] })), /variant 2 repeats another variant/));
+  assert.ok(has(cellIssues(A({}, { variants: [{ lines: { 1: 'mon = 1\ntue = 2' } }, { lines: { 1: 'mon = 2' } }] })), /must be one line of code/));
+  assert.ok(blockSchema(A({}, { variants: [{ lines: { x: 'mon = 1' } }, { lines: { 1: 'mon = 2' } }] })).length > 0, 'a variant names lines by number (schema)');
+  assert.ok(blockSchema(A({ locked: [] })).length > 0);
+  assert.match(cellText(CELL_AVERAGE), /The check also runs it with 2 other sets of values in the grey lines\./);
+  assert.doesNotMatch(cellText(CELL_AVERAGE), /300|451/, 'the tutor never sees the other data sets');
+});
+
+test('outputs compare words exactly and numbers by kind and value', () => {
+  assert.equal(sameLine('Daily average: 450.3333333333333', 'Daily average: 450.33333333333337'), true, 'two right ways to write a float sum');
+  assert.equal(sameLine('Daily average: 450.0', 'Daily average: 450'), false, '450 is not 450.0');
+  assert.equal(sameLine('Total: 3', 'Total: 3.0'), false);
+  assert.equal(sameLine('Total: 1350', 'Total minutes: 1350'), false, 'words must match');
+  assert.equal(sameLine('x = -2.5e-07', 'x = -2.5000000000000004e-07'), true);
+  assert.equal(sameLine('[1, 2]', '[1, 2.0]'), false);
+  assert.equal(sameLine('a 10', 'a 11'), false);
+  assert.equal(firstDiff('a\n1.0\n\n\n', 'a\n1.0'), null, 'trailing blank lines do not count');
+});
+
+test('a run with variants: the data set that failed is named, kindly; a changed grey line says so', () => {
+  const vs = (a, b) => [{ run: { stdout: a }, expected: 'Daily average: 400.0', lines: ['mon = 300', 'tue = 420', 'wed = 480'] }, { run: { stdout: b }, expected: 'Daily average: 450.3333333333333', lines: ['mon = 451'] }];
+  const main = { stdout: 'Daily average: 450.0\n', tests: [] };
+  assert.equal(gradeCell(CELL_AVERAGE, main, { expected: 'Daily average: 450.0', variants: vs('Daily average: 400.0', 'Daily average: 450.33333333333337') }).passed, true);
+  const g = gradeCell(CELL_AVERAGE, main, { expected: 'Daily average: 450.0', variants: vs('Daily average: 450.0', '') });
+  assert.equal(g.passed, false);
+  assert.deepEqual(g.variant, { n: 2, of: 3, lines: ['mon = 300', 'tue = 420', 'wed = 480'] });
+  assert.deepEqual(g.diff, { line: 1, expected: 'Daily average: 400.0', got: 'Daily average: 450.0' });
+  assert.equal(failLine(g), 'It works for the values shown. With data set 2 of 3, line 1 of the output is different. Use the names, not the numbers they hold, so it works for any values.');
+  const e = gradeCell(CELL_AVERAGE, main, { expected: 'Daily average: 450.0', variants: [{ run: { stdout: '', error: { type: 'IndexError', message: 'x' } }, expected: 'y', lines: ['mon = 1'] }] });
+  assert.match(failLine(e), /With data set 2 of 2, Python stopped with an IndexError\./);
+  assert.equal(gradeCell(CELL_AVERAGE, main, { expected: 'Daily average: 400.0' }).diff.line, 1, 'with no output stated, the data shown is compared with the solution');
+  const l = gradeCell(CELL_AVERAGE, main, { locked: false });
+  assert.equal(l.locked, true);
+  assert.match(failLine(l), /grey lines was changed\. Reset puts the given lines back/);
+});
+
+// What the page does on Run and check, with stock-check's Python in place of Pyodide: the learner's code on the data
+// shown, then the code and the solution on each variant.
+function check(block, code) {
+  const jobs = [{ kind: 'cell', id: 'me', code, tests: block.check.tests || [], file: 'x.py' }];
+  if (block.check.output == null) jobs.push({ kind: 'cell', id: 'sol', code: block.solution, tests: [], file: 'x.py' });
+  const vs = block.check.variants || [];
+  vs.forEach((v, i) => { const mine = withVariant(block, code, v); if (mine != null) jobs.push({ kind: 'cell', id: `me${i}`, code: mine, tests: [], file: 'x.py' }, { kind: 'cell', id: `sol${i}`, code: withVariant(block, block.solution, v), tests: [], file: 'x.py' }); });
+  const r = runPython(jobs);
+  const asRun = (x) => ({ stdout: x.stdout, error: x.raised ? { type: x.raised, message: '' } : null, tests: (block.check.tests || []).map((t, i) => ({ id: t.id, passed: x.tests[i] })) });
+  if (lockedAt(block, code) === null) return gradeCell(block, asRun(r.me), { locked: false });
+  return gradeCell(block, asRun(r.me), { expected: r.sol?.stdout, variants: vs.map((v, i) => ({ run: asRun(r[`me${i}`]), expected: r[`sol${i}`].stdout, lines: variantLines(v) })) });
+}
+
+test('real Python: typing in the answer passes the data shown and fails a variant; the right fixes pass every data set', () => {
+  const hard = CELL_FIX.code.replace('original = amounts', 'original = [1200, 850, 430, 2150]');
+  const h = check(CELL_FIX, hard);
+  assert.equal(gradeCell(CELL_FIX, { stdout: 'Before: [1200, 850, 430, 2150]\nAfter:  [1200, 850, 2150, 990]', tests: [] }).passed, true, 'it does print the right lines for the figures shown');
+  assert.equal(h.passed, false);
+  assert.equal(h.variant.n, 2);
+  assert.deepEqual(h.diff, { line: 1, expected: 'Before: [300, 430, 75]', got: 'Before: [1200, 850, 430, 2150]' });
+  for (const fix of ['original = amounts.copy()', 'original = amounts[:]', 'original = list(amounts)']) assert.equal(check(CELL_FIX, CELL_FIX.code.replace('original = amounts', fix)).passed, true, fix);
+  assert.equal(check(CELL_FIX, CELL_FIX.code).passed, false, 'the starter');
+
+  const avg = (line) => CELL_AVERAGE.code.replace('average = mon + tue + wed / 3', line);
+  for (const ok of ['average = (mon + tue + wed) / 3', 'average = mon / 3 + tue / 3 + wed / 3', 'total = mon + tue + wed\naverage = total / 3']) assert.equal(check(CELL_AVERAGE, avg(ok)).passed, true, ok);
+  const typed = check(CELL_AVERAGE, avg('average = 450.0'));
+  assert.equal(typed.passed, false, 'typing in the average');
+  assert.deepEqual([typed.variant.n, typed.diff.expected, typed.diff.got], [2, 'Daily average: 400.0', 'Daily average: 450.0']);
+  const floor = check(CELL_AVERAGE, avg('average = (mon + tue + wed) // 3'));
+  assert.deepEqual([floor.passed, floor.variant, floor.diff.got], [false, null, 'Daily average: 450'], '450 is not 450.0, on the data shown');
+  assert.equal(check(CELL_AVERAGE, CELL_AVERAGE.code.replace('mon = 450', 'mon = 1')).locked, true);
+});
+
+test('the Referee runs the solution on every variant: a broken variant or one that cannot catch a typed answer fails', () => {
+  assert.deepEqual(lessonCellFailures(topic(CELL_AVERAGE)), []);
+  const raising = structuredClone(CELL_AVERAGE);
+  raising.check.variants[1] = { lines: { 1: 'mon = "451"' } };
+  assert.ok(has(lessonCellFailures(topic(raising)), /cell-variant:cc-fix-average:2: the solution raises TypeError on variant 2 \(mon = "451"\)/));
+  const same = structuredClone(CELL_AVERAGE);
+  same.check.variants[1] = { lines: { 1: 'mon = 390', 3: 'wed = 450' } };
+  assert.ok(has(lessonCellFailures(topic(same)), /on variant 2 the solution prints the same as on the data shown, so typing in the answer would pass/));
+  // a starter that types in the answer passes the data shown but not the variants: it is a fair starting point
+  const typedStarter = { ...structuredClone(CELL_AVERAGE), code: CELL_AVERAGE.code.replace('mon + tue + wed / 3', '450.0') };
+  typedStarter.solution = typedStarter.code.replace('450.0', '(mon + tue + wed) / 3');
+  assert.deepEqual(lessonCellFailures(topic(typedStarter)), []);
+  const solvedStarter = { ...structuredClone(CELL_AVERAGE), code: CELL_AVERAGE.solution, solution: CELL_AVERAGE.solution.replace('(mon + tue + wed) / 3', '(tue + mon + wed) / 3') };
+  assert.ok(has(lessonCellFailures(topic(solvedStarter)), /starter already passes/));
 });
 
 // The worker's harness, as Pyodide runs it, with a CPython of the same version.
