@@ -526,8 +526,8 @@ test('the content folder: ADHY_CONTENT (or a --content folder) moves course cont
 
 test('a course file needs app 0.2.0 when it holds a flow lesson, and 0.1.0 when it holds none', async () => {
   const { appVersion, NEEDS_APP } = await import('../../bridge/pack.mjs');
-  assert.match(appVersion(), /^0\.2\.\d+$/, 'this app is a 0.2 release, which reads flow lessons');
-  assert.deepEqual(NEEDS_APP, { base: '0.1.0', flow: '0.2.0' });
+  assert.match(appVersion(), /^0\.3\.\d+$/, 'this app is a 0.3 release, which reads flow and screen lessons');
+  assert.deepEqual(NEEDS_APP, { base: '0.1.0', flow: '0.2.0', screens: '0.3.0' });
   const old = collectCourse(rootWith([PD]), PD).manifest;
   assert.equal(old.needs.app, '0.1.0', 'no flow lesson: the older app still opens it');
   const SD = 'system-design';
@@ -554,4 +554,14 @@ test('needs.app is decided from the archived topic bytes, and any new-only field
   const c = collectCourse(rootWith([SD]), SD);
   const archived = JSON.parse(c.entries.find((f) => f.path === 'atlas/topics/sd-cache-basics/topic.json').data.toString('utf8'));
   assert.equal(needsFlowApp(archived), true, 'the archived bytes hold the flow lesson needs.app was raised for');
+});
+
+test('a course using the learner-first lesson features needs app 0.3.0; plain flow lessons do not', async () => {
+  const { needsScreensApp } = await import('../../bridge/pack.mjs');
+  assert.equal(needsScreensApp({ hook: { md: 'x' }, flow: [] }), false);
+  assert.equal(needsScreensApp({ format: 'predict-step', screens: [] }), true);
+  assert.equal(needsScreensApp({ flow: [{ block: { block: { type: 'code_cell', code: 'x = 1' } } }] }), true);
+  assert.equal(needsScreensApp({ flow: [{ block: { block: { type: 'diagram', kind: 'memory', spec: { start: 1, pauses: [] } } } }] }), true);
+  assert.equal(needsScreensApp({ flow: [{ turn: { form: 'number', spec: { typed: true } } }] }), true);
+  assert.equal(needsScreensApp({ flow: [{ block: { block: { type: 'visual', widget: 'calc' } } }] }), false);
 });

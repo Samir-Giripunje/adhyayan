@@ -1,6 +1,6 @@
 {
   "name": "adhyayan",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "private": true,
   "description": "Adhyayan (अध्ययन): a local-first study app. Courses come from the course catalogue (Samir-Giripunje/adhyayan-courses).",
   "author": "Samir Giripunje",
