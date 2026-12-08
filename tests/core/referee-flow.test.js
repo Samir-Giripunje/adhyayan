@@ -77,7 +77,7 @@ test('lessonSha changes whenever learner-visible flow content changes', () => {
   for (const [name, fn] of Object.entries(edits)) assert.notEqual(sha(fn), base, name);
 });
 
-test('lesson gates: a flow lesson passes from a stub; an answer-first or beat-format answer is refused with a clear note; a text diagram anywhere in the prose is refused', () => {
+test('lesson gates: a flow lesson passes from a stub; an answer-first or beat-format answer is refused with a clear note; a text diagram anywhere in the prose is refused, program output in a text fence is not', () => {
   const ok = lessonGates(stub(), author(), { job: 'lesson-x', ctx });
   assert.deepEqual(ok.failures, []);
   assert.ok(isFlow(ok.merged));
@@ -88,12 +88,20 @@ test('lesson gates: a flow lesson passes from a stub; an answer-first or beat-fo
   assert.match(lessonGates(stub(), null, { job: 'x', ctx }).failures[0], /^G1 format: return a flow lesson/);
   const fenced = author();
   fenced.flow[2].md += '\n\n```text\napp -> cache -> db\n```';
-  fenced.deeper[0].md += '\n\n```text\nx\n```';
+  fenced.deeper[0].md += '\n\n```text\n+------+\n| app  |\n+------+\n```';
   assert.deepEqual(textDiagrams(fenced), ['step 3 md', 'Go deeper 1 md']);
-  assert.match(lessonGates(stub(), fenced, { job: 'x', ctx }).failures[0], /^G6 visual: a text diagram \(```text\) in step 3 md, Go deeper 1 md reads as code/);
+  assert.match(lessonGates(stub(), fenced, { job: 'x', ctx }).failures[0], /^G6 visual: a text diagram \(```text\) in step 3 md, Go deeper 1 md draws a picture in text, which reads as code; .*a text fence that only shows what a program printed is fine/);
+  assert.doesNotMatch(lessonGates(stub(), fenced, { job: 'x', ctx }).failures[0], /phone/);
   const hook = author();
-  hook.hook.md = 'Look:\n```text\nx\n```';
+  hook.hook.md = 'Look:\n```text\napp → cache\n```';
   assert.deepEqual(textDiagrams(hook), ['hook.md']);
+  // what a program printed, in a text fence, is literal text: not a diagram (py-init-attributes screen 8)
+  const output = author();
+  output.flow[2].md += "\n\nRun:\n\n```text\n{'number': 'INV-101', 'customer': 'Acme', 'amount': 1200, 'days_late': 0}\n1200 1200\n<class 'dict'> <class '__main__.Invoice'>\n```";
+  output.deeper[0].md += '\n\n~~~text\nTotal: 2150\n~~~';
+  assert.deepEqual(textDiagrams(output), []);
+  assert.deepEqual(lessonGates(stub(), output, { job: 'x', ctx }).failures, []);
+  for (const pic of ['a -> b', 'a <- b', 'x => y', '┌─┐', 'up ↑', '+--', 'a | b']) assert.deepEqual(textDiagrams({ hook: { md: `\`\`\`text\n${pic}\n\`\`\`` } }), ['hook.md'], pic);
   // null optional fields mean "none", as in a job's output
   assert.deepEqual(lessonGates(stub(), { ...author(), deeper: null }, { job: 'x', ctx }).failures, []);
 });
@@ -151,6 +159,6 @@ test('lesson gates: malformed author fields are reported by path before anything
   assert.deepEqual(g((o) => { o.example = 'An example.'; o.parts = dns.parts; }), ['G1 format: a flow lesson does not write /example, /parts: example, how and check belong to the answer-first shape, recap.template to old lessons, and the Referee derives parts; remove them']);
   assert.match(g((o) => { o.recap.template = 'x'; })[0], /^G1 format: a flow lesson does not write \/recap\/template/);
   // CRLF and spaced fences are still text diagrams
-  assert.match(g((o) => { o.flow[2].md += '\r\n\r\n``` text\r\nx\r\n```'; })[0], /^G6 visual: a text diagram/);
-  assert.match(g((o) => { o.flow[2].md += '\n\n  ~~~text\nx\n~~~'; })[0], /^G6 visual: a text diagram/);
+  assert.match(g((o) => { o.flow[2].md += '\r\n\r\n``` text\r\na -> b\r\n```'; })[0], /^G6 visual: a text diagram/);
+  assert.match(g((o) => { o.flow[2].md += '\n\n  ~~~text\na -> b\n~~~'; })[0], /^G6 visual: a text diagram/);
 });

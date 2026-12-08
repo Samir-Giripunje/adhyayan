@@ -302,10 +302,15 @@ function mergeHeld(t, held) {
   if (held && Object.keys(held).length) writeJson(join(tdir(t), 'held-out.json'), { ...readHeldOut(t), ...held });
 }
 
-// A text diagram (```text) in lesson prose reads as code and clips on a phone: refused before anything else.
+// A text diagram (```text) in lesson prose reads as code: refused before anything else. A text fence is a diagram when
+// it draws: box-drawing characters, arrows (->, <-, =>, →, ↓…), a pipe or a +-- corner. Program output in a text fence
+// ("Run:" and what it printed) is literal text, and passes.
+const TEXT_FENCE = /(^|\n) {0,3}(`{3,}|~{3,})[ \t]*text[ \t]*\n([\s\S]*?)(?:\n {0,3}\2[`~]*[ \t]*(?=\n|$)|$)/gi;
+const DRAWS = /[\u2500-\u257F\u2190-\u21FF\u25B2-\u25BC]|->|<-|=>|\||\+-{2,}|-{2,}\+/;
+export const textFenceBodies = (x) => [...mdText(x).replace(/\r\n?/g, '\n').matchAll(TEXT_FENCE)].map((m) => m[3]);
 export function textDiagrams(topic) {
   // CRLF or CR line ends, up to 3 spaces of indent, ``` or ~~~ fences of 3 or more, spaces before the info string
-  const fenced = (x) => /(^|\n) {0,3}(?:`{3,}|~{3,})[ \t]*text[ \t]*(\n|$)/i.test(mdText(x).replace(/\r\n?/g, '\n'));
+  const fenced = (x) => textFenceBodies(x).some((body) => DRAWS.test(body));
   return [...(fenced(topic?.hook?.md) ? ['hook.md'] : []), ...(topic?.flow || []).flatMap((s, i) => (fenced(s?.md) ? [`step ${i + 1} md`] : [])),
     ...(Array.isArray(topic?.screens) ? topic.screens : []).flatMap((s, i) => ['md', 'after_md'].filter((k) => fenced(s?.[k])).map((k) => `screen ${i + 1} ${k}`)),
     ...(topic?.deeper || []).flatMap((d, i) => (fenced(d?.md) ? [`Go deeper ${i + 1} md`] : []))];
@@ -382,7 +387,7 @@ const forbiddenFailure = (topic) => {
 
 const fencedFailure = (topic) => {
   const fenced = textDiagrams(topic);
-  return fenced.length ? `G6 visual: a text diagram (\`\`\`text) in ${fenced.join(', ')} reads as code and clips on a phone; draw it as a typed diagram in that step's block (flow, architecture, sequence, chart or memory), put literal text (a request, a record, a log line) in a code block of lang text or http, or set visual_fit to none with a reason` : null;
+  return fenced.length ? `G6 visual: a text diagram (\`\`\`text) in ${fenced.join(', ')} draws a picture in text, which reads as code; draw it as a typed diagram in that step's block (flow, architecture, sequence, chart or memory), put literal text (a request, a record, a log line) in a code block of lang text or http (a text fence that only shows what a program printed is fine), or set visual_fit to none with a reason` : null;
 };
 
 // The gates that read a whole topic (as merged, or as stored): G0 schema and references, the G1 rows, G6 for widgets and
