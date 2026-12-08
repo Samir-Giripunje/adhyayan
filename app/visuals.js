@@ -210,7 +210,7 @@ function QueueSimBody({ P, params, onState }) {
     <svg class="qs-svg" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${`Jobs waiting over ${fmtQ(H0)} seconds with ${drainText}. ${ro.map((r) => `${r.label}: ${r.value}`).join('. ')}.`}>
       ${yT.map((t) => html`<g class="qs-grid"><line x1=${L} x2=${W - R} y1=${py(t)} y2=${py(t)} /><text x=${L - 8} y=${py(t) + 4} text-anchor="end">${fmtQ(t)}</text></g>`)}
       ${xT.map((t) => html`<text class="qs-tick" x=${px(t)} y=${H - B + 18} text-anchor="middle">${fmtQ(t)}</text>`)}
-      <text class="qs-axis" x=${L - 8} y=${T - 12} text-anchor="end">${params.y_label || 'jobs waiting'}</text>
+      <text class="qs-axis" x="2" y=${T - 12} text-anchor="start">${params.y_label || 'jobs waiting'}</text>
       <text class="qs-axis" x=${W - R} y=${H - 4} text-anchor="end">${params.x_label || 'seconds since the start'} →</text>
       ${m.peakEnd > 0 && html`<g class="qs-peak"><line x1=${px(m.peakEnd)} x2=${px(m.peakEnd)} y1=${row(0) + 4} y2=${py(0)} /><text x=${px(m.peakEnd) + 5} y=${row(0)}>${params.peak_label || `${peakWord} ends`}</text></g>`}
       <path class="qs-area" d=${area} /><path class="qs-line" d=${line} />

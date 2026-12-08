@@ -102,6 +102,10 @@ describe('lesson pictures and widgets', () => {
 
       // the queue: the design's numbers at 20, 75, 10, 9 and 11 workers
       const q = page.locator('#v-sale-workers');
+      // the y-axis label sits inside the chart, not cut off on its left
+      const axis = await q.evaluate((el) => { const sv = el.querySelector('.qs-svg').getBoundingClientRect(); const t = el.querySelector('.qs-axis').getBoundingClientRect(); return { text: el.querySelector('.qs-axis').textContent, left: t.left - sv.left, right: sv.right - t.right }; });
+      assert.equal(axis.text, 'jobs waiting');
+      assert.ok(axis.left >= 0 && axis.right >= 0, `the y-axis label is clipped: ${JSON.stringify(axis)}`);
       assert.deepEqual([await readout(q, 'backlog'), await readout(q, 'wait'), await readout(q, 'clear')], ['15,600 jobs', '390 s', '780 s']);
       await setRange(q, 75);
       assert.deepEqual([await readout(q, 'backlog'), await readout(q, 'wait'), await readout(q, 'clear')], ['9,000 jobs', '60 s', '69.2 s']);
