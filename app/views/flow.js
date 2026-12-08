@@ -22,7 +22,7 @@ import { Button, Card, Tag, Segments } from './kit.js';
 import { Turn, GuessCard, RecapCard, attempted, turnSig, cleanTurn, cleanGuess, hashOf } from './turns.js';
 import { cleanPics } from './diagram.js';
 import { isCell, isTask, cleanCell, cellTried } from '../core/cell.js';
-import { steppedFrom, playSteps } from '../core/diagram.js';
+import { keepsState, picShape } from '../core/diagram.js';
 
 // A try step's turn card already says "Your turn", so the step has no kicker of its own.
 const KICKER = { example: 'Example', worked: 'Worked example' };
@@ -33,10 +33,10 @@ const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const workedOf = (s) => (s.block?.block.type === 'worked_example' ? s.block.block : null);
 const cellOf = (s) => (isCell(s.block?.block) ? s.block.block : null);
-const picOf = (s) => (s.block?.block.type === 'diagram' && steppedFrom(s.block.block) ? s.block.block : null);
+const picOf = (s) => (keepsState(s.block?.block) ? s.block.block : null);
 // A saved cell or picture comes back only onto the same content: a cell's starter and check, a picture's steps.
 export const cellSig = (b) => hashOf({ code: b.code, check: b.check ?? null, readonly: !!b.readonly });
-export const picSig = (b) => hashOf({ start: b.start, n: playSteps(b).length });
+export const picSig = (b) => hashOf(picShape(b));
 
 // A saved draft, made to fit the lesson as it is now.
 export function restore(raw, L, finished) {

@@ -1,5 +1,8 @@
-import { html, useState, useEffect, useRef, Md, cx, Icon, fmt, clamp } from './lib.js';
+import { html, useState, useEffect, useRef, useMemo, Md, cx, Icon, fmt, clamp } from './lib.js';
 import { evalOutputs, compileExpr } from './core/expr.js';
+import { queueModel, queueParams, queueControls, queueVars, queueReadouts, fmtQ } from './core/queue.js';
+import { ringParams, ringState, ringVars } from './core/ring.js';
+import { niceTicks } from './core/diagram-layout.js';
 import { Button } from './views/kit.js';
 
 function useReport(onState, vars, deps) {
@@ -157,6 +160,139 @@ function Timeline({ params = {}, onState }) {
     <div class="btn-row"><${Button} size="sm" disabled=${step < 0} onClick=${() => { touch(); setStep(step - 1); }}>Back</${Button}><${Button} variant="primary" size="sm" disabled=${step >= events.length - 1} onClick=${() => { touch(); setStep(step + 1); }}>Next</${Button}><span class="small muted">${step + 1}/${events.length}</span></div></div>`;
 }
 
+// ── queue simulator ────────────────────────────────────────────────────────────────────────────────────────────────
+// Backlog over time for a queue whose arrivals follow a peak (app/core/queue.js: closed form, never stepped). Controls:
+// any of workers, seconds per job and the steady arrival rate the author opens up (min and max). The curve has two
+// markers: the last job of the peak starts, and no jobs are waiting again; a marker past the right edge becomes an
+// arrow with its time. Readouts below in the lesson's words, "never" included.
+const Q_LABEL = { workers: 'Workers', job_s: 'Seconds per job', arrivals: 'Arrivals a second' };
+const Q_UNIT = { workers: '', job_s: ' s', arrivals: '/s' };
+function QueueSim({ params = {}, onState }) {
+  let P;
+  try { P = queueParams(params); } catch (e) { return html`<p class="small warn-text">This queue cannot be drawn (${e.message}).</p>`; }
+  return html`<${QueueSimBody} P=${P} params=${params} onState=${onState} />`;
+}
+function QueueSimBody({ P, params, onState }) {
+  const [v, setV] = useState({ workers: P.workers.value, job_s: P.jobS.value, arrivals: P.arrivals.value });
+  const [answered, setAnswered] = useState(0);
+  const vars = queueVars(P, { ...v, answered });
+  const touch = useReport(onState, vars, [v.workers, v.job_s, v.arrivals, answered]);
+  const set = (k, x, c) => { touch(); setV({ ...v, [k]: clamp(+(+x).toFixed(6), c.min, c.max) }); };
+  const m = queueModel({ profile: P.profile, after: v.arrivals, drain: v.workers / v.job_s });
+  const H0 = P.horizon;
+  const peakWord = params.peak_word || 'the peak';
+  // the y axis is fixed, so moving a control never rescales the picture: the worst the controls allow, or the author's
+  const yTop = useMemo(() => {
+    if (Number.isFinite(params.y_max)) return params.y_max;
+    const lo = (c) => (Number.isFinite(c.min) ? c.min : c.value), hi = (c) => (Number.isFinite(c.max) ? c.max : c.value);
+    const worst = queueModel({ profile: P.profile, after: hi(P.arrivals), drain: lo(P.workers) / hi(P.jobS) });
+    return Math.max(1, ...worst.curve(H0).map(([, y]) => y));
+  }, [params]);
+  const yT = niceTicks(0, yTop, 4);
+  const yMax = yT.at(-1), xT = niceTicks(0, H0, 6).filter((t) => t <= H0);
+  const W = 640, H = 310, L = 64, R = 18, T = 80, B = 40;
+  const px = (t) => L + (t / H0) * (W - L - R), py = (y) => T + (1 - Math.min(y, yMax) / yMax) * (H - T - B);
+  const pts = m.curve(H0);
+  const line = pts.map(([t, y], i) => `${i ? 'L' : 'M'}${px(t).toFixed(1)},${py(y).toFixed(1)}`).join('');
+  const area = `${line}L${px(H0).toFixed(1)},${py(0)}L${px(0)},${py(0)}Z`;
+  const row = (k) => 15 + k * 17;
+  const marks = [];
+  const lastT = m.peakEnd + m.waitLast;
+  const lastWord = params.last_label || `last job of ${peakWord} starts`;
+  if (m.peakEnd > 0 && m.waitLast > 0) marks.push(lastT <= H0 ? { id: 'last', t: lastT, y: m.backlogAt(lastT), text: `${lastWord} · t = ${fmtQ(lastT)} s`, row: 1 } : { id: 'last', off: true, text: `${lastWord} at t = ${fmtQ(lastT)} s →`, row: 1 });
+  if (m.clear.kind === 'clears') { const t = m.peakEnd + m.clear.after; marks.push(t <= H0 ? { id: 'clear', t, y: 0, text: `no jobs waiting · t = ${fmtQ(t)} s`, row: 2 } : { id: 'clear', off: true, text: `no jobs waiting at t = ${fmtQ(t)} s →`, row: 2 }); }
+  if (m.clear.kind === 'stays' || m.clear.kind === 'grows') marks.push({ id: 'never', off: true, warn: true, text: m.clear.kind === 'stays' ? 'never empties: stays level →' : 'never empties: keeps growing →', row: 2 });
+  const anchorAt = (x) => (x > W * 0.62 ? 'end' : 'start');
+  const ctrls = queueControls(P);
+  const drainText = `${fmtQ(v.workers)} worker${v.workers === 1 ? '' : 's'} × 1 job per ${fmtQ(v.job_s)} s = ${fmtQ(m.drain)} jobs a second`;
+  const ro = queueReadouts(m, { peakWord });
+  return html`<div class="gv gv-queue" data-testid="queue-sim" data-workers=${v.workers}>
+    <svg class="qs-svg" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${`Jobs waiting over ${fmtQ(H0)} seconds with ${drainText}. ${ro.map((r) => `${r.label}: ${r.value}`).join('. ')}.`}>
+      ${yT.map((t) => html`<g class="qs-grid"><line x1=${L} x2=${W - R} y1=${py(t)} y2=${py(t)} /><text x=${L - 8} y=${py(t) + 4} text-anchor="end">${fmtQ(t)}</text></g>`)}
+      ${xT.map((t) => html`<text class="qs-tick" x=${px(t)} y=${H - B + 18} text-anchor="middle">${fmtQ(t)}</text>`)}
+      <text class="qs-axis" x=${L - 8} y=${T - 12} text-anchor="end">${params.y_label || 'jobs waiting'}</text>
+      <text class="qs-axis" x=${W - R} y=${H - 4} text-anchor="end">${params.x_label || 'seconds since the start'} →</text>
+      ${m.peakEnd > 0 && html`<g class="qs-peak"><line x1=${px(m.peakEnd)} x2=${px(m.peakEnd)} y1=${row(0) + 4} y2=${py(0)} /><text x=${px(m.peakEnd) + 5} y=${row(0)}>${params.peak_label || `${peakWord} ends`}</text></g>`}
+      <path class="qs-area" d=${area} /><path class="qs-line" d=${line} />
+      <line class="qs-base" x1=${L} x2=${W - R} y1=${py(0)} y2=${py(0)} />
+      ${marks.map((k) => (k.off
+        ? html`<text class=${cx('qs-mark-t', k.warn && 'warn')} data-mark=${k.id} x=${W - R} y=${row(k.row)} text-anchor="end">${k.text}</text>`
+        : html`<g class="qs-mark" data-mark=${k.id}><line class="qs-lead" x1=${px(k.t)} x2=${px(k.t)} y1=${row(k.row) + 4} y2=${py(k.y) - 6} /><circle cx=${px(k.t)} cy=${py(k.y)} r="5" /><text class="qs-mark-t" x=${px(k.t) + (anchorAt(px(k.t)) === 'end' ? -5 : 5)} y=${row(k.row)} text-anchor=${anchorAt(px(k.t))}>${k.text}</text></g>`))}
+    </svg>
+    <div class="qs-controls">${ctrls.map(([k, c]) => html`<label class="qs-ctl">
+      <span class="qs-ctl-l">${c.label || Q_LABEL[k]} <b class="tnum">${fmtQ(v[k])}${Q_UNIT[k]}</b></span>
+      <span class="qs-ctl-r">
+        <button type="button" class="icon-btn" aria-label=${`fewer ${(c.label || Q_LABEL[k]).toLowerCase()}`} disabled=${v[k] <= c.min} onClick=${() => set(k, v[k] - (c.step || 1), c)}>−</button>
+        <input type="range" min=${c.min} max=${c.max} step=${c.step || 1} value=${v[k]} aria-label=${c.label || Q_LABEL[k]} onInput=${(e) => set(k, e.target.value, c)} />
+        <button type="button" class="icon-btn" aria-label=${`more ${(c.label || Q_LABEL[k]).toLowerCase()}`} disabled=${v[k] >= c.max} onClick=${() => set(k, v[k] + (c.step || 1), c)}>+</button>
+      </span></label>`)}
+      <p class="small muted qs-drain tnum">${drainText}</p>
+    </div>
+    <dl class="readout qs-readout">${ro.map((r) => html`<div class=${cx('readout-row', r.warn && 'bad')} data-readout=${r.id}><dt>${r.label}</dt>${r.value && html`<dd class="tnum">${r.value}</dd>`}</div>`)}</dl>
+    ${params.answer && html`<div class="btn-row"><${Button} size="sm" onClick=${() => { touch(); setAnswered(v.workers); }} data-testid="qs-answer">${typeof params.answer === 'string' ? params.answer : 'This is my answer'}</${Button}>${answered > 0 && html`<span class="small muted">Your answer: ${answered} workers</span>`}</div>`}
+  </div>`;
+}
+
+// ── hash ring ──────────────────────────────────────────────────────────────────────────────────────────────────────
+// Servers and keys on a circle (app/core/ring.js); each server owns the arc that ends at it, so a key belongs to the
+// first server clockwise. Switching a server on or off shows which keys move compared with the ring it started as
+// (a ring around the key, and the list), and, optionally, how many would move under "hash mod N".
+const ringAngle = (pos, size) => (pos / size) * 2 * Math.PI - Math.PI / 2;
+function HashRing({ params = {}, onState }) {
+  let P;
+  try { P = ringParams(params); } catch (e) { return html`<p class="small warn-text">This ring cannot be drawn (${e.message}).</p>`; }
+  return html`<${HashRingBody} P=${P} onState=${onState} />`;
+}
+function HashRingBody({ P, onState }) {
+  const startOn = P.servers.map((s) => s.id);
+  const [on, setOn] = useState(startOn);
+  const vars = ringVars(P, on);
+  const touch = useReport(onState, vars, [on.join(',')]);
+  const st = ringState(P, on);
+  const color = Object.fromEntries(P.all.map((s, i) => [s.id, i]));
+  const name = (id) => P.all.find((s) => s.id === id)?.label || id;
+  const S = 340, C = S / 2, Rr = 112;
+  const at = (pos, r) => { const a = ringAngle(pos, P.size); return [C + r * Math.cos(a), C + r * Math.sin(a)]; };
+  const sorted = [...st.active].sort((a, b) => a.pos - b.pos);
+  // each active server's arc: from just after the server before it (going round) up to itself
+  const arcs = sorted.map((s, i) => {
+    const prev = sorted[(i - 1 + sorted.length) % sorted.length];
+    let from = prev.pos, to = s.pos;
+    if (sorted.length === 1) { from = s.pos; to = s.pos + P.size - 0.001; } else if (to <= from) to += P.size;
+    const [x1, y1] = at(from, Rr - 14), [x2, y2] = at(to, Rr - 14);
+    const big = (to - from) / P.size > 0.5 ? 1 : 0;
+    return { id: s.id, d: `M${x1.toFixed(1)},${y1.toFixed(1)}A${Rr - 14},${Rr - 14} 0 ${big} 1 ${x2.toFixed(1)},${y2.toFixed(1)}` };
+  });
+  const moved = new Set(st.moved);
+  const toggle = (id) => { if (on.includes(id) && on.length === 1) return; touch(); setOn(on.includes(id) ? on.filter((x) => x !== id) : [...on, id]); };
+  const reset = () => { touch(); setOn(startOn); };
+  const labelKeys = P.keys.length <= 14;
+  return html`<div class="gv gv-ring" data-testid="hash-ring" data-moved=${vars.moved}>
+    <div class="hr-wrap">
+      <svg class="hr-svg" viewBox=${`0 0 ${S} ${S}`} role="img" aria-label=${`A ring of ${P.size} positions with ${st.active.length} servers and ${P.keys.length} keys. ${vars.moved} of ${P.keys.length} keys moved since the start.`}>
+        <circle class="hr-ring" cx=${C} cy=${C} r=${Rr} />
+        ${arcs.map((a) => html`<path class=${`hr-arc hr-c${color[a.id] % 8}`} d=${a.d} />`)}
+        ${P.keys.map((k) => { const [x, y] = at(k.pos, Rr); const [lx, ly] = at(k.pos, Rr + 16); const o = st.owners[k.id]; return html`<g class=${cx('hr-key', `hr-c${color[o] % 8}`, moved.has(k.id) && 'is-moved')} data-key=${k.id}>
+          ${moved.has(k.id) && html`<circle class="hr-halo" cx=${x} cy=${y} r="9" />`}<circle class="hr-dot" cx=${x} cy=${y} r="4.5" />
+          ${labelKeys && html`<text class="hr-klabel" x=${lx} y=${ly + 3.5} text-anchor="middle">${k.label || k.id}</text>`}<title>${`${k.label || k.id} (position ${k.pos}) → ${name(o)}`}</title></g>`; })}
+        ${P.all.map((s) => { const live = on.includes(s.id); const [x, y] = at(s.pos, Rr); const [lx, ly] = at(s.pos, Rr - 34); return html`<g class=${cx('hr-server', `hr-c${color[s.id] % 8}`, !live && 'is-off')} data-server=${s.id}>
+          <rect x=${x - 9} y=${y - 9} width="18" height="18" rx="5" /><text class="hr-slabel" x=${lx} y=${ly + 4} text-anchor="middle">${s.label || s.id}</text></g>`; })}
+      </svg>
+      <div class="hr-side">
+        <div class="hr-toggles" role="group" aria-label="Servers on the ring">${P.all.map((s) => html`<button type="button" class=${cx('hr-tog', `hr-c${color[s.id] % 8}`, on.includes(s.id) && 'on')} aria-pressed=${on.includes(s.id)} aria-label=${`${s.label || s.id}: ${on.includes(s.id) ? (P.servers.includes(s) ? 'on' : 'added') : P.servers.includes(s) ? 'removed' : 'off'}`} data-testid="hr-toggle" data-id=${s.id} onClick=${() => toggle(s.id)}>
+          <i></i>${s.label || s.id}<span class="small muted">${on.includes(s.id) ? (P.servers.includes(s) ? 'on' : 'added') : P.servers.includes(s) ? 'removed' : 'off'}</span></button>`)}
+          <${Button} size="sm" variant="ghost" icon="undo" disabled=${on.join() === startOn.join()} onClick=${reset}>Start again</${Button}></div>
+        <dl class="readout hr-readout">
+          <div class="readout-row big" data-readout="moved"><dt>Keys moved since the start</dt><dd class="tnum">${vars.moved} of ${P.keys.length}</dd></div>
+          ${P.mod && html`<div class="readout-row" data-readout="mod"><dt>With hash mod ${st.active.length}, keys moved</dt><dd class="tnum">${vars.mod_moved} of ${P.keys.length}</dd></div>`}
+          <div class="readout-row" data-readout="load"><dt>Most keys on one server</dt><dd class="tnum">${vars.max_load}</dd></div>
+        </dl>
+        <p class="small hr-moved" aria-live="polite">${st.moved.length ? html`Moved: ${st.moved.map((id, i) => { const k = P.keys.find((x) => x.id === id); return html`${i ? ', ' : ''}<b>${k.label || k.id}</b> ${name(st.before[id])} → ${name(st.owners[id])}`; })}` : html`<span class="muted">No key has moved.</span>`}</p>
+      </div>
+    </div>
+  </div>`;
+}
+
 export const GENERIC = {
   calc: { Component: Calc, vars: { '<input>': 'each input by name', '<output>': 'each output by name' }, params: 'inputs: [{name, label, value, step?, min?, max?}], outputs: [{name, label, expr, digits?}]', generic: true },
   flow: { Component: Flow, vars: { step: 'current step (0-based, −1 before start)', visited: 'steps visited' }, params: 'steps: [{label, detail_md?}]', generic: true },
@@ -168,4 +304,6 @@ export const GENERIC = {
   matrix: { Component: Matrix, vars: { row: 'clicked row', col: 'clicked column', value: 'clicked value' }, params: 'rows, cols, values', generic: true },
   plot: { Component: Plot, vars: { '<slider>': 'each slider by name' }, params: 'x: {label, min, max}, y?: {min, max}, sliders, curves: [{label, expr}]', generic: true },
   timeline: { Component: Timeline, vars: { step: 'current event (0-based)' }, params: 'events: [{label, md?}]', generic: true },
+  'queue-sim': { Component: QueueSim, vars: { workers: 'workers', job_s: 'seconds per job', arrivals: 'arrivals a second after the peak', drain: 'jobs started a second', backlog_end: 'jobs waiting when the peak ends', wait_last: 'seconds the last job of the peak waits', clears_after: 'seconds after the peak until no job waits (0 never builds up, −1 never)', grows: '1 if the backlog grows for ever', stays: '1 if it never shrinks', answered: 'workers at the last “This is my answer” (0 before)' }, params: 'profile: [{until, rate}], arrivals, workers, job_s (each a number or {value, min, max, step, label}), horizon, y_max?, peak_word?, peak_label?, last_label?, x_label?, y_label?, answer?', generic: true },
+  'hash-ring': { Component: HashRing, vars: { servers: 'servers on', moved: 'keys moved since the start', moved_pct: 'moved as % of keys', mod_moved: 'keys hash mod N would move', max_load: 'most keys on one server', added: 'spare servers switched on', removed: 'starting servers switched off' }, params: 'size, servers: [{id, label?, pos}], spare?: [...], keys: [{id, label?, pos}], compare_mod?', generic: true },
 };

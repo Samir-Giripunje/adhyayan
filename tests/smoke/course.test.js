@@ -74,9 +74,9 @@ for (const theme of THEMES) {
       } finally { await s.close(); }
     });
 
-    test('Each of the 10 generic visuals renders; its task is false at the start and reachable by one input (G6)', async () => {
+    test('Each of the 12 generic visuals renders; its task is false at the start and reachable by one input (G6)', async () => {
       const samples = readJson('framework/visual-samples.json').samples;
-      assert.deepEqual(Object.keys(samples).sort(), ['array', 'calc', 'compare', 'flow', 'graph', 'matrix', 'plot', 'timeline', 'trace-table', 'tree']);
+      assert.deepEqual(Object.keys(samples).sort(), ['array', 'calc', 'compare', 'flow', 'graph', 'hash-ring', 'matrix', 'plot', 'queue-sim', 'timeline', 'trace-table', 'tree']);
       const s = await openScreen(app, theme, '?dev=1#/kinds');
       try {
         for (const [kind, sample] of Object.entries(samples)) {
