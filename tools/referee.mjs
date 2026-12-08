@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { at, code, readJson, writeJson, sha256, validator } from './node.mjs';
 import { loadJob, loadJobs, saveState, readOut, writeStaged, readStaged, changedInputs, enqueue, writeQueue, readInputs } from './desk.mjs';
-import { pythonJobs, judge, runPython } from './stock-check.mjs';
+import { pythonJobs, judge, runPython, lessonCellJobs } from './stock-check.mjs';
 import { readTopic, readItems, readSealed, readPlacement, readHeldOut, readVerify, courseContext, lessonInputs, lessonCtx } from './inputs.mjs';
 import { accept, reject, submit, validating, stale, unbindable } from '../app/core/jobs.js';
 import { refreshInputs } from './stock.mjs';
@@ -376,7 +376,16 @@ function topicGates(topic, { ctx = {}, items = [], sealed = {}, heldOut = {}, re
   // G6 for typed diagrams: schema, size, label length, term-first-use, alt text, chart units, and that it lays out
   const dg = report.find((c) => c.id === 'diagram');
   if (dg && !dg.ok) failures.push(...dg.detail.split(' · ').map((m) => `G6 ${m}`));
+  // G2 for code cells: each runs with real Python (only when the G1 rows pass, so a malformed cell is reported once)
+  if (!failures.length) failures.push(...lessonCellFailures(topic).map((m) => `G2 ${m}`));
   return failures;
+}
+
+export function lessonCellFailures(topic) {
+  const jobs = lessonCellJobs(topic);
+  if (!jobs.length) return [];
+  const res = runPython(jobs);
+  return jobs.map((j) => judge(j, res[j.id])).filter(Boolean);
 }
 
 // Every deterministic gate a lesson job runs on the author's output (no model rounds): format, G6 text diagrams, G0

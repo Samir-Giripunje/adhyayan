@@ -2,6 +2,7 @@ import { contractItems } from './contracts.js';
 import { isV2, isFlow, v2Parts, flowParts, STEP_ID, RESERVED_STEP_SLUGS, stepSlug, flowWords, stepWords, mdText, words, lessonWords, hasDiagram, benchHits, WORD_CAPS, PART_CAPS, FLOW_CAPS, STEP_KINDS, STEP_BLOCKS, V2_BEAT } from './lesson.js';
 import { lessonDiagrams, diagramIssues, visualFitIssues, flowVisuals, notOwn } from './diagram.js';
 import { turnIssues, turnText, GUESS_FORMS } from './turn.js';
+import { cellIssues, isTask } from './cell.js';
 
 export const QUOTA = {
   micro: { practice: [2, 2, 2], exit: 2 },
@@ -166,6 +167,7 @@ function flowBlockText(b) {
   if (b.type === 'worked_example') return [b.title, b.problem_md, ...(b.steps || []).flatMap((x) => [x.md, x.why_md]), b.answer_md].map(mdText).join(' ');
   if (b.type === 'compare') return [b.title, ...(b.columns || []), ...(b.rows || []).flat()].map(mdText).join(' ');
   if (b.type === 'code') return mdText(b.caption_md);
+  if (b.type === 'code_cell') return [b.goal_md, b.caption_md, ...(b.hints || []), b.success_md].map(mdText).join(' ');
   return [b.title, b.md, b.caption_md, b.alt, b.goal_md].map(mdText).join(' ');
 }
 export function flowFullText(t) {
@@ -255,7 +257,8 @@ const within = (n, [lo, hi]) => n >= lo && n <= hi;
 const has = (x) => mdText(x).trim().length > 0;
 export const stepLabel = (s, i) => `step ${i + 1} (${STEP_KINDS.includes(s?.kind) ? s.kind : `kind ${JSON.stringify(s?.kind)}`}${has(s?.title) ? ` “${clip(s.title)}”` : ''})`;
 const textOnly = (s) => ['explain', 'example'].includes(s?.kind) && !s.block;
-const doing = (s) => s?.kind === 'try' || (s?.kind === 'worked' && !!s.turn);
+// A thing to do: a try step, a worked step that leaves its last step to the learner, or a code cell with a check.
+const doing = (s) => s?.kind === 'try' || (s?.kind === 'worked' && !!s.turn) || isTask(s?.block);
 const row = (id, issues, ok) => check(id, !issues.length, issues.length ? issues.join(' · ') : ok);
 
 function stepIssues(s, i) {
@@ -283,7 +286,7 @@ function stepIssues(s, i) {
       steps.forEach((x, k) => { const w = words(typeof x === 'string' ? x : x?.md); if (w > C.worked_step) bad(`worked step ${k + 1} is ${w} words (at most ${C.worked_step})`); });
     }
   }
-  if (s.kind === 'try' && !s.turn) bad('needs a turn: the thing the learner does');
+  if (s.kind === 'try' && !s.turn && !isTask(s.block)) bad('needs a turn or a code cell with a check: the thing the learner does');
   if (s.kind === 'try' && s.block && !has(s.md)) bad('has a block but no md: give it a lead-in, so the step\'s title sits on its text');
   if (s.block && has(s.block.caption_md) && words(s.block.caption_md) > C.caption) bad(`the ${s.block.type}'s caption is ${words(s.block.caption_md)} words (at most ${C.caption})`);
   if (s.id == null || s.id === '') bad('no id: give it one, s-<slug> from its title, and keep it when the lesson is revised');
@@ -291,6 +294,7 @@ function stepIssues(s, i) {
   if (s.turn && s.turn.type !== 'turn') bad('turn must be a block of type "turn"');
   if (s.block?.type === 'compare') out.push(...compareIssues(s.block).map((m) => `${at}: ${m}`));
   if (s.block?.type === 'code') out.push(...literalCodeIssues(s.block).map((m) => `${at}: ${m}`));
+  if (s.block?.type === 'code_cell') out.push(...cellIssues(s.block).map((m) => `${at}: ${m}`));
   return out;
 }
 
@@ -362,11 +366,17 @@ export function flowChecks(topic, { bench = [], caseStudy = false } = {}) {
   const rhythm = [];
   flow.forEach((s, i) => { if (i && textOnly(s) && textOnly(flow[i - 1])) rhythm.push(`steps ${i} and ${i + 1} are both text only (explain or example with no block): give one a diagram, table, code or callout, or put a try step between them`); });
 
-  const turns = [...(hook.guess ? [{ where: 'hook guess', block: hook.guess, guess: true }] : []), ...flow.flatMap((s, i) => (s?.turn ? [{ where: stepLabel(s, i), block: s.turn }] : []))];
+  // every turn the learner meets: the guess, the steps' turns, and the questions a stepped picture stops for (a guess
+  // pause is held to the guess rules)
+  const pauses = (s, i) => (s?.block?.type === 'diagram' && Array.isArray(s.block.pauses) ? s.block.pauses.filter((p) => p?.turn).map((p) => ({ where: `${stepLabel(s, i)} pause before step ${p.before}`, block: p.turn, guess: p.guess === true })) : []);
+  const turns = [...(hook.guess ? [{ where: 'hook guess', block: hook.guess, guess: true }] : []), ...flow.flatMap((s, i) => [...(s?.turn ? [{ where: stepLabel(s, i), block: s.turn }] : []), ...pauses(s, i)])];
   const turnBad = turns.flatMap((x) => turnIssues(x.block, { guess: !!x.guess }).map((m) => `${x.where}: ${m}`));
   const ids = turns.map((x) => x.block?.id).filter(Boolean);
   const dup = ids.find((x, i) => ids.indexOf(x) !== i);
   if (dup) turnBad.push(`turn id ${dup} is used twice: every turn needs its own id`);
+  const cellIds = flow.map((s) => (s?.block?.type === 'code_cell' ? s.block.id : null)).filter(Boolean);
+  const dupCell = cellIds.find((x, i) => cellIds.indexOf(x) !== i);
+  if (dupCell) flowIssues.push(`code cell id ${dupCell} is used twice: every cell needs its own id`);
 
   const r = topic.recap || {};
   const recap = [];
@@ -402,7 +412,7 @@ export function flowChecks(topic, { bench = [], caseStudy = false } = {}) {
     check('answer-caveats', !caveat, caveat ? `the answer carries a caveat (“${caveat}”): move it to Go deeper` : 'no caveats in the answer'),
     row('flow', flowIssues, `${flow.length} steps: ${flow.map((s) => s.kind).join(', ')}`),
     check('concrete', concreteAt >= 0, concreteAt >= 0 ? `a concrete case at step ${concreteAt + 1}` : `no example or worked step among the first ${C.concrete_within} steps (they are ${flow.slice(0, C.concrete_within).map((s) => s?.kind).join(', ') || 'missing'}): show a concrete case before or with the rule`),
-    check('doing', within(doingAt.length, doRange), `${doingAt.length} thing(s) to do${doingAt.length ? ` (step ${doingAt.join(', ')})` : ''}, counting try steps and worked steps with a turn (need ${span(doRange)} for ${size})`),
+    check('doing', within(doingAt.length, doRange), `${doingAt.length} thing(s) to do${doingAt.length ? ` (step ${doingAt.join(', ')})` : ''}, counting try steps, worked steps with a turn and code cells with a check (need ${span(doRange)} for ${size})`),
     row('rhythm', rhythm, 'no two text-only steps in a row'),
     row('turn', turnBad, `${turns.length} turn(s), the guess included, pass the turn checks`),
     row('recap', recap, `recap: an ask, ${points.length} points and a pitfall`),

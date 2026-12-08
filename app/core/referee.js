@@ -2,6 +2,7 @@ import { diagramSummary } from './diagram.js';
 import { gradeItem, leftRows } from './items.js';
 import { isV2, isFlow, v2Parts, flowParts, mdText, V2_FIELDS, FLOW_FIELDS, V2_BEAT } from './lesson.js';
 import { turnText, answerOfTurn } from './turn.js';
+import { cellText } from './cell.js';
 
 const KEY_FIELDS = ['answer', 'solution_md', 'hints', 'derivation', 'common_wrong', 'rubric', 'mutants'];
 export const PREFIX = { set: 'set', exit: 'exit', transfer: 'transfer', placement: 'placement', forge: 'forge', check: 'check' };
@@ -222,6 +223,7 @@ function stepBlockText(b) {
   if (b.type === 'worked_example') return `**Worked example: ${b.title || ''}** ${mdText(b.problem_md)}\n${(b.steps || []).map((x, i) => `${i + 1}. ${typeof x === 'string' ? x : mdText(x.md)}${x?.why_md ? ` (why: ${mdText(x.why_md)})` : ''}`).join('\n')}\nAnswer: ${mdText(b.answer_md)}`;
   if (b.type === 'code') return `\`\`\`${b.lang || ''}\n${b.code}\n\`\`\`${b.caption_md ? `\n${mdText(b.caption_md)}` : ''}`;
   if (b.type === 'callout') return `**${b.title || b.kind || 'Note'}** ${mdText(b.md)}`;
+  if (b.type === 'code_cell') return cellText(b);
   return visualText(b);
 }
 
@@ -231,7 +233,9 @@ function flowText(t, { answers }) {
   const r = t.recap || {};
   return [`# ${t.title}`, `\n## Hook\n${mdText(t.hook?.md)}`, t.hook?.guess && turnBlock(t.hook.guess, answers, { guess: true }),
     `\n## Answer\n${mdText(t.answer)}`,
-    ...(t.flow || []).map((s, i) => [`\n## Step ${i + 1} (${s.kind}): ${s.title}`, s.md ? mdText(s.md) : null, stepBlockText(s.block), s.turn ? turnBlock(s.turn, answers) : null].filter(Boolean).join('\n')),
+    ...(t.flow || []).map((s, i) => [`\n## Step ${i + 1} (${s.kind}): ${s.title}`, s.md ? mdText(s.md) : null, stepBlockText(s.block),
+      ...(s.block?.type === 'diagram' ? (s.block.pauses || []).filter((p) => p?.turn).map((p) => `(The picture stops before its step ${p.before}.) ${turnBlock(p.turn, answers, { guess: p.guess === true })}`) : []),
+      s.turn ? turnBlock(s.turn, answers) : null].filter(Boolean).join('\n')),
     `\n## To remember\n${[r.ask && `Ask yourself: ${mdText(r.ask)}`, ...(r.points || []).map((p) => `- ${mdText(p)}`), r.pitfall && `Pitfall: ${mdText(r.pitfall)}`, r.formula && `Formula: ${mdText(r.formula)}`].filter(Boolean).join('\n')}`,
     ...(t.deeper || []).map((d) => `\n## Go deeper (collapsed): ${d.title}\n${mdText(d.md)}${d.visual ? `\n${visualText(d.visual)}` : ''}`)].filter(Boolean).join('\n');
 }

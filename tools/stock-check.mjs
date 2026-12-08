@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { at, code, readJson, validator } from './node.mjs';
 import { stockReport, lessonReport } from '../app/core/stock.js';
 import { lessonCtx } from './inputs.mjs';
+import { hasCheck, firstDiff, cellFile } from '../app/core/cell.js';
 
 const HARNESS = String.raw`
 import json, sys, contextlib, io
@@ -14,7 +15,25 @@ for j in jobs:
     ns = {}
     try:
         with contextlib.redirect_stdout(io.StringIO()):
-            if j['kind'] == 'derive':
+            if j['kind'] == 'cell':
+                buf = io.StringIO()
+                err = None
+                try:
+                    with contextlib.redirect_stdout(buf):
+                        exec(compile(j['code'], j['file'], 'exec'), ns)
+                except BaseException as e:
+                    err = type(e).__name__
+                res = []
+                if err is None:
+                    for t in j['tests']:
+                        try:
+                            with contextlib.redirect_stdout(io.StringIO()):
+                                exec(t['code'], dict(ns))
+                            res.append(True)
+                        except BaseException:
+                            res.append(False)
+                out[j['id']] = {'stdout': buf.getvalue()[-6000:], 'raised': err, 'tests': res}
+            elif j['kind'] == 'derive':
                 buf = io.StringIO()
                 with contextlib.redirect_stdout(buf):
                     exec(j['code'], ns)
@@ -53,9 +72,42 @@ export function pythonJobs(items, heldOut) {
   return jobs;
 }
 
+// A flow lesson's code cells (app/core/cell.js), run with real Python before a learner sees them: a cell with a check
+// runs its solution, which must print check.output and pass the tests, and its starter, which must not already pass;
+// a cell with no check runs its starter, which must end with the exception it names in `raises`, or run cleanly.
+export function lessonCellJobs(topic) {
+  const jobs = [];
+  for (const s of Array.isArray(topic?.flow) ? topic.flow : []) {
+    const c = s?.block;
+    if (c?.type !== 'code_cell' || c.lang !== 'python' || typeof c.code !== 'string') continue;
+    const tests = c.readonly ? [] : c.check?.tests || [];
+    if (!c.readonly && hasCheck(c)) {
+      if (typeof c.solution === 'string') jobs.push({ kind: 'cell', id: `cell-solution:${c.id}`, item: c, code: c.solution, tests, file: cellFile(c) });
+      jobs.push({ kind: 'cell', id: `cell-starter:${c.id}`, item: c, code: c.code, tests, file: cellFile(c) });
+    } else jobs.push({ kind: 'cell', id: `cell-run:${c.id}`, item: c, code: c.code, tests: [], file: cellFile(c) });
+  }
+  return jobs;
+}
+
+function judgeCell(job, r) {
+  const c = job.item;
+  const passes = () => !r.raised && (c.check?.output == null || !firstDiff(c.check.output, r.stdout)) && r.tests.every(Boolean);
+  if (job.id.startsWith('cell-solution:')) {
+    if (r.raised) return `${job.id}: the solution raises ${r.raised}`;
+    const d = c.check?.output != null ? firstDiff(c.check.output, r.stdout) : null;
+    if (d) return `${job.id}: the solution prints ${JSON.stringify(d.got)} on line ${d.line}, but check.output says ${JSON.stringify(d.expected)}`;
+    const bad = r.tests.map((ok, i) => (ok ? null : c.check.tests[i].id)).filter(Boolean);
+    return bad.length ? `${job.id}: the solution fails test ${bad.join(', ')}` : null;
+  }
+  if (job.id.startsWith('cell-starter:')) return passes() ? `${job.id}: the starter already passes the check: there is nothing for the learner to do` : null;
+  if (c.raises) return r.raised === c.raises ? null : `${job.id}: the code should end with ${c.raises} (raises), but it ${r.raised ? `raises ${r.raised}` : 'runs cleanly'}`;
+  return r.raised ? `${job.id}: the code raises ${r.raised}; a cell that is meant to fail names the exception in raises` : null;
+}
+
 export function judge(job, r) {
   const x = job.item;
   if (!r || r.error) return `${job.id}: ${r?.error || 'no result'}`;
+  if (job.kind === 'cell') return judgeCell(job, r);
   if (job.kind === 'derive') {
     const a = r.answer, key = x.answer;
     if (x.kind === 'trace') return sameCells(a, key.cells) ? null : `${job.id}: derivation gives ${JSON.stringify(a)}, key ${JSON.stringify(key.cells)}`;
@@ -90,7 +142,7 @@ export function checkTopicDir(dir) {
   const schema = [...v('topic', topic).map((e) => `topic.json ${e}`), ...v('items', items).map((e) => `items.json ${e}`),
     ...Object.entries(sealed).flatMap(([f, x]) => v('items', x).map((e) => `sealed/${f}.json ${e}`))];
   const all = [...items, ...Object.values(sealed).flat()];
-  const jobs = pythonJobs(all, heldOut);
+  const jobs = [...pythonJobs(all, heldOut), ...lessonCellJobs(topic)];
   const results = runPython(jobs);
   const python = jobs.map((j) => judge(j, results[j.id])).filter(Boolean);
   const stock = stockReport(topic, items, sealed, profiles);
@@ -109,7 +161,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log(`stock-check · ${r.topic} · ${r.ok ? 'OK' : 'FAIL'}`);
     for (const e of r.schema.slice(0, 15)) console.log(`  ✗ schema ${e}`);
     for (const c of [...r.stock, ...r.lesson]) console.log(`  ${c.ok ? '✓' : '✗'} ${c.id.padEnd(15)} ${c.detail}`);
-    console.log(`  ${r.python.failures.length ? '✗' : '✓'} python         ${r.python.ran} derivation/test runs${r.python.failures.length ? `\n      ${r.python.failures.join('\n      ')}` : ', all reproduce'}`);
+    console.log(`  ${r.python.failures.length ? '✗' : '✓'} python         ${r.python.ran} derivation, test and code-cell runs${r.python.failures.length ? `\n      ${r.python.failures.join('\n      ')}` : ', all reproduce'}`);
     if (!r.ok) bad++;
   }
   process.exitCode = bad ? 1 : 0;

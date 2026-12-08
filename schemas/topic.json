@@ -293,6 +293,9 @@
               },
               {
                 "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_worked"
+              },
+              {
+                "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_code_cell"
               }
             ]
           },
@@ -381,8 +384,26 @@
               ]
             },
             "then": {
-              "required": [
-                "turn"
+              "anyOf": [
+                {
+                  "required": [
+                    "turn"
+                  ]
+                },
+                {
+                  "required": [
+                    "block"
+                  ],
+                  "properties": {
+                    "block": {
+                      "properties": {
+                        "type": {
+                          "const": "code_cell"
+                        }
+                      }
+                    }
+                  }
+                }
               ],
               "properties": {
                 "block": {
@@ -390,7 +411,8 @@
                     "type": {
                       "enum": [
                         "diagram",
-                        "code"
+                        "code",
+                        "code_cell"
                       ]
                     }
                   }

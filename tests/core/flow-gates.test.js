@@ -69,8 +69,8 @@ test('flow: step count per size, titles, kinds, fields and caps per kind, no ans
   assert.match(detail(mut((t) => { t.flow[2].md = W(91); }), 'flow'), /step 3 .*: md is 91 words \(at most 90\)/);
   assert.match(detail(mut((t) => { t.flow[2].turn = pick('tn-extra'); }), 'flow'), /step 3 .*: has a turn: only a try step or a worked step carries one/);
   assert.match(detail(mut((t) => { t.flow[1].md = W(41); }), 'flow'), /step 2 \(try “Spot the misses”\): lead-in md is 41 words \(at most 40 for a try step\)/);
-  assert.match(detail(mut((t) => { t.flow[1].block = { type: 'callout', kind: 'tip', title: 'Hint', md: 'Look for first reads.' }; }), 'flow'), /step 2 .*: block type "callout" is not allowed here \(use diagram, code\)/);
-  assert.match(detail(mut((t) => { delete t.flow[1].turn; }), 'flow'), /step 2 .*: needs a turn: the thing the learner does/);
+  assert.match(detail(mut((t) => { t.flow[1].block = { type: 'callout', kind: 'tip', title: 'Hint', md: 'Look for first reads.' }; }), 'flow'), /step 2 .*: block type "callout" is not allowed here \(use diagram, code, code_cell\)/);
+  assert.match(detail(mut((t) => { delete t.flow[1].turn; }), 'flow'), /step 2 .*: needs a turn or a code cell with a check: the thing the learner does/);
   assert.match(detail(mut((t) => { t.flow[3].block.steps = t.flow[3].block.steps.slice(0, 1); }), 'flow'), /step 4 \(worked “What 99% buys the database”\): the worked example has 1 step \(need 2–5\)/);
   assert.match(detail(mut((t) => { t.flow[3].block.steps[1].md = W(41); }), 'flow'), /step 4 .*: worked step 2 is 41 words \(at most 40\)/);
   assert.match(detail(mut((t) => { t.flow[3].block = { type: 'diagram', ...t.flow[0].block, id: 'dg-x' }; }), 'flow'), /step 4 .*: block type "diagram" is not allowed here \(use worked_example\) · step 4 .*: needs a worked_example block/);
@@ -90,7 +90,7 @@ test('concrete: an example or worked step among the first three steps', () => {
 test('doing: try steps and worked steps with a turn, 1–2 for a standard lesson', () => {
   const none = mut((t) => { delete t.flow[3].turn; t.flow = [t.flow[0], t.flow[2], t.flow[3]]; });
   assert.deepEqual(failing(none), ['doing']);
-  assert.match(detail(none, 'doing'), /^0 thing\(s\) to do, counting try steps and worked steps with a turn \(need 1–2 for standard\)/);
+  assert.match(detail(none, 'doing'), /^0 thing\(s\) to do, counting try steps, worked steps with a turn and code cells with a check \(need 1–2 for standard\)/);
   const three = mut((t) => { t.flow.push({ id: 's-one-more-go', kind: 'try', title: 'One more go', turn: pick('tn-more') }); });
   assert.deepEqual(failing(three), ['doing']);
   assert.match(detail(three, 'doing'), /3 thing\(s\) to do \(step 2, 4, 5\)/);

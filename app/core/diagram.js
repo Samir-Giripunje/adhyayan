@@ -4,6 +4,8 @@
 // alternative (also what the tutor and the novice simulation read), and the step-sync helpers that tie numbered steps
 // in the lesson text to diagram elements.
 import { layoutDiagram, layoutBoxes, boxesOverlap, approxMeasure } from './diagram-layout.js';
+import { FLOW_CAPS } from './lesson.js';
+import { GUESS_FORMS } from './turn.js';
 
 export const DIAGRAM_KINDS = ['flow', 'architecture', 'sequence', 'chart', 'memory', 'image'];
 export const ARCH_TYPES = ['user', 'client', 'server', 'lb', 'cache', 'db', 'queue', 'cdn', 'dns', 'service', 'store', 'external'];
@@ -37,6 +39,40 @@ export function playSteps(block) {
   }
   if (block.kind === 'memory') return (s.steps || []).map((st, i) => ({ keys: [], snapshot: i, caption: st.label, run: st.run || null, step: st.step ?? null }));
   return [];
+}
+
+// ── stepped pictures that open at the first step ──────────────────────────────────────────────────────────────────
+// A playable diagram may open at a step instead of its final state (`start`, 1-based) and stop before a step to ask
+// a question (`pauses`: [{ before, turn, guess? }], `before` 1-based). A guess pause is never marked; a normal one is
+// a marked turn. Without `start` the picture behaves as it always has: final state first, Play steps on demand.
+export const steppedFrom = (block) => (Number.isInteger(block?.start) && block.start >= 1 && PLAYABLE.has(block.kind) ? block.start : null);
+// The pause that stops the move to frame k (0-based), if any.
+export const pauseBefore = (block, k) => (steppedFrom(block) ? (block.pauses || []).find((p) => p?.before === k + 1) || null : null);
+
+export function playIssues(block) {
+  const out = [];
+  const pauses = block.pauses;
+  if (block.start == null) {
+    if (pauses != null) out.push('pauses need start: a picture that stops for a question opens at a step (start: 1)');
+    return out;
+  }
+  const n = playSteps(block).length;
+  if (!PLAYABLE.has(block.kind)) return [`start: a ${block.kind} picture has no steps to play (start works on ${[...PLAYABLE].join(', ')})`];
+  if (n < 2) return ['start: the picture has one step, so there is nothing to step through'];
+  if (!Number.isInteger(block.start) || block.start < 1 || block.start >= n) out.push(`start ${JSON.stringify(block.start)} must be a step from 1 to ${n - 1} (step ${n} is the final state, which the picture shows without start)`);
+  if (pauses == null) return out;
+  if (!Array.isArray(pauses)) return [...out, 'pauses must be a list'];
+  if (pauses.length > FLOW_CAPS.pauses) out.push(`${pauses.length} pauses (at most ${FLOW_CAPS.pauses}): stop where a prediction matters`);
+  const seen = new Set();
+  for (const p of pauses) {
+    const b = p?.before;
+    if (!Number.isInteger(b) || b <= (block.start || 1) || b > n) out.push(`a pause before step ${JSON.stringify(b)}: it must stop before a step after the first one shown (${(block.start || 1) + 1} to ${n})`);
+    else if (seen.has(b)) out.push(`two pauses before step ${b}`);
+    seen.add(b);
+    if (p?.turn?.type !== 'turn') out.push(`the pause before step ${b} has no turn: the question it asks`);
+    else if (p.guess === true && !GUESS_FORMS.includes(p.turn.form)) out.push(`the guess pause before step ${b} is ${/^[aeiou]/.test(p.turn.form) ? 'an' : 'a'} ${p.turn.form} turn: a guess is a pick or a number`);
+  }
+  return out;
 }
 
 // Lesson-text step n → the element keys it lights (and back). Elements carry `step: n`; memory snapshots too.
@@ -115,7 +151,8 @@ export function diagramText(block) {
 
 // One paragraph for the tutor packet and the novice simulation.
 export function diagramSummary(block) {
-  return `[${KIND_WORD[block.kind] || 'Diagram'} diagram] ${block.title}. ${block.alt}${(diagramText(block).length ? `\n${diagramText(block).map((l, i) => `${i + 1}. ${l}`).join('\n')}` : '')}`;
+  const asks = steppedFrom(block) ? (block.pauses || []).filter((p) => p?.turn).map((p) => `\nBefore step ${p.before} it stops and asks${p.guess ? ' (a guess, no marks)' : ''}: ${md(p.turn.prompt_md)}`).join('') : '';
+  return `[${KIND_WORD[block.kind] || 'Diagram'} diagram] ${block.title}. ${block.alt}${(diagramText(block).length ? `\n${diagramText(block).map((l, i) => `${i + 1}. ${l}`).join('\n')}` : '')}${asks}`;
 }
 
 // ── labels the gate reads ──────────────────────────────────────────────────────────────────────────────────────────
@@ -180,6 +217,7 @@ export function diagramIssues(block, { validate, later = [], exists, howMd } = {
   const s = block.spec;
   if (!s || typeof s !== 'object') return [`${where}: no spec`];
   if (!block.title) bad('no title');
+  for (const m of playIssues(block)) bad(m);
   const alt = String(block.alt || '').trim();
   if (alt.length < 20) bad('alt text missing or shorter than 20 characters: say what the diagram shows for someone who cannot see it');
   if (alt.length > LIMITS.alt_max) bad(`alt text over ${LIMITS.alt_max} characters: keep it to what the picture shows`);

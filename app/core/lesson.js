@@ -1,4 +1,5 @@
 import { turnWords, turnFeedbackWords } from './turn.js';
+import { cellWords, cellFeedbackWords } from './cell.js';
 
 export const V2_FIELDS = ['answer', 'example', 'how', 'check', 'deeper'];
 // A flow lesson (hook, answer, flow of steps, recap) also has an answer: test isFlow before isV2 everywhere.
@@ -24,8 +25,10 @@ export const FLOW_CAPS = {
   ask: 25, points: [2, 3], point: 20, pitfall: 30, deeper: 200, deeper_sections: 3,
   prompt: 40, explain: 40, why: 30, pick_list: [2, 4], pick_chips: [4, 10], chip_words: 3, order_items: [3, 6],
   sort_buckets: [2, 3], sort_items: [4, 8], fill_blanks: [1, 3], fill_options: [2, 4], output_lines: 12, output_options: [2, 4],
+  // code cells (app/core/cell.js) and the questions a stepped picture stops for (app/core/diagram.js, pauseIssues)
+  cell_lines: 20, cell_width: 60, cell_goal: 40, cell_hints: [1, 3], cell_hint: 30, cell_output_lines: 20, cell_tests: [1, 5], pauses: 3,
 };
-export const STEP_BLOCKS = { explain: ['diagram', 'compare', 'code', 'callout', 'visual'], example: ['diagram', 'compare', 'code', 'callout', 'visual'], worked: ['worked_example'], try: ['diagram', 'code'] };
+export const STEP_BLOCKS = { explain: ['diagram', 'compare', 'code', 'code_cell', 'callout', 'visual'], example: ['diagram', 'compare', 'code', 'code_cell', 'callout', 'visual'], worked: ['worked_example'], try: ['diagram', 'code', 'code_cell'] };
 
 export const mdText = (md) => (Array.isArray(md) ? md.join('\n\n') : String(md ?? ''));
 export const hasDiagram = (md) => /```[\s\S]*?```/.test(mdText(md));
@@ -79,12 +82,16 @@ export function v2Parts(topic) {
 
 // ── flow lessons ───────────────────────────────────────────────────────────────────────────────────────────────────
 const workedWords = (b) => words([b.title, b.problem_md, ...(b.steps || []).flatMap((x) => [x.md, x.why_md]), b.answer_md].filter((x) => x != null).map(mdText).join(' '));
-const blockWords = (b) => (!b ? 0 : b.type === 'worked_example' ? workedWords(b) : b.type === 'callout' ? words(`${b.title || ''} ${mdText(b.md)}`) : b.type === 'turn' ? turnWords(b) : 0);
+// A stepped picture's pause questions (diagram.pauses) are read before acting, like a turn.
+const pauseTurns = (b) => (b?.type === 'diagram' && Array.isArray(b.pauses) ? b.pauses.map((p) => p?.turn).filter((t) => t?.type === 'turn') : []);
+const blockWords = (b) => (!b ? 0 : b.type === 'worked_example' ? workedWords(b) : b.type === 'callout' ? words(`${b.title || ''} ${mdText(b.md)}`) : b.type === 'turn' ? turnWords(b)
+  : b.type === 'code_cell' ? cellWords(b) : b.type === 'diagram' ? pauseTurns(b).reduce((a, t) => a + turnWords(t), 0) : 0);
 // What a learner reads in a step before acting: its title and md, its worked example (title, problem, steps and their
 // why, answer), its callout, and its turn's prompt, options, items, buckets and fill sentence (turnWords). A turn's
 // feedback (why_md, explain_md) is not counted here: see stepFeedbackWords.
 export const stepWords = (s) => words(`${s.title || ''} ${mdText(s.md)}`) + blockWords(s.block) + blockWords(s.turn);
-export const stepFeedbackWords = (s) => (s?.turn?.type === 'turn' ? turnFeedbackWords(s.turn) : 0);
+export const stepFeedbackWords = (s) => (s?.turn?.type === 'turn' ? turnFeedbackWords(s.turn) : 0)
+  + (s?.block?.type === 'code_cell' ? cellFeedbackWords(s.block) : 0) + pauseTurns(s?.block).reduce((a, t) => a + turnFeedbackWords(t), 0);
 
 // Per part, `main` (hook, answer, the steps: the cap per size in FLOW_CAPS.main) and `total` (all the learner can read,
 // recap and Go deeper included: FLOW_CAPS.total). Feedback shown after the learner acts (why_md on options and items,
