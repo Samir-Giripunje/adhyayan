@@ -86,3 +86,32 @@ test('passage parts grade on their own; code needs a submit with held-out tests;
   assert.match(j.criteria[0].quote, /embed every document offline/);
   assert.equal(Math.round(j.coverage * 100), 67);
 });
+
+test('a practice number reads the item\'s unit: "40 ms" is 40 in ms, "0.025 s" is 25 ms, plain unit words are ignored', async () => {
+  const { timeFactor } = await import('../../app/core/items.js');
+  const ms = { ...base, kind: 'numeric', class: 'predict', answer: { value: 40, tolerance: 0, unit: 'ms' } };
+  for (const r of ['40', '40 ms', '40ms', '40 MS', '0.04 s', '0.04 seconds']) assert.equal(gradeItem(ms, r).correct, true, r);
+  assert.equal(gradeItem(ms, '40 s').correct, false, '40 s is 40,000 ms');
+  assert.equal(gradeItem(ms, '40 ms').value, 40, 'never 40 million');
+  const ms25 = { ...ms, answer: { value: 25, tolerance: 0, unit: 'ms' } };
+  assert.equal(gradeItem(ms25, '0.025 s').correct, true);
+  assert.equal(gradeItem(ms25, '0.025 s').value, 25);
+  const sec = { ...ms, answer: { value: 0.04, tolerance: 0.001, unit: 's' } };
+  for (const r of ['0.04', '0.04 s', '40 ms', '40ms']) assert.equal(gradeItem(sec, r).correct, true, r);
+  const mins = { ...ms, answer: { value: 300, tolerance: 0, unit: 'seconds' } };
+  for (const r of ['5 min', '5 minutes', '5m', '300 s']) assert.equal(gradeItem(mins, r).correct, true, r);
+  const pct = { ...ms, answer: { value: 87.5, tolerance: 0.1, unit: '%' } };
+  assert.equal(gradeItem(pct, '87.5%').correct, true);
+  const rps = { ...ms, answer: { value: 600, tolerance: 0, unit: 'reads per second' } };
+  for (const r of ['600', '600 reads per second', '600 reads/s', '600 rps']) assert.equal(gradeItem(rps, r).correct, true, r);
+  const big = { ...ms, answer: { value: 20000, tolerance: 0, unit: 'requests' } };
+  for (const r of ['20,000', '20k', '20k requests', '2e4', '0.02 million']) assert.equal(gradeItem(big, r).correct, true, r);
+  // scales and the old forms still read as before
+  assert.equal(parseNumber('2m'), 2e6);
+  assert.equal(parseNumber('3G', 'bytes'), 3e9);
+  assert.equal(parseNumber('20 000'), 20000);
+  assert.ok(Number.isNaN(parseNumber('abc')));
+  assert.ok(Number.isNaN(parseNumber('40 ms?!')));
+  assert.equal(timeFactor('Seconds'), 1);
+  assert.equal(timeFactor('reads'), null);
+});

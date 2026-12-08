@@ -38,12 +38,35 @@ export function isAnswered(item, r) {
 export const leftRows = (item) => (item.options || []).filter((o) => /^l\d+$/.test(o.id));
 export const rightChoices = (item) => (item.options || []).filter((o) => /^r\d+$/.test(o.id));
 
-export function parseNumber(s) {
-  const m = /^\s*([-+−]?\s*[\d,]*\.?\d+(?:e[-+]?\d+)?)\s*([kmgbt]?)/i.exec(String(s).replace(/−/g, '-').replace(/\s+/g, ''));
+// A practice answer typed as a number, read with the item's unit the way a lesson's typed turn reads it (turn.js
+// parseAmount): "20,000", "2e4", "20k", "1.5 million" and "3G" are numbers with a scale; the item's own unit after the
+// number is ignored ("40 ms" is 40 when the answer is in ms, "87.5%", "600 reads per second"), and so is any plain unit
+// word ("12 servers"). A time unit is converted to the item's: "0.025 s" is 25 for an answer in ms, "40 ms" is 0.04
+// for one in seconds. A lone "m" stays "million" (as it always has) unless the item's unit is a time.
+const TIME = { ns: 1e-9, us: 1e-6, 'µs': 1e-6, ms: 1e-3, millisecond: 1e-3, milliseconds: 1e-3, s: 1, sec: 1, secs: 1, second: 1, seconds: 1,
+  min: 60, mins: 60, minute: 60, minutes: 60, h: 3600, hr: 3600, hrs: 3600, hour: 3600, hours: 3600, day: 86400, days: 86400 };
+const SCALE_WORD = { thousand: 1e3, million: 1e6, mn: 1e6, billion: 1e9, bn: 1e9, trillion: 1e12, k: 1e3 };
+const SCALE_LETTER = { k: 1e3, m: 1e6, g: 1e9, b: 1e9, t: 1e12 };
+const squash = (x) => String(x ?? '').toLowerCase().replace(/\s+/g, '');
+export const timeFactor = (u) => TIME[squash(u)] ?? null;
+
+export function parseNumber(s, unit = '') {
+  const t = String(s ?? '').replace(/[\u2212\u2013]/g, '-').replace(/\s+/g, '');
+  const m = /^([-+]?[\d,]*\.?\d+(?:e[-+]?\d+)?)(.*)$/i.exec(t);
   if (!m) return NaN;
-  const x = parseFloat(m[1].replace(/,/g, '').replace(/\s/g, ''));
-  const mult = { '': 1, k: 1e3, m: 1e6, g: 1e9, b: 1e9, t: 1e12 }[m[2].toLowerCase()];
-  return x * mult;
+  const x = parseFloat(m[1].replace(/,/g, ''));
+  const rest = m[2].toLowerCase().replace(/\.$/, '');
+  const u = squash(unit);
+  const scaled = (k) => +(x * k).toPrecision(15);
+  if (rest === '' || rest === u || rest === '%') return x;
+  const given = TIME[rest], want = timeFactor(unit);
+  if (given != null) return want != null ? scaled(given / want) : x;
+  if (rest === 'm' && want != null) return scaled(TIME.min / want);
+  if (SCALE_LETTER[rest] != null) return scaled(SCALE_LETTER[rest]);
+  for (const [w, k] of Object.entries(SCALE_WORD)) if (rest.startsWith(w) && /^[a-z/%]*$/.test(rest.slice(w.length))) return scaled(k);
+  for (const [l, k] of Object.entries(SCALE_LETTER)) if (u && rest === l + u) return scaled(k);
+  if (/^[a-z][a-z/%.-]*$/.test(rest)) return x; // a plain unit word: "12 servers", "600 reads/s"
+  return NaN;
 }
 
 const normText = (s) => String(s ?? '').trim().replace(/\s+/g, ' ');
@@ -64,7 +87,7 @@ function gradeValue(item, r) {
     const correct = normText(r) === normText(a.value);
     return { correct, label: normText(r) };
   }
-  const x = parseNumber(r);
+  const x = parseNumber(r, a.unit);
   if (!Number.isFinite(x)) return null;
   const correct = within(x, a.value, a.tolerance);
   const cw = !correct && (item.common_wrong || []).find((w) => typeof w.value === 'number' && within(x, w.value, Math.max(a.tolerance || 0, Math.abs(w.value) * 0.005)));
