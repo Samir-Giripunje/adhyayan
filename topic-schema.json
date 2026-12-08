@@ -742,6 +742,16 @@
       "required": ["steps"],
       "properties": {
         "code": { "type": "string", "maxLength": 900, "description": "Optional: the program, shown beside the diagram with the step's line lit." },
+        "labels": {
+          "type": "object",
+          "description": "Optional plain words for the picture: the column heads (default Names and Values) and the module frame (a frame named global, <module> or __main__; default \"your script\"). A function's frame keeps its own name.",
+          "properties": {
+            "names": { "type": "string", "minLength": 1, "maxLength": 24 },
+            "values": { "type": "string", "minLength": 1, "maxLength": 24 },
+            "module": { "type": "string", "minLength": 1, "maxLength": 24 }
+          },
+          "additionalProperties": false
+        },
         "steps": {
           "type": "array",
           "minItems": 1,

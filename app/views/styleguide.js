@@ -226,7 +226,7 @@ function WidgetDemo({ block }) {
 }
 function PictureKit() {
   return html`
-    <h3 class="sg-sub">Memory · a copied table: two outer lists, three shared rows</h3>
+    <h3 class="sg-sub">Memory · a copied table: two outer lists, three shared rows (plain words: Names, Values, and "your script" for the module's frame; spec.labels overrides them)</h3>
     <div class="sg-cell" data-testid="sg-mem-table"><${DiagramCard} block=${MEM_TABLE} testid="sg-pic" /></div>
     <h3 class="sg-sub">Memory · [[0] * 3] * 3: three slots, one row</h3>
     <div class="sg-cell" data-testid="sg-mem-grid"><${DiagramCard} block=${MEM_GRID} testid="sg-pic" /></div>

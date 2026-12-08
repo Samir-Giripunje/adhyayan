@@ -3,7 +3,9 @@
 // This module is pure: the kinds, the deterministic gate the Referee runs before a lesson is saved, the text
 // alternative (also what the tutor and the novice simulation read), and the step-sync helpers that tie numbered steps
 // in the lesson text to diagram elements.
-import { layoutDiagram, layoutBoxes, boxesOverlap, approxMeasure } from './diagram-layout.js';
+import { layoutDiagram, layoutBoxes, boxesOverlap, approxMeasure, memoryLabels, frameName } from './diagram-layout.js';
+
+export { MEMORY_LABELS, memoryLabels, frameName } from './diagram-layout.js';
 import { FLOW_CAPS } from './lesson.js';
 import { GUESS_FORMS } from './turn.js';
 import { tracebackIssues, tracebackText } from './traceback.js';
@@ -223,10 +225,11 @@ export function diagramText(block) {
     }
     case 'memory':
       (s.steps || []).forEach((st) => {
-        const fr = (st.frames || []).map((f) => `${f.name}: ${(f.vars || []).map((v) => `${v.name} ${ref(v)}`).join(', ') || 'empty'}`).join('; ');
+        const W = memoryLabels(s);
+        const fr = (st.frames || []).map((f) => `${frameName(f.name, s)}: ${(f.vars || []).map((v) => `${v.name} ${ref(v)}`).join(', ') || 'empty'}`).join('; ');
         const ob = (st.objects || []).map((o) => `${o.id} = ${o.label}${(o.fields || []).length ? ` [${o.fields.map((f) => `${f.name} ${ref(f)}`).join(', ')}]` : ''}`).join('; ');
-        const gone = goneFrames(s.steps, st).map((f) => `${f.name} finished, its frame is gone`).join('; ');
-        lines.push(`${st.run ? `${st.run}: ` : ''}${st.label}. Frames: ${fr || 'none'}.${gone ? ` ${gone}.` : ''} Objects: ${ob || 'none'}.${(st.output || []).length ? ` Printed so far: ${st.output.join(' / ')}.` : ''}`);
+        const gone = goneFrames(s.steps, st).map((f) => `${frameName(f.name, s)} finished, its frame is gone`).join('; ');
+        lines.push(`${st.run ? `${st.run}: ` : ''}${st.label}. ${W.names}: ${fr || 'none'}.${gone ? ` ${gone}.` : ''} ${W.values}: ${ob || 'none'}.${(st.output || []).length ? ` Printed so far: ${st.output.join(' / ')}.` : ''}`);
       });
       break;
     case 'image': lines.push(`${s.credit ? `Credit: ${s.credit}` : ''}${s.licence ? ` (${s.licence})` : ''}`.trim()); break;

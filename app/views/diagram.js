@@ -176,8 +176,8 @@ function MemorySvg({ L, ctx, snap }) {
     ${r.ref ? html`<circle class="dg-ref" cx=${r.dotX} cy=${r.y} r="4.5" />` : html`<text class="dg-vval" x=${x + w - 12} y=${r.y + 4} text-anchor="end">${r.value}</text>`}
   </g>`;
   return html`
-    <text class="dg-colhead" x=${L.columns.frames.x} y="18">Frames</text>
-    <text class="dg-colhead" x=${L.columns.objects.x} y="18">Objects</text>
+    <text class="dg-colhead" x=${L.columns.frames.x} y="18">${L.labels.names}</text>
+    <text class="dg-colhead" x=${L.columns.objects.x} y="18">${L.labels.values}</text>
     ${S.frames.map((f, k) => html`<g ...${itemProps(f.key, ctx, k)} class=${cx('dg-item dg-frame-box', lit(f.key) && 'is-lit')} key=${f.key}>
       <rect class="dg-box" x=${f.x} y=${f.y} width=${f.w} height=${f.h} rx="10" />
       <path class="dg-boxhead" d=${`M${f.x + 1},${f.y + 26}h${f.w - 2}`} />

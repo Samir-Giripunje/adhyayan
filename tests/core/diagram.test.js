@@ -110,7 +110,7 @@ test('the text alternative lists what the diagram says, for screen readers, the 
   assert.deepEqual(diagramText(seq()), ['[loop: each page]', 'Client → Server: GET /', 'Note at Server: reads the page', 'Server → Client: 200 OK (reply)']);
   assert.match(diagramText(arch()).join('\n'), /App servers: server ×3, in Region A/);
   assert.match(diagramText(chart())[0], /100 ms: 0 requests\/s → 0 requests, 500 requests\/s → 50 requests/);
-  assert.match(diagramText(mem())[1], /b = a: b names the same list\. Frames: global: a → l, b → l/);
+  assert.match(diagramText(mem())[1], /b = a: b names the same list\. Names: your script: a → l, b → l\..* Values: l = /);
   assert.match(diagramSummary(flow()), /^\[Flow diagram\] A flow diagram\./);
   assert.match(blockText(flow()), /Browser → Cache: request/);
 });
@@ -234,4 +234,25 @@ test('a traceback picture: its gate runs through diagramIssues, and its summary 
   assert.match(diagramIssues(bad, { validate, exists: () => true }).join(' | '), /entry 2 quotes "item, amount = parse\(row\)"/);
   assert.match(diagramSummary(TRACEBACK), /tap/i);
   assert.ok(diagramText(TRACEBACK).length === 4);
+});
+
+test('memory pictures use plain words: Names and Values, the module frame is "your script", a function frame keeps its name; a spec may override', async () => {
+  const { memoryLabels, frameName, MEMORY_LABELS } = await import('../../app/core/diagram.js');
+  const { layoutMemory } = await import('../../app/core/diagram-layout.js');
+  assert.deepEqual(MEMORY_LABELS, { names: 'Names', values: 'Values', module: 'your script' });
+  for (const n of ['global', 'Global', '<module>', '__main__']) assert.equal(frameName(n, {}), 'your script', n);
+  assert.equal(frameName('average(counts)', {}), 'average(counts)');
+  const spec = MEM_DEFAULT.spec;
+  const L = layoutMemory(spec);
+  assert.deepEqual(L.labels, MEMORY_LABELS);
+  const names = L.steps.flatMap((s) => [...s.frames, ...(s.ghosts || [])].map((f) => f.name));
+  assert.ok(names.includes('your script') && !names.includes('global'), names.join(', '));
+  assert.ok(names.some((n) => n !== 'your script'), 'a function frame keeps its own name');
+  const own = { ...spec, labels: { names: 'Variables', values: 'Objects', module: 'main.py' } };
+  assert.deepEqual(memoryLabels(own), { names: 'Variables', values: 'Objects', module: 'main.py' });
+  assert.ok(layoutMemory(own).steps[0].frames.some((f) => f.name === 'main.py'));
+  assert.match(diagramText({ ...MEM_DEFAULT, spec: own }).join('\n'), /Variables: main\.py: .* Objects: /);
+  // the schema takes labels, and only these three
+  assert.deepEqual(diagramValidator()({ ...MEM_DEFAULT, spec: own }), []);
+  assert.ok(diagramValidator()({ ...MEM_DEFAULT, spec: { ...spec, labels: { frames: 'x' } } }).length > 0);
 });

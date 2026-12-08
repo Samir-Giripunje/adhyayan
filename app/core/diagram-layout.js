@@ -611,6 +611,13 @@ export function layoutChart(spec, { measure = approxMeasure, width = 680 } = {})
 
 // ── memory (Python program state) ───────────────────────────────────────────────────────────────────────────────────
 const ROW = 26;
+// Plain words for a beginner: the column heads say Names and Values (not frames and objects), and the module's frame
+// (authored as global, <module> or __main__) reads "your script"; a function's frame keeps its own name. A spec may
+// set its own words (spec.labels).
+export const MEMORY_LABELS = { names: 'Names', values: 'Values', module: 'your script' };
+const MODULE_FRAME = /^(global|globals|<module>|__main__|module)$/i;
+export const memoryLabels = (spec) => ({ ...MEMORY_LABELS, ...(spec?.labels || {}) });
+export const frameName = (name, spec) => (MODULE_FRAME.test(String(name ?? '').trim()) ? memoryLabels(spec).module : name);
 export function layoutMemory(spec, { measure = approxMeasure, width = 680 } = {}) {
   const snaps = spec.steps || [];
   // objects keep one place across every step (positions from the union), so a step changes arrows, not the layout
@@ -641,7 +648,7 @@ export function layoutMemory(spec, { measure = approxMeasure, width = 680 } = {}
   const versions = (id) => snaps.flatMap((st) => (st.objects || []).filter((x) => x.id === id));
   const objW1 = (o) => Math.max(112, tagW(o), measure(o.label || '', { ...FONT.code, weight: 600 }) + 24, ...(o.fields || []).map((f) => measure(f.name, FONT.code) + (f.ref ? 30 : measure(String(f.value ?? ''), FONT.code) + 28) + 16));
   const objW = (o) => Math.ceil(Math.max(objW1(o), ...versions(o.id).map(objW1)));
-  const frameW = (f) => Math.ceil(Math.max(120, measure(f.name, { ...FONT.code, weight: 600 }) + 24, ...(f.vars || []).map((v) => measure(v.name, FONT.code) + (v.ref ? 34 : measure(String(v.value ?? ''), FONT.code) + 30) + 16)));
+  const frameW = (f) => Math.ceil(Math.max(120, measure(frameName(f.name, spec), { ...FONT.code, weight: 600 }) + 24, ...(f.vars || []).map((v) => measure(v.name, FONT.code) + (v.ref ? 34 : measure(String(v.value ?? ''), FONT.code) + 30) + 16)));
   const allFrames = snaps.flatMap((s) => s.frames || []);
   const FW = Math.max(120, ...allFrames.map(frameW));
   const cols = [order.filter((id) => col[id] === 0).map((id) => objs.get(id)), order.filter((id) => col[id] === 1).map((id) => objs.get(id))];
@@ -667,7 +674,7 @@ export function layoutMemory(spec, { measure = approxMeasure, width = 680 } = {}
     const frames = (s.frames || []).map((f) => {
       const fid = f.id || f.name;
       const h = HEAD + Math.max(1, (f.vars || []).length) * ROW + 4;
-      const box = { key: `f:${fid}`, id: fid, name: f.name, x: x0, y, w: FW, h,
+      const box = { key: `f:${fid}`, id: fid, name: frameName(f.name, spec), x: x0, y, w: FW, h,
         rows: (f.vars || []).map((v, k) => ({ key: `v:${fid}.${v.name}`, name: v.name, value: v.value, ref: v.ref, y: y + HEAD + k * ROW + ROW / 2, dotX: x0 + FW - 16 })) };
       y += h + 14;
       return box;
@@ -676,7 +683,7 @@ export function layoutMemory(spec, { measure = approxMeasure, width = 680 } = {}
     const prevIds = new Set((s.frames || []).map((f) => f.id || f.name));
     const ghosts = (prev?.frames || []).filter((f) => !prevIds.has(f.id || f.name)).map((f) => {
       const fid = f.id || f.name;
-      const box = { key: `gf:${fid}`, id: fid, name: f.name, x: x0, y, w: FW, h: HEAD + 22, ghost: true };
+      const box = { key: `gf:${fid}`, id: fid, name: frameName(f.name, spec), x: x0, y, w: FW, h: HEAD + 22, ghost: true };
       y += box.h + 14;
       return box;
     });
@@ -730,7 +737,7 @@ export function layoutMemory(spec, { measure = approxMeasure, width = 680 } = {}
   });
   const loopRoom = steps.some((s) => s.arrows.some((a) => a.loop)) ? 34 : 0;
   const H = Math.ceil(Math.max(80, ...steps.map((s) => s.bottom)) + M - 8);
-  return { kind: 'memory', width: W + loopRoom, height: H, columns: { frames: { x: x0, w: FW }, objects: { x: xc0, w: (CW[1] ? xc1 + CW[1] : xc0 + CW[0]) - xc0 } }, steps };
+  return { kind: 'memory', width: W + loopRoom, height: H, labels: memoryLabels(spec), columns: { frames: { x: x0, w: FW }, objects: { x: xc0, w: (CW[1] ? xc1 + CW[1] : xc0 + CW[0]) - xc0 } }, steps };
 }
 
 // ── one entry point ─────────────────────────────────────────────────────────────────────────────────────────────────

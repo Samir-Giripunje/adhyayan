@@ -101,7 +101,7 @@ Types: `user client server lb cache db queue cdn dns service store external` (ea
         "objects": [{ "id": "mm", "type": "function", "label": "make_multiplier" }, { "id": "cell", "type": "cell", "label": "n", "fields": [{ "name": "value", "value": "3" }] },
           { "id": "mul", "type": "function", "label": "multiply", "fields": [{ "name": "__closure__", "ref": "cell" }] }] } ] } }
 ```
-Each step is the whole state *after* its line: every frame on the stack (global first) with its variables (`value` for a short literal, `ref` to an object id), every live object, and `output` (all lines printed so far). Keep an object's `id` the same across steps so it stays in place; the app lights what changed. Up to 8 steps and 16 lines of code. Show only the objects the idea needs.
+The picture says **Names** over the frames and **Values** over the objects, and shows the module's frame (`global`) as **your script**; a function's frame keeps its own name (`average(counts)`). Set `labels: { names?, values?, module? }` (≤ 24 characters each) only when the lesson uses other words for them. Each step is the whole state *after* its line: every frame on the stack (global first) with its variables (`value` for a short literal, `ref` to an object id), every live object, and `output` (all lines printed so far). Keep an object's `id` the same across steps so it stays in place; the app lights what changed. Up to 8 steps and 16 lines of code. Show only the objects the idea needs.
 
 ### `image`: a real picture (rare)
 

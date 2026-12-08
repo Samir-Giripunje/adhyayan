@@ -202,6 +202,10 @@ describe('lesson pictures and widgets', () => {
           assert.ok((await el.boundingBox()).height > 120, `${theme}: ${id} renders`);
         }
         assert.equal(await kit.locator('.qs-svg path').count() > 0, true);
+        // memory pictures in plain words: Names and Values over the columns, "your script" for the module's frame
+        assert.deepEqual(await kit.getByTestId('sg-mem-table').locator('.dg-colhead').allTextContents(), ['Names', 'Values']);
+        assert.ok((await kit.getByTestId('sg-mem-default').locator('.dg-fname').allTextContents()).includes('your script'));
+        assert.equal(await kit.locator('.dg-fname', { hasText: /^global$/ }).count(), 0);
         assert.equal(await kit.locator('.hr-key').count(), 12);
         assertNoErrors(s.errors);
       } finally { await s.close(); }
