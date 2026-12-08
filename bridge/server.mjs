@@ -252,7 +252,7 @@ export function createBridge({ providers, token, origins, version = '1', healthT
     if (url.pathname === '/judge') {
       // Checks a hands-on task's written or design answer against its rubric, through the learner's chosen provider,
       // model and effort. Every verdict's quote is verified verbatim in the answer (else it becomes "uncertain").
-      // Refused, like a doubt, while a test or check is open.
+      // Refused, like a doubt, while a test or check is open. task.followup: also one follow-up question (screen lessons).
       const providerId = body.provider;
       const blocked = await gate(body, providerId, cors);
       if (blocked) return json(res, blocked[0], blocked[1], cors);
@@ -266,8 +266,9 @@ export function createBridge({ providers, token, origins, version = '1', healthT
       res.on('close', () => { if (!res.writableFinished) ac.abort(); });
       active++;
       try {
-        const r = await p.run({ system: JUDGE_SYSTEM, prompt: judgePrompt(body.packet, { ...task, rubric }, response), model: body.model || null, effort: body.effort || null, schema: judgeSchema(rubric.map((c) => c.id)), signal: ac.signal });
-        const checked = checkVerdicts(rubric, response, r.structured);
+        const followup = task.followup === true;
+        const r = await p.run({ system: JUDGE_SYSTEM, prompt: judgePrompt(body.packet, { ...task, rubric, followup }, response), model: body.model || null, effort: body.effort || null, schema: judgeSchema(rubric.map((c) => c.id), { followup }), signal: ac.signal });
+        const checked = checkVerdicts(rubric, response, followup ? r.structured : { ...r.structured, followup: undefined });
         log(`[tutor] judge ${providerId} ${r.model || ''} effort ${body.effort || 'model default'} ${(r.latency_ms / 1000).toFixed(1)}s ${checked.verdicts.map((v) => v.verdict[0]).join('')}${checked.downgraded ? ` (${checked.downgraded} downgraded)` : ''}`);
         return json(res, 200, { ...checked, provider: providerId, model: r.model || body.model || null, effort: body.effort || null, usage: r.usage, latency_ms: r.latency_ms }, cors);
       } catch (e) {

@@ -94,14 +94,17 @@ export function checkVerdicts(rubric, response, out) {
     return { criterion: r.id, verdict: c.verdict, quote };
   });
   const feedback = norm(String(out?.feedback || '').split('\n').find((l) => l.trim()) || '').slice(0, 240);
-  return { verdicts, feedback, downgraded };
+  const followup = norm(String(out?.followup || '').split('\n').find((l) => l.trim()) || '').slice(0, 240);
+  return { verdicts, feedback, downgraded, ...(followup ? { followup } : {}) };
 }
 
-export const judgeSchema = (ids) => ({
-  type: 'object', additionalProperties: false, required: ['criteria', 'feedback'],
+// followup: also ask for one follow-up question (a screen lesson's open answer, checked by the tutor).
+export const judgeSchema = (ids, { followup = false } = {}) => ({
+  type: 'object', additionalProperties: false, required: ['criteria', 'feedback', ...(followup ? ['followup'] : [])],
   properties: {
     criteria: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'verdict', 'quote'], properties: { id: { type: 'string', enum: ids }, verdict: { type: 'string', enum: VERDICTS }, quote: { type: 'string' } } } },
     feedback: { type: 'string' },
+    ...(followup ? { followup: { type: 'string' } } : {}),
   },
 });
 

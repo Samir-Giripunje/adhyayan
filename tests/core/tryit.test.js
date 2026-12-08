@@ -195,6 +195,20 @@ function post(path, body) {
 const t = WRITTEN.tryit;
 const judgeBody = (extra = {}) => ({ provider: 'claude', model: 'm1', effort: 'high', packet: { course: { id: PD, title: 'Python decorators' }, topic: { title: 'Closures' }, section: WRITTEN.title }, task: { format: 'written', question_md: t.question_md, model_md: t.model_md, rubric: t.rubric }, response: 'It prints quit three times, because each lambda keeps the variable.', round: 1, ...extra });
 
+test('/judge with followup: the schema asks for one, the prompt says so, and the question comes back on its own line', async () => {
+  judge.behaviour = () => ({ text: '', structured: { criteria: [{ id: 'c1', verdict: 'pass', quote: 'It prints quit three times' }, { id: 'c2', verdict: 'revise', quote: '' }, { id: 'c3', verdict: 'revise', quote: '' }, { id: 'c4', verdict: 'revise', quote: '' }], feedback: 'Say why.', followup: 'What would change if the loop variable were a default argument?\nExtra line.' }, model: 'm1', usage: { input: 1, cache_read: 0, cache_write: 0, output: 1 }, latency_ms: 5 });
+  const r = await post('/judge', judgeBody({ task: { ...judgeBody().task, followup: true } }));
+  assert.equal(r.status, 200);
+  assert.equal(r.json().followup, 'What would change if the loop variable were a default argument?');
+  const call = judge.calls.at(-1);
+  assert.ok(call.schema.required.includes('followup') && call.schema.properties.followup);
+  assert.match(call.prompt, /and one follow-up question \(followup\)\.$/m);
+  const plain = await post('/judge', judgeBody());
+  assert.equal(plain.json().followup, undefined, 'only when asked');
+  assert.ok(!judge.calls.at(-1).schema.properties.followup);
+  assert.match(JUDGE_SYSTEM, /followup \(only when the task asks for one\)/);
+});
+
 test('/judge: uses the chosen provider, model and effort; quotes are verified; refused while a test is open; quota and offline errors let the app fall back to the self-check', async () => {
   judge.behaviour = () => ({ text: '', structured: { criteria: [{ id: 'c1', verdict: 'pass', quote: 'It prints quit three times' }, { id: 'c2', verdict: 'pass', quote: 'because the lambda remembers the value' }, { id: 'c3', verdict: 'revise', quote: '' }, { id: 'c4', verdict: 'uncertain', quote: '' }], feedback: 'Now add the two fixes.' }, model: 'm1', usage: { input: 1, cache_read: 0, cache_write: 0, output: 1 }, latency_ms: 5 });
   const r = await post('/judge', judgeBody());

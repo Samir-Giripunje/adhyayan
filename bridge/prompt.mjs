@@ -90,6 +90,7 @@ Rules
 - Use the model answer only as a reference for what a good answer contains; the learner does not have to match it.
 - No negative marking: a wrong extra remark does not cancel a criterion that is met; mention it in the feedback instead.
 - feedback: one plain sentence (under 30 words) naming the single most useful thing to revise next, or what was done well if everything passes.
+- followup (only when the task asks for one): one short question (under 30 words) an interviewer would ask next about this answer, to make the learner think one step further. Never give the answer in it.
 - Reply with the JSON object only. You have no tools and need none.`;
 
 const mdOf = (x) => (Array.isArray(x) ? x.join('\n\n') : String(x ?? ''));
@@ -105,6 +106,6 @@ export function judgePrompt(packet, task, response) {
     `## Model answer (reference only)\n${mdOf(task.model_md)}`,
     `## Rubric\n${task.rubric.map((c) => `- ${c.id}: ${c.text}`).join('\n')}`,
     `## The learner's answer\n<<<ANSWER\n${response}\nANSWER>>>`,
-    `## Task\nReturn one verdict for each rubric id (${task.rubric.map((c) => c.id).join(', ')}) with its verbatim quote, and one line of feedback.`,
+    `## Task\nReturn one verdict for each rubric id (${task.rubric.map((c) => c.id).join(', ')}) with its verbatim quote, and one line of feedback${task.followup ? ', and one follow-up question (followup)' : ''}.`,
   ].filter(Boolean).join('\n\n');
 }
