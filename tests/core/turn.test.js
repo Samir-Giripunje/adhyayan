@@ -19,7 +19,9 @@ const order = () => T('order', { items: [{ id: 'dns', md: 'Look up the name' }, 
 const sort = () => T('sort', { buckets: [{ id: 'hit', label: 'Hit' }, { id: 'miss', label: 'Miss' }], items: [{ id: 'r1', md: 'First read of A', bucket: 'miss' }, { id: 'r2', md: 'Second read of A', bucket: 'hit' }, { id: 'r3', md: 'First read of B', bucket: 'miss', why_md: 'Nothing is cached yet.' }, { id: 'r4', md: 'Third read of A', bucket: 'hit' }] });
 const fill = (blanks = [{ id: '1', answer: 'Miss', accept: ['a miss'] }, { id: '2', answer: '0.9', numeric: true, tolerance: 0.01 }]) => T('fill', { text: 'A read with no copy is a {{1}}. Nine hits in ten is a ratio of {{2}}.', blanks });
 const output = (over = {}) => T('output', { lang: 'python', code: 'for i in range(2):\n    print(i)', answer: '0\n1', ...over });
-const all = () => ({ pick: pick(), number: number(), order: order(), sort: sort(), fill: fill(), output: output() });
+const typed = (over = {}) => T('number', { typed: true, answer: 20000, unit: 'reads/s', rel_tolerance: 0.05, common_wrong: [{ value: 2000, why_md: 'You divided by ten twice.' }], ...over });
+const open = (over = {}) => T('open', { rubric: [{ id: 'evict', md: 'Names what is evicted first' }, { id: 'stale', md: 'Says how stale data is handled' }, { id: 'size', md: 'Gives a size with a reason' }], model_md: 'Evict the least recently used entry; expire entries after a minute; size it for the hot set.', pushback: { md: 'What if the hot set doubles at noon?' }, ...over }, { carry: 'Your cache plan' });
+const all = () => ({ pick: pick(), number: number(), order: order(), sort: sort(), fill: fill(), output: output(), typed: typed(), open: open() });
 
 test('every well-formed form passes the turn gate and validates against the schema', () => {
   for (const [form, b] of Object.entries({ ...all(), chips: multi() })) {
@@ -32,7 +34,7 @@ test('every well-formed form passes the turn gate and validates against the sche
   assert.ok(!valid({ ...pick(), spec: { options: [{ id: 'a', md: 'x', extra: 1 }, { id: 'b', md: 'y' }] } }));
   assert.ok(!valid({ ...output(), spec: { ...output().spec, lang: 'js' } }));
   assert.ok(!valid({ ...pick(), id: 'q-1' }));
-  assert.deepEqual(TURN_FORMS, ['pick', 'number', 'order', 'sort', 'fill', 'output']);
+  assert.deepEqual(TURN_FORMS, ['pick', 'number', 'order', 'sort', 'fill', 'output', 'open']);
 });
 
 test('turnIssues: shape, caps and the guess rule', () => {
@@ -296,7 +298,7 @@ test('answerOfTurn gives the right value in the shape initialTurn uses, and grad
   assert.equal(answerOfTurn(b.output), '0\n1');
   for (const [form, t] of Object.entries({ ...b, chips: multi() })) {
     assert.equal(typeof answerOfTurn(t), typeof initialTurn(t), form);
-    assert.deepEqual(gradeTurn(t, answerOfTurn(t)).correct, true, form);
+    assert.deepEqual(gradeTurn(t, answerOfTurn(t)).correct, form !== 'open', form); // an open answer has no right answer to give
     assert.equal(gradeTurn(t, initialTurn(t)).correct, false, `${form}: the starting value is never already right`);
   }
 });
@@ -320,4 +322,59 @@ test('turnText reads as plain text without giving the answer away; turnWords cou
   assert.equal(turnFeedbackWords(b.output), 4);
   assert.equal(turnWords(b.fill), 3 + 15);
   assert.equal(turnFeedbackWords(b.sort), 4 + 4, 'a sort item\'s why_md is feedback');
+});
+
+test('a typed number reads numbers the way people write them, and grades on its band', () => {
+  const g = (v, over) => gradeTurn(typed(over), v);
+  for (const v of ['20,000', '20000', '2e4', '20k', '20 k', '20000 reads/s', '19,500']) assert.equal(g(v).correct, true, v);
+  for (const v of ['1,5', '20 000', '2m', 'abc']) assert.deepEqual([g(v).complete, g(v).unreadable], [false, true], v);
+  assert.deepEqual([g('').complete, g('').unreadable], [false, false]);
+  assert.equal(g('21,500').correct, false, 'outside 5%');
+  assert.equal(g('2,000').wrong.why_md, 'You divided by ten twice.', 'a common wrong answer brings its own reason');
+  assert.equal(g('3000').wrong, null);
+  assert.equal(g('1.5M', { answer: 1.5e6, rel_tolerance: undefined, common_wrong: undefined }).correct, true);
+  assert.equal(g('3bn', { answer: 3e9, rel_tolerance: undefined, common_wrong: undefined }).correct, true);
+  // one-sided: at least the key
+  assert.equal(g('25000', { bound: 'at_least', rel_tolerance: undefined, common_wrong: undefined }).correct, true);
+  assert.equal(g('19000', { bound: 'at_least', rel_tolerance: undefined, common_wrong: undefined }).correct, false);
+  // an estimate: within a factor of two
+  assert.equal(g('35k', { factor: 2, rel_tolerance: undefined, common_wrong: undefined }).correct, true);
+  assert.equal(g('45k', { factor: 2, rel_tolerance: undefined, common_wrong: undefined }).correct, false);
+  assert.equal(initialTurn(typed()), '');
+  assert.equal(answerOfTurn(typed()), '20,000');
+  assert.match(turnText(typed()), /Type a number \(in reads\/s\)/);
+});
+
+test('turnIssues: typed numbers and open answers', () => {
+  const has = (b, re, o) => assert.match(turnIssues(b, o).join('\n'), re);
+  has(typed({ min: 0 }), /a typed number has no min/);
+  has(typed({ rel_tolerance: 5 }), /rel_tolerance is a share/);
+  has(typed({ bound: 'over' }), /bound "over"/);
+  has(typed({ factor: 2 }), /factor is an estimate band on its own/);
+  has(typed({ common_wrong: [{ value: 20100, why_md: 'Close.' }] }), /inside the band/);
+  has(typed({ common_wrong: [{ value: 3 }] }), /needs why_md/);
+  has(typed(), /a guess is a slider or a pick/, { guess: true });
+  has(open({ rubric: open().spec.rubric.slice(0, 2) }), /2 rubric points \(3–5\)/);
+  has(open({ model_md: undefined }), /no model_md/);
+  has(open({ pushback: { md: '' } }), /pushback needs md/);
+  has(open({ lines: 40 }), /lines is the height/);
+  has({ ...open(), carry: 'word '.repeat(9) }, /carry is the label/);
+  assert.ok(!valid({ ...typed(), spec: { ...typed().spec, min: 1 } }), 'the schema refuses a slider field on a typed number');
+  assert.ok(!valid({ ...number(), spec: { ...number().spec, factor: 2 } }), 'and a typed field on a slider');
+  assert.ok(!valid({ ...open(), spec: { ...open().spec, rubric: [] } }));
+});
+
+test('an open answer is complete once written, never right or wrong', () => {
+  assert.deepEqual(initialTurn(open()), { text: '', again: '', ticks: {} });
+  assert.equal(gradeTurn(open(), { text: '  ' }).complete, false);
+  assert.deepEqual(gradeTurn(open(), { text: 'LRU, a minute TTL.' }), { complete: true, correct: false, marks: {} });
+  assert.match(turnText(open()), /Names what is evicted first/);
+  assert.ok(turnFeedbackWords(open()) > 20, 'the rubric and model answer are feedback the learner reads');
+});
+
+test('a typed fill blank is graded on the idea, not the punctuation', () => {
+  const b = fill([{ id: '1', answer: 'len(xs)', accept: ['the length'] }, { id: '2', answer: 'Miss' }]);
+  assert.equal(gradeTurn(b, { 1: ' LEN( xs ). ', 2: 'miss' }).correct, true);
+  assert.equal(gradeTurn(b, { 1: 'The length', 2: '“Miss”' }).marks['1'], true);
+  assert.equal(gradeTurn(b, { 1: 'len(ys)', 2: 'miss' }).marks['1'], false);
 });

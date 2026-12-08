@@ -239,7 +239,9 @@
         { "$ref": "#/$defs/block_bridge" }, { "$ref": "#/$defs/block_diagram" },
         { "$ref": "#/$defs/block_turn" },
         { "$ref": "#/$defs/block_code_cell" },
-        { "$ref": "#/$defs/block_remember" }
+        { "$ref": "#/$defs/block_remember" },
+        { "$ref": "#/$defs/block_systems" },
+        { "$ref": "#/$defs/block_carried" }
       ]
     },
     "block_prose": {
@@ -855,7 +857,7 @@
               "type": "array", "minItems": 1, "maxItems": 5,
               "items": {
                 "type": "object", "required": ["id", "name", "code"],
-                "properties": { "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" }, "name": { "type": "string", "minLength": 1, "maxLength": 120 }, "code": { "type": "string", "minLength": 1 }, "fail_md": { "$ref": "#/$defs/md" } },
+                "properties": { "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" }, "name": { "type": "string", "minLength": 1, "maxLength": 120 }, "code": { "type": "string", "minLength": 1 }, "fail_md": { "$ref": "#/$defs/md" }, "every_variant": { "const": true, "description": "Also run on every variant, where ref holds the names the solution made on the same data (assert top3 == ref.top3)." } },
                 "additionalProperties": false
               }
             },
@@ -885,14 +887,15 @@
       "properties": {
         "type": { "const": "turn" },
         "id": { "type": "string", "pattern": "^tn-[a-z0-9-]+$" },
-        "form": { "enum": ["pick", "number", "order", "sort", "fill", "output"] },
+        "form": { "enum": ["pick", "number", "order", "sort", "fill", "output", "open"] },
         "prompt_md": { "$ref": "#/$defs/md" },
         "spec": { "type": "object" },
         "explain_md": { "$ref": "#/$defs/md" },
+        "carry": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Screen lessons: the label a later 'carried' block shows beside the learner's answer to this turn." },
         "step_title": { "type": "string", "minLength": 1, "description": "A flow lesson step with no text carries its title on its first block." }
       },
       "additionalProperties": false,
-      "allOf": [{ "if": { "properties": { "form": { "const": "pick" } }, "required": ["form"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/turn_pick" } } } }, { "if": { "properties": { "form": { "const": "number" } }, "required": ["form"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/turn_number" } } } }, { "if": { "properties": { "form": { "const": "order" } }, "required": ["form"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/turn_order" } } } }, { "if": { "properties": { "form": { "const": "sort" } }, "required": ["form"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/turn_sort" } } } }, { "if": { "properties": { "form": { "const": "fill" } }, "required": ["form"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/turn_fill" } } } }, { "if": { "properties": { "form": { "const": "output" } }, "required": ["form"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/turn_output" } } } }]
+      "allOf": [{ "if": { "properties": { "form": { "const": "pick" } }, "required": ["form"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/turn_pick" } } } }, { "if": { "properties": { "form": { "const": "number" } }, "required": ["form"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/turn_number" } } } }, { "if": { "properties": { "form": { "const": "order" } }, "required": ["form"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/turn_order" } } } }, { "if": { "properties": { "form": { "const": "sort" } }, "required": ["form"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/turn_sort" } } } }, { "if": { "properties": { "form": { "const": "fill" } }, "required": ["form"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/turn_fill" } } } }, { "if": { "properties": { "form": { "const": "output" } }, "required": ["form"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/turn_output" } } } }, { "if": { "properties": { "form": { "const": "open" } }, "required": ["form"] }, "then": { "properties": { "spec": { "$ref": "#/$defs/turn_open" } } } }]
     },
     "turnItemId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$", "maxLength": 40 },
     "turn_pick": {
@@ -912,11 +915,37 @@
       "additionalProperties": false
     },
     "turn_number": {
-      "type": "object", "required": ["min", "max", "step", "answer"],
+      "description": "A slider (min, max, step) or, with typed: true, a box the learner types a number into (20,000, 20000, 2e4 and 20k all read as 20000). A typed number is right within tolerance (absolute) and/or rel_tolerance (a share of the key), or within factor (an estimate: 2 accepts half to twice the key); bound at_least / at_most makes the band one-sided. common_wrong: wrong answers the author expects, each with its own reason.",
+      "type": "object", "required": ["answer"],
       "properties": {
+        "typed": { "type": "boolean" },
         "min": { "type": "number" }, "max": { "type": "number" }, "step": { "type": "number", "exclusiveMinimum": 0 },
         "unit": { "type": "string", "minLength": 1, "maxLength": 24 }, "start": { "type": "number" }, "answer": { "type": "number" },
-        "tolerance": { "type": "number", "minimum": 0 }
+        "tolerance": { "type": "number", "minimum": 0 },
+        "rel_tolerance": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },
+        "bound": { "enum": ["at_least", "at_most"] },
+        "factor": { "type": "number", "exclusiveMinimum": 1 },
+        "common_wrong": {
+          "type": "array", "minItems": 1, "maxItems": 4,
+          "items": { "type": "object", "required": ["value", "why_md"], "properties": { "value": { "type": "number" }, "why_md": { "$ref": "#/$defs/md" } }, "additionalProperties": false }
+        }
+      },
+      "additionalProperties": false,
+      "if": { "properties": { "typed": { "const": true } }, "required": ["typed"] },
+      "then": { "not": { "anyOf": [{ "required": ["min"] }, { "required": ["max"] }, { "required": ["step"] }, { "required": ["start"] }] } },
+      "else": { "required": ["min", "max", "step"], "not": { "anyOf": [{ "required": ["rel_tolerance"] }, { "required": ["bound"] }, { "required": ["factor"] }, { "required": ["common_wrong"] }] } }
+    },
+    "turn_open": {
+      "description": "An open answer: the learner writes a few sentences, then ticks the rubric points their answer meets against the model answer. pushback (optional): a follow-up shown after the first answer; the learner writes a short second answer before seeing the rubric.",
+      "type": "object", "required": ["rubric", "model_md"],
+      "properties": {
+        "rubric": {
+          "type": "array", "minItems": 3, "maxItems": 5,
+          "items": { "type": "object", "required": ["id", "md"], "properties": { "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" }, "md": { "$ref": "#/$defs/md" } }, "additionalProperties": false }
+        },
+        "model_md": { "$ref": "#/$defs/md" },
+        "pushback": { "type": "object", "required": ["md"], "properties": { "md": { "$ref": "#/$defs/md" }, "model_md": { "$ref": "#/$defs/md" } }, "additionalProperties": false },
+        "lines": { "type": "integer", "minimum": 2, "maximum": 12 }
       },
       "additionalProperties": false
     },
@@ -974,6 +1003,37 @@
         "code": { "type": "string", "minLength": 1 },
         "answer": { "type": "string", "minLength": 1, "description": "Exactly what the code prints." },
         "options": { "type": "array", "minItems": 2, "maxItems": 4, "items": { "type": "string", "minLength": 1 } }
+      },
+      "additionalProperties": false
+    },
+    "block_systems": {
+      "description": "Screen lesson: commands that differ by system. One variant per system (mac, linux, mac-linux, windows, windows-cmd, windows-ps); the learner picks theirs once (the app guesses it from the platform) and every lesson remembers it; the others are one tap away.",
+      "type": "object", "required": ["type", "variants"],
+      "properties": {
+        "type": { "const": "systems" },
+        "title": { "type": "string", "minLength": 1 },
+        "variants": {
+          "type": "array", "minItems": 2, "maxItems": 4,
+          "items": {
+            "type": "object", "required": ["system", "blocks"],
+            "properties": {
+              "system": { "enum": ["mac", "linux", "mac-linux", "windows", "windows-cmd", "windows-ps"] },
+              "md": { "$ref": "#/$defs/md" },
+              "blocks": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "oneOf": [{ "$ref": "#/$defs/block_code" }, { "$ref": "#/$defs/block_callout" }] } }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "block_carried": {
+      "description": "Screen lesson: the learner's own answers to earlier turns that carry a label (carry), shown again.",
+      "type": "object", "required": ["type", "turns"],
+      "properties": {
+        "type": { "const": "carried" },
+        "title": { "type": "string", "minLength": 1 },
+        "turns": { "type": "array", "minItems": 1, "maxItems": 6, "uniqueItems": true, "items": { "type": "string", "pattern": "^tn-[a-z0-9-]+$" } }
       },
       "additionalProperties": false
     },
