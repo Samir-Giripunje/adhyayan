@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useRef, Md, cx, Icon, fmt, plain, relTime, useOverflowX } from '../lib.js';
+import { html, useState, useEffect, useLayoutEffect, useRef, Md, cx, Icon, fmt, plain, relTime, useOverflowX } from '../lib.js';
 import { emit, useStore, setNote, getDraft, setDraft, now } from '../store.js';
 import { LAYERS, LAYER_META, layerProgress, sectionProgress, topicEvidence, EVIDENCE_LABEL, topicHealth, kcHealth, proofAvailability } from '../core/rules.js';
 import { WIDGETS } from '../widgets.js';
@@ -275,13 +275,18 @@ export function CodeBlock({ block }) {
   const ref = useRef();
   const pre = useRef();
   const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (ref.current && window.CodeMirror?.runMode && block.lang === 'python') { ref.current.textContent = ''; window.CodeMirror.runMode(block.code, 'python', ref.current); }
-  }, [block.code]);
+  // The code element's content is set here only, never as a Preact child: a re-render (the block turning wide in a
+  // narrow column) would put the plain text back after the highlighted lines and show the code twice.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (window.CodeMirror?.runMode && block.lang === 'python') { el.textContent = ''; window.CodeMirror.runMode(block.code, 'python', el); }
+    else el.textContent = block.code;
+  }, [block.code, block.lang]);
   const wide = useOverflowX(pre, [block.code]);
   return html`<figure class="code-block" data-wide=${wide ? '' : undefined}>
     <div class="code-bar"><span>${block.lang}</span>${wide && html`<span class="code-more" data-testid="code-more">Scroll for more <${Icon} name="arrow" size=${12} /></span>`}<${Button} variant="ghost" size="sm" icon=${copied ? 'check' : 'copy'} aria-live="polite" onClick=${() => { navigator.clipboard?.writeText(block.code); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>${copied ? 'Copied' : 'Copy'}</${Button}></div>
-    <pre class="cm-s-strata" ref=${pre} tabindex=${wide ? '0' : undefined}><code ref=${ref}>${block.code}</code></pre>
+    <pre class="cm-s-strata" ref=${pre} tabindex=${wide ? '0' : undefined}><code ref=${ref}></code></pre>
     ${block.caption_md && html`<figcaption><${Md} src=${block.caption_md} inline /></figcaption>`}
   </figure>`;
 }

@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, readJson, animationsDone } from './harness.js';
 import { createBridge, listen } from '../../bridge/server.mjs';
 import { demoScreens } from '../../app/core/demo-screens.js';
+import { screenParts } from '../../app/core/screens.js';
 
 const app = useApp();
 const servers = [];
@@ -279,6 +280,41 @@ describe('screen lessons', () => {
       assert.equal(await op2.getByTestId('open-text').inputValue(), 'Cache the product record by id. Expire it after a while.');
       assertNoErrors(s.errors);
     } finally { await s.close(); }
+  });
+
+  // A code block in a columns screen: once, as written, side by side, on a 1440 and a 1280 laptop. The narrow column
+  // made the block scroll sideways, the re-render put the plain text back after the highlighted lines, and the code
+  // showed twice ("print(original)amounts = …").
+  test('code blocks side by side in a columns screen show their code once, at 1440 and 1280', async () => {
+    const SHARED = 'amounts = [1200, 850, 430]\nbackup = amounts\nbackup.append(99)\nprint("after the append, amounts is", amounts, "and backup is", backup)';
+    const COPIED = 'amounts = [1200, 850, 430]\nbackup = amounts[:]\nbackup.append(99)\nprint("after the append, amounts is", amounts, "and backup is", backup)';
+    const t = { ...DEMO, screens: DEMO.screens.map((x) => (x.id !== 's-hit-or-miss' ? x : { ...x, blocks: [
+      { type: 'code', lang: 'python', code: SHARED, caption_md: 'Two names, one list' },
+      { type: 'code', lang: 'python', code: COPIED, caption_md: 'A copy' },
+    ] })) };
+    const COLS = { ...t, parts: screenParts(t) };
+    for (const viewport of [LAPTOP, { width: 1280, height: 800 }]) {
+      const s = await openScreen(app, 'light', ROUTE, { setup: (context) => context.route('**/atlas/topics/sd-cache-basics/topic.json', (route) => route.fulfill({ json: COLS })), viewport });
+      const { page } = s;
+      try {
+        await page.locator('[data-testid="lesson"][data-screens]').waitFor();
+        await page.getByTestId('flow-show-all').click();
+        const sc = screen(page, 's-hit-or-miss');
+        const codes = sc.locator('.sc-columns pre code');
+        await codes.nth(1).waitFor();
+        await page.waitForFunction(() => { const [a, b] = [...document.querySelectorAll('[data-screen="s-hit-or-miss"] .sc-columns > .block-wrap')].map((e) => e.getBoundingClientRect()); return a && b && Math.abs(a.top - b.top) < 2 && b.left > a.right; }, null, { timeout: 5000 });
+        await animationsDone(page);
+        await page.waitForTimeout(300);
+        assert.deepEqual(await codes.evaluateAll((els) => els.map((e) => e.textContent)), [SHARED, COPIED], `${viewport.width}: each code block shows its code once`);
+        assert.equal(await sc.locator('.sc-columns pre code .cm-keyword, .sc-columns pre code [class^="cm-"]').count() > 0, true, 'the code is highlighted');
+        await page.setViewportSize({ width: viewport.width - 200, height: viewport.height });
+        await page.waitForTimeout(300);
+        await page.setViewportSize(viewport);
+        await page.waitForTimeout(300);
+        assert.deepEqual(await codes.evaluateAll((els) => els.map((e) => e.textContent)), [SHARED, COPIED], `${viewport.width}: still once after a resize`);
+        assertNoErrors(s.errors);
+      } finally { await s.close(); }
+    }
   });
 
   test('the style guide shows the screen lesson pieces in both themes, with no errors', async () => {
