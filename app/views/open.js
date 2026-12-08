@@ -75,7 +75,7 @@ export function OpenTurn({ block, rec, onChange, lead = false, testid = 'turn', 
   const verdictOf = (id) => r.tutor?.verdicts?.find((x) => x.criterion === id) || null;
   const ticked = (s.rubric || []).filter((x) => r.v.ticks[x.id]).length;
 
-  return html`<section class=${cx('fl-turn op', `op-${r.s}`)} ref=${ref} data-testid=${testid} data-form="open" data-state=${r.s} data-turn=${block.id} aria-label="Your turn: write it">
+  return html`<section class=${cx('fl-turn op', `op-s-${r.s}`)} ref=${ref} data-testid=${testid} data-form="open" data-state=${r.s} data-turn=${block.id} aria-label="Your turn: write it">
     <p class="fl-kicker"><${Icon} name="pen" size=${13} /> Your turn · write it, then check it yourself</p>
     <${Md} src=${block.prompt_md} class="fl-prompt" />
     ${r.s === 'idle' ? html`

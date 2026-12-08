@@ -183,7 +183,7 @@ export function ScreenLesson({ courseId, courseTitle, topicId, topic, L, sample,
     const common = { 'data-part': String(s.n), 'data-testid': 'screen', 'data-screen': s.id || s.key, 'data-diagram-scope': '', 'aria-label': s.title };
     if (st.jumped[stepKey(s)] && !st.all) {
       return html`<details key=${s.key} class="sc-part sc-jumped" data-testid="screen-skipped" data-part=${String(s.n)} data-screen=${s.id || s.key}>
-        <summary><span class="fl-label">Skipped</span> ${s.title}</summary><section class=${cx('sc-screen', s.layout && `sc-l-${s.layout}`)} ...${common}>${screenBody(s)}</section></details>`;
+        <summary><span class="fl-label">Skipped</span> ${s.title} <span class="small muted">· open to do it anyway</span></summary><section class=${cx('sc-screen', s.layout && `sc-l-${s.layout}`)} ...${common}>${screenBody(s)}</section></details>`;
     }
     return html`<section key=${s.key} class=${cx('sc-part sc-screen', s.layout && `sc-l-${s.layout}`, s.guess && 'sc-guess', fresh.current === s.n && 'fl-enter')} ...${common}>${screenBody(s)}</section>`;
   };
