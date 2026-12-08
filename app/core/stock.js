@@ -5,12 +5,14 @@ import { turnIssues, turnText, GUESS_FORMS } from './turn.js';
 import { cellIssues, isTask } from './cell.js';
 import { isScreens, FORMATS, FORMAT_IDS, SCREEN_CAPS, SCREEN_BLOCKS, SCREEN_LAYOUTS, SYSTEMS, LEARNER_SYSTEMS, covers, screenSlug, sittingsOf, sittingAt, screenParts, screenWords, revealIssues, carriedTurns, screenBlocks, screensText } from './screens.js';
 
+// exit: the exit ticket's size as a range [fewest, most], so a design's exit ticket is neither padded nor cut to fit.
 export const QUOTA = {
-  micro: { practice: [2, 2, 2], exit: 2 },
-  'standard-2': { practice: [3, 4, 3], exit: 3 },
-  'standard-3': { practice: [3, 5, 4], exit: 3 },
-  big: { practice: [4, 5, 5], exit: 4 },
+  micro: { practice: [2, 2, 2], exit: [2, 2] },
+  'standard-2': { practice: [3, 4, 3], exit: [3, 5] },
+  'standard-3': { practice: [3, 5, 4], exit: [3, 5] },
+  big: { practice: [4, 5, 5], exit: [4, 6] },
 };
+export const exitSpan = ([lo, hi]) => (lo === hi ? `${lo}` : `${lo}–${hi}`);
 export const LESSON = {
   micro: { beats: [1, 2], checks: [1, 2], parts: 1 },
   standard: { beats: [2, 4], checks: [2, 4], parts: 1 },
@@ -109,7 +111,7 @@ export function stockReport(topic, items, sealed, profiles) {
   return [
     check('practice', byLevel.every((n, i) => n >= q.practice[i]), `L1/L2/L3 ${byLevel.join('/')} (need ${q.practice.join('/')})`),
     check('kinds', kinds.size >= 4, `${kinds.size} kinds in practice: ${[...kinds].sort().join(', ')}`),
-    check('exit', exitIds.length === q.exit && exits.every((x) => x && x.use === 'exit' && x.level <= 2), `${exitIds.length} exit items (need ${q.exit}, L1–L2, use exit)`),
+    check('exit', exitIds.length >= q.exit[0] && exitIds.length <= q.exit[1] && exits.every((x) => x && x.use === 'exit' && x.level <= 2), `${exitIds.length} exit items (need ${exitSpan(q.exit)}, L1–L2, use exit)`),
     contractCheck('form-A', A, topic, need, mode === 'code' ? {} : {}),
     contractCheck('form-B', B, topic, need),
     check('forms-disjoint', !shared.length, shared.length ? `shared: ${shared.join(', ')}` : 'A ∩ B = ∅'),

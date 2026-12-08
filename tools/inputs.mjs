@@ -163,7 +163,7 @@ export function stockInputs(topicId, courseId) {
   const q = QUOTA[sizeKey(t)];
   return {
     topic: topicDigest(t), lesson: lessonText(t), unit: unitBrief(ctx.unit(ctx.unitOf(topicId)), { lesson: true }),
-    quotas: { practice_L1_L2_L3: q.practice, exit_ticket: q.exit, kinds_in_practice_min: 4, ids: `${topicId}/set-<n> and ${topicId}/exit-<n> (the Referee renumbers)` },
+    quotas: { practice_L1_L2_L3: q.practice, exit_ticket: { min: q.exit[0], max: q.exit[1] }, kinds_in_practice_min: 4, ids: `${topicId}/set-<n> and ${topicId}/exit-<n> (the Referee renumbers)` },
     exemplars: exemplars().items,
   };
 }

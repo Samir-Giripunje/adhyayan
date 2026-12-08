@@ -96,3 +96,24 @@ test('step 4 exit: U1 is stocked to §7.6 and §5.1 with ≥ 6 kinds, and every 
   assert.ok(kinds.size >= 6, `${kinds.size} kinds`);
   assert.equal(kinds.size, 17);
 });
+
+test('the exit ticket is a range per size: micro 2, standard 3–5, big 4–6; its minutes follow its length', async () => {
+  const { exitMinutes } = await import('../../app/core/lesson.js');
+  assert.deepEqual([QUOTA.micro.exit, QUOTA['standard-2'].exit, QUOTA['standard-3'].exit, QUOTA.big.exit], [[2, 2], [3, 5], [3, 5], [4, 6]]);
+  const exits = (k) => Array.from({ length: k }, (_, i) => ({ ...item('exit', 1 + (i % 2)), id: `t/exit-${i + 1}` }));
+  const exitRow = (t, k) => stockReport({ ...t, exit_ticket: exits(k).map((x) => x.id) }, [...microStock().items.filter((x) => x.use === 'set'), ...exits(k)], {}, profiles).find((c) => c.id === 'exit');
+  const sizes = { micro: { size: 'micro', kcs: [{ id: 'kc-a' }] }, standard: { size: 'standard', kcs: [{ id: 'kc-a' }, { id: 'kc-b' }] }, big: { size: 'big', kcs: [{ id: 'kc-a' }, { id: 'kc-b' }, { id: 'kc-c' }, { id: 'kc-d' }] } };
+  const ok = (size, k) => exitRow({ ...topic, ...sizes[size] }, k).ok;
+  assert.deepEqual([1, 2, 3].map((k) => ok('micro', k)), [false, true, false]);
+  assert.deepEqual([2, 3, 4, 5, 6].map((k) => ok('standard', k)), [false, true, true, true, false]);
+  assert.deepEqual([3, 4, 5, 6, 7].map((k) => ok('big', k)), [false, true, true, true, false]);
+  assert.equal(exitRow({ ...topic, ...sizes.standard }, 6).detail, '6 exit items (need 3–5, L1–L2, use exit)');
+  assert.equal(exitRow({ ...topic, ...sizes.micro }, 2).detail, '2 exit items (need 2, L1–L2, use exit)');
+  // the schema takes six; L19 counts a minute a question, never under the size's base
+  const v = validator();
+  const stocked = loadCourseBundle('embeddings-semantic-search').topics['emb-cosine'];
+  assert.equal(stocked.status, 'stocked');
+  assert.deepEqual(v('topic', { ...stocked, exit_ticket: Array.from({ length: 6 }, (_, i) => `emb-cosine/exit-${i + 1}`) }).filter((e) => /exit_ticket/.test(e)), []);
+  assert.ok(v('topic', { ...stocked, exit_ticket: Array.from({ length: 7 }, (_, i) => `emb-cosine/exit-${i + 1}`) }).some((e) => /exit_ticket/.test(e)));
+  assert.deepEqual([exitMinutes({ size: 'standard', exit_ticket: ['a', 'b', 'c'] }), exitMinutes({ size: 'standard', exit_ticket: ['a', 'b', 'c', 'd', 'e'] }), exitMinutes({ size: 'big' })], [3, 5, 4]);
+});

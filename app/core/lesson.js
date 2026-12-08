@@ -12,6 +12,10 @@ export const WORD_CAPS = { micro: 400, standard: 800, big: 1200 };
 export const PART_CAPS = { answer: 40, example: 80, how: 150, deeper: 250 };
 export const V2_MINUTES = { micro: [5, 8], standard: [6, 12], big: [10, 16] };
 export const EXIT_MIN = { micro: 2, standard: 3, big: 4 };
+// The exit ticket's minutes: about one a question, never under the size's base (the count is a range per size, so a
+// standard topic's ticket of 5 takes 5). The lesson's own beat minutes still use EXIT_MIN: they are derived before the
+// setter writes the ticket.
+export const exitMinutes = (t) => Math.max(EXIT_MIN[t?.size] || 0, Array.isArray(t?.exit_ticket) ? t.exit_ticket.length : 0);
 export const V2_BEAT = 'b-lesson';
 
 // Every cap a flow lesson is held to (the contract's numbers; the gates and the turn checks read them from here).

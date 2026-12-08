@@ -1,5 +1,5 @@
 import { contractItems, addCounts, unitPapers } from './contracts.js';
-import { isV2, isFlow, V2_MINUTES, EXIT_MIN, readingMinutes } from './lesson.js';
+import { isV2, isFlow, V2_MINUTES, exitMinutes, readingMinutes } from './lesson.js';
 import { isScreens } from './screens.js';
 import { sectionSchema } from '../kinds/index.js';
 
@@ -241,9 +241,9 @@ const phaseS = {
     for (const id of m.order) {
       const t = m.topics[id];
       // a written flow lesson also has its own norm: its reading time (words, pictures, turns) plus the exit ticket
-      const flow = isFlow(t) || isScreens(t) ? readingMinutes(t) + (EXIT_MIN[t.size] || 0) : null;
+      const flow = isFlow(t) || isScreens(t) ? readingMinutes(t) + exitMinutes(t) : null;
       const norms = [10 * t.kcs.length, V2_NORM[t.kcs.length], flow].filter(Boolean);
-      if (norms.every((norm) => Math.abs(t.est_min - norm) > 0.25 * norm)) f.push({ target: id, message: `${t.est_min} min vs norm ${10 * t.kcs.length} (v1)${V2_NORM[t.kcs.length] ? ` or ${V2_NORM[t.kcs.length]} (v2)` : ''}${flow ? ` or ${flow} (flow: ${readingMinutes(t)} min to read + ${EXIT_MIN[t.size] || 0} min exit ticket)` : ''}` });
+      if (norms.every((norm) => Math.abs(t.est_min - norm) > 0.25 * norm)) f.push({ target: id, message: `${t.est_min} min vs norm ${10 * t.kcs.length} (v1)${V2_NORM[t.kcs.length] ? ` or ${V2_NORM[t.kcs.length]} (v2)` : ''}${flow ? ` or ${flow} (flow: ${readingMinutes(t)} min to read + ${exitMinutes(t)} min exit ticket)` : ''}` });
     }
     return row('L19', f, f.length ? `${f.length} outside ±25%` : 'pass');
   },

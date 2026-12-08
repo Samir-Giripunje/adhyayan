@@ -51,7 +51,7 @@
         {
           "topic": "x4",
           "reason": "r"
-        }
+        }, {"topic": "x5", "reason": "r"}, {"topic": "x6", "reason": "r"}
       ],
       "suggests": [],
       "confusable_with": [],
