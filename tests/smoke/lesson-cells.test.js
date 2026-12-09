@@ -144,7 +144,7 @@ describe('lesson code cells and stepped pictures', () => {
       const pause = pic.getByTestId('dg-pause');
       await pause.waitFor();
       assert.equal(await pause.getAttribute('data-guess'), '');
-      assert.equal(await pause.locator('.opt-btn code.nw').first().evaluate((el) => getComputedStyle(el).whiteSpace), 'nowrap', 'short inline code in a choice does not wrap');
+      assert.equal(await pause.locator('.opt-btn code.nw').first().evaluate((el) => getComputedStyle(el).whiteSpace), 'pre', 'short inline code in a choice keeps its spaces and does not wrap');
       assert.equal(await lineOf(page), 'Line 1 of 6', 'it stops before line 2');
       assert.equal(await pic.getByTestId('dg-next-line').innerText(), 'Skip this one');
       await pause.locator('[data-option="a"]').click();
