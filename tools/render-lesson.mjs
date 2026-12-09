@@ -15,6 +15,8 @@
 // --app defaults to the repo this file lives in. --content defaults to $ADHY_ROOT. The app's own static server runs
 // on a free port the system picks (never a fixed port). No AI calls. The browser profile and the app home are
 // throwaway folders under <out> (.home, .tmp), so nothing touches ~/Adhyayan or the installed app.
+// A lesson's pictures (atlas/assets/) are served from --content, as the app serves them from the library. Every picture
+// must have loaded before a screenshot: one that does not is listed in <topic>-console.txt and the command exits 1.
 // Note: in "show all", record cards ("Not answered yet") look empty and a picture's pause questions may not show.
 // That is the review view, not the lesson.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -48,6 +50,7 @@ const server = staticServer({ root: `${APP}/`, content: CONTENT, bridgeInfo: () 
 const base = `http://127.0.0.1:${await listen(server, 0)}`;
 const browser = await chromium.launch();
 const errors = [];
+const brokenPictures = new Set();
 let slices = 0;
 try {
   for (const [w, h] of [[1440, 900], [1280, 800]]) {
@@ -61,6 +64,11 @@ try {
     await page.getByTestId('lesson').waitFor({ timeout: 30000 });
     const all = page.getByTestId('flow-show-all');
     if (await all.count()) { await all.first().click(); await page.waitForTimeout(800); }
+    // Every picture has loaded before the screenshot: any still lazy is made eager, then each must be complete with a
+    // size. One that does not load fails the render (exit 1), so a blank picture never passes for a finished page.
+    await page.evaluate(() => document.querySelectorAll('img[loading="lazy"]').forEach((i) => { i.loading = 'eager'; }));
+    await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 15000 }).catch(() => {});
+    for (const src of await page.evaluate(() => [...document.images].filter((i) => !i.complete || !i.naturalWidth).map((i) => i.getAttribute('src')))) { errors.push(`[${w}] picture did not load: ${src}`); brokenPictures.add(src); }
     await page.screenshot({ path: join(OUT, `${TOPIC}-${w}.png`), fullPage: true });
     if (w === 1440) {
       const text = await page.getByTestId('lesson').innerText();
@@ -83,3 +91,7 @@ try {
 }
 writeFileSync(join(OUT, `${TOPIC}-console.txt`), errors.join('\n') || 'no errors\n');
 console.log(`rendered ${TOPIC} → ${OUT} (${errors.length} page errors${SLICE ? `, ${slices} slices` : ''})`);
+if (brokenPictures.size) {
+  console.error(`✗ ${brokenPictures.size} picture(s) did not load, so the render shows them blank: ${[...brokenPictures].join(', ')}`);
+  process.exitCode = 1;
+}

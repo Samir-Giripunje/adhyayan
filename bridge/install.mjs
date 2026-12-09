@@ -19,9 +19,14 @@
 // then each folder is swapped in with a rename (the old one moved aside), and rolled back if any rename fails;
 // courses/index.json is written last, atomically. .courses.json records what was installed from where, with the
 // catalogue revision and the content checksum (bridge/catalog.mjs compares those to offer an update).
+//
+// Pictures (atlas/assets/…, bridge/pack.mjs) are shared by name across courses like topics: each one in the file is
+// swapped in with the folders. One another installed course shows, with different bytes, is refused like a topic.
+// Removing a course removes the pictures only its lessons showed. A file made before pictures travelled has none, and
+// installs exactly as before.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { PackError, filesUnder, readIndexFile, sha256, ruleFor, writtenOf } from './pack.mjs';
+import { PackError, filesUnder, readIndexFile, sha256, ruleFor, writtenOf, assetsOf, ASSET } from './pack.mjs';
 import { lessonBeats } from '../app/core/lesson.js';
 
 export const REGISTRY = '.courses.json';
@@ -68,6 +73,19 @@ export function topicOwners(root, except = null) {
   return owners;
 }
 
+// picture path → the installed courses (other than `except`) whose lessons show it.
+export function assetOwners(root, except = null) {
+  const owners = new Map();
+  for (const id of installedIds(root)) {
+    if (id === except) continue;
+    for (const a of assetsOf(placementsOf(root, id).map((t) => readJson(join(root, 'atlas', 'topics', t, 'topic.json'))))) owners.set(a, [...(owners.get(a) || []), id]);
+  }
+  return owners;
+}
+const packAssets = (pack) => pack.manifest.files.filter((f) => ruleFor(f.path, pack.manifest.course, new Set(pack.manifest.topics)) === ASSET);
+const fileOf = (root, path) => join(root, ...path.split('/'));
+const localSha = (file) => { try { return sha256(readFileSync(file)); } catch { return null; } };
+
 const topicRel = (t) => `atlas/topics/${t}/`;
 function localDigest(root, t, course, topics) {
   const dir = join(root, 'atlas', 'topics', t);
@@ -109,9 +127,18 @@ export function planImport(root, pack) {
     }
   }
   for (const t of oldTopics) if (!topics.has(t)) lessons.removed.push({ id: t, title: titleOf(local(t), t) });
+  const assets = packAssets(pack);
+  const assetConflicts = [];
+  if (assets.length) {
+    const shared = assetOwners(root, id);
+    for (const f of assets) {
+      const mine = localSha(fileOf(root, f.path));
+      if (mine && mine !== f.sha256 && shared.has(f.path)) assetConflicts.push({ asset: f.path, courses: shared.get(f.path) });
+    }
+  }
   return {
     course: id, title: m.title, version: m.version, from: installed ? old.version : null, action,
-    lessons, kept, conflicts, topics: m.topics.length, written: m.lessons.written, files: m.files.length, size: m.size,
+    lessons, kept, conflicts, asset_conflicts: assetConflicts, assets: assets.length, topics: m.topics.length, written: m.lessons.written, files: m.files.length, size: m.size,
     summary: m.summary || '', sha256: pack.sha256, left_out: m.left_out || {},
   };
 }
@@ -192,6 +219,10 @@ export function applyImport(root, pack, { force = false, code = null, source = '
     const c = plan.conflicts[0];
     throw new PackError('topic_conflict', `“${plan.title}” has a lesson (“${c.title}”, id ${c.topic}) that the installed course “${c.courses.join('”, “')}” also uses, with different content. Remove that course first, or ask for a version of this course with its own lesson ids.`, plan.conflicts.map((x) => `${x.topic}: also in ${x.courses.join(', ')}`));
   }
+  if (plan.asset_conflicts.length) {
+    const c = plan.asset_conflicts[0];
+    throw new PackError('topic_conflict', `“${plan.title}” has a picture (${c.asset}) that the installed course “${c.courses.join('”, “')}” also shows, with different content. Remove that course first, or ask for a version of this course with its own picture names.`, plan.asset_conflicts.map((x) => `${x.asset}: also in ${x.courses.join(', ')}`));
+  }
   if (plan.action === 'same' && !force) return { ...plan, changed: false };
   if (plan.action === 'older' && !force) throw new PackError('older', `version ${plan.version} is older than the installed version ${plan.from}; nothing was changed`);
   const id = plan.course;
@@ -236,6 +267,7 @@ export function applyImport(root, pack, { force = false, code = null, source = '
       if (keep.has(t)) continue;
       swapIn(moves, join(stage, 'atlas', 'topics', t), join(root, 'atlas', 'topics', t), join(trash, 'topics', t));
     }
+    for (const f of packAssets(pack)) swapIn(moves, fileOf(stage, f.path), fileOf(root, f.path), fileOf(trash, f.path));
     registerIndex(root, id, pack.manifest.index, { reanchor: !!reanchor });
     const reg = readRegistry(root);
     reg.courses[id] = { version: plan.version, ...(revision != null ? { revision } : {}), sha256: pack.sha256, content_sha256: pack.manifest.content_sha256, source, installed: now().toISOString() };
@@ -257,16 +289,19 @@ export function removeCourse(root, id) {
   if (!installedIds(root).includes(id)) throw new PackError('not_installed', `“${id}” is not installed`);
   const owners = topicOwners(root, id);
   const only = placementsOf(root, id).filter((t) => !owners.has(t));
+  const shared = assetOwners(root, id);
+  const pictures = assetsOf(placementsOf(root, id).map((t) => readJson(join(root, 'atlas', 'topics', t, 'topic.json')))).filter((a) => !shared.has(a) && existsSync(fileOf(root, a)));
   const trash = mkdtempSync(join(root, '.adhy-old-'));
   try {
     unregisterIndex(root, id);
     renameSync(join(root, 'courses', id), join(trash, 'course'));
     mkdirSync(join(trash, 'topics'), { recursive: true });
     for (const t of only) { const d = join(root, 'atlas', 'topics', t); if (existsSync(d)) renameSync(d, join(trash, 'topics', t)); }
+    for (const a of pictures) { const to = fileOf(trash, a); mkdirSync(dirname(to), { recursive: true }); renameSync(fileOf(root, a), to); }
     const reg = readRegistry(root);
     delete reg.courses[id];
     writeRegistry(root, reg);
-    return { course: id, topics: only.length };
+    return { course: id, topics: only.length, assets: pictures.length };
   } finally { rmSync(trash, { recursive: true, force: true }); }
 }
 

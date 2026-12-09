@@ -3,7 +3,9 @@
 // lesson's rows run only once it is stocked, as before). Used by `adhy validate` and by `adhy pack export` (a course is
 // only packed when it passes).
 import { existsSync } from 'node:fs';
-import { at, readJson, loadCourseBundle, schemaChecks } from './node.mjs';
+import { at, readJson, loadCourseBundle, schemaChecks, ROOT } from './node.mjs';
+import { assetIssues } from '../bridge/pack.mjs';
+import { imageAssets } from '../app/core/diagram.js';
 import { lint, splitKept } from '../app/core/lint.js';
 import { stockReport, lessonReport, kindCoverage } from '../app/core/stock.js';
 import { lessonCtx } from './inputs.mjs';
@@ -24,6 +26,9 @@ export function courseReport(courseId, phases = ['S', 'U', 'T'], { local = true 
   const unitOf = (t) => bundle.units[bundle.course.placements[t.id]?.unit];
   const g1 = lessons.map((t) => ({ topic: t.id, checks: [...(t.status === 'stocked' ? stockReport(t, bundle.items[t.id] || [], bundle.sealed[t.id] || {}, bundle.profiles) : []), ...lessonReport(t, { ...lessonCtx(t.id, courseId), bench: benchNames(unitOf(t)), caseStudy: !!unitOf(t)?.case_study })] }));
   const g1Failures = g1.flatMap((g) => g.checks.filter((c) => !c.ok).map((c) => `${g.topic} ${c.id}: ${c.detail}`));
+  // Every picture a placed lesson shows (any status) is in atlas/assets/, within the size cap and what its name says:
+  // it travels in the course file (bridge/pack.mjs), and pack export refuses the course otherwise.
+  const assetFailures = Object.keys(bundle.course.placements || {}).sort().flatMap((t) => imageAssets(bundle.topics[t] || {}).flatMap((src) => assetIssues(ROOT, src).map((m) => `${t} picture: ${m}`)));
   const kinds = kindCoverage(Object.fromEntries(stocked.map((t) => [t.id, [...(bundle.items[t.id] || []), ...Object.values(bundle.sealed[t.id] || {}).flat()]])));
-  return { bundle, schema, results, schemaErrors, blockers, kept, stocked, g1, g1Failures, kinds, ok: !blockers.length && !schemaErrors.length && !g1Failures.length };
+  return { bundle, schema, results, schemaErrors, blockers, kept, stocked, g1, g1Failures, assetFailures, kinds, ok: !blockers.length && !schemaErrors.length && !g1Failures.length && !assetFailures.length };
 }

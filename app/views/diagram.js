@@ -257,7 +257,9 @@ function useStepKeys(playable, at, setAt, total, stop) {
 function Body({ block, at, width, hotKeys, onHover, zoom, svgRef, fault, onFault, tb }) {
   const frames = useMemo(() => playSteps(block), [block]);
   const s = block.spec || {};
-  if (block.kind === 'image') return html`<img class="dg-img" src=${s.src} alt=${block.alt} width=${s.width} height=${s.height} loading="lazy" />`;
+  // Eager: a lesson shows one screen at a time and a picture is small, so it is there when its screen is (and in a
+  // full-page render or print of "show all", where a lazy picture off screen would stay blank).
+  if (block.kind === 'image') return html`<img class="dg-img" src=${s.src} alt=${block.alt} width=${s.width} height=${s.height} decoding="async" />`;
   if (block.kind === 'traceback') return html`<${TracebackView} spec=${s} width=${width} ...${tb || {}} />`;
   const svg = html`<${DiagramSvg} block=${block} width=${width} play=${at} hotKeys=${hotKeys} onHover=${onHover} zoom=${zoom} svgRef=${svgRef} fault=${fault} onFault=${onFault} />`;
   if (block.kind === 'chart' && (s.series || []).length > 1) return html`<div class="dg-legend" aria-hidden="true">${s.series.map((x, k) => html`<span><i class=${`dg-sw s-${k % 4}`}></i>${x.label}</span>`)}</div>${svg}`;

@@ -14,7 +14,7 @@ import { subscriptionEnv } from './env.mjs';
 
 export const AVOID = new Set([8000, 8031, 8080, 8090, 8766]);
 export const APP_PORT = 8741;
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.md': 'text/markdown; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.py': 'text/plain; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.wasm': 'application/wasm', '.zip': 'application/zip' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.md': 'text/markdown; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.py': 'text/plain; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.wasm': 'application/wasm', '.zip': 'application/zip' };
 const HIDDEN = /(^|[/\\])(\.[^/\\]*|node_modules|desk[/\\]tutor)([/\\]|$)/;
 
 // The sha256 of every inline <script> in a page, for a Content-Security-Policy that allows exactly those.
@@ -75,7 +75,10 @@ export function staticServer({ root = ROOT, content = null, bridgeInfo, csp = nu
       res.writeHead(404); return res.end('not found');
     }
     if (!st.isFile()) { res.writeHead(404); return res.end('not found'); }
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'content-length': st.size, 'cache-control': 'no-cache', ...policy() });
+    // A course's pictures (atlas/assets/, from course files: bridge/pack.mjs) are shown with <img>; opened on their own
+    // they run nothing and load nothing (an SVG is a document), whatever a course file held.
+    const asset = rel.startsWith('/atlas/assets/') ? { 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox", 'x-content-type-options': 'nosniff' } : null;
+    res.writeHead(200, { 'content-type': TYPES[extname(file).toLowerCase()] || 'application/octet-stream', 'content-length': st.size, 'cache-control': 'no-cache', ...policy(), ...asset });
     if (req.method === 'HEAD') return res.end();
     createReadStream(file).pipe(res);
   });

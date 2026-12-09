@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
-import { diagramIssues, diagramText, diagramSummary, playSteps, stepTargets, stepOfKey, textSteps, laterTerms, notOwn, lessonDiagrams, visualFitIssues, DIAGRAM_KINDS, faultIssues, faultWhere, goneFrames, keepsState, picShape } from '../../app/core/diagram.js';
+import { diagramIssues, diagramText, diagramSummary, playSteps, stepTargets, stepOfKey, textSteps, laterTerms, notOwn, lessonDiagrams, visualFitIssues, DIAGRAM_KINDS, imageAssets, IMAGE_MAX_BYTES, ASSET_PATH, faultIssues, faultWhere, goneFrames, keepsState, picShape } from '../../app/core/diagram.js';
 import { FAULTS, TRACEBACK, MEM_DEFAULT } from '../../app/core/demo-pictures.js';
 import { v2Parts, lessonLayout, mainEnd, isFlow } from '../../app/core/lesson.js';
 import { lessonReport } from '../../app/core/stock.js';
@@ -270,4 +270,16 @@ test('item 2: the chart gate takes named data points (up to 8 annotations) and r
   const nine = named(Array.from({ length: 9 }, (_, i) => ({ series: '50 ms', x: 'end', label: `m${i}` })));
   assert.match(diagramIssues(nine).join('\n'), /9 annotations \(at most 8\)/);
   assert.deepEqual(diagramIssues(named(Array.from({ length: 8 }, (_, i) => ({ series: '50 ms', x: 'end', label: `m${i}` })))), []);
+});
+
+test('pictures that travel in a course file: listed from anywhere in a lesson, named plainly, at most 2 MB', () => {
+  const pic = (src, id = 'dg-p') => ({ type: 'diagram', id, kind: 'image', title: 'P', alt: 'A picture drawn for the test, with words.', spec: { src, credit: 'x', licence: 'CC0' } });
+  const topic = { screens: [{ blocks: [pic('atlas/assets/b.svg'), pic('app/assets/server-rack.svg')] }, { blocks: [pic('atlas/assets/a.png'), pic('atlas/assets/b.svg', 'dg-q')] }], deeper: [{ visual: pic('atlas/assets/c.webp') }] };
+  assert.deepEqual(imageAssets(topic), ['atlas/assets/a.png', 'atlas/assets/b.svg', 'atlas/assets/c.webp'], 'sorted, once each; app/assets pictures ship with the app');
+  assert.deepEqual(imageAssets({ flow: [{ block: { type: 'code', code: 'atlas/assets/x.png' } }] }), [], 'only image diagrams count');
+  const ok = { exists: () => true, bytes: () => 1000 };
+  assert.deepEqual(diagramIssues(pic('atlas/assets/py-window.svg'), ok), []);
+  assert.match(diagramIssues(pic('atlas/assets/py-window.svg'), { exists: () => true, bytes: () => IMAGE_MAX_BYTES + 1 }).join('\n'), /is 2\.0 MB; at most 2 MB/);
+  assert.match(diagramIssues(pic('atlas/assets/My Window.svg'), ok).join('\n'), /letters, digits/);
+  assert.ok(ASSET_PATH.test('atlas/assets/python/py-window.svg') && !ASSET_PATH.test('atlas/assets/../x.svg') && !ASSET_PATH.test('atlas/assets/x.gif'));
 });

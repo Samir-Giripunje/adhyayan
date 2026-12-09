@@ -133,7 +133,8 @@
         "properties": {
           "path": {
             "type": "string",
-            "pattern": "^(courses|atlas/topics)/[a-z0-9][a-z0-9-]*/[A-Za-z0-9._/-]+\\.json$",
+            "description": "A course or topic JSON file, or (app 0.3.1) a picture a lesson shows: atlas/assets/<name>.png|.jpg|.jpeg|.webp|.svg, at most 2 MB.",
+            "pattern": "^((courses|atlas/topics)/[a-z0-9][a-z0-9-]*/[A-Za-z0-9._/-]+\\.json|atlas/assets/([a-z0-9][a-z0-9_-]*/)*[A-Za-z0-9][A-Za-z0-9._-]*\\.(png|jpg|jpeg|webp|svg))$",
             "maxLength": 255
           },
           "size": {

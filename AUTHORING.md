@@ -386,6 +386,18 @@ There is no total word cap and no step count: the format sets the screens, and e
              "targets": { "a": "entry:1", "b": "entry:2", "c": "entry:3" } } } }
 ```
 
+**A picture of the course's own** (`kind: "image"`): a drawing or screenshot the app shows as it is. `spec.src` is a file under `atlas/assets/` in the course repository (or `app/assets/` for a picture that ships with the app), with `credit`, `licence` and its `width` and `height` in px.
+
+```json
+{ "type": "diagram", "id": "dg-vscode-window", "kind": "image", "title": "The VS Code window: three places", "alt": "…",
+  "caption_md": "Look for these three places in your own VS Code window.",
+  "spec": { "src": "atlas/assets/py-running-python-vscode-window.svg", "credit": "Drawn for Adhyayan", "licence": "CC0", "width": 760, "height": 440 } }
+```
+
+- The course file (`adhy pack export`, `adhy publish`) carries every `atlas/assets/` file a placed lesson shows, and only those; installing the course puts them in the learner's library, where the app serves them. Give each a name no other course uses (start it with the lesson id): pictures are shared by name, and a course whose picture another installed course shows with different bytes is refused.
+- A picture is a `.png`, `.jpg`, `.webp` or `.svg` file of at most 2 MB, named with letters, digits, `-`, `_` and `.` (sub-folders are fine). An SVG only draws: no `<script>`, event handler (`onload=`…), `<foreignObject>`, embedded page, DOCTYPE, or link or `url()` to another file or site (`#id` references and `data:image/…` are fine).
+- `adhy validate` lists a missing, oversized or unsafe picture as a picture problem (the G1 `diagram` row also reports a missing or oversized one), and `adhy pack export` refuses the course until it is fixed. `tools/render-lesson.mjs` fails (exit 1) when a picture does not load.
+
 **Faults on a sequence** (`spec.faults`): places in the exchange where the learner puts a crash, a slow step or a cut link; each place's outcome and explanation are yours. `outcomes`: 2–4 outcome words in a fixed order; `ok`: the outcome with no fault (adds a No fault choice); `predict: true` asks the learner for the outcome before it shows; `start`: the place the fault is in at first. Each of 2–6 `points`: `{ id, kind: crash | slow | cut, after (the message it falls after, 0 for before the first), at (crash or slow: the participant) or between (cut: two participants), label (≤ 50 characters), outcome, md, skip?: [messages that never happen with the fault here, drawn faded] }`.
 
 ```json

@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { createServer, request } from 'node:http';
 import { deflateRawSync } from 'node:zlib';
 import { execFile } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { writeZip, readZip, crc32, ZipError } from '../../bridge/zip.mjs';
 import { collectCourse, packBytes, readPack, PackError, contentHash, sha256, packName } from '../../bridge/pack.mjs';
@@ -529,7 +529,7 @@ test('the content folder: ADHY_CONTENT (or a --content folder) moves course cont
 test('a course file needs app 0.2.0 when it holds a flow lesson, and 0.1.0 when it holds none', async () => {
   const { appVersion, NEEDS_APP } = await import('../../bridge/pack.mjs');
   assert.match(appVersion(), /^0\.3\.\d+$/, 'this app is a 0.3 release, which reads flow and screen lessons');
-  assert.deepEqual(NEEDS_APP, { base: '0.1.0', flow: '0.2.0', screens: '0.3.0' });
+  assert.deepEqual(NEEDS_APP, { base: '0.1.0', flow: '0.2.0', screens: '0.3.0', assets: '0.3.1' });
   const old = collectCourse(rootWith([PD]), PD).manifest;
   assert.equal(old.needs.app, '0.1.0', 'no flow lesson: the older app still opens it');
   const SD = 'system-design';
@@ -566,4 +566,150 @@ test('a course using the learner-first lesson features needs app 0.3.0; plain fl
   assert.equal(needsScreensApp({ flow: [{ block: { block: { type: 'diagram', kind: 'memory', spec: { start: 1, pauses: [] } } } }] }), true);
   assert.equal(needsScreensApp({ flow: [{ turn: { form: 'number', spec: { typed: true } } }] }), true);
   assert.equal(needsScreensApp({ flow: [{ block: { block: { type: 'visual', widget: 'calc' } } }] }), false);
+});
+
+// ── pictures (atlas/assets/) ────────────────────────────────────────────────────────────────────────────────────────
+const SD = 'system-design';
+const SVG = (label = 'A') => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20"><rect width="40" height="20" fill="#c55"/><text x="4" y="14">${label}</text></svg>\n`);
+const imageBlock = (src, id = 'dg-latency-by-hit-ratio') => ({ type: 'diagram', id, kind: 'image', title: 'A drawn picture', alt: 'A small red box with a letter in it, drawn for the test.', spec: { src, credit: 'Drawn for the test', licence: 'CC0', width: 40, height: 20 } });
+// system-design with sd-cache-basics as the flow lesson, its chart replaced by an image of `src` (written when `data`),
+// and one more picture in atlas/assets/ that no lesson shows.
+function rootWithPicture(src = 'atlas/assets/sd-test-box.svg', data = SVG()) {
+  const root = withFlowLesson(rootWith([SD]));
+  const tp = join(root, 'atlas', 'topics', 'sd-cache-basics', 'topic.json');
+  const t = rj(tp);
+  t.flow[2].block = imageBlock(src);
+  t.deeper = [...(t.deeper || [])];
+  wj(tp, t);
+  mkdirSync(join(root, 'atlas', 'assets'), { recursive: true });
+  if (data) writeFileSync(join(root, ...src.split('/')), data);
+  writeFileSync(join(root, 'atlas', 'assets', 'not-shown.svg'), SVG('Z'));
+  return root;
+}
+
+test('pictures: a course file carries the atlas/assets files its lessons show, and only those; packing stays deterministic; installing puts them in the library and exports back identically', async () => {
+  const { NEEDS_APP, assetsOf } = await import('../../bridge/pack.mjs');
+  const root = rootWithPicture();
+  const c = collectCourse(root, SD);
+  assert.deepEqual(c.problems, []);
+  const assets = c.manifest.files.filter((f) => f.path.startsWith('atlas/assets/')).map((f) => f.path);
+  assert.deepEqual(assets, ['atlas/assets/sd-test-box.svg'], 'the shown picture, not the one no lesson shows');
+  assert.equal(c.manifest.needs.app, NEEDS_APP.assets, 'a file with pictures needs the app that installs them');
+  const buf = packBytes(c);
+  assert.ok(buf.equals(make(root, SD)), 'deterministic');
+  const pack = read(buf);
+  assert.deepEqual(assetsOf([pack.json.get('atlas/topics/sd-cache-basics/topic.json')]), assets);
+  refused(() => read(buf, { app: '0.3.0' }), 'needs_newer_app');
+  const B = emptyRoot();
+  const r = applyImport(B, pack, { code: REPO });
+  assert.equal(r.assets, 1);
+  assert.ok(readFileSync(join(B, 'atlas', 'assets', 'sd-test-box.svg')).equals(SVG()), 'installed byte for byte');
+  assert.ok(!existsSync(join(B, 'atlas', 'assets', 'not-shown.svg')));
+  const again = read(make(B, SD));
+  assert.deepEqual(again.manifest.files, pack.manifest.files, 'export → install → export: the same files, the picture among them');
+  assert.ok(make(B, SD).equals(make(B, SD)), 'and the installed copy packs deterministically too');
+  assert.equal(readdirSync(B).filter((n) => n.startsWith('.adhy-')).length, 0, 'no staging folders left');
+  // an update with a new drawing replaces it; the catalogue counts the lesson as changed
+  const { lessonIndex } = await import('../../bridge/catalog.mjs');
+  writeFileSync(join(root, 'atlas', 'assets', 'sd-test-box.svg'), SVG('B'));
+  const next = read(bumped(root, SD, 2));
+  assert.notEqual(lessonIndex(next)['sd-cache-basics'].sha, lessonIndex(pack)['sd-cache-basics'].sha, 'a new drawing changes the lesson\'s fingerprint');
+  assert.equal(lessonIndex(next)['sd-api-basics']?.sha, lessonIndex(pack)['sd-api-basics']?.sha, 'other lessons keep theirs');
+  applyImport(B, next, { code: REPO });
+  assert.ok(readFileSync(join(B, 'atlas', 'assets', 'sd-test-box.svg')).equals(SVG('B')));
+  // remove takes the picture away with the course
+  const gone = removeCourse(B, SD);
+  assert.equal(gone.assets, 1);
+  assert.ok(!existsSync(join(B, 'atlas', 'assets', 'sd-test-box.svg')));
+});
+
+test('pictures: a missing, oversized, misnamed or unsafe picture stops export; a file with an unshown, oversized or unsafe picture is refused on read', async () => {
+  const { IMAGE_MAX_BYTES } = await import('../../app/core/diagram.js');
+  const { assetProblems } = await import('../../bridge/pack.mjs');
+  const missing = collectCourse(rootWithPicture('atlas/assets/sd-test-box.svg', null), SD);
+  assert.match(missing.problems.join('\n'), /the lesson “sd-cache-basics” shows a picture: atlas\/assets\/sd-test-box\.svg is missing/);
+  assert.match(collectCourse(rootWithPicture('atlas/assets/big.png', Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(IMAGE_MAX_BYTES)])), SD).problems.join('\n'), /big\.png is 2\.0 MB; a picture is at most 2 MB/);
+  assert.match(collectCourse(rootWithPicture('atlas/assets/My Box.svg'), SD).problems.join('\n'), /named with letters, digits/);
+  assert.match(collectCourse(rootWithPicture('atlas/assets/fake.png', SVG()), SD).problems.join('\n'), /fake\.png is not a PNG file/);
+  assert.match(collectCourse(rootWithPicture('atlas/assets/x.svg', Buffer.from('<svg onload="alert(1)"></svg>')), SD).problems.join('\n'), /event handler/);
+  // the bytes checks, one by one
+  for (const [name, body, re] of [
+    ['a.svg', '<svg><script>alert(1)</script></svg>', /a script/], ['a.svg', '<svg><foreignObject></foreignObject></svg>', /foreignObject/],
+    ['a.svg', '<svg><a href="https://example.com/x">x</a></svg>', /link to another file/], ['a.svg', '<svg><image href="other.png"/></svg>', /link to another file/],
+    ['a.svg', '<svg><a href="javascript:alert(1)">x</a></svg>', /javascript:/], ['a.svg', '<!DOCTYPE svg [<!ENTITY x "y">]><svg>&x;</svg>', /DOCTYPE/],
+    ['a.svg', '<svg style="background:url(https://example.com/x.png)"></svg>', /url\(\)/], ['a.svg', 'just text', /no <svg> element/],
+    ['a.jpg', 'not a jpeg', /not a JPEG/], ['a.webp', 'RIFF0000WEBX', /not a WebP/],
+  ]) assert.match(assetProblems(`atlas/assets/${name}`, Buffer.from(body)).join(' '), re, `${name}: ${body}`);
+  assert.deepEqual(assetProblems('atlas/assets/a.svg', Buffer.from('<svg><defs><linearGradient id="g"/></defs><rect fill="url(#g)"/><use href="#g"/></svg>')), [], 'local #ids are fine');
+  assert.deepEqual(assetProblems('atlas/assets/a.jpg', Buffer.from([0xff, 0xd8, 0xff, 0xe0])), []);
+  assert.deepEqual(assetProblems('atlas/assets/a.webp', Buffer.from('RIFF0000WEBPVP8 ')), []);
+  // on read: a picture no lesson shows, one over the cap, one that scripts
+  const root = rootWithPicture();
+  const unshown = remake(root, SD, (cc) => { cc.entries.push({ path: 'atlas/assets/not-shown.svg', data: SVG('Z') }); });
+  refused(() => read(unshown), 'not_allowed');
+  const scripted = remake(root, SD, (cc) => { cc.entries.find((e) => e.path === 'atlas/assets/sd-test-box.svg').data = Buffer.from('<svg><script>alert(1)</script></svg>'); });
+  refused(() => read(scripted), 'bad_asset');
+  const huge = remake(root, SD, (cc) => { cc.entries.find((e) => e.path === 'atlas/assets/sd-test-box.svg').data = Buffer.from(`<svg><!-- ${randomBytes(IMAGE_MAX_BYTES / 2).toString('hex')} --></svg>`); });
+  refused(() => read(huge), 'too_large');
+  const outside = remake(root, SD, (cc) => { cc.entries.push({ path: 'atlas/other/x.svg', data: SVG() }); });
+  refused(() => read(outside), 'bad_manifest');
+});
+
+test('pictures: an older course file (no pictures, its lessons showing one) still reads and installs; a picture another installed course shows differently is refused; one both show stays when one course goes', async () => {
+  // an older file: made before pictures travelled, so the lesson names a picture the file does not carry
+  const root = rootWithPicture();
+  const old = remake(root, SD, (cc) => { cc.entries = cc.entries.filter((e) => !e.path.startsWith('atlas/assets/')); cc.manifest.needs.app = '0.3.0'; });
+  const pack = read(old, { app: '0.3.1' });
+  assert.equal(pack.manifest.files.filter((f) => f.path.startsWith('atlas/assets/')).length, 0);
+  const B = emptyRoot();
+  const r = applyImport(B, pack, { code: REPO });
+  assert.equal(r.action, 'install');
+  assert.equal(r.assets, 0);
+  assert.ok(!existsSync(join(B, 'atlas', 'assets')), 'nothing to put there');
+  // and a plain pre-0.3.1 course file of a course with no pictures at all installs exactly as before
+  const plain = read(make(rootWith([PD]), PD));
+  assert.equal(plain.manifest.needs.app, '0.1.0');
+  assert.equal(applyImport(emptyRoot(), plain, { code: REPO }).action, 'install');
+  // two courses showing one picture: python-decorators gets a lesson showing the same file
+  const both = rootWithPicture();
+  for (const id of [PD]) {
+    cpSync(join(CONTENT, 'courses', id), join(both, 'courses', id), { recursive: true });
+    for (const t of Object.keys(rj(join(CONTENT, 'courses', id, 'course.json')).placements)) cpSync(join(CONTENT, 'atlas', 'topics', t), join(both, 'atlas', 'topics', t), { recursive: true });
+  }
+  const tp = join(both, 'atlas', 'topics', 'pd-closures', 'topic.json');
+  const t = rj(tp);
+  t.deeper[0] = { ...t.deeper[0], visual: imageBlock('atlas/assets/sd-test-box.svg', 'dg-shared-box') };
+  wj(tp, t);
+  const L = emptyRoot();
+  applyImport(L, read(make(both, SD)), { code: REPO });
+  applyImport(L, read(make(both, PD)), { code: REPO });
+  assert.deepEqual(planImport(L, read(make(both, PD))).asset_conflicts, [], 'the same bytes are simply shared');
+  writeFileSync(join(both, 'atlas', 'assets', 'sd-test-box.svg'), SVG('Q'));
+  const changed = read(bumped(both, PD, 2));
+  assert.deepEqual(planImport(L, changed).asset_conflicts, [{ asset: 'atlas/assets/sd-test-box.svg', courses: [SD] }]);
+  refused(() => applyImport(L, changed, { code: REPO }), 'topic_conflict');
+  assert.ok(readFileSync(join(L, 'atlas', 'assets', 'sd-test-box.svg')).equals(SVG()), 'nothing was changed');
+  assert.equal(removeCourse(L, PD).assets, 0, 'system-design still shows it');
+  assert.ok(existsSync(join(L, 'atlas', 'assets', 'sd-test-box.svg')));
+  assert.equal(removeCourse(L, SD).assets, 1);
+  assert.ok(!existsSync(join(L, 'atlas', 'assets', 'sd-test-box.svg')));
+});
+
+test('pictures: the app\'s server (desktop, npm start, render-lesson) serves them from the content folder, as pictures that run nothing', async () => {
+  const { staticServer } = await import('../../bridge/start.mjs');
+  const L = emptyRoot();
+  applyImport(L, read(make(rootWithPicture(), SD)), { code: REPO });
+  const server = staticServer({ root: REPO, content: L, bridgeInfo: () => null, csp: () => "default-src 'self'" });
+  const port = await listen(server, 0);
+  try {
+    const get = (path) => new Promise((resolve, reject) => { request({ host: '127.0.0.1', port, path }, (res) => { const chunks = []; res.on('data', (c) => chunks.push(c)); res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) })); }).on('error', reject).end(); });
+    const pic = await get('/atlas/assets/sd-test-box.svg');
+    assert.equal(pic.status, 200);
+    assert.equal(pic.headers['content-type'], 'image/svg+xml');
+    assert.ok(pic.body.equals(SVG()));
+    assert.match(pic.headers['content-security-policy'], /default-src 'none'.*sandbox/);
+    assert.equal(pic.headers['x-content-type-options'], 'nosniff');
+    assert.equal((await get('/atlas/assets/not-there.svg')).status, 404);
+    assert.equal((await get('/index.html')).headers['content-security-policy'], "default-src 'self'", 'the page keeps its own policy');
+  } finally { server.closeAllConnections(); await new Promise((r) => server.close(r)); }
 });

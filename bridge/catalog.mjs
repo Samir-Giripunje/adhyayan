@@ -37,6 +37,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { PackError, ID, sha256, writtenOf } from './pack.mjs';
+import { imageAssets } from '../app/core/diagram.js';
 import { checkUrl, fetchBytes } from './remote.mjs';
 
 export const CATALOG_FORMAT = 'adhy.catalog/1';
@@ -55,6 +56,9 @@ export function lessonIndex(pack) {
   for (const t of [...pack.manifest.topics].sort()) {
     const pre = `atlas/topics/${t}/`;
     const lines = pack.manifest.files.filter((f) => f.path.startsWith(pre)).map((f) => `${f.sha256}  ${f.path.slice(pre.length)}`);
+    // a picture the lesson shows is part of the lesson: a new drawing counts as an improved lesson (none: as before)
+    const sha = Object.fromEntries(pack.manifest.files.map((f) => [f.path, f.sha256]));
+    for (const a of imageAssets(pack.json.get(`${pre}topic.json`) || {})) if (sha[a]) lines.push(`${sha[a]}  ../../${a}`);
     out[t] = { sha: sha256(lines.join('\n')).slice(0, 16), written: writtenOf(pack.json.get(`${pre}topic.json`)) };
   }
   return out;

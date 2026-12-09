@@ -8,6 +8,11 @@
 //                                  SHA-256 of the file list
 //   courses/<id>/…                 the course folder
 //   atlas/topics/<topic>/…         every topic the course places
+//   atlas/assets/…                 the pictures those topics' image diagrams show (app/core/diagram.js imageAssets), and
+//                                  only those: each a .png, .jpg, .webp or .svg file of at most 2 MB whose bytes are
+//                                  what its name says (an SVG with no script, event handler, foreignObject or outside
+//                                  link). A file with pictures needs app 0.3.1; one without (every older file) reads
+//                                  and installs as before.
 // Nothing from me/ (no progress, notes or doubts) and nothing private: no change requests (changes/, which can hold
 // the learner's uploaded files), no uploads, no build records other than the one the app reads (runs/architect-1.json,
 // and the findings file courses/index.json points at), no section that courses/index.json does not list (sections
@@ -18,7 +23,7 @@
 //     `redistribute: true` (the publisher's licence or written permission allows sharing the full questions). A link
 //     and attribution are not permission: such sets stay where they were added and are left out of course files and
 //     the catalogue, counted as "third-party question sets".
-// Only the file kinds listed below are packed (all JSON), and an importer accepts nothing else.
+// Only the file kinds listed below are packed (JSON, and the pictures above), and an importer accepts nothing else.
 //
 // Deterministic: files in path order after pack.json, fixed zip timestamps, `created` taken from the course's own
 // files (the newest date they record), never from the clock. The same course gives the same bytes.
@@ -27,6 +32,7 @@ import { existsSync, readdirSync, readFileSync, lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeZip, readZip, ZipError, DEFAULT_LIMITS } from './zip.mjs';
 import { isFlow } from '../app/core/lesson.js';
+import { imageAssets, IMAGE_MAX_BYTES, ASSET_PATH } from '../app/core/diagram.js';
 
 export const PACK_FORMAT = 'adhy.pack/1';
 export const INDEX_FORMAT = 'adhy.pack-index/1';
@@ -39,8 +45,8 @@ const NUM = '[0-9]+';
 const SEG = '[a-z0-9][a-z0-9-]*';
 
 // The app version a course file needs: flow lessons (hook, steps, turns, recap) first show in 0.2.0; a course with
-// none of them still opens in 0.1.0.
-export const NEEDS_APP = { base: '0.1.0', flow: '0.2.0', screens: '0.3.0' };
+// none of them still opens in 0.1.0. Pictures carried in the file (atlas/assets/) first install in 0.3.1.
+export const NEEDS_APP = { base: '0.1.0', flow: '0.2.0', screens: '0.3.0', assets: '0.3.1' };
 // Anything added for the learner-first lessons: a screen lesson, a code cell, a stepped picture with pauses, the
 // traceback picture, fault toggles, the queue and ring widgets, typed or open turns, system tabs, carried answers.
 const SCREENS_MARKS = [/"screens"\s*:/, /"type"\s*:\s*"(code_cell|systems|carried)"/, /"pauses"\s*:/, /"kind"\s*:\s*"traceback"/,
@@ -83,9 +89,11 @@ const COURSE_RULES = [
 const TOPIC_RULES = [['topic.json', 'topic'], ['items.json', 'items'], ['placement.json', 'items'], [`sealed/[A-Za-z0-9][A-Za-z0-9_-]*\\.json`, 'items'], ['verify.json', null], ['held-out.json', null]]
   .map(([re, schema]) => [new RegExp(`^${re.replace(/(?<!\\)\.json/g, '\\.json')}$`), schema]);
 
-// The schema of a file at `path` inside a pack for `course` with `topics`, null for JSON without one, undefined when
-// the path is not allowed at all.
+// The schema of a file at `path` inside a pack for `course` with `topics`, null for JSON without one, 'asset' for a
+// picture (not JSON), undefined when the path is not allowed at all.
+export const ASSET = 'asset';
 export function ruleFor(path, course, topics) {
+  if (ASSET_PATH.test(path)) return ASSET;
   const c = `courses/${course}/`;
   if (path.startsWith(c)) { const r = COURSE_RULES.find(([re]) => re.test(path.slice(c.length))); return r ? r[1] : undefined; }
   const m = /^atlas\/topics\/([a-z0-9][a-z0-9-]*)\/(.+)$/.exec(path);
@@ -186,17 +194,30 @@ export function collectCourse(root, courseId, { generator = null, created = null
     files.push({ path, data });
   }
   let written = 0, flow = false, screens = false;
+  const shown = new Map(); // picture → the first topic that shows it
   for (const t of topics) {
     const tdir = join(root, 'atlas', 'topics', t);
     if (!existsSync(join(tdir, 'topic.json'))) { problems.push(`the lesson “${t}” the course places has no topic.json`); continue; }
     // topic.json is read once: the bytes archived are the bytes needs.app is decided from
     const topicBytes = readFileSync(join(tdir, 'topic.json'));
-    try { const tj = JSON.parse(topicBytes.toString('utf8')); if (writtenOf(tj)) written++; if (needsFlowApp(tj)) flow = true; if (needsScreensApp(tj)) screens = true; } catch { problems.push(`atlas/topics/${t}/topic.json is not JSON`); }
+    try {
+      const tj = JSON.parse(topicBytes.toString('utf8'));
+      if (writtenOf(tj)) written++; if (needsFlowApp(tj)) flow = true; if (needsScreensApp(tj)) screens = true;
+      for (const src of imageAssets(tj)) if (!shown.has(src)) shown.set(src, t);
+    } catch { problems.push(`atlas/topics/${t}/topic.json is not JSON`); }
     for (const rel of filesUnder(tdir, '')) {
       const path = `atlas/topics/${t}/${rel}`;
       if (ruleFor(path, courseId, topicSet) === undefined) { out('other files'); continue; }
       files.push({ path, data: rel === 'topic.json' ? topicBytes : readFileSync(join(tdir, rel)) });
     }
+  }
+  // The pictures the lessons show, and only those (atlas/assets/ may hold other courses' pictures too).
+  let assets = 0;
+  for (const [src, t] of [...shown].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+    const issues = assetIssues(root, src);
+    if (issues.length) { problems.push(...issues.map((m) => `the lesson “${t}” shows a picture: ${m}`)); continue; }
+    files.push({ path: src, data: readFileSync(join(root, ...src.split('/'))) });
+    assets++;
   }
   files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   const has = (rel) => files.some((f) => f.path === `courses/${courseId}/${rel}`);
@@ -218,7 +239,7 @@ export function collectCourse(root, courseId, { generator = null, created = null
     version: course.version,
     created: created || newestDate(parsed),
     generator: generator || `Adhyayan ${v} (course files only: no progress, notes or doubts)`,
-    needs: { app: screens ? NEEDS_APP.screens : flow ? NEEDS_APP.flow : NEEDS_APP.base },
+    needs: { app: assets ? NEEDS_APP.assets : screens ? NEEDS_APP.screens : flow ? NEEDS_APP.flow : NEEDS_APP.base },
     // The catalogue's one-line description: the course's own summary, else its goal (which is often just the title).
     summary: String(course.summary || course.goal?.text || '').slice(0, 2000),
     lessons: { written, total: topics.length },
@@ -264,9 +285,11 @@ export function readPack(buf, { validate, limits = {}, app = appVersion() } = {}
   const byName = new Map(entries.map((e) => [e.name, e.data]));
   if (!byName.has('pack.json')) throw new PackError('no_manifest', 'not a course file: pack.json is missing');
   const manifest = parseJson('pack.json', byName.get('pack.json'));
+  // A newer app's file may hold what this app's schema does not know yet: say so before checking the rest.
+  const needs = manifest?.needs?.app;
+  if (typeof needs === 'string' && /^[0-9]+\.[0-9]+\.[0-9]+$/.test(needs) && newerThan(needs, app)) throw new PackError('needs_newer_app', `this course file needs Adhyayan ${needs} or newer (this is ${app})`);
   const mErr = validate('pack', manifest);
   if (mErr.length) throw new PackError('bad_manifest', 'the course file’s pack.json is not valid', mErr.slice(0, 20));
-  if (newerThan(manifest.needs.app, app)) throw new PackError('needs_newer_app', `this course file needs Adhyayan ${manifest.needs.app} or newer (this is ${app})`);
   const id = manifest.course;
   const topics = new Set(manifest.topics);
   const listed = new Map();
@@ -289,6 +312,7 @@ export function readPack(buf, { validate, limits = {}, app = appVersion() } = {}
   const parsed = new Map();
   const problems = [];
   for (const [path, data] of files) {
+    if (ruleFor(path, id, topics) === ASSET) continue; // pictures are checked below, against the lessons that show them
     const j = parseJson(path, data);
     parsed.set(path, j);
     for (const e of checkFile(validate, ruleFor(path, id, topics), j)) problems.push(`${path} ${e}`);
@@ -304,6 +328,15 @@ export function readPack(buf, { validate, limits = {}, app = appVersion() } = {}
     const topic = parsed.get(`atlas/topics/${t}/topic.json`);
     if (!topic) throw new PackError('missing_topic', `the lesson “${t}” the course places is missing`);
     if (topic.id !== t) throw new PackError('mismatch', `atlas/topics/${t}/topic.json is for “${topic.id}”`);
+  }
+  // Every picture is one a lesson in the file shows, within the cap, and what its name says. A lesson may show a
+  // picture the file does not carry (a file made before pictures travelled): it installs, and that picture is missing.
+  const shown = new Set(assetsOf([...topics].map((t) => parsed.get(`atlas/topics/${t}/topic.json`))));
+  for (const [path, data] of files) {
+    if (ruleFor(path, id, topics) !== ASSET) continue;
+    if (!shown.has(path)) throw new PackError('not_allowed', `${path} is a picture no lesson in the course shows`);
+    const bad = assetProblems(path, data);
+    if (bad.length) throw new PackError(data.length > IMAGE_MAX_BYTES ? 'too_large' : 'bad_asset', bad[0], bad);
   }
   for (const [path, j] of parsed) {
     if (!path.startsWith(`courses/${id}/sections/`)) continue;
@@ -330,3 +363,38 @@ export function packSummary(buf, opts) {
 }
 
 export const isSymlink = (p) => { try { return lstatSync(p).isSymbolicLink(); } catch { return false; } };
+
+// ── pictures ────────────────────────────────────────────────────────────────────────────────────────────────────────
+// What is wrong with a picture's bytes, as reasons (empty: it may travel in a course file). The name decides the kind
+// and the bytes must be that kind; an SVG is text that draws and does nothing else.
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const SVG_UNSAFE = [
+  [/<script[\s>/]/i, 'a script'], [/<foreignObject[\s>/]/i, 'a foreignObject'], [/<(iframe|embed|object|audio|video)[\s>/]/i, 'embedded content'],
+  [/\son[a-z]+\s*=/i, 'an event handler (on…=)'], [/javascript:/i, 'a javascript: link'], [/<!(DOCTYPE|ENTITY)/i, 'a DOCTYPE or ENTITY'],
+  [/\bhref\s*=\s*["']\s*(?!#|data:image\/(png|jpe?g|webp|gif);)/i, 'a link to another file or site (only #ids and data:image are allowed)'],
+  [/url\(\s*["']?\s*(?!#|data:image\/)/i, 'a url() that loads another file or site'], [/@import/i, 'an @import'],
+];
+export function assetProblems(path, buf) {
+  if (!ASSET_PATH.test(path)) return [`${path}: a picture is atlas/assets/<name>.png|.jpg|.webp|.svg, named with letters, digits, - _ and .`];
+  if (buf.length > IMAGE_MAX_BYTES) return [`${path} is ${(buf.length / 1048576).toFixed(1)} MB; a picture is at most ${IMAGE_MAX_BYTES / 1048576} MB`];
+  const ext = path.slice(path.lastIndexOf('.') + 1).toLowerCase();
+  if (ext === 'png') return buf.subarray(0, 8).equals(PNG) ? [] : [`${path} is not a PNG file`];
+  if (ext === 'jpg' || ext === 'jpeg') return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff ? [] : [`${path} is not a JPEG file`];
+  if (ext === 'webp') return buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP' ? [] : [`${path} is not a WebP file`];
+  let text;
+  try { text = fatal.decode(buf); } catch { return [`${path} is not UTF-8 text, so not an SVG file`]; }
+  if (!/<svg[\s>/]/i.test(text)) return [`${path} is not an SVG file (no <svg> element)`];
+  return SVG_UNSAFE.filter(([re]) => re.test(text)).map(([, what]) => `${path} holds ${what}; a picture in a course may only draw`);
+}
+
+// What is wrong with the picture `src` in the content folder `root` (missing, a link, too big, not what its name says).
+export function assetIssues(root, src) {
+  if (!ASSET_PATH.test(src)) return assetProblems(src, Buffer.alloc(0));
+  const file = join(root, ...src.split('/'));
+  if (!existsSync(file)) return [`${src} is missing`];
+  if (isSymlink(file)) return [`${src} is a symbolic link; put the file itself there`];
+  return assetProblems(src, readFileSync(file));
+}
+
+// The pictures (atlas/assets/…) the given topics show, sorted: topic json values, or a Map path → parsed json.
+export const assetsOf = (topics) => [...new Set([...topics].flatMap((t) => (t ? imageAssets(t) : [])))].sort();

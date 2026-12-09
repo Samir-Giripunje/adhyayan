@@ -886,7 +886,7 @@
         "src": {
           "type": "string",
           "pattern": "^(atlas|app)/assets/[A-Za-z0-9_./-]+\\.(png|jpe?g|webp|svg)$",
-          "description": "A local file in the repo. Remote links are not allowed."
+          "description": "A local file: atlas/assets/<name> (the course's own; packed into its course file and installed with it) or app/assets/<name> (ships with the app). Remote links are not allowed. A course picture is a .png, .jpg, .webp or .svg file of at most 2 MB named with letters, digits, - _ . (bridge/pack.mjs assetProblems)."
         },
         "credit": { "type": "string", "minLength": 1, "maxLength": 160},
         "licence": { "type": "string", "minLength": 1, "maxLength": 80},

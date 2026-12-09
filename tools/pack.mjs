@@ -42,7 +42,7 @@ export function exportCourse(courseId, { root = ROOT, created = null } = {}) {
 function printPlan(p) {
   const verb = { install: 'install', update: `update ${p.from} → ${p.version}`, same: `version ${p.version} is already installed`, older: `older than the installed version ${p.from}` }[p.action];
   console.log(`${p.title} (${p.course}) v${p.version}: ${verb}`);
-  console.log(`  ${p.topics} lessons (${p.written} written) · ${p.files} files · ${kb(p.size)}`);
+  console.log(`  ${p.topics} lessons (${p.written} written) · ${p.files} files${p.assets ? ` (${p.assets} picture${p.assets === 1 ? '' : 's'})` : ''} · ${kb(p.size)}`);
   if (p.action !== 'install') {
     const { added, changed, removed } = p.lessons;
     console.log(`  lessons: ${added.length} added, ${changed.length} changed, ${removed.length} removed`);
@@ -52,6 +52,7 @@ function printPlan(p) {
     if (p.kept.length) console.log(`    kept as written here: ${names(p.kept)}`);
   }
   for (const c of p.conflicts) console.log(`  ✗ lesson ${c.topic} is also used by ${c.courses.join(', ')} with different content`);
+  for (const c of p.asset_conflicts || []) console.log(`  ✗ picture ${c.asset} is also shown by ${c.courses.join(', ')} with different content`);
 }
 
 async function importCmd(src, flag, has) {
@@ -103,7 +104,8 @@ export async function packCmd(rest, flag, has) {
       if (json) console.log(JSON.stringify({ ok: true, out, name: r.name, size: r.buf.length, manifest: { course: r.manifest.course, title: r.manifest.title, version: r.manifest.version, lessons: r.manifest.lessons, left_out: r.manifest.left_out } }));
       else {
         console.log(`adhy pack export · ${r.manifest.title} v${r.manifest.version} → ${out}`);
-        console.log(`  ${r.manifest.files.length} files, ${r.manifest.topics.length} lessons (${r.manifest.lessons.written} written), ${kb(r.buf.length)}`);
+        const pics = r.manifest.files.filter((f) => f.path.startsWith('atlas/assets/')).length;
+        console.log(`  ${r.manifest.files.length} files${pics ? ` (${pics} picture${pics === 1 ? '' : 's'})` : ''}, ${r.manifest.topics.length} lessons (${r.manifest.lessons.written} written), ${kb(r.buf.length)}`);
         const left = Object.entries(r.manifest.left_out);
         if (left.length) console.log(`  left out: ${left.map(([k, n]) => `${n} ${k}`).join(', ')}`);
       }

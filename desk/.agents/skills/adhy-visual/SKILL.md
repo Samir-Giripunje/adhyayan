@@ -105,7 +105,7 @@ The picture says **Names** over the frames and **Values** over the objects, and 
 
 ### `image`: a real picture (rare)
 
-`{ "kind": "image", "spec": { "src": "atlas/assets/<file>.png", "credit": "…", "licence": "CC BY 4.0", "width": 960, "height": 540 } }`. The file must be in the repo under `atlas/assets/`; remote links are refused.
+`{ "kind": "image", "spec": { "src": "atlas/assets/<file>.png", "credit": "…", "licence": "CC BY 4.0", "width": 960, "height": 540 } }`. The file must be in the repo under `atlas/assets/`; remote links are refused. It travels in the course file and is installed with the course: a `.png`, `.jpg`, `.webp` or `.svg` of at most 2 MB, named with letters, digits, `- _ .` (start it with the lesson id), and an SVG that only draws (no script, event handler, foreignObject or outside link). See AUTHORING.md §0b, "A picture of the course's own".
 
 ## 3. Widgets (interactive, with tasks)
 

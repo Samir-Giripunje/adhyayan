@@ -213,12 +213,12 @@ export function lessonFullText(t) {
 }
 
 // The diagram gate (G6 in the Referee) and the visual_fit tag, as G1 rows so stock-check and validate show them.
-// ctx.later: terms a later lesson introduces; ctx.validate: schema check for one diagram; ctx.exists: image files.
+// ctx.later: terms a later lesson introduces; ctx.validate: schema check for one diagram; ctx.exists, ctx.bytes: image files.
 export function visualChecks(topic, ctx = {}) {
   const ds = lessonDiagrams(topic);
   const own = isScreens(topic) || isFlow(topic) || isV2(topic) ? lessonFullText(topic) : blocksOf(topic).map((x) => [x.block.md, x.block.problem_md, x.block.title].map(mdText).join(' ')).join('\n');
   const later = notOwn(ctx.later || [], own);
-  const issues = ds.flatMap((d) => diagramIssues(d.block, { validate: ctx.validate, later, exists: ctx.exists, howMd: d.howMd }));
+  const issues = ds.flatMap((d) => diagramIssues(d.block, { validate: ctx.validate, later, exists: ctx.exists, bytes: ctx.bytes, howMd: d.howMd }));
   const fit = visualFitIssues(topic);
   const deeper = (topic.deeper || []).filter((d) => d.visual).length;
   if (deeper > 1) fit.push(`${deeper} diagrams in Go deeper (at most 1)`);

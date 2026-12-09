@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { at, code, readJson, diagramValidator } from './node.mjs';
 import { QUOTA, sizeKey } from '../app/core/stock.js';
@@ -84,7 +84,9 @@ const freshContexts = (u, what) => (u?.case_study ? 'case-study unit: the unit b
 // What the lesson gates need beyond the topic: the unit's bench (G1) and, for the diagram gate (G6), the terms a later
 // lesson of the course introduces, the diagram schema and a check that an image file exists.
 export function lessonCtx(topicId, courseId) {
-  const visual = { validate: diagramValidator(), exists: (p) => existsSync(at(p)) };
+  // app/assets/ pictures ship with the app (the code folder); atlas/assets/ ones are the course's (the content folder)
+  const file = (p) => (p.startsWith('app/') ? code(p) : at(p));
+  const visual = { validate: diagramValidator(), exists: (p) => existsSync(file(p)), bytes: (p) => { try { return statSync(file(p)).size; } catch { return 0; } } };
   const termCourse = courseId || courseOf(topicId);
   if (termCourse) {
     const { course } = courseContext(termCourse);

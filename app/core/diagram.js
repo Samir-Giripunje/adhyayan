@@ -17,6 +17,24 @@ export const PLAYABLE = new Set(['flow', 'sequence', 'memory']);
 export const KIND_WORD = { flow: 'Flow', architecture: 'System', sequence: 'Sequence', chart: 'Chart', memory: 'Program state', image: 'Picture', traceback: 'Traceback' };
 export const LIMITS = { nodes: 9, edges: 10, label_words: 4, note_words: 12, title_words: 9, snapshots: 8, series: 4, points: 24, annotations: 8, alt_max: 400, phone_scale: 0.62 };
 export const IMAGE_DIRS = ['atlas/assets/', 'app/assets/'];
+// A course's own pictures (atlas/assets/…) travel in its course file (bridge/pack.mjs) and are installed with it, so each
+// is capped: at most 2 MB, a plain name (letters, digits, - _ . and sub-folders), a .png, .jpg, .webp or .svg file.
+export const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+export const ASSET_PATH = /^atlas\/assets\/(?:[a-z0-9][a-z0-9_-]*\/)*[A-Za-z0-9][A-Za-z0-9._-]*\.(?:png|jpe?g|webp|svg)$/;
+
+// Every atlas/assets/ file a topic's image diagrams show, wherever the diagram sits (a screen, a flow step, a deeper
+// card, a beat), sorted and without repeats. app/assets/ pictures ship with the app and are not listed.
+export function imageAssets(topic) {
+  const out = new Set();
+  const walk = (x) => {
+    if (Array.isArray(x)) { for (const y of x) walk(y); return; }
+    if (!x || typeof x !== 'object') return;
+    if (x.type === 'diagram' && x.kind === 'image' && typeof x.spec?.src === 'string' && x.spec.src.startsWith('atlas/assets/')) out.add(x.spec.src);
+    for (const v of Object.values(x)) walk(v);
+  };
+  walk(topic);
+  return [...out].sort();
+}
 
 const words = (s) => String(s ?? '').trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 const md = (x) => (Array.isArray(x) ? x.join('\n\n') : String(x ?? ''));
@@ -301,8 +319,9 @@ const termHit = (text, term) => new RegExp(`(^|[^\\p{L}\\p{N}])${term.replace(/[
 //   validate: optional (block) → [schema errors] (Ajv against topic-schema.json#/$defs/block_diagram)
 //   later:    terms a later lesson introduces (laterTerms)
 //   exists:   optional (path) → bool, for an image's local file
+//   bytes:    optional (path) → its size in bytes, for the image size cap (IMAGE_MAX_BYTES)
 //   howMd:    the text beside the diagram, to check its step tags against the numbered steps there
-export function diagramIssues(block, { validate, later = [], exists, howMd } = {}) {
+export function diagramIssues(block, { validate, later = [], exists, bytes, howMd } = {}) {
   const where = `diagram ${block?.id || block?.kind || '?'}`;
   const out = [];
   const bad = (m) => out.push(`${where}: ${m}`);
@@ -397,7 +416,9 @@ export function diagramIssues(block, { validate, later = [], exists, howMd } = {
       if (/^[a-z]+:|^\/\//i.test(src) || src.startsWith('/')) bad('image src must be a local file in the repo, not a link to another site');
       else if (src.includes('..') || !IMAGE_DIRS.some((d) => src.startsWith(d))) bad(`image src must sit under ${IMAGE_DIRS.join(' or ')}`);
       else if (!/\.(png|jpe?g|webp|svg)$/i.test(src)) bad('image src must be a .png, .jpg, .webp or .svg file');
+      else if (src.startsWith('atlas/assets/') && !ASSET_PATH.test(src)) bad(`image src ${src}: name the file with letters, digits, - _ and . only (it travels in the course file)`);
       else if (exists && !exists(src)) bad(`image file ${src} does not exist`);
+      else if (bytes && bytes(src) > IMAGE_MAX_BYTES) bad(`image file ${src} is ${(bytes(src) / 1048576).toFixed(1)} MB; at most ${IMAGE_MAX_BYTES / 1048576} MB (it travels in the course file)`);
       if (!s.credit) bad('image has no credit');
       if (!s.licence) bad('image has no licence');
       break;
