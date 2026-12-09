@@ -257,6 +257,8 @@ These come from the demo, trimmed. The `turn` blocks follow §0 (`type`, `id`, `
   "explain_md": "Hits on top, every read underneath: misses count in the total." }
 ```
 
+**Lines in a fill.** A line break (`\n`) in `text` starts a new line, in the prose form as in the code form (`"code": true`, monospace): `"{{1}} /orders HTTP/1.1\nHost: {{2}}"` shows the request line above the `Host` line. A blank line is `\n\n`. Use the code form when the lines are code or a message the learner types; the prose form keeps Markdown in each line.
+
 **"You know this"**: a marked check (pick, number, fill, output, order or sort). Passing it offers to jump to `to`, at least two screens later and in the same sitting; the screens between fold, and the learner can still open and answer them.
 
 ```json

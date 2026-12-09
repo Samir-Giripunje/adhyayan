@@ -64,3 +64,32 @@ describe('batch 7 · plot markers (item 6)', () => {
     } finally { await s.close(); }
   });
 });
+
+describe('batch 7 · lines in a fill (item 7)', () => {
+  test('a line break in a fill template starts a new line, in the prose form and the code form', async () => {
+    // sd-http screen 2: the request line, then the Host line
+    const HTTP = '{{1}} /orders HTTP/1.1\nHost: {{2}}';
+    const t = lesson((x) => {
+      screenOf(x, 's-ratio-words').turn.spec = { text: HTTP, blanks: [{ id: '1', answer: 'POST', accept: ['post'] }, { id: '2', answer: 'www.stubwhistle.example' }] };
+      const code = structuredClone(screenOf(x, 's-ratio-words').turn);
+      screenOf(x, 's-hit-ratio').turn = { ...code, id: 'tn-http-code', spec: { ...code.spec, code: true } };
+      delete screenOf(x, 's-hit-ratio').skip;
+    });
+    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const { page } = s;
+    try {
+      await showAll(page);
+      for (const [id, form] of [['tn-ratio-fill', 'prose'], ['tn-http-code', 'code']]) {
+        const fill = page.locator(`[data-turn="${id}"] .fl-fill`);
+        await fill.scrollIntoViewIfNeeded();
+        const [b1, b2] = [await fill.locator('input').nth(0).boundingBox(), await fill.locator('input').nth(1).boundingBox()];
+        assert.ok(b2.y >= b1.y + b1.height - 1, `${form}: the Host blank is on the line below the method blank (${b1.y} → ${b2.y})`);
+        assert.ok(b2.x < b1.x + b1.width, `${form}: the second line starts at the left again`);
+        assert.match(await fill.innerText(), /\/orders HTTP\/1\.1\s*\n\s*Host:/, `${form}: "Host:" starts its own line`);
+      }
+      assert.equal(await page.locator('[data-turn="tn-ratio-fill"] .fl-fill br.fl-br').count(), 1, 'one break for one \\n');
+      assert.equal(await page.locator('.fl-fill br').count(), 1, 'no break anywhere else');
+      assertNoErrors(s.errors);
+    } finally { await s.close(); }
+  });
+});

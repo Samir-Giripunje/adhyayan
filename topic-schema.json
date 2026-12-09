@@ -1067,7 +1067,7 @@
     "turn_fill": {
       "type": "object", "required": ["text", "blanks"],
       "properties": {
-        "text": { "type": "string", "minLength": 1, "description": "With {{1}}, {{2}}… where the blanks go." },
+        "text": { "type": "string", "minLength": 1, "description": "With {{1}}, {{2}}… where the blanks go. A line break (\\n) starts a new line, in the prose form as in the code form." },
         "code": { "type": "boolean" },
         "blanks": {
           "type": "array", "minItems": 1, "maxItems": 3,

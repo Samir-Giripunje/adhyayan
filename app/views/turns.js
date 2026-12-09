@@ -300,7 +300,10 @@ function FillForm({ block, v, set, view, marks }) {
       : html`<${Input} class=${cx('fl-blank', st, s.code && 'mono')} aria-label=${name} value=${val[k] ?? ''} disabled=${!set} size=${Math.max(4, String(b.answer || '').length + 2)} autocomplete="off" spellcheck="false" onInput=${(e) => set && set({ ...val, [k]: e.target.value })} />`;
     return html`<span class="fl-slot-wrap">${ctl}${view === 'marks' && st && html`<${Mark} ok=${st === 'right'} yes="Right" no="Not this" />`}</span>`;
   };
-  const parts = pieces(s.text).map((p, i) => (i % 2 ? slot(p) : s.code ? p : html`<${MdBit} src=${p} />`));
+  // A line break in the template is a new line (item 7): the code form keeps it in its <pre>; the prose form breaks the
+  // text around it with <br>, since inline Markdown would join the lines ("POST /orders HTTP/1.1" above "Host: …").
+  const prose = (p) => p.split(/\r?\n/).flatMap((line, j) => (j ? [html`<br class="fl-br" />`, html`<${MdBit} src=${line} />`] : [html`<${MdBit} src=${line} />`]));
+  const parts = pieces(s.text).map((p, i) => (i % 2 ? slot(p) : s.code ? p : prose(p)));
   return s.code ? html`<pre class="fl-fill code"><code>${parts}</code></pre>` : html`<p class="fl-fill">${parts}</p>`;
 }
 
