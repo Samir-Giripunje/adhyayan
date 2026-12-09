@@ -12,7 +12,8 @@
 //           first is answered, with its own reveal), introduces?: [term] (at most two), sitting?: { title, recap_md?,
 //           recap?: { ask, points: [1–3], pitfall } } (this screen starts a sitting; its recap is shown at the
 //           sitting's end), skip?: { label?, turn, to: "s-<slug>" } ("you know this": pass the check, jump ahead),
-//           layout?: "wide" | "columns" }
+//           layout?: "wide" | "columns", hide_record?: true (on a screen in a later sitting: the sitting's "Last time" card hides
+//           the learner's record until this screen's turn is answered) }
 // A turn with `carry: "<label>"` is a carried answer: a `carried` block ({ type: "carried", title?, turns: [turn ids] })
 // on a later screen shows what the learner answered, and the "Last time" card of a later sitting shows them all.
 import { words, mdText, V2_BEAT, EXIT_MIN, STEP_ID, RESERVED_STEP_SLUGS } from './lesson.js';
@@ -116,14 +117,17 @@ export const screenSlug = (s) => String(s?.id || '').replace(/^s-/, '');
 export const stableScreenIds = (t) => (t.screens || []).length > 0 && (t.screens || []).every((s) => STEP_ID.test(String(s?.id || '')) && !RESERVED_STEP_SLUGS.test(screenSlug(s)) && !/^recall/.test(screenSlug(s)));
 
 // ── sittings ────────────────────────────────────────────────────────────────────────────────────────────────────────
-// [{ n (1-based), title, recap_md, from, to (screen indexes, 0-based, inclusive) }]. A sitting starts at screen 0 and
+// [{ n (1-based), title, recap_md, from, to (screen indexes, 0-based, inclusive), hideRecord (the index of the screen whose
+// turn must be answered before the "Last time" record shows, or null) }]. A sitting starts at screen 0 and
 // at every screen with `sitting`; sitting 1 takes its title from screen 0's sitting, if any.
 export function sittingsOf(t) {
   const screens = t.screens || [];
   const out = [];
   screens.forEach((s, i) => {
-    if (i === 0 || s?.sitting) out.push({ n: out.length + 1, title: s?.sitting?.title || (i === 0 ? null : `Part ${out.length + 1}`), recap_md: s?.sitting?.recap_md || null, from: i, to: i });
+    if (i === 0 || s?.sitting) out.push({ n: out.length + 1, title: s?.sitting?.title || (i === 0 ? null : `Part ${out.length + 1}`), recap_md: s?.sitting?.recap_md || null, from: i, to: i, hideRecord: null });
     else out[out.length - 1].to = i;
+    // a screen with `hide_record` keeps its sitting's "Last time" record hidden until its turn is answered (item 3)
+    if (s?.hide_record === true && out[out.length - 1].hideRecord == null) out[out.length - 1].hideRecord = i;
   });
   return out;
 }

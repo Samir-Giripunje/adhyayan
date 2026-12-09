@@ -384,3 +384,17 @@ test('item 1: the carried history is one line an answer; the latest two long ans
   assert.deepEqual(compactCarried(rows, { openLast: 1 }).map((r) => r.open), [false, false, false, true, false]);
   assert.deepEqual(compactCarried([]), []);
 });
+
+test('item 3: hide_record on a later sitting\'s screen holds the Last time record back; the gate checks where it sits', () => {
+  const t = with_((x) => { x.screens.find((y) => y.id === 's-ttl-by-system').hide_record = true; });
+  const sits = sittingsOf(t);
+  assert.equal(sits[0].hideRecord, null);
+  assert.equal(sits[1].hideRecord, 6, 'the screen index in the lesson');
+  assert.equal(row(t, 'sittings').ok, true);
+  assert.equal(screenLayout(t, [{ blocks: [] }]).sittings[1].hideRecord, 6);
+  const bad = (fn) => row(with_(fn), 'sittings').detail;
+  assert.match(bad((x) => { x.screens[1].hide_record = true; }), /screen 2 “What a hit and a miss cost”: hide_record: sitting 1 has no "Last time" card to hold back/);
+  assert.match(bad((x) => { x.screens[7].hide_record = true; x.screens[8].hide_record = true; }), /one screen a sitting holds the record back/);
+  assert.match(bad((x) => { x.screens[6].hide_record = false; }), /hide_record must be true/);
+  assert.match(bad((x) => { x.screens[9].hide_record = true; }), /screen 10 .*hide_record needs a turn/);
+});

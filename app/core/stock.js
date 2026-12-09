@@ -627,6 +627,15 @@ export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
       }
     }
   }
+  // `hide_record`: a screen in a later sitting, with a turn, keeps that sitting's "Last time" record hidden until it is answered
+  const hiders = screens.map((s, i) => [s, i]).filter(([s]) => s?.hide_record != null);
+  for (const [s, i] of hiders) {
+    const at = `screen ${i + 1} “${s.title}”: hide_record`;
+    if (s.hide_record !== true) sitIssues.push(`${at} must be true (or left out)`);
+    else if (!s.turn) sitIssues.push(`${at} needs a turn: the record shows once the learner has answered it`);
+    else if (sittingAt(topic, i)?.n === 1) sitIssues.push(`${at}: sitting 1 has no "Last time" card to hold back`);
+    else if (sits.find((x) => i >= x.from && i <= x.to)?.hideRecord !== i) sitIssues.push(`${at}: one screen a sitting holds the record back`);
+  }
   if (sittingRecaps(topic).length && !(topic.recap?.points || []).length) sitIssues.push('the parts end with their own recaps, so the lesson needs its recap to close the last part');
 
   // the recap is optional; when given, it is held to the flow lesson's caps

@@ -100,3 +100,28 @@ describe('batch 5 · carried answers', () => {
     } finally { await s.close(); }
   });
 });
+
+describe('batch 5 · the Last time record', () => {
+  test('a screen with hide_record keeps the record out of its sitting\'s Last time card until it is answered (item 3)', async () => {
+    const t = lesson((x) => { x.screens.find((y) => y.id === 's-ttl-by-system').hide_record = true; });
+    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const { page } = s;
+    try {
+      await page.locator('[data-testid="lesson"][data-screens]').waitFor();
+      await page.getByTestId('recall-skip').click();
+      const cont = page.getByTestId('screen-continue');
+      for (let k = 0; k < 5; k += 1) await cont.click(); // "Skip this one" on screens 1-5; screen 6 ends part 1
+      await page.getByTestId('sitting-next').click();
+      await screen(page, 's-ttl-by-system').waitFor();
+      const card = page.getByTestId('last-time');
+      assert.match(await card.innerText(), /A hit costs 1 ms, a miss 21 ms/, 'the recap text is there');
+      assert.equal(await page.getByTestId('last-time-carried').count(), 0, 'the record is held back');
+      assert.match(await page.getByTestId('last-time-held').innerText(), /once you have answered “Entries live for a set time”/);
+      await screen(page, 's-ttl-by-system').locator('[data-testid="turn"]').first().locator('[data-option="a"]').click();
+      await screen(page, 's-ttl-by-system').locator('[data-testid="turn"]').first().getByTestId('turn-check').click();
+      await page.getByTestId('last-time-carried').waitFor();
+      assert.equal(await page.getByTestId('last-time-held').count(), 0, 'answered: the record shows');
+      assertNoErrors(s.errors);
+    } finally { await s.close(); }
+  });
+});

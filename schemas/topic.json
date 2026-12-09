@@ -628,6 +628,10 @@
               "wide",
               "columns"
             ]
+          },
+          "hide_record": {
+            "const": true,
+            "description": "On a screen in a later sitting: the \"Last time\" card of its sitting keeps the learner's record (their carried answers) hidden until this screen's turn is answered, so a \"rebuild it from memory\" screen does not show the answer first."
           }
         },
         "required": [

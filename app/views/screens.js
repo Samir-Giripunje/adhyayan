@@ -209,12 +209,15 @@ export function ScreenLesson({ courseId, courseTitle, topicId, topic, L, sample,
   // the start of a later sitting: its title, and "Last time" with the answers carried so far
   const lastTime = (sit) => {
     const carried = carriedTurns(topic).filter((c) => c.screen < sit.from);
+    // a screen with hide_record keeps the record back until its own turn is answered (batch 5, item 3)
+    const hold = !st.all && sit.hideRecord != null && !answered(steps[sit.hideRecord]);
     return html`<section class="sc-part sc-lasttime" data-sitting-start=${sit.n} data-testid="last-time" aria-label=${`Part ${sit.n}`}>
       <p class="sc-count small muted">Part ${sit.n} of ${sittings.length}</p>
       <h2 class="sc-sit-title">${sit.title || `Part ${sit.n}`}</h2>
       ${(sit.recap_md || carried.length > 0) && html`<div class="sc-lt-card"><p class="fl-kicker"><${Icon} name="rewind" size=${13} /> Last time</p>
         ${sit.recap_md && html`<${Md} src=${sit.recap_md} class="sc-lt-md" />`}
-        ${carried.length > 0 && html`<${Carried} block=${{ title: 'What you worked out', turns: carried.map((c) => c.turn.id) }} topic=${topic} L=${L} st=${st} testid="last-time-carried" />`}</div>`}
+        ${carried.length > 0 && !hold && html`<${Carried} block=${{ title: 'What you worked out', turns: carried.map((c) => c.turn.id) }} topic=${topic} L=${L} st=${st} testid="last-time-carried" />`}
+        ${carried.length > 0 && hold && html`<p class="sc-lt-held small muted" data-testid="last-time-held">Your answers so far are kept. They show here once you have answered “${steps[sit.hideRecord].title}”.</p>`}</div>`}
     </section>`;
   };
 
