@@ -145,7 +145,7 @@ test('feedback: a right answer settles with a tick and Diya is pleased; a miss n
   const g = await openScreen(app, 'light', '?dev=1#/dev/kit');
   try {
     await g.page.getByTestId('style-guide').waitFor();
-    await g.page.getByRole('button', { name: 'Next step' }).click();
+    await g.page.locator('#sg-motion').getByRole('button', { name: 'Next step' }).click();
     assert.ok(await anims(g.page, '#sg-motion .progress-segs') > 0, 'a progress segment fills smoothly');
     await g.page.getByRole('button', { name: 'Show a toast' }).click();
     const t = await g.page.locator('.toasts .toast').last().evaluate((el) => ({ n: el.getAnimations().length, name: getComputedStyle(el).animationName, ease: getComputedStyle(el).animationTimingFunction }));
