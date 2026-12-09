@@ -77,7 +77,7 @@ export function visualStates(widget, params = {}) {
     case 'plot': {
       const sliders = params.sliders || [];
       for (const c of params.curves || []) compileExpr(c.expr);
-      const bad = plotPointIssues(params);
+      const bad = [...plotPointIssues(params), ...plotMarkerIssues(params)];
       if (bad.length) throw new Error(bad.join('; '));
       return { initial: Object.fromEntries(sliders.map((s) => [s.name, s.value])), reachable: grid(sliders) };
     }
@@ -126,6 +126,37 @@ export function plotPointIssues(params = {}) {
     if (p.label != null && String(p.label).trim().split(/\s+/).length > 6) out.push(`${at}: label is over 6 words`);
   });
   return out;
+}
+
+// A slider plot may draw author-set markers (app batch 7, item 6): params.markers = [{ x (a number in the x range): a
+// vertical line, or y (a number in the y range): a horizontal line; label (1–6 words) }], at most 4. A marker stays put
+// as the sliders move, so it can name a fixed place the learner steers the curve towards ("330 s worst case").
+export const PLOT_MARKERS_MAX = 4;
+export function plotMarkerIssues(params = {}) {
+  const ms = params.markers;
+  if (ms == null) return [];
+  if (!Array.isArray(ms)) return ['markers must be a list'];
+  const out = [];
+  const X = params.x || {};
+  const Y = params.y || {};
+  if (ms.length > PLOT_MARKERS_MAX) out.push(`${ms.length} markers (at most ${PLOT_MARKERS_MAX})`);
+  ms.forEach((m, i) => {
+    const at = `marker ${i + 1}`;
+    if (!m || typeof m !== 'object') { out.push(`${at} is not an object`); return; }
+    const hasX = m.x != null, hasY = m.y != null;
+    if (hasX === hasY) out.push(`${at}: give x (a vertical line) or y (a horizontal line), not ${hasX ? 'both' : 'neither'}`);
+    else if (hasX && !(Number.isFinite(m.x) && m.x >= X.min && m.x <= X.max)) out.push(`${at}: x must be a number from ${X.min} to ${X.max}`);
+    else if (hasY && !(Number.isFinite(m.y) && (Y.min == null || m.y >= Y.min) && (Y.max == null || m.y <= Y.max))) out.push(`${at}: y must be a number${Y.min != null && Y.max != null ? ` from ${Y.min} to ${Y.max}` : ''}`);
+    const words = typeof m.label === 'string' ? m.label.trim().split(/\s+/).filter(Boolean).length : 0;
+    if (!words) out.push(`${at}: needs a label`);
+    else if (words > 6) out.push(`${at}: label is over 6 words`);
+  });
+  return out;
+}
+// The markers a plot draws: [{ axis: 'x' | 'y', at, label }]; none when any marker is wrong (the gate names it).
+export function plotMarkers(params = {}) {
+  if (plotMarkerIssues(params).length) return [];
+  return (params.markers || []).map((m) => (m.x != null ? { axis: 'x', at: m.x, label: m.label.trim() } : { axis: 'y', at: m.y, label: m.label.trim() }));
 }
 
 // The labelled points of a plot at the sliders' current values: [{ k (the curve's number), x, y, label: "name: value" }].

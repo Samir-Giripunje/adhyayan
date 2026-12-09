@@ -399,6 +399,14 @@ The control counts what the picture steps through: **Step** n of N for a memory 
 
 **Named points on a chart or a plot.** A `chart` diagram's `spec.annotations` (at most 8) mark a data point by name: `{ "series": "Average read time", "x": 90, "label": "at 90%" }` (or `"x": "start"` / `"end"`). The chart looks up the value and prints it with the label ("at 90%: 3 ms"); with no `label` it prints only the value. A free spot is `{ "x", "y", "label" }` and needs a label. A slider `plot` widget takes `params.points` (at most 6): `{ "curve": "recall", "x": "end", "label": "at 64 probes" }` (`x` a number, `"start"` or `"end"`), labelled with the curve's value at the current sliders, so the number moves as the learner slides.
 
+**A marker on a plot.** A slider `plot` widget takes `params.markers` (at most 4): a dashed line at a fixed place, with its label. `{ "x": 330, "label": "330 s worst case" }` is a vertical line (`x` in the x range), `{ "y": 50, "label": "half the caches" }` a horizontal one (`y` in the y range); give one of the two, and a label of 1–6 words. A marker stays put as the sliders move, so it names the place the learner steers the curve towards, and the gate reports a marker off the axes, with no label or with both `x` and `y`. An app of 0.3.1 or older draws the plot without its markers (the course file does not need a newer app), so write the lesson to read without them (say the number in the text too).
+
+```json
+{ "type": "visual", "id": "v-failover-window", "widget": "plot", "…": "…",
+  "params": { "x": { "label": "Seconds after the failure", "min": 0, "max": 700 }, "y": { "min": 0, "max": 100 }, "sliders": [ … ], "curves": [ … ],
+    "markers": [{ "x": 330, "label": "330 s worst case" }] } }
+```
+
 **Traceback** (`kind: "traceback"`): a real Python 3.12 traceback, drawn exactly, each entry tied to its line in the numbered source beside it (the entry tag sits in the gutter, never over the code). `text` is the traceback as Python printed it (markers `^` and `~` included); `sources` holds 1–3 files `{ file, code, first? }` named as the traceback names them. `labels` (≤ 6) put gutter letters beside `"header"`, an entry (by number) or `"error"`. `ask` is a pick the learner answers by tapping: `targets` maps each option to `header`, `error`, `entry:<n>` or `line:<file>:<n>`.
 
 ```json

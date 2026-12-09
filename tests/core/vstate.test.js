@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { visualStates, checkVisual, GENERIC_KINDS, BESPOKE, plotPointIssues, plotLabelled } from '../../app/core/vstate.js';
+import { visualStates, checkVisual, GENERIC_KINDS, BESPOKE, plotPointIssues, plotLabelled, plotMarkerIssues, plotMarkers } from '../../app/core/vstate.js';
 import { at, readJson, code } from '../../tools/node.mjs';
 
 const samples = readJson(code('framework', 'visual-samples.json'));
@@ -60,4 +60,28 @@ test('item 2: a slider plot labels named points with their value at the current 
   const block = { id: 'v-x', widget: 'plot', params, tasks: [{ id: 't1', when: { all: [{ var: 'k', op: '>', value: 0.1 }] } }] };
   assert.deepEqual(checkVisual(block), []);
   assert.match(checkVisual({ ...block, params: { ...params, points: [{ curve: 'nope', x: 'end' }] } })[0], /params do not evaluate \(point 1 names curve "nope"/);
+});
+
+test('batch 7 item 6: a slider plot draws author-set markers, a labelled vertical or horizontal line', () => {
+  const params = { x: { label: 'Seconds after the failure', min: 0, max: 700 }, y: { min: 0, max: 100 },
+    sliders: [{ name: 'ttl', min: 60, max: 600, step: 60, value: 300 }, { name: 'detect', min: 10, max: 60, step: 10, value: 30 }],
+    curves: [{ label: 'Caches still holding the dead address (%)', expr: 'min(100, max(0, 100*(detect+ttl-x)/ttl))' }],
+    markers: [{ x: 330, label: '330 s worst case' }, { y: 50, label: ' half the caches ' }] };
+  assert.deepEqual(plotMarkerIssues(params), []);
+  assert.deepEqual(plotMarkers(params), [{ axis: 'x', at: 330, label: '330 s worst case' }, { axis: 'y', at: 50, label: 'half the caches' }]);
+  assert.deepEqual(plotMarkerIssues({ ...params, markers: undefined }), [], 'markers are optional');
+  const bad = (markers) => plotMarkerIssues({ ...params, markers });
+  assert.match(bad([{ x: 800, label: 'late' }])[0], /marker 1: x must be a number from 0 to 700/);
+  assert.match(bad([{ y: 120, label: 'high' }])[0], /marker 1: y must be a number from 0 to 100/);
+  assert.match(bad([{ x: 330, y: 50, label: 'both' }])[0], /give x \(a vertical line\) or y \(a horizontal line\), not both/);
+  assert.match(bad([{ label: 'none' }])[0], /not neither/);
+  assert.match(bad([{ x: 330 }])[0], /marker 1: needs a label/);
+  assert.match(bad([{ x: 330, label: 'one two three four five six seven' }])[0], /label is over 6 words/);
+  assert.match(bad(Array.from({ length: 5 }, (_, i) => ({ x: i, label: 'm' })))[0], /5 markers \(at most 4\)/);
+  assert.match(bad({ x: 1 })[0], /markers must be a list/);
+  assert.deepEqual(plotMarkers({ ...params, markers: [{ x: 800, label: 'late' }] }), [], 'a bad marker is never drawn');
+  // the gate sees it too
+  const block = { id: 'v-failover', widget: 'plot', params, tasks: [{ id: 't1', when: { all: [{ var: 'detect', op: '==', value: 10 }] } }] };
+  assert.deepEqual(checkVisual(block), []);
+  assert.match(checkVisual({ ...block, params: { ...params, markers: [{ x: 800, label: 'late' }] } })[0], /params do not evaluate \(marker 1: x must be/);
 });

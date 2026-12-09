@@ -267,7 +267,7 @@
         "type": { "const": "visual" },
         "id": { "type": "string", "pattern": "^v-[a-z0-9-]+$" },
         "widget": { "type": "string", "description": "A widget id from the registry in AUTHORING.md. Unknown ids render the storyboard instead, and are queued for a widget-building agent." },
-        "params": { "type": "object" },
+        "params": { "type": "object", "description": "The widget's settings; the gate (app/core/vstate.js checkVisual) checks them. A plot may add points (labelled values on a curve, at most 6) and markers: at most 4 of { x | y, label (1-6 words) }, a dashed vertical (x) or horizontal (y) line at a fixed place, labelled; an older app ignores markers." },
         "title": { "type": "string" },
         "goal_md": { "$ref": "#/$defs/md" },
         "caption_md": { "$ref": "#/$defs/md" },

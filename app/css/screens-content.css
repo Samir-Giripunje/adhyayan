@@ -306,6 +306,8 @@
   .gv-tick { font: var(--fs-2xs) var(--mono); fill: var(--text-3); }
   .gv-dot { stroke: var(--bg-1); stroke-width: 1.5; fill: var(--accent); }
   .gv-dot.c1 { fill: var(--text-2); } .gv-dot.c2 { fill: var(--success); }
+  .gv-mark-line { stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .gv-mark-label { font: var(--fw-semibold) var(--fs-2xs) var(--sans); fill: var(--text-2); paint-order: stroke; stroke: var(--bg-1); stroke-width: 3px; stroke-linejoin: round; }
   .gv-pt-label { font: var(--fw-semibold) var(--fs-xs) var(--mono); fill: var(--text); paint-order: stroke; stroke: var(--bg-1); stroke-width: 3px; stroke-linejoin: round; }
   .gv-legend { display: flex; gap: var(--sp-3); font-size: var(--fs-sm); align-items: center; flex-wrap: wrap; }
   .gv-legend i { display: inline-block; width: 14px; height: 3px; border-radius: var(--r-2xs); margin-right: var(--sp-1_5); vertical-align: middle; }

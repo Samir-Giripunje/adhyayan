@@ -3,7 +3,7 @@ import { evalOutputs, compileExpr } from './core/expr.js';
 import { queueModel, queueParams, queueControls, queueVars, queueReadouts, queueOrigin, fmtQ } from './core/queue.js';
 import { ringParams, ringState, ringVars } from './core/ring.js';
 import { niceTicks } from './core/diagram-layout.js';
-import { plotLabelled } from './core/vstate.js';
+import { plotLabelled, plotMarkers } from './core/vstate.js';
 import { Button } from './views/kit.js';
 
 function useReport(onState, vars, deps) {
@@ -143,8 +143,20 @@ function Plot({ params = {}, onState }) {
   const ys = series.flat().filter(Number.isFinite);
   const yMin = params.y?.min ?? Math.min(...ys, 0), yMax = params.y?.max ?? Math.max(...ys, 1);
   const labelled = plotLabelled(params, vals, (v) => num(v, 2));
+  const markers = plotMarkers(params);
   const W = 400, H = 220, px = (x) => 36 + ((x - X.min) / (X.max - X.min || 1)) * (W - 48), py = (y) => H - 26 - ((y - yMin) / (yMax - yMin || 1)) * (H - 40);
-  return html`<div class="gv gv-plot"><svg class="w-svg" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label="plot">
+  const aria = markers.length ? `plot; marked: ${markers.map((m) => `${m.label} (${m.axis} = ${num(m.at, 2)})`).join('; ')}` : 'plot';
+  // An author's marker (item 6): a dashed line across the plot at a fixed x (or y), its label at the top (or the right
+  // end), drawn under the curves so a curve that crosses it stays readable.
+  const marker = (m, i) => {
+    if (m.axis === 'x') { const x0 = px(m.at); const left = x0 > W * 0.62; return html`<g class="gv-mark" key=${`m${i}`} data-testid="plot-marker" data-axis="x"><line class="gv-mark-line" x1=${x0} y1="10" x2=${x0} y2=${H - 26} />
+      <text class="gv-mark-label" x=${left ? x0 - 5 : x0 + 5} y="20" text-anchor=${left ? 'end' : 'start'}>${m.label}</text></g>`; }
+    const y0 = py(clamp(m.at, yMin, yMax));
+    return html`<g class="gv-mark" key=${`m${i}`} data-testid="plot-marker" data-axis="y"><line class="gv-mark-line" x1="36" y1=${y0} x2=${W - 8} y2=${y0} />
+      <text class="gv-mark-label" x=${W - 10} y=${y0 < 26 ? y0 + 13 : y0 - 5} text-anchor="end">${m.label}</text></g>`;
+  };
+  return html`<div class="gv gv-plot"><svg class="w-svg" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${aria}>
+    ${markers.map(marker)}
     <line class="axis" x1="36" y1=${H - 26} x2=${W - 8} y2=${H - 26} /><line class="axis" x1="36" y1="10" x2="36" y2=${H - 26} />
     <text class="gv-tick" x="36" y=${H - 8}>${num(X.min, 2)}</text><text class="gv-tick" x=${W - 8} y=${H - 8} text-anchor="end">${num(X.max, 2)}</text>
     <text class="gv-tick" x="30" y="16" text-anchor="end">${num(yMax, 2)}</text><text class="gv-tick" x="30" y=${H - 26} text-anchor="end">${num(yMin, 2)}</text>
