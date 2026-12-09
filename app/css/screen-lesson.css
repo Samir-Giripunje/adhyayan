@@ -64,10 +64,19 @@
 
   /* carried answers */
   .sc-carried .fl-kicker { color: var(--text-3); }
-  .sc-carried-list { display: grid; gap: var(--sp-3); margin: 0; }
-  .sc-carried-row dt { font: var(--fw-semibold) var(--fs-sm)/var(--lh-sm) var(--sans); color: var(--text-2); }
-  .sc-carried-row dd { margin: var(--sp-0_5) 0 0; font-size: var(--fs-base); line-height: var(--lh-base); white-space: pre-line; }
-  .sc-carried-text { display: block; padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--line-strong); border-radius: var(--r-xs); background: var(--bg-1); }
+  .sc-carried-list { list-style: none; display: grid; gap: var(--sp-1_5); margin: 0; padding: 0; }
+  .sc-carried-row { display: grid; grid-template-columns: minmax(0, 1fr); font-size: var(--fs-base); line-height: var(--lh-base); }
+  .sc-carried-row > .sc-carried-label, .sc-carried-row summary { display: flex; gap: var(--sp-3); align-items: baseline; min-width: 0; }
+  .sc-carried-label { flex: 0 0 auto; max-width: 42%; font: var(--fw-semibold) var(--fs-sm)/var(--lh-sm) var(--sans); color: var(--text-2); }
+  .sc-carried-row > .sc-carried-label + .sc-carried-line { margin-left: var(--sp-3); }
+  .sc-carried-row:not(.is-long) { display: flex; gap: var(--sp-3); align-items: baseline; }
+  .sc-carried-line { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sc-carried-row.is-long summary { cursor: pointer; list-style: none; }
+  .sc-carried-row.is-long summary::-webkit-details-marker { display: none; }
+  .sc-carried-row.is-long summary::before { content: '▸'; flex: 0 0 auto; color: var(--text-3); font-size: var(--fs-xs); }
+  .sc-carried-row.is-long details[open] summary::before { content: '▾'; }
+  .sc-carried-row.is-long details[open] .sc-carried-line { display: none; }
+  .sc-carried-text { display: block; margin-top: var(--sp-1_5); padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--line-strong); border-radius: var(--r-xs); background: var(--bg-1); white-space: pre-line; }
 
   /* a typed number */
   .fl-typed-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); }

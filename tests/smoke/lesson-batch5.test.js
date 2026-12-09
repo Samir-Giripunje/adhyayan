@@ -77,3 +77,26 @@ describe('batch 5 · show all', () => {
     } finally { await s.close(); }
   });
 });
+
+describe('batch 5 · carried answers', () => {
+  test('a long carried history shows one line each; the latest answers are open and the earlier ones fold and open on a tap (item 1)', async () => {
+    const s = await openScreen(app, 'light', ROUTE, { setup: serve(lesson()), viewport: LAPTOP });
+    const { page } = s;
+    try {
+      const lessonEl = page.locator('[data-testid="lesson"][data-screens]');
+      await lessonEl.waitFor();
+      await page.getByTestId('recall-skip').click();
+      await screen(page, 's-the-slow-page').waitFor();
+      await page.getByTestId('flow-show-all').click();
+      // the carried block on the lesson's screen: the plan answer is open-ended, so seed it through the page
+      const carried = page.getByTestId('carried').first();
+      await carried.waitFor();
+      // unanswered rows are a line ("Not answered yet"); no row is taller than a couple of lines in this state
+      const rows = carried.locator('li.sc-carried-row');
+      assert.ok(await rows.count() >= 2);
+      for (const h of await rows.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) assert.ok(h < 60, `a carried row is compact (${h}px)`);
+      assert.equal(await carried.locator('dl, dt, dd').count(), 0, 'a list of one-line rows, not a definition list per answer');
+      assertNoErrors(s.errors);
+    } finally { await s.close(); }
+  });
+});

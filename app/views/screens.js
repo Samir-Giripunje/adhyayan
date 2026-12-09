@@ -29,7 +29,7 @@ import { inCheck } from './tutor.js';
 import { go } from '../learner.js';
 import { isCell, isTask, cleanCell, cellTried } from '../core/cell.js';
 import { steppedFrom } from '../core/diagram.js';
-import { carriedTurns, carriedText } from '../core/screens.js';
+import { carriedTurns, carriedText, compactCarried } from '../core/screens.js';
 
 const draftKey = (courseId, topicId) => `screens:${courseId}:${topicId}`;
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -67,21 +67,25 @@ export function restoreScreens(raw, L, finished) {
   return { at, recallDone, recall, turns, skips, jumped, cells, pics, recap, sitRecaps, all: d.all === true };
 }
 
-// The answers a carried block shows again: each turn's label and what the learner wrote or chose.
+// The answers a carried block shows again, kept short: one line for each answer, and an answer that is longer opens to its
+// full text. The latest two start open; earlier ones start folded to their line (app batch 5, item 1).
 function Carried({ block, topic, L, st, testid = 'carried' }) {
   const all = carriedTurns(topic);
-  const rows = (block.turns || []).map((id) => {
+  const rows = compactCarried((block.turns || []).map((id) => {
     const c = all.find((x) => x.turn.id === id);
     if (!c) return null;
     const s = L.steps[c.screen];
     return { id, label: c.label, text: carriedText(c.turn, st.turns[c.then ? thenKey(s) : stepKey(s)]), where: s.title };
-  }).filter(Boolean);
+  }).filter(Boolean));
   return html`<section class="sc-carried" data-testid=${testid} aria-label=${block.title || 'Your earlier answers'}>
     <p class="fl-kicker"><${Icon} name="note" size=${13} /> ${block.title || 'Your earlier answers'}</p>
-    <dl class="sc-carried-list">${rows.map((r) => html`<div class="sc-carried-row" key=${r.id} data-turn=${r.id}>
-      <dt>${r.label}</dt>
-      <dd>${r.text ? html`<span class="sc-carried-text">${r.text}</span>` : html`<span class="muted">Not answered yet (“${r.where}”).</span>`}</dd>
-    </div>`)}</dl>
+    <ul class="sc-carried-list">${rows.map((r) => !r.text
+      ? html`<li class="sc-carried-row" key=${r.id} data-turn=${r.id}><span class="sc-carried-label">${r.label}</span><span class="sc-carried-line muted">Not answered yet (“${r.where}”).</span></li>`
+      : !r.long
+        ? html`<li class="sc-carried-row" key=${r.id} data-turn=${r.id}><span class="sc-carried-label">${r.label}</span><span class="sc-carried-line">${r.line}</span></li>`
+        : html`<li class="sc-carried-row is-long" key=${r.id} data-turn=${r.id}><details open=${r.open} data-testid="carried-fold">
+            <summary><span class="sc-carried-label">${r.label}</span><span class="sc-carried-line">${r.line}</span></summary>
+            <span class="sc-carried-text">${r.text}</span></details></li>`)}</ul>
   </section>`;
 }
 

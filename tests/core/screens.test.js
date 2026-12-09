@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { validator, diagramValidator } from '../../tools/node.mjs';
 import { demoScreens, SCREENS, SYSTEMS_TTL, PLAN, CELL_RATIO } from '../../app/core/demo-screens.js';
 import { demoTopic } from '../../app/core/demo-lesson.js';
-import { FORMATS, FORMAT_IDS, formatAdvice, SCREEN_SANITY, isScreens, screenParts, screenLayout, sittingsOf, sittingAt, revealIssues, carriedTurns, carriedText, variantFor, guessSystem, covers, screenBlocks, screensMinutes } from '../../app/core/screens.js';
+import { FORMATS, FORMAT_IDS, compactCarried, formatAdvice, SCREEN_SANITY, isScreens, screenParts, screenLayout, sittingsOf, sittingAt, revealIssues, carriedTurns, carriedText, variantFor, guessSystem, covers, screenBlocks, screensMinutes } from '../../app/core/screens.js';
 import { lessonReport, screenChecks, systemsIssues } from '../../app/core/stock.js';
 import { isFlow, isV2, lessonLayout, readingMinutes } from '../../app/core/lesson.js';
 import { mergeLesson, lessonText } from '../../app/core/referee.js';
@@ -360,4 +360,27 @@ test('old screen lessons stay valid: no then and no sitting recap is the same le
   assert.ok(L.steps.every((s) => s.then === null));
   assert.ok(L.sittings.every((x) => x.recap === null));
   assert.ok(!old.parts[0].beats[0].blocks.some((b) => /-0[678]$/.test(b.id)));
+});
+
+test('item 1: the carried history is one line an answer; the latest two long answers start open, earlier ones folded', () => {
+  const long = (n) => `${'The cache holds the product record by id. '.repeat(3)}${n}`;
+  const rows = [
+    { id: 'a', label: 'Database load', text: '2k reads/s', where: 'S1' },
+    { id: 'b', label: 'Your cache plan', text: long('b'), where: 'S2' },
+    { id: 'c', label: 'Your TTL', text: long('c'), where: 'S3' },
+    { id: 'd', label: 'Your eviction rule', text: 'Least recently used\n\nThen: keep hot keys', where: 'S4' },
+    { id: 'e', label: 'Your shard key', text: null, where: 'S5' },
+  ];
+  const out = compactCarried(rows);
+  assert.deepEqual(out.map((r) => r.long), [false, true, true, true, false], 'a short answer is only a line; a long or multi-line one opens');
+  assert.deepEqual(out.map((r) => r.open), [false, false, true, true, false], 'the latest two answered long ones start open; the first, and unanswered, folded');
+  assert.ok(out.every((r) => !/\n/.test(r.line) && r.line.length <= 70), 'one line each, at most 70 characters');
+  assert.match(out[1].line, /…$/);
+  assert.equal(out[0].line, '2k reads/s');
+  assert.equal(out[4].line, '');
+  // nothing answered yet: nothing open, nothing long
+  assert.ok(compactCarried(rows.map((r) => ({ ...r, text: null }))).every((r) => !r.open && !r.long));
+  // the count of open answers is a parameter
+  assert.deepEqual(compactCarried(rows, { openLast: 1 }).map((r) => r.open), [false, false, false, true, false]);
+  assert.deepEqual(compactCarried([]), []);
 });

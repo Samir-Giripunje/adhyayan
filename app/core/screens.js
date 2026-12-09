@@ -322,6 +322,21 @@ export function carriedText(block, rec) {
   }
 }
 
+// ── a compact history of carried answers (app batch 5, item 1) ──────────────────────────────────────────────────────────
+// rows: [{ id, label, text (the learner's answer, or null when not answered yet), where }]. Each row gets `line` (the answer
+// on one line, cut at `max` characters), `long` (it does not fit on one line, so it opens to its full text) and `open`
+// (the latest `openLast` answered rows start open; the rest start folded to their one line). A short answer is only a line.
+export const CARRIED_LINE = 70, CARRIED_OPEN = 2;
+export function compactCarried(rows, { max = CARRIED_LINE, openLast = CARRIED_OPEN } = {}) {
+  const answered = rows.filter((r) => r.text);
+  const latest = new Set(answered.slice(-openLast).map((r) => r.id));
+  return rows.map((r) => {
+    const flat = String(r.text ?? '').replace(/\s+/g, ' ').trim();
+    const long = r.text != null && (flat.length > max || /\n/.test(String(r.text).trim()));
+    return { ...r, line: flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat, long, open: long && latest.has(r.id) };
+  });
+}
+
 // ── text for the tutor and the critic ──────────────────────────────────────────────────────────────────────────────
 export function systemsText(b) {
   return [`Commands for each system (the learner sees theirs):`, ...(b.variants || []).map((v) => [`${SYSTEMS[v.system] || v.system}:`, mdText(v.md), ...(v.blocks || []).map((x) => (x.type === 'code' ? `\`\`\`${x.lang || ''}\n${x.code}\n\`\`\`${x.label ? ` (${x.label})` : ''}` : mdText(x.md)))].filter(Boolean).join('\n'))].join('\n');

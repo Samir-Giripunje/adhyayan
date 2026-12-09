@@ -231,6 +231,14 @@ describe('screen lessons', () => {
       const s9 = screen(page, 's-check-plan');
       const carried = s9.getByTestId('carried');
       assert.match(await carried.innerText(), /Database load at a 90% hit ratio\s+2k reads\/s\s+Your cache plan\s+Cache the product record by id for 60 seconds\. Delete the key when the price changes\.\s+Then: Checkout reads the price from the database\./);
+      // compact history (batch 5, item 1): the short number is one line; the long open answer is folded text that starts open (it is the latest)
+      assert.equal(await carried.locator('li.sc-carried-row').count(), 2);
+      assert.equal(await carried.getByTestId('carried-fold').count(), 1, 'only the long answer folds');
+      assert.equal(await carried.getByTestId('carried-fold').evaluate((el) => el.open), true, 'the latest answers start open');
+      await carried.getByTestId('carried-fold').locator('summary').click();
+      assert.equal(await carried.getByTestId('carried-fold').evaluate((el) => el.open), false, 'a tap folds it to one line');
+      assert.match(await carried.locator('summary .sc-carried-line').innerText(), /^Cache the product record by id/);
+      await carried.getByTestId('carried-fold').locator('summary').click();
 
       // a reload keeps everything: the place, the open answer and its ticks, the tab, the folded part
       await page.reload();
