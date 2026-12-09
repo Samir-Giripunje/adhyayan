@@ -1,6 +1,6 @@
 import { html, useState, useEffect, useRef, useMemo, Md, cx, Icon, fmt, clamp } from './lib.js';
 import { evalOutputs, compileExpr } from './core/expr.js';
-import { queueModel, queueParams, queueControls, queueVars, queueReadouts, fmtQ } from './core/queue.js';
+import { queueModel, queueParams, queueControls, queueVars, queueReadouts, queueOrigin, fmtQ } from './core/queue.js';
 import { ringParams, ringState, ringVars } from './core/ring.js';
 import { niceTicks } from './core/diagram-layout.js';
 import { plotLabelled } from './core/vstate.js';
@@ -193,7 +193,10 @@ function QueueSimBody({ P, params, onState }) {
     return Math.max(1, ...worst.curve(H0).map(([, y]) => y));
   }, [params]);
   const yT = niceTicks(0, yTop, 4);
-  const yMax = yT.at(-1), xT = niceTicks(0, H0, 6).filter((t) => t <= H0);
+  // one clock for the chart and the readouts: seconds from `origin` (the start, the end of the peak, or a time the author names)
+  const org = queueOrigin(P.origin, m.peakEnd) ?? 0;
+  const yMax = yT.at(-1), xT = niceTicks(org > 0 ? -org : 0, H0 - org, 6).filter((t) => t + org <= H0 && t + org >= 0);
+  const clock = (t) => t - org;
   const W = 640, H = 310, L = 64, R = 18, T = 80, B = 40;
   const px = (t) => L + (t / H0) * (W - L - R), py = (y) => T + (1 - Math.min(y, yMax) / yMax) * (H - T - B);
   const pts = m.curve(H0);
@@ -201,21 +204,22 @@ function QueueSimBody({ P, params, onState }) {
   const area = `${line}L${px(H0).toFixed(1)},${py(0)}L${px(0)},${py(0)}Z`;
   const row = (k) => 15 + k * 17;
   const marks = [];
+  const tWord = P.origin == null || org === 0 ? 't = ' : '';
   const lastT = m.peakEnd + m.waitLast;
   const lastWord = params.last_label || `last job of ${peakWord} starts`;
-  if (m.peakEnd > 0 && m.waitLast > 0) marks.push(lastT <= H0 ? { id: 'last', t: lastT, y: m.backlogAt(lastT), text: `${lastWord} · t = ${fmtQ(lastT)} s`, row: 1 } : { id: 'last', off: true, text: `${lastWord} at t = ${fmtQ(lastT)} s →`, row: 1 });
-  if (m.clear.kind === 'clears') { const t = m.peakEnd + m.clear.after; marks.push(t <= H0 ? { id: 'clear', t, y: 0, text: `no jobs waiting · t = ${fmtQ(t)} s`, row: 2 } : { id: 'clear', off: true, text: `no jobs waiting at t = ${fmtQ(t)} s →`, row: 2 }); }
+  if (m.peakEnd > 0 && m.waitLast > 0) marks.push(lastT <= H0 ? { id: 'last', t: lastT, y: m.backlogAt(lastT), text: `${lastWord} · ${tWord}${fmtQ(clock(lastT))} s`, row: 1 } : { id: 'last', off: true, text: `${lastWord} at ${tWord}${fmtQ(clock(lastT))} s →`, row: 1 });
+  if (m.clear.kind === 'clears') { const t = m.peakEnd + m.clear.after; marks.push(t <= H0 ? { id: 'clear', t, y: 0, text: `no jobs waiting · ${tWord}${fmtQ(clock(t))} s`, row: 2 } : { id: 'clear', off: true, text: `no jobs waiting at ${tWord}${fmtQ(clock(t))} s →`, row: 2 }); }
   if (m.clear.kind === 'stays' || m.clear.kind === 'grows') marks.push({ id: 'never', off: true, warn: true, text: m.clear.kind === 'stays' ? 'never empties: stays level →' : 'never empties: keeps growing →', row: 2 });
   const anchorAt = (x) => (x > W * 0.62 ? 'end' : 'start');
   const ctrls = queueControls(P);
   const drainText = `${fmtQ(v.workers)} worker${v.workers === 1 ? '' : 's'} × 1 job per ${fmtQ(v.job_s)} s = ${fmtQ(m.drain)} jobs a second`;
-  const ro = queueReadouts(m, { peakWord });
+  const ro = queueReadouts(m, { peakWord, origin: queueOrigin(P.origin, m.peakEnd) });
   return html`<div class="gv gv-queue" data-testid="queue-sim" data-workers=${v.workers}>
     <svg class="qs-svg" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${`Jobs waiting over ${fmtQ(H0)} seconds with ${drainText}. ${ro.map((r) => `${r.label}: ${r.value}`).join('. ')}.`}>
       ${yT.map((t) => html`<g class="qs-grid"><line x1=${L} x2=${W - R} y1=${py(t)} y2=${py(t)} /><text x=${L - 8} y=${py(t) + 4} text-anchor="end">${fmtQ(t)}</text></g>`)}
-      ${xT.map((t) => html`<text class="qs-tick" x=${px(t)} y=${H - B + 18} text-anchor="middle">${fmtQ(t)}</text>`)}
+      ${xT.map((t) => html`<text class="qs-tick" x=${px(t + org)} y=${H - B + 18} text-anchor="middle">${fmtQ(t)}</text>`)}
       <text class="qs-axis" x="2" y=${T - 12} text-anchor="start">${params.y_label || 'jobs waiting'}</text>
-      <text class="qs-axis" x=${W - R} y=${H - 4} text-anchor="end">${params.x_label || 'seconds since the start'} →</text>
+      <text class="qs-axis" x=${W - R} y=${H - 4} text-anchor="end">${params.x_label || (P.origin == null || org === 0 ? 'seconds since the start' : org === m.peakEnd ? `seconds after ${peakWord} ends` : 'seconds')} →</text>
       ${m.peakEnd > 0 && html`<g class="qs-peak"><line x1=${px(m.peakEnd)} x2=${px(m.peakEnd)} y1=${row(0) + 4} y2=${py(0)} /><text x=${px(m.peakEnd) + 5} y=${row(0)}>${params.peak_label || `${peakWord} ends`}</text></g>`}
       <path class="qs-area" d=${area} /><path class="qs-line" d=${line} />
       <line class="qs-base" x1=${L} x2=${W - R} y1=${py(0)} y2=${py(0)} />
@@ -308,6 +312,6 @@ export const GENERIC = {
   matrix: { Component: Matrix, vars: { row: 'clicked row', col: 'clicked column', value: 'clicked value' }, params: 'rows, cols, values', generic: true },
   plot: { Component: Plot, vars: { '<slider>': 'each slider by name' }, params: 'x: {label, min, max}, y?: {min, max}, sliders, curves: [{label, expr}], points?: [{curve, x, label?}] (named points, shown with their value at the sliders\' current settings)', generic: true },
   timeline: { Component: Timeline, vars: { step: 'current event (0-based)' }, params: 'events: [{label, md?}]', generic: true },
-  'queue-sim': { Component: QueueSim, vars: { workers: 'workers', job_s: 'seconds per job', arrivals: 'arrivals a second after the peak', drain: 'jobs started a second', backlog_end: 'jobs waiting when the peak ends', wait_last: 'seconds the last job of the peak waits', clears_after: 'seconds after the peak until no job waits (0 never builds up, −1 never)', grows: '1 if the backlog grows for ever', stays: '1 if it never shrinks', answered: 'workers at the last “This is my answer” (0 before)' }, params: 'profile: [{until, rate}], arrivals, workers, job_s (each a number or {value, min, max, step, label}), horizon, y_max?, peak_word?, peak_label?, last_label?, x_label?, y_label?, answer?', generic: true },
+  'queue-sim': { Component: QueueSim, vars: { workers: 'workers', job_s: 'seconds per job', arrivals: 'arrivals a second after the peak', drain: 'jobs started a second', backlog_end: 'jobs waiting when the peak ends', wait_last: 'seconds the last job of the peak waits', clears_after: 'seconds after the peak until no job waits (0 never builds up, −1 never)', grows: '1 if the backlog grows for ever', stays: '1 if it never shrinks', answered: 'workers at the last “This is my answer” (0 before)' }, params: 'profile: [{until, rate}], arrivals, workers, job_s (each a number or {value, min, max, step, label}), horizon, origin? ("start", "peak_end" or seconds: the one time zero for the chart, its markers and the readouts), y_max?, peak_word?, peak_label?, last_label?, x_label?, y_label?, answer?', generic: true },
   'hash-ring': { Component: HashRing, vars: { servers: 'servers on', moved: 'keys moved since the start', moved_pct: 'moved as % of keys', mod_moved: 'keys hash mod N would move', max_load: 'most keys on one server', added: 'spare servers switched on', removed: 'starting servers switched off' }, params: 'size, servers: [{id, label?, pos}], spare?: [...], keys: [{id, label?, pos}], compare_mod?', generic: true },
 };

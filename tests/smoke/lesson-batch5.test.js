@@ -157,3 +157,36 @@ describe('batch 5 · labelled points', () => {
     } finally { await s.close(); }
   });
 });
+
+describe('batch 5 · queue time origin', () => {
+  test('with origin "peak_end" the chart, its marks and the readouts count from the same zero (item 11)', async () => {
+    const { QUEUE } = await import('../../app/core/demo-pictures.js');
+    const Q = structuredClone(QUEUE);
+    Q.id = 'v-queue-origin';
+    Q.params.origin = 'peak_end';
+    delete Q.params.x_label;
+    const t = lesson((x) => x.screens.find((y) => y.id === 's-what-reaches-the-db').blocks.push(Q));
+    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const { page } = s;
+    try {
+      await page.locator('[data-testid="lesson"][data-screens]').waitFor();
+      await page.getByTestId('recall-skip').click();
+      await page.getByTestId('flow-show-all').click();
+      const q = page.locator('#v-queue-origin');
+      await q.waitFor();
+      const readout = (id) => q.locator(`[data-readout="${id}"] dd`).innerText();
+      // 20 workers: the last sale order waits 390 s and starts 390 s after the sale ends: the mark says 390, not 450
+      assert.equal(await readout('wait'), '390 s');
+      assert.match(await q.locator('[data-mark="last"] text').textContent(), /last sale order starts · 390 s$/);
+      assert.match(await q.locator('[data-mark="clear"] text').textContent(), /no jobs waiting · 780 s$/);
+      assert.equal(await readout('clear'), '780 s', 'the readout and the mark say the same');
+      assert.match(await q.locator('.qs-axis').nth(1).textContent(), /seconds after the sale ends/);
+      const ticks = await q.locator('.qs-tick').allTextContents();
+      assert.deepEqual(ticks, ['0', '200', '400', '600', '800'], 'the axis counts from the end of the sale');
+      const x = (loc) => loc.evaluate((el) => el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2);
+      const zero = await x(q.locator('.qs-tick').first()), peak = await q.locator('.qs-peak line').evaluate((el) => el.getBoundingClientRect().left);
+      assert.ok(Math.abs(zero - peak) < 2, `the 0 tick sits on the line where the sale ends (${zero} vs ${peak})`);
+      assertNoErrors(s.errors);
+    } finally { await s.close(); }
+  });
+});

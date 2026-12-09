@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { queueModel, fmtQ, queueParams, queueControls, queueVars, queueReadouts } from '../../app/core/queue.js';
+import { queueModel, fmtQ, queueParams, queueControls, queueVars, queueReadouts, queueOrigin } from '../../app/core/queue.js';
 
 // sd-message-queues v2, screen 6: 300 orders a second for the 60-second sale, then 20 a second; 2 jobs a second per
 // worker (0.5 s a job). The design's table of exact states (design/sd-message-queues.v2.md, "Widget").
@@ -71,4 +71,27 @@ test('params: controls are those with a range; vars are what tasks read; "never"
   assert.equal(v(150).clears_after, 0);
   assert.equal(v(75, { answered: 75 }).answered, 75);
   assert.throws(() => queueParams({ ...SALE, workers: { min: 1, max: 4 }, job_s: 1 }), /workers/);
+});
+
+test('item 11: one time origin: "peak_end", "start" or a number; none leaves the old clocks; anything else is refused', () => {
+  const base = { ...SALE, arrivals: 20, workers: 20, job_s: 0.5 };
+  assert.equal(queueParams(base).origin, null);
+  assert.equal(queueOrigin(null, 60), null);
+  assert.equal(queueOrigin('start', 60), 0);
+  assert.equal(queueOrigin('peak_end', 60), 60);
+  assert.equal(queueOrigin(25, 60), 25);
+  assert.throws(() => queueParams({ ...base, origin: 'sale' }), /origin/);
+  assert.throws(() => queueParams({ ...base, origin: '60' }), /origin/);
+});
+
+test('item 11: the "no jobs waiting" readout says what the chart marker says, from whichever origin the author chose', () => {
+  const m = at(20); // the last sale order waits 390 s; no jobs wait again 780 s after the sale ends, at t = 840 s
+  const clear = (origin) => queueReadouts(m, { peakWord: 'the sale', origin }).find((r) => r.id === 'clear');
+  assert.deepEqual([clear(null).label, clear(null).value], ['No jobs waiting again (after the sale)', '780 s']);
+  assert.equal(clear(60).value, '780 s');
+  assert.equal(m.peakEnd + m.waitLast - 60, 390, 'the last job starts 390 s after the sale ends, the same as its wait');
+  assert.deepEqual([clear(0).label, clear(0).value], ['No jobs waiting again (time on the chart)', '840 s']);
+  assert.equal(clear(25).value, '815 s');
+  const never = queueReadouts(at(9), { peakWord: 'the sale', origin: 0 }).find((r) => r.id === 'clear');
+  assert.equal(never.value, 'never: grows by 2 a second');
 });

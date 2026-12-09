@@ -87,7 +87,18 @@ export function queueParams(params = {}) {
   const profile = params.profile || [];
   const horizon = params.horizon ?? Math.max(60, (profile.at(-1)?.until || 0) * 4);
   if (!(horizon > (profile.at(-1)?.until || 0))) throw new Error('horizon must reach past the end of the peak');
-  return { workers, jobS, arrivals, profile, horizon };
+  // one time origin for the chart and the readouts: 'start' (0), 'peak_end' (the peak ends at 0) or a number of seconds
+  // from the start of the chart; left out, the chart counts from the start and the readouts from the end of the peak
+  const origin = params.origin ?? null;
+  if (origin !== null && !(['start', 'peak_end'].includes(origin) || Number.isFinite(origin)))
+    throw new Error(`origin must be 'start', 'peak_end' or a number of seconds, not ${JSON.stringify(origin)}`);
+  return { workers, jobS, arrivals, profile, horizon, origin };
+}
+
+// The origin as seconds from the start of the chart, or null when the author chose none (the old behaviour).
+export function queueOrigin(origin, peakEnd) {
+  if (origin == null) return null;
+  return origin === 'start' ? 0 : origin === 'peak_end' ? peakEnd : origin;
 }
 const isControl = (c) => Number.isFinite(c.min) && Number.isFinite(c.max) && c.max > c.min;
 export const queueControls = (P) => [['workers', P.workers], ['job_s', P.jobS], ['arrivals', P.arrivals]].filter(([, c]) => isControl(c));
@@ -109,13 +120,17 @@ export function queueVars(P, { workers, job_s, arrivals, answered = 0 }) {
 }
 
 // The readouts, in words, as the design writes them.
-export function queueReadouts(m, { peakWord = 'the peak' } = {}) {
+// `origin` (seconds from the start of the chart, from queueOrigin) puts the "no jobs waiting" time on the chart's own
+// clock, so the readout and the marker on the chart say the same number.
+export function queueReadouts(m, { peakWord = 'the peak', origin = null } = {}) {
   const out = [];
   if (m.peakEnd > 0) out.push({ id: 'backlog', label: `Backlog when ${peakWord} ends`, value: `${fmtQ(m.backlogEnd)} jobs` });
   if (m.peakEnd > 0) out.push({ id: 'wait', label: `Wait of the last job of ${peakWord}`, value: m.waitLast > 0 ? `${fmtQ(m.waitLast)} s` : 'no wait' });
   const c = m.clear;
-  out.push({ id: 'clear', label: m.peakEnd > 0 ? `No jobs waiting again (after ${peakWord})` : 'No jobs waiting',
-    value: c.kind === 'never-builds' ? 'never builds up' : c.kind === 'clears' ? `${fmtQ(c.after)} s` : c.kind === 'stays' ? `never: stays at ${fmtQ(c.at)}` : `never: grows by ${fmtQ(c.by)} a second`,
+  const onChart = origin !== null && Math.abs(origin - m.peakEnd) > EPS; // the clock is not "after the peak"
+  const clearAt = c.kind === 'clears' ? fmtQ(m.peakEnd + c.after - (origin ?? m.peakEnd)) : '';
+  out.push({ id: 'clear', label: onChart ? 'No jobs waiting again (time on the chart)' : m.peakEnd > 0 ? `No jobs waiting again (after ${peakWord})` : 'No jobs waiting',
+    value: c.kind === 'never-builds' ? 'never builds up' : c.kind === 'clears' ? `${clearAt} s` : c.kind === 'stays' ? `never: stays at ${fmtQ(c.at)}` : `never: grows by ${fmtQ(c.by)} a second`,
     warn: c.kind === 'stays' || c.kind === 'grows' });
   if (c.kind === 'grows') out.push({ id: 'grows', label: 'Later jobs wait longer and longer.', value: '', warn: true });
   return out;
