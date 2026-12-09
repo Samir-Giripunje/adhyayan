@@ -190,3 +190,34 @@ describe('batch 5 · queue time origin', () => {
     } finally { await s.close(); }
   });
 });
+
+describe('batch 5 · inline code spaces', () => {
+  test('a run of three spaces in inline code is shown as three, in a screen, a chip and a nowrap code (item 16)', async () => {
+    const t = lesson((x) => { x.screens.find((y) => y.id === 's-what-reaches-the-db').md += ' Compare `a   b` with `a b`, and a long one: `print("Total   minutes:", hours, "and", more, "and", still_more, "until it wraps")`.'; });
+    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const { page } = s;
+    try {
+      await page.locator('[data-testid="lesson"][data-screens]').waitFor();
+      await page.getByTestId('recall-skip').click();
+      await page.getByTestId('flow-show-all').click();
+      const md = screen(page, 's-what-reaches-the-db').locator('.md').first();
+      const wide = md.locator('code', { hasText: /^a {3}b$/ }), one = md.locator('code', { hasText: /^a b$/ });
+      await wide.waitFor();
+      const width = (loc) => loc.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; });
+      const ch = (await width(one)) / 3; // `a b` is three characters wide in a monospace font
+      const diff = (await width(wide)) - (await width(one));
+      assert.ok(Math.abs(diff - 2 * ch) < 1.5, `three spaces are two characters wider than one (${diff.toFixed(1)}px, a character is ${ch.toFixed(1)}px)`);
+      assert.equal(await wide.evaluate((el) => getComputedStyle(el).whiteSpace), 'pre', 'short inline code never wraps (class nw) and keeps its spaces');
+      const long = md.locator('code', { hasText: /Total {3}minutes/ });
+      assert.equal(await long.evaluate((el) => getComputedStyle(el).whiteSpace), 'pre-wrap', 'a long one wraps at the edge and keeps its spaces');
+      assert.ok((await long.evaluate((el) => el.textContent)).includes('Total   minutes'));
+      // the rules that keep code on one line keep its spaces too
+      const probe = await page.evaluate(() => {
+        const mk = (cls, parent) => { const p = document.createElement('div'); p.className = parent; const c = document.createElement('code'); c.className = cls; c.textContent = 'a   b'; p.append(c); document.body.append(p); const v = getComputedStyle(c).whiteSpace; p.remove(); return v; };
+        return { nw: mk('nw', ''), chip: mk('', 'fl-chip'), choice: mk('', 'fl-choice-md') };
+      });
+      assert.deepEqual(probe, { nw: 'pre', chip: 'pre', choice: 'pre' });
+      assertNoErrors(s.errors);
+    } finally { await s.close(); }
+  });
+});

@@ -101,7 +101,7 @@
   }
   .fl-chip:active:not(:disabled) { transform: scale(.97); }
   .fl-chip:disabled { cursor: default; }
-  .fl-chip code, .fl-choice-md code { white-space: nowrap; overflow-wrap: normal; }
+  .fl-chip code, .fl-choice-md code { white-space: pre; overflow-wrap: normal; } /* never wraps, spaces kept */
   .fl-chip.on { border-color: var(--text); background: var(--bg-3); box-shadow: var(--ring-strong); }
   .fl-chip.on::before { content: ''; position: absolute; top: var(--sp-1_5); right: var(--sp-1_5); width: 6px; height: 6px; border-radius: var(--r-round); background: var(--text); }
   .fl-chip.right { border-color: var(--st-done); background: color-mix(in oklab, var(--st-done) 12%, var(--bg-1)); box-shadow: none; }
