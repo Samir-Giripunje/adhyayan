@@ -263,7 +263,7 @@
   .tb-line.is-lit { background: color-mix(in oklab, var(--accent) 20%, transparent); box-shadow: var(--mark-accent); }
   /* the gutter (the "entry n" tag, then the line number) stays at the left edge of the pane while a long line scrolls under
      it; its background is the line's, tint included, so the code never shows through */
-  .tb-gut { position: sticky; left: 0; z-index: 1; display: flex; align-items: baseline; flex: none; background: linear-gradient(var(--tb-tint, transparent), var(--tb-tint, transparent)), var(--code-bg); }
+  .tb-gut { position: sticky; left: 0; z-index: var(--z-raised); display: flex; align-items: baseline; flex: none; background: linear-gradient(var(--tb-tint, transparent), var(--tb-tint, transparent)), var(--code-bg); }
   .tb-ref { flex: none; width: 4.4em; padding-left: var(--sp-2); color: var(--code-comment); font-size: var(--fs-2xs); white-space: nowrap; }
   .tb-line.is-lit { --tb-tint: color-mix(in oklab, var(--accent) 20%, transparent); }
   .tb-line.is-picked { --tb-tint: color-mix(in oklab, var(--accent) 16%, transparent); }
