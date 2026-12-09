@@ -133,7 +133,7 @@ describe('lesson code cells and stepped pictures', () => {
 
       // the stepped picture: line 1, a guess pause (never marked), a marked pause, Back
       const pic = page.locator('#dg-one-list');
-      assert.equal(await lineOf(page), 'Line 1 of 6');
+      assert.equal(await lineOf(page), 'Step 1 of 6');
       assert.equal(await pic.getByTestId('dg-play').count(), 0, 'no Play steps: it steps by line');
       assert.equal(await pic.getByTestId('dg-back').isDisabled(), true);
       assert.match(await pic.locator('.dg-play-cap').innerText(), /amounts = \[1200, 850, 430, 2150\]/);
@@ -145,31 +145,31 @@ describe('lesson code cells and stepped pictures', () => {
       await pause.waitFor();
       assert.equal(await pause.getAttribute('data-guess'), '');
       assert.equal(await pause.locator('.opt-btn code.nw').first().evaluate((el) => getComputedStyle(el).whiteSpace), 'pre', 'short inline code in a choice keeps its spaces and does not wrap');
-      assert.equal(await lineOf(page), 'Line 1 of 6', 'it stops before line 2');
+      assert.equal(await lineOf(page), 'Step 1 of 6', 'it stops before step 2');
       assert.equal(await pic.getByTestId('dg-next-line').innerText(), 'Skip this one');
       await pause.locator('[data-option="a"]').click();
       await pause.getByTestId('guess-lock').click();
       assert.equal(await pause.getByTestId('flow-guess').getAttribute('data-state'), 'locked');
       assert.equal(await pause.locator('.fl-mark.no, .wrong').count(), 0, 'a guess is never marked wrong');
-      assert.match(await pic.getByTestId('dg-next-line').innerText(), /Next line/);
+      assert.match(await pic.getByTestId('dg-next-line').innerText(), /Next step/);
       await pic.getByTestId('dg-next-line').click();
-      assert.equal(await lineOf(page), 'Line 2 of 6');
+      assert.equal(await lineOf(page), 'Step 2 of 6');
       await pic.getByTestId('dg-next-line').click();
       const marked = pic.getByTestId('dg-pause-turn');
       await marked.waitFor();
       await marked.locator('[data-option="b"]').click();
       await marked.getByTestId('turn-check').click();
       assert.equal(await marked.getAttribute('data-state'), 'wrong', 'a normal pause is marked');
-      assert.equal(await pic.getByTestId('dg-next-line').getAttribute('data-skip'), null, 'tried: Next line');
+      assert.equal(await pic.getByTestId('dg-next-line').getAttribute('data-skip'), null, 'tried: Next step');
       await marked.getByTestId('turn-again').click();
       await marked.locator('[data-option="a"]').click();
       await marked.getByTestId('turn-check').click();
       assert.equal(await marked.getAttribute('data-state'), 'right');
       await pic.getByTestId('dg-next-line').click();
-      assert.equal(await lineOf(page), 'Line 3 of 6');
+      assert.equal(await lineOf(page), 'Step 3 of 6');
       assert.equal(await pic.getByTestId('dg-pause').count(), 0);
       await pic.getByTestId('dg-back').click();
-      assert.equal(await lineOf(page), 'Line 2 of 6');
+      assert.equal(await lineOf(page), 'Step 2 of 6');
       await checkScreen(page, 'the whole demo lesson');
 
       // a reload: the cells, the picture's place and the pause answers come back
@@ -181,13 +181,13 @@ describe('lesson code cells and stepped pictures', () => {
       assert.equal(await editorText(fix2), CELL_FIX.solution, 'the edited code is kept');
       assert.equal(await fix2.getByTestId('cell-passed').count(), 1, 'it says the check passed before');
       assert.equal(await fix2.locator('[data-testid="cell-hints"] li').count(), 2, 'the open hints stay open');
-      assert.equal(await lineOf(page), 'Line 2 of 6');
+      assert.equal(await lineOf(page), 'Step 2 of 6');
       await page.locator('#dg-one-list').getByTestId('dg-next-line').click();
-      assert.equal(await lineOf(page), 'Line 3 of 6', 'the answered pause does not stop it again');
+      assert.equal(await lineOf(page), 'Step 3 of 6', 'the answered pause does not stop it again');
       await page.locator('#dg-one-list').getByTestId('dg-back').click();
       await page.locator('#dg-one-list').getByTestId('dg-back').click();
       await page.locator('#dg-one-list').getByTestId('dg-next-line').click();
-      assert.equal(await lineOf(page), 'Line 2 of 6', 'nor does the answered guess');
+      assert.equal(await lineOf(page), 'Step 2 of 6', 'nor does the answered guess');
       assertNoErrors(s.errors);
     } finally { await s.close(); }
   });
@@ -242,7 +242,7 @@ describe('lesson code cells and stepped pictures', () => {
       assert.ok(at > 0, lines.join('\n'));
       assert.match(lines[at + 1], /^\s+~+\^~+$/, 'the caret line');
       assert.equal(lines.at(-1), 'TypeError: can only concatenate str (not "int") to str');
-      assert.equal((await page.getByTestId('stepped-diagram').locator('.dg-play-n').textContent()).trim(), 'Line 1 of 6');
+      assert.equal((await page.getByTestId('stepped-diagram').locator('.dg-play-n').textContent()).trim(), 'Step 1 of 6');
       // the given data is locked; a float division written as // fails on the data shown (450 is not 450.0); typing
       // in the average fails the second week
       const avg = page.getByTestId('sg-cell-average');

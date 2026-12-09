@@ -37,12 +37,12 @@ describe('lesson pictures and widgets', () => {
       // the default list: made at def, line 1 first; the first call's frame goes, drawn as a ghost for one step
       const def = page.locator('#dg-default-made-once');
       const line = async () => (await def.locator('.dg-play-n').textContent()).trim();
-      assert.equal(await line(), 'Line 1 of 7');
+      assert.equal(await line(), 'Step 1 of 7');
       assert.equal(await def.locator('[data-key="o:fn"]').count(), 1, 'the function object is there from the def line');
       assert.equal(await def.locator('.dg-ghost').count(), 0);
       const next = def.getByTestId('dg-next-line');
       await next.click(); await next.click(); await next.click();
-      assert.equal(await line(), 'Line 4 of 7');
+      assert.equal(await line(), 'Step 4 of 7');
       assert.equal(await def.locator('.dg-ghost').count(), 1, 'the finished call is a dashed outline');
       assert.match(await def.locator('.dg-ghost').textContent(), /call finished/);
       // a guess before the second call; then the second call's frame points at the same list
@@ -52,7 +52,7 @@ describe('lesson pictures and widgets', () => {
       assert.equal(await pause.getAttribute('data-guess'), '');
       await pause.getByTestId('guess-skip').click().catch(async () => { await pause.locator('[data-option]').first().click(); await pause.getByTestId('guess-lock').click(); });
       await next.click(); await next.click();
-      assert.equal(await line(), 'Line 6 of 7');
+      assert.equal(await line(), 'Step 6 of 7');
       assert.equal(await def.locator('.dg-ghost').count(), 0, 'a ghost lasts one step');
       // type tags stay outside the boxes
       const box = await def.locator('[data-key="o:d"] rect').first().boundingBox();

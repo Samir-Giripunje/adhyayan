@@ -381,6 +381,8 @@ There is no total word cap and no step count: the format sets the screens, and e
 
 **A stepped picture** (a `flow`, `sequence` or `memory` diagram): `start: 1` opens it at that step with Back and Next instead of the final state. `pauses` (1–3, each `before` a later step) stop Next to ask: a `turn` (marked), a `turn` with `guess: true` (a pick or slider, never marked), or a **note** with no question, `{ "before": n, "note_md": "…" }`: Next stops once and shows the note, and the next Next goes on.
 
+The control counts what the picture steps through: **Step** n of N for a memory picture, Message for a sequence, Arrow for a flow, and its button says Next step (Next message, Next arrow); a pause shows "Before step n". A memory picture counts steps, not lines: a line that takes two steps (`x = x + 1`: work out the right side, then move the arrow) is two, so a three-line program can have four steps and no sentence needs to explain the count. In the lesson text, name the button as it is (**Next step**), and refer to code by its line numbers as usual.
+
 ```json
 { "type": "diagram", "id": "dg-miss-then-hit", "kind": "sequence", "title": "A miss, then a hit", "alt": "…", "start": 1,
   "pauses": [{ "before": 2, "guess": true, "turn": { "type": "turn", "id": "tn-what-cache-says", "form": "pick", "…": "…" } },

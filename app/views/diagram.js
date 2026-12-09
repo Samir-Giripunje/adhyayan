@@ -426,13 +426,15 @@ export function cleanPics(block, raw) {
   return out;
 }
 const pauseDone = (p, rec) => !!rec && (!p.turn ? rec.seen === true : p.guess ? rec.s !== 'idle' : attempted(rec));
-const STEP_WORD = { memory: 'Line', sequence: 'Message', flow: 'Arrow' };
+// What a stepped picture counts. A memory picture counts steps, not lines: one line can take two steps (x = x + 1:
+// work out the right side, then move the arrow), so "Line 3 of 4" would be wrong for a three-line program.
+const STEP_WORD = { memory: 'Step', sequence: 'Message', flow: 'Arrow' };
 
 // The question (or note) a stepped picture stops for, above its controls.
 function PauseCard({ block, pause, rec, onChange, testid = 'dg-pause' }) {
   const set = (r) => onChange({ ...r, sig: turnSig(pause.turn) });
   return html`<div class="dg-pause" data-testid=${testid} data-before=${pause.before} data-guess=${pause.guess ? '' : undefined} data-note=${pause.turn ? undefined : ''}>
-    <p class="dg-pause-h"><${Icon} name="eye" size=${13} /> ${block.kind === 'memory' ? `Before line ${pause.before} runs` : `Before step ${pause.before}`}</p>
+    <p class="dg-pause-h"><${Icon} name="eye" size=${13} /> Before step ${pause.before}</p>
     ${!pause.turn ? html`<div class="dg-pause-note" data-testid="dg-pause-note"><${Md} src=${pause.note_md} /></div>` : pause.guess ? html`<${GuessCard} block=${pause.turn} rec=${rec} onChange=${set} answered=${false} />` : html`<${Turn} block=${pause.turn} rec=${rec} onChange=${set} testid="dg-pause-turn" />`}
   </div>`;
 }
@@ -452,7 +454,7 @@ function AllSteps({ block, pics, setPics }) {
   return html`<div class="dg-all" data-testid="dg-all"><p class="dg-all-h">Every step</p><ol class="dg-all-list">${rows}</ol></div>`;
 }
 
-// Back · Line n of N and the step's caption · Next line. Next stops at a pause until its question is answered (or
+// Back · Step n of N (Message, Arrow) and the step's caption · Next step. Next stops at a pause until its question is answered (or
 // skipped: then the button says so).
 function StepperBar({ block, frames, at, onBack, onNext, waiting, testid }) {
   const f = frames[at];

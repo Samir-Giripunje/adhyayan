@@ -114,7 +114,7 @@ export function demoTopic(base) {
     answer: 'Assignment never copies a list: `original = amounts` gives the one list a second name, so a change through either name shows through both.',
     flow: [
       { id: 's-run-a-backup', kind: 'example', title: 'A real copy keeps the old figures', md: 'Here the backup is made with `copy()`. Run it and compare the two lines.', block: CELL_RUN },
-      { id: 's-one-line-at-a-time', kind: 'explain', title: 'Step through the change log', md: 'On the left are the names in the script; on the right, the list they point to. Press **Next line** to run one line.', block: PICTURE },
+      { id: 's-one-line-at-a-time', kind: 'explain', title: 'Step through the change log', md: 'On the left are the names in the script; on the right, the list they point to. Press **Next step** to run the script one step at a time.', block: PICTURE },
       { id: 's-fix-the-log', kind: 'try', title: 'Fix the change log', md: 'You need a second list. `copy()` makes one.', block: CELL_FIX },
       { id: 's-leave-input-alone', kind: 'try', title: 'A function that leaves its input alone', md: 'Make the new list first, then change only that.', block: CELL_TESTS },
       { id: 's-read-the-error', kind: 'example', title: 'Read an error from the bottom', md: 'A typo stops the script. Python says where, and what it expected.', block: CELL_TRACEBACK },

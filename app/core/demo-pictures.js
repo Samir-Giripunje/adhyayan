@@ -222,7 +222,7 @@ export function picturesTopic(base) {
     flow: [
       { id: 's-table', kind: 'explain', title: 'A copied table', md: 'Two outer lists, three rows they share.', block: MEM_TABLE },
       { id: 's-grid', kind: 'explain', title: 'One row, three arrows', md: '`* 3` repeats the arrow.', block: MEM_GRID },
-      { id: 's-default', kind: 'explain', title: 'The default list', md: 'Press **Next line** to run one line.', block: MEM_DEFAULT },
+      { id: 's-default', kind: 'explain', title: 'The default list', md: 'Press **Next step** to run the program one step at a time.', block: MEM_DEFAULT },
       { id: 's-traceback', kind: 'example', title: 'Read the traceback', md: 'Point at an entry to see its line.', block: TRACEBACK },
       { id: 's-traceback-2', kind: 'example', title: 'Two files', md: 'Tap the line.', block: TRACEBACK_LINES },
       { id: 's-faults', kind: 'explain', title: 'Break it', md: 'Move the fault.', block: FAULTS },

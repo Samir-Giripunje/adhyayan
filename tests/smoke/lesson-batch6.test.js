@@ -151,3 +151,41 @@ describe('batch 6 · collapsed code blocks (item 2)', () => {
     } finally { await s.close(); }
   });
 });
+
+// A three-line program whose middle line takes two steps (work out the right side, then move the arrow).
+const COUNT_PICTURE = {
+  type: 'diagram', id: 'dg-count-up', kind: 'memory', title: 'Adding one to x', alt: 'x points to 1, then the right side x + 1 is worked out as 2, then x points to 2 and print shows 2.', start: 1,
+  pauses: [{ before: 3, note_md: 'Now watch the arrow move.' }],
+  spec: { code: 'x = 1\nx = x + 1\nprint(x)', steps: [
+    { line: 1, run: 'x = 1', label: 'x names 1', frames: [{ name: 'global', vars: [{ name: 'x', value: '1' }] }] },
+    { line: 2, run: 'x + 1', label: 'Python works out the right side first: 2', frames: [{ name: 'global', vars: [{ name: 'x', value: '1' }] }] },
+    { line: 2, run: 'x = x + 1', label: 'Then x names 2', frames: [{ name: 'global', vars: [{ name: 'x', value: '2' }] }] },
+    { line: 3, run: 'print(x)', label: 'print shows 2', frames: [{ name: 'global', vars: [{ name: 'x', value: '2' }] }], output: ['2'] },
+  ] },
+};
+
+describe('batch 6 · memory pictures count steps (item 3)', () => {
+  test('a line that takes two steps: "Step n of 4" for a three-line program, Next step, and a pause before step 3', async () => {
+    const t = lesson((x) => { screenOf(x, 's-the-slow-page').blocks = [COUNT_PICTURE]; });
+    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const { page } = s;
+    try {
+      await page.locator('[data-testid="lesson"][data-screens]').waitFor();
+      if (await page.getByTestId('recall-skip').count()) await page.getByTestId('recall-skip').click();
+      const pic = page.locator('#dg-count-up');
+      await pic.waitFor();
+      const n = async () => (await pic.getByTestId('dg-stepper').locator('.dg-play-n').textContent()).trim();
+      const next = pic.getByTestId('dg-next-line');
+      assert.equal(await n(), 'Step 1 of 4');
+      assert.equal((await next.innerText()).trim(), 'Next step');
+      await next.click();
+      assert.equal(await n(), 'Step 2 of 4');
+      assert.match(await pic.locator('.dg-play-cap').innerText(), /right side first/);
+      await next.click();
+      assert.equal((await pic.getByTestId('dg-pause').locator('.dg-pause-h').textContent()).trim(), 'Before step 3');
+      await next.click();
+      assert.equal(await n(), 'Step 3 of 4');
+      assertNoErrors(s.errors);
+    } finally { await s.close(); }
+  });
+});
