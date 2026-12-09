@@ -128,7 +128,7 @@ describe('lesson code cells and stepped pictures', () => {
       const tb = typo.getByTestId('cell-traceback');
       await tb.waitFor({ timeout: PY });
       assert.equal(await typo.getByTestId('cell-output').getAttribute('data-state'), 'error');
-      assert.equal(await tb.innerText(), 'Traceback (most recent call last):\n  File "report.py", line 4, in <module>\n    print("Total:", totl)\n                     ^^^^\nNameError: name \'totl\' is not defined. Did you mean: \'total\'?');
+      assert.equal(await tb.innerText(), 'Traceback (most recent call last):\n  File "report.py", line 4, in <module>\n    print("Total:", totl)\n                    ^^^^\nNameError: name \'totl\' is not defined. Did you mean: \'total\'?');
       assert.equal(await tb.locator('b.cc-tb-last').innerText(), "NameError: name 'totl' is not defined. Did you mean: 'total'?", 'the last line is the one in bold');
 
       // the stepped picture: line 1, a guess pause (never marked), a marked pause, Back
