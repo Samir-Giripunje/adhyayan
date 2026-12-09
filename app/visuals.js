@@ -3,6 +3,7 @@ import { evalOutputs, compileExpr } from './core/expr.js';
 import { queueModel, queueParams, queueControls, queueVars, queueReadouts, fmtQ } from './core/queue.js';
 import { ringParams, ringState, ringVars } from './core/ring.js';
 import { niceTicks } from './core/diagram-layout.js';
+import { plotLabelled } from './core/vstate.js';
 import { Button } from './views/kit.js';
 
 function useReport(onState, vars, deps) {
@@ -141,12 +142,15 @@ function Plot({ params = {}, onState }) {
   const series = fns.map((c) => xs.map((x) => { try { return c.f({ ...vals, x }); } catch { return NaN; } }));
   const ys = series.flat().filter(Number.isFinite);
   const yMin = params.y?.min ?? Math.min(...ys, 0), yMax = params.y?.max ?? Math.max(...ys, 1);
+  const labelled = plotLabelled(params, vals, (v) => num(v, 2));
   const W = 400, H = 220, px = (x) => 36 + ((x - X.min) / (X.max - X.min || 1)) * (W - 48), py = (y) => H - 26 - ((y - yMin) / (yMax - yMin || 1)) * (H - 40);
   return html`<div class="gv gv-plot"><svg class="w-svg" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label="plot">
     <line class="axis" x1="36" y1=${H - 26} x2=${W - 8} y2=${H - 26} /><line class="axis" x1="36" y1="10" x2="36" y2=${H - 26} />
     <text class="gv-tick" x="36" y=${H - 8}>${num(X.min, 2)}</text><text class="gv-tick" x=${W - 8} y=${H - 8} text-anchor="end">${num(X.max, 2)}</text>
     <text class="gv-tick" x="30" y="16" text-anchor="end">${num(yMax, 2)}</text><text class="gv-tick" x="30" y=${H - 26} text-anchor="end">${num(yMin, 2)}</text>
     ${series.map((s, k) => html`<path class=${`gv-curve c${k}`} d=${s.map((y, i) => (Number.isFinite(y) ? `${i && Number.isFinite(s[i - 1]) ? 'L' : 'M'}${px(xs[i]).toFixed(1)},${py(clamp(y, yMin, yMax)).toFixed(1)}` : '')).join('')} />`)}
+    ${labelled.map((q, i) => { const cx0 = px(q.x), cy0 = py(clamp(q.y, yMin, yMax)); const left = cx0 > W * 0.62; return html`<g class="gv-pt" key=${i} data-testid="plot-point"><circle class=${`gv-dot c${q.k}`} cx=${cx0} cy=${cy0} r="4" />
+      <text class="gv-pt-label" x=${left ? cx0 - 8 : cx0 + 8} y=${Math.max(14, cy0 - 8)} text-anchor=${left ? 'end' : 'start'}>${q.label}</text></g>`; })}
   </svg>
   <div class="gv-legend">${fns.map((c, k) => html`<span><i class=${`c${k}`}></i>${c.label}</span>`)}<span class="small muted">${X.label || 'x'} →</span></div>
   <div class="gv-sliders">${sliders.map((s) => html`<label><span>${s.label || s.name} = <b>${vals[s.name]}</b></span><input type="range" min=${s.min} max=${s.max} step=${s.step} value=${vals[s.name]} onInput=${(e) => { touch(); setVals({ ...vals, [s.name]: parseFloat(e.target.value) }); }} /></label>`)}</div></div>`;
@@ -302,7 +306,7 @@ export const GENERIC = {
   compare: { Component: CompareViz, vars: { variant: 'index of the shown variant', '<metric>': 'each metric of the shown variant' }, params: 'variants: [{label, md, metrics?}]', generic: true },
   graph: { Component: Graph, vars: { selected: 'selected node index', visited: 'nodes visited' }, params: 'nodes: [{id, label, x, y}], edges: [[from, to]], directed?', generic: true },
   matrix: { Component: Matrix, vars: { row: 'clicked row', col: 'clicked column', value: 'clicked value' }, params: 'rows, cols, values', generic: true },
-  plot: { Component: Plot, vars: { '<slider>': 'each slider by name' }, params: 'x: {label, min, max}, y?: {min, max}, sliders, curves: [{label, expr}]', generic: true },
+  plot: { Component: Plot, vars: { '<slider>': 'each slider by name' }, params: 'x: {label, min, max}, y?: {min, max}, sliders, curves: [{label, expr}], points?: [{curve, x, label?}] (named points, shown with their value at the sliders\' current settings)', generic: true },
   timeline: { Component: Timeline, vars: { step: 'current event (0-based)' }, params: 'events: [{label, md?}]', generic: true },
   'queue-sim': { Component: QueueSim, vars: { workers: 'workers', job_s: 'seconds per job', arrivals: 'arrivals a second after the peak', drain: 'jobs started a second', backlog_end: 'jobs waiting when the peak ends', wait_last: 'seconds the last job of the peak waits', clears_after: 'seconds after the peak until no job waits (0 never builds up, −1 never)', grows: '1 if the backlog grows for ever', stays: '1 if it never shrinks', answered: 'workers at the last “This is my answer” (0 before)' }, params: 'profile: [{until, rate}], arrivals, workers, job_s (each a number or {value, min, max, step, label}), horizon, y_max?, peak_word?, peak_label?, last_label?, x_label?, y_label?, answer?', generic: true },
   'hash-ring': { Component: HashRing, vars: { servers: 'servers on', moved: 'keys moved since the start', moved_pct: 'moved as % of keys', mod_moved: 'keys hash mod N would move', max_load: 'most keys on one server', added: 'spare servers switched on', removed: 'starting servers switched off' }, params: 'size, servers: [{id, label?, pos}], spare?: [...], keys: [{id, label?, pos}], compare_mod?', generic: true },

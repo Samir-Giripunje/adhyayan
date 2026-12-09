@@ -256,3 +256,18 @@ test('memory pictures use plain words: Names and Values, the module frame is "yo
   assert.deepEqual(diagramValidator()({ ...MEM_DEFAULT, spec: own }), []);
   assert.ok(diagramValidator()({ ...MEM_DEFAULT, spec: { ...spec, labels: { frames: 'x' } } }).length > 0);
 });
+
+test('item 2: the chart gate takes named data points (up to 8 annotations) and refuses ones that do not resolve', () => {
+  const named = (annotations) => { const c = chart(); c.spec.annotations = annotations; return c; };
+  const ok = named([{ series: '100 ms', x: 'end', label: 'at 500/s' }, { series: '50 ms', x: 'start' }, { x: 200, y: 10, label: 'a spot' }]);
+  assert.deepEqual(validate(ok), [], 'the schema takes a named point');
+  assert.deepEqual(diagramIssues(ok), []);
+  assert.deepEqual(diagramText(ok).filter((l) => l.startsWith('Marked')), ['Marked: at 500/s: 50 requests (500 requests/s, 50 requests)', 'Marked: 0 requests (0 requests/s, 0 requests)', 'Marked: a spot (200 requests/s, 10 requests)']);
+  assert.match(diagramIssues(named([{ series: 'nope', x: 'end' }])).join('\n'), /annotation 1 names series "nope"/);
+  assert.match(diagramIssues(named([{ series: '50 ms', x: 123 }])).join('\n'), /annotation 1 has no data point at x = 123/);
+  assert.match(diagramIssues(named([{ x: 'end' }])).join('\n'), /annotation 1 needs series \(the chart has 2\)/);
+  assert.match(diagramIssues(named([{ x: 5, y: 5 }])).join('\n'), /annotation 1 marks a spot and needs a label/);
+  const nine = named(Array.from({ length: 9 }, (_, i) => ({ series: '50 ms', x: 'end', label: `m${i}` })));
+  assert.match(diagramIssues(nine).join('\n'), /9 annotations \(at most 8\)/);
+  assert.deepEqual(diagramIssues(named(Array.from({ length: 8 }, (_, i) => ({ series: '50 ms', x: 'end', label: `m${i}` })))), []);
+});

@@ -285,6 +285,9 @@
   .gv-curve.c0, .gv-legend i.c0 { stroke: var(--accent); background: var(--accent); }
   .gv-curve.c2, .gv-legend i.c2 { stroke: var(--success); background: var(--success); }
   .gv-tick { font: var(--fs-2xs) var(--mono); fill: var(--text-3); }
+  .gv-dot { stroke: var(--bg-1); stroke-width: 1.5; fill: var(--accent); }
+  .gv-dot.c1 { fill: var(--text-2); } .gv-dot.c2 { fill: var(--success); }
+  .gv-pt-label { font: var(--fw-semibold) var(--fs-xs) var(--mono); fill: var(--text); paint-order: stroke; stroke: var(--bg-1); stroke-width: 3px; stroke-linejoin: round; }
   .gv-legend { display: flex; gap: var(--sp-3); font-size: var(--fs-sm); align-items: center; flex-wrap: wrap; }
   .gv-legend i { display: inline-block; width: 14px; height: 3px; border-radius: var(--r-2xs); margin-right: var(--sp-1_5); vertical-align: middle; }
   .gv-sliders { display: grid; gap: var(--sp-1_5); }

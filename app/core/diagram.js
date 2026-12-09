@@ -3,7 +3,7 @@
 // This module is pure: the kinds, the deterministic gate the Referee runs before a lesson is saved, the text
 // alternative (also what the tutor and the novice simulation read), and the step-sync helpers that tie numbered steps
 // in the lesson text to diagram elements.
-import { layoutDiagram, layoutBoxes, boxesOverlap, approxMeasure, memoryLabels, frameName } from './diagram-layout.js';
+import { layoutDiagram, layoutBoxes, boxesOverlap, approxMeasure, memoryLabels, frameName, resolveAnnotation } from './diagram-layout.js';
 
 export { MEMORY_LABELS, memoryLabels, frameName } from './diagram-layout.js';
 import { FLOW_CAPS } from './lesson.js';
@@ -15,7 +15,7 @@ export const ARCH_TYPES = ['user', 'client', 'server', 'lb', 'cache', 'db', 'que
 export const VISUAL_FIT = ['none', ...DIAGRAM_KINDS, 'compare', 'widget'];
 export const PLAYABLE = new Set(['flow', 'sequence', 'memory']);
 export const KIND_WORD = { flow: 'Flow', architecture: 'System', sequence: 'Sequence', chart: 'Chart', memory: 'Program state', image: 'Picture', traceback: 'Traceback' };
-export const LIMITS = { nodes: 9, edges: 10, label_words: 4, note_words: 12, title_words: 9, snapshots: 8, series: 4, points: 24, annotations: 4, alt_max: 400, phone_scale: 0.62 };
+export const LIMITS = { nodes: 9, edges: 10, label_words: 4, note_words: 12, title_words: 9, snapshots: 8, series: 4, points: 24, annotations: 8, alt_max: 400, phone_scale: 0.62 };
 export const IMAGE_DIRS = ['atlas/assets/', 'app/assets/'];
 
 const words = (s) => String(s ?? '').trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
@@ -220,7 +220,7 @@ export function diagramText(block) {
         const pts = se.points || (se.values || []).map((v, i) => [s.x?.categories?.[i] ?? i, v]);
         lines.push(`${se.label}: ${pts.map(([x, y]) => `${x}${u(s.x)} → ${y}${u(s.y)}`).join(', ')}`);
       }
-      (s.annotations || []).forEach((a) => lines.push(`Marked: ${a.label} (${a.x}${u(s.x)}, ${a.y}${u(s.y)})`));
+      (s.annotations || []).forEach((a) => { const r = resolveAnnotation(s, a); if (!r.error) lines.push(`Marked: ${r.label} (${r.x}${u(s.x)}, ${r.y}${u(s.y)})`); });
       break;
     }
     case 'memory':
@@ -364,6 +364,12 @@ export function diagramIssues(block, { validate, later = [], exists, howMd } = {
         if (s.type === 'bar' && !se.values) bad(`series ${i + 1}: a bar chart takes values per category`);
       });
       if ((s.annotations || []).length > LIMITS.annotations) bad(`${s.annotations.length} annotations (at most ${LIMITS.annotations})`);
+      (s.annotations || []).forEach((a, i) => {
+        const r = resolveAnnotation(s, a);
+        if (r.error) bad(`annotation ${i + 1} ${r.error}`);
+        else if (!Number.isFinite(r.x) || !Number.isFinite(r.y)) bad(`annotation ${i + 1} needs x and y (a spot), or series and x (a data point)`);
+        else if (!r.derived && !String(a.label ?? '').trim()) bad(`annotation ${i + 1} marks a spot and needs a label`);
+      });
       break;
     }
     case 'memory': {

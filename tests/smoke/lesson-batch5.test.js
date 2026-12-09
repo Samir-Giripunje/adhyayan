@@ -125,3 +125,35 @@ describe('batch 5 · the Last time record', () => {
     } finally { await s.close(); }
   });
 });
+
+describe('batch 5 · labelled points', () => {
+  test('a chart and a slider plot label named points with their value (item 2)', async () => {
+    const PLOT = { type: 'visual', id: 'v-recall-curve', widget: 'plot', title: 'Recall against probes', goal_md: 'Slide the steepness and watch the curve.', alt: 'A recall curve that rises with the number of probes.',
+      params: { x: { label: 'probes', min: 1, max: 64 }, y: { min: 0, max: 1 }, sliders: [{ name: 'k', label: 'steepness', min: 0.02, max: 0.3, step: 0.02, value: 0.06 }],
+        curves: [{ label: 'recall', expr: '1 - exp(-k * x)' }], points: [{ curve: 'recall', x: 'end', label: 'at 64 probes' }, { curve: 'recall', x: 'start' }] },
+      tasks: [{ id: 't1', prompt: 'Make the curve steeper than 0.1.', when: { all: [{ var: 'k', op: '>', value: 0.1 }] } }] };
+    const t = lesson((x) => {
+      const sc = x.screens.find((y) => y.id === 's-what-reaches-the-db');
+      sc.blocks[0].spec.annotations = [{ series: 'Average read time', x: 90, label: 'at 90%' }, { series: 'Average read time', x: 'end' }];
+      sc.blocks.push(PLOT);
+    });
+    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const { page } = s;
+    try {
+      await page.locator('[data-testid="lesson"][data-screens]').waitFor();
+      await page.getByTestId('recall-skip').click();
+      await page.getByTestId('flow-show-all').click();
+      const chart = page.locator('#dg-average-by-hit-ratio');
+      await chart.waitFor();
+      const marks = await chart.locator('.dg-ann .dg-atext').evaluateAll((els) => els.map((e) => e.textContent.trim()));
+      assert.deepEqual(marks, ['at 90%: 3 ms', '1 ms'], 'named points carry their value, read from the data');
+      const plot = page.locator('#v-recall-curve');
+      await plot.waitFor();
+      const labels = () => plot.getByTestId('plot-point').locator('text').evaluateAll((els) => els.map((e) => e.textContent.trim()));
+      assert.deepEqual(await labels(), ['at 64 probes: 0.98', '0.06']);
+      await plot.locator('input[type=range]').evaluate((el) => { el.value = '0.2'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+      assert.deepEqual(await labels(), ['at 64 probes: 1', '0.18'], 'the labels follow the slider');
+      assertNoErrors(s.errors);
+    } finally { await s.close(); }
+  });
+});

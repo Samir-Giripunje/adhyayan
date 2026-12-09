@@ -523,6 +523,31 @@ export const fmtNum = (v) => {
   return Number.isInteger(v) ? v.toLocaleString('en-US') : String(+v.toFixed(3));
 };
 
+// A chart annotation marks a point. Written with `x` and `y` it marks that spot with its `label`. Written with `series` (a series'
+// label, or its number from 0) and `x` (a data x, "start", "end", or a category name or number) and no `y`, it names a data point:
+// the app reads the y from the series and the label shows the name and the value ("p99: 120 ms", or just the value when there is
+// no label). Returns { x (a chart x: the category number for a category axis), y, label, derived } or { error }.
+export function resolveAnnotation(spec, a) {
+  if (!a) return { error: 'is empty' };
+  if (a.y != null) return a.series != null ? { error: 'gives both series and y: leave y out to mark a data point, or leave series out to mark a spot' } : { x: a.x, y: a.y, label: a.label, derived: false };
+  const series = spec.series || [];
+  if (a.series == null && series.length !== 1) return { error: `needs series (the chart has ${series.length}): the one whose point it marks` };
+  const se = a.series == null ? series[0] : typeof a.series === 'number' ? series[a.series] : series.find((q) => q.label === a.series);
+  if (!se) return { error: `names series ${JSON.stringify(a.series)}, which is not one of: ${series.map((q) => q.label).join(', ')}` };
+  const raw = se.points || (se.values || []).map((v, i) => [i, v]);
+  if (!raw.length) return { error: `series ${se.label} has no data` };
+  const cats = spec.x?.categories;
+  let at;
+  if (a.x === 'end') at = raw[raw.length - 1];
+  else if (a.x === 'start') at = raw[0];
+  else if (cats && typeof a.x === 'string') { const i = cats.map(String).indexOf(a.x); at = i < 0 ? undefined : raw.find((q) => q[0] === i); }
+  else at = raw.find((q) => Math.abs(q[0] - Number(a.x)) < 1e-9);
+  if (!at) return { error: `has no data point at x = ${JSON.stringify(a.x)} in series ${se.label}: use "start", "end"${cats ? ', a category name' : ', or an x value the series has'}` };
+  const u = spec.y?.unit ? ` ${spec.y.unit}` : '';
+  const value = `${fmtNum(at[1])}${u}`;
+  return { x: at[0], y: at[1], label: a.label ? `${a.label}: ${value}` : value, derived: true };
+}
+
 export function layoutChart(spec, { measure = approxMeasure, width = 680 } = {}) {
   const type = spec.type || 'line';
   const series = spec.series || [];
@@ -584,7 +609,10 @@ export function layoutChart(spec, { measure = approxMeasure, width = 680 } = {})
     { x: 0, y: 0, w: measure(`${spec.y?.label || ''} (${spec.y?.unit || ''})`, FONT.small) + 12, h: 22 }];
   const hits = (b) => segs.reduce((n, [p0, p1]) => { for (let k = 0; k <= 24; k++) { const t = k / 24; const X = p0.x + (p1.x - p0.x) * t, Y = p0.y + (p1.y - p0.y) * t; if (X > b.x - 3 && X < b.x + b.w + 3 && Y > b.y - 3 && Y < b.y + b.h + 3) n++; } return n; }, 0);
   const hitSeg = (b) => hits(b) > 0;
-  const ann = (spec.annotations || []).map((a, i) => {
+  const ann = (spec.annotations || []).map((a0, i) => {
+    const r = resolveAnnotation(spec, a0);
+    if (r.error) return null; // the gate refuses it; the page never draws it
+    const a = { ...a0, x: r.x, y: r.y, label: r.label ?? '' };
     const ax = sx(a.x), ay = sy(a.y);
     const lines = wrapText(a.label, Math.min(170, Math.max(110, plot.w * 0.45)), FONT.small, measure, 3);
     const lw = widest(lines, FONT.small, measure) + (a.step ? 22 : 0);
@@ -600,7 +628,7 @@ export function layoutChart(spec, { measure = approxMeasure, width = 680 } = {})
       || spots.filter((b) => inside(b) && free(b)).sort((a, b) => hits(a) - hits(b))[0] || spots.find(inside) || spots[0];
     taken.push(pick);
     return { key: `a:${i}`, i, step: a.step, x: r1(ax), y: r1(ay), label: { x: r1(pick.tx), y: r1(pick.y), anchor: pick.anchor, lines, w: lw, h: lh, bx: r1(pick.x) } };
-  });
+  }).filter(Boolean);
   return {
     kind: 'chart', type, width: W, height: H, plot,
     xTicks: xT.map(([v, l]) => ({ x: r1(sx(v)), label: l })), yTicks: yLab.map(([v, l]) => ({ y: r1(sy(v)), label: l })),

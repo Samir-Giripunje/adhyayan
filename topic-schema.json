@@ -716,13 +716,15 @@
         },
         "annotations": {
           "type": "array",
-          "maxItems": 6,
+          "maxItems": 8,
+          "description": "Marked points. A spot: x, y and a label. A named data point: series (a series label, or its number from 0; optional when the chart has one series) and x (a data x, \"start\", \"end\" or a category name) with no y: the app reads the y from the series and shows the label and the value (\"p99: 120 ms\"); the label is then optional.",
           "items": {
             "type": "object",
-            "required": ["x", "y", "label"],
+            "required": ["x"],
             "properties": {
-              "x": { "type": "number" },
+              "x": { "type": ["number", "string"] },
               "y": { "type": "number" },
+              "series": { "type": ["string", "integer"] },
               "label": { "type": "string", "minLength": 1, "maxLength": 80},
               "step": {
                 "type": "integer",

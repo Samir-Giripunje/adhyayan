@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MEM_DEFAULT, MEM_GRID, FAULTS } from '../../app/core/demo-pictures.js';
-import { layoutGraph, layoutSequence, layoutChart, layoutMemory, layoutDiagram, layoutBoxes, boxesOverlap, wrapText, approxMeasure, niceTicks } from '../../app/core/diagram-layout.js';
+import { layoutGraph, layoutSequence, layoutChart, layoutMemory, layoutDiagram, layoutBoxes, boxesOverlap, wrapText, approxMeasure, niceTicks, resolveAnnotation } from '../../app/core/diagram-layout.js';
 
 const chain = (n, label = (i) => `Step ${i}`) => ({ nodes: Array.from({ length: n }, (_, i) => ({ id: `n${i}`, label: label(i) })), edges: Array.from({ length: n - 1 }, (_, i) => ({ from: `n${i}`, to: `n${i + 1}`, label: 'next' })) });
 const noOverlap = (L) => { const b = layoutBoxes(L); for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) assert.ok(!boxesOverlap(b[i], b[j], -1), `${b[i].name} overlaps ${b[j].name}`); };
@@ -152,4 +152,29 @@ test('layoutDiagram dispatches every kind and refuses an unknown one', () => {
   assert.equal(layoutDiagram({ kind: 'image', spec: { width: 10, height: 5 } }).width, 10);
   assert.equal(layoutDiagram({ kind: 'traceback', spec: {} }).kind, 'traceback');
   assert.throws(() => layoutDiagram({ kind: 'doodle', spec: {} }), /unknown diagram kind/);
+});
+
+test('item 2: a chart annotation can name a data point; the app reads its value and shows "name: value"', () => {
+  const spec = { type: 'line', x: { label: 'Load', unit: 'req/s', min: 0, max: 500 }, y: { label: 'Latency', unit: 'ms', min: 0, max: 200 },
+    series: [{ label: 'p50', points: [[0, 10], [250, 20], [500, 40]] }, { label: 'p99', points: [[0, 30], [250, 90], [500, 180]] }] };
+  const r = (a) => resolveAnnotation(spec, a);
+  assert.deepEqual(r({ series: 'p99', x: 'end', label: 'p99 at peak' }), { x: 500, y: 180, label: 'p99 at peak: 180 ms', derived: true });
+  assert.equal(r({ series: 0, x: 'start' }).label, '10 ms', 'no label: the value alone');
+  assert.equal(r({ series: 'p50', x: 250 }).y, 20);
+  assert.deepEqual(r({ x: 200, y: 10, label: 'here' }), { x: 200, y: 10, label: 'here', derived: false }, 'the old spot form is unchanged');
+  assert.match(r({ x: 'end' }).error, /needs series \(the chart has 2\)/);
+  assert.match(r({ series: 'p95', x: 'end' }).error, /names series "p95", which is not one of: p50, p99/);
+  assert.match(r({ series: 'p99', x: 100 }).error, /has no data point at x = 100 in series p99/);
+  assert.match(r({ series: 'p99', x: 100, y: 5 }).error, /both series and y/);
+  const L = layoutChart({ ...spec, annotations: [{ series: 'p99', x: 'end', label: 'p99' }, { series: 'p50', x: 'end' }, { series: 'zz', x: 'end' }] }, { width: 640 });
+  assert.equal(L.annotations.length, 2, 'an annotation that does not resolve is not drawn');
+  assert.deepEqual(L.annotations.map((a) => a.label.lines.join(' ')), ['p99: 180 ms', '40 ms']);
+  // a point sits on the line at its data value
+  const p99 = L.series[1].points[2];
+  assert.ok(Math.abs(L.annotations[0].x - p99.x) < 0.2 && Math.abs(L.annotations[0].y - p99.y) < 0.2);
+  // bars: a category by name or number
+  const bars = { type: 'bar', x: { label: 'k', categories: ['one', 'two', 'three'] }, y: { label: 's', unit: 'GB', min: 0, max: 10 }, series: [{ label: 'a', values: [2, 5, 9] }] };
+  assert.equal(resolveAnnotation(bars, { x: 'two', label: 'mid' }).label, 'mid: 5 GB');
+  assert.equal(resolveAnnotation(bars, { x: 'end' }).y, 9);
+  assert.equal(resolveAnnotation(bars, { x: 1 }).y, 5);
 });

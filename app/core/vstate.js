@@ -77,6 +77,8 @@ export function visualStates(widget, params = {}) {
     case 'plot': {
       const sliders = params.sliders || [];
       for (const c of params.curves || []) compileExpr(c.expr);
+      const bad = plotPointIssues(params);
+      if (bad.length) throw new Error(bad.join('; '));
       return { initial: Object.fromEntries(sliders.map((s) => [s.name, s.value])), reachable: grid(sliders) };
     }
     case 'queue-sim': {
@@ -101,6 +103,44 @@ export function visualStates(widget, params = {}) {
     }
     default: return null;
   }
+}
+
+// A slider plot may label named points on its curves: params.points = [{ curve (a curve's label, or its number from 0), x (a number
+// in the x range, "start" or "end"), label? }], at most 6. The page marks each with a dot and "label: value" read from the curve at
+// the sliders' current values, so the number never has to be written into the question.
+export const PLOT_POINTS_MAX = 6;
+export function plotPointIssues(params = {}) {
+  const pts = params.points;
+  if (pts == null) return [];
+  if (!Array.isArray(pts)) return ['points must be a list'];
+  const out = [];
+  const curves = params.curves || [];
+  const X = params.x || {};
+  if (pts.length > PLOT_POINTS_MAX) out.push(`${pts.length} labelled points (at most ${PLOT_POINTS_MAX})`);
+  pts.forEach((p, i) => {
+    const at = `point ${i + 1}`;
+    if (!p || typeof p !== 'object') { out.push(`${at} is not an object`); return; }
+    const c = typeof p.curve === 'number' ? curves[p.curve] : p.curve == null ? (curves.length === 1 ? curves[0] : undefined) : curves.find((q) => q.label === p.curve);
+    if (!c) out.push(`${at} names curve ${JSON.stringify(p.curve)}, which is not one of: ${curves.map((q) => q.label).join(', ')}`);
+    if (!(p.x === 'start' || p.x === 'end' || (Number.isFinite(p.x) && p.x >= X.min && p.x <= X.max))) out.push(`${at}: x must be "start", "end" or a number from ${X.min} to ${X.max}`);
+    if (p.label != null && String(p.label).trim().split(/\s+/).length > 6) out.push(`${at}: label is over 6 words`);
+  });
+  return out;
+}
+
+// The labelled points of a plot at the sliders' current values: [{ k (the curve's number), x, y, label: "name: value" }].
+// A point whose curve does not evaluate there (NaN) is left out.
+export function plotLabelled(params = {}, vals = {}, fmtY = (v) => String(Math.round(v * 1000) / 1000)) {
+  if (plotPointIssues(params).length) return [];
+  const curves = params.curves || [];
+  const X = params.x || { min: 0, max: 1 };
+  return (params.points || []).flatMap((p) => {
+    const k = typeof p.curve === 'number' ? p.curve : p.curve == null ? 0 : curves.findIndex((q) => q.label === p.curve);
+    const x = p.x === 'start' ? X.min : p.x === 'end' ? X.max : p.x;
+    let y;
+    try { y = compileExpr(curves[k].expr)({ ...vals, x }); } catch { y = NaN; }
+    return Number.isFinite(y) ? [{ k, x, y, label: p.label ? `${p.label}: ${fmtY(y)}` : fmtY(y) }] : [];
+  });
 }
 
 export function checkVisual(block, { bespoke = BESPOKE, fallback = {} } = {}) {
