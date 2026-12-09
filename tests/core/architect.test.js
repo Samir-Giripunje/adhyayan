@@ -170,3 +170,15 @@ test('a topic may require up to five topics, and every edge keeps its reason', (
   assert.ok(v('topic', { ...stub, requires: [...stub.requires, 'wd-pre-6'] }).length > 0);
   assert.equal(jobSchemas().stage.properties.topics.items.properties.requires.maxItems, 5, 'the architect is told five');
 });
+
+test('app batch 5 item 14: the architect record allows up to 6 KCs a topic, as the topic file does', () => {
+  const v = outputValidator();
+  const kcsOf = (n) => Array.from({ length: n }, (_, i) => kc(`six-${i + 1}`));
+  const pass = (n) => ({ ...PASS(false), topics: PASS(false).topics.map((t) => (t.id === 'wd-gear' ? { ...t, kcs: kcsOf(n) } : t)) });
+  assert.deepEqual(v({ mode: 'stage' }, pass(6)), [], 'six KCs are accepted');
+  assert.ok(v({ mode: 'stage' }, pass(7)).length > 0, 'seven are refused');
+  assert.ok(v({ mode: 'stage' }, pass(0)).length > 0, 'none is refused');
+  assert.equal(jobSchemas().stage.properties.topics.items.properties.kcs.maxItems, 6, 'the architect is told six');
+  assert.deepEqual(validator()('topic', atlasStub(topic('gear', 1, { kcs: kcsOf(6) }))), [], 'a stub with six KCs is a valid topic file');
+  assert.ok(validator()('topic', atlasStub(topic('gear', 1, { kcs: kcsOf(7) }))).length > 0, 'seven KCs are never a valid topic');
+});

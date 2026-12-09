@@ -1214,16 +1214,30 @@
         }
       },
       "then": {
-        "description": "A flow lesson, an older lesson or a stub with no format keeps the old limits: at most 40 minutes, 4 KCs and 3 Go deeper sections.",
+        "description": "A flow lesson or an older lesson keeps the old limits: at most 40 minutes, 4 KCs and 3 Go deeper sections. A stub may list up to 6 KCs (the architect's record allows 6; the format it will get is chosen later), but keeps the other two limits.",
         "properties": {
           "est_min": {
             "maximum": 40
           },
-          "kcs": {
-            "maxItems": 4
-          },
           "deeper": {
             "maxItems": 3
+          }
+        },
+        "if": {
+          "properties": {
+            "status": {
+              "const": "stub"
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        "else": {
+          "properties": {
+            "kcs": {
+              "maxItems": 4
+            }
           }
         }
       }

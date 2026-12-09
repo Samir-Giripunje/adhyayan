@@ -30,6 +30,16 @@
       "id": "k4",
       "version": 1,
       "statement": "s"
+    },
+    {
+      "id": "k5",
+      "version": 1,
+      "statement": "s"
+    },
+    {
+      "id": "k6",
+      "version": 1,
+      "statement": "s"
     }
   ],
   "mode_hint": "quiz",
