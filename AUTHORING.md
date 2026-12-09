@@ -381,6 +381,20 @@ There is no total word cap and no step count: the format sets the screens, and e
 
 **Show the whole lesson** lists every step of a stepped picture under it (every message of a sequence, every snapshot of a memory picture) and each pause's question or note before its step, so nothing hides behind "Message 1 of 10". Nothing to write: write the pauses as usual.
 
+**A review render** shows what "show the whole lesson" still hides, for a reader who checks the lesson without answering it: `node tools/render-lesson.mjs --content <courses repo> --course <course> --topic <topic> --out <dir> --slices 1200 --review`. Each hidden thing appears in place, in a dashed box headed `REVIEW · <WHAT> (<when the learner sees it>)`, in the text and in every screenshot and slice:
+
+| Box | What it shows | Where |
+|---|---|---|
+| `CHECKLIST`, `MODEL ANSWER` | an open turn's `rubric` and `model_md` ("write it, then check it yourself") | after the turn |
+| `FOLLOW-UP QUESTION`, `FOLLOW-UP MODEL ANSWER` | an open turn's `pushback`: asked only after the learner submits | after the turn |
+| `WHAT EACH FAULT REVEALS` | each fault of a fault picture: where it is, its outcome and `md`, the messages drawn faded | after the picture |
+| `PAUSE QUESTION`, `PAUSE NOTE` | a stepped picture's pauses: the step Next stops before, a guess or marked | just before the question (a note: after the picture) |
+| `SKIP OFFER` | the button's label, its quick check with the answer, and the screen passing it jumps to | where the button sits |
+| `ANSWER AND FEEDBACK` | every turn's right answer, each choice's `why_md`, `common_wrong`, `explain_md`: shown after the learner checks (a guess or recall: no marks) | after the turn |
+| `TASK FEEDBACK`, `CODE CELL HELP` | a widget task's `aha_md`; a code cell's hints, solution and success note | after the widget or cell |
+
+The files are named `<topic>-review-…` (`-review-text.txt`, `-review-1440.png`, `slices/<topic>-review-NN.jpg`), so a review render never overwrites a plain one; without `--review` the render is as before. The command prints how many notes it placed (`review: 25 notes, 25 in place`); a note whose place is not on the page goes at the end of its screen, with the question it labels.
+
 **A stepped picture** (a `flow`, `sequence` or `memory` diagram): `start: 1` opens it at that step with Back and Next instead of the final state. `pauses` (1–3, each `before` a later step) stop Next to ask: a `turn` (marked), a `turn` with `guess: true` (a pick or slider, never marked), or a **note** with no question, `{ "before": n, "note_md": "…" }`: Next stops once and shows the note, and the next Next goes on.
 
 The control counts what the picture steps through: **Step** n of N for a memory picture, Message for a sequence, Arrow for a flow, and its button says Next step (Next message, Next arrow); a pause shows "Before step n". A memory picture counts steps, not lines: a line that takes two steps (`x = x + 1`: work out the right side, then move the arrow) is two, so a three-line program can have four steps and no sentence needs to explain the count. In the lesson text, name the button as it is (**Next step**), and refer to code by its line numbers as usual.
