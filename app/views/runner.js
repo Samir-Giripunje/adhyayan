@@ -32,6 +32,9 @@ function Step({ row, item, profiles, mode, onAnswered, onNext, last, seed }) {
   const t0 = useRef(now());
   const ready = ['code', 'debug'].includes(item.kind) ? code?.submitted : isAnswered(item, value);
   const judged = item.class === 'judged';
+  // an open item on an exit ticket is for the learner's interview practice: unscored, with the model answer open (item 10)
+  const practice = judged && row.ctx === 'exit';
+  const shown = practice ? !sol : sol; // the model answer of an exit practice item opens by itself
   const check = () => {
     const r = gradeItem(item, value, { code });
     if (!r) return;
@@ -39,17 +42,17 @@ function Step({ row, item, profiles, mode, onAnswered, onNext, last, seed }) {
     onAnswered(r, { hints, seconds: Math.round((now() - t0.current) / 1000) });
   };
   return html`<${Card} as="article" class=${cx('runner-card', result && 'is-fresh')} data-testid="runner-card">
-    <div class="rc-meta"><${Dots} level=${item.level} />${row.label && html`<span class="small muted">${row.label}</span>`}</div>
+    <div class="rc-meta"><${Dots} level=${item.level} />${row.label && html`<span class="small muted">${practice ? 'For your interview practice · not scored' : row.label}</span>`}</div>
     <div class=${cx('q', 'item-card', 'bare', `k-${item.kind}`, result && (judged ? 'is-judged' : result.correct ? 'is-right' : 'is-wrong'))} data-item=${item.id} data-kind=${item.kind}>
       <${ItemBody} item=${item} profiles=${profiles} value=${value} set=${setValue} result=${result} locked=${!!result} seed=${seed} onCode=${setCode} labelCtx=${row.labelCtx} />
     </div>
     ${hints > 0 && !result && html`<div class="hint" data-content>${item.hints.slice(0, hints).map((h) => html`<div><${Icon} name="spark" /> <${Md} src=${h} inline /></div>`)}</div>`}
     ${result && html`<div class=${cx('verdict', judged ? 'neutral' : result.correct ? 'ok' : 'bad')} data-testid="verdict">
-      <b>${judged ? 'Saved. Compare yours with the worked answer.' : result.correct ? html`<${Icon} name="check" size=${16} /> Correct` : result.partial != null ? `Not yet: ${Math.round(result.partial * 100)}% right` : 'Not yet'}</b>
+      <b>${practice ? 'Not scored. Compare yours with the model answer.' : judged ? 'Saved. Compare yours with the worked answer.' : result.correct ? html`<${Icon} name="check" size=${16} /> Correct` : result.partial != null ? `Not yet: ${Math.round(result.partial * 100)}% right` : 'Not yet'}</b>
       ${!judged && !result.correct && html`<span class="verdict-note small">No marks lost. It comes back later so it sticks.</span>`}
       ${result.commonWrong && html`<div data-content><${Md} src=${result.commonWrong.why_md} /></div>`}
-      ${item.solution_md && html`<${Button} variant="link" onClick=${() => setSol(!sol)}>${sol ? 'Hide' : 'Show'} the worked answer</${Button}>`}
-      ${sol && html`<div class="solution" data-content><${Md} src=${item.solution_md} /></div>`}
+      ${item.solution_md && html`<${Button} variant="link" onClick=${() => setSol(!sol)}>${shown ? 'Hide' : 'Show'} the ${practice ? 'model' : 'worked'} answer</${Button}>`}
+      ${shown && html`<div class="solution" data-content><${Md} src=${item.solution_md} /></div>`}
     </div>`}
     <footer class="rc-foot">
       ${mode === 'practice' && !result && item.hints?.length > 0 && hints < 2 && html`<${Button} variant="ghost" onClick=${() => setHints(hints + 1)}>${hints ? 'Another hint' : 'Hint'}</${Button}>`}
@@ -227,7 +230,7 @@ function Finish({ id }) {
 function missedOf(set, model, E) {
   const lookup = itemLookup(getContent());
   const setMissed = Object.entries(set.answers).filter(([id, a]) => a.correct === false && !E.items[id]?.everCorrect && lookup[id]).map(([id]) => lookup[id]);
-  const exits = set.halfway ? [] : set.manifest.scope.topics.flatMap((t) => Object.entries(E.topics[t.id]?.exitSlots || {}).filter(([, s]) => !s.correct).map(([slot]) => ({ topic: t.id, slot })));
+  const exits = set.halfway ? [] : set.manifest.scope.topics.flatMap((t) => Object.entries(E.topics[t.id]?.exitSlots || {}).filter(([, s]) => !s.correct && !s.open).map(([slot]) => ({ topic: t.id, slot })));
   return { setMissed, exits, n: setMissed.length + exits.length };
 }
 
@@ -237,7 +240,7 @@ function PracticeResult({ set, courseId }) {
   const model = derived.models[courseId];
   const answers = Object.values(set.answers).filter((a) => a.correct != null);
   const topics = set.manifest.scope.topics.map((t) => t.id);
-  const exitSlots = set.halfway ? [] : topics.flatMap((t) => Object.values(E.topics[t]?.exitSlots || {}));
+  const exitSlots = set.halfway ? [] : topics.flatMap((t) => Object.values(E.topics[t]?.exitSlots || {}).filter((s) => !s.open));
   const right = answers.filter((a) => a.correct).length + exitSlots.filter((s) => s.correct).length;
   const total = answers.length + exitSlots.length;
   const missed = missedOf(set, model, E);
@@ -289,8 +292,11 @@ export function CheckPage({ courseId, topicId }) {
   useEffect(() => setCtx({ topic: topicId, course: courseId, section: 'Quick check', beat: null, beatTitle: '', item: null }), []);
   if (!model?.info[topicId]) return html`<div class="page v2-page narrow"><p>Topic not found. <a href="#/">Go home</a></p></div>`;
   if (done || !rows.length) {
-    const slots = Object.values(derived.E.topics[topicId]?.exitSlots || {});
-    return html`<${ResultView} title="Quick check done" score=${`${slots.filter((x) => x.correct).length} of ${model.info[topicId].exit.length} right`} takeaway=${slots.every((x) => x.correct) && slots.length === model.info[topicId].exit.length ? `${model.info[topicId].title}: the basics are in place.` : 'A miss here comes back in your next practice.'} mood=${slots.every((x) => x.correct) ? 'pleased' : 'idle'} primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
+    const all = Object.values(derived.E.topics[topicId]?.exitSlots || {});
+    const slots = all.filter((x) => !x.open); // open items are interview practice: not scored
+    const needed = model.info[topicId].exit.length - (model.info[topicId].exitOpen || []).length;
+    const practice = all.length - slots.length;
+    return html`<${ResultView} title="Quick check done" score=${needed ? `${slots.filter((x) => x.correct).length} of ${needed} right${practice ? ` · ${practice} for your interview practice, not scored` : ''}` : `${practice} for your interview practice, not scored`} takeaway=${slots.every((x) => x.correct) && slots.length === needed ? `${model.info[topicId].title}: the basics are in place.` : 'A miss here comes back in your next practice.'} mood=${slots.every((x) => x.correct) ? 'pleased' : 'idle'} primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
   }
   const onAnswer = (row, r, meta) => { emit('graded', graded(row.item, { topic: row.topic, ctx: 'exit', ref: row.topic, slot: row.slot, correct: !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null })); return []; };
   return html`<${Runner} title=${`Quick check · ${model.info[topicId].title}`} rows=${rows} onAnswer=${onAnswer} onDone=${() => setDone(true)} leave="#/" testid="check-runner" bar=${html`<${StepBar} courseId=${courseId} here=${{ type: 'lesson', id: topicId }} where=${`Quick check · ${model.info[topicId].title}`} />`} />`;

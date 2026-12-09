@@ -144,7 +144,7 @@ function buildModels() {
     const R = b.review_min ?? reviewAllowance(b.daily_min);
     const cap = sFor(content.courses.admission, b.daily_min, R);
     const practice = c.practice?.profile || courseProfile({ archetype: course.archetype, target: course.goal.target }).profile;
-    out[id] = planModel({ course, units: c.units, topics: content.courses.atlas.topics, budget: { ...(state.settings.budgets?.[id] || {}), test_share: Math.min(b.test_share ?? cap, cap) }, practice });
+    out[id] = planModel({ course, units: c.units, topics: content.courses.atlas.topics, budget: { ...(state.settings.budgets?.[id] || {}), test_share: Math.min(b.test_share ?? cap, cap) }, practice, items: content.courses.atlas.items });
   }
   return out;
 }

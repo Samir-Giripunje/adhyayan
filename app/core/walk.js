@@ -1,5 +1,5 @@
 import { atDay, dateOf, isStudyDay } from './cal.js';
-import { applyEvent, emptyEvidence, flushRatings, RULES, CLOSED_TYPES } from './evidence.js';
+import { applyEvent, emptyEvidence, flushRatings, RULES, CLOSED_TYPES, isOpenItem } from './evidence.js';
 import { planDay } from './planner.js';
 import { freezeSet, freezeHalfway, reviewSession, practicePool } from './assemble.js';
 import { assemblePaper, partItems, topicMinutes } from './blueprint.js';
@@ -54,13 +54,13 @@ export function makeWalker({ model, items, sealed = {}, admission = null, learne
     if (it.exit && (!E.topics[it.topic]?.exitAttempted || it.retryExit)) {
       const used = new Set();
       (ti.exit || []).forEach((id, i) => {
-        if (E.topics[it.topic]?.exitSlots[i + 1]?.correct) return;
+        if (E.topics[it.topic]?.exitSlots[i + 1]?.correct || E.topics[it.topic]?.exitSlots[i + 1]?.open) return;
         const tried = E.topics[it.topic]?.exitSlots[i + 1]?.items || [];
         let cur = tried.length ? (items[it.topic] || []).find((x) => x.use === 'set' && x.level <= 2 && !E.exposure.has(x.id) && x.kcs.some((k) => lookup[id].kcs.includes(k)) && !['judged', 'code'].includes(x.class)) : lookup[id];
         for (let tries = 0; cur && tries < 4; tries++) {
           used.add(cur.id);
           const g = graded('exit', cur, it.topic, { slot: i + 1 });
-          if (g.correct) break;
+          if (g.correct || isOpenItem(cur)) break; // an open item is practice: answered once, never retried
           cur = (items[it.topic] || []).find((x) => x.use === 'set' && x.level <= 2 && !used.has(x.id) && !E.exposure.has(x.id) && x.kcs.some((k) => lookup[id].kcs.includes(k)) && !['judged', 'code'].includes(x.class));
         }
       });

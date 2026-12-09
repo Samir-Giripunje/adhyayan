@@ -21,6 +21,15 @@ export function topicInfo(t, extra = {}) {
   };
 }
 
+// Exit-ticket slots (1-based) whose item is not auto-graded: an open answer (class "judged") the learner compares with the
+// model answer. They are practice, never scored, and never gate the pass (app batch 5, item 10).
+export const isOpenItem = (item) => item?.class === 'judged';
+export const exitOpenSlots = (t, items = []) => (t.exit_ticket || []).map((id, i) => (isOpenItem(items.find((x) => x.id === id)) ? i + 1 : 0)).filter(Boolean);
+// How many exit slots must be right for the pass: the auto-graded ones. An exit ticket that is all open items passes once attempted.
+export const exitNeeded = (info) => Math.max(0, (info.exitSlots || 0) - (info.exitOpen || []).length);
+export const exitCorrect = (tp) => Object.values(tp.exitSlots).filter((x) => x.correct && !x.open).length;
+export const exitPassed = (tp, info) => !!info.exitSlots && exitCorrect(tp) >= exitNeeded(info) && (exitNeeded(info) > 0 || tp.exitAttempted);
+
 export const contractShape = (info) => (info.mode === 'quiz' ? { mcq: 2 * info.n, predict: 0 } : { mcq: 0, predict: info.n + 1 });
 export const contractSize = (info) => { const c = contractShape(info); return c.mcq + c.predict; };
 export const conceptLabel = (info) => (info.mode === 'quiz' ? 'concept' : 'prediction');
@@ -329,11 +338,12 @@ function gradedEvent(E, g, info, day, t) {
     tp.lessonDay ??= day;
     const s = (tp.exitSlots[g.slot] ||= { correct: false, items: [] });
     s.items.push(g.item);
-    if (g.correct && !s.correct) {
+    if (isOpenItem({ class: g.cls }) || (ti.exitOpen || []).includes(g.slot)) s.open = true;
+    if (g.correct && !s.correct && !s.open) {
       s.correct = true;
       if (newMaterialOk(E, ti, day)) pay(E, `quiz:${g.topic}:${g.slot}`, XP.quizSlot(g.cls), `Exit ticket slot ${g.slot}: ${ti.title || g.topic}`, g, 'quiz', g.topic);
     }
-    if (!tp.exitPassedDay && ti.exitSlots && Object.values(tp.exitSlots).filter((x) => x.correct).length >= ti.exitSlots) tp.exitPassedDay = day;
+    if (!tp.exitPassedDay && exitPassed(tp, ti)) tp.exitPassedDay = day;
     checkStudied(E, tp, ti, day);
   }
   if (SET_CTX.has(g.ctx) && g.first && g.slot !== 'interleave' && g.cls !== 'judged') {
@@ -364,7 +374,7 @@ function checkStudied(E, tp, ti, day) {
 }
 
 export function practicedParts(tp, ti) {
-  const a = ti.exitSlots ? Object.values(tp.exitSlots).filter((x) => x.correct).length >= ti.exitSlots : tp.exitAttempted;
+  const a = ti.exitSlots ? exitPassed(tp, ti) : tp.exitAttempted;
   const win = tp.setFirst.filter((x) => !x.revealed).slice(-6);
   const correct = win.filter((x) => x.correct).length;
   const kcHit = new Set(tp.setFirst.filter((x) => x.correct && !x.revealed).flatMap((x) => x.kcs));

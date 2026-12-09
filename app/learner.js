@@ -101,7 +101,7 @@ export function exitRows(model, E, lookup, topics, { retry = false, avoid = new 
     ids.forEach((id, k) => {
       const slot = k + 1;
       const s = tp?.exitSlots?.[slot];
-      if (s?.correct) return;
+      if (s?.correct || s?.open) return; // an open item is practice: shown once, never retried
       if (s && !retry) return;
       const orig = lookup[id];
       if (!orig) return;

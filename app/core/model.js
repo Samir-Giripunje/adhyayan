@@ -1,4 +1,4 @@
-import { topicInfo } from './evidence.js';
+import { topicInfo, exitOpenSlots } from './evidence.js';
 import { weekdaySet, WEEKDAYS } from './cal.js';
 import { roundHalfUp } from './util.js';
 
@@ -17,7 +17,9 @@ export function budgetOf(course, override = {}) {
 }
 
 // practice: the course's hands-on profile (app/core/tryit-plan.js); 'none' means no unit Lab is offered. null: not known.
-export function planModel({ course, units = {}, topics, budget = {}, sealed = {}, practice = null }) {
+// items: { topicId: [item] } (optional). With it, an exit-ticket item that is not auto-graded (class "judged": an open
+// answer the learner compares with the model answer) is listed in info.exitOpen and left out of the pass (app batch 5, item 10).
+export function planModel({ course, units = {}, topics, budget = {}, sealed = {}, practice = null, items = null }) {
   const route = new Set(course.committed_route.topics);
   const placed = Object.entries(course.placements).sort((a, b) => a[1].order - b[1].order);
   const order = placed.map(([id]) => id);
@@ -25,7 +27,7 @@ export function planModel({ course, units = {}, topics, budget = {}, sealed = {}
   for (const [id, p] of placed) {
     const t = topics[id];
     if (!t) continue;
-    info[id] = { ...topicInfo(t), unit: p.unit, tier: p.tier, route: route.has(id), order: p.order, stocked: t.status !== 'stub', status: t.status, forms: sealed[id] || null };
+    info[id] = { ...topicInfo(t, items ? { exitOpen: exitOpenSlots(t, items[id] || []) } : {}), unit: p.unit, tier: p.tier, route: route.has(id), order: p.order, stocked: t.status !== 'stub', status: t.status, forms: sealed[id] || null };
   }
   const unitOrder = course.stages.flatMap((s) => s.units);
   const unitNo = (u) => Number(/-u(\d+)(-|$)/.exec(u)?.[1] ?? 0);
