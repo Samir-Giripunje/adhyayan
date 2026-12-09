@@ -26,6 +26,9 @@ export const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 export const fmt = (x, d = 2) => (Number.isFinite(x) ? Number(x).toFixed(d) : '—');
 export const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'x';
 export const roundHalfUp = (x) => Math.floor(x + 0.5);
+// A unit's number is its position in the course (1-based, stages in order), as the course outline shows it: never the
+// "-u0" in its id, so sd-u0a-… and sd-u0b-… are Units 1 and 2 (app batch 7, item 5).
+export const unitNumbers = (course) => Object.fromEntries((course?.stages || []).flatMap((s) => s.units || []).map((u, i) => [u, i + 1]));
 
 export function plain(src) {
   if (Array.isArray(src)) src = src.join(' ');

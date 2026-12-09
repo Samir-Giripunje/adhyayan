@@ -44,9 +44,9 @@ export function UnitPage({ courseId, unitId }) {
   const mins = ids.reduce((a, id) => a + model.topics[id].est_min, 0);
   const halfTopic = unit.halfway_after ? route[unit.halfway_after - 1] : null;
   return html`<div class="page unit-page">
-    <div class="crumbs"><a href="#/c">Courses</a><span>›</span><a href=${`#/c/${course.id}`}>${course.title}</a>${course.stages.length > 1 && html`<span>›</span><span>${stage.title}</span>`}<span>›</span><span>Unit ${unitNo(unitId)}</span></div>
+    <div class="crumbs"><a href="#/c">Courses</a><span>›</span><a href=${`#/c/${course.id}`}>${course.title}</a>${course.stages.length > 1 && html`<span>›</span><span>${stage.title}</span>`}<span>›</span><span>Unit ${unitNo(c, unitId)}</span></div>
     <header class="unit-hero">
-      <div><div class="kicker">Unit ${unitNo(unitId)} · ${ids.length} topics · ${kcs} KCs · ${mins} min of lessons</div><h1 class="display">${unit.title}</h1>
+      <div><div class="kicker">Unit ${unitNo(c, unitId)} · ${ids.length} topics · ${kcs} KCs · ${mins} min of lessons</div><h1 class="display">${unit.title}</h1>
         ${unit.outcome ? html`<p class="lede">${unit.outcome}</p>` : html`<p class="lede muted">Skeleton unit: its bench, capstone and sections are written by the unit-outline job when the stage resolves.</p>`}</div>
       <div class="unit-status"><span class=${cx('status-pill pill-lg', unit.status)}>${unit.status}</span>${stage.provisional && html`<${Chip}>provisional stage</${Chip}>`}</div>
     </header>
@@ -55,7 +55,7 @@ export function UnitPage({ courseId, unitId }) {
       <aside class="unit-side">
         ${unit.bench && html`<section class="card bench"><h3><${Icon} name="target" /> Bench: ${unit.bench.title}</h3><p class="small">${unit.bench.description}</p><p class="small muted">Every lesson in this unit works on this running example.</p></section>`}
         ${unit.capstone && html`<section class="card"><h3><${Icon} name="trophy" /> Capstone</h3><${Md} src=${unit.capstone.prompt_md} /><p class="small muted">Uses ${unit.capstone.uses.length} of ${ids.filter((id) => course.placements[id].tier === 'must').length} must topics (L4 ≥ 60%).</p></section>`}
-        <section class="card test-card"><h3><${Diamond} label="" /> Unit ${unitNo(unitId)} test</h3>
+        <section class="card test-card"><h3><${Diamond} label="" /> Unit ${unitNo(c, unitId)} test</h3>
           <p class="small">${paper.map((p) => `${p.part === 'unit' ? 'Paper' : `Part ${p.part}`}: ${p.counts.mcq ? `${p.counts.mcq} MCQs` : ''}${p.counts.mcq && p.counts.predict ? ' + ' : ''}${p.counts.predict ? `${p.counts.predict} predicts` : ''}${p.counts.pattern_id ? ` + ${p.counts.pattern_id} recognition` : ''}${p.counts.code ? `${p.counts.code} unseen problems` : ''} → ${p.minutes} min`).join(' · ')}</p>
           <p class="small muted">Due the study day after every route topic is Practiced. Forms A and B; unseen items only; no help; no negative marks. Not yet scheduled (the planner arrives in step 5).</p></section>
       </aside>

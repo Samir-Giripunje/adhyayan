@@ -437,6 +437,7 @@
         },
         "units": {
           "type": "array",
+          "description": "The stage's units, in order. The app numbers units by their position across all stages (from 1), never by the number in a unit id (app/core/util.js unitNumbers).",
           "items": {
             "$ref": "defs.json#/$defs/Id"
           },

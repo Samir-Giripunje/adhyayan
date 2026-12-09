@@ -479,6 +479,8 @@ A **stub** topic (`"status": "stub"`) needs only `id`, `title`, `summary_md`, `k
 
 **Ids.** `kc-`, `mc-`, `b-`, `q-`, `v-`, `ex-`, `iq-`, `d-` prefixes, kebab-case, unique per file. Question ids are global evidence keys: **never reuse or rename an id** after a topic ships, because learners' progress is keyed on it.
 
+**Unit numbers.** The app numbers a unit by its position in the course (`course.json` `stages[].units`, in order, from 1): the course page, the unit page, the outline and lesson labels such as `2.1` all agree. The number in a unit's id is only a name, so `sd-u0a-find-the-server` and `sd-u0b-talk-to-the-server`, the first two units, show as Unit 1 and Unit 2. To renumber, reorder `units`; never rename a unit id for it.
+
 **Markdown fields** (`*_md`, `md`) accept a string or an array of paragraphs. Inline math is `$…$`, display math is `$$…$$`, and a glossary link is `[[term]]`. Write a literal dollar sign as `\$`.
 
 ---

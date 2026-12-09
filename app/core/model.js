@@ -1,6 +1,6 @@
 import { topicInfo, exitOpenSlots } from './evidence.js';
 import { weekdaySet, WEEKDAYS } from './cal.js';
-import { roundHalfUp } from './util.js';
+import { roundHalfUp, unitNumbers } from './util.js';
 
 export const SET_SHARE = { concept: 0.25, field: 0.25, 'pattern-track': 0.5, tool: 0.4, syllabus: 0.35 };
 export const RECALL_K = [10, 15, 20, 30];
@@ -30,8 +30,8 @@ export function planModel({ course, units = {}, topics, budget = {}, sealed = {}
     info[id] = { ...topicInfo(t, items ? { exitOpen: exitOpenSlots(t, items[id] || []) } : {}), unit: p.unit, tier: p.tier, route: route.has(id), order: p.order, stocked: t.status !== 'stub', status: t.status, forms: sealed[id] || null };
   }
   const unitOrder = course.stages.flatMap((s) => s.units);
-  const unitNo = (u) => Number(/-u(\d+)(-|$)/.exec(u)?.[1] ?? 0);
-  for (const id of order) if (info[id]) info[id].label = `${unitNo(info[id].unit)}.${order.filter((x) => course.placements[x].unit === info[id].unit).indexOf(id) + 1}`;
+  const unitNo = unitNumbers(course);
+  for (const id of order) if (info[id]) info[id].label = `${unitNo[info[id].unit] ?? 0}.${order.filter((x) => course.placements[x].unit === info[id].unit).indexOf(id) + 1}`;
   const U = {};
   unitOrder.forEach((uid, index) => {
     const stage = course.stages.find((s) => s.units.includes(uid));

@@ -25,7 +25,8 @@ export function courseView(content, courseId) {
   return { ...c, model, atlas: topics, items: content.courses.atlas.items, profiles: content.courses.profiles };
 }
 
-export const unitNo = (u) => Number(/-u(\d+)(-|$)/.exec(u)?.[1] ?? 0);
+// A unit's number: its position in the course, as the course outline (path.js) shows it (app/core/util.js unitNumbers).
+export const unitNo = (c, u) => c.model.unitNo[u] ?? 0;
 
 export function TierChip({ tier, small }) {
   return html`<span class=${cx('tier', `tier-${tier}`, small && 'sm')} title=${`${TIER_LABEL[tier]} topic`}>${TIER_LABEL[tier]}</span>`;
@@ -144,7 +145,7 @@ function UnitBracket({ c, u, zoom, onPick }) {
   const paper = unitPapers(route.map((id) => ({ id, mode: model.topics[id].mode, kcs: model.topics[id].kcs.length })), course.archetype);
   const status = unit?.status || 'stub';
   return html`<article class=${cx('unit-card', `us-${status}`)} data-unit=${u}>
-    <a class="unit-head" href=${`#/c/${course.id}/u/${u}`}><span class="unit-no">U${unitNo(u)}</span><span class="unit-title">${unit?.title || u}</span><span class=${cx('status-pill', status)}>${STATUS_LABEL[status]}</span></a>
+    <a class="unit-head" href=${`#/c/${course.id}/u/${u}`}><span class="unit-no">U${unitNo(c, u)}</span><span class="unit-title">${unit?.title || u}</span><span class=${cx('status-pill', status)}>${STATUS_LABEL[status]}</span></a>
     <div class="unit-meta small muted">${ids.length} topics · ${kcs} KCs · ${mins} min${zoom === 'stages' ? '' : ` · paper ${paper.map((p) => `${p.minutes}′`).join(' + ')}`}</div>
     ${zoom === 'units' && html`<ol class="topic-chips">${ids.map((id, i) => {
       const t = model.topics[id];
@@ -153,7 +154,7 @@ function UnitBracket({ c, u, zoom, onPick }) {
       return html`<li class="tc-li">${half && route.indexOf(id) === half && html`<span class="halfway" title="Halfway application check falls due here">½</span>`}
         <button class=${cx('topic-chip', `tier-${p.tier}`, `cs-${at?.status || 'stub'}`, p.badges.includes('generated-only') && 'gen')} data-topic=${id} onClick=${() => onPick(id)} title=${`${model.label[id]} ${t.title} · ${TIER_LABEL[p.tier]} · ${t.kcs.length} KCs · ${t.est_min} min`}>
           <${EvGlyph} state=${evidenceState(derived.E, id, derived.info[id])} /><span class="tc-label">${model.label[id]}</span><span class="tc-title">${t.title}</span><span class="tc-mode">${MODE_LABEL[t.mode]}</span></button></li>`;
-    })}<li class="tc-li end"><${Diamond} label=${`Unit ${unitNo(u)} test`} /></li></ol>`}
+    })}<li class="tc-li end"><${Diamond} label=${`Unit ${unitNo(c, u)} test`} /></li></ol>`}
   </article>`;
 }
 
@@ -182,13 +183,13 @@ function WhyDrawer({ c, id, onClose }) {
   const why = whyText(c, id);
   const srcKind = Object.fromEntries(course.sources.map((s) => [s.id, s.kind]));
   return html`<aside class="drawer why-drawer" role="dialog" aria-label=${t.title}>
-    <header><div><div class="kicker">${model.label[id]} · unit ${unitNo(p.unit)}</div><h2>${t.title}</h2></div><${IconButton} icon="close" label="close" onClick=${onClose} /></header>
+    <header><div><div class="kicker">${model.label[id]} · unit ${unitNo(c, p.unit)}</div><h2>${t.title}</h2></div><${IconButton} icon="close" label="close" onClick=${onClose} /></header>
     <div class="why-chips"><${TierChip} tier=${p.tier} /><${Chip}>${t.size} · ${t.kcs.length} KC${t.kcs.length > 1 ? 's' : ''} · ${t.est_min} min</${Chip}><${Chip}>${MODE_LABEL[t.mode]} mode</${Chip}><span class=${cx('status-pill', at?.status)}>${at?.status || 'stub'}</span></div>
     <section class="why-box"><div class="kicker">Why this tier</div><p>${why.head}</p>
       ${why.terms && html`<table class="score-tbl small"><tr><td>spine</td><td>0.30 × ${why.terms.spine}</td></tr><tr><td>support</td><td>0.25 × ${why.terms.support}</td></tr><tr><td>fanout</td><td>0.25 × ${why.terms.fanout}</td></tr><tr><td>lens</td><td>0.20 × ${why.terms.lens}</td></tr></table><p class="small muted">Lens: ${why.terms.lens_reason}</p>`}</section>
     ${t.requiresWhy?.length > 0 && html`<section><div class="kicker">Builds on</div><ul class="req-list">${t.requiresWhy.map((r) => html`<li><${Button} variant="link" onClick=${() => document.querySelector(`[data-topic="${r.topic}"]`)?.click()}>${model.label[r.topic] || ''} ${model.topics[r.topic]?.title || r.topic}</${Button}><div class="small muted">${r.reason}</div></li>`)}</ul><p class="small muted">Prerequisites recommend; they never lock. “Study anyway” always works.</p></section>`}
     <section><div class="kicker">Knowledge components</div><ul class="kc-list">${t.kcs.map((k) => html`<li><span class="mono small">${k.id.replace(/^kc-/, '')}</span> ${k.statement}</li>`)}</ul></section>
     <section><div class="kicker">Sources</div><div class="src-badges">${(t.sources || []).map((s) => html`<${Chip} title=${s.entry}>${srcKind[s.source] || s.source} · ${s.source}</${Chip}>`)}${p.badges.includes('generated-only') && html`<${Chip} class="warn">generated-only</${Chip}>`}</div></section>
-    <div class="btn-row"><${Button} variant="primary" href=${`#/c/${course.id}/t/${id}`}>${at?.status === 'stub' ? 'Open stub' : 'Open lesson'}</${Button}><${Button} href=${`#/c/${course.id}/u/${p.unit}`}>Unit ${unitNo(p.unit)}</${Button}></div>
+    <div class="btn-row"><${Button} variant="primary" href=${`#/c/${course.id}/t/${id}`}>${at?.status === 'stub' ? 'Open stub' : 'Open lesson'}</${Button}><${Button} href=${`#/c/${course.id}/u/${p.unit}`}>Unit ${unitNo(c, p.unit)}</${Button}></div>
   </aside>`;
 }

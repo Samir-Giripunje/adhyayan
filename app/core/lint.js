@@ -2,6 +2,7 @@ import { contractItems, addCounts, unitPapers } from './contracts.js';
 import { isV2, isFlow, V2_MINUTES, exitMinutes, readingMinutes } from './lesson.js';
 import { isScreens, screenShaped, SCREEN_TOPIC, SITTING_MINUTES, sittingMinutes, formatAdvice } from './screens.js';
 import { sectionSchema } from '../kinds/index.js';
+import { unitNumbers } from './util.js';
 
 export const SCHEMA_BASE = 'https://adhyayan.local/schemas/';
 export const SCHEMA_NAMES = ['defs', 'course', 'architect', 'unit', 'topic', 'item', 'items', 'blueprint', 'set', 'event', 'analysis', 'sheet', 'job', 'admission',
@@ -68,16 +69,13 @@ export function courseModel(bundle) {
   const unitTopics = Object.fromEntries(unitOrder.map((u) => [u, order.filter((id) => course.placements[id].unit === u)]));
   const route = new Set(course.committed_route.topics);
   const label = {};
-  unitOrder.forEach((u, i) => {
-    const m = /-u(\d+)(-|$)/.exec(u);
-    const n = m ? Number(m[1]) : i + 1;
-    unitTopics[u].forEach((id, j) => { label[id] = `${n}.${j + 1}`; });
-  });
+  const unitNo = unitNumbers(course);
+  unitOrder.forEach((u) => { unitTopics[u].forEach((id, j) => { label[id] = `${unitNo[u]}.${j + 1}`; }); });
   const closure = (id, seen = new Set()) => {
     for (const r of topics[id]?.requires || []) if (!seen.has(r)) { seen.add(r); closure(r, seen); }
     return seen;
   };
-  return { course, topics, order, unitOrder, unitTopics, stageOfUnit, route, label, closure, stages: course.stages };
+  return { course, topics, order, unitOrder, unitTopics, unitNo, stageOfUnit, route, label, closure, stages: course.stages };
 }
 
 function row(id, failures, detail, extra = {}) {
