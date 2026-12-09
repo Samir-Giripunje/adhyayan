@@ -424,12 +424,27 @@ const pauseDone = (p, rec) => !!rec && (!p.turn ? rec.seen === true : p.guess ? 
 const STEP_WORD = { memory: 'Line', sequence: 'Message', flow: 'Arrow' };
 
 // The question (or note) a stepped picture stops for, above its controls.
-function PauseCard({ block, pause, rec, onChange }) {
+function PauseCard({ block, pause, rec, onChange, testid = 'dg-pause' }) {
   const set = (r) => onChange({ ...r, sig: turnSig(pause.turn) });
-  return html`<div class="dg-pause" data-testid="dg-pause" data-before=${pause.before} data-guess=${pause.guess ? '' : undefined} data-note=${pause.turn ? undefined : ''}>
+  return html`<div class="dg-pause" data-testid=${testid} data-before=${pause.before} data-guess=${pause.guess ? '' : undefined} data-note=${pause.turn ? undefined : ''}>
     <p class="dg-pause-h"><${Icon} name="eye" size=${13} /> ${block.kind === 'memory' ? `Before line ${pause.before} runs` : `Before step ${pause.before}`}</p>
     ${!pause.turn ? html`<div class="dg-pause-note" data-testid="dg-pause-note"><${Md} src=${pause.note_md} /></div>` : pause.guess ? html`<${GuessCard} block=${pause.turn} rec=${rec} onChange=${set} answered=${false} />` : html`<${Turn} block=${pause.turn} rec=${rec} onChange=${set} testid="dg-pause-turn" />`}
   </div>`;
+}
+
+// "Show the whole lesson": every step of a stepped picture, in order, and each pause (a question or a note) at its place, so
+// the learner who opens everything meets what Next would have stopped for. The answers are the picture's own (the same
+// record), so a question answered here shows answered in the stepper too.
+function AllSteps({ block, pics, setPics }) {
+  const frames = playSteps(block);
+  const word = STEP_WORD[block.kind] || 'Step';
+  const put = (p) => (r) => setPics({ ...pics, pauses: { ...pics.pauses, [p.before]: r } });
+  const rows = [];
+  frames.forEach((f, i) => {
+    for (const p of (block.pauses || []).filter((x) => x.before === i + 1)) rows.push(html`<li class="dg-all-pause" key=${`p${p.before}`} data-testid="dg-all-pause" data-before=${p.before}>${pics.ask === p.before ? html`<p class="small muted">Before step ${p.before}: asked above, where the picture has stopped.</p>` : html`<${PauseCard} block=${block} pause=${p} rec=${pics.pauses[p.before]} onChange=${put(p)} testid="dg-all-pause-card" />`}</li>`);
+    rows.push(html`<li class="dg-all-step" key=${`s${i}`} data-step=${i + 1}><span class="dg-all-n tnum">${word} ${i + 1} of ${frames.length}</span> ${f.run && html`<code>${f.run}</code> `}${f.caption}</li>`);
+  });
+  return html`<div class="dg-all" data-testid="dg-all"><p class="dg-all-h">Every step</p><ol class="dg-all-list">${rows}</ol></div>`;
 }
 
 // Back · Line n of N and the step's caption · Next line. Next stops at a pause until its question is answered (or
@@ -446,7 +461,9 @@ function StepperBar({ block, frames, at, onBack, onNext, waiting, testid }) {
 
 // state/onState: a stepped picture's place and pause answers, kept by the lesson page (cleanPics); without them the
 // card keeps its own while it is on screen. A picture with no `start` ignores both and behaves as before.
-export function DiagramCard({ block, testid = 'diagram', state = null, onState = null }) {
+// all: "Show the whole lesson" is on: a stepped picture also lists every step and each pause question under it, so nothing
+// is hidden behind Next (app batch 5, items 6 and 12).
+export function DiagramCard({ block, testid = 'diagram', state = null, onState = null, all = false }) {
   const card = useRef();
   const stage = useRef();
   const svgRef = useRef();
@@ -544,6 +561,7 @@ export function DiagramCard({ block, testid = 'diagram', state = null, onState =
     ${stepped ? html`<${StepperBar} block=${block} frames=${frames} at=${at} onBack=${back} onNext=${next} waiting=${waiting} testid="dg-stepper" />`
       : at >= 0 && html`<${PlayBar} frames=${frames} at=${at} setAt=${setAt} onDone=${stop} testid="dg-playbar" />`}
     ${(block.caption_md || block.kind === 'image') && html`<figcaption class="dg-cap">${block.caption_md && html`<${Md} src=${block.caption_md} inline />`}${block.kind === 'image' && html`<span class="dg-credit">${block.spec.credit} · ${block.spec.licence}</span>`}</figcaption>`}
+    ${stepped && all && html`<${AllSteps} block=${block} pics=${pics} setPics=${setPics} />`}
     ${lines.length > 0 && html`<details class="dg-text"><summary>Text version</summary><ol>${lines.map((l) => html`<li>${l}</li>`)}</ol></details>`}
     <${ZoomView} open=${zoom} block=${block} at=${at} setAt=${stepped ? moveTo : setAt} stepped=${stepped} onClose=${() => setZoom(false)} />
   </figure>`;

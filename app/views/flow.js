@@ -160,7 +160,7 @@ export function FlowLesson({ courseId, topicId, topic, L, sample, bridges, orpha
         ? html`<${Item} id=${s.block.id} ...${ctx}><${Worked} block=${s.block.block} open=${st.all} turn=${s.turn && turnOf(s, k)}
             at=${st.worked[stepKey(s)] ?? (attempted(turnRec(s)) ? s.block.block.steps.length : 0)} onAt=${(n) => save({ ...st, worked: { ...st.worked, [stepKey(s)]: n } })} /></${Item}>`
         : html`<${Item} id=${s.block.id} ...${ctx} class="fl-block"><${Block} block=${s.block.block} topic=${topic} layer=${L.beat?.part} visual
-            ...${cellOf(s) ? { state: cellRec(s), onState: (r) => setCell(s, r), lead: !st.all && st.at === k && !cellTried(cellRec(s)) } : picOf(s) ? { state: st.pics[stepKey(s)], onState: (r) => setPic(s, r) } : {}} /></${Item}>`)}
+            ...${cellOf(s) ? { state: cellRec(s), onState: (r) => setCell(s, r), lead: !st.all && st.at === k && !cellTried(cellRec(s)) } : picOf(s) ? { state: st.pics[stepKey(s)], onState: (r) => setPic(s, r), all: st.all } : {}} /></${Item}>`)}
       ${!worked && turnOf(s, k)}`;
     const common = { 'data-part': String(k), 'data-testid': 'flow-step', 'data-step': String(k), 'data-kind': s.kind, 'data-diagram-scope': '', 'aria-label': s.title };
     return s.kind === 'example'

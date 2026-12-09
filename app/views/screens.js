@@ -172,7 +172,7 @@ export function ScreenLesson({ courseId, courseTitle, topicId, topic, L, sample,
     if (b.type === 'carried') return html`<${Item} key=${x.id} id=${x.id} ...${ctx}><${Carried} block=${b} topic=${topic} L=${L} st=${st} /></${Item}>`;
     const cell = isCell(b), pic = b.type === 'diagram' && steppedFrom(b);
     return html`<${Item} key=${x.id} id=${x.id} ...${ctx} class=${cx('fl-block', `sc-b-${b.type}`)}><${Block} block=${b} topic=${topic} layer=${L.beat?.part} visual
-      ...${cell ? { state: st.cells[b.id], onState: (r) => setCell(b, r), lead: !st.all && st.at === s.n && !cellTried(st.cells[b.id]) } : pic ? { state: st.pics[b.id], onState: (r) => setPic(b, r) } : {}} /></${Item}>`;
+      ...${cell ? { state: st.cells[b.id], onState: (r) => setCell(b, r), lead: !st.all && st.at === s.n && !cellTried(st.cells[b.id]) } : pic ? { state: st.pics[b.id], onState: (r) => setPic(b, r), all: st.all } : {}} /></${Item}>`;
   };
 
   const screenBody = (s) => {

@@ -4,8 +4,17 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useApp, openScreen, assertNoErrors } from './harness.js';
+import { demoScreens } from '../../app/core/demo-screens.js';
+import { screenParts } from '../../app/core/screens.js';
+import { flowLesson } from '../content.mjs';
 
 const app = useApp();
+const ROUTE = '#/c/system-design/t/sd-cache-basics';
+const LAPTOP = { width: 1440, height: 900 };
+// The frozen demo lesson, served in place of the live topic (the files on disk are unchanged), with a changer for the test.
+const lesson = (fn = () => {}) => { const t = structuredClone(demoScreens(flowLesson())); fn(t); return { ...t, parts: screenParts(t) }; };
+const serve = (t) => (context) => context.route('**/atlas/topics/sd-cache-basics/topic.json', (route) => route.fulfill({ json: t }));
+const screen = (page, id) => page.locator(`section[data-testid="screen"][data-screen="${id}"]`);
 const order = (page) => page.locator('#sg-flow [data-testid="turn"][data-form="order"]').first();
 const texts = (loc) => loc.locator('li .fl-order-text').allInnerTexts();
 
@@ -30,6 +39,40 @@ describe('batch 5 · order turns', () => {
       await t.locator('li').nth(3).getByTestId('order-grip').dragTo(t.locator('li').nth(0));
       const dragged = await texts(t);
       assert.deepEqual(dragged, [moved[3], moved[0], moved[1], moved[2]]);
+      assertNoErrors(s.errors);
+    } finally { await s.close(); }
+  });
+});
+
+describe('batch 5 · show all', () => {
+  test('a stepped picture lists every step and its pause questions under it (items 6 and 12)', async () => {
+    const picOf = (t) => t.screens.flatMap((x) => x.blocks || []).find((b) => b.id === 'dg-miss-then-hit');
+    const t = lesson((x) => {
+      picOf(x).pauses.unshift({ before: 3, guess: true, turn: { type: 'turn', id: 'tn-pause-where', form: 'pick', prompt_md: 'Where will the app look next?',
+        spec: { options: [{ id: 'a', md: 'In the database', correct: true, why_md: 'The cache said it has no copy.' }, { id: 'b', md: 'In the cache again', why_md: 'It just missed there.' }] }, explain_md: 'A miss sends the read to the database.' } });
+    });
+    const messages = picOf(t).spec.messages;
+    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const { page } = s;
+    try {
+      await page.locator('[data-testid="lesson"][data-screens]').waitFor();
+      await page.getByTestId('recall-skip').click();
+      await page.getByTestId('flow-show-all').click();
+      const pic = page.locator('#dg-miss-then-hit');
+      await pic.waitFor();
+      const all = pic.getByTestId('dg-all');
+      assert.equal(await all.locator('li.dg-all-step').count(), messages.length, 'every message is listed, not only "Message 1 of 7"');
+      assert.match(await all.locator('li.dg-all-step').first().innerText(), /Message 1 of 7.*App → Cache: get product 42/is);
+      assert.match(await all.locator('li.dg-all-step').last().innerText(), /Message 7 of 7.*Cache → App: hit, 1 ms/is);
+      // both pauses are there: the guess question, and the note, each before its step
+      assert.equal(await all.getByTestId('dg-all-pause').count(), 2);
+      assert.match(await all.locator('[data-testid="dg-all-pause"][data-before="3"]').innerText(), /Where will the app look next\?/);
+      assert.match(await all.locator('[data-testid="dg-all-pause"][data-before="6"]').innerText(), /The copy is kept now/);
+      // the question can be answered right there
+      await all.locator('[data-testid="dg-all-pause"][data-before="3"] [data-option="a"]').click();
+      // switching back to one screen at a time brings the stepper back and drops the list
+      await page.getByTestId('flow-show-all').click();
+      assert.equal(await page.locator('#dg-miss-then-hit').getByTestId('dg-all').count(), 0);
       assertNoErrors(s.errors);
     } finally { await s.close(); }
   });

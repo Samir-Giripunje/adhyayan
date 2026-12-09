@@ -134,6 +134,11 @@
   .dg-pause .fl-turn, .dg-pause .fl-guess { box-shadow: none; }
   .dg-cap { padding: var(--sp-3) var(--sp-5); border-top: 1px solid var(--line); font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); }
   .dg-credit { display: block; margin-top: var(--sp-1); font-size: var(--fs-xs); color: var(--text-3); }
+  .dg-all { border-top: 1px solid var(--line); padding: var(--sp-3) var(--sp-5) var(--sp-4); }
+  .dg-all-h { margin: 0 0 var(--sp-2); font: var(--fw-semibold) var(--fs-xs)/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
+  .dg-all-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1_5); font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); }
+  .dg-all-n { display: inline-block; min-width: 7.5em; font: var(--fw-semibold) var(--fs-2xs)/var(--lh-2xs) var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--text-3); }
+  .dg-all-pause .dg-pause { border: 1px solid var(--line); border-radius: var(--r-sm); }
   .dg-text { border-top: 1px solid var(--line); padding: 0 var(--sp-5); }
   .dg-text summary { cursor: pointer; padding: var(--sp-2_5) 0; font-size: var(--fs-sm); color: var(--text-3); }
   .dg-text ol { margin: 0 0 var(--sp-4); padding-left: var(--sp-6); font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); }

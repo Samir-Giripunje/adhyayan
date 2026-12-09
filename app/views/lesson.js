@@ -188,10 +188,11 @@ function Beat({ beat, n, topic, layer }) {
 }
 
 // state/onState: what the lesson page keeps for a block (a code cell's code, a stepped picture's place); lead: the
-// block is the next thing to do. Other blocks ignore them.
-export function Block({ block, topic, layer, visual, state, onState, lead }) {
+// block is the next thing to do; all: "Show the whole lesson" is on (a stepped picture lists every step and its pause questions
+// under it). Other blocks ignore them.
+export function Block({ block, topic, layer, visual, state, onState, lead, all }) {
   switch (block.type) {
-    case 'diagram': return html`<${DiagramCard} block=${block} state=${state} onState=${onState} />`;
+    case 'diagram': return html`<${DiagramCard} block=${block} state=${state} onState=${onState} all=${all} />`;
     case 'code_cell': return html`<${CodeCell} block=${block} rec=${state} onChange=${onState} lead=${lead} />`;
     case 'prose': return html`<${Md} src=${block.md} class="prose" />`;
     case 'predict': return html`<div class="predict-card"><${Question} q=${block.question} ctx="predict" topic=${topic.id} layer=${layer} /></div>`;
