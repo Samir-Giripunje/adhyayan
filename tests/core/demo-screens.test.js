@@ -24,7 +24,7 @@ test('the demo screen lesson validates, passes every G1 row, and its cell runs r
   assert.deepEqual(validator()('topic', t), []);
   assert.deepEqual(failing(t), []);
   assert.deepEqual(lessonCellFailures(t), []);
-  assert.equal(row(t, 'format').detail, 'Design walkthrough: 10 screens (8–32), 2 sitting(s)');
+  assert.equal(row(t, 'format').detail, 'Design walkthrough: 10 screens (usually 8–32), 2 sitting(s)');
 });
 
 test('the demo uses every feature of the screen shape', () => {
