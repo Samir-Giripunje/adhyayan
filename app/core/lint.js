@@ -1,6 +1,6 @@
 import { contractItems, addCounts, unitPapers } from './contracts.js';
 import { isV2, isFlow, V2_MINUTES, exitMinutes, readingMinutes } from './lesson.js';
-import { isScreens, screenShaped, SCREEN_TOPIC, SITTING_MINUTES, sittingMinutes } from './screens.js';
+import { isScreens, screenShaped, SCREEN_TOPIC, SITTING_MINUTES, sittingMinutes, formatAdvice } from './screens.js';
 import { sectionSchema } from '../kinds/index.js';
 
 export const SCHEMA_BASE = 'https://adhyayan.local/schemas/';
@@ -32,7 +32,7 @@ export const LINTS = {
   L21: ['S', 'block', 'every claimed route topic has an audit slot'],
   L22: ['U', 'warn', 'full-contract unit paper ≤ 60 planned minutes'],
   L23: ['T', 'block', 'every item kind has a registered renderer'],
-  L24: ['S', 'warn', `each sitting of a screen lesson stays under about ${SITTING_MINUTES} minutes`],
+  L24: ['S', 'warn', `each sitting of a screen lesson stays under about ${SITTING_MINUTES} minutes; its screens and sittings are within its format's usual range (warnings only: content is never cut to fit)`],
 };
 
 export function createValidator(Ajv, schemas, strataSchema) {
@@ -272,6 +272,7 @@ const phaseS = {
       if (!isScreens(t)) continue;
       n++;
       for (const x of sittingMinutes(t)) if (x.min > SITTING_MINUTES) f.push({ target: id, message: `sitting ${x.n}${x.title ? ` (${x.title})` : ''} reads about ${x.min} min (${x.screens} screens), over ${SITTING_MINUTES}: add a sitting break` });
+      for (const message of formatAdvice(t)) f.push({ target: id, message });
     }
     return row('L24', f, n ? `${n} screen lesson(s)${f.length ? `, ${f.length} long sitting(s)` : ''}` : 'no screen lessons');
   },

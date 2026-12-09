@@ -3,7 +3,7 @@ import { isV2, isFlow, v2Parts, flowParts, STEP_ID, RESERVED_STEP_SLUGS, stepSlu
 import { lessonDiagrams, diagramIssues, visualFitIssues, flowVisuals, notOwn } from './diagram.js';
 import { turnIssues, turnText, GUESS_FORMS } from './turn.js';
 import { cellIssues, isTask } from './cell.js';
-import { isScreens, screenShaped, SCREEN_TOPIC, sittingRecaps, FORMATS, FORMAT_IDS, SCREEN_CAPS, SCREEN_BLOCKS, SCREEN_LAYOUTS, SYSTEMS, LEARNER_SYSTEMS, covers, screenSlug, sittingsOf, sittingAt, screenParts, screenWords, revealIssues, carriedTurns, screenBlocks, screensText } from './screens.js';
+import { isScreens, screenShaped, SCREEN_TOPIC, sittingRecaps, FORMATS, FORMAT_IDS, SCREEN_CAPS, SCREEN_BLOCKS, SCREEN_LAYOUTS, SYSTEMS, LEARNER_SYSTEMS, covers, screenSlug, sittingsOf, sittingAt, formatAdvice, SCREEN_SANITY, screenParts, screenWords, revealIssues, carriedTurns, screenBlocks, screensText } from './screens.js';
 
 // exit: the exit ticket's size as a range [fewest, most], so a design's exit ticket is neither padded nor cut to fit.
 export const QUOTA = {
@@ -476,7 +476,8 @@ export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
   const formatIssues = [];
   if (!fmt) formatIssues.push(`format "${topic.format}" is not one of ${FORMAT_IDS.join(', ')}`);
   else {
-    if (!within(screens.length, fmt.screens)) formatIssues.push(`${screens.length} screens (a ${fmt.title} lesson has ${span(fmt.screens)}; split it into sittings or topics, or choose another format)`);
+    // the format's range is advice (formatAdvice, shown below and by lint L24); only an empty or runaway lesson is refused
+    if (!within(screens.length, [1, SCREEN_SANITY.screens])) formatIssues.push(`${screens.length} screens (a screen lesson has 1–${SCREEN_SANITY.screens}; split the topic)`);
     const sig = fmt.needs(topic);
     if (sig) formatIssues.push(`a ${fmt.title} lesson needs ${sig}`);
   }
@@ -597,7 +598,7 @@ export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
   // sittings
   const sits = sittingsOf(topic);
   const sitIssues = [];
-  if (fmt && sits.length > fmt.sittings) sitIssues.push(`${sits.length} sittings (a ${fmt.title} lesson has at most ${fmt.sittings})`);
+  if (sits.length > SCREEN_SANITY.sittings) sitIssues.push(`${sits.length} sittings (at most ${SCREEN_SANITY.sittings}; split the topic)`);
   for (const x of sits) {
     const n = x.to - x.from + 1;
     if (sits.length > 1 && !within(n, C.sitting_screens)) sitIssues.push(`sitting ${x.n} has ${n} screens (${span(C.sitting_screens)})`);
@@ -646,8 +647,9 @@ export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
   const hits = caseStudy ? [] : benchHits(screensFullText(topic), bench);
   const skeleton = JSON.stringify(topic.parts) === JSON.stringify(screenParts(topic));
   const longest = screens.map((s, i) => [i + 1, screenWords(s)]).sort((a, b) => b[1] - a[1])[0];
+  const advice = formatAdvice(topic);
   return [
-    row('format', formatIssues, `${fmt?.title || topic.format}: ${screens.length} screens (${fmt ? span(fmt.screens) : '?'}), ${sits.length} sitting(s)`),
+    row('format', formatIssues, `${fmt?.title || topic.format}: ${screens.length} screens (usually ${fmt ? span(fmt.screens) : '?'}), ${sits.length} sitting(s)${advice.length ? ` · warning: ${advice.join(' · warning: ')}` : ''}`),
     row('screens', screenIssues, `${screens.length} screens within the per-piece limits${longest ? ` (the longest, screen ${longest[0]}, reads ${longest[1]} words)` : ''}`),
     row('reveal', reveal, 'no screen shows the answer to its own question before it is answered'),
     row('turn', turnBad, `${turns.length} turn(s), recall and skip checks included, pass the turn checks`),

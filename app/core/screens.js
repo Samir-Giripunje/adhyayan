@@ -58,6 +58,19 @@ export const FORMATS = {
     needs: (t) => need(marked(t) >= 1, 'one check') },
 };
 export const FORMAT_IDS = Object.keys(FORMATS);
+// A format's `screens` range and `sittings` count are what the format usually has, not caps (app batch 5, items 9 and 13): a
+// lesson outside them gets a warning (lint L24, and a note on the Referee's `format` and `sittings` rows), because a lesson
+// the topic needs must never be cut to fit. Only a runaway lesson is refused: these are sanity ceilings.
+export const SCREEN_SANITY = { screens: 60, sittings: 8 };
+export function formatAdvice(t) {
+  const fmt = FORMATS[t?.format];
+  if (!fmt || !Array.isArray(t.screens)) return [];
+  const n = t.screens.length, k = sittingsOf(t).length;
+  const out = [];
+  if (n < fmt.screens[0] || n > fmt.screens[1]) out.push(`${n} screens: a ${fmt.title} lesson usually has ${fmt.screens[0]}–${fmt.screens[1]}. This is a warning, not a cap: never cut a screen that teaches; split the lesson into sittings of about ${SITTING_MINUTES} minutes or less`);
+  if (k > fmt.sittings) out.push(`${k} sittings: a ${fmt.title} lesson usually has at most ${fmt.sittings}. This is a warning, not a cap: add a sitting when a sitting would run past about ${SITTING_MINUTES} minutes`);
+  return out;
+}
 
 // Per-piece limits that keep a screen readable. There is no total word cap and no step count: the format sets the
 // number of screens. Words count as in a flow lesson (code, labels and table cells do not count).

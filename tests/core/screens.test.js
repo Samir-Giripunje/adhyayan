@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { validator, diagramValidator } from '../../tools/node.mjs';
 import { demoScreens, SCREENS, SYSTEMS_TTL, PLAN, CELL_RATIO } from '../../app/core/demo-screens.js';
 import { demoTopic } from '../../app/core/demo-lesson.js';
-import { FORMATS, FORMAT_IDS, isScreens, screenParts, screenLayout, sittingsOf, sittingAt, revealIssues, carriedTurns, carriedText, variantFor, guessSystem, covers, screenBlocks, screensMinutes } from '../../app/core/screens.js';
+import { FORMATS, FORMAT_IDS, formatAdvice, SCREEN_SANITY, isScreens, screenParts, screenLayout, sittingsOf, sittingAt, revealIssues, carriedTurns, carriedText, variantFor, guessSystem, covers, screenBlocks, screensMinutes } from '../../app/core/screens.js';
 import { lessonReport, screenChecks, systemsIssues } from '../../app/core/stock.js';
 import { isFlow, isV2, lessonLayout, readingMinutes } from '../../app/core/lesson.js';
 import { mergeLesson, lessonText } from '../../app/core/referee.js';
@@ -75,7 +75,10 @@ test('each format: its screen range, its sittings and its signature', () => {
   }
   const t = demo();
   const fmt = (format, fn = () => {}) => row(with_((x) => { x.format = format; fn(x); }), 'format');
-  assert.match(fmt('clear-explanation').detail, /10 screens \(a Clear explanation lesson has 2–6/);
+  // the range is advice: ten screens in a Clear explanation pass, with a warning (item 9)
+  const ce = fmt('clear-explanation');
+  assert.equal(ce.ok, true);
+  assert.match(ce.detail, /10 screens \(usually 2–6\).*warning: 10 screens: a Clear explanation lesson usually has 2–6\. This is a warning, not a cap/);
   assert.match(fmt('fluency-drill', (x) => { for (const s of x.screens) if (s.turn?.form === 'pick') delete s.turn; }).detail, /needs reps: at least five marked questions/);
   assert.match(fmt('model-explorer').detail, /needs a widget to explore/);
   assert.match(fmt('protocol-stepper', (x) => { x.screens[9].blocks.shift(); }).detail, /needs a sequence, flow or architecture picture that opens at step 1/);
@@ -85,12 +88,36 @@ test('each format: its screen range, its sittings and its signature', () => {
   assert.equal(fmt('diagnosis-clinic').ok, true, 'a code cell and marked questions');
   const noOpen = fmt('design-walkthrough', (x) => { x.screens[7].turn = { ...x.screens[8].turn, id: 'tn-z' }; });
   assert.match(noOpen.detail, /needs the learner decides and says it/);
-  assert.match(row(with_((x) => { x.format = 'tinker-lab'; x.screens[3].sitting = { title: 'Three' }; }), 'sittings').detail, /^3 sittings \(a Tinker lab lesson has at most 2\)$/);
-  assert.match(fmt('design-walkthrough', (x) => { x.screens.length = 7; x.screens[6].blocks.splice(0, 1); }).detail, /7 screens/);
+  // a third sitting in a two-sitting format is a warning too (item 13), never a failure
+  const three = with_((x) => { x.format = 'tinker-lab'; x.screens[3].sitting = { title: 'Three' }; });
+  assert.equal(row(three, 'sittings').ok, true);
+  assert.match(row(three, 'format').detail, /warning: 3 sittings: a Tinker lab lesson usually has at most 2/);
+  assert.doesNotMatch(fmt('design-walkthrough', (x) => { x.screens.length = 7; x.screens[6].blocks.splice(0, 1); }).detail, /screens \(a Design walkthrough lesson has/, 'the screen range is no longer a failure');
   // no total word cap and no step cap: a long lesson within the format's range is fine
   const long = with_((x) => { for (let i = 0; i < 12; i++) x.screens.push({ id: `s-more-${i}`, title: `More ${i}`, md: 'word '.repeat(150) }); });
   assert.equal(row(long, 'format').ok, true);
   assert.equal(row(long, 'screens').ok, true);
+});
+
+test('items 9 and 13: the format\'s screen range and sitting count are warnings; only a runaway lesson is refused', () => {
+  const t = demo();
+  assert.deepEqual(formatAdvice(t), []);
+  const big = JSON.parse(JSON.stringify(t));
+  big.format = 'design-walkthrough';
+  for (let i = 0; i < 30; i++) big.screens.push({ id: `s-extra-${i}`, title: `Extra ${i}`, md: 'A line.' });
+  assert.equal(big.screens.length, 40);
+  assert.match(formatAdvice(big)[0], /^40 screens: a Design walkthrough lesson usually has 8–32/);
+  const five = JSON.parse(JSON.stringify(big));
+  [12, 20, 28, 36].forEach((i, k) => { five.screens[i].sitting = { title: `Part ${k + 3}`, recap_md: 'Last time.' }; }); // the demo's own second sitting starts at screen 7
+  assert.equal(sittingsOf(five).length, 6);
+  assert.ok(formatAdvice(five).some((m) => /^6 sittings: a Design walkthrough lesson usually has at most 3/.test(m)));
+  const fiveRows = lessonReport(five, ctx);
+  assert.equal(fiveRows.find((r) => r.id === 'sittings').ok, true, 'six sittings do not fail the sittings row');
+  assert.equal(fiveRows.find((r) => r.id === 'format').ok, true, 'forty screens do not fail the format row');
+  assert.equal(SCREEN_SANITY.screens, 60);
+  const runaway = JSON.parse(JSON.stringify(t));
+  for (let i = 0; i < 70; i++) runaway.screens.push({ id: `s-run-${i}`, title: `Run ${i}`, md: 'A line.' });
+  assert.match(lessonReport(runaway, ctx).find((r) => r.id === 'format').detail, /screens \(a screen lesson has 1–60/);
 });
 
 test('per-piece limits: screen md, after_md, titles, options, blocks, two new words per screen', () => {

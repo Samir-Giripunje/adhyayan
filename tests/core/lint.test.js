@@ -191,6 +191,20 @@ test('L10: a screen lesson (or a stub naming its format) has no minute cap and a
   assert.deepEqual(run({ kcs: kcs(4), est_min: 14 }), []);
 });
 
+test('L24 also warns (never blocks) when a lesson is outside its format\'s usual screens or sittings (items 9 and 13)', () => {
+  const b = golden();
+  PHASE_S_FAILURES.L24(b);
+  const t = topic(b, 'emb-model');
+  t.format = 'clear-explanation'; // usually 2–6 screens in 1 sitting; the fixture has 12
+  t.screens[6].sitting = { title: 'Later', recap_md: 'Last time.' };
+  const r = lint(b, { phases: ['S'] }).find((x) => x.id === 'L24');
+  assert.equal(r.result, 'warn');
+  const msgs = r.failures.map((f) => f.message);
+  assert.ok(msgs.some((m) => /^12 screens: a Clear explanation lesson usually has 2–6\. This is a warning, not a cap/.test(m)), msgs.join(' | '));
+  assert.ok(msgs.some((m) => /^2 sittings: a Clear explanation lesson usually has at most 1\. This is a warning, not a cap/.test(m)), msgs.join(' | '));
+  assert.equal(blocking([r]).length, 0);
+});
+
 test('L24 warns on a long sitting only, naming the sitting and its minutes', () => {
   const b = golden();
   PHASE_S_FAILURES.L24(b);

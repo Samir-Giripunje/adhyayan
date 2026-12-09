@@ -127,12 +127,12 @@ export function flowSizeRules(size) {
 }
 
 // The rules a screen lesson is held to (the Referee's G1 rows read the same SCREEN_CAPS and FORMATS): per-piece limits,
-// no total word cap and no step count; each format's screen range, sittings and signature.
+// no total word cap and no step count; each format's usual screens and sittings (warnings, never caps) and its signature.
 export function screenRules() {
   const C = SCREEN_CAPS, F = FLOW_CAPS;
   const span = ([a, b]) => `${a}–${b}`;
   return {
-    formats: Object.fromEntries(Object.entries(FORMATS).map(([id, f]) => [id, { title: f.title, screens: span(f.screens), sittings_max: f.sittings, needs: f.needs({ screens: [] }) }])),
+    formats: Object.fromEntries(Object.entries(FORMATS).map(([id, f]) => [id, { title: f.title, screens_usual: span(f.screens), sittings_usual: f.sittings, needs: f.needs({ screens: [] }) }])),
     screen: { title_words_max: C.title, md_words_max: C.md, after_md_words_max: C.after_md, blocks_max: C.blocks, blocks: SCREEN_BLOCKS, layouts: SCREEN_LAYOUTS, introduces_max: C.introduces, option_words_max: C.option },
     turns: { prompt_words_max: F.prompt, open_prompt_words_max: F.open_prompt, explain_words_max: F.explain, why_words_max: F.why, open_rubric: span(F.open_rubric), open_point_words_max: F.open_point, open_model_words_max: F.open_model, carry_label_words_max: F.carry_label },
     recall: span(C.recall), sitting_screens: span(C.sitting_screens), sitting_title_words_max: C.sitting_title, sitting_recap_words_max: C.sitting_recap, skip_label_words_max: C.skip_label,
@@ -140,6 +140,7 @@ export function screenRules() {
     sitting_end_recap: { where: 'sitting.recap on the first screen of every sitting but the last; shown at the end of that sitting', points: span(C.sitting_points), point_words_max: F.point, ask_words_max: F.ask, pitfall_words_max: F.pitfall },
     carried_turns: span(C.carried_turns), systems: Object.keys(SYSTEMS), systems_variants: span(C.systems), system_blocks: span(C.system_blocks),
     recap: 'optional; when given, held to the flow lesson recap caps', deeper_max: SCREEN_TOPIC.deeper_sections, deeper_words_max: F.deeper,
+    format_size: 'a format\'s usual screens and sittings are advice (a warning, L24), never a cap: never cut a screen that teaches; add a sitting instead',
     minutes: `no minute cap: the screens the lesson needs decide its length; keep each sitting under about ${SITTING_MINUTES} minutes (a warning, L24) by adding a sitting break`,
     kcs: `micro 1, standard 2–3, big ${SCREEN_TOPIC.big_kcs.join('–')}`,
   };
