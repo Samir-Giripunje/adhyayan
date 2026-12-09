@@ -53,7 +53,7 @@ A lesson is a short sequence of small steps, revealed one at a time. It opens wi
 
 Every step has an `id` (`s-<slug>` of its title, at most 40 characters, unique in the lesson): its blocks' ids derive from it (`blk-<topic>-<slug>-01` text, `-02` block, `-03` turn), so a learner's saved tutor explanations stay on the right content when the lesson changes; a revision keeps the id of every step it keeps. Every step has a `title` of at most 8 words (not counted in the step's 90 words). An explain, example or worked step's title states the point ("The average follows the hit ratio"), not the topic ("Average latency"); a `try` step's title names the task ("Sort the three cases") and never gives the answer away. Show the case before or with the rule: the example step comes before the explain step unless the rule is needed to read the example. A micro lesson is one idea: three steps, one turn.
 
-**Blocks in a step.** A comparison table (`compare`) is a small grid of short facts: at most 4 columns and 6 rows, no cell over 12 words. Literal text (a raw HTTP request, a DNS record, a log line) goes in a `code` block of lang `text` or `http`, at most 12 lines, that does not draw (no box-drawing characters, `+---` rules, `|` column rules or arrows such as `-->`); a ```` ```text ```` fence inside `md` that draws (box-drawing characters, arrows, `|`, `+--`) is refused, while one that only shows what a program printed is fine. Code never goes inside a turn's `prompt_md`: it goes in the step's `code` block, or the turn is an `output` turn. Widgets: one of the ten generic widgets for a new lesson; a revision keeps a purpose-built widget of its course (params and tasks), fixing task wording that refers to things that no longer exist.
+**Blocks in a step.** A comparison table (`compare`) is a small grid of short facts: at most 4 columns and 8 rows, no cell over 12 words. Literal text (a raw HTTP request, a DNS record, a log line) goes in a `code` block of lang `text` or `http`, at most 12 lines, that does not draw (no box-drawing characters, `+---` rules, `|` column rules or arrows such as `-->`); a ```` ```text ```` fence inside `md` that draws (box-drawing characters, arrows, `|`, `+--`) is refused, while one that only shows what a program printed is fine. Code never goes inside a turn's `prompt_md`: it goes in the step's `code` block, or the turn is an `output` turn. Widgets: one of the ten generic widgets for a new lesson; a revision keeps a purpose-built widget of its course (params and tasks), fixing task wording that refers to things that no longer exist.
 
 **Turns** (`{ "type": "turn", "id": "tn-…", "form", "prompt_md" (≤ 40 words), "spec", "explain_md"? (≤ 40 words) }`): something the learner does. Never scored; the page says whether they are right and shows the answer on request.
 
@@ -78,7 +78,7 @@ A turn needs the idea just taught (apply it, never repeat a sentence back); wron
 | The answer is present, ≤ 40 words and ≤ 2 sentences | `answer` |
 | The answer names the topic (a term it introduces, a glossary term or a significant word of its title, ignoring case and simple inflection) and does not open with a story or scene (the situation belongs in the hook) | `answer-first` |
 | No caveats in the answer ("usually", "unless", "except", "generally", "can avoid", "in some cases", …): they go in Go deeper | `answer-caveats` |
-| 3–4 steps (micro), 3–5 (standard), 4–6 (big); every step a known kind with a unique `id` (`s-<slug>`) and a title ≤ 8 words; fields and caps per kind (above); a `try` step with a block has `md`; a caption ≤ 30 words; a comparison table ≤ 4 columns, ≤ 6 rows, cells ≤ 12 words; a `text` or `http` code block ≤ 12 lines that does not draw; no `example`, `how` or `check` field | `flow` |
+| 3–4 steps (micro), 3–5 (standard), 4–6 (big); every step a known kind with a unique `id` (`s-<slug>`) and a title ≤ 8 words; fields and caps per kind (above); a `try` step with a block has `md`; a caption ≤ 30 words; a comparison table ≤ 4 columns, ≤ 8 rows, cells ≤ 12 words; a `text` or `http` code block ≤ 12 lines that does not draw; no `example`, `how` or `check` field | `flow` |
 | An `example` or `worked` step among the first three steps | `concrete` |
 | `try` steps plus `worked` steps with a turn: 1–2 (micro, standard), 1–3 (big) | `doing` |
 | No two text-only steps in a row (an `explain` or `example` without a block) | `rhythm` |
@@ -147,7 +147,7 @@ The learner sees the quick recall first, if there is one, then **one screen at a
 
 ```jsonc
 {
-  "format": "design-walkthrough",                  // one of the 13 formats below; it sets the number of screens
+  "format": "design-walkthrough",                  // one of the 13 formats below; it sets the usual number of screens and sittings (a warning, never a cap)
   "recall": [ turn ],                              // 1–3 questions from earlier topics, before screen 1: pick or slider, never marked, skippable
   "screens": [{
     "id": "s-hit-ratio",                           // s-<slug>, unique; its blocks' ids derive from it (below)
@@ -158,8 +158,11 @@ The learner sees the quick recall first, if there is one, then **one screen at a
     "layout": "wide",                              // or "columns": two or more blocks side by side
     "turn": turn, "guess": true,                   // guess: a pick or slider turn, never marked
     "after_md": "…",                               // ≤ 120 words: the reveal, shown once the turn is answered
+    "then": { "turn": turn, "guess": true, "after_md": "…" },   // a second turn that opens once the first is answered, with its own reveal
+    "hide_record": true,                           // a screen in sitting 2+: the "Last time" record stays hidden until this turn is answered
     "skip": { "label": "…", "turn": turn, "to": "s-count-in-code" },   // "you know this": pass the check, jump ahead
-    "sitting": { "title": "Design a cache", "recap_md": "…" }        // this screen starts sitting 2, 3…
+    "sitting": { "title": "Design a cache", "recap_md": "…",         // this screen starts sitting 2, 3…
+                 "recap": { "ask", "points", "pitfall" } }          // the points to remember, shown at the end of the sitting before it
   }],
   "recap": { "ask", "points", "pitfall" },         // optional; held to the flow caps when given
   "deeper": [ … ],                                 // optional
@@ -169,9 +172,9 @@ The learner sees the quick recall first, if there is one, then **one screen at a
 
 A screen lesson never writes `hook`, `answer`, `flow`, `example`, `how` or `check`. Block ids, which tutor notes anchor to: `blk-<topic>-<slug>-01` the screen's md, `-11` to `-14` its blocks, `-03` its turn, `-04` its after_md, `-05` its skip check; `blk-<topic>-recall-01`… for the recall. Keep a screen's id when you revise it.
 
-**Formats.** Each format has a range of screens, a most number of sittings and a signature the Referee checks.
+**Formats.** Each format has a usual range of screens, a usual number of sittings and a signature the Referee checks. The range and the number are guidance, never caps: a topic that needs more screens or another sitting gets them. The Referee notes it (the `format` and `sittings` rows, and lint L24 as a warning), and refuses only a runaway lesson (more than 60 screens or 8 sittings). Never cut a screen that teaches to fit a range: split the lesson into sittings of about 25 minutes instead. L24 still warns on a sitting that runs well past that.
 
-| `format` | screens | sittings | signature (the `format` row) |
+| `format` | usual screens | usual sittings | signature (the `format` row) |
 |---|---|---|---|
 | `predict-step` | 6–14 | 2 | a prediction before the reveal: a stepped picture with a question pause, or a guess screen |
 | `tinker-lab` | 5–14 | 2 | a code cell with a check |
@@ -188,6 +191,10 @@ A screen lesson never writes `hook`, `answer`, `flow`, `example`, `how` or `chec
 | `clear-explanation` | 2–6 | 1 | one check |
 
 A "marked question" is a screen's turn that is not a guess and not an open answer.
+
+**Order turns** (`form: "order"`): the learner sees the items in a scrambled order with the hint "Drag or use the arrows to put them in order." Each row has a drag handle and up and down arrows. Slot numbers appear only after the first move, so the starting order does not read as an answer.
+
+**The exit ticket** counts only the items the app can mark (every class but `judged`). An open or self-marked item (`class: "judged"`) in the exit ticket is shown as "for your interview practice" with its model answer open, and is never scored or paid in XP, so write the model answer and rubric well. The pass is every auto-marked item right; an exit ticket made only of open items passes once it has been attempted, so keep most of the ticket auto-marked.
 
 ### One example per feature
 
@@ -208,6 +215,21 @@ These come from the demo, trimmed. The `turn` blocks follow §0 (`type`, `id`, `
 { "id": "s-the-slow-page", "title": "Why the second visit is fast", "md": "A product page takes 21 ms the first time…", "guess": true,
   "turn": { "type": "turn", "id": "tn-guess-first", "form": "pick", "prompt_md": "Ten people open the page, one after another. How many of them wait 21 ms?", "spec": { "options": [ … ] }, "explain_md": "…" },
   "after_md": "Only the first reader waits: that read misses, and its answer is kept." }
+```
+
+**A second turn on one screen** (`then`): when the first turn is answered, the second opens under it with its own reveal. Use it when a screen asks one question and the answer sets up the next (a pick, then the number it leads to). The second turn passes every turn check; with `guess: true` it is a pick or slider and never marked.
+
+```json
+{ "id": "s-hit-or-miss", "title": "What a hit and a miss cost", "md": "Each read checks the cache first (1 ms). A miss then goes to the database (20 ms more).",
+  "turn": { "type": "turn", "id": "tn-which-costs", "form": "pick", "prompt_md": "A read misses. What does it cost?",
+    "spec": { "options": [{ "id": "a", "md": "20 ms: just the database", "why_md": "The cache was checked first, and that took 1 ms too." },
+                          { "id": "b", "md": "21 ms: the check, then the database", "correct": true, "why_md": "Every read pays for the check." }] } },
+  "after_md": "A miss pays for the check and then the database: 21 ms.",
+  "then": {
+    "turn": { "type": "turn", "id": "tn-four-reads", "form": "number", "prompt_md": "Four reads: three hit and one misses. How long do the four take together?",
+      "spec": { "typed": true, "answer": 24, "unit": "ms", "tolerance": 0.5, "common_wrong": [{ "value": 23, "why_md": "The miss pays for the cache check too: 21 ms, not 20." }] },
+      "explain_md": "Three hits at 1 ms each, plus one miss at 21 ms: 3 + 21 = 24 ms." },
+    "after_md": "The one miss takes 21 of the 24 ms. Misses are where the time goes." } }
 ```
 
 **Columns**: two to four blocks side by side on a laptop (one under the other when the window is narrow).
@@ -242,11 +264,23 @@ These come from the demo, trimmed. The `turn` blocks follow §0 (`type`, `id`, `
   "turn": { "type": "turn", "id": "tn-skip-ratio", "form": "number", "prompt_md": "Out of 50 reads, 40 were hits. What is the hit ratio?", "spec": { "typed": true, "answer": 80, "unit": "%", "tolerance": 0.5 }, "explain_md": "40 ÷ 50 = 0.8: 80%." } }
 ```
 
-**Sittings**: `sitting` on a screen starts the next sitting (3–16 screens each; the format sets how many). The last screen of a sitting ends with "End of part 1 of 2", with Go on and Stop here. When the learner comes back, the lesson opens at the next part with a **Last time** card: `recap_md` (≤ 60 words) and every carried answer so far. Finished parts fold.
+**Sittings**: `sitting` on a screen starts the next sitting (3–16 screens each; the format's usual number is advice, not a cap). Split a long lesson into sittings of about 25 minutes. The last screen of a sitting ends with "End of part 1 of 2", with Go on and Stop here. When the learner comes back, the lesson opens at the next part with a **Last time** card: `recap_md` (≤ 60 words) and every carried answer so far. Finished parts fold.
+
+`sitting.recap` is the points to remember from the sitting that just ended, shown at its end with the same shape as the lesson's `recap`: `ask` (one question to answer in your head), 1–3 `points`, and the `pitfall`. It goes on the screen that starts the *next* sitting, and never on the last sitting's start (that part ends with the lesson's own `recap`, which the lesson then needs).
 
 ```json
 { "id": "s-ttl-by-system", "title": "Entries live for a set time",
-  "sitting": { "title": "Design a cache", "recap_md": "A hit costs 1 ms, a miss 21 ms, and the database only sees the misses. At 90% hits, you worked out its load." }, … }
+  "sitting": { "title": "Design a cache", "recap_md": "A hit costs 1 ms, a miss 21 ms, and the database only sees the misses. At 90% hits, you worked out its load.",
+    "recap": { "ask": "A read misses. What does the database see?",
+               "points": ["A hit costs the 1 ms check; a miss costs the check and the database: 21 ms.", "Hit ratio is hits out of all reads.", "The database sees only the misses."],
+               "pitfall": "Leaving out the 1 ms check when you add up a miss." } }, … }
+```
+
+**Holding the record back** (`hide_record: true`): the Last time card shows the learner's earlier answers. When the first screen of a sitting asks them to recall one of those answers, set `hide_record: true` on that screen (it needs a turn, and only one screen a sitting may have it): the record stays out of the card until the turn is answered, so the card does not give the answer away.
+
+```json
+{ "id": "s-recall-load", "title": "What was the database load?", "hide_record": true, "sitting": { "title": "Keep it fresh", "recap_md": "…" },
+  "turn": { "type": "turn", "id": "tn-recall-load", "form": "number", "prompt_md": "At a 90% hit ratio, how many reads a second reached the database?", "spec": { "typed": true, "answer": 2000, "unit": "reads/s" }, "explain_md": "…" } }
 ```
 
 **System tabs** (`systems`): one variant per system, 2–4 of them, each `md` plus 1–3 `code` or `callout` blocks. Systems: `mac`, `linux`, `mac-linux`, `windows`, `windows-cmd`, `windows-ps`; together the variants must cover Mac, Linux, Command Prompt and PowerShell. The tabs open on the learner's system, and a tab the learner picks is remembered for every lesson.
@@ -271,7 +305,7 @@ These come from the demo, trimmed. The `turn` blocks follow §0 (`type`, `id`, `
                   "model_md": "Checkout must read the price from the database, never the cache: …" } } }
 ```
 
-**Carried answers**: `carry` (≤ 8 words) on a screen's turn labels the answer. A `carried` block on a later screen shows the learner's own answers again (1–6 turns, each a carried turn on an earlier screen); the Last time card shows them all. Recall answers are not carried.
+**Carried answers**: `carry` (≤ 8 words) on a screen's turn labels the answer. A `carried` block on a later screen shows the learner's own answers again (1–6 turns, each a carried turn on an earlier screen); the Last time card shows them all. Recall answers are not carried. A long history shows one line per answer: the latest answers are open, and a longer earlier answer folds to its one line and opens on a tap.
 
 ```json
 { "type": "carried", "title": "Your answers so far", "turns": ["tn-db-load", "tn-cache-plan"] }
@@ -283,13 +317,13 @@ These come from the demo, trimmed. The `turn` blocks follow §0 (`type`, `id`, `
 
 | row | rule |
 |---|---|
-| `format` | `format` is one of the 13; the screen count is in its range; its signature holds (table above); no `flow`, `hook`, `answer`, `example`, `how` or `check` |
-| `screens` | each screen: an `s-<slug>` id (not `s-recall…`, `s-hook`, `s-recap…`), unique; a title ≤ 10 words; md ≤ 160 words; not empty; `after_md` only with a turn, ≤ 120 words; a guess is a pick or slider; `layout` wide or columns, columns with ≥ 2 blocks; ≤ 4 blocks of the allowed types, each passing its own checks (compare, code, code cell, systems, carried, a callout ≤ 160 words, a caption ≤ 30 words); a pick option ≤ 30 words; `skip.to` an existing screen at least two later in the same sitting, with a marked check and a label ≤ 12 words; ≤ 2 `introduces` per screen, each glossed, each topic term introduced on exactly one screen |
+| `format` | `format` is one of the 13; its signature holds (table above); no `flow`, `hook`, `answer`, `example`, `how` or `check`; a screen count outside the usual range is advice in the detail, refused only above 60 |
+| `screens` | each screen (`then`: a second turn with its own `after_md` ≤ 120 words, a guess a pick or slider): an `s-<slug>` id (not `s-recall…`, `s-hook`, `s-recap…`), unique; a title ≤ 10 words; md ≤ 160 words; not empty; `after_md` only with a turn, ≤ 120 words; a guess is a pick or slider; `layout` wide or columns, columns with ≥ 2 blocks; ≤ 4 blocks of the allowed types, each passing its own checks (compare, code, code cell, systems, carried, a callout ≤ 160 words, a caption ≤ 30 words); a pick option ≤ 30 words; `skip.to` an existing screen at least two later in the same sitting, with a marked check and a label ≤ 12 words; ≤ 2 `introduces` per screen, each glossed, each topic term introduced on exactly one screen |
 | `reveal` | no screen shows the answer to its own question before it is answered (the right pick's text, a typed answer, a fill answer, an output turn's output or code in a cell): move it to `after_md` or a later screen |
 | `turn` | every turn (screens, recall, skip checks, picture pauses) passes the turn checks; turn ids and code cell ids unique |
 | `recall` | 1–3 questions; none carries |
-| `sittings` | at most the format's number; 3–16 screens each when there are two or more; every later sitting has a title (≤ 8 words); `recap_md` ≤ 60 words and only on a later sitting |
-| `recap` | optional; when given, the flow caps (ask ≤ 25, 2–3 points ≤ 20, pitfall ≤ 30) |
+| `sittings` | more than the format's usual number is advice, refused only above 8; 3–16 screens each when there are two or more; every later sitting has a title (≤ 8 words); `recap_md` ≤ 60 words and only on a later sitting; a sitting `recap` is `{ ask ≤ 25 words, 1–3 points ≤ 20 words, pitfall ≤ 30 words }`, never on the last sitting (that ends with the lesson's `recap`); `hide_record: true` only on a screen with a turn, in sitting 2 or later, one screen a sitting |
+| `recap` | optional; when given, the flow caps (ask ≤ 25, 2–3 points ≤ 20, pitfall ≤ 30); a lesson whose sittings end with their own recaps needs it to close the last part |
 | `deeper` | ≤ 4 sections of ≤ 200 words |
 | `skeleton` | `parts` is derived by the Referee (`screenParts`), never written |
 | `running-example` | no unit bench name outside a case-study unit |
@@ -321,6 +355,8 @@ There is no total word cap and no step count: the format sets the screens, and e
 - A test marked `every_variant: true` runs on the data shown and on every variant, with `ref` holding the names the solution defined on that same data (`assert ratio == ref.ratio`). Use it when the cell checks a value rather than printed output. A test that reads `ref` must be marked; a cell with every-variant tests needs variants.
 - A cell with a check needs a `solution`, and the Referee runs it: the solution must pass every check, and the starter must not.
 
+**Show the whole lesson** lists every step of a stepped picture under it (every message of a sequence, every snapshot of a memory picture) and each pause's question or note before its step, so nothing hides behind "Message 1 of 10". Nothing to write: write the pauses as usual.
+
 **A stepped picture** (a `flow`, `sequence` or `memory` diagram): `start: 1` opens it at that step with Back and Next instead of the final state. `pauses` (1–3, each `before` a later step) stop Next to ask: a `turn` (marked), a `turn` with `guess: true` (a pick or slider, never marked), or a **note** with no question, `{ "before": n, "note_md": "…" }`: Next stops once and shows the note, and the next Next goes on.
 
 ```json
@@ -337,7 +373,9 @@ There is no total word cap and no step count: the format sets the screens, and e
 "frames": [{ "name": "global", "vars": [{ "name": "add_note", "ref": "fn" }] }, { "id": "c1", "name": "add_note", "vars": [{ "name": "note", "value": "\"printer jam\"" }, { "name": "notes", "ref": "d" }] }]
 ```
 
-**Traceback** (`kind: "traceback"`): a real Python 3.12 traceback, drawn exactly, each entry tied to its line in the numbered source beside it. `text` is the traceback as Python printed it (markers `^` and `~` included); `sources` holds 1–3 files `{ file, code, first? }` named as the traceback names them. `labels` (≤ 6) put gutter letters beside `"header"`, an entry (by number) or `"error"`. `ask` is a pick the learner answers by tapping: `targets` maps each option to `header`, `error`, `entry:<n>` or `line:<file>:<n>`.
+**Named points on a chart or a plot.** A `chart` diagram's `spec.annotations` (at most 8) mark a data point by name: `{ "series": "Average read time", "x": 90, "label": "at 90%" }` (or `"x": "start"` / `"end"`). The chart looks up the value and prints it with the label ("at 90%: 3 ms"); with no `label` it prints only the value. A free spot is `{ "x", "y", "label" }` and needs a label. A slider `plot` widget takes `params.points` (at most 6): `{ "curve": "recall", "x": "end", "label": "at 64 probes" }` (`x` a number, `"start"` or `"end"`), labelled with the curve's value at the current sliders, so the number moves as the learner slides.
+
+**Traceback** (`kind: "traceback"`): a real Python 3.12 traceback, drawn exactly, each entry tied to its line in the numbered source beside it (the entry tag sits in the gutter, never over the code). `text` is the traceback as Python printed it (markers `^` and `~` included); `sources` holds 1–3 files `{ file, code, first? }` named as the traceback names them. `labels` (≤ 6) put gutter letters beside `"header"`, an entry (by number) or `"error"`. `ask` is a pick the learner answers by tapping: `targets` maps each option to `header`, `error`, `entry:<n>` or `line:<file>:<n>`.
 
 ```json
 { "type": "diagram", "id": "dg-sales-traceback", "kind": "traceback", "title": "The weekly report stops", "alt": "…",
@@ -359,7 +397,7 @@ There is no total word cap and no step count: the format sets the screens, and e
 
 **Two more generic widgets** (`visual` blocks with tasks, as in §0):
 
-- `queue-sim`: jobs arriving at a peak rate, workers starting them, the backlog over time. Params: `profile: [{ until, rate }]`, `arrivals` (after the peak), `workers` and `job_s` (each a number or a slider `{ value, min, max, step, label? }`), `horizon`, and optional `y_max`, `peak_word`, `peak_label`, `last_label`, `x_label`, `y_label`, `answer` (a "This is my answer" button). Task vars: `workers`, `job_s`, `arrivals`, `drain`, `backlog_end`, `wait_last`, `clears_after` (0 never builds up, −1 never), `grows`, `stays`, `answered`.
+- `queue-sim`: jobs arriving at a peak rate, workers starting them, the backlog over time. Params: `profile: [{ until, rate }]`, `arrivals` (after the peak), `workers` and `job_s` (each a number or a slider `{ value, min, max, step, label? }`), `horizon`, and optional `origin`, `y_max`, `peak_word`, `peak_label`, `last_label`, `x_label`, `y_label`, `answer` (a "This is my answer" button). `origin` is the one time zero for the axis, the marks on the curve and the "no jobs waiting" readout: `"peak_end"` (the axis counts from the end of the peak, so a 390 s wait is drawn at 390, not 450), `"start"`, or a number of seconds from the start; left out, the axis counts from the start and the readouts from the end of the peak. Set `x_label` to say what the axis counts. Task vars: `workers`, `job_s`, `arrivals`, `drain`, `backlog_end`, `wait_last`, `clears_after` (0 never builds up, −1 never), `grows`, `stays`, `answered`.
 - `hash-ring`: servers and keys on a ring; switching a server on or off shows which keys move. Params: `size`, `servers: [{ id, label?, pos }]`, `spare?` (servers the learner can switch on), `keys: [{ id, label?, pos }]`, `compare_mod?` (shows what hash mod N would move). Task vars: `servers`, `moved`, `moved_pct`, `mod_moved`, `max_load`, `added`, `removed`.
 
 ```json

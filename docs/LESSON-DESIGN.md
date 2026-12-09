@@ -82,8 +82,8 @@ briefs.
    ending at a named stopping point with a sitting recap (an ask, 1 to 3 points, a pitfall), and each later sitting
    opens with a "Last time" card.
 3. **Exit tickets.** The pass counts auto-graded items only. Open "explain" items may sit on the exit ticket
-   unscored, and always come with a model answer. (The app does not yet treat them as unscored: app batch 5 item 10.
-   Until it lands, see §12.2.)
+   unscored, and always come with a model answer. (The app does this since app batch 5 item 10: such an item is shown
+   as "for your interview practice" with its model answer open, and the pass needs the auto-graded items only. See §12.2.)
 4. **One running product per unit.** The unit bench is the source of its numbers. The running product may appear in
    the lesson and in practice items. It never appears in exit-ticket items or sealed forms (those use a fresh
    product, so they test transfer).
@@ -401,7 +401,7 @@ collapsed Go deeper sections), `glossary`, `misconceptions`, `anticipated_doubts
 - **Widgets** (`visual`): the generic set (`calc`, `plot`, `flow`, `trace-table`, `array`, `tree`, `compare`,
   `graph`, `matrix`, `timeline`) plus `queue-sim` (arrivals, workers, backlog over time) and `hash-ring`. Each has
   tasks that start false and can be reached.
-- `compare` (a table of at most 4 columns and 6 rows), `callout` (tip, note, warning), `worked_example` (steps the
+- `compare` (a table of at most 4 columns and 8 rows), `callout` (tip, note, warning), `worked_example` (steps the
   learner finishes), `systems` (tabs per operating system: Mac, Linux, Command Prompt, PowerShell; opens on the
   learner's system), `carried`.
 
@@ -419,36 +419,44 @@ There is no total word cap, no step count and no minute cap. Each piece has its 
 | Pick option | 30 words; feedback (`why_md`) 30; explanation (`explain_md`) 40 |
 | Turn prompt | 40 words (open answer: 60; its model answer 160; rubric 3–5 points of 25 words) |
 | Callout | 160 words; caption 30 words |
-| Compare table | 4 columns, 6 rows, 12 words a cell |
+| Compare table | 4 columns, 8 rows, 12 words a cell |
 | Code cell | 20 lines of 60 characters; goal and success 40 words; 1–3 hints of 30 words |
 | Picture | 9 boxes, 10 arrows, labels of 4 words; a stepped picture at most 8 steps |
 | Sitting | 3–16 screens; title 8 words; "Last time" text 60 words; recap 1–3 points |
 | Go deeper | 5 sections of 200 words |
 | Recall | 1–3 questions |
-| KCs | big topic 4–6 |
+| KCs | big topic 4–6 (the architect's record takes up to 6 too) |
 | Exit ticket | standard 3–5 items, big 4–6, micro 2; level 1–3 |
 
 A sitting longer than about 25 minutes gives a warning (lint L24), not a failure. The format's screen range and
-sitting count are hard gates today (see §8 and Appendix C: app batch 5 items 9 and 13 would relax them).
+sitting count are the usual shape, not caps (app batch 5 items 9 and 13): a lesson outside them gets a warning (the
+Referee's `format` and `sittings` rows say so in their detail, and L24 warns), and only a runaway lesson is refused
+(more than 60 screens or 8 sittings). Never cut a screen that teaches to fit a range: add a sitting instead.
 
-### 7.3 What the app cannot do yet (design around it)
+### 7.3 What app batch 5 changed (and what the app still cannot do)
 
-These are app batch 5 items (`authoring/pilot/review/APP-FIXES-5.md`), open at the time of writing. Do not design a
-screen that depends on them; check the app log before assuming one has landed.
+These were the open items of `authoring/APP-FIXES-5.md`; all are built (branch `lesson-features-5`). Check the app log
+for the merge before relying on one in a lesson the real app will read.
 
-- **Order questions** show the items numbered in their starting order (item 5). Ravi read the numbers as the answer.
-  Content rule: every order question has a follow-up that gives the right order and why.
-- **"Show all"** hides a stepped picture's pause questions and shows a sequence as "MESSAGE 1 OF 10" (items 6, 12).
-  This affects reviewers, not learners stepping through. Never write text that only works in one view.
-- **Charts and plots cannot label points** (item 2). Put the one number that matters in the caption or the question.
-- **Carried-answer cards are tall** and repeat the whole history (item 1). Use `carried` blocks sparingly: only where
-  the learner builds on that answer now.
-- **The "Last time" card shows every carried answer**, even before a "rebuild from memory" screen (item 3).
-- **Compare tables stop at 6 rows** (item 7).
-- **The queue simulator has one time origin** for chart and readouts (item 11). State the origin in words.
-- **Exit tickets pass only when every item is right** (item 10). See §12.2.
-- **A design walkthrough has at most 3 sittings and 32 screens** (items 9, 13). A case study that needs more is a
-  decision for the lead (§8).
+- **Order questions** show a hint ("Drag or use the arrows to put them in order."), a drag handle and arrows on every
+  row, and slot numbers only after the first move, so the starting order does not read as an answer (item 5). Still give
+  every order question a follow-up that says why the order is right.
+- **"Show all"** lists every step of a stepped picture (every message of a sequence) and each pause's question or note
+  under it (items 6, 12).
+- **Charts and plots label named points** with their value: a chart's `annotations` (at most 8) and a plot's `points`
+  (at most 6) (item 2). Write the number that matters into the question as well, so the label confirms it.
+- **Carried answers** show one line each; the latest are open and longer earlier ones fold (item 1).
+- **`hide_record: true`** on the first screen of a later sitting keeps the "Last time" record out of the card until the
+  learner has answered that screen's turn: use it before a "rebuild from memory" screen (item 3).
+- **Compare tables take 8 rows** (item 7), on screens and in flow steps.
+- **The queue simulator takes one time origin** (`origin`: `"peak_end"`, `"start"` or a number of seconds) for the axis,
+  the marks and the readouts (item 11). Say in `x_label` what the axis counts.
+- **The traceback viewer** puts the entry tag in a gutter beside the code (item 8).
+- **Exit tickets pass on the auto-graded items only** (item 10). See §12.2.
+- **Screen counts and sittings per format are warnings** (items 9 and 13). A case study splits into sittings of about
+  25 minutes (§8).
+- **Error carets** in a code cell sit under the right column even when the failing line is the last and has no final
+  newline (item 15).
 
 ### 7.4 What the panel taught about the app's own words
 
@@ -1101,10 +1109,10 @@ in AUTHORING.md §4 and the setter skill (`desk/.agents/skills/adhy-setter/SKILL
 - **No running product.** Exit and sealed items use a fresh product, so they test transfer (lead decision 4).
 - **Counts:** standard 3 to 5 items, big 4 to 6, micro 2.
 - **The pass counts auto-graded items only.** An open "explain" item (class `judged`, with a rubric and a model answer
-  in `solution_md`) may sit on the exit ticket unscored, for interview practice. The app does not yet leave such items
-  out of the pass (app batch 5 item 10: today a ticket passes only when every item is right). Three pilot lessons carry
-  one each (sd-message-queues exit-9, sd-cap-theorem exit-8, sd-case-url-shortener exit-5). Until item 10 lands, keep at most one, and only
-  where the lead has agreed in the design's "Lead decisions".
+  in `solution_md`) may sit on the exit ticket unscored, for interview practice. The app shows it as "for your interview
+  practice" with the model answer open, never scores it and pays no XP for it (app batch 5 item 10); the pass is every
+  auto-graded item right, and a ticket of open items only passes once attempted. Three pilot lessons carry one each
+  (sd-message-queues exit-9, sd-cap-theorem exit-8, sd-case-url-shortener exit-5). Keep most of a ticket auto-graded.
 - An exit item must not leak another's answer (py-reading-tracebacks' E2 revealed the whole fix before E3).
 
 ### 12.3 The practice set and sealed forms
@@ -1494,12 +1502,13 @@ round 2 had only Ravi, on five topics). Include them in the first Python unit pa
 6. Ravi: a warning before py-numbers screen 6 ("careful: Python does not always work left to right") — decide whether
    the trap is the point (keep, with the kind reveal it now has) or an untaught fact (warn); py-float-precision's last
    screen is heavy (a write-and-run plus a six-item sort); a "you will fix this soon" cue for "shallow copy".
-7. Length: sd-case-url-shortener is 107 minutes in 3 sittings (33/31/40), accepted until app item 13 allows more
-   sittings.
+7. Length: sd-case-url-shortener is 107 minutes in 3 sittings (33/31/40). App item 13 now lets it split into more
+   sittings of about 25 minutes: do it when the lesson is reopened.
 
-**App batch 5** (`authoring/pilot/review/APP-FIXES-5.md`), open except item 4 (Names and Values, done): compact
+**App batch 5** (`authoring/APP-FIXES-5.md`), built on branch `lesson-features-5` (report: `authoring/APP-BUILD-5-REPORT.md`); not yet re-read by a learner: compact
 carried cards (1); labelled chart points (2); hide the record before a "rebuild from memory" screen (3); a clearer
 order question (5); pause questions and sequence steps visible in "show all" (6, 12); 8-row compare tables (7);
 traceback entry tag (8); per-format screen caps as warnings (9); exit pass on auto-graded items only (10); one time
 origin for the queue simulator (11); more sittings for design walkthroughs and case studies (13); architect KC cap 6
-(14).
+(14); error carets on a last line with no final newline (15). The `arch.py` rerun for item 14 (outside this repo, and
+it calls a model) is still to do.

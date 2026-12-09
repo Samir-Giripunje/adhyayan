@@ -282,7 +282,7 @@ From APP (README §4 has the exact commands):
 
 Common gate failures in the pilot, and the fix: a reveal gate failure (the right option's text, or a typed answer,
 appears in the screen text: reword or move it to `after_md`); a caption over 30 words; a turn prompt over 40 words; a
-compare table over 6 rows (split it); a stepped picture over 8 steps; a code line over 60 characters; a print-only
+compare table over 8 rows (split it); a stepped picture over 8 steps; a code line over 60 characters; a print-only
 starter that passes the check (give it a named line to fix); a text fence that draws (use a picture or a table).
 
 ---
