@@ -302,6 +302,21 @@ function shuffled(block) {
   return a.every((x, i) => x === ids[i]) ? [...a.slice(1), a[0]] : a;
 }
 
+// An order turn's list after moving the item at `from` to position `to` (a new array; out-of-range or no-op moves return the
+// list unchanged). Dragging and the up/down buttons both go through this.
+export function moveItem(list, from, to) {
+  const n = Array.isArray(list) ? list.length : 0;
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < 0 || from >= n || to >= n || from === to) return list;
+  const a = list.slice();
+  const [x] = a.splice(from, 1);
+  a.splice(to, 0, x);
+  return a;
+}
+// True when the learner's order differs from the one the turn started in: the slot numbers appear only after the first move,
+// because numbers on the starting (scrambled) order read as the given order (app batch 5, item 5).
+export const orderMoved = (block, list) => Array.isArray(list) && JSON.stringify(list) !== JSON.stringify(initialTurn(block));
+export const ORDER_HINT = 'Drag or use the arrows to put them in order.';
+
 export function initialTurn(block) {
   const s = spec(block);
   switch (block?.form) {

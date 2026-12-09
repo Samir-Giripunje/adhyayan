@@ -3,7 +3,7 @@
 // turn only to say "Right." or to show the answer. A wrong check gets the reason and another go; after two, "Show me".
 // Styles: app/css/flow.css. Every form is in the style guide (#/dev/kit?dev=1, "Lesson flow").
 import { html, useState, useEffect, useRef, Md, mdToHtml, cx, Icon } from '../lib.js';
-import { gradeTurn, answerOfTurn, initialTurn, snap, normOutput, normText, isTyped, fmtAmount } from '../core/turn.js';
+import { gradeTurn, answerOfTurn, initialTurn, snap, normOutput, normText, isTyped, fmtAmount, moveItem, orderMoved, ORDER_HINT } from '../core/turn.js';
 import { OpenTurn, cleanOpen } from './open.js';
 import { Button, IconButton, Segmented, Select, Input, Textarea } from './kit.js';
 import { CodeBlock } from './lesson.js';
@@ -230,6 +230,10 @@ function OrderForm({ block, v, set, view, marks }) {
   const list = Array.isArray(v) && v.length ? v : initialTurn(block);
   const ref = useRef();
   const refocus = useRef(null);
+  // slot numbers show only once the learner has moved something (a saved, already-moved answer counts), and always when the
+  // answer is marked or solved: numbers on the starting order read as "the order given"
+  const [touched, setTouched] = useState(() => orderMoved(block, list));
+  const [drag, setDrag] = useState(null); // { id, over }: the item being dragged and the item it is over
   useEffect(() => {
     const f = refocus.current;
     if (!f) return;
@@ -238,18 +242,27 @@ function OrderForm({ block, v, set, view, marks }) {
     const btn = row?.querySelector(`[data-move="${f.dir}"]:not(:disabled)`) || row?.querySelector('[data-move]:not(:disabled)');
     btn?.focus();
   });
-  const move = (i, d) => { const a = list.slice(); [a[i], a[i + d]] = [a[i + d], a[i]]; refocus.current = { id: list[i], dir: d < 0 ? 'up' : 'down' }; set(a); };
+  const put = (i, to, dir) => { if (!set) return; refocus.current = dir ? { id: list[i], dir } : null; setTouched(true); set(moveItem(list, i, to)); };
   const md = (id) => (s.items || []).find((x) => x.id === id)?.md;
-  return html`<ol class="order-list fl-order" ref=${ref}>${list.map((id, i) => {
-    const st = view === 'solved' ? 'right' : view === 'marks' ? (marks[id] ? 'right' : 'wrong') : '';
-    return html`<li key=${id} data-item=${id} class=${cx(st)}>
-      <span class="ord-n" aria-hidden="true">${i + 1}</span><span class="fl-order-text"><${ChoiceMd} src=${md(id)} /></span>
-      ${view === 'marks' && html`<${Mark} ok=${st === 'right'} yes="In place" no="Not here" />`}
-      ${set && html`<span class="ord-btns">
-        <${IconButton} icon="up" size=${16} label=${`Move “${plain(md(id))}” up`} data-move="up" disabled=${i === 0} onClick=${() => move(i, -1)} />
-        <${IconButton} icon="down" size=${16} label=${`Move “${plain(md(id))}” down`} data-move="down" disabled=${i === list.length - 1} onClick=${() => move(i, 1)} /></span>`}
-    </li>`;
-  })}</ol>`;
+  const showN = view === 'solved' || view === 'marks' || touched;
+  const endDrag = () => setDrag(null);
+  return html`<div class="fl-order-wrap">
+    ${set && html`<p class="ord-hint small muted" data-testid="order-hint">${ORDER_HINT}</p>`}
+    <ol class=${cx('order-list', 'fl-order', set && 'is-live')} ref=${ref}>${list.map((id, i) => {
+      const st = view === 'solved' ? 'right' : view === 'marks' ? (marks[id] ? 'right' : 'wrong') : '';
+      return html`<li key=${id} data-item=${id} class=${cx(st, drag?.id === id && 'dragging', drag && drag.id !== id && drag.over === id && 'drop-here')}
+        onDragOver=${set && ((e) => { if (!drag) return; e.preventDefault(); if (drag.over !== id) setDrag({ ...drag, over: id }); })}
+        onDrop=${set && ((e) => { e.preventDefault(); if (drag && drag.id !== id) put(list.indexOf(drag.id), i); endDrag(); })}>
+        ${set && html`<span class="ord-grip" draggable="true" title="Drag to move" aria-hidden="true" data-testid="order-grip"
+          onDragStart=${(e) => { setDrag({ id, over: null }); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', id); const li = e.currentTarget.closest('li'); if (li && e.dataTransfer.setDragImage) e.dataTransfer.setDragImage(li, 12, 12); }}
+          onDragEnd=${endDrag}><${Icon} name="grip" size=${16} /></span>`}
+        ${showN && html`<span class="ord-n" aria-hidden="true">${i + 1}</span>`}<span class="fl-order-text"><${ChoiceMd} src=${md(id)} /></span>
+        ${view === 'marks' && html`<${Mark} ok=${st === 'right'} yes="In place" no="Not here" />`}
+        ${set && html`<span class="ord-btns">
+          <${IconButton} icon="up" size=${16} label=${`Move “${plain(md(id))}” up`} data-move="up" disabled=${i === 0} onClick=${() => put(i, i - 1, 'up')} />
+          <${IconButton} icon="down" size=${16} label=${`Move “${plain(md(id))}” down`} data-move="down" disabled=${i === list.length - 1} onClick=${() => put(i, i + 1, 'down')} /></span>`}
+      </li>`;
+    })}</ol></div>`;
 }
 
 function SortForm({ block, v, set, view, marks }) {

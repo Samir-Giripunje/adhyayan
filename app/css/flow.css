@@ -140,6 +140,11 @@
   .fl-order .ord-btns .icon-btn { width: var(--tap); height: var(--tap); border-radius: var(--r-sm); }
   .fl-order li.right { background: color-mix(in oklab, var(--st-done) 8%, var(--bg-1)); }
   .fl-order li.wrong { border-style: dashed; }
+  .fl-order-wrap .ord-hint { margin: var(--sp-2) 0 0; }
+  .fl-order .ord-grip { display: inline-grid; place-items: center; width: 22px; height: var(--tap); flex: 0 0 auto; color: var(--text-3); cursor: grab; touch-action: none; }
+  .fl-order .ord-grip:active { cursor: grabbing; }
+  .fl-order li.dragging { opacity: .45; }
+  .fl-order li.drop-here { border-color: var(--accent); box-shadow: var(--ring-accent); }
 
   /* sort: each item with its choice of group */
   .fl-sort { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }

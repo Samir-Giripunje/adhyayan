@@ -1,6 +1,7 @@
 import { labelVisible } from '../core/tracker.js';
 import { html, useState, useEffect, useRef, Md, cx, Icon, rng, shuffle } from '../lib.js';
 import { gradeItem, isAnswered, emptyResponse, rendererFor, leftRows, rightChoices, COMPLEXITY_CLASSES, normBigO } from '../core/items.js';
+import { moveItem, ORDER_HINT } from '../core/turn.js';
 import { traceCells } from '../core/stock.js';
 import { runPython, warmPython } from '../runner.js';
 import { practiceFile, tracebackParts } from '../core/cell.js';
@@ -60,11 +61,12 @@ function initialOrder(item) {
 function OrderR({ item, value, set, res, locked }) {
   const cur = value || initialOrder(item);
   useEffect(() => { if (!value) set(cur); }, []);
-  return html`<ol class="order-list">${cur.map((id, i) => {
+  const [touched, setTouched] = useState(false); // slot numbers only after the first move: numbers on the starting order read as the order given
+  return html`${!locked && html`<p class="ord-hint small muted">${ORDER_HINT}</p>`}<ol class="order-list">${cur.map((id, i) => {
     const o = item.options.find((x) => x.id === id);
     const ok = res && item.answer.sequence[i] === id;
-    const swap = (j) => { const a = cur.slice(); [a[i], a[j]] = [a[j], a[i]]; set(a); };
-    return html`<li class=${cx(res && (ok ? 'right' : 'wrong'))}><span class="ord-n">${i + 1}</span><${Md} src=${o.md} inline />
+    const swap = (j) => { setTouched(true); set(moveItem(cur, i, j)); };
+    return html`<li class=${cx(res && (ok ? 'right' : 'wrong'))}>${(touched || locked || res) && html`<span class="ord-n">${i + 1}</span>`}<${Md} src=${o.md} inline />
       ${!locked && html`<span class="ord-btns"><${IconButton} icon="up" label="move up" disabled=${i === 0} onClick=${() => swap(i - 1)} /><${IconButton} icon="down" label="move down" disabled=${i === cur.length - 1} onClick=${() => swap(i + 1)} /></span>`}
       ${res && html`<div class="opt-why"><${Md} src=${o.why_md} /></div>`}</li>`;
   })}</ol>`;

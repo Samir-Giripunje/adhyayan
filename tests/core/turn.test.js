@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { turnIssues, initialTurn, gradeTurn, answerOfTurn, turnText, turnWords, turnFeedbackWords, snap, normText, normOutput, fillSlots, TURN_FORMS } from '../../app/core/turn.js';
+import { turnIssues, initialTurn, gradeTurn, answerOfTurn, turnText, turnWords, turnFeedbackWords, snap, normText, normOutput, fillSlots, TURN_FORMS, moveItem, orderMoved, ORDER_HINT } from '../../app/core/turn.js';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { readJson, code } from '../../tools/node.mjs';
 
@@ -377,4 +377,29 @@ test('a typed fill blank is graded on the idea, not the punctuation', () => {
   assert.equal(gradeTurn(b, { 1: ' LEN( xs ). ', 2: 'miss' }).correct, true);
   assert.equal(gradeTurn(b, { 1: 'The length', 2: '“Miss”' }).marks['1'], true);
   assert.equal(gradeTurn(b, { 1: 'len(ys)', 2: 'miss' }).marks['1'], false);
+});
+
+test('item 5: order turns move by index (drag and the arrows share it), start scrambled and unmoved, and say how to move', () => {
+  const b = order();
+  assert.equal(ORDER_HINT, 'Drag or use the arrows to put them in order.');
+  const start = initialTurn(b);
+  assert.notDeepEqual(start, ['dns', 'tcp', 'tls', 'get'], 'never starts in the right order');
+  assert.equal(orderMoved(b, start), false, 'no slot numbers before the first move');
+  const one = moveItem(start, 0, 1);
+  assert.equal(orderMoved(b, one), true, 'numbers appear after the first move');
+  assert.deepEqual(one, [start[1], start[0], start[2], start[3]]);
+  assert.notStrictEqual(one, start, 'a new array');
+  assert.deepEqual(moveItem(start, 0, 3), [start[1], start[2], start[3], start[0]], 'a drag may jump several places');
+  assert.deepEqual(moveItem(start, 3, 0), [start[3], start[0], start[1], start[2]]);
+  assert.equal(moveItem(start, 1, 1), start, 'no move is the same list');
+  assert.equal(moveItem(start, -1, 2), start);
+  assert.equal(moveItem(start, 0, 4), start, 'out of range is ignored');
+  assert.equal(orderMoved(b, moveItem(moveItem(start, 0, 1), 1, 0)), false, 'back to the start reads as unmoved');
+  assert.equal(orderMoved(b, null), false);
+  // the right order is reachable by moves alone
+  const right = answerOfTurn(b);
+  let cur = start;
+  right.forEach((id, i) => { cur = moveItem(cur, cur.indexOf(id), i); });
+  assert.deepEqual(cur, right);
+  assert.equal(gradeTurn(b, cur).correct, true);
 });
