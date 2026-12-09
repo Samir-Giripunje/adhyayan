@@ -23,7 +23,12 @@ def __adhy_run(prelude, code, tests, file="<your code>"):
     res = {"stdout": "", "error": None, "tests": []}
     old = sys.stdout
     sys.stdout = out
-    linecache.cache[file] = (len(code), None, code.splitlines(True), file)
+    # the last line ends in a newline, as linecache itself would make it: Python 3.11+ places the error carets with the
+    # line's trailing newline counted, so a last line without one got them one column late
+    lines = code.splitlines(True)
+    if lines and not lines[-1].endswith(chr(10)):
+        lines[-1] += chr(10)
+    linecache.cache[file] = (len(code), None, lines, file)
     try:
         exec(prelude, ns)
         try:

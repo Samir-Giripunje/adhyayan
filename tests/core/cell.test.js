@@ -291,7 +291,7 @@ test('a cell’s traceback is what Python 3.12 prints: the file, the source line
     'Traceback (most recent call last):',
     '  File "report.py", line 4, in <module>',
     '    print("Total:", totl)',
-    '                     ^^^^',
+    '                    ^^^^',
     "NameError: name 'totl' is not defined. Did you mean: 'total'?",
     '',
   ].join('\n'));
@@ -389,4 +389,19 @@ test('tests on every variant: the gate, the run plan, and the learner\'s names a
   assert.ok(has(lessonCellFailures(topic(solved)), /starter already passes/));
   // a cell in a screen lesson is run too
   assert.equal(lessonCellJobs({ screens: [{ id: 's-a', title: 'A', blocks: [TOP3] }] }).length, 6);
+});
+
+test('item 15: the carets sit under the right column when the failing line is the last and has no final newline', { skip: PY312 ? false : 'no python3.12 on this machine (set ADHY_PYTHON)' }, () => {
+  const caretLine = (src) => worker(src, 'main.py').error.traceback.split('\n').find((l) => /^\s+\^+$/.test(l));
+  const bare = 'total = 5\nprint(totl)'; // no "\n" after the last line
+  const ended = `${bare}\n`;
+  assert.equal(caretLine(bare), '          ^^^^', 'under totl: 4 spaces of traceback indent, then "print("');
+  assert.equal(caretLine(bare), caretLine(ended), 'the same carets with or without the final newline');
+  // an indented last line, and a line that is not a name error
+  const fn = 'def f():\n    return 1 + "a"\nf()';
+  assert.equal(caretLine(fn), caretLine(`${fn}\n`));
+  assert.equal(caretLine('x = 1\nx.nope'), caretLine('x = 1\nx.nope\n'));
+  // the source a test reads back is still the learner's source
+  const r = worker('print(1)\nraise ValueError("x")', 'main.py', [{ id: 't', code: 'import linecache; assert "".join(linecache.getlines(__file__)).rstrip("\\n") == "print(1)\\nraise ValueError(\\"x\\")"' }]);
+  assert.equal(r.error.type, 'ValueError');
 });
