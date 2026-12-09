@@ -2,7 +2,7 @@ import { contractItems } from './contracts.js';
 import { isV2, isFlow, v2Parts, flowParts, STEP_ID, RESERVED_STEP_SLUGS, stepSlug, flowWords, stepWords, mdText, words, lessonWords, hasDiagram, benchHits, WORD_CAPS, PART_CAPS, FLOW_CAPS, STEP_KINDS, STEP_BLOCKS, V2_BEAT } from './lesson.js';
 import { lessonDiagrams, diagramIssues, visualFitIssues, flowVisuals, notOwn } from './diagram.js';
 import { turnIssues, turnText, GUESS_FORMS } from './turn.js';
-import { cellIssues, isTask } from './cell.js';
+import { cellIssues, isTask, whitespaceIssues } from './cell.js';
 import { isScreens, screenShaped, SCREEN_TOPIC, sittingRecaps, FORMATS, FORMAT_IDS, SCREEN_CAPS, SCREEN_BLOCKS, SCREEN_LAYOUTS, SYSTEMS, LEARNER_SYSTEMS, covers, screenSlug, sittingsOf, sittingAt, formatAdvice, SCREEN_SANITY, screenParts, screenWords, revealIssues, carriedTurns, screenBlocks, screensText } from './screens.js';
 
 // exit: the exit ticket's size as a range [fewest, most], so a design's exit ticket is neither padded nor cut to fit.
@@ -328,6 +328,7 @@ export function compareIssues(b) {
   return out;
 }
 
+// A code block's show_whitespace names lines that exist and start with spaces (app/core/cell.js whitespaceIssues).
 // Literal text (a raw HTTP request, a DNS record, a log line) goes in a `code` block of lang text or http: at most
 // FLOW_CAPS.text_code_lines lines, and never a drawing (box-drawing characters, +--- rules, | column rules, arrows).
 const BOX_DRAWING = /[─-╿▀-▟]/;
@@ -335,9 +336,9 @@ const RULE_LINE = /\+-{2,}|-{2,}\+/;
 const COLUMN_RULE = /^\s*\|.*|.*\|\s*$/;
 const ARROW = /(?:-{2,}|={2,})>|<(?:-{2,}|={2,})/;
 export function literalCodeIssues(b) {
-  if (!['text', 'http'].includes(b.lang)) return [];
+  const out = whitespaceIssues(b, `the ${b.lang} code block`);
+  if (!['text', 'http'].includes(b.lang)) return out;
   const lines = String(b.code ?? '').replace(/\n+$/, '').split('\n');
-  const out = [];
   if (lines.length > FLOW_CAPS.text_code_lines) out.push(`the ${b.lang} code block is ${lines.length} lines (at most ${FLOW_CAPS.text_code_lines})`);
   const draws = [];
   if (lines.some((l) => BOX_DRAWING.test(l))) draws.push('box-drawing characters');

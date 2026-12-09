@@ -28,6 +28,26 @@ const TEST_ID = /^[a-z0-9][a-z0-9_-]*$/;
 const EXC = /^[A-Z][A-Za-z0-9]*$/;
 const has = (x) => mdText(x).trim().length > 0;
 const lines = (s) => String(s ?? '').replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n');
+
+// ── showing whitespace ─────────────────────────────────────────────────────────────────────────────────────────────
+// `show_whitespace` on a code block (true, or the line numbers from 1 to draw) or a code cell (true): the leading spaces
+// of a line are drawn, a faint dot per space, with a guide at the left edge, so one stray space shows in the real code.
+// Only the drawing changes: the text is the code's own spaces, so Copy and a selection give the code unchanged.
+export const LEADING_WS = /^[ \t]+/;
+export const showsWhitespace = (show, line) => show === true || (Array.isArray(show) && show.includes(line));
+// What is wrong with a block's show_whitespace (empty: nothing). `where` prefixes each message.
+export function whitespaceIssues(block, where = `${block?.type === 'code_cell' ? 'code cell' : 'code block'}${block?.id ? ` ${block.id}` : ''}`) {
+  const show = block?.show_whitespace;
+  if (show == null || show === false || show === true) return [];
+  if (block.type === 'code_cell') return [`${where}: show_whitespace on a code cell is true or false (the learner's lines move as they type)`];
+  const ls = lines(block.code);
+  const out = [];
+  for (const n of show) {
+    if (!Number.isInteger(n) || n < 1 || n > ls.length) out.push(`${where}: show_whitespace names line ${n}, but the code has ${ls.length} line${ls.length === 1 ? '' : 's'}`);
+    else if (!LEADING_WS.test(ls[n - 1])) out.push(`${where}: show_whitespace names line ${n}, which starts with no space: list the lines whose leading spaces matter`);
+  }
+  return out;
+}
 const inRange = (n, [lo, hi]) => n >= lo && n <= hi;
 const range = ([lo, hi]) => (lo === hi ? `${lo}` : `${lo}–${hi}`);
 
@@ -113,6 +133,7 @@ export function cellIssues(block) {
   if (!code.trim()) bad('no code: the starter the learner sees');
   else if (lines(code).length > C.cell_lines) bad(`code is ${lines(code).length} lines (at most ${C.cell_lines}): a cell is one small idea`);
   if (lines(code).some((l) => l.length > C.cell_width)) bad(`a line is over ${C.cell_width} characters: it scrolls sideways on a phone; break it`);
+  out.push(...whitespaceIssues(block, where));
   if (has(block.goal_md) && words(block.goal_md) > C.cell_goal) bad(`goal is ${words(block.goal_md)} words (at most ${C.cell_goal})`);
   if (has(block.success_md) && words(block.success_md) > C.cell_goal) bad(`success_md is ${words(block.success_md)} words (at most ${C.cell_goal})`);
   if (block.raises != null && !EXC.test(String(block.raises))) bad(`raises "${block.raises}" is not an exception name (KeyError, ZeroDivisionError…)`);

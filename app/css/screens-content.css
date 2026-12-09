@@ -46,6 +46,14 @@
   .sym { font-family: var(--mono); color: var(--accent-text); white-space: nowrap; }
   .code-bar { display: flex; justify-content: space-between; align-items: center; padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3); font: var(--fs-xs) var(--mono); color: var(--text-3); border-bottom: 1px solid var(--line); }
   .code-block pre { margin: 0; padding: var(--sp-3) var(--sp-4); overflow-x: auto; font-size: var(--fs-md); line-height: 1.6; }
+  /* show_whitespace (CodeBlock and a code cell's editor): one faint dot per leading space, 1ch apart in the monospace
+     face, and a dashed guide just left of column 0, so a stray space shows in the real code. Only the drawing: the text
+     is the code's own spaces. */
+  .ws-lead, .cm-ws-lead { background-image: radial-gradient(circle, color-mix(in oklab, currentColor 55%, transparent) 1.2px, transparent 1.7px); background-size: 1ch 100%; background-repeat: repeat-x; background-position: 0 50%; }
+  .code-block.show-ws pre code { display: block; width: max-content; min-width: 100%; margin-left: calc(-1 * var(--sp-1)); padding-left: calc(var(--sp-1) - 1px); border-left: 1px dashed color-mix(in oklab, currentColor 35%, transparent); }
+  .cc-editor .cm-ws-lead { background-image: radial-gradient(circle, color-mix(in oklab, var(--code-ink) 85%, transparent) 1.5px, transparent 2px); }
+  .cc-editor.show-ws .CodeMirror-line { background-image: linear-gradient(color-mix(in oklab, var(--code-ink) 30%, transparent), color-mix(in oklab, var(--code-ink) 30%, transparent)); background-size: 1px 100%; background-repeat: no-repeat; background-origin: content-box; background-position: -2px 0; }
+  .code-ws-note { color: var(--text-3); text-transform: none; }
   .code-block figcaption, .visual figcaption { font-size: var(--fs-md); color: var(--text-2); padding: var(--sp-2) var(--sp-4) var(--sp-2_5); }
   .compare { border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--bg-2); }
   .compare-title { font: 600 var(--fs-md) var(--sans); padding: var(--sp-2_5) var(--sp-4); border-bottom: 1px solid var(--line); background: var(--bg-3); }

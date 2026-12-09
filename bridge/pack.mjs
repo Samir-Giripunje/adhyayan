@@ -45,7 +45,8 @@ const NUM = '[0-9]+';
 const SEG = '[a-z0-9][a-z0-9-]*';
 
 // The app version a course file needs: flow lessons (hook, steps, turns, recap) first show in 0.2.0; a course with
-// none of them still opens in 0.1.0. Pictures carried in the file (atlas/assets/) first install in 0.3.1.
+// none of them still opens in 0.1.0. Pictures carried in the file (atlas/assets/), and the code block options of 0.3.1
+// (needs031App), first show in 0.3.1.
 export const NEEDS_APP = { base: '0.1.0', flow: '0.2.0', screens: '0.3.0', assets: '0.3.1' };
 // Anything added for the learner-first lessons: a screen lesson, a code cell, a stepped picture with pauses, the
 // traceback picture, fault toggles, the queue and ring widgets, typed or open turns, system tabs, carried answers.
@@ -55,6 +56,13 @@ export function needsScreensApp(t) {
   if (!t || typeof t !== 'object') return false;
   const text = JSON.stringify(t);
   return SCREENS_MARKS.some((re) => re.test(text));
+}
+// A field only 0.3.1 reads (an older app's schema refuses the lesson): a code block or cell that shows whitespace.
+const MARKS_031 = [/"show_whitespace"\s*:/];
+export function needs031App(t) {
+  if (!t || typeof t !== 'object') return false;
+  const text = JSON.stringify(t);
+  return MARKS_031.some((re) => re.test(text));
 }
 // Any field or block only the flow format has: a flow, a hook, a recap ask or points, a turn or remember block.
 export function needsFlowApp(t) {
@@ -193,7 +201,7 @@ export function collectCourse(root, courseId, { generator = null, created = null
     if (rel.split('/').length <= 2 && rel !== 'runs/architect-1.json') { try { parsed.push(JSON.parse(data.toString('utf8'))); } catch { /* checked later */ } }
     files.push({ path, data });
   }
-  let written = 0, flow = false, screens = false;
+  let written = 0, flow = false, screens = false, v031 = false;
   const shown = new Map(); // picture → the first topic that shows it
   for (const t of topics) {
     const tdir = join(root, 'atlas', 'topics', t);
@@ -202,7 +210,7 @@ export function collectCourse(root, courseId, { generator = null, created = null
     const topicBytes = readFileSync(join(tdir, 'topic.json'));
     try {
       const tj = JSON.parse(topicBytes.toString('utf8'));
-      if (writtenOf(tj)) written++; if (needsFlowApp(tj)) flow = true; if (needsScreensApp(tj)) screens = true;
+      if (writtenOf(tj)) written++; if (needsFlowApp(tj)) flow = true; if (needsScreensApp(tj)) screens = true; if (needs031App(tj)) v031 = true;
       for (const src of imageAssets(tj)) if (!shown.has(src)) shown.set(src, t);
     } catch { problems.push(`atlas/topics/${t}/topic.json is not JSON`); }
     for (const rel of filesUnder(tdir, '')) {
@@ -239,7 +247,7 @@ export function collectCourse(root, courseId, { generator = null, created = null
     version: course.version,
     created: created || newestDate(parsed),
     generator: generator || `Adhyayan ${v} (course files only: no progress, notes or doubts)`,
-    needs: { app: assets ? NEEDS_APP.assets : screens ? NEEDS_APP.screens : flow ? NEEDS_APP.flow : NEEDS_APP.base },
+    needs: { app: assets || v031 ? NEEDS_APP.assets : screens ? NEEDS_APP.screens : flow ? NEEDS_APP.flow : NEEDS_APP.base },
     // The catalogue's one-line description: the course's own summary, else its goal (which is often just the title).
     summary: String(course.summary || course.goal?.text || '').slice(0, 2000),
     lessons: { written, total: topics.length },

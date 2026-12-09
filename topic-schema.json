@@ -366,7 +366,8 @@
         "lang": { "enum": ["python", "sql", "bash", "json", "text", "http"] },
         "code": { "type": "string" },
         "caption_md": { "$ref": "#/$defs/md" },
-        "runnable": { "type": "boolean" }
+        "runnable": { "type": "boolean" },
+        "show_whitespace": { "description": "Draw leading spaces visibly (a faint dot per space, a guide at the left edge) so a stray space shows in the real code; the text and what Copy gives are unchanged. true: every line; a list: only those lines (from 1), each starting with spaces (app/core/cell.js whitespaceIssues).", "oneOf": [{ "type": "boolean" }, { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 1, "maxItems": 40, "uniqueItems": true }] }
       },
       "additionalProperties": false
     },
@@ -963,7 +964,8 @@
         "hints": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "$ref": "#/$defs/md" } },
         "solution": { "type": "string", "minLength": 1, "maxLength": 1500, "description": "Code that passes the check: shown after the check passes, or after the last hint and one more failed run." },
         "success_md": { "$ref": "#/$defs/md" },
-        "caption_md": { "$ref": "#/$defs/md" }
+        "caption_md": { "$ref": "#/$defs/md" },
+        "show_whitespace": { "type": "boolean", "description": "Draw the leading spaces of the learner's code visibly, a faint dot per space and a guide at the left edge, as they type; what runs and what Copy gives are unchanged." }
       },
       "additionalProperties": false
     },

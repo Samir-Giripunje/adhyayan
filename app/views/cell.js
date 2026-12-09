@@ -36,8 +36,11 @@ function applyLocks(ed, lock) {
   }
 }
 
+// show_whitespace: the leading spaces of every line, marked as the learner types (the stylesheet dots .cm-ws-lead).
+const WS_OVERLAY = { name: 'leading-whitespace', token(stream) { if (stream.sol() && stream.match(/^[ \t]+/)) return 'ws-lead'; stream.skipToEnd(); return null; } };
+
 // CodeMirror when it loaded (app/vendor), else a plain text area. Tab indents; Escape lets Tab leave the editor.
-function Editor({ value, readonly, onInput, label, api, lock }) {
+function Editor({ value, readonly, onInput, label, api, lock, ws = false }) {
   const host = useRef();
   const cm = useRef(null);
   const [plain, setPlain] = useState(!window.CodeMirror);
@@ -50,6 +53,7 @@ function Editor({ value, readonly, onInput, label, api, lock }) {
     });
     ed.on('change', (_, ch) => { if (ch.origin !== 'setValue') onInput(ed.getValue()); });
     applyLocks(ed, lock);
+    if (ws) ed.addOverlay(WS_OVERLAY);
     cm.current = ed;
     return () => { cm.current = null; host.current && (host.current.textContent = ''); };
   }, []);
@@ -57,7 +61,7 @@ function Editor({ value, readonly, onInput, label, api, lock }) {
     set: (code) => { if (cm.current) { cm.current.setValue(code); applyLocks(cm.current, lock); } onInput(code); },
     get: () => (cm.current ? cm.current.getValue() : null),
   };
-  return html`<div class=${cx('cc-editor', readonly && 'is-readonly')} data-testid="cell-editor">
+  return html`<div class=${cx('cc-editor', readonly && 'is-readonly', ws && 'show-ws')} data-testid="cell-editor">
     <div class="cc-cm" ref=${host}></div>
     ${plain && html`<textarea class="cc-plain" aria-label=${label} spellcheck="false" readonly=${!!readonly} rows=${Math.max(3, String(value).split('\n').length + 1)} value=${value} onInput=${(e) => onInput(e.target.value)}></textarea>`}
   </div>`;
@@ -179,7 +183,7 @@ export function CodeCell({ block, rec: saved, onChange, lead = false, testid = '
     <p class="fl-kicker"><${Icon} name=${block.readonly ? 'play' : 'terminal'} size=${13} /> ${block.readonly ? 'Run it · an example' : check ? 'Your turn · write and run' : 'Try it · change and run'}</p>
     ${block.goal_md && html`<${Md} src=${block.goal_md} class="fl-prompt cc-goal" />`}
     ${locks && html`<p class="small muted cc-lock-note" data-testid="cell-lock-note"><${Icon} name="lock" size=${12} /> ${variantsOf(block).length ? 'Grey lines hold the given data: the check also runs your code with other values in them.' : 'Grey lines are locked. Change the others.'}</p>`}
-    <${Editor} value=${rec.code} readonly=${block.readonly} onInput=${typed} label=${label} api=${editor} lock=${lock} />
+    <${Editor} value=${rec.code} readonly=${block.readonly} onInput=${typed} label=${label} api=${editor} lock=${lock} ws=${block.show_whitespace === true} />
     <div class="fl-actions cc-actions">
       <${Button} variant=${lead && rec.s !== 'right' ? 'primary' : 'secondary'} icon="play" disabled=${busy} data-testid="cell-run" onClick=${go}>${busy ? 'Running…' : check ? 'Run and check' : 'Run'}</${Button}>
       ${!block.readonly && html`<${Button} variant="ghost" icon="undo" disabled=${busy || !changed} data-testid="cell-reset" onClick=${reset}>Reset</${Button}>`}

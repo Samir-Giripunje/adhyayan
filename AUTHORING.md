@@ -355,6 +355,17 @@ There is no total word cap and no step count: the format sets the screens, and e
 - A test marked `every_variant: true` runs on the data shown and on every variant, with `ref` holding the names the solution defined on that same data (`assert ratio == ref.ratio`). Use it when the cell checks a value rather than printed output. A test that reads `ref` must be marked; a cell with every-variant tests needs variants.
 - A cell with a check needs a `solution`, and the Referee runs it: the solution must pass every check, and the starter must not.
 
+**Showing whitespace** (`show_whitespace` on a `code` block or a code cell): the leading spaces of a line are drawn, a faint dot per space with a dashed guide just left of column 0, so one stray space shows in the real code and the learner can copy it unchanged (the text is the code's own spaces; Copy gives the code as written). Use it where the spaces are the point (an indentation error, a stray space before a line), instead of a second copy of the code with `▏` or `·` typed in.
+
+```json
+{ "type": "code", "lang": "python", "code": "total = 0\n total = total + 450\nprint(total)", "show_whitespace": [2],
+  "caption_md": "Line 2 starts with one space, so Python stops with an IndentationError." }
+```
+
+- On a `code` block: `true` draws every line's leading spaces; a list draws only those lines (from 1), and each must start with spaces. The bar says "dots mark spaces".
+- On a code cell: `true` only (the learner's lines move as they type); the editor marks leading spaces on every line, new ones too.
+- A course file whose lessons use it needs app 0.3.1.
+
 **Show the whole lesson** lists every step of a stepped picture under it (every message of a sequence, every snapshot of a memory picture) and each pause's question or note before its step, so nothing hides behind "Message 1 of 10". Nothing to write: write the pauses as usual.
 
 **A stepped picture** (a `flow`, `sequence` or `memory` diagram): `start: 1` opens it at that step with Back and Next instead of the final state. `pauses` (1–3, each `before` a later step) stop Next to ask: a `turn` (marked), a `turn` with `guess: true` (a pick or slider, never marked), or a **note** with no question, `{ "before": n, "note_md": "…" }`: Next stops once and shows the note, and the next Next goes on.

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { cellIssues, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, withVariant, variantLines, cellRun, valuesOnly, everyTests } from '../../app/core/cell.js';
+import { cellIssues, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, withVariant, variantLines, cellRun, valuesOnly, everyTests, whitespaceIssues, showsWhitespace } from '../../app/core/cell.js';
 import { CELL_FIX, CELL_TESTS, CELL_RUN, CELL_TRACEBACK, CELL_TYPE_ERROR, CELL_AVERAGE } from '../../app/core/demo-lesson.js';
 import { lessonCellJobs, judge, runPython } from '../../tools/stock-check.mjs';
 import { lessonCellFailures } from '../../tools/referee.mjs';
@@ -404,4 +404,31 @@ test('item 15: the carets sit under the right column when the failing line is th
   // the source a test reads back is still the learner's source
   const r = worker('print(1)\nraise ValueError("x")', 'main.py', [{ id: 't', code: 'import linecache; assert "".join(linecache.getlines(__file__)).rstrip("\\n") == "print(1)\\nraise ValueError(\\"x\\")"' }]);
   assert.equal(r.error.type, 'ValueError');
+});
+
+test('show_whitespace: a code block draws every line\'s leading spaces (true) or the lines it names; a code cell takes true; the gate and the schema check both', async () => {
+  const { literalCodeIssues } = await import('../../app/core/stock.js');
+  const { needs031App } = await import('../../bridge/pack.mjs');
+  const code = { type: 'code', lang: 'python', code: 'total = 0\n total = total + 450\nprint(total)' };
+  assert.equal(showsWhitespace(true, 3), true);
+  assert.equal(showsWhitespace([2], 2), true);
+  assert.equal(showsWhitespace([2], 1), false);
+  assert.equal(showsWhitespace(undefined, 1), false);
+  assert.deepEqual(whitespaceIssues({ ...code, show_whitespace: true }), []);
+  assert.deepEqual(whitespaceIssues({ ...code, show_whitespace: [2] }), []);
+  assert.match(whitespaceIssues({ ...code, show_whitespace: [1] }).join('\n'), /line 1, which starts with no space/);
+  assert.match(whitespaceIssues({ ...code, show_whitespace: [4] }).join('\n'), /line 4, but the code has 3 lines/);
+  assert.match(literalCodeIssues({ ...code, show_whitespace: [3] }).join('\n'), /^the python code block: show_whitespace names line 3/, 'the flow and screen rows run it');
+  assert.deepEqual(cellIssues(C({ show_whitespace: true })), []);
+  assert.match(whitespaceIssues({ ...CELL_FIX, show_whitespace: [1] }).join('\n'), /code cell .* is true or false/);
+  const v = validator();
+  const stepBlock = (b) => v('topic', { id: 'x', flow: [{ id: 's-x', kind: 'example', title: 'X', md: 'x', block: b }] }).filter((e) => /\/flow\/0\/block/.test(e));
+  assert.deepEqual(stepBlock({ ...code, show_whitespace: [2] }), []);
+  assert.deepEqual(stepBlock({ ...code, show_whitespace: true }), []);
+  assert.ok(stepBlock({ ...code, show_whitespace: [0] }).length, 'lines count from 1');
+  assert.ok(stepBlock({ ...code, show_whitespace: 'yes' }).length);
+  assert.deepEqual(blockSchema(C({ show_whitespace: true })), []);
+  assert.ok(blockSchema(C({ show_whitespace: [2] })).length, 'a cell takes true or false only');
+  assert.equal(needs031App({ flow: [{ block: { ...code, show_whitespace: true } }] }), true, 'a course file using it asks for app 0.3.1');
+  assert.equal(needs031App({ flow: [{ block: code }] }), false);
 });

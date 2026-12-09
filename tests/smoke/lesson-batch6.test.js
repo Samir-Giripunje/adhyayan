@@ -1,0 +1,81 @@
+// App batch 6 in the real app, on the frozen demo screen lesson (app/core/demo-screens.js) served in place of
+// sd-cache-basics' topic.json (the files on disk are unchanged): a code block and a code cell that show their leading
+// spaces; the later tests of this file add the other batch 6 features as they land.
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { useApp, openScreen, assertNoErrors } from './harness.js';
+import { demoScreens } from '../../app/core/demo-screens.js';
+import { screenParts } from '../../app/core/screens.js';
+import { flowLesson } from '../content.mjs';
+
+const app = useApp();
+const ROUTE = '#/c/system-design/t/sd-cache-basics';
+const LAPTOP = { width: 1440, height: 900 };
+const lesson = (fn = () => {}) => { const t = structuredClone(demoScreens(flowLesson())); fn(t); return { ...t, parts: screenParts(t) }; };
+const serve = (t) => (context) => context.route('**/atlas/topics/sd-cache-basics/topic.json', (route) => route.fulfill({ json: t }));
+const screenOf = (t, id) => t.screens.find((x) => x.id === id);
+async function showAll(page) {
+  await page.locator('[data-testid="lesson"][data-screens]').waitFor();
+  const skip = page.getByTestId('recall-skip');
+  if (await skip.count()) await skip.click();
+  const all = page.getByTestId('flow-show-all');
+  if ((await all.getAttribute('aria-pressed')) !== 'true') await all.click();
+}
+
+// One stray space on line 2: the bug the learner is meant to see.
+const STRAY = 'total = 0\n total = total + 450\nprint(total)';
+
+describe('batch 6 · whitespace (item 1)', () => {
+  test('a code block draws its leading spaces as dots, only on the lines it names; the code and Copy are unchanged; a code cell marks them as the learner types', async () => {
+    const t = lesson((x) => {
+      screenOf(x, 's-hit-ratio').blocks = [{ type: 'code', lang: 'python', code: STRAY, show_whitespace: [2] }, { type: 'code', lang: 'python', code: 'if x:\n    y = 1' }];
+      screenOf(x, 's-count-in-code').blocks[0].show_whitespace = true;
+    });
+    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const { page } = s;
+    try {
+      await showAll(page);
+      const blocks = page.locator('section[data-screen="s-hit-ratio"] figure.code-block');
+      const shown = blocks.nth(0);
+      await shown.scrollIntoViewIfNeeded();
+      assert.equal(await shown.getAttribute('class'), 'code-block show-ws');
+      assert.match(await shown.getByTestId('code-ws-note').innerText(), /dots mark spaces/);
+      const lead = shown.locator('code .ws-lead');
+      assert.equal(await lead.count(), 1, 'only line 2 is marked');
+      assert.equal(await lead.textContent(), ' ', 'the mark holds the real space');
+      assert.match(await lead.evaluate((el) => getComputedStyle(el).backgroundImage), /radial-gradient/, 'drawn as a dot');
+      assert.equal(await shown.locator('code').evaluate((el) => el.textContent), STRAY, 'the text is the code, byte for byte');
+      assert.match(await shown.locator('code').evaluate((el) => getComputedStyle(el).borderLeftStyle), /dashed/, 'the guide at column 0');
+      // the dot sits on the space: the stray line's text starts one character to the right of the line above
+      const xs = await shown.locator('code').evaluate((el) => {
+        const r = document.createRange();
+        const first = el.firstChild; // "total" of line 1
+        r.setStart(first, 0); r.setEnd(first, 1);
+        const a = r.getBoundingClientRect().left;
+        const span = el.querySelector('.ws-lead').getBoundingClientRect();
+        return { a, lead: span.left, after: span.right, ch: span.width };
+      });
+      assert.ok(Math.abs(xs.lead - xs.a) < 1, 'the space starts at column 0');
+      assert.ok(xs.ch > 4, 'and is one character wide');
+      // Copy gives the code as written
+      await page.evaluate(() => { window.__copied = null; navigator.clipboard.writeText = async (x) => { window.__copied = x; }; });
+      await shown.getByRole('button', { name: 'Copy' }).click();
+      assert.equal(await page.evaluate(() => window.__copied), STRAY);
+      // a block without the option is drawn as before
+      assert.equal(await blocks.nth(1).getAttribute('class'), 'code-block');
+      assert.equal(await blocks.nth(1).locator('.ws-lead').count(), 0);
+      // the code cell marks leading spaces in the editor, and keeps marking them as the learner types
+      const cell = page.locator('section[data-screen="s-count-in-code"] [data-testid="cell-editor"]');
+      await cell.scrollIntoViewIfNeeded();
+      assert.match(await cell.getAttribute('class'), /show-ws/);
+      const marks = await cell.locator('.cm-ws-lead').count();
+      assert.ok(marks >= 1, `the starter's indented lines are marked (${marks})`);
+      await cell.locator('.CodeMirror-line').nth(7).click(); // the free line, the one to fix
+      await page.keyboard.press('End');
+      await page.keyboard.press('Enter');
+      await page.keyboard.type('  x = 1');
+      assert.ok(await cell.locator('.cm-ws-lead').count() > marks, 'a new indented line is marked too');
+      assertNoErrors(s.errors);
+    } finally { await s.close(); }
+  });
+});
