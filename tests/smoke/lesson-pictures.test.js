@@ -64,7 +64,7 @@ describe('lesson pictures and widgets', () => {
       assert.equal(await tb.locator('.tb-l').first().innerText(), 'Traceback (most recent call last):');
       assert.equal(await tb.locator('.tb-marks').nth(2).innerText(), '                 ^^^^^^^^^^^', 'the marker line is printed as Python printed it');
       await tb.locator('[data-key="tb:e2"]').hover();
-      assert.match(await tb.locator('.tb-line.is-lit').innerText(), /^15\s+item, amount = parse\(row\)/);
+      assert.match(await tb.locator('.tb-line.is-lit').innerText(), /^(entry 2\s+)?15\s+item, amount = parse\(row\)/);
       await page.mouse.move(2, 2);
       // tap the wrong entry, then the right one; the pick list says the same thing
       await tb.locator('[data-key="tb:e1"]').click();
@@ -175,15 +175,18 @@ describe('lesson pictures and widgets', () => {
         assert.match(await line.innerText(), /per working day/);
         await line.scrollIntoViewIfNeeded();
         await page.mouse.move(2, 2);
-        const [pane, tag] = [await tb.locator('.tb-code').boundingBox(), await line.locator('.tb-ref').boundingBox()];
+        const [pane, tag, text0] = [await tb.locator('.tb-code').boundingBox(), await line.locator('.tb-ref').boundingBox(), await line.locator('.tb-t').boundingBox()];
         assert.ok(await tb.locator('.tb-code').evaluate((el) => el.scrollWidth > el.clientWidth + 1), `${viewport.width}: the line is longer than the pane`);
-        assert.ok(tag.x >= pane.x && tag.x + tag.width <= pane.x + pane.width + 1, `${viewport.width}: the tag (${Math.round(tag.x)}–${Math.round(tag.x + tag.width)}) is inside the pane (${Math.round(pane.x)}–${Math.round(pane.x + pane.width)})`);
-        assert.equal(await line.locator('.tb-ref').evaluate((el) => { const b = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)); }), true, `${viewport.width}: the tag is on top, readable`);
+        assert.ok(tag.x >= pane.x && tag.x + tag.width <= pane.x + pane.width + 1, `${viewport.width}: the tag is inside the pane`);
+        assert.ok(tag.x + tag.width <= text0.x + 1, `${viewport.width}: the tag is in the gutter, left of the code (batch 5, item 8)`);
         assert.equal(await line.locator('.tb-ref').innerText(), 'entry 2');
-        // scrolled to the end, the whole line shows and the tag sits after it
+        // scrolled to the end, the code's last characters are not covered by the tag, and the tag is still in view in the gutter
         await tb.locator('.tb-code').evaluate((el) => { el.scrollLeft = el.scrollWidth; });
-        const [text, tag2] = [await line.locator('.tb-t').boundingBox(), await line.locator('.tb-ref').boundingBox()];
-        assert.ok(tag2.x >= text.x + text.width - 1, `${viewport.width}: scrolled to the end, the tag follows the line`);
+        const [text, tag2, pane2] = [await line.locator('.tb-t').boundingBox(), await line.locator('.tb-ref').boundingBox(), await tb.locator('.tb-code').boundingBox()];
+        assert.ok(tag2.x + tag2.width <= pane2.x + 60, `${viewport.width}: the tag stays at the left edge`);
+        assert.ok(text.x + text.width <= pane2.x + pane2.width + 1, `${viewport.width}: the end of the code is fully in view`);
+        const endCover = await line.locator('.tb-t').evaluate((el) => { const b = el.getBoundingClientRect(); const hit = document.elementFromPoint(b.right - 3, b.top + b.height / 2); return !!hit && (el === hit || el.contains(hit)); });
+        assert.equal(endCover, true, `${viewport.width}: nothing sits over the end of the line`);
         assertNoErrors(s.errors);
       } finally { await s.close(); }
     }

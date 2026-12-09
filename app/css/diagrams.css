@@ -257,14 +257,14 @@
   .tb-code { padding: var(--sp-2) 0; overflow-x: auto; }
   .tb-line { display: flex; align-items: baseline; gap: var(--sp-2); width: max-content; min-width: 100%; padding: 0 var(--sp-3) 0 0; border: 1px solid transparent; border-width: 1px 0; text-align: left; font: inherit; color: inherit; background: transparent; transition: background-color var(--dur-2) var(--ease-standard); }
   button.tb-line { cursor: pointer; border-style: dashed; border-color: color-mix(in oklab, var(--code-ink) 12%, transparent); }
-  .tb-n { flex: none; width: 2.6em; padding-left: var(--sp-2); font-style: normal; text-align: right; color: var(--code-gutter); user-select: none; }
+  .tb-n { flex: none; width: 2.6em; padding-left: var(--sp-1); font-style: normal; text-align: right; color: var(--code-gutter); user-select: none; }
   .tb-t { white-space: pre; }
   .tb-line.is-named .tb-n { color: var(--code-ink); }
   .tb-line.is-lit { background: color-mix(in oklab, var(--accent) 20%, transparent); box-shadow: var(--mark-accent); }
-  /* the "entry n" tag stays inside the pane on a long line: it sticks to the right edge, over the end of the line,
-     which scrolls into view as before (its background is the line's, tint included) */
-  .tb-ref { position: sticky; right: 0; margin-left: auto; padding: 0 var(--sp-2) 0 var(--sp-3); color: var(--code-comment); font-size: var(--fs-2xs); white-space: nowrap;
-    background: linear-gradient(var(--tb-tint, transparent), var(--tb-tint, transparent)), var(--code-bg); }
+  /* the gutter (the "entry n" tag, then the line number) stays at the left edge of the pane while a long line scrolls under
+     it; its background is the line's, tint included, so the code never shows through */
+  .tb-gut { position: sticky; left: 0; z-index: 1; display: flex; align-items: baseline; flex: none; background: linear-gradient(var(--tb-tint, transparent), var(--tb-tint, transparent)), var(--code-bg); }
+  .tb-ref { flex: none; width: 4.4em; padding-left: var(--sp-2); color: var(--code-comment); font-size: var(--fs-2xs); white-space: nowrap; }
   .tb-line.is-lit { --tb-tint: color-mix(in oklab, var(--accent) 20%, transparent); }
   .tb-line.is-picked { --tb-tint: color-mix(in oklab, var(--accent) 16%, transparent); }
   .tb-line.v-right, .tb-line.v-shown { --tb-tint: color-mix(in oklab, var(--success) 18%, transparent); }

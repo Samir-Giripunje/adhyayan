@@ -299,6 +299,7 @@ function TracebackView({ spec, width, picked = null, verdict = null, tappable = 
   const labels = Object.fromEntries((spec.labels || []).map((l) => [labelKey(l), l.text]));
   const tapParts = !!tappable && [...tappable].some((k) => k.startsWith('tb:'));
   const tapLines = !!tappable && [...tappable].some((k) => k.startsWith('src:'));
+  const hasRefs = !!cur && sourceLines(cur).some((_, i) => entryOfLine(cur, (Number.isInteger(cur.first) ? cur.first : 1) + i));
   const part = (key, from, to, aria) => {
     const lit = key === litEntry;
     const isPicked = key === picked;
@@ -329,7 +330,9 @@ function TracebackView({ spec, width, picked = null, verdict = null, tappable = 
         const named = entryOfLine(cur, n);
         const can = tapLines && tappable.has(key) && !!onTap;
         const cls = cx('tb-line', named && 'is-named', key === litLine && 'is-lit', key === picked && 'is-picked', key === picked && verdict && `v-${verdict}`, can && 'can-tap');
-        const inner = html`<i class="tb-n">${n}</i><span class="tb-t">${l || ' '}</span>${named && html`<span class="tb-ref" aria-hidden="true">entry ${named.n}</span>`}`;
+        // the entry tag lives in the gutter, left of the line number (a column on every line of a source that has one), so it
+        // never sits over the code, however long the line is (app batch 5, item 8)
+        const inner = html`<span class="tb-gut">${hasRefs && html`<span class="tb-ref" aria-hidden="true">${named ? `entry ${named.n}` : ''}</span>`}<i class="tb-n">${n}</i></span><span class="tb-t">${l || ' '}</span>`;
         return can ? html`<button type="button" class=${cls} data-key=${key} aria-pressed=${key === picked} aria-label=${`Line ${n}: ${l.trim()}`} onClick=${() => onTap(key)} onMouseEnter=${() => setPoint(key)} onMouseLeave=${() => setPoint(null)}>${inner}</button>`
           : html`<div class=${cls} data-key=${key} onMouseEnter=${named ? () => setPoint(key) : undefined} onMouseLeave=${named ? () => setPoint(null) : undefined}>${inner}</div>`;
       })}</div>
