@@ -398,3 +398,10 @@ test('item 3: hide_record on a later sitting\'s screen holds the Last time recor
   assert.match(bad((x) => { x.screens[6].hide_record = false; }), /hide_record must be true/);
   assert.match(bad((x) => { x.screens[9].hide_record = true; }), /screen 10 .*hide_record needs a turn/);
 });
+
+test('item 7: a comparison table on a screen holds up to 8 rows; a ninth is refused', () => {
+  const table = (n) => ({ type: 'compare', title: 'Exceptions', columns: ['Name', 'Raised when'], rows: Array.from({ length: n }, (_, i) => [`Error ${i}`, 'something goes wrong']) });
+  const withTable = (n) => with_((x) => { x.screens[1].blocks[0] = table(n); });
+  assert.equal(row(withTable(8), 'screens').ok, true, row(withTable(8), 'screens').detail);
+  assert.match(row(withTable(9), 'screens').detail, /the comparison table has 9 rows \(at most 8\)/);
+});

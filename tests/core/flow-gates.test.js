@@ -110,14 +110,14 @@ test('rhythm: no two text-only steps in a row; a long run of prose is no longer 
   assert.equal(detail(run, 'rhythm'), 'no two text-only steps in a row');
 });
 
-test('flow: a comparison table has at most 4 columns, 6 rows and no cell over 12 words', () => {
+test('flow: a comparison table has at most 4 columns, 8 rows and no cell over 12 words', () => {
   const table = (cols, rows) => ({ type: 'compare', title: 'Hit or miss', columns: cols, rows });
-  const ok = mut((t) => { t.flow[2].block = table(['Read', 'Cache', 'Database', 'Time'], Array.from({ length: 6 }, (_, i) => [`Read ${i}`, 'hit', 'skipped', '0.5 ms'])); });
+  const ok = mut((t) => { t.flow[2].block = table(['Read', 'Cache', 'Database', 'Time'], Array.from({ length: 8 }, (_, i) => [`Read ${i}`, 'hit', 'skipped', '0.5 ms'])); });
   assert.deepEqual(failing(ok).filter((x) => x !== 'visual-fit'), []);
   const wide = mut((t) => { t.flow[2].block = table(['A', 'B', 'C', 'D', 'E'], [['1', '2', '3', '4', '5']]); });
   assert.match(detail(wide, 'flow'), /step 3 \(explain .*\): the comparison table has 5 columns \(at most 4\)/);
-  const tall = mut((t) => { t.flow[2].block = table(['A', 'B'], Array.from({ length: 7 }, () => ['1', '2'])); });
-  assert.match(detail(tall, 'flow'), /the comparison table has 7 rows \(at most 6\)/);
+  const tall = mut((t) => { t.flow[2].block = table(['A', 'B'], Array.from({ length: 9 }, () => ['1', '2'])); });
+  assert.match(detail(tall, 'flow'), /the comparison table has 9 rows \(at most 8\)/);
   const prose = mut((t) => { t.flow[2].block = table(['A', 'B'], [['1', W(13)]]); });
   assert.match(detail(prose, 'flow'), /1 table cell over 12 words \(“w0 w1 w2 .*” is 13\): a cell holds a short fact/);
 });

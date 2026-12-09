@@ -27,7 +27,7 @@ export const FLOW_CAPS = {
   doing: { micro: [1, 2], standard: [1, 2], big: [1, 3] },
   main: { micro: 300, standard: 450, big: 650 }, total: WORD_CAPS,
   concrete_within: 3, diagrams: 2, widgets: 1, deeper_diagrams: 1, callouts: 1,
-  compare_columns: 4, compare_rows: 6, compare_cell: 12, text_code_lines: 12, caption: 30,
+  compare_columns: 4, compare_rows: 8, compare_cell: 12, text_code_lines: 12, caption: 30,
   ask: 25, points: [2, 3], point: 20, pitfall: 30, deeper: 200, deeper_sections: 3,
   prompt: 40, explain: 40, why: 30, pick_list: [2, 4], pick_chips: [4, 10], chip_words: 3, order_items: [3, 6],
   sort_buckets: [2, 3], sort_items: [4, 8], fill_blanks: [1, 3], fill_options: [2, 4], output_lines: 12, output_options: [2, 4],
