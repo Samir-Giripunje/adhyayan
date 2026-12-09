@@ -14,7 +14,7 @@ import { Button, IconButton, Chip, Field, Textarea } from './kit.js';
 import { DiagramCard, CompareCard } from './diagram.js';
 import { TurnBlock, RecapCard } from './turns.js';
 import { CodeCell } from './cell.js';
-import { showsWhitespace, LEADING_WS } from '../core/cell.js';
+import { showsWhitespace, LEADING_WS, folds, foldSummary } from '../core/cell.js';
 import { SystemsBlock } from './systems.js';
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -201,7 +201,7 @@ export function Block({ block, topic, layer, visual, state, onState, lead, all }
     case 'visual': return html`<${VisualBlock} block=${block} topic=${topic} layer=${layer} />`;
     case 'worked_example': return html`<${Worked} block=${block} />`;
     case 'math': return html`<${MathBlock} block=${block} />`;
-    case 'code': return html`<${CodeBlock} block=${block} />`;
+    case 'code': return html`<${CodeBlock} block=${block} open=${state} onOpen=${onState} all=${all} />`;
     case 'callout': return html`<${Callout} block=${block} />`;
     case 'systems': return html`<${SystemsBlock} block=${block} />`;
     case 'compare': return visual ? html`<${CompareCard} block=${block} />` : html`<${Compare} title=${block.title} columns=${block.columns} rows=${block.rows} />`;
@@ -310,21 +310,37 @@ export function paintCode(el, code, lang, ws = null) {
 // Only Python is coloured. Any other language (text and http among them: a raw request, a DNS record) is literal text.
 // A block wider than its box (a long line, a list of ten reads on a phone) scrolls inside it and says so in the bar.
 // show_whitespace draws leading spaces (paintCode); the bar says so, and Copy gives the code as written.
-export function CodeBlock({ block }) {
+// collapsed: one line (the summary and the line count) that opens on a click, and folds again from the bar. `open` /
+// `onOpen`: the lesson page keeps whether the learner opened it (else it is kept here); `all` (Show the whole
+// lesson) shows it open.
+export function CodeBlock({ block, open: kept, onOpen, all = false }) {
   const ref = useRef();
   const pre = useRef();
   const [copied, setCopied] = useState(false);
+  const [local, setLocal] = useState(false);
+  const foldable = folds(block);
+  const open = !foldable || all || (onOpen ? kept === true : local);
+  const setOpen = (v) => (onOpen ? onOpen(v) : setLocal(v));
+  const sum = foldable ? foldSummary(block) : null;
   // The code element's content is set here only, never as a Preact child: a re-render (the block turning wide in a
   // narrow column) would put the plain text back after the highlighted lines and show the code twice.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     paintCode(el, block.code, block.lang, block.show_whitespace || null);
-  }, [block.code, block.lang, JSON.stringify(block.show_whitespace ?? null)]);
-  const wide = useOverflowX(pre, [block.code]);
+  }, [block.code, block.lang, JSON.stringify(block.show_whitespace ?? null), open]);
+  const wide = useOverflowX(pre, [block.code, open]);
   const ws = !!block.show_whitespace;
-  return html`<figure class=${cx('code-block', ws && 'show-ws')} data-wide=${wide ? '' : undefined}>
-    <div class="code-bar"><span>${block.lang}${ws && html`<span class="code-ws-note" data-testid="code-ws-note"> · dots mark spaces</span>`}</span>${wide && html`<span class="code-more" data-testid="code-more">Scroll for more <${Icon} name="arrow" size=${12} /></span>`}<${Button} variant="ghost" size="sm" icon=${copied ? 'check' : 'copy'} aria-live="polite" onClick=${() => { navigator.clipboard?.writeText(block.code); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>${copied ? 'Copied' : 'Copy'}</${Button}></div>
+  if (!open) {
+    return html`<figure class="code-block is-folded" data-folded="">
+      <button type="button" class="code-fold" aria-expanded="false" data-testid="code-open" onClick=${() => setOpen(true)}>
+        <${Icon} name="chev" size=${14} /><span class="code-fold-label">${sum.label}</span><span class="code-fold-n"> · ${sum.count}</span><span class="code-fold-cta">Show</span>
+      </button>
+      ${block.caption_md && html`<figcaption><${Md} src=${block.caption_md} inline /></figcaption>`}
+    </figure>`;
+  }
+  return html`<figure class=${cx('code-block', ws && 'show-ws', foldable && 'is-open')} data-wide=${wide ? '' : undefined}>
+    <div class="code-bar"><span>${sum ? html`<span class="code-fold-label">${sum.label}</span> · ${sum.count}` : block.lang}${ws && html`<span class="code-ws-note" data-testid="code-ws-note"> · dots mark spaces</span>`}</span>${wide && html`<span class="code-more" data-testid="code-more">Scroll for more <${Icon} name="arrow" size=${12} /></span>`}<span class="code-actions">${foldable && !all && html`<${Button} variant="ghost" size="sm" aria-expanded="true" data-testid="code-fold" onClick=${() => setOpen(false)}>Fold</${Button}>`}<${Button} variant="ghost" size="sm" icon=${copied ? 'check' : 'copy'} aria-live="polite" onClick=${() => { navigator.clipboard?.writeText(block.code); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>${copied ? 'Copied' : 'Copy'}</${Button}></span></div>
     <pre class="cm-s-strata" ref=${pre} tabindex=${wide ? '0' : undefined}><code ref=${ref}></code></pre>
     ${block.caption_md && html`<figcaption><${Md} src=${block.caption_md} inline /></figcaption>`}
   </figure>`;

@@ -79,3 +79,75 @@ describe('batch 6 · whitespace (item 1)', () => {
     } finally { await s.close(); }
   });
 });
+
+// The learner's whole file so far: long, so it starts folded.
+const SO_FAR = 'tickets = [12, 45, 30, 8]\ntotal = 0\nfor t in tickets:\n    total = total + t\nprint("Total minutes:", total)\naverage = total / len(tickets)\nprint("Average:", average)\nlongest = max(tickets)\nprint("Longest:", longest)\nprint("Done")';
+
+describe('batch 6 · collapsed code blocks (item 2)', () => {
+  test('a collapsed block shows its summary and line count, opens on a click, stays open after a reload, folds again, and shows open in "show all"', async () => {
+    const t = lesson((x) => {
+      screenOf(x, 's-the-slow-page').blocks = [{ type: 'code', lang: 'python', code: SO_FAR, collapsed: true, summary: 'report.py so far', caption_md: 'Your file from the last lesson.' }];
+    });
+    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const { page } = s;
+    const block = () => page.locator('section[data-screen="s-the-slow-page"] figure.code-block');
+    try {
+      await page.locator('[data-testid="lesson"][data-screens]').waitFor();
+      if (await page.getByTestId('recall-skip').count()) await page.getByTestId('recall-skip').click();
+      await block().waitFor();
+      // folded: one line, the summary and how many lines; no code on the page; the caption still shows
+      const open = block().getByTestId('code-open');
+      assert.equal(await open.innerText().then((x) => x.replace(/\s+/g, ' ').trim()), 'report.py so far · 10 lines Show');
+      assert.equal(await open.getAttribute('aria-expanded'), 'false');
+      assert.equal(await block().locator('pre').count(), 0);
+      assert.match(await block().locator('figcaption').innerText(), /Your file from the last lesson/);
+      // a click opens it: the code, the summary in the bar, Fold and Copy
+      await open.click();
+      assert.equal(await block().locator('code').evaluate((el) => el.textContent), SO_FAR);
+      assert.match(await block().locator('.code-bar').innerText(), /report\.py so far · 10 lines/);
+      assert.equal(await block().getByTestId('code-fold').count(), 1);
+      // remembered: after a reload it is still open
+      await page.reload();
+      await page.locator('[data-testid="lesson"][data-screens]').waitFor();
+      await block().waitFor();
+      assert.equal(await block().locator('pre').count(), 1, 'still open after a reload');
+      // folded again, and that is remembered too
+      await block().getByTestId('code-fold').click();
+      assert.equal(await block().getByTestId('code-open').count(), 1);
+      await page.reload();
+      await block().waitFor();
+      assert.equal(await block().getByTestId('code-open').count(), 1, 'still folded after a reload');
+      // "show all" shows it open, with no Fold: the review view hides nothing
+      await page.getByTestId('flow-show-all').click();
+      assert.equal(await block().locator('pre').count(), 1);
+      assert.equal(await block().getByTestId('code-fold').count(), 0);
+      assertNoErrors(s.errors);
+    } finally { await s.close(); }
+  });
+
+  test('in a flow lesson too: opened, it stays open after a reload', async () => {
+    const t = flowLesson();
+    t.flow[0].block = { type: 'code', lang: 'python', code: SO_FAR, collapsed: true, summary: 'report.py so far' };
+    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const { page } = s;
+    const block = () => page.locator('[data-testid="lesson"][data-flow] figure.code-block').first();
+    try {
+      await page.locator('[data-testid="lesson"][data-flow]').waitFor();
+      // the hook's guess skipped, then on to the first step, which holds the block
+      for (let i = 0; i < 3 && !(await block().count()); i++) {
+        const g = page.getByTestId('guess-skip').first();
+        if (await g.count() && await g.isVisible()) await g.click();
+        const c = page.getByTestId('flow-continue').first();
+        if (await c.count() && await c.isVisible()) await c.click();
+      }
+      await block().waitFor();
+      await block().getByTestId('code-open').click();
+      assert.equal(await block().locator('pre').count(), 1);
+      await page.reload();
+      await page.locator('[data-testid="lesson"][data-flow]').waitFor();
+      await block().waitFor();
+      assert.equal(await block().locator('pre').count(), 1, 'still open after a reload');
+      assertNoErrors(s.errors);
+    } finally { await s.close(); }
+  });
+});

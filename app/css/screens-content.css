@@ -54,6 +54,17 @@
   .cc-editor .cm-ws-lead { background-image: radial-gradient(circle, color-mix(in oklab, var(--code-ink) 85%, transparent) 1.5px, transparent 2px); }
   .cc-editor.show-ws .CodeMirror-line { background-image: linear-gradient(color-mix(in oklab, var(--code-ink) 30%, transparent), color-mix(in oklab, var(--code-ink) 30%, transparent)); background-size: 1px 100%; background-repeat: no-repeat; background-origin: content-box; background-position: -2px 0; }
   .code-ws-note { color: var(--text-3); text-transform: none; }
+  .code-actions { display: inline-flex; align-items: center; gap: var(--sp-1); margin-left: auto; }
+  .code-more + .code-actions { margin-left: 0; }
+  /* collapsed (CodeBlock): one line, the summary and the line count, that opens on a click */
+  .code-fold { display: flex; align-items: center; gap: var(--sp-2); width: 100%; min-height: var(--tap); padding: var(--sp-2) var(--sp-3); border: 0; background: transparent; color: var(--text); font: var(--fs-md)/1.4 var(--mono); text-align: left; cursor: pointer; border-radius: var(--r-md); }
+  .code-fold .icon { color: var(--text-3); flex: none; }
+  .code-fold-label { font-weight: var(--fw-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .code-fold-n { color: var(--text-3); white-space: nowrap; }
+  .code-fold-cta { margin-left: auto; padding-left: var(--sp-3); font: var(--fw-semibold) var(--fs-xs)/1 var(--sans); color: var(--accent-text); white-space: nowrap; }
+  .code-fold:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .code-block.is-folded figcaption { border-top: 1px solid var(--line); }
+  @media (hover: hover) { .code-fold:hover { background: color-mix(in oklab, var(--text) 4%, transparent); } .code-fold:hover .code-fold-cta { text-decoration: underline; } }
   .code-block figcaption, .visual figcaption { font-size: var(--fs-md); color: var(--text-2); padding: var(--sp-2) var(--sp-4) var(--sp-2_5); }
   .compare { border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--bg-2); }
   .compare-title { font: 600 var(--fs-md) var(--sans); padding: var(--sp-2_5) var(--sp-4); border-bottom: 1px solid var(--line); background: var(--bg-3); }

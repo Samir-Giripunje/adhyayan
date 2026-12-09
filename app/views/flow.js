@@ -21,28 +21,31 @@ import { StepBar } from './stepbar.js';
 import { Button, Card, Tag, Segments } from './kit.js';
 import { Turn, GuessCard, RecapCard, attempted, turnSig, cleanTurn, cleanGuess, hashOf } from './turns.js';
 import { cleanPics } from './diagram.js';
-import { isCell, isTask, cleanCell, cellTried } from '../core/cell.js';
+import { isCell, isTask, cleanCell, cellTried, folds } from '../core/cell.js';
 import { keepsState, picShape } from '../core/diagram.js';
 
 // A try step's turn card already says "Your turn", so the step has no kicker of its own.
 const KICKER = { example: 'Example', worked: 'Worked example' };
 const draftKey = (courseId, topicId) => `flow:${courseId}:${topicId}`;
-const BLANK = { at: 0, guess: null, turns: {}, worked: {}, cells: {}, pics: {}, recap: false, all: false };
+const BLANK = { at: 0, guess: null, turns: {}, worked: {}, cells: {}, pics: {}, opened: {}, recap: false, all: false };
 const stepKey = (s) => s.id || `n${s.n}`;
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const workedOf = (s) => (s.block?.block.type === 'worked_example' ? s.block.block : null);
 const cellOf = (s) => (isCell(s.block?.block) ? s.block.block : null);
 const picOf = (s) => (keepsState(s.block?.block) ? s.block.block : null);
+const foldOf = (s) => (folds(s.block?.block) ? s.block.block : null);
 // A saved cell or picture comes back only onto the same content: a cell's starter and check, a picture's steps.
 export const cellSig = (b) => hashOf({ code: b.code, check: b.check ?? null, readonly: !!b.readonly });
 export const picSig = (b) => hashOf(picShape(b));
+// A collapsed code block the learner opened stays open while its code is the same.
+export const foldSig = (b) => hashOf({ code: b.code, lang: b.lang });
 
 // A saved draft, made to fit the lesson as it is now.
 export function restore(raw, L, finished) {
   const d = isObj(raw) ? raw : {};
   const RECAP = L.steps.length + 1;
-  const turns = {}, worked = {}, cells = {}, pics = {};
+  const turns = {}, worked = {}, cells = {}, pics = {}, opened = {};
   for (const s of L.steps) {
     const k = stepKey(s);
     const t = s.turn?.block;
@@ -57,6 +60,8 @@ export function restore(raw, L, finished) {
     const p = picOf(s);
     const ps = isObj(d.pics) ? d.pics[k] : null;
     if (p && isObj(ps) && ps.sig === picSig(p)) { const x = cleanPics(p, ps); if (x) pics[k] = { ...x, sig: ps.sig }; }
+    const f = foldOf(s);
+    if (f && isObj(d.opened) && d.opened[k] === foldSig(f)) opened[k] = d.opened[k];
   }
   const g = L.hook.guess?.block;
   let guess = null;
@@ -66,7 +71,7 @@ export function restore(raw, L, finished) {
   if (at == null) at = clamp(Number.isInteger(d.at) ? d.at : 0, 0, RECAP);
   let recap = d.recap === true && at === RECAP;
   if (finished) { at = RECAP; recap = true; }
-  return { at, guess, turns, worked, cells, pics, recap, all: d.all === true };
+  return { at, guess, turns, worked, cells, pics, opened, recap, all: d.all === true };
 }
 
 // A block in the page: the wrapper the tutor, notes and the selection toolbar know, then its tutor explanations.
@@ -110,6 +115,7 @@ export function FlowLesson({ courseId, topicId, topic, L, sample, bridges, orpha
   const cellRec = (s) => st.cells[stepKey(s)];
   const setCell = (s, rec) => { const cur = stRef.current; save({ ...cur, cells: { ...cur.cells, [stepKey(s)]: { ...rec, sig: cellSig(cellOf(s)) } } }); };
   const setPic = (s, rec) => { const cur = stRef.current; save({ ...cur, pics: { ...cur.pics, [stepKey(s)]: { ...rec, sig: picSig(picOf(s)) } } }); };
+  const setOpened = (s, v) => { const cur = stRef.current; const opened = { ...(cur.opened || {}) }; if (v) opened[stepKey(s)] = foldSig(foldOf(s)); else delete opened[stepKey(s)]; save({ ...cur, opened }); };
   // the thing to do in a step: its turn, or a code cell with a check
   const todo = (s) => (s.turn && !attempted(turnRec(s))) || (isTask(cellOf(s)) && !cellTried(cellRec(s)));
 
@@ -160,7 +166,7 @@ export function FlowLesson({ courseId, topicId, topic, L, sample, bridges, orpha
         ? html`<${Item} id=${s.block.id} ...${ctx}><${Worked} block=${s.block.block} open=${st.all} turn=${s.turn && turnOf(s, k)}
             at=${st.worked[stepKey(s)] ?? (attempted(turnRec(s)) ? s.block.block.steps.length : 0)} onAt=${(n) => save({ ...st, worked: { ...st.worked, [stepKey(s)]: n } })} /></${Item}>`
         : html`<${Item} id=${s.block.id} ...${ctx} class="fl-block"><${Block} block=${s.block.block} topic=${topic} layer=${L.beat?.part} visual
-            ...${cellOf(s) ? { state: cellRec(s), onState: (r) => setCell(s, r), lead: !st.all && st.at === k && !cellTried(cellRec(s)) } : picOf(s) ? { state: st.pics[stepKey(s)], onState: (r) => setPic(s, r), all: st.all } : {}} /></${Item}>`)}
+            ...${cellOf(s) ? { state: cellRec(s), onState: (r) => setCell(s, r), lead: !st.all && st.at === k && !cellTried(cellRec(s)) } : picOf(s) ? { state: st.pics[stepKey(s)], onState: (r) => setPic(s, r), all: st.all } : foldOf(s) ? { state: !!st.opened?.[stepKey(s)], onState: (v) => setOpened(s, v), all: st.all } : {}} /></${Item}>`)}
       ${!worked && turnOf(s, k)}`;
     const common = { 'data-part': String(k), 'data-testid': 'flow-step', 'data-step': String(k), 'data-kind': s.kind, 'data-diagram-scope': '', 'aria-label': s.title };
     return s.kind === 'example'

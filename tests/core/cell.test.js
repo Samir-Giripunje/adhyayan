@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { cellIssues, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, withVariant, variantLines, cellRun, valuesOnly, everyTests, whitespaceIssues, showsWhitespace } from '../../app/core/cell.js';
+import { cellIssues, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, withVariant, variantLines, cellRun, valuesOnly, everyTests, whitespaceIssues, showsWhitespace, folds, foldSummary, foldIssues } from '../../app/core/cell.js';
 import { CELL_FIX, CELL_TESTS, CELL_RUN, CELL_TRACEBACK, CELL_TYPE_ERROR, CELL_AVERAGE } from '../../app/core/demo-lesson.js';
 import { lessonCellJobs, judge, runPython } from '../../tools/stock-check.mjs';
 import { lessonCellFailures } from '../../tools/referee.mjs';
@@ -431,4 +431,28 @@ test('show_whitespace: a code block draws every line\'s leading spaces (true) or
   assert.ok(blockSchema(C({ show_whitespace: [2] })).length, 'a cell takes true or false only');
   assert.equal(needs031App({ flow: [{ block: { ...code, show_whitespace: true } }] }), true, 'a course file using it asks for app 0.3.1');
   assert.equal(needs031App({ flow: [{ block: code }] }), false);
+});
+
+test('collapsed: a code block folds to its summary and line count; the gate wants a one-line summary; the schema and the course file know it', async () => {
+  const { literalCodeIssues } = await import('../../app/core/stock.js');
+  const { needs031App } = await import('../../bridge/pack.mjs');
+  const code = { type: 'code', lang: 'python', code: 'a = 1\nb = 2\nprint(a + b)\n', collapsed: true, summary: 'report.py so far' };
+  assert.equal(folds(code), true);
+  assert.equal(folds({ ...code, collapsed: false }), false);
+  assert.equal(folds({ ...CELL_FIX, collapsed: true }), false, 'only a code block folds');
+  assert.deepEqual(foldSummary(code), { label: 'report.py so far', count: '3 lines', text: 'report.py so far · 3 lines' });
+  assert.equal(foldSummary({ type: 'code', lang: 'bash', code: 'ls' }).text, 'Shell · 1 line');
+  assert.deepEqual(foldIssues(code), []);
+  assert.match(foldIssues({ ...code, summary: undefined }).join('\n'), /collapsed needs a summary/);
+  assert.match(foldIssues({ ...code, summary: 'x'.repeat(61) }).join('\n'), /one line of at most 60/);
+  assert.match(foldIssues({ ...code, summary: 'report.py · 3 lines' }).join('\n'), /counts lines itself/);
+  assert.match(foldIssues({ ...code, collapsed: undefined }).join('\n'), /summary shows only on a collapsed block/);
+  assert.match(literalCodeIssues({ ...code, summary: '' }).join('\n'), /^the python code block: collapsed needs a summary/, 'the flow and screen rows run it');
+  const v = validator();
+  const stepBlock = (b) => v('topic', { id: 'x', flow: [{ id: 's-x', kind: 'example', title: 'X', md: 'x', block: b }] }).filter((e) => /\/flow\/0\/block/.test(e));
+  assert.deepEqual(stepBlock(code), []);
+  assert.ok(stepBlock({ ...code, summary: 'two\nlines' }).length);
+  assert.ok(stepBlock({ ...code, collapsed: 'yes' }).length);
+  assert.equal(needs031App({ screens: [{ blocks: [code] }] }), true, 'a course file using it asks for app 0.3.1');
+  assert.equal(needs031App({ screens: [{ blocks: [{ ...code, collapsed: false }] }] }), false);
 });

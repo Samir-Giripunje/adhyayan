@@ -57,8 +57,9 @@ export function needsScreensApp(t) {
   const text = JSON.stringify(t);
   return SCREENS_MARKS.some((re) => re.test(text));
 }
-// A field only 0.3.1 reads (an older app's schema refuses the lesson): a code block or cell that shows whitespace.
-const MARKS_031 = [/"show_whitespace"\s*:/];
+// A field only 0.3.1 reads (an older app's schema refuses the lesson): a code block or cell that shows whitespace, a
+// code block that starts collapsed.
+const MARKS_031 = [/"show_whitespace"\s*:/, /"collapsed"\s*:\s*true/];
 export function needs031App(t) {
   if (!t || typeof t !== 'object') return false;
   const text = JSON.stringify(t);

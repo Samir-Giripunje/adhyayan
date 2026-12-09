@@ -366,6 +366,17 @@ There is no total word cap and no step count: the format sets the screens, and e
 - On a code cell: `true` only (the learner's lines move as they type); the editor marks leading spaces on every line, new ones too.
 - A course file whose lessons use it needs app 0.3.1.
 
+**A collapsed code block** (`collapsed: true` with a `summary` on a `code` block): for a long block the learner may not need to read again, such as "Your report.py so far" at the start of a lesson or the file before and after an edit at the end of a sitting. It shows one line, the summary and how many lines the code has ("report.py so far · 10 lines"), and opens on a click; Fold in its bar closes it again. The lesson remembers that the learner opened it (with the rest of their place in the lesson, while the code stays the same), and **Show the whole lesson** shows it open. A caption still shows under a folded block.
+
+```json
+{ "type": "code", "lang": "python", "code": "…the whole file…", "collapsed": true, "summary": "report.py so far",
+  "caption_md": "Your file from the last lesson." }
+```
+
+- `summary` is one line of at most 60 characters and does not count lines (the app adds "· 10 lines"). A summary without `collapsed: true` is refused; so is `collapsed` without a summary.
+- Fold only what the learner has seen before or will not act on now. Code the screen asks about stays open.
+- A course file whose lessons use it needs app 0.3.1.
+
 **Show the whole lesson** lists every step of a stepped picture under it (every message of a sequence, every snapshot of a memory picture) and each pause's question or note before its step, so nothing hides behind "Message 1 of 10". Nothing to write: write the pauses as usual.
 
 **A stepped picture** (a `flow`, `sequence` or `memory` diagram): `start: 1` opens it at that step with Back and Next instead of the final state. `pauses` (1–3, each `before` a later step) stop Next to ask: a `turn` (marked), a `turn` with `guess: true` (a pick or slider, never marked), or a **note** with no question, `{ "before": n, "note_md": "…" }`: Next stops once and shows the note, and the next Next goes on.

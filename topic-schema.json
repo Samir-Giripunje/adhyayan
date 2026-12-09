@@ -367,6 +367,8 @@
         "code": { "type": "string" },
         "caption_md": { "$ref": "#/$defs/md" },
         "runnable": { "type": "boolean" },
+        "collapsed": { "type": "boolean", "description": "Start folded to one line, the summary and the line count (\"report.py so far · 10 lines\"); opens on a click, remembered with the learner's place in the lesson, shown open in Show the whole lesson. Needs summary (app/core/cell.js foldIssues)." },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 60, "pattern": "^[^\\n]*$", "description": "The one line a collapsed block shows (\"report.py so far\"); the app adds the line count." },
         "show_whitespace": { "description": "Draw leading spaces visibly (a faint dot per space, a guide at the left edge) so a stray space shows in the real code; the text and what Copy gives are unchanged. true: every line; a list: only those lines (from 1), each starting with spaces (app/core/cell.js whitespaceIssues).", "oneOf": [{ "type": "boolean" }, { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 1, "maxItems": 40, "uniqueItems": true }] }
       },
       "additionalProperties": false

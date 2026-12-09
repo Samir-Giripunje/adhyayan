@@ -35,6 +35,30 @@ const lines = (s) => String(s ?? '').replace(/\r\n?/g, '\n').replace(/\n+$/, '')
 // Only the drawing changes: the text is the code's own spaces, so Copy and a selection give the code unchanged.
 export const LEADING_WS = /^[ \t]+/;
 export const showsWhitespace = (show, line) => show === true || (Array.isArray(show) && show.includes(line));
+// ── a code block that starts folded ────────────────────────────────────────────────────────────────────────────────
+// `collapsed: true` with a `summary` ("report.py so far"): the block shows one line, the summary and how many lines it
+// holds ("report.py so far · 10 lines"), and opens on a click. The lesson page remembers the learner opened it (their
+// saved place in the lesson, app/views/screens.js and flow.js), and "Show the whole lesson" shows it open.
+export const SUMMARY_MAX = 60;
+export const folds = (b) => b?.type === 'code' && b.collapsed === true;
+export const codeLines = (code) => lines(code).length;
+export function foldSummary(b) {
+  const n = codeLines(b?.code);
+  const label = String(b?.summary || '').trim() || ({ python: 'Python', sql: 'SQL', bash: 'Shell', json: 'JSON', text: 'Text', http: 'HTTP' }[b?.lang] || 'Code');
+  return { label, count: `${n} line${n === 1 ? '' : 's'}`, text: `${label} · ${n} line${n === 1 ? '' : 's'}` };
+}
+export function foldIssues(b, where = 'code block') {
+  if (!b || b.type !== 'code') return [];
+  const out = [];
+  const summary = String(b.summary ?? '');
+  if (b.collapsed === true) {
+    if (!summary.trim()) out.push(`${where}: collapsed needs a summary, the one line the learner sees ("report.py so far"; the app adds "· 10 lines")`);
+    else if (summary.length > SUMMARY_MAX || /\n/.test(summary)) out.push(`${where}: the summary is one line of at most ${SUMMARY_MAX} characters`);
+    else if (/\b\d+\s+lines?\b/i.test(summary)) out.push(`${where}: the summary counts lines itself; the app adds "· ${codeLines(b.code)} lines"`);
+  } else if (b.summary != null) out.push(`${where}: a summary shows only on a collapsed block (collapsed: true)`);
+  return out;
+}
+
 // What is wrong with a block's show_whitespace (empty: nothing). `where` prefixes each message.
 export function whitespaceIssues(block, where = `${block?.type === 'code_cell' ? 'code cell' : 'code block'}${block?.id ? ` ${block.id}` : ''}`) {
   const show = block?.show_whitespace;

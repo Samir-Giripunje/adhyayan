@@ -23,11 +23,11 @@ import { AskedBefore } from './section.js';
 import { StepBar } from './stepbar.js';
 import { Button, Tag, Segments } from './kit.js';
 import { Turn, GuessCard, RecapCard, attempted, turnSig, cleanTurn, cleanGuess } from './turns.js';
-import { Item, cellSig, picSig } from './flow.js';
+import { Item, cellSig, picSig, foldSig } from './flow.js';
 import { cleanPics } from './diagram.js';
 import { inCheck } from './tutor.js';
 import { go } from '../learner.js';
-import { isCell, isTask, cleanCell, cellTried } from '../core/cell.js';
+import { isCell, isTask, cleanCell, cellTried, folds } from '../core/cell.js';
 import { steppedFrom } from '../core/diagram.js';
 import { carriedTurns, carriedText, compactCarried } from '../core/screens.js';
 
@@ -46,7 +46,7 @@ const sitKey = (L, sit) => L.steps[sit.from] ? stepKey(L.steps[sit.from]) : `sit
 export function restoreScreens(raw, L, finished) {
   const d = isObj(raw) ? raw : {};
   const N = L.steps.length;
-  const turns = {}, skips = {}, cells = {}, pics = {}, recall = {}, jumped = {}, sitRecaps = {};
+  const turns = {}, skips = {}, cells = {}, pics = {}, recall = {}, jumped = {}, sitRecaps = {}, opened = {};
   const keep = (into, k, block, saved, guess) => { if (block && isObj(saved) && saved.sig === turnSig(block)) { const c = cleanAny(block, saved, guess); if (c) into[k] = { ...c, sig: saved.sig }; } };
   for (const s of L.steps) {
     const k = stepKey(s);
@@ -56,6 +56,7 @@ export function restoreScreens(raw, L, finished) {
     for (const c of cellsOf(s)) { const cs = isObj(d.cells) ? d.cells[c.id] : null; if (isObj(cs) && cs.sig === cellSig(c)) { const x = cleanCell(c, cs); if (x) cells[c.id] = { ...x, sig: cs.sig }; } }
     for (const p of picsOf(s)) { const ps = isObj(d.pics) ? d.pics[p.id] : null; if (isObj(ps) && ps.sig === picSig(p)) { const x = cleanPics(p, ps); if (x) pics[p.id] = { ...x, sig: ps.sig }; } }
     if (isObj(d.jumped) && d.jumped[k] === true) jumped[k] = true;
+    for (const x of s.blocks) if (folds(x.block) && isObj(d.opened) && d.opened[x.id] === foldSig(x.block)) opened[x.id] = d.opened[x.id];
   }
   for (const r of L.recall) keep(recall, r.block.id, r.block, isObj(d.recall) ? d.recall[r.block.id] : null, true);
   for (const sit of L.sittings) if (sit.recap && isObj(d.sitRecaps) && d.sitRecaps[sitKey(L, sit)] === true) sitRecaps[sitKey(L, sit)] = true;
@@ -64,7 +65,7 @@ export function restoreScreens(raw, L, finished) {
   let recap = d.recap === true && at === N + 1;
   let recallDone = !L.recall.length || d.recallDone === true || at > 1;
   if (finished) { at = N + 1; recap = true; recallDone = true; }
-  return { at, recallDone, recall, turns, skips, jumped, cells, pics, recap, sitRecaps, all: d.all === true };
+  return { at, recallDone, recall, turns, skips, jumped, cells, pics, opened, recap, sitRecaps, all: d.all === true };
 }
 
 // The answers a carried block shows again, kept short: one line for each answer, and an answer that is longer opens to its
@@ -118,6 +119,8 @@ export function ScreenLesson({ courseId, courseTitle, topicId, topic, L, sample,
   const setTurn = (s, rec) => merge((cur) => ({ turns: { ...cur.turns, [stepKey(s)]: { ...rec, sig: turnSig(s.turn.block) } } }));
   const setCell = (c, rec) => merge((cur) => ({ cells: { ...cur.cells, [c.id]: { ...rec, sig: cellSig(c) } } }));
   const setPic = (p, rec) => merge((cur) => ({ pics: { ...cur.pics, [p.id]: { ...rec, sig: picSig(p) } } }));
+  // a collapsed code block the learner opened (or folded again), by its place in the screen
+  const setOpened = (x, v) => merge((cur) => { const opened = { ...(cur.opened || {}) }; if (v) opened[x.id] = foldSig(x.block); else delete opened[x.id]; return { opened }; });
   const done = (block, guess, r) => (!block || !r ? false : guess ? r.s !== 'idle' : block.form === 'open' ? r.s === 'review' : r.s === 'right' || r.s === 'shown');
   const answered = (s) => !!s.turn && done(s.turn.block, s.guess, turnRec(s));
   const thenRec = (s) => st.turns[thenKey(s)];
@@ -174,9 +177,9 @@ export function ScreenLesson({ courseId, courseTitle, topicId, topic, L, sample,
   const blockOf = (s, x) => {
     const b = x.block;
     if (b.type === 'carried') return html`<${Item} key=${x.id} id=${x.id} ...${ctx}><${Carried} block=${b} topic=${topic} L=${L} st=${st} /></${Item}>`;
-    const cell = isCell(b), pic = b.type === 'diagram' && steppedFrom(b);
+    const cell = isCell(b), pic = b.type === 'diagram' && steppedFrom(b), fold = folds(b);
     return html`<${Item} key=${x.id} id=${x.id} ...${ctx} class=${cx('fl-block', `sc-b-${b.type}`)}><${Block} block=${b} topic=${topic} layer=${L.beat?.part} visual
-      ...${cell ? { state: st.cells[b.id], onState: (r) => setCell(b, r), lead: !st.all && st.at === s.n && !cellTried(st.cells[b.id]) } : pic ? { state: st.pics[b.id], onState: (r) => setPic(b, r), all: st.all } : {}} /></${Item}>`;
+      ...${cell ? { state: st.cells[b.id], onState: (r) => setCell(b, r), lead: !st.all && st.at === s.n && !cellTried(st.cells[b.id]) } : pic ? { state: st.pics[b.id], onState: (r) => setPic(b, r), all: st.all } : fold ? { state: !!st.opened?.[x.id], onState: (v) => setOpened(x, v), all: st.all } : {}} /></${Item}>`;
   };
 
   const screenBody = (s) => {
