@@ -26,7 +26,7 @@ function ChoiceR({ item, value, set, res, locked, seed }) {
     const st = res ? (o.correct ? 'right' : picked ? 'wrong' : '') : picked ? 'chosen' : '';
     return html`<div class=${cx('opt', st, picked && 'picked')}>
       <button class="opt-btn" data-option=${o.id} disabled=${locked} aria-pressed=${picked} onClick=${() => set(multi ? (picked ? value.filter((x) => x !== o.id) : [...(value || []), o.id]) : o.id)}>
-        <span class="opt-mark">${res && o.correct ? html`<${Tick} /><span class="sr-only">${multi ? '' : String.fromCharCode(65 + i)} right answer</span>` : multi ? html`<${Icon} name=${picked ? 'check' : 'dot'} size=${12} />` : String.fromCharCode(65 + i)}</span>
+        <span class="opt-mark">${res && o.correct ? html`<${Tick} /><span class="sr-only">${multi ? '' : String.fromCharCode(65 + i)} right answer</span>` : multi ? (picked ? html`<${Icon} name="check" size=${12} />` : '') : String.fromCharCode(65 + i)}</span>
         <${Md} src=${item.kind === 'assert_reason' && /^[abcd]$/.test(o.id) && !o.md ? AR[o.id] : o.md} inline /></button>
       ${res && (picked || o.correct) && html`<div class="opt-why"><${Md} src=${o.why_md} /></div>`}</div>`;
   })}</div>`;

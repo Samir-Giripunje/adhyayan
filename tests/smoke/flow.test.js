@@ -126,7 +126,7 @@ for (const theme of THEMES) {
         // step 4: the worked example, finished by the learner (a fill turn): two misses, then Show me
         await cont.click();
         await step(page, 4).waitFor();
-        assert.match(await page.locator('.fl-next').innerText(), /Points to remember/);
+        assert.doesNotMatch(await page.locator('.fl-next').innerText(), /Next|Points to remember/i, 'the next title stays hidden while the turn is open (APP-FIXES-8 item 16)');
         await step(page, 4).getByRole('button', { name: 'Show all' }).click();
         const fill = step(page, 4).getByTestId('turn');
         assert.equal(await fill.getAttribute('data-form'), 'fill');
@@ -141,6 +141,7 @@ for (const theme of THEMES) {
         await focused(fill.locator('.fl-fb'), 'after Show me, focus moves to the answer');
         assert.equal(await fill.locator('select').inputValue(), '10', 'Show me fills in the answer');
         assert.match(await fill.locator('.fl-fb').innerText(), /The answer\s+2,000 ÷ 200 = 10/i);
+        assert.match(await page.locator('.fl-next').innerText(), /Next\s+Points to remember/i, 'once the turn is answered, the next title shows');
 
         // the recap
         assert.equal(await page.getByTestId('go-deeper').count(), 0, 'Go deeper waits for the recap');
@@ -333,7 +334,7 @@ describe('flow lesson · a saved place against changed content', () => {
       assert.equal(await pick.locator('[data-option="b"] strong').count(), 1, 'formatting stays');
       assert.equal(await fill.locator('select').inputValue(), '9', 'an unchanged turn keeps its answer');
       assert.equal(await steps(page).count(), 4, 'the place is kept by step');
-      assert.match(await page.locator('.fl-next').innerText(), /A raw request/);
+      assert.doesNotMatch(await page.locator('.fl-next').innerText(), /A raw request/, 'a fresh turn hides the next title (APP-FIXES-8 item 16)');
       await cont.click();
       const req = step(page, 5);
       await req.waitFor();

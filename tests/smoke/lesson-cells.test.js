@@ -86,7 +86,7 @@ describe('lesson code cells and stepped pictures', () => {
       assert.equal(await fix.getByTestId('cell-show-solution').count(), 0, 'every hint open is not enough');
       // the grey lines: shown, locked, and said so
       assert.equal(await fix.locator('.cc-locked').count(), 5, 'every line but line 2 is grey');
-      assert.match(await fix.getByTestId('cell-lock-note').innerText(), /Grey lines hold the given data: the check also runs your code with other values/);
+      assert.match(await fix.getByTestId('cell-lock-note').innerText(), /Grey lines are the given data and stay fixed\. Run and check also tries your code with other numbers/);
       await setLine(fix, 0, 'amounts = [1, 2]');
       assert.equal(await editorText(fix), CELL_FIX.code, 'a locked line cannot be changed');
       // a typo: Reset puts the starter back

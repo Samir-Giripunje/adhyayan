@@ -147,7 +147,7 @@ function PickList({ block, v, set, view, marks }) {
     const st = view === 'solved' ? (chosen ? 'right' : '') : view === 'marks' ? (chosen ? (marks[o.id] ? 'right' : 'wrong') : '') : chosen ? 'chosen' : '';
     return html`<div class=${cx('opt', st, chosen && 'picked')} key=${o.id}>
       <button type="button" class="opt-btn" disabled=${!set} aria-pressed=${String(chosen)} data-option=${o.id} onClick=${() => set && toggle(o.id)}>
-        <span class="opt-mark" aria-hidden="true">${st === 'right' ? html`<${Tick} />` : st === 'wrong' ? html`<${Icon} name="x" size=${14} />` : s.multi ? html`<${Icon} name=${chosen ? 'check' : 'dot'} size=${12} />` : String.fromCharCode(65 + i)}</span>
+        <span class="opt-mark" aria-hidden="true">${st === 'right' ? html`<${Tick} />` : st === 'wrong' ? html`<${Icon} name="x" size=${14} />` : s.multi ? (chosen ? html`<${Icon} name="check" size=${12} />` : '') : String.fromCharCode(65 + i)}</span>
         <${ChoiceMd} src=${o.md} />
         ${view === 'marks' && st && html`<${Mark} ok=${st === 'right'} />`}
       </button>

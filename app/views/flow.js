@@ -84,7 +84,7 @@ export function Item({ id, beat, topic, bridges, children, class: klass }) {
 function Continue({ next, skip, onClick }) {
   return html`<div class="fl-next">
     <${Button} variant=${skip ? 'secondary' : 'primary'} size="lg" iconRight=${skip ? undefined : 'arrow'} data-testid="flow-continue" data-skip=${skip ? '' : undefined} onClick=${onClick}>${skip ? 'Skip this one' : 'Continue'}</${Button}>
-    <p class="fl-next-title"><span class="fl-next-k">Next</span> ${next}</p>
+    ${!skip && html`<p class="fl-next-title"><span class="fl-next-k">Next</span> ${next}</p>`}
   </div>`;
 }
 

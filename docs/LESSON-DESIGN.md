@@ -45,6 +45,11 @@ its numbers. **KC** means knowledge component: one thing the learner must know o
 
 If you remember nothing else, remember these. Each one is explained, with its pilot evidence, later in the guide.
 
+0. **Teach first; a lesson is not a quiz.** A good teacher explains, with examples and pictures, in connected prose.
+   A question appears only where it teaches: a real prediction, practising a procedure just shown, or producing
+   something. No busywork. Rules 1 to 12 say how to write a question *well*; they never mean every screen needs one.
+   (§1 decision 12)
+
 1. **Every question carries its own model.** If an answer depends on an assumption (steady state, a time origin,
    who can reach whom, "ignore X"), the question says it in one clause. Every option is true or false exactly as
    written. (§11 F1)
@@ -100,6 +105,24 @@ briefs.
 11. **Honest motivation.** Never credit a tool with something it does not do (for example, a class does not catch a
     misspelled field). Never write "impossible"; write the risk and the model behind it.
 
+12. **Teach first; a lesson is not a quiz** (lead, 2026-12-10). The first rewrite pass came out correct but felt like
+    one exercise after another: a question on nearly every screen (py-strings: 27 questions on 17 screens), about 60
+    words of explanation between them, and prose written as a list of short facts. That is the shallow first pass
+    again in a new form. From now on:
+    - **The backbone is a good teacher explaining.** Connected prose that builds the idea: why it exists, how it works,
+      a worked example, what goes wrong and why. Use as many words as the idea needs. Most screens teach; a screen does
+      not need a question.
+    - **A question must earn its place.** Ask only where the learner must commit before the explanation lands (two
+      natural ideas really compete), must practise a procedure they have just seen worked, or must produce something
+      (write or fix code, decide, estimate, say a design). Checking understanding after every paragraph belongs in the
+      practice set, not the lesson.
+    - **No busywork.** Never ask the learner to repeat what the screen just said, to count by hand what a tool just
+      counted, to copy a number from the line above, or to answer a question that does not move the idea forward.
+    - **Write like a person teaching, not a form.** Plain words for Ravi, but sentences that connect ("because", "so",
+      "but", "which means") and vary in length. One idea per paragraph, not one fact per sentence.
+    - **A shape signal, not a quota:** if more than about half the screens carry a question, or marked questions sit on
+      three screens in a row, the design must say why each one teaches. Reviewers treat a lesson that feels like a quiz
+      as must-fix, however correct it is. The checklist is `authoring/LEARNING-LENS.md`.
 ---
 
 ## 2. Why this guide exists
@@ -358,7 +381,7 @@ then-turn's shape or a sitting's `recap` (ask, points, pitfall); the author skil
 never marked, skippable), `recap` (the lesson's closing card: an ask, 2–3 points, a pitfall), `deeper` (up to 5
 collapsed Go deeper sections), `glossary`, `misconceptions`, `anticipated_doubts`, `visual_fit`.
 
-**A screen** has a title, short text (`md`), up to four blocks, and usually one turn.
+**A screen** has a title, text (`md`, as long as the idea needs), up to four blocks, and a turn only when one teaches (§1 decision 12).
 - `guess: true` makes the turn a **guess**: a pick or a slider, never marked.
 - `after_md` is the **reveal**, shown once the turn is answered or the guess is locked.
 - `then` is a **then-turn**: a second turn that opens under the first once that is answered, with its own reveal.

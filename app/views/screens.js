@@ -248,7 +248,8 @@ export function ScreenLesson({ courseId, courseTitle, topicId, topic, L, sample,
     return html`<div key=${`sit${sit.n}`} class="sc-sitting" data-sitting=${sit.n}>${body}</div>`;
   };
 
-  // what comes next: Continue, the end of a sitting, or the recap
+  // what comes next: Continue, the end of a sitting, or the recap.
+  // The next screen's title stays hidden while this screen's question is open, so it cannot give the answer away (APP-FIXES-8 item 16).
   const cur = started && st.at >= 1 && st.at <= N ? steps[st.at - 1] : null;
   const endOfSitting = cur && sittings.length > 1 && cur.i === curSit.to && curSit.n < sittings.length;
   const next = !st.all && cur && (endOfSitting
@@ -262,7 +263,7 @@ export function ScreenLesson({ courseId, courseTitle, topicId, topic, L, sample,
       </section>`
     : html`<div class="fl-next sc-next"><${Button} variant=${todo(cur) ? 'secondary' : 'primary'} size="lg" iconRight=${todo(cur) ? undefined : 'arrow'} data-testid="screen-continue" data-skip=${todo(cur) ? '' : undefined}
         onClick=${() => moveTo(st.at + 1)}>${todo(cur) ? 'Skip this one' : 'Continue'}</${Button}>
-        <p class="fl-next-title"><span class="fl-next-k">Next</span> ${st.at < N ? steps[st.at].title : L.recap ? 'Points to remember' : 'The end of the lesson'}</p></div>`);
+        ${!todo(cur) && html`<p class="fl-next-title"><span class="fl-next-k">Next</span> ${st.at < N ? steps[st.at].title : L.recap ? 'Points to remember' : 'The end of the lesson'}</p>`}</div>`);
 
   const total = N + 1 + (L.recall.length ? 1 : 0);
   const off = L.recall.length ? 1 : 0;
