@@ -98,16 +98,16 @@
         "month": 2,
         "topics_per_day": 0.38,
         "review_min": 3.29,
-        "test_min": 15.62,
-        "hands_on_min": 18.27,
+        "test_min": 15.63,
+        "hands_on_min": 18.26,
         "binding": "tests"
       },
       {
         "month": 3,
         "topics_per_day": 0,
-        "review_min": 3.07,
-        "test_min": 21.33,
-        "hands_on_min": 28,
+        "review_min": 3.94,
+        "test_min": 20.85,
+        "hands_on_min": 27.92,
         "binding": "tests"
       }
     ]
