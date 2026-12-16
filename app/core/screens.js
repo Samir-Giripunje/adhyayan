@@ -73,17 +73,18 @@ export function formatAdvice(t) {
   return out;
 }
 
-// Per-piece limits that keep a screen readable. There is no total word cap and no step count: the format sets the
+// Per-piece limits. They only catch accidents: an explanation may take the words it needs, and the writer splits a
+// screen when it holds two ideas, not when it passes a number. There is no total word cap and no step count: the format sets the
 // number of screens. Words count as in a flow lesson (code, labels and table cells do not count).
 export const SCREEN_CAPS = {
-  title: 10, md: 160, after_md: 120, option: 30, blocks: 4, introduces: 2, recall: [1, 3], sitting_screens: [3, 16],
-  sitting_title: 8, sitting_recap: 60, sitting_points: [1, 3], skip_label: 12, carried_turns: [1, 6], systems: [2, 4], system_blocks: [1, 3],
+  title: 10, md: 300, after_md: 250, option: 50, blocks: 6, introduces: 2, recall: [1, 3], sitting_screens: [3, 16],
+  sitting_title: 8, sitting_recap: 100, sitting_points: [1, 5], skip_label: 12, carried_turns: [1, 6], systems: [2, 4], system_blocks: [1, 3],
 };
 // Minutes and words do not decide what a screen lesson teaches: it has no minute cap. A sitting that runs past about
 // this many minutes is only a warning (lint L24): split it with a sitting break.
 export const SITTING_MINUTES = 25;
 // What a screen lesson may hold that a flow lesson may not (the topic schema and lint L10 read the same numbers).
-export const SCREEN_TOPIC = { kcs_max: 6, big_kcs: [4, 6], deeper_sections: 5, exit_level_max: 3 };
+export const SCREEN_TOPIC = { kcs_max: 6, big_kcs: [4, 6], deeper_sections: 8, exit_level_max: 3 };
 export const SCREEN_BLOCKS = ['code', 'code_cell', 'diagram', 'compare', 'callout', 'visual', 'systems', 'carried', 'worked_example'];
 export const SCREEN_LAYOUTS = ['wide', 'columns'];
 // Systems a `systems` block's variants are labelled with. The learner picks theirs (mac, linux, windows-cmd or

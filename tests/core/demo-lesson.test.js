@@ -82,6 +82,6 @@ test('a try step may give its thing to do as a code cell with a check; a run-onl
   dup.flow[3].block.id = dup.flow[2].block.id;
   assert.ok(failing({ ...dup, parts: flowParts(dup) }).some((m) => /code cell id cc-fix-change-log is used twice/.test(m)));
   const bad = structuredClone(t);
-  bad.flow[2].block.hints = ['a', 'b', 'c', 'd'];
-  assert.ok(failing({ ...bad, parts: flowParts(bad) }).some((m) => /4 hints/.test(m)));
+  bad.flow[2].block.hints = ['a', 'b', 'c', 'd', 'e'];
+  assert.ok(failing({ ...bad, parts: flowParts(bad) }).some((m) => /5 hints/.test(m)));
 });

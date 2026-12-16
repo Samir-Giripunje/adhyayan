@@ -37,9 +37,9 @@ test('the gate: caps, readonly cells, checks that need a solution, hints that ne
   assert.ok(has(cellIssues(C({ lang: 'js' })), /only python/));
   assert.ok(has(cellIssues(C({ file: 'Report.PY' })), /plain Python file name/));
   assert.ok(has(cellIssues(C({ code: '  ' })), /no code/));
-  assert.ok(has(cellIssues(C({ code: Array.from({ length: 21 }, (_, i) => `x${i} = ${i}`).join('\n') })), /21 lines \(at most 20\)/));
+  assert.ok(has(cellIssues(C({ code: Array.from({ length: 31 }, (_, i) => `x${i} = ${i}`).join('\n') })), /31 lines \(at most 30\)/));
   assert.ok(has(cellIssues(C({ code: `x = "${'a'.repeat(70)}"` })), /over 60 characters/));
-  assert.ok(has(cellIssues(C({ goal_md: Array(45).fill('word').join(' ') })), /goal is 45 words/));
+  assert.ok(has(cellIssues(C({ goal_md: Array(85).fill('word').join(' ') })), /goal is 85 words/));
   assert.ok(has(cellIssues({ ...structuredClone(CELL_RUN), check: { output: 'x' } }), /readonly cell .* no check/));
   assert.ok(has(cellIssues({ ...structuredClone(CELL_RUN), hints: ['a'] }), /no hints/));
   assert.ok(has(cellIssues(C({ check: {} })), /check is empty/));
@@ -47,9 +47,9 @@ test('the gate: caps, readonly cells, checks that need a solution, hints that ne
   assert.ok(has(cellIssues(C({ solution: undefined })), /a check needs a solution/));
   assert.ok(has(cellIssues(C({ raises: 'NameError' })), /raises is for a readonly cell/));
   assert.ok(has(cellIssues(C({ raises: 'not an error' })), /not an exception name/));
-  assert.ok(has(cellIssues(C({ hints: ['a', 'b', 'c', 'd'] })), /4 hints \(1–3\)/));
+  assert.ok(has(cellIssues(C({ hints: ['a', 'b', 'c', 'd', 'e'] })), /5 hints \(1–4\)/));
   assert.ok(has(cellIssues(C({ hints: [] })), /0 hints/));
-  assert.ok(has(cellIssues(C({ hints: [Array(31).fill('w').join(' ')] })), /hint 1 is 31 words/));
+  assert.ok(has(cellIssues(C({ hints: [Array(61).fill('w').join(' ')] })), /hint 1 is 61 words/));
   assert.ok(has(cellIssues(C({ solution: CELL_FIX.code })), /the solution is the starter/));
   const { check, ...noCheck } = C();
   assert.ok(has(cellIssues(noCheck), /a solution with no check/));

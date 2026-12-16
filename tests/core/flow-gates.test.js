@@ -110,7 +110,7 @@ test('rhythm: no two text-only steps in a row; a long run of prose is no longer 
   assert.equal(detail(run, 'rhythm'), 'no two text-only steps in a row');
 });
 
-test('flow: a comparison table has at most 4 columns, 8 rows and no cell over 12 words', () => {
+test('flow: a comparison table has at most 4 columns, 8 rows and no cell over 20 words', () => {
   const table = (cols, rows) => ({ type: 'compare', title: 'Hit or miss', columns: cols, rows });
   const ok = mut((t) => { t.flow[2].block = table(['Read', 'Cache', 'Database', 'Time'], Array.from({ length: 8 }, (_, i) => [`Read ${i}`, 'hit', 'skipped', '0.5 ms'])); });
   assert.deepEqual(failing(ok).filter((x) => x !== 'visual-fit'), []);
@@ -118,17 +118,17 @@ test('flow: a comparison table has at most 4 columns, 8 rows and no cell over 12
   assert.match(detail(wide, 'flow'), /step 3 \(explain .*\): the comparison table has 5 columns \(at most 4\)/);
   const tall = mut((t) => { t.flow[2].block = table(['A', 'B'], Array.from({ length: 9 }, () => ['1', '2'])); });
   assert.match(detail(tall, 'flow'), /the comparison table has 9 rows \(at most 8\)/);
-  const prose = mut((t) => { t.flow[2].block = table(['A', 'B'], [['1', W(13)]]); });
-  assert.match(detail(prose, 'flow'), /1 table cell over 12 words \(“w0 w1 w2 .*” is 13\): a cell holds a short fact/);
+  const prose = mut((t) => { t.flow[2].block = table(['A', 'B'], [['1', W(21)]]); });
+  assert.match(detail(prose, 'flow'), /1 table cell over 20 words \(“w0 w1 w2 .*” is 21\): a cell holds a short fact/);
 });
 
-test('flow: a code block of lang text or http holds literal text (≤ 12 lines, no drawing); a ```text fence in md is still refused', () => {
+test('flow: a code block of lang text or http holds literal text (≤ 24 lines, no drawing); a ```text fence in md is still refused', () => {
   const code = (lang, text) => mut((t) => { t.flow[2].block = { type: 'code', lang, code: text }; t.visual_fit = { kind: 'sequence', why: 'who is asked, in order' }; });
   const request = 'GET /users/42 HTTP/1.1\nHost: api.example.com\nAccept: application/json';
   assert.deepEqual(failing(code('http', request)), []);
   assert.deepEqual(failing(code('text', 'example.com.  300  IN  A  93.184.216.34')), []);
   assert.deepEqual(failing(code('text', '2026-12-07T10:00:01Z INFO cache miss key=user:42 took=10ms')), []);
-  assert.match(detail(code('text', Array.from({ length: 13 }, (_, i) => `line ${i}`).join('\n')), 'flow'), /the text code block is 13 lines \(at most 12\)/);
+  assert.match(detail(code('text', Array.from({ length: 25 }, (_, i) => `line ${i}`).join('\n')), 'flow'), /the text code block is 25 lines \(at most 24\)/);
   assert.match(detail(code('text', '┌──────┐\n│ app  │\n└──────┘'), 'flow'), /the text code block draws \(box-drawing characters/);
   assert.match(detail(code('text', '+-----+-----+\n| app | db  |\n+-----+-----+'), 'flow'), /draws \(\+--- rules, \| column rules\)/);
   assert.match(detail(code('http', 'app --> cache ==> db'), 'flow'), /the http code block draws \(arrows/);
@@ -150,15 +150,15 @@ test('answer-first: a term the topic introduces, a glossary term or a significan
   assert.deepEqual(failing(mut((t) => { t.answer = 'Imagine a cache hit. It is a read answered from memory.'; })), ['answer-first'], 'the story-opening refusal is unchanged');
 });
 
-test('flow: step ids are present, well formed and unique; a try step with a block has md; a caption is at most 30 words', () => {
+test('flow: step ids are present, well formed and unique; a try step with a block has md; a caption is at most 50 words', () => {
   assert.match(detail(mut((t) => { delete t.flow[1].id; }), 'flow'), /step 2 \(try “Spot the misses”\): no id: give it one, s-<slug> from its title/);
   assert.match(detail(mut((t) => { t.flow[1].id = 's-recap'; }), 'flow'), /id "s-recap" is not s-<slug>/);
   assert.match(detail(mut((t) => { t.flow[1].id = 'Spot'; }), 'flow'), /id "Spot" is not s-<slug>/);
   assert.match(detail(mut((t) => { t.flow[1].id = t.flow[0].id; }), 'flow'), /step id s-first-read-misses-second-hits is used twice/);
   const tryBlock = mut((t) => { delete t.flow[1].md; t.flow[1].block = { type: 'code', lang: 'text', code: 'A B A C D' }; });
   assert.match(detail(tryBlock, 'flow'), /step 2 \(try “Spot the misses”\): has a block but no md/);
-  assert.match(detail(mut((t) => { t.flow[0].block.caption_md = W(31); }), 'flow'), /step 1 .*: the diagram's caption is 31 words \(at most 30\)/);
-  assert.match(detail(mut((t) => { t.deeper[0].visual = { ...t.flow[2].block, id: 'dg-deep', caption_md: W(31) }; }), 'deeper'), /the diagram's caption is 31 words \(at most 30\)/);
+  assert.match(detail(mut((t) => { t.flow[0].block.caption_md = W(51); }), 'flow'), /step 1 .*: the diagram's caption is 51 words \(at most 50\)/);
+  assert.match(detail(mut((t) => { t.deeper[0].visual = { ...t.flow[2].block, id: 'dg-deep', caption_md: W(51) }; }), 'deeper'), /the diagram's caption is 51 words \(at most 50\)/);
 });
 
 test('the running-example scan reads every learner-visible field; a diagram\'s own text never exempts its labels from the later-terms check', () => {
@@ -187,20 +187,20 @@ test('turn: every turn, the guess included, passes turnIssues; turn ids are uniq
   assert.match(detail(mut((t) => { t.flow[3].turn.id = 'tn-spot-misses'; }), 'turn'), /turn id tn-spot-misses is used twice/);
 });
 
-test('recap: an ask, 2–3 points and a pitfall within their caps', () => {
+test('recap: an ask, 2–5 points and a pitfall within their caps', () => {
   assert.deepEqual(failing(mut((t) => { delete t.recap.ask; })), ['recap']);
   assert.match(detail(mut((t) => { delete t.recap.ask; }), 'recap'), /recap\.ask is missing: one question/);
-  assert.match(detail(mut((t) => { t.recap.points.push('One more.'); }), 'recap'), /recap has 4 points \(need 2–3/);
-  assert.match(detail(mut((t) => { t.recap.points[1] = W(21); }), 'recap'), /recap point 2 is 21 words \(at most 20\)/);
+  assert.match(detail(mut((t) => { t.recap.points = [1, 2, 3, 4, 5, 6].map((n) => `Point ${n}.`); }), 'recap'), /recap has 6 points \(need 2–5/);
+  assert.match(detail(mut((t) => { t.recap.points[1] = W(36); }), 'recap'), /recap point 2 is 36 words \(at most 35\)/);
   assert.match(detail(mut((t) => { delete t.recap.pitfall; }), 'recap'), /recap\.pitfall is missing/);
-  assert.match(detail(mut((t) => { t.recap.ask = W(26); }), 'recap'), /recap\.ask is 26 words \(at most 25\)/);
+  assert.match(detail(mut((t) => { t.recap.ask = W(41); }), 'recap'), /recap\.ask is 41 words \(at most 40\)/);
 });
 
-test('deeper and words: ≤ 3 sections of ≤ 200 words; main and total caps per size', () => {
+test('deeper and words: ≤ 3 sections of ≤ 400 words; main and total caps per size', () => {
   const four = mut((t) => { t.deeper = [0, 1, 2, 3].map((i) => ({ title: `Section ${i}`, md: 'Short.' })); });
   assert.deepEqual(failing(four), ['deeper']);
   assert.match(detail(four, 'deeper'), /4 Go deeper sections \(at most 3\)/);
-  assert.match(detail(mut((t) => { t.deeper[0].md = W(210); }), 'deeper'), /Go deeper “Why a cache that just started is slow” is 2\d\d words \(at most 200\)/);
+  assert.match(detail(mut((t) => { t.deeper[0].md = W(410); }), 'deeper'), /Go deeper “Why a cache that just started is slow” is 4\d\d words \(at most 400\)/);
   const micro = mut((t) => { t.size = 'micro'; });
   assert.deepEqual(failing(micro), ['words']);
   assert.match(detail(micro, 'words'), /main text is 332 words \(cap 300 for micro: hook 54, answer 35, steps 53 \+ 36 \+ 50 \+ 104; the longest is step 4; feedback is not counted\): cut, or move detail to Go deeper · everything the learner can read is 480 words \(cap 400 for micro, recap 79 and Go deeper 69 included, feedback not\)/);

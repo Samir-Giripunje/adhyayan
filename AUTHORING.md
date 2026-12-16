@@ -31,8 +31,8 @@ A lesson is a short sequence of small steps, revealed one at a time. It opens wi
     { "id": "s-average-follows-hit-ratio", "kind": "explain", "title": "The average follows the hit ratio", "md": "…", "block": { "type": "diagram", "kind": "chart", "…": "…" } },
     { "id": "s-what-99-buys-database", "kind": "worked", "title": "What 99% buys the database", "block": { "type": "worked_example", "…": "…" }, "turn": { "form": "fill", "…": "…" } }
   ],
-  "recap":  { "ask": "…?", "points": ["…", "…"], "pitfall": "…", "formula": "…" },                   // ask ≤ 25, 2–3 points ≤ 20, pitfall ≤ 30 words
-  "deeper": [{ "title": "Why a cache that just started is slow", "md": "…" }],                         // ≤ 3 collapsed sections, ≤ 200 words each
+  "recap":  { "ask": "…?", "points": ["…", "…"], "pitfall": "…", "formula": "…" },                   // ask ≤ 40, 2–5 points ≤ 35, pitfall ≤ 50 words
+  "deeper": [{ "title": "Why a cache that just started is slow", "md": "…" }],                         // ≤ 3 collapsed sections, ≤ 400 words each
   "visual_fit": { "kind": "sequence", "why": "…" },                                                   // the main picture's kind (one a step shows), or none + reason
   "glossary": [ … ], "misconceptions": [ … ], "anticipated_doubts": [ … ], "depth_threads": [ … ]
 }
@@ -53,16 +53,16 @@ A lesson is a short sequence of small steps, revealed one at a time. It opens wi
 
 Every step has an `id` (`s-<slug>` of its title, at most 40 characters, unique in the lesson): its blocks' ids derive from it (`blk-<topic>-<slug>-01` text, `-02` block, `-03` turn), so a learner's saved tutor explanations stay on the right content when the lesson changes; a revision keeps the id of every step it keeps. Every step has a `title` of at most 8 words (not counted in the step's 90 words). An explain, example or worked step's title states the point ("The average follows the hit ratio"), not the topic ("Average latency"); a `try` step's title names the task ("Sort the three cases") and never gives the answer away. Show the case before or with the rule: the example step comes before the explain step unless the rule is needed to read the example. A micro lesson is one idea: three steps, one turn.
 
-**Blocks in a step.** A comparison table (`compare`) is a small grid of short facts: at most 4 columns and 8 rows, no cell over 12 words. Literal text (a raw HTTP request, a DNS record, a log line) goes in a `code` block of lang `text` or `http`, at most 12 lines, that does not draw (no box-drawing characters, `+---` rules, `|` column rules or arrows such as `-->`); a ```` ```text ```` fence inside `md` that draws (box-drawing characters, arrows, `|`, `+--`) is refused, while one that only shows what a program printed is fine. Code never goes inside a turn's `prompt_md`: it goes in the step's `code` block, or the turn is an `output` turn. Widgets: one of the ten generic widgets for a new lesson; a revision keeps a purpose-built widget of its course (params and tasks), fixing task wording that refers to things that no longer exist.
+**Blocks in a step.** A comparison table (`compare`) is a small grid of short facts: at most 4 columns and 8 rows, no cell over 20 words. Literal text (a raw HTTP request, a DNS record, a log line) goes in a `code` block of lang `text` or `http`, at most 12 lines, that does not draw (no box-drawing characters, `+---` rules, `|` column rules or arrows such as `-->`); a ```` ```text ```` fence inside `md` that draws (box-drawing characters, arrows, `|`, `+--`) is refused, while one that only shows what a program printed is fine. Code never goes inside a turn's `prompt_md`: it goes in the step's `code` block, or the turn is an `output` turn. Widgets: one of the ten generic widgets for a new lesson; a revision keeps a purpose-built widget of its course (params and tasks), fixing task wording that refers to things that no longer exist.
 
-**Turns** (`{ "type": "turn", "id": "tn-…", "form", "prompt_md" (≤ 40 words), "spec", "explain_md"? (≤ 40 words) }`): something the learner does. Never scored; the page says whether they are right and shows the answer on request.
+**Turns** (`{ "type": "turn", "id": "tn-…", "form", "prompt_md" (≤ 80 words), "spec", "explain_md"? (≤ 80 words) }`): something the learner does. Never scored; the page says whether they are right and shows the answer on request.
 
 | form | spec | rules |
 |---|---|---|
-| `pick` | `options: [{ id, md, correct?, why_md?, misconception? }]`, `multi?`, `layout?: list \| chips` | list: 2–4 options, each with a `why_md` (≤ 30 words) that says what that choice would imply; one correct (or ≥ 1 with `multi`). chips: 4–10 options of ≤ 3 words, `explain_md` required. `misconception`: the `mc-…` id (of the lesson or the course) a wrong choice reveals |
+| `pick` | `options: [{ id, md, correct?, why_md?, misconception? }]`, `multi?`, `layout?: list \| chips` | list: 2–4 options, each with a `why_md` (≤ 70 words) that says what that choice would imply; one correct (or ≥ 1 with `multi`). chips: 4–10 options of ≤ 3 words, `explain_md` required. `misconception`: the `mc-…` id (of the lesson or the course) a wrong choice reveals |
 | `number` | `min, max, step, unit?, start?, answer, tolerance?` | a slider on the grid `min + k × step` (`max` and `start` on it, ≤ 1,000 positions); the answer reachable, the start not on it; `explain_md` with the arithmetic |
 | `order` | `items` (3–6, in the right order, no two reading the same) | shuffled by the app; `explain_md` required; asks for an order the learner reasons out, not the list just above it |
-| `sort` | `buckets` (2–3), `items: [{ id, md, bucket, why_md? }]` (4–8) | every bucket gets an item; `why_md` ≤ 30 words |
+| `sort` | `buckets` (2–3), `items: [{ id, md, bucket, why_md? }]` (4–8) | every bucket gets an item; `why_md` ≤ 70 words |
 | `fill` | `text` with `{{1}}`…, `blanks` (1–3) with `answer`, `options?` (2–4), `accept?`, `numeric?`, `tolerance?` | blanks numbered `{{1}}`–`{{n}}`, no other `{{…}}`; the answer is one of its options when there are options (none empty); a numeric blank takes a plain number within `tolerance` or any `accept` text; `explain_md` required |
 | `output` | `lang: python`, `code` (≤ 12 lines), `answer`, `options?` (2–4) | "What does this print?"; only the final newline is dropped, blank lines count; answer and options not blank; the gates do not run the code (the critic traces it); `explain_md` required |
 
@@ -78,13 +78,13 @@ A turn needs the idea just taught (apply it, never repeat a sentence back); wron
 | The answer is present, ≤ 40 words and ≤ 2 sentences | `answer` |
 | The answer names the topic (a term it introduces, a glossary term or a significant word of its title, ignoring case and simple inflection) and does not open with a story or scene (the situation belongs in the hook) | `answer-first` |
 | No caveats in the answer ("usually", "unless", "except", "generally", "can avoid", "in some cases", …): they go in Go deeper | `answer-caveats` |
-| 3–4 steps (micro), 3–5 (standard), 4–6 (big); every step a known kind with a unique `id` (`s-<slug>`) and a title ≤ 8 words; fields and caps per kind (above); a `try` step with a block has `md`; a caption ≤ 30 words; a comparison table ≤ 4 columns, ≤ 8 rows, cells ≤ 12 words; a `text` or `http` code block ≤ 12 lines that does not draw; no `example`, `how` or `check` field | `flow` |
+| 3–4 steps (micro), 3–5 (standard), 4–6 (big); every step a known kind with a unique `id` (`s-<slug>`) and a title ≤ 8 words; fields and caps per kind (above); a `try` step with a block has `md`; a caption ≤ 50 words; a comparison table ≤ 4 columns, ≤ 8 rows, cells ≤ 12 words; a `text` or `http` code block ≤ 12 lines that does not draw; no `example`, `how` or `check` field | `flow` |
 | An `example` or `worked` step among the first three steps | `concrete` |
 | `try` steps plus `worked` steps with a turn: 1–2 (micro, standard), 1–3 (big) | `doing` |
 | No two text-only steps in a row (an `explain` or `example` without a block) | `rhythm` |
-| Every turn, the guess included, passes `turnIssues` (`app/core/turn.js`): each `why_md` ≤ 30 words, `explain_md` ≤ 40, the guess with an `explain_md`; turn ids unique | `turn` |
-| Recap: an ask (≤ 25 words), 2–3 points (≤ 20 words each), a pitfall (≤ 30 words) | `recap` |
-| ≤ 3 Go deeper sections, each ≤ 200 words | `deeper` |
+| Every turn, the guess included, passes `turnIssues` (`app/core/turn.js`): each `why_md` ≤ 70 words, `explain_md` ≤ 80, the guess with an `explain_md`; turn ids unique | `turn` |
+| Recap: an ask (≤ 40 words), 2–5 points (≤ 35 words each), a pitfall (≤ 50 words) | `recap` |
+| ≤ 3 Go deeper sections, each ≤ 400 words | `deeper` |
 | Main text (what the learner reads before acting, above) ≤ 300 / 450 / 650 words; everything the learner can read, recap and Go deeper included, ≤ 400 / 800 / 1,200 (micro / standard / big); feedback counts towards neither. A topic that needs more is split | `words` |
 | At most 1 callout in the flow | `callouts` |
 | `parts` is the skeleton the Referee derives (`flowParts`: one part, one beat `b-lesson` with every KC, block ids `blk-<topic>-f-NN` in reading order), never hand-written | `skeleton` |
@@ -152,12 +152,12 @@ The learner sees the quick recall first, if there is one, then **one screen at a
   "screens": [{
     "id": "s-hit-ratio",                           // s-<slug>, unique; its blocks' ids derive from it (below)
     "title": "Hit ratio: hits out of all reads",   // ≤ 10 words
-    "md": "…",                                     // ≤ 160 words
+    "md": "…",                                     // ≤ 300 words: what the idea needs, never a target
     "introduces": ["cache hit ratio"],             // ≤ 2 new terms per screen, each with a glossary entry
-    "blocks": [ block ],                           // ≤ 4: code, code_cell, diagram, compare, callout, visual, systems, carried, worked_example
+    "blocks": [ block ],                           // ≤ 6: code, code_cell, diagram, compare, callout, visual, systems, carried, worked_example
     "layout": "wide",                              // or "columns": two or more blocks side by side
     "turn": turn, "guess": true,                   // guess: a pick or slider turn, never marked
-    "after_md": "…",                               // ≤ 120 words: the reveal, shown once the turn is answered
+    "after_md": "…",                               // ≤ 250 words: the reveal, shown once the turn is answered
     "then": { "turn": turn, "guess": true, "after_md": "…" },   // a second turn that opens once the first is answered, with its own reveal
     "hide_record": true,                           // a screen in sitting 2+: the "Last time" record stays hidden until this turn is answered
     "skip": { "label": "…", "turn": turn, "to": "s-count-in-code" },   // "you know this": pass the check, jump ahead
@@ -320,13 +320,13 @@ These come from the demo, trimmed. The `turn` blocks follow §0 (`type`, `id`, `
 | row | rule |
 |---|---|
 | `format` | `format` is one of the 13; its signature holds (table above); no `flow`, `hook`, `answer`, `example`, `how` or `check`; a screen count outside the usual range is advice in the detail, refused only above 60 |
-| `screens` | each screen (`then`: a second turn with its own `after_md` ≤ 120 words, a guess a pick or slider): an `s-<slug>` id (not `s-recall…`, `s-hook`, `s-recap…`), unique; a title ≤ 10 words; md ≤ 160 words; not empty; `after_md` only with a turn, ≤ 120 words; a guess is a pick or slider; `layout` wide or columns, columns with ≥ 2 blocks; ≤ 4 blocks of the allowed types, each passing its own checks (compare, code, code cell, systems, carried, a callout ≤ 160 words, a caption ≤ 30 words); a pick option ≤ 30 words; `skip.to` an existing screen at least two later in the same sitting, with a marked check and a label ≤ 12 words; ≤ 2 `introduces` per screen, each glossed, each topic term introduced on exactly one screen |
+| `screens` | each screen (`then`: a second turn with its own `after_md` ≤ 250 words, a guess a pick or slider): an `s-<slug>` id (not `s-recall…`, `s-hook`, `s-recap…`), unique; a title ≤ 10 words; md ≤ 300 words; not empty; `after_md` only with a turn, ≤ 120 words; a guess is a pick or slider; `layout` wide or columns, columns with ≥ 2 blocks; ≤ 4 blocks of the allowed types, each passing its own checks (compare, code, code cell, systems, carried, a callout ≤ 160 words, a caption ≤ 50 words); a pick option ≤ 30 words; `skip.to` an existing screen at least two later in the same sitting, with a marked check and a label ≤ 12 words; ≤ 2 `introduces` per screen, each glossed, each topic term introduced on exactly one screen |
 | `reveal` | no screen shows the answer to its own question before it is answered (the right pick's text, a typed answer, a fill answer, an output turn's output or code in a cell): move it to `after_md` or a later screen |
 | `turn` | every turn (screens, recall, skip checks, picture pauses) passes the turn checks; turn ids and code cell ids unique |
 | `recall` | 1–3 questions; none carries |
-| `sittings` | more than the format's usual number is advice, refused only above 8; 3–16 screens each when there are two or more; every later sitting has a title (≤ 8 words); `recap_md` ≤ 60 words and only on a later sitting; a sitting `recap` is `{ ask ≤ 25 words, 1–3 points ≤ 20 words, pitfall ≤ 30 words }`, never on the last sitting (that ends with the lesson's `recap`); `hide_record: true` only on a screen with a turn, in sitting 2 or later, one screen a sitting |
-| `recap` | optional; when given, the flow caps (ask ≤ 25, 2–3 points ≤ 20, pitfall ≤ 30); a lesson whose sittings end with their own recaps needs it to close the last part |
-| `deeper` | ≤ 4 sections of ≤ 200 words |
+| `sittings` | more than the format's usual number is advice, refused only above 8; 3–16 screens each when there are two or more; every later sitting has a title (≤ 8 words); `recap_md` ≤ 100 words and only on a later sitting; a sitting `recap` is `{ ask ≤ 25 words, 1–3 points ≤ 20 words, pitfall ≤ 30 words }`, never on the last sitting (that ends with the lesson's `recap`); `hide_record: true` only on a screen with a turn, in sitting 2 or later, one screen a sitting |
+| `recap` | optional; when given, the flow caps (ask ≤ 40, 2–5 points ≤ 35, pitfall ≤ 50); a lesson whose sittings end with their own recaps needs it to close the last part |
+| `deeper` | ≤ 8 sections of ≤ 400 words |
 | `skeleton` | `parts` is derived by the Referee (`screenParts`), never written |
 | `running-example` | no unit bench name outside a case-study unit |
 | `diagram`, `visual-fit` | as for a flow lesson (§0) |
@@ -349,7 +349,7 @@ There is no total word cap and no step count: the format sets the screens, and e
   "solution": "…the starter with line 8 fixed…", "success_md": "Three hits in six reads: 0.5. And it stays right for any reads." }
 ```
 
-- The starter is ≤ 20 lines of ≤ 60 characters; `goal_md` and `success_md` ≤ 40 words; 1–3 hints of ≤ 30 words; `file` is the name a traceback shows (default `main.py`).
+- The starter is ≤ 30 lines of ≤ 60 characters; `goal_md` and `success_md` ≤ 80 words; 1–4 hints of ≤ 60 words; `file` is the name a traceback shows (default `main.py`).
 - `readonly: true` makes an example to run: no check, hints, solution or locked lines. `raises: "KeyError"` names the exception a readonly cell (or one with no check) is meant to end with, so the learner reads a real traceback.
 - `locked` lists the lines (from 1) the learner cannot edit: the given data, or every line but the one to fix. The solution keeps them exactly; at least one line stays free.
 - `check.output` is what a right run prints (≤ 20 lines). `check.tests` are 1–5 `{ id, name, code, fail_md? }`: Python run after the learner's code; the learner sees `name` when one fails.

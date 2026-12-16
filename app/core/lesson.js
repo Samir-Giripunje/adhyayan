@@ -27,14 +27,14 @@ export const FLOW_CAPS = {
   doing: { micro: [1, 2], standard: [1, 2], big: [1, 3] },
   main: { micro: 300, standard: 450, big: 650 }, total: WORD_CAPS,
   concrete_within: 3, diagrams: 2, widgets: 1, deeper_diagrams: 1, callouts: 1,
-  compare_columns: 4, compare_rows: 8, compare_cell: 12, text_code_lines: 12, caption: 30,
-  ask: 25, points: [2, 3], point: 20, pitfall: 30, deeper: 200, deeper_sections: 3,
-  prompt: 40, explain: 40, why: 30, pick_list: [2, 4], pick_chips: [4, 10], chip_words: 3, order_items: [3, 6],
+  compare_columns: 4, compare_rows: 8, compare_cell: 20, text_code_lines: 24, caption: 50,
+  ask: 40, points: [2, 5], point: 35, pitfall: 50, deeper: 400, deeper_sections: 3,
+  prompt: 80, explain: 80, why: 70, pick_list: [2, 4], pick_chips: [4, 10], chip_words: 3, order_items: [3, 6],
   sort_buckets: [2, 3], sort_items: [4, 8], fill_blanks: [1, 3], fill_options: [2, 4], output_lines: 12, output_options: [2, 4],
   // code cells (app/core/cell.js) and the questions a stepped picture stops for (app/core/diagram.js, pauseIssues)
-  cell_lines: 20, cell_width: 60, cell_goal: 40, cell_hints: [1, 3], cell_hint: 30, cell_output_lines: 20, cell_tests: [1, 5], cell_variants: [2, 6], pauses: 3,
+  cell_lines: 30, cell_width: 60, cell_goal: 80, cell_hints: [1, 4], cell_hint: 60, cell_output_lines: 20, cell_tests: [1, 5], cell_variants: [2, 6], pauses: 3,
   // open answers and carried answers (app/core/turn.js), used by screen lessons (app/core/screens.js)
-  open_prompt: 60, open_rubric: [3, 5], open_point: 25, open_model: 160, carry_label: 8,
+  open_prompt: 120, open_rubric: [3, 5], open_point: 40, open_model: 300, carry_label: 8,
 };
 export const STEP_BLOCKS = { explain: ['diagram', 'compare', 'code', 'code_cell', 'callout', 'visual'], example: ['diagram', 'compare', 'code', 'code_cell', 'callout', 'visual'], worked: ['worked_example'], try: ['diagram', 'code', 'code_cell'] };
 

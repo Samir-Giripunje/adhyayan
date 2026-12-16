@@ -430,23 +430,24 @@ collapsed Go deeper sections), `glossary`, `misconceptions`, `anticipated_doubts
 
 ### 7.2 Caps that still apply
 
-There is no total word cap, no step count and no minute cap. Each piece has its own cap so a screen stays readable:
+There is no total word cap, no step count and no minute cap. The numbers below only catch accidents. They are not targets, and
+they are never a reason to leave out an explanation: say what the idea needs, and split a screen when it holds two ideas.
 
 | Piece | Cap |
 |---|---|
 | Screen title | 10 words |
-| Screen text (`md`) | 160 words (split a screen rather than fill it) |
-| Reveal (`after_md`, `then.after_md`) | 120 words |
-| Blocks per screen | 4 |
+| Screen text (`md`) | 300 words. Most screens need 100 to 180. Split a screen when it holds two ideas, not to pass a number |
+| Reveal (`after_md`, `then.after_md`) | 250 words |
+| Blocks per screen | 6 |
 | New terms per screen (`introduces`) | 2 |
-| Pick option | 30 words; feedback (`why_md`) 30; explanation (`explain_md`) 40 |
-| Turn prompt | 40 words (open answer: 60; its model answer 160; rubric 3–5 points of 25 words) |
-| Callout | 160 words; caption 30 words |
-| Compare table | 4 columns, 8 rows, 12 words a cell |
-| Code cell | 20 lines of 60 characters; goal and success 40 words; 1–3 hints of 30 words |
+| Pick option | 50 words; feedback (`why_md`) 70: say why it is wrong and what is true instead; explanation (`explain_md`) 80 |
+| Turn prompt | 80 words (open answer: 120; its model answer 300; rubric 3–5 points of 40 words) |
+| Callout | 300 words; caption 50 words |
+| Compare table | 4 columns, 8 rows, 20 words a cell |
+| Code cell | 30 lines of 60 characters; goal and success 80 words; 1–4 hints of 60 words |
 | Picture | 9 boxes, 10 arrows, labels of 4 words; a stepped picture at most 8 steps |
-| Sitting | 3–16 screens; title 8 words; "Last time" text 60 words; recap 1–3 points |
-| Go deeper | 5 sections of 200 words |
+| Sitting | 3–16 screens; title 8 words; "Last time" text 100 words; recap 1–5 points |
+| Go deeper | 8 sections of 400 words |
 | Recall | 1–3 questions |
 | KCs | big topic 4–6 (the architect's record takes up to 6 too) |
 | Exit ticket | standard 3–5 items, big 4–6, micro 2; level 1–3 |

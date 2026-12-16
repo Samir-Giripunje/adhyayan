@@ -122,12 +122,12 @@ test('items 9 and 13: the format\'s screen range and sitting count are warnings;
 
 test('per-piece limits: screen md, after_md, titles, options, blocks, two new words per screen', () => {
   const issue = (fn) => row(with_(fn), 'screens').detail;
-  assert.match(issue((x) => { x.screens[1].md = 'word '.repeat(161); }), /screen 2 “What a hit and a miss cost”: md is 161 words \(at most 160\)/);
-  assert.match(issue((x) => { x.screens[0].after_md = 'word '.repeat(121); }), /after_md is 121 words \(at most 120\)/);
+  assert.match(issue((x) => { x.screens[1].md = 'word '.repeat(301); }), /screen 2 “What a hit and a miss cost”: md is 301 words \(at most 300\)/);
+  assert.match(issue((x) => { x.screens[0].after_md = 'word '.repeat(251); }), /after_md is 251 words \(at most 250\)/);
   assert.match(issue((x) => { x.screens[9].after_md = 'Shown later.'; }), /has after_md but no turn/);
   assert.match(issue((x) => { x.screens[0].title = 'word '.repeat(11); }), /title is 11 words \(at most 10\)/);
-  assert.match(issue((x) => { x.screens[1].turn.spec.options[0].md = 'word '.repeat(31); }), /option a is 31 words \(at most 30\)/);
-  assert.match(issue((x) => { x.screens[1].blocks.push(...[1, 2, 3].map(() => ({ type: 'callout', kind: 'tip', md: 'x' }))); }), /5 blocks \(at most 4\)/);
+  assert.match(issue((x) => { x.screens[1].turn.spec.options[0].md = 'word '.repeat(51); }), /option a is 51 words \(at most 50\)/);
+  assert.match(issue((x) => { x.screens[1].blocks.push(...[1, 2, 3, 4, 5].map(() => ({ type: 'callout', kind: 'tip', md: 'x' }))); }), /7 blocks \(at most 6\)/);
   assert.match(issue((x) => { x.screens[1].blocks.push({ type: 'prose', md: 'x' }); }), /block type "prose"/);
   assert.match(issue((x) => { x.screens[9].blocks.shift(); x.screens[9].layout = 'columns'; }), /layout columns puts blocks side by side: it needs two or more/);
   assert.match(issue((x) => { x.screens[0].introduces = ['cache hit', 'cache miss', 'cache hit ratio']; x.screens[2].introduces = []; }), /introduces 3 new terms \(at most 2 per screen\)/);
@@ -135,7 +135,7 @@ test('per-piece limits: screen md, after_md, titles, options, blocks, two new wo
   assert.match(issue((x) => { x.screens[2].introduces = ['cache hit ratio', 'cache hit']; }), /“cache hit” is introduced on two screens/);
   assert.match(issue((x) => { x.screens[1].id = 's-the-slow-page'; }), /screen id s-the-slow-page is used twice/);
   assert.match(issue((x) => { x.screens[0].guess = true; x.screens[0].turn = { ...x.screens[3].turn }; }), /a guess is a pick or a slider, not fill/);
-  assert.match(row(with_((x) => { x.screens[0].turn.prompt_md = 'word '.repeat(41); }), 'turn').detail, /screen 1 “Why the second visit is fast”: turn tn-guess-first: prompt is 41 words/);
+  assert.match(row(with_((x) => { x.screens[0].turn.prompt_md = 'word '.repeat(81); }), 'turn').detail, /screen 1 “Why the second visit is fast”: turn tn-guess-first: prompt is 81 words/);
 });
 
 test('the reveal rule: a screen must not show the answer to its own question', () => {
@@ -265,7 +265,7 @@ test('screen layout: steps with their blocks, turns, reveals, skip checks, guess
   assert.equal(screenChecks(t, {}).length, 10);
 });
 
-test('minutes do not decide a screen lesson: no minute cap, a big one holds 4–6 KCs, up to 5 Go deeper sections; a flow lesson keeps its limits', async () => {
+test('minutes do not decide a screen lesson: no minute cap, a big one holds 4–6 KCs, up to 8 Go deeper sections; a flow lesson keeps its limits', async () => {
   const { SCREEN_TOPIC, SITTING_MINUTES, sittingMinutes, screenShaped } = await import('../../app/core/screens.js');
   const { flowChecks } = await import('../../app/core/stock.js');
   const v = (t) => validator()('topic', t);
@@ -275,17 +275,17 @@ test('minutes do not decide a screen lesson: no minute cap, a big one holds 4–
   const big = { ...t, size: 'big', est_min: 75, kcs: kcs(6), deeper: deeper(5) };
   assert.deepEqual(v({ ...big, parts: screenParts(big) }).filter((e) => /est_min|kcs|deeper/.test(e)), []);
   assert.ok(v({ ...big, kcs: kcs(7) }).some((e) => /kcs/.test(e)), 'seven KCs is too many even for a screen lesson');
-  assert.ok(v({ ...big, deeper: deeper(6) }).some((e) => /deeper/.test(e)));
+  assert.ok(v({ ...big, deeper: deeper(9) }).some((e) => /deeper/.test(e)));
   // a stub that names its format may already carry the bigger numbers
   const { screens, recall, ...stubbish } = t;
   assert.equal(screenShaped(stubbish), true);
   // the flow lesson keeps 40 minutes, 4 KCs and 3 Go deeper sections
   for (const [k, x] of [['est_min', 41], ['kcs', kcs(5)], ['deeper', deeper(4)]]) assert.ok(v({ ...base, [k]: x }).some((e) => e.includes(k)), k);
   assert.equal(screenShaped(base), false);
-  // the deeper row: 5 sections pass in a screen lesson, 6 fail; a flow lesson still stops at 3
+  // the deeper row: 5 sections pass in a screen lesson, 9 fail; a flow lesson still stops at 3
   assert.equal(row(with_((x) => { x.deeper = deeper(5); }), 'deeper').ok, true);
-  assert.match(row(with_((x) => { x.deeper = deeper(6); }), 'deeper').detail, /6 Go deeper sections \(at most 5\)/);
-  assert.equal(SCREEN_TOPIC.deeper_sections, 5);
+  assert.match(row(with_((x) => { x.deeper = deeper(9); }), 'deeper').detail, /9 Go deeper sections \(at most 8\)/);
+  assert.equal(SCREEN_TOPIC.deeper_sections, 8);
   assert.ok(!flowChecks({ ...base, deeper: deeper(4) }).find((r) => r.id === 'deeper').ok);
   // each sitting's minutes, recall in the first; the demo's sittings are all under the warning line
   const sits = sittingMinutes(t);
@@ -318,8 +318,8 @@ test('then: a second turn on a screen that opens once the first is answered, wit
   assert.match(issue((x) => { x.screens[5].then = { turn: x.screens[1].then.turn }; }), /has then but no turn/);
   assert.match(issue((x) => { x.screens[1].then = { turn: { type: 'prose', md: 'x' } }; }), /then needs a turn/);
   assert.match(issue((x) => { x.screens[1].then = { guess: true, turn: { ...x.screens[3].turn, id: 'tn-fill-again' } }; }), /then: a guess is a pick or a slider, not fill/);
-  assert.match(issue((x) => { x.screens[1].then.after_md = 'word '.repeat(121); }), /then\.after_md is 121 words \(at most 120\)/);
-  assert.match(row(with_((x) => { x.screens[1].then.turn.prompt_md = 'word '.repeat(41); }), 'turn').detail, /screen 2 “What a hit and a miss cost” then: turn tn-four-reads: prompt is 41 words/);
+  assert.match(issue((x) => { x.screens[1].then.after_md = 'word '.repeat(251); }), /then\.after_md is 251 words \(at most 250\)/);
+  assert.match(row(with_((x) => { x.screens[1].then.turn.prompt_md = 'word '.repeat(81); }), 'turn').detail, /screen 2 “What a hit and a miss cost” then: turn tn-four-reads: prompt is 81 words/);
   // the reveal rule: the screen, its first reveal and the first turn's explanation are all shown before the second turn
   assert.match(row(with_((x) => { x.screens[1].after_md = 'Three hits and a miss: 24 ms in all.'; }), 'reveal').detail, /then: after_md shows the answer, 24/);
   assert.match(row(with_((x) => { x.screens[1].turn.explain_md = 'So four reads with one miss take 24 ms.'; }), 'reveal').detail, /then: the first turn's explanation shows the answer, 24/);
@@ -341,11 +341,11 @@ test('sitting recap: the points to remember close every sitting but the last; th
   assert.equal(ids.at(-1), 'recap-01');
   const sit = (fn) => row(with_(fn), 'sittings').detail;
   assert.match(sit((x) => { x.screens[6].sitting.recap = structuredClone(x.screens[0].sitting.recap); }), /sitting 2's recap: the last part ends with the lesson's recap/);
-  assert.match(sit((x) => { x.screens[0].sitting.recap.points = []; }), /sitting 1's recap has 0 points \(1–3\)/);
-  assert.match(sit((x) => { x.screens[0].sitting.recap.points.push('One more.'); }), /sitting 1's recap has 4 points/);
+  assert.match(sit((x) => { x.screens[0].sitting.recap.points = []; }), /sitting 1's recap has 0 points \(1–5\)/);
+  assert.match(sit((x) => { x.screens[0].sitting.recap.points.push('One more.', 'And another.', 'And a last one.'); }), /sitting 1's recap has 6 points/);
   assert.match(sit((x) => { delete x.screens[0].sitting.recap.ask; }), /sitting 1's recap: ask is missing/);
   assert.match(sit((x) => { delete x.screens[0].sitting.recap.pitfall; }), /sitting 1's recap: pitfall is missing/);
-  assert.match(sit((x) => { x.screens[0].sitting.recap.points[0] = 'word '.repeat(21); }), /sitting 1's recap point 1 is 21 words \(at most 20\)/);
+  assert.match(sit((x) => { x.screens[0].sitting.recap.points[0] = 'word '.repeat(36); }), /sitting 1's recap point 1 is 36 words \(at most 35\)/);
   assert.match(sit((x) => { delete x.recap; }), /the lesson needs its recap to close the last part/);
   const v = (fn) => validator()('topic', with_(fn));
   assert.ok(v((x) => { delete x.screens[0].sitting.recap.pitfall; }).some((m) => /recap must have required property 'pitfall'/.test(m)));

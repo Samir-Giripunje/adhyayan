@@ -120,7 +120,7 @@ test('lesson gates on a revision: a rewrite must come back as a flow lesson and 
   bad.flow[0].block.spec.participants[0].label = 'The app that asks first';
   bad.recap.points = ['Only one point.'];
   const f = lessonGates(cur, bad, { job: 'b', ctx }).failures;
-  assert.ok(f.some((x) => /^G1 recap: recap has 1 point \(need 2–3/.test(x)), f.join('\n'));
+  assert.ok(f.some((x) => /^G1 recap: recap has 1 point \(need 2–5/.test(x)), f.join('\n'));
   assert.ok(f.includes('G6 visual v-bad task t1: true at the initial params (must start false)'), f.join('\n'));
   assert.ok(f.some((x) => /^G6 diagram dg-miss-then-hit: participant app label "The app that asks first" is 5 words \(at most 4\)/.test(x)), f.join('\n'));
 });
