@@ -47,8 +47,8 @@ describe('batch 7 · plot markers (item 6)', () => {
       assert.deepEqual(await marks.evaluateAll((els) => els.map((e) => e.getAttribute('data-axis'))), ['x', 'y']);
       const at = () => marks.first().locator('line').evaluate((l) => ({ x1: +l.getAttribute('x1'), x2: +l.getAttribute('x2'), y1: +l.getAttribute('y1'), y2: +l.getAttribute('y2') }));
       const before = await at();
-      // x = 330 of 0..700 on a 400-wide plot with a 36 px left margin and 12 px right: 36 + 330/700 × 352
-      assert.ok(Math.abs(before.x1 - (36 + (330 / 700) * 352)) < 0.01, `vertical at x = 330 (${before.x1})`);
+      // x = 330 of 0..700 between the plot's edges, 60 and 864: 60 + 330/700 × 804
+      assert.ok(Math.abs(before.x1 - (60 + (330 / 700) * 804)) < 0.01, `vertical at x = 330 (${before.x1})`);
       assert.equal(before.x1, before.x2, 'a vertical line');
       assert.ok(before.y2 - before.y1 > 150, 'it spans the plot');
       const dash = await marks.first().locator('line').evaluate((l) => getComputedStyle(l).strokeDasharray);
@@ -60,6 +60,29 @@ describe('batch 7 · plot markers (item 6)', () => {
       const box = await marks.first().locator('text').boundingBox();
       const svg = await plot.locator('svg.w-svg').boundingBox();
       assert.ok(box.x >= svg.x && box.x + box.width <= svg.x + svg.width, 'the label fits inside the plot');
+      assertNoErrors(s.errors);
+    } finally { await s.close(); }
+  });
+});
+
+describe('batch 7 · every curve of a plot is drawn', () => {
+  test('two curves have two visible colours, each the same as its legend mark', async () => {
+    const TWO = structuredClone(FAILOVER);
+    TWO.id = 'v-two-curves';
+    TWO.params.curves.push({ label: 'A flat line', expr: '40' });
+    const t = lesson((x) => screenOf(x, 's-what-reaches-the-db').blocks.push(TWO));
+    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const { page } = s;
+    try {
+      await showAll(page);
+      const plot = page.locator('#v-two-curves');
+      await plot.waitFor();
+      const lines = await plot.locator('path.gv-curve').evaluateAll((els) => els.map((e) => getComputedStyle(e).stroke));
+      const keys = await plot.locator('.gv-legend i').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+      assert.equal(lines.length, 2);
+      assert.ok(!lines.includes('none'), `no curve is invisible (${lines})`);
+      assert.notEqual(lines[0], lines[1]);
+      assert.deepEqual(keys, lines);
       assertNoErrors(s.errors);
     } finally { await s.close(); }
   });

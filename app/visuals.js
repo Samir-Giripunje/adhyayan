@@ -2,7 +2,7 @@ import { html, useState, useEffect, useRef, useMemo, Md, cx, Icon, fmt, clamp } 
 import { evalOutputs, compileExpr } from './core/expr.js';
 import { queueModel, queueParams, queueControls, queueVars, queueReadouts, queueOrigin, fmtQ } from './core/queue.js';
 import { ringParams, ringState, ringVars } from './core/ring.js';
-import { niceTicks } from './core/diagram-layout.js';
+import { niceTicks, fmtNum } from './core/diagram-layout.js';
 import { plotLabelled, plotMarkers } from './core/vstate.js';
 import { Button } from './views/kit.js';
 
@@ -142,29 +142,44 @@ function Plot({ params = {}, onState }) {
   const series = fns.map((c) => xs.map((x) => { try { return c.f({ ...vals, x }); } catch { return NaN; } }));
   const ys = series.flat().filter(Number.isFinite);
   const yMin = params.y?.min ?? Math.min(...ys, 0), yMax = params.y?.max ?? Math.max(...ys, 1);
-  const labelled = plotLabelled(params, vals, (v) => num(v, 2));
+  const pct = /\(%\)\s*$/.test(params.y?.label || '');
+  const labelled = plotLabelled(params, vals, (v) => (pct ? `${num(v, 1)}%` : num(v, 2)));
   const markers = plotMarkers(params);
-  const W = 400, H = 220, px = (x) => 36 + ((x - X.min) / (X.max - X.min || 1)) * (W - 48), py = (y) => H - 26 - ((y - yMin) / (yMax - yMin || 1)) * (H - 40);
+  // The plot fills its card, with the same axes, grid and line colours as the charts (app/views/diagram.js).
+  const W = 880, H = 340, L = 60, R = W - 16, T = 30, B = H - 48;
+  const px = (x) => L + ((x - X.min) / (X.max - X.min || 1)) * (R - L), py = (y) => B - ((y - yMin) / (yMax - yMin || 1)) * (B - T);
+  const within = (lo, hi) => (t) => t >= lo - 1e-9 && t <= hi + 1e-9;
+  const xT = niceTicks(X.min, X.max, 6).filter(within(X.min, X.max)), yT = niceTicks(yMin, yMax, 5).filter(within(yMin, yMax));
   const aria = markers.length ? `plot; marked: ${markers.map((m) => `${m.label} (${m.axis} = ${num(m.at, 2)})`).join('; ')}` : 'plot';
-  // An author's marker (item 6): a dashed line across the plot at a fixed x (or y), its label at the top (or the right
-  // end), drawn under the curves so a curve that crosses it stays readable.
-  const marker = (m, i) => {
-    if (m.axis === 'x') { const x0 = px(m.at); const left = x0 > W * 0.62; return html`<g class="gv-mark" key=${`m${i}`} data-testid="plot-marker" data-axis="x"><line class="gv-mark-line" x1=${x0} y1="10" x2=${x0} y2=${H - 26} />
-      <text class="gv-mark-label" x=${left ? x0 - 5 : x0 + 5} y="20" text-anchor=${left ? 'end' : 'start'}>${m.label}</text></g>`; }
-    const y0 = py(clamp(m.at, yMin, yMax));
-    return html`<g class="gv-mark" key=${`m${i}`} data-testid="plot-marker" data-axis="y"><line class="gv-mark-line" x1="36" y1=${y0} x2=${W - 8} y2=${y0} />
-      <text class="gv-mark-label" x=${W - 10} y=${y0 < 26 ? y0 + 13 : y0 - 5} text-anchor="end">${m.label}</text></g>`;
-  };
+  // Labels never sit on each other, and avoid the curves where they can: each takes the first free place of a few.
+  const taken = [], LH = 16;
+  const at = (x, y, text, cw, anchor) => { const w = text.length * cw; const x0 = anchor === 'end' ? x - w : anchor === 'middle' ? x - w / 2 : x; return { x, y, anchor, x0, x1: x0 + w, y0: y - LH + 4, y1: y + 4 }; };
+  const cost = (b) => (b.x0 < L + 2 || b.x1 > R || b.y0 < T - 20 || b.y1 > B ? 1000 : 0)
+    + 100 * taken.filter((o) => b.x0 < o.x1 + 4 && b.x1 > o.x0 - 4 && b.y0 < o.y1 && b.y1 > o.y0).length
+    + series.reduce((n, s) => n + s.filter((y, i) => Number.isFinite(y) && px(xs[i]) > b.x0 && px(xs[i]) < b.x1 && py(clamp(y, yMin, yMax)) > b.y0 && py(clamp(y, yMin, yMax)) < b.y1).length, 0);
+  const place = (cands) => { let best = cands[0], c = Infinity; for (const b of cands) { const k = cost(b); if (k < c) { best = b; c = k; } } taken.push(best); return best; };
+  const dots = labelled.map((q) => { const x = px(q.x), y = py(clamp(q.y, yMin, yMax)); return { ...q, cx: x, cy: y }; });
+  dots.forEach((d) => taken.push({ x0: d.cx - 5, x1: d.cx + 5, y0: d.cy - 5, y1: d.cy + 5 }));
+  const dotLabels = dots.map((d) => place([at(d.cx - 10, d.cy - 9, d.label, 8, 'end'), at(d.cx + 10, d.cy - 9, d.label, 8, 'start'), at(d.cx - 10, d.cy + 20, d.label, 8, 'end'), at(d.cx + 10, d.cy + 20, d.label, 8, 'start'), at(d.cx, d.cy - 24, d.label, 8, 'middle'), at(d.cx, d.cy + 34, d.label, 8, 'middle')]));
+  // An author's marker (item 6): a dashed line across the plot at a fixed x (or y) with its label, drawn under the
+  // curves so a curve that crosses it stays readable.
+  const marks = markers.map((m) => {
+    if (m.axis === 'x') { const x0 = px(m.at); return { m, line: [x0, T, x0, B], b: place([at(x0 - 6, T + 12, m.label, 7, 'end'), at(x0 + 6, T + 12, m.label, 7, 'start'), at(x0 - 6, B - 8, m.label, 7, 'end'), at(x0 + 6, B - 8, m.label, 7, 'start')]) }; }
+    const y0 = py(clamp(m.at, yMin, yMax)); return { m, line: [L, y0, R, y0], b: place([at(R - 4, y0 - 6, m.label, 7, 'end'), at(L + 8, y0 - 6, m.label, 7, 'start'), at(R - 4, y0 + 16, m.label, 7, 'end'), at(L + 8, y0 + 16, m.label, 7, 'start'), at((L + R) / 2, y0 - 6, m.label, 7, 'middle')]) };
+  });
   return html`<div class="gv gv-plot"><svg class="w-svg" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${aria}>
-    ${markers.map(marker)}
-    <line class="axis" x1="36" y1=${H - 26} x2=${W - 8} y2=${H - 26} /><line class="axis" x1="36" y1="10" x2="36" y2=${H - 26} />
-    <text class="gv-tick" x="36" y=${H - 8}>${num(X.min, 2)}</text><text class="gv-tick" x=${W - 8} y=${H - 8} text-anchor="end">${num(X.max, 2)}</text>
-    <text class="gv-tick" x="30" y="16" text-anchor="end">${num(yMax, 2)}</text><text class="gv-tick" x="30" y=${H - 26} text-anchor="end">${num(yMin, 2)}</text>
+    ${yT.map((t) => html`<g key=${`y${t}`}><line class="grid" x1=${L} y1=${py(t)} x2=${R} y2=${py(t)} /><text class="gv-tick" x=${L - 8} y=${py(t) + 4} text-anchor="end">${fmtNum(t)}</text></g>`)}
+    ${xT.map((t) => html`<text class="gv-tick" key=${`x${t}`} x=${px(t)} y=${B + 18} text-anchor="middle">${fmtNum(t)}</text>`)}
+    ${marks.map(({ m, line, b }, i) => html`<g class="gv-mark" key=${`m${i}`} data-testid="plot-marker" data-axis=${m.axis}><line class="gv-mark-line" x1=${line[0]} y1=${line[1]} x2=${line[2]} y2=${line[3]} />
+      <text class="gv-mark-label" x=${b.x} y=${b.y} text-anchor=${b.anchor}>${m.label}</text></g>`)}
+    <line class="axis" x1=${L} y1=${B} x2=${R} y2=${B} />
+    ${params.y?.label && html`<text class="gv-axis-label" x="4" y="14">${params.y.label}</text>`}
+    <text class="gv-axis-label" x=${R} y=${H - 8} text-anchor="end">${X.label || 'x'}</text>
     ${series.map((s, k) => html`<path class=${`gv-curve c${k}`} d=${s.map((y, i) => (Number.isFinite(y) ? `${i && Number.isFinite(s[i - 1]) ? 'L' : 'M'}${px(xs[i]).toFixed(1)},${py(clamp(y, yMin, yMax)).toFixed(1)}` : '')).join('')} />`)}
-    ${labelled.map((q, i) => { const cx0 = px(q.x), cy0 = py(clamp(q.y, yMin, yMax)); const left = cx0 > W * 0.62; return html`<g class="gv-pt" key=${i} data-testid="plot-point"><circle class=${`gv-dot c${q.k}`} cx=${cx0} cy=${cy0} r="4" />
-      <text class="gv-pt-label" x=${left ? cx0 - 8 : cx0 + 8} y=${Math.max(14, cy0 - 8)} text-anchor=${left ? 'end' : 'start'}>${q.label}</text></g>`; })}
+    ${dots.map((d, i) => html`<g class="gv-pt" key=${i} data-testid="plot-point"><circle class=${`gv-dot c${d.k}`} cx=${d.cx} cy=${d.cy} r="5" />
+      <text class="gv-pt-label" x=${dotLabels[i].x} y=${dotLabels[i].y} text-anchor=${dotLabels[i].anchor}>${d.label}</text></g>`)}
   </svg>
-  <div class="gv-legend">${fns.map((c, k) => html`<span><i class=${`c${k}`}></i>${c.label}</span>`)}<span class="small muted">${X.label || 'x'} →</span></div>
+  <div class="gv-legend">${fns.map((c, k) => html`<span><i class=${`c${k}`}></i>${c.label}</span>`)}</div>
   <div class="gv-sliders">${sliders.map((s) => html`<label><span>${s.label || s.name} = <b>${vals[s.name]}</b></span><input type="range" min=${s.min} max=${s.max} step=${s.step} value=${vals[s.name]} onInput=${(e) => { touch(); setVals({ ...vals, [s.name]: parseFloat(e.target.value) }); }} /></label>`)}</div></div>`;
 }
 

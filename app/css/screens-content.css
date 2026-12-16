@@ -300,12 +300,16 @@
   .mx th { padding: var(--sp-1) var(--sp-2); color: var(--text-3); font-weight: 600; }
   .mx-cell { min-width: 56px; padding: var(--sp-1_5); border: 1px solid var(--line); border-radius: var(--r-xs); font-family: var(--mono); cursor: pointer; color: var(--text); background: color-mix(in oklab, var(--accent) calc(var(--h, 0) * 55%), var(--bg-2)); }
   .mx-cell.sel { outline: 2.5px solid var(--accent); outline-offset: 1px; }
+  .gv-plot .w-svg { max-width: none; }
   .gv-curve { fill: none; stroke-width: 2.5; }
-  .gv-curve.c0, .gv-legend i.c0 { stroke: var(--accent); background: var(--accent); }
-  .gv-curve.c2, .gv-legend i.c2 { stroke: var(--success); background: var(--success); }
+  .gv-curve.c0, .gv-legend i.c0 { stroke: var(--series-1); background: var(--series-1); }
+  .gv-curve.c1, .gv-legend i.c1 { stroke: var(--series-2); background: var(--series-2); }
+  .gv-curve.c2, .gv-legend i.c2 { stroke: var(--series-3); background: var(--series-3); }
+  .gv-curve.c3, .gv-legend i.c3 { stroke: var(--series-4); background: var(--series-4); }
   .gv-tick { font: var(--fs-2xs) var(--mono); fill: var(--text-3); }
-  .gv-dot { stroke: var(--bg-1); stroke-width: 1.5; fill: var(--accent); }
-  .gv-dot.c1 { fill: var(--text-2); } .gv-dot.c2 { fill: var(--success); }
+  .gv-dot { stroke: var(--bg-1); stroke-width: 1.5; fill: var(--series-1); }
+  .gv-dot.c1 { fill: var(--series-2); } .gv-dot.c2 { fill: var(--series-3); } .gv-dot.c3 { fill: var(--series-4); }
+  .gv-axis-label { font: var(--fw-semibold) var(--fs-2xs) var(--sans); fill: var(--text-2); }
   .gv-mark-line { stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 5 4; }
   .gv-mark-label { font: var(--fw-semibold) var(--fs-2xs) var(--sans); fill: var(--text-2); paint-order: stroke; stroke: var(--bg-1); stroke-width: 3px; stroke-linejoin: round; }
   .gv-pt-label { font: var(--fw-semibold) var(--fs-xs) var(--mono); fill: var(--text); paint-order: stroke; stroke: var(--bg-1); stroke-width: 3px; stroke-linejoin: round; }
