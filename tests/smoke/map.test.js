@@ -101,7 +101,7 @@ test('the topic drawer opens from a map node and from an outline row: the same d
     await page.locator('[data-testid="row-details"][data-node-key="test:test-emb-u1-meaning"]').click();
     await drawer.waitFor();
     assert.equal(await drawer.locator('.type-tag').first().innerText(), 'UNIT TEST');
-    assert.match(await drawer.innerText(), /What it covers/i);
+    assert.match(await drawer.innerText(), /Still to do/i); // no lesson is done: the list of what is left is what it covers
     await page.keyboard.press('Escape');
     await drawer.waitFor({ state: 'detached' });
     await focusBack(page, 'test:test-emb-u1-meaning'); // focus returns to the outline row button

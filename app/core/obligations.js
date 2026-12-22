@@ -130,6 +130,13 @@ export function unitTestEntries(model, E, uid) {
   return out;
 }
 
+export function unitObligation(model, E, uid, due) {
+  const ob = `unit:${uid}`;
+  const entries = unitTestEntries(model, E, uid);
+  if (!entries.some((e) => e.qualification === 'concept')) return null;
+  return { id: ob, obligation: ob, kind: 'unit', blueprint: 'unit-test@1', priority: PRIORITY.unit, cls: 'proof', dueDay: due, since: due, unit: uid, entries, revision: true, why: `every route topic of ${model.units[uid].title} is Practiced${entries.some((e) => e.qualification === 'sampled') ? ' or claimed' : ''}` };
+}
+
 function sortSections(entries, info) {
   return entries;
 }
@@ -194,9 +201,8 @@ export function obligations(model, E, d, { extra = [] } = {}) {
     if (ready == null) continue;
     const due = nextStudyDay(ready, study);
     if (due > d) continue;
-    const entries = unitTestEntries(model, E, uid);
-    if (!entries.some((e) => e.qualification === 'concept')) continue;
-    list.push({ id: ob, obligation: ob, kind: 'unit', blueprint: 'unit-test@1', priority: PRIORITY.unit, cls: 'proof', dueDay: due, since: due, unit: uid, entries, revision: true, why: `every route topic of ${model.units[uid].title} is Practiced${entries.some((e) => e.qualification === 'sampled') ? ' or claimed' : ''}` });
+    const o = unitObligation(model, E, uid, due);
+    if (o) list.push(o);
   }
 
   for (const id of model.order) {

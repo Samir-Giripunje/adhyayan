@@ -515,3 +515,6 @@
 .wr-note { margin-top: var(--sp-4); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); border-left: 4px solid var(--accent); background: color-mix(in oklab, var(--accent) 8%, var(--bg-2)); }
 .wr-note p { margin: 0 0 var(--sp-2); }
 .wr-note p:last-child { margin-bottom: 0; }
+
+/* after a practice: where the unit stands, and the lessons it leaves out */
+.unit-stand { margin: var(--sp-5) auto 0; text-align: center; display: grid; gap: var(--sp-1_5); justify-items: center; }

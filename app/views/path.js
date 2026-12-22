@@ -1,5 +1,6 @@
 import { html, useState, useEffect, useRef, cx, Icon } from '../lib.js';
-import { useStore, isAdopted, emit } from '../store.js';
+import { useStore, isAdopted, emit, todayIndex } from '../store.js';
+import { unitTestState, lessonNote, testShort } from '../core/unittest.js';
 import { matchStudied } from '../core/assemble.js';
 import { probeSet } from '../core/placement.js';
 import { nextTarget, lessonName, moreIn } from '../core/next.js';
@@ -29,7 +30,7 @@ const focusChange = () => {
   if (input && !input.disabled) input.focus({ preventScroll: true });
 };
 
-const TEST = { passed: 'Passed', taken: 'Taken · a retest comes later', todo: 'After the last topic' };
+const TEST = { passed: 'Passed', taken: 'Taken · a retest comes later' };
 const PROJECT = { done: 'Finished', later: 'Kept for later · open it any time', todo: 'Make something on your own' };
 const ACT = { done: 'Done', waiting: 'Not ready yet', skipped: 'Skipped · open it any time' };
 
@@ -168,11 +169,11 @@ function NextCard({ courseId, n, lessons }) {
   </${Card}>`;
 }
 
-function UnitHead({ unit, n }) {
+function UnitHead({ unit, n, going = 0 }) {
   const done = unit.topics.filter((t) => t.state === 'done').length;
   const h = hoursOf(unit.nodes);
   return html`<div class="unit-head"><span class="unit-n">Unit ${n}</span><h3 class="unit-title">${unit.title}</h3>
-    <span class="unit-facts small muted">${done} of ${unit.topics.length} done${h ? ` · about ${hoursLabel(h)}` : ''}</span></div>`;
+    <span class="unit-facts small muted">${done} of ${unit.topics.length} done${going ? ` · ${going} in progress` : ''}${h ? ` · about ${hoursLabel(h)}` : ''}</span></div>`;
 }
 
 // The lesson time of the unit you are in, then, in small print, the whole course's (the same figure the preview
@@ -206,6 +207,9 @@ const More = ({ onOpen, k }) => html`<button type="button" class="row-more" id=$
 
 function Level({ level, courseId, n, onNode, lessons, formatOf, unitNo, onOpen, fresh }) {
   const model = n.model;
+  const { derived } = useStore();
+  const day = todayIndex();
+  const noteOf = (t) => (t.state === 'done' ? null : lessonNote(model, derived.E, t.id));
   const open = level.current || (!n.path.current && level === n.path.levels[n.path.levels.length - 1]);
   const all = level.done === level.total;
   const xpOf = (id) => (model.info[id]?.n != null ? XP.firstPass(model.info[id]) : null);
@@ -221,7 +225,7 @@ function Level({ level, courseId, n, onNode, lessons, formatOf, unitNo, onOpen, 
       <${More} onOpen=${onOpen} k=${`lesson:${t.id}`} title=${t.title} />
     </li>` : html`<li class=${cx('topic-node', 'row', t.state, rowOf('lesson', t.id).class)} style=${rowOf('lesson', t.id).style} data-topic=${t.id} aria-current=${t.state === 'current' ? 'step' : undefined} onClick=${rowClick(onOpen, `lesson:${t.id}`)} data-vt-scope>
       ${mark(`lesson:${t.id}`, t.state === 'todo' ? 'new' : t.state)}
-      <div class="row-main"><a class="tn-title" id=${`rt-lesson:${t.id}`} data-content data-vt=${`lesson:${t.id}`} href=${`#/c/${courseId}/t/${t.id}`}>${t.title}</a><${Meta} tag="Lesson" tone=${t.state === 'current' ? 'next' : null} min=${t.min} xp=${xpOf(t.id)} />${t.short && html`<${ShortTag} />`}</div>
+      <div class="row-main"><a class="tn-title" id=${`rt-lesson:${t.id}`} data-content data-vt=${`lesson:${t.id}`} href=${`#/c/${courseId}/t/${t.id}`}>${t.title}</a><${Meta} tag="Lesson" tone=${t.state === 'current' ? 'next' : null} min=${t.min} xp=${xpOf(t.id)} />${t.short && html`<${ShortTag} />`}${noteOf(t) && html`<span class="small muted" data-testid="lesson-note">${noteOf(t)}</span>`}</div>
       ${t.state === 'current' && (onNode ? html`<span class="tn-next"><span class="small muted" data-testid="next-line">${n.copy.group === 'lesson' ? (n.copy.resume ? 'Pick up the lesson' : 'Lesson') : n.copy.group === 'test' ? 'Unit test' : 'Practice'}${n.copy.min ? ` · ${n.copy.min} min` : ''}</span><${Button} variant="primary" size="sm" data-testid="continue" href=${n.href} onClick=${(e) => { e.preventDefault(); go(courseId, n.href); }}>Continue</${Button}></span>` : html`<span class="small here-label">You are here</span>`)}
       ${t.state === 'done' && html`<span class="sr-only">done</span>`}
       <${More} onOpen=${onOpen} k=${`lesson:${t.id}`} title=${t.title} />
@@ -230,7 +234,7 @@ function Level({ level, courseId, n, onNode, lessons, formatOf, unitNo, onOpen, 
     lesson,
     test: (x) => html`<li class=${cx('test-node', 'row', x.state, rowOf('test', x.id).class)} style=${rowOf('test', x.id).style} data-testid="unit-test-node" onClick=${rowClick(onOpen, `test:${x.id}`)}>
       ${mark(`test:${x.id}`, x.state === 'passed' ? 'done' : x.state === 'taken' ? 'review' : 'new')}
-      <div class="row-main"><span class="tn-title" id=${`rt-test:${x.id}`}>Test yourself on this unit</span><span class="row-meta"><${Tag} tone="test">Unit test</${Tag}><span class="small muted">${TEST[x.state]}</span></span></div>
+      <div class="row-main"><span class="tn-title" id=${`rt-test:${x.id}`}>Test yourself on this unit</span><span class="row-meta"><${Tag} tone="test">Unit test</${Tag}><span class="small muted" data-testid="test-short">${TEST[x.state] || testShort(unitTestState(model, derived.E, x.id.replace(/^test-/, ''), day), day)}</span></span></div>
       <${More} onOpen=${onOpen} k=${`test:${x.id}`} title="Unit test" />
     </li>`,
     project: (x) => html`<li class=${cx('activity-node project-node row', x.state === 'done' ? 'done' : 'todo', rowOf('project', x.id).class)} style=${rowOf('project', x.id).style} data-testid="project-node" data-unit=${x.id} data-state=${x.state} onClick=${rowClick(onOpen, `project:${x.id}`)}>
@@ -255,7 +259,7 @@ function Level({ level, courseId, n, onNode, lessons, formatOf, unitNo, onOpen, 
     },
   };
   const unit = (u) => html`<div class="unit-block" data-unit=${u.id}>
-    <${UnitHead} unit=${u} n=${unitNo[u.id]} />
+    <${UnitHead} unit=${u} n=${unitNo[u.id]} going=${u.topics.filter((t) => noteOf(t)).length} />
     <ol class="topic-list">${u.nodes.map((x) => NODE[x.type](x))}</ol>
     ${u.more > 0 && html`<${MoreLine} courseId=${courseId} unit=${u.id} ids=${model.waiting.filter((id) => model.info[id]?.unit === u.id)} lessons=${lessons} />`}
   </div>`;

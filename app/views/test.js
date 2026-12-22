@@ -3,6 +3,7 @@ import { useStore, emit, emitMany, todayIndex, now, getDraft, setDraft, getState
 import { assemblePaper, partItems, topicMinutes } from '../core/blueprint.js';
 import { gradeItem, isAnswered, emptyResponse } from '../core/items.js';
 import { obligations, sizePart, partMinutes } from '../core/obligations.js';
+import { unitTestState } from '../core/unittest.js';
 import { analyse } from '../core/analysis.js';
 import { analysisMinutes } from '../core/contracts.js';
 import { dateOf } from '../core/cal.js';
@@ -27,7 +28,10 @@ export function StartPaper({ obId }) {
       const { model, plan, day } = todayPlan(derived, content, courseId);
       const E = derived.E;
       const item = plan.items.find((x) => x.kind === 'paper' && x.ref === obId);
-      const ob = item?.ob || obligations(model, E, day).list.find((o) => o.id === obId);
+      let ob = item?.ob || obligations(model, E, day).list.find((o) => o.id === obId);
+      let early = false;
+      // every lesson of the unit is done and the learner is ahead of the plan: they may take the test now
+      if (!ob && obId.startsWith('unit:')) { const t = unitTestState(model, E, obId.slice(5), day); if (t.ob) { ob = t.ob; early = t.status === 'early'; } }
       if (!ob) { setErr('This test is not due today.'); return; }
       if (ob.attempt) { location.replace(`#/test/${ob.attempt}`); return; }
       const sealed = await fetchSealed(ob.entries.map((e) => e.id));
@@ -38,7 +42,7 @@ export function StartPaper({ obId }) {
       const first = item?.part?.map((e) => e.id) || res.manifest.topics.map((t) => t.id);
       emitMany([
         ['paper.created', { attempt, blueprint: ob.blueprint, manifest: { ...res.manifest, partition: [first.filter((id) => res.manifest.topics.some((t) => t.id === id))] } }],
-        ['paper.meta', { attempt, meta: { obligation: ob.obligation, unit: ob.unit, recall: !!ob.recall, minutes: topicMinutes(res.manifest, lookup), codeRetained: ob.entries.filter((e) => e.code && e.qualification === 'retained').map((e) => e.id), pending: res.pending, plannedPart: first, plannedMin: item?.min ?? null } }],
+        ['paper.meta', { attempt, meta: { obligation: ob.obligation, unit: ob.unit, ...(early ? { early: true } : {}), recall: !!ob.recall, minutes: topicMinutes(res.manifest, lookup), codeRetained: ob.entries.filter((e) => e.code && e.qualification === 'retained').map((e) => e.id), pending: res.pending, plannedPart: first, plannedMin: item?.min ?? null } }],
       ]);
       location.replace(`#/test/${attempt}`);
     })().catch((e) => setErr(String(e.message || e)));

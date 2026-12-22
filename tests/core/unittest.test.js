@@ -1,0 +1,97 @@
+// Where a learner stands with a unit's test (app/core/unittest.js): what is missing, when it opens, and that a test
+// taken ahead of the plan counts like any other.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { unitTestState, topicNeed, lessonNote, testLine, testShort, whenWords, firstGo, firstGoLine } from '../../app/core/unittest.js';
+import { foldEvidence, applyEvent } from '../../app/core/evidence.js';
+import { atDay, dateOf, nextStudyDay } from '../../app/core/cal.js';
+import { synthCourse, synthStock, seed } from './synth.js';
+import { MONDAY } from './course-fixtures.js';
+
+const course = () => {
+  const c = synthCourse({ units: [{ id: 'u1', topics: [{ id: 'A' }, { id: 'B' }] }] });
+  synthStock(c.model);
+  return c.model;
+};
+const day = MONDAY + 3; // Thursday; the learner studies Mon, Tue, Thu, Sat
+
+test('what is still missing is named lesson by lesson, and a lesson says what there is to show for it', () => {
+  const model = course();
+  const E = seed(model, {});
+  assert.deepEqual(unitTestState(model, E, 'u1', day).missing, [{ id: 'A', need: 'lesson' }, { id: 'B', need: 'lesson' }]);
+  assert.equal(lessonNote(model, E, 'A'), null, 'not begun');
+
+  seed(model, { topics: { A: { studied: day }, B: { lesson: day } } }, E);
+  E.topics.A.setDays = []; // the lesson read, no practice yet
+  E.topics.B.beats.add(model.info.B.beats[0]?.id);
+  assert.equal(topicNeed(model, E, 'A'), 'practice');
+  assert.equal(lessonNote(model, E, 'A'), 'Read · practice still to do');
+  E.topics.A.setDays = [day];
+  E.topics.A.setsBeforePracticed = 1;
+  assert.equal(topicNeed(model, E, 'A'), 'again');
+  assert.equal(lessonNote(model, E, 'A'), 'Practised · not done yet');
+  const s = unitTestState(model, E, 'u1', day);
+  assert.equal(s.status, 'missing');
+  assert.match(testLine(s, day), /^Not open yet\./);
+  assert.equal(testShort(s, day), '2 lessons to do first');
+});
+
+test('all lessons done: tomorrow in the plan, open today to somebody ahead of it, plain on the day', () => {
+  const model = course();
+  const E = seed(model, { topics: { A: { practiced: day }, B: { practiced: day } } });
+  const early = unitTestState(model, E, 'u1', day);
+  assert.equal(early.status, 'early');
+  assert.equal(early.due, nextStudyDay(day, model.budget.study));
+  assert.equal(early.ob.id, 'unit:u1');
+  assert.equal(testShort(early, day), 'Opens on Saturday · or take it now');
+  assert.match(testLine(early, day), /Your plan has the test on Saturday.*You can take it now, and it counts\./);
+  assert.equal(unitTestState(model, E, 'u1', early.due).status, 'due');
+  assert.equal(whenWords(day + 1, day), 'tomorrow');
+});
+
+test('a lesson practised twice and still shaky does not hold the test back, and is not asked in it', () => {
+  const model = course();
+  const E = seed(model, { topics: { A: { practiced: day }, B: { studied: day } } });
+  E.topics.B.setDays = [day, day];
+  E.topics.B.setsBeforePracticed = 2;
+  const s = unitTestState(model, E, 'u1', day);
+  assert.equal(s.status, 'early');
+  assert.deepEqual(s.shaky, ['B']);
+  assert.deepEqual(s.ob.entries.map((e) => e.id), ['A']);
+  // with nothing done well there is nothing to ask about yet: it says to practise, and never "open"
+  E.topics.A = { ...E.topics.B, id: 'A' };
+  assert.equal(unitTestState(model, E, 'u1', day).status, 'missing');
+});
+
+test('a test taken ahead of the plan proves what it passes; the same day without the choice does not', () => {
+  const model = course();
+  let seq = 0;
+  const ev = (type, payload) => { seq++; const ts = atDay(day) + seq * 1000; return { v: 1, id: `e${seq}`, dev: 't', seq, ts, day: dateOf(day), type, t: ts, rules: 'adhy-core@1', ...payload }; };
+  for (const early of [true, false]) {
+    const E = foldEvidence([], model.info);
+    seed(model, { topics: { A: { practiced: day } } }, E);
+    const entry = { id: 'A', qualification: 'concept', kcs: model.info.A.kcs, items: [] };
+    E.papers.p = { attempt: 'p', blueprint: 'unit-test@1', kind: 'unit', manifest: { topics: [entry] }, meta: { obligation: 'unit:u1', ...(early ? { early: true } : {}) }, parts: [{ topics: ['A'], minutes: 5, items: [], startedDay: day, submittedDay: null }], graded: {}, voided: new Set(), flags: [], reviewPass: {}, causes: {}, assisted: false, status: 'open' };
+    for (const kc of model.info.A.kcs) {
+      const item = `A/q-${kc}`;
+      entry.items.push(item);
+      E.papers.p.graded[item] = { item, correct: true, kcs: [kc], cls: 'predict', confidence: 'think' };
+    }
+    applyEvent(E, ev('paper.submitted', { attempt: 'p', part: 0, answered: entry.items.length, blanks: 0, minutes: 5 }), model.info);
+    assert.equal(E.topics.A.proof.concept != null, early, `early ${early}`);
+    assert.equal(unitTestState(model, E, 'u1', day).status, 'taken');
+  }
+});
+
+test('a practice keeps one count: the first go, and what became of the misses since', () => {
+  const answers = [{ correct: true }, { correct: true }, { correct: false }, { correct: false }];
+  const slots = (second) => [{ correct: true, items: ['x'] }, { correct: second, items: second ? ['y', 'z'] : ['y'] }];
+  const before = firstGo(answers, slots(false), 3);
+  assert.deepEqual([before.right, before.total, before.missed, before.mended], [3, 6, 3, 0]);
+  assert.equal(firstGoLine(before, 'Sets'), "3 to go back to. Retry them now, while it's fresh, to help Sets stick.");
+  const after = firstGo(answers, slots(true), 1);
+  assert.deepEqual([after.right, after.total], [3, 6], 'the count does not change its base after a retry');
+  assert.equal(firstGoLine(after), "You have since put 2 of the 3 you missed right. 1 still to go. Retry it now, while it's fresh.");
+  assert.equal(firstGoLine(firstGo(answers, slots(true), 0)), 'You have since put all 3 you missed right.');
+  assert.equal(firstGoLine(firstGo([{ correct: true }], [], 0)), '');
+});

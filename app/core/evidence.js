@@ -445,7 +445,8 @@ function evaluatePart(E, p, part, info, ev, day) {
     const r = topicResult(p, entry, ti);
     (p.results ||= {})[id] = r;
     if (p.assisted) continue;
-    const laterThanPracticed = tp.practicedDay != null && day > tp.practicedDay;
+    // `early`: a unit test the learner chose to take before the day the plan had for it. It counts like any other.
+    const laterThanPracticed = tp.practicedDay != null && (day > tp.practicedDay || !!p.meta?.early);
     if (entry.qualification === 'concept') {
       if (!tp.proof.concept && r.pass && laterThanPracticed) {
         tp.proof.concept = day;

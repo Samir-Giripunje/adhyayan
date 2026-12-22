@@ -2,7 +2,8 @@
 // right off each unit, tasks and the unit test as their own shapes, and the topic drawer that the map and the
 // outline share. Plain DOM and CSS: the wires are borders, zoom is CSS zoom, nothing to build.
 import { html, useState, useEffect, useLayoutEffect, useRef, cx, Icon, Md } from '../lib.js';
-import { useStore } from '../store.js';
+import { useStore, todayIndex } from '../store.js';
+import { unitTestState, topicNeed, lessonNote, testShort, testLine, NEED_WORDS } from '../core/unittest.js';
 import { evidenceState } from '../core/evidence.js';
 import { sectionsOf } from '../core/sections.js';
 import { mapModel, defaultOpen, reviewTopics, openHref, openLabel, stateWords, answerLine, learnLines, stepZoom, fitZoom, ZOOMS, SMALL_COURSE, PHONE_MAX } from '../core/mapview.js';
@@ -21,11 +22,14 @@ export function ViewSwitch({ view, onChange }) {
   return html`<${Segmented} size="lg" label="Show the course as" value=${view} onChange=${onChange} options=${[['map', 'Map', 'map', 'view-map'], ['outline', 'Outline', 'list', 'view-outline']]} />`;
 }
 
-// The unit test's start link when the plan has it ready (Next or today's plan), else null.
+// The unit test's start link: when the plan has it, or when every lesson is done and the learner is ahead of the plan.
 export function testHrefFor(n, E, courseId, unitId) {
   const model = n.model;
   const it = [n.item, ...(n.plan?.items || [])].find((x) => x?.kind === 'paper' && x.ob?.kind === 'unit' && (x.ob.unit || model.info[x.ob.entries?.[0]?.id]?.unit) === unitId);
-  return it ? hrefFor(it, model, E, courseId) : null;
+  if (it) return hrefFor(it, model, E, courseId);
+  const s = unitTestState(model, E, unitId, todayIndex());
+  if (s.status === 'started') return `#/test/${s.attempt}`;
+  return s.status === 'due' || s.status === 'early' ? `#/test/start/${encodeURIComponent(`unit:${unitId}`)}` : null;
 }
 
 // Every node of the course as the map draws it (all units open), by key: what the drawer and the outline read.
@@ -40,7 +44,7 @@ export function useMapNodes(courseId, n) {
 }
 
 const FIT_MIN = 0.6;
-const TEST_SHORT = { passed: 'Passed', taken: 'Retest later', todo: 'After the last topic' };
+const TEST_SHORT = { passed: 'Passed', taken: 'Retest later' };
 const MARK = { lesson: 'cm-mark-round', activity: 'cm-mark-square', project: 'cm-mark-square', test: 'cm-mark-shield' };
 const KIND_ICON = { code: 'terminal', written: 'pen', design: 'boxes', 'question-bank': 'target', 'mock-exam': 'clock', projects: 'boxes', 'case-study': 'note', 'build-task': 'terminal' };
 
@@ -54,8 +58,8 @@ function Mark({ x, fresh }) {
   return html`<span class=${cx('cm-mark', MARK[x.type], `shape-${x.shape}`, fresh && 'just-done')} aria-hidden="true"></span>`;
 }
 
-function Node({ x, fresh, onOpen, selected, formatOf, enter }) {
-  const meta = x.type === 'test' ? TEST_SHORT[x.state] || '' : [x.type === 'lesson' && x.n ? `Lesson ${x.n}` : x.tag, x.unwritten ? 'not written yet' : x.short ? 'short version for now' : x.min ? `${x.min} min` : null].filter(Boolean).join(' · ');
+function Node({ x, fresh, onOpen, selected, formatOf, enter, note, test }) {
+  const meta = x.type === 'test' ? TEST_SHORT[x.state] || test || '' : [x.type === 'lesson' && x.n ? `Lesson ${x.n}` : x.tag, x.unwritten ? 'not written yet' : x.short ? 'short version for now' : note ? note : x.min ? `${x.min} min` : null].filter(Boolean).join(' · ');
   const icon = x.type === 'project' ? 'trophy' : x.type === 'activity' ? KIND_ICON[formatOf(x.id)] || KIND_ICON[x.kind] || 'spark' : null;
   return html`<button type="button" class=${cx('cm-node', `cm-${x.type}`, `st-${x.shape}`, x.unwritten && 'unwritten', selected && 'sel', 'enter-item')} style=${enterStyle(enter)}
     data-node-key=${x.key} data-map-item data-testid="map-node" data-type=${x.type} data-shape=${x.shape} aria-current=${x.shape === 'current' ? 'step' : undefined} aria-haspopup="dialog"
@@ -67,9 +71,12 @@ function Node({ x, fresh, onOpen, selected, formatOf, enter }) {
 
 // ── the map ─────────────────────────────────────────────────────────────────────────────────────────────────────
 export function CourseMap({ courseId, n, onOpen, selected, lessons }) {
-  const { content } = useStore();
+  const { content, derived } = useStore();
   const formatOf = formatOfFor(content, courseId);
   const review = reviewTopics(n.model, n.plan);
+  const day = todayIndex();
+  const noteOf = (x) => (x.type === 'lesson' && x.state !== 'done' ? lessonNote(n.model, derived.E, x.id) : null);
+  const testOf = (x) => (x.type === 'test' && x.state === 'todo' ? testShort(unitTestState(n.model, derived.E, x.unit, day), day) : null);
   const [open, setOpen] = useState(() => defaultOpen(n.path));
   const [zoom, setZoom] = useState(1);
   const [ping, setPing] = useState(null);
@@ -129,11 +136,12 @@ export function CourseMap({ courseId, n, onOpen, selected, lessons }) {
   const enter = useEnter();
   const order = {};
   { let k = 0; for (const l of m.levels) for (const u of l.units) if (!u.collapsed) for (const x of [...u.left, ...u.right, ...u.foot]) order[x.key] = k++; }
-  const node = (x) => html`<${Node} key=${x.key} x=${x} fresh=${fresh.has(x.key)} onOpen=${onOpen} selected=${selected === x.key || ping === x.key} formatOf=${formatOf} enter=${order[x.key] ?? 0} />`;
+  const node = (x) => html`<${Node} key=${x.key} x=${x} fresh=${fresh.has(x.key)} onOpen=${onOpen} selected=${selected === x.key || ping === x.key} formatOf=${formatOf} enter=${order[x.key] ?? 0} note=${noteOf(x)} test=${testOf(x)} />`;
   const unit = (u) => {
     const pct = u.total ? Math.round((u.done / u.total) * 100) : 0;
     const allDone = u.total > 0 && u.done === u.total;
-    const facts = `${u.done} of ${u.total} done${u.hours ? ` · about ${hoursLabel(u.hours)}` : ''}`;
+    const going = [...u.left, ...u.right].filter((x) => noteOf(x)).length;
+    const facts = `${u.done} of ${u.total} done${going ? ` · ${going} in progress` : ''}${u.hours ? ` · about ${hoursLabel(u.hours)}` : ''}`;
     const card = u.collapsed
       ? html`<button type="button" class=${cx('cm-hub-card', 'folded', u.current && 'current', allDone && 'all-done')} data-map-item data-testid="map-unit" data-unit=${u.id} aria-expanded="false" onClick=${() => toggle(u.id)}>
           <span class="cm-unit-n">Unit ${u.n}<span class="cm-dots" aria-hidden="true">${u.dots.map((d) => html`<${StateNode} state=${d.shape} label=${false} class=${d.type !== 'lesson' && 'sq'} />`)}</span></span>
@@ -229,8 +237,13 @@ function DrawerBody({ courseId, n, nodeKey, lessons, onClose }) {
   const ev = x.type === 'lesson' ? evidenceState(derived.E, x.id, model.info[x.id]) : null;
   const section = x.type === 'activity' ? sectionsOf(content, courseId).find((s) => s.id === x.id) : null;
   const unit = n.path.levels.flatMap((l) => l.units).find((u) => u.id === x.unit);
+  const day = todayIndex();
+  const test = x.type === 'test' ? unitTestState(model, derived.E, x.unit, day) : null;
   const href = openHref(x, courseId, x.type === 'test' ? testHrefFor(n, derived.E, courseId, x.unit) : null);
-  const words = stateWords(x, ev, { unitDone: !!unit && unit.topics.every((t) => t.state === 'done'), canTake: x.type === 'test' && !!href });
+  const note = x.type === 'lesson' && x.state !== 'done' ? lessonNote(model, derived.E, x.id) : null;
+  const need = x.type === 'lesson' && !x.unwritten ? topicNeed(model, derived.E, x.id) : null;
+  // a test the plan has not listed but the learner may take says so; a passed or taken one says that
+  const words = test ? (test.status === 'taken' ? stateWords(x) : testShort(test, day)) : note || stateWords(x, ev);
   const learn = x.type === 'lesson' ? (topic ? learnLines(topic) : (model.info[x.id]?.kcStatements || [])) : x.type === 'activity' ? kcStatementsOf(content, section?.brief?.kcs) : [];
   const teaser = topic && !x.unwritten ? answerLine(topic) : null;
   const anchor = x.anchor ? model.info[x.anchor]?.title : null;
@@ -261,15 +274,20 @@ function DrawerBody({ courseId, n, nodeKey, lessons, onClose }) {
         ${anchor && html`<p class="small muted">Comes after the lesson <span data-content>${anchor}</span>.</p>`}
         ${learn.length > 0 && html`<section class="td-sec"><h3 class="td-h">${x.type === 'activity' ? 'What you will practise' : 'What you will learn'}</h3>
           <ul class="td-learn">${learn.map((l) => html`<li data-content><${Md} inline src=${l} /></li>`)}</ul></section>`}
-        ${x.type === 'test' && unit && html`<section class="td-sec"><h3 class="td-h">What it covers</h3>
+        ${test && test.status !== 'taken' && html`<p class="td-blurb" data-testid="test-line">${testLine(test, day)}</p>`}
+        ${test?.status === 'missing' && html`<section class="td-sec" data-testid="test-missing"><h3 class="td-h">Still to do</h3>
+          <ul class="td-learn">${test.missing.map((m) => html`<li><a href=${m.need === 'lesson' || m.need === 'unwritten' ? `#/c/${courseId}/t/${m.id}` : `#/practice/topic/${courseId}/${m.id}`} data-content>${model.info[m.id].title}</a>: ${NEED_WORDS[m.need]}</li>`)}</ul></section>`}
+        ${test?.shaky?.length > 0 && html`<p class="small muted" data-testid="test-shaky">Not asked in this test yet: ${test.shaky.map((id) => model.info[id].title).join(', ')}. Practise ${test.shaky.length === 1 ? 'it' : 'them'} once more to bring ${test.shaky.length === 1 ? 'it' : 'them'} in.</p>`}
+        ${x.type === 'test' && unit && test?.status !== 'missing' && html`<section class="td-sec"><h3 class="td-h">What it covers</h3>
           <ul class="td-learn">${unit.topics.map((t) => html`<li class=${cx(t.state === 'done' && 'done')}><span data-content>${t.title}</span>${t.state === 'done' ? html`<span class="sr-only"> (done)</span>` : ''}</li>`)}</ul>
           <p class="small muted">No hints during a test, and questions wait until it is over. A miss costs nothing: it comes back as a retest.</p></section>`}
         ${x.unwritten && html`<p class="small muted td-gen-note">This lesson is not written yet. Generate writes it for you, from the ideas above; it opens here as soon as it is ready.</p>`}
       </div>
       <footer class="td-foot">
         ${x.unwritten && html`<div class="td-gen" data-testid="drawer-generate"><${LessonState} courseId=${courseId} id=${x.id} state=${stateOf(lessons, x.id)} /></div>`}
-        ${href ? html`<${Button} variant="primary" data-testid="drawer-open" href=${href} onClick=${open} iconRight="arrow" iconSize=${15}>${openLabel(x)}</${Button}>`
-          : x.type === 'test' ? html`<span class="small muted td-wait">${x.state === 'passed' ? 'Passed. A recall test comes back later.' : 'It opens when your plan says it is time.'}</span>` : ''}
+        ${href ? html`<${Button} variant="primary" data-testid="drawer-open" href=${href} onClick=${open} iconRight="arrow" iconSize=${15}>${test?.status === 'early' ? 'Take it now' : test?.status === 'started' ? 'Carry on' : openLabel(x)}</${Button}>`
+          : x.type === 'test' && x.state === 'passed' ? html`<span class="small muted td-wait">Passed. A recall test comes back later.</span>` : ''}
+        ${(need === 'practice' || need === 'again' || need === 'shaky') && html`<${Button} data-testid="drawer-practise" href=${`#/practice/topic/${courseId}/${x.id}`}>Practise it</${Button}>`}
         <${Button} class="td-ask" data-testid="drawer-ask" aria-label=${`${ask.label} about this`} onClick=${askDiya}><${TutorAvatar} size=${22} />${ask.text}</${Button}>
       </footer>`;
 }

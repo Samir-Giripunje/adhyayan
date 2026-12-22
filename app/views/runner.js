@@ -6,6 +6,7 @@ import { earlyExit } from '../core/ladder.js';
 import { halfwayDue } from '../core/planner.js';
 import { evidenceState } from '../core/evidence.js';
 import { DONE_STATES } from '../core/next.js';
+import { unitTestState, testLine, firstGo, firstGoLine, NEED_WORDS } from '../core/unittest.js';
 import { dateOf } from '../core/cal.js';
 import { todayPlan, itemLookup, servableItems } from '../plan.js';
 import { ItemBody } from './items.js';
@@ -271,7 +272,25 @@ function PracticeResult({ set, courseId }) {
   const more = topics.length === 1 && html`<p class="more-row"><${Button} variant="ghost" size="sm" href=${`#/more/${courseId}/${topics[0]}`} data-testid="more-problems">More problems</${Button}></p>`;
   return html`<${ResultView} title=${set.halfway ? 'Mixed practice done' : 'Practice done'} score=${`${right} of ${total} right`} takeaway=${takeaway + early + later + writeAgain} meter=${total <= 30 ? { right, total } : null} mood=${mood} revisit=${revisit}
     primary=${missed.n ? html`<${Button} variant="primary" size="lg" data-testid="retry-missed" href=${`#/practice/${set.manifest.id}/retry`}>Retry missed</${Button}><${NextLink} courseId=${courseId} after=${topics} button />` : html`<${NextLink} courseId=${courseId} after=${topics} primary />`}
-    more=${more} />`;
+    more=${html`${!set.halfway && html`<${UnitStand} courseId=${courseId} model=${model} E=${E} topics=${topics} />`}${more}`} />`;
+}
+
+// Where the unit stands after a practice: how many of its lessons are done, and what its test still waits for.
+function UnitStand({ courseId, model, E, topics }) {
+  const uid = model.info[topics[0]]?.unit;
+  const route = model.units[uid]?.route || [];
+  if (!route.length || !topics.every((t) => route.includes(t))) return null;
+  const day = todayIndex();
+  const s = unitTestState(model, E, uid, day);
+  if (s.status === 'taken' || s.status === 'none') return null;
+  const done = route.filter((t) => DONE_STATES.has(evidenceState(E, t, model.info[t]))).length;
+  const href = s.status === 'due' || s.status === 'early' ? `#/test/start/${encodeURIComponent(`unit:${uid}`)}` : s.status === 'started' ? `#/test/${s.attempt}` : null;
+  return html`<section class="unit-stand small" data-testid="unit-stand">
+    <p class="muted"><b>${model.units[uid].title}:</b> ${done} of ${route.length} lessons done.</p>
+    ${s.status === 'missing' ? html`<p class="muted">The unit test still waits for: ${s.missing.map((m, i) => html`${i > 0 ? '; ' : ''}${model.info[m.id].title} (${NEED_WORDS[m.need]})`)}.</p>`
+      : html`<p class="muted">${testLine(s, day)}</p>`}
+    ${href && html`<${Button} size="sm" href=${href} data-testid="stand-test" onClick=${(e) => { e.preventDefault(); go(courseId, href); }}>${s.status === 'early' ? 'Take the unit test now' : s.status === 'started' ? 'Carry on with the unit test' : 'Take the unit test'}</${Button}>`}
+  </section>`;
 }
 
 export function RetryPage({ id }) {

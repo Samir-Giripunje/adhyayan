@@ -2,7 +2,8 @@
 // saved as they type; then, when they ask for it, a good answer and a short list to check their own against; and
 // Finish. Nothing is locked behind it: they can leave it for later and take the unit test.
 import { html, useState, useEffect, Md, cx, Icon } from '../lib.js';
-import { useStore, emit, getDraft, setDraft, flush } from '../store.js';
+import { useStore, emit, getDraft, setDraft, flush, todayIndex } from '../store.js';
+import { unitTestState, testLine } from '../core/unittest.js';
 import { XP } from '../core/evidence.js';
 import { projectKey, projectState, projectText, projectWhere, isCodeProject } from '../core/project.js';
 import { courseNext, StepBar } from './stepbar.js';
@@ -59,8 +60,15 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
   const nx = courseNext(courseId, model.units[unitId].route);
   // while this project is itself the next thing, Next in the bar goes on to what follows it on the path instead
   const here = nx.n.item?.kind === 'project' && nx.n.item.ref === unitId;
-  // the unit test can be taken instead, when the plan has it open
+  // the unit test can be taken from here: when the plan has it, or when the learner is ahead of the plan
   const test = testHrefFor(nx.n, E, courseId, unitId);
+  const day = todayIndex();
+  const stand = unitTestState(model, E, unitId, day);
+  const testName = stand.status === 'early' ? 'Take the unit test now' : 'Take the unit test';
+  // what is true about the test today, so that nothing here promises what cannot be opened
+  const about = stand.status === 'missing' ? `The unit test opens when ${stand.missing.length === 1 ? 'one more lesson is' : `${stand.missing.length} more lessons are`} done. The course page says which. The next lesson is open either way.`
+    : stand.status === 'early' ? `${testLine(stand, day)} Nothing here holds you back.`
+      : test ? 'Nothing is locked: the unit test and the next lesson are open either way.' : 'Nothing is locked: the next lesson is open either way.';
   return html`<div class="page project-page" data-testid="project" data-unit=${unitId}>
     <a class="back" href=${`#/c/${courseId}`}><${Icon} name="back" size=${14} /> ${c.course.title}</a>
     <header class="pj-head">
@@ -84,17 +92,18 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
     ${done ? html`<${Card} as="section" class="pj-end done" data-testid="project-done">
         <h2 class="display">You built this yourself.</h2>
         <p>No steps to follow and nobody filling in blanks: you took a task from nothing to the end. That is the real thing.</p>
+        ${stand.status !== 'taken' && html`<p class="small muted" data-testid="project-about">${about}</p>`}
         <div class="btn-row"><${Button} variant="primary" size="lg" data-testid="project-next" href=${nx.href} onClick=${(e) => { e.preventDefault(); go(courseId, nx.href); }}>${nx.label} <${Icon} name="arrow" size=${15} /></${Button}>
-          ${test && html`<${Button} variant="ghost" data-testid="project-test" href=${test} onClick=${(e) => { e.preventDefault(); go(courseId, test); }}>Take the unit test</${Button}>`}
+          ${test && html`<${Button} variant="ghost" data-testid="project-test" href=${test} onClick=${(e) => { e.preventDefault(); go(courseId, test); }}>${testName}</${Button}>`}
           ${nx.plan ? html`<${Button} variant="ghost" data-testid="project-plan" href=${nx.plan.href} onClick=${(e) => { e.preventDefault(); go(courseId, nx.plan.href); }}>${nx.plan.label}</${Button}>` : html`<${Button} variant="ghost" href=${`#/c/${courseId}`}>Back to your course</${Button}>`}</div>
       </${Card}>` : html`<section class="pj-end">
         <p class="small muted">${written ? 'Done with it? Finish it whenever you feel it is yours.' : 'Worked on paper or in your editor? You can still finish it.'}</p>
         <div class="btn-row">
           <${Button} variant="primary" size="lg" data-testid="project-finish" onClick=${finish}>Finish the project${!plain && html` <span class="pj-xp">+${XP.project} XP</span>`}</${Button}>
           <${Button} variant="ghost" data-testid="project-later" onClick=${later}>Leave it for later</${Button}>
-          ${test && html`<${Button} variant="ghost" data-testid="project-test" href=${test} onClick=${(e) => { e.preventDefault(); go(courseId, test); }}>Take the unit test</${Button}>`}
+          ${test && html`<${Button} variant="ghost" data-testid="project-test" href=${test} onClick=${(e) => { e.preventDefault(); go(courseId, test); }}>${testName}</${Button}>`}
         </div>
-        <p class="small muted">Nothing is locked: the unit test and the next lesson are open either way.</p>
+        <p class="small muted" data-testid="project-about">${about}</p>
       </section>`}
     <${StepBar} courseId=${courseId} here=${{ type: 'project', id: unitId }} next=${here ? null : { label: nx.label, href: nx.href, testid: 'result-next', primary: done }} />
   </div>`;
