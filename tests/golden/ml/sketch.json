@@ -213,88 +213,88 @@
   ],
   "forecast": {
     "source": "gate",
-    "median_weeks": 32.71,
-    "p90_weeks": 34.43,
+    "median_weeks": 33,
+    "p90_weeks": 34.71,
     "binding": "ceiling",
     "by_month": [
       {
         "month": 1,
-        "topics_per_day": 0.99,
-        "review_min": 3.03,
-        "test_min": 12.69,
-        "hands_on_min": 31.3,
+        "topics_per_day": 0.95,
+        "review_min": 2.83,
+        "test_min": 12.2,
+        "hands_on_min": 30.59,
         "binding": "ceiling"
       },
       {
         "month": 2,
-        "topics_per_day": 0.81,
-        "review_min": 4.92,
-        "test_min": 19.97,
-        "hands_on_min": 25.47,
+        "topics_per_day": 0.79,
+        "review_min": 4.89,
+        "test_min": 19.55,
+        "hands_on_min": 23.85,
         "binding": "ceiling"
       },
       {
         "month": 3,
-        "topics_per_day": 0.79,
-        "review_min": 6.9,
-        "test_min": 18.81,
-        "hands_on_min": 25.79,
+        "topics_per_day": 0.78,
+        "review_min": 6.58,
+        "test_min": 19.04,
+        "hands_on_min": 23.05,
         "binding": "ceiling"
       },
       {
         "month": 4,
         "topics_per_day": 0.72,
-        "review_min": 8.75,
-        "test_min": 19.52,
-        "hands_on_min": 25.29,
+        "review_min": 8.58,
+        "test_min": 18.84,
+        "hands_on_min": 22.52,
         "binding": "ceiling"
       },
       {
         "month": 5,
-        "topics_per_day": 0.75,
-        "review_min": 9.26,
-        "test_min": 20.46,
-        "hands_on_min": 23.49,
+        "topics_per_day": 0.71,
+        "review_min": 9.07,
+        "test_min": 20.01,
+        "hands_on_min": 21.89,
         "binding": "ceiling"
       },
       {
         "month": 6,
-        "topics_per_day": 0.83,
-        "review_min": 11.31,
-        "test_min": 16.25,
-        "hands_on_min": 20.43,
+        "topics_per_day": 0.84,
+        "review_min": 11.04,
+        "test_min": 16.59,
+        "hands_on_min": 19.1,
         "binding": "ceiling"
       },
       {
         "month": 7,
-        "topics_per_day": 0.84,
-        "review_min": 12.18,
-        "test_min": 15.04,
-        "hands_on_min": 21.87,
+        "topics_per_day": 0.85,
+        "review_min": 11.99,
+        "test_min": 14.86,
+        "hands_on_min": 21.68,
         "binding": "ceiling"
       },
       {
         "month": 8,
-        "topics_per_day": 0.51,
-        "review_min": 12.05,
-        "test_min": 20.32,
-        "hands_on_min": 27.93,
+        "topics_per_day": 0.57,
+        "review_min": 11.92,
+        "test_min": 18.57,
+        "hands_on_min": 27.49,
         "binding": "tests"
       },
       {
         "month": 9,
         "topics_per_day": 0.11,
-        "review_min": 10.86,
-        "test_min": 31.51,
-        "hands_on_min": 35.69,
+        "review_min": 10.99,
+        "test_min": 30.83,
+        "hands_on_min": 35.3,
         "binding": "tests"
       },
       {
         "month": 10,
         "topics_per_day": 0,
-        "review_min": 10.1,
-        "test_min": 21,
-        "hands_on_min": 55,
+        "review_min": 9.66,
+        "test_min": 41.75,
+        "hands_on_min": 33.5,
         "binding": "tests"
       }
     ]
