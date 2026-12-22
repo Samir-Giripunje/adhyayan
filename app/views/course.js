@@ -172,7 +172,9 @@ export function whyText(c, id) {
   if (w.rule === 'outcome-closure') return { head: `Must: ${o ? `${o.id}, ${o.text}` : w.outcome} needs it${w.via?.length ? ` via ${w.via.map((v) => c.model.label[v]).join(' → ')}` : ''}.`, terms: null };
   if (w.rule === 'llm-only-cap') return { head: 'Optional: generated-only (no pinned source names it), so it is capped at optional.', terms: w.terms };
   if (w.rule === 'pick-default') return { head: 'Recommended: the default member of its pick-one group.', terms: w.terms };
-  return { head: `${TIER_LABEL[p.tier]}: enrichment score ${w.score?.toFixed(2)} ${p.tier === 'recommended' ? '≥' : '<'} 0.40.`, terms: w.terms };
+  // a person's choice (an accepted change, or a tier set by hand) replaces the score, which is then absent or out of date
+  if (w.rule === 'learner' || typeof w.score !== 'number') return { head: `${TIER_LABEL[p.tier]}: set by hand, not by the enrichment score.`, terms: null };
+  return { head: `${TIER_LABEL[p.tier]}: enrichment score ${w.score.toFixed(2)} ${p.tier === 'recommended' ? '≥' : '<'} 0.40.`, terms: w.terms };
 }
 
 function WhyDrawer({ c, id, onClose }) {
