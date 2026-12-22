@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { turnIssues, initialTurn, gradeTurn, answerOfTurn, turnText, turnWords, turnFeedbackWords, snap, normText, normOutput, fillSlots, TURN_FORMS, moveItem, orderMoved, ORDER_HINT } from '../../app/core/turn.js';
+import { turnIssues, initialTurn, gradeTurn, answerOfTurn, turnText, turnWords, turnFeedbackWords, snap, normText, normOutput, recased, fillSlots, TURN_FORMS, moveItem, orderMoved, ORDER_HINT } from '../../app/core/turn.js';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { readJson, code } from '../../tools/node.mjs';
 
@@ -410,4 +410,11 @@ test('a typed blank: capitals count in the code form and not in plain words', ()
   assert.equal(gradeTurn(block(false), { 1: 'YES' }).correct, true);
   assert.equal(gradeTurn(block(true), { 1: 'true' }).correct, false);
   assert.equal(gradeTurn(block(true), { 1: ' True. ' }).correct, true);
+});
+
+test('a code fill passed before capitals counted stays passed, in the authored spelling', () => {
+  const block = { type: 'turn', id: 'tn-old', form: 'fill', spec: { code: true, text: '{{1}}', blanks: [{ id: '1', answer: 'True' }] } };
+  assert.deepEqual(recased(block, { 1: 'true' }), { 1: 'True' });
+  assert.equal(recased(block, { 1: 'false' }), null);
+  assert.equal(recased({ ...block, spec: { ...block.spec, code: false } }, { 1: 'true' }), null);
 });

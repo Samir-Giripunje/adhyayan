@@ -3,7 +3,7 @@
 // turn only to say "Right." or to show the answer. A wrong check gets the reason and another go; after two, "Show me".
 // Styles: app/css/flow.css. Every form is in the style guide (#/dev/kit?dev=1, "Lesson flow").
 import { html, useState, useEffect, useRef, Md, mdToHtml, cx, Icon } from '../lib.js';
-import { gradeTurn, answerOfTurn, initialTurn, snap, normOutput, normText, isTyped, fmtAmount, moveItem, orderMoved, ORDER_HINT } from '../core/turn.js';
+import { gradeTurn, recased, answerOfTurn, initialTurn, snap, normOutput, normText, isTyped, fmtAmount, moveItem, orderMoved, ORDER_HINT } from '../core/turn.js';
 import { OpenTurn, cleanOpen } from './open.js';
 import { Button, IconButton, Segmented, Select, Input, Textarea } from './kit.js';
 import { CodeBlock } from './lesson.js';
@@ -66,7 +66,7 @@ export function cleanTurn(block, rec) {
   if (rec.s === 'shown') return { v: answerOfTurn(block), s: 'shown', n };
   if (!validTurnValue(block, rec.v)) return null;
   const g = gradeTurn(block, rec.v);
-  if (rec.s === 'right' && !g.correct) return null;
+  if (rec.s === 'right' && !g.correct) { const v = recased(block, rec.v); return v ? { v, s: 'right', n } : null; }
   if (rec.s === 'wrong' && !g.complete) return null;
   return { v: rec.v, s: rec.s, n };
 }

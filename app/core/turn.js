@@ -407,6 +407,13 @@ export function gradeTurn(block, value) {
   }
 }
 
+// A code fill passed before capitals counted in code ("true" for True) stays passed: its value takes the authored
+// spelling. Null when it was not such an answer.
+export function recased(block, value) {
+  if (block?.form !== 'fill' || spec(block).code !== true) return null;
+  return gradeTurn({ ...block, spec: { ...spec(block), code: false } }, value).correct ? answerOfTurn(block) : null;
+}
+
 // ── text ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // What the learner reads (prompt, choices, explanation), never which choice is right: the tutor and the critic read it.
 export function turnText(block) {

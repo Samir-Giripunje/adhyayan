@@ -2,7 +2,7 @@
 // is remembered. The fixture's capstone gets a title, a good answer and a checklist on the way to the page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, readJson, THEMES } from './harness.js';
+import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, readJson, asWritten, THEMES } from './harness.js';
 
 const C = 'embeddings-semantic-search';
 const U = 'emb-u3-scale';
@@ -59,3 +59,22 @@ for (const theme of THEMES) {
     } finally { await close(); }
   });
 }
+
+// Somebody who opens a later unit while the plan is still at Lesson 1: Next goes on from where they are.
+test('project: ahead of the plan, Next is the lesson after this unit, with the plan beside it', async () => {
+  // the fixture's later lessons are drafts here, so there is a lesson after this unit to go on to
+  const earlier = 'emb-u2-retrieval';
+  const other = readJson(`courses/${C}/units/${earlier}.json`);
+  const ahead = async (context) => { await asWritten()(context); await context.route(new RegExp(`/courses/${C}/units/${earlier}\\.json$`), (r) => r.fulfill({ json: { ...other, capstone: CAPSTONE } })); };
+  const { page, errors, close } = await openScreen(app, THEMES[0], `#/c/${C}/u/${earlier}/project`, { setup: ahead });
+  try {
+    await page.getByTestId('project-finish').click();
+    await page.getByTestId('project-done').waitFor();
+    const next = await page.getByTestId('project-next').innerText();
+    const plan = await page.getByTestId('project-plan').innerText();
+    assert.match(next, /^Next: Lesson \d+ · /);
+    assert.match(plan, /^Back to your plan: Lesson 1 · /);
+    assert.ok(Number(next.match(/Lesson (\d+)/)[1]) > 1);
+    assertNoErrors(errors, 'jumped ahead');
+  } finally { await close(); }
+});
