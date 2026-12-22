@@ -572,14 +572,14 @@ export function DiagramCard({ block, testid = 'diagram', state = null, onState =
       </div>
     </header>
     ${faults && html`<${FaultPanel} faults=${faults} pics=${pics} onPlace=${placeFault} onPick=${(id, o) => setPics({ ...pics, picks: { ...pics.picks, [id]: o } })} />`}
-    <div class="dg-stage" ref=${stage} tabindex=${playable ? 0 : undefined} role=${playable ? 'group' : undefined} aria-label=${playable ? `${block.title}. Use the left and right arrow keys to step through it.` : undefined}
+    <div class=${cx('dg-live', !ask && !asking && 'sticks')}><div class="dg-stage" ref=${stage} tabindex=${playable ? 0 : undefined} role=${playable ? 'group' : undefined} aria-label=${playable ? `${block.title}. Use the left and right arrow keys to step through it.` : undefined}
       onClick=${(e) => { if (!['image', 'traceback'].includes(block.kind) && !e.target.closest('button, .dg-fz') && scaled()) setZoom(true); }}>
       <${Body} block=${block} at=${at} width=${width} hotKeys=${hotKeys} onHover=${setHover} svgRef=${svgRef} fault=${faults ? pics.fault : null} onFault=${faults ? placeFault : null} tb=${tb} cut=${cut} />
     </div>
     ${ask && html`<${TapAsk} ask=${ask} rec=${pics.tap} onChange=${(r) => setPics({ ...pics, tap: { ...r, sig: turnSig(ask.turn) } })} />`}
     ${asking && html`<${PauseCard} block=${block} pause=${asking} rec=${pics.pauses[asking.before]} onChange=${(r) => setPics({ ...pics, pauses: { ...pics.pauses, [asking.before]: r } })} />`}
     ${stepped ? html`<${StepperBar} block=${block} frames=${frames} at=${at} onBack=${back} onNext=${next} waiting=${waiting} testid="dg-stepper" />`
-      : at >= 0 && html`<${PlayBar} frames=${frames} at=${at} setAt=${setAt} onDone=${stop} testid="dg-playbar" />`}
+      : at >= 0 && html`<${PlayBar} frames=${frames} at=${at} setAt=${setAt} onDone=${stop} testid="dg-playbar" />`}</div>
     ${(block.caption_md || block.kind === 'image') && html`<figcaption class="dg-cap">${block.caption_md && html`<${Md} src=${block.caption_md} inline />`}${block.kind === 'image' && html`<span class="dg-credit">${block.spec.credit} · ${block.spec.licence}</span>`}</figcaption>`}
     ${stepped && all && html`<${AllSteps} block=${block} pics=${pics} setPics=${setPics} cut=${cut} />`}
     ${lines.length > 0 && html`<details class="dg-text"><summary>Text version</summary><ol>${lines.map((l) => html`<li>${l}</li>`)}</ol>${cut != null && html`<p class="small muted">The rest shows once you answer.</p>`}</details>`}
