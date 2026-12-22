@@ -10,6 +10,18 @@ import { testHrefFor } from './coursemap.js';
 import { go } from '../learner.js';
 import { setCtx } from './tutor.js';
 import { Button, Card, Tag, EmptyState, Textarea } from './kit.js';
+import { splitDiagrams } from '../core/tutor.js';
+import { parseFlowchart } from '../core/mermaid.js';
+import { ConceptMap } from './unit.js';
+
+// What the picture says, for a screen reader: its arrows in words.
+const spoken = (src) => {
+  try { const g = parseFlowchart(src); const at = Object.fromEntries(g.nodes.map((n) => [n.id, n.label])); return `Diagram: ${g.edges.map((e) => `${at[e.from]} to ${at[e.to]}`).join('; ')}`; } catch { return 'Diagram'; }
+};
+// The task and the good answer are markdown that may hold a mermaid flowchart: draw it, as the rest of the app does.
+function PjMd({ src }) {
+  return html`${splitDiagrams(src || '').map((p, i) => (p.kind === 'mermaid' ? html`<div class="pj-md pj-diagram" key=${i}><${ConceptMap} src=${p.text} label=${spoken(p.text)} caption="" /></div>` : html`<${Md} key=${i} src=${p.text} class="pj-md" />`))}`;
+}
 
 export function ProjectPage({ courseId, unitId }) {
   const { content, derived, state } = useStore();
@@ -57,7 +69,7 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
       <p class="pj-where">${projectWhere(capstone, code)}</p>
     </header>
     <div class="pj-grid">
-      <section class="pj-task" aria-label="The task" data-content><${Md} src=${task} class="pj-md" /></section>
+      <section class="pj-task" aria-label="The task" data-content><${PjMd} src=${task} /></section>
       <section class="pj-work" aria-label="Your answer">
         <div class="pj-work-in">
           <label class="pj-label" for="pj-answer">Your answer</label>
@@ -99,7 +111,7 @@ function Compare({ answer, checklist, work, written, save }) {
   return html`<section class="pj-compare" data-testid="project-compare-open">
     ${answer && html`<div class="pj-good" data-content><h2 class="pj-h">A good answer</h2>
       <p class="small muted">One good way, not the only one. Look for what yours does differently, and why.</p>
-      <${Md} src=${answer} class="pj-md" /></div>`}
+      <${PjMd} src=${answer} /></div>`}
     ${checklist.length > 0 && html`<div class="pj-checks"><div class="pj-checks-in"><h2 class="pj-h">Check yours</h2>
       <ul data-testid="project-checklist" data-content>${checklist.map((line, i) => html`<li key=${i}><label class="pick"><input type="checkbox" checked=${!!checks[i]} onChange=${(e) => save({ checks: { ...checks, [i]: e.target.checked } })} /> <${Md} src=${line} inline /></label></li>`)}</ul>
       <p class="small muted">Only you see these ticks.</p></div></div>`}

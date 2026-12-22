@@ -359,6 +359,8 @@
   .pj-md pre { overflow-x: auto; }
   .pj-md li { margin: var(--sp-2) 0; }
   .pj-md li pre { margin: var(--sp-2) 0; }
+  .pj-diagram .concept-map { margin: var(--sp-4) 0; }
+  .pj-diagram .concept-map svg { max-width: 640px; margin: 0 auto; }
   .pj-work { position: sticky; top: var(--sp-16); align-self: start; }
   .pj-work-in { display: flex; flex-direction: column; gap: var(--sp-2); }
   .pj-label { font-weight: 700; }

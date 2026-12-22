@@ -7,7 +7,7 @@ import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, readJ
 const C = 'embeddings-semantic-search';
 const U = 'emb-u3-scale';
 const unit = readJson(`courses/${C}/units/${U}.json`);
-const CAPSTONE = { ...unit.capstone, title: 'Plan the search', answer_md: 'Start from the number of vectors.\n\n1. Then size the index:\n\n   ```python\n   size = 4 * 768\n   ```\n', checklist: ['You said how many vectors there are.', 'You named one thing you gave up.'] };
+const CAPSTONE = { ...unit.capstone, title: 'Plan the search', answer_md: 'Start from the number of vectors.\n\n1. Then size the index:\n\n   ```python\n   size = 4 * 768\n   ```\n\n```mermaid\nflowchart TD\n  A["Query"] --> B["Index"]\n```\n', checklist: ['You said how many vectors there are.', 'You named one thing you gave up.'] };
 const setup = (context) => context.route(new RegExp(`/courses/${C}/units/${U}\\.json$`), (r) => r.fulfill({ json: { ...unit, capstone: CAPSTONE } }));
 
 const app = useApp();
@@ -33,6 +33,9 @@ for (const theme of THEMES) {
       await page.getByTestId('project-compare').click();
       await page.getByTestId('project-compare-open').waitFor();
       assert.equal(await page.locator('[data-testid="project-compare-open"] pre').count(), 1, 'an indented code fence is a code block');
+      const svg = page.locator('[data-testid="project-compare-open"] .concept-map svg');
+      assert.equal(await svg.getAttribute('aria-label'), 'Diagram: Query to Index', 'the diagram is drawn, and said');
+      assert.equal(await page.locator('[data-testid="project-compare-open"] .concept-map rect').count(), 2);
       await page.getByTestId('project-checklist').locator('input').first().check();
 
       await page.getByTestId('project-finish').click();

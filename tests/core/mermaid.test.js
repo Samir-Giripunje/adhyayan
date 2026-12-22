@@ -33,3 +33,9 @@ test('a stub unit gets a generated map from its topics and in-unit requires; the
   assert.deepEqual(L.layers, [['x'], ['y'], ['z']]);
   assert.deepEqual([L.width, L.height], [1, 3]);
 });
+
+test('a node named on its arrow line keeps its label', () => {
+  const g = parseFlowchart('flowchart TD\n  A["Proxy: TLS ends here (yes)"] --> B[Server]\n  B -->|then| C["Database: rows [1]"]\n  A --> C');
+  assert.deepEqual(g.nodes.map((n) => n.label), ['Proxy: TLS ends here (yes)', 'Server', 'Database: rows [1]']);
+  assert.deepEqual(g.edges.map((e) => `${e.from}${e.to}`), ['AB', 'BC', 'AC']);
+});

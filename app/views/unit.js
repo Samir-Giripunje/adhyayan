@@ -22,7 +22,7 @@ export function ConceptMap({ src, href, tiers = {}, label = 'Unit concept map', 
       ${g.nodes.map((n) => { const [x, y] = at(n.id); const lines = wrap(n.label); const tier = tiers[n.id]; return html`<a href=${href ? href(n.id) : undefined}><g class=${cx('cm-node', tier && `tier-${tier}`)}><rect x=${x - nodeW / 2} y=${y - 24} width=${nodeW} height="48" rx="12" />
         ${lines.map((l, i) => html`<text x=${x} y=${y + 4 + (i - (lines.length - 1) / 2) * 14}>${l}</text>`)}</g></a>`; })}
     </svg>
-    <figcaption class="small muted">${caption} <${Button} variant="link" onClick=${() => setShowSrc(!showSrc)}>${showSrc ? 'Hide' : 'View'} source</${Button}></figcaption>
+    ${caption && html`<figcaption class="small muted">${caption} <${Button} variant="link" onClick=${() => setShowSrc(!showSrc)}>${showSrc ? 'Hide' : 'View'} source</${Button}></figcaption>`}
     ${showSrc && html`<pre class="cmd">${src}</pre>`}
   </figure>`;
 }
