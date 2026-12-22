@@ -3,6 +3,7 @@ import { grade, initialOrder } from '../core/grade.js';
 import { emit, useStore } from '../store.js';
 import { Button, IconButton, Chip, Input, Textarea, EmptyState } from './kit.js';
 import { cheerDiya } from './tutor.js';
+import { PyPre } from './code.js';
 
 const DIFF = ['', 'Recall', 'Apply', 'Analyse', 'Challenge'];
 export function Diff({ n }) {
@@ -44,7 +45,7 @@ export function Question({ q, ctx = 'lesson', topic, layer, mode = 'instant', va
       ${extra}
     </div>
     <div data-content><${Md} src=${q.prompt_md} class="q-prompt" />
-    ${q.code && html`<pre class="q-code"><code>${q.code}</code></pre>`}</div>
+    ${q.code && html`<${PyPre} class="q-code" code=${q.code} />`}</div>
     ${q.kind === 'mcq' || q.kind === 'multi' ? html`<div class="opts" role=${q.kind === 'mcq' ? 'radiogroup' : 'group'}>
       ${q.options.map((o) => {
         const chosen = q.kind === 'mcq' ? cur === o.id : (cur || []).includes(o.id);

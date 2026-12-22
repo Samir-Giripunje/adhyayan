@@ -45,6 +45,15 @@
   .sym-table td { padding: var(--sp-1) var(--sp-3) var(--sp-1) 0; border-bottom: 1px solid var(--line); }
   .sym { font-family: var(--mono); color: var(--accent-text); white-space: nowrap; }
   .code-bar { display: flex; justify-content: space-between; align-items: center; padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3); font: var(--fs-xs) var(--mono); color: var(--text-3); border-bottom: 1px solid var(--line); }
+  /* code that is only read (lesson blocks, a question's program; a cell's solution sets the dark --hl-* below) */
+  .cm-s-read .cm-keyword { color: var(--hl-keyword); font-weight: 500; }
+  .cm-s-read .cm-def, .cm-s-read .cm-builtin { color: var(--hl-fn); }
+  .cm-s-read .cm-string, .cm-s-read .cm-string-2 { color: var(--hl-string); }
+  .cm-s-read .cm-number { color: var(--hl-number); }
+  .cm-s-read .cm-comment { color: var(--hl-comment); font-style: italic; }
+  .cm-s-read .cm-variable-2 { color: var(--hl-var); }
+  .cm-s-read .cm-property { color: var(--hl-prop); }
+  .cc-sol-code, .cc-variant-code { --hl-keyword: var(--code-keyword); --hl-string: var(--code-string); --hl-number: var(--code-number); --hl-comment: var(--code-comment); --hl-fn: var(--code-fn); --hl-var: var(--code-var); --hl-prop: var(--code-prop); }
   .code-block pre { margin: 0; padding: var(--sp-3) var(--sp-4); overflow-x: auto; font-size: var(--fs-md); line-height: 1.6; }
   /* show_whitespace (CodeBlock and a code cell's editor): one faint dot per leading space, 1ch apart in the monospace
      face, and a dashed guide just left of column 0, so a stray space shows in the real code. Only the drawing: the text

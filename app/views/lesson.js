@@ -14,7 +14,8 @@ import { Button, IconButton, Chip, Field, Textarea } from './kit.js';
 import { DiagramCard, CompareCard } from './diagram.js';
 import { TurnBlock, RecapCard } from './turns.js';
 import { CodeCell } from './cell.js';
-import { showsWhitespace, LEADING_WS, folds, foldSummary } from '../core/cell.js';
+import { folds, foldSummary } from '../core/cell.js';
+import { paintCode } from './code.js';
 import { SystemsBlock } from './systems.js';
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -277,42 +278,6 @@ function MathBlock({ block }) {
   </div>`;
 }
 
-// Writes `code` into `el`: Python coloured (CodeMirror's runMode, when it loaded), anything else literal. With `ws`
-// (show_whitespace: true or line numbers from 1), each marked line's leading spaces go in a span.ws-lead the stylesheet
-// dots, one dot per space; the text is still the code's own spaces, so a selection copies the code unchanged.
-export function paintCode(el, code, lang, ws = null) {
-  el.textContent = '';
-  const tokens = [];
-  if (window.CodeMirror?.runMode && lang === 'python') window.CodeMirror.runMode(code, 'python', (text, style) => tokens.push([text, style || null]));
-  else tokens.push([code, null]);
-  let line = 1, atStart = true, lead = null;
-  const put = (text, style) => {
-    if (!text) return;
-    if (!style) { el.appendChild(document.createTextNode(text)); return; }
-    const span = document.createElement('span');
-    span.className = `cm-${style.trim().replace(/ +/g, ' cm-')}`;
-    span.textContent = text;
-    el.appendChild(span);
-  };
-  for (const [text, style] of tokens) {
-    String(text).split('\n').forEach((part, k) => {
-      if (k > 0) { el.appendChild(document.createTextNode('\n')); line++; atStart = true; lead = null; }
-      let rest = part;
-      if (atStart && ws && showsWhitespace(ws, line)) {
-        const m = LEADING_WS.exec(rest)?.[0] || '';
-        if (m) {
-          if (!lead) { lead = document.createElement('span'); lead.className = 'ws-lead'; lead.dataset.n = '0'; el.appendChild(lead); }
-          lead.textContent += m;
-          lead.dataset.n = String(lead.textContent.length);
-          rest = rest.slice(m.length);
-        }
-      }
-      if (rest) atStart = false;
-      put(rest, style);
-    });
-  }
-}
-
 // Only Python is coloured. Any other language (text and http among them: a raw request, a DNS record) is literal text.
 // A block wider than its box (a long line, a list of ten reads on a phone) scrolls inside it and says so in the bar.
 // show_whitespace draws leading spaces (paintCode); the bar says so, and Copy gives the code as written.
@@ -347,7 +312,7 @@ export function CodeBlock({ block, open: kept, onOpen, all = false }) {
   }
   return html`<figure class=${cx('code-block', ws && 'show-ws', foldable && 'is-open')} data-wide=${wide ? '' : undefined}>
     <div class="code-bar"><span>${sum ? html`<span class="code-fold-label">${sum.label}</span> · ${sum.count}` : block.lang}${ws && html`<span class="code-ws-note" data-testid="code-ws-note"> · dots mark spaces</span>`}</span>${wide && html`<span class="code-more" data-testid="code-more">Scroll for more <${Icon} name="arrow" size=${12} /></span>`}<span class="code-actions">${foldable && !all && html`<${Button} variant="ghost" size="sm" aria-expanded="true" data-testid="code-fold" onClick=${() => setOpen(false)}>Fold</${Button}>`}<${Button} variant="ghost" size="sm" icon=${copied ? 'check' : 'copy'} aria-live="polite" onClick=${() => { navigator.clipboard?.writeText(block.code); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>${copied ? 'Copied' : 'Copy'}</${Button}></span></div>
-    <pre class="cm-s-strata" ref=${pre} tabindex=${wide ? '0' : undefined}><code ref=${ref}></code></pre>
+    <pre class="cm-s-read" ref=${pre} tabindex=${wide ? '0' : undefined}><code ref=${ref}></code></pre>
     ${block.caption_md && html`<figcaption><${Md} src=${block.caption_md} inline /></figcaption>`}
   </figure>`;
 }

@@ -7,6 +7,7 @@ import { runPython, warmPython } from '../runner.js';
 import { practiceFile, tracebackParts } from '../core/cell.js';
 import { Button, IconButton, Input, Select, Textarea, Chip } from './kit.js';
 import { Tick } from './ui.js';
+import { PyPre } from './code.js';
 
 export const KIND_LABEL = { single: 'Single choice', multi: 'Multiple correct', numeric: 'Numerical', passage: 'Passage', assert_reason: 'Assertion–Reason', match: 'Match the columns', order: 'Put in order', predict_output: 'Predict the output', trace: 'Trace the table', complexity: 'Complexity', estimate: 'Estimate', pattern_id: 'Name the pattern', case: 'Your call', debug: 'Debug', code: 'Code', design: 'Design', explain: 'Explain' };
 const AR = { a: 'Both true, and R explains A', b: 'Both true, but R does not explain A', c: 'A is true, R is false', d: 'A is false, R is true' };
@@ -158,7 +159,7 @@ export function ItemBody({ item, profiles, value, set, result, locked, seed, onC
     <div data-content><${Md} src=${item.prompt_md} class="q-prompt" />
     ${item.kind === 'passage' && item.context_md && html`<div class="passage"><${Md} src=${item.context_md} /></div>`}
     ${item.kind !== 'trace' && item.kind !== 'passage' && item.context_md && html`<div class="q-context"><${Md} src=${item.context_md} /></div>`}
-    ${item.code && !['code', 'debug'].includes(item.kind) && html`<pre class="q-code"><code>${item.code}</code></pre>`}
+    ${item.code && !['code', 'debug'].includes(item.kind) && html`<${PyPre} class="q-code" code=${item.code} />`}
     <${R} item=${item} value=${value} set=${set} res=${result} locked=${locked} seed=${seed} onCode=${onCode} heldOut=${() => fetchHeldOut(item)} /></div>`;
 }
 
@@ -191,7 +192,7 @@ export function ItemCard({ item, profiles, embedded, value: outerValue, onChange
     <${Md} src=${item.prompt_md} class="q-prompt" />
     ${item.kind === 'passage' && item.context_md && html`<div class="passage"><${Md} src=${item.context_md} /></div>`}
     ${item.kind !== 'trace' && item.kind !== 'passage' && item.context_md && html`<div class="q-context"><${Md} src=${item.context_md} /></div>`}
-    ${item.code && !['code', 'debug'].includes(item.kind) && html`<pre class="q-code"><code>${item.code}</code></pre>`}
+    ${item.code && !['code', 'debug'].includes(item.kind) && html`<${PyPre} class="q-code" code=${item.code} />`}
     <${R} item=${item} value=${value} set=${set} res=${result} locked=${locked} seed=${optSeed} onCode=${setCode} heldOut=${() => fetchHeldOut(item)} />
     ${!embedded && !result && html`<div class="q-actions">
       ${!judged && html`<div class="conf" role="group" aria-label="confidence"><span>How sure?</span>${[['sure', 'Sure'], ['think', 'Think so'], ['guess', 'Guessing']].map(([k, l]) => html`<${Chip} on=${conf === k} onClick=${() => setConf(conf === k ? null : k)}>${l}</${Chip}>`)}</div>`}

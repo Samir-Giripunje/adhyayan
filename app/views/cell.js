@@ -18,6 +18,7 @@ import { runPython, pyStatus, onPyStatus } from '../runner.js';
 import { gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, hasCheck, cellFile, lockedLines, lockedAt, lockNote, withVariant, variantsOf, variantLines, cellRun, valuesOnly } from '../core/cell.js';
 import { Button } from './kit.js';
 import { Tick } from './ui.js';
+import { PyPre } from './code.js';
 
 // Grey, read-only spans over the lines lock(code) returns (0-based). A span starts at its first line's start and ends at
 // the start of the next line, so the learner can add lines between locked ones but never change or join them.
@@ -104,7 +105,7 @@ function Verdict({ block, g, rec }) {
   const d = g.diff;
   return html`<div class="fl-fb wrong cc-fb" tabindex="-1" data-testid="cell-verdict" data-state="wrong">
     <p class="fl-fb-head"><${Icon} name="loop" size=${15} /><span>${failLine(g)}</span></p>
-    ${v && html`<div class="cc-variant" data-testid="cell-variant"><p class="fl-label">Data set ${v.n}: the locked lines were</p><pre class="cc-variant-code" tabindex="0">${v.lines.join('\n')}</pre></div>`}
+    ${v && html`<div class="cc-variant" data-testid="cell-variant"><p class="fl-label">Data set ${v.n}: the locked lines were</p><${PyPre} class="cc-variant-code" tabindex="0" code=${v.lines.join('\n')} /></div>`}
     ${d && html`<dl class="cc-diff" data-testid="cell-diff">
       <div><dt>Expected</dt><dd><code>${d.expected ?? '(nothing)'}</code></dd></div>
       <div><dt>Got</dt><dd><code>${d.got ?? '(nothing)'}</code></dd></div></dl>`}
@@ -198,7 +199,7 @@ export function CodeCell({ block, rec: saved, onChange, lead = false, testid = '
       ${rec.hints > 0 && html`<ol class="cc-hints" data-testid="cell-hints">${hints.slice(0, rec.hints).map((h, i) => html`<li><span class="fl-label">Hint ${i + 1}</span> <${Md} src=${h} inline /></li>`)}</ol>`}
       ${ready && !rec.sol && html`<div class="fl-actions"><${Button} variant="ghost" data-testid="cell-show-solution" onClick=${() => commit({ ...latest.current, sol: true })}>${rec.s === 'right' ? 'Compare with our solution' : 'Show the solution'}</${Button}></div>`}
       ${rec.sol && html`<div class="cc-solution" data-testid="cell-solution"><p class="fl-label">${rec.s === 'right' ? 'One solution' : 'The solution'}</p>
-        <pre class="cc-sol-code" tabindex="0">${block.solution}</pre>
+        <${PyPre} class="cc-sol-code" tabindex="0" code=${block.solution} />
         ${rec.s !== 'right' && html`<div class="fl-actions"><${Button} size="sm" variant="secondary" data-testid="cell-use-solution" onClick=${useSolution}>Put it in the editor</${Button}><span class="small muted">Then run it and see why it works.</span></div>`}</div>`}
     </div>
     ${block.caption_md && html`<${Md} src=${block.caption_md} class="small muted cc-cap" />`}
