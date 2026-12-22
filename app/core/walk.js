@@ -1,7 +1,7 @@
 import { atDay, dateOf, isStudyDay } from './cal.js';
 import { applyEvent, emptyEvidence, flushRatings, RULES, CLOSED_TYPES, isOpenItem } from './evidence.js';
 import { planDay } from './planner.js';
-import { freezeSet, freezeHalfway, reviewSession, practicePool } from './assemble.js';
+import { freezeSet, freezeHalfway, reviewSession, practicePool, codeTasks, codeWanted } from './assemble.js';
 import { assemblePaper, partItems, topicMinutes } from './blueprint.js';
 import { obligations } from './obligations.js';
 import { analyse } from './analysis.js';
@@ -139,7 +139,7 @@ export function makeWalker({ model, items, sealed = {}, admission = null, learne
     for (const id of model.order) {
       const ti = info[id], tp = E.topics[id];
       if (!ti || ti.mode !== 'code' || !tp || tp.studiedDay == null || tp.codePracticeDay != null) continue;
-      const code = practicePool(items, id, { includeCode: true }).find((x) => x.class === 'code' && x.kind === 'code');
+      const code = practicePool(items, id, { includeCode: true }).find((x) => x.class === 'code' && !E.items[x.id]?.everCorrect);
       if (!code || left < 12) continue;
       graded('lab', code, `lab:${it.ref}`);
       left -= 15;
@@ -152,7 +152,7 @@ export function makeWalker({ model, items, sealed = {}, admission = null, learne
     flushRatings(E, day);
     if (!isStudyDay(day, model.budget.study) || skip) return null;
     if (D_day != null && D_day !== model.budget.D) emit('budget.change', { D_day, reason: 'walk override' });
-    const plan = planDay({ model, E, day, D_day, admission, extra, reviewMore, stock: (t) => practicePool(items, t).filter((x) => !E.exposure.has(x.id)).length });
+    const plan = planDay({ model, E, day, D_day, admission, extra, reviewMore, stock: (t) => practicePool(items, t).filter((x) => !E.exposure.has(x.id)).length, codeFor: (t, kcs) => codeTasks(items, t, E, { kcs, max: codeWanted(E.topics[t], kcs), day }) });
     emit('plan.day', { D_day: plan.D_day, R: plan.R, R_day: plan.R_day, s: plan.s, h: plan.h, K: plan.K, items: plan.items.map((x) => ({ kind: x.kind, ref: String(x.ref), min: x.min, why: x.why })), admitted: plan.admitted, binding: plan.binding, deferred_min: plan.deferredMin });
     for (const h of plan.held) if (!E.holds.some((x) => x.kc === h.kc && x.slot === dateOf(h.slot))) emit('hold', { kc: h.kc, topic: h.topic, slot: dateOf(h.slot) });
     let lastAttempt = null;
@@ -168,7 +168,7 @@ export function makeWalker({ model, items, sealed = {}, admission = null, learne
         case 'learn': doLearn(it); break;
         case 'set': doSet(it, day, plan); break;
         case 'hands-on': doHandsOn(min === it.min ? it : { ...it, min }, day); break;
-        case 'lab-practice': { const code = practicePool(items, it.topic, { includeCode: true }).find((x) => x.class === 'code' && x.kind === 'code' && !E.topics[it.topic]?.seenItems.has(x.id)) || practicePool(items, it.topic, { includeCode: true }).find((x) => x.class === 'code'); if (code) graded('lab', code, `lab:${it.topic}`); emit('handson.done', { unit: model.info[it.topic].unit, ref: it.topic, kind: 'code-practice', minutes: it.min }); break; }
+        case 'lab-practice': { const code = practicePool(items, it.topic, { includeCode: true }).find((x) => x.class === 'code' && !E.topics[it.topic]?.seenItems.has(x.id)) || practicePool(items, it.topic, { includeCode: true }).find((x) => x.class === 'code'); if (code) graded('lab', code, `lab:${it.topic}`); emit('handson.done', { unit: model.info[it.topic].unit, ref: it.topic, kind: 'code-practice', minutes: it.min }); break; }
         case 'debrief': break;
         default: break;
       }

@@ -346,13 +346,13 @@ function gradedEvent(E, g, info, day, t) {
     if (!tp.exitPassedDay && exitPassed(tp, ti)) tp.exitPassedDay = day;
     checkStudied(E, tp, ti, day);
   }
-  if (SET_CTX.has(g.ctx) && g.first && g.slot !== 'interleave' && g.cls !== 'judged') {
+  if (SET_CTX.has(g.ctx) && g.first && g.slot !== 'interleave' && g.cls !== 'judged' && !(g.cls === 'code' && !g.correct)) {
     tp.setFirst.push({ item: g.item, family: g.family, kcs: g.kcs, level: g.level, correct: !!g.correct, assisted: !!g.assisted, revealed: !!g.revealed, day, confidence: g.confidence, cls: g.cls });
     const r = ladderStep(tp.ladder, { level: g.level, first: true, correct: !!g.correct, assisted: !!(g.assisted || g.hints), revealed: !!g.revealed, confidence: g.confidence, family: g.family });
     tp.ladder = r.state;
     if (r.move) tp.ladder.lastMove = { ...r.move, day };
   }
-  if (g.cls === 'code' && g.correct && ['set', 'lab', 'extra', 'forge'].includes(g.ctx)) {
+  if (g.cls === 'code' && g.correct && !g.revealed && ['set', 'halfway', 'lab', 'extra', 'forge'].includes(g.ctx)) {
     tp.codePracticeDay ??= day;
     if (g.assisted) tp.codeAssisted = true;
   }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { freezeSet, freezeHalfway, forge, matchStudied, reviewItem, practicePool } from '../../app/core/assemble.js';
+import { freezeSet, freezeHalfway, forge, matchStudied, reviewItem, practicePool, codeTasks, codeMinutes } from '../../app/core/assemble.js';
 import { foldEvidence, emptyEvidence, applyEvent } from '../../app/core/evidence.js';
 import { atDay, dateOf } from '../../app/core/cal.js';
 import { loadCourse, MONDAY } from './course-fixtures.js';
@@ -50,7 +50,9 @@ test('the halfway check draws 6–8 unseen L2–L3 practice items over topics 1�
   const h = freezeHalfway({ id: 'h', created: '2026-11-23T09:00:00.000Z', unit: 'emb-u1-meaning', topics, model: m, E: emptyEvidence(), items: c.items, seed: 1 });
   assert.ok(h.items.length >= 6 && h.items.length <= 8, `${h.items.length}`);
   assert.ok(topics.every((t) => h.items.some((x) => x.item.startsWith(`${t}/`))));
-  assert.equal(h.minutes, 8);
+  const code = h.items.map((x) => c.items[x.item.split('/')[0]].find((i) => i.id === x.item)).filter((i) => i.class === 'code');
+  assert.equal(code.length, 1, 'one code task takes the place of one question');
+  assert.equal(h.minutes, 8 + codeMinutes(code[0]), 'its minutes are counted');
   assert.ok(h.items.every((x) => x.slot === 'halfway'));
   assert.deepEqual(validator()('set', h), []);
 });
