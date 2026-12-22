@@ -88,7 +88,8 @@ describe('lesson polish', () => {
       const pic = page.locator('figure#dg-default-made-once');
       await pic.getByTestId('dg-next-line').evaluate((e) => e.scrollIntoView({ block: 'end' }));
       const q = pic.getByTestId('dg-pause');
-      for (let i = 0; i < 12 && !(await q.count()); i++) await pic.getByTestId('dg-next-line').click();
+      // pressed where it is, as a learner presses a button they can see: a click that scrolls first would hide the fault
+      for (let i = 0; i < 12 && !(await q.count()); i++) { await pic.getByTestId('dg-next-line').evaluate((e) => e.click()); await page.waitForTimeout(150); }
       await q.waitFor();
       await page.waitForFunction(() => {
         const r = document.querySelector('.dg-pause').getBoundingClientRect(), bar = document.querySelector('.stepbar').getBoundingClientRect();
