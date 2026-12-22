@@ -13,7 +13,7 @@ import { CodeTask } from './codetask.js';
 import { Modal } from './ui.js';
 import { setCtx, openTutor, setCheckMode } from './tutor.js';
 import { RunnerHead, Runner, ResultView, NextLink, Dots } from './runner.js';
-import { courseOfTopic, go } from '../learner.js';
+import { courseOfTopic, go, onwardFrom } from '../learner.js';
 import { Button, Chip, Field, Textarea } from './kit.js';
 
 const courseOfPaper = (content, p) => courseOfTopic(content, p.manifest.topics[0]?.id) || getState().settings.course;
@@ -203,7 +203,11 @@ export function ResultPage({ attempt, retry }) {
   const weak = a._topics.filter((t) => !/→ (Proven|Retained)|kept/.test(t.evidence_change) && t.wrong + t.skipped > 0);
   const fix = a.actions.length > 0;
   const takeaway = !lost.length ? 'Full marks. This unit is locked in.' : weak.length ? `Shaky on ${model.info[weak[0].topic]?.title || 'one topic'}. ${fix ? 'A short fix-up comes next.' : 'It comes back in a later check.'}` : `You missed ${lost.length}, but every topic held up.`;
-  const next = html`<${Button} variant=${r.pending.length ? 'quiet' : 'primary'} size=${r.pending.length ? 'md' : 'lg'} data-testid="result-next" href=${`#/next/${courseId}`} iconRight=${r.pending.length ? null : 'arrow'} iconSize=${15} onClick=${(e) => { e.preventDefault(); finishAnalysis(p, a); go(courseId, `#/next/${courseId}`); }}>${r.pending.length ? 'Skip to what’s next' : 'Next'}</${Button}>`;
+  const { n, ahead } = onwardFrom(courseId, p.manifest.topics.map((t) => t.id));
+  const on = (to) => (e) => { e.preventDefault(); finishAnalysis(p, a); go(courseId, to); };
+  const to = ahead ? ahead.href : `#/next/${courseId}`;
+  const next = html`<${Button} variant=${r.pending.length ? 'quiet' : 'primary'} size=${r.pending.length ? 'md' : 'lg'} data-testid="result-next" href=${to} iconRight=${r.pending.length ? null : 'arrow'} iconSize=${15} onClick=${on(to)}>${ahead ? ahead.label : r.pending.length ? 'Skip to what’s next' : 'Next'}</${Button}>
+    ${ahead && html`<${Button} variant="quiet" data-testid="result-plan" href=${`#/next/${courseId}`} onClick=${on(`#/next/${courseId}`)}>Back to your plan: ${n.copy.title}</${Button}>`}`;
   const flags = p.flags || [];
   const more = flags.length > 0 && html`<section class="flags"><p class="small muted">You flagged ${flags.length} question${flags.length > 1 ? 's' : ''}.</p>${flags.map((f) => html`<${Button} variant="ghost" size="sm" onClick=${() => { setCtx({ topic: r.lookup[f.item]?.topic, section: 'Flagged question', item: f.item, check: false, beat: null, beatTitle: '' }); openTutor({ text: `I flagged a test question (${f.reason}). ` }); }}>Ask about question ${p.parts.flatMap((x) => x.items).indexOf(f.item) + 1}</${Button}>`)}</section>`;
   return html`<${ResultView} title=${`${paperTitle(p, model)} · result`} score=${`${a.score.correct} of ${a.score.items} right`} takeaway=${takeaway}

@@ -229,8 +229,8 @@ function DrawerBody({ courseId, n, nodeKey, lessons, onClose }) {
   const ev = x.type === 'lesson' ? evidenceState(derived.E, x.id, model.info[x.id]) : null;
   const section = x.type === 'activity' ? sectionsOf(content, courseId).find((s) => s.id === x.id) : null;
   const unit = n.path.levels.flatMap((l) => l.units).find((u) => u.id === x.unit);
-  const words = stateWords(x, ev, { unitDone: !!unit && unit.topics.every((t) => t.state === 'done') });
   const href = openHref(x, courseId, x.type === 'test' ? testHrefFor(n, derived.E, courseId, x.unit) : null);
+  const words = stateWords(x, ev, { unitDone: !!unit && unit.topics.every((t) => t.state === 'done'), canTake: x.type === 'test' && !!href });
   const learn = x.type === 'lesson' ? (topic ? learnLines(topic) : (model.info[x.id]?.kcStatements || [])) : x.type === 'activity' ? kcStatementsOf(content, section?.brief?.kcs) : [];
   const teaser = topic && !x.unwritten ? answerLine(topic) : null;
   const anchor = x.anchor ? model.info[x.anchor]?.title : null;

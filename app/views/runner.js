@@ -13,7 +13,7 @@ import { CodeTask } from './codetask.js';
 import { WrittenTask } from './written.js';
 import { isWritten } from '../core/written.js';
 import { setCtx, onTutorOpened } from './tutor.js';
-import { courseOfTopic, metKcs, nextFor, go, practiceable, exitRows, freezeFor } from '../learner.js';
+import { courseOfTopic, metKcs, nextFor, onwardFrom, go, practiceable, exitRows, freezeFor } from '../learner.js';
 import { bankRowsFor } from './section.js';
 import { StepBar } from './stepbar.js';
 import { Diya } from './diya.js';
@@ -125,12 +125,15 @@ export function ResultView({ title, score, takeaway, primary, secondary, more, t
 }
 
 // `button`: a secondary button beside the primary one (Retry missed first, Continue course always there).
-export function NextLink({ courseId, primary = false, button = false }) {
+// `after`: the lessons just finished. Ahead of the plan, Next is the lesson after them, with the plan beside it.
+export function NextLink({ courseId, primary = false, button = false, after = null }) {
   useStore();
-  const n = courseId ? nextFor(courseId) : null;
-  const label = n ? (n.item ? `Next: ${n.copy.title}` : n.unwritten ? 'Next lesson' : n.later ? `Next time: ${n.later.title}` : 'Back to your course') : 'Home';
-  const href = courseId ? `#/next/${courseId}` : '#/';
-  return html`<${Button} variant=${primary ? 'primary' : button ? 'secondary' : 'quiet'} size=${primary || button ? 'lg' : 'md'} data-testid="result-next" href=${href} onClick=${(e) => { e.preventDefault(); go(courseId, href); }} iconRight=${primary || button ? 'arrow' : null} iconSize=${15}>${button ? 'Continue course' : label}</${Button}>`;
+  const { n, ahead } = courseId ? onwardFrom(courseId, after) : { n: null, ahead: null };
+  const label = ahead ? ahead.label : n ? (n.item ? `Next: ${n.copy.title}` : n.unwritten ? 'Next lesson' : n.later ? `Next time: ${n.later.title}` : 'Back to your course') : 'Home';
+  const href = ahead ? ahead.href : courseId ? `#/next/${courseId}` : '#/';
+  const open = (to) => (e) => { e.preventDefault(); go(courseId, to); };
+  return html`<${Button} variant=${primary ? 'primary' : button ? 'secondary' : 'quiet'} size=${primary || button ? 'lg' : 'md'} data-testid="result-next" href=${href} onClick=${open(href)} iconRight=${primary || button ? 'arrow' : null} iconSize=${15}>${button && !ahead ? 'Continue course' : label}</${Button}>
+    ${ahead && html`<${Button} variant="quiet" data-testid="result-plan" href=${`#/next/${courseId}`} onClick=${open(`#/next/${courseId}`)}>Back to your plan: ${n.copy.title}</${Button}>`}`;
 }
 
 const courseOfSet = (content, s) => courseOfTopic(content, s.manifest.scope.topics[0]?.id);
@@ -256,14 +259,17 @@ function PracticeResult({ set, courseId }) {
   const later = left ? ` ${left === 1 ? 'A code task is' : `${left} code tasks are`} left for later, and ${left === 1 ? 'comes' : 'come'} back in a later practice.` : '';
   const again = set.manifest.items.some((r) => set.answers[r.item] && E.written[r.item] && !E.written[r.item].done);
   const writeAgain = again ? ' Your written answer comes back in a later practice.' : '';
+  // a set that ended early says why: its other questions were skipped after a quick, clean start
+  const skipped = set.manifest.items.filter((r) => lookup[r.item] && !isCode(lookup[r.item]) && !isWritten(lookup[r.item]) && !set.answers[r.item]).length;
+  const early = skipped ? ` Your first five were right and quick, so ${skipped === 1 ? 'one more like them was' : `${skipped} more like them were`} skipped.` : '';
   const takeaway = missed.n === 0 ? (got.length ? `You've got ${model.info[got[0]].title}. It's ticked off on your path.` : 'All correct. Nice work.')
     : `${missed.n} not yet right. Retry ${missed.n === 1 ? 'it' : 'them'} now, while it's fresh${shaky ? `, to lock in ${model.info[shaky].title}` : ''}.`;
   const missedTopics = [...new Set([...missed.setMissed.map((x) => x.topic), ...missed.exits.map((x) => x.topic)])].filter((t) => model.info[t]?.stocked);
   const revisit = missedTopics.map((t) => ({ id: t, title: model.info[t].title, href: `#/c/${courseId}/t/${t}` }));
   const mood = total && right / total >= 0.8 ? 'pleased' : 'idle';
   const more = topics.length === 1 && html`<p class="more-row"><${Button} variant="ghost" size="sm" href=${`#/more/${courseId}/${topics[0]}`} data-testid="more-problems">More problems</${Button}></p>`;
-  return html`<${ResultView} title=${set.halfway ? 'Mixed practice done' : 'Practice done'} score=${`${right} of ${total} right`} takeaway=${takeaway + later + writeAgain} meter=${total <= 30 ? { right, total } : null} mood=${mood} revisit=${revisit}
-    primary=${missed.n ? html`<${Button} variant="primary" size="lg" data-testid="retry-missed" href=${`#/practice/${set.manifest.id}/retry`}>Retry missed</${Button}><${NextLink} courseId=${courseId} button />` : html`<${NextLink} courseId=${courseId} primary />`}
+  return html`<${ResultView} title=${set.halfway ? 'Mixed practice done' : 'Practice done'} score=${`${right} of ${total} right`} takeaway=${takeaway + early + later + writeAgain} meter=${total <= 30 ? { right, total } : null} mood=${mood} revisit=${revisit}
+    primary=${missed.n ? html`<${Button} variant="primary" size="lg" data-testid="retry-missed" href=${`#/practice/${set.manifest.id}/retry`}>Retry missed</${Button}><${NextLink} courseId=${courseId} after=${topics} button />` : html`<${NextLink} courseId=${courseId} after=${topics} primary />`}
     more=${more} />`;
 }
 

@@ -92,6 +92,7 @@ test('the drawer: where a node opens, its button, and its state in plain words',
   const words = [stateWords(t1, 'practiced'), stateWords(t2), stateWords(t4), stateWords({ ...t1, shape: 'review' }), stateWords(test1), stateWords(a1), stateWords({ ...t2, state: 'todo' }, 'learning')];
   assert.deepEqual(words, ['Done · checked by practice', 'You are here', 'Not written yet', 'Due for recall · one quick question brings it back', 'Opens after the last topic of this unit', 'Ready when you are', 'Started · not finished yet']);
   assert.equal(stateWords(test1, null, { unitDone: true }), 'Every topic is done · it comes up in your plan soon');
+  assert.equal(stateWords(test1, null, { unitDone: true, canTake: true }), 'Every topic is done · you can take it now');
   assert.deepEqual(jargonHits(words.join(' ')), [], 'drawer words pass the jargon lint');
 });
 

@@ -31,7 +31,7 @@ export function LabPage({ courseId, unitId }) {
   const topic = { id: unit.route.find((x) => model.info[x].mode === 'code') || unit.route[0] };
   const ex = exs[Math.min(i, exs.length - 1)];
   const allPassed = exs.length > 0 && exs.every((x) => derived.ex[x.id]?.passT);
-  const nx = courseNext(courseId);
+  const nx = courseNext(courseId, model.units[unitId].route);
   const head = ex && html`<header class="ws-head">
     <p class="kicker"><${Tag} tone="task">Lab · step ${i + 1} of ${exs.length}</${Tag}> ${ex.est_minutes} min<span class="rung-meta"> · ${ex.est_minutes * 5} XP</span></p>
     <h2 class="ws-title display">${ex.title}</h2>

@@ -106,7 +106,7 @@ export function openLabel(node) {
 
 // The state in words (the drawer, screen readers). `ev` is the topic's learning state from the evidence log.
 const DONE_WORDS = { practiced: 'Done · checked by practice', partial: 'Done · passed a test', proven: 'Done · passed a test', retained: 'Done · still remembered a week later', kept: 'Done · you knew it already' };
-export function stateWords(node, ev = null, { unitDone = false } = {}) {
+export function stateWords(node, ev = null, { unitDone = false, canTake = false } = {}) {
   if (node.type === 'lesson') {
     if (node.unwritten) return 'Not written yet';
     if (node.shape === 'review') return 'Due for recall · one quick question brings it back';
@@ -114,7 +114,7 @@ export function stateWords(node, ev = null, { unitDone = false } = {}) {
     if (node.state === 'current') return 'You are here';
     return ev === 'learning' ? 'Started · not finished yet' : 'Not started';
   }
-  if (node.type === 'test' && node.state === 'todo' && unitDone) return 'Every topic is done · it comes up in your plan soon';
+  if (node.type === 'test' && node.state === 'todo' && unitDone) return canTake ? 'Every topic is done · you can take it now' : 'Every topic is done · it comes up in your plan soon';
   if (node.type === 'project') return node.state === 'done' ? 'Finished' : node.state === 'later' ? 'Kept for later · open it any time' : 'Ready when you are';
   if (node.type === 'test') return { passed: 'Passed', taken: 'Taken · a retest comes later', todo: 'Opens after the last topic of this unit' }[node.state] || 'Not started';
   return { done: 'Done', skipped: 'Skipped · open it any time', waiting: 'Opens after its lesson', todo: 'Ready when you are' }[node.state] || 'Not started';

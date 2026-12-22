@@ -8,7 +8,7 @@ import { useStore } from '../store.js';
 import { stepBar, SHAPE_LABEL, nextLabel } from '../core/steps.js';
 import { useJustDone } from './moments.js';
 import { sectionsOf } from '../core/sections.js';
-import { nextFor, go } from '../learner.js';
+import { onwardFrom, nextFor, go } from '../learner.js';
 import { openTutor, useCheckMode, TutorAvatar, askWords } from './tutor.js';
 import { Button } from './kit.js';
 
@@ -18,8 +18,10 @@ export const formatOfFor = (content, courseId) => {
 };
 
 // What "what's next" for the course is called and where it goes (the same words as the result screens' Next link).
-export function courseNext(courseId) {
-  const n = nextFor(courseId);
+// `after`: the lessons just left; when those are ahead of the plan, `plan` is the way back to it.
+export function courseNext(courseId, after = null) {
+  const { n, ahead } = onwardFrom(courseId, after);
+  if (ahead) return { label: ahead.label, href: ahead.href, n, plan: { label: `Back to your plan: ${n.copy.title}`, href: `#/next/${courseId}` } };
   const label = n.item ? `Next: ${n.copy.title}` : n.unwritten ? 'Next lesson' : n.later ? `Next time: ${n.later.title}` : 'Back to your course';
   return { label, href: `#/next/${courseId}`, n };
 }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { nextStep, stepCopy, levelsOf, coursePath, lessonNumber, routeTopics, dueActivities, nextTarget, isNextRoute } from '../../app/core/next.js';
+import { nextStep, stepCopy, levelsOf, coursePath, lessonNumber, routeTopics, aheadOf, dueActivities, nextTarget, isNextRoute } from '../../app/core/next.js';
 import { emptyEvidence } from '../../app/core/evidence.js';
 import { makeWalker } from '../../app/core/walk.js';
 import { loadCourse } from './course-fixtures.js';
@@ -172,3 +172,14 @@ test('no screen sends the learner to Next by itself: only a click does, so Next 
   assert.deepEqual(auto, []);
 });
 
+
+test('jumped ahead: what follows is the lesson after theirs, never when the plan is ahead or beside them', () => {
+  const order = ['a', 'b', 'c', 'd', 'e'];
+  const model = { order, route: new Set(order), info: Object.fromEntries(order.map((id) => [id, { stocked: id !== 'd' }])) };
+  assert.equal(aheadOf(model, 'a', 'c'), 'e', 'an unwritten lesson is passed over');
+  assert.equal(aheadOf(model, 'a', ['b', 'c']), 'e', 'the furthest of several');
+  assert.equal(aheadOf(model, 'a', 'c', (id) => id === 'e'), null, 'nothing left after it: the plan stands');
+  assert.equal(aheadOf(model, 'd', 'c'), null, 'the plan is ahead: it stands');
+  assert.equal(aheadOf(model, 'c', 'c'), null);
+  assert.equal(aheadOf(model, 'a', 'zz'), null);
+});

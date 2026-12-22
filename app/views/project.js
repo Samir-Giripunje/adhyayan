@@ -56,7 +56,7 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
     emit('project.later', { course: courseId, unit: unitId, on: true });
     go(courseId, `#/next/${courseId}`);
   };
-  const nx = courseNext(courseId);
+  const nx = courseNext(courseId, model.units[unitId].route);
   // while this project is itself the next thing, Next in the bar goes on to what follows it on the path instead
   const here = nx.n.item?.kind === 'project' && nx.n.item.ref === unitId;
   // the unit test can be taken instead, when the plan has it open
@@ -85,7 +85,7 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
         <h2 class="display">You built this yourself.</h2>
         <p>No steps to follow and nobody filling in blanks: you took a task from nothing to the end. That is the real thing.</p>
         <div class="btn-row"><${Button} variant="primary" size="lg" data-testid="project-next" href=${nx.href} onClick=${(e) => { e.preventDefault(); go(courseId, nx.href); }}>${nx.label} <${Icon} name="arrow" size=${15} /></${Button}>
-          <${Button} variant="ghost" href=${`#/c/${courseId}`}>Back to your course</${Button}></div>
+          ${nx.plan ? html`<${Button} variant="ghost" data-testid="project-plan" href=${nx.plan.href} onClick=${(e) => { e.preventDefault(); go(courseId, nx.plan.href); }}>${nx.plan.label}</${Button}>` : html`<${Button} variant="ghost" href=${`#/c/${courseId}`}>Back to your course</${Button}>`}</div>
       </${Card}>` : html`<section class="pj-end">
         <p class="small muted">${written ? 'Done with it? Finish it whenever you feel it is yours.' : 'Worked on paper or in your editor? You can still finish it.'}</p>
         <div class="btn-row">

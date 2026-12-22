@@ -25,6 +25,17 @@ export function nextTarget(n, courseId, from = '') {
 
 export const routeTopics = (model) => model.order.filter((id) => model.route.has(id) && model.info[id]);
 
+// Somebody who jumped ahead: the plan's next lesson (`planned`) lies behind the ones they have just been in (`after`,
+// a lesson id or several). Then the lesson that follows theirs, the first one that is written and not done; else null,
+// and the plan's own next stands.
+export function aheadOf(model, planned, after, done = () => false) {
+  const route = routeTopics(model);
+  const at = Math.max(-1, ...[after].flat().map((id) => route.indexOf(id)));
+  const want = route.indexOf(planned);
+  if (at < 0 || want < 0 || want >= at) return null;
+  return route.slice(at + 1).find((id) => model.info[id].stocked && !done(id)) || null;
+}
+
 // A lesson's place among the course's lessons; null for one outside the route (optional, or not written yet), which
 // has no number: borrowing its place in the file would give it the number of another lesson.
 export function lessonNumber(model, id) {

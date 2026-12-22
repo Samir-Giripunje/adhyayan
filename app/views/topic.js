@@ -7,7 +7,7 @@ import { ShortTag } from './more.js';
 import { Block, BridgeBlock } from './lesson.js';
 import { useCourse } from './course.js';
 import { setCtx, setCheckMode } from './tutor.js';
-import { go, practiceCount } from '../learner.js';
+import { go, practiceCount, onwardFrom } from '../learner.js';
 import { useLessons, stateOf, LessonState } from './generate.js';
 import { AskedBefore } from './section.js';
 import { StepBar } from './stepbar.js';
@@ -122,7 +122,7 @@ export function LessonPage({ courseId, topicId, sample = false }) {
   const finish = () => {
     const evs = finishEvents(topic, { beats: tp?.beats || new Set(), parts: tp?.parts || new Set() });
     if (evs.length) emitMany(evs);
-    go(courseId, n ? `#/practice/topic/${courseId}/${topicId}` : `#/next/${courseId}`);
+    go(courseId, n ? `#/practice/topic/${courseId}/${topicId}` : (model && onwardFrom(courseId, topicId).ahead?.href) || `#/next/${courseId}`);
   };
   const num = model ? lessonNumber(model, topicId) : null;
   const total = model ? routeTopics(model).length : null;

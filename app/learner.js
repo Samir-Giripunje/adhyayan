@@ -6,7 +6,7 @@ import { nextTopics, setCap } from './core/planner.js';
 import { freezeSet, isCodeTask, codeMinutes } from './core/assemble.js';
 import { isWritten, writtenMinutes } from './core/written.js';
 import { dateOf } from './core/cal.js';
-import { nextStep, stepCopy, coursePath, lessonName, dueActivities } from './core/next.js';
+import { nextStep, stepCopy, coursePath, lessonName, dueActivities, aheadOf, topicDone } from './core/next.js';
 import { dueProject } from './core/project.js';
 import { sectionsOf, poolFor, skippedOf, handsOnOn, anchorOf } from './core/sections.js';
 import { statusOf, KINDS } from './kinds/index.js';
@@ -173,6 +173,17 @@ export function nextFor(courseId) {
   const practice = unwritten && practiceCount(courseId, practiceable(model, E, content).slice(-3)) ? `#/practice/done/${courseId}` : null;
   const later = !it && !unwritten && upcoming ? { title: `${lessonName(model, upcoming)} · ${model.info[upcoming].title}`, href: `#/c/${courseId}/t/${upcoming}` } : null;
   return { model, plan, fresh, item: it, copy: it ? stepCopy(it, model) : null, href: it ? hrefFor(it, model, E, courseId) : practice || later?.href || `#/c/${courseId}`, path, later, unwritten, upcoming: unwritten ? upcoming : null, practice, finished: !path.current };
+}
+
+// What follows the lessons the learner has just been in (`after`) when they are ahead of the plan: `ahead` is the
+// next lesson after theirs ({ id, label, href }), beside which the plan stays one press away. Only a new lesson of the
+// plan is stepped over, never a review, a practice set or a test.
+export function onwardFrom(courseId, after) {
+  const n = nextFor(courseId);
+  if (!after || n.item?.kind !== 'learn' || n.item.retryExit || n.item.continued) return { n, ahead: null };
+  const E = getDerived().E;
+  const id = aheadOf(n.model, n.item.topic, after, (x) => topicDone(E, x, n.model.info[x]) || E.topics[x]?.lessonDay != null);
+  return { n, ahead: id ? { id, label: `Next: ${lessonName(n.model, id)} · ${n.model.info[id].title}`, href: `#/c/${courseId}/t/${id}` } : null };
 }
 
 export function useRecordPlan(courseId, n) {
