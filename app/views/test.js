@@ -203,7 +203,8 @@ export function ResultPage({ attempt, retry }) {
   const weak = a._topics.filter((t) => !/→ (Proven|Retained)|kept/.test(t.evidence_change) && t.wrong + t.skipped > 0);
   const fix = a.actions.length > 0;
   const takeaway = !lost.length ? 'Full marks. This unit is locked in.' : weak.length ? `Shaky on ${model.info[weak[0].topic]?.title || 'one topic'}. ${fix ? 'A short fix-up comes next.' : 'It comes back in a later check.'}` : `You missed ${lost.length}, but every topic held up.`;
-  const { n, ahead } = onwardFrom(courseId, p.manifest.topics.map((t) => t.id));
+  // A fix-up still to be accepted comes first, and a plan kept now would be kept without it.
+  const { n, ahead } = p.analysisDone || !fix ? onwardFrom(courseId, p.manifest.topics.map((t) => t.id), { peek: true, analysed: attempt }) : { n: null, ahead: null };
   const on = (to) => (e) => { e.preventDefault(); finishAnalysis(p, a); go(courseId, to); };
   const to = ahead ? ahead.href : `#/next/${courseId}`;
   const next = html`<${Button} variant=${r.pending.length ? 'quiet' : 'primary'} size=${r.pending.length ? 'md' : 'lg'} data-testid="result-next" href=${to} iconRight=${r.pending.length ? null : 'arrow'} iconSize=${15} onClick=${on(to)}>${ahead ? ahead.label : r.pending.length ? 'Skip to what’s next' : 'Next'}</${Button}>

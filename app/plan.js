@@ -59,7 +59,8 @@ export function planKey(E, day) {
   return `${d.budget ?? ''}|${(d.reviewMore || []).length}|${papers}|${Object.keys(E.later || {}).length}`;
 }
 
-export function todayPlan(derived, content, courseId) {
+// `peek` only looks: the day's plan is not kept, so what the learner does next can still shape it.
+export function todayPlan(derived, content, courseId, { peek = false } = {}) {
   const model = derived.models[courseId];
   const E = derived.E;
   const day = todayIndex();
@@ -71,7 +72,7 @@ export function todayPlan(derived, content, courseId) {
   const plan = planDay({ model, E, day, admission: admission(content), reviewMore: (E.days[day]?.reviewMore || []).length, today: prog, stock: stockFn(content, E), codeFor: codeFn(content, E, day), writtenFor: writtenFn(content, E, day) });
   const done = [...(cached?.done || []), ...(prog.done || [])];
   const slim = JSON.parse(JSON.stringify(plan, (k2, v) => (v instanceof Set ? [...v] : v)));
-  setDraft(key, { key: k, D: model.budget.D, plan: slim, done, v: 2 });
+  if (!peek) setDraft(key, { key: k, D: model.budget.D, plan: slim, done, v: 2 });
   return { model, plan: slim, done, day, fresh: true };
 }
 

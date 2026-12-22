@@ -147,10 +147,11 @@ export function practiceCount(courseId, topics) {
 
 export const practiceable = (model, E, content) => model.order.filter((id) => model.info[id].stocked && metKcs(model, E, id).length && ((content.courses.atlas.items[id] || []).length || model.info[id].exit.length));
 
-export function nextFor(courseId) {
+// `peek` leaves the day's plan unkept; `analysed` names a test whose look-back counts as done.
+export function nextFor(courseId, { peek = false, analysed = null } = {}) {
   const derived = getDerived();
   const content = getContent();
-  const { model, plan, day, fresh } = todayPlan(derived, content, courseId);
+  const { model, plan, day, fresh } = todayPlan(derived, content, courseId, { peek });
   const E = derived.E;
   const acts = activityStates(content, getState().events, courseId, { E, settings: getState().settings });
   const due = dueActivities(coursePath(model, E, null, acts)).map((a) => ({ kind: 'activity', ref: a.id, title: a.title, min: a.min }));
@@ -163,7 +164,7 @@ export function nextFor(courseId) {
     if (it.kind === 'analysis') { const p = paperOf(it.ref); return !!p && p.status === 'done' && !p.analysisDone; }
     return true;
   };
-  const done = (x) => !x.kind.startsWith('open-') && (itemDone(x, E, day) || (x.kind === 'learn' && !model.info[x.topic]?.exitSlots && read(x)));
+  const done = (x) => !x.kind.startsWith('open-') && ((x.kind === 'analysis' && !!analysed && paperOf(x.ref)?.attempt === analysed) || itemDone(x, E, day) || (x.kind === 'learn' && !model.info[x.topic]?.exitSlots && read(x)));
   const it = nextStep(items, { done, ready });
   const topic = it?.topic || it?.topics?.[0]?.id || it?.action?.target || null;
   const path = coursePath(model, E, it?.kind === 'learn' || it?.kind === 'set' ? topic : null, acts);
@@ -178,8 +179,8 @@ export function nextFor(courseId) {
 // What follows the lessons the learner has just been in (`after`) when they are ahead of the plan: `ahead` is the
 // next lesson after theirs ({ id, label, href }), beside which the plan stays one press away. Only a new lesson of the
 // plan is stepped over, never a review, a practice set or a test.
-export function onwardFrom(courseId, after) {
-  const n = nextFor(courseId);
+export function onwardFrom(courseId, after, opts) {
+  const n = nextFor(courseId, opts);
   if (!after || n.item?.kind !== 'learn' || n.item.retryExit || n.item.continued) return { n, ahead: null };
   const E = getDerived().E;
   const id = aheadOf(n.model, n.item.topic, after, (x) => topicDone(E, x, n.model.info[x]) || E.topics[x]?.lessonDay != null);
