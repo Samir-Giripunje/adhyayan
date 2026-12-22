@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { gradeItem, isAnswered, emptyResponse, registered, rendererFor, parseNumber, normBigO, mockJudge, leftRows, RENDERERS, optionVerdict } from '../../app/core/items.js';
+import { gradeItem, isAnswered, emptyResponse, registered, rendererFor, parseNumber, normBigO, mockJudge, leftRows, RENDERERS, optionVerdict, shownCode } from '../../app/core/items.js';
 
 const profiles = JSON.parse(readFileSync(new URL('../../framework/profiles.json', import.meta.url)));
 const base = { id: 't/set-1', version: 1, family: 'f', class: 'mcq', scaffold: 'independent', level: 2, topic: 't', kcs: ['kc-a'], use: 'set', origin: 'static', seal: 'public', est_seconds: 60, prompt_md: 'Q', hints: ['h2', 'h3'], solution_md: 's', provenance: { origin: 'static' } };
@@ -118,4 +118,11 @@ test('a practice number reads the item\'s unit: "40 ms" is 40 in ms, "0.025 s" i
 
 test('several right answers: every option is named one of four ways', () => {
   assert.deepEqual([optionVerdict(true, true), optionVerdict(true, false), optionVerdict(false, true), optionVerdict(false, false)], ['Right pick', 'You missed this one', 'Not one of them', 'Rightly left out']);
+});
+
+test('a program the question already shows is not drawn twice', () => {
+  const code = 'def f():\n    return 1\n';
+  assert.equal(shownCode({ prompt_md: 'What does this print?\n\n```python\ndef f():\n    return 1\n```', code }), null);
+  assert.equal(shownCode({ prompt_md: 'What does this print?', code }), code);
+  assert.equal(shownCode({ prompt_md: 'Unlike this:\n```python\nother()\n```', code }), code);
 });

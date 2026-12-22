@@ -1,6 +1,6 @@
 import { labelVisible } from '../core/tracker.js';
 import { html, useState, useEffect, useRef, Md, cx, Icon, rng, shuffle } from '../lib.js';
-import { gradeItem, isAnswered, emptyResponse, rendererFor, leftRows, rightChoices, COMPLEXITY_CLASSES, normBigO, optionVerdict } from '../core/items.js';
+import { gradeItem, isAnswered, emptyResponse, rendererFor, leftRows, rightChoices, COMPLEXITY_CLASSES, normBigO, optionVerdict, shownCode } from '../core/items.js';
 import { moveItem, ORDER_HINT } from '../core/turn.js';
 import { traceCells } from '../core/stock.js';
 import { runPython, warmPython } from '../runner.js';
@@ -159,7 +159,7 @@ export function ItemBody({ item, profiles, value, set, result, locked, seed, onC
     <div data-content><${Md} src=${item.prompt_md} class="q-prompt" />
     ${item.kind === 'passage' && item.context_md && html`<div class="passage"><${Md} src=${item.context_md} /></div>`}
     ${item.kind !== 'trace' && item.kind !== 'passage' && item.context_md && html`<div class="q-context"><${Md} src=${item.context_md} /></div>`}
-    ${item.code && !['code', 'debug'].includes(item.kind) && html`<${PyPre} class="q-code" code=${item.code} />`}
+    ${!['code', 'debug'].includes(item.kind) && shownCode(item) && html`<${PyPre} class="q-code" code=${item.code} />`}
     <${R} item=${item} value=${value} set=${set} res=${result} locked=${locked} seed=${seed} onCode=${onCode} heldOut=${() => fetchHeldOut(item)} /></div>`;
 }
 
@@ -192,7 +192,7 @@ export function ItemCard({ item, profiles, embedded, value: outerValue, onChange
     <${Md} src=${item.prompt_md} class="q-prompt" />
     ${item.kind === 'passage' && item.context_md && html`<div class="passage"><${Md} src=${item.context_md} /></div>`}
     ${item.kind !== 'trace' && item.kind !== 'passage' && item.context_md && html`<div class="q-context"><${Md} src=${item.context_md} /></div>`}
-    ${item.code && !['code', 'debug'].includes(item.kind) && html`<${PyPre} class="q-code" code=${item.code} />`}
+    ${!['code', 'debug'].includes(item.kind) && shownCode(item) && html`<${PyPre} class="q-code" code=${item.code} />`}
     <${R} item=${item} value=${value} set=${set} res=${result} locked=${locked} seed=${optSeed} onCode=${setCode} heldOut=${() => fetchHeldOut(item)} />
     ${!embedded && !result && html`<div class="q-actions">
       ${!judged && html`<div class="conf" role="group" aria-label="confidence"><span>How sure?</span>${[['sure', 'Sure'], ['think', 'Think so'], ['guess', 'Guessing']].map(([k, l]) => html`<${Chip} on=${conf === k} onClick=${() => setConf(conf === k ? null : k)}>${l}</${Chip}>`)}</div>`}

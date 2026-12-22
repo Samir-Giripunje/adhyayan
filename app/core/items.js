@@ -165,3 +165,10 @@ export const countsTowardProof = (item) => !['design', 'explain'].includes(item.
 // which of the four cases it was.
 export const optionVerdict = (correct, picked) => (correct ? (picked ? 'Right pick' : 'You missed this one') : picked ? 'Not one of them' : 'Rightly left out');
 
+// A program the question's own text already shows in a code block is not drawn a second time.
+const bare = (src) => String(src || '').split('\n').map((l) => l.trimEnd()).join('\n').trim();
+export function shownCode(item) {
+  if (!item.code) return null;
+  const fenced = [...String(item.prompt_md || '').matchAll(/```[^\n]*\n([\s\S]*?)```/g)].some((m) => bare(m[1]) === bare(item.code));
+  return fenced ? null : item.code;
+}
