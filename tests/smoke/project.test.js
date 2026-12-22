@@ -48,13 +48,22 @@ for (const theme of THEMES) {
     } finally { await close(); }
   });
 
-  test(`project (${theme}): the unit page names the lessons it uses`, async () => {
+  test(`project (${theme}): the unit page says which lessons are needed and which only help`, async () => {
     // (the unit page is a developer page)
-    const { page, errors, close } = await openScreen(app, theme, `?dev=1#/c/${C}/u/${U}`, { setup });
+    // one of the lessons it uses is only recommended here
+    const course = readJson(`courses/${C}/course.json`);
+    const { placements } = course;
+    placements['emb-pitfalls'] = { ...placements['emb-pitfalls'], tier: 'recommended' };
+    const both = async (context) => { await setup(context); await context.route(new RegExp(`/courses/${C}/course\\.json$`), (r) => r.fulfill({ json: course })); };
+    const { page, errors, close } = await openScreen(app, theme, `?dev=1#/c/${C}/u/${U}`, { setup: both });
     try {
-      const names = CAPSTONE.uses.map((id) => readJson(`atlas/topics/${id}/topic.json`).title);
-      await page.getByTestId('project-uses').waitFor();
-      assert.deepEqual((await page.getByTestId('project-uses').locator('a').allInnerTexts()).sort(), names.sort());
+      const titles = (ids) => ids.map((id) => readJson(`atlas/topics/${id}/topic.json`).title).sort();
+      const needed = CAPSTONE.uses.filter((id) => placements[id].tier === 'must');
+      const helps = CAPSTONE.uses.filter((id) => !needed.includes(id));
+      await page.locator('.unit-side [data-testid^="project-"]').first().waitFor();
+      for (const [testid, ids] of [['project-uses', needed], ['project-helps', helps]]) {
+        assert.deepEqual((await page.getByTestId(testid).locator('a').allInnerTexts()).sort(), titles(ids), testid);
+      }
       assert.ok(!(await page.locator('.unit-side').innerText()).includes('must topics'));
       assertNoErrors(errors, 'the unit page');
     } finally { await close(); }
