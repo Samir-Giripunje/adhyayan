@@ -47,6 +47,18 @@ for (const theme of THEMES) {
     } finally { await close(); }
   });
 
+  test(`project (${theme}): the unit page names the lessons it uses`, async () => {
+    // (the unit page is a developer page)
+    const { page, errors, close } = await openScreen(app, theme, `?dev=1#/c/${C}/u/${U}`, { setup });
+    try {
+      const names = CAPSTONE.uses.map((id) => readJson(`atlas/topics/${id}/topic.json`).title);
+      await page.getByTestId('project-uses').waitFor();
+      assert.deepEqual((await page.getByTestId('project-uses').locator('a').allInnerTexts()).sort(), names.sort());
+      assert.ok(!(await page.locator('.unit-side').innerText()).includes('must topics'));
+      assertNoErrors(errors, 'the unit page');
+    } finally { await close(); }
+  });
+
   test(`project (${theme}): it can be finished without opening the answer, or left for later`, async () => {
     const { page, errors, close } = await openScreen(app, theme, `#/c/${C}/u/${U}/project`, { setup });
     try {

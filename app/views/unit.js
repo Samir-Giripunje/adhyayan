@@ -43,6 +43,8 @@ export function UnitPage({ courseId, unitId }) {
   const lab = c.labs[unitId];
   const kcs = ids.reduce((a, id) => a + model.topics[id].kcs.length, 0);
   const mins = ids.reduce((a, id) => a + model.topics[id].est_min, 0);
+  // the lessons the unit's project builds on, in the order the route teaches them
+  const used = (unit.capstone?.uses || []).filter((id) => model.topics[id]).sort((a, b) => route.indexOf(a) - route.indexOf(b));
   const halfTopic = unit.halfway_after ? route[unit.halfway_after - 1] : null;
   return html`<div class="page unit-page">
     <div class="crumbs"><a href="#/c">Courses</a><span>›</span><a href=${`#/c/${course.id}`}>${course.title}</a>${course.stages.length > 1 && html`<span>›</span><span>${stage.title}</span>`}<span>›</span><span>Unit ${unitNo(c, unitId)}</span></div>
@@ -55,7 +57,8 @@ export function UnitPage({ courseId, unitId }) {
       <section class="card"><h3><${Icon} name="map" /> Concept map</h3><${ConceptMap} src=${src} tiers=${tiers} href=${(id) => `#/c/${course.id}/t/${id}`} /></section>
       <aside class="unit-side">
         ${unit.bench && html`<section class="card bench"><h3><${Icon} name="target" /> Bench: ${unit.bench.title}</h3><p class="small">${unit.bench.description}</p><p class="small muted">A running example for this unit.</p></section>`}
-        ${unit.capstone && html`<section class="card"><h3><${Icon} name="trophy" /> Capstone</h3><${Md} src=${unit.capstone.prompt_md} /><p class="small muted">Uses ${unit.capstone.uses.length} of ${ids.filter((id) => course.placements[id].tier === 'must').length} must topics (L4 ≥ 60%).</p></section>`}
+        ${unit.capstone && html`<section class="card"><h3><${Icon} name="trophy" /> Project</h3><${Md} src=${unit.capstone.prompt_md} />${used.length > 0 && html`<p class="small muted">The project uses ${used.length === 1 ? 'this lesson' : 'these lessons'}, so do ${used.length === 1 ? 'it' : 'them'} first:</p>
+          <ul class="small" data-testid="project-uses">${used.map((id) => html`<li><a href=${`#/c/${course.id}/t/${id}`}>${model.topics[id].title}</a></li>`)}</ul>`}</section>`}
         <section class="card test-card"><h3><${Diamond} label="" /> Unit ${unitNo(c, unitId)} test</h3>
           <p class="small">${paper.map((p) => `${p.part === 'unit' ? 'Paper' : `Part ${p.part}`}: ${p.counts.mcq ? `${p.counts.mcq} MCQs` : ''}${p.counts.mcq && p.counts.predict ? ' + ' : ''}${p.counts.predict ? `${p.counts.predict} predicts` : ''}${p.counts.pattern_id ? ` + ${p.counts.pattern_id} recognition` : ''}${p.counts.code ? `${p.counts.code} unseen problems` : ''} → ${p.minutes} min`).join(' · ')}</p>
           <p class="small muted">Due the study day after every route topic is Practiced. Forms A and B; unseen items only; no help; no negative marks. Not yet scheduled (the planner arrives in step 5).</p></section>
