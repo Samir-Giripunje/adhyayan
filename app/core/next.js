@@ -132,7 +132,8 @@ export function coursePath(model, E, current = null, acts = []) {
   const allDone = (ids) => ids.every((id) => done.has(id));
   const unitRoute = (u) => (model.units[u]?.route || []).filter((id) => model.info[id]);
   // A task that isn't written yet is not a step either: it is left off the path until it can be opened.
-  const placed = acts.filter((a) => a.ready || a.done).map((a) => {
+  // (an empty question bank stays: it is where the learner adds their own papers)
+  const placed = acts.filter((a) => a.ready || a.done || a.kind === 'question-bank').map((a) => {
     const at = resolveAnchor(model, a.after, shown);
     const reached = (at.at === 'topic' && a.reached != null) ? !!a.reached || done.has(at.id) : at.at === 'topic' ? done.has(at.id) : at.at === 'unit' ? allDone(unitRoute(at.id)) : at.at === 'stage' ? allDone(model.stages.find((s) => s.id === at.id).units.flatMap(unitRoute)) : allDone(route);
     return { type: 'activity', id: a.id, kind: a.kind, title: a.title, min: a.min ?? a.minutes ?? null, state: actState(a), reached, at };

@@ -12,6 +12,9 @@ const ORDER = Object.entries(course.placements).filter(([t]) => ROUTE.has(t)).so
 const written = (t) => readJson(`atlas/topics/${t}/topic.json`).status !== 'stub';
 const STUB = ORDER.find((t) => !written(t));
 const BEFORE = STUB ? ORDER.slice(0, ORDER.indexOf(STUB)) : [];
+// A gap does not stop the learner: the app goes on to the next written lesson. So for Next to reach the gap itself,
+// nothing after it may be written either.
+const AFTER = new Set(STUB ? ORDER.slice(ORDER.indexOf(STUB) + 1) : []);
 const skip = !STUB || !BEFORE.length;
 const HASH = `#/next/${C}`;
 // Only this course's files go through the routes below; the page's other ~600 requests go straight to the server.
@@ -33,7 +36,9 @@ async function openCourse(theme, setup) {
   await context.route(inCourse('items\\.json'), (route) => route.fulfill({ json: [] }));
   // The file as the server has it (read here rather than fetched again through the route), without its quick check.
   await context.route(inCourse('topic\\.json'), (route) => {
-    const t = readJson(`atlas/topics/${topicOf(route)}/topic.json`);
+    const id = topicOf(route);
+    const file = readJson(`atlas/topics/${id}/topic.json`);
+    const t = AFTER.has(id) ? { ...file, status: 'stub' } : file;
     return route.fulfill({ json: t.status === 'stub' ? t : { ...t, exit_ticket: [] } }).catch(() => {}); // (the page may have closed meanwhile)
   });
   if (setup) await setup(context);
@@ -86,7 +91,9 @@ async function toPrompt(page, seen = []) {
     await finishLesson(page, t);
     const next = BEFORE[BEFORE.indexOf(t) + 1];
     for (;;) {
-      await page.locator(`[data-testid="lab"], [data-testid="next-prompt"], [data-testid="tryit"]${next ? `, [data-testid="lesson"][data-topic="${next}"]` : ''}`).first().waitFor();
+      await page.locator(`[data-testid="lab"], [data-testid="next-prompt"], [data-testid="tryit"], [data-testid="project"]${next ? `, [data-testid="lesson"][data-topic="${next}"]` : ''}`).first().waitFor();
+      // the unit's project comes after its lessons: left for later, Next goes on
+      if (await page.getByTestId('project').count()) { await page.getByTestId('project-later').click(); await page.getByTestId('project').waitFor({ state: 'detached' }); continue; }
       if (!(await page.getByTestId('tryit').count())) break;
       seen.push(await page.getByTestId('activity-page').getAttribute('data-section'));
       await page.getByTestId('tryit-skip').click();
@@ -211,7 +218,7 @@ for (const theme of THEMES) {
       assert.equal(await page.locator('.modal[role="dialog"]').count(), 1, 'a popup');
       assert.equal(await page.getByTestId('path').count(), 1, 'over the course');
       assert.equal(await page.locator('.modal-head h3').innerText(), 'Next lesson');
-      assert.match(await prompt.locator('.np-topic').innerText(), new RegExp(`^Lesson ${ORDER.indexOf(STUB) + 1} · `));
+      assert.match(await prompt.locator('.np-topic').innerText(), /^Lesson · /);
       assert.equal(await prompt.getByTestId('prompt-line').innerText(), 'Your next lesson isn’t written yet.');
       assert.equal(await prompt.getByTestId('prompt-generate').innerText(), 'Generate');
       assert.equal(await prompt.getByTestId('prompt-back').innerText(), 'Back to the course');

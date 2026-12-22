@@ -53,11 +53,11 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
     <a class="back" href=${`#/c/${courseId}`}><${Icon} name="back" size=${14} /> ${c.course.title}</a>
     <header class="pj-head">
       <p class="kicker"><${Tag} tone="task">Project</${Tag}> Unit ${n} · ${unit.title}</p>
-      <h1 class="display">${title}</h1>
+      <h1 class="display" data-content>${title}</h1>
       <p class="pj-where">${projectWhere(capstone, code)}</p>
     </header>
     <div class="pj-grid">
-      <section class="pj-task" aria-label="The task"><${Md} src=${task} class="pj-md" /></section>
+      <section class="pj-task" aria-label="The task" data-content><${Md} src=${task} class="pj-md" /></section>
       <section class="pj-work" aria-label="Your answer">
         <div class="pj-work-in">
           <label class="pj-label" for="pj-answer">Your answer</label>
@@ -97,11 +97,11 @@ function Compare({ answer, checklist, work, written, save }) {
   }
   const checks = work.checks || {};
   return html`<section class="pj-compare" data-testid="project-compare-open">
-    ${answer && html`<div class="pj-good"><h2 class="pj-h">A good answer</h2>
+    ${answer && html`<div class="pj-good" data-content><h2 class="pj-h">A good answer</h2>
       <p class="small muted">One good way, not the only one. Look for what yours does differently, and why.</p>
       <${Md} src=${answer} class="pj-md" /></div>`}
     ${checklist.length > 0 && html`<div class="pj-checks"><div class="pj-checks-in"><h2 class="pj-h">Check yours</h2>
-      <ul data-testid="project-checklist">${checklist.map((line, i) => html`<li key=${i}><label class="pick"><input type="checkbox" checked=${!!checks[i]} onChange=${(e) => save({ checks: { ...checks, [i]: e.target.checked } })} /> <${Md} src=${line} inline /></label></li>`)}</ul>
+      <ul data-testid="project-checklist" data-content>${checklist.map((line, i) => html`<li key=${i}><label class="pick"><input type="checkbox" checked=${!!checks[i]} onChange=${(e) => save({ checks: { ...checks, [i]: e.target.checked } })} /> <${Md} src=${line} inline /></label></li>`)}</ul>
       <p class="small muted">Only you see these ticks.</p></div></div>`}
   </section>`;
 }

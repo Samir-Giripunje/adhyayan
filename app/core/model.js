@@ -25,13 +25,15 @@ export function planModel({ course, units = {}, topics, budget = {}, sealed = {}
   // writtenOnly (the app): a lesson that isn't written is not a step yet, so it leaves the route: it is never next, never
   // on the path, never in a test or an hour count, and it blocks nothing. It waits in `waiting`, in path order.
   const waiting = [];
+  // (a course with nothing written yet, such as one just built, keeps its outline: an empty path would say nothing)
+  const hide = writtenOnly && course.committed_route.topics.some((id) => topics[id] && topics[id].status !== 'stub');
   const placed = Object.entries(course.placements).sort((a, b) => a[1].order - b[1].order);
   const order = placed.map(([id]) => id);
   const info = {};
   for (const [id, p] of placed) {
     const t = topics[id];
     if (!t) continue;
-    if (writtenOnly && t.status === 'stub' && route.has(id)) { route.delete(id); waiting.push(id); }
+    if (hide && t.status === 'stub' && route.has(id)) { route.delete(id); waiting.push(id); }
     info[id] = { ...topicInfo(t, items ? { exitOpen: exitOpenSlots(t, items[id] || []) } : {}), unit: p.unit, tier: p.tier, route: route.has(id), order: p.order, stocked: t.status !== 'stub', status: t.status, short: t.edition === 'short', forms: sealed[id] || null };
   }
   const unitOrder = course.stages.flatMap((s) => s.units);
