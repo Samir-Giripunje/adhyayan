@@ -29,6 +29,17 @@ export function dueProject(model, E) {
   return null;
 }
 
+// A project may carry `closing_md`: a last page, read once the project is finished and the good answer has been seen.
+// Where a project has no good answer and no checklist there is nothing to see first.
+export const answerSeen = (capstone, work) => !!work?.open || (!capstone?.answer_md && !(capstone?.checklist || []).length);
+export const closingHref = (courseId, unitId) => `#/c/${courseId}/u/${unitId}/project/last`;
+// Its bold first line is the page's heading.
+export function closingText(capstone) {
+  const md = String(capstone?.closing_md || '').trim();
+  const bold = BOLD_LINE.exec(md);
+  return { title: bold?.[1] || '', body: bold ? md.slice(bold[0].length).replace(/^\n+/, '') : md };
+}
+
 // The title: the file's own, else a bold first line of the task, else the unit's name.
 const BOLD_LINE = /^\s*\*\*([^*\n]{2,80})\*\*\s*(?:\n|$)/;
 // Without a unit name (lists on the path) a project with no title of its own is just "Your project".

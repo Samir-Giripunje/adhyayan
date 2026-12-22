@@ -40,6 +40,7 @@ for (const theme of THEMES) {
 
       await page.getByTestId('project-finish').click();
       await page.getByTestId('project-done').waitFor();
+      assert.equal(await page.getByTestId('project-last').count() + await page.getByTestId('project-last-waits').count(), 0, 'no closing_md, no last page');
       await page.reload();
       await page.getByTestId('project-done').waitFor();
       assert.equal(await page.getByTestId('project-checklist').locator('input').first().isChecked(), true);
@@ -71,6 +72,48 @@ for (const theme of THEMES) {
     } finally { await close(); }
   });
 }
+
+// A project with `closing_md` has a last page: after it is finished and the answer seen, and findable again.
+const CLOSING = '**You can stop here.**\n\nKeep one program alive.\n';
+const closing = (context) => context.route(new RegExp(`/courses/${C}/units/${U}\\.json$`), (r) => r.fulfill({ json: { ...unit, capstone: { ...CAPSTONE, closing_md: CLOSING } } }));
+
+for (const theme of THEMES) {
+  test(`project (${theme}): the last page follows the finish, and can be found again`, async () => {
+    const { page, errors, close } = await openScreen(app, theme, `#/c/${C}/u/${U}/project/last`, { setup: closing });
+    try {
+      await page.getByTestId('project').waitFor();
+      assert.ok(!page.url().endsWith('/last'), 'too early: the project instead');
+      await page.getByTestId('project-answer').fill('my plan');
+      await page.getByTestId('project-compare').click();
+      await page.getByTestId('project-finish').click();
+      const last = page.getByTestId('project-last-page');
+      await last.waitFor();
+      assert.equal(await last.locator('h1').innerText(), 'You can stop here.');
+      assert.match(await last.locator('article').innerText(), /Keep one program alive\./);
+      assert.equal(await last.locator('button, input, textarea').count(), 0, 'nothing to answer');
+      await assertLayout(page, 'the last page');
+      await last.getByRole('link', { name: 'Back to your project' }).click();
+      await page.getByTestId('project-last').click();
+      await last.waitFor();
+      await page.reload();
+      await last.waitFor();
+      assertNoErrors(errors, 'the last page');
+    } finally { await close(); }
+  });
+}
+
+test('project: finished without seeing the answer, the last page waits for it', async () => {
+  const { page, errors, close } = await openScreen(app, THEMES[0], `#/c/${C}/u/${U}/project`, { setup: closing });
+  try {
+    await page.getByTestId('project-finish').click();
+    await page.getByTestId('project-last-waits').waitFor();
+    assert.equal(await page.getByTestId('project-last').count(), 0);
+    await page.getByTestId('project-peek').click();
+    await page.getByTestId('project-last').click();
+    await page.getByTestId('project-last-page').waitFor();
+    assertNoErrors(errors, 'the answer first');
+  } finally { await close(); }
+});
 
 // Somebody who opens a later unit while the plan is still at Lesson 1: Next goes on from where they are.
 test('project: ahead of the plan, Next is the lesson after this unit, with the plan beside it', async () => {

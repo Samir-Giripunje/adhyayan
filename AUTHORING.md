@@ -662,6 +662,13 @@ A visual earns its place only if manipulating it produces an insight that readin
   - `answer_md` is 2–4 sentences, the answer a strong candidate would actually say.
 - **Wrong answers** are the plausible-sounding ones a confident candidate gives. Each `why_md` says why an interviewer marks it down.
 
+**The last page** (`closing_md` on a unit's `capstone`, optional): a few words for the end of a course. It opens as a page of its own once the learner has finished the project **and** seen its good answer (pressing Finish with the answer open turns to it), and the finished project page keeps a link to it. No question, nothing to press but the way back. Begin with one bold line, which becomes the page's heading; write it warm and short. Put it here and not at the end of `answer_md`, which people open halfway through.
+
+```json
+"capstone": { "prompt_md": "…", "uses": ["…"], "answer_md": "…",
+  "closing_md": "**You can stop here.**\n\nThe first program you wrote here added up numbers that you typed into it. …" }
+```
+
 ## 7. Writing real-world material
 
 - **Use cases** map to the roadmap node's subtopics (for embeddings: search, RAG retrieval, recommendations, dedup and clustering, classification, anomaly detection). Each has a one-line concrete example.

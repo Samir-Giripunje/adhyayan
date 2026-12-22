@@ -115,6 +115,10 @@
           "type": "string",
           "minLength": 1
         },
+        "closing_md": {
+          "type": "string",
+          "minLength": 1
+        },
         "checklist": {
           "type": "array",
           "items": {

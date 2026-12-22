@@ -5,7 +5,7 @@ import { html, useState, useEffect, Md, cx, Icon } from '../lib.js';
 import { useStore, emit, getDraft, setDraft, flush, todayIndex } from '../store.js';
 import { unitTestState, testLine } from '../core/unittest.js';
 import { XP } from '../core/evidence.js';
-import { projectKey, projectState, projectText, projectWhere, isCodeProject } from '../core/project.js';
+import { projectKey, projectState, projectText, projectWhere, isCodeProject, answerSeen, closingHref, closingText } from '../core/project.js';
 import { courseNext, StepBar } from './stepbar.js';
 import { testHrefFor } from './coursemap.js';
 import { go } from '../learner.js';
@@ -52,7 +52,14 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
   const answer = capstone.answer_md || '';
   const checklist = capstone.checklist || [];
   const n = model.unitOrder.indexOf(unitId) + 1;
-  const finish = () => emit('project.finish', { course: courseId, unit: unitId, title });
+  const closing = !!capstone.closing_md;
+  const seen = answerSeen(capstone, work);
+  // finishing with the good answer already read turns the page to the last one; otherwise it waits under the answer
+  const finish = () => {
+    emit('project.finish', { course: courseId, unit: unitId, title });
+    if (closing && seen) go(courseId, closingHref(courseId, unitId));
+  };
+  const last = closing && done && seen;
   const later = () => {
     emit('project.later', { course: courseId, unit: unitId, on: true });
     go(courseId, `#/next/${courseId}`);
@@ -93,7 +100,9 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
         <h2 class="display">You built this yourself.</h2>
         <p>No steps to follow and nobody filling in blanks: you took a task from nothing to the end. That is the real thing.</p>
         ${stand.status !== 'taken' && html`<p class="small muted" data-testid="project-about">${about}</p>`}
-        <div class="btn-row"><${Button} variant="primary" size="lg" data-testid="project-next" href=${nx.href} onClick=${(e) => { e.preventDefault(); go(courseId, nx.href); }}>${nx.label} <${Icon} name="arrow" size=${15} /></${Button}>
+        ${closing && !seen && html`<p data-testid="project-last-waits">There is one more page for you, once you have looked at the good answer above.</p>`}
+        <div class="btn-row">${last && html`<${Button} variant="primary" size="lg" data-testid="project-last" href=${closingHref(courseId, unitId)}>Read the last page</${Button}>`}
+          <${Button} variant=${last ? 'ghost' : 'primary'} size="lg" data-testid="project-next" href=${nx.href} onClick=${(e) => { e.preventDefault(); go(courseId, nx.href); }}>${nx.label} <${Icon} name="arrow" size=${15} /></${Button}>
           ${test && html`<${Button} variant="ghost" data-testid="project-test" href=${test} onClick=${(e) => { e.preventDefault(); go(courseId, test); }}>${testName}</${Button}>`}
           ${nx.plan ? html`<${Button} variant="ghost" data-testid="project-plan" href=${nx.plan.href} onClick=${(e) => { e.preventDefault(); go(courseId, nx.plan.href); }}>${nx.plan.label}</${Button}>` : html`<${Button} variant="ghost" href=${`#/c/${courseId}`}>Back to your course</${Button}>`}</div>
       </${Card}>` : html`<section class="pj-end">
@@ -105,7 +114,28 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
         </div>
         <p class="small muted" data-testid="project-about">${about}</p>
       </section>`}
-    <${StepBar} courseId=${courseId} here=${{ type: 'project', id: unitId }} next=${here ? null : { label: nx.label, href: nx.href, testid: 'result-next', primary: done }} />
+    <${StepBar} courseId=${courseId} here=${{ type: 'project', id: unitId }} next=${here ? null : { label: nx.label, href: nx.href, testid: 'result-next', primary: done && !last }} />
+  </div>`;
+}
+
+// The last page: a few words after the work is over. Nothing to answer and nothing to press but the way back.
+export function ProjectLastPage({ courseId, unitId }) {
+  const { content, derived } = useStore();
+  const c = content.courses.courses[courseId];
+  const capstone = c?.units?.[unitId]?.capstone;
+  const ready = !!capstone?.closing_md && !!derived.models[courseId]?.units[unitId]
+    && projectState(derived.E, courseId, unitId) === 'done' && answerSeen(capstone, getDraft(projectKey(courseId, unitId)));
+  useEffect(() => setCtx({ topic: null, course: courseId, layer: null, beat: null, beatTitle: '', section: 'The last page', selection: '' }), [courseId, unitId]);
+  // too early (or no such page): the project is where to be
+  useEffect(() => { if (!ready) location.replace(`#/c/${courseId}/u/${unitId}/project`); else window.scrollTo(0, 0); }, [ready]);
+  if (!ready) return null;
+  const { title, body } = closingText(capstone);
+  return html`<div class="page narrow pj-last" data-testid="project-last-page">
+    <article data-content>
+      <h1 class=${cx('display', !title && 'sr-only')}>${title || 'The last page'}</h1>
+      <${PjMd} src=${body} />
+    </article>
+    <p class="pj-last-ways"><a href=${`#/c/${courseId}/u/${unitId}/project`}>Back to your project</a><a href=${`#/c/${courseId}`}>${c.course.title}</a></p>
   </div>`;
 }
 
