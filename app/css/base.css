@@ -28,10 +28,6 @@
   @media (hover: hover) { a:hover { text-decoration: underline; text-underline-offset: 3px; } }
   /* code keeps its own capitals, even inside a label set in capitals (@log never becomes @LOG) */
   code, pre, kbd { font-family: var(--mono); font-size: .88em; font-variant-ligatures: none; text-transform: none; }
-  /* Code is read character by character: two equals signs are two signs, never one long one. The `font` shorthand
-     puts ligatures back wherever it is used on code, so this has to win over it. */
-  *, ::before, ::after { font-variant-ligatures: no-contextual !important; }
-  code, pre, kbd, samp, pre *, code * { font-variant-ligatures: none !important; }
   /* inline code keeps its spaces: print("Total   minutes:") shows three, not one (pre-wrap still wraps at the edge) */
   :not(pre) > code { background: var(--bg-3); border: 1px solid var(--line); padding: 1px var(--sp-1_5); border-radius: var(--r-xs); white-space: pre-wrap; }
   :not(pre) > code.nw { white-space: pre; } /* no wrapping, spaces kept */
@@ -122,4 +118,10 @@
   ::view-transition-old(vt-hero), ::view-transition-new(vt-hero) { animation-duration: var(--dur-2); height: 100%; object-fit: none; object-position: left top; }
   ::view-transition-group(topbar) { animation: none; }
   .topbar { view-transition-name: topbar; }
+}
+/* Code is read character by character: two equals signs are two signs, never one long one. The `font` shorthand puts
+   ligatures back wherever it is used on code, so this sits in the last layer, where it wins. */
+@layer utilities {
+  *, ::before, ::after { font-variant-ligatures: no-contextual; }
+  code, pre, kbd, samp, pre *, code *, .CodeMirror, .cm-s-adhy { font-variant-ligatures: none; }
 }
