@@ -2,7 +2,7 @@
 // paths, and Diya (hidden in plain mode). These contexts pass `view: null`, so the page shows its real default.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { useApp, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, readJson, resize, scrollSettled, THEMES } from './harness.js';
+import { useApp, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, readJson, resize, scrollSettled, THEMES, asWritten } from './harness.js';
 import { walkedProgress, openWith, EMB } from './state.js';
 
 const app = useApp();
@@ -173,7 +173,7 @@ test('a big course (System design) folds far-away units into summary nodes that 
   const e0 = walked.events[0];
   const course = readJson('courses/system-design/course.json');
   const sd = { ...walked, events: [{ ...e0, id: 'smoke-adopt-sd', type: 'adopt', course: 'system-design', depth: course.goal.depth, budget: course.budget, sittings: 1, route_version: course.committed_route?.version ?? 1, diffs: [], ts: e0.ts - 1, t: (e0.t ?? e0.ts) - 1, seq: 0 }, ...walked.events] };
-  const s = await openWith(app, 'dark', '#/c/system-design', sd, { view: null, viewport: { width: 1440, height: 900 } });
+  const s = await openWith(app, 'dark', '#/c/system-design', sd, { view: null, viewport: { width: 1440, height: 900 }, setup: asWritten() });
   const { page } = s;
   try {
     const path = page.getByTestId('path');

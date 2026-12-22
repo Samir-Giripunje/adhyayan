@@ -20,8 +20,8 @@ export function dueProject(model, E) {
     const unit = model.units[u];
     // at least one lesson really read: a learner who skipped ahead by claiming a unit is not sent back to its project
     if (!unit?.project || !unit.route.length || !unit.route.every(read) || !unit.route.some(touched)) continue;
-    // a project is about its unit: while half or more of the unit is still being written, it is not pushed
-    if ((model.waiting || []).filter((id) => model.info[id]?.unit === u).length >= unit.route.length) continue;
+    // a project is about its unit: while most of the unit is still being written, it is not pushed
+    if ((model.waiting || []).filter((id) => model.info[id]?.unit === u).length > unit.route.length) continue;
     if (projectState(E, model.id, u) !== 'todo' || unitTest(model, E, u) !== 'todo') continue;
     if (model.unitOrder.slice(i + 1).some((x) => model.units[x].route.some(touched))) continue;
     return u;
