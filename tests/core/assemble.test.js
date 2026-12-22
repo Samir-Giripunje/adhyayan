@@ -5,7 +5,7 @@ import { foldEvidence, emptyEvidence, applyEvent } from '../../app/core/evidence
 import { atDay, dateOf } from '../../app/core/cal.js';
 import { loadCourse, MONDAY } from './course-fixtures.js';
 import { validator } from '../../tools/node.mjs';
-import { seed } from './synth.js';
+import { seed, synthCourse, synthStock } from './synth.js';
 
 const c = loadCourse('embeddings-semantic-search');
 const m = c.model;
@@ -74,4 +74,19 @@ test('"Log what I studied" maps free text to topics with a local matcher; review
   assert.ok(matchStudied('HNSW graphs and efSearch tuning', m).includes('emb-hnsw'));
   assert.equal(reviewItem(c.items['emb-model'], 'kc-embedding-def', 'quiz', emptyEvidence()).class, 'mcq');
   assert.equal(reviewItem(c.items['emb-search'], m.info['emb-search'].kcs[0], 'prediction', emptyEvidence()).class, 'predict');
+});
+
+test('a lesson whose questions have all been seen still gets practice that can finish it', () => {
+  const c = synthCourse({ units: [{ id: 'u1', topics: [{ id: 'A' }] }] });
+  const st = synthStock(c.model);
+  const items = { A: st.items.A.filter((x) => x.use === 'set').slice(0, 6) };
+  const info = c.model.info.A;
+  const day = MONDAY + 3;
+  const E = seed(c.model, { topics: { A: { studied: day - 2 } } });
+  for (const x of items.A) { E.exposure.add(x.id); E.items[x.id] = { attempts: 1, lastDay: day - 2, everCorrect: !x.kcs.includes(info.kcs[0]) }; }
+  const manifest = freezeSet({ id: 's', created: '', day, scope: [{ id: 'A', kcs: info.kcs }], model: c.model, E, items, seed: 'x' });
+  const picked = manifest.items.map((r) => items.A.find((x) => x.id === r.item));
+  assert.ok(picked.length >= Math.min(4, items.A.length), `a set of ${picked.length}`);
+  for (const k of info.kcs) assert.ok(picked.some((x) => x.kcs.includes(k)), `${k} is asked again`);
+  assert.equal(picked[0].kcs.includes(info.kcs[0]), true, 'the one never answered right comes first');
 });

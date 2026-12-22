@@ -114,6 +114,17 @@ export function freezeSet({ id, created, day, mode = 'session', scope, model, E,
       picked.push(...fill);
       for (const k of missing) if (!fill.some((x) => x.kcs.includes(k))) pending.push(k);
     }
+    // A later set on a lesson that is not done yet must be able to finish it: every idea not answered right so far gets
+    // a question, and once the unseen ones run out, earlier ones come back (those never right first, oldest first).
+    // Without this a lesson whose questions had all been seen could never be done, and its unit's test never opened.
+    if (tp?.setDays.length && tp.practicedDay == null) {
+      const hit = new Set(tp.setFirst.filter((x) => x.correct && !x.revealed).flatMap((x) => x.kcs));
+      const last = (x) => E.items[x.id]?.lastDay ?? -Infinity;
+      const again = pool.slice().sort((a, b) => (E.items[a.id]?.everCorrect ? 1 : 0) - (E.items[b.id]?.everCorrect ? 1 : 0) || last(a) - last(b) || (a.id < b.id ? -1 : 1));
+      const take = (x) => { if (x && !chosen.has(x.id)) { picked.push(x); chosen.add(x.id); } };
+      for (const k of sc.kcs) if (!hit.has(k) && !coveredKcs.has(k) && !picked.some((x) => x.kcs.includes(k))) take(again.find((x) => !chosen.has(x.id) && x.kcs.includes(k)));
+      for (const x of again) if (picked.length < c) take(x);
+    }
     scopeTopics.push({ id: sc.id, version: info?.version || 1, kcs: sc.kcs, c_t: c, picked, rung });
     for (const it of picked) rows.push({ it, slot: 'current', topic: sc.id, reason: it.level > rung ? `L${it.level}: one above your rung (exit ticket passed)` : it.level < rung ? `L${it.level}: below your rung, for support` : `L${it.level}: at your rung`, level: it.level, rung });
   }

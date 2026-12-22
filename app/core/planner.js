@@ -330,7 +330,8 @@ function owedSets(model, E, day, stock) {
   for (const id of model.order) {
     const tp = E.topics[id], info = model.info[id];
     if (!tp || !info || tp.practicedDay != null) continue;
-    if (stock && stock(id) === 0) continue;
+    // with the unseen questions used up, a lesson already practised once still gets sets: earlier questions come back
+    if (stock && stock(id) === 0 && !tp.setDays.length) continue;
     const met = new Set(info.beats.filter((b) => tp.beats.has(b.id)).flatMap((b) => b.kcs));
     const fresh = [...met].filter((k) => !tp.setKcs.has(k));
     const openSet = Object.values(E.sets).find((s) => s.status === 'open' && s.manifest.scope.topics.some((x) => x.id === id));
