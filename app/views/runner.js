@@ -66,11 +66,11 @@ function Step({ row, item, profiles, mode, onAnswered, onNext, last, seed }) {
 
 // The progress bar shows where you are from question 1: one segment per question, the done ones jade-filled and the
 // current one lit (long runs fall back to one continuous bar that counts the current question as half done).
-export function RunnerHead({ title, step, total, leave = '#/', label = 'Save and leave' }) {
+export function RunnerHead({ title, step, total, leave = '#/', label = 'Save and leave', noun = '' }) {
   const at = Math.min(step, total);
   return html`<header class="runner-head">
     <a class="runner-x" href=${leave} aria-label=${label} title=${label}><${Icon} name="close" size=${18} /></a>
-    <span class="runner-title">${title}</span><span class="runner-count" data-testid="runner-count">${at} of ${total}</span>
+    <span class="runner-title">${title}</span><span class="runner-count" data-testid="runner-count">${noun ? `${noun} ` : ''}${at} of ${total}</span>
   </header>
   ${total <= 24
     ? html`<${Segments} class="runner-segs" total=${total} done=${at - 1} now=${at - 1} value=${at} label="Progress" />`

@@ -142,6 +142,21 @@
   .rc-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2_5); margin-bottom: var(--sp-4); }
   .rc-foot { display: flex; align-items: center; gap: var(--sp-2_5); margin-top: var(--sp-6); }
   .test-note { margin: -14px 0 var(--sp-5); }
+  .part-lesson { margin: 0 0 var(--sp-4); }
+  .part-lesson h2 { margin: 0; font-size: var(--fs-xl); }
+  .part-lesson p { margin: var(--sp-1) 0 0; }
+  .intro-list { padding-left: 1.2em; line-height: 1.8; }
+  .intro-tip { border-left: 3px solid var(--line-strong); padding-left: var(--sp-3); }
+  .unit-result .ur-group h2, .unit-result .ur-answers h2, .result-page .ur-found h2 { font-size: var(--fs-lg); margin: var(--sp-6) 0 var(--sp-2); }
+  .ur-group ul { list-style: none; margin: 0; padding: 0; }
+  .ur-row { padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+  .ur-row p { margin: 0 0 var(--sp-1); }
+  .ur-way { display: flex; flex-direction: column; gap: var(--sp-1); margin-top: var(--sp-2); }
+  .ur-links { display: flex; gap: var(--sp-4); }
+  .ur-answer { margin: var(--sp-3) 0; }
+  /* the page's head is centred; a list to work from is read from the left */
+  .unit-result .ur-group, .unit-result .ur-answers, .result-page .ur-found { text-align: left; }
+  .ur-how { margin: 0 0 var(--sp-2); }
   .result-page .takeaway { margin: 0 auto; }
   .result-links { display: flex; justify-content: center; gap: var(--sp-5); margin-top: var(--sp-4); }
   .more-row { margin-top: var(--sp-7); }

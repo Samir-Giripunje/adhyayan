@@ -3,6 +3,8 @@
 // worked answer after a failed check (or both hints). Nothing has to be passed to go on: what is left or failed comes
 // back in a later practice. The learner's text is kept in this browser, so a reload brings it back.
 // In a test (exam) there are no hints and no shown answer, hidden checks are only counted, and the test keeps the text.
+// In the end of a unit (exam.gentle) there is only Run, as often as they like: what the checks on other data found is
+// said when the part is handed in.
 import { html, useState, useEffect, useRef, Md, Icon } from '../lib.js';
 import { runPython, warmPython, pyStatus, onPyStatus } from '../runner.js';
 import { practiceFile } from '../core/cell.js';
@@ -31,6 +33,18 @@ function Checks({ tests, results }) {
   })}</ul>`;
 }
 
+// Runs a task's every check on a text, as hand-in does: { unavailable } when Python could not run at all, else whether
+// it passed, each check's name, result and advice, and what stopped the program.
+export async function checkCode(item, text) {
+  const held = await fetchHeldOut(item);
+  const all = [...item.tests.visible, ...held];
+  const r = await runPython({ prelude: '', code: text, tests: all, file: practiceFile(item), given: givenOf(item) });
+  const type = r.error?.type;
+  if (type === 'HarnessError' || type === 'RuntimeUnavailable' || (!held.length && !type)) return { unavailable: true, run: r, tests: all };
+  const checks = all.map((t) => { const x = r.tests.find((y) => y.id === t.id); return { name: t.name, shown: item.tests.visible.some((v) => v.id === t.id), passed: !!x?.passed && !r.error, why: x?.passed ? '' : t.fail_md || plain(x?.message) || '' }; });
+  return { correct: !r.error && all.length > 0 && checks.every((c) => c.passed), checks, error: r.error ? `${r.error.type}: ${r.error.message}` : null, run: r, tests: all };
+}
+
 export function CodeTask({ row, item, runRef, onAnswered, onNext, last, exam = null }) {
   const key = exam ? null : draftKey(runRef, item.id);
   const starter = String(item.code);
@@ -47,9 +61,18 @@ export function CodeTask({ row, item, runRef, onAnswered, onNext, last, exam = n
   useEffect(() => { warmPython(); return onPyStatus(setPy); }, []);
   const type = (c) => { setCode(c); exam ? exam.onChange(c) : writeDraft(key, c); };
   const reset = () => { editor.current?.set(starter); setCode(starter); exam ? exam.onChange(starter) : writeDraft(key, null); setOut(null); };
+  const gentle = !!exam?.gentle;
   const go = async (check) => {
     setBusy(check ? 'check' : 'run');
     const text = editor.current?.get() ?? code;
+    if (gentle) {
+      const c = await checkCode(item, text);
+      // Run shows the program and the checks you can see; the rest is kept for the hand-in
+      setOut({ run: c.run, tests: c.tests.filter((t) => item.tests.visible.some((v) => v.id === t.id)), checked: false, unavailable: !!c.unavailable });
+      setBusy(null);
+      exam.onResult(c.unavailable ? { ran: text } : { ran: text, correct: c.correct, checks: c.checks, error: c.error });
+      return;
+    }
     const held = check ? await fetchHeldOut(item) : [];
     const all = [...item.tests.visible, ...held];
     const r = await runPython({ prelude: '', code: text, tests: all, file: practiceFile(item), given: givenOf(item) });
@@ -91,8 +114,8 @@ export function CodeTask({ row, item, runRef, onAnswered, onNext, last, exam = n
         <${YourFile} item=${item} file=${item.file || null} />
         <${Editor} value=${code} onInput=${type} label="Your code" api=${editor} />
         <div class="ct-actions">
-          <${Button} variant="secondary" icon="play" disabled=${!!busy} data-testid="code-run" onClick=${() => go(false)}>${busy === 'run' ? 'Running…' : 'Run'}</${Button}>
-          <${Button} variant=${passed ? 'secondary' : 'primary'} disabled=${!!busy || passed} data-testid="code-submit" onClick=${() => go(true)}>${busy === 'check' ? 'Checking…' : 'Check my code'}</${Button}>
+          <${Button} variant=${gentle ? 'primary' : 'secondary'} icon="play" disabled=${!!busy} data-testid="code-run" onClick=${() => go(false)}>${busy === 'run' ? 'Running…' : 'Run'}</${Button}>
+          ${!gentle && html`<${Button} variant=${passed ? 'secondary' : 'primary'} disabled=${!!busy || passed} data-testid="code-submit" onClick=${() => go(true)}>${busy === 'check' ? 'Checking…' : 'Check my code'}</${Button}>`}
           <${Button} variant="ghost" icon="undo" disabled=${!!busy || code === starter} data-testid="code-reset" onClick=${reset}>Start again</${Button}>
           <span class="grow"></span>
           ${!exam && !passed && hints < more && html`<${Button} variant="quiet" data-testid="code-hint" onClick=${() => setHints(hints + 1)}>${hints ? 'Another hint' : 'A hint'}</${Button}>`}
@@ -107,7 +130,8 @@ export function CodeTask({ row, item, runRef, onAnswered, onNext, last, exam = n
             ${!exam && out.checked && !out.run.error && shownOk && failedHidden.length > 0 && html`<div class="ct-hidden"><p><b>It works on the data shown, but not on other data.</b></p><${Checks} tests=${failedHidden} results=${out.run.tests} /></div>`}
             ${exam && out.checked && !out.offline && !out.run.error && hidden.length > 0 && html`<p class="small muted" data-testid="code-exam-hidden">${hidden.length - failedHidden.length} of ${hidden.length} checks on other data passed.</p>`}
             ${exam && out.checked && !out.offline && html`<p class="small muted" data-testid="code-exam-note">${out.run.error ? 'Fix the error, then check again.' : 'Your last check is what counts. If you change the code, check it again.'}</p>`}
-            ${!out.checked && shownOk && !passed && html`<p class="small muted">The checks you can see pass. <b>Check my code</b> tries it on other data too.</p>`}
+            ${gentle && html`<p class="small muted" data-testid="code-gentle-note">${out.unavailable ? 'Python could not start just now. Your code is kept: try Run again in a moment.' : 'Run it as often as you like. When you hand this part in, the same code is tried on other data too, and you will see what was found.'}</p>`}
+            ${!gentle && !out.checked && shownOk && !passed && html`<p class="small muted">The checks you can see pass. <b>Check my code</b> tries it on other data too.</p>`}
           </div>`}
           ${passed && !exam && html`<div class="verdict ok" data-testid="verdict"><b><${Icon} name="check" size=${16} /> Correct</b><span class="verdict-note small">Every check passes, on other data too.</span>
             ${!seen && item.solution_md && html`<${Button} variant="link" onClick=${() => setSeen(true)}>Compare with our answer</${Button}>`}</div>`}
