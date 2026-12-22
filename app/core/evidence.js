@@ -26,7 +26,7 @@ export function topicInfo(t, extra = {}) {
     id: t.id, title: t.title, n: t.kcs.length, kcs: t.kcs.map((k) => k.id), mode: t.mode || t.mode_hint, size: t.size, est_min: t.est_min,
     exitSlots: (t.exit_ticket || []).length, exitMin: beats.length ? Math.max(0, t.est_min - beatMin) : EXIT_MIN[t.size], beats,
     parts: (t.parts || []).map((p) => p.id), status: t.status || 'stub', confusable: t.confusable_with || [], requires: t.requires || [], exit: t.exit_ticket || [],
-    version: t.version || 1, kcStatements: t.kcs.map((k) => k.statement), ...extra,
+    version: t.version || 1, kcStatements: t.kcs.map((k) => k.statement), unitTest: t.unit_test || null, ...extra,
   };
 }
 
@@ -38,6 +38,12 @@ export const exitOpenSlots = (t, items = []) => (t.exit_ticket || []).map((id, i
 export const exitNeeded = (info) => Math.max(0, (info.exitSlots || 0) - (info.exitOpen || []).length);
 export const exitCorrect = (tp) => Object.values(tp.exitSlots).filter((x) => x.correct && !x.open).length;
 export const exitPassed = (tp, info) => !!info.exitSlots && exitCorrect(tp) >= exitNeeded(info) && (exitNeeded(info) > 0 || tp.exitAttempted);
+
+// Does the lesson end its unit in something the learner writes (the content's "unit_test"; without it, a code-mode
+// lesson)? Whether there is a task to serve is for the paper to find out.
+export const writes = (info) => (info.unitTest ? info.unitTest === 'write' : info.mode === 'code');
+// The papers of the new rule: a few questions and then the writing, scored apart (topicResult).
+export const isUnitPaper2 = (p) => /^(unit-test|retest)@2$/.test(p?.blueprint || '');
 
 export const contractShape = (info) => (info.mode === 'quiz' ? { mcq: 2 * info.n, predict: 0 } : { mcq: 0, predict: info.n + 1 });
 export const contractSize = (info) => { const c = contractShape(info); return c.mcq + c.predict; };
@@ -215,7 +221,12 @@ export function applyEvent(E, ev, info) {
       E.papers[ev.attempt] = { attempt: ev.attempt, blueprint: ev.blueprint, kind: ev.blueprint.replace(/@\d+$/, '').replace(/-test$/, ''), day, manifest: ev.manifest, parts: [], graded: {}, flags: [], reviewPass: {}, causes: {}, assisted: false, status: 'open', analysisDone: false, voided: new Set(), meta: {} };
       break;
     }
-    case 'paper.none': (E.noPaper ||= {})[ev.obligation] = day; break;
+    case 'paper.none': {
+      (E.noPaper ||= {})[ev.obligation] = day;
+      // a second try for a lesson with no task anywhere: there is nothing to write, so the reading is the proof
+      if (ev.noTask && String(ev.obligation).startsWith('lab:')) { const tp = T(E, String(ev.obligation).slice(4)); if (tp.proof.concept) { tp.writeOwed = false; tp.fullProofDay ??= day; } }
+      break;
+    }
     case 'paper.meta': {
       const p = E.papers[ev.attempt];
       if (p) p.meta = { ...p.meta, ...ev.meta };
@@ -445,8 +456,24 @@ function coveredAll(p) {
   return p.manifest.topics.every((t) => inParts.has(t.id));
 }
 
+// A lesson's part of a unit paper of the new rule: its questions and its writing are judged apart. It passes when the
+// task passes every check and at most one question is wrong (a lesson that ends in writing), or at most one is wrong,
+// none of two (an understanding lesson).
+function unitResult(p, entry, ti, items) {
+  const gs = items.map((id) => p.graded[id]).filter(Boolean);
+  const read = items.filter((id) => p.graded[id] && p.graded[id].cls !== 'code');
+  const code = gs.filter((g) => g.cls === 'code');
+  const wrongRead = read.filter((id) => !p.graded[id]?.correct).length;
+  const allowed = ti && writes(ti) ? 1 : read.length <= 2 ? 0 : 1;
+  const reading = read.length ? { n: read.length, wrong: wrongRead, pass: wrongRead <= allowed } : null;
+  const writing = entry.writes ? { pass: code.length > 0 && code.every((g) => g.correct) } : null;
+  const correct = gs.filter((g) => g.correct).length;
+  return { items: items.length, correct, wrong: items.length - correct, kcOk: true, reading, writing, pass: items.length > 0 && (!reading || reading.pass) && (!writing || writing.pass) };
+}
+
 export function topicResult(p, entry, ti) {
   const items = entry.items.filter((id) => !p.voided.has(id));
+  if (isUnitPaper2(p) && entry.qualification === 'concept') return unitResult(p, entry, ti, items);
   const gs = items.map((id) => p.graded[id]).filter(Boolean);
   const correct = gs.filter((g) => g.correct).length;
   const wrong = items.length - correct;
@@ -466,6 +493,7 @@ function evaluatePart(E, p, part, info, ev, day) {
     const r = topicResult(p, entry, ti);
     (p.results ||= {})[id] = r;
     if (p.assisted) continue;
+    if (isUnitPaper2(p) && entry.qualification === 'concept') { unitEvidence(E, p, part, entry, tp, ti, r, ev, day); continue; }
     // a lesson practised twice and still not done is done by getting its part of a test right
     const stuck = tp.practicedDay == null && tp.setsBeforePracticed >= 2 && entry.qualification === 'concept';
     if (stuck && r.pass) tp.practicedDay = day;
@@ -503,6 +531,30 @@ function evaluatePart(E, p, part, info, ev, day) {
   }
 }
 
+// What a unit paper (or a retest) of the new rule shows about a lesson: reading proves the idea, writing that the
+// learner can write it; a lesson that ends in writing is fully proven only with both.
+function unitEvidence(E, p, part, entry, tp, ti, r, ev, day) {
+  const read = !r.reading || r.reading.pass;
+  const wrote = r.writing ? r.writing.pass : null;
+  // a lesson practised twice and still not done is done by getting its part of a test right
+  const stuck = tp.practicedDay == null && tp.setsBeforePracticed >= 2;
+  if (stuck && (r.reading ? r.reading.pass : false) || stuck && wrote) tp.practicedDay = day;
+  const later = tp.practicedDay != null && (day > tp.practicedDay || !!p.meta?.early || stuck);
+  if (wrote === false) { tp.labFailed = (tp.labFailed || 0) + 1; tp.labLastFail = day; tp.writeOwed = true; }
+  if (wrote) tp.writeOwed = false;
+  if (!tp.proof.concept && read && (r.reading || wrote) && later) {
+    tp.proof.concept = day;
+    tp.firstProofDay ??= day;
+    pay(E, `proof:${entry.id}`, XP.proof(ti), `Proven (${conceptLabel(ti)}): ${ti.title || entry.id}`, ev, 'proof', entry.id);
+    milestone(E, `first-proven-${conceptLabel(ti)}`, `First Proven (${conceptLabel(ti)})`, ev);
+  } else if (!tp.proof.concept && !read) { tp.failed.push({ attempt: p.attempt, day, kind: p.kind }); tp.lastFailDay = day; }
+  if (wrote && later && !tp.proof.concept) tp.labPassedDay ??= day;
+  if (!tp.proof.concept || tp.proof.code != null) return;
+  if (wrote || (wrote == null && tp.labPassedDay != null)) proveCode(E, tp, ti, ev, day);
+  // a paper that asked for no writing (an understanding, or a lesson with no task) is the whole proof
+  else if (wrote == null && !tp.writeOwed) tp.fullProofDay ??= day;
+}
+
 function proveCode(E, tp, ti, ev, day) {
   tp.proof.code = day;
   tp.firstProofDay ??= day;
@@ -520,7 +572,7 @@ export function evidenceState(E, id, info) {
   const tp = E.topics[id];
   if (!tp) return 'new';
   if (tp.claim && tp.claim.audit === 'kept' && !tp.fullProofDay) return 'kept';
-  if (tp.retained.code || (tp.retained.concept && info?.mode !== 'code')) return 'retained';
+  if (tp.retained.code || (tp.retained.concept && (info?.mode !== 'code' || (tp.fullProofDay != null && tp.proof.code == null)))) return 'retained';
   if (tp.fullProofDay) return 'proven';
   if (tp.proof.concept) return 'partial';
   if (tp.practicedDay != null) return 'practiced';

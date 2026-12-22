@@ -111,8 +111,9 @@ test('F24: D_day 30, 12 min of non-exempt reviews, the unit test due → a part 
   const paper = one(p, 'paper');
   assert.equal(one(p, 'review').min, 12);
   assert.ok(paper.min <= 16, `part ${paper.min} ≤ M 16`);
-  assert.deepEqual(paper.part.map((e) => e.id), ['emb-keyword-gap', 'emb-features', 'emb-cosine']);
-  assert.equal(paper.min, 15);
+  // these two lessons are understandings (three questions each, no writing); cosine, which ends in writing, waits
+  assert.deepEqual(paper.part.map((e) => e.id), ['emb-keyword-gap', 'emb-features']);
+  assert.equal(paper.min, 9);
   assert.equal(kind(p, 'analysis').length, 0, 'analysis follows the last part, tomorrow at the earliest');
   assert.ok(p.total <= 30);
 });
@@ -125,6 +126,8 @@ test('F25: D_day 30, reviews 15, a Lab check pending → not scheduled (13 < 18)
   let d = MONDAY;
   const E = seed(m, { topics: { 'emb-keyword-gap': { kept: d - 30 }, 'emb-features': { kept: d - 30 }, 'emb-cosine': { practiced: d - 1 }, ...Object.fromEntries(other.map((id) => [id, { kept: d - 30 }])) }, cards: dueCards(kcs, d) });
   E.topics['emb-cosine'].codePracticeDay = d - 1;
+  E.topics['emb-cosine'].proof.concept = d - 1;
+  E.papers.old = { attempt: 'old', blueprint: 'unit-test@1', status: 'done', doneDay: d - 1, analysisDone: true, meta: { obligation: 'unit:emb-u1-meaning' }, manifest: { topics: [] }, parts: [], flags: [] };
   E.sets.half = { manifest: { id: 'half', scope: { topics: [{ id: 'emb-keyword-gap' }] }, items: [] }, halfway: true, status: 'submitted', day: d - 1 };
   for (let i = 0; i < 3; i++) {
     const p = planDay({ model: m, E, day: d });
@@ -301,7 +304,10 @@ test('F14: 12 days away with 3 overdue obligations → one test offer; no new to
   const d = MONDAY + 14;
   const E = seed(c.model, { topics: { a: { practiced: d - 13 }, b: { practiced: d - 13 }, c: { practiced: d - 13 } }, days: { [d - 13]: { D_day: 180, studiedMin: 100 } } });
   E.topics.a.codePracticeDay = d - 13; E.topics.b.codePracticeDay = d - 13;
-  assert.equal(obligations(c.model, E, d).list.length, 3, 'unit test + 2 Lab checks overdue');
+  // tested by the old rule, so the two code checks stand apart and lesson c still owes its one more go
+  E.topics.a.proof.concept = d - 13; E.topics.b.proof.concept = d - 13;
+  E.papers.old = { attempt: 'old', blueprint: 'unit-test@1', status: 'done', doneDay: d - 13, analysisDone: true, meta: { obligation: 'unit:u1' }, manifest: { topics: [] }, parts: [], flags: [] };
+  assert.deepEqual(obligations(c.model, E, d).list.map((o) => o.id).filter((x) => !x.startsWith('weekly')), ['lab:a', 'lab:b', 'retest:c'], '2 code checks + 1 retest overdue');
   const p = plan(c, E, d);
   assert.ok(p.welcomeBack);
   assert.equal(kind(p, 'paper').length, 1, 'one test offer');

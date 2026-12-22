@@ -35,26 +35,26 @@ export function analyse({ paper, lookup, model, E, day }) {
     const sec = gs.reduce((a, g) => a + (g.seconds || 0), 0);
     const tp = E.topics[t.id];
     const change = t.qualification === 'concept' ? (tp?.proof.concept === paper.parts.find((p) => p.topics.includes(t.id))?.submittedDay ? `→ ${evidenceLabel(E, t.id, model.info[t.id])}` : 'not proven: retest after repair')
-      : t.qualification === 'code' ? (tp?.proof.code != null || tp?.labPassedDay != null ? `→ ${evidenceLabel(E, t.id, model.info[t.id])}` : 'Lab check failed: fresh item next day')
+      : t.qualification === 'code' ? (tp?.proof.code != null || tp?.labPassedDay != null ? `→ ${evidenceLabel(E, t.id, model.info[t.id])}` : 'writing is next: a second try')
         : t.qualification === 'retained' ? (tp?.retained.concept || tp?.retained.code ? '→ Retained' : 'not retained: retried in ≥ 7 days')
           : t.qualification === 'audit' ? (tp?.claim?.audit === 'kept' ? 'claim kept ○✓' : 'un-claimed: back in your plan') : 'sampled: ratings only';
-    return { topic: t.id, n: t.items.length, correct: r.correct, wrong: gs.filter((g) => !g.correct && !g.blank).length, skipped: t.items.length - gs.filter((g) => !g.blank).length, time_ratio: est ? Math.round((sec / est) * 100) / 100 : 0, evidence_change: change, pass: r.pass, qualification: t.qualification };
+    return { topic: t.id, n: t.items.length, correct: r.correct, wrong: gs.filter((g) => !g.correct && !g.blank).length, skipped: t.items.length - gs.filter((g) => !g.blank).length, time_ratio: est ? Math.round((sec / est) * 100) / 100 : 0, evidence_change: change, pass: r.pass, qualification: t.qualification, reading: r.reading ?? null, writing: r.writing ?? null, extra: !!t.extra };
   });
   const tally = (key) => { const o = {}; for (const x of graded) { const k = String(key(x)); (o[k] ||= { n: 0, correct: 0 }); o[k].n++; if (x.g?.correct) o[k].correct++; } return o; };
   const losses = graded.filter((x) => !x.g?.correct).map((x) => {
     const proven = E.topics[x.topic]?.firstProofDay != null && E.topics[x.topic].firstProofDay < paper.day;
     const recall = Math.min(...(x.item?.kcs || []).map((k) => kcRecall(E, k, atDay(day)) ?? 1));
     const suggested = suggestCause(x.g, { item: x.item, reviewPass: paper.reviewPass[x.id], voided: paper.voided.has(x.id), proven, recall });
-    return { item: x.id, topic: x.topic, suggested, ...(paper.causes[x.id] ? { confirmed: paper.causes[x.id] } : {}), signals: { tag: x.g?.misconception || undefined, reattempt: paper.reviewPass[x.id] ?? null, recall: Number.isFinite(recall) ? Math.round(recall * 100) / 100 : null, time_ratio: x.item?.est_seconds && x.g?.seconds ? Math.round((x.g.seconds / x.item.est_seconds) * 100) / 100 : 0, confidence: x.g?.confidence || null } };
+    return { item: x.id, topic: x.topic, code: x.item?.class === 'code', suggested, ...(paper.causes[x.id] ? { confirmed: paper.causes[x.id] } : {}), signals: { tag: x.g?.misconception || undefined, reattempt: paper.reviewPass[x.id] ?? null, recall: Number.isFinite(recall) ? Math.round(recall * 100) / 100 : null, time_ratio: x.item?.est_seconds && x.g?.seconds ? Math.round((x.g.seconds / x.item.est_seconds) * 100) / 100 : 0, confidence: x.g?.confidence || null } };
   });
   const actions = proposeActions({ paper, losses, byTopic, model });
   return {
     attempt: paper.attempt, paper_kind: paper.kind,
     score: { correct: correct.length, items: ids.length, attempted: answered.length, minutes },
     coverage: { full: paper.manifest.topics.filter((t) => ['concept', 'code', 'retained'].includes(t.qualification)).map((t) => t.id), sampled: paper.manifest.topics.filter((t) => ['sampled', 'audit'].includes(t.qualification)).map((t) => t.id) },
-    by_topic: byTopic.map(({ pass, qualification, ...x }) => x), by_rung: tally((x) => x.item?.level || 1), by_kind: tally((x) => x.item?.kind || 'single'),
+    by_topic: byTopic.map(({ pass, qualification, reading, writing, extra, ...x }) => x), by_rung: tally((x) => x.item?.level || 1), by_kind: tally((x) => x.item?.kind || 'single'),
     review_pass: Object.entries(paper.reviewPass).map(([item, c]) => ({ item, correct: c })),
-    losses: losses.map(({ topic, ...l }) => l), actions,
+    losses: losses.map(({ topic, code, ...l }) => l), actions,
     narrative_md: narrative(paper, byTopic, losses, model),
     _topics: byTopic, _losses: losses,
   };
@@ -62,10 +62,13 @@ export function analyse({ paper, lookup, model, E, day }) {
 
 export function proposeActions({ paper, losses, byTopic, model }) {
   const out = [];
-  const failed = byTopic.filter((t) => t.qualification === 'concept' && !t.pass);
+  // on a paper of the new rule only a failed reading has a fix-up (writing has its second try), and an optional lesson never forces one
+  const failed = byTopic.filter((t) => t.qualification === 'concept' && (t.reading ? !t.reading.pass && !t.extra : !t.writing && !t.pass));
   for (const t of failed) out.push({ kind: 'repair', target: t.topic, minutes: 12, reason: `${model.info[t.topic]?.title || t.topic}: contract not passed. Restudy the named beats, then a form-B retest ≥ 1 day later`, auto: true, retest: true });
   const byCause = {};
+  const written = new Set(byTopic.filter((t) => t.writing && !t.writing.pass).map((t) => t.topic));
   for (const l of losses) {
+    if (written.has(l.topic) && l.code) continue;
     const c = l.confirmed || l.suggested;
     if (!ACTION[c] || c === 'concept gap' && failed.some((f) => f.topic === l.topic)) continue;
     const w = TIER_W[model.info[l.topic]?.tier] ?? 1;

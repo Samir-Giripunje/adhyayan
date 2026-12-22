@@ -82,32 +82,32 @@
   ],
   "forecast": {
     "source": "gate",
-    "median_weeks": 7,
-    "p90_weeks": 7.86,
+    "median_weeks": 6.86,
+    "p90_weeks": 7.71,
     "binding": "ceiling",
     "by_month": [
       {
         "month": 1,
-        "topics_per_day": 0.76,
-        "review_min": 2.58,
-        "test_min": 11.23,
-        "hands_on_min": 12.94,
+        "topics_per_day": 0.8,
+        "review_min": 2.76,
+        "test_min": 8.43,
+        "hands_on_min": 14.49,
         "binding": "ceiling"
       },
       {
         "month": 2,
-        "topics_per_day": 0.38,
-        "review_min": 3.17,
-        "test_min": 16.06,
-        "hands_on_min": 17.74,
+        "topics_per_day": 0.36,
+        "review_min": 3.1,
+        "test_min": 14.89,
+        "hands_on_min": 19.49,
         "binding": "tests"
       },
       {
         "month": 3,
         "topics_per_day": 0,
-        "review_min": 2.22,
-        "test_min": 25.5,
-        "hands_on_min": 25.86,
+        "review_min": 2.63,
+        "test_min": 45,
+        "hands_on_min": 3,
         "binding": "tests"
       }
     ]

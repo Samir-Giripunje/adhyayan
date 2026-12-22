@@ -627,6 +627,12 @@
                     "items": {
                       "$ref": "defs.json#/$defs/ItemId"
                     }
+                  },
+                  "writes": {
+                    "type": "boolean"
+                  },
+                  "extra": {
+                    "type": "boolean"
                   }
                 },
                 "required": [

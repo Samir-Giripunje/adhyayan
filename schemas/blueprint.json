@@ -84,7 +84,8 @@
     "order": {
       "enum": [
         "easy-first",
-        "shuffled"
+        "shuffled",
+        "by-lesson"
       ]
     },
     "labels_hidden": {

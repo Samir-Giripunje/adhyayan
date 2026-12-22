@@ -1,4 +1,4 @@
-import { contractShape, cardDueDay } from './evidence.js';
+import { contractShape, cardDueDay, writes } from './evidence.js';
 import { nextStudyDay, slotOnOrAfter, isStudyDay, dateOf } from './cal.js';
 import { paperMinutes, analysisMinutes } from './contracts.js';
 
@@ -10,6 +10,9 @@ export const REVISION_KINDS = new Set(['unit', 'recall', 'stage', 'final']);
 
 export const contractMinutes = (info) => { const c = contractShape(info); return c.mcq * ITEM_MIN.mcq + c.predict * ITEM_MIN.predict; };
 export const oneItemMinutes = (info) => (info.mode === 'quiz' ? ITEM_MIN.mcq : ITEM_MIN.predict);
+// A lesson's part of a unit paper: two questions and a thing to write, or three questions (the paper itself says what
+// its own items claim: core/blueprint.js topicMinutes).
+export const unitMinutes = (writing) => (writing ? 8.5 : 3.75);
 export const entryMinutes = (e, info) => (e.qualification === 'code' || (e.qualification === 'retained' && e.code) ? ITEM_MIN.code : e.qualification === 'concept' || e.qualification === 'retained' ? contractMinutes(info) : oneItemMinutes(info));
 
 export function partMinutes(entries, info) {
@@ -118,9 +121,16 @@ export function unitReady(model, E, uid) {
   return anyNonClaimed ? ready : null;
 }
 
+// What a unit paper asks of one lesson: whether it asks for writing too (the learner has not already written it).
+export function lessonEntry(model, E, id, extra = false) {
+  const tp = E.topics[id], info = model.info[id];
+  const writing = writes(info) && tp?.labPassedDay == null && tp?.proof.code == null;
+  return { id, qualification: 'concept', kcs: info.kcs, writes: writing, minutes: unitMinutes(writing), ...(extra ? { extra: true } : {}) };
+}
+
 export function unitTestEntries(model, E, uid) {
   const u = model.units[uid];
-  const out = [];
+  const out = [], extras = [];
   for (const id of u.topics) {
     const tp = E.topics[id];
     const info = model.info[id];
@@ -128,17 +138,18 @@ export function unitTestEntries(model, E, uid) {
     if (u.route.includes(id)) {
       if (claimedOrKept(tp)) out.push({ id, qualification: 'sampled', kcs: [] });
       // every lesson of the unit, one practised twice and still shaky too: the test is about the whole unit
-      else if ((tp?.practicedDay != null || stuckDay(tp) != null) && !tp.proof.concept) out.push({ id, qualification: 'concept', kcs: info.kcs });
-    } else if (tp?.practicedDay != null && !tp.proof.concept) out.push({ id, qualification: 'concept', kcs: info.kcs });
+      else if ((tp?.practicedDay != null || stuckDay(tp) != null) && !tp.proof.concept) out.push(lessonEntry(model, E, id));
+    } else if (tp?.practicedDay != null && !tp.proof.concept) extras.push(lessonEntry(model, E, id, true));
   }
-  return out;
+  // lesson by lesson in the course's order; an optional lesson that was studied comes last, marked as extra
+  return [...out, ...extras];
 }
 
 export function unitObligation(model, E, uid, due) {
   const ob = `unit:${uid}`;
   const entries = unitTestEntries(model, E, uid);
   if (!entries.some((e) => e.qualification === 'concept')) return null;
-  return { id: ob, obligation: ob, kind: 'unit', blueprint: 'unit-test@1', priority: PRIORITY.unit, cls: 'proof', dueDay: due, since: due, unit: uid, entries, revision: true, why: `every route topic of ${model.units[uid].title} is practised${entries.some((e) => e.qualification === 'sampled') ? ' or claimed' : ''}` };
+  return { id: ob, obligation: ob, kind: 'unit', blueprint: 'unit-test@2', priority: PRIORITY.unit, cls: 'proof', dueDay: due, since: due, unit: uid, entries, revision: true, why: `every route topic of ${model.units[uid].title} is practised${entries.some((e) => e.qualification === 'sampled') ? ' or claimed' : ''}` };
 }
 
 function sortSections(entries, info) {
@@ -190,6 +201,51 @@ function startedPaperParts(model, E, d, study) {
 
 export const label = (k) => ({ unit: 'unit test', retest: 'retest', 'lab-check': 'Lab check', weekly: 'weekly recall', recall: 'recall exam', stage: 'stage exam', final: 'final test', mock: 'mock' }[k] || k);
 
+// The day a unit's test was last handed in, or null.
+export function unitTestDay(E, uid) {
+  const done = papersFor(E, `unit:${uid}`).filter((p) => p.status === 'done');
+  return done.length ? Math.max(...done.map((p) => p.doneDay)) : null;
+}
+
+// The questions that come back after a unit test: for a lesson whose questions did not hold (after its fix-up), for one
+// practised twice that has since got there, and, once, for one an older test left without a verdict (it asked too
+// little of it to say). `ready` false: the plan doesn't offer it yet (the fix-up is still to do), though the learner may
+// take it now. Null when the lesson has nothing to come back for.
+export function retestOf(model, E, id, d) {
+  const tp = E.topics[id], info = model.info[id];
+  if (!tp || !info || tp.proof.concept || tp.practicedDay == null || claimActive(tp)) return null;
+  const fails = tp.failed.length;
+  const n = papersFor(E, `retest:${id}`).length;
+  const tested = unitTestDay(E, info.unit);
+  const stuckOwed = tp.setsBeforePracticed >= 2 && tested != null ? 1 : 0;
+  const owed = n < fails + stuckOwed;
+  const chance = !fails && !stuckOwed && !n && tested != null;
+  if (!owed && !chance) return null;
+  const repair = E.actions.find((a) => a.target === id && a.kind === 'repair' && a.status === 'done' && a.doneDay >= (tp.lastFailDay ?? -Infinity));
+  const stuckRetest = !fails && stuckOwed && owed;
+  const ready = chance ? Math.max(tested, tp.practicedDay) : fails ? repair?.doneDay ?? null : tp.practicedDay;
+  const due = nextStudyDay(ready ?? tp.lastFailDay ?? d, model.budget.study);
+  const why = chance ? `the last test asked too little about ${info.title} to say: one short go, once` : stuckRetest ? `${info.title} was stuck and is now Practiced` : `a few new questions after the fix-up of ${info.title}`;
+  return { id: `retest:${id}`, obligation: `retest:${id}`, kind: 'retest', blueprint: 'retest@2', priority: chance ? PRIORITY['recall-aging'] : PRIORITY.retest, cls: 'proof', dueDay: due, since: due, entries: [lessonEntry(model, E, id)], form: 'B', revision: false, why, ready: ready != null, ...(chance ? { chance: true } : {}) };
+}
+
+// The second try at a lesson's writing (form B's task), after a unit paper whose task did not pass. A record from before
+// the unit test held the writing still has its code check, offered once the unit is tested. It is never locked; the
+// plan offers it on the next study day, and after two tries leaves a week.
+export function secondTryOf(model, E, id, d) {
+  const tp = E.topics[id], info = model.info[id];
+  if (!tp || !info || tp.practicedDay == null || tp.proof.code != null || tp.labPassedDay != null || tp.fullProofDay != null) return null;
+  const tested = unitTestDay(E, info.unit);
+  const old = tp.writeOwed === undefined && info.mode === 'code' && tested != null && papersFor(E, `unit:${info.unit}`).some((p) => p.status === 'done' && p.blueprint === 'unit-test@1');
+  if (!old && !(tp.writeOwed && tp.proof.concept != null)) return null;
+  const tries = papersFor(E, `lab:${id}`);
+  if (tries.some((p) => p.status === 'open')) return null;
+  const last = tries.length ? Math.max(...tries.map((p) => p.day)) : null;
+  const from = last != null ? last + (tries.length >= 2 ? 6 : 0) : Math.max(tp.labLastFail ?? tp.practicedDay, tested ?? tp.practicedDay);
+  const due = nextStudyDay(from, model.budget.study);
+  return { id: `lab:${id}`, obligation: `lab:${id}`, kind: 'lab-check', blueprint: 'lab-check@1', priority: PRIORITY['lab-check'], cls: 'proof', short: true, dueDay: due, since: due, entries: [{ id, qualification: 'code', kcs: info.kcs, code: true }], form: old && !tries.length ? 'A' : 'B', revision: false, indivisible: true, why: old ? `${info.title} is Practiced; writing its code is what is left to show` : `you can read ${info.title}; writing it is next` };
+}
+
 export function obligations(model, E, d, { extra = [] } = {}) {
   const study = model.budget.study;
   const slotWd = model.budget.slot;
@@ -210,32 +266,11 @@ export function obligations(model, E, d, { extra = [] } = {}) {
   }
 
   for (const id of model.order) {
-    const tp = E.topics[id], info = model.info[id];
-    if (!tp || !info) continue;
-    if (!tp.proof.concept && tp.practicedDay != null) {
-      const fails = tp.failed.length;
-      const n = papersFor(E, `retest:${id}`).length;
-      const repair = E.actions.find((a) => a.target === id && a.kind === 'repair' && a.status === 'done' && a.doneDay >= (tp.lastFailDay ?? -Infinity));
-      const stuckOwed = tp.setsBeforePracticed >= 2 && unitHasTest(model, E, info.unit) ? 1 : 0;
-      const stuckRetest = !fails && stuckOwed;
-      const ready = fails && repair ? repair.doneDay : stuckRetest ? tp.practicedDay : null;
-      if (ready != null && n < fails + stuckOwed && !busy.has(`retest:${id}`)) {
-        const due = nextStudyDay(ready, study);
-        if (due <= d) {
-          if (n >= (info.forms?.retests ?? 2)) notes.push({ topic: id, text: 'fresh assessment pending: both forms are exposed; a new form is queued' });
-          else list.push({ id: `retest:${id}`, obligation: `retest:${id}`, kind: 'retest', blueprint: 'retest@1', priority: PRIORITY.retest, cls: 'proof', dueDay: due, since: due, entries: [{ id, qualification: 'concept', kcs: info.kcs }], form: 'B', revision: false, why: stuckRetest ? `${info.title} was stuck and is now Practiced` : `retest after the repair of ${info.title}` });
-        }
-      }
-    }
-    if (info.mode === 'code' && tp.practicedDay != null && tp.proof.code == null && tp.labPassedDay == null && !busy.has(`lab:${id}`)) {
-      const tries = papersFor(E, `lab:${id}`);
-      const lastTry = tries.length ? Math.max(...tries.map((p) => p.day)) : null;
-      const due = nextStudyDay(lastTry ?? tp.practicedDay, study);
-      const open = tries.some((p) => p.status === 'open');
-      if (!open && tries.length < Math.max(2, info.forms?.labCheck ?? 2) && due <= d && (!info.forms || info.forms.labCheck > tries.length)) {
-        list.push({ id: `lab:${id}`, obligation: `lab:${id}`, kind: 'lab-check', blueprint: 'lab-check@1', priority: PRIORITY['lab-check'], cls: 'proof', short: true, dueDay: due, since: due, entries: [{ id, qualification: 'code', kcs: info.kcs, code: true }], form: tries.length ? 'B' : 'A', revision: false, indivisible: true, why: `${info.title} is Practiced; its held-out code item proves the code qualification` });
-      } else if (tries.length >= Math.max(2, info.forms?.labCheck ?? 2) && !open) notes.push({ topic: id, text: 'Lab check: fresh item pending' });
-    }
+    if (!E.topics[id] || !model.info[id] || !model.route.has(id)) continue;
+    const retest = retestOf(model, E, id, d);
+    if (retest?.ready && !busy.has(retest.id) && retest.dueDay <= d) list.push(retest);
+    const second = secondTryOf(model, E, id, d);
+    if (second && !busy.has(second.id) && second.dueDay <= d) list.push(second);
   }
 
   const recallPapers = recallClass(model, E, d, slotWd, study, busy, notes);

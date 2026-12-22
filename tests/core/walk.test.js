@@ -17,7 +17,7 @@ function walkU1(D, days = 42, learner) {
 }
 
 for (const D of [60, 30]) {
-  test(`demo clock walks U1 at D = ${D}: lessons → sets → halfway → unit test → Lab check → weekly recall; no plan exceeds D_day; every event is schema-valid`, () => {
+  test(`demo clock walks U1 at D = ${D}: lessons → sets → halfway → unit test (writing included) → weekly recall; no plan exceeds D_day; every event is schema-valid`, () => {
     const { c, w, plans } = walkU1(D);
     for (const p of plans) assert.ok(p.total <= p.D_day + 1e-9, `day ${p.day}: ${p.total} > ${p.D_day}`);
     const E = w.E;
@@ -27,10 +27,11 @@ for (const D of [60, 30]) {
       assert.ok(E.topics[id].fullProofDay > E.topics[id].practicedDay, 'proof on a later day than Practiced');
     }
     assert.equal(evidenceLabel(E, 'emb-cosine', c.model.info['emb-cosine']).startsWith('Retained') || evidenceLabel(E, 'emb-cosine', c.model.info['emb-cosine']) === 'Proven', true);
-    assert.ok(E.topics['emb-cosine'].proof.code != null, '1.3 Proven (code) through its Lab check');
+    assert.ok(E.topics['emb-cosine'].proof.code != null, '1.3 Proven (code) through the writing in its unit test');
     assert.ok(Object.values(E.sets).some((s) => s.halfway && s.manifest.scope.topics.some((t) => t.id === 'emb-keyword-gap') && s.status === 'submitted'), 'halfway check taken');
     assert.ok(Object.values(E.papers).some((p) => p.meta.obligation === 'unit:emb-u1-meaning' && p.status === 'done'));
-    assert.ok(Object.values(E.papers).some((p) => p.kind === 'lab-check' && p.status === 'done'));
+    assert.ok(!Object.values(E.papers).some((p) => p.kind === 'lab-check'), 'writing that passed in the test needs no second try');
+    assert.equal(Object.values(E.papers).find((p) => p.meta.obligation === 'unit:emb-u1-meaning').blueprint, 'unit-test@2');
     assert.ok(U1.some((id) => E.topics[id].retained.concept || E.topics[id].retained.code), 'a weekly recall retained U1 topics');
     const validate = validator();
     const bad = w.log.map((ev) => [ev, validate('event', ev)]).filter(([, e]) => e.length);
@@ -65,9 +66,9 @@ test('F31: embeddings at 30 × 4, s 0.40 (s × M14 = 96): U1 opens by the guard 
   assert.ok(t.test <= 0.4 * (t.studiedD + 30));
 });
 
-test('step 6 demo clock: U1 test proves 4 and fails 1 → repair → retest → Today changes; 1.3’s Lab check gives Proven', () => {
+test('step 6 demo clock: U1 test proves 4 and fails 1 → repair → retest → Today changes; a failed writing gets its second try', () => {
   const learner = {
-    answer: ({ ctx, item, attempt }) => (ctx === 'paper' && item.topic === 'emb-model' && /^unit-/.test(attempt) && item.form === 'A' ? { correct: false } : {}),
+    answer: ({ ctx, item, attempt }) => (ctx === 'paper' && /^unit-/.test(attempt) && item.form === 'A' && (item.topic === 'emb-model' || (item.topic === 'emb-cosine' && item.class === 'code')) ? { correct: false } : {}),
     reviewPass: () => false,
   };
   const c = loadCourse(EMB, { budget: { daily_min: 60 } });
@@ -85,5 +86,6 @@ test('step 6 demo clock: U1 test proves 4 and fails 1 → repair → retest → 
   const retest = Object.values(E.papers).find((p) => p.meta.obligation === 'retest:emb-model');
   assert.ok(retest && retest.day > repair.doneDay, 'retest ≥ 1 study day after the repair');
   assert.ok(E.topics['emb-model'].proof.concept != null, 'the retest proves it on form B');
-  assert.ok(E.topics['emb-cosine'].proof.code != null, '1.3 Proven through the Lab check');
+  assert.ok(E.topics['emb-cosine'].proof.code != null, '1.3 Proven through its second try');
+  assert.ok(Object.values(E.papers).some((p) => p.meta.obligation === 'lab:emb-cosine' && p.status === 'done'));
 });
