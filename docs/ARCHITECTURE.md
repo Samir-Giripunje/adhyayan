@@ -40,7 +40,8 @@ browser; the desktop app (see [The desktop app](#the-desktop-app), at the end) i
 No build step: plain ES modules plus pinned libraries in `app/vendor/`, so the app works offline. `npm run vendor`
 (`tools/vendor.mjs`) downloads the exact versions in `tools/vendor-manifest.json` and checks each file's SHA-256; it is
 idempotent (`--check` verifies without the network). Preact/htm, marked, DOMPurify, KaTeX with its woff2 fonts,
-CodeMirror and Ajv (about 0.9 MB) are committed; Pyodide's core files (about 14 MB) are gitignored and downloaded.
+CodeMirror and Ajv (about 0.9 MB) are committed; Pyodide's core files and its `sqlite3` package (about 14 MB) are
+gitignored and downloaded. The Python worker loads the package only for a program that names `sqlite3`.
 A missing file falls back to the same pinned CDN URL with a console warning, so a fresh clone works online without
 `npm run vendor`; `npm start` says once when the folder is incomplete.
 Any static server still works (`python3 -m http.server 8741`), but then the tutor is offline, answers are mocked and
