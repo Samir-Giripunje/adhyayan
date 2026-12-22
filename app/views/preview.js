@@ -15,7 +15,7 @@ const DAILY = [30, 60, 90, 120];
 const AIMS = [['survey', 'Understand', 'The essentials'], ['working', 'Use at work', 'A solid working knowledge'], ['deep', 'Interview', 'Everything, with every practice case']];
 export const minutesLabel = (m) => (m % 60 === 0 ? `${m / 60} h` : `${m} min`);
 const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
-export const goalLineOf = (course) => (course.outcomes.length ? `By the end, you can ${lower(course.outcomes[course.outcomes.length - 1].text)}.` : course.goal.text);
+export const goalLineOf = (course) => (course.outcomes.length ? `By the end, you can ${lower(course.outcomes[course.outcomes.length - 1].text).replace(/\.+$/, '')}.` : course.goal.text);
 
 export { weeksFor, hoursFor, HOURS_DAILY } from '../core/estimate.js';
 
@@ -41,6 +41,7 @@ export function PreviewPage({ id }) {
   const weeks = weeksFor(src, wantDepth, wantD);
   const hours = lessonTime ?? hoursFor(src, wantDepth);
   const counts = courseCounts(content, entry.course || id, route, edited);
+  // a zero is not a fact worth a box: what the course doesn't have yet is simply not listed
   const firstReady = first && content.courses.atlas.topics[first] && content.courses.atlas.topics[first].status !== 'stub';
   const index = Math.max(0, (content.courses.ids || []).indexOf(entry.course || id));
   const days = course.budget.days.length;
@@ -66,7 +67,7 @@ export function PreviewPage({ id }) {
       <div><p class="kicker">Course · ${route.length} lessons</p><h1 class="display" data-vt=${`course:${entry.course || id}`}>${course.title}</h1><p class="lede">${goalLine}</p></div>
     </header>
     <ul class="pv-facts" aria-label="What is in it">
-      ${[[route.length, 'lessons'], [counts.practice, 'practice questions'], [counts.handsOn, 'hands-on tasks'], [counts.tests, 'unit tests'], [`${hours} h`, lessonTime ? 'of lessons, plus practice' : 'of study in all', 'estimate-hours']].map(([n, what, testid]) => html`<${Card} as="li" variant="flat" class="pv-fact"><b data-testid=${testid}>${n}</b><span>${what}</span></${Card}>`)}
+      ${[[route.length, 'lessons'], [counts.practice, 'practice questions'], [counts.projects, 'projects of your own'], [counts.handsOn, 'hands-on tasks'], [counts.tests, 'unit tests'], [`${hours} h`, lessonTime ? 'of lessons, plus practice' : 'of study in all', 'estimate-hours']].filter(([n]) => n).map(([n, what, testid]) => html`<${Card} as="li" variant="flat" class="pv-fact"><b data-testid=${testid}>${n}</b><span>${what}</span></${Card}>`)}
     </ul>
     <ol class="level-path" aria-label="Your path">${levels.map((l, i) => html`<${Card} as="li" variant="flat" class="lp-step"><span class="lp-dot">${i + 1}</span><div><b>${l.name}</b><span class="small muted">${l.n} topic${l.n === 1 ? '' : 's'}</span><span class="lp-about small">${l.about[0]}</span></div></${Card}>`)}</ol>
     ${first && html`<${Card} variant="flat" class="first-lesson"><${Tag}>First lesson</${Tag}><b>${stubs[first]?.title || content.courses.atlas.topics[first]?.title || first}</b>${sample && html`<span class="small muted">About ${content.courses.atlas.topics[first].est_min || 10} min. Read it now; nothing is saved and the course doesn’t start.</span>`}</${Card}>`}

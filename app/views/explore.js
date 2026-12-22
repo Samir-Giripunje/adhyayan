@@ -25,7 +25,8 @@ export function courseCounts(content, courseId, route, course) {
   const practice = route.reduce((a, t) => a + (items[t] || []).filter((x) => x.kind !== 'code').length, 0);
   const handsOn = handsOnCount(c);
   const tests = new Set(route.map((t) => course.placements[t]?.unit).filter(Boolean)).size;
-  return { lessons: route.length, practice, handsOn, tests };
+  const projects = [...new Set(route.map((t) => course.placements[t]?.unit).filter(Boolean))].filter((u) => c?.units?.[u]?.capstone?.prompt_md).length;
+  return { lessons: route.length, practice, projects, handsOn, tests };
 }
 
 export function cardFacts(src, atlas, content = null, courseId = null) {
@@ -90,6 +91,7 @@ export function ExploreCard({ courseId, index, testid = 'explore-card', style = 
     <p class="ec-goal">${f.goal}</p>
     ${k && html`<ul class="ec-counts" aria-label="What is in it">
       ${k.practice > 0 && html`<li title="Practice questions"><${Icon} name="target" size=${14} /><b>${k.practice}</b> practice</li>`}
+      ${k.projects > 0 && html`<li title="Projects you build on your own"><${Icon} name="trophy" size=${14} /><b>${k.projects}</b> ${k.projects === 1 ? 'project' : 'projects'}</li>`}
       ${k.handsOn > 0 && html`<li title="Hands-on tasks"><${Icon} name="terminal" size=${14} /><b>${k.handsOn}</b> hands-on</li>`}
       ${k.tests > 0 && html`<li title="Unit tests"><${Icon} name="shield" size=${14} /><b>${k.tests}</b> ${k.tests === 1 ? 'test' : 'tests'}</li>`}
     </ul>`}

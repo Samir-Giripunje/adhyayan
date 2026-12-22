@@ -18,7 +18,8 @@ export function dueProject(model, E) {
   for (let i = 0; i < model.unitOrder.length; i++) {
     const u = model.unitOrder[i];
     const unit = model.units[u];
-    if (!unit?.project || !unit.route.length || !unit.route.every(read)) continue;
+    // at least one lesson really read: a learner who skipped ahead by claiming a unit is not sent back to its project
+    if (!unit?.project || !unit.route.length || !unit.route.every(read) || !unit.route.some(touched)) continue;
     if (projectState(E, model.id, u) !== 'todo' || unitTest(model, E, u) !== 'todo') continue;
     if (model.unitOrder.slice(i + 1).some((x) => model.units[x].route.some(touched))) continue;
     return u;
@@ -28,11 +29,15 @@ export function dueProject(model, E) {
 
 // The title: the file's own, else a bold first line of the task, else the unit's name.
 const BOLD_LINE = /^\s*\*\*([^*\n]{2,80})\*\*\s*(?:\n|$)/;
+// Without a unit name (lists on the path) a project with no title of its own is just "Your project".
 export function projectText(capstone, unitTitle = '') {
   const md = String(capstone?.prompt_md || '');
   const bold = BOLD_LINE.exec(md);
-  return { title: capstone?.title || bold?.[1] || `Your project: ${unitTitle}`, task: bold ? md.slice(bold[0].length).replace(/^\n+/, '') : md };
+  return { title: capstone?.title || bold?.[1] || (unitTitle ? `Your project: ${unitTitle}` : 'Your project'), task: bold ? md.slice(bold[0].length).replace(/^\n+/, '') : md };
 }
+
+// A program to write: the unit teaches code, or the task itself asks for a script or an editor.
+export const isCodeProject = (capstone, modes = []) => modes.includes('code') || /VS Code|[\w-]\.py\b/.test(capstone?.prompt_md || '');
 
 // Where the work happens, one plain line. A code project is done in the learner's own editor, which the task may name.
 export function projectWhere(capstone, code) {

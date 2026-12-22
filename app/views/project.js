@@ -4,7 +4,7 @@
 import { html, useState, useEffect, Md, cx, Icon } from '../lib.js';
 import { useStore, emit, getDraft, setDraft, flush } from '../store.js';
 import { XP } from '../core/evidence.js';
-import { projectKey, projectState, projectText, projectWhere } from '../core/project.js';
+import { projectKey, projectState, projectText, projectWhere, isCodeProject } from '../core/project.js';
 import { courseNext, StepBar } from './stepbar.js';
 import { go } from '../learner.js';
 import { setCtx } from './tutor.js';
@@ -31,7 +31,7 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
   const save = (patch) => { const next = { ...work, ...patch }; setWork(next); setDraft(key, next); };
   useEffect(() => () => flush(), []);
   const { title, task } = projectText(capstone, unit.title);
-  const code = model.units[unitId].topics.some((id) => model.info[id]?.mode === 'code');
+  const code = isCodeProject(capstone, model.units[unitId].topics.map((id) => model.info[id]?.mode));
   const state = projectState(E, courseId, unitId);
   const done = state === 'done';
   const written = !!work.text.trim();
@@ -44,6 +44,8 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
     go(courseId, `#/next/${courseId}`);
   };
   const nx = courseNext(courseId);
+  // while this project is itself the next thing, Next in the bar goes on to what follows it on the path instead
+  const here = nx.n.item?.kind === 'project' && nx.n.item.ref === unitId;
   return html`<div class="page project-page" data-testid="project" data-unit=${unitId}>
     <a class="back" href=${`#/c/${courseId}`}><${Icon} name="back" size=${14} /> ${c.course.title}</a>
     <header class="pj-head">
@@ -77,7 +79,7 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
         </div>
         <p class="small muted">Nothing is locked: the unit test and the next lesson are open either way.</p>
       </section>`}
-    <${StepBar} courseId=${courseId} here=${{ type: 'project', id: unitId }} next=${{ label: nx.label, href: nx.href, testid: 'result-next', primary: done }} />
+    <${StepBar} courseId=${courseId} here=${{ type: 'project', id: unitId }} next=${here ? null : { label: nx.label, href: nx.href, testid: 'result-next', primary: done }} />
   </div>`;
 }
 

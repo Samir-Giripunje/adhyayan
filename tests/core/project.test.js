@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planModel } from '../../app/core/model.js';
 import { coursePath, lessonNumber, nextStep, stepCopy, moreIn, routeTopics } from '../../app/core/next.js';
-import { dueProject, projectState, projectText, projectWhere, projectKey } from '../../app/core/project.js';
+import { dueProject, projectState, projectText, projectWhere, projectKey, isCodeProject } from '../../app/core/project.js';
 import { foldEvidence, emptyEvidence, XP } from '../../app/core/evidence.js';
 import { hrefOf, shapeOf, tagOf, stepBar } from '../../app/core/steps.js';
 import { atDay, dateOf } from '../../app/core/cal.js';
@@ -119,4 +119,7 @@ test('the project\'s title and where line', () => {
   assert.match(projectWhere({ prompt_md: 'open it in VS Code' }, true), /VS Code/);
   assert.match(projectWhere({ prompt_md: 'open report.py' }, true), /your own editor/);
   assert.match(projectWhere({ prompt_md: 'x' }, false), /write your answer here/);
+  assert.equal(isCodeProject({ prompt_md: 'write `summary.py` there' }), true);
+  assert.equal(isCodeProject({ prompt_md: 'Design the caching.' }, ['quiz']), false);
+  assert.equal(isCodeProject({ prompt_md: 'x' }, ['code']), true);
 });
