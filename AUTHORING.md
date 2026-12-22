@@ -194,7 +194,7 @@ A "marked question" is a screen's turn that is not a guess and not an open answe
 
 **Order turns** (`form: "order"`): the learner sees the items in a scrambled order with the hint "Drag or use the arrows to put them in order." Each row has a drag handle and up and down arrows. Slot numbers appear only after the first move, so the starting order does not read as an answer.
 
-**The exit ticket** counts only the items the app can mark (every class but `judged`). An open or self-marked item (`class: "judged"`) in the exit ticket is shown as "for your interview practice" with its model answer open, and is never scored or paid in XP, so write the model answer and rubric well. The pass is every auto-marked item right; an exit ticket made only of open items passes once it has been attempted, so keep most of the ticket auto-marked.
+**The exit ticket** counts only the items the app can mark (every class but `judged`). A written item (`class: "judged"`) is checked by the learner, never scored or paid in XP: they write an answer, compare it with `solution_md` and tick the `rubric.criteria` they said. So write the model answer as a person would say it, and each criterion as one thing they can tell they did or did not say. Give the points that matter most a `weight` of 2 or more: a `set` item whose marked point was missed comes back in a later practice (with no marked point, only "I'm stuck" or ticking nothing brings it back). A practice set holds at most one written `set` item. The pass is every auto-marked item right; an exit ticket made only of open items passes once it has been attempted, so keep most of the ticket auto-marked.
 
 ### One example per feature
 
