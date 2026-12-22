@@ -475,6 +475,7 @@
   .runner-page.is-code { max-width: 1240px; }
   .ct-cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--sp-6); align-items: start; margin-top: var(--sp-3); }
   .ct .ct-task .q-prompt { font-size: var(--fs-base); }
+  .ct-task { position: sticky; top: 84px; max-height: calc(100vh - 190px); overflow-y: auto; } /* the task stays in view while the results are read */
   .ct-hints { list-style: none; padding: 0; margin: var(--sp-4) 0 0; display: grid; gap: var(--sp-2); }
   .ct-solution { margin-top: var(--sp-4); }
   .ct-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-top: var(--sp-3); }
