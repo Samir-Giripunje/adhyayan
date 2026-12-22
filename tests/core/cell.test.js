@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { cellIssues, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, lockNote, withVariant, variantLines, cellRun, valuesOnly, everyTests, whitespaceIssues, showsWhitespace, folds, foldSummary, foldIssues } from '../../app/core/cell.js';
+import { cellIssues, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, lockNote, withVariant, variantLines, cellRun, valuesOnly, everyTests, whitespaceIssues, showsWhitespace, folds, foldSummary, foldIssues, codeRole, joinsAbove, saysOnlyOutput } from '../../app/core/cell.js';
 import { CELL_FIX, CELL_TESTS, CELL_RUN, CELL_TRACEBACK, CELL_TYPE_ERROR, CELL_AVERAGE } from '../../app/core/demo-lesson.js';
 import { lessonCellJobs, judge, runPython } from '../../tools/stock-check.mjs';
 import { lessonCellFailures } from '../../tools/referee.mjs';
@@ -492,4 +492,21 @@ test('the note over a cell says which lines are locked, by their numbers now, an
   const v = { ...b, check: { output: '1', variants: [{ lines: { 1: 'a = 9' } }, { lines: { 1: 'a = 8', 3: 'c = 7' } }] } };
   assert.match(lockNote(v), /also tries other values in lines 1 and 3, so make your code work/);
   assert.equal(lockNote({ ...b, locked: undefined }), '');
+});
+
+test('a text block is read from where it stands: output, terminal lines, an error, or plain', () => {
+  const code = (lang, c, caption_md) => ({ type: 'code', lang, code: c, ...(caption_md ? { caption_md } : {}) });
+  const py = code('python', 'print(1)');
+  const list = [py, code('text', '1'), code('text', '2'), code('text', 'python report.py'), code('text', 'Ticket report')];
+  assert.deepEqual(list.map((_, i) => codeRole(list, i)), [null, 'output', 'output', 'terminal', 'output']);
+  assert.deepEqual(list.map((_, i) => joinsAbove(list, i)), [false, true, true, false, true]);
+  assert.equal(codeRole([py, code('text', 'reports/\n  report.py')], 1), null, 'a folder listing');
+  assert.equal(codeRole([py, code('text', '[project]', '`pyproject.toml`')], 1), null, 'a file, named by its caption');
+  assert.equal(codeRole([py, code('text', '450 + 510', 'Type this at `>>>`.')], 1), null, 'something to type');
+  assert.equal(codeRole([code('text', 'day,minutes\nMon,450')], 0), null, 'a file on its own');
+  assert.equal(codeRole([code('text', 'Traceback (most recent call last):\n  File "a.py", line 1')], 0), 'error');
+  assert.equal(codeRole([code('text', 'True', 'A real run (macOS).')], 0), 'output');
+  assert.equal(codeRole([code('http', 'GET /'), code('text', 'a log line')], 1), null);
+  assert.equal(saysOnlyOutput('What it prints.'), true);
+  assert.equal(saysOnlyOutput('What it prints (the last line of the error).'), false);
 });

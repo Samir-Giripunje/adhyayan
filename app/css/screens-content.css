@@ -54,6 +54,12 @@
   .cm-s-read .cm-variable-2 { color: var(--hl-var); }
   .cm-s-read .cm-property { color: var(--hl-prop); }
   .cc-sol-code, .cc-variant-code { --hl-keyword: var(--code-keyword); --hl-string: var(--code-string); --hl-number: var(--code-number); --hl-comment: var(--code-comment); --hl-fn: var(--code-fn); --hl-var: var(--code-var); --hl-prop: var(--code-prop); }
+  /* what a program printed: no Copy, a lighter ground, and drawn as one with its program */
+  .code-block.is-output { background: var(--bg-1); }
+  .code-block.is-output .code-bar { padding-block: var(--sp-1_5) var(--sp-1); border-bottom: 0; }
+  .code-block.is-output pre { --sx-bg: var(--bg-1); padding-top: var(--sp-1); }
+  .block-wrap:has(+ .block-wrap.is-joined) > .code-block { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  .block-wrap.is-joined > .code-block { border-top-left-radius: 0; border-top-right-radius: 0; border-top-width: 0; }
   .code-block pre { margin: 0; padding: var(--sp-3) var(--sp-4); overflow-x: auto; font-size: var(--fs-md); line-height: 1.6; }
   /* show_whitespace (CodeBlock and a code cell's editor): one faint dot per leading space, 1ch apart in the monospace
      face, and a dashed guide just left of column 0, so a stray space shows in the real code. Only the drawing: the text

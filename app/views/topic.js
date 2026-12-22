@@ -5,6 +5,7 @@ import { lessonLayout, finishEvents, readingMinutes } from '../core/lesson.js';
 import { lessonNumber, routeTopics } from '../core/next.js';
 import { ShortTag } from './more.js';
 import { Block, BridgeBlock } from './lesson.js';
+import { codeRole, joinsAbove } from '../core/cell.js';
 import { useCourse } from './course.js';
 import { setCtx, setCheckMode } from './tutor.js';
 import { go, practiceCount, onwardFrom } from '../learner.js';
@@ -40,8 +41,10 @@ function Blocks({ list, beat, topic, bridges, visual }) {
   const byId = Object.fromEntries(list.map((x) => [x.id, x]));
   const brById = Object.fromEntries(mine.map((b) => [b.id, b]));
   const index = (id) => beat?.blocks.findIndex((x) => x.id === id) ?? -1;
+  const shown = list.map((x) => x.block);
+  const at = (id) => list.findIndex((x) => x.id === id);
   return html`${placeBridges(list, mine).filter((x) => !x.orphan).map((x) => (x.kind === 'block'
-    ? html`<div class="block-wrap" key=${x.id} id=${x.id} data-block-id=${x.id} data-block-index=${index(x.id)} data-content><${Block} block=${byId[x.id].block} topic=${topic} layer=${beat?.part} visual=${visual} /></div>`
+    ? html`<div class=${cx('block-wrap', joinsAbove(shown, at(x.id)) && 'is-joined')} key=${x.id} id=${x.id} data-block-id=${x.id} data-block-index=${index(x.id)} data-content><${Block} block=${byId[x.id].block} topic=${topic} layer=${beat?.part} visual=${visual} role=${codeRole(shown, at(x.id))} /></div>`
     : html`<${BridgeBlock} key=${x.id} br=${brById[x.id]} topic=${topic} layer=${beat?.part} />`))}`;
 }
 

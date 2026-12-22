@@ -19,6 +19,7 @@
   /* blocks: one under the other; side by side for layout columns; wide pictures */
   .sc-blocks { display: grid; gap: var(--sp-5); }
   .sc-blocks > .bridge { grid-column: 1 / -1; }
+  .sc-blocks:not(.sc-columns) > .block-wrap.is-joined { margin-top: calc(-1 * var(--sp-5)); }
   /* a picture alone makes a screen wide: the blocks beside it keep the reading width */
   .sc-wide:not([data-layout]) > .block-wrap:not(.sc-b-diagram) { width: 100%; max-width: var(--sc-measure); justify-self: center; }
   /* text keeps the reading width of the text above, on a wide screen and between side-by-side blocks too */

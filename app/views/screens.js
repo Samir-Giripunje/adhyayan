@@ -27,7 +27,7 @@ import { Item, cellSig, picSig, foldSig } from './flow.js';
 import { cleanPics } from './diagram.js';
 import { inCheck } from './tutor.js';
 import { go } from '../learner.js';
-import { isCell, isTask, cleanCell, cellTried, folds } from '../core/cell.js';
+import { isCell, isTask, cleanCell, cellTried, folds, codeRole, joinsAbove } from '../core/cell.js';
 import { steppedFrom } from '../core/diagram.js';
 import { carriedTurns, carriedText, compactCarried } from '../core/screens.js';
 
@@ -181,7 +181,8 @@ export function ScreenLesson({ courseId, courseTitle, topicId, topic, L, sample,
     if (b.type === 'prose') return html`<${Item} key=${x.id} id=${x.id} ...${ctx} class="fl-text sc-b-prose"><${Md} src=${b.md} /></${Item}>`;
     if (b.type === 'carried') return html`<${Item} key=${x.id} id=${x.id} ...${ctx}><${Carried} block=${b} topic=${topic} L=${L} st=${st} /></${Item}>`;
     const cell = isCell(b), pic = b.type === 'diagram' && steppedFrom(b), fold = folds(b);
-    return html`<${Item} key=${x.id} id=${x.id} ...${ctx} class=${cx('fl-block', `sc-b-${b.type}`)}><${Block} block=${b} topic=${topic} layer=${L.beat?.part} visual
+    const shown = s.blocks.map((y) => y.block), at = s.blocks.indexOf(x);
+    return html`<${Item} key=${x.id} id=${x.id} ...${ctx} class=${cx('fl-block', `sc-b-${b.type}`, joinsAbove(shown, at) && 'is-joined')}><${Block} block=${b} topic=${topic} layer=${L.beat?.part} visual role=${codeRole(shown, at)}
       ...${cell ? { state: st.cells[b.id], onState: (r) => setCell(b, r), lead: !st.all && st.at === s.n && !cellTried(st.cells[b.id]) } : pic ? { state: st.pics[b.id], onState: (r) => setPic(b, r), all: st.all } : fold ? { state: !!st.opened?.[x.id], onState: (v) => setOpened(x, v), all: st.all } : {}} /></${Item}>`;
   };
 

@@ -416,3 +416,30 @@ export function cellText(b) {
   if (b.raises) out.push(`It ends with a ${b.raises}.`);
   return out.join('\n');
 }
+
+// ── what a `text` block is, read from where it stands ──
+// 'output': what the program right above prints. 'terminal': lines to type. 'error': a traceback on its own.
+// null: anything else (a file's contents, a listing, a reply). Only a `text` block has a role.
+const COMMAND = /^\s*(\$ |\(\.venv\)|PS |[A-Z]:\\|(python3?|py|pip3?|cd|mkdir|git|curl|dig|source|deactivate|ruff|pytest|uv|ls|dir|pwd|ipconfig)( |\r?\n|$)|\.\\|\.venv\\|\.venv\/)/;
+const RUNS = new Set(['python', 'bash', 'sh']);
+const TRACE = /^\s*(Traceback \(most recent call last\)|File "[^"]+", line \d|[A-Z]\w*(Error|Exception|Warning): )/;
+const SAYS_RUN = /\breal (run|output)s?\b|\(real[,)]|\bwhat (it|you should) (prints|see)\b|\bwhat .{0,40}\bprints\b/i;
+const isText = (b) => b?.type === 'code' && b.lang === 'text';
+// a file's contents or a folder listing: "reports/" first, or a caption that only names a file
+const isFile = (b) => /^[\w. -]+\/\s*\n/.test(String(b.code)) || /^\s*`?[\w./-]+\.[a-z]{1,5}`?( \([^)]*\))?[.:]?\s*$/i.test(b.caption_md || '') || /\bas (it|they) arrived\b/i.test(b.caption_md || '');
+// list: the blocks in the order shown; i: the one asked about.
+export function codeRole(list, i) {
+  const block = list?.[i];
+  if (!isText(block)) return null;
+  const code = String(block.code || '');
+  if (COMMAND.test(code)) return 'terminal';
+  if (isFile(block) || /^\s*type (this|these)\b/i.test(block.caption_md || '')) return null;
+  const before = list[i - 1];
+  const follows = before?.type === 'code' && (RUNS.has(before.lang) || ['terminal', 'output'].includes(codeRole(list, i - 1)));
+  if (follows || SAYS_RUN.test(block.caption_md || '')) return 'output';
+  return TRACE.test(code) ? 'error' : null;
+}
+// The output stands right under what printed it: the two are drawn as one.
+export const joinsAbove = (list, i) => codeRole(list, i) === 'output' && list[i - 1]?.type === 'code';
+// "What it prints." says nothing the label "output" does not.
+export const saysOnlyOutput = (caption) => /^\s*what it prints\s*[.:]?\s*$/i.test(String(caption || ''));

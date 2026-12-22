@@ -27,6 +27,7 @@
   .fl-enter { animation: fl-in var(--dur-3) var(--ease-out) both; }
   .fl-part > .block-wrap + .block-wrap, .fl-step > .block-wrap, .fl-step > .bridge { margin-top: var(--sp-5); }
   .fl-step > .fl-step-title + .block-wrap { margin-top: 0; }
+  .fl-part > .block-wrap + .block-wrap.is-joined, .fl-step > .block-wrap + .block-wrap.is-joined { margin-top: 0; }
   [data-part-heading] { scroll-margin-top: calc(var(--topbar-h) + var(--sp-12)); }
   [data-part-heading]:focus:not(:focus-visible) { outline: none; }
 

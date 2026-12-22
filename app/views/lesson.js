@@ -14,7 +14,7 @@ import { Button, IconButton, Chip, Field, Textarea } from './kit.js';
 import { DiagramCard, CompareCard } from './diagram.js';
 import { TurnBlock, RecapCard } from './turns.js';
 import { CodeCell } from './cell.js';
-import { folds, foldSummary } from '../core/cell.js';
+import { folds, foldSummary, codeRole, joinsAbove, saysOnlyOutput } from '../core/cell.js';
 import { paintCode } from './code.js';
 import { SystemsBlock } from './systems.js';
 
@@ -166,7 +166,7 @@ function Beat({ beat, n, topic, layer }) {
   const doubts = derived.doubts.filter((d) => d.ctx?.beat === beat.id).length;
   const items = [];
   beat.blocks.forEach((bl, i) => {
-    items.push(html`<div class="block-wrap" data-block-index=${i} key=${i}><${Block} block=${bl} topic=${topic} layer=${layer} /></div>`);
+    items.push(html`<div class=${cx('block-wrap', joinsAbove(beat.blocks, i) && 'is-joined')} data-block-index=${i} key=${i}><${Block} block=${bl} topic=${topic} layer=${layer} role=${codeRole(beat.blocks, i)} /></div>`);
     for (const br of bridges.filter((x) => x.block.anchor.after_block === i)) items.push(html`<${BridgeBlock} key=${br.block.id} br=${br} topic=${topic} layer=${layer} />`);
   });
   for (const br of bridges.filter((x) => !(x.block.anchor.after_block >= 0 && x.block.anchor.after_block < beat.blocks.length))) items.push(html`<${BridgeBlock} key=${br.block.id} br=${br} topic=${topic} layer=${layer} />`);
@@ -192,7 +192,7 @@ function Beat({ beat, n, topic, layer }) {
 // state/onState: what the lesson page keeps for a block (a code cell's code, a stepped picture's place); lead: the
 // block is the next thing to do; all: "Show the whole lesson" is on (a stepped picture lists every step and its pause questions
 // under it). Other blocks ignore them.
-export function Block({ block, topic, layer, visual, state, onState, lead, all }) {
+export function Block({ block, topic, layer, visual, state, onState, lead, all, role }) {
   switch (block.type) {
     case 'diagram': return html`<${DiagramCard} block=${block} state=${state} onState=${onState} all=${all} />`;
     case 'code_cell': return html`<${CodeCell} block=${block} rec=${state} onChange=${onState} lead=${lead} />`;
@@ -202,7 +202,7 @@ export function Block({ block, topic, layer, visual, state, onState, lead, all }
     case 'visual': return html`<${VisualBlock} block=${block} topic=${topic} layer=${layer} />`;
     case 'worked_example': return html`<${Worked} block=${block} />`;
     case 'math': return html`<${MathBlock} block=${block} />`;
-    case 'code': return html`<${CodeBlock} block=${block} open=${state} onOpen=${onState} all=${all} />`;
+    case 'code': return html`<${CodeBlock} block=${block} open=${state} onOpen=${onState} all=${all} role=${role} />`;
     case 'callout': return html`<${Callout} block=${block} />`;
     case 'systems': return html`<${SystemsBlock} block=${block} />`;
     case 'compare': return visual ? html`<${CompareCard} block=${block} />` : html`<${Compare} title=${block.title} columns=${block.columns} rows=${block.rows} />`;
@@ -284,7 +284,9 @@ function MathBlock({ block }) {
 // collapsed: one line (the summary and the line count) that opens on a click, and folds again from the bar. `open` /
 // `onOpen`: the lesson page keeps whether the learner opened it (else it is kept here); `all` (Show the whole
 // lesson) shows it open.
-export function CodeBlock({ block, open: kept, onOpen, all = false }) {
+// role (core/cell.js codeRole) says what a `text` block is, from the block before it; without one it is judged alone.
+const ROLE_LABEL = { output: 'output', terminal: 'terminal', error: 'error message' };
+export function CodeBlock({ block, open: kept, onOpen, all = false, role = codeRole([block], 0) }) {
   const ref = useRef();
   const pre = useRef();
   const [copied, setCopied] = useState(false);
@@ -292,7 +294,10 @@ export function CodeBlock({ block, open: kept, onOpen, all = false }) {
   const foldable = folds(block);
   const open = !foldable || all || (onOpen ? kept === true : local);
   const setOpen = (v) => (onOpen ? onOpen(v) : setLocal(v));
-  const sum = foldable ? foldSummary(block) : null;
+  const output = role === 'output';
+  const folded = foldable ? foldSummary(block) : null;
+  const sum = folded && !block.summary && role ? { ...folded, label: ROLE_LABEL[role].replace(/^./, (c) => c.toUpperCase()) } : folded;
+  const caption = block.caption_md && !(output && saysOnlyOutput(block.caption_md)) ? block.caption_md : null;
   // The code element's content is set here only, never as a Preact child: a re-render (the block turning wide in a
   // narrow column) would put the plain text back after the highlighted lines and show the code twice.
   useLayoutEffect(() => {
@@ -307,13 +312,13 @@ export function CodeBlock({ block, open: kept, onOpen, all = false }) {
       <button type="button" class="code-fold" aria-expanded="false" data-testid="code-open" onClick=${() => setOpen(true)}>
         <${Icon} name="chev" size=${14} /><span class="code-fold-label">${sum.label}</span><span class="code-fold-n"> · ${sum.count}</span><span class="code-fold-cta">Show</span>
       </button>
-      ${block.caption_md && html`<figcaption><${Md} src=${block.caption_md} inline /></figcaption>`}
+      ${caption && html`<figcaption><${Md} src=${caption} inline /></figcaption>`}
     </figure>`;
   }
-  return html`<figure class=${cx('code-block', ws && 'show-ws', foldable && 'is-open')} data-wide=${wide ? '' : undefined}>
-    <div class="code-bar"><span>${sum ? html`<span class="code-fold-label">${sum.label}</span> · ${sum.count}` : block.lang}${ws && html`<span class="code-ws-note" data-testid="code-ws-note"> · dots mark spaces</span>`}</span>${wide && html`<span class="code-more" data-testid="code-more">Scroll for more <${Icon} name="arrow" size=${12} /></span>`}<span class="code-actions">${foldable && !all && html`<${Button} variant="ghost" size="sm" aria-expanded="true" data-testid="code-fold" onClick=${() => setOpen(false)}>Fold</${Button}>`}<${Button} variant="ghost" size="sm" icon=${copied ? 'check' : 'copy'} aria-live="polite" onClick=${() => { navigator.clipboard?.writeText(block.code); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>${copied ? 'Copied' : 'Copy'}</${Button}></span></div>
+  return html`<figure class=${cx('code-block', ws && 'show-ws', foldable && 'is-open', role && `is-${role}`)} data-wide=${wide ? '' : undefined}>
+    <div class="code-bar"><span>${sum ? html`<span class="code-fold-label">${sum.label}</span> · ${sum.count}` : ROLE_LABEL[role] || block.lang}${ws && html`<span class="code-ws-note" data-testid="code-ws-note"> · dots mark spaces</span>`}</span>${wide && html`<span class="code-more" data-testid="code-more">Scroll for more <${Icon} name="arrow" size=${12} /></span>`}<span class="code-actions">${foldable && !all && html`<${Button} variant="ghost" size="sm" aria-expanded="true" data-testid="code-fold" onClick=${() => setOpen(false)}>Fold</${Button}>`}${!output && html`<${Button} variant="ghost" size="sm" icon=${copied ? 'check' : 'copy'} aria-live="polite" onClick=${() => { navigator.clipboard?.writeText(block.code); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>${copied ? 'Copied' : 'Copy'}</${Button}>`}</span></div>
     <pre class="cm-s-read" ref=${pre} tabindex=${wide ? '0' : undefined}><code ref=${ref}></code></pre>
-    ${block.caption_md && html`<figcaption><${Md} src=${block.caption_md} inline /></figcaption>`}
+    ${caption && html`<figcaption><${Md} src=${caption} inline /></figcaption>`}
   </figure>`;
 }
 
