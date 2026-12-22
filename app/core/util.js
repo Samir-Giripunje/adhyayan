@@ -75,3 +75,24 @@ export function relTime(t, now) {
   const days = Math.round(hrs / 24);
   return days === 1 ? 'yesterday' : `${days} days ago`;
 }
+
+// A numbered list that goes on after an indented note or a code block: "4. …" straight under a paragraph would be run into
+// it (markdown lets only "1." break into a paragraph). When the number before it opened a line earlier, give it its own
+// line. Code blocks are left alone.
+export function keepNumbered(src) {
+  const seen = new Set();
+  const out = [];
+  let fence = false;
+  for (const line of String(src).split('\n')) {
+    if (/^\s*```/.test(line)) fence = !fence;
+    const m = !fence && /^(\d{1,2})\.[ \t]+\S/.exec(line);
+    if (m) {
+      const n = Number(m[1]);
+      const prev = out.length ? out[out.length - 1] : '';
+      if (n > 1 && seen.has(n - 1) && prev.trim() && !/^(\d{1,2}\.|[-*+])[ \t]/.test(prev)) out.push('');
+      seen.add(n);
+    }
+    out.push(line);
+  }
+  return out.join('\n');
+}

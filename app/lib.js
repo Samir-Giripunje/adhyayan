@@ -1,6 +1,7 @@
 const P = window.htmPreact;
 export const { html, render, h, useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect } = P;
 export * from './core/util.js';
+import { keepNumbered } from './core/util.js';
 
 export const cx = (...xs) => xs.filter(Boolean).join(' ');
 export const uid = (p = 'x') => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -41,6 +42,7 @@ export function mdToHtml(src, inline = false, cache = true) {
   if (Array.isArray(src)) src = src.join('\n\n');
   const key = (inline ? 'i:' : 'b:') + src;
   if (cache && mdCache.has(key)) return mdCache.get(key);
+  if (!inline) src = keepNumbered(src);
   const slots = [];
   const put = (htmlStr) => `\uE000${slots.push(htmlStr) - 1}\uE001`;
   const prose = (t) => {

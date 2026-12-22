@@ -34,3 +34,11 @@ test('gradeRubric quotes the sentence that hit each signal', () => {
   assert.equal(r.results[0].quote, 'Cosine ignores length.');
   assert.equal(r.results[1].covered, false);
 });
+
+test('keepNumbered: "4." under an indented note starts its own item; prose and code are left alone', async () => {
+  const { keepNumbered } = await import('../../app/core/util.js');
+  const src = '3. A teammate:\n\n```python\n1. not a list\nx\n```\n\n   Explain why.\n4. Another teammate.';
+  assert.equal(keepNumbered(src), '3. A teammate:\n\n```python\n1. not a list\nx\n```\n\n   Explain why.\n\n4. Another teammate.');
+  assert.equal(keepNumbered('The year was\n1995. It was long ago.'), 'The year was\n1995. It was long ago.');
+  assert.equal(keepNumbered('1. one\n2. two'), '1. one\n2. two');
+});
