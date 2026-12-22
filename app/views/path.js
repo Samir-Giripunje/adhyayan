@@ -19,7 +19,7 @@ import { tagOf, shapeOf, rowFacts, hoursOf, hoursLabel, courseHoursOf, unitsOf }
 import { XP } from '../core/evidence.js';
 import { MoreLine } from './more.js';
 import { defaultView } from '../core/mapview.js';
-import { CourseMap, TopicDrawer, ViewSwitch } from './coursemap.js';
+import { CourseMap, TopicDrawer, ViewSwitch, OptionalLessons } from './coursemap.js';
 import { uiPref, setUiPref, useJustDone } from './moments.js';
 import { ShortTag } from './more.js';
 import { Button, Menu, Card, Tag, StateNode, Field, Textarea, Loading, SkeletonText, useEnter, enterStyle } from './kit.js';
@@ -261,6 +261,7 @@ function Level({ level, courseId, n, onNode, lessons, formatOf, unitNo, onOpen, 
   const unit = (u) => html`<div class="unit-block" data-unit=${u.id}>
     <${UnitHead} unit=${u} n=${unitNo[u.id]} going=${u.topics.filter((t) => noteOf(t)).length} />
     <ol class="topic-list">${u.nodes.map((x) => NODE[x.type](x))}</ol>
+    <${OptionalLessons} courseId=${courseId} model=${model} unit=${u.id} />
     ${u.more > 0 && html`<${MoreLine} courseId=${courseId} unit=${u.id} ids=${model.waiting.filter((id) => model.info[id]?.unit === u.id)} lessons=${lessons} />`}
   </div>`;
   const h = hoursOf(level.units.flatMap((u) => u.nodes));

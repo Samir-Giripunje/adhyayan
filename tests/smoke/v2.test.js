@@ -220,7 +220,7 @@ for (const theme of THEMES) {
         await page.getByTestId('go-deeper').locator('summary').first().click();
         await page.locator('.deeper-item summary').first().click();
         await check(page, 'Lesson');
-        assert.match(await page.getByTestId('lesson-practice').innerText(), /^Practice · \d+ problems?$/);
+        assert.match(await page.getByTestId('lesson-practice').innerText(), /^Practice this lesson · \d+ problems?$/);
         await page.getByTestId('lesson-practice').click();
         await page.getByTestId('practice-runner').waitFor();
         assert.match(await page.getByTestId('runner-count').innerText(), /^1 of \d+$/);

@@ -162,6 +162,7 @@ export function CourseMap({ courseId, n, onOpen, selected, lessons }) {
         <div class="cm-side right">${u.right.map((x) => html`<div class="cm-branch">${node(x)}</div>`)}</div>`}
       </div>
       ${!u.collapsed && u.foot.length > 0 && html`<div class="cm-foot">${u.foot.map(node)}</div>`}
+      ${!u.collapsed && html`<${OptionalLessons} courseId=${courseId} model=${n.model} unit=${u.id} />`}
       ${!u.collapsed && u.more > 0 && html`<div class="cm-more"><${MoreLine} courseId=${courseId} unit=${u.id} ids=${n.model.waiting.filter((id) => n.model.info[id]?.unit === u.id)} lessons=${lessons} /></div>`}
     </div>`;
   };
@@ -198,6 +199,14 @@ function Legend() {
     <li class="lg-sep" aria-hidden="true"></li>
     ${item('lg-lesson', 'Lesson')}${item('lg-task', 'Task')}${item('lg-test', 'Unit test')}
   </ul>`;
+}
+
+// The lessons of a unit that the route leaves out: not counted, but not hidden either.
+export function OptionalLessons({ courseId, model, unit }) {
+  const u = model.units[unit];
+  const ids = (u?.topics || []).filter((id) => !model.route.has(id) && model.info[id]?.status !== 'stub');
+  if (!ids.length) return null;
+  return html`<p class="small muted unit-optional" data-testid="optional-lessons">Optional, if you like: ${ids.map((id, i) => html`${i > 0 ? ' · ' : ''}<a href=${`#/c/${courseId}/t/${id}`} data-content>${model.info[id].title}</a>`)}</p>`;
 }
 
 // ── the topic drawer ────────────────────────────────────────────────────────────────────────────────────────────

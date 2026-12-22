@@ -522,3 +522,4 @@
 
 /* after a practice: where the unit stands, and the lessons it leaves out */
 .unit-stand { margin: var(--sp-5) auto 0; text-align: center; display: grid; gap: var(--sp-1_5); justify-items: center; }
+.unit-optional { margin: var(--sp-2) 0 0; }

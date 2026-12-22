@@ -171,6 +171,6 @@ export function LessonPage({ courseId, topicId, sample = false }) {
       <${Button} variant="ghost" href="#/">Back home</${Button}>
     </footer>` : html`<p class="lesson-saved small muted"><${Icon} name="check" size=${14} /> Your place in this lesson is saved as you read.</p>
     <${StepBar} courseId=${courseId} here=${{ type: 'lesson', id: topicId }} lesson=${{ back: null }}
-      next=${{ label: n ? `Practice · ${n} problem${n === 1 ? '' : 's'}` : 'Done · what’s next', onClick: finish, testid: 'lesson-practice', primary: true }} />`}
+      next=${{ label: n ? `Practice this lesson · ${n} problem${n === 1 ? '' : 's'}` : 'Done · what’s next', onClick: finish, testid: 'lesson-practice', primary: true }} />`}
   </div>`;
 }

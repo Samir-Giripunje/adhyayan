@@ -188,13 +188,13 @@ for (const theme of THEMES) {
       } finally { await s.close(); }
     });
 
-    test('a lesson with practice: “Practice · N problems” is quiet until the recap, then the primary action, and opens the practice', async () => {
+    test('a lesson with practice: “Practice this lesson · N problems” is quiet until the recap, then the primary action, and opens the practice', async () => {
       const s = await openScreen(app, theme, ROUTE, { setup: withExitTicket });
       const { page } = s;
       try {
         await page.locator('[data-testid="lesson"][data-flow]').waitFor();
         const practice = page.getByTestId('lesson-practice');
-        await page.waitForFunction(() => /^Practice · \d+ problems?$/.test(document.querySelector('[data-testid="lesson-practice"]')?.innerText.trim() || ''));
+        await page.waitForFunction(() => /^Practice this lesson · \d+ problems?$/.test(document.querySelector('[data-testid="lesson-practice"]')?.innerText.trim() || ''));
         assert.equal(await isPrimary(practice), false, 'quiet before the recap');
         await page.getByTestId('guess-skip').click();
         for (let i = 0; i < STEPS.length + 1; i++) {
