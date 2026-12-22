@@ -423,6 +423,8 @@ export function GuessCard({ block, rec, onChange, lead = false, answered = false
   const seen = useRef(r.s);
   const done = r.s !== 'idle';
   const g = gradeTurn(block, r.v);
+  // what the author wrote about the choice itself (each picked option's why_md, or a known wrong number's)
+  const own = r.s !== 'locked' ? [] : block.form === 'pick' ? (s.options || []).filter((o) => [r.v].flat().includes(o.id)).map((o) => o.why_md).filter(Boolean) : [g.wrong?.why_md].filter(Boolean);
   useEffect(() => { if (seen.current !== r.s) { seen.current = r.s; if (done) ref.current?.querySelector('.fl-compare')?.focus({ preventScroll: true }); } }, [r.s]);
   return html`<section class=${cx('fl-guess', done && 'is-done')} ref=${ref} data-testid=${testid} data-form=${block.form} data-state=${r.s} data-turn=${block.id} aria-label=${label}>
     <p class="fl-kicker"><${Icon} name="eye" size=${13} /> ${kicker}</p>
@@ -438,6 +440,7 @@ export function GuessCard({ block, rec, onChange, lead = false, answered = false
         <div class="fl-stat ans"><dt>The answer</dt><dd><${Md} src=${answerText(block)} inline /></dd></div>
       </dl>
       ${block.form === 'number' && html`<${NumberLine} s=${s} you=${r.s === 'locked' ? r.v : null} answer=${s.answer} />`}
+      ${own.map((why) => html`<div data-testid="guess-own"><${Md} src=${why} class="fl-fb-md fl-guess-why" /></div>`)}
       ${block.explain_md && html`<${Md} src=${block.explain_md} class="fl-fb-md fl-guess-why" />`}
     </div>`}</div>
   </section>`;

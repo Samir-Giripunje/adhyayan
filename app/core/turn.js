@@ -97,11 +97,13 @@ const inBand = (s, v) => { const [lo, hi] = typedBand(s); return v >= lo && v <=
 export const commonWrong = (s, v) => (v == null ? null : (s.common_wrong || []).find((w) => Number.isFinite(w?.value) && Math.abs(v - w.value) <= Math.max(1e-9 * Math.max(1, Math.abs(w.value)), Math.abs(w.value) * 1e-6)) || null);
 
 // Text answers: case-insensitive, trimmed, inner spaces collapsed. Output: line by line, trailing spaces dropped.
-export const normText = (x) => String(x ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
-// A typed blank: graded on the idea, not the punctuation. Case, outer spaces and a final full stop are ignored, curly
+const oneSpace = (x) => String(x ?? '').trim().replace(/\s+/g, ' ');
+export const normText = (x) => oneSpace(x).toLowerCase();
+// A typed blank: graded on the idea, not the punctuation. Outer spaces and a final full stop are ignored, curly
 // and straight quotes and backticks are one quote, and spaces around brackets, commas and operators do not count
 // ("print( x )" is "print(x)"; "a = b" is "a=b").
-export const normFill = (x) => normText(x).replace(/[‘’`"“”]/g, "'").replace(/\s*([()[\]{},:;=+*/<>-])\s*/g, '$1').replace(/\.$/, '');
+// Capitals count in code (`cased`: a fill in the code form, where True is not true) and not in plain words.
+export const normFill = (x, cased = false) => (cased ? oneSpace(x) : normText(x)).replace(/[‘’`"“”]/g, "'").replace(/\s*([()[\]{},:;=+*/<>-])\s*/g, '$1').replace(/\.$/, '');
 // Output: CRLF read as LF, trailing spaces dropped on each line, and the one final newline print() adds dropped; other
 // blank lines are kept (print(1); print() prints "1" and a blank line).
 export const normOutput = (x) => String(x ?? '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.replace(/[ \t]+$/, '')).join('\n').replace(/\n$/, '');
@@ -345,8 +347,8 @@ export function answerOfTurn(block) {
 }
 
 // A numeric blank takes a number within its tolerance, or any text it lists in accept ("1/2" for 0.5).
-const blankRight = (b, v) => {
-  const text = b.options ? normText(b.answer) === normText(v) : [b.answer, ...(b.accept || [])].some((a) => normFill(a) === normFill(v));
+const blankRight = (b, v, cased) => {
+  const text = b.options ? normText(b.answer) === normText(v) : [b.answer, ...(b.accept || [])].some((a) => normFill(a, cased) === normFill(v, cased));
   if (!b.numeric) return text;
   const x = num(v), a = num(b.answer);
   return text || (x != null && a != null && near(x, a, Number.isFinite(b.tolerance) ? b.tolerance : 0));
@@ -393,7 +395,7 @@ export function gradeTurn(block, value) {
       const v = value && typeof value === 'object' ? value : {};
       const blanks = s.blanks || [];
       const filled = blanks.filter((b) => Object.prototype.hasOwnProperty.call(v, String(b.id)) && String(v[b.id] ?? '').trim());
-      return done(filled.length === blanks.length && blanks.length > 0, Object.fromEntries(filled.map((b) => [String(b.id), blankRight(b, v[b.id])])));
+      return done(filled.length === blanks.length && blanks.length > 0, Object.fromEntries(filled.map((b) => [String(b.id), blankRight(b, v[b.id], s.code === true)])));
     }
     case 'output': {
       const complete = !!normOutput(value).trim();

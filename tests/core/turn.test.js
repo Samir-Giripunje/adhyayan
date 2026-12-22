@@ -403,3 +403,11 @@ test('item 5: order turns move by index (drag and the arrows share it), start sc
   assert.deepEqual(cur, right);
   assert.equal(gradeTurn(b, cur).correct, true);
 });
+
+test('a typed blank: capitals count in the code form and not in plain words', () => {
+  const block = (code) => ({ type: 'turn', id: 'tn-caps', form: 'fill', spec: { ...(code ? { code: true } : {}), text: '{{1}}', blanks: [{ id: '1', answer: 'True', accept: ['yes'] }] } });
+  assert.equal(gradeTurn(block(false), { 1: 'true' }).correct, true);
+  assert.equal(gradeTurn(block(false), { 1: 'YES' }).correct, true);
+  assert.equal(gradeTurn(block(true), { 1: 'true' }).correct, false);
+  assert.equal(gradeTurn(block(true), { 1: ' True. ' }).correct, true);
+});

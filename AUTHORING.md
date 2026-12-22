@@ -209,7 +209,7 @@ These come from the demo, trimmed. The `turn` blocks follow §0 (`type`, `id`, `
   "explain_md": "Memory on the same machine answers in well under a millisecond; a database across the network takes milliseconds." }]
 ```
 
-**A guess and its reveal**: the guess is never marked; `after_md` shows once it is locked in or skipped.
+**A guess and its reveal**: the guess is never marked; `after_md` shows once it is locked in or skipped. Once locked in, the learner also reads the `why_md` of the option they picked (or of a known wrong number), above the explanation, so write each as something said to the person who chose it.
 
 ```json
 { "id": "s-the-slow-page", "title": "Why the second visit is fast", "md": "A product page takes 21 ms the first time…", "guess": true,
@@ -249,7 +249,7 @@ These come from the demo, trimmed. The `turn` blocks follow §0 (`type`, `id`, `
   "explain_md": "Misses are 10% of 20,000: 2,000 reads a second.", "carry": "Database load at a 90% hit ratio" }
 ```
 
-**A typed blank**: a `fill` blank with no `options` is a text box. Case, outer spaces, a final full stop, the kind of quote and spaces around brackets and operators do not count; list other wordings in `accept`.
+**A typed blank**: a `fill` blank with no `options` is a text box. Outer spaces, a final full stop, the kind of quote and spaces around brackets and operators do not count; list other wordings in `accept`. Capitals do not count in a plain-words fill and do count in the code form (`"code": true`), where `True` is not `true`: list the other spellings in `accept` where the language itself ignores case (SQL keywords).
 
 ```json
 { "type": "turn", "id": "tn-ratio-fill", "form": "fill", "prompt_md": "Fill in both blanks.",
