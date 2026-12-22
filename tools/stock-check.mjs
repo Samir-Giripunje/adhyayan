@@ -210,7 +210,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (process.argv.includes('--json')) { console.log(JSON.stringify(r, null, 2)); continue; }
     console.log(`stock-check · ${r.topic} · ${r.ok ? 'OK' : 'FAIL'}`);
     for (const e of r.schema.slice(0, 15)) console.log(`  ✗ schema ${e}`);
-    for (const c of [...r.stock, ...r.lesson]) console.log(`  ${c.ok ? '✓' : '✗'} ${c.id.padEnd(15)} ${c.detail}`);
+    for (const c of [...r.stock, ...r.lesson]) console.log(`  ${c.note ? '·' : c.ok ? '✓' : '✗'} ${c.id.padEnd(15)} ${c.detail}${c.note ? '  (note, not a failure)' : ''}`);
     console.log(`  ${r.python.failures.length ? '✗' : '✓'} python         ${r.python.ran} derivation, test and code-cell runs${r.python.failures.length ? `\n      ${r.python.failures.join('\n      ')}` : ', all reproduce'}`);
     if (!r.ok) bad++;
   }

@@ -30,11 +30,22 @@ test('a fully stocked micro quiz topic meets §7.6: 2/2/2 practice, ≥ 4 kinds,
   assert.deepEqual(kindCoverage({ t: items }), ['assert_reason', 'case', 'multi', 'pattern_id', 'single']);
 });
 
-test('quota, contract, disjointness and family failures are each reported', () => {
+test('what is broken for a learner fails: an empty form, shared or repeated items, a family seen in practice', () => {
   const { items, sealed } = microStock();
-  const bad = stockReport(topic, items.slice(1), { A: sealed.A.slice(0, 1), B: [...sealed.B, sealed.A[0]], transfer: [{ ...sealed.transfer[0], family: items[1].family }] }, profiles);
-  const failed = bad.filter((c) => !c.ok).map((c) => c.id);
-  assert.deepEqual(failed.sort(), ['families', 'form-A', 'forms-disjoint', 'ids', 'practice', 'transfer']);
+  const bad = stockReport(topic, items.slice(1), { A: [], B: [...sealed.B, sealed.A[0], sealed.A[0]], transfer: [{ ...sealed.transfer[0], family: items[1].family }] }, profiles);
+  assert.deepEqual(bad.filter((c) => !c.ok).map((c) => c.id).sort(), ['families', 'form-A', 'ids']);
+  const shared = stockReport(topic, items, { A: sealed.A, B: [...sealed.B, sealed.A[0]], transfer: sealed.transfer }, profiles);
+  assert.deepEqual(shared.filter((c) => !c.ok).map((c) => c.id).sort(), ['forms-disjoint', 'ids']);
+});
+
+test('numbers never decide: few questions or few kinds are notes; no practice or no check at the end fails', () => {
+  const { items, sealed } = microStock();
+  const one = [items.find((x) => x.use === 'set'), ...items.filter((x) => x.use === 'exit')];
+  const short = stockReport(topic, one, { A: sealed.A.slice(0, 1), B: sealed.B, transfer: sealed.transfer }, profiles);
+  assert.deepEqual(short.filter((c) => !c.ok), []);
+  assert.deepEqual(short.filter((c) => c.note).map((c) => c.id).sort(), ['form-A', 'kinds', 'practice']);
+  const none = stockReport({ ...topic, exit_ticket: [] }, items.filter((x) => x.use !== 'set'), sealed, profiles);
+  assert.deepEqual(none.filter((c) => !c.ok && ['practice', 'exit'].includes(c.id)).map((c) => c.id), ['practice', 'exit']);
 });
 
 test('item rules: option counts, assert-reason key, match rows, trace blanks, code tests and derivations', () => {
@@ -103,12 +114,16 @@ test('the exit ticket is a range per size: micro 2, standard 3–5, big 4–6; i
   const exits = (k) => Array.from({ length: k }, (_, i) => ({ ...item('exit', 1 + (i % 2)), id: `t/exit-${i + 1}` }));
   const exitRow = (t, k) => stockReport({ ...t, exit_ticket: exits(k).map((x) => x.id) }, [...microStock().items.filter((x) => x.use === 'set'), ...exits(k)], {}, profiles).find((c) => c.id === 'exit');
   const sizes = { micro: { size: 'micro', kcs: [{ id: 'kc-a' }] }, standard: { size: 'standard', kcs: [{ id: 'kc-a' }, { id: 'kc-b' }] }, big: { size: 'big', kcs: [{ id: 'kc-a' }, { id: 'kc-b' }, { id: 'kc-c' }, { id: 'kc-d' }] } };
-  const ok = (size, k) => exitRow({ ...topic, ...sizes[size] }, k).ok;
-  assert.deepEqual([1, 2, 3].map((k) => ok('micro', k)), [false, true, false]);
-  assert.deepEqual([2, 3, 4, 5, 6].map((k) => ok('standard', k)), [false, true, true, true, false]);
-  assert.deepEqual([3, 4, 5, 6, 7].map((k) => ok('big', k)), [false, true, true, true, false]);
-  assert.equal(exitRow({ ...topic, ...sizes.standard }, 6).detail, '6 exit items (need 3–5, L1–L2, use exit)');
-  assert.equal(exitRow({ ...topic, ...sizes.micro }, 2).detail, '2 exit items (need 2, L1–L2, use exit)');
+  // outside the range is a note; no exit item at all fails
+  const row = (size, k) => exitRow({ ...topic, ...sizes[size] }, k);
+  const usual = (size, k) => !row(size, k).note;
+  assert.deepEqual([1, 2, 3].map((k) => usual('micro', k)), [false, true, false]);
+  assert.deepEqual([2, 3, 4, 5, 6].map((k) => usual('standard', k)), [false, true, true, true, false]);
+  assert.deepEqual([3, 4, 5, 6, 7].map((k) => usual('big', k)), [false, true, true, true, false]);
+  assert.ok([1, 7].every((k) => row('standard', k).ok));
+  assert.equal(row('micro', 0).ok, false);
+  assert.equal(row('standard', 6).detail, '6 exit items (usual 3–5, L1–L2, use exit)');
+  assert.equal(row('micro', 2).detail, '2 exit items (usual 2, L1–L2, use exit)');
   // the schema takes six; L19 counts a minute a question, never under the size's base
   const v = validator();
   const stocked = JSON.parse(readFileSync(new URL('../fixtures/content/atlas/topics/emb-cosine/topic.json', import.meta.url)));
@@ -122,7 +137,7 @@ test('a screen lesson\'s exit ticket may ask at L3; a flow lesson\'s stays at L1
   const { items, sealed } = microStock();
   const l3 = items.map((x) => (x.id === 't/exit-2' ? { ...x, level: 3 } : x));
   const exit = (t) => stockReport(t, l3, sealed, profiles).find((c) => c.id === 'exit');
-  assert.equal(exit(topic).ok, false);
+  assert.equal(exit(topic).note, true);
   assert.match(exit(topic).detail, /L1–L2/);
   assert.equal(exit({ ...topic, format: 'predict-step' }).ok, true);
   assert.match(exit({ ...topic, format: 'predict-step' }).detail, /L1–L3/);

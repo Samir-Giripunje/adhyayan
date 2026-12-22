@@ -22,6 +22,8 @@ const PREDICT_DERIVED = new Set(['numeric', 'predict_output', 'trace', 'estimate
 
 export const sizeKey = (t) => (t.size === 'standard' ? `standard-${t.kcs.length}` : t.size);
 const check = (id, ok, detail) => ({ id, ok: !!ok, detail });
+// A row that falls short of a count, without anything being broken for the learner: it passes, and says so (note).
+const counted = (id, ok, note, detail) => ({ ...check(id, ok, detail), ...(ok && note ? { note: true } : {}) });
 
 export function traceCells(md) {
   // Cells split on unescaped pipes only; `\|` inside a cell (Python's set union, say) is a literal |.
@@ -85,15 +87,17 @@ function contractCheck(id, items, topic, need, extra = {}) {
   const covered = new Set(items.filter((x) => ['mcq', 'predict'].includes(x.class)).flatMap((x) => x.kcs));
   const missing = topic.kcs.filter((k) => !covered.has(k.id)).map((k) => k.id);
   const code = items.filter((x) => x.class === 'code').length;
-  const ok = mcq >= need.mcq && predict >= need.predict && !missing.length && code >= (extra.code || 0);
-  return check(id, ok, `${mcq} mcq / ${predict} predict${extra.code ? ` / ${code} code` : ''} (need ${need.mcq} / ${need.predict}${extra.code ? ` / ${extra.code}` : ''})${missing.length ? `; KCs uncovered: ${missing.join(', ')}` : ''}`);
+  // an idea no item of the form asks about can never be passed; fewer items than the usual number is only a note
+  const ok = !missing.length && code >= (extra.code || 0);
+  const short = mcq < need.mcq || predict < need.predict;
+  return counted(id, ok, short, `${mcq} mcq / ${predict} predict${extra.code ? ` / ${code} code` : ''} (need ${need.mcq} / ${need.predict}${extra.code ? ` / ${extra.code}` : ''})${missing.length ? `; KCs uncovered: ${missing.join(', ')}` : ''}`);
 }
 
 export function stockReport(topic, items, sealed, profiles) {
   const q = QUOTA[sizeKey(topic)];
   const mode = topic.mode || topic.mode_hint;
-  // what Practice serves (app/core/assemble.js): set items, code tasks too; a written answer (judged) is never served
-  const practice = items.filter((x) => x.use === 'set' && x.class !== 'judged');
+  // what Practice serves (app/core/assemble.js): set items, code tasks and written answers too
+  const practice = items.filter((x) => x.use === 'set');
   const byLevel = [1, 2, 3].map((l) => practice.filter((x) => x.level === l).length);
   const kinds = new Set(practice.map((x) => x.kind));
   const exitIds = topic.exit_ticket || [];
@@ -112,9 +116,10 @@ export function stockReport(topic, items, sealed, profiles) {
   const shared = A.map((x) => x.id).filter((x) => B.some((y) => y.id === x));
   const issues = all.flatMap((x) => itemIssues(x, profiles));
   return [
-    check('practice', byLevel.every((n, i) => n >= q.practice[i]), `L1/L2/L3 ${byLevel.join('/')} (need ${q.practice.join('/')})`),
-    check('kinds', kinds.size >= 4, `${kinds.size} kinds in practice: ${[...kinds].sort().join(', ')}`),
-    check('exit', exitIds.length >= q.exit[0] && exitIds.length <= q.exit[1] && exits.every((x) => x && x.use === 'exit' && x.level <= exitTop), `${exitIds.length} exit items (need ${exitSpan(q.exit)}, L1–L${exitTop}, use exit)`),
+    // Counts are notes; only no practice at all, no check at the end, or a broken item fails (numbers never decide).
+    counted('practice', practice.length > 0, byLevel.some((n, i) => n < q.practice[i]), `L1/L2/L3 ${byLevel.join('/')} (usual ${q.practice.join('/')})`),
+    counted('kinds', true, kinds.size < 4, `${kinds.size} kinds in practice: ${[...kinds].sort().join(', ')}`),
+    counted('exit', exitIds.length > 0 && exits.every((x) => x && x.use === 'exit'), exitIds.length < q.exit[0] || exitIds.length > q.exit[1] || exits.some((x) => x?.level > exitTop), `${exitIds.length} exit items (usual ${exitSpan(q.exit)}, L1–L${exitTop}, use exit)`),
     contractCheck('form-A', A, topic, need, mode === 'code' ? {} : {}),
     contractCheck('form-B', B, topic, need),
     check('forms-disjoint', !shared.length, shared.length ? `shared: ${shared.join(', ')}` : 'A ∩ B = ∅'),
