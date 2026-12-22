@@ -154,7 +154,7 @@ The learner sees the quick recall first, if there is one, then **one screen at a
     "title": "Hit ratio: hits out of all reads",   // ≤ 10 words
     "md": "…",                                     // ≤ 300 words: what the idea needs, never a target
     "introduces": ["cache hit ratio"],             // ≤ 2 new terms per screen, each with a glossary entry
-    "blocks": [ block ],                           // ≤ 6: code, code_cell, diagram, compare, callout, visual, systems, carried, worked_example
+    "blocks": [ block ],                           // prose, plus ≤ 4 of: code, code_cell, diagram, compare, callout, visual, systems, carried, worked_example
     "layout": "wide",                              // or "columns": two or more blocks side by side
     "turn": turn, "guess": true,                   // guess: a pick or slider turn, never marked
     "after_md": "…",                               // ≤ 250 words: the reveal, shown once the turn is answered
@@ -170,7 +170,7 @@ The learner sees the quick recall first, if there is one, then **one screen at a
 }
 ```
 
-A screen lesson never writes `hook`, `answer`, `flow`, `example`, `how` or `check`. Block ids, which tutor notes anchor to: `blk-<topic>-<slug>-01` the screen's md, `-11` to `-14` its blocks, `-03` its turn, `-04` its after_md, `-05` its skip check; `blk-<topic>-recall-01`… for the recall. Keep a screen's id when you revise it.
+A screen lesson never writes `hook`, `answer`, `flow`, `example`, `how` or `check`. Block ids, which tutor notes anchor to: `blk-<topic>-<slug>-01` the screen's md, `-11`, `-12`, … its blocks (text blocks included, so adding one moves the ids after it), `-03` its turn, `-04` its after_md, `-05` its skip check; `blk-<topic>-recall-01`… for the recall. Keep a screen's id when you revise it.
 
 **Formats.** Each format has a usual range of screens, a usual number of sittings and a signature the Referee checks. The range and the number are guidance, never caps: a topic that needs more screens or another sitting gets them. The Referee notes it (the `format` and `sittings` rows, and lint L24 as a warning), and refuses only a runaway lesson (more than 60 screens or 8 sittings). Never cut a screen that teaches to fit a range: split the lesson into sittings of about 25 minutes instead. L24 still warns on a sitting that runs well past that.
 
@@ -188,7 +188,7 @@ A screen lesson never writes `hook`, `answer`, `flow`, `example`, `how` or `chec
 | `fluency-drill` | 4–12 | 1 | ≥ 5 marked questions |
 | `family-map` | 5–14 | 1 | the members in one layout (`compare` or a `sort`) and ≥ 3 "which one is this?" questions |
 | `edge-sweep` | 5–12 | 1 | ≥ 6 predictions |
-| `clear-explanation` | 2–6 | 1 | one check |
+| `clear-explanation` | 2–6 | 1 | nothing: a theory lesson may ask no question at all |
 
 A "marked question" is a screen's turn that is not a guess and not an open answer.
 
@@ -230,6 +230,15 @@ These come from the demo, trimmed. The `turn` blocks follow §0 (`type`, `id`, `
       "spec": { "typed": true, "answer": 24, "unit": "ms", "tolerance": 0.5, "common_wrong": [{ "value": 23, "why_md": "The miss pays for the cache check too: 21 ms, not 20." }] },
       "explain_md": "Three hits at 1 ms each, plus one miss at 21 ms: 3 + 21 = 24 ms." },
     "after_md": "The one miss takes 21 of the 24 ms. Misses are where the time goes." } }
+```
+
+**Text after code** (a `prose` block). `md` is drawn above the blocks. To explain after code, a picture or a table, put `{ "type": "prose", "md": "…" }` in `blocks` where you want it read; it looks like the `md` above. Order is yours: code, text, output, text. A caption still only names what a thing is ("What it prints."); the why goes in the text. Don't use it to break one short thought into pieces, or to repeat what the picture or output already shows.
+
+```json
+{ "id": "s-next-remembers", "title": "The iterator remembers its place", "md": "Ask by hand, twice.",
+  "blocks": [{ "type": "code", "lang": "python", "code": "it = iter([\"Mon\", \"Tue\"])\nprint(next(it))\nprint(next(it))" },
+             { "type": "code", "lang": "text", "code": "Mon\nTue", "caption_md": "What it prints." },
+             { "type": "prose", "md": "The same line gave two answers, because the iterator keeps its place." }] }
 ```
 
 **Columns**: two to four blocks side by side on a laptop (one under the other when the window is narrow).
@@ -320,7 +329,7 @@ These come from the demo, trimmed. The `turn` blocks follow §0 (`type`, `id`, `
 | row | rule |
 |---|---|
 | `format` | `format` is one of the 13; its signature holds (table above); no `flow`, `hook`, `answer`, `example`, `how` or `check`; a screen count outside the usual range is advice in the detail, refused only above 60 |
-| `screens` | each screen (`then`: a second turn with its own `after_md` ≤ 250 words, a guess a pick or slider): an `s-<slug>` id (not `s-recall…`, `s-hook`, `s-recap…`), unique; a title ≤ 10 words; md ≤ 300 words; not empty; `after_md` only with a turn, ≤ 120 words; a guess is a pick or slider; `layout` wide or columns, columns with ≥ 2 blocks; ≤ 4 blocks of the allowed types, each passing its own checks (compare, code, code cell, systems, carried, a callout ≤ 160 words, a caption ≤ 50 words); a pick option ≤ 30 words; `skip.to` an existing screen at least two later in the same sitting, with a marked check and a label ≤ 12 words; ≤ 2 `introduces` per screen, each glossed, each topic term introduced on exactly one screen |
+| `screens` | each screen (`then`: a second turn with its own `after_md` ≤ 250 words, a guess a pick or slider): an `s-<slug>` id (not `s-recall…`, `s-hook`, `s-recap…`), unique; a title ≤ 10 words; md ≤ 300 words; not empty; `after_md` only with a turn, ≤ 120 words; a guess is a pick or slider; `layout` wide or columns, columns with ≥ 2 blocks; ≤ 4 blocks of the allowed types besides `prose` text blocks (≤ 300 words each, no title), each passing its own checks (compare, code, code cell, systems, carried, a callout ≤ 160 words, a caption ≤ 50 words); a pick option ≤ 30 words; `skip.to` an existing screen at least two later in the same sitting, with a marked check and a label ≤ 12 words; ≤ 2 `introduces` per screen, each glossed, each topic term introduced on exactly one screen |
 | `reveal` | no screen shows the answer to its own question before it is answered (the right pick's text, a typed answer, a fill answer, an output turn's output or code in a cell): move it to `after_md` or a later screen |
 | `turn` | every turn (screens, recall, skip checks, picture pauses) passes the turn checks; turn ids and code cell ids unique |
 | `recall` | 1–3 questions; none carries |

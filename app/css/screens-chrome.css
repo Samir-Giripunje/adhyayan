@@ -105,6 +105,9 @@
   .sb-in { max-width: 1280px; margin: 0 auto; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2_5) var(--gutter); min-height: 68px; }
   .sb-prev { flex: none; }
   .sb-none { width: 1px; }
+  /* leaving a lesson: Previous names where it goes, on one line */
+  .sb-leave { max-width: min(260px, 22vw); min-width: 0; }
+  .sb-prev-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sb-mid { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--sp-4); justify-content: center; }
   .sb-dots { display: flex; align-items: center; gap: 0; flex: none; }
   .sb-dots > span { display: flex; align-items: center; }

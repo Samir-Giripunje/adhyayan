@@ -350,7 +350,7 @@ its signature (`app/core/screens.js`, `FORMATS`). The exemplar column points at 
 | Fluency drill (`fluency-drill`) | I | One short explanation, then reps with immediate feedback; spaced repeats later | 4–12 / 1 | none yet |
 | Family map (`family-map`) | J | The sorting rule first; one card per member in one layout; mixed "which one is this?" with near-miss pairs | 5–14 / 1 | none yet |
 | Edge sweep (`edge-sweep`) | B | One precise rule and why it holds, then 6 to 10 predictions from obvious to surprising | 5–12 / 1 | none yet |
-| Clear explanation (`clear-explanation`) | any, when interaction adds little | Well-written prose with a static picture or table, one worked example, a few checks | 2–6 / 1 | py-float-precision |
+| Clear explanation (`clear-explanation`) | any, when interaction adds little | Well-written prose with a static picture or table, one worked example, checks only where they help (none is fine) | 2–6 / 1 | py-float-precision |
 
 Layers over any format: an **interviewer or incident frame** for System Design (an interviewer's question or a real
 failure opens the lesson; the learner says the answer at the end), and a **work frame** for Python (a step of the

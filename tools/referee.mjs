@@ -315,7 +315,7 @@ export function textDiagrams(topic) {
   // CRLF or CR line ends, up to 3 spaces of indent, ``` or ~~~ fences of 3 or more, spaces before the info string
   const fenced = (x) => textFenceBodies(x).some((body) => DRAWS.test(body));
   return [...(fenced(topic?.hook?.md) ? ['hook.md'] : []), ...(topic?.flow || []).flatMap((s, i) => (fenced(s?.md) ? [`step ${i + 1} md`] : [])),
-    ...(Array.isArray(topic?.screens) ? topic.screens : []).flatMap((s, i) => [...['md', 'after_md'].filter((k) => fenced(s?.[k])).map((k) => `screen ${i + 1} ${k}`), ...(fenced(s?.then?.after_md) ? [`screen ${i + 1} then.after_md`] : [])]),
+    ...(Array.isArray(topic?.screens) ? topic.screens : []).flatMap((s, i) => [...['md', 'after_md'].filter((k) => fenced(s?.[k])).map((k) => `screen ${i + 1} ${k}`), ...(s?.blocks || []).flatMap((b, j) => (b?.type === 'prose' && fenced(b.md) ? [`screen ${i + 1} block ${j + 1} md`] : [])), ...(fenced(s?.then?.after_md) ? [`screen ${i + 1} then.after_md`] : [])]),
     ...(topic?.deeper || []).flatMap((d, i) => (fenced(d?.md) ? [`Go deeper ${i + 1} md`] : []))];
 }
 

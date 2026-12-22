@@ -6,8 +6,8 @@
 //
 // topic: { format, screens: [screen], recall?: [turn] (1–3, no marks, before screen 1, skippable), recap?, deeper?,
 //          visual_fit, … }
-// screen: { id: "s-<slug>", title, md?, blocks?: [code · code_cell · diagram · compare · callout · visual · systems ·
-//           carried · worked_example], turn?, guess?: true (the turn is a guess: never marked), after_md? (shown once the
+// screen: { id: "s-<slug>", title, md?, blocks?: [prose · code · code_cell · diagram · compare · callout · visual · systems ·
+//           carried · worked_example] (`prose`, { type, md }: body text placed between or after the other blocks), turn?, guess?: true (the turn is a guess: never marked), after_md? (shown once the
 //           turn is answered: the reveal), then?: { turn, guess?: true, after_md? } (a second turn that opens once the
 //           first is answered, with its own reveal), introduces?: [term] (at most two), sitting?: { title, recap_md?,
 //           recap?: { ask, points: [1–3], pitfall } } (this screen starts a sitting; its recap is shown at the
@@ -55,8 +55,9 @@ export const FORMATS = {
     needs: (t) => need((blocksIn(t, (b) => b?.type === 'compare') || turnsOf(t).some((x) => x.form === 'sort')) && marked(t) >= 3, 'the members in one layout (a compare block or a sort) and at least three "which one is this?" questions') },
   'edge-sweep': { n: 12, title: 'Edge sweep', screens: [5, 12], sittings: 1,
     needs: (t) => need(marked(t) >= 6, 'six or more predictions, from obvious to surprising') },
+  // a theory lesson may be explanation only: nothing is asked of it (user, 2026-12-22)
   'clear-explanation': { n: 13, title: 'Clear explanation', screens: [2, 6], sittings: 1,
-    needs: (t) => need(marked(t) >= 1, 'one check') },
+    needs: () => null },
 };
 export const FORMAT_IDS = Object.keys(FORMATS);
 // A format's `screens` range and `sittings` count are what the format usually has, not caps (app batch 5, items 9 and 13): a
@@ -85,7 +86,7 @@ export const SCREEN_CAPS = {
 export const SITTING_MINUTES = 25;
 // What a screen lesson may hold that a flow lesson may not (the topic schema and lint L10 read the same numbers).
 export const SCREEN_TOPIC = { kcs_max: 6, big_kcs: [4, 6], deeper_sections: 8, exit_level_max: 3 };
-export const SCREEN_BLOCKS = ['code', 'code_cell', 'diagram', 'compare', 'callout', 'visual', 'systems', 'carried', 'worked_example'];
+export const SCREEN_BLOCKS = ['prose', 'code', 'code_cell', 'diagram', 'compare', 'callout', 'visual', 'systems', 'carried', 'worked_example'];
 export const SCREEN_LAYOUTS = ['wide', 'columns'];
 // Systems a `systems` block's variants are labelled with. The learner picks theirs (mac, linux, windows-cmd or
 // windows-ps); `mac-linux` and `windows` serve both of theirs.
@@ -207,6 +208,7 @@ export function screenLayout(t, beats) {
 // ── words and reading time ─────────────────────────────────────────────────────────────────────────────────────────
 function blockWords(b) {
   if (!b) return 0;
+  if (b.type === 'prose') return words(mdText(b.md));
   if (b.type === 'callout') return words(`${b.title || ''} ${mdText(b.md)}`);
   if (b.type === 'code_cell') return cellWords(b);
   if (b.type === 'systems') return Math.max(0, ...(b.variants || []).map((v) => words(v.md) + (v.blocks || []).reduce((a, x) => a + blockWords(x), 0)));
@@ -239,7 +241,8 @@ function shownBits(s) {
   const out = [{ where: 'md', text: mdText(s?.md) }];
   const walk = (b, where) => {
     if (!b) return;
-    if (b.type === 'code') out.push({ where, text: String(b.code ?? ''), code: true }, { where, text: mdText(b.caption_md) });
+    if (b.type === 'prose') out.push({ where, text: mdText(b.md) });
+    else if (b.type === 'code') out.push({ where, text: String(b.code ?? ''), code: true }, { where, text: mdText(b.caption_md) });
     else if (b.type === 'code_cell') out.push({ where, text: String(b.code ?? ''), code: true, cell: b }, { where, text: mdText(b.goal_md) });
     else if (b.type === 'callout') out.push({ where, text: `${b.title || ''} ${mdText(b.md)}` });
     else if (b.type === 'compare') out.push({ where, text: [b.title, ...(b.columns || []), ...(b.rows || []).flat()].map(mdText).join('\n') });

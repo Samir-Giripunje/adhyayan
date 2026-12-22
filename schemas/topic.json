@@ -485,9 +485,16 @@
           "blocks": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 4,
+            "maxItems": 9,
+            "description": "At most 4 blocks besides text; `prose` blocks are body text placed between or after them.",
+            "contains": { "type": "object", "not": { "type": "object", "properties": { "type": { "const": "prose" } }, "required": ["type"] } },
+            "minContains": 0,
+            "maxContains": 4,
             "items": {
               "oneOf": [
+                {
+                  "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_prose"
+                },
                 {
                   "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/block_code"
                 },

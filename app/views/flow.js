@@ -17,7 +17,7 @@ import { quietMotion } from '../motion.js';
 import { Block, BridgeBlock, Worked } from './lesson.js';
 import { useBeatCtx, Deeper } from './topic.js';
 import { AskedBefore } from './section.js';
-import { StepBar } from './stepbar.js';
+import { StepBar, useScreenBack } from './stepbar.js';
 import { Button, Card, Tag, Segments } from './kit.js';
 import { Turn, GuessCard, RecapCard, attempted, turnSig, cleanTurn, cleanGuess, hashOf } from './turns.js';
 import { cleanPics } from './diagram.js';
@@ -101,6 +101,7 @@ export function FlowLesson({ courseId, topicId, topic, L, sample, bridges, orpha
   stRef.current = st;
   const mainRef = useBeatCtx(L.beat);
   const root = useRef();
+  const back = useScreenBack(root, st.at);
   const fresh = useRef(-1);
   const focusTo = useRef(null);
   const ctx = { beat: L.beat, topic, bridges };
@@ -216,7 +217,7 @@ export function FlowLesson({ courseId, topicId, topic, L, sample, bridges, orpha
       <${Button} variant=${recapReached ? 'primary' : 'secondary'} size="lg" data-testid="sample-see-course" href=${`#/preview/${courseId}`}>See the course <${Icon} name="arrow" size=${15} /></${Button}>
       <${Button} variant="ghost" href="#/">Back home</${Button}>
     </footer>` : html`${recapOpen && html`<p class="lesson-saved small muted"><${Icon} name="check" size=${14} /> Your place in this lesson is saved as you read.</p>`}
-    <${StepBar} courseId=${courseId} here=${{ type: 'lesson', id: topicId }}
+    <${StepBar} courseId=${courseId} here=${{ type: 'lesson', id: topicId }} lesson=${{ back }}
       next=${{ label: n ? `Practice · ${n} problem${n === 1 ? '' : 's'}` : 'Done · what’s next', onClick: finish, testid: 'lesson-practice', primary: recapReached }} />`}
   </div>`;
 }

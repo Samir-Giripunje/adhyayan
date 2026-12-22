@@ -20,7 +20,7 @@ import { quietMotion } from '../motion.js';
 import { Block, BridgeBlock } from './lesson.js';
 import { useBeatCtx, Deeper } from './topic.js';
 import { AskedBefore } from './section.js';
-import { StepBar } from './stepbar.js';
+import { StepBar, useScreenBack } from './stepbar.js';
 import { Button, Tag, Segments } from './kit.js';
 import { Turn, GuessCard, RecapCard, attempted, turnSig, cleanTurn, cleanGuess } from './turns.js';
 import { Item, cellSig, picSig, foldSig } from './flow.js';
@@ -110,6 +110,7 @@ export function ScreenLesson({ courseId, courseTitle, topicId, topic, L, sample,
   const tutor = sample || inCheck() ? null : { packet: { course: { id: courseId, title: courseTitle || courseId }, topic: { title: topic.title } } };
 
   const started = st.recallDone || st.all;
+  const back = useScreenBack(root, started ? st.at : 'recall');
   const shown = (k) => st.all || (started && st.at >= k);
   const sitOf = (i) => sittings.find((x) => i >= x.from && i <= x.to) || sittings[0];
   const curSit = st.at >= RECAP ? sittings.at(-1) : sitOf(st.at - 1);
@@ -176,6 +177,8 @@ export function ScreenLesson({ courseId, courseTitle, topicId, topic, L, sample,
 
   const blockOf = (s, x) => {
     const b = x.block;
+    // text between or after the other blocks: drawn as the screen's own text above them is
+    if (b.type === 'prose') return html`<${Item} key=${x.id} id=${x.id} ...${ctx} class="fl-text sc-b-prose"><${Md} src=${b.md} /></${Item}>`;
     if (b.type === 'carried') return html`<${Item} key=${x.id} id=${x.id} ...${ctx}><${Carried} block=${b} topic=${topic} L=${L} st=${st} /></${Item}>`;
     const cell = isCell(b), pic = b.type === 'diagram' && steppedFrom(b), fold = folds(b);
     return html`<${Item} key=${x.id} id=${x.id} ...${ctx} class=${cx('fl-block', `sc-b-${b.type}`)}><${Block} block=${b} topic=${topic} layer=${L.beat?.part} visual
@@ -308,7 +311,7 @@ export function ScreenLesson({ courseId, courseTitle, topicId, topic, L, sample,
       <${Button} variant=${recapReached ? 'primary' : 'secondary'} size="lg" data-testid="sample-see-course" href=${`#/preview/${courseId}`}>See the course <${Icon} name="arrow" size=${15} /></${Button}>
       <${Button} variant="ghost" href="#/">Back home</${Button}>
     </footer>` : html`${recapReached && html`<p class="lesson-saved small muted"><${Icon} name="check" size=${14} /> Your place and your answers in this lesson are saved as you go.</p>`}
-    <${StepBar} courseId=${courseId} here=${{ type: 'lesson', id: topicId }}
+    <${StepBar} courseId=${courseId} here=${{ type: 'lesson', id: topicId }} lesson=${{ back }}
       next=${{ label: n ? `Practice · ${n} problem${n === 1 ? '' : 's'}` : 'Done · what’s next', onClick: finish, testid: 'lesson-practice', primary: recapReached }} />`}
   </div>`;
 }

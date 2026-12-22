@@ -232,6 +232,7 @@ function stepBlockText(b) {
 }
 // A screen's block for the critic: as a flow step's, plus systems variants, carried answers and a picture's pauses.
 function screenBlockText(b) {
+  if (b?.type === 'prose') return mdText(b.md);
   if (b?.type === 'systems') return systemsText(b);
   if (b?.type === 'carried') return carriedBlockText(b);
   const pauses = b?.type === 'diagram' ? (b.pauses || []).filter((p) => p?.turn).map((p) => `(The picture stops before its step ${p.before}.) ${turnBlock(p.turn, false, { guess: p.guess === true })}`) : [];

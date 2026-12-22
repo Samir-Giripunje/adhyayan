@@ -528,11 +528,18 @@ export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
     if (s.layout === 'columns' && (s.blocks || []).length < 2) bad('layout columns puts blocks side by side: it needs two or more');
     const bs = Array.isArray(s.blocks) ? s.blocks : [];
     if (s.blocks != null && !Array.isArray(s.blocks)) bad('blocks must be a list');
-    if (bs.length > C.blocks) bad(`${bs.length} blocks (at most ${C.blocks}): one idea per screen`);
+    // text blocks are not counted: they are the explanation around the other blocks
+    const things = bs.filter((b) => b?.type !== 'prose').length;
+    if (things > C.blocks) bad(`${things} blocks${things < bs.length ? ' besides text' : ''} (at most ${C.blocks}): one idea per screen`);
     bs.forEach((b, j) => {
       const bw = `${at}, block ${j + 1}`;
       if (!SCREEN_BLOCKS.includes(b?.type)) return screenIssues.push(`${bw}: block type ${JSON.stringify(b?.type)} (use ${SCREEN_BLOCKS.join(', ')})`);
       if (has(b.caption_md) && words(b.caption_md) > F.caption) screenIssues.push(`${bw}: caption is ${words(b.caption_md)} words (at most ${F.caption})`);
+      if (b.type === 'prose') {
+        if (!has(b.md)) screenIssues.push(`${bw}: a text block needs md`);
+        else if (words(b.md) > C.md) screenIssues.push(`${bw}: the text is ${words(b.md)} words (at most ${C.md}): split it`);
+        if (b.title != null) screenIssues.push(`${bw}: a text block has no title (it reads as the text above it does)`);
+      }
       if (b.type === 'compare') screenIssues.push(...compareIssues(b).map((m) => `${bw}: ${m}`));
       if (b.type === 'code') screenIssues.push(...literalCodeIssues(b).map((m) => `${bw}: ${m}`));
       if (b.type === 'code_cell') screenIssues.push(...cellIssues(b).map((m) => `${bw}: ${m}`));

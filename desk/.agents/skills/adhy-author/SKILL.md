@@ -289,13 +289,13 @@ The learner sees the recall first (if any), then **one screen at a time**. Each 
 | `fluency-drill` | 4–12 | 1 | ≥ 5 marked questions |
 | `family-map` | 5–14 | 1 | a `compare` block or a `sort` turn, and ≥ 3 marked questions |
 | `edge-sweep` | 5–12 | 1 | ≥ 6 marked questions |
-| `clear-explanation` | 2–6 | 1 | ≥ 1 marked question |
+| `clear-explanation` | 2–6 | 1 | nothing: a theory lesson may ask no question at all |
 
 A marked question is a screen's turn that is not a guess and not an open answer.
 
 **A screen:** `{ "id": "s-<slug>", "title", "md"?, "blocks"?, "turn"?, "guess"?, "after_md"?, "then"?, "introduces"?, "layout"?, "skip"?, "sitting"? }`.
 - `title` **≤ 10 words**, stating the point; `md` **≤ 160 words** (split a screen rather than fill it); never empty.
-- `blocks`: **≤ 4** of `code`, `code_cell`, `diagram`, `compare`, `callout`, `visual`, `systems`, `carried`, `worked_example`. `layout: "columns"` puts two or more blocks side by side on a laptop; `layout: "wide"` gives a code cell or a picture the full width (a picture is wide anyway).
+- `blocks`: `prose` (`{ "type": "prose", "md" }`: body text between or after the others, looking like `md`; it explains, a caption only names what an output is) and **≤ 4** of `code`, `code_cell`, `diagram`, `compare`, `callout`, `visual`, `systems`, `carried`, `worked_example`. `layout: "columns"` puts two or more blocks side by side on a laptop; `layout: "wide"` gives a code cell or a picture the full width (a picture is wide anyway).
 - `turn` with `guess: true` is a guess (a pick or slider, never marked). `after_md` (**≤ 120 words**) is shown once the turn is answered: the reveal.
 - `then`: `{ "turn", "guess"? (true or left out), "after_md"? (≤ 120 words) }`, a **second turn** on the same screen. It opens under the first once that is answered (right, shown, or a guess locked), with its own reveal. Use it when the screen's idea needs one more step of practice (apply the rule just checked to a new case) and a new screen would only repeat the md. The first turn, its explanation and `after_md` are all shown before it, so none of them may give its answer away (the `reveal` row checks). It needs a first `turn`; it may carry its answer like any turn.
 - `introduces`: **at most 2 new terms per screen**, each with a glossary entry; every term of the stub's `introduces` is introduced on exactly one screen.

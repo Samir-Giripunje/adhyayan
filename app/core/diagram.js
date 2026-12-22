@@ -479,7 +479,7 @@ export function lessonDiagrams(topic) {
   const out = [];
   // a screen lesson (app/core/screens.js): every diagram on a screen, checked against that screen's md
   if (Array.isArray(topic.screens)) {
-    topic.screens.forEach((s, i) => (s?.blocks || []).forEach((b) => { if (b?.type === 'diagram') out.push({ block: b, howMd: s.md ?? '', where: `screen ${i + 1}` }); }));
+    topic.screens.forEach((s, i) => (s?.blocks || []).forEach((b) => { if (b?.type === 'diagram') out.push({ block: b, howMd: [s.md, ...(s.blocks || []).filter((x) => x?.type === 'prose').map((x) => x.md)].filter(Boolean).join('\n\n'), where: `screen ${i + 1}` }); }));
     (topic.deeper || []).forEach((d, i) => { if (d.visual?.type === 'diagram') out.push({ block: d.visual, howMd: d.md, where: `deeper ${i + 1}` }); });
     return out;
   }

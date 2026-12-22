@@ -21,6 +21,8 @@
   .sc-blocks > .bridge { grid-column: 1 / -1; }
   /* a picture alone makes a screen wide: the blocks beside it keep the reading width */
   .sc-wide:not([data-layout]) > .block-wrap:not(.sc-b-diagram) { width: 100%; max-width: var(--sc-measure); justify-self: center; }
+  /* text keeps the reading width of the text above, on a wide screen and between side-by-side blocks too */
+  .sc-blocks > .sc-b-prose { grid-column: 1 / -1; width: 100%; max-width: var(--sc-measure); justify-self: center; }
   .sc-columns { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
   .sc-blocks .compare-card, .sc-blocks .dg-card { margin: 0; }
 

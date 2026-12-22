@@ -501,10 +501,23 @@ export function DiagramCard({ block, testid = 'diagram', state = null, onState =
   const asking = stepped && pending && pics.ask === pending.before ? pending : null;
   const waiting = !!asking && !pauseDone(asking, pics.pauses[asking.before]);
   const cut = stepped ? veilCut(block, at, (p) => pauseDone(p, pics.pauses[p.before])) : null;
+  // The question a picture stops for opens under it, which on a laptop is often behind the step bar: bring it, and the
+  // buttons under it, into view when Next step has just opened it (not when a saved lesson comes back with it open).
+  const reveal = useRef(false);
+  useEffect(() => {
+    if (!reveal.current || !asking) return;
+    reveal.current = false;
+    const q = card.current?.querySelector('.dg-pause'), bar = card.current?.querySelector('.dg-stepper');
+    if (!q || !bar) return;
+    const behavior = quiet() ? 'auto' : 'smooth';
+    const tall = bar.getBoundingClientRect().bottom - q.getBoundingClientRect().top > innerHeight * 0.75;
+    (tall ? q : bar).scrollIntoView({ behavior, block: tall ? 'start' : 'nearest' });
+  }, [asking]);
   const next = () => {
     if (!stepped || at >= frames.length - 1) return;
     if (pending && !asking && !pauseDone(pending, pics.pauses[pending.before])) {
       // a note is shown once: it counts as seen the moment Next stops for it, so the next Next goes on
+      reveal.current = true;
       setZoom(false); setPics({ ...pics, ask: pending.before, pauses: pending.turn ? pics.pauses : { ...pics.pauses, [pending.before]: { seen: true } } }); return;
     }
     setPics({ ...pics, at: at + 1, ask: null });

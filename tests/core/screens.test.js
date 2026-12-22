@@ -128,7 +128,7 @@ test('per-piece limits: screen md, after_md, titles, options, blocks, two new wo
   assert.match(issue((x) => { x.screens[0].title = 'word '.repeat(11); }), /title is 11 words \(at most 10\)/);
   assert.match(issue((x) => { x.screens[1].turn.spec.options[0].md = 'word '.repeat(51); }), /option a is 51 words \(at most 50\)/);
   assert.match(issue((x) => { x.screens[1].blocks.push(...[1, 2, 3, 4, 5].map(() => ({ type: 'callout', kind: 'tip', md: 'x' }))); }), /7 blocks \(at most 6\)/);
-  assert.match(issue((x) => { x.screens[1].blocks.push({ type: 'prose', md: 'x' }); }), /block type "prose"/);
+  assert.match(issue((x) => { x.screens[1].blocks.push({ type: 'poem', md: 'x' }); }), /block type "poem"/);
   assert.match(issue((x) => { x.screens[9].blocks.shift(); x.screens[9].layout = 'columns'; }), /layout columns puts blocks side by side: it needs two or more/);
   assert.match(issue((x) => { x.screens[0].introduces = ['cache hit', 'cache miss', 'cache hit ratio']; x.screens[2].introduces = []; }), /introduces 3 new terms \(at most 2 per screen\)/);
   assert.match(issue((x) => { x.screens[2].introduces = []; }), /“cache hit ratio” \(topic introduces\) is not introduced on any screen/);
@@ -404,4 +404,42 @@ test('item 7: a comparison table on a screen holds up to 8 rows; a ninth is refu
   const withTable = (n) => with_((x) => { x.screens[1].blocks[0] = table(n); });
   assert.equal(row(withTable(8), 'screens').ok, true, row(withTable(8), 'screens').detail);
   assert.match(row(withTable(9), 'screens').detail, /the comparison table has 9 rows \(at most 8\)/);
+});
+
+test('a screen may put body text between and after its blocks, in the author\'s order', () => {
+  const text = (md) => ({ type: 'prose', md });
+  const i = SCREENS.findIndex((s) => s.blocks?.length === 1 && !s.turn);
+  const t = with_((x) => { x.screens[i].blocks = [text('Before it.'), x.screens[i].blocks[0], text('After it: **this** is why.')]; });
+  assert.deepEqual(failing(t), []);
+  assert.deepEqual(validator()('topic', t), []);
+  // each piece keeps its place, with a block id of its own
+  const L = screenLayout(t, t.parts[0].beats);
+  assert.deepEqual(L.steps[i].blocks.map((x) => x.block.type), ['prose', t.screens[i].blocks[1].type, 'prose']);
+  assert.equal(new Set(L.steps[i].blocks.map((x) => x.id)).size, 3);
+  // the tutor and the critic read it where it stands, and it counts as reading
+  assert.match(lessonText(t), /Before it\.[\s\S]*After it: \*\*this\*\* is why\./);
+  assert.ok(screensMinutes(t) >= screensMinutes(demo()));
+  // text does not count against the block limit; a fifth other block still does
+  const four = with_((x) => { const b = x.screens[i].blocks[0]; x.screens[i].blocks = [text('a'), b, text('b'), structuredClone(b), text('c'), structuredClone(b), text('d'), structuredClone(b), text('e')]; });
+  assert.equal(validator()('topic', four).length, 0);
+  const five = with_((x) => { const b = x.screens[i].blocks[0]; x.screens[i].blocks = [b, b, b, b, b].map((y) => structuredClone(y)); });
+  assert.ok(validator()('topic', five).length > 0, 'the schema still allows four blocks besides text');
+  assert.equal(validator()('topic', with_((x) => { x.screens[i].blocks = [text('only text')]; })).length, 0);
+  const bad = (b) => row(with_((x) => { x.screens[i].blocks = [b]; }), 'screens');
+  assert.match(bad({ type: 'prose', md: ' ' }).detail, /a text block needs md/);
+  assert.match(bad({ type: 'prose', md: 'x', title: 'T' }).detail, /a text block has no title/);
+  assert.match(bad(text('word '.repeat(301))).detail, /the text is 301 words/);
+  assert.deepEqual(textDiagrams(with_((x) => { x.screens[i].blocks = [text('```text\n+--+\n```')]; })), [`screen ${i + 1} block 1 md`]);
+});
+
+test('text in a block is held to the reveal rule: it shows before the question', () => {
+  const s = { id: 's-x', title: 'X', turn: { type: 'turn', id: 'tn-x', form: 'pick', prompt_md: 'Which?', spec: { options: [{ id: 'a', md: 'the iterator stays where it was', correct: true }, { id: 'b', md: 'the loop starts over' }] } } };
+  assert.equal(revealIssues(s).length, 0);
+  assert.equal(revealIssues({ ...s, blocks: [{ type: 'prose', md: 'Note that the iterator stays where it was.' }] }).length, 1);
+});
+
+test('a Clear explanation may ask nothing at all; the other formats still need what they needed', () => {
+  const quiet = with_((x) => { x.format = 'clear-explanation'; for (const s of x.screens) { delete s.turn; delete s.guess; delete s.after_md; delete s.then; delete s.skip; s.blocks = (s.blocks || []).filter((b) => !['carried', 'code_cell', 'diagram'].includes(b.type)); if (!s.blocks.length) delete s.blocks; s.md ||= 'Text.'; } delete x.recall; });
+  assert.equal(row(quiet, 'format').ok, true, row(quiet, 'format').detail);
+  assert.match(row(with_((x) => { x.format = 'fluency-drill'; for (const s of x.screens) delete s.turn; }), 'format').detail, /needs reps/);
 });
