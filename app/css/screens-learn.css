@@ -489,3 +489,26 @@
   .ct-hidden { margin-top: var(--sp-3); }
   .ct-wait { color: var(--text-2); display: flex; gap: var(--sp-2); align-items: center; }
 }
+
+/* A written answer the learner checks for themself (app/views/written.js). */
+.runner-page.is-written { max-width: 960px; }
+.wr-how { margin: var(--sp-3) 0 var(--sp-2); }
+.wr-text { width: 100%; font-size: var(--fs-base); line-height: var(--lh-base); }
+.wr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); }
+.wr-after { margin-top: var(--sp-4); outline: none; scroll-margin-top: 84px; }
+.wr-foot { scroll-margin-bottom: 120px; }
+.wr-kind { margin: 0 0 var(--sp-3); }
+.wr-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-3); align-items: start; }
+.wr-cols.is-one { grid-template-columns: minmax(0, 1fr); }
+.wr-mine, .wr-good { padding: var(--sp-4); border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--bg-1); }
+.wr-good { background: var(--bg-3); }
+.wr-mine-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-base); line-height: var(--lh-base); }
+.wr-points { margin: var(--sp-5) 0 0; padding: 0; border: 0; display: grid; gap: var(--sp-2); }
+.wr-ask { margin: 0 0 var(--sp-2); padding: 0; font: var(--fw-semibold) var(--fs-base)/var(--lh-base) var(--sans); }
+.wr-point { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-2_5) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-1); cursor: pointer; }
+.wr-point.on { border-color: var(--st-done); background: color-mix(in oklab, var(--st-done) 8%, var(--bg-1)); }
+.wr-point input { flex: none; margin-top: var(--sp-1); width: 18px; height: 18px; accent-color: var(--st-done); }
+.wr-take { margin: 0; padding-left: var(--sp-5); display: grid; gap: var(--sp-1_5); }
+.wr-note { margin-top: var(--sp-4); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); border-left: 4px solid var(--accent); background: color-mix(in oklab, var(--accent) 8%, var(--bg-2)); }
+.wr-note p { margin: 0 0 var(--sp-2); }
+.wr-note p:last-child { margin-bottom: 0; }

@@ -51,8 +51,16 @@ export async function answer(page, scope, item) {
       }
       return;
     }
-    case 'design': case 'explain':
-      return scope.locator('textarea').fill(item.rubric.criteria.map((c) => `${c.text}.`).join(' '));
+    case 'design': case 'explain': {
+      const text = item.rubric.criteria.map((c) => `${c.text}.`).join(' ');
+      // a practice run or quick check: write, compare, tick every point, done. Elsewhere: fill the box.
+      if (!(await scope.getByTestId('written-text').count())) return scope.locator('textarea').fill(text);
+      await scope.getByTestId('written-text').fill(text);
+      await scope.getByTestId('written-compare').click();
+      for (const tick of await scope.getByTestId('written-tick').all()) await tick.check();
+      await scope.getByTestId('written-done').click();
+      return;
+    }
     default: throw new Error(item.kind);
   }
 }

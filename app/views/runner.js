@@ -10,6 +10,8 @@ import { dateOf } from '../core/cal.js';
 import { todayPlan, itemLookup, servableItems } from '../plan.js';
 import { ItemBody } from './items.js';
 import { CodeTask } from './codetask.js';
+import { WrittenTask } from './written.js';
+import { isWritten } from '../core/written.js';
 import { setCtx, onTutorOpened } from './tutor.js';
 import { courseOfTopic, metKcs, nextFor, go, practiceable, exitRows, freezeFor } from '../learner.js';
 import { bankRowsFor } from './section.js';
@@ -32,10 +34,6 @@ function Step({ row, item, profiles, mode, onAnswered, onNext, last, seed }) {
   const [sol, setSol] = useState(false);
   const t0 = useRef(now());
   const ready = ['code', 'debug'].includes(item.kind) ? code?.submitted : isAnswered(item, value);
-  const judged = item.class === 'judged';
-  // an open item on an exit ticket is for the learner's interview practice: unscored, with the model answer open (item 10)
-  const practice = judged && row.ctx === 'exit';
-  const shown = practice ? !sol : sol; // the model answer of an exit practice item opens by itself
   const check = () => {
     const r = gradeItem(item, value, { code });
     if (!r) return;
@@ -43,17 +41,17 @@ function Step({ row, item, profiles, mode, onAnswered, onNext, last, seed }) {
     onAnswered(r, { hints, seconds: Math.round((now() - t0.current) / 1000) });
   };
   return html`<${Card} as="article" class=${cx('runner-card', result && 'is-fresh')} data-testid="runner-card">
-    <div class="rc-meta"><${Dots} level=${item.level} />${row.label && html`<span class="small muted">${practice ? 'For your interview practice · not scored' : row.label}</span>`}</div>
-    <div class=${cx('q', 'item-card', 'bare', `k-${item.kind}`, result && (judged ? 'is-judged' : result.correct ? 'is-right' : 'is-wrong'))} data-item=${item.id} data-kind=${item.kind}>
+    <div class="rc-meta"><${Dots} level=${item.level} />${row.label && html`<span class="small muted">${row.label}</span>`}</div>
+    <div class=${cx('q', 'item-card', 'bare', `k-${item.kind}`, result && (result.correct ? 'is-right' : 'is-wrong'))} data-item=${item.id} data-kind=${item.kind}>
       <${ItemBody} item=${item} profiles=${profiles} value=${value} set=${setValue} result=${result} locked=${!!result} seed=${seed} onCode=${setCode} labelCtx=${row.labelCtx} />
     </div>
     ${hints > 0 && !result && html`<div class="hint" data-content>${item.hints.slice(0, hints).map((h) => html`<div><${Icon} name="spark" /> <${Md} src=${h} inline /></div>`)}</div>`}
-    ${result && html`<div class=${cx('verdict', judged ? 'neutral' : result.correct ? 'ok' : 'bad')} data-testid="verdict">
-      <b>${practice ? 'Not scored. Compare yours with the model answer.' : judged ? 'Saved. Compare yours with the worked answer.' : result.correct ? html`<${Icon} name="check" size=${16} /> Correct` : result.partial != null ? `Not yet: ${Math.round(result.partial * 100)}% right` : 'Not yet'}</b>
-      ${!judged && !result.correct && html`<span class="verdict-note small">No marks lost. It comes back later so it sticks.</span>`}
+    ${result && html`<div class=${cx('verdict', result.correct ? 'ok' : 'bad')} data-testid="verdict">
+      <b>${result.correct ? html`<${Icon} name="check" size=${16} /> Correct` : result.partial != null ? `Not yet: ${Math.round(result.partial * 100)}% right` : 'Not yet'}</b>
+      ${!result.correct && html`<span class="verdict-note small">No marks lost. It comes back later so it sticks.</span>`}
       ${result.commonWrong && html`<div data-content><${Md} src=${result.commonWrong.why_md} /></div>`}
-      ${item.solution_md && html`<${Button} variant="link" onClick=${() => setSol(!sol)}>${shown ? 'Hide' : 'Show'} the ${practice ? 'model' : 'worked'} answer</${Button}>`}
-      ${shown && html`<div class="solution" data-content><${Md} src=${item.solution_md} /></div>`}
+      ${item.solution_md && html`<${Button} variant="link" onClick=${() => setSol(!sol)}>${sol ? 'Hide' : 'Show'} the worked answer</${Button}>`}
+      ${sol && html`<div class="solution" data-content><${Md} src=${item.solution_md} /></div>`}
     </div>`}
     <footer class="rc-foot">
       ${mode === 'practice' && !result && item.hints?.length > 0 && hints < 2 && html`<${Button} variant="ghost" onClick=${() => setHints(hints + 1)}>${hints ? 'Another hint' : 'Hint'}</${Button}>`}
@@ -80,7 +78,7 @@ export function RunnerHead({ title, step, total, leave = '#/', label = 'Save and
 const isCode = (x) => x.class === 'code';
 
 // ref: what the run is (a set id, 'fix', …): a code task's unfinished text is kept under it.
-export function Runner({ title, rows, mode = 'practice', onAnswer, onDone, leave, testid = 'runner', bar = null, ref = testid }) {
+export function Runner({ title, rows, mode = 'practice', onAnswer, onDone, leave, testid = 'runner', bar = null, ref = testid, later = false }) {
   const { content } = useStore();
   const [queue, setQueue] = useState(rows);
   const [i, setI] = useState(0);
@@ -96,9 +94,10 @@ export function Runner({ title, rows, mode = 'practice', onAnswer, onDone, leave
     if (skip.length) setQueue(queue.filter((x, j) => j <= i || !skip.includes(x.key)));
   };
   const next = () => (i + 1 < queue.length ? setI(i + 1) : onDone());
-  return html`<div class=${cx('page', 'runner-page', isCode(item) && 'is-code')} data-testid=${testid}>
+  return html`<div class=${cx('page', 'runner-page', isCode(item) && 'is-code', isWritten(item) && 'is-written')} data-testid=${testid}>
     <${RunnerHead} title=${title} step=${i + 1} total=${queue.length} leave=${leave} />
     ${isCode(item) ? html`<${CodeTask} key=${row.key} row=${row} item=${item} runRef=${ref} onAnswered=${onAnswered} onNext=${next} last=${i + 1 >= queue.length} />`
+      : isWritten(item) ? html`<${WrittenTask} key=${row.key} row=${row} item=${item} runRef=${ref} onAnswered=${onAnswered} onNext=${next} last=${i + 1 >= queue.length} later=${later && row.ctx !== 'exit'} />`
       : html`<${Step} key=${row.key} row=${row} item=${item} profiles=${content.courses.profiles} mode=${mode} onAnswered=${onAnswered} onNext=${next} last=${i + 1 >= queue.length} seed=${row.seed} />`}
     ${bar}
   </div>`;
@@ -206,13 +205,14 @@ function SetRunner({ set, courseId }) {
   });
   const firsts = useRef({});
   const onAnswer = (row, r, meta) => {
-    if (row.ctx === 'exit') { emit('graded', graded(row.item, { topic: row.topic, ctx: 'exit', ref: row.topic, slot: row.slot, correct: !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null })); return []; }
+    if (row.ctx === 'exit') { emit('graded', graded(row.item, { topic: row.topic, ctx: 'exit', ref: row.topic, slot: row.slot, correct: isWritten(row.item) ? null : !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null })); return []; }
     const it = row.item;
+    if (isWritten(it)) { emit('written.checked', { item: it.id, topic: it.topic, ref: m.id, ...r.written }); return []; }
     emit('graded', graded(it, { ctx, ref: m.id, slot: row.slot, correct: r.correct == null ? null : !!r.correct, revealed: !!meta.revealed, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null }));
     if (ctx !== 'set' || row.slot !== 'current' || isCode(it)) return [];
     const mine = (firsts.current[it.topic] ||= []);
     mine.push({ item: it.id, correct: !!r.correct, first: true, assisted: meta.assisted, revealed: false, seconds: meta.seconds });
-    const current = rows.filter((x) => x.ctx === 'set' && x.slot === 'current' && x.item.topic === it.topic && !isCode(x.item));
+    const current = rows.filter((x) => x.ctx === 'set' && x.slot === 'current' && x.item.topic === it.topic && !isCode(x.item) && !isWritten(x.item));
     if (mine.length === 5 && earlyExit(mine, Object.fromEntries(current.map((x) => [x.item.id, x.item.est_seconds || 60])))) {
       const r0 = getDerived().E.topics[it.topic]?.ladder.rung ?? 2;
       if (r0 < 5) emit('ladder.move', { topic: it.topic, from: r0, to: r0 + 1, why: 'early exit: first 5 correct, unaided and fast' });
@@ -224,7 +224,7 @@ function SetRunner({ set, courseId }) {
   if (!rows.length) return html`<${Finish} id=${m.id} />`;
   const topic = m.scope.topics[0]?.id;
   const bar = !halfway && topic && html`<${StepBar} courseId=${courseId} here=${{ type: 'lesson', id: topic }} where=${`Practice · ${model.info[topic]?.title || ''}`} />`;
-  return html`<${Runner} title=${title} rows=${rows} onAnswer=${onAnswer} onDone=${() => emit('set.submitted', { set: m.id })} leave="#/" testid="practice-runner" bar=${bar} ref=${m.id} />`;
+  return html`<${Runner} title=${title} rows=${rows} onAnswer=${onAnswer} onDone=${() => emit('set.submitted', { set: m.id })} leave="#/" testid="practice-runner" bar=${bar} ref=${m.id} later />`;
 }
 
 function Finish({ id }) {
@@ -254,13 +254,15 @@ function PracticeResult({ set, courseId }) {
   const lookup = itemLookup(getContent());
   const left = set.manifest.items.filter((r) => lookup[r.item] && isCode(lookup[r.item]) && !set.answers[r.item]).length;
   const later = left ? ` ${left === 1 ? 'A code task is' : `${left} code tasks are`} left for later, and ${left === 1 ? 'comes' : 'come'} back in a later practice.` : '';
+  const again = set.manifest.items.some((r) => set.answers[r.item] && E.written[r.item] && !E.written[r.item].done);
+  const writeAgain = again ? ' Your written answer comes back in a later practice.' : '';
   const takeaway = missed.n === 0 ? (got.length ? `You've got ${model.info[got[0]].title}. It's ticked off on your path.` : 'All correct. Nice work.')
     : `${missed.n} not yet right. Retry ${missed.n === 1 ? 'it' : 'them'} now, while it's fresh${shaky ? `, to lock in ${model.info[shaky].title}` : ''}.`;
   const missedTopics = [...new Set([...missed.setMissed.map((x) => x.topic), ...missed.exits.map((x) => x.topic)])].filter((t) => model.info[t]?.stocked);
   const revisit = missedTopics.map((t) => ({ id: t, title: model.info[t].title, href: `#/c/${courseId}/t/${t}` }));
   const mood = total && right / total >= 0.8 ? 'pleased' : 'idle';
   const more = topics.length === 1 && html`<p class="more-row"><${Button} variant="ghost" size="sm" href=${`#/more/${courseId}/${topics[0]}`} data-testid="more-problems">More problems</${Button}></p>`;
-  return html`<${ResultView} title=${set.halfway ? 'Mixed practice done' : 'Practice done'} score=${`${right} of ${total} right`} takeaway=${takeaway + later} meter=${total <= 30 ? { right, total } : null} mood=${mood} revisit=${revisit}
+  return html`<${ResultView} title=${set.halfway ? 'Mixed practice done' : 'Practice done'} score=${`${right} of ${total} right`} takeaway=${takeaway + later + writeAgain} meter=${total <= 30 ? { right, total } : null} mood=${mood} revisit=${revisit}
     primary=${missed.n ? html`<${Button} variant="primary" size="lg" data-testid="retry-missed" href=${`#/practice/${set.manifest.id}/retry`}>Retry missed</${Button}><${NextLink} courseId=${courseId} button />` : html`<${NextLink} courseId=${courseId} primary />`}
     more=${more} />`;
 }
@@ -281,7 +283,7 @@ export function RetryPage({ id }) {
   if (!s) return html`<div class="page v2-page narrow"><p>Nothing to retry. <a href="#/">Go home</a></p></div>`;
   if (done || !rows.length) return html`<${RetryDone} courseId=${courseId} />`;
   const onAnswer = (row, r, meta) => {
-    if (row.ctx === 'exit') emit('graded', graded(row.item, { topic: row.topic, ctx: 'exit', ref: row.topic, slot: row.slot, correct: !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds }));
+    if (row.ctx === 'exit') emit('graded', graded(row.item, { topic: row.topic, ctx: 'exit', ref: row.topic, slot: row.slot, correct: isWritten(row.item) ? null : !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds }));
     else emit('graded', graded(row.item, { ctx: 'extra', ref: `retry:${id}`, slot: null, correct: r.correct == null ? null : !!r.correct, revealed: !!meta.revealed, first: false, extra: true, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds }));
     return [];
   };
@@ -306,7 +308,7 @@ export function CheckPage({ courseId, topicId }) {
     const practice = all.length - slots.length;
     return html`<${ResultView} title="Quick check done" score=${needed ? `${slots.filter((x) => x.correct).length} of ${needed} right${practice ? ` · ${practice} for your interview practice, not scored` : ''}` : `${practice} for your interview practice, not scored`} takeaway=${slots.every((x) => x.correct) && slots.length === needed ? `${model.info[topicId].title}: the basics are in place.` : 'A miss here comes back in your next practice.'} mood=${slots.every((x) => x.correct) ? 'pleased' : 'idle'} primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
   }
-  const onAnswer = (row, r, meta) => { emit('graded', graded(row.item, { topic: row.topic, ctx: 'exit', ref: row.topic, slot: row.slot, correct: !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null })); return []; };
+  const onAnswer = (row, r, meta) => { emit('graded', graded(row.item, { topic: row.topic, ctx: 'exit', ref: row.topic, slot: row.slot, correct: isWritten(row.item) ? null : !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null })); return []; };
   return html`<${Runner} title=${`Quick check · ${model.info[topicId].title}`} rows=${rows} onAnswer=${onAnswer} onDone=${() => setDone(true)} leave="#/" testid="check-runner" bar=${html`<${StepBar} courseId=${courseId} here=${{ type: 'lesson', id: topicId }} where=${`Quick check · ${model.info[topicId].title}`} />`} />`;
 }
 
@@ -324,7 +326,7 @@ export function MorePage({ courseId, topicId }) {
   if (!model?.info[topicId]) return html`<div class="page v2-page narrow"><p>Topic not found. <a href="#/">Go home</a></p></div>`;
   if (!rows.length) return html`<${ResultView} title="More problems" score="That's all for now" takeaway=${`You've seen every problem we have for ${model.info[topicId].title}. New ones appear here when your tutor writes them.`} primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
   if (done) return html`<${ResultView} title="More problems" score="Done" takeaway="Extra practice keeps it fresh." primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
-  const onAnswer = (row, r, meta) => { if (row.bank) { emit('activity.answer', { course: courseId, item: row.item.id, topic: topicId, correct: !!r.correct }); return []; } emit('graded', graded(row.item, { ctx: 'forge', ref: 'forge', slot: null, correct: r.correct == null ? null : !!r.correct, revealed: !!meta.revealed, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null })); return []; };
+  const onAnswer = (row, r, meta) => { if (isWritten(row.item)) return []; if (row.bank) { emit('activity.answer', { course: courseId, item: row.item.id, topic: topicId, correct: !!r.correct }); return []; } emit('graded', graded(row.item, { ctx: 'forge', ref: 'forge', slot: null, correct: r.correct == null ? null : !!r.correct, revealed: !!meta.revealed, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null })); return []; };
   return html`<${Runner} title=${`More problems · ${model.info[topicId].title}`} rows=${rows} onAnswer=${onAnswer} onDone=${() => setDone(true)} leave="#/" testid="more-runner" />`;
 }
 
