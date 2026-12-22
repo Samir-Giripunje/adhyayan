@@ -147,7 +147,7 @@ export function freezeSet({ id, created, day, mode = 'session', scope, model, E,
     const blind = model.order.filter((t) => !scopeIds.has(t) && E.topics[t]?.studiedDay != null).flatMap((t) => practicePool(items, t).filter((x) => x.kind === 'pattern_id' && x.labels?.hide_in_mixed && !chosen.has(x.id) && !seen.has(x.id)))[0];
     if (blind) { chosen.add(blind.id); inter.push({ it: blind, slot: 'interleave', topic: blind.topic, extra: true, reason: 'blind pattern: label hidden, name the pattern' }); }
   }
-  const confusable = [...new Set(scope.flatMap((s) => model.info[s.id]?.confusable || []))].filter((t) => !scopeIds.has(t) && model.info[t]);
+  const confusable = [...new Set(scope.flatMap((s) => model.info[s.id]?.confusable || []))].filter((t) => !scopeIds.has(t) && model.info[t] && E.topics[t]?.studiedDay != null); // never a question from a lesson not yet had
   for (const t of confusable) {
     if (inter.length >= nInter) break;
     const it = practicePool(items, t).find((x) => !chosen.has(x.id) && !seen.has(x.id));

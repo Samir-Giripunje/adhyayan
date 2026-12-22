@@ -90,3 +90,13 @@ test('a lesson whose questions have all been seen still gets practice that can f
   for (const k of info.kcs) assert.ok(picked.some((x) => x.kcs.includes(k)), `${k} is asked again`);
   assert.equal(picked[0].kcs.includes(info.kcs[0]), true, 'the one never answered right comes first');
 });
+
+test('a question is never mixed in from a confusable lesson the learner has not had', () => {
+  const c = synthCourse({ units: [{ id: 'u1', topics: [{ id: 'A' }, { id: 'B' }] }] });
+  const st = synthStock(c.model);
+  c.model.info.A.confusable = ['B'];
+  const day = MONDAY + 3;
+  const set = (topics) => freezeSet({ id: 's', created: '', day, scope: [{ id: 'A', kcs: c.model.info.A.kcs }], model: c.model, E: seed(c.model, { topics }), items: st.items, seed: 'x' });
+  assert.equal(set({ A: { studied: day } }).items.filter((r) => r.item.startsWith('B/')).length, 0);
+  assert.ok(set({ A: { studied: day }, B: { studied: day - 1 } }).items.some((r) => r.item.startsWith('B/')), 'once had, it is mixed in');
+});
