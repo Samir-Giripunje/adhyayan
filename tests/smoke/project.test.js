@@ -85,7 +85,7 @@ test('project: ahead of the plan, Next is the lesson after this unit, with the p
     const next = await page.getByTestId('project-next').innerText();
     const plan = await page.getByTestId('project-plan').innerText();
     assert.match(next, /^Next: Lesson \d+ · /);
-    assert.match(plan, /^Back to your plan: Lesson 1 · /);
+    assert.match(plan, /^Earlier and not done yet: Lesson 1 · /);
     assert.ok(Number(next.match(/Lesson (\d+)/)[1]) > 1);
     assertNoErrors(errors, 'jumped ahead');
   } finally { await close(); }

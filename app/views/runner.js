@@ -5,7 +5,7 @@ import { gradeItem, isAnswered, emptyResponse } from '../core/items.js';
 import { earlyExit } from '../core/ladder.js';
 import { halfwayDue } from '../core/planner.js';
 import { evidenceState } from '../core/evidence.js';
-import { DONE_STATES } from '../core/next.js';
+import { DONE_STATES, earlierWords } from '../core/next.js';
 import { unitTestState, testLine, firstGo, firstGoLine, NEED_WORDS } from '../core/unittest.js';
 import { dateOf } from '../core/cal.js';
 import { todayPlan, itemLookup, servableItems } from '../plan.js';
@@ -134,7 +134,7 @@ export function NextLink({ courseId, primary = false, button = false, after = nu
   const href = ahead ? ahead.href : courseId ? `#/next/${courseId}` : '#/';
   const open = (to) => (e) => { e.preventDefault(); go(courseId, to); };
   return html`<${Button} variant=${primary ? 'primary' : button ? 'secondary' : 'quiet'} size=${primary || button ? 'lg' : 'md'} data-testid="result-next" href=${href} onClick=${open(href)} iconRight=${primary || button ? 'arrow' : null} iconSize=${15}>${button && !ahead ? 'Continue course' : label}</${Button}>
-    ${ahead && html`<${Button} variant="quiet" data-testid="result-plan" href=${`#/next/${courseId}`} onClick=${open(`#/next/${courseId}`)}>Back to your plan: ${n.copy.title}</${Button}>`}
+    ${ahead && html`<${Button} variant="quiet" data-testid="result-plan" href=${`#/next/${courseId}`} onClick=${open(`#/next/${courseId}`)}>${earlierWords(n)}</${Button}>`}
     ${!ahead && n?.copy?.note && html`<p class="small muted next-why" data-testid="next-why">${n.copy.note}</p>`}`;
 }
 
@@ -248,12 +248,13 @@ function PracticeResult({ set, courseId }) {
   const { derived } = useStore();
   const E = derived.E;
   const model = derived.models[courseId];
+  // a written answer is checked by the learner and is never counted
   const answers = Object.values(set.answers).filter((a) => a.correct != null);
   const topics = set.manifest.scope.topics.map((t) => t.id);
   const exitSlots = set.halfway ? [] : topics.flatMap((t) => Object.values(E.topics[t]?.exitSlots || {}).filter((s) => !s.open));
-  const right = answers.filter((a) => a.correct).length + exitSlots.filter((s) => s.correct).length;
-  const total = answers.length + exitSlots.length;
   const missed = missedOf(set, model, E);
+  const go0 = firstGo(answers, exitSlots, missed.n);
+  const { right, total } = go0;
   const got = topics.filter((t) => DONE_STATES.has(evidenceState(E, t, model.info[t])));
   const shaky = topics.find((t) => !got.includes(t));
   const lookup = itemLookup(getContent());
@@ -264,13 +265,14 @@ function PracticeResult({ set, courseId }) {
   // a set that ended early says why: its other questions were skipped after a quick, clean start
   const skipped = set.manifest.items.filter((r) => lookup[r.item] && !isCode(lookup[r.item]) && !isWritten(lookup[r.item]) && !set.answers[r.item]).length;
   const early = skipped ? ` Your first five were right and quick, so ${skipped === 1 ? 'one more like them was' : `${skipped} more like them were`} skipped.` : '';
-  const takeaway = missed.n === 0 ? (got.length ? `You've got ${model.info[got[0]].title}. It's ticked off on your path.` : 'All correct. Nice work.')
-    : `${missed.n} not yet right. Retry ${missed.n === 1 ? 'it' : 'them'} now, while it's fresh${shaky ? `, to lock in ${model.info[shaky].title}` : ''}.`;
+  const takeaway = go0.missed === 0 ? (got.length ? `You've got ${model.info[got[0]].title}. It's ticked off on your path.` : 'All correct. Nice work.')
+    : firstGoLine(go0, shaky ? model.info[shaky].title : '');
   const missedTopics = [...new Set([...missed.setMissed.map((x) => x.topic), ...missed.exits.map((x) => x.topic)])].filter((t) => model.info[t]?.stocked);
   const revisit = missedTopics.map((t) => ({ id: t, title: model.info[t].title, href: `#/c/${courseId}/t/${t}` }));
   const mood = total && right / total >= 0.8 ? 'pleased' : 'idle';
   const more = topics.length === 1 && html`<p class="more-row"><${Button} variant="ghost" size="sm" href=${`#/more/${courseId}/${topics[0]}`} data-testid="more-problems">More problems</${Button}></p>`;
-  return html`<${ResultView} title=${set.halfway ? 'Mixed practice done' : 'Practice done'} score=${`${right} of ${total} right`} takeaway=${takeaway + early + later + writeAgain} meter=${total <= 30 ? { right, total } : null} mood=${mood} revisit=${revisit}
+  const title = `${set.halfway ? 'Mixed practice' : 'Practice'}${go0.missed ? ' · your first go' : ' done'}`;
+  return html`<${ResultView} title=${title} score=${`${right} of ${total} right`} takeaway=${takeaway + early + later + writeAgain} meter=${total <= 30 ? { right, total } : null} mood=${mood} revisit=${revisit}
     primary=${missed.n ? html`<${Button} variant="primary" size="lg" data-testid="retry-missed" href=${`#/practice/${set.manifest.id}/retry`}>Retry missed</${Button}><${NextLink} courseId=${courseId} after=${topics} button />` : html`<${NextLink} courseId=${courseId} after=${topics} primary />`}
     more=${html`${!set.halfway && html`<${UnitStand} courseId=${courseId} model=${model} E=${E} topics=${topics} />`}${more}`} />`;
 }
@@ -306,9 +308,11 @@ export function RetryPage({ id }) {
     return [...exits, ...setMissed.map((it) => ({ key: `retry:${it.id}`, item: it, ctx: 'extra', seed: `retry:${id}` }))];
   });
   const [done, setDone] = useState(false);
+  const tally = useRef({ right: 0, total: 0 });
   if (!s) return html`<div class="page v2-page narrow"><p>Nothing to retry. <a href="#/">Go home</a></p></div>`;
-  if (done || !rows.length) return html`<${RetryDone} courseId=${courseId} />`;
+  if (done || !rows.length) return html`<${RetryDone} courseId=${courseId} set=${s} tally=${tally.current} />`;
   const onAnswer = (row, r, meta) => {
+    if (!isWritten(row.item) && r.correct != null) { tally.current.total++; if (r.correct) tally.current.right++; }
     if (row.ctx === 'exit') emit('graded', graded(row.item, { topic: row.topic, ctx: 'exit', ref: row.topic, slot: row.slot, correct: isWritten(row.item) ? null : !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds }));
     else emit('graded', graded(row.item, { ctx: 'extra', ref: `retry:${id}`, slot: null, correct: r.correct == null ? null : !!r.correct, revealed: !!meta.revealed, first: false, extra: true, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds }));
     return [];
@@ -316,8 +320,14 @@ export function RetryPage({ id }) {
   return html`<${Runner} title="Retry missed" rows=${rows} onAnswer=${onAnswer} onDone=${() => setDone(true)} leave="#/" testid="retry-runner" />`;
 }
 
-function RetryDone({ courseId }) {
-  return html`<${ResultView} title="Retry done" score="Done" takeaway="Going back over misses is how they stick." primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
+function RetryDone({ courseId, set, tally }) {
+  const { derived } = useStore();
+  const model = derived.models[courseId];
+  const topics = set.manifest.scope.topics.map((t) => t.id);
+  const { right, total } = tally;
+  const takeaway = !total ? 'Nothing left to go back to.' : right === total ? 'Going back over misses is how they stick.' : `${total - right === 1 ? 'The one still wrong comes' : 'The ones still wrong come'} back in a later practice.`;
+  return html`<${ResultView} title="Retry done" score=${total ? `${right} of ${total} right this time` : 'Done'} takeaway=${takeaway} primary=${html`<${NextLink} courseId=${courseId} after=${topics} primary />`}
+    more=${!set.halfway && html`<${UnitStand} courseId=${courseId} model=${model} E=${derived.E} topics=${topics} />`} />`;
 }
 
 export function CheckPage({ courseId, topicId }) {

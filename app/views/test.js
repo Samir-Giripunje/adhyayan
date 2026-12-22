@@ -8,7 +8,7 @@ import { analyse } from '../core/analysis.js';
 import { analysisMinutes } from '../core/contracts.js';
 import { dateOf } from '../core/cal.js';
 import { todayPlan, fetchSealed, itemLookup } from '../plan.js';
-import { stepCopy } from '../core/next.js';
+import { stepCopy, earlierWords } from '../core/next.js';
 import { ItemBody } from './items.js';
 import { CodeTask } from './codetask.js';
 import { Modal } from './ui.js';
@@ -212,7 +212,7 @@ export function ResultPage({ attempt, retry }) {
   const on = (to) => (e) => { e.preventDefault(); finishAnalysis(p, a); go(courseId, to); };
   const to = ahead ? ahead.href : `#/next/${courseId}`;
   const next = html`<${Button} variant=${r.pending.length ? 'quiet' : 'primary'} size=${r.pending.length ? 'md' : 'lg'} data-testid="result-next" href=${to} iconRight=${r.pending.length ? null : 'arrow'} iconSize=${15} onClick=${on(to)}>${ahead ? ahead.label : r.pending.length ? 'Skip to what’s next' : 'Next'}</${Button}>
-    ${ahead && html`<${Button} variant="quiet" data-testid="result-plan" href=${`#/next/${courseId}`} onClick=${on(`#/next/${courseId}`)}>Back to your plan: ${n.copy.title}</${Button}>`}`;
+    ${ahead && html`<${Button} variant="quiet" data-testid="result-plan" href=${`#/next/${courseId}`} onClick=${on(`#/next/${courseId}`)}>${earlierWords(n)}</${Button}>`}`;
   const flags = p.flags || [];
   const more = flags.length > 0 && html`<section class="flags"><p class="small muted">You flagged ${flags.length} question${flags.length > 1 ? 's' : ''}.</p>${flags.map((f) => html`<${Button} variant="ghost" size="sm" onClick=${() => { setCtx({ topic: r.lookup[f.item]?.topic, section: 'Flagged question', item: f.item, check: false, beat: null, beatTitle: '' }); openTutor({ text: `I flagged a test question (${f.reason}). ` }); }}>Ask about question ${p.parts.flatMap((x) => x.items).indexOf(f.item) + 1}</${Button}>`)}</section>`;
   return html`<${ResultView} title=${`${paperTitle(p, model)} · result`} score=${`${a.score.correct} of ${a.score.items} right`} takeaway=${takeaway}

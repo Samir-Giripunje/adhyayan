@@ -28,6 +28,9 @@ export function nextTarget(n, courseId, from = '') {
   return { to: !to.startsWith('#/') || isNextRoute(to) || to === from ? `#/c/${courseId}` : to };
 }
 
+// The way back for somebody who jumped ahead: the plan's lesson is one they have not done, behind them.
+export const earlierWords = (n) => `Earlier and not done yet: ${n.copy.title}`;
+
 export const routeTopics = (model) => model.order.filter((id) => model.route.has(id) && model.info[id]);
 
 // Somebody who jumped ahead: the plan's next lesson (`planned`) lies behind the ones they have just been in (`after`,
