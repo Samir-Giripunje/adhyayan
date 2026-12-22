@@ -61,15 +61,25 @@ describe('batch 5 · show all', () => {
       const pic = page.locator('#dg-miss-then-hit');
       await pic.waitFor();
       const all = pic.getByTestId('dg-all');
-      assert.equal(await all.locator('li.dg-all-step').count(), messages.length, 'every message is listed, not only "Message 1 of 7"');
+      // until the guess is made, what comes after it is not to be read: not in the list, the text version or the drawing
+      assert.equal(await all.locator('li.dg-all-step').count(), 2, 'only the steps before the question');
       assert.match(await all.locator('li.dg-all-step').first().innerText(), /Message 1 of 7.*App → Cache: get product 42/is);
+      assert.equal(await all.getByTestId('dg-all-held').count(), 1);
+      assert.equal(await all.getByTestId('dg-all-pause').count(), 1);
+      assert.ok(!(await pic.locator('.dg-text').textContent()).includes(messages.at(-1).label), 'the text version stops at the question');
+      assert.equal(await pic.locator('.dg-svg [data-veil]').evaluateAll((els) => els.filter((e) => getComputedStyle(e).visibility !== 'hidden').length), 0);
+      assert.ok(await pic.locator('.dg-svg [data-veil]').count() > 0);
+      assert.match(await pic.locator('.dg-svg').getAttribute('aria-label'), /hidden until you answer/);
+      // the question can be answered right there, and everything comes back
+      await all.locator('[data-testid="dg-all-pause"][data-before="3"] [data-option="a"]').click();
+      await all.locator('[data-testid="dg-all-pause"][data-before="3"]').getByTestId('guess-lock').click();
+      assert.equal(await all.locator('li.dg-all-step').count(), messages.length, 'every message is listed, not only "Message 1 of 7"');
       assert.match(await all.locator('li.dg-all-step').last().innerText(), /Message 7 of 7.*Cache → App: hit, 1 ms/is);
       // both pauses are there: the guess question, and the note, each before its step
       assert.equal(await all.getByTestId('dg-all-pause').count(), 2);
       assert.match(await all.locator('[data-testid="dg-all-pause"][data-before="3"]').innerText(), /Where will the app look next\?/);
       assert.match(await all.locator('[data-testid="dg-all-pause"][data-before="6"]').innerText(), /The copy is kept now/);
-      // the question can be answered right there
-      await all.locator('[data-testid="dg-all-pause"][data-before="3"] [data-option="a"]').click();
+      assert.equal(await pic.locator('.dg-svg [data-veil]').count(), 0);
       // switching back to one screen at a time brings the stepper back and drops the list
       await page.getByTestId('flow-show-all').click();
       assert.equal(await page.locator('#dg-miss-then-hit').getByTestId('dg-all').count(), 0);

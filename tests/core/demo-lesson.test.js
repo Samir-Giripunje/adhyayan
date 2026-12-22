@@ -7,7 +7,7 @@ import { validator, diagramValidator } from '../../tools/node.mjs';
 import { demoTopic, PICTURE, CELL_FIX, CELL_RUN } from '../../app/core/demo-lesson.js';
 import { lessonReport } from '../../app/core/stock.js';
 import { flowParts } from '../../app/core/lesson.js';
-import { diagramIssues, diagramSummary, steppedFrom, pauseBefore, playSteps } from '../../app/core/diagram.js';
+import { diagramIssues, diagramSummary, steppedFrom, pauseBefore, playSteps, veilCut, veiledKeys, diagramText } from '../../app/core/diagram.js';
 import { lessonText } from '../../app/core/referee.js';
 import { blockText } from '../../app/core/tutor.js';
 import { lessonCellFailures } from '../../tools/referee.mjs';
@@ -84,4 +84,21 @@ test('a try step may give its thing to do as a code cell with a check; a run-onl
   const bad = structuredClone(t);
   bad.flow[2].block.hints = ['a', 'b', 'c', 'd', 'e'];
   assert.ok(failing({ ...bad, parts: flowParts(bad) }).some((m) => /5 hints/.test(m)));
+});
+
+test('a stepped picture holds back what comes after an unanswered question, and nothing once it is answered or passed', () => {
+  const none = () => false;
+  assert.equal(veilCut(PICTURE, 0, none), 1, 'one step shows before the guess before step 2');
+  assert.equal(veilCut(PICTURE, 0, (p) => p.before === 2), 2, 'the next question holds back from step 3');
+  assert.equal(veilCut(PICTURE, 0, () => true), null);
+  assert.equal(veilCut(PICTURE, 2, none), null, 'a skipped question holds nothing behind the learner');
+  assert.equal(diagramText(PICTURE, 1).length, 1);
+  assert.equal(diagramText(PICTURE).length, playSteps(PICTURE).length);
+  const seq = { kind: 'sequence', start: 1, pauses: [{ before: 2, turn: {} }], spec: {
+    participants: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }],
+    frames: [{ kind: 'group', label: 'later', from: 2, to: 2 }],
+    messages: [{ from: 'a', to: 'b', label: 'ask' }, { from: 'b', to: 'c', label: 'secret' }] } };
+  const keys = veiledKeys(seq, veilCut(seq, 0, none));
+  assert.deepEqual([...keys].sort(), ['f:0', 'm:1'], 'the cast stays on stage');
+  assert.ok(!diagramText(seq, 1).join(' ').includes('secret'));
 });

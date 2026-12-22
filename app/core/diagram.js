@@ -71,6 +71,24 @@ export const steppedFrom = (block) => (Number.isInteger(block?.start) && block.s
 // The pause that stops the move to frame k (0-based), if any.
 export const pauseBefore = (block, k) => (steppedFrom(block) ? (block.pauses || []).find((p) => p?.before === k + 1) || null : null);
 
+// While a question pause is not yet answered, what comes after it is not to be read: not drawn, not listed, not spoken.
+// The number of steps the learner may see, or null when nothing is held back. `done(pause)` says a question was answered; a
+// pause the picture has already gone past (skipped) holds nothing back. A note pause asks nothing, so it hides nothing.
+export function veilCut(block, at, done) {
+  if (!steppedFrom(block)) return null;
+  const cuts = (block.pauses || []).filter((p) => p?.turn && p.before - 1 > at && !done(p)).map((p) => p.before - 1);
+  return cuts.length ? Math.min(...cuts) : null;
+}
+// The drawing's element keys that first appear after the cut. A sequence's cast stays on stage.
+export function veiledKeys(block, cut) {
+  if (cut == null) return new Set();
+  const frames = playSteps(block);
+  const shown = new Set(frames.slice(0, cut).flatMap((f) => f.keys));
+  const out = new Set(frames.slice(cut).flatMap((f) => f.keys).filter((k) => !shown.has(k) && !k.startsWith('p:')));
+  if (block.kind === 'sequence') (block.spec?.frames || []).forEach((f, k) => { if (f.from > cut) out.add(`f:${k}`); });
+  return out;
+}
+
 export function playIssues(block) {
   const out = [];
   const pauses = block.pauses;
@@ -211,8 +229,11 @@ export function textSteps(mdSrc) {
   return out;
 }
 
-export function diagramText(block) {
-  const s = block.spec || {};
+export function diagramText(block, cut = null) {
+  const all = block.spec || {};
+  const upTo = (list) => (cut == null ? list : (list || []).slice(0, cut));
+  // a stepped picture held at a question: only the steps before it, and no fault outcomes
+  const s = cut == null ? all : { ...all, ...(block.kind === 'flow' ? { edges: upTo(all.edges) } : block.kind === 'sequence' ? { messages: upTo(all.messages), faults: null } : block.kind === 'memory' ? { steps: upTo(all.steps) } : {}) };
   const lines = [];
   switch (block.kind) {
     case 'flow': case 'architecture': {

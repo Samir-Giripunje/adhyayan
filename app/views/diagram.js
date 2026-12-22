@@ -5,7 +5,7 @@
 // focused (and the other way round), zooms to a full-screen Overlay, and carries a text version.
 import { html, useState, useEffect, useLayoutEffect, useRef, useMemo, cx, Icon, Md, iconPaths } from '../lib.js';
 import { layoutDiagram, FONT, approxMeasure } from '../core/diagram-layout.js';
-import { playSteps, stepTargets, stepOfKey, diagramText, KIND_WORD, PLAYABLE, steppedFrom, pauseBefore, keepsState } from '../core/diagram.js';
+import { playSteps, stepTargets, stepOfKey, diagramText, KIND_WORD, PLAYABLE, steppedFrom, pauseBefore, keepsState, veilCut, veiledKeys } from '../core/diagram.js';
 import { parseTraceback, sourceOf, sourceLines, baseName, readTarget, targetKey, labelKey } from '../core/traceback.js';
 import { Button, IconButton, Overlay } from './kit.js';
 import { Turn, GuessCard, Mark, attempted, turnSig, cleanTurn, cleanGuess, freshTurn } from './turns.js';
@@ -61,6 +61,7 @@ const itemProps = (key, ctx, i) => ({
   class: cx('dg-item', ctx.lit.has(key) && 'is-lit'),
   'data-key': key,
   'data-step': ctx.stepOf(key) ?? undefined,
+  'data-veil': ctx.veil.has(key) ? '' : undefined,
   style: `--i:${Math.min(i, 12)}`,
   onMouseEnter: () => ctx.hover(key), onMouseLeave: () => ctx.hover(null),
 });
@@ -109,9 +110,9 @@ function FaultMark({ f, on, onPick }) {
 function SequenceSvg({ L, ctx }) {
   const skipped = (m) => ctx.skip?.has(m.i + 1);
   return html`
-    ${L.frames.map((f) => html`<g class="dg-frame" key=${f.key}><rect x=${f.x} y=${f.y} width=${f.w} height=${f.h} rx="10" /></g>`)}
+    ${L.frames.map((f) => html`<g class="dg-frame" key=${f.key} data-veil=${ctx.veil.has(f.key) ? '' : undefined}><rect x=${f.x} y=${f.y} width=${f.w} height=${f.h} rx="10" /></g>`)}
     ${L.lifelines.map((l) => html`<line class="dg-life" key=${l.key} x1=${l.x} y1=${l.y1} x2=${l.x} y2=${l.y2} />`)}
-    ${L.frames.map((f) => html`<g class="dg-frame" key=${`${f.key}t`}><path class="dg-frame-tab" d=${`M${f.x},${f.y + 20}h${Math.min(f.w - 10, 16 + ((f.kind === 'group' ? 0 : f.kind.length + 1) + f.label.length) * 7.4)}l8,-8V${f.y}H${f.x + 10}a10,10 0 0 0 -10,10Z`} /><text x=${f.x + 10} y=${f.y + 14}>${f.kind !== 'group' && html`<tspan class="dg-frame-kind">${f.kind} </tspan>`}<tspan class=${f.kind === 'group' ? 'dg-frame-kind' : ''}>${f.label}</tspan></text></g>`)}
+    ${L.frames.map((f) => html`<g class="dg-frame" key=${`${f.key}t`} data-veil=${ctx.veil.has(f.key) ? '' : undefined}><path class="dg-frame-tab" d=${`M${f.x},${f.y + 20}h${Math.min(f.w - 10, 16 + ((f.kind === 'group' ? 0 : f.kind.length + 1) + f.label.length) * 7.4)}l8,-8V${f.y}H${f.x + 10}a10,10 0 0 0 -10,10Z`} /><text x=${f.x + 10} y=${f.y + 14}>${f.kind !== 'group' && html`<tspan class="dg-frame-kind">${f.kind} </tspan>`}<tspan class=${f.kind === 'group' ? 'dg-frame-kind' : ''}>${f.label}</tspan></text></g>`)}
     ${L.participants.map((p, k) => {
       const th = p.lines.length * L.lh.label + (p.sub ? L.lh.sub : 0);
       const ty = p.box.y + (p.box.h - th) / 2 + L.lh.label - 4;
@@ -200,7 +201,10 @@ function MemorySvg({ L, ctx, snap }) {
 }
 
 // ── the diagram itself (used inline and in the zoom overlay) ───────────────────────────────────────────────────────
-function DiagramSvg({ block, width, play, hotKeys, onHover, zoom, svgRef, fault = null, onFault = null }) {
+// What a screen reader is told of a picture that is holding its later steps back (its own description tells the whole story).
+const veiledAlt = (block) => `${block.title}. A picture in steps: what comes after the question is hidden until you answer it.`;
+
+function DiagramSvg({ block, width, play, hotKeys, onHover, zoom, svgRef, fault = null, onFault = null, cut = null }) {
   const fonts = useFonts();
   const L = useMemo(() => {
     try { return layoutDiagram(block, { width: Math.max(260, width), measure: fonts ? measure : approxMeasure }); } catch (e) { return { error: e.message }; }
@@ -212,12 +216,14 @@ function DiagramSvg({ block, width, play, hotKeys, onHover, zoom, svgRef, fault 
   let lit = new Set(hotKeys || []);
   if (frame) lit = new Set([...frame.keys, ...(block.kind === 'memory' ? L.steps[frame.snapshot]?.changed || [] : [])]);
   const fp = fault ? (block.spec?.faults?.points || []).find((p) => p.id === fault) : null;
-  const ctx = { lit, stepOf: (k) => stepOfKey(block, k), hover: onHover || (() => {}), fault, onFault, skip: new Set(fp?.skip || []) };
+  const veil = veiledKeys(block, cut);
+  const alt = cut == null ? block.alt : veiledAlt(block);
+  const ctx = { lit, veil, stepOf: (k) => stepOfKey(block, k), hover: onHover || (() => {}), fault, onFault, skip: new Set(fp?.skip || []) };
   const snap = block.kind === 'memory' ? (frame ? frame.snapshot : L.steps.length - 1) : 0;
   const scale = zoom ? 1 : Math.min(1, width / L.width);
   const dim = lit.size > 0 && block.kind !== 'memory';
-  return html`<svg ref=${svgRef} class=${cx('dg-svg', `dg-${block.kind}`, dim && 'dg-dim', L.compact && 'dg-compact', fault && 'has-fault')} viewBox=${`0 0 ${L.width} ${L.height}`} width=${Math.round(L.width * scale)} height=${Math.round(L.height * scale)} role="img" aria-label=${block.alt} data-scale=${scale.toFixed(2)} data-targets=${targets.size}>
-    <title>${block.title}</title><desc>${block.alt}</desc>
+  return html`<svg ref=${svgRef} class=${cx('dg-svg', `dg-${block.kind}`, dim && 'dg-dim', L.compact && 'dg-compact', fault && 'has-fault')} viewBox=${`0 0 ${L.width} ${L.height}`} width=${Math.round(L.width * scale)} height=${Math.round(L.height * scale)} role="img" aria-label=${alt} data-scale=${scale.toFixed(2)} data-targets=${targets.size}>
+    <title>${block.title}</title><desc>${alt}</desc>
     ${(block.kind === 'flow' || block.kind === 'architecture') && html`<${GraphSvg} L=${L} ctx=${ctx} />`}
     ${block.kind === 'sequence' && html`<${SequenceSvg} L=${L} ctx=${ctx} />`}
     ${block.kind === 'chart' && html`<${ChartSvg} L=${L} ctx=${ctx} spec=${block.spec} />`}
@@ -254,14 +260,14 @@ function useStepKeys(playable, at, setAt, total, stop) {
   };
 }
 
-function Body({ block, at, width, hotKeys, onHover, zoom, svgRef, fault, onFault, tb }) {
+function Body({ block, at, width, hotKeys, onHover, zoom, svgRef, fault, onFault, tb, cut = null }) {
   const frames = useMemo(() => playSteps(block), [block]);
   const s = block.spec || {};
   // Eager: a lesson shows one screen at a time and a picture is small, so it is there when its screen is (and in a
   // full-page render or print of "show all", where a lazy picture off screen would stay blank).
   if (block.kind === 'image') return html`<img class="dg-img" src=${s.src} alt=${block.alt} width=${s.width} height=${s.height} decoding="async" />`;
   if (block.kind === 'traceback') return html`<${TracebackView} spec=${s} width=${width} ...${tb || {}} />`;
-  const svg = html`<${DiagramSvg} block=${block} width=${width} play=${at} hotKeys=${hotKeys} onHover=${onHover} zoom=${zoom} svgRef=${svgRef} fault=${fault} onFault=${onFault} />`;
+  const svg = html`<${DiagramSvg} block=${block} width=${width} play=${at} hotKeys=${hotKeys} onHover=${onHover} zoom=${zoom} svgRef=${svgRef} fault=${fault} onFault=${onFault} cut=${cut} />`;
   if (block.kind === 'chart' && (s.series || []).length > 1) return html`<div class="dg-legend" aria-hidden="true">${s.series.map((x, k) => html`<span><i class=${`dg-sw s-${k % 4}`}></i>${x.label}</span>`)}</div>${svg}`;
   if (block.kind !== 'memory') return svg;
   const steps = s.steps || [];
@@ -442,15 +448,21 @@ function PauseCard({ block, pause, rec, onChange, testid = 'dg-pause' }) {
 // "Show the whole lesson": every step of a stepped picture, in order, and each pause (a question or a note) at its place, so
 // the learner who opens everything meets what Next would have stopped for. The answers are the picture's own (the same
 // record), so a question answered here shows answered in the stepper too.
-function AllSteps({ block, pics, setPics }) {
-  const frames = playSteps(block);
+function AllSteps({ block, pics, setPics, cut = null }) {
+  const all = playSteps(block);
+  const frames = cut == null ? all : all.slice(0, cut);
   const word = STEP_WORD[block.kind] || 'Step';
   const put = (p) => (r) => setPics({ ...pics, pauses: { ...pics.pauses, [p.before]: r } });
   const rows = [];
   frames.forEach((f, i) => {
     for (const p of (block.pauses || []).filter((x) => x.before === i + 1)) rows.push(html`<li class="dg-all-pause" key=${`p${p.before}`} data-testid="dg-all-pause" data-before=${p.before}>${pics.ask === p.before ? html`<p class="small muted">Before step ${p.before}: asked above, where the picture has stopped.</p>` : html`<${PauseCard} block=${block} pause=${p} rec=${pics.pauses[p.before]} onChange=${put(p)} testid="dg-all-pause-card" />`}</li>`);
-    rows.push(html`<li class="dg-all-step" key=${`s${i}`} data-step=${i + 1}><span class="dg-all-n tnum">${word} ${i + 1} of ${frames.length}</span> ${f.run && html`<code>${f.run}</code> `}${f.caption}</li>`);
+    rows.push(html`<li class="dg-all-step" key=${`s${i}`} data-step=${i + 1}><span class="dg-all-n tnum">${word} ${i + 1} of ${all.length}</span> ${f.run && html`<code>${f.run}</code> `}${f.caption}</li>`);
   });
+  if (cut != null) {
+    const p = (block.pauses || []).find((x) => x.before === cut + 1);
+    rows.push(html`<li class="dg-all-pause" key="ask" data-testid="dg-all-pause" data-before=${p.before}>${pics.ask === p.before ? html`<p class="small muted">Before step ${p.before}: asked above, where the picture has stopped.</p>` : html`<${PauseCard} block=${block} pause=${p} rec=${pics.pauses[p.before]} onChange=${put(p)} testid="dg-all-pause-card" />`}</li>`);
+    rows.push(html`<li class="dg-all-held" key="held" data-testid="dg-all-held"><p class="small muted">The rest shows once you answer.</p></li>`);
+  }
   return html`<div class="dg-all" data-testid="dg-all"><p class="dg-all-h">Every step</p><ol class="dg-all-list">${rows}</ol></div>`;
 }
 
@@ -488,6 +500,7 @@ export function DiagramCard({ block, testid = 'diagram', state = null, onState =
   const pending = stepped ? pauseBefore(block, at + 1) : null;
   const asking = stepped && pending && pics.ask === pending.before ? pending : null;
   const waiting = !!asking && !pauseDone(asking, pics.pauses[asking.before]);
+  const cut = stepped ? veilCut(block, at, (p) => pauseDone(p, pics.pauses[p.before])) : null;
   const next = () => {
     if (!stepped || at >= frames.length - 1) return;
     if (pending && !asking && !pauseDone(pending, pics.pauses[pending.before])) {
@@ -549,7 +562,7 @@ export function DiagramCard({ block, testid = 'diagram', state = null, onState =
       if (id) setPics({ ...pics, tap: { ...tapRec, v: id, sig: turnSig(ask.turn) } });
     } : null,
   };
-  const lines = useMemo(() => diagramText(block), [block]);
+  const lines = useMemo(() => diagramText(block, cut), [block, cut]);
   return html`<figure ref=${card} class=${cx('dg-card', `dg-k-${block.kind}`, entered && 'dg-in', at >= 0 && 'is-playing')} id=${block.id} data-testid=${testid} data-kind=${block.kind} onKeyDown=${keys}>
     <header class="dg-head">
       <div class="dg-titles"><span class="dg-kicker">${KIND_WORD[block.kind]}</span><h4 class="dg-title">${block.title}</h4></div>
@@ -561,28 +574,28 @@ export function DiagramCard({ block, testid = 'diagram', state = null, onState =
     ${faults && html`<${FaultPanel} faults=${faults} pics=${pics} onPlace=${placeFault} onPick=${(id, o) => setPics({ ...pics, picks: { ...pics.picks, [id]: o } })} />`}
     <div class="dg-stage" ref=${stage} tabindex=${playable ? 0 : undefined} role=${playable ? 'group' : undefined} aria-label=${playable ? `${block.title}. Use the left and right arrow keys to step through it.` : undefined}
       onClick=${(e) => { if (!['image', 'traceback'].includes(block.kind) && !e.target.closest('button, .dg-fz') && scaled()) setZoom(true); }}>
-      <${Body} block=${block} at=${at} width=${width} hotKeys=${hotKeys} onHover=${setHover} svgRef=${svgRef} fault=${faults ? pics.fault : null} onFault=${faults ? placeFault : null} tb=${tb} />
+      <${Body} block=${block} at=${at} width=${width} hotKeys=${hotKeys} onHover=${setHover} svgRef=${svgRef} fault=${faults ? pics.fault : null} onFault=${faults ? placeFault : null} tb=${tb} cut=${cut} />
     </div>
     ${ask && html`<${TapAsk} ask=${ask} rec=${pics.tap} onChange=${(r) => setPics({ ...pics, tap: { ...r, sig: turnSig(ask.turn) } })} />`}
     ${asking && html`<${PauseCard} block=${block} pause=${asking} rec=${pics.pauses[asking.before]} onChange=${(r) => setPics({ ...pics, pauses: { ...pics.pauses, [asking.before]: r } })} />`}
     ${stepped ? html`<${StepperBar} block=${block} frames=${frames} at=${at} onBack=${back} onNext=${next} waiting=${waiting} testid="dg-stepper" />`
       : at >= 0 && html`<${PlayBar} frames=${frames} at=${at} setAt=${setAt} onDone=${stop} testid="dg-playbar" />`}
     ${(block.caption_md || block.kind === 'image') && html`<figcaption class="dg-cap">${block.caption_md && html`<${Md} src=${block.caption_md} inline />`}${block.kind === 'image' && html`<span class="dg-credit">${block.spec.credit} · ${block.spec.licence}</span>`}</figcaption>`}
-    ${stepped && all && html`<${AllSteps} block=${block} pics=${pics} setPics=${setPics} />`}
-    ${lines.length > 0 && html`<details class="dg-text"><summary>Text version</summary><ol>${lines.map((l) => html`<li>${l}</li>`)}</ol></details>`}
-    <${ZoomView} open=${zoom} block=${block} at=${at} setAt=${stepped ? moveTo : setAt} stepped=${stepped} onClose=${() => setZoom(false)} />
+    ${stepped && all && html`<${AllSteps} block=${block} pics=${pics} setPics=${setPics} cut=${cut} />`}
+    ${lines.length > 0 && html`<details class="dg-text"><summary>Text version</summary><ol>${lines.map((l) => html`<li>${l}</li>`)}</ol>${cut != null && html`<p class="small muted">The rest shows once you answer.</p>`}</details>`}
+    <${ZoomView} open=${zoom} block=${block} cut=${cut} at=${at} setAt=${stepped ? moveTo : setAt} stepped=${stepped} onClose=${() => setZoom(false)} />
   </figure>`;
 }
 
 // The zoomed diagram: laid out for the room the overlay gives it, and never narrower than a desktop card, so on a
 // phone it is the full-size drawing to pan around (the inline card is the one that reflows).
-function ZoomBody({ block, at, keys }) {
+function ZoomBody({ block, at, keys, cut }) {
   const box = useRef();
   const w = useWidth(box, 680);
-  return html`<div class="dg-zoom-body" ref=${box} tabindex="0" onKeyDown=${keys} data-testid="dg-zoom-body"><${Body} block=${block} at=${at} width=${Math.max(680, w - 48)} zoom /></div>`;
+  return html`<div class="dg-zoom-body" ref=${box} tabindex="0" onKeyDown=${keys} data-testid="dg-zoom-body"><${Body} block=${block} at=${at} width=${Math.max(680, w - 48)} zoom cut=${cut} /></div>`;
 }
 
-function ZoomView({ open, block, at, setAt, onClose, stepped = false }) {
+function ZoomView({ open, block, at, setAt, onClose, stepped = false, cut = null }) {
   const frames = useMemo(() => playSteps(block), [block]);
   const playable = PLAYABLE.has(block.kind) && frames.length > 1;
   const keys = useStepKeys(playable, at, setAt, frames.length, stepped ? () => {} : () => setAt(-1));
@@ -590,7 +603,7 @@ function ZoomView({ open, block, at, setAt, onClose, stepped = false }) {
     <div class="dg-zoom-head"><div class="dg-titles"><span class="dg-kicker">${KIND_WORD[block.kind]}</span><h3 class="dg-title">${block.title}</h3></div>
       ${playable && !stepped && at < 0 && html`<${Button} size="sm" variant="ghost" icon="play" onClick=${() => setAt(0)}>Play steps</${Button}>`}
       <${IconButton} icon="close" label="Close" onClick=${onClose} data-testid="dg-zoom-close" /></div>
-    ${open && html`<${ZoomBody} block=${block} at=${at} keys=${keys} />`}
+    ${open && html`<${ZoomBody} block=${block} at=${at} keys=${keys} cut=${cut} />`}
     ${stepped ? html`<${StepperBar} block=${block} frames=${frames} at=${at} onBack=${() => setAt(at - 1)} onNext=${() => setAt(at + 1)} testid="dg-zoom-stepper" />`
       : at >= 0 && html`<${PlayBar} frames=${frames} at=${at} setAt=${setAt} onDone=${() => setAt(-1)} testid="dg-zoom-playbar" />`}
   </${Overlay}>`;

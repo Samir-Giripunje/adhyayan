@@ -111,6 +111,8 @@
   /* lit: the step you are on, the step you point at in the text, or the element under the pointer */
   .dg-item { transition: opacity var(--dur-2) var(--ease-standard); }
   .dg-dim .dg-item:not(.is-lit) { opacity: .28; }
+  /* what comes after an unanswered question is not readable, by eye or by screen reader (app/core/diagram.js veilCut) */
+  .dg-svg [data-veil] { visibility: hidden; }
   .dg-item.is-lit .dg-box { stroke: var(--dg-hot); stroke-width: 2; fill: color-mix(in oklab, var(--accent) 9%, var(--bg-2)); }
   .dg-item.is-lit .dg-wire { stroke: var(--dg-hot); stroke-width: 2.2; }
   .dg-item.is-lit .dg-head { fill: var(--dg-hot); stroke: var(--dg-hot); }
