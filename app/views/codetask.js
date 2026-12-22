@@ -2,6 +2,7 @@
 // Run runs the checks you can see; Check runs them all, and a pass ends the task. Hints open one at a time and the
 // worked answer after a failed check (or both hints). Nothing has to be passed to go on: what is left or failed comes
 // back in a later practice. The learner's text is kept in this browser, so a reload brings it back.
+// In a test (exam) there are no hints and no shown answer, hidden checks are only counted, and the test keeps the text.
 import { html, useState, useEffect, useRef, Md, Icon } from '../lib.js';
 import { runPython, warmPython, pyStatus, onPyStatus } from '../runner.js';
 import { practiceFile } from '../core/cell.js';
@@ -28,10 +29,10 @@ function Checks({ tests, results }) {
   })}</ul>`;
 }
 
-export function CodeTask({ row, item, runRef, onAnswered, onNext, last }) {
-  const key = draftKey(runRef, item.id);
+export function CodeTask({ row, item, runRef, onAnswered, onNext, last, exam = null }) {
+  const key = exam ? null : draftKey(runRef, item.id);
   const starter = String(item.code);
-  const [code, setCode] = useState(() => readDraft(key) ?? starter);
+  const [code, setCode] = useState(() => (exam ? exam.value || starter : readDraft(key) ?? starter));
   const [hints, setHints] = useState(0);
   const [busy, setBusy] = useState(null); // 'run' | 'check'
   const [out, setOut] = useState(null); // { run, tests, hidden, checked }
@@ -42,8 +43,8 @@ export function CodeTask({ row, item, runRef, onAnswered, onNext, last }) {
   const editor = useRef(null);
   const t0 = useRef(now());
   useEffect(() => { warmPython(); return onPyStatus(setPy); }, []);
-  const type = (c) => { setCode(c); writeDraft(key, c); };
-  const reset = () => { editor.current?.set(starter); setCode(starter); writeDraft(key, null); setOut(null); };
+  const type = (c) => { setCode(c); exam ? exam.onChange(c) : writeDraft(key, c); };
+  const reset = () => { editor.current?.set(starter); setCode(starter); exam ? exam.onChange(starter) : writeDraft(key, null); setOut(null); };
   const go = async (check) => {
     setBusy(check ? 'check' : 'run');
     const text = editor.current?.get() ?? code;
@@ -56,6 +57,12 @@ export function CodeTask({ row, item, runRef, onAnswered, onNext, last }) {
     setOut({ run: r, tests: all, checked: check, offline: check && !held.length });
     setBusy(null);
     if (!check) return;
+    if (exam) {
+      const passes = (list) => list.map((t) => !!r.tests.find((x) => x.id === t.id)?.passed);
+      // the record the test marks (a program that does not run is not a submission)
+      exam.onResult({ visible: passes(item.tests.visible), held: passes(held), submitted: held.length > 0 && !r.error });
+      return;
+    }
     if (pass) { setPassed(true); writeDraft(key, null); onAnswered({ correct: true }, { hints, revealed: seen, seconds: Math.round((now() - t0.current) / 1000) }); }
     else if (held.length) setFails((n) => n + 1);
   };
@@ -69,9 +76,8 @@ export function CodeTask({ row, item, runRef, onAnswered, onNext, last }) {
   const hidden = out?.checked ? out.tests.filter((t) => !item.tests.visible.some((v) => v.id === t.id)) : [];
   const failedHidden = hidden.filter((t) => !out.run.tests.find((x) => x.id === t.id)?.passed);
   const shownOk = out && !out.run.error && visible.every((t) => out.run.tests.find((x) => x.id === t.id)?.passed);
-  return html`<${Card} as="article" class="runner-card ct" data-testid="runner-card">
-    <div class="rc-meta"><${Dots} level=${item.level} /><span class="small muted">${/```/.test(item.solution_md || '') && item.kind === 'debug' ? 'Find and fix the fault' : 'Write the code'}</span></div>
-    <div class="ct-cols q item-card bare k-${item.kind}" data-item=${item.id} data-kind=${item.kind}>
+  const body = html`
+    <div class=${exam ? 'ct-cols' : `ct-cols q item-card bare k-${item.kind}`} data-item=${exam ? undefined : item.id} data-kind=${exam ? undefined : item.kind}>
       <div class="ct-task" data-content>
         <${Md} src=${item.prompt_md} class="q-prompt" />
         ${item.context_md && html`<div class="q-context"><${Md} src=${item.context_md} /></div>`}
@@ -85,8 +91,8 @@ export function CodeTask({ row, item, runRef, onAnswered, onNext, last }) {
           <${Button} variant=${passed ? 'secondary' : 'primary'} disabled=${!!busy || passed} data-testid="code-submit" onClick=${() => go(true)}>${busy === 'check' ? 'Checking…' : 'Check my code'}</${Button}>
           <${Button} variant="ghost" icon="undo" disabled=${!!busy || code === starter} data-testid="code-reset" onClick=${reset}>Start again</${Button}>
           <span class="grow"></span>
-          ${!passed && hints < more && html`<${Button} variant="quiet" data-testid="code-hint" onClick=${() => setHints(hints + 1)}>${hints ? 'Another hint' : 'A hint'}</${Button}>`}
-          ${!passed && answerReady && !seen && html`<${Button} variant="ghost" data-testid="code-show" onClick=${() => setSeen(true)}>Show one answer</${Button}>`}
+          ${!exam && !passed && hints < more && html`<${Button} variant="quiet" data-testid="code-hint" onClick=${() => setHints(hints + 1)}>${hints ? 'Another hint' : 'A hint'}</${Button}>`}
+          ${!exam && !passed && answerReady && !seen && html`<${Button} variant="ghost" data-testid="code-show" onClick=${() => setSeen(true)}>Show one answer</${Button}>`}
         </div>
         <div class="ct-out" aria-live="polite">
           ${busy && py.state !== 'ready' && html`<p class="ct-wait" role="status"><span class="cc-spin" aria-hidden="true"></span> Starting Python. The first time takes a few seconds.</p>`}
@@ -94,15 +100,21 @@ export function CodeTask({ row, item, runRef, onAnswered, onNext, last }) {
             <${Output} run=${out.run} />
             ${!out.run.error && html`<${Checks} tests=${visible} results=${out.run.tests} />`}
             ${out.offline && html`<p class="bad-text">The rest of the checks could not load, so this is not marked. Try Check again.</p>`}
-            ${out.checked && !out.run.error && shownOk && failedHidden.length > 0 && html`<div class="ct-hidden"><p><b>It works on the data shown, but not on other data.</b></p><${Checks} tests=${failedHidden} results=${out.run.tests} /></div>`}
+            ${!exam && out.checked && !out.run.error && shownOk && failedHidden.length > 0 && html`<div class="ct-hidden"><p><b>It works on the data shown, but not on other data.</b></p><${Checks} tests=${failedHidden} results=${out.run.tests} /></div>`}
+            ${exam && out.checked && !out.offline && !out.run.error && hidden.length > 0 && html`<p class="small muted" data-testid="code-exam-hidden">${hidden.length - failedHidden.length} of ${hidden.length} checks on other data passed.</p>`}
+            ${exam && out.checked && !out.offline && html`<p class="small muted" data-testid="code-exam-note">${out.run.error ? 'Fix the error, then check again.' : 'Your last check is what counts. If you change the code, check it again.'}</p>`}
             ${!out.checked && shownOk && !passed && html`<p class="small muted">The checks you can see pass. <b>Check my code</b> tries it on other data too.</p>`}
           </div>`}
-          ${passed && html`<div class="verdict ok" data-testid="verdict"><b><${Icon} name="check" size=${16} /> Correct</b><span class="verdict-note small">Every check passes, on other data too.</span>
+          ${passed && !exam && html`<div class="verdict ok" data-testid="verdict"><b><${Icon} name="check" size=${16} /> Correct</b><span class="verdict-note small">Every check passes, on other data too.</span>
             ${!seen && item.solution_md && html`<${Button} variant="link" onClick=${() => setSeen(true)}>Compare with our answer</${Button}>`}</div>`}
-          ${!passed && fails > 0 && !busy && html`<p class="small muted" data-testid="code-note">Change it and check again. Or go on: it comes back in a later practice.</p>`}
+          ${!exam && !passed && fails > 0 && !busy && html`<p class="small muted" data-testid="code-note">Change it and check again. Or go on: it comes back in a later practice.</p>`}
         </div>
       </div>
-    </div>
+    </div>`;
+  if (exam) return html`<div class="ct ct-exam" data-testid="code-exam">${body}</div>`;
+  return html`<${Card} as="article" class="runner-card ct" data-testid="runner-card">
+    <div class="rc-meta"><${Dots} level=${item.level} /><span class="small muted">${/```/.test(item.solution_md || '') && item.kind === 'debug' ? 'Find and fix the fault' : 'Write the code'}</span></div>
+    ${body}
     ${onNext && html`<footer class="rc-foot"><span class="grow"></span>
       <${Button} variant=${passed ? 'primary' : 'secondary'} data-testid="runner-next" onClick=${leave}>${passed ? (last ? 'See result' : 'Next') : 'Leave it for now'}</${Button}>
     </footer>`}

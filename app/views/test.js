@@ -9,6 +9,7 @@ import { dateOf } from '../core/cal.js';
 import { todayPlan, fetchSealed, itemLookup } from '../plan.js';
 import { stepCopy } from '../core/next.js';
 import { ItemBody } from './items.js';
+import { CodeTask } from './codetask.js';
 import { Modal } from './ui.js';
 import { setCtx, openTutor, setCheckMode } from './tutor.js';
 import { RunnerHead, Runner, ResultView, NextLink, Dots } from './runner.js';
@@ -135,13 +136,14 @@ function TestRunner({ p, partNo, lookup, model }) {
   const answeredN = items.filter((x) => (x.class === 'code' ? !!meta[x.id]?.code : isAnswered(x, answers[x.id]))).length;
   const last = cur >= items.length - 1;
   const submit = () => (answeredN < items.length ? setConfirm(true) : finish(false));
-  return html`<div class="page runner-page test-page" data-testid="test-runner">
+  return html`<div class=${cx('page runner-page test-page', it?.class === 'code' && 'is-code')} data-testid="test-runner">
     <${RunnerHead} title=${paperTitle(p, model)} step=${cur + 1} total=${items.length} label="Save and leave" />
     <p class="test-note small muted" data-testid="test-note">No hints in a test. About ${Math.max(1, Math.ceil(left / 60))} min left.</p>
     ${it && html`<article class="runner-card" data-testid="runner-card">
       <div class="rc-meta"><${Dots} level=${it.level} /></div>
       <div class=${cx('q', 'item-card', 'bare', 'embedded', `k-${it.kind}`)} data-item=${it.id} data-kind=${it.kind}>
-        <${ItemBody} key=${it.id} item=${it} profiles=${content.courses.profiles} value=${answers[it.id] ?? emptyResponse(it)} set=${(v) => setAns(it.id, v)} seed=${p.attempt} onCode=${onCode} labelCtx=${{ paperKind: p.kind, ctx: 'paper' }} />
+        ${it.class === 'code' ? html`<${CodeTask} key=${it.id} item=${it} exam=${{ value: typeof answers[it.id] === 'string' ? answers[it.id] : '', onChange: (v) => setAns(it.id, v), onResult: onCode }} />`
+          : html`<${ItemBody} key=${it.id} item=${it} profiles=${content.courses.profiles} value=${answers[it.id] ?? emptyResponse(it)} set=${(v) => setAns(it.id, v)} seed=${p.attempt} onCode=${onCode} labelCtx=${{ paperKind: p.kind, ctx: 'paper' }} />`}
       </div>
       <footer class="rc-foot">
         <${Button} variant="ghost" disabled=${cur === 0} onClick=${() => stamp(cur - 1)}>Back</${Button}>
