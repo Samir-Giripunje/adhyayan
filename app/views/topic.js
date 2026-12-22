@@ -1,4 +1,4 @@
-import { html, useEffect, useLayoutEffect, useRef, useMemo, Md, Icon } from '../lib.js';
+import { html, useEffect, useLayoutEffect, useRef, useMemo, Md, Icon, cx } from '../lib.js';
 import { emitMany, useStore, setSetting, setNote, getState, setReadOnly } from '../store.js';
 import { reanchor, reanchorBlock, placeBridges } from '../core/migrate.js';
 import { lessonLayout, finishEvents, readingMinutes } from '../core/lesson.js';
