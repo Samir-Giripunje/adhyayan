@@ -65,7 +65,9 @@ function openWork(model, E) {
   const lookup = itemLookup(getContent());
   const set = Object.values(E.sets).find((s) => s.status === 'open' && askable(s, lookup) && s.manifest.scope.topics.some((t) => inCourse(t.id)));
   const paper = Object.values(E.papers).find((p) => p.status === 'open' && p.parts.some((x) => x.startedDay != null && x.submittedDay == null) && p.manifest.topics.some((t) => inCourse(t.id)));
-  return [...(set ? [{ kind: 'open-set', ref: set.manifest.id }] : []), ...(paper ? [{ kind: 'open-paper', ref: paper.attempt }] : [])];
+  // a result not gone on from: its fix-up enters the plan there, so until then it is the next thing, today too
+  const marked = Object.values(E.papers).find((p) => p.status === 'done' && !p.analysisDone && p.manifest.topics.some((t) => inCourse(t.id)));
+  return [...(set ? [{ kind: 'open-set', ref: set.manifest.id }] : []), ...(paper ? [{ kind: 'open-paper', ref: paper.attempt }] : []), ...(marked ? [{ kind: 'analysis', ref: marked.attempt }] : [])];
 }
 
 export function hrefFor(it, model, E, courseId) {

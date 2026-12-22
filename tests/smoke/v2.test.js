@@ -258,6 +258,12 @@ for (const theme of THEMES) {
         if (await moment.count()) await moment.click();
         assert.match(await page.getByTestId('takeaway').innerText(), /^Shaky on .+\. A short fix-up comes next\.$/);
         await check(page, 'Test result');
+        // left by the top bar, the result is still the next thing: the fix-up it promises enters the plan from it
+        const result = await page.evaluate(() => location.hash);
+        await page.evaluate(() => { location.hash = '#/'; });
+        await page.getByTestId('next-line').waitFor();
+        assert.match(await page.getByTestId('next-line').innerText(), /See your test result/);
+        await page.evaluate((h) => { location.hash = h; }, result);
         await page.getByTestId('retry-missed').click();
         await page.getByTestId('review-pass').waitFor();
         await answerAll(page, { wrongTopic: 'emb-model' });
