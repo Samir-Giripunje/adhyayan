@@ -22,7 +22,7 @@ function Checks({ tests, results }) {
   return html`<ul class="ct-checks">${tests.map((t) => {
     const r = results.find((x) => x.id === t.id);
     if (!r) return null;
-    return html`<li class=${r.passed ? 'ok' : 'bad'} data-testid="code-check" data-passed=${r.passed}>
+    return html`<li class=${r.passed ? 'ok' : 'bad'} data-testid="code-check" data-passed=${String(!!r.passed)}>
       <p class="ct-name"><${Icon} name=${r.passed ? 'check' : 'x'} size=${14} /> <span>${t.name}</span></p>
       ${!r.passed && html`<div class="ct-why">${plain(r.message) && html`<p class="ct-said">${r.message}</p>`}${t.fail_md && html`<${Md} src=${t.fail_md} />`}</div>`}</li>`;
   })}</ul>`;
