@@ -253,6 +253,13 @@
       "sha256": "9c45b916001a750f4102fc287494f3eab215909c7535c626a20db80fd6333e2c",
       "bytes": 112205,
       "committed": false
+    },
+    {
+      "path": "pyodide-0.27.7/sqlite3-1.0.0-cp312-cp312-pyodide_2024_0_wasm32.whl",
+      "url": "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/sqlite3-1.0.0-cp312-cp312-pyodide_2024_0_wasm32.whl",
+      "sha256": "43061928762b03482676a1e11dcef99a003148e59fe914b6a3e41180c382cfc3",
+      "bytes": 563076,
+      "committed": false
     }
   ]
 }

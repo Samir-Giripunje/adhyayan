@@ -125,3 +125,9 @@ test('stock-check runs Python in a temp folder: code that writes a file never wr
     assert.equal(existsSync(join(process.cwd(), 'ra1.txt')), false, 'nothing written into the working folder');
   }
 });
+
+test('stock-check runs sqlite3 code with the same plan words the app prints (app/py-worker.js, SQLite in Pyodide)', () => {
+  const setup = 'import sqlite3\ndb = sqlite3.connect(":memory:")\ndb.execute("CREATE TABLE t (a INTEGER, b INTEGER)")\ndef plan():\n    return [r[-1] for r in db.execute("EXPLAIN QUERY PLAN SELECT b FROM t WHERE a = 1")]\nbefore = plan()\ndb.execute("CREATE INDEX t_a ON t (a)")';
+  const res = runPython([{ kind: 'tests', id: 's', file: 'plan.py', setup, tests: [{ id: 'a', code: 'assert before == ["SCAN t"]\nassert plan() == ["SEARCH t USING INDEX t_a (a=?)"]' }] }]);
+  assert.deepEqual(res.s, { tests: [true] });
+});
