@@ -430,7 +430,7 @@ export function RepairPage({ ref_ }) {
   const [started, setStarted] = useState(false);
   if (!a || !model) return html`<div class="page v2-page narrow"><${EmptyState} title="Nothing to fix here" mood="pleased" action=${html`<${Button} href="#/">Go home</${Button}>`} /></div>`;
   const title = model.info[a.target]?.title || a.target;
-  if (a.status === 'done') return html`<${ResultView} title="Fix-up done" score="Done" takeaway=${`${title} gets a short retest on another day.`} primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
+  if (a.status === 'done') return html`<${ResultView} title="Fix-up done" score="Done" takeaway=${`${title} gets a few new questions on another day.`} primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
   const finish = () => emit('repair.done', { attempt: a.attempt, index: a.index, minutes: a.minutes });
   if (!started) {
     return html`<div class="page v2-page narrow fixup-page" data-testid="fixup">

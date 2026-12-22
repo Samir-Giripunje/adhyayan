@@ -146,4 +146,4 @@ export function itemTitle(it, model) {
   }
 }
 
-export const paperName = (k) => ({ unit: 'Unit test', retest: 'Retest', 'lab-check': 'Lab check', weekly: "This week's test", recall: "This week's test", stage: "This week's test", final: 'Final', mock: 'Mock' }[k] || 'Test');
+export const paperName = (k) => ({ unit: 'Unit test', retest: 'Retest', 'lab-check': 'Second try', weekly: "This week's test", recall: "This week's test", stage: "This week's test", final: 'Final', mock: 'Mock' }[k] || 'Test');

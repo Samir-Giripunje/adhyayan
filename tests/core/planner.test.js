@@ -132,7 +132,7 @@ test('F25: D_day 30, reviews 15, a Lab check pending → not scheduled (13 < 18)
   for (let i = 0; i < 3; i++) {
     const p = planDay({ model: m, E, day: d });
     assert.ok(!p.items.some((x) => x.ref === 'lab:emb-cosine'), 'the 18-minute Lab check does not fit 13');
-    assert.ok(p.notes.some((n) => /Lab check needs 18 min in one go/.test(n.text)));
+    assert.ok(p.notes.some((n) => /second try needs 18 min in one go/.test(n.text)));
     applyEvent(E, { type: 'plan.day', ts: atDay(d), D_day: p.D_day, items: p.items.map((x) => ({ kind: x.kind, ref: String(x.ref), min: x.min, why: x.why })), deferred_min: p.deferredMin }, m.info);
     d = nextStudyDay(d, m.budget.study);
   }

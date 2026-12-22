@@ -115,7 +115,7 @@ export function stateWords(node, ev = null) {
     return ev === 'learning' ? 'Started · not finished yet' : 'Not started';
   }
   if (node.type === 'project') return node.state === 'done' ? 'Finished' : node.state === 'later' ? 'Kept for later · open it any time' : 'Ready when you are';
-  if (node.type === 'test') return { passed: 'Passed', taken: 'Taken · a retest comes later', todo: 'Opens after the last topic of this unit' }[node.state] || 'Not started';
+  if (node.type === 'test') return { passed: 'Passed', taken: 'Taken · some lessons come back', todo: 'Opens after the last topic of this unit' }[node.state] || 'Not started';
   return { done: 'Done', skipped: 'Skipped · open it any time', waiting: 'Opens after its lesson', todo: 'Ready when you are' }[node.state] || 'Not started';
 }
 

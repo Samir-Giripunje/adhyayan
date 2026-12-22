@@ -30,7 +30,7 @@ const focusChange = () => {
   if (input && !input.disabled) input.focus({ preventScroll: true });
 };
 
-const TEST = { passed: 'Passed', taken: 'Taken · a retest comes later' };
+const TEST = { passed: 'Passed', taken: 'Taken · some lessons come back' };
 const PROJECT = { done: 'Finished', later: 'Kept for later · open it any time', todo: 'Make something on your own' };
 const ACT = { done: 'Done', waiting: 'Not ready yet', skipped: 'Skipped · open it any time' };
 

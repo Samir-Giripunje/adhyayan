@@ -44,7 +44,7 @@ export function useMapNodes(courseId, n) {
 }
 
 const FIT_MIN = 0.6;
-const TEST_SHORT = { passed: 'Passed', taken: 'Retest later' };
+const TEST_SHORT = { passed: 'Passed', taken: 'Part still to come' };
 const MARK = { lesson: 'cm-mark-round', activity: 'cm-mark-square', project: 'cm-mark-square', test: 'cm-mark-shield' };
 const KIND_ICON = { code: 'terminal', written: 'pen', design: 'boxes', 'question-bank': 'target', 'mock-exam': 'clock', projects: 'boxes', 'case-study': 'note', 'build-task': 'terminal' };
 
@@ -289,7 +289,7 @@ function DrawerBody({ courseId, n, nodeKey, lessons, onClose }) {
         ${test?.shaky?.length > 0 && html`<p class="small muted" data-testid="test-shaky">Still shaky: ${test.shaky.map((id, i) => html`${i > 0 ? ', ' : ''}<a href=${`#/practice/topic/${courseId}/${id}`} data-content>${model.info[id].title}</a>`)}. The test asks about ${test.shaky.length === 1 ? 'it' : 'them'} too; one more practice clears ${test.shaky.length === 1 ? 'it' : 'them'} as well.</p>`}
         ${x.type === 'test' && unit && test?.status !== 'missing' && html`<section class="td-sec"><h3 class="td-h">What it covers</h3>
           <ul class="td-learn">${unit.topics.map((t) => html`<li class=${cx(t.state === 'done' && 'done')}><span data-content>${t.title}</span>${t.state === 'done' ? html`<span class="sr-only"> (done)</span>` : ''}</li>`)}</ul>
-          <p class="small muted">No hints during a test, and questions wait until it is over. A miss costs nothing: it comes back as a retest.</p></section>`}
+          <p class="small muted">No hints during a test, and questions wait until it is over. A miss costs nothing: each lesson says what to do next.</p></section>`}
         ${x.unwritten && html`<p class="small muted td-gen-note">This lesson is not written yet. Generate writes it for you, from the ideas above; it opens here as soon as it is ready.</p>`}
       </div>
       <footer class="td-foot">

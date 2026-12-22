@@ -75,7 +75,7 @@ export function UnitPage({ courseId, unitId }) {
         <span class="ut-meta"><${TierChip} tier=${p.tier} small /><${Chip}>${t.size} · ${t.kcs.length} KC · ${t.est_min}′</${Chip}><${Chip}>${MODE[t.mode]}</${Chip}><span class=${cx('status-pill', at?.status)}>${at?.status}</span></span>
         ${id === halfTopic && html`<div class="halfway-row"><span>½</span> Halfway application check: 8 minutes over topics ${route.slice(0, unit.halfway_after).map((x) => model.label[x]).join(', ')}, the study day after they are Practiced.</div>`}</li>`; })}</ol></section>
     ${lab && html`<section class="card"><h3><${Icon} name="terminal" /> Lab</h3><ol class="lab-list">${lab.exercises.map((e) => html`<li><span class=${`stage-badge stage-${e.stage}`}>${STAGE[e.stage]}</span><span>${e.title}</span><span class="small muted">${e.est_minutes} min</span></li>`)}</ol>
-      <p class="small muted">The fading ladder runs in Pyodide; Lab checks (one held-out code item per code-mode topic) arrive with the exam hall in step 6.</p></section>`}
+      <p class="small muted">The fading ladder runs in Pyodide.</p></section>`}
     ${(unit.interview?.length > 0 || unit.cases?.length > 0) && html`<section class="card"><h3><${Icon} name="mic" /> Interview and Field</h3><p class="small">${unit.interview?.length || 0} interview questions · ${unit.cases?.length || 0} field cases (offered first in each day's hands-on time; never gate completion).</p></section>`}
   </div>`;
 }

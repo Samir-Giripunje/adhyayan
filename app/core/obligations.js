@@ -199,7 +199,7 @@ function startedPaperParts(model, E, d, study) {
   return out;
 }
 
-export const label = (k) => ({ unit: 'unit test', retest: 'retest', 'lab-check': 'Lab check', weekly: 'weekly recall', recall: 'recall exam', stage: 'stage exam', final: 'final test', mock: 'mock' }[k] || k);
+export const label = (k) => ({ unit: 'unit test', retest: 'retest', 'lab-check': 'second try', weekly: 'weekly recall', recall: 'recall exam', stage: 'stage exam', final: 'final test', mock: 'mock' }[k] || k);
 
 // The day a unit's test was last handed in, or null.
 export function unitTestDay(E, uid) {
