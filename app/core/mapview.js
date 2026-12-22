@@ -38,8 +38,9 @@ function viewNode(n, unit, { formatOf, review }) {
   if (n.type === 'lesson') {
     const unwritten = !!n.unwritten && n.state !== 'done';
     const shape = n.state === 'done' && review.has(n.id) ? 'review' : shapeOf(n);
-    return { ...base, title: n.title, n: n.n, shape, unwritten, state: n.state };
+    return { ...base, title: n.title, n: n.n, shape, unwritten, state: n.state, short: !!n.short };
   }
+  if (n.type === 'project') return { ...base, title: n.title, shape: shapeOf(n), state: n.state };
   if (n.type === 'test') return { ...base, title: 'Unit test', shape: shapeOf(n), state: n.state };
   return { ...base, title: n.title, kind: n.kind, shape: shapeOf(n), state: n.state, anchor: n.at?.at === 'topic' ? n.at.id : null };
 }
@@ -76,7 +77,7 @@ export function mapModel(path, { formatOf = () => null, review = new Set(), open
       const here = nodes.find((x) => x.shape === 'current');
       if (here && !current) current = here.key;
       const collapsed = !shown.has(u.id);
-      const unit = { id: u.id, n, title: u.title, level: l.name, done, total: u.topics.length, hours: hoursOf(u.nodes), current: !!here, collapsed, left, right, foot, dots: nodes.map((x) => ({ key: x.key, shape: x.shape, type: x.type })) };
+      const unit = { id: u.id, n, title: u.title, level: l.name, more: u.more || 0, done, total: u.topics.length, hours: hoursOf(u.nodes), current: !!here, collapsed, left, right, foot, dots: nodes.map((x) => ({ key: x.key, shape: x.shape, type: x.type })) };
       order.push(`unit:${u.id}`);
       if (!collapsed) for (const x of [...left, ...right, ...foot]) order.push(x.key);
       return unit;
@@ -91,6 +92,7 @@ export function mapModel(path, { formatOf = () => null, review = new Set(), open
 export function openHref(node, courseId, testHref = null) {
   if (node.type === 'lesson') return node.unwritten ? null : `#/c/${courseId}/t/${node.id}`;
   if (node.type === 'test') return testHref;
+  if (node.type === 'project') return hrefOf(node, courseId);
   return hrefOf(node, courseId);
 }
 
@@ -98,6 +100,7 @@ export function openHref(node, courseId, testHref = null) {
 export function openLabel(node) {
   if (node.type === 'lesson') return node.state === 'done' ? 'Open lesson again' : node.state === 'current' ? 'Continue lesson' : 'Open lesson';
   if (node.type === 'test') return 'Start test';
+  if (node.type === 'project') return node.state === 'done' ? 'Open your project' : 'Start the project';
   return node.state === 'done' ? 'Open task again' : 'Open task';
 }
 
@@ -112,6 +115,7 @@ export function stateWords(node, ev = null, { unitDone = false } = {}) {
     return ev === 'learning' ? 'Started · not finished yet' : 'Not started';
   }
   if (node.type === 'test' && node.state === 'todo' && unitDone) return 'Every topic is done · it comes up in your plan soon';
+  if (node.type === 'project') return node.state === 'done' ? 'Finished' : node.state === 'later' ? 'Kept for later · open it any time' : 'Ready when you are';
   if (node.type === 'test') return { passed: 'Passed', taken: 'Taken · a retest comes later', todo: 'Opens after the last topic of this unit' }[node.state] || 'Not started';
   return { done: 'Done', skipped: 'Skipped · open it any time', waiting: 'Opens after its lesson', todo: 'Ready when you are' }[node.state] || 'Not started';
 }

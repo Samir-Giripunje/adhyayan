@@ -237,7 +237,7 @@ export function BuildPage({ id }) {
 
 
 export function nextLine(n, state = 'none') {
-  if (n.finished && n.item?.kind !== 'activity') return 'You have finished every topic. Reviews keep it fresh.';
+  if (n.finished && !['activity', 'project'].includes(n.item?.kind)) return 'You have finished every topic. Reviews keep it fresh.';
   if (n.unwritten) return nextLessonLine(state, !!n.practice);
   if (!n.item) return n.later ? `Done for today. Next time: ${n.later.title}` : 'Done for today.';
   return `Next: ${n.copy.title}${n.copy.min ? ` · ${n.copy.min} min` : ''}`;
@@ -247,7 +247,7 @@ export const nextButton = (n) => (n.item ? 'Continue' : n.practice ? 'Practice' 
 // From Home, an unwritten next lesson opens the prompt to generate it; the course page offers Generate itself.
 const homeHref = (n, courseId) => (n.unwritten && !n.practice ? `#/next/${courseId}` : n.href);
 
-const GROUP_TAG = { lesson: 'Lesson', practice: 'Practice', test: 'Test', recall: 'Recall', handson: 'Hands-on', fixup: 'Fix-up', other: 'Next step' };
+const GROUP_TAG = { lesson: 'Lesson', practice: 'Practice', test: 'Test', recall: 'Recall', handson: 'Hands-on', project: 'Project', fixup: 'Fix-up', other: 'Next step' };
 
 // The returning learner's front door: the exact next step, its type and time, one marigold Continue, and the recall
 // that is due today (when it is not already the next step).

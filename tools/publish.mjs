@@ -38,6 +38,7 @@ import { readPack, appVersion, PackError, PACK_LIMITS, ID, sha256 } from '../bri
 import { fetchBytes } from '../bridge/remote.mjs';
 import { CATALOG_FORMAT, BUILD_STATE_FORMAT, MAX_CATALOG, UPDATED, lessonIndex, nextRevision, previousIndex } from '../bridge/catalog.mjs';
 import { hoursFor } from '../app/core/estimate.js';
+import { writtenLessons } from '../app/core/steps.js';
 
 const kb = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
@@ -96,7 +97,9 @@ function courseHours(pack, id) {
     forecast: forecastOn ? j('forecast.json') : null,
     grid: forecastOn ? j('forecast-grid.json')?.forecasts || [] : [],
   };
-  return hoursFor(src, course.goal.depth);
+  // The hours of the lessons that are written, as the app shows them (core/steps.js writtenLessons).
+  const topics = Object.fromEntries(course.committed_route.topics.map((t) => [t, pack.json.get(`atlas/topics/${t}/topic.json`)]));
+  return writtenLessons(topics, course.committed_route.topics).hours ?? hoursFor(src, course.goal.depth);
 }
 
 // Builds everything in memory. `previous`: the live catalogue (or null); `previousState`: the live build state (or

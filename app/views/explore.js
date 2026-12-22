@@ -2,7 +2,7 @@ import { html, Icon } from '../lib.js';
 import { useStore } from '../store.js';
 import { withDepth } from '../core/diffs.js';
 import { levelsOf } from '../core/next.js';
-import { handsOnCount } from '../core/steps.js';
+import { handsOnCount, writtenLessons } from '../core/steps.js';
 import { useSketchSource } from './intake.js';
 import { weeksFor, hoursFor, goalLineOf } from './preview.js';
 import { Card, Skeleton, SkeletonText, useEnter, enterStyle } from './kit.js';
@@ -25,13 +25,14 @@ export function courseCounts(content, courseId, route, course) {
   const practice = route.reduce((a, t) => a + (items[t] || []).filter((x) => x.kind !== 'code').length, 0);
   const handsOn = handsOnCount(c);
   const tests = new Set(route.map((t) => course.placements[t]?.unit).filter(Boolean)).size;
-  return { lessons: route.length, practice, handsOn, tests };
+  const projects = [...new Set(route.map((t) => course.placements[t]?.unit).filter(Boolean))].filter((u) => c?.units?.[u]?.capstone?.prompt_md).length;
+  return { lessons: route.length, practice, projects, handsOn, tests };
 }
 
 export function cardFacts(src, atlas, content = null, courseId = null) {
   const { course, architect } = src;
   const depth = course.goal.depth;
-  const route = withDepth(course, depth).committed_route.topics;
+  const { ids: route, hours: lessonTime } = writtenLessons(atlas, withDepth(course, depth).committed_route.topics);
   const stubs = Object.fromEntries(architect.flatMap((p) => p.topics.map((t) => [t.id, t])));
   const first = route[0];
   const lesson = first && atlas[first];
@@ -41,7 +42,8 @@ export function cardFacts(src, atlas, content = null, courseId = null) {
     levels: levelsOf({ stages: course.stages, unitOrder: course.stages.flatMap((s) => s.units), target: course.goal.target }).map((l) => l.name),
     topics: route.length,
     weeks: weeksFor(src, depth, SAMPLE_DAILY),
-    hours: hoursFor(src, depth),
+    hours: lessonTime ?? hoursFor(src, depth),
+    lessonTime: lessonTime != null,
     counts: content ? courseCounts(content, courseId, route, course) : null,
     first: first ? { id: first, title: stubs[first]?.title || lesson?.title || first, ready: !!lesson && lesson.status !== 'stub' } : null,
   };
@@ -89,11 +91,12 @@ export function ExploreCard({ courseId, index, testid = 'explore-card', style = 
     <p class="ec-goal">${f.goal}</p>
     ${k && html`<ul class="ec-counts" aria-label="What is in it">
       ${k.practice > 0 && html`<li title="Practice questions"><${Icon} name="target" size=${14} /><b>${k.practice}</b> practice</li>`}
+      ${k.projects > 0 && html`<li title="Projects you build on your own"><${Icon} name="trophy" size=${14} /><b>${k.projects}</b> ${k.projects === 1 ? 'project' : 'projects'}</li>`}
       ${k.handsOn > 0 && html`<li title="Hands-on tasks"><${Icon} name="terminal" size=${14} /><b>${k.handsOn}</b> hands-on</li>`}
       ${k.tests > 0 && html`<li title="Unit tests"><${Icon} name="shield" size=${14} /><b>${k.tests}</b> ${k.tests === 1 ? 'test' : 'tests'}</li>`}
     </ul>`}
     <ol class="ec-levels" aria-label="Levels">${f.levels.map((l) => html`<li>${l}</li>`)}</ol>
-    <p class="ec-meta small" data-testid="explore-meta">${plural(f.topics, 'lesson')} · about ${f.hours} h</p>
+    <p class="ec-meta small" data-testid="explore-meta">${plural(f.topics, 'lesson')} · about ${`${f.hours} h${f.lessonTime ? ' of lessons' : ''}`}</p>
     ${f.first && html`<p class="ec-first small"><span>First lesson</span><b>${f.first.title}</b></p>`}
     ${f.first?.ready && html`<a class="ec-sample" href=${`#/sample/${courseId}/${f.first.id}`} data-testid="sample-lesson">See a sample lesson <${Icon} name="arrow" size=${13} /></a>`}
   </${Card}>`;

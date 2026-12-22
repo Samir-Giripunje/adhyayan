@@ -93,7 +93,7 @@ export function CatalogCard({ entry, index, job, style = null, enter = null }) {
     <h3 class="ec-title">${shortTitle(entry.title)}</h3>
     ${entry.summary && html`<p class="ec-goal">${entry.summary}</p>`}
     ${entry.tags?.length > 0 && html`<div class="cat-tags">${entry.tags.map((t) => html`<${Chip}>${t}</${Chip}>`)}</div>`}
-    <p class="ec-meta small" data-testid="cat-meta">${plural(L.total, 'lesson')}${L.written < L.total ? `, ${L.written} written` : ''} · about ${entry.hours} h · ${size(entry.size)}</p>
+    <p class="ec-meta small" data-testid="cat-meta">${plural(L.written, 'lesson')} · about ${entry.hours} h · ${size(entry.size)}</p>
     ${job?.phase === 'error' && html`<p class="small lr-msg bad" role="alert" data-testid="get-error">Couldn’t get this course: ${job.error}</p>`}
     <div class="cat-actions">${action}</div>
   </${Card}>`;

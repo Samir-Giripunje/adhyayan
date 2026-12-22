@@ -1,8 +1,9 @@
 import { evidenceState } from './evidence.js';
 import { papersFor } from './obligations.js';
 import { anchorOf } from './sections.js';
+import { projectState } from './project.js';
 
-export const ORDER = { 'open-set': 0, 'open-paper': 0, analysis: 0, review: 1, set: 2, halfway: 2, 'lab-practice': 2, activity: 2.5, learn: 3, revision: 4, paper: 4, repair: 5, 'hands-on': 6 };
+export const ORDER = { 'open-set': 0, 'open-paper': 0, analysis: 0, review: 1, set: 2, halfway: 2, 'lab-practice': 2, activity: 2.5, project: 2.8, learn: 3, revision: 4, paper: 4, repair: 5, 'hands-on': 6 };
 export const DONE_STATES = new Set(['practiced', 'partial', 'proven', 'retained', 'kept']);
 
 export function nextStep(items, { done = () => false, ready = () => true } = {}) {
@@ -24,10 +25,13 @@ export function nextTarget(n, courseId, from = '') {
 
 export const routeTopics = (model) => model.order.filter((id) => model.route.has(id) && model.info[id]);
 
+// A lesson's place among the course's lessons; null for one outside the route (optional, or not written yet), which
+// has no number: borrowing its place in the file would give it the number of another lesson.
 export function lessonNumber(model, id) {
   const i = routeTopics(model).indexOf(id);
-  return i >= 0 ? i + 1 : model.order.indexOf(id) + 1;
+  return i >= 0 ? i + 1 : null;
 }
+export const lessonName = (model, id) => { const n = lessonNumber(model, id); return n ? `Lesson ${n}` : 'Lesson'; };
 
 const PAPER_TITLE = { unit: 'Unit test', retest: 'Retest', 'lab-check': 'Code check', weekly: 'Recall test', recall: 'Recall test', stage: 'Recall test', final: 'Final test', mock: 'Mock interview' };
 
@@ -45,13 +49,14 @@ export function stepCopy(it, model) {
     case 'lab-practice': return { group: 'practice', title: `Code practice · ${t(it.topic)}`, min };
     case 'learn': return it.retryExit
       ? { group: 'practice', title: `Quick check · ${t(it.topic)}`, min }
-      : { group: 'lesson', title: `Lesson ${lessonNumber(model, it.topic)} · ${t(it.topic)}`, min, resume: !!it.continued };
+      : { group: 'lesson', title: `${lessonName(model, it.topic)} · ${t(it.topic)}`, min, resume: !!it.continued };
     case 'revision': return { group: 'test', title: 'Quick recap before your test', min };
     case 'paper': {
       const kind = it.ob?.kind;
       const unit = it.ob?.unit || model.info[it.ob?.entries?.[0]?.id]?.unit;
       return { group: 'test', title: kind === 'unit' && unit ? `Unit test · ${unitTitle(unit)}` : PAPER_TITLE[kind] || 'Test', min };
     }
+    case 'project': return { group: 'project', title: `Project · ${unitTitle(it.ref)}`, min: null };
     case 'hands-on': return { group: 'handson', title: `Hands-on · ${unitTitle(it.ref) || 'lab'}`, min };
     case 'repair': return { group: 'fixup', title: `Fix-up · ${t(it.action?.target || it.topic)}`, min };
     case 'activity': return { group: 'activity', title: it.title, min };
@@ -86,6 +91,9 @@ export function unitTest(model, E, u) {
   const taken = papersFor(E, `unit:${u}`).some((p) => p.status === 'done');
   return passed ? 'passed' : taken ? 'taken' : 'todo';
 }
+
+// The lessons of a unit still to be written.
+export const moreIn = (model, u) => (model.waiting || []).filter((id) => model.info[id]?.unit === u).length;
 
 // Where each activity lands on the path. An anchor that is not on the path any more falls back to the nearest place
 // that is: a lesson off the path → its unit; a unit with nothing on the path → its stage; then the end. Nothing vanishes.
@@ -123,7 +131,11 @@ export function coursePath(model, E, current = null, acts = []) {
   const shown = new Set(model.unitOrder.filter((u) => model.units[u]?.route.some((id) => model.info[id])));
   const allDone = (ids) => ids.every((id) => done.has(id));
   const unitRoute = (u) => (model.units[u]?.route || []).filter((id) => model.info[id]);
-  const placed = acts.map((a) => {
+  // A task that isn't written yet is not a step either: it is left off the path until it can be opened.
+  // (an empty question bank stays: it is where the learner adds their own papers). One that practises a lesson still
+  // being written waits with that lesson, so it never comes before it.
+  const early = (a) => { const at = anchorOf(a.after); return at.at === 'topic' && (model.waiting || []).includes(at.id); };
+  const placed = acts.filter((a) => a.done || ((a.ready || a.kind === 'question-bank') && !early(a))).map((a) => {
     const at = resolveAnchor(model, a.after, shown);
     const reached = (at.at === 'topic' && a.reached != null) ? !!a.reached || done.has(at.id) : at.at === 'topic' ? done.has(at.id) : at.at === 'unit' ? allDone(unitRoute(at.id)) : at.at === 'stage' ? allDone(model.stages.find((s) => s.id === at.id).units.flatMap(unitRoute)) : allDone(route);
     return { type: 'activity', id: a.id, kind: a.kind, title: a.title, min: a.min ?? a.minutes ?? null, state: actState(a), reached, at };
@@ -131,15 +143,16 @@ export function coursePath(model, E, current = null, acts = []) {
   const here = (at, id, unit) => placed.filter((p) => p.at.at === at && (id == null || p.at.id === id) && (unit == null || p.at.unit === unit));
   const levels = levelsOf(model).map((l) => {
     const units = l.units.filter((u) => model.units[u]?.route.length).map((u) => {
-      const topics = model.units[u].route.filter((id) => model.info[id]).map((id) => ({ id, title: model.info[id].title, n: lessonNumber(model, id), state: id === cur ? 'current' : done.has(id) ? 'done' : 'todo', unwritten: !model.info[id].stocked, min: model.info[id].est_min || null }));
+      const topics = model.units[u].route.filter((id) => model.info[id]).map((id) => ({ id, title: model.info[id].title, n: lessonNumber(model, id), state: id === cur ? 'current' : done.has(id) ? 'done' : 'todo', unwritten: !model.info[id].stocked, min: model.info[id].est_min || null, ...(model.info[id].short ? { short: true } : {}) }));
       const test = unitTest(model, E, u);
-      const nodes = [...topics.flatMap((t) => [{ type: 'lesson', ...t }, ...here('topic', t.id)]), { type: 'test', id: `test-${u}`, state: test }, ...here('unit', u), ...here('stage', null, u)];
-      return { id: u, title: model.units[u].title, topics, test, nodes };
+      const project = model.units[u].project ? [{ type: 'project', id: u, title: model.units[u].project, state: projectState(E, model.id, u) }] : [];
+      const nodes = [...topics.flatMap((t) => [{ type: 'lesson', ...t }, ...here('topic', t.id)]), ...project, { type: 'test', id: `test-${u}`, state: test }, ...here('unit', u), ...here('stage', null, u)];
+      return { id: u, title: model.units[u].title, topics, test, nodes, more: moreIn(model, u) };
     });
     const topics = units.flatMap((u) => u.topics);
     return { name: l.name, units, total: topics.length, done: topics.filter((x) => x.state === 'done').length, current: topics.some((x) => x.state === 'current') };
   }).filter((l) => l.units.length);
-  return { levels, end: here('end'), activities: placed, total: route.length, done: done.size, current: cur, position: cur ? route.indexOf(cur) + 1 : route.length };
+  return { levels, end: here('end'), waiting: (model.waiting || []).length, activities: placed, total: route.length, done: done.size, current: cur, position: cur ? route.indexOf(cur) + 1 : route.length };
 }
 
 // Activities that are ready, not done, and whose place on the path the learner has reached, in path order.

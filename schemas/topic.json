@@ -21,6 +21,12 @@
     "size": {
       "$ref": "defs.json#/$defs/Size"
     },
+    "edition": {
+      "enum": [
+        "short"
+      ],
+      "description": "short: a first, brief version of the lesson. The app says so on the path and at the top of the lesson."
+    },
     "est_min": {
       "type": "integer",
       "minimum": 5,

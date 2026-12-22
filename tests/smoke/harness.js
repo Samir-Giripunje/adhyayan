@@ -28,6 +28,14 @@ const BACKGROUND = { light: 'rgb(246, 243, 236)', dark: 'rgb(14, 18, 32)' };
 
 export const readJson = (p) => JSON.parse(readFileSync(repoPath(p), 'utf8'));
 
+// Much of the fixture's System design is not written, and an unwritten lesson is not a step. For a test that needs the
+// whole course on the path, this serves those lessons as drafted (matching topic ids only).
+export const asWritten = (match = /./) => (context) => context.route(/\/atlas\/topics\/[^/]+\/topic\.json$/, (route) => {
+  const id = route.request().url().split('/').at(-2);
+  const t = readJson(`atlas/topics/${id}/topic.json`);
+  return route.fulfill({ json: t.status === 'stub' && match.test(id) ? { ...t, status: 'drafted' } : t }).catch(() => {});
+});
+
 // The app is served by the same static server `npm start` uses (bridge/start.mjs), in this test process, on a free
 // port: keep-alive connections, no Python process to start per file. /tutor-bridge.json answers 404 here, and every
 // context routes it anyway (isolateDesk).

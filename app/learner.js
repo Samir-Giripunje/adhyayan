@@ -5,7 +5,8 @@ import { papersFor } from './core/obligations.js';
 import { nextTopics, setCap } from './core/planner.js';
 import { freezeSet } from './core/assemble.js';
 import { dateOf } from './core/cal.js';
-import { nextStep, stepCopy, coursePath, lessonNumber, dueActivities } from './core/next.js';
+import { nextStep, stepCopy, coursePath, lessonName, dueActivities } from './core/next.js';
+import { dueProject } from './core/project.js';
 import { sectionsOf, poolFor, skippedOf, handsOnOn, anchorOf } from './core/sections.js';
 import { statusOf, KINDS } from './kinds/index.js';
 import { practiceReached } from './core/tryit.js';
@@ -87,6 +88,7 @@ export function hrefFor(it, model, E, courseId) {
     case 'hands-on': return `#/c/${courseId}/u/${it.ref}/lab`;
     case 'repair': return `#/practice/repair/${encodeURIComponent(it.ref)}`;
     case 'activity': return `#/c/${courseId}/a/${it.ref}`;
+    case 'project': return `#/c/${courseId}/u/${it.ref}/project`;
     default: return `#/c/${courseId}`;
   }
 }
@@ -147,7 +149,8 @@ export function nextFor(courseId) {
   const E = derived.E;
   const acts = activityStates(content, getState().events, courseId, { E, settings: getState().settings });
   const due = dueActivities(coursePath(model, E, null, acts)).map((a) => ({ kind: 'activity', ref: a.id, title: a.title, min: a.min }));
-  const items = [...openWork(model, E), ...plan.items, ...due];
+  const project = dueProject(model, E);
+  const items = [...openWork(model, E), ...plan.items, ...due, ...(project ? [{ kind: 'project', ref: project }] : [])];
   const paperOf = (ref) => E.papers[ref] || papersFor(E, ref).find((p) => !p.analysisDone) || null;
   const read = (x) => { const tp = E.topics[x.topic]; return !!tp?.beats.size && (x.beats || []).every((b) => tp.beats.has(b)); };
   const ready = (it) => {
@@ -159,10 +162,11 @@ export function nextFor(courseId) {
   const it = nextStep(items, { done, ready });
   const topic = it?.topic || it?.topics?.[0]?.id || it?.action?.target || null;
   const path = coursePath(model, E, it?.kind === 'learn' || it?.kind === 'set' ? topic : null, acts);
-  const upcoming = nextTopics(model, E)[0];
+  // the next lesson to study; when everything written is done, the first one still to be written
+  const upcoming = nextTopics(model, E)[0] || model.waiting.find((id) => !E.topics[id]?.lessonDay);
   const unwritten = !it && !!upcoming && !model.info[upcoming].stocked;
   const practice = unwritten && practiceCount(courseId, practiceable(model, E, content).slice(-3)) ? `#/practice/done/${courseId}` : null;
-  const later = !it && !unwritten && upcoming ? { title: `Lesson ${lessonNumber(model, upcoming)} · ${model.info[upcoming].title}`, href: `#/c/${courseId}/t/${upcoming}` } : null;
+  const later = !it && !unwritten && upcoming ? { title: `${lessonName(model, upcoming)} · ${model.info[upcoming].title}`, href: `#/c/${courseId}/t/${upcoming}` } : null;
   return { model, plan, fresh, item: it, copy: it ? stepCopy(it, model) : null, href: it ? hrefFor(it, model, E, courseId) : practice || later?.href || `#/c/${courseId}`, path, later, unwritten, upcoming: unwritten ? upcoming : null, practice, finished: !path.current };
 }
 

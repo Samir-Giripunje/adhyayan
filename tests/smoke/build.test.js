@@ -78,13 +78,11 @@ for (const theme of THEMES) {
       await ready.getByTestId('explore-open').click();
       await page.getByTestId('start-course').click();
       await page.getByTestId('path').waitFor();
-      const unwritten = page.getByTestId('unwritten');
-      assert.ok(await unwritten.count() > 0, 'lessons not written yet are listed');
-      const state = unwritten.first().getByTestId('lesson-state');
-      assert.equal(await state.getAttribute('data-state'), 'none', 'nothing is writing it, so it does not say so');
-      assert.equal((await state.innerText()).replace(/\s+/g, ' ').trim(), 'Not written yet Generate');
-      assert.equal(await unwritten.first().locator('a').count(), 0, 'an unwritten lesson does not open');
-      assert.doesNotMatch(await unwritten.first().innerText(), /\d+ ?min|%/);
+      // what is not written yet is not a step: one quiet line says it is on the way, with a way to ask
+      const more = page.getByTestId('more-line').first();
+      await more.waitFor();
+      assert.match(await more.innerText(), /more lessons? (is|are) being written/);
+      assert.equal(await page.getByTestId('unwritten').count(), 0);
       await assertNoJargon(page, 'Path · not written yet');
       assertNoErrors(s.errors);
     } finally { await s.close(); }
@@ -137,7 +135,7 @@ test('S-build: a failed build and a paused one each say so in one plain line', a
   } finally { await s2.close(); }
 });
 
-test('S-build: when the next lesson is not written yet, Next offers Generate and practice on what is done', async () => {
+test('S-build: a lesson not written yet is passed over, not waited for', async () => {
   const { progress: walked, model, E } = walkedProgress({ course: 'system-design', learner: {}, until: (e, d, m) => { const c = nextTopics(m, e)[0]; return c && !m.info[c].stocked; } });
   const progress = withSkipped(walked, 'system-design', ['system-design-tryit-sd-dns-routing']); // the hands-on task Next offers first is skipped for now (tryit.test.js covers it)
   const upcoming = nextTopics(model, E)[0];
@@ -145,19 +143,14 @@ test('S-build: when the next lesson is not written yet, Next offers Generate and
   const s = await openWith(app, 'light', '#/', progress);
   const { page } = s;
   try {
-    await page.getByTestId('continue-card').waitFor();
-    assert.equal(await page.getByTestId('next-line').innerText(), 'Your next lesson isn’t written yet. Meanwhile, practice what you have learned.');
-    assert.match(await page.getByTestId('continue').innerText(), /^Practice/);
     await page.goto(`${app.base}/index.html#/preview/system-design`);
     await page.getByTestId('start-course').click();
     await page.getByTestId('path').waitFor();
-    const next = page.getByTestId('path-next');
-    assert.equal(await next.getByTestId('next-line').innerText(), 'Your next lesson isn’t written yet. Meanwhile, practice what you have learned.');
-    assert.equal(await next.getByTestId('next-generate').innerText(), 'Generate');
-    await page.locator(`[data-testid="unwritten"][data-topic="${upcoming}"]`).waitFor();
-    await assertNoJargon(page, 'Path · next lesson not written');
-    await next.getByTestId('continue').click();
-    await page.waitForFunction(() => /^#\/(practice\/set-|check\/)/.test(location.hash));
+    // the gap does not stop anyone: what comes next is a written lesson, and the gap is one quiet line
+    assert.match(await page.getByTestId('path-next').getByTestId('next-line').innerText(), /^Done for today\. Next time: Lesson \d+ · /);
+    assert.equal(await page.locator(`li.topic-node[data-topic="${upcoming}"]`).count(), 0);
+    assert.ok(await page.getByTestId('more-line').count() > 0);
+    await assertNoJargon(page, 'Path · a lesson not written');
     assertNoErrors(s.errors);
   } finally { await s.close(); }
 });

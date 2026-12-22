@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, existsSync } from 'node:fs';
-import { useApp, openScreen, assertNoErrors, assertNoJargon, readJson, ROOT } from './harness.js';
+import { useApp, openScreen, assertNoErrors, assertNoJargon, readJson, ROOT, asWritten } from './harness.js';
 import { answer } from './answer.js';
 import { CONTENT } from '../content.mjs';
 
@@ -40,7 +40,7 @@ async function answerAll(page, { fail = () => false } = {}) {
   return n;
 }
 
-const SCREENS = ['lesson', 'practice-runner', 'check-runner', 'recall-runner', 'fixup', 'fixup-runner', 'revision', 'result', 'lab', 'test-runner', 'tryit', 'path', 'home'];
+const SCREENS = ['lesson', 'practice-runner', 'check-runner', 'recall-runner', 'fixup', 'fixup-runner', 'revision', 'result', 'lab', 'test-runner', 'tryit', 'project', 'path', 'home'];
 const screen = async (page) => {
   // a page change with a view transition swaps the DOM a frame later (app/motion.js marks it on <html>)
   await page.waitForFunction(() => !document.documentElement.hasAttribute('data-route-pending'));
@@ -55,7 +55,8 @@ async function nextDay(page) {
 
 describe('step 11 · the vertical slice through the v2 flow · light', () => {
   test('“what do you want to learn” → preview → Start → placement → Continue, day after day: lesson, practice, recall → unit test → result → Retry missed → Next plans the fix-up', async () => {
-    const s = await openScreen(app, 'light', '#/');
+    // (the topics the learner shows they know are written here: an unwritten one is not asked about)
+    const s = await openScreen(app, 'light', '#/', { setup: asWritten(/^sd-(estimation|storage)/) });
     const { page } = s;
     try {
       // The walk starts on a Wednesday whatever today is. Started early in the week, the placement claims turn three
@@ -104,6 +105,7 @@ describe('step 11 · the vertical slice through the v2 flow · light', () => {
           await page.getByTestId('continue').click();
           let id = await screen(page);
           if (id === 'revision') { tested = true; break; }
+          if (id === 'project') { note('the unit’s project offered after its lessons (left for later)'); await page.getByTestId('project-later').click(); await page.getByTestId('project').waitFor({ state: 'detached' }); continue; }
           if (id === 'tryit') { note(`hands-on task offered after its lesson: ${await page.getByTestId('activity-page').getAttribute('data-section')} (skipped for now)`); await page.getByTestId('tryit-skip').click(); id = await screen(page); }
           if (id === 'lesson') { await page.getByTestId('lesson-practice').click(); id = await screen(page); }
           if (id === 'fixup') { await page.getByTestId('fixup-start').click(); id = await screen(page); }

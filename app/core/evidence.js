@@ -41,6 +41,8 @@ export const XP = {
   conceptEst: (info) => (info.mode === 'quiz' ? 1.5 * info.n : info.n + 1),
   retained: (info, I) => Math.round(5 * XP.conceptEst(info) * spacingBonus(I)) + 2 * XP.conceptEst(info),
   retainedCode: (I) => Math.round(60 * spacingBonus(I)) + 24,
+  // the biggest single reward in the app: the learner made something on their own
+  project: 300,
   review: (cls, I) => Math.round(5 * (cls === 'predict' ? 1.0 : 0.75) * spacingBonus(I)),
 };
 
@@ -281,6 +283,19 @@ export function applyEvent(E, ev, info) {
     case 'budget.change': D(E, day).budget = ev.D_day; break;
     case 'hold': E.holds.push({ kc: ev.kc, topic: ev.topic, slot: ev.slot, day }); break;
     case 'later': E.later[ev.obligation] = day; break;
+    case 'project.finish': {
+      const k = `${ev.course}/${ev.unit}`;
+      (E.projects ||= {})[k] = { done: true, day };
+      studiedDay(E, ev, day, 0);
+      pay(E, `project:${k}`, XP.project, `Project finished: ${ev.title || ev.unit}`, ev, 'project', null);
+      break;
+    }
+    case 'project.later': {
+      const k = `${ev.course}/${ev.unit}`;
+      const p = (E.projects ||= {})[k];
+      if (!p?.done) E.projects[k] = { later: !!ev.on };
+      break;
+    }
     case 'handson.done': {
       const d = D(E, day);
       d.handsOnMin += ev.minutes || 0;

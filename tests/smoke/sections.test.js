@@ -40,8 +40,8 @@ for (const theme of THEMES) {
       await page.getByTestId('path').waitFor();
       const sections = page.getByTestId('course-section');
       await sections.first().waitFor();
-      assert.deepEqual(await sections.evaluateAll((els) => els.map((e) => e.dataset.kind)), ['question-bank', 'mock-exam', 'case-study', 'projects']);
-      assert.deepEqual(await page.locator('.cs-title').allTextContents(), LIST.map((x) => `◆${x.title}`));
+      assert.deepEqual(await sections.evaluateAll((els) => els.map((e) => e.dataset.kind)), ['question-bank', 'mock-exam', 'case-study'], 'projects with nothing written are not shown');
+      assert.deepEqual(await page.locator('.cs-title').allTextContents(), LIST.filter((x) => x !== S.projects).map((x) => `◆${x.title}`));
       const rows = page.getByTestId('paper-row');
       assert.equal(await rows.count(), 2);
       assert.match((await rows.nth(0).innerText()).replace(/\n+/g, '\n'), /Phone screen questions\n3 questions · about 5 min\nFrom Example Co · 2025 · source · 1 answer to check/);
@@ -50,9 +50,6 @@ for (const theme of THEMES) {
       assert.equal(await page.getByTestId('mock-row').count(), 2);
       assert.match((await page.getByTestId('mock-row').first().innerText()).replace(/\n+/g, '\n'), /Mock 1\n6 questions · 9 min, timed/);
       assert.equal(await page.getByTestId('case').count(), 1);
-      const projects = page.locator('[data-kind="projects"] [data-testid="lesson-state"]');
-      assert.equal(await projects.getAttribute('data-state'), 'none');
-      assert.equal((await projects.innerText()).replace(/\s+/g, ' ').trim(), 'Not written yet Generate');
       assert.deepEqual(await primaryButtons(page), ['Continue'], 'sections add no primary button');
       await assertNoJargon(page, 'path with sections');
       await assertLayout(page, 'path with sections');
