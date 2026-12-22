@@ -70,6 +70,23 @@ export function parseNumber(s, unit = '') {
 }
 
 const normText = (s) => String(s ?? '').trim().replace(/\s+/g, ' ');
+// A printed list, tuple, dict or set, read as a value: spaces beside brackets, commas and colons don't count, and straight,
+// curly, single and double quotes are one quote. What is inside a quoted text is kept exactly, and so is everything else.
+const QUOTED = /'((?:\\.|[^'\\\n])*)'|"((?:\\.|[^"\\\n])*)"|‘([^’\n]*)’|“([^”\n]*)”/g;
+function normValue(s) {
+  const text = normText(s);
+  const plain = (x) => x.replace(/ ?([()[\]{},:]) ?/g, '$1');
+  let out = '', at = 0;
+  // the spacing inside a quoted text is read from what was typed, so quotes are cut out before anything is collapsed
+  const raw = String(s ?? '').trim();
+  for (const m of raw.matchAll(QUOTED)) {
+    out += `${plain(raw.slice(at, m.index).replace(/\s+/g, ' '))}\u0001${(m[1] ?? m[2] ?? m[3] ?? m[4]).replace(/\\(['"])/g, '$1').replace(/[‘’]/g, "'")}\u0001`;
+    at = m.index + m[0].length;
+  }
+  return at ? (out + plain(raw.slice(at).replace(/\s+/g, ' '))).replace(/ ?\u0001 (?=[()[\]{},:])/g, '\u0001').replace(/([()[\]{},:]) \u0001/g, '$1\u0001') : plain(text);
+}
+// A typed output or cell against the key: as a value when the key prints brackets, else as text.
+const sameOutput = (got, key) => (/[()[\]{}]/.test(String(key)) ? normValue(got) === normValue(key) : normText(got) === normText(key));
 export function normBigO(s) {
   const t = String(s || '').toLowerCase().replace(/\s+/g, '').replace(/[*×⋅]/g, '·').replace(/\^2|²/g, '²').replace(/\^3|³/g, '³');
   const m = /^o\((.*)\)$/.exec(t);
@@ -84,7 +101,7 @@ function within(x, key, tol) {
 function gradeValue(item, r) {
   const a = item.answer || {};
   if (item.kind === 'predict_output' && typeof a.value === 'string') {
-    const correct = normText(r) === normText(a.value);
+    const correct = sameOutput(r, a.value);
     return { correct, label: normText(r) };
   }
   const x = parseNumber(r, a.unit);
@@ -139,7 +156,7 @@ export function gradeItem(item, r, { code } = {}) {
       const cells = Object.entries(item.answer.cells).map(([k, v]) => {
         const got = String(r[k] ?? '').trim();
         const a = parseNumber(got), b = parseNumber(v);
-        return { key: k, ok: Number.isFinite(a) && Number.isFinite(b) && /^[-+−\d.,\s]+$/.test(String(v)) ? within(a, b, 1e-6) : normText(got) === normText(v) };
+        return { key: k, ok: Number.isFinite(a) && Number.isFinite(b) && /^[-+−\d.,\s]+$/.test(String(v)) ? within(a, b, 1e-6) : sameOutput(got, v) };
       });
       return { correct: cells.every((c) => c.ok), cells, partial: cells.filter((c) => c.ok).length / cells.length, label: `${cells.filter((c) => c.ok).length}/${cells.length} cells` };
     }
