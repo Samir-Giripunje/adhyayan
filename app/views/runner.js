@@ -422,7 +422,7 @@ export function RepairPage({ ref_ }) {
     return html`<div class="page v2-page narrow fixup-page" data-testid="fixup">
       <p class="kicker">Fix-up</p><h1 class="display">${title}</h1>
       <p class="lede">Your test showed this one is shaky. ${a.kind === 'repair' ? 'Skim the lesson, then try a few problems.' : 'A few problems will settle it.'}</p>
-      <div class="cta-row">${rows.length ? html`<${Button} variant="primary" size="lg" data-testid="fixup-start" onClick=${() => setStarted(true)}>Start · ${rows.length} problems</${Button}>` : html`<${Button} variant="primary" size="lg" data-testid="fixup-done" onClick=${finish}>Mark as done</${Button}>`}</div>
+      <div class="cta-row">${rows.length ? html`<${Button} variant="primary" size="lg" data-testid="fixup-start" onClick=${() => setStarted(true)}>Start · ${rows.length} problem${rows.length === 1 ? '' : 's'}</${Button}>` : html`<${Button} variant="primary" size="lg" data-testid="fixup-done" onClick=${finish}>Mark as done</${Button}>`}</div>
       ${a.kind === 'repair' && html`<p class="result-links"><${Button} variant="quiet" href=${`#/c/${courseId}/t/${a.target}`}>Read the lesson again</${Button}></p>`}
     </div>`;
   }
