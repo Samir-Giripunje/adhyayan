@@ -20,7 +20,8 @@ import sys, io, json, traceback, linecache
 # file: the name the code runs under ("<your code>" or the item's own file for practice items, "main.py" or the cell's
 # file for lesson cells). The source is put in linecache, so a traceback shows each line as Python prints it, and a
 # test can read the learner's source back (linecache.getlines(__file__)); frames of this harness are left out.
-def __adhy_run(prelude, code, tests, file="<your code>"):
+def __adhy_run(prelude, code, tests, file="<your code>", depth=1000):
+    sys.setrecursionlimit(depth)
     out = io.StringIO()
     ns = {"__name__": "__main__", "__file__": file}
     res = {"stdout": "", "error": None, "tests": []}
@@ -89,7 +90,7 @@ const ready = (async () => {
 })();
 
 onmessage = async (e) => {
-  const { id, prelude, code, tests, file } = e.data;
+  const { id, prelude, code, tests, file, depth } = e.data;
   await ready;
   if (!pyodide) { postMessage({ type: 'result', id, result: { error: { type: 'RuntimeUnavailable', message: 'Python runtime failed to load (offline?)' }, tests: [], stdout: '' } }); return; }
   if (needsSqlite(prelude, code, ...(tests || []).map((t) => t.code))) {
@@ -98,7 +99,7 @@ onmessage = async (e) => {
   }
   try {
     const run = pyodide.globals.get('__adhy_run');
-    const json = run(prelude || '', code, JSON.stringify(tests || []), file || '<your code>');
+    const json = run(prelude || '', code, JSON.stringify(tests || []), file || '<your code>', depth || 1000);
     run.destroy();
     postMessage({ type: 'result', id, result: JSON.parse(json) });
   } catch (err) {

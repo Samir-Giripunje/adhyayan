@@ -1,4 +1,10 @@
 const TIMEOUT_MS = 8000;
+// Calls inside calls a program may make. Python's own 1000 first, so a lesson's "about a thousand" is true. Calls that
+// pass through Python's C code (__repr__, a setter, __init__, map) can overflow the browser's own stack well before
+// that, which kills Python: the same program then runs again in a fresh Python with a lower limit, and ends in a
+// normal RecursionError. Measured in Chromium: 200 is safe for each of those; 60 is for stranger shapes.
+const DEPTHS = [1000, 200, 60];
+const OVERFLOW = /Maximum call stack|too much recursion/i;
 let worker = null;
 let status = { state: 'idle', version: null, message: '' };
 const listeners = new Set();
@@ -16,30 +22,59 @@ function spawn() {
     const m = e.data;
     if (m.type === 'ready') setStatus({ state: 'ready', version: m.version, message: `Python ${m.version} ready (Pyodide, in your browser)` });
     else if (m.type === 'load-error') setStatus({ state: 'error', message: `Python failed to load: ${m.message}` });
-    else if (m.type === 'result') {
-      const p = pending.get(m.id);
-      if (p) { clearTimeout(p.timer); pending.delete(m.id); p.resolve(m.result); }
-    }
+    else if (m.type === 'result') settle(m.id, m.result);
   };
-  worker.onerror = (e) => setStatus({ state: 'error', message: `Worker error: ${e.message}` });
+  worker.onerror = (e) => {
+    setStatus({ state: 'error', message: `Worker error: ${e.message}` });
+    for (const id of [...pending.keys()]) settle(id, { error: { type: 'HarnessError', message: `Worker error: ${e.message}` }, tests: [], stdout: '' });
+  };
 }
+
+function settle(id, result) {
+  const p = pending.get(id);
+  if (p) { clearTimeout(p.timer); pending.delete(id); p.resolve(result); }
+}
+
+// A Python that died (or never loaded) is thrown away: the next run starts a fresh one.
+function discard() { worker?.terminate(); worker = null; }
 
 export function warmPython() { if (!worker) spawn(); }
 
-// file: the name the code runs under, as a traceback shows it (practice items: their own file, else "<your code>"; lesson
-// cells: their own file, else "main.py").
-export function runPython({ prelude, code, tests, file }) {
+function runOnce(request, depth) {
   if (!worker) spawn();
   const id = ++seq;
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
       pending.delete(id);
-      worker.terminate();
-      worker = null;
+      discard();
       resolve({ error: { type: 'Timeout', message: `Stopped after ${TIMEOUT_MS / 1000}s. Infinite loop? The runtime restarts on your next run.` }, tests: [], stdout: '' });
       setStatus({ state: 'idle', message: 'Runtime restarted after a timeout.' });
     }, TIMEOUT_MS + (status.state === 'ready' ? 0 : 60000));
     pending.set(id, { resolve, timer });
-    worker.postMessage({ id, prelude, code, tests, file });
+    worker.postMessage({ id, depth, ...request });
   });
+}
+
+async function runNow(request) {
+  for (const depth of DEPTHS) {
+    const result = await runOnce(request, depth);
+    const type = result.error?.type;
+    if (type !== 'HarnessError' && type !== 'RuntimeUnavailable') return result;
+    discard();
+    setStatus({ state: 'idle', message: 'Python restarts on your next run.' });
+    if (type !== 'HarnessError' || !OVERFLOW.test(result.error.message)) return result;
+  }
+  const message = 'maximum recursion depth exceeded';
+  return { error: { type: 'RecursionError', message, line: null, traceback: `RecursionError: ${message}\n` }, tests: [], stdout: '' };
+}
+
+// One program at a time: a run that kills Python cannot take a waiting one with it.
+let queue = Promise.resolve();
+
+// file: the name the code runs under, as a traceback shows it (practice items: their own file, else "<your code>"; lesson
+// cells: their own file, else "main.py").
+export function runPython({ prelude, code, tests, file }) {
+  const next = queue.then(() => runNow({ prelude, code, tests, file }));
+  queue = next.catch(() => {});
+  return next;
 }
