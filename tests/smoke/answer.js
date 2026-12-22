@@ -40,10 +40,17 @@ export async function answer(page, scope, item) {
       const ref = /```python\n([\s\S]*?)```/.exec(item.solution_md)[1];
       await scope.locator('.CodeMirror').waitFor();
       await scope.evaluate((el, code) => el.querySelector('.CodeMirror').CodeMirror.setValue(code), ref);
-      // one coding screen for both: in practice a pass shows the verdict; in a test it says the last check is what counts
-      const exam = await scope.getByTestId('code-exam').count();
-      await scope.getByTestId('code-submit').click();
-      await scope.getByTestId(exam ? 'code-exam-note' : 'verdict').waitFor({ timeout: 120000 });
+      // the coding screen (practice: a pass shows the verdict; a test: "your last check counts"), or the small box of the
+      // developer "kinds" page
+      const submit = scope.getByRole('button', { name: 'Submit (adds held-out tests)' });
+      if (await submit.count()) {
+        await submit.click();
+        await scope.locator('.test-out .test-row').first().waitFor({ timeout: 120000 });
+      } else {
+        const exam = await scope.getByTestId('code-exam').count();
+        await scope.getByTestId('code-submit').click();
+        await scope.getByTestId(exam ? 'code-exam-note' : 'verdict').waitFor({ timeout: 120000 });
+      }
       return;
     }
     case 'design': case 'explain': {
