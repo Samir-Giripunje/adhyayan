@@ -1,3 +1,4 @@
+import { practicePool } from './assemble.js';
 import { contractItems, addCounts, unitPapers } from './contracts.js';
 import { isV2, isFlow, V2_MINUTES, exitMinutes, readingMinutes } from './lesson.js';
 import { isScreens, screenShaped, SCREEN_TOPIC, SITTING_MINUTES, sittingMinutes, formatAdvice } from './screens.js';
@@ -335,7 +336,7 @@ const phaseT = {
     const f = [];
     for (const id of topics) {
       const t = b.topics[id];
-      const practice = (b.items?.[id] || []).filter((x) => x.use === 'set');
+      const practice = practicePool(b.items, id, { includeCode: true });
       const sealed = [...(b.sealed?.[id]?.A || []), ...(b.sealed?.[id]?.B || [])];
       for (const k of t.kcs) {
         // a flow lesson's one beat holds every KC; it needs a concrete case (an example or worked step) to count

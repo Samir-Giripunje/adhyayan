@@ -92,7 +92,8 @@ function contractCheck(id, items, topic, need, extra = {}) {
 export function stockReport(topic, items, sealed, profiles) {
   const q = QUOTA[sizeKey(topic)];
   const mode = topic.mode || topic.mode_hint;
-  const practice = items.filter((x) => x.use === 'set');
+  // what Practice serves (app/core/assemble.js): set items, code tasks too; a written answer (judged) is never served
+  const practice = items.filter((x) => x.use === 'set' && x.class !== 'judged');
   const byLevel = [1, 2, 3].map((l) => practice.filter((x) => x.level === l).length);
   const kinds = new Set(practice.map((x) => x.kind));
   const exitIds = topic.exit_ticket || [];
