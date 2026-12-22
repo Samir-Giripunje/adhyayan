@@ -6,9 +6,14 @@ import { projectState } from './project.js';
 export const ORDER = { 'open-set': 0, 'open-paper': 0, analysis: 0, review: 1, set: 2, halfway: 2, 'lab-practice': 2, activity: 2.5, project: 2.8, learn: 3, revision: 4, paper: 4, repair: 5, 'hands-on': 6 };
 export const DONE_STATES = new Set(['practiced', 'partial', 'proven', 'retained', 'kept']);
 
+// A due unit test comes before a new lesson, so it does not slip behind one (the lead's decision): practice, review
+// and a lesson already begun keep their places.
+export const isUnitTest = (it) => (it.kind === 'paper' && it.ob?.kind === 'unit') || (it.kind === 'revision' && String(it.ref).startsWith('unit:'));
+const rank = (it) => (isUnitTest(it) ? ORDER.learn - 0.05 : it.kind === 'learn' && (it.retryExit || it.continued) ? ORDER.learn - 0.1 : ORDER[it.kind]);
+
 export function nextStep(items, { done = () => false, ready = () => true } = {}) {
   const left = items.map((it, i) => ({ it, i })).filter(({ it }) => it.kind in ORDER && !done(it) && ready(it));
-  left.sort((a, b) => ORDER[a.it.kind] - ORDER[b.it.kind] || a.i - b.i);
+  left.sort((a, b) => rank(a.it) - rank(b.it) || a.i - b.i);
   return left[0]?.it || null;
 }
 
@@ -45,6 +50,14 @@ export function lessonNumber(model, id) {
 export const lessonName = (model, id) => { const n = lessonNumber(model, id); return n ? `Lesson ${n}` : 'Lesson'; };
 
 const PAPER_TITLE = { unit: 'Unit test', retest: 'Retest', 'lab-check': 'Code check', weekly: 'Recall test', recall: 'Recall test', stage: 'Recall test', final: 'Final test', mock: 'Mock interview' };
+
+// Why a due unit test is offered now, in one sentence for the learner.
+export function testNote(it, model) {
+  if (!isUnitTest(it)) return null;
+  const unit = it.ob?.unit || String(it.ref).replace(/^unit:/, '');
+  const title = model.units[unit]?.title;
+  return `You have been through every lesson${title ? ` of ${title}` : ''}, so its test comes now, before you start a new lesson.`;
+}
 
 export function stepCopy(it, model) {
   const t = (id) => model.info[id]?.title || id;

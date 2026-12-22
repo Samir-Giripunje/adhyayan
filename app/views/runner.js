@@ -133,7 +133,8 @@ export function NextLink({ courseId, primary = false, button = false, after = nu
   const href = ahead ? ahead.href : courseId ? `#/next/${courseId}` : '#/';
   const open = (to) => (e) => { e.preventDefault(); go(courseId, to); };
   return html`<${Button} variant=${primary ? 'primary' : button ? 'secondary' : 'quiet'} size=${primary || button ? 'lg' : 'md'} data-testid="result-next" href=${href} onClick=${open(href)} iconRight=${primary || button ? 'arrow' : null} iconSize=${15}>${button && !ahead ? 'Continue course' : label}</${Button}>
-    ${ahead && html`<${Button} variant="quiet" data-testid="result-plan" href=${`#/next/${courseId}`} onClick=${open(`#/next/${courseId}`)}>Back to your plan: ${n.copy.title}</${Button}>`}`;
+    ${ahead && html`<${Button} variant="quiet" data-testid="result-plan" href=${`#/next/${courseId}`} onClick=${open(`#/next/${courseId}`)}>Back to your plan: ${n.copy.title}</${Button}>`}
+    ${!ahead && n?.copy?.note && html`<p class="small muted next-why" data-testid="next-why">${n.copy.note}</p>`}`;
 }
 
 const courseOfSet = (content, s) => courseOfTopic(content, s.manifest.scope.topics[0]?.id);

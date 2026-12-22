@@ -217,6 +217,7 @@
     .build-dot { animation: none; opacity: .7; }
   }
   .next-line { font-size: var(--fs-lg); color: var(--text); margin: var(--sp-5) 0 0; }
+  .next-why { flex-basis: 100%; margin: var(--sp-2) 0 0; }
   .course-row { display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-4) 0; border-bottom: 1px solid var(--line); }
   .course-row:first-of-type { border-top: 1px solid var(--line); }
   .cr-main { flex: 1; min-width: 0; }

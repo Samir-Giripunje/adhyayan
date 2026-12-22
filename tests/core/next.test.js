@@ -183,3 +183,14 @@ test('jumped ahead: what follows is the lesson after theirs, never when the plan
   assert.equal(aheadOf(model, 'c', 'c'), null);
   assert.equal(aheadOf(model, 'a', 'zz'), null);
 });
+
+test('a due unit test comes before a new lesson; repetition, practice and a begun lesson stay ahead of it', () => {
+  const test_ = { kind: 'paper', ref: 'unit:u1', ob: { kind: 'unit', unit: 'u1' } };
+  const recap = { kind: 'revision', ref: 'unit:u1' };
+  const fresh = { kind: 'learn', topic: 'b' };
+  const order = (items) => { const done = new Set(); const out = []; for (let it; (it = nextStep(items, { done: (x) => done.has(x) })); done.add(it)) out.push(it); return out; };
+  assert.deepEqual(order([fresh, recap, test_]), [recap, test_, fresh]);
+  const review = { kind: 'review', ref: 'r' }, set = { kind: 'set', ref: 's' }, begun = { kind: 'learn', topic: 'a', continued: true }, quick = { kind: 'learn', topic: 'a', retryExit: true };
+  assert.deepEqual(order([test_, fresh, begun, quick, set, review]), [review, set, begun, quick, test_, fresh]);
+  assert.deepEqual(order([{ kind: 'paper', ref: 'weekly', ob: { kind: 'weekly' } }, fresh]).map((x) => x.kind), ['learn', 'paper'], 'other tests keep their place');
+});

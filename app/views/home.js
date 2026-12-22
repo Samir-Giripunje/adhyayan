@@ -269,6 +269,7 @@ function ContinueCard({ courseId, title }) {
     <div class="cc-next">
       ${tag && html`<${Tag} tone="next" class="cc-tag">${tag}</${Tag}>`}
       <p class="next-line" data-testid="next-line">${nextLine(n, stateOf(lessons, n.upcoming))}</p>
+      ${n.copy?.note && html`<p class="small muted next-why" data-testid="next-why">${n.copy.note}</p>`}
     </div>
     <div class="cc-actions"><${Button} variant="primary" size="lg" data-testid="continue" href=${homeHref(n, courseId)} onClick=${(e) => { e.preventDefault(); go(courseId, homeHref(n, courseId)); }}>${nextButton(n)} <${Icon} name="arrow" size=${15} /></${Button}>
       <${Button} variant="ghost" href=${`#/c/${courseId}`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/c/${courseId}`); }}><${Icon} name="list" size=${15} /> View path</${Button}>

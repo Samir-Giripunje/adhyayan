@@ -6,7 +6,7 @@ import { nextTopics, setCap } from './core/planner.js';
 import { freezeSet, isCodeTask, codeMinutes } from './core/assemble.js';
 import { isWritten, writtenMinutes } from './core/written.js';
 import { dateOf } from './core/cal.js';
-import { nextStep, stepCopy, coursePath, lessonName, dueActivities, aheadOf, topicDone } from './core/next.js';
+import { nextStep, stepCopy, testNote, coursePath, lessonName, dueActivities, aheadOf, topicDone } from './core/next.js';
 import { dueProject } from './core/project.js';
 import { sectionsOf, poolFor, skippedOf, handsOnOn, anchorOf } from './core/sections.js';
 import { statusOf, KINDS } from './kinds/index.js';
@@ -173,7 +173,7 @@ export function nextFor(courseId, { peek = false, analysed = null } = {}) {
   const unwritten = !it && !!upcoming && !model.info[upcoming].stocked;
   const practice = unwritten && practiceCount(courseId, practiceable(model, E, content).slice(-3)) ? `#/practice/done/${courseId}` : null;
   const later = !it && !unwritten && upcoming ? { title: `${lessonName(model, upcoming)} · ${model.info[upcoming].title}`, href: `#/c/${courseId}/t/${upcoming}` } : null;
-  return { model, plan, fresh, item: it, copy: it ? stepCopy(it, model) : null, href: it ? hrefFor(it, model, E, courseId) : practice || later?.href || `#/c/${courseId}`, path, later, unwritten, upcoming: unwritten ? upcoming : null, practice, finished: !path.current };
+  return { model, plan, fresh, item: it, copy: it ? { ...stepCopy(it, model), note: testNote(it, model) } : null, href: it ? hrefFor(it, model, E, courseId) : practice || later?.href || `#/c/${courseId}`, path, later, unwritten, upcoming: unwritten ? upcoming : null, practice, finished: !path.current };
 }
 
 // What follows the lessons the learner has just been in (`after`) when they are ahead of the plan: `ahead` is the
