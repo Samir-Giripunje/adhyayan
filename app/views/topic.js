@@ -3,6 +3,7 @@ import { emitMany, useStore, setSetting, setNote, getState, setReadOnly } from '
 import { reanchor, reanchorBlock, placeBridges } from '../core/migrate.js';
 import { lessonLayout, finishEvents, readingMinutes } from '../core/lesson.js';
 import { lessonNumber, routeTopics } from '../core/next.js';
+import { ShortTag } from './more.js';
 import { Block, BridgeBlock } from './lesson.js';
 import { useCourse } from './course.js';
 import { setCtx, setCheckMode } from './tutor.js';
@@ -130,8 +131,10 @@ export function LessonPage({ courseId, topicId, sample = false }) {
   // screen lesson shows its est_min, the figure the course page, the unit and the planner use for the topic (its own
   // reading time is only the fallback, and the lint holds est_min near it: L19)
   const minutes = L?.screens && Number.isInteger(topic.est_min) ? topic.est_min : readingMinutes(topic);
-  const meta = `${sample ? 'Sample lesson · ' : num && total ? `Topic ${num} of ${total} · ` : ''}about ${minutes} min`;
-  const notes = html`${sample && html`<p class="sample-note small" data-testid="sample-note"><${Icon} name="eye" size=${14} /> A look inside this course. Nothing here is saved, and the course doesn't start until you choose to.</p>`}
+  const place = sample ? 'Sample lesson · ' : num && total ? `Topic ${num} of ${total} · ` : model && !model.route.has(topicId) ? 'Optional lesson · ' : '';
+  const meta = `${place}about ${minutes} min`;
+  const short = topic.edition === 'short' && html`<p class="short-note small"><${ShortTag} /> <span class="muted">The fuller lesson is being written. What you do here counts.</span></p>`;
+  const notes = html`${short}${sample && html`<p class="sample-note small" data-testid="sample-note"><${Icon} name="eye" size=${14} /> A look inside this course. Nothing here is saved, and the course doesn't start until you choose to.</p>`}
     ${gap && html`<p class="heads-up small" data-testid="heads-up"><${Icon} name="shield" size=${14} /> Parts of this lesson are still being double-checked. If something looks off, raise a doubt.</p>`}`;
   if (L.screens) {
     return html`<${ScreenLesson} key=${`${courseId}:${topicId}:${hashOf([topic.format, topic.recall, topic.screens])}`} courseId=${courseId} courseTitle=${c.course.title} topicId=${topicId} topic=${topic} L=${L} sample=${sample} bridges=${bridges} orphans=${orphans}
@@ -143,7 +146,8 @@ export function LessonPage({ courseId, topicId, sample = false }) {
   }
   return html`<div class=${`page v2-page lesson-v2${sample ? ' sample' : ''}`} data-testid=${sample ? 'sample-lesson-page' : 'lesson'} data-topic=${topicId}>
     ${head}
-    <header class="v2-head lesson-head"><p class="kicker"><${Tag}>Lesson</${Tag}> ${sample ? 'Sample lesson · ' : num && total ? `Topic ${num} of ${total} · ` : ''}${topic.est_min} min</p><h1 class="display" data-vt=${`lesson:${topicId}`}>${topic.title}</h1><${Jumps} L=${L} /></header>
+    <header class="v2-head lesson-head"><p class="kicker"><${Tag}>Lesson</${Tag}> ${place}${topic.est_min} min</p><h1 class="display" data-vt=${`lesson:${topicId}`}>${topic.title}</h1><${Jumps} L=${L} /></header>
+    ${short}
     ${sample && html`<p class="sample-note small" data-testid="sample-note"><${Icon} name="eye" size=${14} /> A look inside this course. Nothing here is saved, and the course doesn't start until you choose to.</p>`}
     ${gap && html`<p class="heads-up small" data-testid="heads-up"><${Icon} name="shield" size=${14} /> Parts of this lesson are still being double-checked. If something looks off, raise a doubt.</p>`}
     <main class="lesson-col" data-askable=${sample ? undefined : ''}>

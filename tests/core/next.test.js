@@ -89,17 +89,16 @@ test('activities are path nodes anchored after a lesson, a unit, a stage or the 
   assert.deepEqual(nx.slice(nx.indexOf(x), nx.indexOf(x) + 3), [x, 'a-topic', 'a-done'], 'right after its lesson, before the next one');
   assert.deepEqual(nodes(unitAfter).slice(nodes(unitAfter).indexOf('TEST')).slice(0, 2), ['TEST', 'a-unit'], 'after the unit and its unit test');
   assert.deepEqual(nodes(lastOfStage).slice(-2), ['a-stage', 'a-legacy-stage'], 'after the last unit of the stage; a bare stage id still works');
-  assert.deepEqual(p.end.map((n) => n.id), ['a-end', 'a-gone', 'a-wait'], 'unknown anchors land at the end');
+  assert.deepEqual(p.end.map((n) => n.id), ['a-end', 'a-gone'], 'unknown anchors land at the end; a task not written yet is not a step');
   assert.ok(off, 'system design has lessons off the path');
   assert.ok(nodes(m.info[off].unit).slice(nodes(m.info[off].unit).indexOf('TEST')).includes('a-off'), 'a lesson off the path → after its unit');
   const all = [...units.flatMap((u) => u.nodes.filter((n) => n.type === 'activity')), ...p.end];
-  assert.equal(all.length, acts.length, 'every activity is rendered exactly once');
+  assert.equal(all.length, acts.length - 1, 'every activity that can be opened is rendered exactly once');
   for (const u of units) assert.equal(u.nodes.filter((n) => n.type === 'test').length, 1, 'the unit test is one node per unit');
   for (const u of units) assert.deepEqual(u.nodes.filter((n) => n.type === 'lesson').map((n) => n.id), u.topics.map((t) => t.id));
   const plain = coursePath(m, emptyEvidence());
   assert.deepEqual([p.total, p.done, p.current, p.position], [plain.total, plain.done, plain.current, plain.position], 'activities never move progress');
   assert.equal(all.find((n) => n.id === 'a-done').state, 'done');
-  assert.equal(all.find((n) => n.id === 'a-wait').state, 'waiting');
   assert.deepEqual(dueActivities(p), [], 'nothing is due before its place on the path is reached');
 });
 

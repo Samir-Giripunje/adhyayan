@@ -1,0 +1,101 @@
+// A unit's final project: the moment the learner does it alone. The task on the left, their own answer on the right,
+// saved as they type; then, when they ask for it, a good answer and a short list to check their own against; and
+// Finish. Nothing is locked behind it: they can leave it for later and take the unit test.
+import { html, useState, useEffect, Md, cx, Icon } from '../lib.js';
+import { useStore, emit, getDraft, setDraft, flush } from '../store.js';
+import { XP } from '../core/evidence.js';
+import { projectKey, projectState, projectText, projectWhere } from '../core/project.js';
+import { courseNext, StepBar } from './stepbar.js';
+import { go } from '../learner.js';
+import { setCtx } from './tutor.js';
+import { Button, Card, Tag, EmptyState, Textarea } from './kit.js';
+
+export function ProjectPage({ courseId, unitId }) {
+  const { content, derived, state } = useStore();
+  const c = content.courses.courses[courseId];
+  const model = derived.models[courseId];
+  const unit = c?.units?.[unitId];
+  const capstone = unit?.capstone;
+  const title = capstone ? projectText(capstone, unit.title).title : 'Project';
+  useEffect(() => setCtx({ topic: null, course: courseId, layer: null, beat: null, beatTitle: '', section: `Project · ${title}`, selection: '' }), [courseId, unitId]);
+  if (!capstone?.prompt_md || !model?.units[unitId]) {
+    return html`<div class="page v2-page narrow"><${EmptyState} title="We couldn't find that project" action=${html`<${Button} href="#/">Go home</${Button}>`} /></div>`;
+  }
+  return html`<${Project} courseId=${courseId} unitId=${unitId} c=${c} model=${model} E=${derived.E} unit=${unit} plain=${!!state.settings.plain} />`;
+}
+
+function Project({ courseId, unitId, c, model, E, unit, plain }) {
+  const { capstone } = unit;
+  const key = projectKey(courseId, unitId);
+  const [work, setWork] = useState(() => ({ text: '', open: false, checks: {}, ...(getDraft(key) || {}) }));
+  const save = (patch) => { const next = { ...work, ...patch }; setWork(next); setDraft(key, next); };
+  useEffect(() => () => flush(), []);
+  const { title, task } = projectText(capstone, unit.title);
+  const code = model.units[unitId].topics.some((id) => model.info[id]?.mode === 'code');
+  const state = projectState(E, courseId, unitId);
+  const done = state === 'done';
+  const written = !!work.text.trim();
+  const answer = capstone.answer_md || '';
+  const checklist = capstone.checklist || [];
+  const n = model.unitOrder.indexOf(unitId) + 1;
+  const finish = () => emit('project.finish', { course: courseId, unit: unitId, title });
+  const later = () => {
+    emit('project.later', { course: courseId, unit: unitId, on: true });
+    go(courseId, `#/next/${courseId}`);
+  };
+  const nx = courseNext(courseId);
+  return html`<div class="page project-page" data-testid="project" data-unit=${unitId}>
+    <a class="back" href=${`#/c/${courseId}`}><${Icon} name="back" size=${14} /> ${c.course.title}</a>
+    <header class="pj-head">
+      <p class="kicker"><${Tag} tone="task">Project</${Tag}> Unit ${n} · ${unit.title}</p>
+      <h1 class="display">${title}</h1>
+      <p class="pj-where">${projectWhere(capstone, code)}</p>
+    </header>
+    <div class="pj-grid">
+      <section class="pj-task" aria-label="The task"><${Md} src=${task} class="pj-md" /></section>
+      <section class="pj-work" aria-label="Your answer">
+        <div class="pj-work-in">
+          <label class="pj-label" for="pj-answer">Your answer</label>
+          <${Textarea} id="pj-answer" class=${cx('pj-answer', code && 'mono')} data-testid="project-answer" spellcheck=${code ? 'false' : 'true'}
+            placeholder=${code ? 'Paste your program here when it works, or write what you found.' : 'Write your answer here.'}
+            value=${work.text} onInput=${(e) => save({ text: e.target.value })} />
+          <p class="small muted pj-saved" data-testid="project-saved">${written ? html`<${Icon} name="check" size=${13} /> Saved. It stays here for you.` : 'It is saved as you type.'}</p>
+        </div>
+      </section>
+    </div>
+    ${(answer || checklist.length > 0) && html`<${Compare} answer=${answer} checklist=${checklist} work=${work} written=${written} save=${save} />`}
+    ${done ? html`<${Card} as="section" class="pj-end done" data-testid="project-done">
+        <h2 class="display">You built this yourself.</h2>
+        <p>No steps to follow and nobody filling in blanks: you took a task from nothing to the end. That is the real thing.</p>
+        <div class="btn-row"><${Button} variant="primary" size="lg" data-testid="project-next" href=${nx.href} onClick=${(e) => { e.preventDefault(); go(courseId, nx.href); }}>${nx.label} <${Icon} name="arrow" size=${15} /></${Button}>
+          <${Button} variant="ghost" href=${`#/c/${courseId}`}>Back to your course</${Button}></div>
+      </${Card}>` : html`<section class="pj-end">
+        <p class="small muted">${written ? 'Done with it? Finish it whenever you feel it is yours.' : 'Worked on paper or in your editor? You can still finish it.'}</p>
+        <div class="btn-row">
+          <${Button} variant="primary" size="lg" data-testid="project-finish" onClick=${finish}>Finish the project${!plain && html` <span class="pj-xp">+${XP.project} XP</span>`}</${Button}>
+          <${Button} variant="ghost" data-testid="project-later" onClick=${later}>Leave it for later</${Button}>
+        </div>
+        <p class="small muted">Nothing is locked: the unit test and the next lesson are open either way.</p>
+      </section>`}
+    <${StepBar} courseId=${courseId} here=${{ type: 'project', id: unitId }} next=${{ label: nx.label, href: nx.href, testid: 'result-next', primary: done }} />
+  </div>`;
+}
+
+// The good answer stays closed until the learner has written something, or says plainly they want to see it.
+function Compare({ answer, checklist, work, written, save }) {
+  if (!work.open) {
+    return html`<section class="pj-gate" data-testid="project-gate">
+      <${Button} data-testid="project-compare" disabled=${!written} onClick=${() => save({ open: true })}><${Icon} name="eye" size=${15} /> ${answer ? 'Compare with a good answer' : 'Check your work'}</${Button}>
+      ${!written && html`<p class="small muted">Write your own answer first: that is where the learning is. <${Button} variant="link" data-testid="project-peek" onClick=${() => save({ open: true })}>I'd like to see it without writing</${Button}></p>`}
+    </section>`;
+  }
+  const checks = work.checks || {};
+  return html`<section class="pj-compare" data-testid="project-compare-open">
+    ${answer && html`<div class="pj-good"><h2 class="pj-h">A good answer</h2>
+      <p class="small muted">One good way, not the only one. Look for what yours does differently, and why.</p>
+      <${Md} src=${answer} class="pj-md" /></div>`}
+    ${checklist.length > 0 && html`<div class="pj-checks"><div class="pj-checks-in"><h2 class="pj-h">Check yours</h2>
+      <ul data-testid="project-checklist">${checklist.map((line, i) => html`<li key=${i}><label class="pick"><input type="checkbox" checked=${!!checks[i]} onChange=${(e) => save({ checks: { ...checks, [i]: e.target.checked } })} /> <${Md} src=${line} inline /></label></li>`)}</ul>
+      <p class="small muted">Only you see these ticks.</p></div></div>`}
+  </section>`;
+}

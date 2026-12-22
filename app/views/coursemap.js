@@ -11,6 +11,8 @@ import { hrefFor, go } from '../learner.js';
 import { formatOfFor } from './stepbar.js';
 import { openTutor, setCtx, TutorAvatar, askWords } from './tutor.js';
 import { LessonState, stateOf } from './generate.js';
+import { MoreLine, ShortTag } from './more.js';
+import { XP } from '../core/evidence.js';
 import { useJustDone, quietMotion } from './moments.js';
 import { Overlay, IconButton, Tag, Button, Tooltip, Segmented, StateNode, STATE_WORDS, useEnter, enterStyle } from './kit.js';
 
@@ -39,7 +41,7 @@ export function useMapNodes(courseId, n) {
 
 const FIT_MIN = 0.6;
 const TEST_SHORT = { passed: 'Passed', taken: 'Retest later', todo: 'After the last topic' };
-const MARK = { lesson: 'cm-mark-round', activity: 'cm-mark-square', test: 'cm-mark-shield' };
+const MARK = { lesson: 'cm-mark-round', activity: 'cm-mark-square', project: 'cm-mark-square', test: 'cm-mark-shield' };
 const KIND_ICON = { code: 'terminal', written: 'pen', design: 'boxes', 'question-bank': 'target', 'mock-exam': 'clock', projects: 'boxes', 'case-study': 'note', 'build-task': 'terminal' };
 
 // The state in words for screen readers (the name comes from the node's own text, so titles stay content).
@@ -53,8 +55,8 @@ function Mark({ x, fresh }) {
 }
 
 function Node({ x, fresh, onOpen, selected, formatOf, enter }) {
-  const meta = x.type === 'test' ? TEST_SHORT[x.state] || '' : [x.type === 'lesson' && x.n ? `Lesson ${x.n}` : x.tag, x.unwritten ? 'not written yet' : x.min ? `${x.min} min` : null].filter(Boolean).join(' · ');
-  const icon = x.type === 'activity' ? KIND_ICON[formatOf(x.id)] || KIND_ICON[x.kind] || 'spark' : null;
+  const meta = x.type === 'test' ? TEST_SHORT[x.state] || '' : [x.type === 'lesson' && x.n ? `Lesson ${x.n}` : x.tag, x.unwritten ? 'not written yet' : x.short ? 'short version for now' : x.min ? `${x.min} min` : null].filter(Boolean).join(' · ');
+  const icon = x.type === 'project' ? 'trophy' : x.type === 'activity' ? KIND_ICON[formatOf(x.id)] || KIND_ICON[x.kind] || 'spark' : null;
   return html`<button type="button" class=${cx('cm-node', `cm-${x.type}`, `st-${x.shape}`, x.unwritten && 'unwritten', selected && 'sel', 'enter-item')} style=${enterStyle(enter)}
     data-node-key=${x.key} data-map-item data-testid="map-node" data-type=${x.type} data-shape=${x.shape} aria-current=${x.shape === 'current' ? 'step' : undefined} aria-haspopup="dialog"
     onClick=${() => onOpen(x.key)}>
@@ -64,7 +66,7 @@ function Node({ x, fresh, onOpen, selected, formatOf, enter }) {
 }
 
 // ── the map ─────────────────────────────────────────────────────────────────────────────────────────────────────
-export function CourseMap({ courseId, n, onOpen, selected }) {
+export function CourseMap({ courseId, n, onOpen, selected, lessons }) {
   const { content } = useStore();
   const formatOf = formatOfFor(content, courseId);
   const review = reviewTopics(n.model, n.plan);
@@ -152,6 +154,7 @@ export function CourseMap({ courseId, n, onOpen, selected }) {
         <div class="cm-side right">${u.right.map((x) => html`<div class="cm-branch">${node(x)}</div>`)}</div>`}
       </div>
       ${!u.collapsed && u.foot.length > 0 && html`<div class="cm-foot">${u.foot.map(node)}</div>`}
+      ${!u.collapsed && u.more > 0 && html`<div class="cm-more"><${MoreLine} courseId=${courseId} unit=${u.id} ids=${n.model.waiting.filter((id) => n.model.info[id]?.unit === u.id)} lessons=${lessons} /></div>`}
     </div>`;
   };
 
@@ -240,7 +243,7 @@ function DrawerBody({ courseId, n, nodeKey, lessons, onClose }) {
   const open = (e) => { e.preventDefault(); go(courseId, href); };
   return html`
       <header class="td-head">
-        <${Tag} tone=${x.type === 'test' ? 'test' : x.type === 'activity' ? 'task' : null}>${x.tag}</${Tag}>
+        <${Tag} tone=${x.type === 'test' ? 'test' : x.type === 'activity' || x.type === 'project' ? 'task' : null}>${x.tag}</${Tag}>
         ${x.type === 'lesson' && x.n ? html`<span class="td-pos">Lesson ${x.n} of ${n.path.total}</span>` : ''}
         <${IconButton} icon="close" label="Close" class="td-close" data-testid="drawer-close" onClick=${() => onClose()} />
       </header>
@@ -248,9 +251,11 @@ function DrawerBody({ courseId, n, nodeKey, lessons, onClose }) {
         <h2 class="td-title" id="tdrawer-title" tabindex="-1" ref=${headRef} data-content data-vt=${x.type === 'lesson' ? `lesson:${x.id}` : undefined}>${x.type === 'test' ? 'Test yourself on this unit' : x.title}</h2>
         <p class="td-facts">
           <span class="td-state"><${Mark} x=${x} /><span data-testid="drawer-state">${words}</span></span>
+          ${x.short && html`<${ShortTag} />`}
           ${x.min ? html`<span class="td-min"><${Icon} name="clock" size=${14} /> ${x.type === 'activity' ? 'about ' : ''}${x.min} min</span>` : ''}
           ${unit && html`<span class="td-unit">Unit ${x.unitN} · <span data-content>${unit.title}</span></span>`}
         </p>
+        ${x.type === 'project' && html`<p class="td-blurb">The task you do on your own, after the lessons of this unit. Your answer is saved, and nothing is locked behind it. Finishing earns ${XP.project} XP.</p>`}
         ${teaser && html`<div class="td-teaser"><span class="td-h">In one line</span><p data-content>${teaser}</p></div>`}
         ${section?.blurb && html`<p class="td-blurb" data-content>${section.blurb}</p>`}
         ${anchor && html`<p class="small muted">Comes after the lesson <span data-content>${anchor}</span>.</p>`}

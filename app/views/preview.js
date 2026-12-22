@@ -2,6 +2,7 @@ import { html, useState, useEffect, cx, Icon } from '../lib.js';
 import { useStore, emitMany, setSetting, adoption, getState } from '../store.js';
 import { withDepth } from '../core/diffs.js';
 import { weeksFor, hoursFor } from '../core/estimate.js';
+import { writtenLessons } from '../core/steps.js';
 import { levelsOf } from '../core/next.js';
 import { useSketchSource } from './intake.js';
 import { readDraft } from './home.js';
@@ -34,11 +35,11 @@ export function PreviewPage({ id }) {
   const wantD = D ?? parsedD ?? course.budget.daily_min;
   const wantDepth = depth ?? course.goal.depth;
   const edited = withDepth(course, wantDepth);
-  const route = edited.committed_route.topics;
+  const { ids: route, hours: lessonTime } = writtenLessons(content.courses.atlas.topics, edited.committed_route.topics);
   const levels = levelsOf({ stages: course.stages, unitOrder: course.stages.flatMap((s) => s.units), target: course.goal.target }).map((l) => ({ ...l, n: route.filter((t) => l.units.includes(course.placements[t].unit)).length, about: [...new Set(l.units.map((u) => course.stages.find((s) => s.units.includes(u)).title))] }));
   const first = route[0];
   const weeks = weeksFor(src, wantDepth, wantD);
-  const hours = hoursFor(src, wantDepth);
+  const hours = lessonTime ?? hoursFor(src, wantDepth);
   const counts = courseCounts(content, entry.course || id, route, edited);
   const firstReady = first && content.courses.atlas.topics[first] && content.courses.atlas.topics[first].status !== 'stub';
   const index = Math.max(0, (content.courses.ids || []).indexOf(entry.course || id));
@@ -65,7 +66,7 @@ export function PreviewPage({ id }) {
       <div><p class="kicker">Course · ${route.length} lessons</p><h1 class="display" data-vt=${`course:${entry.course || id}`}>${course.title}</h1><p class="lede">${goalLine}</p></div>
     </header>
     <ul class="pv-facts" aria-label="What is in it">
-      ${[[route.length, 'lessons'], [counts.practice, 'practice questions'], [counts.handsOn, 'hands-on tasks'], [counts.tests, 'unit tests'], [`${hours} h`, 'of study in all', 'estimate-hours']].map(([n, what, testid]) => html`<${Card} as="li" variant="flat" class="pv-fact"><b data-testid=${testid}>${n}</b><span>${what}</span></${Card}>`)}
+      ${[[route.length, 'lessons'], [counts.practice, 'practice questions'], [counts.handsOn, 'hands-on tasks'], [counts.tests, 'unit tests'], [`${hours} h`, lessonTime ? 'of lessons, plus practice' : 'of study in all', 'estimate-hours']].map(([n, what, testid]) => html`<${Card} as="li" variant="flat" class="pv-fact"><b data-testid=${testid}>${n}</b><span>${what}</span></${Card}>`)}
     </ul>
     <ol class="level-path" aria-label="Your path">${levels.map((l, i) => html`<${Card} as="li" variant="flat" class="lp-step"><span class="lp-dot">${i + 1}</span><div><b>${l.name}</b><span class="small muted">${l.n} topic${l.n === 1 ? '' : 's'}</span><span class="lp-about small">${l.about[0]}</span></div></${Card}>`)}</ol>
     ${first && html`<${Card} variant="flat" class="first-lesson"><${Tag}>First lesson</${Tag}><b>${stubs[first]?.title || content.courses.atlas.topics[first]?.title || first}</b>${sample && html`<span class="small muted">About ${content.courses.atlas.topics[first].est_min || 10} min. Read it now; nothing is saved and the course doesn’t start.</span>`}</${Card}>`}

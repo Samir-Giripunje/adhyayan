@@ -23,6 +23,7 @@ import { TopicPage } from './views/lesson.js';
 import { NotebookPage } from './views/notebook.js';
 import { CourseMapPage } from './views/course.js';
 import { UnitPage } from './views/unit.js';
+import { ProjectPage } from './views/project.js';
 import { KindsPage } from './views/kinds.js';
 import { SheetsPage } from './views/sheets.js';
 import { QueuePage, QueueChip, QueueSignal } from './views/queue.js';
@@ -144,6 +145,7 @@ function route(r) {
   if (a === 'c' && c === 't') return html`<${LessonPage} key=${d} courseId=${b} topicId=${d} />`;
   if (a === 'sample') return html`<${LessonPage} key=${`sample/${c}`} courseId=${b} topicId=${c} sample />`;
   if (a === 'c' && c === 'u' && e === 'lab') return html`<${LabPage} key=${d} courseId=${b} unitId=${d} />`;
+  if (a === 'c' && c === 'u' && e === 'project') return html`<${ProjectPage} key=${d} courseId=${b} unitId=${d} />`;
   if (a === 'c' && c === 'u' && isDev()) return html`<${UnitPage} key=${d} courseId=${b} unitId=${d} />`;
   if (a === 'c' && c === 'a' && d) return html`<${ActivityPage} key=${d} courseId=${b} sectionId=${d} />`;
   if (a === 'c') return html`<${PathPage} key=${b} courseId=${b} />`;

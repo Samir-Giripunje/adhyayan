@@ -1,0 +1,42 @@
+// A unit's final project (the unit file's `capstone`): the piece the learner makes alone, after the unit's last lesson
+// and before its unit test. Pure. The answer is kept in the drafts (saved to the files, never cleared by the app); the
+// events say it is finished (`project.finish`) or set aside for later (`project.later`).
+import { unitTest, topicDone } from './next.js';
+
+export const projectKey = (courseId, unitId) => `project:${courseId}:${unitId}`;
+
+export function projectState(E, courseId, unitId) {
+  const p = E.projects?.[`${courseId}/${unitId}`];
+  return p?.done ? 'done' : p?.later ? 'later' : 'todo';
+}
+
+// The project "Next" offers: the first unit whose lessons are all read, whose project is neither finished nor set aside
+// and whose unit test hasn't been taken, as long as the learner has not moved on into a later unit. Nothing waits for it.
+export function dueProject(model, E) {
+  const read = (id) => { const tp = E.topics[id]; return !!tp && (tp.lessonDay != null || tp.studiedDay != null || !!tp.claim || topicDone(E, id, model.info[id])); };
+  const touched = (id) => { const tp = E.topics[id]; return !!tp && (tp.lessonDay != null || tp.beats.size > 0 || tp.studiedDay != null); };
+  for (let i = 0; i < model.unitOrder.length; i++) {
+    const u = model.unitOrder[i];
+    const unit = model.units[u];
+    if (!unit?.project || !unit.route.length || !unit.route.every(read)) continue;
+    if (projectState(E, model.id, u) !== 'todo' || unitTest(model, E, u) !== 'todo') continue;
+    if (model.unitOrder.slice(i + 1).some((x) => model.units[x].route.some(touched))) continue;
+    return u;
+  }
+  return null;
+}
+
+// The title: the file's own, else a bold first line of the task, else the unit's name.
+const BOLD_LINE = /^\s*\*\*([^*\n]{2,80})\*\*\s*(?:\n|$)/;
+export function projectText(capstone, unitTitle = '') {
+  const md = String(capstone?.prompt_md || '');
+  const bold = BOLD_LINE.exec(md);
+  return { title: capstone?.title || bold?.[1] || `Your project: ${unitTitle}`, task: bold ? md.slice(bold[0].length).replace(/^\n+/, '') : md };
+}
+
+// Where the work happens, one plain line. A code project is done in the learner's own editor, which the task may name.
+export function projectWhere(capstone, code) {
+  if (!code) return 'Plan and write your answer here. Take your time: it is saved as you type.';
+  const editor = /VS Code/.test(capstone?.prompt_md || '') ? 'VS Code' : 'your own editor';
+  return `You do this one on your own computer, in ${editor}. Paste your program or your notes here; it is saved as you type.`;
+}

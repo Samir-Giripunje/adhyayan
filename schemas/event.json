@@ -2248,7 +2248,9 @@
               "activity.submit",
               "activity.check",
               "bank.paper",
-              "bank.answer"
+              "bank.answer",
+            "project.finish",
+            "project.later"
             ]
           }
         },
@@ -2270,6 +2272,121 @@
         "t"
       ],
       "additionalProperties": true
+    },
+    {
+      "type": "object",
+      "description": "The learner finished a unit's project. The answer itself is kept in the drafts.",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "project.finish"
+        },
+        "course": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "unit": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "title": {
+          "type": "string"
+        },
+        "t": {
+          "type": "number"
+        },
+        "rules": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "course",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "description": "A unit's project set aside for later (on: true), or back in Next (on: false).",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "project.later"
+        },
+        "course": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "unit": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "on": {
+          "type": "boolean"
+        },
+        "t": {
+          "type": "number"
+        },
+        "rules": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "course",
+        "unit",
+        "on"
+      ],
+      "additionalProperties": false
     }
   ]
 }

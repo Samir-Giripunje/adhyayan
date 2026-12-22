@@ -107,6 +107,21 @@
           "type": "string",
           "minLength": 1
         },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "answer_md": {
+          "type": "string",
+          "minLength": 1
+        },
+        "checklist": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
         "uses": {
           "type": "array",
           "items": {

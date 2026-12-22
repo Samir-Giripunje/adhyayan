@@ -42,7 +42,7 @@ export async function answerAll(page, { wrongTopic } = {}) {
 
 const practiced = () => walkedProgress({ until: (E) => E.topics['emb-features']?.practicedDay != null });
 const COURSES = readJson('courses/index.json').courses;
-const META = /^\d+ lessons? · about \d+ h$/;
+const META = /^\d+ lessons? · about \d+ h(?: of lessons)?$/;
 const liveEvents = (page) => page.evaluate(async () => (await import('./app/store.js')).getState().events.length);
 
 async function exploreCards(page) {
@@ -140,7 +140,7 @@ for (const theme of THEMES) {
         await card.click();
         await page.locator('[data-testid="preview"][data-course="system-design"]').waitFor();
         await page.getByTestId('start-course').waitFor();
-        const hours = /about (\d+) h$/.exec(meta)[1];
+        const hours = /about (\d+) h(?: of lessons)?$/.exec(meta)[1];
         assert.equal(/^(\d+) h$/.exec(await page.getByTestId('estimate-hours').innerText())[1], hours, 'the card and the preview give the same hours');
         await page.getByRole('button', { name: '1 h', exact: true }).click();
         assert.equal(/^(\d+) h$/.exec(await page.getByTestId('estimate-hours').innerText())[1], hours, 'the time per day changes the weeks, not the hours');
