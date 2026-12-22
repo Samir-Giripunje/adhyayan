@@ -37,7 +37,9 @@ export function projectText(capstone, unitTitle = '') {
 }
 
 // A program to write: the unit teaches code, or the task itself asks for a script or an editor.
-export const isCodeProject = (capstone, modes = []) => modes.includes('code') || /VS Code|[\w-]\.py\b/.test(capstone?.prompt_md || '');
+// modes: the mode of every lesson of the course. A programming course (a quarter or more of it code) makes code projects;
+// elsewhere only a task that names a Python file or an editor is one.
+export const isCodeProject = (capstone, modes = []) => (modes.length > 0 && modes.filter((m) => m === 'code').length * 4 >= modes.length) || /VS Code|[\w-]\.py\b/.test(capstone?.prompt_md || '');
 
 // Where the work happens, one plain line. A code project is done in the learner's own editor, which the task may name.
 export function projectWhere(capstone, code) {

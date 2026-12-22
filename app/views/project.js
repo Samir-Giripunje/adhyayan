@@ -32,7 +32,7 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
   const save = (patch) => { const next = { ...work, ...patch }; setWork(next); setDraft(key, next); };
   useEffect(() => () => flush(), []);
   const { title, task } = projectText(capstone, unit.title);
-  const code = isCodeProject(capstone, model.units[unitId].topics.map((id) => model.info[id]?.mode));
+  const code = isCodeProject(capstone, Object.values(model.info).map((i) => i.mode));
   const state = projectState(E, courseId, unitId);
   const done = state === 'done';
   const written = !!work.text.trim();

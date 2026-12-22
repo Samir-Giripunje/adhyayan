@@ -384,7 +384,7 @@
     .pj-grid, .pj-compare { grid-template-columns: minmax(0, 1fr); }
     .pj-work, .pj-checks { position: static; }
   }
-  .type-tag.short-tag { color: var(--warning); border-color: color-mix(in oklab, var(--warning) 45%, transparent); }
+  .type-tag.short-tag { align-self: flex-start; width: fit-content; color: var(--warning); border-color: color-mix(in oklab, var(--warning) 45%, transparent); }
   .short-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
   .cm-more { max-width: 420px; margin: var(--sp-2) auto 0; text-align: center; }
   .cm-more .more-line { justify-content: center; }
