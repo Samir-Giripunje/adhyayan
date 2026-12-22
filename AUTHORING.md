@@ -511,6 +511,17 @@ The style guide shows each of these in both themes (`#/dev/kit?dev=1`: Code cell
 
 ---
 
+## 0c. The end of a unit: the last session with the teacher
+
+A unit test goes lesson by lesson in course order: a few questions, then something the learner writes. Two fields say how, and both are optional:
+
+- `"unit_test": "write" | "read"` in `topic.json`. `write`: the lesson teaches a skill, so it ends in one thing to write or mend. `read`: it is an understanding, so it ends in questions only, and that is complete. Without it, a lesson in `code` mode that has a task ends in writing.
+- `"pick": true` on a sealed item (forms A and B): this is what the paper asks. Up to 2 questions before a task, 3 for a `read` lesson; one code item per form is the task (`use` `test` or `lab-check`, both serve). Without picks the app takes one question per idea the task does not cover, harder ones first.
+
+A picked question must never show or give away the lesson's writing task. Pick what catches a belief the lesson names; keep "What does this print?" where it catches a real false belief, and prefer a decision or a spot where it does not. `tools/apply-picks.mjs` puts an author's choices into the content without changing anything else in the files. `est_seconds` is what the learner is told before the start, so guess it for a slow reader, the reading of the task included. A unit whose work happens on the learner's own computer asks them to decide and diagnose, never to pretend in the browser.
+
+Passing: a writing lesson passes when its task passes every check and at most one question is wrong; an understanding lesson when at most one is wrong (none of two). A lesson's second try uses form B's task, and form B's questions.
+
 ## 1. The file at a glance
 
 ```jsonc

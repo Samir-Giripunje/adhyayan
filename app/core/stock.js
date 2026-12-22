@@ -96,6 +96,32 @@ function contractCheck(id, items, topic, need, extra = {}) {
   return counted(id, ok, short, `${mcq} mcq / ${predict} predict${extra.code ? ` / ${code} code` : ''} (need ${need.mcq} / ${need.predict}${extra.code ? ` / ${extra.code}` : ''})${missing.length ? `; KCs uncovered: ${missing.join(', ')}` : ''}`);
 }
 
+// The end of the unit (core/unittest.js, core/blueprint.js): a "pick" marks what a sealed form asks, up to three
+// questions and one task; without any the app chooses. A lesson that ends in writing wants a task in both forms (a note
+// while it waits for one: the lesson is then asked a third question instead).
+function unitTestChecks(topic, items, sealed) {
+  const out = [];
+  const stray = items.filter((x) => x.pick).map((x) => x.id);
+  if (stray.length) out.push(check('unit-test-picks', false, `"pick" is for sealed test items, not practice: ${stray.join(', ')}`));
+  const bad = [], notes = [];
+  const writes = (topic.unit_test || (topic.mode || topic.mode_hint) === 'code') && topic.unit_test !== 'read';
+  for (const form of ['A', 'B']) {
+    const xs = sealed[form] || [];
+    const picked = xs.filter((x) => x.pick);
+    for (const x of picked) if (!['test', 'lab-check'].includes(x.use)) bad.push(`${x.id} is not a test item`);
+    const reading = picked.filter((x) => x.class !== 'code');
+    if (reading.length > 3) bad.push(`form ${form} marks ${reading.length} questions (at most 3)`);
+    if (picked.filter((x) => x.class === 'code').length > 1) bad.push(`form ${form} marks more than one task`);
+    const readable = xs.filter((x) => x.use === 'test' && x.class !== 'code').length;
+    if (xs.length && readable < 2) notes.push(`form ${form} has ${readable} question${readable === 1 ? '' : 's'}`);
+    if (xs.length && writes && !xs.some((x) => x.class === 'code')) notes.push(`form ${form} has no task to write`);
+  }
+  if (bad.length) out.push(check('unit-test-picks', false, bad.join(' · ')));
+  // said only of a lesson whose author has made these choices
+  else if (notes.length && (topic.unit_test || [...(sealed.A || []), ...(sealed.B || [])].some((x) => x.pick))) out.push(counted('unit-test', true, true, notes.join(' · ')));
+  return out;
+}
+
 export function stockReport(topic, items, sealed, profiles) {
   const q = QUOTA[sizeKey(topic)];
   const mode = topic.mode || topic.mode_hint;
@@ -125,6 +151,7 @@ export function stockReport(topic, items, sealed, profiles) {
     counted('exit', exitIds.length > 0 && exits.every((x) => x && x.use === 'exit'), exitIds.length < q.exit[0] || exitIds.length > q.exit[1] || exits.some((x) => x?.level > exitTop), `${exitIds.length} exit items (usual ${exitSpan(q.exit)}, L1–L${exitTop}, use exit)`),
     contractCheck('form-A', A, topic, need, mode === 'code' ? {} : {}),
     contractCheck('form-B', B, topic, need),
+    ...unitTestChecks(topic, items, sealed),
     check('forms-disjoint', !shared.length, shared.length ? `shared: ${shared.join(', ')}` : 'A ∩ B = ∅'),
     ...(mode === 'code' ? [check('lab-check', labA.length >= 1 && labB.length >= 1 && [...labA, ...labB].every((x) => x.class === 'code'), `${labA.length} + ${labB.length} held-out code items`)] : []),
     transfer.length ? contractCheck('transfer', transfer.filter((x) => x.use === 'transfer'), topic, retained, mode === 'code' ? { code: 1 } : {}) : check('transfer', true, 'transfer pool queued (P2: stocked when the topic is first proven, §11.3)'),

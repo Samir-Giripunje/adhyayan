@@ -72,6 +72,9 @@
         "B"
       ]
     },
+    "pick": {
+      "type": "boolean"
+    },
     "est_seconds": {
       "type": "number",
       "minimum": 1

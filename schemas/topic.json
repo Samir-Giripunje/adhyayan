@@ -66,6 +66,12 @@
     "mode": {
       "$ref": "defs.json#/$defs/Mode"
     },
+    "unit_test": {
+      "enum": [
+        "write",
+        "read"
+      ]
+    },
     "requires": {
       "type": "array",
       "items": {
