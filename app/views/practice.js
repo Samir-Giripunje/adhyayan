@@ -31,7 +31,7 @@ export function LabPage({ courseId, unitId }) {
   const topic = { id: unit.route.find((x) => model.info[x].mode === 'code') || unit.route[0] };
   const ex = exs[Math.min(i, exs.length - 1)];
   const allPassed = exs.length > 0 && exs.every((x) => derived.ex[x.id]?.passT);
-  const nx = courseNext(courseId, model.units[unitId].route);
+  const nx = courseNext(courseId, model.units[unitId].route, { leaving: unitId });
   const head = ex && html`<header class="ws-head">
     <p class="kicker"><${Tag} tone="task">Lab · step ${i + 1} of ${exs.length}</${Tag}> ${ex.est_minutes} min<span class="rung-meta"> · ${ex.est_minutes * 5} XP</span></p>
     <h2 class="ws-title display">${ex.title}</h2>
@@ -47,7 +47,9 @@ export function LabPage({ courseId, unitId }) {
     <header class="lab-head">
       <p class="kicker"><${Tag} tone="task">Hands-on</${Tag}> Unit ${model.unitOrder.indexOf(unitId) + 1}</p>
       <h1 class="display">${unit.title}: hands-on</h1>
-      <p class="lede">Learn by doing. Three exercises that get harder: read and change working code, fill in the blanks, then write it yourself.</p>
+      <p class="lede" data-testid="lab-lede">${exs.length ? 'Learn by doing. Exercises that get harder: read and change working code, fill in the blanks, then write it yourself.'
+        : codeTopics.length ? 'Write code yourself: one task from each lesson of this unit that you have had. Do any you like.'
+          : 'There is nothing to do here yet: a code task appears for each lesson of this unit once you have had it.'}</p>
     </header>
     ${exs.length ? html`<ol class="lab-steps" aria-label="Exercises">${exs.map((x, k) => {
       const st = derived.ex[x.id];
@@ -59,7 +61,7 @@ export function LabPage({ courseId, unitId }) {
       </${Card}></li>`;
     })}</ol>
     <${Workspace} key=${ex.id} ex=${ex} topic=${topic} prelude="" split head=${head} foot=${foot} />`
-      : html`<p class="small muted">The exercises for this unit aren't written yet.</p>`}
+      : null}
     ${codeTopics.map((id) => { const tp = E.topics[id]; const all = practicePool(servableItems(content), id, { includeCode: true }).filter((x) => x.class === 'code'); const code = shown.current[id] ||= all.find((x) => !E.items[x.id]?.everCorrect) || all[0];
       return code && html`<section class="lab-extra" data-testid="lab-code"><h3><${Icon} name="code" /> Code practice · ${model.info[id].title}</h3>
       <p class="small muted">${tp.codePracticeDay != null ? html`<span class="ok-text">You have passed a code task on this topic.</span>` : 'One task to write, check and keep.'}</p>

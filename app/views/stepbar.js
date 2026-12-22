@@ -21,8 +21,8 @@ export const formatOfFor = (content, courseId) => {
 
 // What "what's next" for the course is called and where it goes (the same words as the result screens' Next link).
 // `after`: the lessons just left; when those are ahead of the plan, `plan` is the way back to it.
-export function courseNext(courseId, after = null) {
-  const { n, ahead } = onwardFrom(courseId, after);
+export function courseNext(courseId, after = null, opts) {
+  const { n, ahead } = onwardFrom(courseId, after, opts);
   if (ahead) return { label: ahead.label, href: ahead.href, n, plan: { label: earlierWords(n), href: `#/next/${courseId}` } };
   const label = n.item ? `Next: ${n.copy.title}` : n.unwritten ? 'Next lesson' : n.later ? `Next time: ${n.later.title}` : 'Back to your course';
   return { label, href: `#/next/${courseId}`, n };

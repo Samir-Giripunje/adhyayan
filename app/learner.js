@@ -148,7 +148,12 @@ export function practiceCount(courseId, topics) {
 export const practiceable = (model, E, content) => model.order.filter((id) => model.info[id].stocked && metKcs(model, E, id).length && ((content.courses.atlas.items[id] || []).length || model.info[id].exit.length));
 
 // `peek` leaves the day's plan unkept; `analysed` names a test whose look-back counts as done.
-export function nextFor(courseId, { peek = false, analysed = null } = {}) {
+const handsOnLeft = (model, E, lab, derived, unitId) => !model.units[unitId]
+  || (lab?.exercises || []).some((x) => !derived.ex[x.id]?.passT)
+  || model.units[unitId].topics.some((id) => model.info[id]?.mode === 'code' && E.topics[id]?.studiedDay != null && E.topics[id].codePracticeDay == null);
+
+// `leaving`: the unit whose hands-on page is on screen, so Next never leads back to it.
+export function nextFor(courseId, { peek = false, analysed = null, leaving = null } = {}) {
   const derived = getDerived();
   const content = getContent();
   const { model, plan, day, fresh } = todayPlan(derived, content, courseId, { peek });
@@ -162,6 +167,8 @@ export function nextFor(courseId, { peek = false, analysed = null } = {}) {
   const ready = (it) => {
     if (it.kind === 'set') return it.topics.every((t) => t.open || metKcs(model, E, t.id).length) && practiceCount(courseId, it.topics.map((t) => t.id)) > 0;
     if (it.kind === 'analysis') { const p = paperOf(it.ref); return !!p && p.status === 'done' && !p.analysisDone; }
+    // Spare minutes are not a next step when the unit's hands-on page has nothing new on it.
+    if (it.kind === 'hands-on') return it.ref !== leaving && handsOnLeft(model, E, content.courses.courses[courseId]?.labs?.[it.ref], derived, it.ref);
     return true;
   };
   const done = (x) => !x.kind.startsWith('open-') && ((x.kind === 'analysis' && !!analysed && paperOf(x.ref)?.attempt === analysed) || itemDone(x, E, day) || (x.kind === 'learn' && !model.info[x.topic]?.exitSlots && read(x)));
