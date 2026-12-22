@@ -138,6 +138,8 @@ test('the names of a sequence are never under the step bar, and stay in the wind
     const card = await toDiagram(s.page);
     await card.getByTestId('dg-play').click();
     await card.getByTestId('dg-playbar').waitFor();
+    // the parts come in one after another: judged once they have
+    await card.evaluate((e) => Promise.all(e.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))));
     const top = await card.evaluate((e) => e.getBoundingClientRect().top + scrollY);
     const look = () => card.evaluate((e) => {
       const bar = e.querySelector('.dg-play').getBoundingClientRect();
@@ -154,6 +156,40 @@ test('the names of a sequence are never under the step bar, and stay in the wind
       if (off < 0) assert.ok(now.top >= 58 && now.top < 130, `the names stay under the top bar (${now.top})`);
       assert.equal(now.pale, 0, 'who takes part is readable whoever is speaking');
     }
+    assertNoErrors(s.errors);
+  } finally { await s.close(); }
+});
+
+test('a picture with steps of any kind never has the step bar over its first lines, at any step, on either laptop width', async () => {
+  const s = await openScreen(app, THEMES[0], '?dev=1#/dev/kit');
+  try {
+    const cards = s.page.locator('#sg-diagram .dg-card');
+    await cards.first().waitFor();
+    const kinds = new Set();
+    for (const vp of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 1280, height: 480 }]) {
+      await resize(s.page, vp);
+      for (let c = 0; c < await cards.count(); c++) {
+        const card = cards.nth(c);
+        if (!(await card.getByTestId('dg-play').count())) continue;
+        await card.getByTestId('dg-play').click();
+        await card.getByTestId('dg-playbar').waitFor();
+        kinds.add(await card.getAttribute('data-kind'));
+        for (let step = 0; step < 4; step++) {
+          const top = await card.evaluate((e) => e.getBoundingClientRect().top + scrollY);
+          for (const off of [vp.height - 200, vp.height - 340, vp.height / 2, 90]) {
+            await s.page.evaluate((y) => scrollTo(0, y), top - off);
+            await s.page.waitForTimeout(80);
+            const over = await card.evaluate((e) => { const b = e.querySelector('.dg-play').getBoundingClientRect(), st = e.querySelector('.dg-stage').getBoundingClientRect(); return st.top < 58 ? 0 : Math.min(b.bottom, st.top + 112, st.bottom) - Math.max(b.top, st.top); });
+            assert.ok(over <= 0.5, `${await card.getAttribute('data-kind')} step ${step + 1} at ${vp.width}×${vp.height}, ${off}: the bar lies ${over}px over the top of the picture`);
+          }
+          const next = card.getByTestId('dg-next');
+          if (!(await next.isEnabled())) break;
+          await next.click();
+        }
+        await card.locator('[data-testid="dg-playbar"] button').last().click();
+      }
+    }
+    assert.ok(kinds.has('memory') && kinds.has('sequence'), [...kinds].join());
     assertNoErrors(s.errors);
   } finally { await s.close(); }
 });

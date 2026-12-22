@@ -52,8 +52,6 @@
   .dg-hpart.is-lit .dg-box { stroke: var(--dg-hot); stroke-width: 2; fill: color-mix(in oklab, var(--accent) 9%, var(--bg-2)); }
   /* who takes part is readable from the first message, whoever is speaking */
   .dg-dim .dg-item.dg-part:not(.is-lit) { opacity: 1; }
-  .dg-live { position: relative; }
-  .dg-barmark { position: absolute; top: 112px; left: 0; width: 1px; height: 1px; pointer-events: none; }
   .dg-note rect { fill: var(--bg-3); stroke: var(--line-2); }
   .dg-ntext { font-size: var(--fs-2xs); font-weight: var(--fw-medium); fill: var(--text-2); }
   .dg-frame rect { fill: none; stroke: var(--line-strong); stroke-width: 1; }

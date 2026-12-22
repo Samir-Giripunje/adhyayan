@@ -249,18 +249,24 @@ function SequenceHeads({ L, ctx, scale, dim }) {
   </svg>`;
 }
 
-// The step bar floats at the foot of the window while a tall picture is read. Under a sequence it starts to only once
-// the names have risen clear of it, or it would lie over them as the picture comes into view.
-function useBarPin(on) {
-  const mark = useRef();
+// The step bar floats at the foot of the window only over a picture too tall to see with it, and only once the top of
+// the picture has risen clear: otherwise it would lie over the first names and lines as the picture comes into view.
+// A picture that fits keeps its bar under it, where it covers nothing.
+const PIN = { top: 112, clear: 160, chrome: 210 };
+function useBarPin(stage) {
   const [pinned, setPinned] = useState(false);
   useEffect(() => {
-    if (!on || !mark.current || typeof IntersectionObserver === 'undefined') return undefined;
-    const io = new IntersectionObserver(([e]) => setPinned(e.isIntersecting || e.boundingClientRect.top < (e.rootBounds?.top ?? 0) + 1), { rootMargin: '0px 0px -160px 0px' });
-    io.observe(mark.current);
-    return () => io.disconnect();
-  }, [on]);
-  return [mark, pinned];
+    const el = stage.current;
+    if (!el) return undefined;
+    const look = () => { const r = el.getBoundingClientRect(); setPinned(r.height > innerHeight - PIN.chrome && r.top + PIN.top < innerHeight - PIN.clear); };
+    look();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(look);
+    ro?.observe(el);
+    addEventListener('scroll', look, { passive: true });
+    addEventListener('resize', look);
+    return () => { ro?.disconnect(); removeEventListener('scroll', look); removeEventListener('resize', look); };
+  }, []);
+  return pinned;
 }
 
 function CodePanel({ code, line }) {
@@ -608,8 +614,7 @@ export function DiagramCard({ block, testid = 'diagram', state = null, onState =
     } : null,
   };
   const lines = useMemo(() => diagramText(block, cut), [block, cut]);
-  const named = block.kind === 'sequence';
-  const [mark, pinned] = useBarPin(named);
+  const pinned = useBarPin(stage);
   return html`<figure ref=${card} class=${cx('dg-card', `dg-k-${block.kind}`, entered && 'dg-in', at >= 0 && 'is-playing')} id=${block.id} data-testid=${testid} data-kind=${block.kind} onKeyDown=${keys}>
     <header class="dg-head">
       <div class="dg-titles"><span class="dg-kicker">${KIND_WORD[block.kind]}</span><h4 class="dg-title">${block.title}</h4></div>
@@ -619,7 +624,7 @@ export function DiagramCard({ block, testid = 'diagram', state = null, onState =
       </div>
     </header>
     ${faults && html`<${FaultPanel} faults=${faults} pics=${pics} onPlace=${placeFault} onPick=${(id, o) => setPics({ ...pics, picks: { ...pics.picks, [id]: o } })} />`}
-    <div class=${cx('dg-live', !ask && !asking && (!named || pinned) && 'sticks')}>${named && html`<span class="dg-barmark" ref=${mark} aria-hidden="true"></span>`}<div class="dg-stage" ref=${stage} tabindex=${playable ? 0 : undefined} role=${playable ? 'group' : undefined} aria-label=${playable ? `${block.title}. Use the left and right arrow keys to step through it.` : undefined}
+    <div class=${cx('dg-live', !ask && !asking && pinned && 'sticks')}><div class="dg-stage" ref=${stage} tabindex=${playable ? 0 : undefined} role=${playable ? 'group' : undefined} aria-label=${playable ? `${block.title}. Use the left and right arrow keys to step through it.` : undefined}
       onClick=${(e) => { if (!['image', 'traceback'].includes(block.kind) && !e.target.closest('button, .dg-fz') && scaled()) setZoom(true); }}>
       <${Body} block=${block} at=${at} width=${width} hotKeys=${hotKeys} onHover=${setHover} svgRef=${svgRef} fault=${faults ? pics.fault : null} onFault=${faults ? placeFault : null} tb=${tb} cut=${cut} />
     </div>
