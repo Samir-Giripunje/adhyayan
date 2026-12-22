@@ -15,7 +15,7 @@ async function pyodideBase() {
 }
 
 const HARNESS = `
-import sys, io, json, traceback, linecache, logging, warnings
+import sys, io, json, traceback, linecache, logging, warnings, os, shutil, tempfile, importlib
 
 # stdout stays a plain StringIO: it is what checks judge, and a Python write() of ours would take a frame from every
 # print (an endless recursion would end one call sooner). The error stream notes where in the output each write fell.
@@ -54,6 +54,7 @@ def __adhy_parts(text, marks):
         left -= len(s)
     return kept[::-1]
 
+# <shared with tools/stock-check.mjs, which runs this part too: no backslashes or backticks in it>
 # Logging keeps its handlers and levels in the module, which outlives a run: a second run's basicConfig would do
 # nothing and write to the first run's stream. Each run starts as a fresh program does.
 def __adhy_log_state():
@@ -73,10 +74,64 @@ def __adhy_log_reset(before):
         x.setLevel(level)
         x.propagate, x.disabled = propagate, disabled
 
+# Given files: a module or data that lies beside the learner's program (a library somebody else wrote, prices.csv), as
+# [{"name", "code"}]. Each run finds them fresh in a folder of its own, which is the working folder and first on the
+# import path while it runs; nothing of them stays afterwards. With no given files this does nothing.
+class __AdhyShelf:
+    def __init__(self, files):
+        self.files = files or []
+        self.dir = None
+
+    def __enter__(self):
+        if self.files:
+            self.was, self.path, self.bytecode = os.getcwd(), sys.path[:], sys.dont_write_bytecode
+            self.dir = os.path.realpath(tempfile.mkdtemp(prefix="adhy-given-"))
+            sys.dont_write_bytecode = True
+            os.chdir(self.dir)
+            sys.path.insert(0, self.dir)
+            self.lay()
+        return self
+
+    # Write them anew and forget every module loaded from them: the next import reads the file again.
+    def lay(self):
+        if not self.dir:
+            return
+        self.forget()
+        for f in self.files:
+            with open(os.path.join(self.dir, f["name"]), "w", encoding="utf-8") as out:
+                text = f["code"]
+                out.write(text if text.endswith(chr(10)) else text + chr(10))
+        importlib.invalidate_caches()
+
+    def forget(self):
+        names = {f["name"][:-3] for f in self.files if f["name"].endswith(".py")}
+        inside = self.dir + os.sep
+        for name, module in list(sys.modules.items()):
+            if name in names or str(getattr(module, "__file__", None) or "").startswith(inside):
+                del sys.modules[name]
+        for path in [p for p in linecache.cache if p.startswith(inside)]:
+            del linecache.cache[path]
+
+    # A traceback and a message name a given file by its name, not by where it lay.
+    def clean(self, text):
+        return text.replace(self.dir + os.sep, "") if self.dir else text
+
+    def __exit__(self, *gone):
+        if self.dir:
+            self.forget()
+            sys.path[:] = self.path
+            sys.path_importer_cache.pop(self.dir, None)
+            os.chdir(self.was)
+            shutil.rmtree(self.dir, ignore_errors=True)
+            sys.dont_write_bytecode = self.bytecode
+        return False
+# </shared>
+
 # file: the name the code runs under ("<your code>" or the item's own file for practice items, "main.py" or the cell's
 # file for lesson cells). The source is put in linecache, so a traceback shows each line as Python prints it, and a
 # test can read the learner's source back (linecache.getlines(__file__)); frames of this harness are left out.
-def __adhy_run(prelude, code, tests, file="<your code>", depth=1000):
+# given: the given files as JSON (see __AdhyShelf); "[]" for none.
+def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]"):
     sys.setrecursionlimit(depth)
     out = io.StringIO()
     err = __AdhyErr(out)
@@ -94,26 +149,30 @@ def __adhy_run(prelude, code, tests, file="<your code>", depth=1000):
     caught.__enter__()
     try:
         sys.stdout, sys.stderr = out, err
-        exec(prelude, ns)
-        try:
-            exec(compile(code, file, "exec"), ns)
-        except BaseException as e:
-            frames = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == file]
-            line = frames[-1].lineno if frames else (e.lineno if isinstance(e, SyntaxError) and e.filename == file else None)
-            tb = e.__traceback__
-            while tb is not None and tb.tb_frame.f_code.co_filename != file:
-                tb = tb.tb_next
-            res["error"] = {"type": type(e).__name__, "message": str(e), "line": line, "traceback": "".join(traceback.format_exception(type(e), e, tb))[-4000:]}
-        err.learner = False  # what the hidden tests write to the error stream is not the learner's
-        if res["error"] is None:
-            for t in json.loads(tests):
-                try:
-                    exec(t["code"], dict(ns))
-                    res["tests"].append({"id": t["id"], "passed": True})
-                except AssertionError as e:
-                    res["tests"].append({"id": t["id"], "passed": False, "message": str(e) or "assertion failed"})
-                except BaseException as e:
-                    res["tests"].append({"id": t["id"], "passed": False, "message": f"{type(e).__name__}: {e}"})
+        with __AdhyShelf(json.loads(given)) as shelf:
+            exec(prelude, ns)
+            if prelude:
+                shelf.lay()  # what the reference solution did to a given file or module is not the learner's
+            try:
+                exec(compile(code, file, "exec"), ns)
+            except BaseException as e:
+                frames = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == file]
+                line = frames[-1].lineno if frames else (e.lineno if isinstance(e, SyntaxError) and e.filename == file else None)
+                tb = e.__traceback__
+                while tb is not None and tb.tb_frame.f_code.co_filename != file:
+                    tb = tb.tb_next
+                text = shelf.clean("".join(traceback.format_exception(type(e), e, tb)))
+                res["error"] = {"type": type(e).__name__, "message": shelf.clean(str(e)), "line": line, "traceback": text[-4000:]}
+            err.learner = False  # what the hidden tests write to the error stream is not the learner's
+            if res["error"] is None:
+                for t in json.loads(tests):
+                    try:
+                        exec(t["code"], dict(ns))
+                        res["tests"].append({"id": t["id"], "passed": True})
+                    except AssertionError as e:
+                        res["tests"].append({"id": t["id"], "passed": False, "message": shelf.clean(str(e)) or "assertion failed"})
+                    except BaseException as e:
+                        res["tests"].append({"id": t["id"], "passed": False, "message": shelf.clean(f"{type(e).__name__}: {e}")})
     finally:
         sys.stdout, sys.stderr = old, old_err
         caught.__exit__(None, None, None)
@@ -155,16 +214,16 @@ const ready = (async () => {
 })();
 
 onmessage = async (e) => {
-  const { id, prelude, code, tests, file, depth } = e.data;
+  const { id, prelude, code, tests, file, depth, given } = e.data;
   await ready;
   if (!pyodide) { postMessage({ type: 'result', id, result: { error: { type: 'RuntimeUnavailable', message: 'Python runtime failed to load (offline?)' }, tests: [], stdout: '' } }); return; }
-  if (needsSqlite(prelude, code, ...(tests || []).map((t) => t.code))) {
+  if (needsSqlite(prelude, code, ...(tests || []).map((t) => t.code), ...(given || []).map((g) => g.code))) {
     try { await loadSqlite(); }
     catch { postMessage({ type: 'result', id, result: { error: { type: 'RuntimeUnavailable', message: 'SQLite could not be loaded (offline?). Run it again to retry.' }, tests: [], stdout: '' } }); return; }
   }
   try {
     const run = pyodide.globals.get('__adhy_run');
-    const json = run(prelude || '', code, JSON.stringify(tests || []), file || '<your code>', depth || 1000);
+    const json = run(prelude || '', code, JSON.stringify(tests || []), file || '<your code>', depth || 1000, JSON.stringify((given || []).map(({ name, code: c }) => ({ name, code: c }))));
     run.destroy();
     postMessage({ type: 'result', id, result: JSON.parse(json) });
   } catch (err) {

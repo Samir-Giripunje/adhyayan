@@ -3,6 +3,7 @@ import { isV2, isFlow, v2Parts, flowParts, STEP_ID, RESERVED_STEP_SLUGS, stepSlu
 import { lessonDiagrams, diagramIssues, visualFitIssues, flowVisuals, notOwn } from './diagram.js';
 import { turnIssues, turnText, GUESS_FORMS } from './turn.js';
 import { cellIssues, isTask, whitespaceIssues, foldIssues } from './cell.js';
+import { givenOf, givenIssues } from './given.js';
 import { isScreens, screenShaped, SCREEN_TOPIC, sittingRecaps, FORMATS, FORMAT_IDS, SCREEN_CAPS, SCREEN_BLOCKS, SCREEN_LAYOUTS, SYSTEMS, LEARNER_SYSTEMS, covers, screenSlug, sittingsOf, sittingAt, formatAdvice, SCREEN_SANITY, screenParts, screenWords, revealIssues, carriedTurns, screenBlocks, screensText } from './screens.js';
 
 // exit: the exit ticket's size as a range [fewest, most], so a design's exit ticket is neither padded nor cut to fit.
@@ -41,6 +42,8 @@ export function itemIssues(item, profiles) {
   const bad = (m) => out.push(`${item.id}: ${m}`);
   if (!p?.renderer) return [`${item.id}: kind ${item.kind} has no registered renderer`];
   if (item.file != null && !['code', 'debug'].includes(item.kind)) bad(`file is for code and debug items (the name their code runs under), not ${item.kind}`);
+  if (item.given != null && !['code', 'debug'].includes(item.kind)) bad(`given files are for code and debug items, not ${item.kind}`);
+  else out.push(...givenIssues(item.given, { file: item.file || 'main.py', where: item.id }));
   // a check that reads the learner's source back by the default name finds nothing when the code runs under its own
   // file, and passes without running (app/py-worker.js, tools/stock-check.mjs)
   if (item.file != null && ['code', 'debug'].includes(item.kind)) for (const t of item.tests?.visible || []) if (String(t?.code || '').includes('<your code>')) bad(`test ${t.id} reads "<your code>", but this item runs as ${item.file}: read linecache.getlines(__file__)`);
@@ -184,7 +187,7 @@ function flowBlockText(b) {
   if (b.type === 'code') return mdText(b.caption_md);
   if (b.type === 'systems') return (b.variants || []).flatMap((v) => [mdText(v.md), ...(v.blocks || []).map(flowBlockText)]).join(' ');
   if (b.type === 'carried') return mdText(b.title);
-  if (b.type === 'code_cell') return [b.goal_md, b.caption_md, ...(b.hints || []), b.success_md].map(mdText).join(' ');
+  if (b.type === 'code_cell') return [b.goal_md, b.caption_md, ...(b.hints || []), b.success_md, ...givenOf(b).map((g) => g.note_md)].map(mdText).join(' ');
   return [b.title, b.md, b.caption_md, b.alt, b.goal_md].map(mdText).join(' ');
 }
 export function flowFullText(t) {

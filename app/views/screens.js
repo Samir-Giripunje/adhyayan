@@ -183,7 +183,7 @@ export function ScreenLesson({ courseId, courseTitle, topicId, topic, L, sample,
     const cell = isCell(b), pic = b.type === 'diagram' && steppedFrom(b), fold = folds(b);
     const shown = s.blocks.map((y) => y.block), at = s.blocks.indexOf(x);
     return html`<${Item} key=${x.id} id=${x.id} ...${ctx} class=${cx('fl-block', `sc-b-${b.type}`, joinsAbove(shown, at) && 'is-joined')}><${Block} block=${b} topic=${topic} layer=${L.beat?.part} visual role=${codeRole(shown, at)}
-      ...${cell ? { state: st.cells[b.id], onState: (r) => setCell(b, r), lead: !st.all && st.at === s.n && !cellTried(st.cells[b.id]) } : pic ? { state: st.pics[b.id], onState: (r) => setPic(b, r), all: st.all } : fold ? { state: !!st.opened?.[x.id], onState: (v) => setOpened(x, v), all: st.all } : {}} /></${Item}>`;
+      ...${cell ? { state: st.cells[b.id], onState: (r) => setCell(b, r), all: st.all, lead: !st.all && st.at === s.n && !cellTried(st.cells[b.id]) } : pic ? { state: st.pics[b.id], onState: (r) => setPic(b, r), all: st.all } : fold ? { state: !!st.opened?.[x.id], onState: (v) => setOpened(x, v), all: st.all } : {}} /></${Item}>`;
   };
 
   const screenBody = (s) => {

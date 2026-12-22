@@ -8,7 +8,7 @@
 //   main.py), goal_md?, readonly?, raises?, locked?: [line numbers, from 1],
 //   check?: { output?, tests?: [{ id, name, code, fail_md? }], variants?: [{ lines: { "<n>": "<new line n>" } }],
 //     errors?: [{ error: "TypeError", has?: "text in Python's message", md }] },
-//   hints?: [md], solution?, success_md?, caption_md? }
+//   hints?: [md], solution?, success_md?, caption_md?, given?: [{ name, code, note_md }] (core/given.js) }
 // A readonly cell is an example to run; it has no check, hints or solution. `raises` names the exception the starter
 // is meant to end with (a traceback to read); otherwise the starter of a readonly cell must run cleanly.
 // `locked` lines are shown but cannot be edited (the given data, or every line but the one to fix). A variant swaps
@@ -16,6 +16,7 @@
 // they print, so typing in the printed answer passes the data shown and fails the others.
 import { words, mdText, FLOW_CAPS } from './lesson.js';
 import { normOutput } from './turn.js';
+import { givenIssues, givenText } from './given.js';
 
 export const CELL_ID = /^cc-[a-z0-9-]+$/;
 export const CELL_FILE = /^[a-z][a-z0-9_]{0,30}\.py$/;
@@ -178,6 +179,7 @@ export function cellIssues(block) {
   else if (lines(code).length > C.cell_lines) bad(`code is ${lines(code).length} lines (at most ${C.cell_lines}): a cell is one small idea`);
   if (lines(code).some((l) => l.length > C.cell_width)) bad(`a line is over ${C.cell_width} characters: it scrolls sideways on a phone; break it`);
   out.push(...whitespaceIssues(block, where));
+  out.push(...givenIssues(block.given, { file: cellFile(block), where }));
   if (has(block.goal_md) && words(block.goal_md) > C.cell_goal) bad(`goal is ${words(block.goal_md)} words (at most ${C.cell_goal})`);
   if (has(block.success_md) && words(block.success_md) > C.cell_goal) bad(`success_md is ${words(block.success_md)} words (at most ${C.cell_goal})`);
   if (block.raises != null && !EXC.test(String(block.raises))) bad(`raises "${block.raises}" is not an exception name (KeyError, ZeroDivisionError…)`);
@@ -402,12 +404,12 @@ export const cellTried = (rec) => !!rec && rec.runs > 0;
 
 // ── text ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // What the learner reads before acting (the goal); code is not prose and does not count.
-export const cellWords = (b) => words([b?.goal_md, b?.caption_md].filter((x) => x != null).map(mdText).join(' '));
+export const cellWords = (b) => words([b?.goal_md, b?.caption_md, ...(Array.isArray(b?.given) ? b.given.map((g) => g?.note_md) : [])].filter((x) => x != null).map(mdText).join(' '));
 // Shown after acting: hints and the success line. Counted as feedback, as a turn's explanations are.
 export const cellFeedbackWords = (b) => words([...(b?.hints || []), b?.success_md, ...(b?.check?.errors || []).map((e) => e.md)].filter((x) => x != null).map(mdText).join(' '));
 // What the tutor and the critic read: the goal, the starter, what a right run prints, never the solution.
 export function cellText(b) {
-  const out = [`${b.readonly ? 'Code to run' : 'Code to edit and run'}${has(b.goal_md) ? `: ${mdText(b.goal_md)}` : ''}`, `\`\`\`python\n${b.code ?? ''}\n\`\`\``];
+  const out = [`${b.readonly ? 'Code to run' : 'Code to edit and run'}${has(b.goal_md) ? `: ${mdText(b.goal_md)}` : ''}`, ...givenText(b), `\`\`\`python\n${b.code ?? ''}\n\`\`\``];
   if (b.check?.output != null) out.push(`A right answer prints:\n\`\`\`\n${normOutput(b.check.output)}\n\`\`\``);
   for (const t of b.check?.tests || []) out.push(`Check: ${t.name}`);
   for (const e of b.check?.errors || []) out.push(`If Python stops with ${e.error}${e.has ? ` (${e.has})` : ''}, the learner is told: ${mdText(e.md)}`);

@@ -249,6 +249,28 @@
   .cc-editor .CodeMirror, .cc-editor .cm-s-adhy.CodeMirror { height: auto; min-height: 0; font: var(--fs-md)/1.6 var(--mono); }
   .cc-editor .CodeMirror-lines { padding: var(--sp-2) 0; }
   .cc-editor.is-readonly .CodeMirror-cursors { display: none; }
+  /* given files (app/views/given.js): quiet, dashed boxes to read, above the learner's editor, which then has a heading
+     of its own and a solid accent edge */
+  .cc-work { min-width: 0; }
+  .given { min-width: 0; margin: 0 0 var(--sp-3); font-size: var(--fs-sm); }
+  .given-h, .yours-h { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1_5); margin: 0 0 var(--sp-1_5); font-weight: var(--fw-semibold); color: var(--text-2); }
+  .given-h > span, .yours-note { font-weight: var(--fw-regular); color: var(--text-3); }
+  .given ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+  .given-file { min-width: 0; border: 1px dashed var(--line-strong); border-radius: var(--r-sm); background: var(--bg-3); }
+  .given-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1_5); width: 100%; margin: 0; padding: var(--sp-2) var(--sp-3) 0; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text); font: inherit; text-align: left; }
+  button.given-bar { cursor: pointer; min-height: var(--tap); }
+  .given-bar .icon { color: var(--text-3); flex: none; }
+  .given-name { font-weight: var(--fw-semibold); }
+  .given-n { color: var(--text-3); }
+  .given-cta { margin-left: auto; padding-left: var(--sp-3); font: var(--fw-semibold) var(--fs-xs)/1 var(--sans); color: var(--accent-text); white-space: nowrap; }
+  .given-bar:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .given-note { padding: 0 var(--sp-3) var(--sp-2); color: var(--text-2); }
+  .given-code { margin: 0; max-height: 26rem; overflow: auto; padding: var(--sp-2_5) var(--sp-3); border-top: 1px dashed var(--line-strong); background: var(--bg-1); color: var(--text); font: var(--fs-sm)/1.55 var(--mono); white-space: pre; border-radius: 0 0 var(--r-sm) var(--r-sm); }
+  .given-file.is-all .given-code { max-height: none; } /* the whole lesson: the whole file */
+  .given-more { margin: 0; padding: var(--sp-1) var(--sp-3); text-align: right; }
+  .yours-h { color: var(--text); }
+  .yours-h .icon { color: var(--accent-text); }
+  .yours-h ~ .cc-editor, .yours-h ~ .cm-host { border-left: 3px solid var(--accent); }
   /* locked lines: grey, on the panel colour, with a muted gutter; the learner can type between them, never in them */
   .cc-editor .cc-locked { background: color-mix(in oklab, var(--code-line) 75%, transparent); }
   .cc-editor .cc-locked .CodeMirror-line { opacity: .6; }

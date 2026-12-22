@@ -72,9 +72,9 @@ async function runNow(request) {
 let queue = Promise.resolve();
 
 // file: the name the code runs under, as a traceback shows it (practice items: their own file, else "<your code>"; lesson
-// cells: their own file, else "main.py").
-export function runPython({ prelude, code, tests, file }) {
-  const next = queue.then(() => runNow({ prelude, code, tests, file }));
+// cells: their own file, else "main.py"). given: the files that lie beside the program ([{ name, code }], core/cell.js).
+export function runPython({ prelude, code, tests, file, given }) {
+  const next = queue.then(() => runNow({ prelude, code, tests, file, given }));
   queue = next.catch(() => {});
   return next;
 }

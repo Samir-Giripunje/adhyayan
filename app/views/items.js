@@ -4,6 +4,8 @@ import { gradeItem, isAnswered, emptyResponse, rendererFor, leftRows, rightChoic
 import { moveItem, ORDER_HINT } from '../core/turn.js';
 import { traceCells } from '../core/stock.js';
 import { runPython, warmPython } from '../runner.js';
+import { GivenFiles, YourFile } from './given.js';
+import { givenOf } from '../core/given.js';
 import { practiceFile, tracebackParts } from '../core/cell.js';
 import { Button, IconButton, Input, Select, Textarea, Chip } from './kit.js';
 import { Tick } from './ui.js';
@@ -115,7 +117,7 @@ function CodeR({ item, value, set, locked, onCode, heldOut }) {
   const run = async (submit) => {
     setBusy(true);
     const held = submit ? await heldOut() : [];
-    const r = await runPython({ prelude: '', code: code(), tests: [...item.tests.visible, ...held], file: practiceFile(item) });
+    const r = await runPython({ prelude: '', code: code(), tests: [...item.tests.visible, ...held], file: practiceFile(item), given: givenOf(item) });
     const ids = new Set(held.map((t) => t.id));
     const vis = item.tests.visible.map((t) => !!r.tests.find((x) => x.id === t.id)?.passed);
     const hid = held.map((t) => !!r.tests.find((x) => x.id === t.id)?.passed);
@@ -125,6 +127,8 @@ function CodeR({ item, value, set, locked, onCode, heldOut }) {
     return ids;
   };
   return html`<div class="code-item">
+    <${GivenFiles} item=${item} />
+    <${YourFile} item=${item} file=${item.file || null} />
     <div class="cm-host" ref=${host}>${!window.CodeMirror && html`<textarea class="short-in mono" rows="10" value=${value || item.code} onInput=${(e) => set(e.target.value)}></textarea>`}</div>
     <div class="btn-row"><${Button} size="sm" disabled=${busy || locked} onClick=${() => run(false)}><${Icon} name="play" size=${13} /> Run visible tests</${Button}>
       <${Button} variant="primary" size="sm" disabled=${busy || locked} onClick=${() => run(true)}>Submit (adds held-out tests)</${Button}>${busy && html`<span class="small muted">running in Pyodide…</span>`}</div>

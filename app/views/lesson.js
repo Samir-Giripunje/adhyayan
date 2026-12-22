@@ -195,7 +195,7 @@ function Beat({ beat, n, topic, layer }) {
 export function Block({ block, topic, layer, visual, state, onState, lead, all, role }) {
   switch (block.type) {
     case 'diagram': return html`<${DiagramCard} block=${block} state=${state} onState=${onState} all=${all} />`;
-    case 'code_cell': return html`<${CodeCell} block=${block} rec=${state} onChange=${onState} lead=${lead} />`;
+    case 'code_cell': return html`<${CodeCell} block=${block} rec=${state} onChange=${onState} lead=${lead} all=${all} />`;
     case 'prose': return html`<${Md} src=${block.md} class="prose" />`;
     case 'predict': return html`<div class="predict-card"><${Question} q=${block.question} ctx="predict" topic=${topic.id} layer=${layer} /></div>`;
     case 'check': return html`<${Question} q=${block.question} ctx="lesson" topic=${topic.id} layer=${layer} />`;

@@ -19,6 +19,8 @@ import { gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, so
 import { Button } from './kit.js';
 import { Tick } from './ui.js';
 import { PyPre } from './code.js';
+import { GivenFiles, YourFile } from './given.js';
+import { givenOf } from '../core/given.js';
 
 // Grey, read-only spans over the lines lock(code) returns (0-based). A span starts at its first line's start and ends at
 // the start of the next line, so the learner can add lines between locked ones but never change or join them.
@@ -127,7 +129,7 @@ function Verdict({ block, g, rec }) {
   </div>`;
 }
 
-export function CodeCell({ block, rec: saved, onChange, lead = false, testid = 'code-cell' }) {
+export function CodeCell({ block, rec: saved, onChange, lead = false, testid = 'code-cell', all = false }) {
   const [local, setLocal] = useState(() => freshCell(block));
   const controlled = !!onChange;
   const rec = (controlled ? cleanCell(block, saved) : local) || freshCell(block);
@@ -155,7 +157,8 @@ export function CodeCell({ block, rec: saved, onChange, lead = false, testid = '
     const now = editor.current?.get() ?? code;
     setBusy(true);
     const file = cellFile(block);
-    const py = (c, tests = [], prelude = '') => runPython({ prelude, code: c, tests, file });
+    const given = givenOf(block);
+    const py = (c, tests = [], prelude = '') => runPython({ prelude, code: c, tests, file, given });
     const plan = (v) => cellRun(block, now, v);
     const first = check ? plan(null) : { code: now, tests: [], prelude: '' };
     const r = await py(first.code, first.tests, first.prelude);
@@ -192,11 +195,18 @@ export function CodeCell({ block, rec: saved, onChange, lead = false, testid = '
   const ready = solutionReady(block, rec);
   const starting = busy && py.state !== 'ready';
   const label = block.readonly ? 'Example code (read only)' : 'Your code';
-  return html`<section class=${cx('cc', block.readonly && 'is-readonly')} data-testid=${testid} data-cell=${block.id} data-state=${rec.s} aria-label=${block.readonly ? 'Code to run' : 'Your turn: code'}>
+  // with given files the note stands under the learner's own heading, so it cannot be read as being about them
+  const lockLine = locks && html`<p class="small muted cc-lock-note" data-testid="cell-lock-note"><${Icon} name="lock" size=${12} /> ${lockNote(block, code)}</p>`;
+  return html`<section class=${cx('cc', block.readonly && 'is-readonly', givenOf(block).length > 0 && 'has-given')} data-testid=${testid} data-cell=${block.id} data-state=${rec.s} aria-label=${block.readonly ? 'Code to run' : 'Your turn: code'}>
     <p class="fl-kicker"><${Icon} name=${block.readonly ? 'play' : 'terminal'} size=${13} /> ${block.readonly ? 'Run it · an example' : check ? 'Your turn · write and run' : 'Try it · change and run'}</p>
     ${block.goal_md && html`<${Md} src=${block.goal_md} class="fl-prompt cc-goal" />`}
-    ${locks && html`<p class="small muted cc-lock-note" data-testid="cell-lock-note"><${Icon} name="lock" size=${12} /> ${lockNote(block, code)}</p>`}
-    <${Editor} value=${rec.code} readonly=${block.readonly} onInput=${typed} label=${label} api=${editor} lock=${lock} ws=${block.show_whitespace === true} />
+    ${!givenOf(block).length && lockLine}
+    <div class="cc-work">
+      <${GivenFiles} item=${block} all=${all} />
+      <${YourFile} item=${block} file=${cellFile(block)} readonly=${block.readonly} />
+      ${givenOf(block).length > 0 && lockLine}
+      <${Editor} value=${rec.code} readonly=${block.readonly} onInput=${typed} label=${label} api=${editor} lock=${lock} ws=${block.show_whitespace === true} />
+    </div>
     <div class="fl-actions cc-actions">
       <${Button} variant=${lead && rec.s !== 'right' ? 'primary' : 'secondary'} icon="play" disabled=${busy} data-testid="cell-run" onClick=${go}>${busy ? 'Running…' : check ? 'Run and check' : 'Run'}</${Button}>
       ${!block.readonly && html`<${Button} variant="ghost" icon="undo" disabled=${busy || !changed} data-testid="cell-reset" onClick=${reset}>Reset</${Button}>`}

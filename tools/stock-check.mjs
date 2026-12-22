@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { at, code, readJson, validator } from './node.mjs';
@@ -8,12 +8,22 @@ import { stockReport, lessonReport } from '../app/core/stock.js';
 import { lessonCtx } from './inputs.mjs';
 import { hasCheck, firstDiff, cellFile, variantsOf, withVariant, variantLines, cellRun, valuesOnly, practiceFile } from '../app/core/cell.js';
 import { screenBlocks } from '../app/core/screens.js';
+import { givenOf } from '../app/core/given.js';
 
 // Each job runs as the app runs it (app/py-worker.js): the code is compiled under its file name with its source in
 // linecache (a check that reads the learner's source back, to run it on other data, finds it here as in the app), in a
-// namespace with __name__ "__main__" and __file__. Jobs run in a temp folder (runPython), never in the repo.
+// namespace with __name__ "__main__" and __file__, with its given files beside it, and starting as a fresh program
+// does: the worker's own code for that (logging's handlers and levels, given files) is run here too, so the two cannot
+// drift apart. Jobs run in a temp folder (runPython), never in the repo.
+const SHARED = /# <shared with tools\/stock-check[^\n]*\n([\s\S]*?)# <\/shared>/.exec(readFileSync(code('app', 'py-worker.js'), 'utf8'))[1];
 const HARNESS = String.raw`
-import json, sys, contextlib, io, linecache
+import json, sys, contextlib, io, linecache, logging, warnings, os, shutil, tempfile, importlib
+`
++ SHARED + String.raw`
+# One job with its given files beside it, as one run of the app's worker.
+def fresh(j):
+    return __AdhyShelf(j.get('given'))
+
 jobs = json.load(sys.stdin)
 out = {}
 def seed(src, f):
@@ -22,13 +32,14 @@ for j in jobs:
     f = j.get('file') or '<your code>'
     ns = {'__name__': '__main__', '__file__': f} if j['kind'] != 'derive' else {}
     try:
-        with contextlib.redirect_stdout(io.StringIO()):
+        with fresh(j) as shelf, contextlib.redirect_stdout(io.StringIO()):
             if j['kind'] == 'cell':
                 buf = io.StringIO()
                 err = None
                 try:
                     if j.get('prelude'):
                         exec(j['prelude'], ns)
+                        shelf.lay()
                     seed(j['code'], f)
                     with contextlib.redirect_stdout(buf):
                         exec(compile(j['code'], f, 'exec'), ns)
@@ -77,8 +88,9 @@ export function pythonJobs(items, heldOut) {
     if (['code', 'debug'].includes(x.kind)) {
       const tests = [...(x.tests?.visible || []), ...(heldOut[x.id] || [])];
       // under the item's file name, as the app runs the learner's code (practiceFile): the reference, then the starter
-      jobs.push({ kind: 'tests', id: `ref:${x.id}`, item: x, setup: fence(x.solution_md), tests, file: practiceFile(x) });
-      jobs.push({ kind: 'tests', id: `starter:${x.id}`, item: x, setup: x.code, tests: x.tests?.visible || [], file: practiceFile(x) });
+      const given = givenOf(x);
+      jobs.push({ kind: 'tests', id: `ref:${x.id}`, item: x, setup: fence(x.solution_md), tests, file: practiceFile(x), given });
+      jobs.push({ kind: 'tests', id: `starter:${x.id}`, item: x, setup: x.code, tests: x.tests?.visible || [], file: practiceFile(x), given });
     }
   };
   items.forEach(walk);
@@ -100,7 +112,7 @@ export function lessonCellJobs(topic) {
   const jobs = [];
   for (const c of cellsOf(topic)) {
     if (c.lang !== 'python' || typeof c.code !== 'string') continue;
-    const job = (id, run) => jobs.push({ kind: 'cell', id, item: c, code: run.code, prelude: run.prelude || '', tests: run.tests, file: cellFile(c) });
+    const job = (id, run) => jobs.push({ kind: 'cell', id, item: c, code: run.code, prelude: run.prelude || '', tests: run.tests, file: cellFile(c), given: givenOf(c) });
     if (!c.readonly && hasCheck(c)) {
       const sol = typeof c.solution === 'string' ? c.solution : null;
       if (sol) job(`cell-solution:${c.id}`, cellRun(c, sol));

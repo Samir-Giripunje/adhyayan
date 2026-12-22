@@ -7,6 +7,8 @@ import { html, useState, useEffect, useRef, Md, Icon } from '../lib.js';
 import { runPython, warmPython, pyStatus, onPyStatus } from '../runner.js';
 import { practiceFile } from '../core/cell.js';
 import { Editor, Output } from './cell.js';
+import { GivenFiles, YourFile } from './given.js';
+import { givenOf } from '../core/given.js';
 import { fetchHeldOut } from './items.js';
 import { Button, Card } from './kit.js';
 import { Dots } from './runner.js';
@@ -50,7 +52,7 @@ export function CodeTask({ row, item, runRef, onAnswered, onNext, last, exam = n
     const text = editor.current?.get() ?? code;
     const held = check ? await fetchHeldOut(item) : [];
     const all = [...item.tests.visible, ...held];
-    const r = await runPython({ prelude: '', code: text, tests: all, file: practiceFile(item) });
+    const r = await runPython({ prelude: '', code: text, tests: all, file: practiceFile(item), given: givenOf(item) });
     const ok = !r.error && all.length > 0 && all.every((t) => r.tests.find((x) => x.id === t.id)?.passed);
     // a check with no hidden tests to hand (they failed to load) is not a pass
     const pass = check && ok && held.length > 0;
@@ -85,6 +87,8 @@ export function CodeTask({ row, item, runRef, onAnswered, onNext, last, exam = n
         ${seen && html`<div class="solution ct-solution" data-testid="code-solution"><p class="fl-label">One way to do it</p><${Md} src=${item.solution_md} /></div>`}
       </div>
       <div class="ct-work">
+        <${GivenFiles} item=${item} />
+        <${YourFile} item=${item} file=${item.file || null} />
         <${Editor} value=${code} onInput=${type} label="Your code" api=${editor} />
         <div class="ct-actions">
           <${Button} variant="secondary" icon="play" disabled=${!!busy} data-testid="code-run" onClick=${() => go(false)}>${busy === 'run' ? 'Running…' : 'Run'}</${Button}>

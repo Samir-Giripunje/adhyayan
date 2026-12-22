@@ -1188,6 +1188,8 @@ From the design reviews, at item level:
 - `check.variants` swap other values into the locked lines, so typing in the printed answer fails. Use
   `every_variant: true` tests with `ref` to check values, not printed text.
 - Name the file the traceback should show (`file: "invoice.py"`), not `<your code>`.
+- Work with code somebody else wrote (a library, a module, the file a program reads) goes in `given` files (AUTHORING.md),
+  not in locked lines of the learner's editor: the editor then holds only what is theirs.
 - Debug starters must not raise at module level when the point is a function's bug; hold the functions only.
 - In the build source, keep the list of fixes for each cell and code item, each marked pass or fail, and run it on
   every build (`authoring/pilot/writing/py-numbers/mutants.py` and `mutant_cases.py`).

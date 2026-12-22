@@ -367,6 +367,21 @@ There is no total word cap and no step count: the format sets the screens, and e
 - A test marked `every_variant: true` runs on the data shown and on every variant, with `ref` holding the names the solution defined on that same data (`assert ratio == ref.ratio`). Use it when the cell checks a value rather than printed output. A test that reads `ref` must be marked; a cell with every-variant tests needs variants.
 - A cell with a check needs a `solution`, and the Referee runs it: the solution must pass every check, and the starter must not.
 
+**Given files** (`given` on a `code_cell`, or on a `code` or `debug` item, sealed ones too): code somebody else wrote and the learner's program uses, such as a library's stand-in, their own module from an earlier step, or a data file the program reads. The learner sees each above the editor, by name with its note, folded; opened, it is read-only.
+
+```json
+"given": [
+  { "name": "requests.py", "note_md": "A small stand-in for the `requests` library, which the browser cannot install.",
+    "code": "class Timeout(OSError):\n    pass\n\ndef get(path, timeout=None):\n    ..." },
+  { "name": "prices.csv", "note_md": "The shop list, one item a line.", "code": "item,price\ntea,30\nrice,62" }
+]
+```
+
+- 1–3 files, each `{ name, code, note_md }`, all three required. `name` ends in `.py`, `.csv`, `.json` or `.txt`; a module's is lower-case, never `main.py`, never the name of a standard module (`random.py`, `csv.py`), never the learner's own `file`. At most 120 lines and 6,000 characters a file; `note_md` is one sentence, ≤ 30 words.
+- The files are in the working folder while the program runs: `import requests` finds `requests.py`, `open("prices.csv")` opens the file. Every run and every check gets them fresh and loads an imported module anew, so nothing is remembered from the run before, from the reference solution's run, or by the next cell. Code and tests of one run share the module, so a test can read what the learner's calls left there (`assert requests.asked == [5]`).
+- A traceback that goes through one names it with its line (`File "requests.py", line 21, in raise_for_status`). The learner's program is what `locked`, `variants` and the solution are about; a variant cannot change a given file.
+- The starter and the solution `import` the file themselves. Put nothing in a given file that the learner is meant to work out: they can open it.
+
 **A real database (`import sqlite3`)**: cells, code items, their tests and labs can use Python's `sqlite3`. The app loads it only for a program that names `sqlite3` (prelude, code or a test), from its own files, so nothing comes from the network and other lessons start as fast as before. The app has SQLite 3.39.0; no other package can be imported.
 
 - `:memory:` works, and so does a file (`sqlite3.connect("shop.db")`). A file stays between runs until Python restarts, and in the Referee it is shared by the lesson's cells and items, so a program that makes tables starts with `if os.path.exists("shop.db"): os.remove("shop.db")` (else the second Run says the table already exists, and a starter can pass on what the solution left). Use `:memory:` unless the file is the point.

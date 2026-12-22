@@ -33,7 +33,7 @@
     .sc-l-wide .cc > .fl-kicker { grid-area: k; }
     .sc-l-wide .cc > .cc-goal { grid-area: g; }
     .sc-l-wide .cc > .cc-lock-note { grid-area: l; }
-    .sc-l-wide .cc > .cc-editor { grid-area: e; }
+    .sc-l-wide .cc > .cc-work { grid-area: e; }
     .sc-l-wide .cc > .cc-actions { grid-area: a; }
     .sc-l-wide .cc > .cc-below { grid-area: b; margin-top: 0; }
     .sc-l-wide .cc > .cc-cap { grid-area: c; }

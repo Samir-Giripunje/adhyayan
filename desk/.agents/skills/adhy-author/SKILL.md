@@ -76,7 +76,7 @@ Teach every KC of the stub in the hook, the answer or the steps; only its edge c
 
 ### Code cells (`code_cell`)
 
-`{ "type": "code_cell", "id": "cc-<slug>", "lang": "python", "code", "file"?, "goal_md"?, "readonly"?, "raises"?, "locked"?, "check"?: { "output"?, "tests"?, "variants"? }, "hints"?, "solution"?, "success_md"?, "caption_md"? }`. Use one when running and changing code is how the learner finds the idea; otherwise a `code` block or an `output` turn is enough.
+`{ "type": "code_cell", "id": "cc-<slug>", "lang": "python", "code", "file"?, "goal_md"?, "readonly"?, "raises"?, "locked"?, "check"?: { "output"?, "tests"?, "variants"? }, "hints"?, "solution"?, "success_md"?, "caption_md"?, "given"? }`. `given` (1–3 files `{ "name", "code", "note_md" }`: a module, `.csv`, `.json` or `.txt`, ≤ 120 lines each) puts code somebody else wrote beside the program, read-only: `import` and `open` find them, fresh each run. A `code` or `debug` item takes the same key. Use one when running and changing code is how the learner finds the idea; otherwise a `code` block or an `output` turn is enough.
 
 - The starter (`code`) is **≤ 30 lines of ≤ 60 characters**; `goal_md` and `success_md` **≤ 80 words**; **1–4 hints of ≤ 60 words**; `file` is the name a traceback shows (`report.py`; default `main.py`).
 - `readonly: true` is an example to run: no check, hints, solution or locked lines. `raises: "KeyError"` names the exception a readonly cell (or one with no check) is meant to end with, so the learner reads a real traceback; otherwise the starter must run cleanly.
