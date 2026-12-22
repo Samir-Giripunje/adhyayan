@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { cellIssues, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, withVariant, variantLines, cellRun, valuesOnly, everyTests, whitespaceIssues, showsWhitespace, folds, foldSummary, foldIssues } from '../../app/core/cell.js';
+import { cellIssues, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, lockNote, withVariant, variantLines, cellRun, valuesOnly, everyTests, whitespaceIssues, showsWhitespace, folds, foldSummary, foldIssues } from '../../app/core/cell.js';
 import { CELL_FIX, CELL_TESTS, CELL_RUN, CELL_TRACEBACK, CELL_TYPE_ERROR, CELL_AVERAGE } from '../../app/core/demo-lesson.js';
 import { lessonCellJobs, judge, runPython } from '../../tools/stock-check.mjs';
 import { lessonCellFailures } from '../../tools/referee.mjs';
@@ -192,7 +192,7 @@ test('locked lines and variants: the gate, finding the locked lines in edited co
   assert.ok(has(cellIssues(A({}, { variants: [{ lines: { 1: 'mon = 1\ntue = 2' } }, { lines: { 1: 'mon = 2' } }] })), /must be one line of code/));
   assert.ok(blockSchema(A({}, { variants: [{ lines: { x: 'mon = 1' } }, { lines: { 1: 'mon = 2' } }] })).length > 0, 'a variant names lines by number (schema)');
   assert.ok(blockSchema(A({ locked: [] })).length > 0);
-  assert.match(cellText(CELL_AVERAGE), /The check also runs it with 2 other sets of values in the grey lines\./);
+  assert.match(cellText(CELL_AVERAGE), /The check also runs it with 2 other sets of values in the locked lines\./);
   assert.doesNotMatch(cellText(CELL_AVERAGE), /300|451/, 'the tutor never sees the other data sets');
 });
 
@@ -221,7 +221,7 @@ test('a run with variants: the data set that failed is named, kindly; a changed 
   assert.equal(gradeCell(CELL_AVERAGE, main, { expected: 'Daily average: 400.0' }).diff.line, 1, 'with no output stated, the data shown is compared with the solution');
   const l = gradeCell(CELL_AVERAGE, main, { locked: false });
   assert.equal(l.locked, true);
-  assert.match(failLine(l), /grey lines was changed\. Reset puts the given lines back/);
+  assert.match(failLine(l), /locked lines was changed\. Reset puts them back/);
 });
 
 // What the page does on Run and check, with stock-check's Python in place of Pyodide: the learner's code on the data
@@ -481,4 +481,15 @@ test('a sentence of ours answers a Python error, from the program or from a test
   assert.ok(has(cellIssues({ ...b, check: { ...b.check, errors: [{ error: 'NameError' }] } }), /no sentence/));
   assert.ok(has(cellIssues({ ...b, check: { ...b.check, errors: [] } }), /1 to 6/));
   assert.match(cellText(b), /NameError \('number'\), the learner is told/);
+});
+
+test('the note over a cell says which lines are locked, by their numbers now, and which the check changes', () => {
+  const code = 'a = 1\nb = 2\nc = 3\nd = 4\nprint(a)\n';
+  const b = { ...structuredClone(CELL_FIX), code, locked: [1, 3, 4, 5], check: { output: '1' }, solution: code };
+  assert.equal(lockNote(b), 'Lines 1 and 3–5 are locked (shaded). Change the others.');
+  assert.equal(lockNote({ ...b, locked: [2] }), 'Line 2 is locked (shaded). Change the others.');
+  assert.equal(lockNote(b, `x = 0\n${code}`), 'Lines 2 and 4–6 are locked (shaded). Change the others.');
+  const v = { ...b, check: { output: '1', variants: [{ lines: { 1: 'a = 9' } }, { lines: { 1: 'a = 8', 3: 'c = 7' } }] } };
+  assert.match(lockNote(v), /also tries other values in lines 1 and 3, so make your code work/);
+  assert.equal(lockNote({ ...b, locked: undefined }), '');
 });

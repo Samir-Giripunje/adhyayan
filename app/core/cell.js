@@ -98,6 +98,25 @@ export function lockedAt(block, code) {
   }
   return at;
 }
+// "Line 3", "Lines 1–6 and 13".
+function lineList(numbers) {
+  const runs = [];
+  for (const n of numbers) { const r = runs.at(-1); if (r && n === r[1] + 1) r[1] = n; else runs.push([n, n]); }
+  const parts = runs.flatMap(([a, b]) => (a === b ? [`${a}`] : b === a + 1 ? [`${a}`, `${b}`] : [`${a}–${b}`]));
+  return `${numbers.length === 1 ? 'Line' : 'Lines'} ${parts.length < 2 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`}`;
+}
+// The note over a cell with locked lines: only what is true of this cell. It names the locked lines by the numbers
+// they have now (the learner may have added lines above them), and, with variants, the lines the check changes.
+export function lockNote(block, code = block?.code) {
+  const want = lockedLines(block);
+  if (!want.length) return '';
+  const at = lockedAt(block, code) || lockedAt(block, block.code);
+  const locked = at.map((i) => i + 1);
+  const out = [`${lineList(locked)} ${locked.length === 1 ? 'is' : 'are'} locked (shaded). Change the others.`];
+  const tried = [...new Set(variantsOf(block).flatMap((v) => Object.keys(v?.lines || {}).map(Number)))].map((n) => locked[want.indexOf(n)]).filter(Boolean).sort((a, b) => a - b);
+  if (tried.length) out.push(`Run and check also tries other values in ${lineList(tried).toLowerCase()}, so make your code work for any values there.`);
+  return out.join(' ');
+}
 // `code` with a variant's lines in place of the locked lines they name; null when a locked line was changed.
 export function withVariant(block, code, variant) {
   const at = lockedAt(block, code);
@@ -323,7 +342,7 @@ function graded(block, run, more) {
 // What a failed check says: kind, specific, and never the answer.
 export function failLine(g) {
   if (!g || g.passed !== false) return '';
-  if (g.locked) return 'One of the grey lines was changed. Reset puts the given lines back; your other lines go too.';
+  if (g.locked) return 'One of the locked lines was changed. Reset puts them back; your other lines go too.';
   if (g.variant) {
     const at = `It works for the values shown. With data set ${g.variant.n} of ${g.variant.of}, `;
     if (g.error) return `${at}Python stopped with ${/^[AEIOU]/.test(g.error.type) ? 'an' : 'a'} ${g.error.type}.`;
@@ -392,8 +411,8 @@ export function cellText(b) {
   if (b.check?.output != null) out.push(`A right answer prints:\n\`\`\`\n${normOutput(b.check.output)}\n\`\`\``);
   for (const t of b.check?.tests || []) out.push(`Check: ${t.name}`);
   for (const e of b.check?.errors || []) out.push(`If Python stops with ${e.error}${e.has ? ` (${e.has})` : ''}, the learner is told: ${mdText(e.md)}`);
-  if (variantsOf(b).length) out.push(`The check also runs it with ${variantsOf(b).length} other sets of values in the grey lines${valuesOnly(b) ? ', and compares the values its names hold with the solution\'s, not the printed text' : ''}.`);
-  if (lockedLines(b).length) out.push(`Lines ${lockedLines(b).join(', ')} are grey: the learner cannot edit them.`);
+  if (variantsOf(b).length) out.push(`The check also runs it with ${variantsOf(b).length} other sets of values in the locked lines${valuesOnly(b) ? ', and compares the values its names hold with the solution\'s, not the printed text' : ''}.`);
+  if (lockedLines(b).length) out.push(`Lines ${lockedLines(b).join(', ')} are locked (shaded): the learner cannot edit them.`);
   if (b.raises) out.push(`It ends with a ${b.raises}.`);
   return out.join('\n');
 }

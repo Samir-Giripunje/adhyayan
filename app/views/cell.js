@@ -3,7 +3,7 @@
 // line, the error, emphasised). With a check, Run also checks: a pass says so; a miss says, kindly, which line of the
 // output differs (expected and got) or which test did not pass. Hints open one at a time; the solution once the check
 // passes, or after the last hint and one more failed run. A readonly cell is an example to run.
-// Locked lines (block.locked) are grey and cannot be edited; Reset puts the starter back. With variants, Run and check
+// Locked lines (block.locked) are shaded and cannot be edited; Reset puts the starter back. With variants, Run and check
 // also runs the code and the solution with other values in the locked lines; a miss names the data set and the line.
 //
 // Python is the runner practice code items use (app/runner.js, Pyodide in a worker), started on the first Run, never
@@ -15,7 +15,7 @@
 // Styles: app/css/flow.css (.cc-*).
 import { html, useState, useEffect, useRef, Md, cx, Icon, useOverflowX } from '../lib.js';
 import { runPython, pyStatus, onPyStatus } from '../runner.js';
-import { gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, hasCheck, cellFile, lockedLines, lockedAt, withVariant, variantsOf, variantLines, cellRun, valuesOnly } from '../core/cell.js';
+import { gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, hasCheck, cellFile, lockedLines, lockedAt, lockNote, withVariant, variantsOf, variantLines, cellRun, valuesOnly } from '../core/cell.js';
 import { Button } from './kit.js';
 import { Tick } from './ui.js';
 
@@ -104,7 +104,7 @@ function Verdict({ block, g, rec }) {
   const d = g.diff;
   return html`<div class="fl-fb wrong cc-fb" tabindex="-1" data-testid="cell-verdict" data-state="wrong">
     <p class="fl-fb-head"><${Icon} name="loop" size=${15} /><span>${failLine(g)}</span></p>
-    ${v && html`<div class="cc-variant" data-testid="cell-variant"><p class="fl-label">Data set ${v.n}: the grey lines were</p><pre class="cc-variant-code" tabindex="0">${v.lines.join('\n')}</pre></div>`}
+    ${v && html`<div class="cc-variant" data-testid="cell-variant"><p class="fl-label">Data set ${v.n}: the locked lines were</p><pre class="cc-variant-code" tabindex="0">${v.lines.join('\n')}</pre></div>`}
     ${d && html`<dl class="cc-diff" data-testid="cell-diff">
       <div><dt>Expected</dt><dd><code>${d.expected ?? '(nothing)'}</code></dd></div>
       <div><dt>Got</dt><dd><code>${d.got ?? '(nothing)'}</code></dd></div></dl>`}
@@ -137,9 +137,6 @@ export function CodeCell({ block, rec: saved, onChange, lead = false, testid = '
   const check = hasCheck(block) && !block.readonly;
   const g = run && check ? res.g : null;
   const locks = lockedLines(block).length > 0;
-  // "the given data" is only true when a locked line holds some: a value written in it, not just a call or a name
-  const src = String(block.code ?? '').split('\n');
-  const lockedData = lockedLines(block).some((n) => /["'\d\[{]|\b(True|False)\b/.test(String(src[n - 1] ?? '').replace(/#.*$/, '')));
   const lock = locks ? (c) => lockedAt(block, c) : null;
 
   const go = async () => {
@@ -187,7 +184,7 @@ export function CodeCell({ block, rec: saved, onChange, lead = false, testid = '
   return html`<section class=${cx('cc', block.readonly && 'is-readonly')} data-testid=${testid} data-cell=${block.id} data-state=${rec.s} aria-label=${block.readonly ? 'Code to run' : 'Your turn: code'}>
     <p class="fl-kicker"><${Icon} name=${block.readonly ? 'play' : 'terminal'} size=${13} /> ${block.readonly ? 'Run it · an example' : check ? 'Your turn · write and run' : 'Try it · change and run'}</p>
     ${block.goal_md && html`<${Md} src=${block.goal_md} class="fl-prompt cc-goal" />`}
-    ${locks && html`<p class="small muted cc-lock-note" data-testid="cell-lock-note"><${Icon} name="lock" size=${12} /> ${variantsOf(block).length && lockedData ? 'Grey lines are the given data and stay fixed. Run and check also tries your code with other values in those lines, so make it work for any of them.' : 'Grey lines are locked. Change the others.'}</p>`}
+    ${locks && html`<p class="small muted cc-lock-note" data-testid="cell-lock-note"><${Icon} name="lock" size=${12} /> ${lockNote(block, code)}</p>`}
     <${Editor} value=${rec.code} readonly=${block.readonly} onInput=${typed} label=${label} api=${editor} lock=${lock} ws=${block.show_whitespace === true} />
     <div class="fl-actions cc-actions">
       <${Button} variant=${lead && rec.s !== 'right' ? 'primary' : 'secondary'} icon="play" disabled=${busy} data-testid="cell-run" onClick=${go}>${busy ? 'Running…' : check ? 'Run and check' : 'Run'}</${Button}>
