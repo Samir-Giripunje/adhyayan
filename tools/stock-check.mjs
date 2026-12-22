@@ -20,9 +20,20 @@ const HARNESS = String.raw`
 import json, sys, contextlib, io, linecache, logging, warnings, os, shutil, tempfile, importlib
 `
 + SHARED + String.raw`
-# One job with its given files beside it, as one run of the app's worker.
+# One job as one run of the app's worker: the same things are put back after it (__adhy_run), so what one program did to
+# logging, the warnings filters, the recursion limit, the error stream or its given files never reaches the next.
+@contextlib.contextmanager
 def fresh(j):
-    return __AdhyShelf(j.get('given'))
+    logs = __adhy_log_state()
+    depth = sys.getrecursionlimit()
+    sys.setrecursionlimit(1000)
+    with warnings.catch_warnings(), contextlib.redirect_stderr(io.StringIO()):
+        try:
+            with __AdhyShelf(j.get('given')) as shelf:
+                yield shelf
+        finally:
+            __adhy_log_reset(logs)
+            sys.setrecursionlimit(depth)
 
 jobs = json.load(sys.stdin)
 out = {}
