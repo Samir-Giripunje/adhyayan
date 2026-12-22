@@ -77,6 +77,14 @@ function useStarting() {
 // "Scroll for more" beside a box's label while what it holds is wider than the box (a long line on a phone).
 const More = ({ on }) => on && html`<span class="code-more" data-testid="cell-more">Scroll for more <${Icon} name="arrow" size=${12} /></span>`;
 
+// Output and error stream together, in the order written; what went to the error stream is set a little apart.
+export function Streams({ parts, preRef, class: klass = 'cc-stdout', testid = 'cell-stdout' }) {
+  const last = parts.length - 1;
+  const text = (p, i) => (i === last ? p[1].replace(/\n$/, '') : p[1]);
+  return html`<pre ref=${preRef} class=${klass} data-testid=${testid} tabindex="0">${parts.map((p, i) => (p[0] === 'e' ? html`<span class="cc-err" data-testid="stream-err">${text(p, i)}</span>` : text(p, i)))}</pre>
+  <p class="small muted cc-err-note"><span class="cc-err-key" aria-hidden="true"></span> Marked lines went to the error stream, where warnings and logging write. <code>print</code> writes to the normal output.</p>`;
+}
+
 // The output: what was printed, then the traceback with its last line emphasised.
 export function Output({ run, starting }) {
   const out = useRef(), tbox = useRef();
@@ -87,9 +95,11 @@ export function Output({ run, starting }) {
   const err = run.error;
   const tb = err ? tracebackParts(err) : null;
   const printed = String(run.stdout || '');
+  const parts = run.parts || null;
   return html`<div class="cc-out" data-testid="cell-output" data-state=${err ? 'error' : 'ok'}>
     <p class="cc-out-h"><span>${err ? 'Python stopped' : 'Output'}</span><${More} on=${wide} /></p>
-    ${printed ? html`<pre ref=${out} class="cc-stdout" data-testid="cell-stdout" tabindex="0">${printed.replace(/\n$/, '')}</pre>` : !err && html`<p class="small muted cc-none">It ran and printed nothing.</p>`}
+    ${parts ? html`<${Streams} preRef=${out} parts=${parts} />`
+      : printed ? html`<pre ref=${out} class="cc-stdout" data-testid="cell-stdout" tabindex="0">${printed.replace(/\n$/, '')}</pre>` : !err && html`<p class="small muted cc-none">It ran and printed nothing.</p>`}
     ${err && html`<pre ref=${tbox} class="cc-tb" data-testid="cell-traceback" tabindex="0">${tb.head}<b class="cc-tb-last">${tb.last}</b></pre>`}
   </div>`;
 }

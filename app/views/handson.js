@@ -1,6 +1,7 @@
 import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
 import { emit, useStore, getDraft, setDraft, getDerived } from '../store.js';
 import { runPython, pyStatus, onPyStatus, warmPython } from '../runner.js';
+import { Streams } from './cell.js';
 import { dayIndex } from '../core/rules.js';
 import { Diff, Modal } from './ui.js';
 import { setCtx } from './tutor.js';
@@ -139,7 +140,7 @@ export function Workspace({ ex, topic, prelude, onSubmit = null, split = false, 
   </section>`;
   const output = html`<section class="ws-output" aria-label="Output">
     <header class="ws-panel-h"><span>Output</span></header>
-    ${out?.stdout ? html`<pre class="stdout">${out.stdout}</pre>` : html`<p class="ws-empty">${out ? 'Your code printed nothing.' : 'Nothing yet. Run your code to see what it prints.'}</p>`}
+    ${out?.parts ? html`<${Streams} parts=${out.parts} class="stdout" testid="handson-stdout" />` : out?.stdout ? html`<pre class="stdout">${out.stdout}</pre>` : html`<p class="ws-empty">${out ? 'Your code printed nothing.' : 'Nothing yet. Run your code to see what it prints.'}</p>`}
   </section>`;
   const bar = html`<div class="ws-bar">
     <${Button} variant="run" size="sm" type="submit" disabled=${busy} onClick=${() => run(false)} title="Run the visible checks (⌘↵)"><${Icon} name="play" size=${13} /> Run visible checks</${Button}>

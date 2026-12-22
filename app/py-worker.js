@@ -15,7 +15,63 @@ async function pyodideBase() {
 }
 
 const HARNESS = `
-import sys, io, json, traceback, linecache
+import sys, io, json, traceback, linecache, logging, warnings
+
+# stdout stays a plain StringIO: it is what checks judge, and a Python write() of ours would take a frame from every
+# print (an endless recursion would end one call sooner). The error stream notes where in the output each write fell.
+class __AdhyErr(io.StringIO):
+    def __init__(self, out):
+        super().__init__()
+        self.out = out
+        self.marks = []
+        self.learner = True
+    def write(self, s):
+        if s and self.learner:
+            self.marks.append((self.out.tell(), s))
+        return super().write(s)
+    def writelines(self, lines):
+        for s in lines:
+            self.write(s)
+
+# The two streams in the order written, as [["o" | "e", text], ...]; the last 8000 characters of it.
+def __adhy_parts(text, marks):
+    parts, at = [], 0
+    def add(kind, s):
+        if parts and parts[-1][0] == kind:
+            parts[-1][1] += s
+        elif s:
+            parts.append([kind, s])
+    for pos, s in marks:
+        add("o", text[at:pos])
+        add("e", s)
+        at = max(at, pos)
+    add("o", text[at:])
+    left, kept = 8000, []
+    for kind, s in reversed(parts):
+        if left <= 0:
+            break
+        kept.append([kind, s[-left:]])
+        left -= len(s)
+    return kept[::-1]
+
+# Logging keeps its handlers and levels in the module, which outlives a run: a second run's basicConfig would do
+# nothing and write to the first run's stream. Each run starts as a fresh program does.
+def __adhy_log_state():
+    loggers = [logging.root] + [x for x in logging.Logger.manager.loggerDict.values() if isinstance(x, logging.Logger)]
+    return {x: (x.handlers[:], x.filters[:], x.level, x.propagate, x.disabled) for x in loggers}
+
+def __adhy_log_reset(before):
+    logging.captureWarnings(False)
+    logging.disable(logging.NOTSET)
+    for x, state in __adhy_log_state().items():
+        handlers, filters, level, propagate, disabled = before.get(x, ([], [], logging.NOTSET, True, False))
+        for h in x.handlers:
+            if h not in handlers:
+                h.close()
+        x.handlers[:] = handlers
+        x.filters[:] = filters
+        x.setLevel(level)
+        x.propagate, x.disabled = propagate, disabled
 
 # file: the name the code runs under ("<your code>" or the item's own file for practice items, "main.py" or the cell's
 # file for lesson cells). The source is put in linecache, so a traceback shows each line as Python prints it, and a
@@ -23,17 +79,21 @@ import sys, io, json, traceback, linecache
 def __adhy_run(prelude, code, tests, file="<your code>", depth=1000):
     sys.setrecursionlimit(depth)
     out = io.StringIO()
+    err = __AdhyErr(out)
     ns = {"__name__": "__main__", "__file__": file}
     res = {"stdout": "", "error": None, "tests": []}
-    old = sys.stdout
-    sys.stdout = out
+    old, old_err = sys.stdout, sys.stderr
+    logs = __adhy_log_state()
     # the last line ends in a newline, as linecache itself would make it: Python 3.11+ places the error carets with the
     # line's trailing newline counted, so a last line without one got them one column late
     lines = code.splitlines(True)
     if lines and not lines[-1].endswith(chr(10)):
         lines[-1] += chr(10)
     linecache.cache[file] = (len(code), None, lines, file)
+    caught = warnings.catch_warnings()
+    caught.__enter__()
     try:
+        sys.stdout, sys.stderr = out, err
         exec(prelude, ns)
         try:
             exec(compile(code, file, "exec"), ns)
@@ -44,6 +104,7 @@ def __adhy_run(prelude, code, tests, file="<your code>", depth=1000):
             while tb is not None and tb.tb_frame.f_code.co_filename != file:
                 tb = tb.tb_next
             res["error"] = {"type": type(e).__name__, "message": str(e), "line": line, "traceback": "".join(traceback.format_exception(type(e), e, tb))[-4000:]}
+        err.learner = False  # what the hidden tests write to the error stream is not the learner's
         if res["error"] is None:
             for t in json.loads(tests):
                 try:
@@ -54,8 +115,12 @@ def __adhy_run(prelude, code, tests, file="<your code>", depth=1000):
                 except BaseException as e:
                     res["tests"].append({"id": t["id"], "passed": False, "message": f"{type(e).__name__}: {e}"})
     finally:
-        sys.stdout = old
+        sys.stdout, sys.stderr = old, old_err
+        caught.__exit__(None, None, None)
+        __adhy_log_reset(logs)
     res["stdout"] = out.getvalue()[-6000:]
+    if err.marks:
+        res["parts"] = __adhy_parts(out.getvalue(), err.marks)
     return json.dumps(res)
 `;
 
