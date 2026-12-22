@@ -417,6 +417,8 @@ export function diagramIssues(block, { validate, later = [], exists, bytes, howM
       if (!steps.length) bad('no steps (one snapshot at least)');
       if (steps.length > LIMITS.snapshots) bad(`${steps.length} steps (at most ${LIMITS.snapshots})`);
       if (s.code && s.code.split('\n').length > 16) bad('code over 16 lines');
+      const all = new Set(steps.flatMap((st) => (st.objects || []).map((o) => o.id)));
+      for (const id of s.order || []) if (!all.has(id)) bad(`order names ${id}, which is not an object in any step`);
       steps.forEach((st, si) => {
         const objs = st.objects || [];
         const ids = new Set(objs.map((o) => o.id));

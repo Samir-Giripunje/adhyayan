@@ -193,7 +193,7 @@ function MemorySvg({ L, ctx, snap }) {
     ${S.objects.map((o, k) => html`<g ...${itemProps(o.key, ctx, S.frames.length + k)} class=${cx('dg-item dg-obj', `o-${o.type}`, lit(o.key) && 'is-lit')} key=${o.key}>
       <rect class="dg-box" x=${o.x} y=${o.y} width=${o.w} height=${o.h} rx="10" />
       ${o.rows.length > 0 && html`<path class="dg-boxhead" d=${`M${o.x + 1},${o.y + 26}h${o.w - 2}`} />`}
-      <text class="dg-otype" x=${o.x + 2} y=${o.y - 6}>${o.type}</text>
+      ${!o.hideType && html`<text class="dg-otype" x=${o.x + 2} y=${o.y - 6}>${o.type}</text>`}
       <text class="dg-olabel" x=${o.x + 12} y=${o.y + 17}>${o.label}</text>
       ${o.rows.map((r) => row(r, o.x, o.w))}
     </g>`)}

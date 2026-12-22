@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { diagramIssues, diagramText, diagramSummary, playSteps, stepTargets, stepOfKey, textSteps, laterTerms, notOwn, lessonDiagrams, visualFitIssues, DIAGRAM_KINDS, imageAssets, IMAGE_MAX_BYTES, ASSET_PATH, faultIssues, faultWhere, goneFrames, keepsState, picShape } from '../../app/core/diagram.js';
+import { layoutDiagram } from '../../app/core/diagram-layout.js';
 import { FAULTS, TRACEBACK, MEM_DEFAULT } from '../../app/core/demo-pictures.js';
 import { v2Parts, lessonLayout, mainEnd, isFlow } from '../../app/core/lesson.js';
 import { lessonReport } from '../../app/core/stock.js';
@@ -282,4 +283,15 @@ test('pictures that travel in a course file: listed from anywhere in a lesson, n
   assert.match(diagramIssues(pic('atlas/assets/py-window.svg'), { exists: () => true, bytes: () => IMAGE_MAX_BYTES + 1 }).join('\n'), /is 2\.0 MB; at most 2 MB/);
   assert.match(diagramIssues(pic('atlas/assets/My Window.svg'), ok).join('\n'), /letters, digits/);
   assert.ok(ASSET_PATH.test('atlas/assets/python/py-window.svg') && !ASSET_PATH.test('atlas/assets/../x.svg') && !ASSET_PATH.test('atlas/assets/x.gif'));
+});
+
+test('a memory picture follows spec.order top to bottom, and an object may leave its type word out', () => {
+  const step = { label: 's', frames: [{ name: 'global', vars: [{ name: 'r', ref: 'r' }, { name: 'c', ref: 'child' }, { name: 'p', ref: 'parent' }] }],
+    objects: [{ id: 'r', type: 'object', label: 'r' }, { id: 'child', type: 'class', label: 'Child' }, { id: 'parent', type: 'class', label: 'Parent', hide_type: true }] };
+  const block = { type: 'diagram', id: 'dg-order', kind: 'memory', title: 'Order', alt: 'Three boxes', spec: { order: ['parent', 'child', 'r'], steps: [step] } };
+  const top = (spec) => layoutDiagram({ ...block, spec }).steps[0].objects.slice().sort((a, b) => a.y - b.y).map((o) => o.id);
+  assert.deepEqual(top(block.spec), ['parent', 'child', 'r']);
+  assert.deepEqual(top({ steps: [step] }), ['r', 'child', 'parent'], 'without order, the references decide');
+  assert.equal(layoutDiagram(block).steps[0].objects.find((o) => o.id === 'parent').hideType, true);
+  assert.ok(diagramIssues({ ...block, spec: { ...block.spec, order: ['nobody'] } }).some((m) => /order names nobody/.test(m)));
 });

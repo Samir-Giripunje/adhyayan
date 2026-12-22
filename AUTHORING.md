@@ -411,6 +411,8 @@ The files are named `<topic>-review-…` (`-review-text.txt`, `-review-1440.png`
 
 **A stepped picture** (a `flow`, `sequence` or `memory` diagram): `start: 1` opens it at that step with Back and Next instead of the final state. `pauses` (1–3, each `before` a later step) stop Next to ask: a `turn` (marked), a `turn` with `guess: true` (a pick or slider, never marked), or a **note** with no question, `{ "before": n, "note_md": "…" }`: Next stops once and shows the note, and the next Next goes on.
 
+**Which box stands where.** Values are placed by where the arrows to them start. When the order says something (a parent class above its child, the child above the object), give `spec.order`, the object ids from top to bottom: `"order": ["invoice", "retainer", "r"]`. Objects you leave out follow. An object's small type word over its box (TUPLE, OBJECT) can be left out with `"hide_type": true` on that object, in every step where it appears.
+
 The control counts what the picture steps through: **Step** n of N for a memory picture, Message for a sequence, Arrow for a flow, and its button says Next step (Next message, Next arrow); a pause shows "Before step n". A memory picture counts steps, not lines: a line that takes two steps (`x = x + 1`: work out the right side, then move the arrow) is two, so a three-line program can have four steps and no sentence needs to explain the count. In the lesson text, name the button as it is (**Next step**), and refer to code by its line numbers as usual.
 
 ```json

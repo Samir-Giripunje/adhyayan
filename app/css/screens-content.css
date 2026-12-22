@@ -240,6 +240,7 @@
   .concept-map svg { width: 100%; height: auto; display: block; }
   .cm-edge { fill: none; stroke: var(--line-2); stroke-width: 2; }
   .cm-edge.dashed { stroke-dasharray: 5 5; }
+  .cm-elabel { font: 600 var(--fs-2xs)/1 var(--sans); fill: var(--text-2); text-anchor: middle; paint-order: stroke; stroke: var(--bg-2); stroke-width: 5px; stroke-linejoin: round; }
   .cm-node rect { fill: var(--bg-2); stroke: var(--accent); stroke-width: 1.5; }
   .cm-node.tier-recommended rect { fill: color-mix(in oklab, var(--accent) 55%, var(--bg-2)); stroke: transparent; }
   .cm-node.tier-optional rect { stroke-dasharray: 5 4; }

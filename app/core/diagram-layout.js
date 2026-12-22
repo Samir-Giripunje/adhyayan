@@ -667,7 +667,11 @@ export function layoutMemory(spec, { measure = approxMeasure, width = 680 } = {}
   }
   for (let pass = 0; pass < 2; pass++) for (const st of snaps) for (const o of st.objects || []) for (const f of o.fields || []) if (f.ref && seen[o.id]) (seen[f.ref] ||= []).push(Math.min(...seen[o.id]) + 0.5);
   [...objs.keys()].forEach((id, i) => { const r = seen[id] || []; rank[id] = r.length ? r.reduce((a, b) => a + b, 0) / r.length : 100 + i; });
-  const order = [...objs.keys()].sort((a, b) => rank[a] - rank[b]);
+  // spec.order: the author's order, top to bottom, for the objects it names (a parent class above its child, the child
+  // above the object); the rest follow as above
+  const named = spec.order || [];
+  const said = (id) => (named.includes(id) ? named.indexOf(id) : named.length);
+  const order = [...objs.keys()].sort((a, b) => said(a) - said(b) || rank[a] - rank[b]);
   // An object's type tag ("list") sits above its box, outside it, so it never runs into the value in the box's head
   // (the head once read "LIS[1, 2, 3, 4]"): the box is as wide as its value or fields; the tag is set in caps.
   const TAG = 14;
@@ -694,7 +698,7 @@ export function layoutMemory(spec, { measure = approxMeasure, width = 680 } = {}
     for (const p of cols[0]) (p.fields || []).forEach((f, k) => { if (f.ref === o.id) ys.push(place[p.id].y + HEAD + k * ROW + ROW / 2); });
     return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length - HEAD / 2 : null;
   };
-  { let y = M + 20 + TAG; for (const { o, w } of cols[1].map((o, i) => ({ o, i, w: want(o) })).sort((a, b) => (a.w ?? Infinity) - (b.w ?? Infinity) || a.i - b.i)) { const at = Math.max(y, w ?? y); place[o.id] = { x: xc1, y: at, w: CW[1], h: objH(o) }; y = at + objH(o) + 16 + TAG; } }
+  { let y = M + 20 + TAG; for (const { o, w } of cols[1].map((o, i) => ({ o, i, w: want(o) })).sort((a, b) => (named.length ? said(a.o.id) - said(b.o.id) : 0) || (a.w ?? Infinity) - (b.w ?? Infinity) || a.i - b.i)) { const at = Math.max(y, w ?? y); place[o.id] = { x: xc1, y: at, w: CW[1], h: objH(o) }; y = at + objH(o) + 16 + TAG; } }
   const W = Math.ceil((CW[1] ? xc1 + CW[1] : xc0 + CW[0]) + M);
   const steps = snaps.map((s, si) => {
     const prev = snaps[si - 1];
@@ -720,7 +724,7 @@ export function layoutMemory(spec, { measure = approxMeasure, width = 680 } = {}
       const now = (s.objects || []).find((x) => x.id === o.id);
       const p = place[o.id];
       const fields = now.fields || [];
-      return { key: `o:${o.id}`, id: o.id, type: now.type || o.type, label: now.label || o.label, ...p,
+      return { key: `o:${o.id}`, id: o.id, type: now.type || o.type, label: now.label || o.label, hideType: !!(now.hide_type ?? o.hide_type), ...p,
         rows: fields.map((f, k) => ({ key: `of:${o.id}.${f.name}`, name: f.name, value: f.value, ref: f.ref, y: p.y + HEAD + k * ROW + ROW / 2, dotX: p.x + p.w - 16 })) };
     });
     const ob = Object.fromEntries(objects.map((o) => [o.id, o]));

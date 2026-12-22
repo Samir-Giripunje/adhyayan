@@ -1,7 +1,7 @@
 const NODE = /^\s*([A-Za-z0-9_-]+)\s*(?:\[\s*"([^"]*)"\s*\]|\[([^\]]*)\]|\(\s*"([^"]*)"\s*\)|\(([^)]*)\))?\s*$/;
 // an arrow line may name its nodes there: A["Laptop (private)"] --> B[Router]
 const LABEL = String.raw`(?:\s*\[\s*(?:"([^"]*)"|([^\]]*?))\s*\]|\s*\(\s*(?:"([^"]*)"|([^)]*?))\s*\))?`;
-const EDGE = new RegExp(String.raw`^\s*([A-Za-z0-9_-]+)${LABEL}\s*(-->|-\.->|==>)\s*(?:\|[^|]*\|\s*)?([A-Za-z0-9_-]+)${LABEL}\s*$`);
+const EDGE = new RegExp(String.raw`^\s*([A-Za-z0-9_-]+)${LABEL}\s*(-->|-\.->|==>)\s*(?:\|\s*"?([^|]*?)"?\s*\|\s*)?([A-Za-z0-9_-]+)${LABEL}\s*$`);
 
 export function parseFlowchart(src) {
   const nodes = new Map();
@@ -13,7 +13,7 @@ export function parseFlowchart(src) {
   for (const l of lines.slice(1)) {
     if (/^(%%|classDef|class |style |linkStyle|subgraph|end$)/.test(l)) continue;
     const e = EDGE.exec(l);
-    if (e) { add(e[1], e[2] ?? e[3] ?? e[4] ?? e[5]); add(e[7], e[8] ?? e[9] ?? e[10] ?? e[11]); edges.push({ from: e[1], to: e[7], dashed: e[6] === '-.->' }); continue; }
+    if (e) { add(e[1], e[2] ?? e[3] ?? e[4] ?? e[5]); add(e[8], e[9] ?? e[10] ?? e[11] ?? e[12]); edges.push({ from: e[1], to: e[8], dashed: e[6] === '-.->', ...(e[7] ? { label: e[7] } : {}) }); continue; }
     const n = NODE.exec(l);
     if (n) add(n[1], n[2] ?? n[3] ?? n[4] ?? n[5]);
     else throw new Error(`unsupported line: ${l}`);

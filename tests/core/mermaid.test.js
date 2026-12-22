@@ -39,3 +39,8 @@ test('a node named on its arrow line keeps its label', () => {
   assert.deepEqual(g.nodes.map((n) => n.label), ['Proxy: TLS ends here (yes)', 'Server', 'Database: rows [1]']);
   assert.deepEqual(g.edges.map((e) => `${e.from}${e.to}`), ['AB', 'BC', 'AC']);
 });
+
+test('a label written on an arrow is kept', () => {
+  const g = parseFlowchart('flowchart TD\n  A -->|hit| B\n  A -.->|"a miss"| C\n  B --> C');
+  assert.deepEqual(g.edges.map((e) => e.label), ['hit', 'a miss', undefined]);
+});

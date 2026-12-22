@@ -19,6 +19,7 @@ export function ConceptMap({ src, href, tiers = {}, label = 'Unit concept map', 
   return html`<figure class="concept-map">
     <svg viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${label}><defs><marker id="cm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="cm-arrowhead" /></marker></defs>
       ${g.edges.map((e) => { const [x1, y1] = at(e.from), [x2, y2] = at(e.to); const my = (y1 + y2) / 2; return html`<path class=${cx('cm-edge', e.dashed && 'dashed')} d=${`M${x1},${y1 + 24} C${x1},${my} ${x2},${my} ${x2},${y2 - 26}`} marker-end="url(#cm-arrow)" />`; })}
+      ${g.edges.filter((e) => e.label).map((e) => { const [x1, y1] = at(e.from), [x2, y2] = at(e.to); return html`<text class="cm-elabel" x=${(x1 + x2) / 2} y=${(y1 + y2) / 2 + 4}>${e.label}</text>`; })}
       ${g.nodes.map((n) => { const [x, y] = at(n.id); const lines = wrap(n.label); const tier = tiers[n.id]; return html`<a href=${href ? href(n.id) : undefined}><g class=${cx('cm-node', tier && `tier-${tier}`)}><rect x=${x - nodeW / 2} y=${y - 24} width=${nodeW} height="48" rx="12" />
         ${lines.map((l, i) => html`<text x=${x} y=${y + 4 + (i - (lines.length - 1) / 2) * 14}>${l}</text>`)}</g></a>`; })}
     </svg>

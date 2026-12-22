@@ -747,6 +747,13 @@
       "required": ["steps"],
       "properties": {
         "code": { "type": "string", "maxLength": 900, "description": "Optional: the program, shown beside the diagram with the step's line lit." },
+        "order": {
+  "type": "array",
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": { "type": "string" },
+          "description": "Object ids, top to bottom, when the order matters (a parent class above its child). The rest follow in the order the app gives them."
+        },
         "labels": {
           "type": "object",
           "description": "Optional plain words for the picture: the column heads (default Names and Values) and the module frame (a frame named global, <module> or __main__; default \"your script\"). A function's frame keeps its own name.",
@@ -814,6 +821,10 @@
                       "enum": ["function", "cell", "dict", "list", "tuple", "set", "str", "int", "float", "bool", "none", "object", "class", "module"]
                     },
                     "label": { "type": "string", "minLength": 1, "maxLength": 40},
+                    "hide_type": {
+  "type": "boolean",
+                      "description": "Leave out the small type word over the box (TUPLE, OBJECT)."
+                    },
                     "fields": {
                       "type": "array",
                       "maxItems": 6,
