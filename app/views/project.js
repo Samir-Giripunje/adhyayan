@@ -3,7 +3,7 @@
 // Finish. Nothing is locked behind it: they can leave it for later and take the unit test.
 import { html, useState, useEffect, Md, cx, Icon } from '../lib.js';
 import { useStore, emit, getDraft, setDraft, flush, todayIndex } from '../store.js';
-import { unitTestState, testLine } from '../core/unittest.js';
+import { unitTestState, testLine, NEED_WORDS } from '../core/unittest.js';
 import { XP } from '../core/evidence.js';
 import { projectKey, projectState, projectText, projectWhere, isCodeProject, answerSeen, closingHref, closingText } from '../core/project.js';
 import { courseNext, StepBar } from './stepbar.js';
@@ -14,6 +14,7 @@ import { Button, Card, Tag, EmptyState, Textarea } from './kit.js';
 import { splitDiagrams } from '../core/tutor.js';
 import { parseFlowchart } from '../core/mermaid.js';
 import { ConceptMap } from './unit.js';
+import { PractiseAgain } from './practise-again.js';
 
 // What the picture says, for a screen reader: its arrows in words.
 const spoken = (src) => {
@@ -73,7 +74,8 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
   const stand = unitTestState(model, E, unitId, day);
   const testName = stand.status === 'early' ? 'Take the unit test now' : 'Take the unit test';
   // what is true about the test today, so that nothing here promises what cannot be opened
-  const about = stand.status === 'missing' ? `The unit test opens when ${stand.missing.length === 1 ? 'one more lesson is' : `${stand.missing.length} more lessons are`} done. The course page says which. The next lesson is open either way.`
+  const again = stand.status === 'missing' ? stand.missing.filter((m) => m.need === 'again') : [];
+  const about = stand.status === 'missing' ? `The unit test still waits for: ${stand.missing.map((m) => `${model.info[m.id].title} (${NEED_WORDS[m.need]})`).join('; ')}. The next lesson is open either way.`
     : stand.status === 'early' ? `${testLine(stand, day)} Nothing here holds you back.`
       : test ? 'Nothing is locked: the unit test and the next lesson are open either way.' : 'Nothing is locked: the next lesson is open either way.';
   return html`<div class="page project-page" data-testid="project" data-unit=${unitId}>
@@ -100,6 +102,7 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
         <h2 class="display">You built this yourself.</h2>
         <p>No steps to follow and nobody filling in blanks: you took a task from nothing to the end. That is the real thing.</p>
         ${stand.status !== 'taken' && html`<p class="small muted" data-testid="project-about">${about}</p>`}
+        <${PractiseAgain} courseId=${courseId} model=${model} ids=${again.map((m) => m.id)} />
         ${closing && !seen && html`<p data-testid="project-last-waits">There is one more page for you, once you have looked at the good answer above.</p>`}
         <div class="btn-row">${last && html`<${Button} variant="primary" size="lg" data-testid="project-last" href=${closingHref(courseId, unitId)}>Read the last page</${Button}>`}
           <${Button} variant=${last ? 'ghost' : 'primary'} size="lg" data-testid="project-next" href=${nx.href} onClick=${(e) => { e.preventDefault(); go(courseId, nx.href); }}>${nx.label} <${Icon} name="arrow" size=${15} /></${Button}>
@@ -113,6 +116,7 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
           ${test && html`<${Button} variant="ghost" data-testid="project-test" href=${test} onClick=${(e) => { e.preventDefault(); go(courseId, test); }}>${testName}</${Button}>`}
         </div>
         <p class="small muted" data-testid="project-about">${about}</p>
+        <${PractiseAgain} courseId=${courseId} model=${model} ids=${again.map((m) => m.id)} />
       </section>`}
     <${StepBar} courseId=${courseId} here=${{ type: 'project', id: unitId }} next=${here ? null : { label: nx.label, href: nx.href, testid: 'result-next', primary: done && !last }} />
   </div>`;

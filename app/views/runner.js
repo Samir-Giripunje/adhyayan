@@ -16,6 +16,7 @@ import { isWritten } from '../core/written.js';
 import { setCtx, onTutorOpened } from './tutor.js';
 import { courseOfTopic, metKcs, nextFor, onwardFrom, go, practiceable, exitsFor, freezeFor } from '../learner.js';
 import { bankRowsFor } from './section.js';
+import { PractiseAgain } from './practise-again.js';
 import { StepBar } from './stepbar.js';
 import { Diya } from './diya.js';
 import { Button, Segments, Meter, StateNode, Card, Loading, Skeleton, SkeletonText, EmptyState } from './kit.js';
@@ -298,7 +299,7 @@ function UnitStand({ courseId, model, E, topics }) {
     <p class="muted" data-testid="stand-line">${standLine(stand, model, model.units[uid].title)}</p>
     ${s.status === 'missing' ? html`<p class="muted">The unit test still waits for: ${s.missing.map((m, i) => html`${i > 0 ? '; ' : ''}${model.info[m.id].title} (${NEED_WORDS[m.need]})`)}.</p>`
       : html`<p class="muted">${testLine(s, day)}</p>`}
-    ${stand.shaky.map((id) => html`<${Button} size="sm" variant="ghost" data-testid="stand-practise" href=${`#/practice/topic/${courseId}/${id}`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/practice/topic/${courseId}/${id}`); }}>Practise ${model.info[id].title} once more</${Button}>`)}
+    <${PractiseAgain} courseId=${courseId} model=${model} ids=${[...(s.status === 'missing' ? s.missing.filter((m) => m.need === 'again').map((m) => m.id) : []), ...stand.shaky]} />
     ${href && html`<${Button} size="sm" href=${href} data-testid="stand-test" onClick=${(e) => { e.preventDefault(); go(courseId, href); }}>${s.status === 'early' ? 'Take the unit test now' : s.status === 'started' ? 'Carry on with the unit test' : 'Take the unit test'}</${Button}>`}
   </section>`;
 }
