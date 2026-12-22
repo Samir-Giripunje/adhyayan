@@ -21,7 +21,7 @@ export function codeTasks(items, topic, E, { kcs = null, max = 2, day = null } =
   const open = new Set(Object.values(E.sets || {}).filter((s) => s.status === 'open').flatMap((s) => s.manifest.items.map((r) => r.item)));
   const fresh = (x) => (E.exposure.has(x.id) ? 1 : 0);
   const cands = practicePool(items, topic, { includeCode: true }).filter((x) => isCodeTask(x) && !open.has(x.id)
-    && (!want || x.kcs.every((k) => want.has(k))) && !E.items?.[x.id]?.everCorrect && !(day != null && E.items?.[x.id]?.lastDay >= day));
+    && (!want || x.kcs.every((k) => want.has(k))) && !(E.items?.[x.id]?.solved ?? E.items?.[x.id]?.everCorrect) && !(day != null && E.items?.[x.id]?.lastDay >= day));
   const order = (a, b) => fresh(a) - fresh(b) || a.level - b.level || (a.id < b.id ? -1 : 1);
   const first = cands.slice().sort(order)[0];
   if (!first || max < 1) return [];
@@ -29,6 +29,37 @@ export function codeTasks(items, topic, E, { kcs = null, max = 2, day = null } =
   const second = max > 1 && cands.filter((x) => x.id !== first.id).sort((a, b) => fresh(a) - fresh(b) || adds(a) - adds(b) || b.level - a.level || (a.id < b.id ? -1 : 1))[0];
   return second ? [first, second].sort((a, b) => a.level - b.level) : [first];
 }
+
+// The lesson's own quick-check questions still to ask: the slots never answered, and with `retry` those answered wrong.
+// A missed slot is asked with another question of the same idea; when no unseen one is left an earlier one comes back
+// (one never answered right first, the oldest first), so a slot can always be got right. An open item is shown once.
+export function exitRows(model, E, items, lookup, topics, { retry = false, avoid = new Set() } = {}) {
+  const out = [];
+  const used = new Set(avoid);
+  for (const t of topics) {
+    const tp = E.topics[t];
+    (model.info[t]?.exit || []).forEach((id, k) => {
+      const slot = k + 1;
+      const s = tp?.exitSlots?.[slot];
+      if (s?.correct || s?.open) return;
+      if (s && !retry) return;
+      const orig = lookup[id];
+      if (!orig) return;
+      let it = orig;
+      if (s) {
+        const like = (items[t] || []).filter((x) => x.use === 'set' && x.level <= 2 && !used.has(x.id) && x.kcs.some((kc) => orig.kcs.includes(kc)) && x.class !== 'judged' && x.class !== 'code');
+        const rank = (x) => [E.items[x.id]?.everCorrect ? 1 : 0, E.items[x.id]?.lastDay ?? -1];
+        it = like.find((x) => !E.exposure.has(x.id)) || [orig, ...like].filter((x) => !used.has(x.id)).sort((a, b) => rank(a)[0] - rank(b)[0] || rank(a)[1] - rank(b)[1])[0] || orig;
+      }
+      used.add(it.id);
+      out.push({ key: `exit:${t}:${slot}:${it.id}`, item: it, ctx: 'exit', topic: t, slot, label: 'Quick check', seed: `exit:${t}`, labelCtx: { ctx: 'exit', firstLearning: true } });
+    });
+  }
+  return out;
+}
+
+// Whether a kept set still has a question to put: one whose questions have all left the course is not a step.
+export const askable = (set, lookup) => set.manifest.items.some((r) => lookup[r.item]);
 
 // A set after a lesson (the first on a topic, or one with ideas not practised yet) asks for two code tasks, a later
 // one for one.
@@ -251,10 +282,21 @@ export function freezeHalfway({ id, created, unit, topics, model, E, items, seed
     if (it) { chosen.add(it.id); picked.push({ it, topic: topics[i], reason: `L${it.level} on ${topics[i]}` }); }
   }
   const allKcs = new Set(topics.flatMap((t) => model.info[t].kcs));
-  const integ = topics.flatMap((t) => practicePool(items, t)).filter((x) => !chosen.has(x.id) && !E.exposure.has(x.id) && x.level >= 3 && (x.kcs.filter((k) => allKcs.has(k)).length >= 2 || x.kind === 'passage'))[0]
+  const integ = !picked.length ? null : topics.flatMap((t) => practicePool(items, t)).filter((x) => !chosen.has(x.id) && !E.exposure.has(x.id) && x.level >= 3 && (x.kcs.filter((k) => allKcs.has(k)).length >= 2 || x.kind === 'passage'))[0]
     || topics.flatMap((t) => practicePool(items, t)).find((x) => !chosen.has(x.id) && !E.exposure.has(x.id) && x.level >= 3);
   if (integ) picked.push({ it: integ, topic: integ.topic, reason: 'integration item' });
   if (task) picked.push(task);
+  // nothing unseen left: unseen ones of any level, then ones answered before (never right first, the oldest first), so
+  // that a mixed practice the learner is sent to always has something to mix
+  if (!picked.length) {
+    const rank = (x) => (!E.exposure.has(x.id) ? 0 : E.items[x.id]?.everCorrect ? 2 : 1);
+    const old = topics.map((t) => shuffle(practicePool(items, t), r).sort((a, b) => rank(a) - rank(b) || (E.items[a.id]?.lastDay ?? -1) - (E.items[b.id]?.lastDay ?? -1)));
+    const max = Math.min(7, Math.max(5, topics.length * 2));
+    for (let round = 0; picked.length < max && round < max; round++) for (let i = 0; i < topics.length && picked.length < max; i++) {
+      const it = old[i][round];
+      if (it) picked.push({ it, topic: topics[i], reason: `asked before, on ${topics[i]}` });
+    }
+  }
   const codeMin = task ? codeMinutes(task.it) : 0;
   return {
     id, created, scope: { mode: 'unit', topics: topics.map((t) => ({ id: t, version: model.info[t].version || 1, kcs: model.info[t].kcs, c_t: picked.filter((p) => p.topic === t && !isCodeTask(p.it)).length })) }, minutes: HALFWAY_MIN + codeMin, seed,

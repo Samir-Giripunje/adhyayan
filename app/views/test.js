@@ -38,7 +38,11 @@ export function StartPaper({ obId }) {
       const lookup = itemLookup(content, sealed);
       const attempt = `${ob.kind}-${dateOf(day)}-${Math.floor(now() / 1000) % 100000}`;
       const res = assemblePaper({ ob, model, E, sealed, items: content.courses.atlas.items, attempt });
-      if (!res.manifest.topics.length) { setErr('The questions for this test are still being written.'); return; }
+      if (!res.manifest.topics.length) {
+        emit('paper.none', { obligation: ob.obligation });
+        setErr('The questions for this test are still being written. Nothing waits for it.');
+        return;
+      }
       const first = item?.part?.map((e) => e.id) || res.manifest.topics.map((t) => t.id);
       emitMany([
         ['paper.created', { attempt, blueprint: ob.blueprint, manifest: { ...res.manifest, partition: [first.filter((id) => res.manifest.topics.some((t) => t.id === id))] } }],

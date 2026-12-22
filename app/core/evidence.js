@@ -10,6 +10,15 @@ const FIRST_SET_C = { 1: 3, 2: 5, 3: 6, 4: 7 };
 export const firstSetItems = (nKc) => FIRST_SET_C[Math.min(4, Math.max(1, nKc))];
 export const setMinutes = (c) => Math.ceil(1.5 * c);
 
+// What a lesson's own problem list can ask: how many practice questions and code tasks it has, the ideas they cover,
+// whether any is above the first level, and the ideas a quick recall can ask about. Known only where the app has the
+// items; without it (null) nothing below is assumed about them.
+export function stockOf(items = []) {
+  const set = items.filter((x) => x.use === 'set' && x.class !== 'judged');
+  const review = items.filter((x) => (x.use === 'set' || x.use === 'exit') && !['judged', 'code', 'parts'].includes(x.class));
+  return { set: set.length, code: set.filter((x) => x.class === 'code').length, hard: set.some((x) => x.level >= 2), kcs: [...new Set(set.flatMap((x) => x.kcs))], review: [...new Set(review.flatMap((x) => x.kcs))] };
+}
+
 export function topicInfo(t, extra = {}) {
   const beats = (t.parts || []).flatMap((p) => p.beats.map((b) => ({ id: b.id, part: p.id, kcs: b.kcs, min: b.est_minutes })));
   const beatMin = beats.reduce((a, b) => a + b.min, 0);
@@ -181,6 +190,9 @@ export function applyEvent(E, ev, info) {
     }
     case 'set.frozen': {
       const m = ev.manifest;
+      // a set with no question in it was never a practice: it is not kept, so its "submitted" counts for nothing either
+      // (one an earlier version saved does no harm)
+      if (!m.items.length) break;
       E.sets[m.id] = { manifest: m, day, status: 'open', answers: {}, halfway: m.items.length > 0 && m.items.every((x) => x.slot === 'halfway') };
       for (const it of m.items) E.exposure.add(it.item);
       break;
@@ -203,6 +215,7 @@ export function applyEvent(E, ev, info) {
       E.papers[ev.attempt] = { attempt: ev.attempt, blueprint: ev.blueprint, kind: ev.blueprint.replace(/@\d+$/, '').replace(/-test$/, ''), day, manifest: ev.manifest, parts: [], graded: {}, flags: [], reviewPass: {}, causes: {}, assisted: false, status: 'open', analysisDone: false, voided: new Set(), meta: {} };
       break;
     }
+    case 'paper.none': (E.noPaper ||= {})[ev.obligation] = day; break;
     case 'paper.meta': {
       const p = E.papers[ev.attempt];
       if (p) p.meta = { ...p.meta, ...ev.meta };
@@ -331,7 +344,7 @@ function gradedEvent(E, g, info, day, t) {
   E.exposure.add(g.item);
   tp.seenItems.add(g.item);
   const it = (E.items[g.item] ||= { attempts: 0, lastDay: null, everCorrect: false });
-  it.attempts += 1; it.lastDay = day; it.everCorrect ||= !!g.correct;
+  it.attempts += 1; it.lastDay = day; it.everCorrect ||= !!g.correct; it.solved ||= !!g.correct && !g.revealed;
   if (g.ctx !== 'paper') studiedDay(E, g, day, 0);
   for (const kc of g.kcs || []) {
     const k = (E.kcs[kc] ||= { card: null, probed: null, rated: [] });
@@ -351,6 +364,8 @@ function gradedEvent(E, g, info, day, t) {
   if (g.ctx === 'review') (E.reviewsByDay[day] ||= new Set()).add(g.topic);
   (E.lastGraded ||= {})[`${g.ref}|${g.item}`] = { correct: g.correct, day };
   if (E.sets[g.ref]) E.sets[g.ref].answers[g.item] = { correct: g.correct };
+  // a lesson's own quick-check question asked inside a practice: the practice's score counts it
+  if (g.ctx === 'exit' && E.sets[g.in]) (E.sets[g.in].exits ||= {})[`${g.topic}:${g.slot}`] = { topic: g.topic, slot: g.slot, correct: g.correct };
   if (g.ctx === 'paper') {
     const p = E.papers[g.ref];
     if (p) p.graded[g.item] = g;
@@ -402,8 +417,11 @@ export function practicedParts(tp, ti) {
   const win = tp.setFirst.filter((x) => !x.revealed).slice(-6);
   const correct = win.filter((x) => x.correct).length;
   const kcHit = new Set(tp.setFirst.filter((x) => x.correct && !x.revealed).flatMap((x) => x.kcs));
-  const b = win.length >= 3 && correct / win.length >= 0.7 && ti.kcs.every((k) => kcHit.has(k)) && win.some((x) => x.correct && x.level >= 2);
-  const c = ti.mode !== 'code' || tp.codePracticeDay != null;
+  // a lesson is asked only for what its problem list can ask, or it could never be done
+  const stock = ti.stock;
+  const need = stock ? Math.min(3, stock.set) : 3;
+  const b = !!stock && !stock.set ? true : win.length >= need && correct / win.length >= 0.7 && ti.kcs.every((k) => kcHit.has(k) || (stock && !stock.kcs.includes(k))) && (!!stock && !stock.hard ? true : win.some((x) => x.correct && x.level >= 2));
+  const c = ti.mode !== 'code' || tp.codePracticeDay != null || (!!stock && !stock.code);
   return { a, b, c, window: win.length, correct };
 }
 
@@ -445,8 +463,11 @@ function evaluatePart(E, p, part, info, ev, day) {
     const r = topicResult(p, entry, ti);
     (p.results ||= {})[id] = r;
     if (p.assisted) continue;
+    // a lesson practised twice and still not done is done by getting its part of a test right
+    const stuck = tp.practicedDay == null && tp.setsBeforePracticed >= 2 && entry.qualification === 'concept';
+    if (stuck && r.pass) tp.practicedDay = day;
     // `early`: a unit test the learner chose to take before the day the plan had for it. It counts like any other.
-    const laterThanPracticed = tp.practicedDay != null && (day > tp.practicedDay || !!p.meta?.early);
+    const laterThanPracticed = tp.practicedDay != null && (day > tp.practicedDay || !!p.meta?.early || stuck);
     if (entry.qualification === 'concept') {
       if (!tp.proof.concept && r.pass && laterThanPracticed) {
         tp.proof.concept = day;

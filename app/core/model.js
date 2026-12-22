@@ -1,4 +1,4 @@
-import { topicInfo, exitOpenSlots } from './evidence.js';
+import { topicInfo, exitOpenSlots, stockOf } from './evidence.js';
 import { projectText } from './project.js';
 import { weekdaySet, WEEKDAYS } from './cal.js';
 import { roundHalfUp, unitNumbers } from './util.js';
@@ -34,7 +34,7 @@ export function planModel({ course, units = {}, topics, budget = {}, sealed = {}
     const t = topics[id];
     if (!t) continue;
     if (hide && t.status === 'stub' && route.has(id)) { route.delete(id); waiting.push(id); }
-    info[id] = { ...topicInfo(t, items ? { exitOpen: exitOpenSlots(t, items[id] || []) } : {}), unit: p.unit, tier: p.tier, route: route.has(id), order: p.order, stocked: t.status !== 'stub', status: t.status, short: t.edition === 'short', forms: sealed[id] || null };
+    info[id] = { ...topicInfo(t, items ? { exitOpen: exitOpenSlots(t, items[id] || []), stock: stockOf(items[id] || []) } : {}), unit: p.unit, tier: p.tier, route: route.has(id), order: p.order, stocked: t.status !== 'stub', status: t.status, short: t.edition === 'short', forms: sealed[id] || null };
   }
   const unitOrder = course.stages.flatMap((s) => s.units);
   const unitNo = unitNumbers(course);

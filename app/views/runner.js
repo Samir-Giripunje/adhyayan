@@ -1,6 +1,6 @@
 import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
 import { useStore, emit, now, todayIndex, getDerived, getContent, getState } from '../store.js';
-import { freezeHalfway, forge, reviewSession, practicePool } from '../core/assemble.js';
+import { freezeHalfway, forge, reviewSession, practicePool, askable } from '../core/assemble.js';
 import { gradeItem, isAnswered, emptyResponse } from '../core/items.js';
 import { earlyExit } from '../core/ladder.js';
 import { halfwayDue } from '../core/planner.js';
@@ -14,7 +14,7 @@ import { CodeTask } from './codetask.js';
 import { WrittenTask } from './written.js';
 import { isWritten } from '../core/written.js';
 import { setCtx, onTutorOpened } from './tutor.js';
-import { courseOfTopic, metKcs, nextFor, onwardFrom, go, practiceable, exitRows, freezeFor } from '../learner.js';
+import { courseOfTopic, metKcs, nextFor, onwardFrom, go, practiceable, exitsFor, freezeFor } from '../learner.js';
 import { bankRowsFor } from './section.js';
 import { StepBar } from './stepbar.js';
 import { Diya } from './diya.js';
@@ -147,10 +147,10 @@ function startSet(courseId, topics) {
   const model = getDerived().models[courseId];
   const to = (href) => { location.replace(href); return true; };
   if (!model || !topics.length) return false;
-  const open = Object.values(E.sets).find((s) => s.status === 'open' && !s.halfway && s.manifest.scope.topics.some((t) => topics.includes(t.id)));
+  const open = Object.values(E.sets).find((s) => s.status === 'open' && !s.halfway && askable(s, itemLookup(getContent())) && s.manifest.scope.topics.some((t) => topics.includes(t.id)));
   if (open) return to(`#/practice/${open.manifest.id}`);
   const manifest = freezeFor(courseId, topics);
-  if (!manifest.items.length) return exitRows(model, E, itemLookup(getContent()), topics).length > 0 && to(`#/check/${courseId}/${topics[0]}`);
+  if (!manifest.items.length) return exitsFor(model, E, itemLookup(getContent()), topics, { retry: true }).length > 0 && to(`#/check/${courseId}/${topics[0]}`);
   emit('set.frozen', { manifest });
   return to(`#/practice/${manifest.id}`);
 }
@@ -159,9 +159,13 @@ function Starting({ courseId, topics }) {
   const [none, setNone] = useState(false);
   useEffect(() => { if (!startSet(courseId, topics())) setNone(true); }, []);
   if (!none) return html`<div class="page v2-page narrow"><${PracticeSkeleton} /></div>`;
+  return html`<${NothingHere} courseId=${courseId} />`;
+}
+
+function NothingHere({ courseId }) {
   return html`<div class="page v2-page narrow" data-testid="no-practice">
     <h1 class="display">No practice problems here yet</h1>
-    <p class="lede">The problems for this part of the course aren’t written yet. Your lessons are open in the meantime.</p>
+    <p class="lede">There is nothing to ask here at the moment. Your lessons are open in the meantime.</p>
     <div class="cta-row"><${Button} variant="primary" size="lg" data-testid="no-practice-back" href=${`#/c/${courseId}`}>Back to your course</${Button}></div>
   </div>`;
 }
@@ -204,13 +208,14 @@ function SetRunner({ set, courseId }) {
   const [rows] = useState(() => {
     const E = getDerived().E;
     const lookup = itemLookup(content);
-    const pre = halfway ? [] : exitRows(model, E, lookup, m.scope.topics.map((t) => t.id), { avoid: new Set(m.items.map((x) => x.item)) });
+    // a quick-check question missed earlier comes back here too: practising once more is how a lesson gets done
+    const pre = halfway ? [] : exitsFor(model, E, lookup, m.scope.topics.map((t) => t.id), { retry: true, avoid: new Set(m.items.map((x) => x.item)) }).filter((x) => !E.sets[m.id]?.exits?.[`${x.topic}:${x.slot}`]);
     const setRows = m.items.filter((r) => lookup[r.item] && !E.lastGraded?.[`${m.id}|${r.item}`]).map((r) => ({ key: `set:${r.item}`, item: lookup[r.item], ctx, slot: r.slot, labelCtx: { ctx: halfway ? 'mixed' : 'set', slot: r.slot } }));
     return [...pre, ...setRows];
   });
   const firsts = useRef({});
   const onAnswer = (row, r, meta) => {
-    if (row.ctx === 'exit') { emit('graded', graded(row.item, { topic: row.topic, ctx: 'exit', ref: row.topic, slot: row.slot, correct: isWritten(row.item) ? null : !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null })); return []; }
+    if (row.ctx === 'exit') { emit('graded', graded(row.item, { topic: row.topic, ctx: 'exit', ref: row.topic, in: m.id, slot: row.slot, correct: isWritten(row.item) ? null : !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null })); return []; }
     const it = row.item;
     if (isWritten(it)) { emit('written.checked', { item: it.id, topic: it.topic, ref: m.id, ...r.written }); return []; }
     emit('graded', graded(it, { ctx, ref: m.id, slot: row.slot, correct: r.correct == null ? null : !!r.correct, revealed: !!meta.revealed, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null }));
@@ -226,7 +231,8 @@ function SetRunner({ set, courseId }) {
     return [];
   };
   const title = halfway ? 'Mixed practice' : `Practice · ${m.scope.topics.length > 1 ? `${m.scope.topics.length} topics` : model.info[m.scope.topics[0].id]?.title}`;
-  if (!rows.length) return html`<${Finish} id=${m.id} />`;
+  // nothing to ask and nothing answered (its questions have left the course) is not a practice: nothing is saved
+  if (!rows.length) return Object.keys(set.answers).length || set.exits ? html`<${Finish} id=${m.id} />` : html`<${NothingHere} courseId=${courseId} />`;
   const topic = m.scope.topics[0]?.id;
   const bar = !halfway && topic && html`<${StepBar} courseId=${courseId} here=${{ type: 'lesson', id: topic }} where=${`Practice · ${model.info[topic]?.title || ''}`} />`;
   return html`<${Runner} title=${title} rows=${rows} onAnswer=${onAnswer} onDone=${() => emit('set.submitted', { set: m.id })} leave="#/" testid="practice-runner" bar=${bar} ref=${m.id} later />`;
@@ -333,7 +339,7 @@ function RetryDone({ courseId, set, tally }) {
 export function CheckPage({ courseId, topicId }) {
   const { derived, content } = useStore();
   const model = derived.models[courseId];
-  const [rows] = useState(() => (model ? exitRows(model, getDerived().E, itemLookup(content), [topicId], { retry: true }) : []));
+  const [rows] = useState(() => (model ? exitsFor(model, getDerived().E, itemLookup(content), [topicId], { retry: true }) : []));
   const [done, setDone] = useState(false);
   useEffect(() => setCtx({ topic: topicId, course: courseId, section: 'Quick check', beat: null, beatTitle: '', item: null }), []);
   if (!model?.info[topicId]) return html`<div class="page v2-page narrow"><p>Topic not found. <a href="#/">Go home</a></p></div>`;
@@ -389,14 +395,18 @@ export function HalfwayPage({ unit }) {
   const courseId = state.settings.course;
   const model = derived.models[courseId];
   const existing = Object.values(derived.E.sets).find((s) => s.halfway && s.manifest.scope.topics.some((t) => model?.info[t.id]?.unit === unit));
+  const [none, setNone] = useState(false);
   useEffect(() => {
     if (existing || !model) return;
     const day = todayIndex();
     const due = halfwayDue(model, derived.E, day).find((h) => h.unit === unit);
     const topics = due?.topics || model.units[unit].route.slice(0, model.units[unit].halfwayAfter || 3);
     const id = `half-${unit}-${dateOf(day)}`;
-    emit('set.frozen', { manifest: freezeHalfway({ id, created: new Date(now()).toISOString(), unit, topics, model, E: derived.E, items: servableItems(content), seed: id }) });
+    const manifest = freezeHalfway({ id, created: new Date(now()).toISOString(), unit, topics, model, E: derived.E, items: servableItems(content), seed: id });
+    if (manifest.items.length) emit('set.frozen', { manifest });
+    else setNone(true);
   }, [unit]);
+  if (none) return html`<${NothingHere} courseId=${courseId} />`;
   if (!existing) return html`<div class="page v2-page narrow"><${PracticeSkeleton} /></div>`;
   return html`<${PracticePage} id=${existing.manifest.id} />`;
 }

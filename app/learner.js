@@ -3,7 +3,7 @@ import { getState, getContent, getDerived, setSetting, now } from './store.js';
 import { todayPlan, recordPlan, itemDone, itemLookup, servableItems } from './plan.js';
 import { papersFor } from './core/obligations.js';
 import { nextTopics, setCap } from './core/planner.js';
-import { freezeSet, isCodeTask, codeMinutes } from './core/assemble.js';
+import { freezeSet, isCodeTask, codeMinutes, codeTasks, exitRows, askable } from './core/assemble.js';
 import { isWritten, writtenMinutes } from './core/written.js';
 import { dateOf } from './core/cal.js';
 import { nextStep, stepCopy, testNote, coursePath, lessonName, dueActivities, aheadOf, topicDone } from './core/next.js';
@@ -62,7 +62,8 @@ export function go(courseId, href) {
 
 function openWork(model, E) {
   const inCourse = (t) => !!model.info[t];
-  const set = Object.values(E.sets).find((s) => s.status === 'open' && s.manifest.scope.topics.some((t) => inCourse(t.id)));
+  const lookup = itemLookup(getContent());
+  const set = Object.values(E.sets).find((s) => s.status === 'open' && askable(s, lookup) && s.manifest.scope.topics.some((t) => inCourse(t.id)));
   const paper = Object.values(E.papers).find((p) => p.status === 'open' && p.parts.some((x) => x.startedDay != null && x.submittedDay == null) && p.manifest.topics.some((t) => inCourse(t.id)));
   return [...(set ? [{ kind: 'open-set', ref: set.manifest.id }] : []), ...(paper ? [{ kind: 'open-paper', ref: paper.attempt }] : [])];
 }
@@ -75,7 +76,8 @@ export function hrefFor(it, model, E, courseId) {
     case 'review': return '#/review';
     case 'set': return `#/practice/start/${courseId}`;
     case 'halfway': return `#/practice/halfway/${it.ref}`;
-    case 'lab-practice': return `#/c/${courseId}/u/${model.info[it.topic].unit}/lab`;
+    // the code tasks that count are in the lesson's practice
+    case 'lab-practice': return `#/practice/topic/${courseId}/${it.topic}`;
     case 'learn': {
       const tp = E.topics[it.topic];
       const read = (it.beats || []).every((b) => tp?.beats.has(b));
@@ -94,31 +96,7 @@ export function hrefFor(it, model, E, courseId) {
   }
 }
 
-export function exitRows(model, E, lookup, topics, { retry = false, avoid = new Set() } = {}) {
-  const out = [];
-  const items = getContent().courses.atlas.items;
-  const used = new Set(avoid);
-  for (const t of topics) {
-    const tp = E.topics[t];
-    const ids = model.info[t]?.exit || [];
-    ids.forEach((id, k) => {
-      const slot = k + 1;
-      const s = tp?.exitSlots?.[slot];
-      if (s?.correct || s?.open) return; // an open item is practice: shown once, never retried
-      if (s && !retry) return;
-      const orig = lookup[id];
-      if (!orig) return;
-      let it = orig;
-      if (s) {
-        it = (items[t] || []).find((x) => x.use === 'set' && x.level <= 2 && !E.exposure.has(x.id) && !used.has(x.id) && x.kcs.some((kc) => orig.kcs.includes(kc)) && x.class !== 'judged' && x.class !== 'code');
-        if (!it) return;
-      }
-      used.add(it.id);
-      out.push({ key: `exit:${t}:${slot}:${it.id}`, item: it, ctx: 'exit', topic: t, slot, label: 'Quick check', seed: `exit:${t}`, labelCtx: { ctx: 'exit', firstLearning: true } });
-    });
-  }
-  return out;
-}
+export const exitsFor = (model, E, lookup, topics, opts) => exitRows(model, E, servableItems(getContent()), lookup, topics, opts);
 
 export function freezeFor(courseId, topics, { id, dry = false } = {}) {
   const derived = getDerived();
@@ -142,7 +120,7 @@ export function practiceCount(courseId, topics) {
   const ids = [].concat(topics);
   const derived = getDerived();
   if (!ids.length || !derived.models[courseId]) return 0;
-  return exitRows(derived.models[courseId], derived.E, itemLookup(getContent()), ids).length + freezeFor(courseId, ids, { dry: true }).items.length;
+  return exitsFor(derived.models[courseId], derived.E, itemLookup(getContent()), ids, { retry: true }).length + freezeFor(courseId, ids, { dry: true }).items.length;
 }
 
 export const practiceable = (model, E, content) => model.order.filter((id) => model.info[id].stocked && metKcs(model, E, id).length && ((content.courses.atlas.items[id] || []).length || model.info[id].exit.length));
@@ -166,6 +144,7 @@ export function nextFor(courseId, { peek = false, analysed = null, leaving = nul
   const read = (x) => { const tp = E.topics[x.topic]; return !!tp?.beats.size && (x.beats || []).every((b) => tp.beats.has(b)); };
   const ready = (it) => {
     if (it.kind === 'set') return it.topics.every((t) => t.open || metKcs(model, E, t.id).length) && practiceCount(courseId, it.topics.map((t) => t.id)) > 0;
+    if (it.kind === 'lab-practice') return codeTasks(servableItems(content), it.topic, E, { day }).length > 0;
     if (it.kind === 'analysis') { const p = paperOf(it.ref); return !!p && p.status === 'done' && !p.analysisDone; }
     // Spare minutes are not a next step when the unit's hands-on page has nothing new on it.
     if (it.kind === 'hands-on') return it.ref !== leaving && handsOnLeft(model, E, content.courses.courses[courseId]?.labs?.[it.ref], derived, it.ref);

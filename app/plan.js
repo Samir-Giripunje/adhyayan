@@ -56,7 +56,7 @@ function progressToday(E, day, prev) {
 export function planKey(E, day) {
   const d = E.days[day] || {};
   const papers = Object.values(E.papers).filter((p) => p.parts.some((x) => x.submittedDay === day)).length;
-  return `${d.budget ?? ''}|${(d.reviewMore || []).length}|${papers}|${Object.keys(E.later || {}).length}`;
+  return `${d.budget ?? ''}|${(d.reviewMore || []).length}|${papers}|${Object.keys(E.later || {}).length}|${E.actions.filter((a) => a.status === 'accepted').length}|${Object.keys(E.noPaper || {}).length}`;
 }
 
 // `peek` only looks: the day's plan is not kept, so what the learner does next can still shape it.

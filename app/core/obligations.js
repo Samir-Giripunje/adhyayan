@@ -31,6 +31,9 @@ export const stuckDay = (tp) => (tp && tp.practicedDay == null && tp.setsBeforeP
 export const isStuck = (tp) => stuckDay(tp) != null;
 const fullProof = (tp) => tp?.fullProofDay != null;
 
+// A test that was opened and had no question to put is not offered again for a while (the questions may be written).
+export const noQuestions = (E, obligation, d) => E.noPaper?.[obligation] != null && d - E.noPaper[obligation] < 14;
+
 export function papersFor(E, obligation) {
   return Object.values(E.papers).filter((p) => p.meta?.obligation === obligation || p.meta?.obligation?.startsWith?.(`${obligation}#`));
 }
@@ -134,7 +137,7 @@ export function unitObligation(model, E, uid, due) {
   const ob = `unit:${uid}`;
   const entries = unitTestEntries(model, E, uid);
   if (!entries.some((e) => e.qualification === 'concept')) return null;
-  return { id: ob, obligation: ob, kind: 'unit', blueprint: 'unit-test@1', priority: PRIORITY.unit, cls: 'proof', dueDay: due, since: due, unit: uid, entries, revision: true, why: `every route topic of ${model.units[uid].title} is Practiced${entries.some((e) => e.qualification === 'sampled') ? ' or claimed' : ''}` };
+  return { id: ob, obligation: ob, kind: 'unit', blueprint: 'unit-test@1', priority: PRIORITY.unit, cls: 'proof', dueDay: due, since: due, unit: uid, entries, revision: true, why: `every route topic of ${model.units[uid].title} is practised${entries.some((e) => e.qualification === 'sampled') ? ' or claimed' : ''}` };
 }
 
 function sortSections(entries, info) {
@@ -242,7 +245,7 @@ export function obligations(model, E, d, { extra = [] } = {}) {
     for (const o of list) if (o.kind === 'unit' && o.dueDay === d) { o.movedFromSlot = true; o.blockedToday = true; o.why += ' (moved off the weekly slot: one recall-class paper a slot)'; }
   }
   list.sort((a, b) => a.priority - b.priority || a.since - b.since || (a.id < b.id ? -1 : 1));
-  return { list, notes, held: heldKcs(model, E, d) };
+  return { list: list.filter((o) => !noQuestions(E, o.obligation, d)), notes, held: heldKcs(model, E, d) };
 }
 
 function unitHasTest(model, E, uid) {

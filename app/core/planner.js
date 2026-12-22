@@ -82,7 +82,7 @@ export function dueReviews(model, E, day, { exempt = new Set(), held = new Map()
     for (const kc of info.kcs) {
       const k = E.kcs[kc];
       if (!k?.card || cardDueDay(k.card) > day || k.probed === day) continue;
-      if (held.has(kc) || exempt.has(kc)) continue;
+      if (held.has(kc) || exempt.has(kc) || (info.stock && !info.stock.review.includes(kc))) continue;
       const due = cardDueDay(k.card);
       const t = byTopic.get(id) || { topic: id, kcs: [], urgent: Infinity, min: 0 };
       t.kcs.push({ kc, due, probed: k.probed ?? -Infinity, min: reviewMinutes(info.mode) });
@@ -270,7 +270,8 @@ export function halfwayDue(model, E, day) {
     if (!u.halfwayAfter) continue;
     if (Object.values(E.sets).some((s) => s.halfway && s.status === 'submitted' && s.manifest.scope.topics.some((t) => model.info[t.id]?.unit === uid))) continue;
     const first = u.route.slice(0, u.halfwayAfter).filter((id) => !(E.topics[id]?.claim && E.topics[id].claim.audit !== 'unclaimed'));
-    if (!first.length) continue;
+    // nothing to mix is not a step
+    if (!first.some((id) => !model.info[id]?.stock || model.info[id].stock.set > model.info[id].stock.code)) continue;
     const days = first.map((id) => E.topics[id]?.practicedDay);
     if (days.some((x) => x == null)) continue;
     const due = nextStudyDay(Math.max(...days), model.budget.study);
