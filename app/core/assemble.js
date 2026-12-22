@@ -1,4 +1,4 @@
-import { rng, shuffle, hashStr } from './util.js';
+import { rng, shuffle, hashStr, DAY_MS } from './util.js';
 import { firstSetItems, setMinutes, cardDueDay, kcRecall } from './evidence.js';
 import { HALFWAY_MIN } from './planner.js';
 import { writtenTask, writtenMinutes } from './written.js';
@@ -151,7 +151,7 @@ export function freezeSet({ id, created, day, mode = 'session', scope, model, E,
   if (inter.length < nInter) {
     const units = new Set(scope.map((s) => model.info[s.id]?.unit));
     const earlier = model.order.filter((t) => model.info[t] && !units.has(model.info[t].unit) && E.topics[t]?.practicedDay != null && model.units[model.info[t].unit].index < Math.min(...[...units].map((u) => model.units[u]?.index ?? 0)));
-    const kcs = earlier.flatMap((t) => model.info[t].kcs.map((kc) => ({ t, kc, R: kcRecall(E, kc, Date.now()) ?? 1 }))).sort((a, b) => a.R - b.R || (a.kc < b.kc ? -1 : 1));
+    const kcs = earlier.flatMap((t) => model.info[t].kcs.map((kc) => ({ t, kc, R: kcRecall(E, kc, (day + 0.5) * DAY_MS) ?? 1 }))).sort((a, b) => a.R - b.R || (a.kc < b.kc ? -1 : 1));
     for (const { t, kc } of kcs) {
       if (inter.length >= nInter) break;
       const it = practicePool(items, t).find((x) => x.kcs.includes(kc) && !chosen.has(x.id));
