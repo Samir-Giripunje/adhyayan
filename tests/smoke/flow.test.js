@@ -99,7 +99,7 @@ for (const theme of THEMES) {
         await chips.getByTestId('turn-check').click();
         assert.deepEqual(await widths(), before, 'a marked chip keeps its width');
         assert.equal(await chips.getAttribute('data-state'), 'wrong');
-        assert.match(await chips.locator('.fl-fb').innerText(), /^You found 1 of 4, and 1 pick is not one of them\./);
+        assert.match(await chips.locator('.fl-fb').innerText(), /^You picked 1 of the 4 right ones\. One of your picks does not belong\./);
         assert.doesNotMatch(await step(page, 2).innerText(), /Not quite|Incorrect|Wrong|Oops/i);
         assert.match(await chips.locator('[data-option="c"]').innerText(), /not one of them/, 'a cross comes with words');
         assert.equal(await chips.getByTestId('turn-show').count(), 0, 'Show me only after two misses');

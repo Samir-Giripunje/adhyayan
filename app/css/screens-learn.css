@@ -516,5 +516,9 @@
 .wr-note p { margin: 0 0 var(--sp-2); }
 .wr-note p:last-child { margin-bottom: 0; }
 
+/* several right answers: each option says which of the four cases it was, then why */
+.opt-verdict { display: block; color: var(--text); }
+.fl-each { list-style: none; padding: 0; margin: var(--sp-3) 0 0; display: grid; gap: var(--sp-2); }
+
 /* after a practice: where the unit stands, and the lessons it leaves out */
 .unit-stand { margin: var(--sp-5) auto 0; text-align: center; display: grid; gap: var(--sp-1_5); justify-items: center; }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { gradeItem, isAnswered, emptyResponse, registered, rendererFor, parseNumber, normBigO, mockJudge, leftRows, RENDERERS } from '../../app/core/items.js';
+import { gradeItem, isAnswered, emptyResponse, registered, rendererFor, parseNumber, normBigO, mockJudge, leftRows, RENDERERS, optionVerdict } from '../../app/core/items.js';
 
 const profiles = JSON.parse(readFileSync(new URL('../../framework/profiles.json', import.meta.url)));
 const base = { id: 't/set-1', version: 1, family: 'f', class: 'mcq', scaffold: 'independent', level: 2, topic: 't', kcs: ['kc-a'], use: 'set', origin: 'static', seal: 'public', est_seconds: 60, prompt_md: 'Q', hints: ['h2', 'h3'], solution_md: 's', provenance: { origin: 'static' } };
@@ -114,4 +114,8 @@ test('a practice number reads the item\'s unit: "40 ms" is 40 in ms, "0.025 s" i
   assert.ok(Number.isNaN(parseNumber('40 ms?!')));
   assert.equal(timeFactor('Seconds'), 1);
   assert.equal(timeFactor('reads'), null);
+});
+
+test('several right answers: every option is named one of four ways', () => {
+  assert.deepEqual([optionVerdict(true, true), optionVerdict(true, false), optionVerdict(false, true), optionVerdict(false, false)], ['Right pick', 'You missed this one', 'Not one of them', 'Rightly left out']);
 });

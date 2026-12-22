@@ -3,6 +3,7 @@
 // turn only to say "Right." or to show the answer. A wrong check gets the reason and another go; after two, "Show me".
 // Styles: app/css/flow.css. Every form is in the style guide (#/dev/kit?dev=1, "Lesson flow").
 import { html, useState, useEffect, useRef, Md, mdToHtml, cx, Icon } from '../lib.js';
+import { optionVerdict } from '../core/items.js';
 import { gradeTurn, recased, answerOfTurn, initialTurn, snap, normOutput, normText, isTyped, fmtAmount, moveItem, orderMoved, ORDER_HINT } from '../core/turn.js';
 import { OpenTurn, cleanOpen } from './open.js';
 import { Button, IconButton, Segmented, Select, Input, Textarea } from './kit.js';
@@ -123,7 +124,7 @@ function wrongLine(block, v, g) {
       const right = (s.options || []).filter((o) => o.correct === true);
       const found = right.filter((o) => (v || []).includes(o.id)).length;
       const extra = (v || []).filter((id) => !right.some((o) => o.id === id)).length;
-      return `You found ${found} of ${right.length}${extra ? `, and ${count(extra, 'pick is', 'picks are')} not one of them` : ''}.`;
+      return `You picked ${found} of the ${right.length} right ${right.length === 1 ? 'one' : 'ones'}${extra ? `. ${extra === 1 ? 'One of your picks does' : `${extra} of your picks do`} not belong` : ''}.`;
     }
     case 'number':
       if (s.typed === true) return g.wrong ? 'Not quite.' : `Not quite: ${fmtAmount(g.value)}${unitGap(s.unit)} is ${g.value < s.answer ? 'too low' : 'too high'}.`;
@@ -152,6 +153,7 @@ function PickList({ block, v, set, view, marks }) {
         ${view === 'marks' && st && html`<${Mark} ok=${st === 'right'} />`}
       </button>
       ${view === 'marks' && st === 'wrong' && o.why_md && html`<div class="opt-why"><${Md} src=${o.why_md} /></div>`}
+      ${view === 'solved' && s.multi && o.why_md && html`<div class="opt-why" data-testid="opt-why"><b class="opt-verdict">${o.correct === true ? 'One of them' : 'Not one of them'}.</b><${Md} src=${o.why_md} /></div>`}
     </div>`;
   })}</div>`;
 }
@@ -424,7 +426,8 @@ export function GuessCard({ block, rec, onChange, lead = false, answered = false
   const done = r.s !== 'idle';
   const g = gradeTurn(block, r.v);
   // what the author wrote about the choice itself (each picked option's why_md, or a known wrong number's)
-  const own = r.s !== 'locked' ? [] : block.form === 'pick' ? (s.options || []).filter((o) => [r.v].flat().includes(o.id)).map((o) => o.why_md).filter(Boolean) : [g.wrong?.why_md].filter(Boolean);
+  // (with several right answers every option is listed below instead)
+  const own = r.s !== 'locked' || s.multi ? [] : block.form === 'pick' ? (s.options || []).filter((o) => o.id === r.v).map((o) => o.why_md).filter(Boolean) : [g.wrong?.why_md].filter(Boolean);
   useEffect(() => { if (seen.current !== r.s) { seen.current = r.s; if (done) ref.current?.querySelector('.fl-compare')?.focus({ preventScroll: true }); } }, [r.s]);
   return html`<section class=${cx('fl-guess', done && 'is-done')} ref=${ref} data-testid=${testid} data-form=${block.form} data-state=${r.s} data-turn=${block.id} aria-label=${label}>
     <p class="fl-kicker"><${Icon} name="eye" size=${13} /> ${kicker}</p>
@@ -441,6 +444,7 @@ export function GuessCard({ block, rec, onChange, lead = false, answered = false
       </dl>
       ${block.form === 'number' && html`<${NumberLine} s=${s} you=${r.s === 'locked' ? r.v : null} answer=${s.answer} />`}
       ${own.map((why) => html`<div data-testid="guess-own"><${Md} src=${why} class="fl-fb-md fl-guess-why" /></div>`)}
+      ${s.multi && block.form === 'pick' && html`<ul class="fl-each" data-testid="guess-each">${(s.options || []).map((o) => html`<li key=${o.id}><${Md} src=${o.md} inline /> <b>${optionVerdict(o.correct === true, r.s === 'locked' && [r.v].flat().includes(o.id))}.</b>${o.why_md && html`<${Md} src=${o.why_md} class="small" />`}</li>`)}</ul>`}
       ${block.explain_md && html`<${Md} src=${block.explain_md} class="fl-fb-md fl-guess-why" />`}
     </div>`}</div>
   </section>`;

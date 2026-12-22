@@ -160,3 +160,8 @@ export function gradeItem(item, r, { code } = {}) {
 }
 
 export const countsTowardProof = (item) => !['design', 'explain'].includes(item.kind);
+
+// Where several answers may be right, every option gets its own sentence once the question is marked, so this says
+// which of the four cases it was.
+export const optionVerdict = (correct, picked) => (correct ? (picked ? 'Right pick' : 'You missed this one') : picked ? 'Not one of them' : 'Rightly left out');
+
