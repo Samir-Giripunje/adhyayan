@@ -466,6 +466,6 @@
 @layer screens {
   .opt-btn, .dopt-btn, .flow-steps button, .step-pill, .pipe-node { transition: border-color var(--dur-1) var(--ease-standard), background-color var(--dur-1) var(--ease-standard), transform var(--dur-1) var(--ease-standard); }
   .opt-btn:active:not(:disabled), .dopt-btn:active, .flow-steps button:active, .step-pill:active, .pipe-node:active { transform: scale(.99); }
-  .runner-count, .sb-count, .ws-panel-h .small, .cmap-zoom, .td-min, .row-meta, .cm-meta, .cm-unit-facts, .pv-facts b, .ec-counts b, .ec-meta, .yh-n, .xp-list li b, .result-page .score, .streak-chip, .cc-recall, .lv-facts, .cs-title, .readout dd, .mem-big, .gv-stepper input, .tests, .CodeMirror-linenumber { font-variant-numeric: tabular-nums; }
+  .runner-count, .sb-count, .ws-panel-h .small, .cmap-zoom, .td-min, .row-meta, .cm-sub, .cm-unit-facts, .pv-facts b, .ec-counts b, .ec-meta, .yh-n, .xp-list li b, .result-page .score, .streak-chip, .cc-recall, .lv-facts, .cs-title, .readout dd, .mem-big, .gv-stepper input, .tests, .CodeMirror-linenumber { font-variant-numeric: tabular-nums; }
   .CodeMirror, .cm-s-adhy { font-variant-ligatures: none; }
 }

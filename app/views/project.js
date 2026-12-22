@@ -6,6 +6,7 @@ import { useStore, emit, getDraft, setDraft, flush } from '../store.js';
 import { XP } from '../core/evidence.js';
 import { projectKey, projectState, projectText, projectWhere, isCodeProject } from '../core/project.js';
 import { courseNext, StepBar } from './stepbar.js';
+import { testHrefFor } from './coursemap.js';
 import { go } from '../learner.js';
 import { setCtx } from './tutor.js';
 import { Button, Card, Tag, EmptyState, Textarea } from './kit.js';
@@ -46,6 +47,8 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
   const nx = courseNext(courseId);
   // while this project is itself the next thing, Next in the bar goes on to what follows it on the path instead
   const here = nx.n.item?.kind === 'project' && nx.n.item.ref === unitId;
+  // the unit test can be taken instead, when the plan has it open
+  const test = testHrefFor(nx.n, E, courseId, unitId);
   return html`<div class="page project-page" data-testid="project" data-unit=${unitId}>
     <a class="back" href=${`#/c/${courseId}`}><${Icon} name="back" size=${14} /> ${c.course.title}</a>
     <header class="pj-head">
@@ -76,6 +79,7 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
         <div class="btn-row">
           <${Button} variant="primary" size="lg" data-testid="project-finish" onClick=${finish}>Finish the project${!plain && html` <span class="pj-xp">+${XP.project} XP</span>`}</${Button}>
           <${Button} variant="ghost" data-testid="project-later" onClick=${later}>Leave it for later</${Button}>
+          ${test && html`<${Button} variant="ghost" data-testid="project-test" href=${test} onClick=${(e) => { e.preventDefault(); go(courseId, test); }}>Take the unit test</${Button}>`}
         </div>
         <p class="small muted">Nothing is locked: the unit test and the next lesson are open either way.</p>
       </section>`}

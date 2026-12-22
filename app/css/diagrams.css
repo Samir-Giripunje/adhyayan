@@ -30,7 +30,8 @@
   .dg-badge text { font-family: var(--mono); font-size: var(--fs-2xs); font-weight: var(--fw-bold); fill: var(--text-2); }
   .dg-group rect { fill: color-mix(in oklab, var(--link) 4%, transparent); stroke: color-mix(in oklab, var(--link) 35%, var(--line)); stroke-dasharray: 4 4; }
   .dg-glabel { paint-order: stroke; stroke: var(--bg-1); stroke-width: 5; stroke-linejoin: round; }
-  .dg-glabel, .dg-group text { font-family: var(--mono); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); letter-spacing: var(--tr-caps); text-transform: uppercase; fill: var(--text-3); }
+  /* names taken from the lesson (groups, columns, types, files, table heads) are never put in capitals: they are often code */
+  .dg-glabel, .dg-group text { font-family: var(--mono); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); letter-spacing: var(--tr-caps); fill: var(--text-3); }
   .dg-node.pill .dg-box { fill: color-mix(in oklab, var(--link) 7%, var(--bg-2)); }
 
   /* architecture: a line icon on a soft tile, one tint per family of parts */
@@ -50,7 +51,8 @@
   .dg-frame rect { fill: none; stroke: var(--line-strong); stroke-width: 1; }
   .dg-frame-tab { fill: var(--bg-3); stroke: var(--line-strong); stroke-width: 1; }
   .dg-frame text { font-family: var(--mono); font-size: var(--fs-2xs); fill: var(--text-2); }
-  .dg-frame-kind { font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: var(--tr-caps); }
+  .dg-frame-kind { font-weight: var(--fw-bold); letter-spacing: var(--tr-caps); }
+  .dg-frame-kind:not(:only-child) { text-transform: uppercase; }
 
   /* compact type on a narrow screen (the layout measured with the same sizes) */
   .dg-compact .dg-label { font-size: var(--fs-xs); }
@@ -85,12 +87,12 @@
   .dg-tip .dg-tip-h { font-weight: var(--fw-semibold); fill: var(--text-2); }
 
   /* memory: frames on the left, objects on the right, arrows for references */
-  .dg-colhead { font-family: var(--mono); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); letter-spacing: var(--tr-caps); text-transform: uppercase; fill: var(--text-3); }
+  .dg-colhead { font-family: var(--mono); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); letter-spacing: var(--tr-caps); fill: var(--text-3); }
   .dg-boxhead { stroke: var(--line); stroke-width: 1; }
   .dg-fname { font-family: var(--mono); font-size: var(--fs-xs); font-weight: var(--fw-semibold); fill: var(--text); }
   .dg-vname { font-family: var(--mono); font-size: var(--fs-xs); fill: var(--text-2); }
   .dg-vval { font-family: var(--mono); font-size: var(--fs-xs); font-weight: var(--fw-semibold); fill: var(--text); }
-  .dg-otype { font-family: var(--mono); font-size: var(--fs-2xs); letter-spacing: var(--tr-caps); text-transform: uppercase; fill: var(--text-3); }
+  .dg-otype { font-family: var(--mono); font-size: var(--fs-2xs); letter-spacing: var(--tr-caps); fill: var(--text-3); }
   .dg-olabel { font-family: var(--mono); font-size: var(--fs-xs); font-weight: var(--fw-semibold); fill: var(--text); }
   .dg-obj.o-function .dg-box { fill: color-mix(in oklab, var(--tint-0) 6%, var(--bg-2)); }
   .dg-obj.o-cell .dg-box { fill: color-mix(in oklab, var(--tint-2) 7%, var(--bg-2)); }
@@ -157,7 +159,7 @@
   .dg-table table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
   .dg-table th, .dg-table td { padding: var(--sp-2_5) var(--sp-4); border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
   .dg-table tbody tr:last-child > * { border-bottom: 0; }
-  .dg-table thead th { font-family: var(--mono); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--text-3); background: var(--bg-1); }
+  .dg-table thead th { font-family: var(--mono); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); letter-spacing: var(--tr-caps); color: var(--text-3); background: var(--bg-1); }
   .dg-table tbody th { font-weight: var(--fw-semibold); color: var(--text); }
   .dg-k-compare.is-grid td, .dg-k-compare.is-grid thead th:not(:first-child) { text-align: center; }
   .dg-chip { display: inline-flex; align-items: center; gap: var(--sp-1); padding: var(--sp-0_5) var(--sp-2_5); border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--text); }
@@ -250,7 +252,7 @@
   .tb-part.is-picked, .tb-line.is-picked { border-style: solid; border-color: var(--accent); outline: 1px solid var(--accent); outline-offset: -2px; background: color-mix(in oklab, var(--accent) 16%, transparent); }
   .tb-part.v-right, .tb-line.v-right, .tb-part.v-shown, .tb-line.v-shown { border-color: var(--success); outline: 1px solid var(--success); outline-offset: -2px; background: color-mix(in oklab, var(--success) 18%, transparent); }
   .tb-part.v-wrong, .tb-line.v-wrong { border-color: var(--st-review); outline: 1px solid var(--st-review); outline-offset: -2px; background: color-mix(in oklab, var(--st-review) 16%, transparent); }
-  .tb-file, .tb-tabs { margin: 0; padding: var(--sp-1_5) var(--sp-3); border-bottom: 1px solid color-mix(in oklab, var(--code-ink) 14%, transparent); color: var(--code-comment); font-size: var(--fs-2xs); letter-spacing: var(--tr-caps); text-transform: uppercase; }
+  .tb-file, .tb-tabs { margin: 0; padding: var(--sp-1_5) var(--sp-3); border-bottom: 1px solid color-mix(in oklab, var(--code-ink) 14%, transparent); color: var(--code-comment); font-size: var(--fs-2xs); letter-spacing: var(--tr-caps); }
   .tb-tabs { display: flex; gap: var(--sp-1); padding: var(--sp-1) var(--sp-2); }
   .tb-tab { padding: var(--sp-0_5) var(--sp-2); border: 0; border-radius: var(--r-xs); background: transparent; color: var(--code-comment); font: inherit; letter-spacing: inherit; text-transform: none; cursor: pointer; }
   .tb-tab.on { background: var(--code-panel); color: var(--code-ink); }

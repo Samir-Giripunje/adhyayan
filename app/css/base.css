@@ -26,7 +26,8 @@
   body.plain-mode { background-image: none; }
   a { color: var(--link); text-decoration: none; }
   @media (hover: hover) { a:hover { text-decoration: underline; text-underline-offset: 3px; } }
-  code, pre, kbd { font-family: var(--mono); font-size: .88em; font-variant-ligatures: none; }
+  /* code keeps its own capitals, even inside a label set in capitals (@log never becomes @LOG) */
+  code, pre, kbd { font-family: var(--mono); font-size: .88em; font-variant-ligatures: none; text-transform: none; }
   /* inline code keeps its spaces: print("Total   minutes:") shows three, not one (pre-wrap still wraps at the edge) */
   :not(pre) > code { background: var(--bg-3); border: 1px solid var(--line); padding: 1px var(--sp-1_5); border-radius: var(--r-xs); white-space: pre-wrap; }
   :not(pre) > code.nw { white-space: pre; } /* no wrapping, spaces kept */

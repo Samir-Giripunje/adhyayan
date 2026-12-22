@@ -22,7 +22,7 @@ export function ViewSwitch({ view, onChange }) {
 }
 
 // The unit test's start link when the plan has it ready (Next or today's plan), else null.
-function testHrefFor(n, E, courseId, unitId) {
+export function testHrefFor(n, E, courseId, unitId) {
   const model = n.model;
   const it = [n.item, ...(n.plan?.items || [])].find((x) => x?.kind === 'paper' && x.ob?.kind === 'unit' && (x.ob.unit || model.info[x.ob.entries?.[0]?.id]?.unit) === unitId);
   return it ? hrefFor(it, model, E, courseId) : null;
@@ -61,7 +61,7 @@ function Node({ x, fresh, onOpen, selected, formatOf, enter }) {
     data-node-key=${x.key} data-map-item data-testid="map-node" data-type=${x.type} data-shape=${x.shape} aria-current=${x.shape === 'current' ? 'step' : undefined} aria-haspopup="dialog"
     onClick=${() => onOpen(x.key)}>
     <${Mark} x=${x} fresh=${fresh} />
-    <span class="cm-text"><span class="cm-title" data-content data-vt=${x.type === 'lesson' ? `lesson:${x.id}` : undefined}>${x.title}</span><span class="cm-meta">${icon && html`<${Icon} name=${icon} size=${12} />`}${meta}</span><span class="sr-only">, ${nodeState(x)}</span></span>
+    <span class="cm-text"><span class="cm-title" data-content data-vt=${x.type === 'lesson' ? `lesson:${x.id}` : undefined}>${x.title}</span><span class="cm-sub">${icon && html`<${Icon} name=${icon} size=${12} />`}${meta}</span><span class="sr-only">, ${nodeState(x)}</span></span>
   </button>`;
 }
 
