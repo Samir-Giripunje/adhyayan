@@ -32,7 +32,7 @@ test('given files: what an author may write', () => {
   for (const name of ['random.py', 'csv.py', 'sys.py', 'test.py', 'js.py']) bad([{ ...SHOP, name }], /a module of Python's own/);
   bad([{ ...SHOP, name: 'main.py' }], /the learner's own program/);
   bad([{ ...SHOP, name: 'till.py' }], /runs under this name/, { file: 'till.py' });
-  for (const name of ['Shop.py', 'my shop.py', 'shop.sh', '../shop.py', 'a/shop.py', '_x.py']) bad([{ ...SHOP, name }], /plain file name/);
+  for (const name of ['Shop.py', 'my shop.py', 'shop.sh', '../shop.py', 'a/b/shop.py', 'Stall/shop.py', '_x.py']) bad([{ ...SHOP, name }], /plain file name/);
   bad([SHOP, SHOP], /two given files/);
   bad([{ ...SHOP, note_md: '' }], /note_md is one sentence/);
   bad([{ ...SHOP, note_md: 'word '.repeat(31) }], /31 words/);

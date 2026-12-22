@@ -42,8 +42,9 @@ export function itemIssues(item, profiles) {
   const bad = (m) => out.push(`${item.id}: ${m}`);
   if (!p?.renderer) return [`${item.id}: kind ${item.kind} has no registered renderer`];
   if (item.file != null && !['code', 'debug'].includes(item.kind)) bad(`file is for code and debug items (the name their code runs under), not ${item.kind}`);
+  if (item.run != null && !['code', 'debug'].includes(item.kind)) bad(`run is for code and debug items (the given program that imports their file), not ${item.kind}`);
   if (item.given != null && !['code', 'debug'].includes(item.kind)) bad(`given files are for code and debug items, not ${item.kind}`);
-  else out.push(...givenIssues(item.given, { file: item.file || 'main.py', where: item.id }));
+  else out.push(...givenIssues(item.given, { file: item.file || 'main.py', run: item.run, where: item.id }));
   // a check that reads the learner's source back by the default name finds nothing when the code runs under its own
   // file, and passes without running (app/py-worker.js, tools/stock-check.mjs)
   if (item.file != null && ['code', 'debug'].includes(item.kind)) for (const t of item.tests?.visible || []) if (String(t?.code || '').includes('<your code>')) bad(`test ${t.id} reads "<your code>", but this item runs as ${item.file}: read linecache.getlines(__file__)`);

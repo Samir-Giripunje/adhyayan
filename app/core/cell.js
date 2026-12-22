@@ -19,12 +19,15 @@ import { normOutput } from './turn.js';
 import { givenIssues, givenText } from './given.js';
 
 export const CELL_ID = /^cc-[a-z0-9-]+$/;
-export const CELL_FILE = /^[a-z][a-z0-9_]{0,30}\.py$/;
+// the learner's file may stand in one folder, a package (stall/receipt.py)
+export const CELL_FILE = /^([a-z][a-z0-9_]{0,30}\/)?[a-z][a-z0-9_]{0,30}\.py$/;
 export const DEFAULT_FILE = 'main.py';
 export const cellFile = (b) => (CELL_FILE.test(String(b?.file || '')) ? b.file : DEFAULT_FILE);
 // A practice code or debug item runs under its own `file` (invoice.py, as its prompt names it), else "<your code>": the
 // name its traceback shows, in the app (app/views/items.js) and in the Referee's run (tools/stock-check.mjs).
 export const PRACTICE_FILE = '<your code>';
+// The given program Run starts, outside the package, where the learner's file is not a script of its own.
+export const programOf = (x) => (typeof x?.run === 'string' ? x.run : '');
 export const practiceFile = (x) => (['code', 'debug'].includes(x?.kind) && CELL_FILE.test(String(x?.file || '')) ? x.file : PRACTICE_FILE);
 const TEST_ID = /^[a-z0-9][a-z0-9_-]*$/;
 const EXC = /^[A-Z][A-Za-z0-9]*$/;
@@ -179,7 +182,7 @@ export function cellIssues(block) {
   else if (lines(code).length > C.cell_lines) bad(`code is ${lines(code).length} lines (at most ${C.cell_lines}): a cell is one small idea`);
   if (lines(code).some((l) => l.length > C.cell_width)) bad(`a line is over ${C.cell_width} characters: it scrolls sideways on a phone; break it`);
   out.push(...whitespaceIssues(block, where));
-  out.push(...givenIssues(block.given, { file: cellFile(block), where }));
+  out.push(...givenIssues(block.given, { file: cellFile(block), run: block.run, where }));
   if (has(block.goal_md) && words(block.goal_md) > C.cell_goal) bad(`goal is ${words(block.goal_md)} words (at most ${C.cell_goal})`);
   if (has(block.success_md) && words(block.success_md) > C.cell_goal) bad(`success_md is ${words(block.success_md)} words (at most ${C.cell_goal})`);
   if (block.raises != null && !EXC.test(String(block.raises))) bad(`raises "${block.raises}" is not an exception name (KeyError, ZeroDivisionError…)`);

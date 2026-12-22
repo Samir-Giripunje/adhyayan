@@ -7,7 +7,7 @@
 // said when the part is handed in.
 import { html, useState, useEffect, useRef, Md, Icon } from '../lib.js';
 import { runPython, warmPython, pyStatus, onPyStatus } from '../runner.js';
-import { practiceFile } from '../core/cell.js';
+import { practiceFile, programOf } from '../core/cell.js';
 import { Editor, Output } from './cell.js';
 import { GivenFiles, YourFile } from './given.js';
 import { givenOf } from '../core/given.js';
@@ -38,7 +38,7 @@ function Checks({ tests, results }) {
 export async function checkCode(item, text) {
   const held = await fetchHeldOut(item);
   const all = [...item.tests.visible, ...held];
-  const r = await runPython({ prelude: '', code: text, tests: all, file: practiceFile(item), given: givenOf(item) });
+  const r = await runPython({ prelude: '', code: text, tests: all, file: practiceFile(item), given: givenOf(item), run: programOf(item) });
   const type = r.error?.type;
   if (type === 'HarnessError' || type === 'RuntimeUnavailable' || (!held.length && !type)) return { unavailable: true, run: r, tests: all };
   const checks = all.map((t) => { const x = r.tests.find((y) => y.id === t.id); return { name: t.name, shown: item.tests.visible.some((v) => v.id === t.id), passed: !!x?.passed && !r.error, why: x?.passed ? '' : t.fail_md || plain(x?.message) || '' }; });
@@ -75,7 +75,7 @@ export function CodeTask({ row, item, runRef, onAnswered, onNext, last, exam = n
     }
     const held = check ? await fetchHeldOut(item) : [];
     const all = [...item.tests.visible, ...held];
-    const r = await runPython({ prelude: '', code: text, tests: all, file: practiceFile(item), given: givenOf(item) });
+    const r = await runPython({ prelude: '', code: text, tests: all, file: practiceFile(item), given: givenOf(item), run: programOf(item) });
     const ok = !r.error && all.length > 0 && all.every((t) => r.tests.find((x) => x.id === t.id)?.passed);
     // a check with no hidden tests to hand (they failed to load) is not a pass
     const pass = check && ok && held.length > 0;

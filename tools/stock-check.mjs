@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { at, code, readJson, validator } from './node.mjs';
 import { stockReport, lessonReport } from '../app/core/stock.js';
 import { lessonCtx } from './inputs.mjs';
-import { hasCheck, firstDiff, cellFile, variantsOf, withVariant, variantLines, cellRun, valuesOnly, practiceFile } from '../app/core/cell.js';
+import { hasCheck, firstDiff, cellFile, variantsOf, withVariant, variantLines, cellRun, valuesOnly, practiceFile, programOf } from '../app/core/cell.js';
 import { screenBlocks } from '../app/core/screens.js';
 import { givenOf } from '../app/core/given.js';
 
@@ -39,6 +39,16 @@ jobs = json.load(sys.stdin)
 out = {}
 def seed(src, f):
     linecache.cache[f] = (len(src), None, src.splitlines(True), f)
+# the learner's file as the program, or, where a given program imports it, that program (__adhy_run)
+def start(j, shelf, src, f, ns):
+    if j.get('run'):
+        shelf.learner(f, src)
+        ns['__file__'] = j['run']
+        exec(shelf.program(j['run']), ns)
+        shelf.forget()
+    else:
+        seed(src, f)
+        exec(compile(src, f, 'exec'), ns)
 for j in jobs:
     f = j.get('file') or '<your code>'
     ns = {'__name__': '__main__', '__file__': f} if j['kind'] != 'derive' else {}
@@ -51,9 +61,8 @@ for j in jobs:
                     if j.get('prelude'):
                         exec(j['prelude'], ns)
                         shelf.lay()
-                    seed(j['code'], f)
                     with contextlib.redirect_stdout(buf):
-                        exec(compile(j['code'], f, 'exec'), ns)
+                        start(j, shelf, j['code'], f, ns)
                 except BaseException as e:
                     err = type(e).__name__
                 res = []
@@ -73,8 +82,7 @@ for j in jobs:
                 printed = [l for l in buf.getvalue().strip().splitlines() if l.strip()]
                 out[j['id']] = {'answer': ns['answer'] if 'answer' in ns else (printed[-1].strip() if printed else None)}
             else:
-                seed(j['setup'], f)
-                exec(compile(j['setup'], f, 'exec'), ns)
+                start(j, shelf, j['setup'], f, ns)
                 res = []
                 for t in j['tests']:
                     try:
@@ -100,8 +108,8 @@ export function pythonJobs(items, heldOut) {
       const tests = [...(x.tests?.visible || []), ...(heldOut[x.id] || [])];
       // under the item's file name, as the app runs the learner's code (practiceFile): the reference, then the starter
       const given = givenOf(x);
-      jobs.push({ kind: 'tests', id: `ref:${x.id}`, item: x, setup: fence(x.solution_md), tests, file: practiceFile(x), given });
-      jobs.push({ kind: 'tests', id: `starter:${x.id}`, item: x, setup: x.code, tests: x.tests?.visible || [], file: practiceFile(x), given });
+      jobs.push({ kind: 'tests', id: `ref:${x.id}`, item: x, setup: fence(x.solution_md), tests, file: practiceFile(x), given, run: programOf(x) });
+      jobs.push({ kind: 'tests', id: `starter:${x.id}`, item: x, setup: x.code, tests: x.tests?.visible || [], file: practiceFile(x), given, run: programOf(x) });
     }
   };
   items.forEach(walk);
@@ -123,7 +131,7 @@ export function lessonCellJobs(topic) {
   const jobs = [];
   for (const c of cellsOf(topic)) {
     if (c.lang !== 'python' || typeof c.code !== 'string') continue;
-    const job = (id, run) => jobs.push({ kind: 'cell', id, item: c, code: run.code, prelude: run.prelude || '', tests: run.tests, file: cellFile(c), given: givenOf(c) });
+    const job = (id, run) => jobs.push({ kind: 'cell', id, item: c, code: run.code, prelude: run.prelude || '', tests: run.tests, file: cellFile(c), given: givenOf(c), run: programOf(c) });
     if (!c.readonly && hasCheck(c)) {
       const sol = typeof c.solution === 'string' ? c.solution : null;
       if (sol) job(`cell-solution:${c.id}`, cellRun(c, sol));

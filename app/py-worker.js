@@ -75,7 +75,7 @@ def __adhy_log_reset(before):
         x.propagate, x.disabled = propagate, disabled
 
 # Given files: a module or data that lies beside the learner's program (a library somebody else wrote, prices.csv), as
-# [{"name", "code"}]. Each run finds them fresh in a folder of its own, which is the working folder and first on the
+# [{"name", "code"}]; a name may hold one folder (stall/money.py), which is then a package. Each run finds them fresh in a folder of its own, which is the working folder and first on the
 # import path while it runs; nothing of them stays afterwards. With no given files this does nothing.
 class __AdhyShelf:
     def __init__(self, files):
@@ -98,19 +98,37 @@ class __AdhyShelf:
             return
         self.forget()
         for f in self.files:
-            with open(os.path.join(self.dir, f["name"]), "w", encoding="utf-8") as out:
+            path = os.path.join(self.dir, *f["name"].split("/"))
+            folder = os.path.dirname(path)
+            if folder != self.dir:
+                os.makedirs(folder, exist_ok=True)
+                with open(os.path.join(folder, "__init__.py"), "a", encoding="utf-8"):
+                    pass
+            with open(path, "w", encoding="utf-8") as out:
                 text = f["code"]
                 out.write(text if text.endswith(chr(10)) else text + chr(10))
         importlib.invalidate_caches()
 
     def forget(self):
-        names = {f["name"][:-3] for f in self.files if f["name"].endswith(".py")}
+        names = {f["name"].split("/")[0].removesuffix(".py") for f in self.files if f["name"].endswith(".py")}
         inside = self.dir + os.sep
         for name, module in list(sys.modules.items()):
-            if name in names or str(getattr(module, "__file__", None) or "").startswith(inside):
+            if name.split(".")[0] in names or str(getattr(module, "__file__", None) or "").startswith(inside):
                 del sys.modules[name]
         for path in [p for p in linecache.cache if p.startswith(inside)]:
             del linecache.cache[path]
+
+    # Where a given program imports the learner's module, their file lies among the given ones, as part of its package: it
+    # is never run as a script.
+    def learner(self, name, text):
+        self.files = [f for f in self.files if f["name"] != name] + [{"name": name, "code": text}]
+        self.lay()
+
+    # The given program that Run starts, ready to compile under its own name.
+    def program(self, name):
+        source = next(f["code"] for f in self.files if f["name"] == name)
+        linecache.cache[name] = (len(source), None, source.splitlines(True), name)
+        return compile(source, name, "exec")
 
     # A traceback and a message name a given file by its name, not by where it lay.
     def clean(self, text):
@@ -130,12 +148,13 @@ class __AdhyShelf:
 # file: the name the code runs under ("<your code>" or the item's own file for practice items, "main.py" or the cell's
 # file for lesson cells). The source is put in linecache, so a traceback shows each line as Python prints it, and a
 # test can read the learner's source back (linecache.getlines(__file__)); frames of this harness are left out.
-# given: the given files as JSON (see __AdhyShelf); "[]" for none.
-def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]"):
+# given: the given files as JSON (see __AdhyShelf); "[]" for none. run: the given program that imports the learner's
+# file and is started in its place ("" when the learner's own file is the program).
+def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]", run=""):
     sys.setrecursionlimit(depth)
     out = io.StringIO()
     err = __AdhyErr(out)
-    ns = {"__name__": "__main__", "__file__": file}
+    ns = {"__name__": "__main__", "__file__": run or file}
     res = {"stdout": "", "error": None, "tests": []}
     old, old_err = sys.stdout, sys.stderr
     logs = __adhy_log_state()
@@ -153,18 +172,26 @@ def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]")
             exec(prelude, ns)
             if prelude:
                 shelf.lay()  # what the reference solution did to a given file or module is not the learner's
+            main, mine = run or file, file
             try:
-                exec(compile(code, file, "exec"), ns)
+                if run:
+                    shelf.learner(file, code)
+                    mine = os.path.join(shelf.dir, *file.split("/"))
+                    exec(shelf.program(run), ns)
+                else:
+                    exec(compile(code, file, "exec"), ns)
             except BaseException as e:
-                frames = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == file]
-                line = frames[-1].lineno if frames else (e.lineno if isinstance(e, SyntaxError) and e.filename == file else None)
+                frames = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == mine]
+                line = frames[-1].lineno if frames else (e.lineno if isinstance(e, SyntaxError) and e.filename == mine else None)
                 tb = e.__traceback__
-                while tb is not None and tb.tb_frame.f_code.co_filename != file:
+                while tb is not None and tb.tb_frame.f_code.co_filename != main:
                     tb = tb.tb_next
                 text = shelf.clean("".join(traceback.format_exception(type(e), e, tb)))
                 res["error"] = {"type": type(e).__name__, "message": shelf.clean(str(e)), "line": line, "traceback": text[-4000:]}
             err.learner = False  # what the hidden tests write to the error stream is not the learner's
             if res["error"] is None:
+                if run:
+                    shelf.forget()  # the tests import the module for themselves, as it is now
                 for t in json.loads(tests):
                     try:
                         exec(t["code"], dict(ns))
@@ -214,7 +241,7 @@ const ready = (async () => {
 })();
 
 onmessage = async (e) => {
-  const { id, prelude, code, tests, file, depth, given } = e.data;
+  const { id, prelude, code, tests, file, depth, given, run: program } = e.data;
   await ready;
   if (!pyodide) { postMessage({ type: 'result', id, result: { error: { type: 'RuntimeUnavailable', message: 'Python runtime failed to load (offline?)' }, tests: [], stdout: '' } }); return; }
   if (needsSqlite(prelude, code, ...(tests || []).map((t) => t.code), ...(given || []).map((g) => g.code))) {
@@ -223,7 +250,7 @@ onmessage = async (e) => {
   }
   try {
     const run = pyodide.globals.get('__adhy_run');
-    const json = run(prelude || '', code, JSON.stringify(tests || []), file || '<your code>', depth || 1000, JSON.stringify((given || []).map(({ name, code: c }) => ({ name, code: c }))));
+    const json = run(prelude || '', code, JSON.stringify(tests || []), file || '<your code>', depth || 1000, JSON.stringify((given || []).map(({ name, code: c }) => ({ name, code: c }))), program || '');
     run.destroy();
     postMessage({ type: 'result', id, result: JSON.parse(json) });
   } catch (err) {

@@ -15,7 +15,7 @@
 // Styles: app/css/flow.css (.cc-*).
 import { html, useState, useEffect, useRef, Md, cx, Icon, useOverflowX } from '../lib.js';
 import { runPython, pyStatus, onPyStatus } from '../runner.js';
-import { gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, hasCheck, cellFile, lockedLines, lockedAt, lockNote, withVariant, variantsOf, variantLines, cellRun, valuesOnly } from '../core/cell.js';
+import { gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, hasCheck, cellFile, lockedLines, lockedAt, lockNote, withVariant, variantsOf, variantLines, cellRun, valuesOnly, programOf } from '../core/cell.js';
 import { Button } from './kit.js';
 import { Tick } from './ui.js';
 import { PyPre } from './code.js';
@@ -158,7 +158,7 @@ export function CodeCell({ block, rec: saved, onChange, lead = false, testid = '
     setBusy(true);
     const file = cellFile(block);
     const given = givenOf(block);
-    const py = (c, tests = [], prelude = '') => runPython({ prelude, code: c, tests, file, given });
+    const py = (c, tests = [], prelude = '') => runPython({ prelude, code: c, tests, file, given, run: programOf(block) });
     const plan = (v) => cellRun(block, now, v);
     const first = check ? plan(null) : { code: now, tests: [], prelude: '' };
     const r = await py(first.code, first.tests, first.prelude);

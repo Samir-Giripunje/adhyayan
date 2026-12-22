@@ -6,7 +6,7 @@ import { traceCells } from '../core/stock.js';
 import { runPython, warmPython } from '../runner.js';
 import { GivenFiles, YourFile } from './given.js';
 import { givenOf } from '../core/given.js';
-import { practiceFile, tracebackParts } from '../core/cell.js';
+import { practiceFile, programOf, tracebackParts } from '../core/cell.js';
 import { Button, IconButton, Input, Select, Textarea, Chip } from './kit.js';
 import { Tick } from './ui.js';
 import { PyPre } from './code.js';
@@ -117,7 +117,7 @@ function CodeR({ item, value, set, locked, onCode, heldOut }) {
   const run = async (submit) => {
     setBusy(true);
     const held = submit ? await heldOut() : [];
-    const r = await runPython({ prelude: '', code: code(), tests: [...item.tests.visible, ...held], file: practiceFile(item), given: givenOf(item) });
+    const r = await runPython({ prelude: '', code: code(), tests: [...item.tests.visible, ...held], file: practiceFile(item), given: givenOf(item), run: programOf(item) });
     const ids = new Set(held.map((t) => t.id));
     const vis = item.tests.visible.map((t) => !!r.tests.find((x) => x.id === t.id)?.passed);
     const hid = held.map((t) => !!r.tests.find((x) => x.id === t.id)?.passed);
