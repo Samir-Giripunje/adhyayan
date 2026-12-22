@@ -153,7 +153,8 @@ for (const theme of THEMES) {
         assert.match(await recap.innerText(), /Think of your answer, then look\./);
         await page.getByTestId('recap-show').focus();
         await page.keyboard.press('Enter');
-        assert.equal(await recap.getAttribute('data-state'), 'shown');
+        // it opens on the next frame: a learner cannot tell, a test on a busy machine can
+        await page.locator('[data-testid="flow-recap"][data-state="shown"]').waitFor();
         await focused(page.getByTestId('recap-points'), 'focus moves to the points');
         assert.equal(await page.getByTestId('recap-points').getAttribute('role'), 'region');
         assert.equal(await page.getByTestId('recap-points').getAttribute('aria-label'), 'The points');
