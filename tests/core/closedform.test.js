@@ -22,3 +22,8 @@ test('weeks = max(tests ÷ sDdays, total ÷ (D − 3 − h)days) + 1, naming the
 test('the recall trigger at 10 fires after U2 and merges into the stage exam, which is the final', () => {
   assert.deepEqual(recallProjection(shape), [{ after_unit: 'emb-u2-retrieval', c: 11, merged_into: 'emb-core' }, { after_unit: 'emb-u3-scale', c: 5, merged_into: 'emb-core' }]);
 });
+
+test('a lesson with more than four ideas still counts: the estimate is a number (it showed "NaN weeks")', () => {
+  const many = { ...shape, route: shape.route.map((t, i) => (i ? t : { ...t, kcs: 6 })) };
+  assert.ok(Number.isFinite(closedForm(components(many), { D: 60, days: 4, s: 0.4 }).weeks));
+});

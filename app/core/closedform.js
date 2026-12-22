@@ -67,7 +67,7 @@ export function components(shape) {
     samples: roundHalfUp(((1.2 * stageTopics + (recall ? 1.3 * route.length : 0) + 1.0 * route.length) * 1.1 / PAPER_FACTOR) * (1 + ANALYSIS_SHARE)),
     mocks: roundHalfUp((mocks * (MOCK_MINUTES[course.goal.target] || 90) + rounds) * (1 + ANALYSIS_SHARE)),
     lessons: route.reduce((a, t) => a + t.est_min, 0),
-    first_sets: route.reduce((a, t) => a + FIRST_SET_MINUTES[t.kcs], 0),
+    first_sets: route.reduce((a, t) => a + FIRST_SET_MINUTES[Math.min(4, Math.max(1, t.kcs))], 0),
     halfway: 8 * units.filter((u) => u.route.length >= 3).length,
     revision: 6 * (tested.length + standalone + stageExam.size + 1),
     repairs: 3 * route.length,
