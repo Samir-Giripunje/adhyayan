@@ -64,7 +64,7 @@ function newTopic(id) {
 
 export function emptyEvidence() {
   return {
-    topics: {}, kcs: {}, items: {}, exposure: new Set(), sets: {}, papers: {}, days: {}, xp: 0, ledger: [], paid: new Set(), milestones: [],
+    written: {}, topics: {}, kcs: {}, items: {}, exposure: new Set(), sets: {}, papers: {}, days: {}, xp: 0, ledger: [], paid: new Set(), milestones: [],
     external: {}, overrides: [], actions: [], holds: [], later: {}, flags: [], newKcsByDay: {}, reviewsByDay: {}, lastDay: null, pending: new Map(), cardsT: {},
   };
 }
@@ -168,6 +168,15 @@ export function applyEvent(E, ev, info) {
       break;
     }
     case 'graded': gradedEvent(E, ev, info, day, t); break;
+    // A written answer the learner checked for themself: it is remembered (so the set moves on, and it can come back),
+    // and nothing else. No rating, no ladder, no "Practiced".
+    case 'written.checked': {
+      E.written[ev.item] = { done: !!ev.done, stuck: !!ev.stuck, day };
+      if (E.sets[ev.ref]) E.sets[ev.ref].answers[ev.item] = { correct: null };
+      (E.lastGraded ||= {})[`${ev.ref}|${ev.item}`] = { correct: null, day };
+      studiedDay(E, ev, day, 0);
+      break;
+    }
     case 'set.frozen': {
       const m = ev.manifest;
       E.sets[m.id] = { manifest: m, day, status: 'open', answers: {}, halfway: m.items.length > 0 && m.items.every((x) => x.slot === 'halfway') };

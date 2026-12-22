@@ -42,7 +42,9 @@ test('first set on a std-3 topic takes ≤ 50% of pre-built stock (6), at the ru
   assert.ok(cur.filter((x) => x.level === 3).length >= 1, 'one item above the rung');
   assert.ok(m.info['emb-model'].kcs.every((k) => cur.some((x) => x.kcs.includes(k))), 'coverage: every KC gets an application item');
   const stuffed = freezeSet({ id: 's2', created: 'x', day: d, scope: ['emb-model', 'emb-features', 'emb-search'].map((id) => ({ id, kcs: m.info[id].kcs })), model: m, E: seed(m, {}), items: c.items, seed: 1, S: 15 });
-  assert.ok(stuffed.minutes <= 15, 'over S: interleave, stretch, then current items cut to 3 a topic');
+  // a written answer (and code) sits on top of the share, so only the questions are held to S
+  const onTop = stuffed.items.map((x) => Object.values(c.items).flat().find((i) => i.id === x.item)).reduce((a, i) => a + (i.class === 'judged' ? Math.round(i.est_seconds / 60) : i.class === 'code' ? codeMinutes(i) : 0), 0);
+  assert.ok(stuffed.minutes - onTop <= 15, 'over S: interleave, stretch, then current items cut to 3 a topic');
 });
 
 test('the halfway check draws 6–8 unseen L2–L3 practice items over topics 1…⌈n/2⌉, ≥ 1 per topic, plus an integration item', () => {

@@ -1,6 +1,7 @@
 import { rng, shuffle, hashStr } from './util.js';
 import { firstSetItems, setMinutes, cardDueDay, kcRecall } from './evidence.js';
 import { HALFWAY_MIN } from './planner.js';
+import { writtenTask, writtenMinutes } from './written.js';
 
 const ORIGIN_RANK = { static: 0, frozen: 1, generated: 2, 'curated-ref': 3 };
 const PRACTICE_USES = new Set(['set']);
@@ -90,6 +91,7 @@ export function freezeSet({ id, created, day, mode = 'session', scope, model, E,
   const pending = [];
   const rungs = {};
   const tasks = []; // per topic in scope order: its code tasks
+  const writing = []; // per topic that has one: its written task (the set takes one of them)
   for (const sc of scope) {
     const info = model.info[sc.id];
     const tp = E.topics[sc.id];
@@ -103,6 +105,8 @@ export function freezeSet({ id, created, day, mode = 'session', scope, model, E,
     const code = codeTasks(items, sc.id, E, { kcs: sc.kcs, max: codeWanted(tp, sc.kcs), day });
     for (const x of code) chosen.add(x.id);
     tasks.push(code);
+    const written = writtenTask(items, sc.id, E, { kcs: sc.kcs, day });
+    if (written) writing.push({ it: written, slot: 'current', topic: sc.id, reason: 'write an answer and check it yourself' });
     const coveredKcs = new Set([...picked, ...code].flatMap((x) => x.kcs));
     const missing = sc.kcs.filter((k) => !coveredKcs.has(k));
     if (missing.length) {
@@ -178,8 +182,11 @@ export function freezeSet({ id, created, day, mode = 'session', scope, model, E,
     }
     minutes = Math.min(S, scopeTopics.reduce((a, t) => a + setMinutes(t.c_t), 0));
   }
-  const codeMin = fitCode(tasks, minutes, S);
-  if (codeMin) minutes += codeMin;
+  // one written answer a set: one the learner has never tried before one that comes back
+  const [write] = writing.sort((a, b) => (E.written?.[a.it.id] ? 1 : 0) - (E.written?.[b.it.id] ? 1 : 0));
+  const writeMin = write ? writtenMinutes(write.it) : 0;
+  const codeMin = fitCode(tasks, minutes + writeMin, S);
+  minutes += codeMin + writeMin;
   const blocked = rows.filter((x) => x.level <= x.rung).sort((a, b) => scope.findIndex((s) => s.id === a.topic) - scope.findIndex((s) => s.id === b.topic) || a.level - b.level);
   const mixed = shuffle(rows.filter((x) => x.level > x.rung), r);
   const ordered = [...blocked, ...mixed, ...shuffle(interKeep, r), ...stretchKeep];
@@ -192,7 +199,7 @@ export function freezeSet({ id, created, day, mode = 'session', scope, model, E,
     ordered.splice(at < 0 ? ordered.length : at + 1, 0, codeRow(xs[0], i, 'write or repair code: after a warm-up'));
     if (xs[1]) late.push(codeRow(xs[1], i, 'write or repair code: once you have warmed up'));
   });
-  ordered.splice(ordered.length - stretchKeep.length, 0, ...late);
+  ordered.splice(ordered.length - stretchKeep.length, 0, ...late, ...(write ? [write] : []));
   const manifest = {
     id, created, scope: { mode, topics: scopeTopics.map((t) => ({ id: t.id, version: t.version, kcs: t.kcs, c_t: t.c_t })) }, minutes, seed,
     items: ordered.map((x) => ({ item: x.it.id, version: x.it.version, hash: itemHash(x.it), slot: x.slot, reason: x.reason })), pending_coverage: [...new Set(pending)], rungs_at_start: rungs, status: 'open',

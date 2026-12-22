@@ -1,5 +1,6 @@
 import { planDay, label as topicLabel } from './core/planner.js';
 import { practicePool, codeTasks, codeWanted } from './core/assemble.js';
+import { writtenTask } from './core/written.js';
 import { dateOf } from './core/cal.js';
 import { papersFor } from './core/obligations.js';
 import { emitMany, getDraft, setDraft, todayIndex, getState } from './store.js';
@@ -40,6 +41,11 @@ export function codeFn(content, E, day) {
   return (t, kcs) => codeTasks(items, t, E, { kcs, max: codeWanted(E.topics[t], kcs), day });
 }
 
+export function writtenFn(content, E, day) {
+  const items = servableItems(content);
+  return (t, kcs) => writtenTask(items, t, E, { kcs, day });
+}
+
 function progressToday(E, day, prev) {
   const done = prev ? prev.items.filter((it) => itemDone(it, E, day)) : [];
   const spent = done.reduce((a, x) => a + x.min, 0);
@@ -62,7 +68,7 @@ export function todayPlan(derived, content, courseId) {
   const k = planKey(E, day);
   if (cached && cached.key === k && cached.D === model.budget.D && (cached.v || 0) === 2) return { model, plan: cached.plan, done: cached.done || [], day, fresh: false };
   const prog = cached ? progressToday(E, day, cached.plan) : { spent: 0 };
-  const plan = planDay({ model, E, day, admission: admission(content), reviewMore: (E.days[day]?.reviewMore || []).length, today: prog, stock: stockFn(content, E), codeFor: codeFn(content, E, day) });
+  const plan = planDay({ model, E, day, admission: admission(content), reviewMore: (E.days[day]?.reviewMore || []).length, today: prog, stock: stockFn(content, E), codeFor: codeFn(content, E, day), writtenFor: writtenFn(content, E, day) });
   const done = [...(cached?.done || []), ...(prog.done || [])];
   const slim = JSON.parse(JSON.stringify(plan, (k2, v) => (v instanceof Set ? [...v] : v)));
   setDraft(key, { key: k, D: model.budget.D, plan: slim, done, v: 2 });

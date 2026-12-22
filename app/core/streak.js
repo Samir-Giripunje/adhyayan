@@ -1,6 +1,6 @@
 import { dayIndex, weekStart } from './cal.js';
 
-export const STUDY_EVENTS = new Set(['graded', 'answer', 'lesson.beat', 'study.encounter', 'set.submitted', 'paper.submitted', 'review.pass', 'repair.done', 'revision.done', 'handson.done', 'visual_task', 'exercise_submit', 'checkpoint', 'dpp_submit', 'bank.attempt']);
+export const STUDY_EVENTS = new Set(['graded', 'written.checked', 'answer', 'lesson.beat', 'study.encounter', 'set.submitted', 'paper.submitted', 'review.pass', 'repair.done', 'revision.done', 'handson.done', 'visual_task', 'exercise_submit', 'checkpoint', 'dpp_submit', 'bank.attempt']);
 
 export function activeDays(events) {
   const out = new Set();

@@ -2,6 +2,7 @@ import { atDay, dateOf, isStudyDay } from './cal.js';
 import { applyEvent, emptyEvidence, flushRatings, RULES, CLOSED_TYPES, isOpenItem } from './evidence.js';
 import { planDay } from './planner.js';
 import { freezeSet, freezeHalfway, reviewSession, practicePool, codeTasks, codeWanted } from './assemble.js';
+import { writtenTask, isWritten, selfCheck, pointsOf } from './written.js';
 import { assemblePaper, partItems, topicMinutes } from './blueprint.js';
 import { obligations } from './obligations.js';
 import { analyse } from './analysis.js';
@@ -78,6 +79,8 @@ export function makeWalker({ model, items, sealed = {}, admission = null, learne
     for (const row of manifest.items) {
       const x = lookup[row.item];
       if (!x || E.sets[manifest.id].answers?.[row.item]) continue;
+      // a written answer is checked by the learner, never graded
+      if (isWritten(x)) { const ticked = pointsOf(x).map((c) => c.id); emit('written.checked', { item: x.id, topic: x.topic, ref: manifest.id, ticked, stuck: false, done: selfCheck(x, ticked).done }); continue; }
       graded('set', x, manifest.id, { slot: row.slot, extra: row.slot === 'interleave' && /extra practice/.test(row.reason) });
     }
     emit('set.submitted', { set: manifest.id });
@@ -152,7 +155,7 @@ export function makeWalker({ model, items, sealed = {}, admission = null, learne
     flushRatings(E, day);
     if (!isStudyDay(day, model.budget.study) || skip) return null;
     if (D_day != null && D_day !== model.budget.D) emit('budget.change', { D_day, reason: 'walk override' });
-    const plan = planDay({ model, E, day, D_day, admission, extra, reviewMore, stock: (t) => practicePool(items, t).filter((x) => !E.exposure.has(x.id)).length, codeFor: (t, kcs) => codeTasks(items, t, E, { kcs, max: codeWanted(E.topics[t], kcs), day }) });
+    const plan = planDay({ model, E, day, D_day, admission, extra, reviewMore, stock: (t) => practicePool(items, t).filter((x) => !E.exposure.has(x.id)).length, codeFor: (t, kcs) => codeTasks(items, t, E, { kcs, max: codeWanted(E.topics[t], kcs), day }), writtenFor: (t, kcs) => writtenTask(items, t, E, { kcs, day }) });
     emit('plan.day', { D_day: plan.D_day, R: plan.R, R_day: plan.R_day, s: plan.s, h: plan.h, K: plan.K, items: plan.items.map((x) => ({ kind: x.kind, ref: String(x.ref), min: x.min, why: x.why })), admitted: plan.admitted, binding: plan.binding, deferred_min: plan.deferredMin });
     for (const h of plan.held) if (!E.holds.some((x) => x.kc === h.kc && x.slot === dateOf(h.slot))) emit('hold', { kc: h.kc, topic: h.topic, slot: dateOf(h.slot) });
     let lastAttempt = null;
