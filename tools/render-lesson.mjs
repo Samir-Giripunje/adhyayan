@@ -92,6 +92,10 @@ try {
     await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 15000 }).catch(() => {});
     for (const src of await page.evaluate(() => [...document.images].filter((i) => !i.complete || !i.naturalWidth).map((i) => i.getAttribute('src')))) { errors.push(`[${w}] picture did not load: ${src}`); brokenPictures.add(src); }
     if (REVIEW) await keepReviewNotes(page, notes);
+    // The page is taken whole, so nothing may be pinned to the window (it would lie across a picture half way down), and
+    // every picture has finished drawing (parts come in one after another) before it is taken.
+    await page.addStyleTag({ content: '.dg-play, .dg-heads { position: static !important; } .dg-heads { visibility: hidden; }' });
+    await page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 5000))]));
     await page.screenshot({ path: join(OUT, `${STEM}-${w}.png`), fullPage: true });
     if (w === 1440) {
       const text = await page.getByTestId('lesson').innerText();

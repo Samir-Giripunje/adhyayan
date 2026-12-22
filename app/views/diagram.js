@@ -222,13 +222,45 @@ function DiagramSvg({ block, width, play, hotKeys, onHover, zoom, svgRef, fault 
   const snap = block.kind === 'memory' ? (frame ? frame.snapshot : L.steps.length - 1) : 0;
   const scale = zoom ? 1 : Math.min(1, width / L.width);
   const dim = lit.size > 0 && block.kind !== 'memory';
-  return html`<svg ref=${svgRef} class=${cx('dg-svg', `dg-${block.kind}`, dim && 'dg-dim', L.compact && 'dg-compact', fault && 'has-fault')} viewBox=${`0 0 ${L.width} ${L.height}`} width=${Math.round(L.width * scale)} height=${Math.round(L.height * scale)} role="img" aria-label=${alt} data-scale=${scale.toFixed(2)} data-targets=${targets.size}>
+  const svg = html`<svg ref=${svgRef} class=${cx('dg-svg', `dg-${block.kind}`, dim && 'dg-dim', L.compact && 'dg-compact', fault && 'has-fault')} viewBox=${`0 0 ${L.width} ${L.height}`} width=${Math.round(L.width * scale)} height=${Math.round(L.height * scale)} role="img" aria-label=${alt} data-scale=${scale.toFixed(2)} data-targets=${targets.size}>
     <title>${block.title}</title><desc>${alt}</desc>
     ${(block.kind === 'flow' || block.kind === 'architecture') && html`<${GraphSvg} L=${L} ctx=${ctx} />`}
     ${block.kind === 'sequence' && html`<${SequenceSvg} L=${L} ctx=${ctx} />`}
     ${block.kind === 'chart' && html`<${ChartSvg} L=${L} ctx=${ctx} spec=${block.spec} />`}
     ${block.kind === 'memory' && html`<${MemorySvg} L=${L} ctx=${ctx} snap=${snap} />`}
   </svg>`;
+  if (block.kind !== 'sequence') return svg;
+  return html`<div class="dg-seq"><${SequenceHeads} L=${L} ctx=${ctx} scale=${scale} dim=${dim} />${svg}</div>`;
+}
+
+// The names of a sequence once more, laid over its own: they stay at the top of the window while the messages below
+// them are read. A picture only: the names a reader or a pointer meets are the ones in the drawing.
+function SequenceHeads({ L, ctx, scale, dim }) {
+  const h = Math.ceil(Math.max(...L.participants.map((p) => p.box.y + p.box.h)) + 4);
+  return html`<svg class=${cx('dg-heads', dim && 'dg-dim', L.compact && 'dg-compact')} viewBox=${`0 0 ${L.width} ${h}`} width=${Math.round(L.width * scale)} height=${Math.round(h * scale)} style=${`margin-bottom:-${Math.round(h * scale)}px`} aria-hidden="true">
+    ${L.participants.map((p) => {
+      const th = p.lines.length * L.lh.label + (p.sub ? L.lh.sub : 0);
+      const ty = p.box.y + (p.box.h - th) / 2 + L.lh.label - 4;
+      return html`<g class=${cx('dg-hpart', ctx.lit.has(p.key) && 'is-lit')} key=${p.key}>
+        <rect class="dg-box" x=${p.box.x} y=${p.box.y} width=${p.box.w} height=${p.box.h} rx="10" />
+        ${Lines({ x: p.x, y: ty, lines: p.lines, lh: L.lh.label, cls: 'dg-label' })}
+        ${p.sub && html`<text class="dg-sub" x=${p.x} y=${ty + p.lines.length * L.lh.label - 1} text-anchor="middle">${p.sub}</text>`}
+      </g>`; })}
+  </svg>`;
+}
+
+// The step bar floats at the foot of the window while a tall picture is read. Under a sequence it starts to only once
+// the names have risen clear of it, or it would lie over them as the picture comes into view.
+function useBarPin(on) {
+  const mark = useRef();
+  const [pinned, setPinned] = useState(false);
+  useEffect(() => {
+    if (!on || !mark.current || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(([e]) => setPinned(e.isIntersecting || e.boundingClientRect.top < (e.rootBounds?.top ?? 0) + 1), { rootMargin: '0px 0px -160px 0px' });
+    io.observe(mark.current);
+    return () => io.disconnect();
+  }, [on]);
+  return [mark, pinned];
 }
 
 function CodePanel({ code, line }) {
@@ -576,6 +608,8 @@ export function DiagramCard({ block, testid = 'diagram', state = null, onState =
     } : null,
   };
   const lines = useMemo(() => diagramText(block, cut), [block, cut]);
+  const named = block.kind === 'sequence';
+  const [mark, pinned] = useBarPin(named);
   return html`<figure ref=${card} class=${cx('dg-card', `dg-k-${block.kind}`, entered && 'dg-in', at >= 0 && 'is-playing')} id=${block.id} data-testid=${testid} data-kind=${block.kind} onKeyDown=${keys}>
     <header class="dg-head">
       <div class="dg-titles"><span class="dg-kicker">${KIND_WORD[block.kind]}</span><h4 class="dg-title">${block.title}</h4></div>
@@ -585,7 +619,7 @@ export function DiagramCard({ block, testid = 'diagram', state = null, onState =
       </div>
     </header>
     ${faults && html`<${FaultPanel} faults=${faults} pics=${pics} onPlace=${placeFault} onPick=${(id, o) => setPics({ ...pics, picks: { ...pics.picks, [id]: o } })} />`}
-    <div class=${cx('dg-live', !ask && !asking && 'sticks')}><div class="dg-stage" ref=${stage} tabindex=${playable ? 0 : undefined} role=${playable ? 'group' : undefined} aria-label=${playable ? `${block.title}. Use the left and right arrow keys to step through it.` : undefined}
+    <div class=${cx('dg-live', !ask && !asking && (!named || pinned) && 'sticks')}>${named && html`<span class="dg-barmark" ref=${mark} aria-hidden="true"></span>`}<div class="dg-stage" ref=${stage} tabindex=${playable ? 0 : undefined} role=${playable ? 'group' : undefined} aria-label=${playable ? `${block.title}. Use the left and right arrow keys to step through it.` : undefined}
       onClick=${(e) => { if (!['image', 'traceback'].includes(block.kind) && !e.target.closest('button, .dg-fz') && scaled()) setZoom(true); }}>
       <${Body} block=${block} at=${at} width=${width} hotKeys=${hotKeys} onHover=${setHover} svgRef=${svgRef} fault=${faults ? pics.fault : null} onFault=${faults ? placeFault : null} tb=${tb} cut=${cut} />
     </div>

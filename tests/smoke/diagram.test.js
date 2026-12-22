@@ -130,3 +130,30 @@ describe('lesson diagrams · interaction', () => {
     } finally { await s.close(); }
   });
 });
+
+test('the names of a sequence are never under the step bar, and stay in the window while the messages are read', async () => {
+  const s = await openScreen(app, THEMES[0], DNS);
+  try {
+    await resize(s.page, { width: 1440, height: 500 });
+    const card = await toDiagram(s.page);
+    await card.getByTestId('dg-play').click();
+    await card.getByTestId('dg-playbar').waitFor();
+    const top = await card.evaluate((e) => e.getBoundingClientRect().top + scrollY);
+    const look = () => card.evaluate((e) => {
+      const bar = e.querySelector('.dg-play').getBoundingClientRect();
+      const names = [...e.querySelectorAll('.dg-heads .dg-label')].map((n) => n.getBoundingClientRect());
+      return { names: names.length, under: names.filter((r) => r.bottom > bar.top && r.top < bar.bottom).length, top: names[0].top, pale: [...e.querySelectorAll('svg.dg-svg .dg-part')].filter((p) => getComputedStyle(p).opacity !== '1').length };
+    });
+    // as the picture comes into view from below, and then far enough down that its first names have scrolled past
+    for (const off of [420, 360, 300, 200, 100, -150]) {
+      await s.page.evaluate((y) => scrollTo(0, y), top - off);
+      await s.page.waitForTimeout(400);
+      const now = await look();
+      assert.ok(now.names >= 2, 'every party is named');
+      assert.equal(now.under, 0, `card top at ${off}: no name under the bar`);
+      if (off < 0) assert.ok(now.top >= 58 && now.top < 130, `the names stay under the top bar (${now.top})`);
+      assert.equal(now.pale, 0, 'who takes part is readable whoever is speaking');
+    }
+    assertNoErrors(s.errors);
+  } finally { await s.close(); }
+});

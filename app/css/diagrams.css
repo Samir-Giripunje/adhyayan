@@ -8,7 +8,7 @@
   .dg-kicker { font-family: var(--mono); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); line-height: var(--lh-2xs); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--text-3); }
   .dg-title { margin: 0; font-family: var(--sans); font-size: var(--fs-base); font-weight: var(--fw-semibold); line-height: 1.35; color: var(--text); text-wrap: balance; }
   .dg-tools { flex: none; display: flex; align-items: center; gap: var(--sp-1); }
-  .dg-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--sp-4); padding: var(--sp-5) var(--sp-4); overflow: hidden;
+  .dg-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--sp-4); padding: var(--sp-5) var(--sp-4); overflow: clip;
     background-color: var(--bg-1); background-image: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--line-2) 55%, transparent) 1px, transparent 1.3px); background-size: 20px 20px; }
   .dg-stage:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; border-radius: 0; }
   .dg-svg { display: block; max-width: 100%; height: auto; overflow: visible; font-family: var(--sans); -webkit-tap-highlight-color: transparent; }
@@ -45,7 +45,15 @@
 
   /* sequence */
   .dg-life { stroke: var(--line-2); stroke-width: 1.5; }
-  .dg-part .dg-box { fill: var(--bg-2); }
+  .dg-part .dg-box, .dg-hpart .dg-box { fill: var(--bg-2); }
+  .dg-seq { max-width: 100%; }
+  .dg-heads { display: block; position: sticky; top: var(--topbar-h); z-index: var(--z-raised); max-width: 100%; height: auto; overflow: visible; font-family: var(--sans); pointer-events: none; }
+  .dg-zoom-body .dg-heads { top: 0; }
+  .dg-hpart.is-lit .dg-box { stroke: var(--dg-hot); stroke-width: 2; fill: color-mix(in oklab, var(--accent) 9%, var(--bg-2)); }
+  /* who takes part is readable from the first message, whoever is speaking */
+  .dg-dim .dg-item.dg-part:not(.is-lit) { opacity: 1; }
+  .dg-live { position: relative; }
+  .dg-barmark { position: absolute; top: 112px; left: 0; width: 1px; height: 1px; pointer-events: none; }
   .dg-note rect { fill: var(--bg-3); stroke: var(--line-2); }
   .dg-ntext { font-size: var(--fs-2xs); font-weight: var(--fw-medium); fill: var(--text-2); }
   .dg-frame rect { fill: none; stroke: var(--line-strong); stroke-width: 1; }
