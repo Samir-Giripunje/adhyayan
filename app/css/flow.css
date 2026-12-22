@@ -264,7 +264,7 @@
   .cc-stdout, .cc-tb, .cc-sol-code, .cc-variant-code { --sx-bg: var(--code-bg); margin: 0; padding: var(--sp-2_5) var(--sp-4); border-radius: var(--r-sm); background-color: var(--code-bg); color: var(--code-ink); font: var(--fs-sm)/1.55 var(--mono); white-space: pre; overflow-x: auto; max-width: 100%; }
   .cc-stdout + .cc-tb { margin-top: var(--sp-2); }
   /* a long traceback line wraps inside the pane rather than hiding past its edge */
-  .cc-err { color: var(--code-number); box-shadow: inset 0 -1px 0 color-mix(in oklab, var(--code-number) 45%, transparent); }
+  .cc-err { color: var(--code-number); border-bottom: 1px solid color-mix(in oklab, var(--code-number) 45%, transparent); }
   .cc-err-note { margin: var(--sp-1) 0 0; }
   .cc-err-key { display: inline-block; width: var(--sp-3); height: var(--sp-1); margin-right: var(--sp-1); vertical-align: middle; background: var(--code-bg); border-bottom: var(--sp-1) solid var(--code-number); }
   .stdout .cc-err { color: var(--hl-number); }
