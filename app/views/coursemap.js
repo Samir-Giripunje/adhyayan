@@ -1,7 +1,7 @@
 // The course map (Lamplight phase 2): a roadmap-style vertical spine of levels and units, lessons fanned left and
 // right off each unit, tasks and the unit test as their own shapes, and the topic drawer that the map and the
 // outline share. Plain DOM and CSS: the wires are borders, zoom is CSS zoom, nothing to build.
-import { html, useState, useEffect, useLayoutEffect, useRef, cx, Icon } from '../lib.js';
+import { html, useState, useEffect, useLayoutEffect, useRef, cx, Icon, Md } from '../lib.js';
 import { useStore } from '../store.js';
 import { evidenceState } from '../core/evidence.js';
 import { sectionsOf } from '../core/sections.js';
@@ -260,7 +260,7 @@ function DrawerBody({ courseId, n, nodeKey, lessons, onClose }) {
         ${section?.blurb && html`<p class="td-blurb" data-content>${section.blurb}</p>`}
         ${anchor && html`<p class="small muted">Comes after the lesson <span data-content>${anchor}</span>.</p>`}
         ${learn.length > 0 && html`<section class="td-sec"><h3 class="td-h">${x.type === 'activity' ? 'What you will practise' : 'What you will learn'}</h3>
-          <ul class="td-learn">${learn.map((l) => html`<li data-content>${l}</li>`)}</ul></section>`}
+          <ul class="td-learn">${learn.map((l) => html`<li data-content><${Md} inline src=${l} /></li>`)}</ul></section>`}
         ${x.type === 'test' && unit && html`<section class="td-sec"><h3 class="td-h">What it covers</h3>
           <ul class="td-learn">${unit.topics.map((t) => html`<li class=${cx(t.state === 'done' && 'done')}><span data-content>${t.title}</span>${t.state === 'done' ? html`<span class="sr-only"> (done)</span>` : ''}</li>`)}</ul>
           <p class="small muted">No hints during a test, and questions wait until it is over. A miss costs nothing: it comes back as a retest.</p></section>`}

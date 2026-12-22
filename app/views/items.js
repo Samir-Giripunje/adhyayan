@@ -43,13 +43,13 @@ function ValueR({ item, value, set, res, locked }) {
     const choices = complexityChoices(item);
     return html`<div class="cx-row">${['time', 'space'].map((k) => html`<label class="cx-sel"><span>${k}</span>
       <${Select} disabled=${locked} value=${value?.[k] || ''} onChange=${(e) => set({ ...value, [k]: e.target.value })} aria-label=${`${k} complexity`} placeholder="choose…" options=${choices.map((c) => [c, c])} />
-      ${res && html`<span class=${res.parts?.[k] ? 'ok-text' : 'bad-text'}>${res.parts?.[k] ? '✓' : `key ${item.answer[k]}`}</span>`}</label>`)}</div>`;
+      ${res && html`<span class=${res.parts?.[k] ? 'ok-text' : 'bad-text'}>${res.parts?.[k] ? '✓' : `answer: ${item.answer[k]}`}</span>`}</label>`)}</div>`;
   }
   const a = item.answer || {};
   return html`<div class="num-row">
     <${Input} class=${cx('num-in', item.kind === 'predict_output' && typeof a.value === 'string' && 'wide')} inputmode=${typeof a.value === 'number' ? 'decimal' : 'text'} placeholder=${item.kind === 'predict_output' ? 'exactly what it prints' : 'your answer'} value=${value} disabled=${locked} onInput=${(e) => set(e.target.value)} aria-label="answer" />
     ${a.unit && html`<span class="unit">${a.unit}</span>`}
-    ${res && html`<span class="num-key">key: <b>${String(a.value)}</b>${a.unit ? ` ${a.unit}` : ''}${a.tolerance ? ` (± ${a.tolerance})` : ''}</span>`}</div>`;
+    ${res && html`<span class="num-key">Answer: <b>${String(a.value)}</b>${a.unit ? ` ${a.unit}` : ''}${a.tolerance ? ` (± ${a.tolerance})` : ''}</span>`}</div>`;
 }
 
 function initialOrder(item) {

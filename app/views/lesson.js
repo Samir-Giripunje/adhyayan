@@ -79,7 +79,7 @@ function TopicHeader({ topic }) {
       <${Button} variant="link" onClick=${() => setKcOpen(!kcOpen)}><${Icon} name="target" size=${14} /> ${topic.kcs.length} knowledge components ${kcOpen ? '▴' : '▾'}</${Button}>
       ${proof.open && html`<${Button} variant="primary" size="sm" href=${`#/proof/${topic.id}/${proof.set}`}><${Icon} name="shield" size=${14} /> ${proof.set === 1 ? 'Proof check unlocked' : 'Retained check unlocked'}</${Button}>`}
     </div>
-    ${kcOpen && html`<div class="kc-grid">${topic.kcs.map((k) => html`<div class="kc-item"><${Health} r=${kcHealth(derived, k.id, t)} /><span class="kc-layer">${LAYER_META[k.layer].short}</span><span>${k.statement}</span></div>`)}</div>`}
+    ${kcOpen && html`<div class="kc-grid">${topic.kcs.map((k) => html`<div class="kc-item"><${Health} r=${kcHealth(derived, k.id, t)} /><span class="kc-layer">${LAYER_META[k.layer].short}</span><span><${Md} inline src=${k.statement} /></span></div>`)}</div>`}
   </header>`;
 }
 

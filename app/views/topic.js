@@ -110,7 +110,7 @@ export function LessonPage({ courseId, topicId, sample = false }) {
       <p class="lede">This lesson isn't written yet. ${sample ? 'It shows up here when it is ready.' : 'Once it is written, it opens right here.'}</p>
       ${!sample && html`<div class="not-ready-state"><${LessonState} courseId=${courseId} id=${topicId} state=${stateOf(lessons, topicId)} /></div>`}
       ${!sample && ['writing', 'ready', 'queued'].includes(stateOf(lessons, topicId)) && html`<${Loading} label="This lesson is being written" class="lesson-skel" testid="lesson-writing"><${Skeleton} class="skel-hero" /><${SkeletonText} lines=${4} /><div class="skel-card"><${Skeleton} w="30%" /><${SkeletonText} lines=${3} /></div></${Loading}>`}
-      ${t?.kcs?.length > 0 && html`<p class="small muted">It will cover:</p><ul class="plain-list">${t.kcs.map((k) => html`<li>${k.statement}</li>`)}</ul>`}
+      ${t?.kcs?.length > 0 && html`<p class="small muted">It will cover:</p><ul class="plain-list">${t.kcs.map((k) => html`<li><${Md} inline src=${k.statement} /></li>`)}</ul>`}
       <div class="cta-row">${sample ? html`<${Button} variant="primary" size="lg" href=${preview}>See the course</${Button}>` : html`<${Button} variant="primary" size="lg" data-testid="not-ready-back" href=${`#/c/${courseId}`}>Back to your course</${Button}>`}</div></div>`;
   }
   const bridges = sample ? [] : bridgesFor(derived, topic, c.migration, c.reanchor);
