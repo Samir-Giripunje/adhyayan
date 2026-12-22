@@ -583,7 +583,7 @@ export function evidenceState(E, id, info) {
 
 export const EVIDENCE_TEXT = {
   new: 'Not started', learning: 'Learning', claimed: 'Claimed (audit pending)', kept: 'Kept claim', practiced: 'Practiced',
-  partial: 'Proven (prediction) · Lab check pending', proven: 'Proven', retained: 'Retained',
+  partial: 'Proven (reading) · writing is next', proven: 'Proven', retained: 'Retained',
 };
 
 export function evidenceLabel(E, id, info) {
@@ -591,7 +591,7 @@ export function evidenceLabel(E, id, info) {
   const tp = E.topics[id];
   if (s === 'proven') return info?.mode === 'code' ? 'Proven' : `Proven (${conceptLabel(info)})`;
   if (s === 'retained') return info?.mode === 'code' && tp.retained.code ? 'Retained (code)' : `Retained (${conceptLabel(info)})`;
-  if (s === 'practiced' && tp.labPassedDay != null) return 'Practiced · Lab check passed';
+  if (s === 'practiced' && tp.labPassedDay != null) return 'Practiced · writing passed';
   return EVIDENCE_TEXT[s];
 }
 
