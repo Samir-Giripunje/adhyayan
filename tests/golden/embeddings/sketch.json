@@ -88,26 +88,26 @@
     "by_month": [
       {
         "month": 1,
-        "topics_per_day": 0.77,
+        "topics_per_day": 0.76,
         "review_min": 2.58,
-        "test_min": 11.35,
-        "hands_on_min": 12.44,
+        "test_min": 11.23,
+        "hands_on_min": 12.94,
         "binding": "ceiling"
       },
       {
         "month": 2,
         "topics_per_day": 0.38,
-        "review_min": 3.18,
-        "test_min": 16.1,
-        "hands_on_min": 17.68,
+        "review_min": 3.17,
+        "test_min": 16.06,
+        "hands_on_min": 17.74,
         "binding": "tests"
       },
       {
         "month": 3,
         "topics_per_day": 0,
-        "review_min": 3.07,
-        "test_min": 18.07,
-        "hands_on_min": 29.8,
+        "review_min": 2.22,
+        "test_min": 25.5,
+        "hands_on_min": 25.86,
         "binding": "tests"
       }
     ]

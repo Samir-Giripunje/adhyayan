@@ -380,6 +380,7 @@ function gradedEvent(E, g, info, day, t) {
     if (isOpenItem({ class: g.cls }) || (ti.exitOpen || []).includes(g.slot)) s.open = true;
     if (g.correct && !s.correct && !s.open) {
       s.correct = true;
+      if (!g.revealed) s.kcs = g.kcs;
       if (newMaterialOk(E, ti, day)) pay(E, `quiz:${g.topic}:${g.slot}`, XP.quizSlot(g.cls), `Exit ticket slot ${g.slot}: ${ti.title || g.topic}`, g, 'quiz', g.topic);
     }
     if (!tp.exitPassedDay && exitPassed(tp, ti)) tp.exitPassedDay = day;
@@ -416,7 +417,9 @@ export function practicedParts(tp, ti) {
   const a = ti.exitSlots ? exitPassed(tp, ti) : tp.exitAttempted;
   const win = tp.setFirst.filter((x) => !x.revealed).slice(-6);
   const correct = win.filter((x) => x.correct).length;
-  const kcHit = new Set(tp.setFirst.filter((x) => x.correct && !x.revealed).flatMap((x) => x.kcs));
+  // an idea answered right in the quick check counts too: the practice has no reason to ask it again, and a learner
+  // who got everything right must not be told there is more to do
+  const kcHit = new Set([...tp.setFirst.filter((x) => x.correct && !x.revealed), ...Object.values(tp.exitSlots || {}).filter((x) => x.correct)].flatMap((x) => x.kcs || []));
   // a lesson is asked only for what its problem list can ask, or it could never be done
   const stock = ti.stock;
   const need = stock ? Math.min(3, stock.set) : 3;

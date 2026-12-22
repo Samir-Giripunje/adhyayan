@@ -74,3 +74,10 @@ test('nothing due that has no question: no recall, no mixed practice, no empty t
   applyEvent(E, ev('paper.none', { obligation: ob.id }, due), model.info);
   assert.equal(unit(), undefined, 'not offered again while it has no questions');
 });
+
+test('ideas answered right in the quick check count: everything right is never "still to go"', () => {
+  const ti = { mode: 'quiz', exitSlots: 1, kcs: ['k1', 'k2'] };
+  const set = ['a', 'b', 'c'].map(() => ({ correct: true, level: 2, kcs: ['k1'] }));
+  const tp = { exitSlots: { 1: { correct: true, kcs: ['k2'] } }, setFirst: set, codePracticeDay: null };
+  assert.equal(practicedParts(tp, ti).b, true);
+});
