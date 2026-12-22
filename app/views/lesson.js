@@ -206,10 +206,16 @@ export function Block({ block, topic, layer, visual, state, onState, lead, all }
     case 'systems': return html`<${SystemsBlock} block=${block} />`;
     case 'compare': return visual ? html`<${CompareCard} block=${block} />` : html`<${Compare} title=${block.title} columns=${block.columns} rows=${block.rows} />`;
     case 'turn': return html`<${TurnBlock} block=${block} />`;
-    case 'remember': return html`<${RecapCard} block=${block} />`;
+    case 'remember': return html`<${Remember} block=${block} />`;
     case 'rewind': return html`<details class="rewind"><summary><${Icon} name="rewind" size=${14} /> Rewind: ${block.title} <span class="small muted">(skip if you know this)</span></summary><${Md} src=${block.md} /></details>`;
     default: return html`<div class="unknown-block">Unknown block type <code>${block.type}</code></div>`;
   }
+}
+
+// A remember card that asks a question keeps its points closed until the learner has thought about it.
+function Remember({ block }) {
+  const [shown, setShown] = useState(false);
+  return html`<${RecapCard} block=${block} ...${block.ask ? { shown, onShow: () => setShown(true) } : {}} />`;
 }
 
 function VisualBlock({ block, topic, layer }) {

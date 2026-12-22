@@ -47,6 +47,10 @@ export function mdToHtml(src, inline = false, cache = true) {
     let s = t.replace(/\\\$/g, () => put('$'));
     // short inline code (`total = total + 5`) never breaks across lines: the line breaks around it instead
     s = s.replace(/`[^`\n]*`/g, (m) => put(m.length - 2 <= INLINE_CODE_WHOLE ? window.marked.parseInline(m).replace(/^<code>/, '<code class="nw">') : window.marked.parseInline(m)));
+    // a line that is only "9." is a number, not the start of a list
+    s = s.replace(/^([ \t]*\d+)([.)])[ \t]*$/gm, '$1\\$2');
+    // __main__ and __init__ are names, not bold
+    s = s.replace(/(?<!\w)__[a-z][a-z0-9_]*__(?!\w)/g, (m) => put(m));
     s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_, x) => put(katexHtml(x, true)));
     // A closing $ straight before a digit is a price, not the end of maths: "from $20 to $15" stays text.
     s = s.replace(/\$([^$\n]+?)\$(?!\d)/g, (_, x) => put(katexHtml(x, false)));

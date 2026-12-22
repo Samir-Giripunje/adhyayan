@@ -47,7 +47,8 @@ test('it comes back when stuck, when a marked point was missed or nothing was ti
   assert.equal(selfCheck(a, ['p0', 'p2']).done, false);
   assert.equal(selfCheck(a, ['p0', 'p1'], true).done, false, 'stuck');
   const flat = task('flat', 2, [1, 1, 1]);
-  assert.equal(selfCheck(flat, ['p0']).done, true, 'no point is marked above the rest');
+  assert.equal(selfCheck(flat, ['p0', 'p1']).done, true, 'no point is marked above the rest, and most were said');
+  assert.equal(selfCheck(flat, ['p0']).done, false, 'more than half missed: they all count as essential');
   assert.equal(selfCheck(flat, []).done, false);
 
   const s = freeze(emptyEvidence());

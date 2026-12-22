@@ -507,6 +507,9 @@
 .wr-ask { margin: 0 0 var(--sp-2); padding: 0; font: var(--fw-semibold) var(--fs-base)/var(--lh-base) var(--sans); }
 .wr-point { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-2_5) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-1); cursor: pointer; }
 .wr-point.on { border-color: var(--st-done); background: color-mix(in oklab, var(--st-done) 8%, var(--bg-1)); }
+.wr-points:disabled .wr-point input { appearance: none; display: grid; place-content: center; border: 1.5px solid var(--line-strong); border-radius: var(--r-xs); }
+.wr-points:disabled .wr-point input:checked { background: var(--st-done); border-color: var(--st-done); }
+.wr-points:disabled .wr-point input:checked::after { content: ''; width: 5px; height: 9px; border: solid var(--bg-0); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
 .wr-point input { flex: none; margin-top: var(--sp-1); width: 18px; height: 18px; accent-color: var(--st-done); }
 .wr-take { margin: 0; padding-left: var(--sp-5); display: grid; gap: var(--sp-1_5); }
 .wr-note { margin-top: var(--sp-4); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); border-left: 4px solid var(--accent); background: color-mix(in oklab, var(--accent) 8%, var(--bg-2)); }

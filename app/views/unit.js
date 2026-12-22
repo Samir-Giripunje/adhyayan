@@ -53,7 +53,7 @@ export function UnitPage({ courseId, unitId }) {
     <div class="unit-grid">
       <section class="card"><h3><${Icon} name="map" /> Concept map</h3><${ConceptMap} src=${src} tiers=${tiers} href=${(id) => `#/c/${course.id}/t/${id}`} /></section>
       <aside class="unit-side">
-        ${unit.bench && html`<section class="card bench"><h3><${Icon} name="target" /> Bench: ${unit.bench.title}</h3><p class="small">${unit.bench.description}</p><p class="small muted">Every lesson in this unit works on this running example.</p></section>`}
+        ${unit.bench && html`<section class="card bench"><h3><${Icon} name="target" /> Bench: ${unit.bench.title}</h3><p class="small">${unit.bench.description}</p><p class="small muted">A running example for this unit.</p></section>`}
         ${unit.capstone && html`<section class="card"><h3><${Icon} name="trophy" /> Capstone</h3><${Md} src=${unit.capstone.prompt_md} /><p class="small muted">Uses ${unit.capstone.uses.length} of ${ids.filter((id) => course.placements[id].tier === 'must').length} must topics (L4 ≥ 60%).</p></section>`}
         <section class="card test-card"><h3><${Diamond} label="" /> Unit ${unitNo(c, unitId)} test</h3>
           <p class="small">${paper.map((p) => `${p.part === 'unit' ? 'Paper' : `Part ${p.part}`}: ${p.counts.mcq ? `${p.counts.mcq} MCQs` : ''}${p.counts.mcq && p.counts.predict ? ' + ' : ''}${p.counts.predict ? `${p.counts.predict} predicts` : ''}${p.counts.pattern_id ? ` + ${p.counts.pattern_id} recognition` : ''}${p.counts.code ? `${p.counts.code} unseen problems` : ''} → ${p.minutes} min`).join(' · ')}</p>

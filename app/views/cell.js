@@ -135,6 +135,9 @@ export function CodeCell({ block, rec: saved, onChange, lead = false, testid = '
   const check = hasCheck(block) && !block.readonly;
   const g = run && check ? res.g : null;
   const locks = lockedLines(block).length > 0;
+  // "the given data" is only true when a locked line holds some: a value written in it, not just a call or a name
+  const src = String(block.code ?? '').split('\n');
+  const lockedData = lockedLines(block).some((n) => /["'\d\[{]|\b(True|False)\b/.test(String(src[n - 1] ?? '').replace(/#.*$/, '')));
   const lock = locks ? (c) => lockedAt(block, c) : null;
 
   const go = async () => {
@@ -182,7 +185,7 @@ export function CodeCell({ block, rec: saved, onChange, lead = false, testid = '
   return html`<section class=${cx('cc', block.readonly && 'is-readonly')} data-testid=${testid} data-cell=${block.id} data-state=${rec.s} aria-label=${block.readonly ? 'Code to run' : 'Your turn: code'}>
     <p class="fl-kicker"><${Icon} name=${block.readonly ? 'play' : 'terminal'} size=${13} /> ${block.readonly ? 'Run it · an example' : check ? 'Your turn · write and run' : 'Try it · change and run'}</p>
     ${block.goal_md && html`<${Md} src=${block.goal_md} class="fl-prompt cc-goal" />`}
-    ${locks && html`<p class="small muted cc-lock-note" data-testid="cell-lock-note"><${Icon} name="lock" size=${12} /> ${variantsOf(block).length ? 'Grey lines are the given data and stay fixed. Run and check also tries your code with other values in those lines, so make it work for any of them.' : 'Grey lines are locked. Change the others.'}</p>`}
+    ${locks && html`<p class="small muted cc-lock-note" data-testid="cell-lock-note"><${Icon} name="lock" size=${12} /> ${variantsOf(block).length && lockedData ? 'Grey lines are the given data and stay fixed. Run and check also tries your code with other values in those lines, so make it work for any of them.' : 'Grey lines are locked. Change the others.'}</p>`}
     <${Editor} value=${rec.code} readonly=${block.readonly} onInput=${typed} label=${label} api=${editor} lock=${lock} ws=${block.show_whitespace === true} />
     <div class="fl-actions cc-actions">
       <${Button} variant=${lead && rec.s !== 'right' ? 'primary' : 'secondary'} icon="play" disabled=${busy} data-testid="cell-run" onClick=${go}>${busy ? 'Running…' : check ? 'Run and check' : 'Run'}</${Button}>

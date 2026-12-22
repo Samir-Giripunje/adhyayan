@@ -262,7 +262,8 @@
   .cc-out-h { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-1); font: var(--fw-semibold) var(--fs-2xs)/var(--lh-2xs) var(--mono); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--text-3); }
   .cc-stdout, .cc-tb, .cc-sol-code, .cc-variant-code { --sx-bg: var(--code-bg); margin: 0; padding: var(--sp-2_5) var(--sp-4); border-radius: var(--r-sm); background-color: var(--code-bg); color: var(--code-ink); font: var(--fs-sm)/1.55 var(--mono); white-space: pre; overflow-x: auto; max-width: 100%; }
   .cc-stdout + .cc-tb { margin-top: var(--sp-2); }
-  .cc-tb { color: var(--code-ink-2); }
+  /* a long traceback line wraps inside the pane rather than hiding past its edge */
+  .cc-tb { color: var(--code-ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
   .cc-tb-last { display: inline-block; margin-top: var(--sp-0_5); color: var(--code-ink); font-weight: var(--fw-bold); border-left: 3px solid var(--code-bad); padding-left: var(--sp-2); margin-left: calc(var(--sp-2) * -1 - 3px); }
   .cc-none { margin: 0; }
   .cc-fb { margin-top: var(--sp-3); }

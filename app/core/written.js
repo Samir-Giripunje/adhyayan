@@ -8,12 +8,14 @@ export const pointsOf = (item) => item.rubric?.criteria || [];
 // The points an author marked above the rest (weight 2 or more). An item whose points all weigh 1 marks none.
 export const essentialPoints = (item) => pointsOf(item).filter((c) => c.weight > 1);
 
-// done: it need not come back. It comes back if the learner was stuck, missed a marked point, or ticked nothing.
+// done: it need not come back. It comes back if the learner was stuck, missed a marked point, or ticked nothing. An item
+// that marks no point counts them all as essential once more than half are missed.
 export function selfCheck(item, ticked, stuck = false) {
   const said = new Set(ticked);
   const missed = pointsOf(item).filter((c) => !said.has(c.id));
-  const missedEssential = essentialPoints(item).some((c) => !said.has(c.id));
-  return { missed, done: !stuck && !missedEssential && missed.length < pointsOf(item).length };
+  const marked = essentialPoints(item);
+  const lost = marked.length ? marked.some((c) => !said.has(c.id)) : missed.length * 2 > pointsOf(item).length;
+  return { missed, done: !stuck && !lost && missed.length < pointsOf(item).length };
 }
 
 // The good answer as written, without the "A model answer:" label in front (and the quotes the label opens).
