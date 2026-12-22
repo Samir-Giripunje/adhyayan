@@ -3,7 +3,8 @@ import { getState, getContent, getDerived, setSetting, now } from './store.js';
 import { todayPlan, recordPlan, itemDone, itemLookup, servableItems } from './plan.js';
 import { papersFor } from './core/obligations.js';
 import { nextTopics, setCap } from './core/planner.js';
-import { freezeSet } from './core/assemble.js';
+import { freezeSet, isCodeTask, codeMinutes } from './core/assemble.js';
+import { isWritten, writtenMinutes } from './core/written.js';
 import { dateOf } from './core/cal.js';
 import { nextStep, stepCopy, coursePath, lessonName, dueActivities } from './core/next.js';
 import { dueProject } from './core/project.js';
@@ -126,7 +127,11 @@ export function freezeFor(courseId, topics, { id, dry = false } = {}) {
   const E = derived.E;
   const scope = topics.map((t) => ({ id: t, kcs: metKcs(model, E, t).length ? metKcs(model, E, t) : model.info[t].kcs }));
   const S = setCap(model.setShare, plan.D_day);
-  const usedToday = Object.values(E.sets).filter((s) => s.day === day && !s.halfway).reduce((a, s) => a + s.manifest.minutes, 0);
+  // code tasks and written answers sit on top of the sets' share of the day, so they are not counted against it
+  const lookup = itemLookup(content);
+  const extra = (x) => (!x ? 0 : isCodeTask(x) ? codeMinutes(x) : isWritten(x) ? writtenMinutes(x) : 0);
+  const onTop = (s) => s.manifest.items.reduce((a, r) => a + extra(lookup[r.item]), 0);
+  const usedToday = Object.values(E.sets).filter((s) => s.day === day && !s.halfway).reduce((a, s) => a + s.manifest.minutes - onTop(s), 0);
   const reviewLeft = Math.max(0, plan.R_day - (plan.items.find((x) => x.kind === 'review')?.min || 0));
   const sid = id || `set-${dateOf(day)}-${Math.floor(now() / 1000) % 100000}`;
   return freezeSet({ id: sid, created: new Date(now()).toISOString(), day, mode: 'session', scope, model, E, items: servableItems(content), seed: dry ? 'preview' : sid, S: Math.max(5 * scope.length, S - usedToday), reviewLeft });

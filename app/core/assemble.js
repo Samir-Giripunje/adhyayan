@@ -1,6 +1,7 @@
 import { rng, shuffle, hashStr } from './util.js';
 import { firstSetItems, setMinutes, cardDueDay, kcRecall } from './evidence.js';
 import { HALFWAY_MIN } from './planner.js';
+import { writtenTask, writtenMinutes } from './written.js';
 
 const ORIGIN_RANK = { static: 0, frozen: 1, generated: 2, 'curated-ref': 3 };
 const PRACTICE_USES = new Set(['set']);
@@ -8,6 +9,37 @@ export const itemHash = (it) => hashStr(`${it.id}@${it.version}:${it.prompt_md |
 
 export function practicePool(items, topic, { includeCode = false } = {}) {
   return (items[topic] || []).filter((x) => PRACTICE_USES.has(x.use) && x.class !== 'judged' && (includeCode || x.class !== 'code'));
+}
+
+// Code tasks (write or repair Python) sit in a set on top of its other questions: one or two, chosen apart from the rest
+// (they take minutes, not seconds, so they never crowd out coverage). `max` is how many are wanted; a task counts as
+// done only once passed, so one the learner left or failed comes back on a later day, after the unseen ones.
+export const codeMinutes = (x) => Math.max(1, Math.round((x.est_seconds || 300) / 60));
+export const isCodeTask = (x) => x.class === 'code';
+export function codeTasks(items, topic, E, { kcs = null, max = 2, day = null } = {}) {
+  const want = kcs ? new Set(kcs) : null;
+  const open = new Set(Object.values(E.sets || {}).filter((s) => s.status === 'open').flatMap((s) => s.manifest.items.map((r) => r.item)));
+  const fresh = (x) => (E.exposure.has(x.id) ? 1 : 0);
+  const cands = practicePool(items, topic, { includeCode: true }).filter((x) => isCodeTask(x) && !open.has(x.id)
+    && (!want || x.kcs.every((k) => want.has(k))) && !E.items?.[x.id]?.everCorrect && !(day != null && E.items?.[x.id]?.lastDay >= day));
+  const order = (a, b) => fresh(a) - fresh(b) || a.level - b.level || (a.id < b.id ? -1 : 1);
+  const first = cands.slice().sort(order)[0];
+  if (!first || max < 1) return [];
+  const adds = (x) => (x.kcs.some((k) => !first.kcs.includes(k)) ? 0 : 1);
+  const second = max > 1 && cands.filter((x) => x.id !== first.id).sort((a, b) => fresh(a) - fresh(b) || adds(a) - adds(b) || b.level - a.level || (a.id < b.id ? -1 : 1))[0];
+  return second ? [first, second].sort((a, b) => a.level - b.level) : [first];
+}
+
+// A set after a lesson (the first on a topic, or one with ideas not practised yet) asks for two code tasks, a later
+// one for one.
+export function codeWanted(tp, kcs) { return !tp || tp.setKcs.size === 0 || kcs.some((k) => !tp.setKcs.has(k)) ? 2 : 1; }
+
+// Code comes on top of the sets' share of the day (S). Only on a short day, when the set would take more than twice that
+// share, is the second task of a topic left out: every topic with a task keeps one.
+export function fitCode(perTopic, base, S) {
+  const total = () => perTopic.reduce((a, xs) => a + xs.reduce((b, x) => b + codeMinutes(x), 0), 0);
+  for (let i = perTopic.length - 1; i >= 0 && base + total() > 2 * S; i--) if (perTopic[i].length > 1) perTopic[i] = perTopic[i].slice(0, 1);
+  return total();
 }
 
 export function laterSetItems(info) { return info.size === 'micro' ? 3 : 4; }
@@ -58,6 +90,8 @@ export function freezeSet({ id, created, day, mode = 'session', scope, model, E,
   const scopeTopics = [];
   const pending = [];
   const rungs = {};
+  const tasks = []; // per topic in scope order: its code tasks
+  const writing = []; // per topic that has one: its written task (the set takes one of them)
   for (const sc of scope) {
     const info = model.info[sc.id];
     const tp = E.topics[sc.id];
@@ -68,7 +102,12 @@ export function freezeSet({ id, created, day, mode = 'session', scope, model, E,
     const exitPassed = tp?.exitPassedDay != null;
     const pool = practicePool(items, sc.id).filter((x) => x.kcs.some((k) => sc.kcs.includes(k)));
     const picked = pickItems(pool, levelTargets(c, rung, exitPassed), { seen, kcOrder: kcProbeOrder(E, sc.kcs), chosen, r });
-    const coveredKcs = new Set(picked.flatMap((x) => x.kcs));
+    const code = codeTasks(items, sc.id, E, { kcs: sc.kcs, max: codeWanted(tp, sc.kcs), day });
+    for (const x of code) chosen.add(x.id);
+    tasks.push(code);
+    const written = writtenTask(items, sc.id, E, { kcs: sc.kcs, day });
+    if (written) writing.push({ it: written, slot: 'current', topic: sc.id, reason: 'write an answer and check it yourself' });
+    const coveredKcs = new Set([...picked, ...code].flatMap((x) => x.kcs));
     const missing = sc.kcs.filter((k) => !coveredKcs.has(k));
     if (missing.length) {
       const fill = pickItems(pool.filter((x) => x.kcs.some((k) => missing.includes(k))), missing.map(() => rung), { seen, kcOrder: missing, chosen, r, allowSeen: false, wide: true });
@@ -143,9 +182,24 @@ export function freezeSet({ id, created, day, mode = 'session', scope, model, E,
     }
     minutes = Math.min(S, scopeTopics.reduce((a, t) => a + setMinutes(t.c_t), 0));
   }
+  // one written answer a set: one the learner has never tried before one that comes back
+  const [write] = writing.sort((a, b) => (E.written?.[a.it.id] ? 1 : 0) - (E.written?.[b.it.id] ? 1 : 0));
+  const writeMin = write ? writtenMinutes(write.it) : 0;
+  const codeMin = fitCode(tasks, minutes + writeMin, S);
+  minutes += codeMin + writeMin;
   const blocked = rows.filter((x) => x.level <= x.rung).sort((a, b) => scope.findIndex((s) => s.id === a.topic) - scope.findIndex((s) => s.id === b.topic) || a.level - b.level);
   const mixed = shuffle(rows.filter((x) => x.level > x.rung), r);
   const ordered = [...blocked, ...mixed, ...shuffle(interKeep, r), ...stretchKeep];
+  // the first task of a topic comes after one warm-up question on it, the second near the end (before any stretch)
+  const codeRow = (x, i, reason) => ({ it: x, slot: 'current', topic: scopeTopics[i].id, reason });
+  const late = [];
+  tasks.forEach((xs, i) => {
+    if (!xs.length) return;
+    const at = ordered.findIndex((x) => x.topic === scopeTopics[i].id);
+    ordered.splice(at < 0 ? ordered.length : at + 1, 0, codeRow(xs[0], i, 'write or repair code: after a warm-up'));
+    if (xs[1]) late.push(codeRow(xs[1], i, 'write or repair code: once you have warmed up'));
+  });
+  ordered.splice(ordered.length - stretchKeep.length, 0, ...late, ...(write ? [write] : []));
   const manifest = {
     id, created, scope: { mode, topics: scopeTopics.map((t) => ({ id: t.id, version: t.version, kcs: t.kcs, c_t: t.c_t })) }, minutes, seed,
     items: ordered.map((x) => ({ item: x.it.id, version: x.it.version, hash: itemHash(x.it), slot: x.slot, reason: x.reason })), pending_coverage: [...new Set(pending)], rungs_at_start: rungs, status: 'open',
@@ -178,7 +232,9 @@ export function freezeHalfway({ id, created, unit, topics, model, E, items, seed
   const per = [];
   for (const t of topics) per.push(shuffle(practicePool(items, t).filter((x) => x.level >= 2 && x.level <= 3 && !E.exposure.has(x.id)), r));
   const picked = [];
-  const target = Math.min(7, Math.max(5, topics.length * 2));
+  // one code task takes the place of one question, near the end
+  const [task] = shuffle(topics, r).flatMap((t) => codeTasks(items, t, E, { max: 1 }).map((x) => ({ it: x, topic: t, reason: 'write or repair code' })));
+  const target = Math.min(7, Math.max(5, topics.length * 2)) - (task ? 1 : 0);
   for (let round = 0; picked.length < target && round < 8; round++) for (let i = 0; i < topics.length && picked.length < target; i++) {
     const it = per[i].find((x) => !chosen.has(x.id));
     if (it) { chosen.add(it.id); picked.push({ it, topic: topics[i], reason: `L${it.level} on ${topics[i]}` }); }
@@ -187,8 +243,10 @@ export function freezeHalfway({ id, created, unit, topics, model, E, items, seed
   const integ = topics.flatMap((t) => practicePool(items, t)).filter((x) => !chosen.has(x.id) && !E.exposure.has(x.id) && x.level >= 3 && (x.kcs.filter((k) => allKcs.has(k)).length >= 2 || x.kind === 'passage'))[0]
     || topics.flatMap((t) => practicePool(items, t)).find((x) => !chosen.has(x.id) && !E.exposure.has(x.id) && x.level >= 3);
   if (integ) picked.push({ it: integ, topic: integ.topic, reason: 'integration item' });
+  if (task) picked.push(task);
+  const codeMin = task ? codeMinutes(task.it) : 0;
   return {
-    id, created, scope: { mode: 'unit', topics: topics.map((t) => ({ id: t, version: model.info[t].version || 1, kcs: model.info[t].kcs, c_t: picked.filter((p) => p.topic === t).length })) }, minutes: HALFWAY_MIN, seed,
+    id, created, scope: { mode: 'unit', topics: topics.map((t) => ({ id: t, version: model.info[t].version || 1, kcs: model.info[t].kcs, c_t: picked.filter((p) => p.topic === t && !isCodeTask(p.it)).length })) }, minutes: HALFWAY_MIN + codeMin, seed,
     items: picked.map((x) => ({ item: x.it.id, version: x.it.version, hash: itemHash(x.it), slot: 'halfway', reason: x.reason })), pending_coverage: [], rungs_at_start: Object.fromEntries(topics.map((t) => [t, E.topics[t]?.ladder?.rung ?? 2])), status: 'open',
   };
 }
@@ -205,7 +263,8 @@ export function forge({ topics, level = 'same', type = 'surprise', count = 5, mo
     else pool = pool.filter((x) => x.kind === type);
     out.push(...shuffle(pool, r).map((it) => ({ it, topic: t })));
   }
-  const picked = out.slice(0, count);
+  let code = 0;
+  const picked = out.filter((x) => !isCodeTask(x.it) || ++code === 1).slice(0, count);
   if (!picked.length) return { items: [], queued: true, text: 'No unseen items at this level; queued. Generation runs when your agent is connected (/adhy-work); until then Forge serves only unseen stock.' };
   return { items: picked.map((x) => ({ item: x.it.id, topic: x.topic, level: x.it.level, kind: x.it.kind })), queued: picked.length < count, text: picked.length < count ? `${picked.length} unseen item${picked.length > 1 ? 's' : ''} served from stock; ${count - picked.length} more queued for generation` : `${picked.length} unseen items from stock` };
 }

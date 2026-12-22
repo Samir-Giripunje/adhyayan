@@ -40,7 +40,7 @@ function applyLocks(ed, lock) {
 const WS_OVERLAY = { name: 'leading-whitespace', token(stream) { if (stream.sol() && stream.match(/^[ \t]+/)) return 'ws-lead'; stream.skipToEnd(); return null; } };
 
 // CodeMirror when it loaded (app/vendor), else a plain text area. Tab indents; Escape lets Tab leave the editor.
-function Editor({ value, readonly, onInput, label, api, lock, ws = false }) {
+export function Editor({ value, readonly, onInput, label, api, lock, ws = false }) {
   const host = useRef();
   const cm = useRef(null);
   const [plain, setPlain] = useState(!window.CodeMirror);
@@ -77,7 +77,7 @@ function useStarting() {
 const More = ({ on }) => on && html`<span class="code-more" data-testid="cell-more">Scroll for more <${Icon} name="arrow" size=${12} /></span>`;
 
 // The output: what was printed, then the traceback with its last line emphasised.
-function Output({ run, starting }) {
+export function Output({ run, starting }) {
   const out = useRef(), tbox = useRef();
   const wideOut = useOverflowX(out, [run]), wideTb = useOverflowX(tbox, [run]);
   const wide = wideOut || wideTb;

@@ -66,7 +66,7 @@ function newTopic(id) {
 
 export function emptyEvidence() {
   return {
-    topics: {}, kcs: {}, items: {}, exposure: new Set(), sets: {}, papers: {}, days: {}, xp: 0, ledger: [], paid: new Set(), milestones: [],
+    written: {}, topics: {}, kcs: {}, items: {}, exposure: new Set(), sets: {}, papers: {}, days: {}, xp: 0, ledger: [], paid: new Set(), milestones: [],
     external: {}, overrides: [], actions: [], holds: [], later: {}, flags: [], newKcsByDay: {}, reviewsByDay: {}, lastDay: null, pending: new Map(), cardsT: {},
   };
 }
@@ -170,6 +170,15 @@ export function applyEvent(E, ev, info) {
       break;
     }
     case 'graded': gradedEvent(E, ev, info, day, t); break;
+    // A written answer the learner checked for themself: it is remembered (so the set moves on, and it can come back),
+    // and nothing else. No rating, no ladder, no "Practiced".
+    case 'written.checked': {
+      E.written[ev.item] = { done: !!ev.done, stuck: !!ev.stuck, day };
+      if (E.sets[ev.ref]) E.sets[ev.ref].answers[ev.item] = { correct: null };
+      (E.lastGraded ||= {})[`${ev.ref}|${ev.item}`] = { correct: null, day };
+      studiedDay(E, ev, day, 0);
+      break;
+    }
     case 'set.frozen': {
       const m = ev.manifest;
       E.sets[m.id] = { manifest: m, day, status: 'open', answers: {}, halfway: m.items.length > 0 && m.items.every((x) => x.slot === 'halfway') };
@@ -361,13 +370,13 @@ function gradedEvent(E, g, info, day, t) {
     if (!tp.exitPassedDay && exitPassed(tp, ti)) tp.exitPassedDay = day;
     checkStudied(E, tp, ti, day);
   }
-  if (SET_CTX.has(g.ctx) && g.first && g.slot !== 'interleave' && g.cls !== 'judged') {
+  if (SET_CTX.has(g.ctx) && g.first && g.slot !== 'interleave' && g.cls !== 'judged' && !(g.cls === 'code' && !g.correct)) {
     tp.setFirst.push({ item: g.item, family: g.family, kcs: g.kcs, level: g.level, correct: !!g.correct, assisted: !!g.assisted, revealed: !!g.revealed, day, confidence: g.confidence, cls: g.cls });
     const r = ladderStep(tp.ladder, { level: g.level, first: true, correct: !!g.correct, assisted: !!(g.assisted || g.hints), revealed: !!g.revealed, confidence: g.confidence, family: g.family });
     tp.ladder = r.state;
     if (r.move) tp.ladder.lastMove = { ...r.move, day };
   }
-  if (g.cls === 'code' && g.correct && ['set', 'lab', 'extra', 'forge'].includes(g.ctx)) {
+  if (g.cls === 'code' && g.correct && !g.revealed && ['set', 'halfway', 'lab', 'extra', 'forge'].includes(g.ctx)) {
     tp.codePracticeDay ??= day;
     if (g.assisted) tp.codeAssisted = true;
   }

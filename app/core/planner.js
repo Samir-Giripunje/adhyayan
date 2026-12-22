@@ -2,6 +2,8 @@ import { roundHalfUp } from './util.js';
 import { review as fsrsReview, Rating, emptyCard } from './fsrs.js';
 import { atDay, dayIndex, isStudyDay, nextStudyDay, studyDaysIn, weekStart, WEEKDAYS } from './cal.js';
 import { cardDueDay, firstSetItems, setMinutes, contractShape, practicedParts } from './evidence.js';
+import { fitCode } from './assemble.js';
+import { writtenMinutes } from './written.js';
 import { obligations, analysisDue, sizePart, partMinutes, contractMinutes, isStuck, papersFor, REVISION_KINDS, label as paperLabel, LAB_CHECK_MIN, eligibleRetained } from './obligations.js';
 import { analysisMinutes, PAPER_FACTOR } from './contracts.js';
 
@@ -340,7 +342,7 @@ function owedSets(model, E, day, stock) {
   return out;
 }
 
-export function planDay({ model, E, day, D_day, admission, reviewMore = 0, extra = [], today = {}, stock = null }) {
+export function planDay({ model, E, day, D_day, admission, reviewMore = 0, extra = [], today = {}, stock = null, codeFor = null, writtenFor = null }) {
   D_day ??= E.days[day]?.budget ?? model.budget.D;
   const B = model.budget;
   const R = B.R;
@@ -462,20 +464,35 @@ export function planDay({ model, E, day, D_day, admission, reviewMore = 0, extra
     if (!pp.a && info.exitSlots && b >= info.exitMin) reserve({ kind: 'learn', ref: id, topic: id, min: info.exitMin, beats: [], exit: true, retryExit: true, continued: true, why: `finish the exit ticket of ${label(model, id)}` });
     if (pp.a && pp.b && !pp.c && b >= CODE_PRACTICE_MIN) reserve({ kind: 'lab-practice', ref: id, topic: id, min: CODE_PRACTICE_MIN, why: `${label(model, id)} needs its practice code item passed to be Practiced (code mode)` });
   }
+  // code tasks and a written answer come on top of a set's questions (S caps the questions), and the plan counts their
+  // minutes as the set will; the set takes one written answer, whatever the number of topics
+  let wrote = false;
+  const extraOn = (id, kcs, base) => {
+    const task = !wrote && writtenFor?.(id, kcs);
+    const write = task ? writtenMinutes(task) : 0;
+    const code = codeFor ? fitCode([codeFor(id, kcs)], base + write, S) : 0;
+    return { code, write, sum: code + write };
+  };
+  // a set waits for a day with room for these, unless no day this long could ever hold it
+  const waits = (id, kcs, min, left) => { const need = min + extraOn(id, kcs, min).sum; return need > left && need <= D_day - debrief; };
   const setWork = [];
   let owedSum = 0;
+  const addSet = (s, base, x) => {
+    setWork.push({ ...s, min: base + x.sum, code: x.code, write: x.write });
+    if (x.write) wrote = true;
+    return base + x.sum;
+  };
+  const NONE = { code: 0, write: 0, sum: 0 };
   for (const t of taughtToday) {
     const tp = E.topics[t.id];
     if (!t.kcs.length || (stock && stock(t.id) === 0)) continue;
     const min = tp?.setKcs?.size ? later(t.kcs.length) : firstSetMin(t.kcs.length);
-    if (owedSum + min > b || 5 * (setWork.length + 1) > S) continue;
-    setWork.push({ id: t.id, kcs: t.kcs, min, why: 'what this sitting taught' });
-    owedSum += min;
+    if (owedSum + min > b || waits(t.id, t.kcs, min, b - owedSum) || 5 * (setWork.length + 1) > S) continue;
+    owedSum += addSet({ id: t.id, kcs: t.kcs, why: 'what this sitting taught' }, min, extraOn(t.id, t.kcs, min));
   }
   for (const s of owedSets(model, E, day, stock)) {
-    if (setWork.some((x) => x.id === s.id) || owedSum + s.min > b || 5 * (setWork.length + 1) > S) continue;
-    setWork.push(s);
-    owedSum += s.min;
+    if (setWork.some((x) => x.id === s.id) || owedSum + s.min > b || (!s.open && waits(s.id, s.kcs, s.min, b - owedSum)) || 5 * (setWork.length + 1) > S) continue;
+    owedSum += addSet(s, s.min, s.open ? NONE : extraOn(s.id, s.kcs, s.min));
   }
 
   let binding = 'time';
@@ -515,13 +532,14 @@ export function planDay({ model, E, day, D_day, admission, reviewMore = 0, extra
       const fc = reviewForecast(model, E, day, { reviewedToday: new Set([...reviewedToday, ...rv.take.map((k) => k.kc)]), deferredToday: new Set(deferred.map((k) => k.kc)), held, admittedKcs: [...admittedKcs, ...info.kcs.map(() => ({ mode: info.mode }))] });
       const peak = forecastPeak(fc);
       if (peak > R + 1e-9) { binding = 'forecast'; notes.push({ kind: 'forecast', text: `${label(model, id)} would push reviews to ${round1(peak)} min on a day in the next 14 (allowance ${R})` }); break; }
-      const full = info.est_min + firstSetMin(info.n);
+      const first1 = extraOn(id, info.kcs, firstSetMin(info.n));
+      const full = info.est_min + firstSetMin(info.n) + first1.sum;
       const sCap = Math.max(0, S - setSum);
       if (first && room >= 10 && (full > room || kcsToday + info.n > K || weekKcs + info.n > Kweek)) {
-        const sl = sliceLesson(info, E.topics[id], room, { allowPartial: true, withSet: true });
+        const sl = sliceLesson(info, E.topics[id], room - first1.sum, { allowPartial: true, withSet: true });
         newItems.push({ kind: 'learn', ref: id, topic: id, min: sl.taught, beats: sl.beats, exit: sl.exit, partial: sl.partial, firstTopic: true, why: `first topic today${full > room ? `: ${sl.complete ? 'all of it' : 'beats in order'} up to ${Math.round(room)} min less a set${sl.complete ? '' : '; the rest continues next study day'}` : ''}${kcsToday + info.n > K ? ` (ceiling waived: ${info.n} > ${K - kcsToday} KCs left)` : ''}${g.floor ? ` · ${g.text}` : g.check ? ` · ${g.text}` : ''}` });
         taughtSum += sl.taught;
-        if (sl.setKcs.length) { setWork.push({ id, kcs: sl.setKcs, min: sl.setMin, why: 'what this sitting taught' }); setSum += sl.setMin; }
+        if (sl.setKcs.length) setSum += addSet({ id, kcs: sl.setKcs, why: 'what this sitting taught' }, sl.setMin, extraOn(id, sl.setKcs, sl.setMin));
         kcsToday += info.n; admittedKcs.push(...info.kcs.map(() => ({ mode: info.mode })));
         binding = g.floor ? 'guard-floor' : 'first-topic';
         if (!sl.complete) break;
@@ -529,12 +547,11 @@ export function planDay({ model, E, day, D_day, admission, reviewMore = 0, extra
       }
       if (kcsToday + info.n > K) { binding = 'ceiling'; notes.push({ kind: 'ceiling', text: `${label(model, id)}: ${kcsToday} + ${info.n} KCs > K = ${K}` }); break; }
       if (weekKcs + info.n > Kweek) { binding = 'ceiling'; notes.push({ kind: 'ceiling', text: `this week ${weekKcs} + ${info.n} KCs > ${Kweek}` }); break; }
-      if (taughtSum + info.est_min + setSum + firstSetMin(info.n) > b - h + 1e-9) { binding = 'time'; if (!first) notes.push({ kind: 'time', text: `${label(model, id)} needs ${info.est_min} + ${firstSetMin(info.n)} min; ${Math.max(0, Math.round(b - h - taughtSum - setSum))} left before the hands-on floor` }); break; }
+      if (taughtSum + info.est_min + setSum + firstSetMin(info.n) + first1.sum > b - h + 1e-9) { binding = 'time'; if (!first) notes.push({ kind: 'time', text: `${label(model, id)} needs ${info.est_min} + ${firstSetMin(info.n)} min; ${Math.max(0, Math.round(b - h - taughtSum - setSum))} left before the hands-on floor` }); break; }
       if (5 * (setWork.length + 1) > S) { binding = 'time'; notes.push({ kind: 'time', text: `the day's sets would pass S = ${S} even cut to 3 items a topic` }); break; }
       newItems.push({ kind: 'learn', ref: id, topic: id, min: info.est_min, beats: info.beats.map((x) => x.id), exit: true, why: whyNew(model, E, id, g, admittedToday.length + newItems.length) });
       taughtSum += info.est_min;
-      setWork.push({ id, kcs: info.kcs, min: firstSetMin(info.n), why: 'first set: ≤ 50% of its pre-built stock' });
-      setSum += firstSetMin(info.n);
+      setSum += addSet({ id, kcs: info.kcs, why: 'first set: ≤ 50% of its pre-built stock' }, firstSetMin(info.n), first1);
       kcsToday += info.n;
       admittedKcs.push(...info.kcs.map(() => ({ mode: info.mode })));
       if (g.floor) binding = 'guard-floor';
@@ -542,13 +559,16 @@ export function planDay({ model, E, day, D_day, admission, reviewMore = 0, extra
     }
   } else if (closeWhy.length) notes.push({ kind: 'closed', text: `New topics closed: ${closeWhy.join('; ')}` });
   for (const it of newItems) reserve(it);
-  if (setSum > S) {
-    const scale = S / setSum;
-    for (const s of setWork) s.min = Math.max(Math.min(s.min, 5), Math.floor(s.min * scale));
+  const codeSum = setWork.reduce((a, s) => a + (s.code || 0), 0);
+  const writeSum = setWork.reduce((a, s) => a + (s.write || 0), 0);
+  const onTop = codeSum + writeSum;
+  if (setSum - onTop > S) {
+    const scale = S / (setSum - onTop);
+    for (const s of setWork) { const extra = (s.code || 0) + (s.write || 0); const base = s.min - extra; s.min = Math.max(Math.min(base, 5), Math.floor(base * scale)) + extra; }
     setSum = setWork.reduce((a, s) => a + s.min, 0);
   }
   if (setWork.length) {
-    reserve({ kind: 'set', ref: 'set', topics: setWork.map((s) => ({ id: s.id, kcs: s.kcs, min: s.min, open: s.open, why: s.why })), min: setSum, why: setWork.length === 1 && setWork[0].open ? 'finish the open Session Set' : `Session Set on what you studied${setSum >= S ? ` (≤ S = ${S})` : ''}` });
+    reserve({ kind: 'set', ref: 'set', topics: setWork.map((s) => ({ id: s.id, kcs: s.kcs, min: s.min, open: s.open, why: s.why })), min: setSum, why: setWork.length === 1 && setWork[0].open ? 'finish the open Session Set' : `Session Set on what you studied${setSum - onTop >= S ? ` (≤ S = ${S})` : ''}${codeSum ? `, ${codeSum} min of it writing code` : ''}${writeSum ? `, ${writeSum} min writing an answer` : ''}` });
   }
 
   const unplanned = b;

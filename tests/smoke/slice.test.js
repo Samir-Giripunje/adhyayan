@@ -33,6 +33,7 @@ async function answerAll(page, { fail = () => false } = {}) {
     const item = all[await card.getAttribute('data-item')];
     if (fail(item)) await wrong(card, item); else await answer(page, card, item);
     if (await page.getByTestId('runner-check').count()) { await page.getByTestId('runner-check').click(); await page.getByTestId('runner-next').click(); }
+    else if (await page.getByTestId('runner-next').count()) await page.getByTestId('runner-next').click(); // a code task grades itself
     else if (await page.getByTestId('test-next').count()) await page.getByTestId('test-next').click();
     else return n + 1;
     n++;

@@ -2189,6 +2189,81 @@
     },
     {
       "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ts": {
+          "type": "number"
+        },
+        "day": {
+          "$ref": "defs.json#/$defs/Date"
+        },
+        "type": {
+          "const": "written.checked"
+        },
+        "item": {
+          "type": "string",
+          "minLength": 1
+        },
+        "topic": {
+          "$ref": "defs.json#/$defs/Id"
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ticked": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "stuck": {
+          "type": "boolean"
+        },
+        "done": {
+          "type": "boolean"
+        },
+        "t": {
+          "type": "number"
+        },
+        "rules": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "dev",
+        "seq",
+        "ts",
+        "day",
+        "type",
+        "item",
+        "topic",
+        "ref",
+        "ticked",
+        "stuck",
+        "done",
+        "t"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
       "description": "A Strata event carried in the envelope after the step-1 store migration (strata-core@1 reducer).",
       "properties": {
         "v": {
@@ -2247,6 +2322,7 @@
               "activity.skip",
               "activity.submit",
               "activity.check",
+              "written.checked",
               "bank.paper",
               "bank.answer",
             "project.finish",
