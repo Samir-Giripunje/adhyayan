@@ -456,3 +456,29 @@ test('collapsed: a code block folds to its summary and line count; the gate want
   assert.equal(needs031App({ screens: [{ blocks: [code] }] }), true, 'a course file using it asks for app 0.3.1');
   assert.equal(needs031App({ screens: [{ blocks: [{ ...code, collapsed: false }] }] }), false);
 });
+
+test('a sentence of ours answers a Python error, from the program or from a test, beside Python\'s own message', () => {
+  const b = { ...structuredClone(CELL_TESTS), check: { ...structuredClone(CELL_TESTS.check), errors: [
+    { error: 'NameError', has: "'number'", md: 'Write `self.number`.' },
+    { error: 'NameError', md: 'A name Python does not know.' },
+    { error: 'TypeError', has: 'NoneType', md: 'A call gave back nothing: is the `return` there?' },
+  ] } };
+  assert.deepEqual(cellIssues(b), []);
+  assert.deepEqual(blockSchema(b), []);
+  const passed = b.check.tests.map((t) => ({ id: t.id, passed: true }));
+  const raised = gradeCell(b, { error: { type: 'NameError', message: "name 'number' is not defined" }, tests: [] });
+  assert.equal(raised.note, 'Write `self.number`.', 'the narrower entry comes first');
+  assert.equal(raised.error.type, 'NameError', "Python's error is kept");
+  assert.equal(gradeCell(b, { error: { type: 'NameError', message: "name 'x' is not defined" }, tests: [] }).note, 'A name Python does not know.');
+  assert.equal(gradeCell(b, { error: { type: 'KeyError', message: "'a'" }, tests: [] }).note, undefined);
+  const inTest = gradeCell(b, { error: null, stdout: '', tests: [{ id: passed[0].id, passed: false, message: "TypeError: unsupported operand type(s) for +: 'NoneType' and 'int'" }] });
+  assert.match(inTest.note, /return/);
+  assert.match(inTest.said, /^TypeError: unsupported/);
+  const asserted = gradeCell(b, { error: null, stdout: '', tests: [{ id: passed[0].id, passed: false, message: 'assertion failed' }] });
+  assert.equal(asserted.note, undefined);
+  assert.equal(gradeCell(b, { error: null, stdout: '', tests: passed }).passed, true);
+  assert.ok(has(cellIssues({ ...b, check: { ...b.check, errors: [{ error: 'bad one', md: 'x' }] } }), /not an exception name/));
+  assert.ok(has(cellIssues({ ...b, check: { ...b.check, errors: [{ error: 'NameError' }] } }), /no sentence/));
+  assert.ok(has(cellIssues({ ...b, check: { ...b.check, errors: [] } }), /1 to 6/));
+  assert.match(cellText(b), /NameError \('number'\), the learner is told/);
+});

@@ -951,6 +951,22 @@
                 "additionalProperties": false
               }
             },
+            "errors": {
+  "type": "array",
+              "minItems": 1,
+              "maxItems": 6,
+              "description": "A sentence of ours for an error Python stopped with (in the program, or in a test calling the learner's code), shown beside Python's own message. The first match wins.",
+              "items": {
+                "type": "object",
+                "required": ["error", "md"],
+                "properties": {
+                  "error": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
+                  "has": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "md": { "$ref": "#/$defs/md" }
+                },
+                "additionalProperties": false
+              }
+            },
             "variants": {
               "type": "array", "minItems": 2, "maxItems": 6,
               "description": "Other data sets, each putting other lines in place of locked lines. The learner's code and the solution both run on each and must print the same, so typing in the answer fails.",

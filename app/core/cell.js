@@ -6,7 +6,8 @@
 //
 // { type: "code_cell", id: "cc-<slug>", lang: "python", code (the starter), file? (the name a traceback shows, default
 //   main.py), goal_md?, readonly?, raises?, locked?: [line numbers, from 1],
-//   check?: { output?, tests?: [{ id, name, code, fail_md? }], variants?: [{ lines: { "<n>": "<new line n>" } }] },
+//   check?: { output?, tests?: [{ id, name, code, fail_md? }], variants?: [{ lines: { "<n>": "<new line n>" } }],
+//     errors?: [{ error: "TypeError", has?: "text in Python's message", md }] },
 //   hints?: [md], solution?, success_md?, caption_md? }
 // A readonly cell is an example to run; it has no check, hints or solution. `raises` names the exception the starter
 // is meant to end with (a traceback to read); otherwise the starter of a readonly cell must run cleanly.
@@ -221,6 +222,13 @@ export function cellIssues(block) {
     }
     if (/\bref\./.test(tests.map((t) => t?.code || '').join('\n')) && !everyTests(block).length) bad('a test reads ref (the solution\'s names), but no test is marked every_variant: mark the tests that compare with ref');
     if (!String(block.solution ?? '').trim()) bad('a check needs a solution: the code the Referee runs to prove the check can pass (the learner sees it after the hints)');
+    const errors = ck.errors;
+    if (errors != null && (!Array.isArray(errors) || !errors.length || errors.length > 6)) bad('check.errors is a list of 1 to 6 entries');
+    else for (const e of errors || []) {
+      if (!EXC.test(String(e?.error || ''))) bad(`check.errors: "${e?.error}" is not an exception name (NameError, TypeError…)`);
+      if (!has(e?.md)) bad(`check.errors: the entry for ${e?.error} has no sentence (md)`);
+      else if (words(e.md) > C.why) bad(`check.errors: the sentence for ${e.error} is ${words(e.md)} words (at most ${C.why})`);
+    }
     if (block.raises != null) bad('raises is for a readonly cell or one with no check: a cell with a check must run cleanly when solved');
   } else if (block.solution != null) bad('a solution with no check: say what a right answer prints (check.output) or add tests');
   if (block.hints != null) {
@@ -230,6 +238,23 @@ export function cellIssues(block) {
   }
   if (block.solution != null && normOutput(block.solution) === normOutput(code)) bad('the solution is the starter: there is nothing to change');
   return [...new Set(out)];
+}
+
+// ── a sentence of ours for a Python error ──────────────────────────────────────────────────────────────────────────
+// check.errors answers an error Python stopped with, whether the program raised it or a test calling the learner's
+// code did (the runner gives that as "TypeError: …"). The first entry whose error matches, and whose `has` text is in
+// the message, is shown beside Python's own words, never instead of them.
+const RAISED = /^([A-Z][A-Za-z]*(?:Error|Exception)|StopIteration): ([\s\S]*)$/;
+export function errorNote(block, type, message) {
+  return (block?.check?.errors || []).find((e) => e?.error === type && (!e.has || String(message ?? '').includes(e.has)))?.md ?? null;
+}
+// gradeCell's verdict with `note` (our sentence) and, for an error raised inside a test, `said` (Python's line).
+function answered(block, g) {
+  if (g.passed !== false) return g;
+  const inTest = g.error ? null : RAISED.exec(String(g.failed?.message || ''));
+  const [type, message] = g.error ? [g.error.type, g.error.message] : inTest ? [inTest[1], inTest[2]] : [];
+  const note = type ? errorNote(block, type, message) : null;
+  return note ? { ...g, note, said: inTest ? inTest[0] : null } : g;
 }
 
 // ── checking a run ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -264,7 +289,8 @@ export function firstDiff(expected, got) {
 // `more`, for a cell with variants: { expected (what the solution prints on the data shown, when the check has no
 // output), variants: [{ run (the learner's code on the variant), expected (the solution's output on it), lines }],
 // locked: false when a locked line was changed }.
-export function gradeCell(block, run, more = {}) {
+export const gradeCell = (block, run, more = {}) => answered(block, graded(block, run, more));
+function graded(block, run, more) {
   const r = run || {};
   const none = { error: null, diff: null, failed: null, variant: null, locked: false };
   if (!hasCheck(block)) return { ...none, passed: null, error: r.error || null };
@@ -359,12 +385,13 @@ export const cellTried = (rec) => !!rec && rec.runs > 0;
 // What the learner reads before acting (the goal); code is not prose and does not count.
 export const cellWords = (b) => words([b?.goal_md, b?.caption_md].filter((x) => x != null).map(mdText).join(' '));
 // Shown after acting: hints and the success line. Counted as feedback, as a turn's explanations are.
-export const cellFeedbackWords = (b) => words([...(b?.hints || []), b?.success_md].filter((x) => x != null).map(mdText).join(' '));
+export const cellFeedbackWords = (b) => words([...(b?.hints || []), b?.success_md, ...(b?.check?.errors || []).map((e) => e.md)].filter((x) => x != null).map(mdText).join(' '));
 // What the tutor and the critic read: the goal, the starter, what a right run prints, never the solution.
 export function cellText(b) {
   const out = [`${b.readonly ? 'Code to run' : 'Code to edit and run'}${has(b.goal_md) ? `: ${mdText(b.goal_md)}` : ''}`, `\`\`\`python\n${b.code ?? ''}\n\`\`\``];
   if (b.check?.output != null) out.push(`A right answer prints:\n\`\`\`\n${normOutput(b.check.output)}\n\`\`\``);
   for (const t of b.check?.tests || []) out.push(`Check: ${t.name}`);
+  for (const e of b.check?.errors || []) out.push(`If Python stops with ${e.error}${e.has ? ` (${e.has})` : ''}, the learner is told: ${mdText(e.md)}`);
   if (variantsOf(b).length) out.push(`The check also runs it with ${variantsOf(b).length} other sets of values in the grey lines${valuesOnly(b) ? ', and compares the values its names hold with the solution\'s, not the printed text' : ''}.`);
   if (lockedLines(b).length) out.push(`Lines ${lockedLines(b).join(', ')} are grey: the learner cannot edit them.`);
   if (b.raises) out.push(`It ends with a ${b.raises}.`);

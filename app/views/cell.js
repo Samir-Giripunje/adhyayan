@@ -109,7 +109,9 @@ function Verdict({ block, g, rec }) {
       <div><dt>Expected</dt><dd><code>${d.expected ?? '(nothing)'}</code></dd></div>
       <div><dt>Got</dt><dd><code>${d.got ?? '(nothing)'}</code></dd></div></dl>`}
     ${v && g.error && html`<dl class="cc-diff" data-testid="cell-diff"><div><dt>Got</dt><dd><code>${tracebackParts(g.error).last}</code></dd></div></dl>`}
-    ${g.failed?.fail_md && html`<${Md} src=${g.failed.fail_md} class="fl-fb-md" />`}
+    ${g.said && html`<dl class="cc-diff" data-testid="cell-said"><div><dt>Python said</dt><dd><code>${g.said}</code></dd></div></dl>`}
+    ${g.note && html`<div data-testid="cell-error-note"><${Md} src=${g.note} class="fl-fb-md" /></div>`}
+    ${g.failed?.fail_md && !g.note && html`<${Md} src=${g.failed.fail_md} class="fl-fb-md" />`}
     ${rec.fails === 1 && !g.error && html`<p class="small muted">Change the code and run it again. Nothing is lost.</p>`}
   </div>`;
 }
