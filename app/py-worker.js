@@ -3,6 +3,9 @@
 const LOCAL = new URL('vendor/pyodide-0.27.7/', self.location.href).href;
 const CDN = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
 const CORE = ['pyodide.js', 'pyodide.asm.js', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json'];
+// Python's sqlite3 module is not part of the runtime above: it is a package of its own, loaded only for a program that
+// names it (below), so every other lesson starts as fast as without it.
+const SQLITE = 'sqlite3-1.0.0-cp312-cp312-pyodide_2024_0_wasm32.whl';
 
 async function pyodideBase() {
   const here = await Promise.all(CORE.map((f) => fetch(LOCAL + f, { method: 'HEAD' }).then((r) => r.ok, () => false)));
@@ -56,9 +59,26 @@ def __adhy_run(prelude, code, tests, file="<your code>"):
 `;
 
 let pyodide = null;
+let base = null;
+let sqlite = null;
+
+// Any mention of the module counts, in the prelude, the program or a test: loading it when it is not needed costs
+// little, missing it breaks the program. A failed load is tried again on the next run.
+const needsSqlite = (...sources) => /\bsqlite3\b/.test(sources.join('\n'));
+
+function loadSqlite() {
+  sqlite ||= (async () => {
+    const local = base === LOCAL && await fetch(LOCAL + SQLITE, { method: 'HEAD' }).then((r) => r.ok, () => false);
+    if (base === LOCAL && !local) console.warn('Adhyayan: SQLite is missing from app/vendor, so it loads from the CDN (run npm run vendor to work offline).');
+    // by name from the folder the runtime came from, else by its CDN URL
+    const done = await pyodide.loadPackage(base === LOCAL && !local ? CDN + SQLITE : 'sqlite3', { messageCallback: () => {} });
+    if (!done.length && !pyodide.loadedPackages.sqlite3) throw new Error('not loaded');
+  })().catch((e) => { sqlite = null; throw e; });
+  return sqlite;
+}
 const ready = (async () => {
   try {
-    const base = await pyodideBase();
+    base = await pyodideBase();
     importScripts(base + 'pyodide.js');
     pyodide = await loadPyodide({ indexURL: base });
     pyodide.runPython(HARNESS);
@@ -72,6 +92,10 @@ onmessage = async (e) => {
   const { id, prelude, code, tests, file } = e.data;
   await ready;
   if (!pyodide) { postMessage({ type: 'result', id, result: { error: { type: 'RuntimeUnavailable', message: 'Python runtime failed to load (offline?)' }, tests: [], stdout: '' } }); return; }
+  if (needsSqlite(prelude, code, ...(tests || []).map((t) => t.code))) {
+    try { await loadSqlite(); }
+    catch { postMessage({ type: 'result', id, result: { error: { type: 'RuntimeUnavailable', message: 'SQLite could not be loaded (offline?). Run it again to retry.' }, tests: [], stdout: '' } }); return; }
+  }
   try {
     const run = pyodide.globals.get('__adhy_run');
     const json = run(prelude || '', code, JSON.stringify(tests || []), file || '<your code>');

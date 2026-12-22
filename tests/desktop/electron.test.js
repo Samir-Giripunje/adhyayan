@@ -114,7 +114,7 @@ test('desktop app: loads sandboxed with no courses, Explore → Get → Start, a
     assert.equal(await page.evaluate(() => { const A = window.ajv2020.default || window.ajv2020; return new A().compile({ type: 'number' })(7); }), true);
     const py = await page.evaluate(() => new Promise((done) => {
       const w = new Worker('app/py-worker.js');
-      w.onmessage = (e) => { if (e.data.type === 'ready') w.postMessage({ id: 1, code: 'print(6 * 7)', tests: [] }); else { done(e.data.result || e.data); w.terminate(); } };
+      w.onmessage = (e) => { if (e.data.type === 'ready') w.postMessage({ id: 1, code: 'import sqlite3\nprint(sqlite3.connect(":memory:").execute("select 6 * 7").fetchone()[0])', tests: [] }); else { done(e.data.result || e.data); w.terminate(); } };
     }));
     assert.equal(py.stdout, '42\n', JSON.stringify(py));
 

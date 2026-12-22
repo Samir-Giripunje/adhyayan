@@ -93,7 +93,12 @@ test('the Python worker uses the vendored Pyodide core files and the same pinned
     assert.ok(entry, `${f} is in the manifest`);
     assert.equal(entry.url, cdn + f);
   }
-  assert.doesNotMatch(src, /loadPackage|micropip/, 'the exercises load no package beyond the standard library');
+  // the one package: sqlite3, in the manifest like the core files, and fetched by no other route
+  const wheel = /const SQLITE = '([^']+)'/.exec(src)[1];
+  const entry = M.files.find((x) => x.path === `${local.replace(/^vendor\//, '')}${wheel}`);
+  assert.ok(entry, `${wheel} is in the manifest`);
+  assert.equal(entry.url, cdn + wheel);
+  assert.doesNotMatch(src, /micropip|loadPackagesFromImports/, 'no other package can be asked for');
 });
 
 test('npm start: says once when app/vendor is incomplete; opens the browser unless --no-open or CI', async () => {

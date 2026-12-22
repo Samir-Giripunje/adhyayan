@@ -249,4 +249,6 @@ Bug reports, ideas and pull requests are all welcome.
 ## License
 
 The app is [MIT](LICENSE). The courses are [CC BY-SA 4.0](https://github.com/Samir-Giripunje/adhyayan-courses), so you
-can share and adapt them as long as you credit them and share alike.
+can share and adapt them as long as you credit them and share alike. The app ships other people's libraries under their
+own licences, among them [Pyodide](https://github.com/pyodide/pyodide/blob/0.27.7/LICENSE) (MPL 2.0, with Python under
+the PSF licence) and [SQLite](https://sqlite.org/copyright.html) (public domain).

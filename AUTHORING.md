@@ -357,6 +357,19 @@ There is no total word cap and no step count: the format sets the screens, and e
 - A test marked `every_variant: true` runs on the data shown and on every variant, with `ref` holding the names the solution defined on that same data (`assert ratio == ref.ratio`). Use it when the cell checks a value rather than printed output. A test that reads `ref` must be marked; a cell with every-variant tests needs variants.
 - A cell with a check needs a `solution`, and the Referee runs it: the solution must pass every check, and the starter must not.
 
+**A real database (`import sqlite3`)**: cells, code items, their tests and labs can use Python's `sqlite3`. The app loads it only for a program that names `sqlite3` (prelude, code or a test), from its own files, so nothing comes from the network and other lessons start as fast as before. The app has SQLite 3.39.0; no other package can be imported.
+
+- `:memory:` works, and so does a file (`sqlite3.connect("shop.db")`). A file stays between runs until Python restarts, and in the Referee it is shared by the lesson's cells and items, so a program that makes tables starts with `if os.path.exists("shop.db"): os.remove("shop.db")` (else the second Run says the table already exists, and a starter can pass on what the solution left). Use `:memory:` unless the file is the point.
+- Foreign keys are off until `PRAGMA foreign_keys = ON`, as in SQLite itself. `EXPLAIN QUERY PLAN` works; the readable text is each row's last column (`row[-1]`).
+- The Referee runs the same code with this machine's SQLite, which is newer. `SCAN`, `SEARCH … USING [COVERING] INDEX`, `USE TEMP B-TREE`, joins and subqueries read the same in both. A `UNION` plan is worded differently, and a plan with an automatic index gains a `BLOOM FILTER` line there: check for the line that matters (`any(l.startswith("SEARCH t USING INDEX") for l in plan)`), not the whole plan. Do not use what is newer than 3.39 (`concat()`, `ORDER BY` inside an aggregate): it passes the Referee and fails for the learner.
+- Timings differ from machine to machine and run to run, so never check one: show them in a `readonly` cell, take the best of three runs of each side, and say "several times as long", not a number. A run is stopped after 8 seconds.
+
+```json
+{ "type": "code_cell", "id": "cc-plan", "lang": "python", "file": "plan.py", "readonly": true,
+  "code": "import sqlite3\n\ndb = sqlite3.connect(\":memory:\")\ndb.execute(\"CREATE TABLE t (a INTEGER, b INTEGER)\")\n\ndef plan():\n    query = \"SELECT b FROM t WHERE a = 1\"\n    for row in db.execute(\"EXPLAIN QUERY PLAN \" + query):\n        print(row[-1])\n\nplan()\ndb.execute(\"CREATE INDEX t_a ON t (a)\")\nplan()",
+  "caption_md": "`SCAN` reads every row. `SEARCH … USING INDEX` goes straight to the ones it needs." }
+```
+
 **Showing whitespace** (`show_whitespace` on a `code` block or a code cell): the leading spaces of a line are drawn, a faint dot per space with a dashed guide just left of column 0, so one stray space shows in the real code and the learner can copy it unchanged (the text is the code's own spaces; Copy gives the code as written). Use it where the spaces are the point (an indentation error, a stray space before a line), instead of a second copy of the code with `▏` or `·` typed in.
 
 ```json
