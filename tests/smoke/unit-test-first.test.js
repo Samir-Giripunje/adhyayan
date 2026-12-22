@@ -24,16 +24,16 @@ function testDay() {
   for (; d < today + 60 && unitReady(c.model, w.E, UNIT) == null; d++) w.studyDay(d);
   target = d + 1; // the day after the last lesson is practised
   w.studyDay(target, { D_day: 120 });
-  const plan = planDay({ model: c.model, E: w.E, day: target, admission: c.admission || null });
+  const plan = planDay({ model: c.model, E: w.E, day: target, D_day: 120, admission: c.admission || null });
   const progress = { format: 'adhy.progress/1', device: 'smoke', seq: w.log.length, created: Date.now(), events: w.log, cards: {}, notes: {}, drafts: {}, settings: { theme: 'system', plain: false, clock_offset_days: target - today, worker: 'on', weekly_target: 4, tutor: 'claude-code', reduced_motion: false, course: EMB, budgets: {} } };
   return { progress, plan };
 }
 
-test('the plan holds the unit test and a new lesson, and the test is next', () => {
+test('the unit test is planned, and comes before a new lesson', () => {
   const { plan } = testDay();
-  assert.ok(plan.items.some((it) => it.kind === 'learn'), 'a new lesson is planned too');
   assert.ok(plan.items.some(isUnitTest));
-  const open = plan.items.filter((it) => !['set', 'analysis'].includes(it.kind));
+  // (the writing is proven in this test now, so the plan itself opens the next unit only after it: a lesson is put beside it here)
+  const open = [{ kind: 'learn', ref: 'emb-contrastive' }, ...plan.items.filter((it) => !['set', 'analysis'].includes(it.kind))];
   assert.ok(isUnitTest(nextStep(open)), 'the test, or its recap, comes first');
   assert.equal(nextStep([...open, { kind: 'review', ref: 'r' }]).kind, 'review', 'what is due for repetition stays ahead');
 });

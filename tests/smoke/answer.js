@@ -1,6 +1,16 @@
 import { normBigO, leftRows } from '../../app/core/items.js';
 import { rng, shuffle } from '../../app/core/util.js';
 
+// As the learner types it: a text put in with setValue is not their own, and the end-of-unit screen would not keep it.
+export const typeCode = (scope, code) => scope.evaluate((el, text) => { const cm = el.querySelector('.CodeMirror').CodeMirror; cm.replaceRange(text, { line: 0, ch: 0 }, { line: cm.lineCount(), ch: 0 }, '+input'); }, code);
+
+// The end of a unit opens on what is coming; a paper already begun opens on its questions.
+export async function startPaper(page) {
+  await page.getByTestId('paper-intro').or(page.getByTestId('test-runner')).first().waitFor();
+  if (await page.getByTestId('paper-intro').count()) await page.getByTestId('start-paper').click();
+  await page.getByTestId('test-runner').waitFor();
+}
+
 export async function answer(page, scope, item) {
   const correct = (item.options || []).map((o, i) => [o, i]).filter(([o]) => o.correct);
   switch (item.kind) {
@@ -39,13 +49,16 @@ export async function answer(page, scope, item) {
     case 'code': case 'debug': {
       const ref = /```python\n([\s\S]*?)```/.exec(item.solution_md)[1];
       await scope.locator('.CodeMirror').waitFor();
-      await scope.evaluate((el, code) => el.querySelector('.CodeMirror').CodeMirror.setValue(code), ref);
+      await typeCode(scope, ref);
       // the coding screen (practice: a pass shows the verdict; a test: "your last check counts"), or the small box of the
       // developer "kinds" page
       const submit = scope.getByRole('button', { name: 'Submit (adds held-out tests)' });
       if (await submit.count()) {
         await submit.click();
         await scope.locator('.test-out .test-row').first().waitFor({ timeout: 120000 });
+      } else if (await scope.getByTestId('code-run').count() && !(await scope.getByTestId('code-submit').count())) {
+        await scope.getByTestId('code-run').click();
+        await scope.getByTestId('code-gentle-note').waitFor({ timeout: 120000 });
       } else {
         const exam = await scope.getByTestId('code-exam').count();
         await scope.getByTestId('code-submit').click();

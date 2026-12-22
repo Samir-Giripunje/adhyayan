@@ -42,7 +42,7 @@ test('unit test once every lesson is done: somebody ahead of the plan takes it n
   try {
     const d = await drawer(s.page);
     await d.getByRole('button', { name: /^Take it now|^Take the test|^Start/ }).or(d.getByRole('link', { name: /^Take it now|^Take the test|^Start/ })).first().click();
-    await s.page.getByTestId('test-runner').or(s.page.getByTestId('revision')).first().waitFor();
+    await s.page.getByTestId('paper-intro').or(s.page.getByTestId('test-runner')).or(s.page.getByTestId('revision')).first().waitFor();
     assertNoErrors(s.errors, 'taking it early');
   } finally { await s.close(); }
 });

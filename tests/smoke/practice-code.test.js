@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { THEMES, useApp, WAIT_MS } from './harness.js';
 import { walkedProgress, openWith, EMB } from './state.js';
+import { typeCode, startPaper } from './answer.js';
 import { obligations } from '../../app/core/obligations.js';
 import { nextStudyDay } from '../../app/core/cal.js';
 
@@ -40,29 +41,39 @@ for (const theme of THEMES) {
   });
 }
 
-test('code task in a test: the coding screen, no hints or shown answer, a failed check says why, and the text stays', async () => {
+test('code task in the second try: no hints or shown answer, Run says what went wrong, the text stays, and handing in proves the writing', async () => {
   const due = (E, d, m) => obligations(m, E, nextStudyDay(d, m.budget.study)).list.some((o) => o.id === 'lab:emb-cosine');
-  const { progress, c } = walkedProgress({ until: due, offset: (d, m) => nextStudyDay(d, m.budget.study) });
+  // the second try is offered only after the writing in the unit test did not pass
+  const learner = { answer: ({ ctx, item }) => (ctx === 'paper' && item.class === 'code' ? { correct: false } : {}) };
+  const { progress, c } = walkedProgress({ until: due, learner, offset: (d, m) => nextStudyDay(d, m.budget.study) });
   const s = await openWith(app, 'light', `#/test/start/${encodeURIComponent('lab:emb-cosine')}`, progress);
   const { page } = s;
   try {
-    await page.getByTestId('test-runner').or(page.getByTestId('revision-done')).first().waitFor({ timeout: WAIT_MS });
+    await page.getByTestId('paper-intro').or(page.getByTestId('revision-done')).first().waitFor({ timeout: WAIT_MS });
     if (await page.getByTestId('revision-done').count()) await page.getByTestId('revision-done').click();
-    await page.getByTestId('test-runner').waitFor({ timeout: WAIT_MS });
+    await startPaper(page);
     for (let i = 0; i < 40 && !(await page.getByTestId('code-exam').count()); i++) await page.getByTestId('test-next').click();
-    const box = page.getByTestId('code-exam');
+    const box = page.getByTestId('code-exam'), card = page.getByTestId('runner-card');
     await box.locator('.CodeMirror').waitFor({ timeout: WAIT_MS });
     assert.equal(await page.getByRole('button', { name: /hint|answer/i }).count(), 0, 'no hints, no shown answer');
     const id = await page.locator('[data-testid="runner-card"] [data-item]').getAttribute('data-item');
     const task = Object.values(c.sealed).flatMap((x) => Object.values(x).flat()).concat(Object.values(c.items).flat()).find((x) => x?.id === id);
-    await set(page, 'raise ValueError("my own message")');
-    await box.getByTestId('code-submit').click();
-    await box.getByTestId('code-exam-note').waitFor({ timeout: 120000 });
+    await typeCode(card, 'raise ValueError("my own message")');
+    await box.getByTestId('code-run').click();
+    await box.getByTestId('code-gentle-note').waitFor({ timeout: 120000 });
     assert.match(await box.innerText(), /my own message/, 'the message is shown');
-    await set(page, /```python\n([\s\S]*?)```/.exec(task.solution_md)[1]);
-    await box.getByTestId('code-submit').click();
-    await box.getByTestId('code-exam-hidden').waitFor({ timeout: 120000 });
-    assert.match(await box.getByTestId('code-exam-hidden').innerText(), /^(\d+) of \1 checks/);
+    // left and come back to: the text is kept
+    await page.reload();
+    await box.locator('.CodeMirror').waitFor({ timeout: WAIT_MS });
+    assert.match(await box.locator('.CodeMirror').innerText(), /my own message/);
+    await typeCode(card, /```python\n([\s\S]*?)```/.exec(task.solution_md)[1]);
+    await box.getByTestId('code-run').click();
+    await box.getByTestId('code-gentle-note').waitFor({ timeout: 120000 });
+    assert.equal(await box.locator('[data-testid="code-check"][data-passed="false"]').count(), 0);
     assert.equal(await box.getByTestId('verdict').count(), 0);
+    await page.getByTestId('submit-test').click();
+    await page.getByTestId('result').waitFor({ timeout: 120000 });
+    assert.equal(await page.getByTestId('result-lesson').getAttribute('data-group'), 'write');
+    assert.deepEqual(s.errors, []);
   } finally { await s.close(); }
 });

@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, existsSync } from 'node:fs';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, readJson, ROOT, asWritten } from './harness.js';
-import { answer } from './answer.js';
+import { answer, startPaper } from './answer.js';
 import { CONTENT } from '../content.mjs';
 
 const app = useApp();
@@ -123,7 +123,7 @@ describe('step 11 · the vertical slice through the v2 flow · light', () => {
       await page.goto(`${app.base}/index.html#/`);
       await page.getByTestId('continue').click();
       if (await screen(page) === 'revision') { await assertNoJargon(page, 'Recap'); await page.getByTestId('revision-done').click(); }
-      await page.getByTestId('test-runner').waitFor();
+      await startPaper(page);
       const n = Number((await page.getByTestId('runner-count').innerText()).split(' of ')[1]);
       await answerAll(page, { fail: (item) => item.topic === FAIL });
       note(`unit test: ${n} items; ${FAIL} answered wrong on purpose`);
@@ -132,7 +132,7 @@ describe('step 11 · the vertical slice through the v2 flow · light', () => {
       const moment = page.getByTestId('unit-moment');
       if (await moment.count()) await moment.click();
       note(`result: ${await page.getByTestId('score').innerText()} · ${await page.getByTestId('takeaway').innerText()}`);
-      assert.match(await page.getByTestId('takeaway').innerText(), /^Shaky on .+\. A short fix-up comes next\.$/);
+      assert.equal(await page.locator(`[data-testid="result-lesson"][data-topic="${FAIL}"]`).getAttribute('data-group'), 'back');
       await page.getByTestId('retry-missed').click();
       await page.getByTestId('review-pass').waitFor();
       await answerAll(page, { fail: (item) => CHOICE.includes(item.kind) || ['numeric', 'estimate', 'predict_output'].includes(item.kind) });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, existsSync } from 'node:fs';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, readJson, resize, ROOT, THEMES } from './harness.js';
 import { walkedProgress, openWith, EMB } from './state.js';
-import { answer } from './answer.js';
+import { answer, startPaper } from './answer.js';
 import { unitReady } from '../../app/core/obligations.js';
 import { nextStudyDay } from '../../app/core/cal.js';
 import { CONTENT } from '../content.mjs';
@@ -239,12 +239,13 @@ for (const theme of THEMES) {
       } finally { await s.close(); }
     });
 
-    test('unit test: no hints, Flag question replaces Ask Diya, Next → Submit test; result: score, one takeaway, Retry missed, then Next plans the fix-up', async () => {
+    test('unit test: no hints, Flag question replaces Ask Diya, Next → Hand in; result: lesson by lesson, the missed questions again, then Next plans the fix-up', async () => {
       const { progress } = walkedProgress({ until: (E, d, m) => unitReady(m, E, 'emb-u1-meaning') != null, offset: (d, m, E) => nextStudyDay(unitReady(m, E, 'emb-u1-meaning'), m.budget.study) });
       const s = await openWith(app, theme, `#/test/start/${encodeURIComponent('unit:emb-u1-meaning')}`, progress);
       const { page } = s;
       try {
-        await page.getByTestId('test-runner').waitFor();
+        await check(page, 'Test start');
+        await startPaper(page);
         assert.equal(await page.getByRole('button', { name: 'Ask a question' }).count(), 0);
         assert.equal(await page.getByRole('button', { name: /Hint/ }).count(), 0, 'no hints in a test');
         await page.getByTestId('flag-fab').click();
@@ -256,7 +257,7 @@ for (const theme of THEMES) {
         await page.getByTestId('result').waitFor({ timeout: 20000 });
         const moment = page.getByTestId('unit-moment');
         if (await moment.count()) await moment.click();
-        assert.match(await page.getByTestId('takeaway').innerText(), /^Shaky on .+\. A short fix-up comes next\.$/);
+        assert.equal(await page.locator('[data-testid="result-lesson"][data-group="back"]').getAttribute('data-topic'), 'emb-model');
         await check(page, 'Test result');
         // left by the top bar, the result is still the next thing: the fix-up it promises enters the plan from it
         const result = await page.evaluate(() => location.hash);
