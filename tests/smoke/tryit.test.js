@@ -209,7 +209,7 @@ test('S-tryit Next: after a lesson’s practice, Next offers its hands-on task b
     await assertNoJargon(page, 'Next → hands-on task');
     await page.getByTestId('tryit-skip').click();
     await page.getByTestId('path').waitFor();
-    assert.equal(await page.getByTestId('path-next').getByTestId('next-line').innerText(), 'Your next lesson isn’t written yet. Meanwhile, practice what you have learned.', 'skipped: Next moves on');
+    assert.match(await page.getByTestId('path-next').getByTestId('next-line').innerText(), /^Done for today\. Next time: Lesson \d+ · /, 'skipped: Next moves on');
     assert.equal(await page.locator(`[data-testid="activity-node"][data-section="${s.id}"]`).getAttribute('data-state'), 'skipped');
     assertNoErrors(sc.errors);
   } finally { await sc.close(); }

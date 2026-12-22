@@ -112,8 +112,9 @@ for (const theme of THEMES) {
       assert.equal(await page.getByTestId('course-building').innerText(), 'Being built');
       await page.getByTestId('change-done').waitFor({ timeout: 60000 });
       await page.waitForFunction((id) => !document.querySelector(`[data-topic="${id}"]`), f.skip, { timeout: 20000 });
-      const added = page.locator('[data-topic="sd-cache-stampedes-and-how-to-stop-them"]');
-      assert.equal(await added.count(), 1, 'the new lesson is on the path');
+      // the new lesson is not written yet, so it is counted in a quiet line, not shown as a step
+      await page.waitForFunction(async (id) => (await import('./app/learner.js')).nextFor('system-design').model.waiting.includes(id), 'sd-cache-stampedes-and-how-to-stop-them', { timeout: 20000 });
+      assert.ok(await page.getByTestId('more-line').count() > 0);
       assert.equal(await page.getByTestId('course-building').count(), 0);
       assert.equal(rj(join(f.root, 'courses', SD, 'course.json')).budget.deadline, '2026-12-20');
       const events = await page.evaluate(() => JSON.parse(localStorage.getItem('adhy.progress.v1')).events.filter((e) => e.type === 'adopt').length);

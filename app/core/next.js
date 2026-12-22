@@ -132,8 +132,10 @@ export function coursePath(model, E, current = null, acts = []) {
   const allDone = (ids) => ids.every((id) => done.has(id));
   const unitRoute = (u) => (model.units[u]?.route || []).filter((id) => model.info[id]);
   // A task that isn't written yet is not a step either: it is left off the path until it can be opened.
-  // (an empty question bank stays: it is where the learner adds their own papers)
-  const placed = acts.filter((a) => a.ready || a.done || a.kind === 'question-bank').map((a) => {
+  // (an empty question bank stays: it is where the learner adds their own papers). One that practises a lesson still
+  // being written waits with that lesson, so it never comes before it.
+  const early = (a) => { const at = anchorOf(a.after); return at.at === 'topic' && (model.waiting || []).includes(at.id); };
+  const placed = acts.filter((a) => a.done || ((a.ready || a.kind === 'question-bank') && !early(a))).map((a) => {
     const at = resolveAnchor(model, a.after, shown);
     const reached = (at.at === 'topic' && a.reached != null) ? !!a.reached || done.has(at.id) : at.at === 'topic' ? done.has(at.id) : at.at === 'unit' ? allDone(unitRoute(at.id)) : at.at === 'stage' ? allDone(model.stages.find((s) => s.id === at.id).units.flatMap(unitRoute)) : allDone(route);
     return { type: 'activity', id: a.id, kind: a.kind, title: a.title, min: a.min ?? a.minutes ?? null, state: actState(a), reached, at };

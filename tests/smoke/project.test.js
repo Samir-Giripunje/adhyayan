@@ -48,7 +48,7 @@ for (const theme of THEMES) {
     const { page, errors, close } = await openScreen(app, theme, `#/c/${C}/u/${U}/project`, { setup });
     try {
       await page.getByTestId('project-later').click();
-      await page.waitForFunction(() => !location.hash.includes('/project'));
+      await page.waitForFunction(() => !location.hash.includes('/project') && !location.hash.startsWith('#/next'));
       await page.evaluate((h) => { location.hash = h; }, `#/c/${C}/u/${U}/project`);
       await page.getByTestId('project-finish').click();
       await page.getByTestId('project-done').waitFor();
