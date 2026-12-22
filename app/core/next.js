@@ -9,7 +9,8 @@ export const DONE_STATES = new Set(['practiced', 'partial', 'proven', 'retained'
 // A due unit test comes before a new lesson, so it does not slip behind one (the lead's decision): practice, review
 // and a lesson already begun keep their places.
 export const isUnitTest = (it) => (it.kind === 'paper' && it.ob?.kind === 'unit') || (it.kind === 'revision' && String(it.ref).startsWith('unit:'));
-const rank = (it) => (isUnitTest(it) ? ORDER.learn - 0.05 : it.kind === 'learn' && (it.retryExit || it.continued) ? ORDER.learn - 0.1 : ORDER[it.kind]);
+// a fix-up a test has just promised comes next too, ahead of a new lesson
+const rank = (it) => (isUnitTest(it) ? ORDER.learn - 0.05 : it.kind === 'repair' ? ORDER.learn - 0.03 : it.kind === 'learn' && (it.retryExit || it.continued) ? ORDER.learn - 0.1 : ORDER[it.kind]);
 
 export function nextStep(items, { done = () => false, ready = () => true } = {}) {
   const left = items.map((it, i) => ({ it, i })).filter(({ it }) => it.kind in ORDER && !done(it) && ready(it));

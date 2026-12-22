@@ -6,7 +6,7 @@ import { earlyExit } from '../core/ladder.js';
 import { halfwayDue } from '../core/planner.js';
 import { evidenceState } from '../core/evidence.js';
 import { DONE_STATES, earlierWords } from '../core/next.js';
-import { unitTestState, testLine, firstGo, firstGoLine, NEED_WORDS } from '../core/unittest.js';
+import { unitStanding, standLine, testLine, firstGo, firstGoLine, NEED_WORDS } from '../core/unittest.js';
 import { dateOf } from '../core/cal.js';
 import { todayPlan, itemLookup, servableItems } from '../plan.js';
 import { ItemBody } from './items.js';
@@ -246,7 +246,8 @@ function Finish({ id }) {
 function missedOf(set, model, E) {
   const lookup = itemLookup(getContent());
   const setMissed = Object.entries(set.answers).filter(([id, a]) => a.correct === false && !E.items[id]?.everCorrect && lookup[id]).map(([id]) => lookup[id]);
-  const exits = set.halfway ? [] : set.manifest.scope.topics.flatMap((t) => Object.entries(E.topics[t.id]?.exitSlots || {}).filter(([, s]) => !s.correct && !s.open).map(([slot]) => ({ topic: t.id, slot })));
+  // only what this practice asked: a quick-check slot missed in it and still not right
+  const exits = Object.values(set.exits || {}).filter((x) => x.correct === false && !E.topics[x.topic]?.exitSlots?.[x.slot]?.correct);
   return { setMissed, exits, n: setMissed.length + exits.length };
 }
 
@@ -257,7 +258,7 @@ function PracticeResult({ set, courseId }) {
   // a written answer is checked by the learner and is never counted
   const answers = Object.values(set.answers).filter((a) => a.correct != null);
   const topics = set.manifest.scope.topics.map((t) => t.id);
-  const exitSlots = set.halfway ? [] : topics.flatMap((t) => Object.values(E.topics[t]?.exitSlots || {}).filter((s) => !s.open));
+  const exitSlots = Object.values(set.exits || {}).filter((x) => x.correct != null).map((x) => ({ correct: x.correct, items: [x] }));
   const missed = missedOf(set, model, E);
   const go0 = firstGo(answers, exitSlots, missed.n);
   const { right, total } = go0;
@@ -289,14 +290,15 @@ function UnitStand({ courseId, model, E, topics }) {
   const route = model.units[uid]?.route || [];
   if (!route.length || !topics.every((t) => route.includes(t))) return null;
   const day = todayIndex();
-  const s = unitTestState(model, E, uid, day);
+  const stand = unitStanding(model, E, uid, day);
+  const s = stand.test;
   if (s.status === 'taken' || s.status === 'none') return null;
-  const done = route.filter((t) => DONE_STATES.has(evidenceState(E, t, model.info[t]))).length;
   const href = s.status === 'due' || s.status === 'early' ? `#/test/start/${encodeURIComponent(`unit:${uid}`)}` : s.status === 'started' ? `#/test/${s.attempt}` : null;
   return html`<section class="unit-stand small" data-testid="unit-stand">
-    <p class="muted"><b>${model.units[uid].title}:</b> ${done} of ${route.length} lessons done.</p>
+    <p class="muted" data-testid="stand-line">${standLine(stand, model, model.units[uid].title)}</p>
     ${s.status === 'missing' ? html`<p class="muted">The unit test still waits for: ${s.missing.map((m, i) => html`${i > 0 ? '; ' : ''}${model.info[m.id].title} (${NEED_WORDS[m.need]})`)}.</p>`
       : html`<p class="muted">${testLine(s, day)}</p>`}
+    ${stand.shaky.map((id) => html`<${Button} size="sm" variant="ghost" data-testid="stand-practise" href=${`#/practice/topic/${courseId}/${id}`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/practice/topic/${courseId}/${id}`); }}>Practise ${model.info[id].title} once more</${Button}>`)}
     ${href && html`<${Button} size="sm" href=${href} data-testid="stand-test" onClick=${(e) => { e.preventDefault(); go(courseId, href); }}>${s.status === 'early' ? 'Take the unit test now' : s.status === 'started' ? 'Carry on with the unit test' : 'Take the unit test'}</${Button}>`}
   </section>`;
 }
@@ -310,7 +312,8 @@ export function RetryPage({ id }) {
     const E = getDerived().E;
     const model = getDerived().models[courseId];
     const { setMissed } = missedOf(s, model, E);
-    const exits = s.halfway ? [] : exitRows(model, E, itemLookup(content), s.manifest.scope.topics.map((t) => t.id), { retry: true });
+    const { exits: missedSlots } = missedOf(s, model, E);
+    const exits = exitsFor(model, E, itemLookup(content), s.manifest.scope.topics.map((t) => t.id), { retry: true, avoid: new Set(setMissed.map((x) => x.id)) }).filter((x) => missedSlots.some((m) => m.topic === x.topic && String(m.slot) === String(x.slot)));
     return [...exits, ...setMissed.map((it) => ({ key: `retry:${it.id}`, item: it, ctx: 'extra', seed: `retry:${id}` }))];
   });
   const [done, setDone] = useState(false);

@@ -209,8 +209,9 @@ export function ResultPage({ attempt, retry }) {
   if (retry) return html`<${ReviewPass} key=${attempt} r=${r} />`;
   const lost = a._losses;
   const weak = a._topics.filter((t) => !/→ (Proven|Retained)|kept/.test(t.evidence_change) && t.wrong + t.skipped > 0);
-  const fix = a.actions.length > 0;
-  const takeaway = !lost.length ? 'Full marks. This unit is locked in.' : weak.length ? `Shaky on ${model.info[weak[0].topic]?.title || 'one topic'}. ${fix ? 'A short fix-up comes next.' : 'It comes back in a later check.'}` : `You missed ${lost.length}, but every topic held up.`;
+  // only a fix-up with work in it is put in the plan
+  const fix = a.actions.some((x) => x.minutes > 0);
+  const takeaway = !lost.length ? 'Full marks. This unit is locked in.' : weak.length ? `Shaky on ${model.info[weak[0].topic]?.title || 'one topic'}. ${fix ? 'A short fix-up for it is in your plan.' : 'It comes back in a later check.'}` : `You missed ${lost.length}, but every topic held up.`;
   // A fix-up still to be accepted comes first, and a plan kept now would be kept without it.
   const { n, ahead } = p.analysisDone || !fix ? onwardFrom(courseId, p.manifest.topics.map((t) => t.id), { peek: true, analysed: attempt }) : { n: null, ahead: null };
   const on = (to) => (e) => { e.preventDefault(); finishAnalysis(p, a); go(courseId, to); };

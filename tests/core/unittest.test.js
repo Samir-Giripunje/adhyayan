@@ -2,7 +2,7 @@
 // taken ahead of the plan counts like any other.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { unitTestState, topicNeed, lessonNote, testLine, testShort, whenWords, firstGo, firstGoLine } from '../../app/core/unittest.js';
+import { unitTestState, unitStanding, standLine, topicNeed, lessonNote, testLine, testShort, whenWords, firstGo, firstGoLine } from '../../app/core/unittest.js';
 import { foldEvidence, applyEvent } from '../../app/core/evidence.js';
 import { atDay, dateOf, nextStudyDay } from '../../app/core/cal.js';
 import { synthCourse, synthStock, seed } from './synth.js';
@@ -49,7 +49,7 @@ test('all lessons done: tomorrow in the plan, open today to somebody ahead of it
   assert.equal(whenWords(day + 1, day), 'tomorrow');
 });
 
-test('a lesson practised twice and still shaky does not hold the test back, and is not asked in it', () => {
+test('a lesson practised twice and still shaky does not hold the test back, and is asked in it', () => {
   const model = course();
   const E = seed(model, { topics: { A: { practiced: day }, B: { studied: day } } });
   E.topics.B.setDays = [day, day];
@@ -57,10 +57,11 @@ test('a lesson practised twice and still shaky does not hold the test back, and 
   const s = unitTestState(model, E, 'u1', day);
   assert.equal(s.status, 'early');
   assert.deepEqual(s.shaky, ['B']);
-  assert.deepEqual(s.ob.entries.map((e) => e.id), ['A']);
-  // with nothing done well there is nothing to ask about yet: it says to practise, and never "open"
-  E.topics.A = { ...E.topics.B, id: 'A' };
-  assert.equal(unitTestState(model, E, 'u1', day).status, 'missing');
+  assert.deepEqual(s.ob.entries.map((e) => e.id), ['A', 'B']);
+  assert.match(testLine(s, day), /^You have practised every lesson\. /, 'never "done" while one is shaky');
+  // one screen's count is every screen's: what is done, and what is still shaky
+  const stand = unitStanding(model, E, 'u1', day);
+  assert.equal(standLine(stand, model, 'Unit'), `Unit: 1 of 2 lessons done. Still shaky: ${model.info.B.title}. One more practice clears it.`);
 });
 
 test('a test taken ahead of the plan proves what it passes; the same day without the choice does not', () => {

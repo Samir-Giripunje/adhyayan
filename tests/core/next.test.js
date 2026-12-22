@@ -10,14 +10,14 @@ import { dayIndex } from '../../app/core/cal.js';
 const emb = loadCourse('embeddings-semantic-search');
 const sd = loadCourse('system-design');
 
-test('Next picks one item: open work, then recall → practice → lesson → test → fix-up', () => {
+test('Next picks one item: open work, then recall → practice → fix-up → lesson → test', () => {
   const items = [{ kind: 'learn', topic: 'a', ref: 'a' }, { kind: 'repair', ref: 'r' }, { kind: 'paper', ref: 'p' }, { kind: 'set', ref: 'set', topics: [] }, { kind: 'review', ref: 'reviews', kcs: [] }, { kind: 'debrief', ref: 'debrief' }];
   const kinds = [];
   const done = new Set();
   for (let it; (it = nextStep(items, { done: (x) => done.has(x.kind) })); done.add(it.kind)) kinds.push(it.kind);
-  assert.deepEqual(kinds, ['review', 'set', 'learn', 'paper', 'repair'], 'the day closes itself: debrief is never a Next');
+  assert.deepEqual(kinds, ['review', 'set', 'repair', 'learn', 'paper'], 'the day closes itself: debrief is never a Next');
   assert.equal(nextStep([...items, { kind: 'analysis', ref: 'x' }]).kind, 'analysis', 'an unfinished test result comes first');
-  assert.equal(nextStep(items, { ready: (x) => x.kind !== 'set' && x.kind !== 'review' }).kind, 'learn', 'practice waits until its lesson is read');
+  assert.equal(nextStep(items, { ready: (x) => !['set', 'review', 'repair'].includes(x.kind) }).kind, 'learn', 'practice waits until its lesson is read');
   assert.equal(nextStep(items, { done: () => true }), null);
 });
 

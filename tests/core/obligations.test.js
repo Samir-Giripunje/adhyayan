@@ -5,7 +5,7 @@ import { nextStudyDay } from '../../app/core/cal.js';
 import { synthCourse, seed } from './synth.js';
 import { loadCourse, MONDAY } from './course-fixtures.js';
 
-test('a unit test falls due the study day after every route topic is Practiced, stuck or claimed; a stuck topic releases it', () => {
+test('a unit test falls due the study day after every route topic is Practiced, stuck or claimed; a stuck topic releases it and is asked too', () => {
   const c = synthCourse({ D: 60, units: [{ id: 'u1', topics: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] }] });
   const d = MONDAY;
   const E = seed(c.model, { topics: { a: { practiced: d }, b: { practiced: d } } });
@@ -15,7 +15,7 @@ test('a unit test falls due the study day after every route topic is Practiced, 
   const due = nextStudyDay(d, c.model.budget.study);
   assert.equal(obligations(c.model, E, d).list.filter((o) => o.kind === 'unit').length, 0, 'not on the day itself');
   const ut = obligations(c.model, E, due).list.find((o) => o.kind === 'unit');
-  assert.deepEqual(ut.entries.map((e) => e.id), ['a', 'b'], 'the stuck topic is excluded and takes its contract as a retest later');
+  assert.deepEqual(ut.entries.map((e) => e.id), ['a', 'b', 'c'], 'the test is about the whole unit: the stuck topic is asked with the others');
   assert.equal(ut.cls, 'proof');
 });
 

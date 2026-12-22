@@ -127,7 +127,8 @@ export function unitTestEntries(model, E, uid) {
     if (!info) continue;
     if (u.route.includes(id)) {
       if (claimedOrKept(tp)) out.push({ id, qualification: 'sampled', kcs: [] });
-      else if (tp?.practicedDay != null && !tp.proof.concept) out.push({ id, qualification: 'concept', kcs: info.kcs });
+      // every lesson of the unit, one practised twice and still shaky too: the test is about the whole unit
+      else if ((tp?.practicedDay != null || stuckDay(tp) != null) && !tp.proof.concept) out.push({ id, qualification: 'concept', kcs: info.kcs });
     } else if (tp?.practicedDay != null && !tp.proof.concept) out.push({ id, qualification: 'concept', kcs: info.kcs });
   }
   return out;
