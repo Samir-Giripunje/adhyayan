@@ -463,12 +463,10 @@ export function planDay({ model, E, day, D_day, admission, reviewMore = 0, extra
     if (!pp.a && info.exitSlots && b >= info.exitMin) reserve({ kind: 'learn', ref: id, topic: id, min: info.exitMin, beats: [], exit: true, retryExit: true, continued: true, why: `finish the exit ticket of ${label(model, id)}` });
     if (pp.a && pp.b && !pp.c && b >= CODE_PRACTICE_MIN) reserve({ kind: 'lab-practice', ref: id, topic: id, min: CODE_PRACTICE_MIN, why: `${label(model, id)} needs its practice code item passed to be Practiced (code mode)` });
   }
-  // code tasks come on top of a set's questions (S caps the questions): the plan counts them, and when the day has
-  // room for one only, the second is the one left out
-  const codeOn = (id, kcs, base, room) => (codeFor ? fitCode([codeFor(id, kcs)], base, Math.min(room, base + 1e3)) : 0);
-  const oneCode = (id, kcs) => codeOn(id, kcs, 0, 0);
-  // a set waits for a day with room for one code task, unless no day this long could ever hold both
-  const waits = (id, kcs, min, left) => { const need = min + oneCode(id, kcs); return need > left && need <= D_day - debrief; };
+  // code tasks come on top of a set's questions (S caps the questions), and the plan counts their minutes as the set will
+  const codeOn = (id, kcs, base) => (codeFor ? fitCode([codeFor(id, kcs)], base, S) : 0);
+  // a set waits for a day with room for its code, unless no day this long could ever hold it
+  const waits = (id, kcs, min, left) => { const need = min + codeOn(id, kcs, min); return need > left && need <= D_day - debrief; };
   const setWork = [];
   let owedSum = 0;
   for (const t of taughtToday) {
@@ -476,13 +474,13 @@ export function planDay({ model, E, day, D_day, admission, reviewMore = 0, extra
     if (!t.kcs.length || (stock && stock(t.id) === 0)) continue;
     const min = tp?.setKcs?.size ? later(t.kcs.length) : firstSetMin(t.kcs.length);
     if (owedSum + min > b || waits(t.id, t.kcs, min, b - owedSum) || 5 * (setWork.length + 1) > S) continue;
-    const code = codeOn(t.id, t.kcs, min, b - owedSum);
+    const code = codeOn(t.id, t.kcs, min);
     setWork.push({ id: t.id, kcs: t.kcs, min: min + code, code, why: 'what this sitting taught' });
     owedSum += min + code;
   }
   for (const s of owedSets(model, E, day, stock)) {
     if (setWork.some((x) => x.id === s.id) || owedSum + s.min > b || (!s.open && waits(s.id, s.kcs, s.min, b - owedSum)) || 5 * (setWork.length + 1) > S) continue;
-    const code = s.open ? 0 : codeOn(s.id, s.kcs, s.min, b - owedSum);
+    const code = s.open ? 0 : codeOn(s.id, s.kcs, s.min);
     setWork.push({ ...s, min: s.min + code, code });
     owedSum += s.min + code;
   }
@@ -524,13 +522,13 @@ export function planDay({ model, E, day, D_day, admission, reviewMore = 0, extra
       const fc = reviewForecast(model, E, day, { reviewedToday: new Set([...reviewedToday, ...rv.take.map((k) => k.kc)]), deferredToday: new Set(deferred.map((k) => k.kc)), held, admittedKcs: [...admittedKcs, ...info.kcs.map(() => ({ mode: info.mode }))] });
       const peak = forecastPeak(fc);
       if (peak > R + 1e-9) { binding = 'forecast'; notes.push({ kind: 'forecast', text: `${label(model, id)} would push reviews to ${round1(peak)} min on a day in the next 14 (allowance ${R})` }); break; }
-      const full = info.est_min + firstSetMin(info.n) + oneCode(id, info.kcs);
+      const full = info.est_min + firstSetMin(info.n) + codeOn(id, info.kcs, firstSetMin(info.n));
       const sCap = Math.max(0, S - setSum);
       if (first && room >= 10 && (full > room || kcsToday + info.n > K || weekKcs + info.n > Kweek)) {
-        const sl = sliceLesson(info, E.topics[id], room - oneCode(id, info.kcs), { allowPartial: true, withSet: true });
+        const sl = sliceLesson(info, E.topics[id], room - codeOn(id, info.kcs, firstSetMin(info.n)), { allowPartial: true, withSet: true });
         newItems.push({ kind: 'learn', ref: id, topic: id, min: sl.taught, beats: sl.beats, exit: sl.exit, partial: sl.partial, firstTopic: true, why: `first topic today${full > room ? `: ${sl.complete ? 'all of it' : 'beats in order'} up to ${Math.round(room)} min less a set${sl.complete ? '' : '; the rest continues next study day'}` : ''}${kcsToday + info.n > K ? ` (ceiling waived: ${info.n} > ${K - kcsToday} KCs left)` : ''}${g.floor ? ` · ${g.text}` : g.check ? ` · ${g.text}` : ''}` });
         taughtSum += sl.taught;
-        if (sl.setKcs.length) { const code = codeOn(id, sl.setKcs, sl.setMin, room - sl.taught); setWork.push({ id, kcs: sl.setKcs, min: sl.setMin + code, code, why: 'what this sitting taught' }); setSum += sl.setMin + code; }
+        if (sl.setKcs.length) { const code = codeOn(id, sl.setKcs, sl.setMin); setWork.push({ id, kcs: sl.setKcs, min: sl.setMin + code, code, why: 'what this sitting taught' }); setSum += sl.setMin + code; }
         kcsToday += info.n; admittedKcs.push(...info.kcs.map(() => ({ mode: info.mode })));
         binding = g.floor ? 'guard-floor' : 'first-topic';
         if (!sl.complete) break;
@@ -538,11 +536,11 @@ export function planDay({ model, E, day, D_day, admission, reviewMore = 0, extra
       }
       if (kcsToday + info.n > K) { binding = 'ceiling'; notes.push({ kind: 'ceiling', text: `${label(model, id)}: ${kcsToday} + ${info.n} KCs > K = ${K}` }); break; }
       if (weekKcs + info.n > Kweek) { binding = 'ceiling'; notes.push({ kind: 'ceiling', text: `this week ${weekKcs} + ${info.n} KCs > ${Kweek}` }); break; }
-      if (taughtSum + info.est_min + setSum + firstSetMin(info.n) + oneCode(id, info.kcs) > b - h + 1e-9) { binding = 'time'; if (!first) notes.push({ kind: 'time', text: `${label(model, id)} needs ${info.est_min} + ${firstSetMin(info.n)} min; ${Math.max(0, Math.round(b - h - taughtSum - setSum))} left before the hands-on floor` }); break; }
+      if (taughtSum + info.est_min + setSum + firstSetMin(info.n) + codeOn(id, info.kcs, firstSetMin(info.n)) > b - h + 1e-9) { binding = 'time'; if (!first) notes.push({ kind: 'time', text: `${label(model, id)} needs ${info.est_min} + ${firstSetMin(info.n)} min; ${Math.max(0, Math.round(b - h - taughtSum - setSum))} left before the hands-on floor` }); break; }
       if (5 * (setWork.length + 1) > S) { binding = 'time'; notes.push({ kind: 'time', text: `the day's sets would pass S = ${S} even cut to 3 items a topic` }); break; }
       newItems.push({ kind: 'learn', ref: id, topic: id, min: info.est_min, beats: info.beats.map((x) => x.id), exit: true, why: whyNew(model, E, id, g, admittedToday.length + newItems.length) });
       taughtSum += info.est_min;
-      const code = codeOn(id, info.kcs, firstSetMin(info.n), b - h - taughtSum - setSum);
+      const code = codeOn(id, info.kcs, firstSetMin(info.n));
       setWork.push({ id, kcs: info.kcs, min: firstSetMin(info.n) + code, code, why: 'first set: ≤ 50% of its pre-built stock' });
       setSum += firstSetMin(info.n) + code;
       kcsToday += info.n;

@@ -40,8 +40,15 @@ export async function answer(page, scope, item) {
       const ref = /```python\n([\s\S]*?)```/.exec(item.solution_md)[1];
       await scope.locator('.CodeMirror').waitFor();
       await scope.evaluate((el, code) => el.querySelector('.CodeMirror').CodeMirror.setValue(code), ref);
-      await scope.getByRole('button', { name: 'Submit (adds held-out tests)' }).click();
-      await scope.locator('.test-out .test-row').first().waitFor({ timeout: 120000 });
+      // a practice run has its own coding screen: Check my code runs everything and grades; a paper has Submit
+      const submit = scope.getByRole('button', { name: 'Submit (adds held-out tests)' });
+      if (await submit.count()) {
+        await submit.click();
+        await scope.locator('.test-out .test-row').first().waitFor({ timeout: 120000 });
+      } else {
+        await scope.getByTestId('code-submit').click();
+        await scope.getByTestId('verdict').waitFor({ timeout: 120000 });
+      }
       return;
     }
     case 'design': case 'explain':

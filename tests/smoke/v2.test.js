@@ -33,6 +33,7 @@ export async function answerAll(page, { wrongTopic } = {}) {
     else await answer(page, card, item);
     const checkBtn = page.getByTestId('runner-check');
     if (await checkBtn.count()) { await checkBtn.click(); await page.getByTestId('runner-next').click(); }
+    else if (await page.getByTestId('runner-next').count()) await page.getByTestId('runner-next').click(); // a code task grades itself
     else if (await page.getByTestId('test-next').count()) await page.getByTestId('test-next').click();
     else break;
     n++;

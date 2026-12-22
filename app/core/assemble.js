@@ -33,10 +33,11 @@ export function codeTasks(items, topic, E, { kcs = null, max = 2, day = null } =
 // one for one.
 export function codeWanted(tp, kcs) { return !tp || tp.setKcs.size === 0 || kcs.some((k) => !tp.setKcs.has(k)) ? 2 : 1; }
 
-// Under a short budget only the second task of a topic is left out: every topic with a task keeps one.
+// Code comes on top of the sets' share of the day (S). Only on a short day, when the set would take more than twice that
+// share, is the second task of a topic left out: every topic with a task keeps one.
 export function fitCode(perTopic, base, S) {
   const total = () => perTopic.reduce((a, xs) => a + xs.reduce((b, x) => b + codeMinutes(x), 0), 0);
-  for (let i = perTopic.length - 1; i >= 0 && base + total() > S; i--) if (perTopic[i].length > 1) perTopic[i] = perTopic[i].slice(0, 1);
+  for (let i = perTopic.length - 1; i >= 0 && base + total() > 2 * S; i--) if (perTopic[i].length > 1) perTopic[i] = perTopic[i].slice(0, 1);
   return total();
 }
 

@@ -1,7 +1,8 @@
-import { html, useState, useEffect, cx, Icon } from '../lib.js';
+import { html, useState, useEffect, useRef, cx, Icon } from '../lib.js';
 import { useStore, emit, emitMany } from '../store.js';
-import { practicePool } from '../core/assemble.js';
-import { ItemCard } from './items.js';
+import { practicePool, codeMinutes } from '../core/assemble.js';
+import { servableItems } from '../plan.js';
+import { CodeTask } from './codetask.js';
 import { Workspace, STAGE } from './handson.js';
 import { setCtx } from './tutor.js';
 import { StepBar, courseNext } from './stepbar.js';
@@ -22,6 +23,7 @@ export function LabPage({ courseId, unitId }) {
   const [i, setI] = useState(() => Math.max(0, exs.findIndex((ex) => !derived.ex[ex.id]?.passT)));
   const [mins, setMins] = useState(15);
   const [logged, setLogged] = useState(false);
+  const shown = useRef({}); // the code task stays put once on screen, so passing it does not swap it away
   useEffect(() => setCtx({ topic: null, section: 'Hands-on', beat: null, beatTitle: '' }), []);
   if (!model?.units[unitId]) return html`<div class="page v2-page narrow"><p>We couldn't find that. <a href="#/">Go home</a></p></div>`;
   const unit = model.units[unitId];
@@ -58,9 +60,10 @@ export function LabPage({ courseId, unitId }) {
     })}</ol>
     <${Workspace} key=${ex.id} ex=${ex} topic=${topic} prelude="" split head=${head} foot=${foot} />`
       : html`<p class="small muted">The exercises for this unit aren't written yet.</p>`}
-    ${codeTopics.map((id) => { const tp = E.topics[id]; const code = practicePool(content.courses.atlas.items, id, { includeCode: true }).find((x) => x.kind === 'code'); return code && html`<${Card} as="section" class="lab-extra"><h3><${Icon} name="code" /> Code practice · ${model.info[id].title}</h3>
-      <p class="small muted">Write it, run the checks, then submit. ${tp.codePracticeDay != null ? html`<span class="ok-text">Passed.</span>` : ''}</p>
-      <${ItemCard} item=${code} profiles=${content.courses.profiles} onResult=${(r, meta) => { if (r.correct == null) return; if (r.correct) cheerDiya(); emitMany([['graded', { item: code.id, version: code.version, family: code.family, kind: code.kind, cls: code.class, level: code.level, topic: id, kcs: code.kcs, ctx: 'lab', ref: `lab:${unitId}`, slot: null, correct: !!r.correct, first: true, assisted: meta.hints > 0, revealed: false, confidence: meta.confidence || 'think', hints: meta.hints, seconds: null, misconception: null }], ['handson.done', { unit: unitId, ref: code.id, kind: 'code-practice', minutes: 15 }]]); }} /></${Card}>`; })}
+    ${codeTopics.map((id) => { const tp = E.topics[id]; const all = practicePool(servableItems(content), id, { includeCode: true }).filter((x) => x.class === 'code'); const code = shown.current[id] ||= all.find((x) => !E.items[x.id]?.everCorrect) || all[0];
+      return code && html`<section class="lab-extra" data-testid="lab-code"><h3><${Icon} name="code" /> Code practice · ${model.info[id].title}</h3>
+      <p class="small muted">${tp.codePracticeDay != null ? html`<span class="ok-text">You have passed a code task on this topic.</span>` : 'One task to write, check and keep.'}</p>
+      <${CodeTask} row=${{}} item=${code} runRef="lab" onAnswered=${(r, meta) => { if (r.correct) cheerDiya(); emitMany([['graded', { item: code.id, version: code.version, family: code.family, kind: code.kind, cls: code.class, level: code.level, topic: id, kcs: code.kcs, ctx: 'lab', ref: `lab:${unitId}`, slot: null, correct: !!r.correct, first: true, assisted: meta.hints > 0, revealed: !!meta.revealed, confidence: 'think', hints: meta.hints, seconds: meta.seconds, misconception: null }], ['handson.done', { unit: unitId, ref: code.id, kind: 'code-practice', minutes: codeMinutes(code) }]]); }} /></section>`; })}
     <${Card} as="section" class="lab-time"><h3><${Icon} name="clock" /> How long did you spend?</h3>
       <div class="btn-row"><${Segmented} label="Minutes spent" value=${mins} onChange=${setMins} options=${[5, 10, 15, 20, 30].map((m) => [m, `${m} min`])} /><${Button} size="sm" data-testid="log-handson" onClick=${() => { emit('handson.done', { unit: unitId, ref: unitId, kind: 'lab', minutes: mins }); setLogged(true); }}>Log it</${Button}></div>${logged && html`<p class="ok-text small" role="status">Logged.</p>`}</${Card}>
     <${StepBar} courseId=${courseId} here=${{ type: 'lab', unit: unitId }} where=${`Hands-on · ${unit.title}`} next=${{ label: nx.label, href: nx.href, testid: 'result-next', primary: logged || allPassed }} />

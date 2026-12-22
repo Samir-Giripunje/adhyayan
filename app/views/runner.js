@@ -9,6 +9,7 @@ import { DONE_STATES } from '../core/next.js';
 import { dateOf } from '../core/cal.js';
 import { todayPlan, itemLookup, servableItems } from '../plan.js';
 import { ItemBody } from './items.js';
+import { CodeTask } from './codetask.js';
 import { setCtx, onTutorOpened } from './tutor.js';
 import { courseOfTopic, metKcs, nextFor, go, practiceable, exitRows, freezeFor } from '../learner.js';
 import { bankRowsFor } from './section.js';
@@ -76,7 +77,10 @@ export function RunnerHead({ title, step, total, leave = '#/', label = 'Save and
     : html`<div class="runner-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax=${total} aria-valuenow=${at}><i style=${`width:${Math.round(((at - 0.5) / Math.max(1, total)) * 100)}%`}></i></div>`}`;
 }
 
-export function Runner({ title, rows, mode = 'practice', onAnswer, onDone, leave, testid = 'runner', bar = null }) {
+const isCode = (x) => x.class === 'code';
+
+// ref: what the run is (a set id, 'fix', …): a code task's unfinished text is kept under it.
+export function Runner({ title, rows, mode = 'practice', onAnswer, onDone, leave, testid = 'runner', bar = null, ref = testid }) {
   const { content } = useStore();
   const [queue, setQueue] = useState(rows);
   const [i, setI] = useState(0);
@@ -92,9 +96,10 @@ export function Runner({ title, rows, mode = 'practice', onAnswer, onDone, leave
     if (skip.length) setQueue(queue.filter((x, j) => j <= i || !skip.includes(x.key)));
   };
   const next = () => (i + 1 < queue.length ? setI(i + 1) : onDone());
-  return html`<div class="page runner-page" data-testid=${testid}>
+  return html`<div class=${cx('page', 'runner-page', isCode(item) && 'is-code')} data-testid=${testid}>
     <${RunnerHead} title=${title} step=${i + 1} total=${queue.length} leave=${leave} />
-    <${Step} key=${row.key} row=${row} item=${item} profiles=${content.courses.profiles} mode=${mode} onAnswered=${onAnswered} onNext=${next} last=${i + 1 >= queue.length} seed=${row.seed} />
+    ${isCode(item) ? html`<${CodeTask} key=${row.key} row=${row} item=${item} runRef=${ref} onAnswered=${onAnswered} onNext=${next} last=${i + 1 >= queue.length} />`
+      : html`<${Step} key=${row.key} row=${row} item=${item} profiles=${content.courses.profiles} mode=${mode} onAnswered=${onAnswered} onNext=${next} last=${i + 1 >= queue.length} seed=${row.seed} />`}
     ${bar}
   </div>`;
 }
@@ -203,11 +208,11 @@ function SetRunner({ set, courseId }) {
   const onAnswer = (row, r, meta) => {
     if (row.ctx === 'exit') { emit('graded', graded(row.item, { topic: row.topic, ctx: 'exit', ref: row.topic, slot: row.slot, correct: !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null })); return []; }
     const it = row.item;
-    emit('graded', graded(it, { ctx, ref: m.id, slot: row.slot, correct: r.correct == null ? null : !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null }));
-    if (ctx !== 'set' || row.slot !== 'current') return [];
+    emit('graded', graded(it, { ctx, ref: m.id, slot: row.slot, correct: r.correct == null ? null : !!r.correct, revealed: !!meta.revealed, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null }));
+    if (ctx !== 'set' || row.slot !== 'current' || isCode(it)) return [];
     const mine = (firsts.current[it.topic] ||= []);
     mine.push({ item: it.id, correct: !!r.correct, first: true, assisted: meta.assisted, revealed: false, seconds: meta.seconds });
-    const current = rows.filter((x) => x.ctx === 'set' && x.slot === 'current' && x.item.topic === it.topic);
+    const current = rows.filter((x) => x.ctx === 'set' && x.slot === 'current' && x.item.topic === it.topic && !isCode(x.item));
     if (mine.length === 5 && earlyExit(mine, Object.fromEntries(current.map((x) => [x.item.id, x.item.est_seconds || 60])))) {
       const r0 = getDerived().E.topics[it.topic]?.ladder.rung ?? 2;
       if (r0 < 5) emit('ladder.move', { topic: it.topic, from: r0, to: r0 + 1, why: 'early exit: first 5 correct, unaided and fast' });
@@ -219,7 +224,7 @@ function SetRunner({ set, courseId }) {
   if (!rows.length) return html`<${Finish} id=${m.id} />`;
   const topic = m.scope.topics[0]?.id;
   const bar = !halfway && topic && html`<${StepBar} courseId=${courseId} here=${{ type: 'lesson', id: topic }} where=${`Practice · ${model.info[topic]?.title || ''}`} />`;
-  return html`<${Runner} title=${title} rows=${rows} onAnswer=${onAnswer} onDone=${() => emit('set.submitted', { set: m.id })} leave="#/" testid="practice-runner" bar=${bar} />`;
+  return html`<${Runner} title=${title} rows=${rows} onAnswer=${onAnswer} onDone=${() => emit('set.submitted', { set: m.id })} leave="#/" testid="practice-runner" bar=${bar} ref=${m.id} />`;
 }
 
 function Finish({ id }) {
@@ -246,7 +251,10 @@ function PracticeResult({ set, courseId }) {
   const missed = missedOf(set, model, E);
   const got = topics.filter((t) => DONE_STATES.has(evidenceState(E, t, model.info[t])));
   const shaky = topics.find((t) => !got.includes(t));
-  const takeaway = missed.n === 0 ? (got.length ? `You've got ${model.info[got[0]].title}. It's ticked off on your path.` : 'All correct. Nice work.')
+  const lookup = itemLookup(getContent());
+  const left = set.manifest.items.filter((r) => lookup[r.item] && isCode(lookup[r.item]) && !set.answers[r.item]).length;
+  const takeaway = left && missed.n === 0 ? `${left === 1 ? 'A code task is' : `${left} code tasks are`} left for later. ${left === 1 ? 'It comes' : 'They come'} back in a later practice.`
+    : missed.n === 0 ? (got.length ? `You've got ${model.info[got[0]].title}. It's ticked off on your path.` : 'All correct. Nice work.')
     : `${missed.n} not yet right. Retry ${missed.n === 1 ? 'it' : 'them'} now, while it's fresh${shaky ? `, to lock in ${model.info[shaky].title}` : ''}.`;
   const missedTopics = [...new Set([...missed.setMissed.map((x) => x.topic), ...missed.exits.map((x) => x.topic)])].filter((t) => model.info[t]?.stocked);
   const revisit = missedTopics.map((t) => ({ id: t, title: model.info[t].title, href: `#/c/${courseId}/t/${t}` }));
@@ -274,7 +282,7 @@ export function RetryPage({ id }) {
   if (done || !rows.length) return html`<${RetryDone} courseId=${courseId} />`;
   const onAnswer = (row, r, meta) => {
     if (row.ctx === 'exit') emit('graded', graded(row.item, { topic: row.topic, ctx: 'exit', ref: row.topic, slot: row.slot, correct: !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds }));
-    else emit('graded', graded(row.item, { ctx: 'extra', ref: `retry:${id}`, slot: null, correct: r.correct == null ? null : !!r.correct, first: false, extra: true, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds }));
+    else emit('graded', graded(row.item, { ctx: 'extra', ref: `retry:${id}`, slot: null, correct: r.correct == null ? null : !!r.correct, revealed: !!meta.revealed, first: false, extra: true, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds }));
     return [];
   };
   return html`<${Runner} title="Retry missed" rows=${rows} onAnswer=${onAnswer} onDone=${() => setDone(true)} leave="#/" testid="retry-runner" />`;
@@ -316,7 +324,7 @@ export function MorePage({ courseId, topicId }) {
   if (!model?.info[topicId]) return html`<div class="page v2-page narrow"><p>Topic not found. <a href="#/">Go home</a></p></div>`;
   if (!rows.length) return html`<${ResultView} title="More problems" score="That's all for now" takeaway=${`You've seen every problem we have for ${model.info[topicId].title}. New ones appear here when your tutor writes them.`} primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
   if (done) return html`<${ResultView} title="More problems" score="Done" takeaway="Extra practice keeps it fresh." primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
-  const onAnswer = (row, r, meta) => { if (row.bank) { emit('activity.answer', { course: courseId, item: row.item.id, topic: topicId, correct: !!r.correct }); return []; } emit('graded', graded(row.item, { ctx: 'forge', ref: 'forge', slot: null, correct: r.correct == null ? null : !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null })); return []; };
+  const onAnswer = (row, r, meta) => { if (row.bank) { emit('activity.answer', { course: courseId, item: row.item.id, topic: topicId, correct: !!r.correct }); return []; } emit('graded', graded(row.item, { ctx: 'forge', ref: 'forge', slot: null, correct: r.correct == null ? null : !!r.correct, revealed: !!meta.revealed, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null })); return []; };
   return html`<${Runner} title=${`More problems · ${model.info[topicId].title}`} rows=${rows} onAnswer=${onAnswer} onDone=${() => setDone(true)} leave="#/" testid="more-runner" />`;
 }
 

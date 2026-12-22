@@ -32,7 +32,8 @@ test('a first set holds two code tasks: one after a warm-up question, one near t
   assert.ok(s.minutes >= code.reduce((a, r) => a + codeMinutes(r.x), 0) + other, `${s.minutes} min`);
 });
 
-test('a short budget keeps one code task, never none; with one unseen task there is one', () => {
+test('an ordinary budget holds both; a short one keeps one code task, never none; with one unseen task there is one', () => {
+  assert.equal(codeOf(freeze(emptyEvidence(), { S: 15 })).length, 2);
   const s = freeze(emptyEvidence(), { S: 8 });
   assert.equal(codeOf(s).length, 1);
   const E = emptyEvidence();

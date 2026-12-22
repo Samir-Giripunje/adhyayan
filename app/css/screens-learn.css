@@ -469,3 +469,22 @@
   .runner-count, .sb-count, .ws-panel-h .small, .cmap-zoom, .td-min, .row-meta, .cm-meta, .cm-unit-facts, .pv-facts b, .ec-counts b, .ec-meta, .yh-n, .xp-list li b, .result-page .score, .streak-chip, .cc-recall, .lv-facts, .cs-title, .readout dd, .mem-big, .gv-stepper input, .tests, .CodeMirror-linenumber { font-variant-numeric: tabular-nums; }
   .CodeMirror, .cm-s-adhy { font-variant-ligatures: none; }
 }
+
+@layer screens {
+  /* A code task in a practice run: the task and the editor side by side, so both are on screen. */
+  .runner-page.is-code { max-width: 1240px; }
+  .ct-cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--sp-6); align-items: start; margin-top: var(--sp-3); }
+  .ct .ct-task .q-prompt { font-size: var(--fs-base); }
+  .ct-hints { list-style: none; padding: 0; margin: var(--sp-4) 0 0; display: grid; gap: var(--sp-2); }
+  .ct-solution { margin-top: var(--sp-4); }
+  .ct-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-top: var(--sp-3); }
+  .ct-actions .grow { flex: 1; }
+  .ct-checks { list-style: none; padding: 0; margin: var(--sp-3) 0 0; display: grid; gap: var(--sp-2); font-size: var(--fs-sm); }
+  .ct-name { display: flex; gap: var(--sp-1_5); align-items: flex-start; margin: 0; }
+  .ct-checks li.ok .ct-name { color: var(--success); }
+  .ct-checks li.bad .ct-name { color: var(--st-review); font-weight: 600; }
+  .ct-why { margin: var(--sp-1) 0 0 var(--sp-5); }
+  .ct-said { margin: 0 0 var(--sp-1); font-family: var(--mono); font-size: var(--fs-xs); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ct-hidden { margin-top: var(--sp-3); }
+  .ct-wait { color: var(--text-2); display: flex; gap: var(--sp-2); align-items: center; }
+}
