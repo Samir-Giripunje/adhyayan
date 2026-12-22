@@ -24,6 +24,11 @@
   .sc-wide:not([data-layout]) > .block-wrap:not(.sc-b-diagram) { width: 100%; max-width: var(--sc-measure); justify-self: center; }
   /* text keeps the reading width of the text above, on a wide screen and between side-by-side blocks too */
   .sc-blocks > .sc-b-prose { grid-column: 1 / -1; width: 100%; max-width: var(--sc-measure); justify-self: center; }
+  /* A long code line or a wide table stretches the grid past the reading column: it may reach further to the right (200px,
+     never past the page; beyond that it scrolls inside its box), and everything, text first, keeps the left edge above. */
+  .sc-blocks:not(.sc-wide):not(.sc-columns) > .block-wrap { max-width: min(var(--sc-measure) + 200px, 50vw + var(--sc-measure) / 2 - var(--gutter)); }
+  .sc-blocks:not(.sc-wide):not(.sc-columns) > .sc-b-prose { max-width: var(--sc-measure); justify-self: start; }
+  .sc-blocks.sc-wide > .block-wrap:not(.sc-b-prose) { max-width: var(--sc-wide); }
   .sc-columns { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
   .sc-blocks .compare-card, .sc-blocks .dg-card { margin: 0; }
 
@@ -67,7 +72,7 @@
 
   /* carried answers */
   .sc-carried .fl-kicker { color: var(--text-3); }
-  .sc-carried-list { list-style: none; display: grid; gap: var(--sp-1_5); margin: 0; padding: 0; }
+  .sc-carried-list { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-1_5); margin: 0; padding: 0; } /* a long line ends in "…", it never widens the page */
   .sc-carried-row { display: grid; grid-template-columns: minmax(0, 1fr); font-size: var(--fs-base); line-height: var(--lh-base); }
   .sc-carried-row > .sc-carried-label, .sc-carried-row summary { display: flex; gap: var(--sp-3); align-items: baseline; min-width: 0; }
   .sc-carried-label { flex: 0 0 auto; max-width: 42%; font: var(--fw-semibold) var(--fs-sm)/var(--lh-sm) var(--sans); color: var(--text-2); }

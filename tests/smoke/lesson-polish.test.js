@@ -54,6 +54,31 @@ describe('lesson polish', () => {
     });
   }
 
+  for (const width of [1440, 1280]) {
+    test(`a long code line or a wide table reaches to the right; the text keeps its left edge and the page does not scroll sideways (${width})`, async () => {
+      const t = structuredClone(demoScreens(flowLesson()));
+      const long = `print("${'x'.repeat(92)}")`;
+      t.screens[0].blocks = [
+        { type: 'code', lang: 'python', code: long }, { type: 'prose', md: 'Text after the wide box.' },
+        { type: 'code', lang: 'python', code: `${long}${long}${long}` }, { type: 'prose', md: 'And after a very wide one.' },
+      ];
+      t.parts = screenParts(t);
+      const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: { width, height: 800 } });
+      const { page } = s;
+      try {
+        await page.getByTestId('flow-show-all').click();
+        const one = page.locator('section[data-screen="s-the-slow-page"]');
+        await one.locator('.sc-b-prose').last().waitFor();
+        const lefts = await one.locator('.sc-title, .fl-text, .sc-b-code').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
+        assert.equal(new Set(lefts).size, 1, `one left edge: ${lefts}`);
+        const [text, first, second] = await one.locator('.sc-b-prose, .sc-b-code').evaluateAll((els) => [els[1], els[0], els[2]].map((e) => e.getBoundingClientRect()).map((r) => [Math.round(r.width), Math.round(r.right)]));
+        assert.ok(first[0] > text[0] && first[0] <= 900, `the wide box reaches past the text: ${first[0]} > ${text[0]}`);
+        assert.ok(second[0] <= 900 && second[1] <= width, `a very wide one is held at 900px and on the page: ${second}`);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
+      } finally { await s.close(); }
+    });
+  }
+
   test('a stepped picture opens its question above the step bar', async () => {
     const t = picturesTopic(flowLesson());
     const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: { width: 1440, height: 800 } });
