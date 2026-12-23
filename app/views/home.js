@@ -5,18 +5,15 @@ import { providerOf, effortFor, PROVIDER_IDS } from '../core/tutor.js';
 import { matchCatalogue, intentFor, parseChips, courseIdFor, architectCommand } from '../core/intake.js';
 import { loadCourses, forgetCourseIndex } from '../course-loader.js';
 import { startedCourses, nextFor, useRecordPlan, go } from '../learner.js';
-import { ProgressLine } from './you.js';
 import { setCtx } from './tutor.js';
-import { ExploreRow, ExploreCard, Emblem, shortTitle, unstarted, gridCols, spanOf } from './explore.js';
-import { formatOfFor } from './stepbar.js';
-import { tagOf } from '../core/steps.js';
+import { ExploreRow, ExploreCard, shortTitle, unstarted, gridCols, spanOf } from './explore.js';
 import { useChange, BuildingLine } from './change.js';
 import { useLessons, stateOf } from './generate.js';
 import { nextLessonLine } from '../core/genstate.js';
-import { Button, StateNode, Input, Chip, Card, Tag, Loading, Skeleton, SkeletonText } from './kit.js';
+import { Button, Input, Chip, Card, Loading, Skeleton, SkeletonText } from './kit.js';
 import { pollMs } from '../core/poll.js';
-import { openProjects } from '../core/project.js';
 import { useCatalog, CatalogSection, UpdatesLine } from './catalog.js';
+import { viewOf } from '../looks/index.js';
 
 export const DRAFT = 'adhy.intake.v1';
 export const readDraft = () => { try { return JSON.parse(sessionStorage.getItem(DRAFT)) || null; } catch { return null; } };
@@ -144,7 +141,7 @@ function GoalBox({ compact, courses = [] }) {
 }
 
 export function HomePage() {
-  const { content } = useStore();
+  const { content, state } = useStore();
   useEffect(() => setCtx({ topic: null, course: null, layer: null, beat: null, beatTitle: '', section: 'Home', selection: '' }), []);
   const b = useBuild();
   useCourseRefresh(b);
@@ -160,30 +157,28 @@ export function HomePage() {
     ${building && html`<${BuildCard} key=${building.id} b=${building} />`}
     ${built.map((id) => html`<${ExploreCard} key=${id} courseId=${id} index=${content.courses.ids.indexOf(id)} testid="my-course-card" />`)}
   </div>`;
+  const settings = state.settings;
   if (!ids.length) {
-    return html`<div class="page v2-page home first" data-testid="home-first">
-      <section class="hero">
-        <h1 class="display">What do you want to learn?</h1>
-        <p class="lede">Type a subject. You get a step-by-step course, from the basics to interview level.</p>
-        <${GoalBox} courses=${explore} />
-      </section>
-      <${UpdatesLine} />
+    // nobody has started a course: the street, with a house for each, and above it the box that asks what to learn
+    const Street = viewOf('StreetView', settings);
+    return html`<${Street} first ids=${content.courses.ids} started=${[]} heading="What do you want to learn?">${{
+      top: html`<p class="lede">Type a subject. You get a step-by-step course, from the basics to interview level.</p><${GoalBox} courses=${explore} />`,
+      bottom: html`<div class="page v2-page home-more"><${UpdatesLine} />
       ${mine && html`<section class="my-courses" data-testid="my-courses"><h2 class="h-sm">Your courses</h2>${mine}</section>`}
       <${CatalogSection} />
-      <${ExploreRow} ids=${explore} />
-    </div>`;
+      <${ExploreRow} ids=${explore} /></div>`,
+    }}</${Street}>`;
   }
   const [first, ...rest] = ids;
-  return html`<div class="page v2-page home returning" data-testid="home">
-    <p class="kicker">Welcome back</p>
+  const Home = viewOf('HomeView', settings);
+  return html`<${Home} courseId=${first}><div class="page v2-page home-more">
     <${UpdatesLine} />
-    <${ContinueCard} courseId=${first} title=${content.courses.courses[first].course.title} />
     ${(rest.length > 0 || mine) && html`<section class="other-courses my-courses" data-testid="my-courses"><h2 class="h-sm">Your courses</h2>
       ${rest.map((id) => html`<${CourseRow} key=${id} courseId=${id} title=${content.courses.courses[id].course.title} />`)}${mine}</section>`}
     <section class="learn-new"><h2 class="h-sm">Learn something new</h2><${GoalBox} compact courses=${explore} /></section>
     <${CatalogSection} hideStarted />
     <${ExploreRow} ids=${explore} />
-  </div>`;
+  </div></${Home}>`;
 }
 
 export function buildLine(b) {
@@ -248,38 +243,6 @@ export const nextButton = (n) => (n.item ? 'Continue' : n.practice ? 'Practice' 
 // From Home, an unwritten next lesson opens the prompt to generate it; the course page offers Generate itself.
 const homeHref = (n, courseId) => (n.unwritten && !n.practice ? `#/next/${courseId}` : n.href);
 
-const GROUP_TAG = { lesson: 'Lesson', practice: 'Practice', test: 'Test', recall: 'Recall', handson: 'Hands-on', project: 'Project', fixup: 'Fix-up', other: 'Next step' };
-
-// The returning learner's front door: the exact next step, its type and time, one marigold Continue, and the recall
-// that is due today (when it is not already the next step).
-function ContinueCard({ courseId, title }) {
-  const { content, derived } = useStore();
-  const n = nextFor(courseId);
-  useRecordPlan(courseId, n);
-  const change = useChange(courseId);
-  const lessons = useLessons(n.unwritten ? courseId : null);
-  const sec = n.item?.kind === 'activity' ? (content.courses.courses[courseId].sections || []).find((x) => x.id === n.item.ref) : null;
-  const tag = n.item ? (sec ? tagOf({ type: 'activity', kind: sec.kind, id: sec.id }, formatOfFor(content, courseId)) : GROUP_TAG[n.copy.group] || 'Next step') : n.unwritten ? 'Lesson' : null;
-  const review = n.item?.kind !== 'review' ? n.plan.items.find((x) => x.kind === 'review') : null;
-  const index = content.courses.ids.indexOf(courseId);
-  // a project whose lessons are done stays in sight until it is done, unless it is already the next step
-  const waiting = openProjects(n.model, derived.E).filter((u) => !(n.item?.kind === 'project' && n.item.ref === u)).pop();
-  return html`<${Card} as="article" class="continue-card" data-testid="continue-card" data-course=${courseId} data-vt-scope>
-    <div class="cc-top"><${Emblem} title=${title} index=${index} size=${56} />
-      <div class="cc-head"><h1 class="display" data-vt=${`course:${courseId}`}>${title}</h1><span class="small muted">${n.finished ? 'All topics done' : `Topic ${n.path.position} of ${n.path.total}`}</span></div></div>
-    <${BuildingLine} change=${change} />
-    <${ProgressLine} path=${n.path} />
-    <div class="cc-next">
-      ${tag && html`<${Tag} tone="next" class="cc-tag">${tag}</${Tag}>`}
-      <p class="next-line" data-testid="next-line">${nextLine(n, stateOf(lessons, n.upcoming))}</p>
-      ${n.copy?.note && html`<p class="small muted next-why" data-testid="next-why">${n.copy.note}</p>`}
-      ${waiting && html`<p class="small muted" data-testid="project-open">Not done yet: the project <a href=${`#/c/${courseId}/u/${waiting}/project`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/c/${courseId}/u/${waiting}/project`); }}>${n.model.units[waiting].project}</a>.</p>`}
-    </div>
-    <div class="cc-actions"><${Button} variant="primary" size="lg" data-testid="continue" href=${homeHref(n, courseId)} onClick=${(e) => { e.preventDefault(); go(courseId, homeHref(n, courseId)); }}>${nextButton(n)} <${Icon} name="arrow" size=${15} /></${Button}>
-      <${Button} variant="ghost" href=${`#/c/${courseId}`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/c/${courseId}`); }}><${Icon} name="list" size=${15} /> View path</${Button}>
-      ${review && html`<${Button} variant="quiet" class="cc-recall" href="#/review" data-testid="recall-due"><${StateNode} state="review" label=${false} /> ${review.kcs.length} recall question${review.kcs.length === 1 ? '' : 's'} due today</${Button}>`}</div>
-  </${Card}>`;
-}
 
 function CourseRow({ courseId, title }) {
   useStore();
