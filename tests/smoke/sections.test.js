@@ -48,7 +48,7 @@ for (const theme of THEMES) {
       assert.equal(await rows.nth(0).getByTestId('source-link').getAttribute('href'), 'https://example.com/interviews');
       assert.match(await rows.nth(1).getByTestId('paper-source').innerText(), /From your file “notes\.pdf”/);
       assert.equal(await page.getByTestId('mock-row').count(), 2);
-      assert.match((await page.getByTestId('mock-row').first().innerText()).replace(/\n+/g, '\n'), /Mock 1\n6 questions · 9 min, timed/);
+      assert.match((await page.getByTestId('mock-row').first().innerText()).replace(/\n+/g, '\n'), /Mock 1\n5 questions · 8 min, timed/);
       assert.equal(await page.getByTestId('case').count(), 1);
       assert.deepEqual(await primaryButtons(page), ['Continue'], 'sections add no primary button');
       await assertNoJargon(page, 'path with sections');
@@ -118,7 +118,7 @@ test('S-sections: practice a paper question by question, open a mock, and see "A
     await page.evaluate((c) => { location.hash = `#/c/${c}`; }, SD);
     await page.getByTestId('mock-start').first().click();
     await page.getByTestId('bank-test').waitFor();
-    assert.equal(await page.getByTestId('runner-count').innerText(), '1 of 6');
+    assert.equal(await page.getByTestId('runner-count').innerText(), '1 of 5'); // no lesson done yet, so only the bank's questions
     await page.evaluate(([c, t]) => { location.hash = `#/c/${c}/t/${t}`; }, [SD, S.topics[1]]);
     const asked = page.getByTestId('asked-before');
     await asked.waitFor();
