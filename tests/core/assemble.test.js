@@ -110,3 +110,11 @@ test('a practice mixes: no three of one kind while another is left, and writing 
   const at = out.flatMap((k, i) => (k === 'code' ? [i] : []));
   assert.ok(at[0] > 0 && at[1] < out.length - 1 && at[1] - at[0] > 1, out.join(' '));
 });
+
+test('of a lesson’s two tasks in a set one is written and one is mended, where it has both', () => {
+  const task = (id, kind, level) => ({ id: `T/${id}`, kind, class: 'code', level, use: 'set', kcs: ['k'], topic: 'T' });
+  const items = { T: [task('a', 'code', 1), task('b', 'code', 2), task('c', 'debug', 3)] };
+  const E = { sets: {}, exposure: new Set(), items: {} };
+  assert.deepEqual(codeTasks(items, 'T', E).map((x) => x.id), ['T/a', 'T/c']);
+  assert.deepEqual(codeTasks(items, 'T', E, { max: 1 }).map((x) => x.id), ['T/a']);
+});

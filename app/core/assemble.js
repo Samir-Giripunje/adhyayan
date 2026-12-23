@@ -22,11 +22,13 @@ export function codeTasks(items, topic, E, { kcs = null, max = 2, day = null } =
   const fresh = (x) => (E.exposure.has(x.id) ? 1 : 0);
   const cands = practicePool(items, topic, { includeCode: true }).filter((x) => isCodeTask(x) && !open.has(x.id)
     && (!want || x.kcs.every((k) => want.has(k))) && !(E.items?.[x.id]?.solved ?? E.items?.[x.id]?.everCorrect) && !(day != null && E.items?.[x.id]?.lastDay >= day));
-  const order = (a, b) => fresh(a) - fresh(b) || a.level - b.level || (a.id < b.id ? -1 : 1);
+  // of two tasks one is written from scratch and one is mended, where the lesson has both: the writing one leads
+  const mends = (x) => (x.kind === 'debug' ? 1 : 0);
+  const order = (a, b) => fresh(a) - fresh(b) || mends(a) - mends(b) || a.level - b.level || (a.id < b.id ? -1 : 1);
   const first = cands.slice().sort(order)[0];
   if (!first || max < 1) return [];
   const adds = (x) => (x.kcs.some((k) => !first.kcs.includes(k)) ? 0 : 1);
-  const second = max > 1 && cands.filter((x) => x.id !== first.id).sort((a, b) => fresh(a) - fresh(b) || adds(a) - adds(b) || b.level - a.level || (a.id < b.id ? -1 : 1))[0];
+  const second = max > 1 && cands.filter((x) => x.id !== first.id).sort((a, b) => fresh(a) - fresh(b) || (mends(a) === mends(first)) - (mends(b) === mends(first)) || adds(a) - adds(b) || b.level - a.level || (a.id < b.id ? -1 : 1))[0];
   return second ? [first, second].sort((a, b) => a.level - b.level) : [first];
 }
 
