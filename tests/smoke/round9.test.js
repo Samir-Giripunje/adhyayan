@@ -54,6 +54,13 @@ describe('a program that goes wrong', () => {
       await says.waitFor({ timeout: 120000 });
       assert.match(await says.innerText(), /stopped on line 3[\s\S]*name that Python doesn’t know[\s\S]*print\(totl\)[\s\S]*NameError/);
       assert.equal(await card.locator('[data-testid="cell-traceback"]').isVisible(), false);
+      // another try is in front; the worked answer is one step further and still there
+      const again = card.getByTestId('code-again');
+      assert.match(await again.innerText(), /Try again/);
+      assert.equal(await card.getByTestId('code-solution').count(), 0);
+      await again.getByTestId('code-try-again').click();
+      await again.getByTestId('code-show').click();
+      await card.getByTestId('code-solution').waitFor();
       assert.deepEqual(s.errors, []);
     } finally { await s.close(); }
   });

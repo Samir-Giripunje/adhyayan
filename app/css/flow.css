@@ -295,6 +295,9 @@
   .cc-tb-last { display: inline-block; margin-top: var(--sp-0_5); color: var(--code-ink); font-weight: var(--fw-bold); border-left: 3px solid var(--code-bad); padding-left: var(--sp-2); margin-left: calc(var(--sp-2) * -1 - 3px); }
   .cc-none { margin: 0; }
   .cc-long { margin: var(--sp-2) 0 0; }
+  .ct-again { margin-top: var(--sp-3); }
+  .ct-again p { margin: 0 0 var(--sp-2); }
+  .ct-again-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); }
   .stop-says { margin-top: var(--sp-2); }
   .stop-says p { margin: 0 0 var(--sp-1); }
   .stop-says details > summary { cursor: pointer; }

@@ -127,8 +127,7 @@ export function CodeTask({ row, item, runRef, onAnswered, onNext, last, exam = n
           <${StopButton} busy=${!!busy} />
           <${Button} variant="ghost" icon="undo" disabled=${!!busy || code === starter} data-testid="code-reset" onClick=${reset}>Start again</${Button}>
           <span class="grow"></span>
-          ${!exam && !passed && hints < more && html`<${Button} variant="quiet" data-testid="code-hint" onClick=${() => setHints(hints + 1)}>${hints ? 'Another hint' : 'A hint'}</${Button}>`}
-          ${!exam && !passed && answerReady && !seen && html`<${Button} variant="ghost" data-testid="code-show" onClick=${() => setSeen(true)}>Show one answer</${Button}>`}
+          ${!exam && !passed && !answerReady && hints < more && html`<${Button} variant="quiet" data-testid="code-hint" onClick=${() => setHints(hints + 1)}>${hints ? 'Another hint' : 'A hint'}</${Button}>`}
         </div>
         <div class="ct-out" aria-live="polite">
           ${busy && py.state !== 'ready' && html`<p class="ct-wait" role="status"><span class="cc-spin" aria-hidden="true"></span> Starting Python. The first time takes a few seconds.</p>`}
@@ -144,7 +143,17 @@ export function CodeTask({ row, item, runRef, onAnswered, onNext, last, exam = n
           </div>`}
           ${passed && !exam && html`<div class="verdict ok" data-testid="verdict"><b><${Icon} name="check" size=${16} /> Correct</b><span class="verdict-note small">Every check passes, on other data too.</span>
             ${!seen && item.solution_md && html`<${Button} variant="link" onClick=${() => setSeen(true)}>Compare with our answer</${Button}>`}</div>`}
-          ${!exam && !passed && fails > 0 && !busy && html`<p class="small muted" data-testid="code-note">Change it and check again. Or go on: it comes back in a later practice.</p>`}
+          ${/* another try first: the worked answer stays one step further */ ''}
+          ${!exam && !passed && answerReady && !busy && html`<div class="ct-again" data-testid="code-again">
+            ${fails > 0 && html`<p><b>Have another go.</b> What came out is above; change it and check again.</p>`}
+            <div class="ct-again-row">
+              ${fails > 0 && html`<${Button} variant="secondary" icon="undo" data-testid="code-try-again" onClick=${() => editor.current?.focus()}>Try again</${Button}>`}
+              ${hints < more && html`<${Button} variant="secondary" data-testid="code-again-hint" onClick=${() => setHints(hints + 1)}>${hints ? 'Another hint' : 'A hint'}</${Button}>`}
+              <span class="grow"></span>
+              ${!seen && item.solution_md && html`<${Button} variant="link" data-testid="code-show" onClick=${() => setSeen(true)}>Show one answer</${Button}>`}
+            </div>
+            ${fails > 0 && html`<p class="small muted" data-testid="code-note">Or go on: it comes back in a later practice.</p>`}
+          </div>`}
         </div>
       </div>
     </div>`;

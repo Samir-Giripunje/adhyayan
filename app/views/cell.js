@@ -64,6 +64,7 @@ export function Editor({ value, readonly, onInput, label, api, lock, ws = false 
   api.current = {
     set: (code) => { if (cm.current) { cm.current.setValue(code); applyLocks(cm.current, lock); } onInput(code); },
     get: () => (cm.current ? cm.current.getValue() : null),
+    focus: () => { if (!cm.current) return; host.current.scrollIntoView({ block: 'nearest' }); cm.current.focus(); },
   };
   return html`<div class=${cx('cc-editor', readonly && 'is-readonly', ws && 'show-ws')} data-testid="cell-editor">
     <div class="cc-cm" ref=${host}></div>
