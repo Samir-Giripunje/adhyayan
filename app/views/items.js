@@ -50,11 +50,13 @@ function ValueR({ item, value, set, res, locked }) {
       ${res && html`<span class=${res.parts?.[k] ? 'ok-text' : 'bad-text'}>${res.parts?.[k] ? '✓' : `answer: ${item.answer[k]}`}</span>`}</label>`)}</div>`;
   }
   const a = item.answer || {};
+  // (a question that asks for a name or a version is not asking what something prints)
+  const ask = item.kind === 'predict_output' && /print|output|show|display/i.test(item.prompt_md || '') ? 'exactly what it prints' : 'your answer';
   return html`<div class="num-row">
     ${item.kind === 'predict_output' && typeof a.value === 'string'
       // what a program prints may run over several lines, so Enter starts a new one
-      ? html`<${Textarea} class="num-in wide" rows="3" spellcheck="false" placeholder="exactly what it prints" value=${value} disabled=${locked} onInput=${(e) => set(e.target.value)} aria-label="answer" />`
-      : html`<${Input} class="num-in" inputmode=${typeof a.value === 'number' ? 'decimal' : 'text'} placeholder=${item.kind === 'predict_output' ? 'exactly what it prints' : 'your answer'} value=${value} disabled=${locked} onInput=${(e) => set(e.target.value)} aria-label="answer" />`}
+      ? html`<${Textarea} class="num-in wide" rows="3" spellcheck="false" placeholder=${ask} value=${value} disabled=${locked} onInput=${(e) => set(e.target.value)} aria-label="answer" />`
+      : html`<${Input} class="num-in" inputmode=${typeof a.value === 'number' ? 'decimal' : 'text'} placeholder=${ask} value=${value} disabled=${locked} onInput=${(e) => set(e.target.value)} aria-label="answer" />`}
     ${a.unit && html`<span class="unit">${a.unit}</span>`}
     ${res && html`<span class="num-key">Answer: <b>${String(a.value)}</b>${a.unit ? ` ${a.unit}` : ''}${a.tolerance ? ` (± ${a.tolerance})` : ''}</span>`}</div>`;
 }

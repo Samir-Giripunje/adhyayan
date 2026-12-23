@@ -39,8 +39,11 @@ export function paintCode(el, code, lang, ws = null) {
 }
 
 // A plain <pre> of Python: a question's program, a cell's solution. Its content is set here only, never as a Preact child.
+// lines typed into a terminal are not coloured as if they were Python
+export const isCommands = (code) => /^\s*(\$ |python3? |pip3? |git |source |cd )/.test(String(code));
+
 export function PyPre({ code, class: klass, ...rest }) {
   const ref = useRef();
-  useLayoutEffect(() => { if (ref.current) paintCode(ref.current, code, 'python'); }, [code]);
+  useLayoutEffect(() => { if (ref.current) paintCode(ref.current, code, isCommands(code) ? 'shell' : 'python'); }, [code]);
   return html`<pre class=${cx(klass, 'cm-s-read')} ...${rest}><code ref=${ref}></code></pre>`;
 }
