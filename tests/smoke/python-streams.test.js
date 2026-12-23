@@ -69,3 +69,20 @@ test('what the checks print is not the learner’s output', async () => {
     assertNoErrors(s.errors);
   } finally { await s.close(); }
 });
+
+test('in practice every run starts in a clean folder, and nothing is held from the run before; a lesson keeps its files', async () => {
+  const s = await openScreen(app, 'light', ROUTE, { setup: serve, viewport: { width: 1440, height: 900 } });
+  const { page } = s;
+  try {
+    const run = (request) => page.evaluate(async (r) => (await import('/app/runner.js')).runPython(r), request);
+    const hold = 'import sqlite3\nopen("note.txt", "w").write("x")\ndb = sqlite3.connect("t.db")\ndb.execute("create table if not exists t(a)")\ndb.execute("insert into t values (1)")\n';
+    const look = 'import os, sqlite3\nprint(os.path.exists("note.txt"), os.path.exists("t.db"))\ndb = sqlite3.connect("t.db", timeout=0.1)\ndb.execute("create table if not exists t(a)")\ndb.execute("insert into t values (2)")\ndb.commit()\nprint("ok")';
+    assert.equal((await run({ code: hold, tests: [] })).error, null);
+    const clean = await run({ code: look, tests: [] });
+    assert.equal(clean.stdout, 'False False\nok\n', clean.error?.traceback);
+    assert.equal((await run({ code: hold, tests: [], keep: true })).error, null);
+    const kept = await run({ code: look, tests: [], keep: true });
+    assert.equal(kept.stdout, 'True True\nok\n', kept.error?.traceback);
+    assertNoErrors(s.errors);
+  } finally { await s.close(); }
+});

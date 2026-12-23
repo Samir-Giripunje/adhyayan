@@ -15,7 +15,7 @@ async function pyodideBase() {
 }
 
 const HARNESS = `
-import sys, io, json, traceback, linecache, logging, warnings, os, shutil, tempfile, importlib
+import gc, sys, io, json, traceback, linecache, logging, warnings, os, shutil, tempfile, importlib
 
 # stdout stays a plain StringIO: it is what checks judge, and a Python write() of ours would take a frame from every
 # print (an endless recursion would end one call sooner). The error stream notes where in the output each write fell.
@@ -145,13 +145,40 @@ class __AdhyShelf:
         return False
 # </shared>
 
+# What a run leaves open must not fail the next one: a forgotten commit holds a database locked. Its names are let go,
+# and any database connection still alive is closed.
+def __adhy_let_go(ns):
+    ns.clear()
+    gc.collect()
+    sql = sys.modules.get("sqlite3")
+    if sql:
+        for x in gc.get_objects():
+            if isinstance(x, sql.Connection):
+                x.close()
+    gc.collect()
+
+# A folder of its own for a run that must leave nothing behind (practice and tests); None keeps the lesson's folder,
+# where a later cell may read what an earlier one wrote.
+def __adhy_clean_leave(folder, back):
+    os.chdir(back)
+    inside = os.path.realpath(folder) + os.sep
+    for name, module in list(sys.modules.items()):
+        if str(getattr(module, "__file__", None) or "").startswith(inside):
+            del sys.modules[name]
+    importlib.invalidate_caches()
+    shutil.rmtree(folder, ignore_errors=True)
+
 # file: the name the code runs under ("<your code>" or the item's own file for practice items, "main.py" or the cell's
 # file for lesson cells). The source is put in linecache, so a traceback shows each line as Python prints it, and a
 # test can read the learner's source back (linecache.getlines(__file__)); frames of this harness are left out.
 # given: the given files as JSON (see __AdhyShelf); "[]" for none. run: the given program that imports the learner's
 # file and is started in its place ("" when the learner's own file is the program).
-def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]", run=""):
+def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]", run="", keep=0):
     sys.setrecursionlimit(depth)
+    back = os.getcwd()
+    folder = None if keep else os.path.realpath(tempfile.mkdtemp(prefix="adhy-run-"))
+    if folder:
+        os.chdir(folder)
     out = io.StringIO()
     err = __AdhyErr(out)
     ns = {"__name__": "__main__", "__file__": run or file}
@@ -208,6 +235,9 @@ def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]",
         sys.stdout, sys.stderr = old, old_err
         caught.__exit__(None, None, None)
         __adhy_log_reset(logs)
+        __adhy_let_go(ns)
+        if folder:
+            __adhy_clean_leave(folder, back)
     res["stdout"] = said[-6000:]
     if err.marks:
         res["parts"] = __adhy_parts(said, err.marks)
@@ -245,7 +275,7 @@ const ready = (async () => {
 })();
 
 onmessage = async (e) => {
-  const { id, prelude, code, tests, file, depth, given, run: program } = e.data;
+  const { id, prelude, code, tests, file, depth, given, run: program, keep } = e.data;
   await ready;
   if (!pyodide) { postMessage({ type: 'result', id, result: { error: { type: 'RuntimeUnavailable', message: 'Python runtime failed to load (offline?)' }, tests: [], stdout: '' } }); return; }
   if (needsSqlite(prelude, code, ...(tests || []).map((t) => t.code), ...(given || []).map((g) => g.code))) {
@@ -254,7 +284,7 @@ onmessage = async (e) => {
   }
   try {
     const run = pyodide.globals.get('__adhy_run');
-    const json = run(prelude || '', code, JSON.stringify(tests || []), file || '<your code>', depth || 1000, JSON.stringify((given || []).map(({ name, code: c }) => ({ name, code: c }))), program || '');
+    const json = run(prelude || '', code, JSON.stringify(tests || []), file || '<your code>', depth || 1000, JSON.stringify((given || []).map(({ name, code: c }) => ({ name, code: c }))), program || '', keep ? 1 : 0);
     run.destroy();
     postMessage({ type: 'result', id, result: JSON.parse(json) });
   } catch (err) {

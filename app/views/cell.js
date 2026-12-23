@@ -159,7 +159,7 @@ export function CodeCell({ block, rec: saved, onChange, lead = false, testid = '
     setBusy(true);
     const file = cellFile(block);
     const given = givenOf(block);
-    const py = (c, tests = [], prelude = '') => runPython({ prelude, code: c, tests, file, given, run: programOf(block) });
+    const py = (c, tests = [], prelude = '') => runPython({ prelude, code: c, tests, file, given, run: programOf(block), keep: true });
     const plan = (v) => cellRun(block, now, v);
     const first = check ? plan(null) : { code: now, tests: [], prelude: '' };
     const r = await py(first.code, first.tests, first.prelude);

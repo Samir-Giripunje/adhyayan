@@ -47,7 +47,7 @@ function runOnce(request, depth) {
     const timer = setTimeout(() => {
       pending.delete(id);
       discard();
-      resolve({ error: { type: 'Timeout', message: `Stopped after ${TIMEOUT_MS / 1000}s. Infinite loop? The runtime restarts on your next run.` }, tests: [], stdout: '' });
+      resolve({ error: { type: 'Timeout', message: `Stopped after ${TIMEOUT_MS / 1000}s: the program didn’t finish. A loop that never ends does this, and so does waiting for a database that is still held open. Python restarts on your next run.` }, tests: [], stdout: '' });
       setStatus({ state: 'idle', message: 'Runtime restarted after a timeout.' });
     }, TIMEOUT_MS + (status.state === 'ready' ? 0 : 60000));
     pending.set(id, { resolve, timer });
@@ -74,8 +74,10 @@ let queue = Promise.resolve();
 // file: the name the code runs under, as a traceback shows it (practice items: their own file, else "<your code>"; lesson
 // cells: their own file, else "main.py"). given: the files that lie beside the program ([{ name, code }], core/cell.js).
 // run: the name of the given program that imports the learner's file and is started in its place (core/cell.js).
-export function runPython({ prelude, code, tests, file, given, run }) {
-  const next = queue.then(() => runNow({ prelude, code, tests, file, given, run }));
+// Every run starts in an empty folder of its own, holding only the given files, unless `keep` (a lesson's cells, where a
+// later cell may read what an earlier one wrote). Database connections are closed after every run.
+export function runPython({ prelude, code, tests, file, given, run, keep }) {
+  const next = queue.then(() => runNow({ prelude, code, tests, file, given, run, keep }));
   queue = next.catch(() => {});
   return next;
 }

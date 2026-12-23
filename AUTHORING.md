@@ -385,7 +385,8 @@ There is no total word cap and no step count: the format sets the screens, and e
 
 **A real database (`import sqlite3`)**: cells, code items, their tests and labs can use Python's `sqlite3`. The app loads it only for a program that names `sqlite3` (prelude, code or a test), from its own files, so nothing comes from the network and other lessons start as fast as before. The app has SQLite 3.39.0; no other package can be imported.
 
-- `:memory:` works, and so does a file (`sqlite3.connect("shop.db")`). A file stays between runs until Python restarts, and in the Referee it is shared by the lesson's cells and items, so a program that makes tables starts with `if os.path.exists("shop.db"): os.remove("shop.db")` (else the second Run says the table already exists, and a starter can pass on what the solution left). Use `:memory:` unless the file is the point.
+- **What a run leaves behind.** In practice and tests every Run, every check and the hand-in start in an empty folder holding only the given files. In a lesson's cells the files a program wrote stay, so a later cell may read what an earlier one wrote (nothing to ask for), until Python restarts. Everywhere, database connections are closed after each run, so a forgotten `commit` never leaves the next one "database is locked".
+- `:memory:` works, and so does a file (`sqlite3.connect("shop.db")`). In a lesson a file stays between runs until Python restarts, and in the Referee it is shared by the lesson's cells and items, so a program that makes tables starts with `if os.path.exists("shop.db"): os.remove("shop.db")` (else the second Run says the table already exists, and a starter can pass on what the solution left). Use `:memory:` unless the file is the point.
 - Foreign keys are off until `PRAGMA foreign_keys = ON`, as in SQLite itself. `EXPLAIN QUERY PLAN` works; the readable text is each row's last column (`row[-1]`).
 - The Referee runs the same code with this machine's SQLite, which is newer. `SCAN`, `SEARCH … USING [COVERING] INDEX`, `USE TEMP B-TREE`, joins and subqueries read the same in both. A `UNION` plan is worded differently, and a plan with an automatic index gains a `BLOOM FILTER` line there: check for the line that matters (`any(l.startswith("SEARCH t USING INDEX") for l in plan)`), not the whole plan. Do not use what is newer than 3.39 (`concat()`, `ORDER BY` inside an aggregate): it passes the Referee and fails for the learner.
 - Timings differ from machine to machine and run to run, so never check one: show them in a `readonly` cell, take the best of three runs of each side, and say "several times as long", not a number. A run is stopped after 8 seconds.
@@ -604,6 +605,8 @@ The lesson rows (Basics, Intermediate, Advanced; Per layer; Per beat) are legacy
 The app's **Notebook → Swarm contract** tab computes these counts live for every loaded topic.
 
 ## 4. Writing questions
+
+**The first sentence of `solution_md` names the idea** ("A negative index counts from the end."). After a test, the result page shows that sentence after "Look at:", on its own, so it must make sense without the question's own numbers. There is no separate field for it.
 
 - **Kinds:** `mcq` (exactly one correct), `multi` (≥ 1 correct), `numeric` (`value`, `tolerance`, optional `unit`), `order` (`sequence` lists every option id), `short` (rubric + `pass`). A predict-the-output item is an `mcq` or `numeric` with a `code` snippet.
 - **Difficulty:** 1 recall · 2 apply · 3 analyse or multi-step · 4 transfer or challenge.
