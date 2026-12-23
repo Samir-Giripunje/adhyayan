@@ -198,7 +198,7 @@
   .pg-n { color: var(--ink-2); }
   .pg-unit .pg-lead { margin: 10px 0 0; color: var(--ink-2); font-size: var(--fs-ui); max-width: 52em; }
   .pg-about { margin: 6px 0 0; color: var(--ink); font-size: var(--fs-ui); max-width: 52em; }
-  .pg-about span { font: 500 var(--fs-note)/1 var(--font-code); color: var(--mark); margin-right: 4px; }
+  .pg-about > span:first-child { font: 500 var(--fs-note)/1 var(--font-code); color: var(--mark); margin-right: 4px; }
   .pg-ahead { grid-area: ahead; display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 14px; padding: 14px 18px; border-radius: var(--r-box); background: var(--own-soft); color: var(--ink); }
   .pg-ahead p { margin: 0; }
   .pg-ahead div { display: flex; align-items: center; }

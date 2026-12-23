@@ -1,6 +1,6 @@
 // A unit, written once for every look: its lessons, practice, project and test in one list, where he stands, and the
 // look's own world of the unit (the House: its room with a lamp for each lesson; Code: his report.py as it grows).
-import { html, useRef } from '../../lib.js';
+import { html, useRef, Md } from '../../lib.js';
 import { go } from '../../learner.js';
 import { useCourseStory, unitLinks } from '../../looks/data.js';
 import { Rows, rowsOf } from '../../looks/rows.js';
@@ -35,7 +35,7 @@ export function UnitView({ courseId, unitId }) {
         <nav class="pg-trail"><a class="lk-word pg-back" href="#/" onClick=${open('#/')}><${Ic} n="house" />${voice.home(view)}</a>${stage && html`<span class="pg-stage" data-extra>${stage.title ? `Stage ${stage.n} · ${stage.title}` : `Stage ${stage.n}`}</span>`}</nav>
         <h1><span class="pg-n" data-extra>Unit ${unit.n} · </span>${unit.title}</h1>
         <p class="pg-lead">${voice.unitLead(unit, story)}</p>
-        ${about && html`<p class="pg-about" data-extra><span>By its end you can</span> ${about[0].toLowerCase()}${about.slice(1)}</p>`}
+        ${about && html`<p class="pg-about" data-extra><span>By its end you can</span> <${Md} src=${about[0].toLowerCase() + about.slice(1)} inline /></p>`}
       </div>
       <${Rows} view=${view} rows=${rows} />
       ${away && html`<div class="pg-ahead"><p>${voice.away(here)}</p><div><a class="lk-key lit" href=${`#/c/${courseId}/u/${here.id}`} onClick=${open(`#/c/${courseId}/u/${here.id}`)}>${voice.awayKey} <${Ic} n="right" /></a><i class="lk-perch" data-perch></i></div></div>`}
