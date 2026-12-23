@@ -1,0 +1,56 @@
+// The lesson fields for a terminal (screen `terminal`, block `send` and `terminal`): the schema's shape and the
+// validator's words (app/core/stock.js terminalIssues).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import Ajv2020 from 'ajv/dist/2020.js';
+import { terminalIssues } from '../../app/core/stock.js';
+import { needs040App } from '../../bridge/pack.mjs';
+import { validator } from '../../tools/node.mjs';
+
+const schema = JSON.parse(readFileSync(new URL('../../topic-schema.json', import.meta.url), 'utf8'));
+const ajv = new Ajv2020({ strict: false });
+ajv.addSchema(schema);
+const block = ajv.getSchema(`${schema.$id}#/$defs/block_code`);
+const tab = ajv.getSchema(`${schema.$id}#/$defs/terminal_tab`);
+const code = (x = {}) => ({ type: 'code', lang: 'bash', code: 'python3 serve.py', send: true, ...x });
+const screen = (x = {}) => ({ id: 's-serve', terminal: { name: 'dbwork', folder: 'dbwork' }, blocks: [code()], ...x });
+
+test('a tab is a folder of plain names, a name and a shell', () => {
+  for (const ok of [{ folder: 'dbwork' }, { folder: 'reports/tests', name: 'kiosk 2' }, { folder: 'a.b/c_d/e-f', shell: 'cmd' }]) assert.ok(tab(ok), JSON.stringify(ok));
+  for (const bad of [{}, { name: 'x' }, { folder: '' }, { folder: '../x' }, { folder: '/etc' }, { folder: 'a/b/c/d' }, { folder: '.ssh' }, { folder: 'a ' }, { folder: 'a;b' }, { folder: 'a', name: 'x/y' }, { folder: 'a', shell: 'bash' }, { folder: 'a', command: 'ls' }]) assert.ok(!tab(bad), JSON.stringify(bad));
+});
+
+test('send is for bash, and is true or absent', () => {
+  assert.ok(block(code()));
+  assert.ok(block(code({ terminal: { folder: 'x' } })));
+  assert.ok(!block(code({ lang: 'python' })));
+  assert.ok(!block(code({ send: false })));
+  assert.ok(block({ type: 'code', lang: 'python', code: 'x = 1' }));
+});
+
+test('the screen takes a terminal', async () => {
+  const validate = await validator();
+  const errors = validate('topic', { screens: [screen(), screen({ terminal: { folder: '..' } })] }).filter((e) => e.startsWith('/screens/') && e.includes('terminal'));
+  assert.ok(errors.length && errors.every((e) => e.startsWith('/screens/1/')), errors.join('\n'));
+});
+
+test('every line of a send block can be sent as it stands', () => {
+  assert.deepEqual(terminalIssues([screen(), screen({ blocks: [code({ code: 'python3 -m venv .venv\n\nsource .venv/bin/activate\n' })] })]), []);
+  for (const [line, why] of [['# start it', /comment/], ['ls\tx', /presses a key/], ['ls\rrm x', /presses a key/], ['ls \\\n-l', /next line/], ['x'.repeat(501), /500/], ['\n', /no line/]]) {
+    assert.match(terminalIssues([screen({ blocks: [code({ code: line })] })]).join('\n'), why, line);
+  }
+});
+
+test('send has a tab, a block terminal means send, one name one folder', () => {
+  assert.match(terminalIssues([screen({ terminal: undefined })]).join(), /needs a terminal/);
+  assert.deepEqual(terminalIssues([screen({ terminal: undefined, blocks: [code({ terminal: { folder: 'x' } })] })]), []);
+  assert.match(terminalIssues([screen({ blocks: [code({ send: undefined, terminal: { folder: 'x' } })] })]).join(), /needs send: true/);
+  assert.match(terminalIssues([screen({ blocks: [code({ lang: 'python' })] })]).join(), /bash/);
+  assert.match(terminalIssues([screen(), screen({ terminal: { name: 'dbwork', folder: 'other' } })]).join(), /one name, one folder/);
+});
+
+test('a course with these fields says which app reads it', () => {
+  assert.equal(needs040App('topic', { screens: [{ terminal: { folder: 'x' }, blocks: [] }] }), true);
+  assert.equal(needs040App('topic', { screens: [{ blocks: [code()] }] }), true);
+});

@@ -78,6 +78,7 @@ export function needs040App(schema, data) {
   if (schema !== 'topic') return false;
   if (data.unit_test != null || data.edition != null) return true;
   if ((data.screens || []).some((s) => (s?.blocks || []).length > 4 || (s?.blocks || []).some((b) => (b?.block?.type ?? b?.type) === 'prose'))) return true;
+  if ((data.screens || []).some((s) => s?.terminal != null || (s?.blocks || []).some((b) => b?.send != null))) return true;
   return holds(data, (x) => GIVEN(x) || x.hide_type != null || (Array.isArray(x.steps) && Array.isArray(x.order))
     || (x.type === 'code_cell' && Array.isArray(x.check?.errors)));
 }

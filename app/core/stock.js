@@ -508,6 +508,38 @@ export function systemsIssues(b) {
   return out;
 }
 
+// A lesson's terminal (CONTENT-CONTRACT): a `send` block has a tab to send to, each of its lines can be put on a
+// terminal's line as it stands (one printable line, no comment, nothing that runs on into the next), and one tab name
+// means one folder. The shape of `terminal` itself is the schema's.
+export function terminalIssues(screens) {
+  const out = [], tabs = new Map();
+  (screens || []).forEach((s, i) => {
+    const at = screenLabel(s, i);
+    const tab = (t) => {
+      if (!t || typeof t.folder !== 'string') return;
+      const name = t.name || t.folder.split('/').pop();
+      if (name.length > 30) out.push(`${at}: the folder name “${name}” is too long for a tab: give the terminal a name of at most 30 characters`);
+      if (tabs.has(name) && tabs.get(name) !== t.folder) out.push(`${at}: the tab “${name}” is opened in ${t.folder} and, earlier, in ${tabs.get(name)}: one name, one folder`);
+      else tabs.set(name, t.folder);
+    };
+    tab(s?.terminal);
+    for (const b of s?.blocks || []) {
+      if (b?.terminal && b.send !== true) out.push(`${at}: a block's terminal is only where its lines are sent: it needs send: true`);
+      if (b?.send !== true) continue;
+      tab(b.terminal);
+      if (b.type !== 'code' || b.lang !== 'bash') { out.push(`${at}: send is only for a bash code block`); continue; }
+      if (!b.terminal && !s.terminal) out.push(`${at}: a send block needs a terminal, on the screen or on the block`);
+      const lines = String(b.code ?? '').split('\n').map((l) => l.replace(/\s+$/, '')).filter(Boolean);
+      if (!lines.length) out.push(`${at}: the send block has no line`);
+      for (const l of lines) {
+        const why = /^\s*#/.test(l) ? 'is a comment' : /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(l) ? 'holds a tab or another character that presses a key' : l.length > 500 ? 'is over 500 characters' : /\\$/.test(l) ? 'goes on into the next line (each line is sent on its own)' : null;
+        if (why) out.push(`${at}: the line “${clip(l.trim(), 40)}” cannot be sent: it ${why}`);
+      }
+    }
+  });
+  return out;
+}
+
 export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
   const C = SCREEN_CAPS, F = FLOW_CAPS;
   const screens = Array.isArray(topic.screens) ? topic.screens : [];
@@ -527,6 +559,7 @@ export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
   const ids = screens.map((s) => s?.id);
   const dupId = ids.find((x, i) => x && ids.indexOf(x) !== i);
   if (dupId) screenIssues.push(`screen id ${dupId} is used twice`);
+  screenIssues.push(...terminalIssues(screens));
   screens.forEach((s, i) => {
     const at = screenLabel(s, i);
     const bad = (m) => screenIssues.push(`${at}: ${m}`);
