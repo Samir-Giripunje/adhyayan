@@ -33,6 +33,12 @@ export function Surface({ name, class: klass, children, ...rest }) {
   return html`<section class=${cx(`d-${name}`, 'd-surface', klass)} ...${rest}><${Niche} />${children}</section>`;
 }
 
+// A panel of the pages (home, a unit, the finished lesson): a frame and a face, each with the leaf a guide's light may lie
+// on (.lk-rim, .lk-glow; a look without a light leaves them undrawn). faceRef reaches the face, for focus.
+export function Panel({ as = 'section', class: klass, faceRef, children, ...rest }) {
+  return html`<${as} class=${cx('lk-panel', klass)} ...${rest}><i class="lk-rim"></i><div class="lk-face" ref=${faceRef}><i class="lk-glow"></i>${children}</div></${as}>`;
+}
+
 // A key to press. lit: it is his next move (one on the page at most). place: the guide may stand beside it.
 export function Key({ name, icon, after, kbd, lit, place, href, children, ...rest }) {
   const Tag = href ? 'a' : 'button';
