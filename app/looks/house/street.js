@@ -28,7 +28,7 @@ export function StreetView({ ids, started, heading = 'Your courses', children, f
         return html`<li key=${h.id} data-course=${h.id} data-testid="house" class=${drawable(h.id, st) ? 'big' : ''}>
           <div class="hs-front">${drawable(h.id, st) ? html`<${Picture} name=${`house|${th}|street|${h.id}|${st.lit}|${st.units.map((u) => u.lit + u.half * 0.5).join()}`} viewBox="-40 -872 900 900" draw=${() => { const s = houseState(st, false); return houseBody(th, s.lamps, s.exams); }} />` : html`<${Building} story=${st} />`}
             <button type="button" class="hs-frontdoor" aria-label=${`${st.title}: go in`} onClick=${enter}></button></div>
-          <div class="hs-sign"><h2>${st.title}</h2><p>${st.units.length} ${st.units.length === 1 ? 'unit' : 'units'}. ${st.lit ? `${st.lit} of ${st.total} lessons done.` : 'Not begun.'}</p>
+          <div class="hs-sign"><h2>${st.title}</h2><p>${st.units.length} ${st.units.length === 1 ? 'unit' : 'units'}. ${st.lit ? `${st.lit} of ${st.total} lessons done.` : st.started ? 'Begun.' : 'Not begun.'}</p>
             <div><a class=${`lk-key ${i === 0 ? 'lit' : ''}`} href=${href} onClick=${enter}>${h.open ? 'Go in' : 'Look inside'} <${Ic} n="right" /></a>${i === 0 && html`<i class="lk-perch" data-perch></i>`}</div></div></li>`;
       })}</ul>
       ${first ? children?.bottom : children?.bottom ?? children}

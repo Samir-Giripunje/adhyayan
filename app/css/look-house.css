@@ -159,6 +159,11 @@
   @media (hover: hover) { .hs-lap:hover { box-shadow: var(--ring-focus-key); } }
   .hs-file { position: absolute; right: var(--sp-6); top: 72px; width: min(460px, 42vw); max-height: 70vh; }
   .hs-file { z-index: var(--z-raised); }
+  /* Home's words column is narrow, so there the card stands over the house, where a room has it. */
+  .hs-hero .hs-file { position: fixed; }
+  /* The app's notice about saved progress keeps clear of the keys and the room's list at the bottom left. */
+  body.house-page .toasts:has(.disk-note) { top: var(--sp-2); bottom: auto; left: 50%; translate: -50% 0; width: max-content; max-width: 70vw; }
+  body.house-page .toast.disk-note { max-width: 70vw; }
   .hs-file-keys { margin-left: auto; display: flex; align-items: center; gap: var(--sp-4); }
   .hs-file-text { overflow: auto; min-height: 0; background: var(--well); }
   .hs-file-text .code-block { border: 0; border-radius: 0; background: transparent; }
