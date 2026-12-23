@@ -294,7 +294,8 @@ export function ScreenLesson({ courseId, courseTitle, topicId, topic, L, sample,
     </div>
     <main class="lesson-col fl-col sc-col" data-askable=${sample ? undefined : ''}>
       <div ref=${mainRef} data-beat=${L.beat?.id} data-beat-title=${L.beat?.title}>
-        ${recall}
+        ${/* a warm-up left unanswered does not sit above a later part */ ''}
+        ${(st.all || !started || curSit.n === 1 || L.recall.some((r) => st.recall[r.block.id]?.s && st.recall[r.block.id].s !== 'idle')) && recall}
         ${(started) && sittings.map(sitting)}
         ${started && next}
         ${shown(RECAP) && L.recap && html`<section class=${cx('sc-part', fresh.current === RECAP && 'fl-enter')} data-part=${String(RECAP)}>
