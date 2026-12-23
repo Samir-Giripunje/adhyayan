@@ -49,7 +49,7 @@ export function lessonGroups(p, model, E, lookup) {
     else group = 'know';
     const items = t.items.map((id) => lookup[id]).filter(Boolean);
     // a writing task that failed says more about what to mend than a reading question, so it is named first
-    const wrong = items.filter((x) => !p.graded[x.id]?.correct && (group !== 'back' || x.class !== 'code'));
+    const wrong = items.filter((x) => !p.graded[x.id]?.correct);
     const miss = wrong.find((x) => x.class === 'code' && (records[x.id]?.error || records[x.id]?.checks?.some((c) => !c.passed))) || wrong[0];
     const look = group === 'next' || group === 'back' ? (miss ? lookAt(miss, records[miss.id]) : '') : '';
     return { id: t.id, title: info.title, extra: !!t.extra, group, note, look, items };
@@ -63,9 +63,11 @@ const GROUPS = [
   { key: 'back', title: 'Go back to this' },
 ];
 
-export function verdictWords(groups) {
+// `missed`: something was answered wrong, even where the lesson as a whole held.
+export function verdictWords(groups, missed = false) {
   const keys = new Set(groups.map((g) => g.group));
-  if (!keys.has('next') && !keys.has('back')) return { head: groups.length > 1 ? 'This unit is yours.' : 'You have it.', line: 'Everything held. It comes back once in a while, so that it stays.' };
+  if (!keys.has('next') && !keys.has('back')) return missed ? { head: groups.length > 1 ? 'Most of it held.' : 'You have it.', line: 'What you missed is under “Your answers”, with why. The unit comes back once in a while, so that it stays.' }
+    : { head: groups.length > 1 ? 'This unit is yours.' : 'You have it.', line: 'Everything held. It comes back once in a while, so that it stays.' };
   if (keys.has('write') || keys.has('know')) return { head: keys.has('back') ? 'Much of it is yours.' : 'Most of it is yours.', line: keys.has('back') ? 'Below is what to go back to, and how.' : 'What is left is writing, and there is a clear way there.' };
   return { head: 'Here is where to go next.', line: 'Nothing is lost: each lesson below has its own way on.' };
 }
@@ -73,7 +75,7 @@ export function verdictWords(groups) {
 export function UnitResult({ p, model, courseId, E, lookup, title, next, more }) {
   const groups = lessonGroups(p, model, E, lookup);
   const day = todayIndex();
-  const words = verdictWords(groups);
+  const words = verdictWords(groups, groups.some((g) => g.items.some((x) => !p.graded[x.id]?.correct)));
   const lessonHref = (id) => `#/c/${courseId}/t/${id}`;
   const open = (href) => (e) => { e.preventDefault(); go(courseId, href); };
   const second = (id) => secondTryOf(model, E, id, day);
