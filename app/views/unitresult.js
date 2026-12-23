@@ -11,6 +11,7 @@ import { ItemBody } from './items.js';
 import { PyPre } from './code.js';
 import { ticked } from './ui.js';
 import { Button, Card } from './kit.js';
+import { sameSaid } from '../core/cell.js';
 
 const firstSentence = (md) => {
   const text = String(md || '').split(/\n\s*\n/)[0].trim();
@@ -145,7 +146,7 @@ function TaskAnswer({ item, code, record, ok }) {
     ${code != null && html`<${PyPre} class="q-code" code=${String(code)} />`}
     ${record?.error && html`<p class="bad-text small">${record.error}</p>`}
     ${/* a program that stopped is told by its error alone: advice for other mistakes would mislead */ ''}
-    ${!record?.error && record?.checks && html`<ul class="ct-checks">${record.checks.map((c) => html`<li class=${c.passed ? 'ok' : 'bad'}><p class="ct-name"><${Icon} name=${c.passed ? 'check' : 'x'} size=${14} /> <span>${ticked(c.name)}</span></p>${!c.passed && c.why && html`<div class="ct-why"><${Md} src=${c.why} /></div>`}</li>`)}</ul>`}
+    ${!record?.error && record?.checks && html`<ul class="ct-checks">${record.checks.map((c) => html`<li class=${c.passed ? 'ok' : 'bad'}><p class="ct-name"><${Icon} name=${c.passed ? 'check' : 'x'} size=${14} /> <span>${ticked(c.name)}</span></p>${!c.passed && (c.said || c.why) && html`<div class="ct-why">${c.said && !sameSaid(c.said, c.why) && html`<p class="ct-said">${c.said}</p>`}${c.why && html`<${Md} src=${c.why} />`}</div>`}</li>`)}</ul>`}
     ${ok && item.solution_md && html`<div class="solution small" data-content><p class="fl-label">One way to do it</p><${Md} src=${item.solution_md} /></div>`}`;
 }
 

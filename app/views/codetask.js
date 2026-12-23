@@ -24,13 +24,14 @@ const writeDraft = (k, v) => { try { v == null ? localStorage.removeItem(k) : lo
 
 // What a failed test says about this run: its own message when it says something, then the author's advice.
 const plain = (m) => (m && !/^(assertion failed|It should be true that)/.test(m) ? m : '');
-function Checks({ tests, results }) {
+// `facts`: in a test, what holds and what came out, and none of the author's advice.
+function Checks({ tests, results, facts = false }) {
   return html`<ul class="ct-checks">${tests.map((t) => {
     const r = results.find((x) => x.id === t.id);
     if (!r) return null;
     return html`<li class=${r.passed ? 'ok' : 'bad'} data-testid="code-check" data-passed=${String(!!r.passed)}>
       <p class="ct-name"><${Icon} name=${r.passed ? 'check' : 'x'} size=${14} /> <span>${ticked(t.name)}</span></p>
-      ${!r.passed && html`<div class="ct-why">${plain(r.message) && !sameSaid(r.message, t.fail_md) && html`<p class="ct-said">${r.message}</p>`}${t.fail_md && html`<${Md} src=${t.fail_md} />`}</div>`}</li>`;
+      ${!r.passed && html`<div class="ct-why">${plain(r.message) && (facts || !sameSaid(r.message, t.fail_md)) && html`<p class="ct-said">${r.message}</p>`}${!facts && t.fail_md && html`<${Md} src=${t.fail_md} />`}</div>`}</li>`;
   })}</ul>`;
 }
 
@@ -42,7 +43,7 @@ export async function checkCode(item, text) {
   const r = await runPython({ prelude: '', code: text, tests: all, file: practiceFile(item), given: givenOf(item), run: programOf(item) });
   const type = r.error?.type;
   if (type === 'HarnessError' || type === 'RuntimeUnavailable' || (!held.length && !type)) return { unavailable: true, run: r, tests: all };
-  const checks = all.map((t) => { const x = r.tests.find((y) => y.id === t.id); return { name: t.name, shown: item.tests.visible.some((v) => v.id === t.id), passed: !!x?.passed && !r.error, why: x?.passed ? '' : t.fail_md || plain(x?.message) || '' }; });
+  const checks = all.map((t) => { const x = r.tests.find((y) => y.id === t.id); return { name: t.name, shown: item.tests.visible.some((v) => v.id === t.id), passed: !!x?.passed && !r.error, said: x?.passed ? '' : plain(x?.message), why: x?.passed ? '' : t.fail_md || plain(x?.message) || '' }; });
   return { correct: !r.error && all.length > 0 && checks.every((c) => c.passed), checks, error: r.error ? `${r.error.type}: ${r.error.message}` : null, run: r, tests: all };
 }
 
@@ -126,7 +127,7 @@ export function CodeTask({ row, item, runRef, onAnswered, onNext, last, exam = n
           ${busy && py.state !== 'ready' && html`<p class="ct-wait" role="status"><span class="cc-spin" aria-hidden="true"></span> Starting Python. The first time takes a few seconds.</p>`}
           ${!busy && out && html`<div data-testid="code-result">
             <${Output} run=${out.run} />
-            ${!out.run.error && html`<${Checks} tests=${visible} results=${out.run.tests} />`}
+            ${!out.run.error && html`<${Checks} tests=${visible} results=${out.run.tests} facts=${gentle} />`}
             ${out.offline && html`<p class="bad-text">The rest of the checks could not load, so this is not marked. Try Check again.</p>`}
             ${!exam && out.checked && !out.run.error && shownOk && failedHidden.length > 0 && html`<div class="ct-hidden"><p><b>It works on the data shown, but not on other data.</b></p><${Checks} tests=${failedHidden} results=${out.run.tests} /></div>`}
             ${exam && out.checked && !out.offline && !out.run.error && hidden.length > 0 && html`<p class="small muted" data-testid="code-exam-hidden">${hidden.length - failedHidden.length} of ${hidden.length} checks on other data passed.</p>`}
