@@ -5,6 +5,7 @@
 //
 //   node tools/vendor.mjs            download what is missing or wrong, verify everything
 //   node tools/vendor.mjs --check    verify only, no network; exits 1 if a file is missing or does not match
+//   node tools/vendor.mjs --python darwin-arm64,darwin-x64   also which Python archives (default: this computer's; none)
 //   node tools/vendor.mjs --pin      maintainers only, after changing a URL: download and record new hashes
 //
 // The small files (Preact, marked, DOMPurify, KaTeX with its fonts, CodeMirror, Ajv: about 1 MB) are committed, so a
@@ -20,6 +21,48 @@ export const VENDOR = fileURLToPath(new URL('../app/vendor/', import.meta.url));
 const SHA = /^[0-9a-f]{64}$/;
 // Only exact versions: a URL must name its version (htm@3.1.1, /12.0.2/, /v0.27.7/), never "latest" or a range.
 const PINNED = /(@\d+\.\d+\.\d+\/|\/v?\d+\.\d+\.\d+\/)/;
+
+// The Python inside the app: one archive per system, in vendor-python/<platform>-<arch>/cpython.tar.gz, outside app/
+// so that the page never serves it and each installer can take only its own (electron/builder.config.cjs).
+export const PYTHON_DIR = fileURLToPath(new URL('../vendor-python/', import.meta.url));
+export const pythonArchive = (target, dir = PYTHON_DIR) => join(dir, target, 'cpython.tar.gz');
+const PYTHON_URL = /^https:\/\/github\.com\/astral-sh\/python-build-standalone\/releases\/download\/\d{8}\//;
+
+export function pythonProblems(m) {
+  const out = [];
+  if (!m.python) return out;
+  if (!/^3\.13\.\d+$/.test(m.python.version || '')) out.push('python: no exact version');
+  for (const [t, f] of Object.entries(m.python.targets || {})) {
+    if (!/^(darwin|win32|linux)-(arm64|x64)$/.test(t)) out.push(`python ${t}: not a system`);
+    if (!PYTHON_URL.test(f.url || '') || !f.url.includes(`/${m.python.release}/`)) out.push(`python ${t}: url is not a pinned python-build-standalone release`);
+    if (!SHA.test(f.sha256 || '')) out.push(`python ${t}: no sha256`);
+    if (!Number.isInteger(f.bytes) || f.bytes <= 0) out.push(`python ${t}: no size`);
+  }
+  return out;
+}
+
+// Fetches the archives of `targets` that are missing or wrong, each checked against its pinned sum.
+export async function syncPython({ targets = [`${process.platform}-${process.arch}`], dir = PYTHON_DIR, manifest = readManifest(), fetchImpl = globalThis.fetch, log = () => {} } = {}) {
+  const problems = pythonProblems(manifest);
+  if (problems.length) throw new Error(`the vendor manifest has problems:\n  ${problems.join('\n  ')}`);
+  const failed = [];
+  let kept = 0, downloaded = 0;
+  for (const t of targets) {
+    const f = manifest.python?.targets?.[t];
+    if (!f) { log(`  none  Python for ${t} is not pinned: the app uses the Python in the browser there`); continue; }
+    const file = pythonArchive(t, dir);
+    if (existsSync(file) && sha256(readFileSync(file)) === f.sha256) { kept += 1; continue; }
+    try {
+      const buf = await download(f, fetchImpl);
+      const got = sha256(buf);
+      if (got !== f.sha256 || buf.length !== f.bytes) throw new Error(`Python for ${t}: the download does not match the pinned sum (got ${got}, ${buf.length} bytes)`);
+      put(file, buf);
+      downloaded += 1;
+      log(`  got   Python ${manifest.python.version} for ${t} (${kb(buf.length)})`);
+    } catch (e) { failed.push({ path: t, error: String(e.message || e) }); log(`  FAIL  Python for ${t}: ${e.message || e}`); }
+  }
+  return { kept, downloaded, failed };
+}
 
 export function readManifest(file = MANIFEST) {
   const m = JSON.parse(readFileSync(file, 'utf8'));
@@ -148,7 +191,11 @@ if (!process.versions.electron && process.argv[1] && fileURLToPath(import.meta.u
   }
   console.log(`Vendoring ${manifest.files.length} files into app/vendor/ …`);
   const r = await syncVendor({ manifest, log });
-  for (const f of r.failed) rmSync(`${inside(VENDOR, f.path)}.${process.pid}.tmp`, { force: true });
+  const at = args.indexOf('--python');
+  const targets = at < 0 ? undefined : args[at + 1] === 'none' ? [] : String(args[at + 1] || '').split(',').filter(Boolean);
+  const py = await syncPython({ targets, manifest, log });
+  r.failed.push(...py.failed);
+  for (const f of r.failed) if (!/^(darwin|win32|linux)-/.test(f.path)) rmSync(`${inside(VENDOR, f.path)}.${process.pid}.tmp`, { force: true });
   if (r.failed.length) { console.log(`\n${r.failed.length} file(s) failed. The page will load those from the CDN until this succeeds.`); process.exit(1); }
   console.log(`Done: ${r.downloaded} downloaded, ${r.kept} already there and verified. ${kb(s.committed)} committed + ${kb(s.downloaded)} downloaded (Pyodide).`);
 }
