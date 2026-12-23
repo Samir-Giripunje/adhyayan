@@ -218,6 +218,6 @@ export function FlowLesson({ courseId, topicId, topic, L, sample, bridges, orpha
       <${Button} variant="ghost" href="#/">Back home</${Button}>
     </footer>` : html`${recapOpen && html`<p class="lesson-saved small muted"><${Icon} name="check" size=${14} /> Your place in this lesson is saved as you read.</p>`}
     <${StepBar} courseId=${courseId} here=${{ type: 'lesson', id: topicId }} lesson=${{ back }}
-      next=${{ label: n ? `Practice this lesson · ${n} problem${n === 1 ? '' : 's'}` : 'Done · what’s next', onClick: finish, testid: 'lesson-practice', primary: recapReached }} />`}
+      next=${{ label: n ? `Practice this lesson · ${n} problem${n === 1 ? '' : 's'}` : 'Done · what’s next', onClick: () => finish(recapReached), testid: 'lesson-practice', primary: recapReached }} />`}
   </div>`;
 }

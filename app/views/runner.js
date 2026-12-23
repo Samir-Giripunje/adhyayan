@@ -376,6 +376,8 @@ function PracticeResult({ set, courseId }) {
   const { right, total } = go0;
   const got = topics.filter((t) => DONE_STATES.has(evidenceState(E, t, model.info[t])));
   const shaky = topics.find((t) => !got.includes(t));
+  // somebody who came to practice from the middle of a lesson is offered the way back
+  const unread = !set.halfway && topics.length === 1 && E.topics[topics[0]] && !practicedParts(E.topics[topics[0]], model.info[topics[0]]).read ? topics[0] : null;
   const lookup = itemLookup(getContent());
   const left = set.manifest.items.filter((r) => lookup[r.item] && isCode(lookup[r.item]) && !set.answers[r.item]).length;
   const later = left ? ` ${left === 1 ? 'A code task is' : `${left} code tasks are`} left for later, and ${left === 1 ? 'comes' : 'come'} back in a later practice.` : '';
@@ -390,7 +392,9 @@ function PracticeResult({ set, courseId }) {
   const more = topics.length === 1 && html`<p class="more-row"><${Button} variant="ghost" size="sm" href=${`#/more/${courseId}/${topics[0]}`} data-testid="more-problems">More problems</${Button}></p>`;
   const title = `${set.halfway ? 'Mixed practice' : 'Practice'}${go0.missed ? ' · your first go' : ' done'}`;
   return html`<${ResultView} title=${title} score=${`${right} of ${total} right`} takeaway=${takeaway + later + writeAgain} meter=${total <= 30 ? { right, total } : null} mood=${mood} revisit=${revisit}
-    primary=${missed.n ? html`<${Button} variant="primary" size="lg" data-testid="retry-missed" href=${`#/practice/${set.manifest.id}/retry`}>Retry missed</${Button}><${NextLink} courseId=${courseId} after=${topics} button />` : html`<${NextLink} courseId=${courseId} after=${topics} primary />`}
+    primary=${missed.n ? html`<${Button} variant="primary" size="lg" data-testid="retry-missed" href=${`#/practice/${set.manifest.id}/retry`}>Retry missed</${Button}><${NextLink} courseId=${courseId} after=${topics} button />`
+      : unread ? html`<${Button} variant="primary" size="lg" data-testid="back-to-lesson" href=${`#/c/${courseId}/t/${unread}`}>Read the rest of the lesson</${Button}><${NextLink} courseId=${courseId} after=${topics} button />`
+      : html`<${NextLink} courseId=${courseId} after=${topics} primary />`}
     more=${html`${!set.halfway && html`<${UnitStand} courseId=${courseId} model=${model} E=${E} topics=${topics} />`}${more}`} />`;
 }
 

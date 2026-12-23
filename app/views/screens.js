@@ -313,6 +313,6 @@ export function ScreenLesson({ courseId, courseTitle, topicId, topic, L, sample,
       <${Button} variant="ghost" href="#/">Back home</${Button}>
     </footer>` : html`${recapReached && html`<p class="lesson-saved small muted"><${Icon} name="check" size=${14} /> Your place and your answers in this lesson are saved as you go.</p>`}
     <${StepBar} courseId=${courseId} here=${{ type: 'lesson', id: topicId }} lesson=${{ back }}
-      next=${{ label: n ? `Practice this lesson · ${n} problem${n === 1 ? '' : 's'}` : 'Done · what’s next', onClick: finish, testid: 'lesson-practice', primary: recapReached }} />`}
+      next=${{ label: n ? `Practice this lesson · ${n} problem${n === 1 ? '' : 's'}` : 'Done · what’s next', onClick: () => finish(recapReached), testid: 'lesson-practice', primary: recapReached }} />`}
   </div>`;
 }

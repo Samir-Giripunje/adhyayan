@@ -122,8 +122,9 @@ export function LessonPage({ courseId, topicId, sample = false }) {
   const n = sample ? 0 : practiceCount(courseId, topicId);
   const tp = derived.E.topics[topicId];
   const gap = (content.courses.queue?.summary?.gaps || []).some((g) => g.topic === topicId);
-  const finish = () => {
-    const evs = finishEvents(topic, { beats: tp?.beats || new Set(), parts: tp?.parts || new Set() });
+  // Going to practice from the middle is fine, but what was not reached stays unread (`whole` false).
+  const finish = (whole) => {
+    const evs = whole === false ? [] : finishEvents(topic, { beats: tp?.beats || new Set(), parts: tp?.parts || new Set() });
     if (evs.length) emitMany(evs);
     go(courseId, n ? `#/practice/topic/${courseId}/${topicId}` : (model && onwardFrom(courseId, topicId).ahead?.href) || `#/next/${courseId}`);
   };

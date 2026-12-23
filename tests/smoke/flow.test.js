@@ -245,12 +245,12 @@ for (const theme of THEMES) {
         await page.getByTestId('lesson-practice').click();
         await page.waitForFunction(() => !location.hash.includes('/t/sd-cache-basics'));
         await routeDone(page);
-        // back to the lesson after leaving it early: it is finished now, so it opens fully revealed
+        // back to the lesson after leaving it early: what was not reached is still to be read
         await page.goto(`${app.base}/index.html${ROUTE}`);
-        await page.getByTestId('flow-recap').waitFor();
-        assert.equal(await steps(page).count(), STEPS.length, 'a finished lesson opens with every step');
+        await page.locator('[data-testid="lesson"][data-flow]').waitFor();
+        assert.equal(await page.getByTestId('flow-recap').count(), 0, 'the lesson is not counted as read');
+        assert.equal(await page.getByTestId('flow-continue').count(), 1);
         assert.equal(await page.getByTestId('flow-guess').getAttribute('data-state'), 'skipped', 'and keeps what the learner did');
-        assert.equal(await page.getByTestId('flow-continue').count(), 0);
         assertNoErrors(s.errors);
       } finally { await s.close(); }
     });
