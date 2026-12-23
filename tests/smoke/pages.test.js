@@ -1,0 +1,105 @@
+// Home, a unit, the finished lesson and the street in a real browser, in both looks: one set of parts drawn by each
+// look (tests/smoke/pages-guard.js), one next thing on every page, the look switch by keyboard and remembered, and
+// reduced motion holds when the look changes.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { useApp, openScreen, assertNoErrors, THEMES } from './harness.js';
+import { walkedProgress, openWith, EMB } from './state.js';
+import { pagesGuard, partsIn } from './pages-guard.js';
+
+const app = useApp();
+const LOOKS = ['house', 'code'];
+// Parts that only hold others or mark a place: nothing to draw.
+// pg-progress holds the steps and pg-trail the way back: Code gives them a band and a row of their own, the House
+// lets what is in them stand by itself.
+const PLAIN = ['pg-page', 'pg-world', 'pg-over', 'pg-in', 'pg-side', 'pg-go', 'pg-ways-end', 'pg-points', 'pg-unseen', 'pg-wide', 'pg-frontdoor', 'pg-min', 'pg-progress', 'pg-trail'];
+const SIZE = { width: 1280, height: 720 };
+const started = () => walkedProgress({ until: (E) => E.topics['emb-features']?.practicedDay != null });
+
+async function look(page, id) {
+  await page.getByTestId(`bar-look-${id}`).click();
+  await page.waitForFunction((l) => document.documentElement.dataset.look === l, id);
+  // with motion, the page turns over to the other look: wait until the turn is over
+  await page.evaluate(() => Promise.all(document.getAnimations({ subtree: true }).filter((a) => a.effect?.pseudoElement?.startsWith('::view-transition')).map((a) => a.finished.catch(() => {}))));
+  await page.waitForTimeout(80);
+}
+
+for (const theme of THEMES) {
+  test(`every page in both looks: drawn, said, one next thing (${theme}, 1280×720)`, { timeout: 120000 }, async () => {
+    const s = await openWith(app, theme, '#/', started().progress, { viewport: SIZE });
+    const { page } = s;
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.getByTestId('continue-card').waitFor();
+    const unit = await page.locator('.pg-into').getAttribute('href');
+    const pages = [['home', '#/', 'continue-card'], ['unit', unit, 'room'], ['finished', `#/lamp/${EMB}/emb-features`, 'finished'], ['street', '#/street', 'street']];
+    for (const [name, hash, id] of pages) {
+      await page.evaluate((h) => { location.hash = h; }, hash);
+      await page.getByTestId(id).first().waitFor();
+      const parts = {};
+      for (const l of LOOKS) {
+        await look(page, l);
+        await page.waitForTimeout(400);
+        const found = await page.evaluate(pagesGuard, { plain: PLAIN });
+        assert.deepEqual(found, [], `${name}, ${l}, ${theme}:\n  ${found.join('\n  ')}`);
+        parts[l] = await page.evaluate(partsIn);
+      }
+      assert.deepEqual(parts.code, parts.house, `${name}: both looks are made of the same parts`);
+    }
+    assertNoErrors(s.errors.filter((e) => !/status of 404/.test(e)));
+    await s.close();
+  });
+}
+
+test('the look switch: by keyboard, in settings, remembered after a reload, and no view transition when motion is reduced', { timeout: 60000 }, async () => {
+  const s = await openWith(app, THEMES[0], '#/', started().progress, { viewport: SIZE });
+  const { page } = s;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByTestId('continue-card').waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.look), 'house', 'old progress, with no look in it, opens in the House');
+  await page.evaluate(() => { window.turns = 0; const vt = document.startViewTransition?.bind(document); if (vt) document.startViewTransition = (f) => { window.turns++; return vt(f); }; });
+  await page.getByTestId('bar-look-house').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(() => document.documentElement.dataset.look === 'code');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.testid), 'bar-look-code', 'the key goes with the choice');
+  assert.equal(await page.evaluate(() => window.turns), 0, 'no view transition when motion is reduced');
+  await page.reload();
+  await page.getByTestId('continue-card').waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.look), 'code', 'the look is remembered');
+  await page.evaluate(() => { location.hash = '#/you/settings'; });
+  await page.getByTestId('look-setting').waitFor();
+  await page.getByTestId('set-look-house').click();
+  await page.waitForFunction(() => document.documentElement.dataset.look === 'house');
+  assert.equal(await page.getByTestId('bar-look-house').getAttribute('aria-checked'), 'true', 'the bar and settings say the same');
+  assertNoErrors(s.errors.filter((e) => !/status of 404/.test(e)));
+  await s.close();
+});
+
+test('a first visit in Code: the street of programs, with the goal box and one lit key', { timeout: 60000 }, async () => {
+  const s = await openScreen(app, THEMES[0], '#/', { viewport: SIZE });
+  const { page } = s;
+  await page.getByTestId('home-first').waitFor();
+  await look(page, 'code');
+  const found = await page.evaluate(pagesGuard, { plain: PLAIN });
+  assert.deepEqual(found, [], found.join('\n'));
+  assert.ok(await page.getByTestId('house').count() >= 2);
+  await s.close();
+});
+
+test('the guard bites: a part a look forgets, words it hides and a second lit key are all found', { timeout: 60000 }, async () => {
+  const s = await openWith(app, THEMES[0], '#/', started().progress, { viewport: SIZE });
+  const { page } = s;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByTestId('continue-card').waitFor();
+  await look(page, 'code');
+  await page.evaluate(() => {
+    const st = document.head.appendChild(document.createElement('style'));
+    st.textContent = ':root[data-look="code"] .pg-where { display: none !important }';
+    document.querySelector('.pg-hello').classList.add('pg-forgotten');
+    document.querySelector('.pg-into').classList.add('lk-key', 'lit');
+  });
+  const found = await page.evaluate(pagesGuard, { plain: PLAIN });
+  assert.ok(found.some((f) => /pg-where is not shown/.test(f)), found.join('\n'));
+  assert.ok(found.some((f) => /pg-forgotten is not drawn/.test(f)), found.join('\n'));
+  assert.ok(found.some((f) => /2 next things/.test(f)), found.join('\n'));
+  await s.close();
+});
