@@ -21,9 +21,9 @@ test('the manifest pins every file: exact versions, known CDNs, a SHA-256 and a 
   for (const want of [/not a plain relative path/, /does not pin an exact version/, /no sha256/, /no size/, /committed must be/, /not on a known CDN/]) assert.match(problems, want);
 });
 
-test('what is committed: every small library (under about 1 MB in all); Pyodide is downloaded and gitignored', () => {
+test('what is committed: every small library (under about 1.6 MB in all, half a MB of it the terminal’s xterm.js); Pyodide is downloaded and gitignored', () => {
   const s = sizes(M);
-  assert.ok(s.committed < 1.1e6, `committed ${s.committed} bytes`);
+  assert.ok(s.committed < 1.6e6, `committed ${s.committed} bytes`);
   assert.ok(M.files.filter((f) => !f.committed).every((f) => f.path.startsWith('pyodide-')), 'only Pyodide is left out');
   assert.match(readFileSync(at('.gitignore'), 'utf8'), /^app\/vendor\/pyodide-\*\/$/m);
   const r = checkVendor({ manifest: { ...M, files: M.files.filter((f) => f.committed) } });

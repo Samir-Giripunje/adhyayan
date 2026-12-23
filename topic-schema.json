@@ -359,7 +359,8 @@
       },
       "additionalProperties": false
     },
-    "block_code": {
+    "terminal_tab": {"type": "object", "required": ["folder"], "properties": {"folder": {"type": "string", "pattern": "^[A-Za-z0-9_](?:[A-Za-z0-9 _.-]{0,38}[A-Za-z0-9_-])?(?:/[A-Za-z0-9_](?:[A-Za-z0-9 _.-]{0,38}[A-Za-z0-9_-])?){0,2}$", "description": "Below ~/Adhyayan/python/, up to three plain names, made if missing."}, "name": {"type": "string", "pattern": "^[\\p{L}\\p{M}\\p{N} _.-]{1,30}$", "description": "On the tab; the folder's last name if left out."}, "shell": {"enum": ["cmd"], "description": "Windows only: Command Prompt instead of PowerShell."}}, "additionalProperties": false, "description": "A terminal tab inside the desktop app. The same name and folder on a later screen is the same tab."},
+    "block_code": {"if": {"required": ["send"]}, "then": {"properties": {"lang": {"const": "bash"}}}, 
       "type": "object", "required": ["type", "lang", "code"],
       "properties": {
         "type": { "const": "code" },
@@ -377,7 +378,7 @@
         "runnable": { "type": "boolean" },
         "collapsed": { "type": "boolean", "description": "Start folded to one line, the summary and the line count (\"report.py so far · 10 lines\"); opens on a click, remembered with the learner's place in the lesson, shown open in Show the whole lesson. Needs summary (app/core/cell.js foldIssues)." },
         "summary": { "type": "string", "minLength": 1, "maxLength": 60, "pattern": "^[^\\n]*$", "description": "The one line a collapsed block shows (\"report.py so far\"); the app adds the line count." },
-        "show_whitespace": { "description": "Draw leading spaces visibly (a faint dot per space, a guide at the left edge) so a stray space shows in the real code; the text and what Copy gives are unchanged. true: every line; a list: only those lines (from 1), each starting with spaces (app/core/cell.js whitespaceIssues).", "oneOf": [{ "type": "boolean" }, { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 1, "maxItems": 40, "uniqueItems": true }] }
+        "send": {"const": true, "description": "bash only: a button beside each line puts it on the terminal's line. It never presses Enter."}, "terminal": {"$ref": "#/$defs/terminal_tab", "description": "This block's lines go to another tab than the screen's."}, "show_whitespace": { "description": "Draw leading spaces visibly (a faint dot per space, a guide at the left edge) so a stray space shows in the real code; the text and what Copy gives are unchanged. true: every line; a list: only those lines (from 1), each starting with spaces (app/core/cell.js whitespaceIssues).", "oneOf": [{ "type": "boolean" }, { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 1, "maxItems": 40, "uniqueItems": true }] }
       },
       "additionalProperties": false
     },

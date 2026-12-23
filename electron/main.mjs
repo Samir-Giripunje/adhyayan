@@ -36,6 +36,8 @@ import { adhyHome } from '../bridge/paths.mjs';
 import { readState, writeState, restoreBounds, trackWindow } from './window-state.mjs';
 import { reapDescendants } from './processes.mjs';
 import { setupUpdates } from './updater.mjs';
+import { setupTerminals } from './terminal.mjs';
+import { consentBox } from '../bridge/consent.mjs';
 
 export const RESERVED_PORTS = new Set([5432, 8000, 8031, 8080, 8090, 8741, 8765, 8766]);
 const HERE = fileURLToPath(new URL('.', import.meta.url));
@@ -69,6 +71,7 @@ let shutdown = null;
 let starting = null;
 let quitNow = false;
 let updates = null;
+let terminals = null;
 
 // Course files to open once the bridge is up (a double-click can launch the app with one).
 const pendingFiles = [];
@@ -216,11 +219,20 @@ async function boot() {
     csp: true,
     pythonKeyInPage: false,
     version: app.getVersion(),
+    // What the app has shown outlives a restart, because what a page saved does (bridge/trust.mjs).
+    exposure: { remembered: prefs.foreignCourse || null, remember: (x) => writeState(stateFile('desktop.json'), { ...(readState(stateFile('desktop.json')) || {}), foreignCourse: x }) },
+    // The one question before anything runs on this computer (bridge/consent.mjs): a dialog of the system.
+    ask: async (why) => {
+      if (!win || win.isDestroyed()) return null;
+      const r = await dialog.showMessageBox(win, consentBox(why));
+      return { yes: r.response === 1, remember: r.checkboxChecked === true };
+    },
     log: (m) => log(m),
   });
   server = await starting;
   if (shutdown) return; // stopAll waits for this start, then stops it
   appOrigin = new URL(server.url).origin;
+  terminals = setupTerminals({ app, ipcMain, getWindow: () => win, sameOrigin, server, home: server.where.home, code: server.where.code, log });
   if (prefs.port !== server.port) writeState(stateFile('desktop.json'), { ...(readState(stateFile('desktop.json')) || {}), port: server.port });
   log(`[desktop] app ${server.url} · bridge ${server.bridgeUrl} · progress in ${server.me?.paths?.me} · courses in ${server.where.content} (${server.where.source})`);
   Menu.setApplicationMenu(menu());
@@ -248,6 +260,7 @@ async function stopAll() {
   const t0 = Date.now();
   await closeWindows();
   await starting?.then((s) => { server = s; }, () => {});
+  try { await terminals?.closeAll(); } catch (e) { log(`[desktop] closing the terminals: ${e?.message || e}`); }
   try { await server?.stop({ graceMs: 5000 }); } catch (e) { log(`[desktop] stopping the bridge: ${e?.message || e}`); }
   const keep = app.getAppMetrics().map((m) => m.pid);
   const reaped = await reapDescendants({ keep });

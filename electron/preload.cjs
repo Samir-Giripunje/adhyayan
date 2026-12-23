@@ -15,6 +15,16 @@ contextBridge.exposeInMainWorld('adhyDesktop', {
   info: () => ipcRenderer.invoke('adhy:info'),
   pythonKey: () => ipcRenderer.invoke('adhy:python-key'),
   welcomed: () => ipcRenderer.invoke('adhy:welcomed'),
+  // The terminals (electron/terminal.mjs): `call` sends one named act; `on` hears their output and state.
+  terminal: {
+    call: (act, args) => ipcRenderer.invoke('adhy:term', String(act), plain(args) || {}),
+    on: (cb) => {
+      if (typeof cb !== 'function') return () => {};
+      const h = (_e, ev) => cb(plain(ev));
+      ipcRenderer.on('adhy:term-event', h);
+      return () => ipcRenderer.removeListener('adhy:term-event', h);
+    },
+  },
   update: {
     state: () => update('state').then(plain),
     check: () => update('check').then(plain),

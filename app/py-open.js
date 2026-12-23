@@ -17,7 +17,7 @@ export function openCourse(shelf, courseId) {
   open = id;
   const mine = ++turn;
   useEngine(null);
-  ready = !id ? Promise.resolve('pyodide') : real.connect(id).then((yes) => {
+  ready = !id || real.closedByYou() ? Promise.resolve('pyodide') : real.connect(id).then((yes) => {
     if (mine === turn && yes) useEngine(real);
     return engine().kind;
   });

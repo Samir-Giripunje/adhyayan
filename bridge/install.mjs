@@ -270,7 +270,7 @@ export function applyImport(root, pack, { force = false, code = null, source = '
     for (const f of packAssets(pack)) swapIn(moves, fileOf(stage, f.path), fileOf(root, f.path), fileOf(trash, f.path));
     registerIndex(root, id, pack.manifest.index, { reanchor: !!reanchor });
     const reg = readRegistry(root);
-    reg.courses[id] = { version: plan.version, ...(revision != null ? { revision } : {}), sha256: pack.sha256, content_sha256: pack.manifest.content_sha256, source, ...(official ? { official: true } : {}), installed: now().toISOString() };
+    reg.courses[id] = { version: plan.version, ...(revision != null ? { revision } : {}), sha256: pack.sha256, content_sha256: pack.manifest.content_sha256, source, ...(official ? { official: true, files: Object.fromEntries(pack.manifest.files.map((x) => [x.path, x.sha256])) } : {}), installed: now().toISOString() };
     delete reg.removed[id];
     writeRegistry(root, reg);
     return { ...plan, changed: true, reanchored: reanchor ? Object.values(reanchor.blocks).reduce((a, m) => a + Object.keys(m).length, 0) : 0 };

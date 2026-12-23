@@ -271,6 +271,34 @@
       "sha256": "43061928762b03482676a1e11dcef99a003148e59fe914b6a3e41180c382cfc3",
       "bytes": 563076,
       "committed": false
+    },
+    {
+      "path": "xterm-6.0.0/xterm.js",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/lib/xterm.js",
+      "sha256": "14903579ff54664cd72f8e8699e6961a6272c21863ec1c3b118cdc8af5d4a972",
+      "bytes": 488663,
+      "committed": true
+    },
+    {
+      "path": "xterm-6.0.0/xterm.css",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/css/xterm.css",
+      "sha256": "854a7c0fb70e8b1a083c16797ab827299fb18744f5ad34f227b48337e33293c6",
+      "bytes": 7112,
+      "committed": true
+    },
+    {
+      "path": "xterm-6.0.0/addon-fit.js",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.11.0/lib/addon-fit.js",
+      "sha256": "ba3ea256ce0620a0992a197d6c9baea64823fc93d8da07a9e366ca9943c18527",
+      "bytes": 1521,
+      "committed": true
+    },
+    {
+      "path": "xterm-6.0.0/LICENSE.txt",
+      "url": "https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/LICENSE",
+      "sha256": "b569f629d00f2626a8100df2a1798210535621e42164dfd426a6fe5aac7b0ccd",
+      "bytes": 1261,
+      "committed": true
     }
   ]
 }

@@ -41,7 +41,7 @@ export async function defaultProviders({ cwd = TUTOR_HOME } = {}) {
   return { claude: claudeProvider({ cwd }), codex: codexProvider({ cwd }) };
 }
 
-export function createBridge({ providers, token, origins, version = '1', healthTtl = 60e3, now = Date.now, log = () => {}, builds = null, changes = null, lessons = null, me = null, packs = null, files = null, python = null }) {
+export function createBridge({ providers, token, origins, version = '1', healthTtl = 60e3, now = Date.now, log = () => {}, builds = null, changes = null, lessons = null, me = null, packs = null, files = null, python = null, consent = null }) {
   const allowed = new Set(origins);
   const secret = Buffer.from(token);
   const validate = bridgeValidator();
@@ -136,7 +136,10 @@ export function createBridge({ providers, token, origins, version = '1', healthT
   // Python on this computer (bridge/python-run.mjs). On top of the bridge's token, Origin and Host checks every call
   // carries a second key: the desktop app hands it only to its own window (never over HTTP), so no other website,
   // program or account that can reach 127.0.0.1 can start a program. A course must be one from the app's own
-  // catalogue (python.official): everything else runs in the browser's Python.
+  // catalogue (python.official): everything else runs in the browser's Python. After the app has shown anything that is
+  // not official, starting or feeding a program also waits for the learner's yes (bridge/consent.mjs).
+  const closed = { code: 'closed_by_you', error: 'Python on this computer stays closed, as you chose' };
+  const mayRun = async () => !consent || consent.allow();
   const pythonAllowed = (req) => {
     const got = Buffer.from(String(req.headers['x-adhy-python'] || ''));
     const want = Buffer.from(python.key);
@@ -151,6 +154,7 @@ export function createBridge({ providers, token, origins, version = '1', healthT
     if (req.method === 'GET' && p === 'state') {
       const course = url.searchParams.get('course');
       if (!offered(course)) return json(res, 200, { kind: 'none', reason: python.enabled ? 'course' : 'system' }, cors);
+      if (consent?.refused() && consent.needed()) return json(res, 200, { kind: 'none', reason: 'closed_by_you' }, cors);
       return json(res, 200, { kind: 'real', ...python.home.state(), ...(python.home.ready() && python.home.state().state === 'idle' ? { state: 'ready' } : {}) }, cors);
     }
     if (req.method !== 'POST') return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
@@ -158,6 +162,8 @@ export function createBridge({ providers, token, origins, version = '1', healthT
     if (['send', 'stop', 'more', 'close'].includes(p)) {
       const h = python.service.get(String(b.id || ''));
       if (!h) return json(res, 200, { ok: false }, cors);
+      // a line typed into a program that is running is code at >>>: the same yes; a no ends it
+      if (p === 'send' && !(await mayRun())) { h.stop(); h.close?.(); return json(res, 403, closed, cors); }
       if (p === 'send') h.send(String(b.text ?? '').slice(0, 20000));
       else if (p === 'more') h.more();
       else if (p === 'close') h.close?.();
@@ -170,6 +176,8 @@ export function createBridge({ providers, token, origins, version = '1', healthT
       python.home.prepare().catch(() => {});
       return json(res, 202, python.home.state(), cors);
     }
+    if (!(await mayRun())) return json(res, 403, closed, cors);
+    if (res.destroyed) return; // the page left while the question was up: nothing is started
     if (p === 'check') {
       try { return json(res, 200, await python.service.check(b), cors); } catch (e) {
         if (!(e instanceof PythonError)) throw e;
