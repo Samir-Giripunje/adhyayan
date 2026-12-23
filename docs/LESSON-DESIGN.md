@@ -381,7 +381,7 @@ then-turn's shape or a sitting's `recap` (ask, points, pitfall); the author skil
 never marked, skippable), `recap` (the lesson's closing card: an ask, 2–3 points, a pitfall), `deeper` (up to 5
 collapsed Go deeper sections), `glossary`, `misconceptions`, `anticipated_doubts`, `visual_fit`.
 
-**A screen** has a title, text (`md`, as long as the idea needs), up to four blocks, and a turn only when one teaches (§1 decision 12).
+**A screen** has a title, text (`md`, as long as the idea needs), up to ten blocks, and a turn only when one teaches (§1 decision 12).
 - `guess: true` makes the turn a **guess**: a pick or a slider, never marked.
 - `after_md` is the **reveal**, shown once the turn is answered or the guess is locked.
 - `then` is a **then-turn**: a second turn that opens under the first once that is answered, with its own reveal.

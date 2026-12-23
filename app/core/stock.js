@@ -4,6 +4,7 @@ import { lessonDiagrams, diagramIssues, visualFitIssues, flowVisuals, notOwn } f
 import { turnIssues, turnText, GUESS_FORMS } from './turn.js';
 import { cellIssues, isTask, whitespaceIssues, foldIssues } from './cell.js';
 import { givenOf, givenIssues } from './given.js';
+import { lessonPath, screenFolders, fileKey } from './files.js';
 import { isScreens, screenShaped, SCREEN_TOPIC, sittingRecaps, FORMATS, FORMAT_IDS, SCREEN_CAPS, SCREEN_BLOCKS, SCREEN_LAYOUTS, SYSTEMS, LEARNER_SYSTEMS, covers, screenSlug, sittingsOf, sittingAt, formatAdvice, SCREEN_SANITY, screenParts, screenWords, revealIssues, carriedTurns, screenBlocks, screensText } from './screens.js';
 
 // exit: the exit ticket's size as a range [fewest, most], so a design's exit ticket is neither padded nor cut to fit.
@@ -511,6 +512,31 @@ export function systemsIssues(b) {
 // A lesson's terminal (CONTENT-CONTRACT): a `send` block has a tab to send to, each of its lines can be put on a
 // terminal's line as it stands (one printable line, no comment, nothing that runs on into the next), and one tab name
 // means one folder. The shape of `terminal` itself is the schema's.
+// A screen's files: plain paths below the learner's folder, each once, at most one in front.
+export function fileIssues(screens) {
+  const out = [];
+  (screens || []).forEach((s, i) => {
+    if (s?.files == null) return;
+    const at = screenLabel(s, i);
+    if (!Array.isArray(s.files) || !s.files.length || s.files.length > 6) { out.push(`${at}: files is a list of one to six files`); return; }
+    const seen = new Set();
+    let front = 0;
+    for (const f of s.files) {
+      try {
+        const { folder, name } = lessonPath(f?.path, screenFolders(s));
+        const key = fileKey(`${folder}/${name}`);
+        if (seen.has(key)) out.push(`${at}: the file ${f.path} is listed twice`);
+        seen.add(key);
+      } catch { out.push(`${at}: “${clip(String(f?.path ?? ''), 60)}” is not a file the app can open: a folder, then plain names and a known ending, like dbwork/serve.py`); }
+      if (f?.code != null && (typeof f.code !== 'string' || f.code.length > 20000)) out.push(`${at}: a file's code is text of at most 20,000 characters`);
+      if (f?.open != null && f.open !== true) out.push(`${at}: open is true or left out`);
+      if (f?.open) front++;
+    }
+    if (front > 1) out.push(`${at}: only one file can be in front (open)`);
+  });
+  return out;
+}
+
 export function terminalIssues(screens) {
   const out = [], tabs = new Map();
   (screens || []).forEach((s, i) => {
@@ -559,7 +585,7 @@ export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
   const ids = screens.map((s) => s?.id);
   const dupId = ids.find((x, i) => x && ids.indexOf(x) !== i);
   if (dupId) screenIssues.push(`screen id ${dupId} is used twice`);
-  screenIssues.push(...terminalIssues(screens));
+  screenIssues.push(...terminalIssues(screens), ...fileIssues(screens));
   screens.forEach((s, i) => {
     const at = screenLabel(s, i);
     const bad = (m) => screenIssues.push(`${at}: ${m}`);

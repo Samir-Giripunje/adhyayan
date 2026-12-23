@@ -144,9 +144,11 @@ export function TerminalDock({ course }) {
   const [shown, setShown] = useState(null);
   const [asking, setAsking] = useState(null); // { id, running }
   const [closed, setClosed] = useState(term.closedByYou());
+  const [held, setHeld] = useState(null); // { id, message }: an Enter that was not sent
   useEffect(() => {
     const stop = term.onEvent((e) => {
-      if (e.type === 'tabs') setTabs(e.tabs);
+      if (e.type === 'held') setHeld(e);
+      else if (e.type === 'tabs') setTabs(e.tabs);
       else if (e.type === 'show') setShown(e.id);
       else if (e.type === 'closed') setClosed(true);
       else if (e.type === 'state') setTabs((ts) => ts.map((t) => (t.id === e.id ? { ...t, busy: e.busy, running: e.running } : t)));
@@ -180,6 +182,7 @@ export function TerminalDock({ course }) {
     </div>`}
     ${shutNote}
     ${tab.notice && html`<div class="term-note" data-testid="term-notice">${tab.notice}</div>`}
+    ${held?.id === tab.id && html`<div class="term-note" role="status" data-testid="term-held"><span>${held.message}</span><${Button} size="sm" variant="ghost" onClick=${() => setHeld(null)}>OK<//></div>`}
     <${Pane} key=${tab.id} id=${tab.id} />
     ${tab.ended && html`<div class="term-note" data-testid="term-ended"><span>This terminal has ended. Your files are as they were.</span><${Button} size="sm" onClick=${again}>Open it again<//></div>`}
   </div>`;

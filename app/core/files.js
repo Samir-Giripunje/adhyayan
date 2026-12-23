@@ -42,3 +42,17 @@ export function pathList(path, { dir = false } = {}) {
   return parts;
 }
 export const validPath = (path, opts) => { try { pathList(path, opts); return true; } catch { return false; } };
+
+// A lesson's file, "dbwork/serve.py", as { folder, name }. The folder is the longest of `folders` (the screen's terminal
+// folders) that the path begins with, else its first name. Throws a FileError for anything outside the learner's folder.
+export function lessonPath(path, folders = []) {
+  const p = typeof path === 'string' ? path : '';
+  const under = folders.filter((f) => typeof f === 'string' && f && fileKey(p).startsWith(`${fileKey(f)}/`)).sort((a, b) => b.length - a.length)[0];
+  const folder = under ? p.slice(0, under.length) : p.split('/')[0];
+  const name = p.slice(folder.length + 1);
+  folderList(folder || '-');
+  pathList(name);
+  return { folder, name };
+}
+// The terminal folders a screen names (its own and its blocks'), for lessonPath.
+export const screenFolders = (screen) => [screen?.terminal?.folder, ...(screen?.blocks || []).map((b) => b?.terminal?.folder)].filter(Boolean);
