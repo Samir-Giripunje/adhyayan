@@ -103,6 +103,11 @@ test('a loop goes on telling samples, and Stop keeps what was printed', async ()
   assert.ok(r.events.filter((e) => e.type === 'line').length < 2100, 'samples after the first 2,000');
 });
 
+test('a long loop lets the line hook go after a second and still tells the lines reached later', async () => {
+  const r = await go({ code: 'n = 0\nfor i in range(1500000):\n    n += 1\nprint(n)\n' });
+  assert.deepEqual([r.end.how, r.out, r.end.ran], ['done', '1500000\n', [1, 2, 3, 4]]);
+});
+
 test('five thousand lines end a flood, a finite one too, and say so', async () => {
   await open();
   const r = await go({ code: 'while True:\n    print("Tick")\n' });

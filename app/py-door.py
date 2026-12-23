@@ -2,7 +2,9 @@
 # beside the harness of app/py-worker.js, whose __AdhyShelf, logging and clean-up helpers it uses.
 #
 # A trace must not change what the program does or prints, its error or how deep it may recurse:
-#   - lines come from sys.monitoring, which does not slow the other code and is off again after the run;
+#   - lines come from sys.monitoring, which does not slow the other code and is off again after the run; a hook in
+#     Python slows a tight loop several times over, so after one second of running it is let go (lines still to be
+#     reached for the first time are still told);
 #   - our hook takes one frame of its own, so a traced run gets one more level of recursion, and the one frame the
 #     program would not have reached is taken off the traceback (measured: the same count, message and traceback);
 #   - the values shown are read from plain built-in types only, so no code of the learner's (a __repr__) is run.
@@ -13,6 +15,7 @@ _ADHY_EXACT = 2000     # line events told one by one; after that, one every 50 m
 _ADHY_EVERY = 0.05
 _ADHY_NAMES = 200      # changes of names told
 _ADHY_FLOOD = 5000     # printed lines
+_ADHY_TRACE_S = 1.0    # after this long, counting stops: the program runs at its own speed
 _ADHY_SKIP = (types.ModuleType, types.FunctionType, types.BuiltinFunctionType, types.MethodType, type, functools.partial)
 
 class _AdhyFlood(BaseException):
@@ -110,7 +113,7 @@ def __adhy_door(code, file, given, starter, trace, depth, typed, js):
     jline, jout, jnames = js.line, js.out, js.names
     monitoring = sys.monitoring
     tool = 4
-    st = {"mine": file, "lines": 0, "partial": False, "flooded": False, "total": 0, "next": 0.0, "last": None, "names": {}, "changes": 0, "at": None, "ns": None}
+    st = {"mine": file, "lines": 0, "partial": False, "flooded": False, "total": 0, "next": 0.0, "last": None, "names": {}, "changes": 0, "at": None, "ns": None, "dropped": False, "since": 0.0}
     counts = {}
     res = {"how": "done", "error": None, "exit": False}
 
@@ -126,9 +129,20 @@ def __adhy_door(code, file, given, starter, trace, depth, typed, js):
             return monitoring.DISABLE
         frame = sys._getframe(1)
         st["last"] = frame
-        st["total"] += 1
+        if st["dropped"]:
+            if n not in counts:
+                counts[n] = 1
+                jline(n, 1)
+            return monitoring.DISABLE
+        total = st["total"] = st["total"] + 1
         round_ = counts[n] = counts.get(n, 0) + 1
-        if st["total"] <= _ADHY_EXACT or round_ == 1:
+        if not total & 511 and time.monotonic() - st["since"] > _ADHY_TRACE_S:
+            st["dropped"] = True
+            try:
+                sys.setrecursionlimit(depth)  # no hook, so no frame of ours to make room for
+            except RecursionError:
+                pass
+        if total <= _ADHY_EXACT or round_ == 1:
             jline(n, round_)
         else:
             now = time.monotonic()
@@ -189,6 +203,7 @@ def __adhy_door(code, file, given, starter, trace, depth, typed, js):
                         monitoring.register_callback(tool, monitoring.events.LINE, on_line)
                         monitoring.restart_events()
                         monitoring.set_events(tool, monitoring.events.LINE)
+                        st["since"] = time.monotonic()
                     exec(compiled, ns)
                 except _AdhyFlood:
                     res["how"] = "stopped"
@@ -218,7 +233,7 @@ def __adhy_door(code, file, given, starter, trace, depth, typed, js):
                     res["error"] = {"type": type(e).__name__, "message": shelf.clean(str(e))[:2000],
                         "line": last.lineno if last else None, "col": last.colno if last else None, "endCol": last.end_colno if last else None,
                         "from": frames[0].lineno if len(frames) > 1 and frames[0].lineno != last.lineno else None,
-                        "round": counts.get(last.lineno) if last else None,
+                        "round": counts.get(last.lineno) if last and not st["dropped"] else None,
                         "needsInput": isinstance(e, EOFError) and stdin.asked,
                         "traceback": text[-6000:]}
                 if traced:
@@ -236,7 +251,11 @@ def __adhy_door(code, file, given, starter, trace, depth, typed, js):
         caught.__exit__(None, None, None)
         __adhy_log_reset(logs)
         st["ns"] = st["last"] = None
-        __adhy_let_go(ns)
+        # collecting takes a tenth of a second: only when a database may be left open
+        if "sqlite3" in sys.modules:
+            __adhy_let_go(ns)
+        else:
+            ns.clear()
         __adhy_clean_leave(folder, back)
     res["ran"] = sorted(counts) if trace else None
     res["lines"] = st["lines"] + (1 if st["partial"] else 0)
