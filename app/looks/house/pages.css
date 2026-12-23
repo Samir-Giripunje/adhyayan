@@ -14,10 +14,10 @@
   :root[data-look="house"] .pg-page { position: relative; min-height: 100vh; }
   :root[data-look="house"] .pg-first { position: relative; height: 100vh; min-height: 600px; overflow: hidden; }
   :root[data-look="house"] .pg-words { position: absolute; left: clamp(40px, 4.6vw, 96px); top: 0; bottom: 0; width: clamp(420px, 33vw, 560px); display: flex; flex-direction: column; justify-content: center; padding: 70px 0 30px; }
-  :root[data-look="house"] .pg-words h1 { font: var(--w-title) var(--fs-greet)/1.02 var(--font-title); letter-spacing: -.015em; margin: 0 0 var(--sp-3); color: var(--ink); }
+  :root[data-look="house"] .pg-words .pg-hello { font: var(--w-title) var(--fs-greet)/1.02 var(--font-title); letter-spacing: -.015em; margin: 0 0 var(--sp-3); color: var(--ink); }
   :root[data-look="house"] .pg-lead { color: var(--ink-2); font-size: var(--fs-lead); line-height: 1.5; margin: 0 0 var(--sp-5); max-width: 27em; }
   :root[data-look="house"] .pg-next .lk-face { padding: var(--sp-5) var(--sp-6); }
-  :root[data-look="house"] .pg-next small { font-size: var(--fs-small); color: var(--ink-2); }
+  :root[data-look="house"] .pg-next .pg-kicker { font-size: var(--fs-small); color: var(--ink-2); }
   :root[data-look="house"] .pg-next h2 { font: var(--w-title) var(--fs-card)/1.15 var(--font-title); margin: 2px 0 0; color: var(--ink); }
   :root[data-look="house"] .pg-next h2 .pg-min { font: 500 var(--fs-small)/1 var(--font-text); color: var(--ink-2); }
   :root[data-look="house"] .pg-unseen { display: inline-block; width: 0; height: 0; overflow: hidden; white-space: pre; vertical-align: top; }
@@ -37,7 +37,7 @@
   :root[data-look="house"] .pg-ways { display: flex; gap: var(--sp-6); }
   :root[data-look="house"] .pg-first .hs-foot { position: absolute; left: auto; right: auto; }
   :root[data-look="house"] .pg-first .hs-house ~ .hs-foot { left: clamp(40px, 4.6vw, 96px); }
-  :root[data-look="house"] .pg-page.home:not(.first) { max-width: none; margin: 0; padding: 0; }
+  :root[data-look="house"] .pg-page.pg-home:not(.first) { max-width: none; margin: 0; padding: 0; }
   /* a first visit keeps the width and the top of .home.first (screens-chrome.css), as it did */
   :root[data-look="house"] .pg-page.home.first { margin: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; }
   :root[data-look="house"] .pg-all { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--veil); display: grid; place-items: center; }
