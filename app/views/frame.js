@@ -5,10 +5,15 @@
 import { html, useState, useEffect, useRef, cx } from '../lib.js';
 import { where, litKey } from '../core/where.js';
 import { useLight, Ic, Defs, Diya, SunKey } from '../looks/house/common.js';
+import { viewOf } from '../looks/index.js';
+import { useStore } from '../store.js';
 
 const LINES = ['print("Ticket time report")', 'print("Total minutes:")', 'print(450 + 510 + 390)'];
 
 export function FramePage() {
+  const { content, state: saved } = useStore();
+  const course = content.courses.ids.find((c) => c === 'python');
+  const Nook = viewOf('Nook', saved.settings);
   const root = useRef();
   const desk = useRef();
   const th = useLight();
@@ -57,7 +62,7 @@ export function FramePage() {
         <section class="lk-panel"><i class="lk-rim"></i><div class="lk-face"><i class="lk-glow"></i>
           <div class="lk-head"><b>Result</b></div>
           <div class="lk-scroll fr-res">
-            ${state === 'done' ? html`<div class="lk-verdict ok"><span class="lk-mk"><${Ic} n="tick" /></span><div><h2>It ran to the end</h2><p>Three lines, as expected.</p></div></div><div class="lk-paper">Ticket time report\nTotal minutes:\n1350</div>` : html`<p>${state === 'running' ? 'Running…' : 'Press Run to see what Python prints.'}</p>`}
+            ${state === 'done' ? html`<div class="lk-verdict ok"><span class="lk-mk"><${Ic} n="tick" /></span><div><h2>It ran to the end</h2><p>Three lines, as expected.</p></div></div><div class="lk-paper">Ticket time report\nTotal minutes:\n1350</div>${course && html`<div class="fr-nook"><${Nook} courseId=${course} topicId="py-running-python" /></div>`}` : html`<p>${state === 'running' ? 'Running…' : 'Press Run to see what Python prints.'}</p>`}
           </div>
         </div></section>
       </div>

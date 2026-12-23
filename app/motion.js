@@ -33,6 +33,9 @@ export function quietMotion() {
 
 const partsOf = (hash) => hash.replace(/^#\/?/, '').split('/').filter(Boolean);
 
+// A unit's room: it is drawn from a picture kept ready, and going in must cost nothing (the way in is the house's own zoom).
+export const isRoom = (parts) => parts.length === 4 && parts[0] === 'c' && parts[2] === 'u';
+
 // A run: a test, a quick check, a practice set, recall, a placement check. Focus and speed matter there.
 export function isRun(parts) {
   const [a, b, c, , e] = parts;
@@ -72,7 +75,7 @@ export function changeRoute(hash, apply) {
   // A dialog, a sheet or a layer that is still leaving means the change comes from inside it: switch at once, so the
   // layer and the page never animate against each other. (An open side drawer is fine: its title morphs.)
   const layered = !!document.querySelector('.ov[data-modal="true"], .ov[data-state="closing"]');
-  if (!from || same || layered || typeof document.startViewTransition !== 'function' || document.visibilityState !== 'visible' || quietMotion() || isRun(from) || isRun(to)) {
+  if (!from || same || layered || typeof document.startViewTransition !== 'function' || document.visibilityState !== 'visible' || quietMotion() || isRun(from) || isRun(to) || isRoom(to)) {
     committed = null;
     apply(hash);
     return null;

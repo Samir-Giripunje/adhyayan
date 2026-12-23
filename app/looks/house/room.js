@@ -8,7 +8,7 @@ import { Rows, rowsOf, litWords } from '../rows.js';
 import { Building } from '../plain/building.js';
 import { ownFile } from '../../files.js';
 import { ROOMS, scene } from './art.js';
-import { Picture, useSize } from './pictures.js';
+import { Picture, useSize, picture } from './pictures.js';
 import { useLight, Ic, Defs, Diya } from './common.js';
 import { drawable } from './home.js';
 
@@ -19,14 +19,23 @@ export function sceneBox(R, W, H) {
 }
 const toPx = (b, x, y) => [(x - b.x) * b.k, (y - b.y) * b.k];
 
+const roomName = (n, th, lamps) => `room|${n}|${th}|${lamps.join('')}`;
+
+// Paint a room before it is asked for (it fills the window), so that going in costs a copy and no drawing.
+export function readyRoom(unit, th) {
+  const R = ROOMS[unit.n], w = window.innerWidth, h = Math.max(560, window.innerHeight), lamps = roomLamps(unit, R.lamps.length);
+  const b = sceneBox(R, w, h);
+  picture(roomName(unit.n, th, lamps), { viewBox: b.box, par: 'xMinYMin meet', w, h }, () => scene(unit.n, th, lamps)).catch(() => {});
+}
+
 export function RoomScene({ n, lamps, th, over, delay }) {
   const holder = useRef();
   const size = useSize(holder);
   const R = ROOMS[n];
   const b = size && sceneBox(R, size.w, size.h);
   return html`<div class="hs-scene" ref=${holder}>
-    ${b && html`<${Picture} name=${`room|${n}|${th}|${lamps.join('')}`} viewBox=${b.box} par="xMinYMin meet" draw=${() => scene(n, th, lamps)} />`}
-    ${b && over && html`<${Picture} name=${`room|${n}|${th}|${over.join('')}`} viewBox=${b.box} par="xMinYMin meet" draw=${() => scene(n, th, over)} over delay=${delay} />`}
+    ${b && html`<${Picture} name=${roomName(n, th, lamps)} viewBox=${b.box} par="xMinYMin meet" draw=${() => scene(n, th, lamps)} />`}
+    ${b && over && html`<${Picture} name=${roomName(n, th, over)} viewBox=${b.box} par="xMinYMin meet" draw=${() => scene(n, th, over)} over delay=${delay} />`}
   </div>`;
 }
 

@@ -43,3 +43,8 @@ export function FinishedView({ courseId, topicId }) {
   const unit = view.story.units.find((u) => u.lessons.some((l) => l.id === topicId));
   return html`<div class="page v2-page narrow" data-testid="finished"><h1>${unit?.title || view.story.title}</h1><a class="lk-key lit" href=${`#/c/${courseId}`}>Back to the course</a></div>`;
 }
+
+export function Nook({ courseId }) {
+  const view = useCourseStory(courseId);
+  return html`<div class="hs-nook"><${Building} story=${view.story} /></div>`;
+}

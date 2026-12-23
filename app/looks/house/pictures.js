@@ -1,7 +1,7 @@
 // Finished drawings kept as pictures. A room or the house is hundreds of shapes and masks: painting that on every
 // frame is what makes a slow laptop slow. So each drawing is painted once into a canvas at the size shown, kept, and
 // afterwards only copied.
-import { html, useRef, useEffect, useState } from '../../lib.js';
+import { html, useRef, useEffect, useLayoutEffect, useState } from '../../lib.js';
 import { LIGHTDEFS } from './art.js';
 
 const cache = new Map();
@@ -51,7 +51,8 @@ export function picture(key, box, draw) {
 
 export function useSize(ref) {
   const [size, set] = useState(null);
-  useEffect(() => {
+  // Before the first paint, so that a picture that is kept is there with the page.
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
     const measure = () => { const w = el.clientWidth, h = el.clientHeight; if (w && h) set((s) => (s && s.w === w && s.h === h ? s : { w, h })); };
@@ -67,7 +68,7 @@ export function useSize(ref) {
 export function Picture({ name, viewBox, par, draw, cls, over, delay = 0, onDone }) {
   const ref = useRef();
   const size = useSize(ref);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!size) return undefined;
     let live = true;
     picture(name, { viewBox, par, w: size.w, h: size.h }, draw).then((img) => {

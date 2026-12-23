@@ -1,12 +1,11 @@
 // The only place the looks touch the store: it gathers one course's story from real progress (app/core/house.js) and
 // the addresses the story's places open. Views of every look draw from this.
-import { useEffect } from '../lib.js';
+import { useMemo } from '../lib.js';
 import { useStore } from '../store.js';
-import { nextFor, useRecordPlan } from '../learner.js';
+import { nextFor, useRecordPlan, metKcs } from '../learner.js';
 import { courseStory } from '../core/house.js';
 import { projectState } from '../core/project.js';
 import { unitTest } from '../core/next.js';
-import { metKcs } from '../learner.js';
 
 export function storyFor(content, derived, courseId) {
   const n = nextFor(courseId);
@@ -25,7 +24,7 @@ export function storyFor(content, derived, courseId) {
 
 export function useCourseStory(courseId) {
   const { content, derived } = useStore();
-  const view = storyFor(content, derived, courseId);
+  const view = useMemo(() => storyFor(content, derived, courseId), [content, derived, courseId, new Date().toDateString()]);
   useRecordPlan(courseId, view.n);
   return view;
 }
@@ -44,5 +43,3 @@ export function unitLinks(view, unit) {
     activity: (a) => `#/c/${courseId}/a/${a.id}`,
   };
 }
-
-export const useEffectOnce = (f) => useEffect(f, []);

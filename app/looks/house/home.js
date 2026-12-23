@@ -11,6 +11,7 @@ import { ownFile } from '../../files.js';
 import { Building } from '../plain/building.js';
 import { ROOMS, house, PLACE, FH, floorTop } from './art.js';
 import { Picture } from './pictures.js';
+import { readyRoom } from './room.js';
 import { useLight, Ic, Defs, Diya, skyBody } from './common.js';
 
 export const drawable = (courseId, story) => courseId === 'python' && story.stages.map((s) => s.units.length).join() === '3,4,5,3,2,4';
@@ -43,6 +44,9 @@ function HouseDrawing({ view, onUnit }) {
   // The finished house is painted while nothing else happens, so that the click costs nothing.
   useEffect(() => { const t = setTimeout(() => setReady(true), 900); return () => clearTimeout(t); }, []);
   const sig = stateKey(now.lamps) + now.exams.join('');
+  // The room the learner is most likely to open is painted while nothing else happens; any other when it is pointed at.
+  useEffect(() => { if (!story.here) return undefined; const t = setTimeout(() => readyRoom(story.here, th), 1400); return () => clearTimeout(t); }, [story, th]);
+  const point = (u) => (e) => { readyRoom(u, th); setTip({ u, r: e.currentTarget.getBoundingClientRect() }); };
   const into = (u) => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !box.current) return onUnit(u);
     const H = box.current, p = PLACE[u.n], w = H.offsetWidth, side = Math.max(430, Math.min(520, innerWidth * 0.315)) + 18;
@@ -57,7 +61,7 @@ function HouseDrawing({ view, onUnit }) {
     ${ready && html`<${Picture} name=${`house|${th}|full`} viewBox=${BOX} draw=${() => houseBody(th, full.lamps, full.exams)} cls=${cx('hs-full', all && 'show')} />`}
     ${story.stages.map((s, i) => { const x = (i >= 4 ? 133 : -17) + 22, y = floorTop(i) - 11; return html`<span key=${s.id} class="hs-stname" style=${`left:${(x + 40) / 9}%;top:${(y + 872) / 9}%`}>${s.n}<span>${s.title}</span></span>`; })}
     ${story.units.map((u) => { const p = PLACE[u.n]; return html`<button type="button" key=${u.id} class="hs-door" data-unit=${u.id} aria-label=${`Unit ${u.n}: ${u.title}`} style=${`left:${(p.x + 40) / 9}%;top:${(p.y + 872) / 9}%;width:${p.w / 9}%;height:${FH / 9}%`}
-      onClick=${() => into(u)} onPointerEnter=${(e) => setTip({ u, r: e.currentTarget.getBoundingClientRect() })} onPointerLeave=${() => setTip(null)} onFocus=${(e) => e.currentTarget.matches(':focus-visible') && setTip({ u, r: e.currentTarget.getBoundingClientRect() })} onBlur=${() => setTip(null)}></button>`; })}
+      onClick=${() => into(u)} onPointerEnter=${point(u)} onPointerLeave=${() => setTip(null)} onFocus=${(e) => e.currentTarget.matches(':focus-visible') && point(u)(e)} onBlur=${() => setTip(null)}></button>`; })}
   </div>
   ${tip && html`<div class="hs-tip" role="status" style=${`left:${Math.max(12, Math.min(innerWidth - 312, tip.r.left + tip.r.width / 2 - 150))}px;bottom:${innerHeight - tip.r.top + 12}px`}>
     <small>Unit ${tip.u.n}</small><h3>${tip.u.title}</h3><p>${tip.u.lit ? `${tip.u.lit} of ${tip.u.total} lessons done` : `${tip.u.total} lessons`}</p></div>`}
