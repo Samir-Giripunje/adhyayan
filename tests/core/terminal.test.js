@@ -229,6 +229,21 @@ describe('with real shells', { skip: !archive && 'needs macOS or Linux and npm r
     await F.closeAll();
   });
 
+  test('bash (Linux’s usual shell): the same folder, prompt, Python and line, and none of the learner’s .bashrc', async () => {
+    const B = createTerminals({ home, code: CODE, python, env: { ...base, SHELL: '/bin/bash' }, emit: (e) => { if (e.type === 'data') out.set(e.id, (out.get(e.id) || '') + e.data); } });
+    const t = await B.open({ name: 'sh', folder: 'sh' });
+    assert.equal(t.shell, 'bash');
+    out.set(t.id, B.attach(t.id).backlog);
+    await until(t.id, /sh \$ /);
+    B.insert(t.id, 'command -v python3; echo nope');
+    B.insert(t.id, 'command -v python3; python3 -V');
+    B.write(t.id, '\r');
+    const said = await until(t.id, /Python 3\.13[\s\S]*\$ $/);
+    assert.match(said, new RegExp(`${python.dir}/bin/python3\n`));
+    assert.doesNotMatch(said, /THEIR|nope\n/);
+    await B.closeAll();
+  });
+
   test('no more than eight, and a name or folder that is not plain opens nothing', async () => {
     for (const bad of [{ folder: '../..' }, { folder: '/etc' }, { name: 'a/b' }, { name: '$(touch /tmp/x)' }]) await assert.rejects(T.open(bad), /folder|name/);
     const F = make({ emit: () => {} });
