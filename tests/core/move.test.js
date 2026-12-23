@@ -1,7 +1,7 @@
 // His next move and the ticks beside the steps (app/core/move.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ticks, done, move, litKey } from '../../app/core/move.js';
+import { ticks, done, move, litKey, openStep } from '../../app/core/move.js';
 
 const F = { program: true, running: false, how: null, unread: false, stale: false, changed: false, asks: false, guessed: false, tests: {} };
 const BREAK = [{ md: 'Change line 2.' }, { md: 'Press Run.', when: 'failed' }];
@@ -33,4 +33,74 @@ test('no key is lit while Python runs; the loop screen goes Run, Stop, Next', ()
   assert.equal(move(steps, { ...F, how: 'stopped' }), 'next');
   assert.equal(done(steps, { ...F, how: 'done' }), false);
   assert.equal(move(steps, { ...going, waiting: true }), 'type');
+});
+
+test('after an error the broken line comes first, also when the lesson asked for it; then Next', () => {
+  const f = { ...F, changed: true, guessed: true, how: 'error', fresh: true };
+  assert.equal(move(BREAK, f), 'line');
+  assert.equal(litKey(move(BREAK, f), f), null);
+  assert.equal(move(BREAK, { ...f, fresh: false }), 'next');
+});
+
+test('a finished screen stays finished, whatever he tries afterwards', () => {
+  const f = { ...F, changed: true, finished: true };
+  assert.deepEqual(ticks(BREAK, { ...f, how: 'done' }), [true, true]);
+  assert.equal(move(BREAK, { ...f, how: 'done' }), 'next');
+  assert.equal(move(BREAK, { ...f, stale: true, how: 'error' }), 'next');
+  assert.equal(move(BREAK, { ...f, how: 'error', fresh: true }), 'line');
+  assert.equal(move(BREAK, { ...f, running: true }), 'run');
+});
+
+test('a run that was fine before anything was changed: the open step says what is missing', () => {
+  const f = { ...F, guessed: true, how: 'done' };
+  assert.equal(move(BREAK, f), 'edit');
+  assert.equal(openStep(BREAK, f), BREAK[0]);
+  assert.equal(openStep(BREAK, { ...f, finished: true }), null);
+});
+
+test('a task with a check: nothing is lit while the lesson looks, and only a pass makes Next the move', () => {
+  const steps = [{ md: 'a', when: 'title' }, { md: 'b', when: 'sum' }, { md: 'Compare', when: 'ran' }];
+  const f = { ...F, changed: true, how: 'done', checking: true, passed: null };
+  assert.equal(move(steps, f), 'wait');
+  const half = { ...f, checking: false, passed: false, tests: { title: true, sum: false } };
+  assert.equal(move(steps, half), 'edit');
+  assert.deepEqual(ticks(steps, half), [true, false, false]);
+  const all = { ...half, passed: true, tests: { title: true, sum: true } };
+  assert.equal(move(steps, all), 'next');
+  assert.equal(move([], { ...f, checking: false, passed: false }), 'edit', 'a task without steps');
+});
+
+test('a question of its own: choose, hand it in, try again, go on', () => {
+  const f = { ...F, program: false };
+  assert.equal(move([], { ...f, question: 'open' }), 'guess');
+  assert.equal(move([], { ...f, question: 'ready' }), 'answer');
+  assert.equal(litKey('answer', f), 'answer');
+  assert.equal(move([], { ...f, question: 'wrong' }), 'answer');
+  assert.equal(move([], { ...f, question: 'done' }), 'next');
+  assert.equal(move([], { ...F, question: 'open' }), 'run', 'after a program the question waits for the run');
+  assert.equal(move([], { ...F, how: 'done', question: 'open' }), 'guess');
+});
+
+test('a picture: step by step, its own question, then what follows', () => {
+  const f = { ...F, program: false, question: 'open' };
+  assert.equal(move([], { ...f, picture: 'step' }), 'step');
+  assert.equal(litKey('step', f), 'step');
+  assert.equal(move([], { ...f, picture: 'open' }), 'guess');
+  assert.equal(move([], { ...f, picture: null }), 'guess');
+  assert.equal(move([], { ...F, picture: 'step', first: 'picture' }), 'step');
+  assert.equal(move([], { ...F, picture: 'step' }), 'run');
+});
+
+test('the prompt: guess, type, and Next when every line has been typed', () => {
+  const f = { ...F, prompt: true, passed: null };
+  assert.equal(move([], { ...f, asks: true }), 'guess');
+  assert.equal(move([], f), 'type');
+  assert.equal(move([], { ...f, passed: true }), 'next');
+});
+
+test('a program that is meant to end with an error is done when it has', () => {
+  assert.equal(done([], { ...F, wants: 'error', how: 'error' }), true);
+  assert.equal(done([], { ...F, wants: 'error', how: 'error', unread: true }), true);
+  assert.equal(done([], { ...F, how: 'error' }), false);
+  assert.equal(done([], { ...F, wants: 'stopped', how: 'stopped' }), true);
 });
