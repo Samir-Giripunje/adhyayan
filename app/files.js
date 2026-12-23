@@ -109,10 +109,10 @@ export function watchFile(name, hash, onChange, { folder } = {}) {
 
 // ── the desktop app and npm start ──────────────────────────────────────────────────────────────────────────────────
 function diskStore(link) {
-  async function api(method, path, body) {
+  async function api(method, path, body, more = {}) {
     let r;
     try {
-      r = await fetch(`${link.url}${path}`, { method, headers: { authorization: `Bearer ${link.token}`, ...(body ? { 'content-type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(15000) });
+      r = await fetch(`${link.url}${path}`, { method, headers: { authorization: `Bearer ${link.token}`, ...(body ? { 'content-type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(15000), ...more });
     } catch { throw new FileError('offline', 'the app did not answer, so nothing was saved yet'); }
     const json = await r.json().catch(() => ({}));
     if (!r.ok) throw new FileError(json?.code || 'failed', json?.error || `the app answered ${r.status}`);
@@ -127,7 +127,8 @@ function diskStore(link) {
     newFolder: (name, { folder } = {}) => api('POST', '/files/folder', { name, folder }),
     read: async (name, { folder } = {}) => (await api('GET', `/files/read?${q({ name, folder })}`)).file,
     make: (name, text, { again = false, folder } = {}) => api('POST', '/files/make', { name, text, again, folder }),
-    save: (name, text, { base = null, folder } = {}) => api('POST', '/files/save', { name, text, base, folder }),
+    // keepalive: the request outlives a closing page (the desktop app closes its window before it stops the bridge)
+    save: (name, text, { base = null, folder, keepalive = false } = {}) => api('POST', '/files/save', { name, text, base, folder }, keepalive ? { keepalive } : {}),
     keep: (name, { folder } = {}) => api('POST', '/files/keep', { name, folder }),
     stash: (name, text, { folder } = {}) => api('POST', '/files/stash', { name, text, folder }),
     versions: async (name, { folder } = {}) => (await api('GET', `/files/versions?${q({ name, folder })}`)).versions,

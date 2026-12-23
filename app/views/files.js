@@ -49,8 +49,10 @@ export function FilesPane({ course, folder = 'reports', lesson = [] }) {
   const tabs = [...lesson, ...made, ...inTree].filter((t, i, all) => all.findIndex((o) => o.key === t.key) === i).slice(0, TABS);
   const tab = tabs.find((t) => t.key === active) || lesson.find((t) => t.open) || tabs[0] || null;
 
-  // A screen's files with a starter are made as the screen is shown, so that the terminal finds them.
+  // A screen's files are opened with it, so that the first use of the terminal or Run makes all their starters. One
+  // from an earlier screen that was never used is closed, and so never made.
   useEffect(() => {
+    for (const [key, d] of docs.current) if (!d.state.exists && !d.state.dirty && !lesson.some((t) => t.key === key)) { d.close(); docs.current.delete(key); }
     for (const t of lesson) if (t.code != null && !docs.current.has(t.key)) docs.current.set(t.key, openDoc({ folder: t.folder, path: t.name, code: t.code }));
     Promise.all(lesson.map((t) => docs.current.get(t.key)?.ready)).then(look);
   }, [lesson.map((t) => t.key).join()]);
@@ -86,7 +88,8 @@ export function FilesPane({ course, folder = 'reports', lesson = [] }) {
 
   const go = async () => {
     run.current?.stop();
-    if (!(await doc.flush()).ok) return;
+    await flushAll({ use: true });
+    if (!(await doc.use()).ok) return;
     const out = { out: '', note: '', running: true };
     setRan({ ...out });
     run.current = py.startRun({ file: tab.name, folder: tab.folder, code: doc.state.text, where: 'mine', given: [], trace: false }, (e) => {
@@ -115,7 +118,7 @@ export function FilesPane({ course, folder = 'reports', lesson = [] }) {
       ${own.status === 'gone' && html`<${Button} size="sm" data-testid="file-restore" onClick=${() => doc.restore()}>Bring it back<//><${Button} size="sm" variant="ghost" onClick=${() => doc.startAgain()}>Start it again<//>`}
     </div>`}
     ${ready && html`<div class="files-editor" data-testid="file-editor"><${Editor} key=${`${tab.key}:${own.rev}`} value=${own.text} label=${label(tab)} mode=${python ? PY_MODE : null} api=${api} onInput=${(text) => doc.edit(text)} /></div>
-      <p class="term-where" data-testid="file-state">${!own.exists && !own.text ? 'Not made yet: it is made when you type.' : own.dirty ? 'Saving…' : 'Saved.'}</p>`}
+      <p class="term-where" data-testid="file-state">${!own.exists && !own.dirty ? (own.text ? 'Not on disk yet: it is made when you type, run it or use the terminal.' : 'Not made yet: it is made when you type.') : own.dirty ? 'Saving…' : 'Saved.'}</p>`}
     <p class="term-row">
       ${python && py.engine().kind === 'real' && html`<${Button} data-testid="file-run" onClick=${go}>Run ${tab.name}<//>`}
       ${ran?.running && html`<${Button} variant="ghost" data-testid="file-stop" onClick=${() => run.current?.stop()}>Stop<//>`}

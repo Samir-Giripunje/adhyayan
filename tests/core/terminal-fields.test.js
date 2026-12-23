@@ -58,8 +58,8 @@ test('a course with these fields says which app reads it', () => {
 
 test('a screen’s files: plain paths below the learner’s folder, each once', () => {
   const screen = (files, more = {}) => [{ id: 's-a', title: 'A', files, ...more }];
-  assert.deepEqual(fileIssues(screen([{ path: 'dbwork/serve.py', code: '', open: true }, { path: 'dbwork/tests/test_x.py' }, { path: 'reports/pyproject.toml' }])), []);
-  for (const path of ['serve.py', '../x/y.py', '/etc/hosts', 'dbwork/.venv/x.py', '~/a.py', 'versions/a.py', 'dbwork/a.db', 'dbwork/']) assert.equal(fileIssues(screen([{ path }])).length, 1, path);
+  assert.deepEqual(fileIssues(screen([{ path: 'dbwork/serve.py', code: '', open: true }, { path: 'dbwork/tests/test_x.py' }, { path: 'reports/pyproject.toml' }, { path: 'shop/.gitignore' }])), []);
+  for (const path of ['serve.py', '../x/y.py', '/etc/hosts', 'dbwork/.venv/x.py', 'shop/.env', '~/a.py', 'versions/a.py', 'dbwork/a.db', 'dbwork/']) assert.equal(fileIssues(screen([{ path }])).length, 1, path);
   assert.equal(fileIssues(screen([{ path: 'a/b.py' }, { path: 'A/B.py' }])).length, 1);
   assert.equal(fileIssues(screen([{ path: 'a/b.py', open: true }, { path: 'a/c.py', open: true }])).length, 1);
   assert.deepEqual(lessonPath('reports/src/ticketkit/__init__.py'), { folder: 'reports', name: 'src/ticketkit/__init__.py' });

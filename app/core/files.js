@@ -3,8 +3,9 @@
 // website). Pure.
 export const MAX_VERSIONS = 50;
 export const MAX_FILE_BYTES = 512 * 1024;
-// One plain file name: no slashes, no leading dot, a known ending (or one of the few names that have none).
-const NAME = /^([a-z0-9_][a-z0-9_ -]{0,59}\.(py|txt|csv|json|md|toml|ini|cfg|yml|yaml|html|css|js|sql|log)|Dockerfile|Makefile|Procfile)$/i;
+// One plain file name: no slashes, a known ending (or one of the few names that have none). The only hidden file is
+// .gitignore, which lessons teach; .env and the rest stay closed.
+const NAME = /^([a-z0-9_][a-z0-9_ -]{0,59}\.(py|txt|csv|json|md|toml|ini|cfg|yml|yaml|html|css|js|sql|log)|Dockerfile|Makefile|Procfile|\.gitignore)$/i;
 const WINDOWS_DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i;
 export const validName = (name) => typeof name === 'string' && NAME.test(name) && !WINDOWS_DEVICE.test(name) && !/ \./.test(name);
 // Report.py and report.py are one file on a Mac, so they are one file everywhere.

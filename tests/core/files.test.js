@@ -252,3 +252,13 @@ test('on the website the same rules hold in the browser', async () => {
   limit = 10;
   await assert.rejects(() => tight.save('report.py', 'z'.repeat(50), { base }), code('full'));
 });
+
+test('.gitignore can be made, opened and edited; .env stays closed', () => {
+  const { files, home } = make();
+  const a = files.make('.gitignore', '.venv/\n', { folder: 'shop' });
+  assert.equal(files.save('.gitignore', '.venv/\n.env\n', { folder: 'shop', base: a.file.hash }).saved, true);
+  assert.equal(files.read('.gitignore', { folder: 'shop' }).text, '.venv/\n.env\n');
+  writeFileSync(join(home, 'python', 'shop', '.env'), 'KEY=1\n');
+  assert.deepEqual(files.tree({ folder: 'shop' }).entries.map((e) => [e.path, e.text]), [['.env', false], ['.gitignore', true]]);
+  for (const bad of ['.env', '.gitignore/x.py', '.git/config.ini']) assert.throws(() => files.read(bad, { folder: 'shop' }), code('bad_name'), bad);
+});

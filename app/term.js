@@ -53,7 +53,7 @@ export const write = (id, data) => {
   const next = writing.then(async () => {
     let out = data;
     if (/[\r\n]/.test(out)) {
-      const held = await flushAll().catch(() => null);
+      const held = await flushAll({ use: true }).catch(() => null);
       if (held) { tell({ type: 'held', id, message: `${held} Press Enter again to run what is on the disk.` }); out = out.split(/[\r\n]/)[0]; }
     }
     return out ? call('write', { id, data: out }) : null;
@@ -74,7 +74,7 @@ export const ack = (id, n) => call('ack', { id, n });
 export async function sendLine(course, where, text) {
   const line = cleanLine(text);
   if (line == null) throw Object.assign(new Error('Only one line can be sent to the terminal.'), { code: 'bad_input' });
-  await flushAll().catch(() => {});
+  await flushAll({ use: true }).catch(() => {});
   const tab = await open(course, where);
   tell({ type: 'show', id: tab.id });
   if (!tab.reused) await promptShown(tab.id);

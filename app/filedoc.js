@@ -2,19 +2,22 @@
 //
 // What stands in the editor is on disk before anything runs it:
 //   - it is saved a moment after the last key (SAVE_MS), and at least every SAVE_MAX_MS while they keep typing;
-//   - flushAll() saves every open file at once. The terminal calls it before an Enter goes to the shell, and before a
-//     line is put on its line (app/term.js); a Run button calls doc.flush().
-// A file that is not there is made only when the learner types (or once from `code`, when the lesson gives one).
+//   - flushAll() saves every open file at once. flushAll({ use: true }) also makes the starter files that are not made
+//     yet: the terminal calls it before an Enter goes to the shell and before a line is put on its line (app/term.js),
+//     and so does a Run button;
+//   - when the window closes, what is unsaved is sent at once (leave()).
+// A file that is not there is made only when the learner first uses it: types in it, runs it, or a command goes to the
+// terminal. Until then the editor shows the lesson's starter (`code`), if there is one, and state.exists is false.
 // When something else changed the file: with nothing unsaved here, its text is taken into the editor; with unsaved text
 // here, nothing is written and the learner chooses (keepMine / takeTheirs), and whichever is not kept is an earlier
 // version. An Enter is held back once for such a file, so that they do not run another text than the one they see.
 //
 //     const doc = openDoc({ folder: 'dbwork', path: 'serve.py', code });
 //     const stop = doc.on((state) => draw(state));   // { status, text, rev, exists, dirty, message, theirs }
-//     doc.edit(text); await doc.flush(); doc.close();
+//     doc.edit(text); await doc.flush(); await doc.use(); doc.close();   // use(): flush, and make an unmade starter
 // status: 'loading' | 'ready' | 'conflict' | 'gone' (deleted: restore() or startAgain()) | 'error'
 // rev changes when the text was replaced from outside: the editor shows state.text anew then.
-import { readFile, makeFile, saveFile, replaceFile, stashText, listVersions, restoreVersion, watchFile } from './files.js';
+import { readFile, makeFile, saveFile, replaceFile, stashText, keepCopy, listVersions, restoreVersion, watchFile } from './files.js';
 
 export const SAVE_MS = 300;
 export const SAVE_MAX_MS = 1500;
@@ -22,10 +25,10 @@ export const SAVE_MAX_MS = 1500;
 const docs = new Set();
 
 // Saves every open file. Answers the message of a file that could not be saved and has not been said yet, or null.
-export async function flushAll() {
+export async function flushAll({ use = false } = {}) {
   let held = null;
   for (const doc of [...docs]) {
-    const r = await doc.flush();
+    const r = await (use ? doc.use() : doc.flush());
     if (!r.ok && !doc.told) { doc.told = true; held ||= r.message; }
   }
   return held;
@@ -54,14 +57,11 @@ export function openDoc({ folder = 'reports', path, code = null }) {
 
   const ready = queue(async () => {
     try {
-      let f = await readFile(path, where);
-      if (!f && code != null) {
-        const made = await makeFile(path, code, where);
-        if (made.gone) { set({ status: 'gone', message: `${path} was here before and has been deleted.` }); return; }
-        f = made.file;
-      }
+      const f = await readFile(path, where);
+      // a starter is never made again by itself over a deletion
+      if (!f && code != null && (await listVersions(path, where)).length) { set({ status: 'gone', message: `${path} was here before and has been deleted.` }); return; }
       if (closed) return;
-      if (f) { hash = f.hash; set({ status: 'ready', exists: true, text: f.text, rev: state.rev + 1 }); } else set({ status: 'ready' });
+      if (f) { hash = f.hash; set({ status: 'ready', exists: true, text: f.text, rev: state.rev + 1 }); } else set({ status: 'ready', text: code ?? '', rev: state.rev + 1 });
       // also a file that is not there yet: it may be made in the terminal
       watcher = watchFile(path, hash, (now) => queue(async () => {
         if (closed || (now?.hash ?? null) === hash) return;
@@ -72,16 +72,26 @@ export function openDoc({ folder = 'reports', path, code = null }) {
     } catch (e) { set({ status: 'error', message: e.message }); }
   });
 
-  const save = () => queue(async () => {
+  const save = (use = false) => queue(async () => {
     clearTimeout(timer);
     since = 0;
     if (state.status === 'conflict') return { ok: false, message: state.message };
+    // the lesson's starter, not made yet: used now
+    const starter = use && !state.exists && !state.dirty && code != null && state.status === 'ready';
     // nothing typed, or nothing to make a file of
-    if (!state.dirty || (!state.exists && state.text === '')) return { ok: true };
-    const text = state.text, at = edits;
+    if (!starter && (!state.dirty || (!state.exists && state.text === ''))) return { ok: true };
+    const text = state.text, at = edits, fresh = !state.exists;
     try {
+      if (starter) {
+        const made = await makeFile(path, text, where);
+        if (made.file) take(made.file);
+        else set({ status: 'gone', text: '', rev: state.rev + 1, message: `${path} was here before and has been deleted.` });
+        return { ok: true };
+      }
       const r = await saveFile(path, text, { base: hash, ...where });
       if (!r.saved) { conflict(r.disk); return { ok: false, message: state.message }; }
+      // a new file has a history from the start, so that a deletion is known later
+      if (fresh) await keepCopy(path, where).catch(() => {});
       hash = r.hash;
       watcher?.saved(hash);
       doc.told = false;
@@ -96,7 +106,7 @@ export function openDoc({ folder = 'reports', path, code = null }) {
   const later = () => {
     clearTimeout(timer);
     since ||= Date.now();
-    timer = setTimeout(save, Math.max(0, Math.min(SAVE_MS, since + SAVE_MAX_MS - Date.now())));
+    timer = setTimeout(() => save(), Math.max(0, Math.min(SAVE_MS, since + SAVE_MAX_MS - Date.now())));
   };
 
   const doc = {
@@ -112,7 +122,13 @@ export function openDoc({ folder = 'reports', path, code = null }) {
       if (state.status !== 'conflict') later();
     },
     // the editor's text on disk, now
-    flush: () => ready.then(save),
+    flush: () => ready.then(() => save()),
+    use: () => ready.then(() => save(true)),
+    // the window is closing: no waiting for the queue, the request outlives the page
+    leave() {
+      if (closed || !state.dirty || state.status === 'conflict' || (!state.exists && state.text === '')) return;
+      saveFile(path, state.text, { base: hash, keepalive: true, ...where }).catch(() => {});
+    },
     keepMine: () => queue(async () => {
       const r = await replaceFile(path, state.text, { base: state.theirs?.hash ?? null, ...where });
       if (!r.saved) { conflict(r.disk); return; }
@@ -148,5 +164,5 @@ export function openDoc({ folder = 'reports', path, code = null }) {
 // Nothing typed stays behind when the window is left.
 if (typeof window !== 'undefined') {
   window.addEventListener('blur', () => { flushAll(); });
-  window.addEventListener('pagehide', () => { flushAll(); });
+  window.addEventListener('pagehide', () => { for (const doc of docs) doc.leave(); });
 }
