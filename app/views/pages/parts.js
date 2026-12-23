@@ -3,6 +3,7 @@
 // (app/looks/<look>/pages.css), and the words that belong to a look's world come from its voice.
 import { html, useState, useEffect, useRef, cx } from '../../lib.js';
 import { go } from '../../learner.js';
+import { useStore } from '../../store.js';
 import { whereLine } from '../../core/house.js';
 import { OWN_FILES, fileHref } from '../../looks/data.js';
 import { nextLine, nextButton } from '../home.js';
@@ -61,10 +62,12 @@ const linesOf = (text) => text.replace(/\n$/, '').split('\n');
 
 export function Files({ view, files, voice }) {
   const open = opener(view.courseId);
+  const { content } = useStore();
+  const topics = content.courses.atlas.topics;
   if (!files.length) return null;
   return html`<section class="pg-files" data-testid="own-files" aria-label="Your files">
     <h2 class="pg-files-head">${voice.files}</h2>
-    <ul>${files.map((f) => { const href = fileHref(view, f.name), lines = linesOf(f.text).filter((l) => l.trim()).length; return html`<li key=${f.name} class="pg-file" data-file=${f.name} data-lines=${lines}>
+    <ul>${files.map((f) => { const href = fileHref(view, f.name, topics), lines = linesOf(f.text).filter((l) => l.trim()).length; return html`<li key=${f.name} class="pg-file" data-file=${f.name} data-lines=${lines}>
       <a class="lk-file" href=${href} onClick=${open(href)} aria-label=${`Open ${f.name}, where you write and run it`}><${Ic} n="file" /><b>${f.name}</b></a>
       <small class="pg-file-says" data-extra>${voice.fileSays(f.name, lines, view)}</small>
       <pre class="pg-file-text" data-extra aria-hidden="true">${linesOf(f.text).slice(0, 4).join('\n')}</pre>

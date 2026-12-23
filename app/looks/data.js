@@ -45,12 +45,20 @@ export function unitLinks(view, unit) {
 }
 
 // The learner's own files the pages know of, and where each is written and run: tally.py in the project of the first
-// unit that has one, report.py in the lesson the learner stands in (its screens open it on the desk), else what is next.
+// unit that has one; report.py in the latest lesson he has reached whose screens hold it in an editor (a lesson he
+// stands in that only talks about the file, such as taking it outside the app, does not count), else what is next.
 export const OWN_FILES = ['report.py', 'tally.py'];
-export function fileHref(view, name) {
+
+const holds = (topic, name) => (topic?.screens || []).some((sc) => (sc.blocks || []).some((b) => b?.type === 'code_cell' && b.file === name));
+
+export function fileHref(view, name, topics = {}) {
   const { story, n, courseId } = view;
   if (name === 'tally.py') { const u = story.units.find((x) => x.project); if (u) return `#/c/${courseId}/u/${u.id}/project`; }
-  const s = story.stands, u = s && story.byId[s.unit];
-  const l = u && s.spot === 'lesson' && u.lessons.find((x) => x.id === s.id);
-  return l && !l.unwritten ? unitLinks(view, u).lesson(l) : n.href;
+  const s = story.stands;
+  let last = null;
+  for (const u of story.units) for (const l of u.lessons) {
+    const reached = l.lamp > 0 || (s?.spot === 'lesson' && s.id === l.id);
+    if (reached && !l.unwritten && holds(topics[l.id], name)) last = [u, l];
+  }
+  return last ? unitLinks(view, last[0]).lesson(last[1]) : n.href;
 }
