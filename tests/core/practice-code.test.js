@@ -20,13 +20,13 @@ const freeze = (E, { id = 's', S = 60, day = d } = {}) => freezeSet({ id, create
 const lookup = Object.fromEntries(items[T].map((x) => [x.id, x]));
 const codeOf = (s) => s.items.map((r, i) => ({ i, x: lookup[r.item] })).filter((r) => r.x?.class === 'code');
 
-test('a first set holds two code tasks: one after a warm-up question, one near the end, and their minutes are counted', () => {
+test('a first set holds two code tasks: spread between the reading questions, and their minutes are counted', () => {
   const s = freeze(emptyEvidence());
   assert.deepEqual(validator()('set', s), []);
   const code = codeOf(s);
   assert.equal(code.length, 2);
-  assert.ok(code[0].i >= 1 && code[0].i <= 2, `first task at ${code[0].i}`);
-  assert.ok(code[1].i >= s.items.length - 2, `second task at ${code[1].i} of ${s.items.length}`);
+  assert.ok(code[0].i >= 1, `first task at ${code[0].i}`);
+  assert.ok(code[1].i - code[0].i >= 2 && code[1].i <= s.items.length - 2, `tasks at ${code[0].i} and ${code[1].i} of ${s.items.length}: reading stands between and after`);
   assert.ok(code[0].x.level <= code[1].x.level, 'easier first');
   const other = s.items.length - 2;
   assert.ok(s.minutes >= code.reduce((a, r) => a + codeMinutes(r.x), 0) + other, `${s.minutes} min`);

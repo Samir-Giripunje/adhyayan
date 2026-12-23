@@ -23,13 +23,13 @@ const freeze = (E, { id = 's', S = 60, day = d } = {}) => freezeSet({ id, create
 const writtenOf = (s) => s.items.map((r, i) => ({ i, x: lookup[r.item] })).filter((r) => r.x?.class === 'judged');
 const checked = (x, seq, ticked, { ref = 's', stuck = false, day = d } = {}) => ev('written.checked', { item: x.id, topic: T, ref, ticked, stuck, done: selfCheck(x, ticked, stuck).done }, seq, day);
 
-test('a set holds at most one written task, near the end, and counts its minutes; the halfway check and More problems hold none', () => {
+test('a set holds at most one written task, between reading questions, and counts its minutes; the halfway check and More problems hold none', () => {
   const s = freeze(emptyEvidence());
   assert.deepEqual(validator()('set', s), []);
   const [w, ...rest] = writtenOf(s);
   assert.equal(rest.length, 0);
   assert.equal(w.x.id, `${T}/write-a`);
-  assert.ok(w.i >= s.items.length - 2, `at ${w.i} of ${s.items.length}`);
+  assert.ok(w.i > 0 && w.i < s.items.length - 1, `at ${w.i} of ${s.items.length}`);
   const without = freezeSet({ id: 's', created: 'x', day: d, scope: [{ id: T, kcs: KCS }], model: m, E: emptyEvidence(), items: c.items, seed: 1, S: 60 });
   assert.equal(s.minutes, without.minutes + writtenMinutes(w.x));
   assert.equal(writtenOf(freeze(emptyEvidence(), { S: 8 })).length, 1, 'a short day keeps it');

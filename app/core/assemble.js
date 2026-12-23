@@ -1,7 +1,7 @@
 import { rng, shuffle, hashStr, DAY_MS } from './util.js';
 import { DONE_RULE, firstSetItems, setMinutes, cardDueDay, kcRecall } from './evidence.js';
 import { HALFWAY_MIN } from './planner.js';
-import { writtenTask, writtenMinutes } from './written.js';
+import { writtenTask, writtenMinutes, isWritten } from './written.js';
 
 const ORIGIN_RANK = { static: 0, frozen: 1, generated: 2, 'curated-ref': 3 };
 const PRACTICE_USES = new Set(['set']);
@@ -242,9 +242,10 @@ export function freezeSet({ id, created, day, mode = 'session', scope, model, E,
     if (xs[1]) late.push(codeRow(xs[1], i, 'write or repair code: once you have warmed up'));
   });
   ordered.splice(ordered.length - stretchKeep.length, 0, ...late, ...(write ? [write] : []));
+  const mixedRows = mixRows(ordered);
   const manifest = {
     id, created, scope: { mode, topics: scopeTopics.map((t) => ({ id: t.id, version: t.version, kcs: t.kcs, c_t: t.c_t })) }, minutes, seed,
-    items: ordered.map((x) => ({ item: x.it.id, version: x.it.version, hash: itemHash(x.it), slot: x.slot, reason: x.reason })), rule: DONE_RULE, pending_coverage: [...new Set(pending)], rungs_at_start: rungs, status: 'open',
+    items: mixedRows.map((x) => ({ item: x.it.id, version: x.it.version, hash: itemHash(x.it), slot: x.slot, reason: x.reason })), rule: DONE_RULE, pending_coverage: [...new Set(pending)], rungs_at_start: rungs, status: 'open',
   };
   return manifest;
 }
@@ -254,6 +255,23 @@ export function freezeSet({ id, created, day, mode = 'session', scope, model, E,
 export function comeBack(items, E, orig, used = new Set()) {
   const like = practicePool(items, orig.topic).filter((x) => x.id !== orig.id && !used.has(x.id) && x.level <= Math.max(2, orig.level || 2) && x.kcs.some((k) => orig.kcs.includes(k)) && x.class !== 'code' && x.class !== 'judged');
   return like.find((x) => !E.exposure.has(x.id)) || orig;
+}
+
+const writes = (x) => x.class === 'code' || isWritten(x);
+// The order of a practice: never more than two questions of one kind in a row while another kind is left, and the
+// writing tasks spread between the reading ones (not all at the end). Order is otherwise kept.
+export function mixRows(rows, of = (r) => r.it) {
+  const reading = rows.filter((r) => !writes(of(r)));
+  const writing = rows.filter((r) => writes(of(r)));
+  const out = [];
+  while (reading.length) {
+    const last = out.slice(-2).map((r) => of(r).kind);
+    const i = last.length === 2 && last[0] === last[1] ? reading.findIndex((r) => of(r).kind !== last[0]) : 0;
+    out.push(...reading.splice(Math.max(0, i), 1));
+  }
+  const n = out.length;
+  writing.forEach((w, k) => out.splice(Math.round(((k + 1) * n) / (writing.length + 1)) + k, 0, w));
+  return out;
 }
 
 export function reviewItem(pool, kc, mode, E, chosen = new Set()) {
@@ -305,9 +323,10 @@ export function freezeHalfway({ id, created, unit, topics, model, E, items, seed
     }
   }
   const codeMin = task ? codeMinutes(task.it) : 0;
+  const order = mixRows(picked);
   return {
     id, created, scope: { mode: 'unit', topics: topics.map((t) => ({ id: t, version: model.info[t].version || 1, kcs: model.info[t].kcs, c_t: picked.filter((p) => p.topic === t && !isCodeTask(p.it)).length })) }, minutes: HALFWAY_MIN + codeMin, seed,
-    items: picked.map((x) => ({ item: x.it.id, version: x.it.version, hash: itemHash(x.it), slot: 'halfway', reason: x.reason })), rule: DONE_RULE, pending_coverage: [], rungs_at_start: Object.fromEntries(topics.map((t) => [t, E.topics[t]?.ladder?.rung ?? 2])), status: 'open',
+    items: order.map((x) => ({ item: x.it.id, version: x.it.version, hash: itemHash(x.it), slot: 'halfway', reason: x.reason })), rule: DONE_RULE, pending_coverage: [], rungs_at_start: Object.fromEntries(topics.map((t) => [t, E.topics[t]?.ladder?.rung ?? 2])), status: 'open',
   };
 }
 

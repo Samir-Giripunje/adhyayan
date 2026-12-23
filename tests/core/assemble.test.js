@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { freezeSet, freezeHalfway, forge, matchStudied, reviewItem, practicePool, codeTasks, codeMinutes } from '../../app/core/assemble.js';
+import { freezeSet, freezeHalfway, forge, matchStudied, reviewItem, practicePool, codeTasks, codeMinutes, mixRows } from '../../app/core/assemble.js';
 import { foldEvidence, emptyEvidence, applyEvent } from '../../app/core/evidence.js';
 import { atDay, dateOf } from '../../app/core/cal.js';
 import { loadCourse, MONDAY } from './course-fixtures.js';
@@ -99,4 +99,14 @@ test('a question is never mixed in from a confusable lesson the learner has not 
   const set = (topics) => freezeSet({ id: 's', created: '', day, scope: [{ id: 'A', kcs: c.model.info.A.kcs }], model: c.model, E: seed(c.model, { topics }), items: st.items, seed: 'x' });
   assert.equal(set({ A: { studied: day } }).items.filter((r) => r.item.startsWith('B/')).length, 0);
   assert.ok(set({ A: { studied: day }, B: { studied: day - 1 } }).items.some((r) => r.item.startsWith('B/')), 'once had, it is mixed in');
+});
+
+test('a practice mixes: no three of one kind while another is left, and writing stands between reading', () => {
+  const r = (kind, cls = 'mcq') => ({ it: { kind, class: cls } });
+  const rows = [r('single'), r('single'), r('single'), r('single'), r('predict_output'), r('single'), r('predict_output'), r('code', 'code'), r('code', 'code')];
+  const out = mixRows(rows).map((x) => x.it.kind);
+  assert.equal(out.length, rows.length);
+  for (let i = 2; i < 7; i++) assert.ok(!(out[i] === out[i - 1] && out[i] === out[i - 2]) || out.slice(i).every((k) => k === out[i] || k === 'code'), out.join(' '));
+  const at = out.flatMap((k, i) => (k === 'code' ? [i] : []));
+  assert.ok(at[0] > 0 && at[1] < out.length - 1 && at[1] - at[0] > 1, out.join(' '));
 });
