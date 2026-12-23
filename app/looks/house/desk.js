@@ -1,0 +1,78 @@
+// The House at the lesson desk: what design 5, "light at night", needs beside its sheet (desk.css).
+import { html } from '../../lib.js';
+import { Nook } from './nook.js';
+import { DIYA, Defs } from './common.js';
+
+// Diya flies in a low bow, slowly at both ends.
+function bow(a, b) {
+  const high = Math.min(70, Math.hypot(b.x - a.x, b.y - a.y) * 0.16);
+  return Array.from({ length: 25 }, (_, i) => {
+    const k = i / 24;
+    const e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
+    return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e - Math.sin(Math.PI * e) * high, s: a.s + (b.s - a.s) * e };
+  });
+}
+
+export default {
+  id: 'house',
+  name: 'House',
+
+  voice: {
+    up: (unit) => unit,
+    next: (title) => title,
+    end: 'Light the lamp',
+    idle: 'Press Run. Each line lights up when Python comes to it.',
+    round: (n) => (n ? html`round <b>${n.toLocaleString('en-US')}</b>` : 'round and round'),
+    rounds: (n) => (n ? html`stopped in round <b>${n.toLocaleString('en-US')}</b>` : 'stopped while it went round'),
+    printedBy: (n) => `line ${n}`,
+  },
+
+  // The unit's own room: small in the bar with all its lamps lit, as its sign; under a short result as it is today,
+  // with the lamp of this lesson burning.
+  scenes: {
+    unit: ({ courseId, topicId }) => html`<${Nook} courseId=${courseId} topicId=${topicId} cover burn="all" />`,
+    rest: ({ courseId, topicId }) => html`<${Nook} courseId=${courseId} topicId=${topicId} cover burn="here" />`,
+  },
+
+  // The guide is Diya: 46 × 42, and her flame is at (35, 14). She stands beside his next move.
+  guide: {
+    Drawn: () => html`<${Defs} /><svg viewBox="0 0 46 42" dangerouslySetInnerHTML=${{ __html: DIYA }}></svg>`,
+    flame: { x: 35, y: 14 },
+    // r: the place on the page. → where her left upper corner goes, and her size
+    stand: {
+      run: (r) => ({ x: r.right + 13, y: r.top + r.height / 2 - 24, s: 1 }),
+      next: (r) => ({ x: r.left - 58, y: r.top + r.height / 2 - 24, s: 1 }),
+      guess: (r) => ({ x: r.right - 52, y: r.top + 4, s: 1 }),
+      edit: (r) => ({ x: r.right - 62, y: r.top + r.height / 2 - 22, s: 1 }),
+      line: (r) => ({ x: r.right + 14, y: r.top + r.height / 2 - 21, s: 0.76 }),
+      type: (r) => ({ x: r.right - 56, y: r.top + r.height / 2 - 22, s: 0.9 }),
+    },
+    fly: (a, b) => ({ path: bow(a, b), ms: 640 }),
+  },
+
+  // A loop is a way for the light: from the last line's end up to the first line, and down beside the line numbers.
+  // g: x0, x1 the ends of the first and the last line · x the longest line's end · y0, y1 their middles · gutter
+  loop({ x, y0, y1, gutter }) {
+    const a = x + 16;
+    const b = a + 48;
+    const r = Math.min(12, (y1 - y0) / 2);
+    return {
+      arc: `M${a} ${y1}H${b - r}Q${b} ${y1} ${b} ${y1 - r}V${y0 + r}Q${b} ${y0} ${b - r} ${y0}H${a + 5}`,
+      tip: `M${a + 13} ${y0 - 7}L${a + 5} ${y0}L${a + 13} ${y0 + 7}`,
+      down: `M${gutter - 8} ${y0 - 4}V${y1 + 4}`,
+      ride: `M${a} ${y1}H${b - r}Q${b} ${y1} ${b} ${y1 - r}V${y0 + r}Q${b} ${y0} ${b - r} ${y0}H${a + 5}`,
+      say: { x: b + 14, y: (y0 + y1) / 2 },
+      ms: 1100,
+    };
+  },
+
+  // Coming into the House, the light opens from where Diya stands.
+  turn: (at) => ({
+    frames: [
+      { clipPath: `circle(0px at ${at.x}px ${at.y}px)` },
+      { clipPath: `circle(${Math.hypot(Math.max(at.x, innerWidth - at.x), Math.max(at.y, innerHeight - at.y))}px at ${at.x}px ${at.y}px)` },
+    ],
+    ms: 620,
+    ease: 'cubic-bezier(.4, 0, .2, 1)',
+  }),
+};

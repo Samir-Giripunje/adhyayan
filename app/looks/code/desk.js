@@ -1,0 +1,46 @@
+// Code at the lesson desk: what design 3, "the program made visible", needs beside its sheet (desk.css).
+import { html } from '../../lib.js';
+
+export default {
+  id: 'code',
+  name: 'Code',
+
+  voice: {
+    up: (unit, n) => `Unit ${n}`,
+    next: (title) => html`<span class="d-soft">Next:</span> ${title}`,
+    end: 'Finish the lesson',
+    idle: 'Press Run, and watch the dot go down your lines. What they print comes here.',
+    round: (n, from) => html`back to line ${from}${n ? html` · round <b>${n.toLocaleString('en-US')}</b>` : ', again and again'}`,
+    rounds: (n) => (n ? html`stopped in round <b>${n.toLocaleString('en-US')}</b>` : 'stopped while it went round'),
+    printedBy: (n) => `L${n}`,
+  },
+
+  scenes: {},
+
+  // Its guide is the bead, and the bead stands where Python is, in the editor's own margin (the sheet draws it). Nobody
+  // flies across the page.
+  guide: null,
+
+  // A dashed bend back to the first line of the loop.
+  loop({ x, y0, y1 }) {
+    const a = x + 14;
+    const b = x + 28;
+    const out = Math.min(46, 34 + (y1 - y0) / 6);
+    const way = `M${a} ${y1}H${b}C${b + out} ${y1} ${b + out} ${y0} ${b + 4} ${y0}`;
+    return {
+      arc: way,
+      tip: `M${b + 5} ${y0 - 5}L${b - 4} ${y0}L${b + 5} ${y0 + 5}z`,
+      down: '',
+      ride: way,
+      say: { x: b + out + 20, y: (y0 + y1) / 2 },
+      ms: 1100,
+    };
+  },
+
+  // Coming into Code, the page is written from the top, line by line.
+  turn: () => ({
+    frames: [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+    ms: 560,
+    ease: 'steps(24)',
+  }),
+};

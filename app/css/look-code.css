@@ -1,0 +1,177 @@
+/* The Code look: design 3, "the program made visible". Near black (or warm paper by day), one lime key, everything a
+   listing that runs from top to bottom. Lime is what has run, amber is his own, red is where it stopped.
+   The same roles as look-house.css, so a shared part finds every name in both looks; its drawings are in app/looks/code/. */
+@layer tokens {
+  :root[data-look="code"] {
+    --font-title: 'Bricolage Grotesque Variable', 'Bricolage fallback', system-ui, sans-serif;
+    --font-text: var(--sans);
+    --font-code: var(--mono);
+    --w-title: 620;
+    --display: var(--font-title);
+    --fs-h1: 2.0625rem;
+    --fs-h2: 1rem;
+    --fs-text: 1.0625rem;
+    --fs-ui: .96875rem;
+    --fs-small: .90625rem;
+    --fs-code: .90625rem;
+    --fs-note: .84375rem;
+    --fs-tag: .71875rem;
+    --lh-text: 1.62;
+    --lh-code: 26px;
+    --lh-print: 1.4rem;
+    --r-panel: 14px;
+    --r-inner: 12px;
+    --r-box: 12px;
+    --r-key: 10px;
+    --r-small: 6px;
+    --r-bulb: 50%;
+    --r-paper: 12px;
+    --gap: 12px;
+    --pad-x: 52px;
+    --pad-y: 34px;
+    --h-bar: 54px;
+    --h-head: 46px;
+    --h-run: 58px;
+    --quick: .15s;
+    --soft: .25s;
+    --fly: .11s;
+    --text: var(--ink);
+    --text-2: var(--ink-2);
+    --text-3: var(--ink-3);
+    --accent: var(--key);
+    --accent-edge: var(--key-2);
+    --accent-hover: var(--key);
+    --on-accent: var(--key-ink);
+    --accent-text: var(--mark);
+    --link: var(--syn-call);
+    --focus: var(--own);
+    --bg-0: var(--ground);
+    --bg-1: var(--panel);
+    --bg-2: var(--raise);
+    --bg-3: var(--raise-2);
+    --line-strong: var(--ink-3);
+    /* the program is always on the dark ground, by day too, and so are its colours */
+    --deep: #0a0d0e;
+    --deep-line: #12181a;
+    --deep-ink: #e4ece9;
+    --deep-ink-2: #7c8b88;
+    --deep-ink-3: #4d5b5a;
+    --deep-run: #c6f36d;
+    --deep-run-wash: rgb(198 243 109 / .085);
+    --deep-run-line: rgb(198 243 109 / .62);
+    --deep-run-halo: 0 0 0 4px rgb(198 243 109 / .16), 0 0 14px 2px rgb(198 243 109 / .35);
+    --deep-bad: #ff7a6b;
+    --deep-bad-ink: #ffb2a8;
+    --deep-bad-wash: rgb(255 122 107 / .09);
+    --deep-bad-soft: rgb(255 122 107 / .14);
+    --deep-bad-halo: 0 0 0 4px rgb(255 122 107 / .18);
+    --deep-own: #f4be4f;
+    --deep-from: #86c9ff;
+    --deep-from-wash: rgb(134 201 255 / .12);
+    --deep-keyword: #ff8fb1;
+    --deep-call: #c3a6ff;
+    --deep-text: #8fe3a6;
+    --deep-number: #ffa066;
+    --deep-comment: #71817d;
+    /* day: warm paper */
+    --ground: #f2efe7;
+    --rail: #e7e2d6;
+    --panel: #fbfaf6;
+    --raise: #f1ede4;
+    --raise-2: #e6e1d5;
+    --hover: #ebe6da;
+    --line: #ddd7ca;
+    --line-2: #c6beac;
+    --step: #dcd5c6;
+    --hair: rgb(0 0 0 / .06);
+    --ink: #191f1f;
+    --ink-2: #46504e;
+    --ink-3: #5e6865;
+    --key: #b6e356;
+    --key-2: #a3d13f;
+    --key-ink: #172206;
+    --key-shadow: 0 1px 0 rgb(255 255 255 / .4) inset, 0 8px 18px -10px rgb(110 160 20 / .35);
+    --mark: #3f6b0b;
+    --mark-line: rgb(96 140 20 / .5);
+    --mark-soft: rgb(110 160 20 / .17);
+    --mark-halo: 0 0 0 3px rgb(110 160 20 / .17), 0 0 10px rgb(110 160 20 / .35);
+    --own: #e0a21c;
+    --own-ink: #855c00;
+    --own-soft: rgb(224 162 28 / .18);
+    --bad: #b03224;
+    --bad-line: rgb(194 58 43 / .42);
+    --bad-soft: rgb(194 58 43 / .09);
+    --print: #ece9e1;
+    --print-ink: #191f1f;
+    --print-ink-2: #46504e;
+    --print-hover: #e2ddd0;
+    --chip: #e4dfd3;
+    --syn-keyword: #b02c68;
+    --syn-call: #6a47c2;
+    --syn-text: #23794a;
+    --syn-number: #b4531b;
+    --syn-comment: #66746f;
+    --syn-name: #1d67a8;
+    --name-wash: rgb(29 103 168 / .1);
+    --text-wash: rgb(35 121 74 / .1);
+    --number-wash: rgb(180 83 27 / .1);
+    --shadow: 0 1px 0 rgb(255 255 255 / .7) inset, 0 22px 44px -26px rgb(60 50 30 / .35), 0 1px 3px rgb(60 50 30 / .12);
+    --shadow-pop: 0 0 0 1px var(--line), 0 30px 60px -20px rgb(60 50 30 / .5);
+    color-scheme: light;
+  }
+  :root[data-look="code"][data-theme="dark"] {
+    --ground: #0e1213;
+    --rail: #0b0f10;
+    --panel: #161c1e;
+    --raise: #1b2326;
+    --raise-2: #222b2f;
+    --hover: #243034;
+    --line: #263034;
+    --line-2: #33403f;
+    --step: #222b2f;
+    --hair: rgb(255 255 255 / .045);
+    --ink: #e8eeec;
+    --ink-2: #aeb9b6;
+    --ink-3: #82908c;
+    --key: #c6f36d;
+    --key-2: #b4e055;
+    --key-ink: #152006;
+    --key-shadow: 0 1px 0 rgb(255 255 255 / .4) inset, 0 8px 18px -10px rgb(198 243 109 / .45);
+    --mark: #c6f36d;
+    --mark-line: rgb(198 243 109 / .42);
+    --mark-soft: rgb(198 243 109 / .12);
+    --mark-halo: 0 0 0 3px rgb(198 243 109 / .12), 0 0 10px rgb(198 243 109 / .45);
+    --own: #f4be4f;
+    --own-ink: #f4be4f;
+    --own-soft: rgb(244 190 79 / .12);
+    --bad: #ff7a6b;
+    --bad-line: rgb(255 122 107 / .45);
+    --bad-soft: rgb(255 122 107 / .11);
+    --print: #1d2629;
+    --print-ink: #e8eeec;
+    --print-ink-2: #aeb9b6;
+    --print-hover: #232e31;
+    --chip: #202a2d;
+    --syn-keyword: #ff8fb1;
+    --syn-call: #c3a6ff;
+    --syn-text: #8fe3a6;
+    --syn-number: #ffa066;
+    --syn-comment: #71817d;
+    --syn-name: #86c9ff;
+    --name-wash: rgb(134 201 255 / .11);
+    --text-wash: rgb(143 227 166 / .11);
+    --number-wash: rgb(255 160 102 / .12);
+    --shadow: 0 1px 0 rgb(255 255 255 / .035) inset, 0 24px 48px -24px rgb(0 0 0 / .75), 0 2px 6px rgb(0 0 0 / .25);
+    --shadow-pop: 0 0 0 1px var(--line), 0 30px 60px -20px rgb(0 0 0 / .6);
+    color-scheme: dark;
+  }
+  @media (max-width: 1366px) {
+    :root[data-look="code"] { --fs-text: 1.03125rem; --fs-h1: 1.8125rem; --pad-x: 36px; }
+  }
+  @media (max-height: 760px) {
+    :root[data-look="code"] { --fs-h1: 1.6875rem; --lh-code: 24px; --h-bar: 50px; --h-head: 42px; --h-run: 52px; --pad-y: 20px; }
+  }
+  @media (min-width: 1800px) {
+    :root[data-look="code"] { --fs-text: 1.125rem; --fs-h1: 2.375rem; --lh-code: 28px; --pad-x: 72px; }
+  }
+}

@@ -1,0 +1,152 @@
+// The stage: what needs the page to be measured. Where the guide stands and how she flies there, the light on every
+// surface, how much room is left under a short result, the seam, and the turn from one look into the other.
+// A part says "his next move could be here" (data-place="run"); the stage finds the one that is on the screen, and the
+// look says how its guide stands beside it. No look is named here.
+import { useRef, useEffect, useLayoutEffect } from '../../lib.js';
+import { applyLook } from '../../looks/index.js';
+import { deskLook } from '../../looks/desk.js';
+import { setSetting } from '../../store.js';
+import { quietMotion } from '../../motion.js';
+
+const all = (root, q) => [...root.querySelectorAll(q)];
+
+// The first place of that name that can be seen: not scrolled out of its box, not behind the edge of the page.
+function findPlace(root, name) {
+  for (const el of all(root, `[data-place~="${name}"]`)) {
+    const r = el.getBoundingClientRect();
+    if (!r.height || !el.getClientRects().length) continue;
+    const box = el.closest('.CodeMirror-scroll, .d-read, .d-said')?.getBoundingClientRect();
+    const y = r.top + r.height / 2;
+    if (box && (y < box.top + 4 || y > box.bottom - 4)) continue;
+    return { el, r, right: box?.right ?? innerWidth };
+  }
+  return null;
+}
+
+// ready: the program and its result are on the page
+export function useStage(root, { look, move, light, ready }) {
+  const at = useRef(null);       // { x, y, s, name } where the guide stands now
+
+  function stand({ jump = false } = {}) {
+    const host = root.current;
+    const guide = host?.querySelector('.d-guide');
+    if (!guide) return;
+    const { guide: G } = look;
+    const found = G?.stand[move] && findPlace(host, move);
+    guide.toggleAttribute('data-here', !!found);
+    if (!found) { at.current = null; return; }
+    const to = { ...G.stand[move](found.r, found.right), name: move };
+    const from = at.current;
+    const flame = (p) => ({ x: p.x + G.flame.x * p.s, y: p.y + G.flame.y * p.s });
+    const lamps = all(host, '[data-light]').map((el) => ({ el, r: el.parentElement.getBoundingClientRect() }));
+    const put = (p) => `translate(${p.x}px, ${p.y}px) scale(${p.s})`;
+    const lay = (p, r) => { const f = flame(p); return `translate(${f.x - r.left}px, ${f.y - r.top}px)`; };
+    guide.style.transform = put(to);
+    for (const l of lamps) l.el.style.transform = lay(to, l.r);
+    at.current = to;
+    if (!from || Math.hypot(to.x - from.x, to.y - from.y) < 1) return;
+    // a place that only moved (he scrolled, a panel grew) takes her along; another place is a flight
+    if (jump || from.name === move || quietMotion()) return;
+    const { path, ms } = G.fly(from, to);
+    guide.animate(path.map((p) => ({ transform: put(p) })), { duration: ms });
+    for (const l of lamps) l.el.animate(path.map((p) => ({ transform: lay(p, l.r) })), { duration: ms });
+  }
+
+  const now = useRef(stand);
+  now.current = stand;
+  useLayoutEffect(() => { stand(); });                       // after every drawing of the page
+  useLayoutEffect(() => { at.current = null; stand({ jump: true }); }, [look, light]);
+  useEffect(() => {
+    let frame = 0;
+    const later = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => now.current({ jump: true })); };
+    const host = root.current;
+    host.addEventListener('scroll', later, true);
+    const sized = new ResizeObserver(later);
+    for (const el of all(host, '.d-surface')) sized.observe(el);
+    document.fonts?.ready.then(later);
+    return () => { cancelAnimationFrame(frame); host.removeEventListener('scroll', later, true); sized.disconnect(); };
+  }, [ready]);
+  return { where: () => at.current, stand };
+}
+
+// Room left over under a short result: a look may show something there (data-spare on the desk). Measured only when the
+// result has come to rest, so nothing jumps while a program runs.
+export function useSpare(root, { quiet, deps }) {
+  useLayoutEffect(() => {
+    const desk = root.current?.querySelector('.d-desk');
+    if (!desk || quiet) return;
+    const look = () => {
+      const said = desk.querySelector('.d-said');
+      const program = desk.querySelector('.d-program');
+      if (!said || !program) return;
+      const css = getComputedStyle(said);
+      const need = [...said.children].reduce((h, el) => h + (el.matches('.d-printed') ? el.scrollHeight : el.offsetHeight) + parseFloat(getComputedStyle(el).marginBottom) + parseFloat(getComputedStyle(el).marginTop), 0) + parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
+      const above = said.getBoundingClientRect().top - desk.getBoundingClientRect().top;
+      desk.toggleAttribute('data-spare', desk.clientHeight - above - need > 170);
+    };
+    look();
+    const sized = new ResizeObserver(look);
+    sized.observe(desk);
+    return () => sized.disconnect();
+  }, deps);
+}
+
+// ── the seam ───────────────────────────────────────────────────────────────────────────────────────────────────────
+// Pulls the width of the words; both looks lay their page out with the one number. Two clicks put it back.
+const cut = (x) => document.documentElement.style.setProperty('--words', `${Math.max(28, Math.min(60, (x / innerWidth) * 100))}vw`);
+export const seam = {
+  onPointerDown(e) {
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    el.onpointermove = (m) => cut(m.clientX);
+    el.onpointerup = () => { el.onpointermove = el.onpointerup = null; };
+  },
+  onDblClick() { document.documentElement.style.removeProperty('--words'); },
+  onKeyDown(e) {
+    const d = { ArrowLeft: -24, ArrowRight: 24 }[e.key];
+    if (d) { e.preventDefault(); cut(e.currentTarget.getBoundingClientRect().left + d); }
+  },
+};
+
+// ── the turn ───────────────────────────────────────────────────────────────────────────────────────────────────────
+// Words break differently in the two looks, so what is held is what he is reading: the paragraph at the top of the
+// words, the line at the top of the program, and how far the result was scrolled.
+function keepPlace(host, editor) {
+  const words = host.querySelector('.d-read');
+  const top = words.getBoundingClientRect().top;
+  const block = words.scrollTop > 4 && all(words, 'p, li, h1, h2, pre, tr, .d-block').find((el) => el.getBoundingClientRect().bottom > top + 8);
+  const r = block && block.getBoundingClientRect();
+  const into = block && (top - r.top) / r.height;
+  const cm = editor?.cm;
+  const line = cm && cm.lineAtHeight(cm.getScrollInfo().top, 'local');
+  const said = host.querySelector('.d-printed');
+  const down = said && said.scrollHeight - said.scrollTop - said.clientHeight < 4;
+  const deep = said && said.scrollTop / Math.max(1, said.scrollHeight - said.clientHeight);
+  return () => {
+    editor?.measure();
+    if (cm) cm.scrollTo(null, line ? cm.heightAtLine(line, 'local') : 0);
+    if (block) { const q = block.getBoundingClientRect(); words.scrollTop += q.top - top + into * q.height; }
+    if (said) said.scrollTop = down ? said.scrollHeight : deep * (said.scrollHeight - said.clientHeight);
+  };
+}
+
+// Changes the look: one attribute on the page, and the words that belong to a look. No part is made anew, so the text,
+// the cursor, Undo, a program that is running and what he was reading all stay.
+export function turnTo(id, { host, editor, from }) {
+  const change = async () => {
+    const back = keepPlace(host, editor);
+    applyLook({ look: id });
+    setSetting('look', id);
+    await Promise.resolve();                 // the words of the look are drawn
+    back();
+  };
+  if (!document.startViewTransition || quietMotion() || document.hidden) return change();
+  const root = document.documentElement;
+  root.dataset.turning = '';
+  const view = document.startViewTransition(change);
+  view.ready.then(() => {
+    const t = deskLook(id).turn(from || { x: innerWidth / 2, y: 40 });
+    root.animate(t.frames, { duration: t.ms, easing: t.ease, pseudoElement: '::view-transition-new(root)' });
+  }).catch(() => {});
+  return view.finished.finally(() => { delete root.dataset.turning; });
+}

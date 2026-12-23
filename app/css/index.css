@@ -1,16 +1,18 @@
 /* Adhyayan styles: one entry, plain CSS, no build step. Cascade layers fix the order, so a later layer always wins
    over an earlier one whatever the selector's specificity:
-     vendor (KaTeX, CodeMirror: local copies in app/vendor, see tools/vendor.mjs) → reset → tokens → base → components → screens → utilities
+     vendor (KaTeX, CodeMirror: local copies in app/vendor, see tools/vendor.mjs) → reset → tokens → base → components → screens → looks → utilities
    Files: tokens.css (every colour, size, space, radius, shadow, duration, layer) · fonts.css (self-hosted faces) ·
    base.css (reset, element defaults, keyframes, the motion kill switches) · components.css (the kit) ·
    diagrams.css (the lesson diagram card and its SVG) ·
-   screens-*.css (per area) · utilities.css. Rules: tests/core/style.test.js. Reference: #/dev/kit with ?dev=1. */
-@layer vendor, reset, tokens, base, components, screens, utilities;
+   screens-*.css (per area) · desk.css (how the lesson desk works, in any look) · ../looks/<look>/desk.css (how it looks in
+   one: layer looks) · utilities.css. Rules: tests/core/style.test.js. Reference: #/dev/kit with ?dev=1. */
+@layer vendor, reset, tokens, base, components, screens, looks, utilities;
 @import url('../vendor/katex-0.16.11/katex.min.css') layer(vendor);
 @import url('../vendor/codemirror-5.65.18/codemirror.min.css') layer(vendor);
 @import url('fonts.css');
 @import url('tokens.css');
 @import url('look-house.css');
+@import url('look-code.css');
 @import url('base.css');
 @import url('components.css');
 @import url('looks-parts.css');
@@ -22,4 +24,9 @@
 @import url('flow.css');
 @import url('screen-lesson.css');
 @import url('screens-dev.css');
+@import url('desk.css');
+@import url('../looks/house/icons.css');
+@import url('../looks/house/desk.css');
+@import url('../looks/code/icons.css');
+@import url('../looks/code/desk.css');
 @import url('utilities.css');

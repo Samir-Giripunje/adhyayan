@@ -6,11 +6,11 @@ const PRACTICE_OF_COURSE = new Set(['start', 'done', 'topic', 'one', 'left']);
 const KEEP = new Set(['practice', 'review', 'test', 'analysis', 'revision']);
 
 // route: the hash split at "/" (['c', 'python', 't', 'py-strings']). The course's id; null for a page outside every
-// course; undefined for "leave the engine as it is" (and for the developer page, which chooses for itself).
+// course; undefined for "leave the engine as it is" (and for the developer pages, which choose for themselves).
 export function courseOfRoute([a, b, c] = []) {
   if (IN_COURSE.has(a)) return b || null;
   if (a === 'practice' && PRACTICE_OF_COURSE.has(b)) return c || null;
-  if (KEEP.has(a) || (a === 'dev' && b === 'run')) return undefined;
+  if (KEEP.has(a) || (a === 'dev' && (b === 'run' || b === 'desk'))) return undefined;
   return null;
 }
 

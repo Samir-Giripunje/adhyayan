@@ -1,0 +1,74 @@
+/* The lesson desk: only what has to hold for it to WORK, in any look. No colour, no letter size, no place of a part:
+   those are in app/looks/<look>/desk.css. It asks four numbers of a look: --lh-code (the height of a line of code),
+   --pad-code (the space above the first line), --gut (the width of the margin with the numbers) and --num (where in
+   that margin the numbers end). */
+@layer screens {
+  .d-page { position: fixed; inset: 0; z-index: var(--z-stepbar); display: grid; overflow: hidden; }
+  .d-page :is(ol, ul) { list-style: none; margin: 0; padding: 0; }
+  .d-page :is(h1, h2, h3, p, dl, dd, figure, pre) { margin: 0; }
+  .d-page button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+  .d-page :is(pre, code, kbd) { font-size: inherit; }
+  .d-page code { border: 0; }
+  .d-page a { color: inherit; text-decoration: none; }
+  .d-page :is(.d-read, .d-said, .d-printed) { overflow: auto; min-height: 0; min-width: 0; }
+  .d-page :is(.d-read, .d-said):focus { outline: none; }
+  /* a drawing one look has and the other has not takes no room */
+  .d-scene:empty { display: none; }
+
+  /* the icons of a look are masks: the part says which, the look says how it is drawn */
+  .d-ic { flex: none; display: inline-block; background: currentColor; mask: var(--ic) center / contain no-repeat; }
+  .d-ic[data-ic="play"] { --ic: var(--ic-play); }
+  .d-ic[data-ic="stop"] { --ic: var(--ic-stop); }
+  .d-ic[data-ic="left"] { --ic: var(--ic-left); }
+  .d-ic[data-ic="right"] { --ic: var(--ic-right); }
+  .d-ic[data-ic="tick"] { --ic: var(--ic-tick); }
+  .d-ic[data-ic="folder"] { --ic: var(--ic-folder); }
+  .d-ic[data-ic="list"] { --ic: var(--ic-list); }
+  .d-ic[data-ic="lamp"] { --ic: var(--ic-lamp); }
+
+  /* the editor fills its box, and what stands beside the lines lies in the same scrolled sheet as the lines */
+  .d-text { position: relative; min-height: 0; min-width: 0; }
+  .d-editor { position: absolute; inset: 0; }
+  .d-page .CodeMirror { height: 100%; background: none; color: inherit; font: inherit; line-height: var(--lh-code); }
+  .d-page .CodeMirror-lines { padding: var(--pad-code) 0; }
+  .d-page .CodeMirror pre.CodeMirror-line { padding: 0 var(--sp-6) 0 calc(var(--in, 0) * 1ch); text-indent: calc(var(--in, 0) * -1ch); }
+  .d-page .CodeMirror-gutters { background: none; border: 0; }
+  .d-page .CodeMirror-linenumbers { width: var(--gut); }
+  .d-page .CodeMirror pre { font: inherit; }
+  .d-page .CodeMirror-code > div { position: relative; }
+  .d-page .CodeMirror-linenumber { box-sizing: content-box; text-align: right; padding: 0 calc(var(--gut) - var(--num)) 0 0; min-width: 0; color: inherit; }
+  .d-page .CodeMirror-vscrollbar, .d-page .CodeMirror-hscrollbar { scrollbar-width: thin; }
+  .d-page .CodeMirror .has-word pre.CodeMirror-line { padding-right: var(--word-room, 11rem); } /* no word ever lies on the code */
+  .d-beside { position: absolute; top: 0; left: 0; right: 0; height: 0; z-index: var(--z-raised); pointer-events: none; }
+  .d-beside > :is(.d-bead, .d-word, .d-spot, .d-ending) { position: absolute; }
+  .d-word { right: 0; display: flex; align-items: center; }
+  .d-loop svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; fill: none; }
+  .d-rider { position: absolute; left: 0; top: 0; offset-rotate: 0deg; }
+  .d-loop-say { position: absolute; translate: 0 -50%; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  /* the result: the sentence stays, the print scrolls under it, and the line that names an error stays at its foot */
+  .d-said { display: flex; flex-direction: column; }
+  .d-said > * { flex: none; }
+  .d-said > .d-printed { flex: 0 1 auto; min-height: calc(var(--rows) * var(--lh-print) + 24px); } /* never less than five lines of it */
+  .d-trace-end { position: sticky; bottom: 0; }
+  .d-printed[data-tail] { flex: 1 1 0; overflow: hidden; display: flex; flex-direction: column; }
+  .d-printed[data-tail] > .d-rows { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+  .d-rows li, .d-trace, .d-trace-end { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .d-long > .d-rows { content-visibility: auto; contain-intrinsic-size: auto calc(var(--n) * var(--lh-print)); }
+
+  /* the app's own floating help and notes: this page has its own key for the first, and its Next stands under the second */
+  :root:has(.d-page) .fab { display: none; }
+  :root:has(.d-page) .toasts { bottom: 84px; }
+
+  .d-guide { position: fixed; left: 0; top: 0; pointer-events: none; transform-origin: 0 0; }
+  .d-page [data-light] { position: absolute; left: 0; top: 0; pointer-events: none; }
+  .d-seam { cursor: col-resize; touch-action: none; }
+
+  /* a lesson without a program: the words alone */
+  .d-page[data-words-only] .d-words { grid-column-end: -2; }
+
+  /* the turn from look to look: the new page comes in over the old one, and nothing fades (app/views/desk/stage.js) */
+  :root[data-turning]::view-transition-group(root) { animation: none; }
+  :root[data-turning]::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+  :root[data-turning]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+}

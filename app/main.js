@@ -6,6 +6,7 @@ import { isDev } from './dev.js';
 import { courseOfRoute } from './core/py-course.js';
 import { openCourse } from './py-open.js';
 import { DevRunPage } from './views/devrun.js';
+import { DeskPage } from './views/desk/page.js';
 import { loadCourses } from './course-loader.js';
 import { TutorPanel, SelectionToolbar, TermPopover } from './views/tutor.js';
 import { changeRoute, routeCommitted, initRoute } from './motion.js';
@@ -61,7 +62,7 @@ function MockBanner() {
 }
 
 const MENU = [['courses', 'My courses', 'book'], ['explore', 'Explore courses', 'spark', '#/explore'], ['library', 'Library', 'boxes', '#/library'], ['progress', 'Progress', 'trophy'], ['notes', 'Notes and doubts', 'note'], ['problems', 'Problem list', 'list'], ['settings', 'Settings', 'gear']];
-const DEV_MENU = [['#/dev/kit', 'Style guide'], ['#/dev/run', 'Run Python'], ['#/kinds', 'Item kinds'], ['#/queue', 'Generation queue'], ['#/notebook/contract', 'Swarm contract'], ['#/notebook/bridges', 'Bridges'], ['#/new', 'Old intake'], ['#/map', 'Strata map']];
+const DEV_MENU = [['#/dev/kit', 'Style guide'], ['#/dev/run', 'Run Python'], ['#/dev/desk', 'Lesson desk'], ['#/kinds', 'Item kinds'], ['#/queue', 'Generation queue'], ['#/notebook/contract', 'Swarm contract'], ['#/notebook/bridges', 'Bridges'], ['#/new', 'Old intake'], ['#/map', 'Strata map']];
 
 function YouMenu() {
   const { cat } = useCatalog();
@@ -209,6 +210,7 @@ function route(r) {
     if (a === 'dev' && b === 'map') return html`<${CourseMapPage} key=${c} courseId=${c} />`;
     if (a === 'dev' && b === 'kit') return html`<${StyleGuidePage} />`;
     if (a === 'dev' && b === 'run') return html`<${DevRunPage} />`;
+    if (a === 'dev' && b === 'desk') return html`<${DeskPage} at=${c} trial=${d} />`;
   }
   return html`<div class="page narrow v2-page"><${EmptyState} title="Nothing here" mood="idle" action=${html`<${Button} href="#/">Go home</${Button}>`}>That address does not lead anywhere in Adhyayan.</${EmptyState}></div>`;
 }

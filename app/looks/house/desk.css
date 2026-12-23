@@ -1,0 +1,433 @@
+/* THE HOUSE at the lesson desk: design 5, "light at night". One thing gives light: Diya, and she stands at his next
+   move. Every surface near her is lit, every line Python has run stays lit, and paper is always Python speaking.
+   Colours and sizes are the tokens of app/css/look-house.css; the parts are described in app/looks/README.md. */
+@layer looks {
+:root[data-look="house"] {
+  --gut: 72px;
+  --num: 36px;
+  --pad-code: 10px;
+  --lh-print: 25px;
+  --ease: cubic-bezier(.3, .7, .2, 1);
+  --warm: linear-gradient(180deg, var(--key), var(--key-2));
+  /* the lower edge of a paper that was torn off a roll */
+  --torn: linear-gradient(#000 0 0) top / 100% calc(100% - 6px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 12px 6.2px repeat-x;
+  --paper-line: rgb(90 70 30 / .26);
+  --paper-bad: #962813;
+  --paper-hit: #fff6dc;
+
+  /* left out here, and why: a paper needs no caption, a lit line needs no bead, and the room is the picture of the unit */
+  .d-folder,
+  .d-up > .d-ic,
+  .d-printed-name,
+  .d-ending,
+  .d-bead,
+  .d-ask > .d-ic { display: none; }
+
+  /* ── the page: two sheets on a dark ground, 14px from the window's edge ── */
+  .d-page {
+    grid-template: 58px minmax(0, 1fr) 14px / 14px var(--words, calc((100vw - 28px) * .425)) 12px minmax(0, 1fr) 14px;
+    color: var(--ink);
+    font: 400 var(--fs-ui)/1.5 var(--font-text);
+    -webkit-font-smoothing: antialiased;
+    scrollbar-color: var(--line-2) transparent;
+  }
+  .d-page ::selection { background: var(--now-wash); }
+  .d-page :focus-visible { outline: 2.5px solid var(--mark-line); outline-offset: 3px; border-radius: 8px; }
+  .d-page :is(h1, h2, h3) { font-family: var(--font-title); font-weight: var(--w-title); letter-spacing: -.005em; color: inherit; }
+  .d-soft { color: var(--ink-3); }
+
+  /* ── light ── Each surface has an edge and a face; the same round light lies on both, moved by the stage to where
+     Diya is. It is one picture per surface and only ever moved, never painted again. */
+  .d-ground {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: linear-gradient(var(--ground-2), var(--ground) 45%);
+  }
+  .d-page [data-light] {
+    width: 1200px;
+    height: 1200px;
+    margin: -600px 0 0 -600px;
+    transform: translate(-1500px, -1500px);
+    will-change: transform;
+  }
+  .d-ground [data-light] { background: radial-gradient(circle closest-side, var(--pool), transparent); }
+  .d-niche-edge [data-light] { background: radial-gradient(circle closest-side, var(--rim), transparent); }
+  .d-niche-face [data-light] { background: radial-gradient(circle closest-side, var(--fall), transparent); }
+  .d-surface { position: relative; isolation: isolate; }
+  .d-niche { position: absolute; inset: 0; z-index: -1; border-radius: var(--r-panel); box-shadow: var(--shadow); }
+  .d-niche-edge { position: absolute; inset: 0; background: var(--line); clip-path: inset(0 round var(--r-panel)); }
+  .d-niche-face { position: absolute; inset: 1.2px; background: var(--panel); clip-path: inset(0 round 12.8px); }
+  /* in the morning the light falls through a window with a cross in it */
+  .d-page[data-time="day"] :is(.d-ground, .d-niche-face) [data-light] {
+    width: 760px;
+    height: 660px;
+    margin: -330px 0 0 -430px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='660'%3E%3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='2.5'/%3E%3C/filter%3E%3Cg fill='%23fffdf2' filter='url(%23b)' transform='translate(225 10) skewX(-20)'%3E%3Crect x='40' y='20' width='205' height='280'/%3E%3Crect x='262' y='20' width='205' height='280'/%3E%3Crect x='40' y='318' width='205' height='290'/%3E%3Crect x='262' y='318' width='205' height='290'/%3E%3C/g%3E%3C/svg%3E") no-repeat;
+  }
+
+  .d-guide { width: 46px; height: 42px; z-index: var(--z-raised); opacity: 0; transition: opacity var(--quick); }
+  .d-guide[data-here] { opacity: 1; }
+  .d-guide svg { display: block; width: 46px; height: 42px; overflow: visible; }
+  .d-guide .fl { transform-origin: 35px 20px; }
+  .d-page[data-running] .d-guide .fl { animation: house-sway var(--sway) ease-in-out infinite; }
+
+  /* ── small things ── */
+  .d-ic { width: 18px; height: 18px; }
+  .d-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    height: 44px;
+    padding: 0 20px;
+    border-radius: var(--r-key);
+    background: var(--raise);
+    box-shadow: var(--key-rest);
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background var(--quick), box-shadow var(--quick), color var(--quick), filter var(--quick);
+  }
+  .d-key:hover { background: var(--raise-2); }
+  .d-key:active { translate: 0 1.5px; }
+  .d-key kbd { font: 500 13px/1 var(--font-text); opacity: .75; }
+  .d-key[data-lit] { background: var(--warm); color: var(--key-ink); box-shadow: var(--key-edge), var(--key-shadow); }
+  .d-key[data-lit]:hover { filter: brightness(1.06); }
+  .d-key.d-small { height: 38px; padding: 0 15px; font-size: var(--fs-small); }
+  .d-quiet, .d-switch, .d-saved {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    color: var(--ink-2);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .d-quiet:hover, .d-switch:hover { background: var(--raise); color: var(--ink); }
+  .d-link { font: inherit; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+  .d-page :not(pre) > code {
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--raise);
+    box-shadow: inset 0 -1px 0 var(--line-2);
+    color: var(--ink);
+    font: 500 .87em/1.3 var(--font-code);
+  }
+  .cm-s-desk, .d-read .cm-s-read {
+    --hl-keyword: var(--syn-keyword);
+    --hl-fn: var(--syn-call);
+    --hl-string: var(--syn-text);
+    --hl-number: var(--syn-number);
+    --hl-comment: var(--syn-comment);
+    --hl-var: var(--ink);
+    --hl-prop: var(--ink);
+    --hl-def: var(--ink);
+    --hl-op: var(--ink);
+  }
+  .cm-s-desk .cm-def { font-weight: 500; }
+
+  /* the seal beside a sentence: a filled lamp when it is right, a ring when it is not */
+  .d-mark {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    color: var(--ink-2);
+    box-shadow: var(--ring-line);
+    --sign: var(--ic-lamp);
+  }
+  .d-mark::before { content: ""; width: 16px; height: 16px; background: currentColor; mask: var(--sign) center / contain no-repeat; }
+  .d-mark[data-is="ok"] { background: var(--key); color: var(--key-ink); box-shadow: none; --sign: var(--ic-tick); }
+  .d-mark[data-is="stop"] { background: var(--key); color: var(--key-ink); box-shadow: none; --sign: var(--ic-stop); }
+  .d-mark[data-is="bad"] { color: var(--bad); box-shadow: var(--ring-bad); --sign: var(--ic-bang); }
+  .d-mark[data-is="run"] { color: var(--mark); box-shadow: var(--ring-mark); --sign: var(--ic-clock); }
+  .d-mark[data-is="wait"] { --sign: var(--ic-pen); }
+
+  /* ── the bar ── */
+  .d-bar {
+    grid-area: 1 / 1 / 2 / -1;
+    position: relative;
+    z-index: var(--z-raised);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 14px 0 12px;
+  }
+  .d-up {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 5px 12px 5px 6px;
+    border-radius: 11px;
+    color: var(--ink-2);
+    font-size: var(--fs-small);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .d-up:hover { background: var(--raise); color: var(--ink); }
+  .d-scene-unit { width: 74px; height: 36px; border-radius: 7px; overflow: hidden; }
+  .d-scene-unit :is(.hs-nook, canvas) { display: block; width: 100%; height: 100%; }
+  .d-where { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .d-where-no::after { content: ": "; }
+  .d-way {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-left: auto;
+    padding: 9px 12px;
+    border-radius: 10px;
+    color: var(--ink-2);
+    font-size: var(--fs-small);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .d-way:hover { background: var(--raise); }
+  .d-beads { display: flex; align-items: center; gap: 4px; width: 230px; }
+  .d-beads li { flex: 1; height: 5px; border-radius: 4px; background: var(--line-2); opacity: .6; }
+  .d-beads [data-is="past"] { background: var(--trace); opacity: 1; }
+  .d-beads [data-is="here"] { height: 11px; border-radius: 5px; background: var(--key); box-shadow: 0 0 12px 1px var(--now-wash); opacity: 1; }
+  .d-looks { display: flex; padding: 3px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); font-size: var(--fs-tag); font-weight: 500; }
+  .d-looks button { padding: 5px 11px; border-radius: 7px; color: var(--ink-3); }
+  .d-looks button:hover { color: var(--ink); }
+  .d-looks [aria-checked="true"] { background: var(--raise); color: var(--ink); }
+  .d-sun .lk-iconkey { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; color: var(--ink-2); }
+  .d-sun .lk-iconkey:hover { background: var(--raise); color: var(--ink); }
+  .d-ask { height: 37px; padding: 0 14px; border-radius: 9px; background: var(--raise); box-shadow: var(--key-rest); font-size: var(--fs-small); font-weight: 600; white-space: nowrap; }
+  .d-page .d-ask { padding: 0 14px; background: var(--raise); }
+  .d-page .d-ask:hover { background: var(--raise-2); }
+  .d-list { position: absolute; right: 190px; top: 54px; width: 400px; padding: 12px; }
+  .d-list .d-niche { box-shadow: var(--shadow-pop); }
+  .d-list a { display: block; padding: 6px 10px; border-radius: 8px; font-size: 15.5px; line-height: 1.35; }
+  .d-list a:hover { background: var(--raise); }
+  .d-list [data-is="here"] a { background: var(--trace-wash); }
+
+  /* ── the words ── */
+  .d-words { grid-area: 2 / 2; display: flex; flex-direction: column; min-height: 0; font-size: var(--fs-text); line-height: var(--lh-text); }
+  .d-read { flex: 1; padding: var(--pad-y) var(--pad-x) 22px; }
+  .d-read > * { max-width: 680px; }
+  .d-read h1 { margin: 2px 0 16px; font-size: var(--fs-h1); line-height: 1.12; text-wrap: balance; }
+  .d-page :is(.d-block, .d-block p, .d-unknown > *) { margin-bottom: .95em; }
+  .d-page .d-block :is(p:last-child, .md-inline p) { margin-bottom: 0; }
+  .d-page strong { font-weight: 650; }
+  .d-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--h-foot);
+    padding: 0 18px 0 calc(var(--pad-x) - 17px);
+    border-top: 1px solid var(--line);
+  }
+  .d-code pre { padding: 12px 18px; border-radius: var(--r-box); background: var(--well); box-shadow: inset 0 0 0 1px var(--line); font: 400 var(--fs-code)/var(--lh-code) var(--font-code); white-space: pre-wrap; }
+  .d-code pre code { font: inherit; }
+  .d-code figcaption { margin-top: 6px; color: var(--ink-3); font-size: var(--fs-small); }
+  .d-steps { counter-reset: step; }
+  .d-steps li { counter-increment: step; position: relative; padding: 0 0 .6em 42px; }
+  .d-steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    box-shadow: var(--ring-line);
+    color: var(--ink-2);
+    font: 600 14px/26px var(--font-text);
+    text-align: center;
+    transition: background .5s, box-shadow .5s;
+  }
+  .d-steps li[data-done]::before { content: ""; background: var(--key); box-shadow: 0 0 14px 1px var(--now-wash); }
+  .d-steps li[data-done]::after {
+    content: "";
+    position: absolute;
+    left: 9px;
+    top: 7px;
+    width: 5px;
+    height: 9px;
+    border: solid var(--key-ink);
+    border-width: 0 2.2px 2.2px 0;
+    rotate: 42deg;
+  }
+  .d-guess { padding: 14px 18px 16px; border-radius: var(--r-box); background: var(--raise); }
+  .d-guess h2 { min-height: 34px; padding-right: 54px; font: 600 var(--fs-text)/1.35 var(--font-text); }
+  .d-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    margin-top: 6px;
+    line-height: 1.4;
+  }
+  .d-page .d-option { padding: 9px 14px; border-radius: 9px; background: var(--panel); }
+  .d-page .d-option:hover { background: var(--raise-2); }
+  .d-option::before { content: ""; flex: none; width: 19px; height: 19px; border-radius: 50%; box-shadow: var(--ring-ink); }
+  .d-page .d-option[aria-checked="true"] { background: var(--trace-wash); box-shadow: var(--ring-mark); }
+  .d-option[aria-checked="true"]::before { background: var(--key); box-shadow: var(--ring-dot); }
+  .d-guess-said { margin-top: 10px; color: var(--ink-2); font-size: var(--fs-ui); }
+  .d-guess[data-closed] { padding: 12px 18px 14px; }
+  .d-guess[data-closed] h2 { min-height: 0; padding: 0; font-size: var(--fs-ui); }
+  .d-guess[data-closed] p { margin-top: 2px; color: var(--ink-2); font-size: var(--fs-ui); }
+  .d-after { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line-2); animation: house-rise .4s var(--ease); }
+  /* a table is a ruled sheet; the first row stands on the raised band */
+  .d-page :is(.d-table, .d-read .md) table { width: 100%; border-collapse: collapse; border-radius: var(--r-box); overflow: hidden; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--fs-ui); }
+  .d-read th { padding: 9px 14px; background: var(--raise); font-weight: 600; text-align: left; }
+  .d-read td { padding: 9px 14px; border-top: 1px solid var(--line); vertical-align: top; }
+  /* a block this page has no drawing for yet: his words in a plain frame, with a dashed edge so a builder sees it */
+  .d-unknown { padding: 14px 18px; border: 1.5px dashed var(--line-2); border-radius: var(--r-box); background: var(--well); }
+
+  .d-seam { grid-area: 2 / 3; display: grid; place-items: center; }
+  .d-seam::after { content: ""; width: 3px; height: 44px; border-radius: 3px; background: var(--ink-3); opacity: 0; transition: opacity var(--quick); }
+  .d-seam:is(:hover, :focus-visible)::after { opacity: .8; }
+
+  /* ── the program and the result share the height by what is in them ──
+     The program is as high as its text, with room for three lines more; it never takes more than half. */
+  .d-desk {
+    grid-area: 2 / 4;
+    display: grid;
+    gap: var(--gap);
+    min-width: 0;
+    min-height: 0;
+    --program: calc(var(--h-head) + var(--h-run) + 21px + var(--text-h, 84px));
+    grid-template-rows: minmax(0, min(50%, calc(var(--program) + 3.5 * var(--lh-code)))) minmax(0, 1fr);
+  }
+  [data-end="error"] .d-desk { grid-template-rows: minmax(0, min(46%, calc(var(--program) + var(--lh-code)))) minmax(0, 1fr); }
+  .d-desk[data-spare] { grid-template-rows: minmax(0, min(50%, calc(var(--program) + 1.5 * var(--lh-code)))) minmax(0, auto) minmax(150px, 1fr); }
+  .d-scene-rest { display: none; }
+  .d-desk[data-spare] .d-scene-rest { display: block; min-height: 0; contain: size; overflow: hidden; border-radius: var(--r-panel); box-shadow: 0 0 0 1.2px var(--line), var(--shadow); animation: house-come .5s ease-out; }
+  .d-scene-rest :is(.hs-nook, canvas) { display: block; width: 100%; height: 100%; }
+
+  /* ── his program ── */
+  .d-program { display: grid; grid-template: var(--h-head) minmax(0, 1fr) auto var(--h-run) / auto 1fr auto auto; min-height: 0; padding: 1.2px; }
+  .d-tabs { grid-area: 1 / 1 / 2 / -1; display: flex; padding-left: 4px; border-bottom: 1px solid var(--line); }
+  .d-tab { position: relative; display: flex; align-items: center; gap: 9px; height: 100%; padding: 0 15px; font: 500 var(--fs-small) var(--font-code); }
+  .d-tab b { font-weight: 500; }
+  .d-tab::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2.5px; border-radius: 3px 3px 0 0; background: var(--mark-line); }
+  .d-tab small { padding: 2px 8px; border-radius: 6px; background: var(--raise); color: var(--ink-2); font: 500 13.5px var(--font-text); }
+  .d-tab small[data-is="practice"] { display: none; }
+  .d-text { grid-area: 2 / 1 / 3 / -1; background: var(--deep); border-bottom: 1px solid var(--line); font: 400 var(--fs-code)/var(--lh-code) var(--font-code); }
+  .d-page { --deep: rgb(7 15 21 / .72); }
+  .d-page[data-time="day"] { --deep: rgb(250 252 250 / .6); }
+  .d-page .CodeMirror-cursor { border-left: 2px solid var(--mark-line); }
+  .d-page .CodeMirror-selected { background: var(--now-wash); }
+  .d-page .CodeMirror-linenumber { color: var(--ink-3); font-size: 14px; }
+
+  /* one line: a wash of light over its whole width, and the wick at the edge of the margin */
+    .d-page :where(.CodeMirror-code > div)::before { content: ""; position: absolute; inset: 0 0 0 calc(var(--gut) * -1); opacity: 0; }
+  .d-page :where(.CodeMirror-code > div)::after { content: ""; position: absolute; left: calc(52px - var(--gut)); top: 0; bottom: 0; width: 3px; background: var(--line-2); opacity: .6; }
+  .d-page .is-caret::before { background: var(--raise); opacity: .5; }
+  .d-page .is-ran::before { background: linear-gradient(90deg, var(--trace-wash), transparent 80%); opacity: 1; }
+  .d-page .is-now::before { background: linear-gradient(90deg, var(--now-wash), var(--trace-wash) 45%, transparent 90%); opacity: 1; }
+  .d-page .is-from::before { background: linear-gradient(90deg, var(--trace-wash), transparent 80%); opacity: 1; }
+  .d-page .is-stop::before { background: var(--dark-wash); opacity: 1; }
+  .d-page :is(.is-ran, .is-now, .is-from)::after { background: var(--trace); opacity: 1; }
+  .d-page .is-stop::after { background: var(--bad-line); opacity: 1; }
+  .d-page .is-never::after { opacity: .3; }
+  .d-page :is(.is-ran, .is-now, .is-from) .CodeMirror-linenumber { color: var(--mark); }
+  .d-page .is-stop .CodeMirror-linenumber { color: var(--bad); font-weight: 700; }
+  .d-page .is-never .CodeMirror-line { opacity: .72; }
+  .d-page[data-time="day"] .is-never .CodeMirror-line { opacity: .92; }
+  .d-slip { text-decoration: underline wavy var(--bad) 1.6px; text-underline-offset: 5px; }
+  .d-page .d-slip-word { color: var(--ink); }
+
+  .d-page { --word-room: 178px; } /* the word, and Diya beside the end of the line */
+  .d-word { padding-right: 14px; }
+  .d-word b { padding: 0 10px; border-radius: 7px; background: var(--panel); box-shadow: var(--key-rest); color: var(--ink-2); font: 500 13.5px/22px var(--font-text); }
+  .d-word[data-is="stop"] b { box-shadow: inset 0 0 0 1.3px var(--bad-line); color: var(--bad); }
+  .d-word[data-is="never"] b { background: var(--raise); box-shadow: none; }
+
+  /* a loop is a way for the light: up by the bend, down beside the numbers, again and again */
+  .d-loop svg { stroke: var(--trace); stroke-width: 2px; stroke-linecap: round; stroke-linejoin: round; }
+  .d-loop-down { translate: -26px 0; stroke-width: 3px; stroke-dasharray: 0 6px; opacity: .8; }
+  .d-loop:not([data-live]) svg { opacity: .5; }
+  .d-loop[data-live] .d-loop-down { animation: house-down var(--round) linear infinite; }
+  .d-rider { width: 12px; height: 12px; border-radius: 50%; background: var(--key); box-shadow: 0 0 0 4px var(--trace-wash), 0 0 14px 3px var(--now-wash); animation: house-ride var(--round) linear infinite; }
+  .d-loop-say { color: var(--mark); font: 500 var(--fs-small)/22px var(--font-text); }
+  .d-loop-say b { font-weight: 500; }
+
+  .d-note { grid-area: 3 / 1 / 4 / -1; padding: 7px 18px; border-bottom: 1px solid var(--line); color: var(--ink-2); font-size: var(--fs-small); }
+  .d-page .d-run { grid-area: 4 / 1; align-self: center; min-width: 126px; margin-left: 16px; padding: 0 20px; background: var(--raise); }
+  .d-page .d-run:hover { background: var(--raise-2); }
+  .d-page .d-run[data-lit] { background: var(--warm); color: var(--key-ink); }
+  .d-page .d-run[data-going] { box-shadow: var(--key-halt); color: var(--bad); }
+  .d-switch { grid-area: 4 / 3; align-self: center; margin-right: 6px; font-size: 14.5px; }
+  .d-page .d-switch { padding: 8px 10px; color: var(--ink-3); }
+  .d-switch::before { content: ""; width: 26px; height: 15px; border-radius: 9px; background: radial-gradient(circle at 7.5px 50%, var(--ink-3) 0 4.2px, transparent 5px), var(--raise); box-shadow: inset 0 0 0 1.3px var(--line-2); }
+  .d-switch[aria-checked="true"]::before { background: radial-gradient(circle at 18.5px 50%, var(--key) 0 4.2px, transparent 5px), var(--trace-wash); box-shadow: inset 0 0 0 1.3px var(--mark-line); }
+  .d-saved { grid-area: 4 / 4; align-self: center; margin-right: 8px; color: var(--ink-3); font-size: 14.5px; }
+  .d-saved .d-ic { width: 15px; height: 15px; }
+
+  /* ── what came ── */
+  .d-result { display: grid; grid-template: var(--h-head) minmax(0, 1fr) / 1fr auto; min-height: 0; padding: 1.2px; }
+  .d-result-name { display: flex; align-items: center; gap: 10px; padding-left: 16px; border-bottom: 1px solid var(--line); }
+  .d-page .d-result-name { font: 600 var(--fs-small) var(--font-text); }
+  .d-page .d-command { display: flex; align-items: center; padding: 0 18px 0 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--ink-3); font: 400 14px var(--font-code); }
+  .d-said { grid-column: 1 / -1; padding: 18px 22px; }
+  .d-result[data-old] .d-said > :not(.d-sentence) { filter: saturate(.3) brightness(.95); }
+  .d-sentence { display: grid; grid-template-columns: 28px 1fr; column-gap: 12px; margin-bottom: 14px; line-height: 1.45; }
+  .d-sentence h3 { align-self: center; font-size: var(--fs-h2); line-height: 1.22; font-variant-numeric: tabular-nums; }
+  .d-sentence p { grid-column: 2; margin-top: 2px; color: var(--ink-2); }
+  .d-sentence p:has(.d-key) { margin-top: 10px; color: var(--ink); }
+
+  /* paper: only what Python wrote */
+  .d-printed {
+    padding: 9px 0 15px;
+    border-radius: var(--r-paper) var(--r-paper) 0 0;
+    background: var(--print);
+    color: var(--print-ink);
+    font: 400 var(--fs-small)/var(--lh-print) var(--font-code);
+    mask: var(--torn);
+    scrollbar-color: var(--paper-line) transparent;
+  }
+  .d-printed:has(.d-trace-end) { padding-bottom: 0; }
+  .d-rows li { display: flex; min-height: var(--lh-print); padding: 0 18px; }
+  .d-rows li[data-line]:hover { background: var(--paper-hit); }
+  .d-rows li[data-line]::after { content: attr(data-by); margin-left: auto; padding-left: 14px; color: var(--print-ink-2); font: 500 13.5px/var(--lh-print) var(--font-text); white-space: nowrap; opacity: 0; }
+  .d-rows li[data-line]:hover::after { opacity: 1; }
+  .d-page .d-fold { display: block; width: 100%; margin: 4px 0; padding: 2px 18px; border: dashed var(--paper-line); border-width: 1px 0; color: var(--print-ink-2); font: 500 14px/24px var(--font-text); }
+  .d-page button.d-fold:hover { background: var(--paper-hit); }
+  .d-trace { margin-top: 6px; padding: 5px 18px 0; border-top: 1px dashed var(--paper-line); color: var(--print-ink-2); font: 400 14.5px/22px var(--font-code); }
+  .d-trace:first-child, .d-printed-name + .d-trace { margin-top: 0; border-top: 0; }
+  .d-trace .d-fold { width: calc(100% + 36px); margin: 4px -18px; }
+  .d-trace-end { padding: 5px 18px 15px; background: linear-gradient(transparent, var(--print) 5px); color: var(--paper-bad); font-weight: 700; }
+  .d-printed[data-tail] { padding-bottom: 0; border-radius: 0; mask: linear-gradient(transparent, #000 60px); }
+  .d-answer { display: flex; align-items: center; gap: 10px; padding: 2px 18px; }
+  .d-answer input { flex: 1; padding: 3px 10px; border: 1.5px solid var(--print-ink-2); border-radius: 6px; background: var(--paper-hit); color: var(--print-ink); font: inherit; }
+  .d-answer small { margin-right: 46px; color: var(--print-ink-2); font: 500 13.5px var(--font-text); }
+
+  .d-names { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 14px; font-size: var(--fs-small); }
+  .d-names ul { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+  .d-name { display: inline-flex; align-items: center; font: 500 15px/28px var(--font-code); }
+  .d-name-tag { padding: 0 11px 0 18px; border-radius: 4px; background: var(--raise); clip-path: polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%); font-weight: 500; }
+  .d-name-wire { width: 22px; height: 2px; background: var(--line-2); }
+  .d-name-value { min-width: 34px; padding: 0 9px; border-radius: 7px; background: var(--panel); box-shadow: inset 0 0 0 1.4px var(--line-2); color: var(--syn-number); text-align: center; }
+  .d-name-value[data-type="text"] { color: var(--syn-text); }
+
+  .d-told { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; margin-top: 13px; }
+  .d-told > div { display: contents; }
+  .d-told dt { color: var(--ink-3); }
+  .d-told dd { grid-column: 2; }
+  .d-told-why { color: var(--ink-2); }
+
+  @media (max-height: 799px) {
+    .d-said { padding: 13px 20px 12px; }
+    .d-sentence { margin-bottom: 10px; }
+    .d-beads { width: 170px; }
+    & { --lh-print: 23px; }
+  }
+  @media (max-width: 1340px) {
+    .d-beads { width: 150px; }
+    .d-where-no { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .d-page *, .d-page *::before, .d-page *::after { animation: none; transition: none; }
+  }
+}
+@keyframes house-sway { 0%, 100% { rotate: -3deg; } 50% { rotate: 3deg; scale: 1 1.07; } }
+@keyframes house-rise { from { opacity: 0; translate: 0 8px; } }
+@keyframes house-come { from { opacity: 0; } }
+@keyframes house-ride { 0% { offset-distance: 0%; opacity: 1; } 64% { offset-distance: 100%; opacity: 1; } 65%, 99% { offset-distance: 100%; opacity: 0; } }
+@keyframes house-down { 0%, 60% { opacity: .3; } 72%, 95% { opacity: 1; } }
+}

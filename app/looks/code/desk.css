@@ -1,0 +1,341 @@
+/* CODE at the lesson desk: design 3, "the program made visible". The words stand on the ground; the desk is one panel:
+   a strip, the program, a strip, the output. A bead stands where Python is, and every printed line names the line that
+   printed it. Lime is what has run, amber is his own, red is where it stopped.
+   Colours and sizes are the tokens of app/css/look-code.css; the parts are described in app/looks/README.md. */
+@layer looks {
+:root[data-look="code"] {
+  --gut: 60px;
+  --num: 34px;
+  --pad-code: 14px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+
+  /* left out here, and why: the bead does Diya's work, and the strip over the output names what it is */
+  .d-guide,
+  .d-scene,
+  .d-ground [data-light],
+  .d-result-name,
+  .d-spot,
+  .d-way > .d-ic { display: none; }
+
+  /* ── the page ── */
+  .d-page {
+    grid-template: var(--h-bar) minmax(0, 1fr) / var(--words, clamp(500px, 42vw, 720px)) 0 minmax(0, 1fr);
+    background: var(--ground);
+    color: var(--ink);
+    font: 400 var(--fs-text)/var(--lh-text) var(--font-text);
+    -webkit-font-smoothing: antialiased;
+    scrollbar-color: var(--line-2) transparent;
+  }
+  .d-page[data-words-only] { grid-template-columns: minmax(0, 1fr); }
+  .d-page[data-words-only] .d-words { grid-area: 2 / 1; }
+  .d-page ::selection { background: var(--deep-from-wash); }
+  .d-page :focus-visible { outline: 2px solid var(--own); outline-offset: 2px; border-radius: 6px; }
+  .d-page :is(h1, h2, h3) { font-family: var(--font-title); font-weight: var(--w-title); letter-spacing: -.012em; color: inherit; }
+  .d-soft { color: var(--ink-3); }
+
+  /* ── small things ── */
+  .d-ic { width: 17px; height: 17px; }
+  .d-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    height: 44px;
+    padding: 0 18px;
+    border-radius: 11px;
+    background: var(--raise-2);
+    font-size: var(--fs-ui);
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background var(--quick), box-shadow var(--quick), color var(--quick), filter var(--quick);
+  }
+  .d-key:hover { background: var(--hover); }
+  .d-key:active { translate: 0 1px; scale: .985; }
+  .d-key kbd { font: 500 11.5px var(--font-code); opacity: .7; }
+  .d-key[data-lit] { background: var(--key); color: var(--key-ink); box-shadow: var(--key-shadow); }
+  .d-key[data-lit]:hover { filter: brightness(1.05); }
+  .d-key[data-lit] .d-soft { color: inherit; opacity: .75; }
+  .d-key.d-small { height: 34px; font-size: 14.5px; }
+  .d-page .d-key.d-small { padding: 0 13px; background: var(--raise-2); }
+  .d-quiet { display: inline-flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 9px; color: var(--ink-2); font-size: var(--fs-ui); font-weight: 500; }
+  .d-quiet:hover { background: var(--raise); color: var(--ink); }
+  .d-link { font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  .d-page .d-link { color: var(--bad); }
+  .d-page :not(pre) > code { padding: 2px 6px; border-radius: 6px; background: var(--chip); color: var(--ink); font: 500 .86em/1.3 var(--font-code); }
+  .d-read .cm-s-read {
+    --hl-keyword: var(--syn-keyword);
+    --hl-fn: var(--syn-call);
+    --hl-string: var(--syn-text);
+    --hl-number: var(--syn-number);
+    --hl-comment: var(--syn-comment);
+    --hl-var: var(--ink);
+    --hl-prop: var(--ink);
+    --hl-def: var(--ink);
+    --hl-op: var(--ink);
+  }
+  .cm-s-desk {
+    --hl-keyword: var(--deep-keyword);
+    --hl-fn: var(--deep-call);
+    --hl-string: var(--deep-text);
+    --hl-number: var(--deep-number);
+    --hl-comment: var(--deep-comment);
+    --hl-var: var(--deep-ink);
+    --hl-prop: var(--deep-ink);
+    --hl-def: var(--deep-ink);
+    --hl-op: var(--deep-ink);
+  }
+  .cm-s-desk .cm-def { font-weight: 500; }
+
+  .d-mark { display: grid; place-items: center; width: 22px; height: 22px; margin-top: 1px; border-radius: 7px; background: var(--raise); color: var(--ink-3); --sign: var(--ic-play); }
+  .d-mark::before { content: ""; width: 14px; height: 14px; background: currentColor; mask: var(--sign) center / contain no-repeat; }
+  .d-mark[data-is="ok"] { background: var(--mark-soft); color: var(--mark); --sign: var(--ic-tick); animation: code-pop .3s var(--ease); }
+  .d-mark[data-is="stop"] { background: var(--mark-soft); color: var(--mark); --sign: var(--ic-stop); }
+  .d-mark[data-is="bad"] { background: var(--bad-soft); color: var(--bad); --sign: var(--ic-bang); }
+  .d-mark[data-is="run"] { color: var(--mark); --sign: var(--ic-clock); }
+  .d-mark[data-is="run"]::before { animation: code-turn 1.6s linear infinite; }
+  .d-mark[data-is="wait"] { --sign: var(--ic-pen); }
+
+  /* ── the bar ── */
+  .d-bar {
+    grid-area: 1 / 1 / 2 / -1;
+    position: relative;
+    z-index: var(--z-raised);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0 14px;
+    padding: 0 14px 0 10px;
+    border-bottom: 1px solid var(--line);
+    background: var(--rail);
+    font-size: var(--fs-small);
+  }
+  .d-up { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px 0 6px; border-radius: 9px; color: var(--ink-2); font-weight: 500; white-space: nowrap; }
+  .d-up:hover { background: var(--raise); color: var(--ink); }
+  .d-where { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .d-where-no::after { content: " · "; color: var(--ink-3); font-weight: 500; }
+  .d-way { display: flex; align-items: center; gap: 10px; height: 36px; border-radius: 9px; color: var(--ink-2); white-space: nowrap; }
+  .d-page .d-way { padding: 0 10px; }
+  .d-way:hover { background: var(--raise); }
+  .d-count { font: 500 13px var(--font-code); }
+  .d-beads { display: flex; align-items: center; gap: 3px; }
+  .d-beads li { width: 9px; height: 14px; border-radius: 2.5px; background: var(--step); }
+  .d-beads [data-is="past"] { background: var(--key); opacity: .6; }
+  .d-page[data-time="day"] .d-beads [data-is="past"] { opacity: .85; }
+  .d-beads [data-is="here"] { width: 11px; height: 11px; margin: 0 2px; border-radius: 50%; background: var(--key); box-shadow: var(--mark-halo); }
+  .d-looks { justify-self: end; display: flex; padding: 3px; border-radius: 9px; background: var(--raise); font-size: 13px; font-weight: 600; }
+  .d-looks button { border-radius: 6px; color: var(--ink-3); }
+  .d-page .d-looks button { padding: 4px 11px; }
+  .d-looks button:hover { color: var(--ink); }
+  .d-page .d-looks [aria-checked="true"] { background: var(--raise-2); color: var(--ink); }
+  .d-ask { order: 5; display: flex; align-items: center; gap: 8px; height: 36px; border-radius: 99px; font-weight: 600; white-space: nowrap; }
+  .d-page .d-ask { padding: 0 14px 0 11px; background: var(--raise); }
+  .d-page .d-ask:hover { background: var(--hover); }
+  .d-ask .d-ic { color: var(--own); }
+  .d-sun { order: 6; }
+  .d-sun .lk-iconkey { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; color: var(--ink-2); }
+  .d-sun .lk-iconkey:hover { background: var(--raise); color: var(--ink); }
+  .d-list { position: absolute; left: 50%; top: calc(100% + 4px); width: 440px; padding: 10px 0; border-radius: 16px; background: var(--panel); box-shadow: var(--shadow-pop); translate: -50%; animation: code-rise .2s var(--ease); }
+  .d-list ol { counter-reset: screen; }
+  .d-list li { counter-increment: screen; }
+  .d-list a { display: grid; grid-template-columns: 42px 1fr; padding: 6px 14px 6px 0; line-height: 1.4; }
+  .d-list a::before { content: counter(screen); padding-right: 14px; color: var(--ink-3); font: 500 12px/1.7 var(--font-code); text-align: right; }
+  .d-list a:hover { background: var(--raise); }
+  .d-list [data-is="here"] a { font-weight: 600; }
+  .d-list :is([data-is="here"], [data-is="past"]) a::before { color: var(--mark); }
+
+  /* ── the words: on the ground, no panel ── */
+  .d-words { grid-area: 2 / 1; display: flex; flex-direction: column; min-height: 0; }
+  .d-niche { display: none; }
+  .d-read { flex: 1; padding: var(--pad-y) calc(var(--pad-x) - 4px) 26px var(--pad-x); mask: linear-gradient(#000 calc(100% - 26px), transparent); }
+  .d-read > * { max-width: 680px; }
+  .d-read h1 { margin: 6px 0 18px; font-size: var(--fs-h1); line-height: 1.15; text-wrap: balance; }
+  .d-page :is(.d-block, .d-block p, .d-unknown > *) { margin-bottom: 16px; }
+  .d-page .d-block :is(p:last-child, .md-inline p) { margin-bottom: 0; }
+  .d-page strong { font-weight: 650; }
+  .d-foot { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 14px calc(var(--pad-x) - 4px) 18px calc(var(--pad-x) - 10px); border-top: 1px solid var(--line); }
+  .d-code pre { padding: 12px 18px; border-radius: var(--r-box); background: var(--deep); color: var(--deep-ink); font: 400 var(--fs-code)/var(--lh-code) var(--font-code); white-space: pre-wrap; }
+  .d-code pre code { font: inherit; }
+  .d-code figcaption { margin-top: 6px; color: var(--ink-3); font-size: var(--fs-small); }
+  /* the steps are a small program too: a line runs down them, and lime is how far he has come */
+  .d-steps { counter-reset: step; }
+  .d-steps li { counter-increment: step; position: relative; padding: 0 0 12px 40px; }
+  .d-steps li::before { content: counter(step); position: absolute; left: 0; top: 1px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--raise); color: var(--ink-2); font: 600 13px var(--font-code); }
+  .d-page[data-time="day"] .d-steps li:not([data-done])::before { background: var(--step); }
+  .d-steps li:not(:last-child) > *::before { content: ""; position: absolute; left: 12px; top: 31px; bottom: 3px; width: 2px; border-radius: 2px; background: var(--line-2); }
+  .d-steps li[data-done]::before { content: ""; background: var(--mark-soft); box-shadow: inset 0 0 0 1.5px var(--mark-line); }
+  .d-steps li[data-done]::after { content: ""; position: absolute; left: 6px; top: 7px; width: 14px; height: 14px; background: var(--mark); mask: var(--ic-tick) center / contain no-repeat; }
+  .d-steps li[data-done]:not(:last-child) > *::before { background: var(--mark); opacity: .55; }
+  .d-guess { padding: 16px 18px 18px; border-radius: 14px; background: var(--panel); }
+  .d-guess[data-asked] { box-shadow: inset 3px 0 0 var(--own); }
+  .d-guess h2 { margin-bottom: 12px; font: 650 18px/1.35 var(--font-text); letter-spacing: 0; }
+  .d-option { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 7px; font-size: 16px; line-height: 1.4; transition: background var(--quick); }
+  .d-page .d-option { padding: 10px 13px; border-radius: 10px; background: var(--raise); }
+  .d-page .d-option:hover { background: var(--hover); }
+  .d-option::before { content: ""; flex: none; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--line-2); }
+  .d-page .d-option[aria-checked="true"] { background: var(--own-soft); box-shadow: inset 0 0 0 1.5px var(--own); }
+  .d-option[aria-checked="true"]::before { box-shadow: inset 0 0 0 5px var(--own); }
+  .d-guess-said { margin-top: 11px; color: var(--ink-2); font-size: 16px; }
+  .d-guess[data-closed] { padding: 12px 16px; }
+  .d-guess[data-closed] h2 { margin-bottom: 2px; color: var(--ink-2); font-size: 15px; font-weight: 600; }
+  .d-guess[data-closed] p { font-size: 16px; }
+  .d-after { padding: 2px 0 2px 18px; border-left: 3px solid var(--mark-line); animation: code-rise .35s var(--ease); }
+  [data-end="error"] .d-after { border-color: var(--bad-line); }
+  /* a table is a listing: hair lines, the head small and quiet, no frame */
+  .d-page :is(.d-table, .d-read .md) table { width: 100%; border-collapse: collapse; border-radius: var(--r-box); overflow: hidden; background: var(--panel); font-size: 15.5px; }
+  .d-read th { padding: 9px 14px 6px; color: var(--ink-3); font-size: 12.5px; font-weight: 600; text-align: left; }
+  .d-read td { padding: 8px 14px; border-top: 1px solid var(--hair); vertical-align: top; }
+  .d-read tr:hover td { background: var(--hair); }
+  /* a block this page has no drawing for yet: his words behind a dashed amber rule, so a builder sees it */
+  .d-unknown { padding: 12px 16px; border-left: 3px dashed var(--own); border-radius: 0 12px 12px 0; background: var(--panel); }
+
+  .d-seam { grid-area: 2 / 2; z-index: var(--z-raised); display: grid; place-items: center; width: 12px; margin-left: -6px; }
+  .d-seam::after { content: ""; width: 2px; height: 100%; background: var(--mark-line); opacity: 0; transition: opacity var(--quick); }
+  .d-seam:is(:hover, :focus-visible)::after { opacity: 1; }
+
+  /* ── the desk is one panel ── The two parts give up their own boxes, and their empty niches become its two strips.
+     The program has room for six lines more, and never more than 40% of the window. */
+  .d-desk {
+    grid-area: 2 / 3;
+    display: grid;
+    min-width: 0;
+    min-height: 0;
+    margin: 12px 12px 12px 4px;
+    overflow: hidden;
+    border-radius: var(--r-panel);
+    background: var(--panel);
+    box-shadow: var(--shadow);
+    grid-template: var(--h-head) minmax(0, clamp(150px, calc(var(--text-h, 78px) + 6 * var(--lh-code) + 32px), 40vh)) auto var(--h-run) minmax(0, 1fr) / auto 1fr auto auto;
+  }
+  :is([data-end="error"], [data-running]) .d-desk,
+  [data-end="stopped"] .d-desk { grid-template-rows: var(--h-head) minmax(0, clamp(110px, calc(var(--text-h, 78px) + 3 * var(--lh-code) + 32px), 36vh)) auto var(--h-run) minmax(0, 1fr); }
+  .d-program, .d-result { display: contents; }
+  .d-program > .d-niche { grid-area: 1 / 1 / 2 / -1; display: block; background: var(--raise); }
+  .d-result > .d-niche { grid-area: 4 / 1 / 5 / -1; display: block; border-top: 1px solid rgb(0 0 0 / .2); background: var(--raise); }
+  .d-niche > * { display: none; }
+
+  .d-tabs { grid-area: 1 / 1 / 2 / 4; display: flex; align-items: flex-end; gap: 2px; padding: 0 10px 0 8px; }
+  .d-folder { display: flex; align-items: center; gap: 7px; height: 100%; padding: 0 10px; color: var(--ink-2); font-size: 14px; font-weight: 500; }
+  .d-tab { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 10px 10px 0 0; background: var(--deep); color: var(--deep-ink); font: 500 14px var(--font-code); }
+  .d-tab b { font-weight: 500; }
+  .d-tab small { padding: 2px 7px; border-radius: 99px; background: rgb(244 190 79 / .14); color: var(--deep-own); font: 600 11px var(--font-text); letter-spacing: .02em; }
+  .d-tab small[data-is="practice"] { background: var(--deep-line); color: var(--deep-ink-2); }
+  .d-program:not([data-own]) .d-tab { border: 1.5px dashed var(--line-2); border-bottom: 0; }
+  .d-saved { grid-area: 1 / 4; place-self: center end; display: flex; align-items: center; gap: 6px; padding-right: 14px; color: var(--ink-3); font-size: 13px; white-space: nowrap; }
+  .d-saved .d-ic { width: 14px; height: 14px; }
+
+  /* ── his program: always on the dark ground, with the amber edge that says it is his ── */
+  .d-text { grid-area: 2 / 1 / 3 / -1; border-left: 3px solid var(--own); background: var(--deep); box-shadow: inset 0 10px 14px -12px rgb(0 0 0 / .8); color: var(--deep-ink); font: 400 var(--fs-code)/var(--lh-code) var(--font-code); scrollbar-color: var(--deep-ink-3) transparent; }
+  .d-page .CodeMirror-cursor { border-left: 2px solid var(--deep-own); }
+  .d-page .CodeMirror-selected { background: rgb(134 201 255 / .22); }
+  .d-page .CodeMirror-linenumber { color: var(--deep-ink-3); font-size: 13.5px; transition: color var(--quick); }
+    .d-page :where(.CodeMirror-code > div)::before { content: ""; position: absolute; inset: 0 0 0 calc(var(--gut) * -1 + 46px); transition: background var(--quick); }
+  .d-page .is-caret::before { background: var(--deep-line); }
+  .d-page .is-caret .CodeMirror-linenumber { color: var(--deep-ink); }
+  .d-page .is-ran .CodeMirror-linenumber { color: var(--deep-ink-2); }
+  .d-page .is-now::before { background: var(--deep-run-wash); box-shadow: inset 2px 0 0 var(--deep-run); }
+  .d-page .is-now .CodeMirror-linenumber { color: var(--deep-ink); }
+  .d-page .is-stop::before { background: var(--deep-bad-wash); box-shadow: inset 2px 0 0 var(--deep-bad); }
+  .d-page .is-stop .CodeMirror-linenumber { color: var(--deep-bad); }
+  .d-page .is-from::before { box-shadow: inset 2px 0 0 var(--deep-from); }
+  .d-page .is-from .CodeMirror-linenumber { color: var(--deep-from); }
+  .d-page .is-never :is(.CodeMirror-line, .CodeMirror-linenumber) { opacity: .62; }
+  .d-slip { text-decoration: underline wavy var(--deep-bad) 1.5px; text-underline-offset: 5px; }
+  .d-page .d-slip-word { color: var(--deep-ink); }
+  .d-page { --word-room: 124px; }
+  .d-word { padding-right: 14px; animation: code-rise .3s var(--ease); }
+  .d-word b { padding: 0 8px; border-radius: 99px; background: var(--deep-line); color: var(--deep-ink-2); font: 500 11.5px/20px var(--font-text); }
+  .d-word[data-is="stop"] b { background: var(--deep-bad-soft); color: var(--deep-bad-ink); }
+  .d-word[data-is="from"] b { background: var(--deep-from-wash); color: var(--deep-from); }
+
+  /* the bead: where Python is. A ring when it has come to the end */
+  .d-bead { left: calc(var(--gut) * -1 + 9px); top: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--deep-run); box-shadow: var(--deep-run-halo); transform: translateY(var(--y)); transition: transform var(--fly) var(--ease); }
+  .d-bead[data-is="stop"] { background: var(--deep-bad); box-shadow: var(--deep-bad-halo); }
+  .d-bead[data-is="end"] { background: none; box-shadow: inset 0 0 0 2px var(--deep-run); }
+  .d-ending { left: calc(var(--gut) * -1 + 30px); display: flex; align-items: center; gap: 7px; color: var(--deep-run); font: 500 11.5px/22px var(--font-code); opacity: .9; animation: code-rise .3s var(--ease); }
+  .d-ending::before { content: ""; width: 22px; height: 1px; background: var(--deep-run-line); }
+
+  /* a loop: a dashed bend back to its first line, and the bead rides it */
+  .d-loop-arc { stroke: var(--deep-run-line); stroke-width: 2px; stroke-dasharray: 6 5; }
+  .d-loop-tip { fill: var(--deep-run); }
+  .d-loop:not([data-live]) svg { opacity: .5; }
+  .d-rider { width: 10px; height: 10px; border-radius: 50%; background: var(--deep-run); box-shadow: var(--deep-run-halo); animation: code-ride var(--round) linear infinite; }
+  .d-bead[data-going] { animation: code-blink var(--round, 1100ms) linear infinite; }
+  .d-loop-say { color: var(--deep-run); font: 600 12px var(--font-code); }
+  .d-loop-say b { font-weight: 600; }
+
+  /* ── the strip with Run ── */
+  .d-note { grid-area: 3 / 1 / 4 / -1; padding: 6px 16px; background: var(--own-soft); font-size: 14px; }
+  .d-run { grid-area: 4 / 1; place-self: center start; z-index: var(--z-raised); height: 38px; margin-left: 14px; border-radius: var(--r-key); font-size: 15px; font-weight: 650; }
+  .d-page .d-run { padding: 0 16px 0 13px; background: var(--raise-2); }
+  .d-page .d-run:hover { background: var(--hover); }
+  .d-page .d-run[data-lit] { background: var(--key); color: var(--key-ink); }
+  .d-page .d-run[data-going] { background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--line-2); }
+  .d-run[data-going] .d-ic { color: var(--bad); }
+  .d-switch { grid-area: 4 / 3; z-index: var(--z-raised); align-self: center; display: flex; align-items: center; gap: 8px; border-radius: 8px; font-size: 13.5px; white-space: nowrap; }
+  .d-page .d-switch { padding: 5px 8px; color: var(--ink-2); }
+  .d-page .d-switch:hover { background: var(--raise-2); color: var(--ink); }
+  .d-switch::before { content: ""; width: 28px; height: 16px; border-radius: 99px; background: radial-gradient(circle at 8px 50%, var(--ink-3) 0 5px, transparent 5.5px), var(--raise-2); box-shadow: inset 0 0 0 1.5px var(--line-2); }
+  .d-switch[aria-checked="true"]::before { background: radial-gradient(circle at 20px 50%, var(--mark) 0 5px, transparent 5.5px), var(--mark-soft); box-shadow: inset 0 0 0 1.5px var(--mark-line); }
+  .d-page .d-command { grid-area: 4 / 4; z-index: var(--z-raised); align-self: center; padding: 0 16px 0 8px; background: none; color: var(--ink-3); font: 400 13px var(--font-code); }
+
+  /* ── the output ── */
+  .d-said { grid-area: 5 / 1 / 6 / -1; padding: 16px 18px 18px; }
+  .d-result[data-old] .d-said > :not(.d-sentence) { opacity: .55; }
+  .d-sentence { display: grid; grid-template-columns: 22px 1fr; column-gap: 10px; margin-bottom: 12px; font-size: 15px; line-height: 1.45; }
+  .d-page .d-sentence h3 { font: 600 var(--fs-h2)/1.45 var(--font-text); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .d-sentence p { grid-column: 2; color: var(--ink-2); }
+  .d-sentence p:has(.d-key) { margin-top: 8px; color: var(--ink); }
+  .d-printed { padding: 0 0 12px; border-radius: var(--r-paper); background: var(--print); color: var(--print-ink); font: 400 14px/var(--lh-print) var(--font-code); scrollbar-color: var(--line-2) transparent; }
+  .d-printed:has(.d-trace-end) { padding-bottom: 0; }
+  .d-printed-name { position: sticky; top: 0; z-index: var(--z-raised); display: flex; justify-content: space-between; padding: 8px 14px 3px; background: var(--print); color: var(--ink-3); font: 600 12.5px/1.6 var(--font-text); }
+  .d-printed-name small { font: 500 12.5px var(--font-code); }
+  .d-rows li { display: flex; min-height: var(--lh-print); padding: 0 14px; }
+  /* every printed line names the line that printed it */
+  .d-rows li::before { content: attr(data-by); flex: none; width: 30px; color: var(--ink-3); font: 500 11px/var(--lh-print) var(--font-code); }
+  .d-rows li[data-line]:hover { background: var(--print-hover); }
+  .d-rows li[data-line]:hover::before { color: var(--mark); }
+  .d-page .d-fold { display: block; width: 100%; margin: 3px 0; padding: 2px 14px 2px 44px; background: var(--hair); color: var(--ink-2); font: 500 13px/22px var(--font-text); }
+  .d-page button.d-fold:hover { background: var(--print-hover); color: var(--ink); }
+  .d-trace { padding: 0 14px 0 44px; color: var(--print-ink-2); font: inherit; }
+  .d-page .d-trace .d-fold { width: calc(100% + 58px); margin: 3px -14px 3px -44px; }
+  .d-trace-end { padding: 0 14px 12px 44px; background: var(--print); color: var(--bad); font-weight: 700; }
+  .d-printed[data-tail] > .d-rows { padding-bottom: 6px; mask: linear-gradient(transparent, #000 40px); }
+  .d-answer { display: flex; align-items: center; gap: 10px; padding: 2px 14px 2px 44px; }
+  .d-answer input { flex: 1; padding: 3px 10px; border: 0; border-radius: 6px; background: var(--ground); box-shadow: inset 0 0 0 1.5px var(--own); color: var(--ink); font: inherit; }
+  .d-answer small { color: var(--ink-3); font: 500 12.5px var(--font-text); }
+
+  .d-names { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 12px; font-size: 14px; }
+  .d-names ul { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+  .d-name { display: flex; align-items: center; font: 500 14px/28px var(--font-code); }
+  .d-name-tag { padding: 0 10px 0 16px; border-radius: 4px 8px 8px 4px; background: radial-gradient(circle at 10px 50%, currentColor 0 1.7px, transparent 2.2px), var(--name-wash); color: var(--syn-name); clip-path: polygon(7px 0, 100% 0, 100% 100%, 7px 100%, 0 50%); font-weight: 500; }
+  .d-name-wire { position: relative; width: 22px; height: 2px; background: var(--line-2); }
+  .d-name-wire::after { content: ""; position: absolute; right: -1px; top: -3px; border: 4px solid transparent; border-right: 0; border-left: 5px solid var(--line-2); }
+  .d-name-value { padding: 0 10px; border-radius: 8px; background: var(--number-wash); color: var(--syn-number); font-weight: 600; }
+  .d-name-value[data-type="text"] { background: var(--text-wash); color: var(--syn-text); }
+
+  .d-told { display: grid; grid-template-columns: 1fr 1fr; margin-top: 12px; border-radius: var(--r-box); background: var(--print); font-size: 15.5px; line-height: 1.45; }
+  .d-told > div { padding: 10px 14px; }
+  .d-told > div + div { border-left: 1px dashed var(--line-2); }
+  .d-told dt { color: var(--ink-3); font-size: 12.5px; font-weight: 600; }
+  .d-told > .d-told-why { grid-column: 1 / 3; padding: 8px 14px 10px; border-top: 1px solid var(--hair); border-left: 0; color: var(--ink-2); font-size: 15px; }
+
+  @media (max-height: 760px) {
+    .d-said { padding: 12px 16px 14px; }
+    .d-foot { padding-block: 10px 12px; }
+    .d-foot .d-key { height: 40px; }
+    .d-tab { height: 33px; }
+    .d-page :is(.d-block, .d-block p) { margin-bottom: 12px; }
+  }
+  @media (max-width: 1340px) {
+    .d-beads li { width: 7px; }
+    .d-where-no { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .d-page *, .d-page *::before, .d-page *::after { animation: none; transition: none; }
+  }
+}
+@keyframes code-turn { to { rotate: 1turn; } }
+@keyframes code-pop { 0% { opacity: 0; scale: .8; } 70% { scale: 1.04; } }
+@keyframes code-rise { from { opacity: 0; translate: 0 6px; } }
+@keyframes code-ride { 0% { offset-distance: 0%; opacity: 1; } 58% { offset-distance: 100%; opacity: 1; } 59%, 99% { offset-distance: 100%; opacity: 0; } }
+@keyframes code-blink { 0%, 58% { opacity: 0; } 62%, 96% { opacity: 1; } }
+}
