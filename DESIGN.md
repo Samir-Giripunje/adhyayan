@@ -62,7 +62,7 @@ Prerequisites recommend; they never lock. Any layer can be opened at any time, b
 
 Shared components: `Question` (mcq, multi, numeric, order and short, in instant or sheet mode, with confidence chips, hints, per-option explanations, common-wrong-number feedback and worked solutions), `VisualBlock` (widget, sequential tasks, aha reveals), `Worked`, `MathBlock` (read symbol by symbol), `Callout`, `Compare`, `Rewind`, `BridgeBlock`, `Checkpoint`, `Sheet`, `TutorPanel`, `SelectionToolbar`, glossary popovers, and celebrations (receipt toasts, level-up, evidence-change card, confetti).
 
-Visual identity: warm editorial paper (Fraunces serif headings, Inter body, JetBrains Mono for code and data), with one geological colour per layer (sandstone, terracotta, oxide, moss, slate, teal) that carries through the rail, layer headers, badges and confetti. There is a full dark theme (system, light or dark), the layout works down to 390 px wide, and reduced motion is respected.
+Visual identity (Adhyayan today, "the House", design 5): a course is a house, a unit is a room, a finished lesson is a lamp that comes on, and Diya's flame marks the next step; night and morning themes; Eczar headings, Figtree text, JetBrains Mono code. Only one key on a page is lit: the next move. The app is for laptops. The rules of the look (colours by role, the light, motion, where Diya stands) are in `authoring/council-app/designs/final/LOOK.md` of the planning workspace; how the app builds them is in `docs/ARCHITECTURE.md`, "Looks". The text above describes Strata, the base this grew from, and its routes.
 
 ## 4. How each required section works
 

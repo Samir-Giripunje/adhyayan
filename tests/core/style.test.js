@@ -13,7 +13,8 @@ const FILES = readdirSync(DIR).filter((f) => f.endsWith('.css'));
 // app/views/diya.js, outside the CSS. Syntax-highlighting colours are tokens (--code-*), defined in tokens.css.
 const ALLOW = {
   rawDuration: (sel) => /\.(diya|dy-)/.test(sel),
-  hexFiles: new Set(['tokens.css']),
+  // tokens.css, and each look's own sheet (the sheet that names a look's colours)
+  hexFiles: new Set(['tokens.css', 'look-house.css']),
   fontFiles: new Set(['tokens.css', 'fonts.css']),
 };
 
@@ -84,9 +85,9 @@ test('every stylesheet is well formed (balanced braces, no stray nesting)', () =
 test('the self-hosted fonts exist, with their licences and metric-matched fallbacks', () => {
   const css = read('fonts.css');
   for (const m of css.matchAll(/url\(\.\.\/fonts\/([^)]+)\)/g)) assert.ok(existsSync(new URL(`../../app/fonts/${m[1]}`, import.meta.url)), m[1]);
-  for (const fam of ['figtree', 'bricolage-grotesque', 'jetbrains-mono']) assert.ok(existsSync(new URL(`../../app/fonts/OFL-${fam}.txt`, import.meta.url)), `OFL for ${fam}`);
-  assert.equal((css.match(/size-adjust:/g) || []).length, 3);
-  assert.equal((css.match(/font-display: swap;/g) || []).length, 6);
+  for (const fam of ['figtree', 'bricolage-grotesque', 'jetbrains-mono', 'eczar']) assert.ok(existsSync(new URL(`../../app/fonts/OFL-${fam}.txt`, import.meta.url)), `OFL for ${fam}`);
+  assert.equal((css.match(/size-adjust:/g) || []).length, 4);
+  assert.equal((css.match(/font-display: swap;/g) || []).length, 7);
 });
 
 test('no raw hex colour outside tokens.css', () => {
@@ -133,7 +134,7 @@ test('hover styles only where the pointer can hover (no sticky hover on touch)',
 test('every token used is defined', () => {
   const css = FILES.map(read).join('\n');
   const defined = new Set([...css.matchAll(/(--[a-z0-9_-]+)\s*:/gi)].map((m) => m[1]));
-  const runtime = new Set(['--tint', '--lc', '--cc', '--c', '--h', '--em', '--em-size', '--span', '--zoom', '--sbw', '--ov-width', '--cols']); // set per element or from JS
+  const runtime = new Set(['--tint', '--lc', '--cc', '--c', '--h', '--em', '--em-size', '--span', '--zoom', '--sbw', '--ov-width', '--cols', '--words', '--ed']); // set per element or from JS
   const used = [...new Set([...css.matchAll(/var\((--[a-z0-9_-]+)/gi)].map((m) => m[1]))];
   assert.deepEqual(used.filter((u) => !defined.has(u) && !runtime.has(u)), []);
 });

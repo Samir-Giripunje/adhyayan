@@ -235,3 +235,9 @@ export function browserStore(storage = globalThis.localStorage) {
     reveal: async () => false,
   };
 }
+
+// What the House reads them through: the text of one of his files, or null. Nothing is made up and nothing is made: a
+// file that is not there, or cannot be read just now, leaves the laptop quiet.
+export async function ownFile(name) {
+  try { return (await readFile(name))?.text ?? null; } catch { return null; }
+}

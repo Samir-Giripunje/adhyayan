@@ -37,6 +37,11 @@ import { Toast, Menu, Overlay, Button, EmptyState, IconButton } from './views/ki
 import { connectDisk, useDisk, dismissNote } from './disk.js';
 import { DesktopWelcome, AppUpdate } from './views/desktop.js';
 import { LibraryPage } from './views/library.js';
+import { applyLook, viewOf } from './looks/index.js';
+import { FramePage } from './views/frame.js';
+import { startedCourses } from './learner.js';
+import { SunKey } from './looks/theme.js';
+import { Ic } from './looks/icons.js';
 import { ExplorePage, UpdateDot, useCatalog, loadCatalog, updatesCount } from './views/catalog.js';
 
 function useRoute() {
@@ -76,10 +81,17 @@ function StreakChip() {
     <span class="sc-streak"><span aria-hidden="true">🔥</span> ${streak.days} day${streak.days === 1 ? '' : 's'}</span><span class="sc-sep" aria-hidden="true"> · </span><span class="sc-xp">${derived.xp.toLocaleString()} XP</span></a>`;
 }
 
-function Header() {
+// The screens that fill the window with the house: the bar lies over them, see-through.
+export const isHousePage = (r) => !r[0] || r[0] === 'street' || r[0] === 'lamp' || (r[0] === 'c' && r[2] === 'u' && !r[4] && !isDev());
+
+function Header({ route: r }) {
+  const { content, state } = useStore();
+  const course = !r[0] ? startedCourses()[0] : null;
+  const title = course && content.courses.courses[course]?.course.title;
   return html`<header class="topbar">
     <a class="brand" href="#/" aria-label="Adhyayan home"><${Logo} /><span>Adhyayan</span></a>
-    <div class="top-right">${isDev() && html`<${QueueChip} />`}<${StreakChip} /><${YouMenu} /></div>
+    ${title && html`<a class="lk-word top-course" href="#/street" data-testid="top-course" data-vt=${`course:${course}`}>${title}<${Ic} n="houses" /></a>`}
+    <div class="top-right"><${SunKey} />${isDev() && html`<${QueueChip} />`}<${StreakChip} /><${YouMenu} /></div>
   </header>`;
 }
 
@@ -147,6 +159,9 @@ const DEV_ROUTES = new Set(['kinds', 'queue', 'notebook', 'map', 't', 'new', 'sk
 function route(r) {
   const [a, b, c, d, e, g] = r;
   if (!a) return html`<${HomePage} />`;
+  if (a === 'street') return html`<${StreetRoute} />`;
+  if (a === 'lamp' && b && c) return html`<${LampRoute} key=${`${b}/${c}`} courseId=${b} topicId=${c} />`;
+  if (a === 'dev' && b === 'frame' && isDev()) return html`<${FramePage} />`;
   if (a === 'preview') return html`<${PreviewPage} key=${b} id=${b} />`;
   if (a === 'build') return html`<${BuildPage} key=${b} id=${b} />`;
   if (a === 'next') return html`<${NextRedirect} key=${b} courseId=${b} />`;
@@ -157,6 +172,7 @@ function route(r) {
   if (a === 'c' && c === 'u' && e === 'project' && g === 'last') return html`<${ProjectLastPage} key=${d} courseId=${b} unitId=${d} />`;
   if (a === 'c' && c === 'u' && e === 'project') return html`<${ProjectPage} key=${d} courseId=${b} unitId=${d} />`;
   if (a === 'c' && c === 'u' && isDev()) return html`<${UnitPage} key=${d} courseId=${b} unitId=${d} />`;
+  if (a === 'c' && c === 'u' && !e) return html`<${RoomRoute} key=${`${b}/${d}`} courseId=${b} unitId=${d} />`;
   if (a === 'c' && c === 'a' && d) return html`<${ActivityPage} key=${d} courseId=${b} sectionId=${d} />`;
   if (a === 'c') return html`<${PathPage} key=${b} courseId=${b} />`;
   if (a === 'check') return html`<${CheckPage} key=${c} courseId=${b} topicId=${c} />`;
@@ -197,6 +213,25 @@ function route(r) {
   return html`<div class="page narrow v2-page"><${EmptyState} title="Nothing here" mood="idle" action=${html`<${Button} href="#/">Go home</${Button}>`}>That address does not lead anywhere in Adhyayan.</${EmptyState}></div>`;
 }
 
+const Missing = () => html`<div class="page narrow v2-page"><p>Course not found. <a href="#/">Go home</a></p></div>`;
+function RoomRoute({ courseId, unitId }) {
+  const { content, state } = useStore();
+  if (!content.courses.courses[courseId]) return html`<${Missing} />`;
+  const Room = viewOf('RoomView', state.settings);
+  return html`<${Room} courseId=${courseId} unitId=${unitId} />`;
+}
+function LampRoute({ courseId, topicId }) {
+  const { content, state } = useStore();
+  if (!content.courses.courses[courseId]) return html`<${Missing} />`;
+  const Done = viewOf('FinishedView', state.settings);
+  return html`<${Done} courseId=${courseId} topicId=${topicId} />`;
+}
+function StreetRoute() {
+  const { content, state } = useStore();
+  const Street = viewOf('StreetView', state.settings);
+  return html`<${Street} ids=${content.courses.ids} started=${startedCourses()} />`;
+}
+
 function App() {
   const r = useRoute();
   const { content, state } = useStore();
@@ -204,6 +239,8 @@ function App() {
   // at most once a day and answers from its cache in between (bridge/catalog.mjs).
   useEffect(() => { loadCatalog(); const t = setInterval(() => loadCatalog(), 3600e3); return () => clearInterval(t); }, [state.settings.catalog_url || '']);
   useEffect(() => applyTheme(state.settings.theme), [state.settings.theme]);
+  useLayoutEffect(() => applyLook(state.settings), [state.settings.look]);
+  useLayoutEffect(() => { document.body.classList.toggle('house-page', isHousePage(r)); }, [r.join('/')]);
   // Plain mode is the quiet desk: no lamp glow and no motion anywhere (body-level, so it reaches the fixed chrome too).
   useEffect(() => { document.body.classList.toggle('plain-mode', !!state.settings.plain); }, [state.settings.plain]);
   // a new route starts at the top; then the page change (if any) may take its "after" picture
@@ -211,7 +248,7 @@ function App() {
   // which Python the course on screen gets (app/py-open.js)
   useEffect(() => { const c = courseOfRoute(r); if (content && c !== undefined) openCourse(content.courses, c); }, [r.join('/'), content]);
   if (!content) return null;
-  return html`<${Header} />${isDev() && html`<${MockBanner} />`}<div class=${cx('app-body', state.settings.plain && 'plain')}>${route(r)}</div>
+  return html`<${Header} route=${r} />${isDev() && html`<${MockBanner} />`}<div class=${cx('app-body', state.settings.plain && 'plain')}>${route(r)}</div>
     ${isDev() && html`<footer class="foot"><span>Adhyayan · dev mode</span><span>${DEV_MENU.map(([href, label]) => html`<a href=${href}>${label}</a> `)}</span></footer>`}
     <${QueueSignal} /><${TutorPanel} /><${SelectionToolbar} /><${TermPopover} /><${Celebrations} /><${DesktopWelcome} /><${AppUpdate} />`;
 }

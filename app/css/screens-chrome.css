@@ -274,8 +274,6 @@
   .course-chip, .idea-chip { min-height: 36px; }
   .home.first .explore { margin-top: clamp(40px, 7vh, 72px); }
   .home.first .explore .h-sm, .home.first .my-courses .h-sm { text-align: left; }
-  .home.returning .continue-card { margin-top: var(--sp-3); }
-  .continue-card { position: relative; overflow: hidden; padding: var(--sp-8) var(--sp-8); margin: var(--sp-2_5) 0 var(--sp-10); border-radius: var(--r-lg); background: radial-gradient(600px 260px at 100% 0%, color-mix(in oklab, var(--accent) 10%, transparent), transparent 70%), var(--bg-2); }
   .cc-top { flex-wrap: wrap; display: flex; align-items: center; gap: var(--sp-4); }
   .cc-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-1_5) var(--sp-4); flex: 1; min-width: 0; }
   .cc-head h1 { font-size: var(--fs-3xl); }
@@ -317,12 +315,12 @@
   .ec-first span { font: 600 var(--fs-xs)/1.4 var(--mono); color: var(--text-3); }
   .ec-sample { position: relative; z-index: var(--z-raised); align-self: flex-start; font-size: var(--fs-md); text-underline-offset: 3px; display: inline-flex; align-items: center; gap: var(--sp-1_5); color: var(--link); font-weight: 600; }
   .build-card .ec-body { padding: 0; gap: var(--sp-2); }
-  .continue-card .emblem, .preview-hero .emblem { --tint: var(--tint-0); }
-  .continue-card .emblem.tint-1, .preview-hero .emblem.tint-1 { --tint: var(--tint-1); }
-  .continue-card .emblem.tint-2, .preview-hero .emblem.tint-2 { --tint: var(--tint-2); }
-  .continue-card .emblem.tint-3, .preview-hero .emblem.tint-3 { --tint: var(--tint-3); }
-  .continue-card .emblem.tint-4, .preview-hero .emblem.tint-4 { --tint: var(--tint-4); }
-  .continue-card .emblem.tint-5, .preview-hero .emblem.tint-5 { --tint: var(--tint-5); }
+  .preview-hero .emblem { --tint: var(--tint-0); }
+  .preview-hero .emblem.tint-1 { --tint: var(--tint-1); }
+  .preview-hero .emblem.tint-2 { --tint: var(--tint-2); }
+  .preview-hero .emblem.tint-3 { --tint: var(--tint-3); }
+  .preview-hero .emblem.tint-4 { --tint: var(--tint-4); }
+  .preview-hero .emblem.tint-5 { --tint: var(--tint-5); }
   .preview-page { max-width: 880px; }
   .preview-hero { display: flex; align-items: flex-start; gap: var(--sp-5); }
   .preview-hero .kicker { margin: var(--sp-1) 0 var(--sp-1_5); }
@@ -342,7 +340,6 @@
     .preview-hero .emblem { --em: 48px; }
   }
   @media (max-width: 640px) {
-    .continue-card { border-radius: var(--r-md); padding: var(--sp-6) var(--sp-5); }
     .cc-top { gap: var(--sp-3); }
     .cc-top .emblem { --em: 44px; }
     .cc-actions .btn { flex: 1 1 auto; }
