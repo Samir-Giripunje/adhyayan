@@ -84,9 +84,10 @@ let queue = Promise.resolve();
 // cells: their own file, else "main.py"). given: the files that lie beside the program ([{ name, code }], core/cell.js).
 // run: the name of the given program that imports the learner's file and is started in its place (core/cell.js).
 // Every run starts in an empty folder of its own, holding only the given files, unless `keep` (a lesson's cells, where a
-// later cell may read what an earlier one wrote). Database connections are closed after every run.
-export function runPython({ prelude, code, tests, file, given, run, keep }) {
-  const next = queue.then(() => runNow({ prelude, code, tests, file, given, run, keep }));
+// later cell may read what an earlier one wrote). Database connections are closed after every run. typed: what input()
+// reads, one answer each.
+export function runPython({ prelude, code, tests, file, given, run, keep, typed }) {
+  const next = queue.then(() => runNow({ prelude, code, tests, file, given, run, keep, typed }));
   queue = next.catch(() => {});
   return next;
 }

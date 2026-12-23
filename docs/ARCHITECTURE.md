@@ -195,6 +195,17 @@ quit"). **Later** hides it until the next start. Settings → **Adhyayan x.y.z**
 - For tests, `ADHY_UPDATE_FEED=http://127.0.0.1:<port>/` makes the Mac app read `latest-mac.yml` and the zip from a
   local server (127.0.0.1 or localhost only).
 
+## Python and the learner's own files
+
+- `app/py.js` is the one door to Python for the coding place: `startRun` (events: lines, printed text with the line that
+  wrote it, names, end), `check`, `openPrompt`. Behind it stand `app/py-pyodide.js` (a worker of the page: `py-worker.js`,
+  `py-door.js`, `py-door.py`) and, plugged in with `useEngine`, the real Python. Lesson cells and practice still use
+  `app/runner.js`.
+- His own files are real files in `~/Adhyayan/python/reports/` (`bridge/files.mjs`, routes `/files…`), with earlier
+  versions in `python/versions/reports/` (50 a file); on the website they are kept in the browser (`app/files.js`). A save
+  names the text it was made from, and writes nothing if the file is something else now.
+- `app/core/result.js`: what a run is said to have done (expected and printed lines, the one sentence, the way back).
+
 ## Courses and the catalogue
 
 **The catalogue** (`schemas/catalog.json`, format `adhy.catalog/1`): a title, the time it was built, and per course its
