@@ -304,7 +304,7 @@ def _setup():
                 message = str(value.msg if isinstance(value, SyntaxError) else value)
             except Exception:
                 message = ""
-            send({"t": "error", "type": kind.__name__, "message": message[:2000], "line": line, "col": col, "endCol": end, "from": outer, "round": rounds.get(line) if not state["sampling"] else None, "unread": unread, "traceback": said[-40000:]})
+            send({"t": "error", "type": kind.__name__, "message": message[:2000], "line": line, "col": col, "endCol": end, "from": outer, "round": rounds.get(line) if not (state["sampling"] or state["partial"]) else None, "unread": unread, "traceback": said[-40000:]})
 
     sys.excepthook = excepthook
 

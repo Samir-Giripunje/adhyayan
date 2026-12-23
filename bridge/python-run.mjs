@@ -299,8 +299,11 @@ if __name__ == "__main__":
     };
     const broken = 'Python could not run on this computer.';
     child.once('error', (e) => { log(`[python] could not start: ${e.message}`); finish('broken', broken); });
+    // a program that has already ended can still be held after PAUSE_LINES: the run is over only when its words are shown
+    let over = null;
     const closedUp = (exit, signal) => {
       if (stopped) return finish('stopped');
+      if (out.paused) { over = [exit, signal]; return; }
       if (error) return finish('error');
       if (!done && signal) return finish('broken', `Python was ended by the computer (${signal}).`);
       if (!done && !spoke && exit !== 0) return finish('broken', broken);
@@ -311,12 +314,12 @@ if __name__ == "__main__":
     child.once('exit', (exit, signal) => setTimeout(() => { if (!ended && !out.paused) closedUp(exit, signal); }, 1500));
 
     me.send = (t) => { if (ended) return; clearTimeout(waitTimer); waiting = null; child.stdin.write(`${String(t)}\n`); };
-    me.more = () => out.more();
+    me.more = () => { out.more(); if (over && !out.paused) closedUp(...over); };
     me.stop = () => {
       if (ended || stopped) return;
       stopped = 'user';
       out.release();
-      if (child.exitCode != null) return finish('stopped');
+      if (over || child.exitCode != null) return finish('stopped');
       killTree(child.pid, 'SIGINT');
       killTimer = setTimeout(() => { killTree(child.pid); setTimeout(() => finish('stopped'), 500); }, stopMs);
     };

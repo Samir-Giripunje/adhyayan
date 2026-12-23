@@ -242,6 +242,22 @@ describe('with the real Python', { skip: !archive && 'no vendor-python archive h
     assert.equal(r.end.how, 'done');
   });
 
+  test('a program that ends while held loses nothing: it waits for more(), and only then is over', async () => {
+    let pauses = 0, before = 0;
+    const r = await run({ file: 'report.py', code: 'for i in range(6000):\n    print(i)\n' }, (e, h, events) => {
+      if (e.type !== 'pause') return;
+      pauses += 1;
+      // long after Python has ended by itself
+      setTimeout(() => { before = events.filter((x) => x.type === 'end').length; h.more(); }, 2500);
+    });
+    assert.deepEqual([pauses, before, r.end.how, r.end.lines], [1, 0, 'done', 6000]);
+    assert.ok(r.out('o').endsWith('\n5999\n'));
+    let stoppedAt = 0;
+    const s = await run({ file: 'report.py', code: 'for i in range(6000):\n    print(i)\n' }, (e, h) => { if (e.type === 'pause') setTimeout(() => { stoppedAt = Date.now(); h.stop(); }, 600); });
+    assert.deepEqual([s.end.how, s.end.why], ['stopped', 'user']);
+    assert.ok(stoppedAt && Date.now() - stoppedAt < 1000);
+  });
+
   test('a flood: held at 5,000 lines, more() gives the next 5,000, Stop ends it at once', async () => {
     let pauses = 0, stoppedAt = 0;
     const r = await run({ file: 'report.py', code: 'n = 0\nwhile True:\n    n += 1\n    print(n)\n' }, (e, h, events) => {
