@@ -320,15 +320,16 @@
 
   /* ── beside words alone: the lesson as a program, and the bead where he is ── */
   .d-scene-beside { grid-area: 2 / 3; display: flex; flex-direction: column; justify-content: center; min-height: 0; margin: 12px 12px 12px 4px; padding: 20px 0; overflow: hidden; border-radius: var(--r-panel); background: linear-gradient(var(--hair), transparent 40%), var(--panel); box-shadow: var(--shadow); }
-  .d-lines-of { --row: min(34px, calc((100vh - 190px) / var(--n))); position: relative; width: min(560px, 82%); margin: 0 auto; font-size: 15.5px; }
-  .d-lines-of li { counter-increment: screen; position: relative; display: flex; align-items: center; height: var(--row); padding-left: 66px; color: var(--ink-3); white-space: nowrap; }
+  .d-lines-of { --row: clamp(23px, calc((100vh - 190px) / var(--n)), 34px); --all: calc(var(--n) * var(--row)); --over: max(0px, calc(var(--all) - 100vh + 150px)); transform: translateY(clamp(var(--over) / -2, var(--all) / 2 - (var(--at) + .5) * var(--row), var(--over) / 2)); position: relative; width: min(560px, 82%); margin: 0 auto; font-size: 15.5px; }
+  /* a lesson of many screens moves past, and the line he reads stays in view */
+  .d-lines-of li { flex: none; counter-increment: screen; position: relative; display: flex; align-items: center; height: var(--row); padding-left: 66px; color: var(--ink-3); white-space: nowrap; }
   .d-lines-of li::before { content: counter(screen); position: absolute; left: 0; width: 30px; color: var(--ink-3); font: 500 12px var(--font-code); text-align: right; opacity: .8; }
   .d-lines-of li::after { content: ""; position: absolute; left: 46px; top: 0; bottom: 0; width: 2px; background: var(--line-2); }
   .d-lines-of span { overflow: hidden; text-overflow: ellipsis; }
   .d-lines-of [data-done] { color: var(--ink-2); }
   .d-lines-of [data-done]::after { background: var(--mark); }
   .d-lines-of [data-here] { color: var(--ink); font-weight: 600; }
-  .d-lines-of [data-here] span { padding: 3px 10px; margin-left: -10px; border-radius: 7px; background: var(--mark-soft); }
+  .d-lines-of [data-here] span { padding: min(3px, calc((var(--row) - 21px) / 2)) 10px; line-height: 21px; margin-left: -10px; border-radius: 7px; background: var(--mark-soft); }
   .d-lines-of b { position: absolute; left: 42px; top: calc((var(--at) + .5) * var(--row) - 5px); width: 10px; height: 10px; border-radius: 50%; background: var(--key); box-shadow: var(--mark-halo); z-index: 1; }
   .d-lines-of .d-ran { counter-increment: none; color: var(--mark); font: 500 13px var(--font-code); }
   .d-lines-of .d-ran::before { content: none; }

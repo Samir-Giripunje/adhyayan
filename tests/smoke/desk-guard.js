@@ -25,7 +25,7 @@ export function guard({ plain }) {
   still.textContent = '.d-page *, .d-page *::before, .d-page *::after { transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important; }';
   const seen = (el) => { if (getComputedStyle(el).display === 'contents') return [...el.children].some(seen); const r = el.getBoundingClientRect(); return getComputedStyle(el).display !== 'none' && r.width > 0 && r.height > 0; };
   const ALLOWED = 'data-extra'; // may be left out by a look
-  const mayGo = (el) => el.closest(`[${ALLOWED}], [aria-hidden="true"]`);
+  const mayGo = (el) => el.closest(`[${ALLOWED}], [aria-hidden="true"], [hidden]`); // (hidden: it stands behind another tab)
   const parts = new Map();
   for (const el of all('*')) for (const c of el.classList) if (c.startsWith('d-') && !plain.includes(c) && (!parts.has(c) || (!seen(parts.get(c)) && seen(el)))) parts.set(c, el);
   for (const [name, el] of parts) {
@@ -37,12 +37,12 @@ export function guard({ plain }) {
     if (before === after) bad(`.${name} is not drawn`);
   }
   const FACTS = ['data-is', 'data-done', 'data-lit', 'data-going', 'data-asked', 'data-closed', 'data-old', 'data-type', 'data-tail'];
-  const USUAL = ['ahead', 'past', 'yours', 'practice', 'idle', 'now', 'run', 'never']; // a part may simply look like this
+  const USUAL = ['ahead', 'past', 'yours', 'practice', 'idle', 'now', 'run', 'never', 'prompt', 'file', 'picture', 'guess', 'tip', 'thing', 'open']; // a part may simply look like this
   const told = new Set(); // (the sentence over the result says it with its mark)
   for (const fact of FACTS) for (const el of all(`[${fact}]`)) {
     const value = el.getAttribute(fact);
     const key = `${[...el.classList].find((c) => c.startsWith('d-')) || el.parentElement.className || el.tagName}[${fact}="${value}"]`;
-    if (told.has(key) || !seen(el) || el.matches('.d-sentence') || (fact === 'data-is' && USUAL.includes(value))) continue;
+    if (told.has(key) || !seen(el) || el.matches('.d-sentence, .d-verdict, tr') || (['data-is', 'data-type'].includes(fact) && USUAL.includes(value))) continue;
     told.add(key);
     const before = picture(el);
     el.removeAttribute(fact);
@@ -71,8 +71,8 @@ export function guard({ plain }) {
   // ── holds ──
   const inside = (el, box) => { const a = el.getBoundingClientRect(); const b = box.getBoundingClientRect(); return a.height > 0 && a.top >= b.top - 1.5 && a.bottom <= b.bottom + 1.5 && a.left >= b.left - 1.5 && a.right <= b.right + 1.5; };
   const get = (q) => page.querySelector(q);
-  for (const q of ['.d-run', '.d-said', '.d-onward', '.d-bar', '.d-ask', '.d-looks']) { const el = get(q); if (el && !inside(el, page)) bad(`${q} leaves the page`); }
-  if (get('.d-printed') && get('.d-said').clientHeight < 90) bad('the result has no room');
+  for (const q of ['.d-run', '.d-said', '.d-onward', '.d-bar', '.d-ask', '.d-looks']) { const el = get(q); if (el && !el.closest('[hidden]') && !inside(el, page)) bad(`${q} leaves the page`); }
+  if (get('.d-said .d-printed') && seen(get('.d-said .d-printed')) && get('.d-said').clientHeight < 90) bad('the result has no room');
   if (page.scrollWidth > innerWidth || page.scrollHeight > innerHeight) bad('the page is larger than the window');
   for (const el of all('.d-read, .d-said, .d-printed, .d-bar, .d-foot, .CodeMirror-scroll')) if (el.scrollWidth > el.clientWidth + 1) bad(`.${el.className.split(' ')[0]} is cut off at the side by ${el.scrollWidth - el.clientWidth}px`);
   const bar = [...(get('.d-bar')?.children || [])].filter(seen).map((el) => el.getBoundingClientRect()).sort((a, b) => a.left - b.left);

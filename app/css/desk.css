@@ -92,7 +92,8 @@
   /* the result: the sentence stays, the print scrolls under it, and the line that names an error stays at its foot */
   .d-said { display: flex; flex-direction: column; }
   .d-said > * { flex: none; }
-  .d-said > .d-printed { flex: 0 1 auto; min-height: calc(var(--rows) * var(--lh-print) + 24px); } /* never less than five lines of it */
+  .d-page .d-said > .d-printed { flex: 0 1 auto; min-height: calc(var(--rows) * var(--lh-print) + 24px); } /* never less than five lines of it, eight of a long message */
+  .d-printed { scroll-padding: 58px 0 46px; } /* the lines that stay lie on nothing he goes to with the keyboard */
   .d-trace-end { position: sticky; bottom: 0; }
   .d-trace pre { white-space: inherit; font: inherit; }
   .d-rows[data-last] { position: sticky; top: 0; z-index: var(--z-raised); } /* the last thing it printed before Python stopped */

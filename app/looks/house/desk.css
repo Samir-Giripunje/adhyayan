@@ -259,9 +259,9 @@
     min-width: 0;
     min-height: 0;
     --program: calc(var(--h-head) + var(--h-run) + 21px + var(--text-h, 84px));
-    grid-template-rows: minmax(0, min(var(--share, 54%), calc(var(--program) + var(--more) * var(--lh-code)))) minmax(0, 1fr);
+    grid-template-rows: minmax(0, min(var(--share, max(46%, min(54%, 100% - 370px))), calc(var(--program) + var(--more) * var(--lh-code)))) minmax(0, 1fr);
   }
-  .d-desk[data-spare] { grid-template-rows: minmax(0, min(var(--share, 54%), calc(var(--program) + var(--more) * var(--lh-code)))) minmax(0, auto) minmax(150px, 1fr); }
+  .d-desk[data-spare] { grid-template-rows: minmax(0, min(var(--share, max(46%, min(54%, 100% - 370px))), calc(var(--program) + var(--more) * var(--lh-code)))) minmax(0, auto) minmax(150px, 1fr); }
   .d-desk[data-compares] { --share: 46%; } /* what it should print stands there already, and wants its lines */
   .d-scene-rest { display: none; }
   .d-desk[data-spare] .d-scene-rest { display: block; min-height: 0; contain: size; overflow: hidden; border-radius: var(--r-panel); box-shadow: 0 0 0 1.2px var(--line), var(--shadow); animation: house-come .5s ease-out; }

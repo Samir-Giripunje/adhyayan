@@ -42,7 +42,7 @@ function Printed({ play, error, live, look, onSend }) {
   // what had been printed before an error keeps its last line in view over the message
   const lead = trace && have.length ? have.slice(0, -1) : have;
   const rows = have.length + (trace ? trace.parts.reduce((k, p) => k + (p.folded ? 1 : p.lines.length), 1) : 0) + (asks ? 1 : 0);
-  return html`<div class="d-printed" style=${`--rows:${Math.min(5, rows)}`} data-testid="desk-printed">
+  return html`<div class="d-printed" style=${`--rows:${Math.min(trace ? 8 : 5, rows)}`} data-testid="desk-printed">
     <p class="d-printed-name" data-extra><span>Printed</span>${n > 20 && html`<small>${n.toLocaleString('en-US')} lines</small>`}</p>
     ${fold ? html`${fold.from > 0 && html`<${Rows} rows=${have.slice(0, fold.from)} look=${look} />`}
       <${Fold} data-testid="desk-more-rows" onOpen=${() => setOpen({ ...open, rows: true })}>${(fold.to - fold.from + rec.letGo).toLocaleString('en-US')} ${error ? 'lines came before this one.' : 'more lines came here.'}</${Fold}>

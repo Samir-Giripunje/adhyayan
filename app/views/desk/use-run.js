@@ -68,7 +68,7 @@ export function useRun() {
       // Python in the page prints so fast that it was ended for its many lines before the page could show them. What he
       // saw is a program that went on, and he stopped it: that is what is said, and what counts.
       const { end } = play.rec;
-      if (end?.how === 'stopped' && end.why !== 'replaced') play.rec.end = { ...end, why: 'user', seconds: Math.min(end.seconds || Infinity, play.shown / 1000) };
+      if (end?.how === 'stopped' && end.why !== 'replaced') play.rec.end = { ...end, why: 'user', seconds: play.shown / 1000 };
       play.finish();
       L.handle?.stop();
       show();
