@@ -43,7 +43,8 @@ export function lessonGroups(p, model, E, lookup) {
     const skill = writes(info) && (t.writes || t.qualification === 'code' || hasWritten);
     let group, note = null;
     if (reading === false) { group = 'back'; if (writing) note = 'You can write it; one idea is still shaky.'; }
-    else if (writing === false) group = 'next';
+    // "You can read this" is only said of questions answered right, here or before
+    else if (writing === false) group = r.reading?.wrong || (reading === null && !tp.proof.concept) ? 'back' : 'next';
     else if (skill && hasWritten) group = 'write';
     else if (skill) group = 'next';
     else group = 'know';
@@ -75,7 +76,9 @@ export function verdictWords(groups, missed = false) {
 export function UnitResult({ p, model, courseId, E, lookup, title, next, more }) {
   const groups = lessonGroups(p, model, E, lookup);
   const day = todayIndex();
-  const words = verdictWords(groups, groups.some((g) => g.items.some((x) => !p.graded[x.id]?.correct)));
+  const asked = groups.flatMap((g) => g.items);
+  const words = asked.length && asked.every((x) => p.graded[x.id]?.blank) ? { head: 'Nothing was answered yet.', line: 'Nothing is lost: each lesson below has its way back.' }
+    : verdictWords(groups, asked.some((x) => !p.graded[x.id]?.correct));
   const lessonHref = (id) => `#/c/${courseId}/t/${id}`;
   const open = (href) => (e) => { e.preventDefault(); go(courseId, href); };
   const second = (id) => secondTryOf(model, E, id, day);

@@ -1,5 +1,5 @@
 import { atDay, dateOf, isStudyDay } from './cal.js';
-import { applyEvent, emptyEvidence, flushRatings, RULES, CLOSED_TYPES, isOpenItem } from './evidence.js';
+import { applyEvent, emptyEvidence, flushRatings, RULES, CLOSED_TYPES, isOpenItem, READ_RULE } from './evidence.js';
 import { planDay } from './planner.js';
 import { freezeSet, freezeHalfway, reviewSession, practicePool, codeTasks, codeWanted } from './assemble.js';
 import { writtenTask, isWritten, selfCheck, pointsOf } from './written.js';
@@ -123,7 +123,7 @@ export function makeWalker({ model, items, sealed = {}, admission = null, learne
     emit('paper.started', { attempt, part: partNo });
     let blanks = 0;
     for (const id of ids) { const g = graded('paper', lookup[id], attempt, { attempt, kind: p.kind }); if (g.blank) blanks++; }
-    emit('paper.submitted', { attempt, part: partNo, answered: ids.length - blanks, blanks, minutes: it.min });
+    emit('paper.submitted', { attempt, part: partNo, rule: READ_RULE, answered: ids.length - blanks, blanks, minutes: it.min });
     for (const t of p.manifest.topics.filter((x) => x.qualification === 'audit' && topics.includes(x.id))) emit('claim.audit', { topic: t.id, result: E.topics[t.id]?.claim?.audit === 'kept' ? 'kept' : 'unclaimed' });
     return attempt;
   }

@@ -88,6 +88,30 @@ test('a test taken ahead of the plan proves what it passes; the same day without
   }
 });
 
+test('a unit test handed in blank passes nothing and earns nothing; one right answer beside a blank one still counts', () => {
+  const model = course();
+  model.info.A.unitTest = 'write';
+  let seq = 0;
+  const ev = (type, payload) => { seq++; const ts = atDay(day) + seq * 1000; return { v: 1, id: `b${seq}`, dev: 't', seq, ts, day: dateOf(day), type, t: ts, rules: 'adhy-core@1', ...payload }; };
+  const hand = (rights) => {
+    const E = foldEvidence([], model.info);
+    seed(model, { topics: { A: { practiced: day - 1 } } }, E);
+    const items = rights.map((_, i) => `A/q${i}`);
+    const entry = { id: 'A', qualification: 'concept', writes: true, kcs: model.info.A.kcs, items };
+    E.papers.p = { attempt: 'p', blueprint: 'unit-test@2', kind: 'unit', manifest: { topics: [entry] }, meta: { obligation: 'unit:u1' }, parts: [{ topics: ['A'], minutes: 5, items, startedDay: day, submittedDay: null }], graded: {}, voided: new Set(), flags: [], reviewPass: {}, causes: {}, assisted: false, status: 'open' };
+    rights.forEach((r, i) => { E.papers.p.graded[items[i]] = { item: items[i], correct: !!r, blank: r == null, kcs: model.info.A.kcs, cls: i ? 'code' : 'predict', confidence: 'think' }; });
+    applyEvent(E, ev('paper.submitted', { attempt: 'p', part: 0, answered: 0, blanks: 0, minutes: 5, rule: 'read@2' }), model.info);
+    return E;
+  };
+  // the one reading question and the task, both left blank
+  const blank = hand([null, null]);
+  assert.equal(blank.papers.p.results.A.reading.pass, false);
+  assert.equal(blank.papers.p.results.A.pass, false);
+  assert.equal(blank.topics.A.proof.concept ?? null, null);
+  assert.deepEqual(blank.ledger.filter((l) => l.xp > 0), []);
+  assert.ok(hand([true, null]).topics.A.proof.concept != null, 'the question was answered right');
+});
+
 test('a practice keeps one count: the first go, and what became of the misses since', () => {
   const answers = [{ correct: true }, { correct: true }, { correct: false }, { correct: false }];
   const slots = (second) => [{ correct: true, items: ['x'] }, { correct: second, items: second ? ['y', 'z'] : ['y'] }];

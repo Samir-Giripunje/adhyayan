@@ -261,6 +261,7 @@ export function applyEvent(E, ev, info) {
       if (!part || part.submittedDay != null) break;
       part.submittedDay = day;
       part.answered = ev.answered; part.blanks = ev.blanks; part.sat = ev.minutes;
+      if (ev.rule) p.readRule = ev.rule;
       D(E, day).testMin += part.minutes;
       studiedDay(E, ev, day, part.minutes);
       evaluatePart(E, p, part, info, ev, day);
@@ -474,13 +475,17 @@ function coveredAll(p) {
 // A lesson's part of a unit paper of the new rule: its questions and its writing are judged apart. It passes when the
 // task passes every check and at most one question is wrong (a lesson that ends in writing), or at most one is wrong,
 // none of two (an understanding lesson).
+export const READ_RULE = 'read@2';
+
 function unitResult(p, entry, ti, items) {
   const gs = items.map((id) => p.graded[id]).filter(Boolean);
   const read = items.filter((id) => p.graded[id] && p.graded[id].cls !== 'code');
   const code = gs.filter((g) => g.cls === 'code');
   const wrongRead = read.filter((id) => !p.graded[id]?.correct).length;
   const allowed = ti && writes(ti) ? 1 : read.length <= 2 ? 0 : 1;
-  const reading = read.length ? { n: read.length, wrong: wrongRead, pass: wrongRead <= allowed } : null;
+  // The allowance is for a slip beside right answers: where nothing was answered right (one question, left blank),
+  // nothing was shown. Hand-ins recorded before READ_RULE keep what they were given.
+  const reading = read.length ? { n: read.length, wrong: wrongRead, pass: wrongRead <= allowed && (p.readRule !== READ_RULE || wrongRead < read.length) } : null;
   const writing = entry.writes ? { pass: code.length > 0 && code.every((g) => g.correct) } : null;
   const correct = gs.filter((g) => g.correct).length;
   return { items: items.length, correct, wrong: items.length - correct, kcOk: true, reading, writing, pass: items.length > 0 && (!reading || reading.pass) && (!writing || writing.pass) };

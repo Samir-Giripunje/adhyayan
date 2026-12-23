@@ -7,7 +7,7 @@ import { unitTestState } from '../core/unittest.js';
 import { UnitRunner } from './unitrunner.js';
 import { UnitResult, PartDone } from './unitresult.js';
 import { analyse } from '../core/analysis.js';
-import { isUnitPaper2 } from '../core/evidence.js';
+import { isUnitPaper2, READ_RULE } from '../core/evidence.js';
 import { analysisMinutes } from '../core/contracts.js';
 import { dateOf } from '../core/cal.js';
 import { todayPlan, fetchSealed, itemLookup } from '../plan.js';
@@ -127,7 +127,7 @@ export function submitPart(p, partNo, part, lookup, answers, meta, { timeout = f
     if (!res) blanks++;
     evs.push(['graded', { item: id, version: it.version, family: it.family, kind: it.kind, cls: it.class, level: it.level, topic: it.topic, kcs: it.kcs, ctx: 'paper', ref: p.attempt, slot: null, correct: !!res?.correct, blank: !res, ...(!res && (timeout || stale) ? { timeout: true } : {}), first: true, assisted: false, revealed: false, confidence: 'think', hints: 0, seconds: Math.round((m.ms || 0) / 1000), changes: m.changes || 0, misconception: res?.misconception || null, marked: false }]);
   }
-  evs.push(['paper.submitted', { attempt: p.attempt, part: partNo, answered: part.items.length - blanks, blanks, minutes: Math.round(Object.values(meta).reduce((a, m) => a + (m.ms || 0), 0) / 60000) }]);
+  evs.push(['paper.submitted', { attempt: p.attempt, part: partNo, rule: READ_RULE, answered: part.items.length - blanks, blanks, minutes: Math.round(Object.values(meta).reduce((a, m) => a + (m.ms || 0), 0) / 60000) }]);
   emitMany(evs);
   setDraft(`paper:${p.attempt}:${partNo}`, undefined);
 }
