@@ -7,7 +7,7 @@ import { freezeSet, isCodeTask, codeMinutes, codeTasks, exitRows, askable } from
 import { isWritten, writtenMinutes } from './core/written.js';
 import { dateOf } from './core/cal.js';
 import { nextStep, stepCopy, testNote, coursePath, lessonName, dueActivities, aheadOf, topicDone } from './core/next.js';
-import { dueProject } from './core/project.js';
+import { dueProject, dueMixed } from './core/project.js';
 import { sectionsOf, poolFor, skippedOf, handsOnOn, anchorOf } from './core/sections.js';
 import { statusOf, KINDS } from './kinds/index.js';
 import { practiceReached } from './core/tryit.js';
@@ -141,7 +141,8 @@ export function nextFor(courseId, { peek = false, analysed = null, leaving = nul
   const acts = activityStates(content, getState().events, courseId, { E, settings: getState().settings });
   const due = dueActivities(coursePath(model, E, null, acts)).map((a) => ({ kind: 'activity', ref: a.id, title: a.title, min: a.min }));
   const project = dueProject(model, E);
-  const items = [...openWork(model, E), ...plan.items, ...due, ...(project ? [{ kind: 'project', ref: project }] : [])];
+  const mixed = dueMixed(model, E);
+  const items = [...openWork(model, E), ...plan.items, ...due, ...(mixed && !plan.items.some((x) => x.kind === 'halfway' && x.ref === mixed) ? [{ kind: 'halfway', ref: mixed }] : []), ...(project ? [{ kind: 'project', ref: project }] : [])];
   const paperOf = (ref) => E.papers[ref] || papersFor(E, ref).find((p) => !p.analysisDone) || null;
   const read = (x) => { const tp = E.topics[x.topic]; return !!tp?.beats.size && (x.beats || []).every((b) => tp.beats.has(b)); };
   const ready = (it) => {

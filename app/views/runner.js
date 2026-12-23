@@ -6,7 +6,8 @@ import { earlyExit } from '../core/ladder.js';
 import { halfwayDue } from '../core/planner.js';
 import { evidenceState, practicedParts } from '../core/evidence.js';
 import { DONE_STATES, earlierWords } from '../core/next.js';
-import { unitStanding, standLine, testLine, firstGo, firstGoLine, needWords, leftWords } from '../core/unittest.js';
+import { unitStanding, standLine, testLine, firstGo, firstGoLine, needWords, leftWords, unitTestState } from '../core/unittest.js';
+import { unitEnd, projectPitch } from '../core/project.js';
 import { dateOf } from '../core/cal.js';
 import { todayPlan, itemLookup, servableItems } from '../plan.js';
 import { ItemBody } from './items.js';
@@ -331,8 +332,9 @@ export function LeftPage({ courseId, topicId }) {
   const title = model.info[topicId].title;
   if (done || !rows.length) {
     const isDone = E.topics[topicId]?.practicedDay != null;
+    const end = isDone && endOfUnit(courseId, model, E, [topicId]);
     return html`<${ResultView} title=${title} score=${isDone ? 'Lesson done' : 'Saved'} takeaway=${isDone ? `You've put right everything you missed. ${title} is ticked off.` : 'What is left stays here for you.'}
-      primary=${html`<${NextLink} courseId=${courseId} after=${[topicId]} primary />`} more=${html`<${UnitStand} courseId=${courseId} model=${model} E=${E} topics=${[topicId]} />`} />`;
+      primary=${end?.primary || html`<${NextLink} courseId=${courseId} after=${[topicId]} primary />`} more=${html`${end && end.more}<${UnitStand} courseId=${courseId} model=${model} E=${E} topics=${[topicId]} />`} />`;
   }
   const onAnswer = (row, r, meta) => {
     const missed = r.correct != null && !r.correct;
@@ -391,11 +393,40 @@ function PracticeResult({ set, courseId }) {
   const mood = total && right / total >= 0.8 ? 'pleased' : 'idle';
   const more = topics.length === 1 && html`<p class="more-row"><${Button} variant="ghost" size="sm" href=${`#/more/${courseId}/${topics[0]}`} data-testid="more-problems">More problems</${Button}></p>`;
   const title = `${set.halfway ? 'Mixed practice' : 'Practice'}${go0.missed ? ' · your first go' : ' done'}`;
+  const end = !unread && endOfUnit(courseId, model, E, topics);
   return html`<${ResultView} title=${title} score=${`${right} of ${total} right`} takeaway=${takeaway + later + writeAgain} meter=${total <= 30 ? { right, total } : null} mood=${mood} revisit=${revisit}
     primary=${missed.n ? html`<${Button} variant="primary" size="lg" data-testid="retry-missed" href=${`#/practice/${set.manifest.id}/retry`}>Retry missed</${Button}><${NextLink} courseId=${courseId} after=${topics} button />`
       : unread ? html`<${Button} variant="primary" size="lg" data-testid="back-to-lesson" href=${`#/c/${courseId}/t/${unread}`}>Read the rest of the lesson</${Button}><${NextLink} courseId=${courseId} after=${topics} button />`
-      : html`<${NextLink} courseId=${courseId} after=${topics} primary />`}
-    more=${html`${!set.halfway && html`<${UnitStand} courseId=${courseId} model=${model} E=${E} topics=${topics} />`}${more}`} />`;
+      : end?.primary || html`<${NextLink} courseId=${courseId} after=${topics} primary />`}
+    more=${html`${end && end.more}<${UnitStand} courseId=${courseId} model=${model} E=${E} topics=${topics} />${more}`} />`;
+}
+
+// After a unit's last lesson the way on is said in words: the mixed practice, the project, a night, the unit test.
+// Returns what a result page shows for it, or null when the unit is not at its end.
+function endOfUnit(courseId, model, E, topics) {
+  const uid = model.info[topics[0]]?.unit;
+  const end = uid && unitEnd(model, E, uid);
+  const test = uid && unitTestState(model, E, uid, todayIndex());
+  if (!end || test.status === 'taken') return null;
+  const unit = model.units[uid];
+  const to = (href) => (e) => { e.preventDefault(); go(courseId, href); };
+  const button = (label, href, testid) => html`<${Button} variant="primary" size="lg" data-testid=${testid} href=${href} onClick=${to(href)}>${label}</${Button}>`;
+  const extra = end.extra && topics.includes(unit.route[unit.route.length - 1])
+    && html`<p class="small" data-testid="unit-extra">Extra, if you like: <a href=${`#/c/${courseId}/t/${end.extra}`}>${model.info[end.extra].title}</a>. The unit and its test do without it.</p>`;
+  const lessons = `All ${unit.route.length} lessons of ${unit.title} are done.`;
+  if (end.mixed) {
+    return { primary: button('Start the mixed practice', `#/practice/halfway/${uid}`, 'unit-mixed'), more: html`<section class="unit-end" data-testid="unit-end"><p>${lessons} Next comes a mixed practice on them${end.project && end.project !== 'done' ? ', then the project' : ''}, and after a night’s sleep the unit test.</p>${extra}</section>` };
+  }
+  if (end.project === 'todo') {
+    const p = projectPitch(getContent().courses.courses[courseId].units[uid].capstone, unit.title);
+    const later = () => { emit('project.later', { course: courseId, unit: uid, on: true }); go(courseId, `#/next/${courseId}`); };
+    return {
+      primary: html`${button('Start the project', `#/c/${courseId}/u/${uid}/project`, 'unit-project')}<${Button} variant="secondary" size="lg" data-testid="unit-project-later" onClick=${later}>Later</${Button}>`,
+      more: html`<section class="unit-end" data-testid="unit-end"><p>${lessons} Next is the project, <b>${p.title}</b>. ${p.what} ${p.long}</p>
+        <p class="small muted">Then, after a night’s sleep, the unit test. “Later” moves on; the project stays open for you.</p>${extra}</section>`,
+    };
+  }
+  return extra ? { primary: null, more: html`<section class="unit-end" data-testid="unit-end">${extra}</section>` } : null;
 }
 
 // Where the unit stands after a practice: how many of its lessons are done, and what its test still waits for.
@@ -449,8 +480,9 @@ function RetryDone({ courseId, set, tally }) {
   const topics = set.manifest.scope.topics.map((t) => t.id);
   const { right, total } = tally;
   const takeaway = !total ? 'Nothing left to go back to.' : right === total ? 'Going back over misses is how they stick.' : `${total - right === 1 ? 'The one still wrong comes' : 'The ones still wrong come'} back in a later practice.`;
-  return html`<${ResultView} title="Retry done" score=${total ? `${right} of ${total} right this time` : 'Done'} takeaway=${takeaway} primary=${html`<${NextLink} courseId=${courseId} after=${topics} primary />`}
-    more=${!set.halfway && html`<${UnitStand} courseId=${courseId} model=${model} E=${derived.E} topics=${topics} />`} />`;
+  const end = endOfUnit(courseId, model, derived.E, topics);
+  return html`<${ResultView} title="Retry done" score=${total ? `${right} of ${total} right this time` : 'Done'} takeaway=${takeaway} primary=${end?.primary || html`<${NextLink} courseId=${courseId} after=${topics} primary />`}
+    more=${html`${end && end.more}<${UnitStand} courseId=${courseId} model=${model} E=${derived.E} topics=${topics} />`} />`;
 }
 
 export function CheckPage({ courseId, topicId }) {
@@ -517,7 +549,10 @@ export function HalfwayPage({ unit }) {
     if (existing || !model) return;
     const day = todayIndex();
     const due = halfwayDue(model, derived.E, day).find((h) => h.unit === unit);
-    const topics = due?.topics || model.units[unit].route.slice(0, model.units[unit].halfwayAfter || 3);
+    // at the unit's end it mixes the whole unit; earlier, the lessons the plan found ready
+    const route = model.units[unit].route;
+    const all = route.every((id) => derived.E.topics[id]?.practicedDay != null);
+    const topics = all ? route : due?.topics || route.slice(0, model.units[unit].halfwayAfter || 3);
     const id = `half-${unit}-${dateOf(day)}`;
     const manifest = freezeHalfway({ id, created: new Date(now()).toISOString(), unit, topics, model, E: derived.E, items: servableItems(content), seed: id });
     if (manifest.items.length) emit('set.frozen', { manifest });

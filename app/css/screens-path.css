@@ -228,6 +228,10 @@
   .cm-sub { display: inline-flex; align-items: center; gap: var(--sp-1_5); font: 600 var(--fs-2xs)/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
   .cm-mark { display: inline-block; flex: none; width: 18px; height: 18px; }
   .cm-mark.cm-mark-square { border-radius: var(--r-xs); }
+  .mixed-line { margin: var(--sp-1_5) 0; text-align: center; }
+  .cm-mark.cm-mark-project { display: grid; place-items: center; width: 20px; height: 20px; border: 0; background: none; color: var(--text-3); }
+  .cm-mark.cm-mark-project.shape-done { color: var(--st-done); background: none; }
+  .cm-node.st-current .cm-mark.cm-mark-project { color: var(--on-accent); background: none; box-shadow: none; }
   .cm-mark.shape-current { width: 18px; height: 18px; }
   .cm-node.st-done { border-color: color-mix(in oklab, var(--st-done) 55%, var(--line)); }
   .cm-node.st-review { border-color: var(--st-review); }

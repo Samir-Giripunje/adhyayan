@@ -9,6 +9,7 @@ import { sectionsOf } from '../core/sections.js';
 import { mapModel, defaultOpen, reviewTopics, openHref, openLabel, stateWords, answerLine, learnLines, stepZoom, fitZoom, ZOOMS, SMALL_COURSE, PHONE_MAX } from '../core/mapview.js';
 import { SHAPE_LABEL, hoursLabel } from '../core/steps.js';
 import { hrefFor, go } from '../learner.js';
+import { MixedLine } from './practise-again.js';
 import { formatOfFor } from './stepbar.js';
 import { openTutor, setCtx, TutorAvatar, askWords } from './tutor.js';
 import { LessonState, stateOf } from './generate.js';
@@ -45,7 +46,7 @@ export function useMapNodes(courseId, n) {
 
 const FIT_MIN = 0.6;
 const TEST_SHORT = { passed: 'Passed', taken: 'Part still to come' };
-const MARK = { lesson: 'cm-mark-round', activity: 'cm-mark-square', project: 'cm-mark-square', test: 'cm-mark-shield' };
+const MARK = { lesson: 'cm-mark-round', activity: 'cm-mark-square', test: 'cm-mark-shield' };
 const KIND_ICON = { code: 'terminal', written: 'pen', design: 'boxes', 'question-bank': 'target', 'mock-exam': 'clock', projects: 'boxes', 'case-study': 'note', 'build-task': 'terminal' };
 
 // The state in words for screen readers (the name comes from the node's own text, so titles stay content).
@@ -55,6 +56,8 @@ function Mark({ x, fresh }) {
   if (x.type === 'test') {
     return html`<span class=${cx('cm-mark', 'cm-mark-shield', `sh-${x.shape}`, fresh && 'just-done')} aria-hidden="true"><svg viewBox="0 0 20 20"><path class="shield" d="M10 1.8 3.2 4.4v5.2c0 4.3 2.9 7 6.8 8.6 3.9-1.6 6.8-4.3 6.8-8.6V4.4z" /><path class="tick" d="m6.6 10.2 2.4 2.4 4.5-5" /></svg></span>`;
   }
+  // a project has its own sign: an empty square reads as one more box to tick
+  if (x.type === 'project') return html`<span class=${cx('cm-mark', 'cm-mark-project', `shape-${x.shape}`, fresh && 'just-done')} aria-hidden="true"><${Icon} name="trophy" size=${16} /></span>`;
   return html`<span class=${cx('cm-mark', MARK[x.type], `shape-${x.shape}`, fresh && 'just-done')} aria-hidden="true"></span>`;
 }
 
@@ -141,7 +144,8 @@ export function CourseMap({ courseId, n, onOpen, selected, lessons }) {
     const pct = u.total ? Math.round((u.done / u.total) * 100) : 0;
     const allDone = u.total > 0 && u.done === u.total;
     const going = [...u.left, ...u.right].filter((x) => noteOf(x)).length;
-    const facts = `${u.done} of ${u.total} done${going ? ` · ${going} in progress` : ''}${u.hours ? ` · about ${hoursLabel(u.hours)}` : ''}`;
+    const openProject = allDone && [...u.left, ...u.right, ...u.foot].some((x) => x.type === 'project' && x.state !== 'done');
+    const facts = openProject ? `${u.total} lessons done, project still open` : `${u.done} of ${u.total} done${going ? ` · ${going} in progress` : ''}${u.hours ? ` · about ${hoursLabel(u.hours)}` : ''}`;
     const card = u.collapsed
       ? html`<button type="button" class=${cx('cm-hub-card', 'folded', u.current && 'current', allDone && 'all-done')} data-map-item data-testid="map-unit" data-unit=${u.id} aria-expanded="false" onClick=${() => toggle(u.id)}>
           <span class="cm-unit-n">Unit ${u.n}<span class="cm-dots" aria-hidden="true">${u.dots.map((d) => html`<${StateNode} state=${d.shape} label=${false} class=${d.type !== 'lesson' && 'sq'} />`)}</span></span>
@@ -149,7 +153,7 @@ export function CourseMap({ courseId, n, onOpen, selected, lessons }) {
           <span class="cm-fold-foot"><span class="cm-unit-facts">${facts}</span><span class="cm-unfold">Show ${u.dots.length} steps <${Icon} name="down" size=${14} /></span></span>
         </button>`
       : html`<div class=${cx('cm-hub-card', u.current && 'current', allDone && 'all-done')} data-unit=${u.id}>
-          <span class="cm-unit-n">Unit ${u.n}${allDone ? html` <span class="cm-unit-done"><${Icon} name="check" size=${12} /> done</span>` : ''}</span>
+          <span class="cm-unit-n">Unit ${u.n}${allDone && !openProject ? html` <span class="cm-unit-done"><${Icon} name="check" size=${12} /> done</span>` : ''}</span>
           <h3 class="cm-unit-title" data-content>${u.title}</h3>
           <span class="cm-bar" aria-hidden="true"><i style=${`width:${pct}%`}></i></span>
           <span class="cm-unit-facts">${facts}</span>
@@ -163,6 +167,7 @@ export function CourseMap({ courseId, n, onOpen, selected, lessons }) {
       </div>
       ${!u.collapsed && u.foot.length > 0 && html`<div class="cm-foot">${u.foot.map(node)}</div>`}
       ${!u.collapsed && html`<${OptionalLessons} courseId=${courseId} model=${n.model} unit=${u.id} />`}
+      ${!u.collapsed && html`<${MixedLine} courseId=${courseId} model=${n.model} unit=${u.id} />`}
       ${!u.collapsed && u.more > 0 && html`<div class="cm-more"><${MoreLine} courseId=${courseId} unit=${u.id} ids=${n.model.waiting.filter((id) => n.model.info[id]?.unit === u.id)} lessons=${lessons} /></div>`}
     </div>`;
   };

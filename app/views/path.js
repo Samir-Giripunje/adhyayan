@@ -14,6 +14,7 @@ import { ChangeBox, BuildingLine, useChange } from './change.js';
 import { Sections } from './section.js';
 import { useLessons, stateOf, LessonState, useGenerate, GenNote } from './generate.js';
 import { PreviewPage } from './preview.js';
+import { MixedLine } from './practise-again.js';
 import { formatOfFor } from './stepbar.js';
 import { tagOf, shapeOf, rowFacts, hoursOf, hoursLabel, courseHoursOf, unitsOf } from '../core/steps.js';
 import { XP } from '../core/evidence.js';
@@ -31,7 +32,7 @@ const focusChange = () => {
 };
 
 const TEST = { passed: 'Passed', taken: 'Taken · some lessons come back' };
-const PROJECT = { done: 'Finished', later: 'Kept for later · open it any time', todo: 'Make something on your own' };
+const PROJECT = { done: 'Finished', later: 'Not done yet · open it any time', todo: 'Make something of your own' };
 const ACT = { done: 'Done', waiting: 'Not ready yet', skipped: 'Skipped · open it any time' };
 
 let cameFrom = '';
@@ -172,8 +173,9 @@ function NextCard({ courseId, n, lessons }) {
 function UnitHead({ unit, n, going = 0 }) {
   const done = unit.topics.filter((t) => t.state === 'done').length;
   const h = hoursOf(unit.nodes);
+  const openProject = done === unit.topics.length && unit.nodes.some((x) => x.type === 'project' && x.state !== 'done');
   return html`<div class="unit-head"><span class="unit-n">Unit ${n}</span><h3 class="unit-title">${unit.title}</h3>
-    <span class="unit-facts small muted">${done} of ${unit.topics.length} done${going ? ` · ${going} in progress` : ''}${h ? ` · about ${hoursLabel(h)}` : ''}</span></div>`;
+    <span class="unit-facts small muted">${openProject ? `${done} lessons done, project still open` : `${done} of ${unit.topics.length} done`}${going ? ` · ${going} in progress` : ''}${h ? ` · about ${hoursLabel(h)}` : ''}</span></div>`;
 }
 
 // The lesson time of the unit you are in, then, in small print, the whole course's (the same figure the preview
@@ -262,6 +264,7 @@ function Level({ level, courseId, n, onNode, lessons, formatOf, unitNo, onOpen, 
     <${UnitHead} unit=${u} n=${unitNo[u.id]} going=${u.topics.filter((t) => noteOf(t)).length} />
     <ol class="topic-list">${u.nodes.map((x) => NODE[x.type](x))}</ol>
     <${OptionalLessons} courseId=${courseId} model=${model} unit=${u.id} />
+    <${MixedLine} courseId=${courseId} model=${model} unit=${u.id} />
     ${u.more > 0 && html`<${MoreLine} courseId=${courseId} unit=${u.id} ids=${model.waiting.filter((id) => model.info[id]?.unit === u.id)} lessons=${lessons} />`}
   </div>`;
   const h = hoursOf(level.units.flatMap((u) => u.nodes));

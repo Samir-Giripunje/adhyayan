@@ -100,7 +100,7 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
     ${(answer || checklist.length > 0) && html`<${Compare} answer=${answer} checklist=${checklist} work=${work} written=${written} save=${save} />`}
     ${done ? html`<${Card} as="section" class="pj-end done" data-testid="project-done">
         <h2 class="display">You built this yourself.</h2>
-        <p>No steps to follow and nobody filling in blanks: you took a task from nothing to the end. That is the real thing.</p>
+        <p>Nobody filled in blanks for you: you took a task from nothing to the end. That is the real thing.</p>
         ${stand.status !== 'taken' && html`<p class="small muted" data-testid="project-about">${about}</p>`}
         <${PractiseAgain} courseId=${courseId} model=${model} ids=${again.map((m) => m.id)} />
         ${closing && !seen && html`<p data-testid="project-last-waits">There is one more page for you, once you have looked at the good answer above.</p>`}

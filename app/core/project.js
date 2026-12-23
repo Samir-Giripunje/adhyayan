@@ -29,6 +29,45 @@ export function dueProject(model, E) {
   return null;
 }
 
+// ── the end of a unit is one path: its last lesson, the mixed practice (if it has one), the project, a night, the test ──
+const lessonsDone = (model, E, uid) => { const route = model.units[uid]?.route || []; return route.length > 0 && route.every((id) => topicDone(E, id, model.info[id])); };
+export const mixedSat = (model, E, uid) => Object.values(E.sets).some((s) => s.halfway && s.status === 'submitted' && s.manifest.scope.topics.some((t) => model.info[t.id]?.unit === uid));
+// (nothing to mix is not a step: the same rule the plan uses)
+export const mixable = (model, uid) => { const u = model.units[uid]; return !!u.halfwayAfter && u.route.slice(0, u.halfwayAfter).some((id) => !model.info[id]?.stock || model.info[id].stock.set > model.info[id].stock.code); };
+
+// What comes between a unit's lessons and its test, for a unit whose lessons are all done; null otherwise.
+// `mixed`: its mixed practice is still to do. `project`: null, or how its project stands. `extra`: a lesson of the
+// unit that is not on the route and was never opened.
+export function unitEnd(model, E, uid) {
+  const unit = model.units[uid];
+  if (!unit || !lessonsDone(model, E, uid)) return null;
+  const extra = (unit.topics || []).find((id) => !unit.route.includes(id) && model.info[id]?.stocked && !E.topics[id]?.beats.size) || null;
+  return { mixed: mixable(model, uid) && !mixedSat(model, E, uid), project: unit.project ? projectState(E, model.id, uid) : null, extra };
+}
+
+// The mixed practice "Next" offers once a unit's lessons are done: the latest such unit, and only before its test.
+export function dueMixed(model, E) {
+  for (let i = model.unitOrder.length - 1; i >= 0; i--) {
+    const u = model.unitOrder[i];
+    if (!model.units[u].route.some((id) => E.topics[id]?.beats.size)) continue;
+    return unitEnd(model, E, u)?.mixed && unitTest(model, E, u) === 'todo' ? u : null;
+  }
+  return null;
+}
+
+// Projects whose lessons are all done and that are not finished: they stay in sight until done.
+export const openProjects = (model, E) => model.unitOrder.filter((u) => model.units[u].project && lessonsDone(model, E, u) && projectState(E, model.id, u) !== 'done');
+
+// What the learner will have at the end, and how long it takes, both in the project's own words.
+export function projectPitch(capstone, unitTitle = '') {
+  const { title, task } = projectText(capstone, unitTitle);
+  const sentences = String(task).split(/\n\s*\n/)[0].replace(/\s+/g, ' ').match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g)?.map((x) => x.trim()) || [];
+  const long = sentences.find((x) => /\b(takes|about)\b.*\b(hours?|minutes?)\b/i.test(x)) || '';
+  const starts = [/^At the end/, /^This (unit’s |unit's )?project/, /^(Build|Write|Make|Design|Plan)\b/];
+  const what = starts.map((re) => sentences.find((x) => re.test(x))).find(Boolean) || sentences.find((x) => x !== long) || '';
+  return { title, what, long: long === what ? '' : long };
+}
+
 // A project may carry `closing_md`: a last page, read once the project is finished and the good answer has been seen.
 // Where a project has no good answer and no checklist there is nothing to see first.
 export const answerSeen = (capstone, work) => !!work?.open || (!capstone?.answer_md && !(capstone?.checklist || []).length);

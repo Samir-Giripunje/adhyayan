@@ -15,6 +15,7 @@ import { useLessons, stateOf } from './generate.js';
 import { nextLessonLine } from '../core/genstate.js';
 import { Button, StateNode, Input, Chip, Card, Tag, Loading, Skeleton, SkeletonText } from './kit.js';
 import { pollMs } from '../core/poll.js';
+import { openProjects } from '../core/project.js';
 import { useCatalog, CatalogSection, UpdatesLine } from './catalog.js';
 
 export const DRAFT = 'adhy.intake.v1';
@@ -252,7 +253,7 @@ const GROUP_TAG = { lesson: 'Lesson', practice: 'Practice', test: 'Test', recall
 // The returning learner's front door: the exact next step, its type and time, one marigold Continue, and the recall
 // that is due today (when it is not already the next step).
 function ContinueCard({ courseId, title }) {
-  const { content } = useStore();
+  const { content, derived } = useStore();
   const n = nextFor(courseId);
   useRecordPlan(courseId, n);
   const change = useChange(courseId);
@@ -261,6 +262,8 @@ function ContinueCard({ courseId, title }) {
   const tag = n.item ? (sec ? tagOf({ type: 'activity', kind: sec.kind, id: sec.id }, formatOfFor(content, courseId)) : GROUP_TAG[n.copy.group] || 'Next step') : n.unwritten ? 'Lesson' : null;
   const review = n.item?.kind !== 'review' ? n.plan.items.find((x) => x.kind === 'review') : null;
   const index = content.courses.ids.indexOf(courseId);
+  // a project whose lessons are done stays in sight until it is done, unless it is already the next step
+  const waiting = openProjects(n.model, derived.E).filter((u) => !(n.item?.kind === 'project' && n.item.ref === u)).pop();
   return html`<${Card} as="article" class="continue-card" data-testid="continue-card" data-course=${courseId} data-vt-scope>
     <div class="cc-top"><${Emblem} title=${title} index=${index} size=${56} />
       <div class="cc-head"><h1 class="display" data-vt=${`course:${courseId}`}>${title}</h1><span class="small muted">${n.finished ? 'All topics done' : `Topic ${n.path.position} of ${n.path.total}`}</span></div></div>
@@ -270,6 +273,7 @@ function ContinueCard({ courseId, title }) {
       ${tag && html`<${Tag} tone="next" class="cc-tag">${tag}</${Tag}>`}
       <p class="next-line" data-testid="next-line">${nextLine(n, stateOf(lessons, n.upcoming))}</p>
       ${n.copy?.note && html`<p class="small muted next-why" data-testid="next-why">${n.copy.note}</p>`}
+      ${waiting && html`<p class="small muted" data-testid="project-open">Not done yet: the project <a href=${`#/c/${courseId}/u/${waiting}/project`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/c/${courseId}/u/${waiting}/project`); }}>${n.model.units[waiting].project}</a>.</p>`}
     </div>
     <div class="cc-actions"><${Button} variant="primary" size="lg" data-testid="continue" href=${homeHref(n, courseId)} onClick=${(e) => { e.preventDefault(); go(courseId, homeHref(n, courseId)); }}>${nextButton(n)} <${Icon} name="arrow" size=${15} /></${Button}>
       <${Button} variant="ghost" href=${`#/c/${courseId}`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/c/${courseId}`); }}><${Icon} name="list" size=${15} /> View path</${Button}>

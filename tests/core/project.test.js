@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planModel } from '../../app/core/model.js';
 import { coursePath, lessonNumber, nextStep, stepCopy, moreIn, routeTopics } from '../../app/core/next.js';
-import { dueProject, projectState, projectText, projectWhere, projectKey, isCodeProject } from '../../app/core/project.js';
+import { dueProject, dueMixed, unitEnd, openProjects, projectPitch, projectState, projectText, projectWhere, projectKey, isCodeProject } from '../../app/core/project.js';
 import { foldEvidence, emptyEvidence, XP } from '../../app/core/evidence.js';
 import { hrefOf, shapeOf, tagOf, stepBar } from '../../app/core/steps.js';
 import { atDay, dateOf } from '../../app/core/cal.js';
@@ -122,4 +122,27 @@ test('the project\'s title and where line', () => {
   assert.equal(isCodeProject({ prompt_md: 'write `summary.py` there' }), true);
   assert.equal(isCodeProject({ prompt_md: 'Design the caching.' }, ['quiz']), false);
   assert.equal(isCodeProject({ prompt_md: 'x' }, ['code']), true);
+});
+
+test('the end of a unit is one path: the mixed practice, then the project, which stays in sight until it is done', () => {
+  const m = model();
+  m.units.u1.halfwayAfter = 2;
+  // the lessons read, then marked practised as a finished practice marks them
+  const E = (ids, patch = {}) => { const e = evidence(m, ids.map(read)); for (const id of ids) Object.assign(e.topics[id], { practicedDay: MONDAY, studiedDay: MONDAY }); return { ...e, ...patch }; };
+  const state = (e) => unitEnd(m, e, 'u1');
+  assert.equal(state(E([])), null, 'the lessons come first');
+  const all = E(['a', 'b']);
+  assert.deepEqual(openProjects(m, all), ['u1']);
+  assert.equal(state(all).project, 'todo');
+  assert.equal(state(all).mixed, true);
+  assert.equal(dueMixed(m, all), 'u1');
+  const sat = E(['a', 'b'], { sets: { h: { halfway: true, status: 'submitted', manifest: { scope: { topics: [{ id: 'a' }] } } } } });
+  assert.equal(state(sat).mixed, false);
+  assert.equal(dueMixed(m, sat), null);
+});
+
+test('a project is named with what the learner will have at the end and its length, in its own words', () => {
+  const p = projectPitch({ title: 'Times', prompt_md: 'Your code lives in files. Build a small package about your times. It takes one to two hours. Stop after any step.\n\n**Step 1.** More.' });
+  assert.deepEqual(p, { title: 'Times', what: 'Build a small package about your times.', long: 'It takes one to two hours.' });
+  assert.equal(projectPitch({ prompt_md: 'Somebody wants a playlist. This unit’s project is that tool.' }).what, 'This unit’s project is that tool.');
 });
