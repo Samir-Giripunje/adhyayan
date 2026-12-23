@@ -65,6 +65,8 @@ export async function warmUp() {
       await new Promise((r) => setTimeout(r, 500));
       take(await (await call(`/py/state?course=${encodeURIComponent(course)}`)).json());
     }
+    // a run's first event can say "ready" before the state has told which version
+    if (status.state === 'ready' && !status.version) take(await (await call(`/py/state?course=${encodeURIComponent(course)}`)).json());
   } catch { /* the first run says what is wrong */ }
 }
 

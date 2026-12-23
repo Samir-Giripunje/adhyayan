@@ -46,6 +46,9 @@ test('the engine follows the course on screen, and the developer page runs on ei
       await T('devrun-trial').selectOption('error on line 2');
       await T('devrun-run').click();
       await said('^Python stopped at line 2\\. Line 1 ran; line 3 never did\\.$');
+      // the lessons' own boxes: what was printed, and the error as Python printed it
+      assert.equal(await page.locator('[data-kind=printed] [data-testid=devrun-out]').textContent(), 'one\n');
+      assert.match(await page.locator('[data-kind=error] [data-testid=devrun-error]').textContent(), /ZeroDivisionError: division by zero/);
       await T('devrun-prompt').click();
       await page.waitForFunction(() => document.querySelector('[data-testid=devrun-prompt-out]')?.textContent.includes('>>> '));
       // half a statement, dropped by Stop on both engines; the prompt is there again

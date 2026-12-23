@@ -8,6 +8,7 @@ import { hasPrograms } from '../core/py-course.js';
 import { sentence } from '../core/result.js';
 import { filesWhere, makeFile, readFile, saveFile, watchFile } from '../files.js';
 import { Button } from './kit.js';
+import { CodeBox } from './code.js';
 
 export const TRIALS = {
   'three prints': 'print("Shipping")\nprint("Boxes:")\nprint(45)\n',
@@ -27,8 +28,8 @@ export function eventLine(e) {
 }
 
 const LOG_MAX = 300;
-const mono = 'font: 13px/1.45 var(--font-mono, ui-monospace, monospace); white-space: pre-wrap; max-height: 260px; overflow: auto';
-const box = `${mono}; border: 1px solid currentColor; border-radius: 6px; padding: 8px; margin: 4px 0 12px; min-height: 2.9em`;
+// what was printed and how an error looked are the lessons' own boxes (app/views/code.js)
+const Box = ({ id, kind, code }) => html`<div style="max-height: 280px; overflow: auto"><${CodeBox} code=${code} kind=${{ kind }} preProps=${{ 'data-testid': id }} /></div>`;
 
 export function DevRunPage() {
   const shelf = getContent().courses;
@@ -40,7 +41,7 @@ export function DevRunPage() {
   const [code, setCode] = useState(TRIALS['three prints']);
   const [note, setNote] = useState('');          // about his file
   const [typed, setTyped] = useState('');
-  const [view, setView] = useState({ out: '', log: [], said: '', running: false, wait: null, paused: false });
+  const [view, setView] = useState({ out: '', log: [], said: '', running: false, wait: null, paused: false, error: '' });
   const [prompt, setPrompt] = useState(null);    // { text, open }
   const [line, setLine] = useState('');
   const run = useRef(null);
@@ -102,7 +103,7 @@ export function DevRunPage() {
         disk.current.stop?.saved(r.hash);
       } catch (e) { setNote(e.message); return; }
     }
-    const state = { out: '', log: [], said: '', running: true, wait: null, paused: false, dropped: 0 };
+    const state = { out: '', log: [], said: '', running: true, wait: null, paused: false, dropped: 0, error: '' };
     const show = () => setView({ ...state, log: state.log.slice() });
     show();
     run.current = py.startRun({ file: name, code, where: mine ? 'mine' : 'practice', given: [], trace: true, typed: typed ? typed.split('\n') : [] }, (e) => {
@@ -112,7 +113,7 @@ export function DevRunPage() {
       if (e.type === 'wait') { state.wait = e.prompt; state.said = 'It is waiting for you to type.'; }
       if (e.type === 'long') state.said = `It is still running after ${e.seconds} seconds.`;
       if (e.type === 'pause') { state.paused = true; state.said = sentence(e); }
-      if (e.type === 'end') { state.running = false; state.wait = null; state.paused = false; state.said = sentence(e, { code, mine }); }
+      if (e.type === 'end') { state.running = false; state.wait = null; state.paused = false; state.said = sentence(e, { code, mine }); state.error = e.error?.traceback || ''; }
       show();
     });
   }
@@ -155,13 +156,14 @@ export function DevRunPage() {
       <${Button} data-testid="devrun-stop" disabled=${!view.running} onClick=${() => run.current?.stop()}>Stop</${Button}>
       ${view.paused && html`<${Button} data-testid="devrun-more" onClick=${() => { run.current?.more(); setView((v) => ({ ...v, paused: false, said: '' })); }}>Show more</${Button}>`}</p>
     <p data-testid="devrun-said"><strong>${view.said}</strong></p>
-    <div>Printed</div><pre data-testid="devrun-out" style=${box}>${view.out}</pre>
+    <${Box} id="devrun-out" kind="printed" code=${view.out} />
+    ${view.error && html`<${Box} id="devrun-error" kind="error" code=${view.error} />`}
     ${view.wait != null && html`<form onSubmit=${(e) => { e.preventDefault(); send(); }}><label>${view.wait || 'Type'} <input data-testid="devrun-send" value=${line} onInput=${(e) => setLine(e.target.value)} /></label></form>`}
-    <div>Events${view.dropped ? ` (the first ${view.dropped} left out)` : ''}</div><pre data-testid="devrun-events" style=${box}>${view.log.join('\n')}</pre>
+    <div>Events${view.dropped ? ` (the first ${view.dropped} left out)` : ''}</div><${Box} id="devrun-events" kind="file" code=${view.log.join('\n')} />
     <p><${Button} data-testid="devrun-prompt" onClick=${openRepl}>Open >>></${Button}>
       ${prompt?.open && html`<${Button} data-testid="devrun-prompt-stop" onClick=${() => repl.current?.stop()}>Stop it</${Button}>`}
       ${prompt?.paused && html`<${Button} onClick=${() => { repl.current?.more?.(); setPrompt((p) => ({ ...p, paused: false })); }}>Show more</${Button}>`}</p>
-    ${prompt && html`<pre data-testid="devrun-prompt-out" style=${box}>${prompt.text}</pre>`}
+    ${prompt && html`<${Box} id="devrun-prompt-out" kind="session" code=${prompt.text} />`}
     ${prompt?.open && html`<form onSubmit=${push}><label>at >>> <input data-testid="devrun-line" value=${line} onInput=${(e) => setLine(e.target.value)} /></label></form>`}
   </div>`;
 }
