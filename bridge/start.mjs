@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { createReadStream, statSync, realpathSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { extname, join, normalize, sep } from 'node:path';
+import { extname, join, normalize, relative, sep } from 'node:path';
 import { createBridge, defaultProviders, listen, newToken, DEFAULT_PORT, ROOT } from './server.mjs';
 import { createBuilds } from './build.mjs';
 import { createChanges } from './change.mjs';
@@ -13,6 +13,7 @@ import { createPacks } from './packs.mjs';
 import { createFiles } from './files.mjs';
 import { subscriptionEnv } from './env.mjs';
 import { createPython } from './python.mjs';
+import { createTrust, contentFolder } from './trust.mjs';
 
 export const AVOID = new Set([8000, 8031, 8080, 8090, 8766]);
 export const APP_PORT = 8741;
@@ -50,7 +51,7 @@ export function contentPolicy({ bridgeUrl, hashes = [] }) {
 // `root`: the code folder (index.html, app/, framework/, …). `content`: where courses/, atlas/, sheets/ and desk/ are
 // read from, when that is somewhere else (the installed app's library, the course repository checkout, bridge/paths.mjs). `csp`: a function returning
 // the Content-Security-Policy for every response (the desktop app), or null (npm start, as before).
-export function staticServer({ root = ROOT, content = null, bridgeInfo, csp = null }) {
+export function staticServer({ root = ROOT, content = null, bridgeInfo, csp = null, onContent = null }) {
   const contentRoot = content && normalize(content) !== normalize(root) ? content : null;
   let hashes = null;
   const policy = () => { if (!csp) return {}; hashes ||= inlineScriptHashes(readFileSync(join(root, 'index.html'), 'utf8')); return { 'content-security-policy': csp({ hashes }) }; };
@@ -80,8 +81,16 @@ export function staticServer({ root = ROOT, content = null, bridgeInfo, csp = nu
     // A course's pictures (atlas/assets/, from course files: bridge/pack.mjs) are shown with <img>; opened on their own
     // they run nothing and load nothing (an SVG is a document), whatever a course file held.
     const asset = rel.startsWith('/atlas/assets/') ? { 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox", 'x-content-type-options': 'nosniff' } : null;
-    res.writeHead(200, { 'content-type': TYPES[extname(file).toLowerCase()] || 'application/octet-stream', 'content-length': st.size, 'cache-control': 'no-cache', ...policy(), ...asset });
+    // A course's own files are read whole, so that what is checked (bridge/trust.mjs) is what is sent.
+    const inside = relative(base, file).split(sep).join('/');
+    let data = null;
+    if (onContent && contentFolder(inside)) {
+      try { data = readFileSync(file); } catch { res.writeHead(404); return res.end('not found'); }
+      onContent(inside, data);
+    }
+    res.writeHead(200, { 'content-type': TYPES[extname(file).toLowerCase()] || 'application/octet-stream', 'content-length': data ? data.length : st.size, 'cache-control': 'no-cache', ...policy(), ...asset });
     if (req.method === 'HEAD') return res.end();
+    if (data) return res.end(data);
     createReadStream(file).pipe(res);
   });
   return server;
@@ -119,7 +128,7 @@ export async function anyFree(server, { prefer = null, avoid = AVOID, tries = 30
 // `ports: { app, bridge, avoid }` (any free port, the app's last one first), `node` (how to run tools/adhy.mjs: the
 // Electron binary with ELECTRON_RUN_AS_NODE), `opener` (Open folder), `csp` (send the Content-Security-Policy),
 // `providers` (already made, after the login shell's PATH is in place), `version` (the app's version).
-export async function start({ appPort, bridgePort = DEFAULT_PORT, providers, builds, changes, lessons, me, packs, files, home, content = null, log = console.log, packaged = false, ports = null, node = null, opener = defaultOpener, csp = false, version = '0', allowLocalHttp = process.env.ADHY_ALLOW_LOCAL_HTTP === '1', python, pythonKeyInPage = true } = {}) {
+export async function start({ appPort, bridgePort = DEFAULT_PORT, providers, builds, changes, lessons, me, packs, files, home, content = null, log = console.log, packaged = false, ports = null, node = null, opener = defaultOpener, csp = false, version = '0', exposure = {}, allowLocalHttp = process.env.ADHY_ALLOW_LOCAL_HTTP === '1', python, pythonKeyInPage = true } = {}) {
   const token = newToken();
   let bridgeUrl = null;
   const where = layout(home || adhyHome(), { packaged, content });
@@ -127,7 +136,9 @@ export async function start({ appPort, bridgePort = DEFAULT_PORT, providers, bui
   // Python on this computer; `python: null` turns it off. Its key goes to the page over HTTP (npm start) or only to
   // the desktop app's own window (electron/main.mjs passes pythonKeyInPage: false).
   const py = python === undefined ? createPython({ home: where.home, code: where.code, root: where.content, packaged, log }) : python;
-  const app = staticServer({ root: where.code, content: where.content, bridgeInfo: () => bridgeUrl && { url: bridgeUrl, token, ...(py && pythonKeyInPage ? { python: py.key } : {}) }, csp: csp ? ({ hashes }) => contentPolicy({ bridgeUrl, hashes }) : null });
+  // What has been shown that is not official; only the desktop app uses it. `exposure`: remembered from earlier starts.
+  const trust = createTrust({ root: where.content, home: where.home, trustContent: !packaged && process.env.ADHY_TRUST_CONTENT === '1', log, ...exposure });
+  const app = staticServer({ onContent: trust.content, root: where.code, content: where.content, bridgeInfo: () => bridgeUrl && { url: bridgeUrl, token, ...(py && pythonKeyInPage ? { python: py.key } : {}) }, csp: csp ? ({ hashes }) => contentPolicy({ bridgeUrl, hashes }) : null });
   const port = ports ? await anyFree(app, { prefer: ports.app, avoid: ports.avoid }) : await firstFree(app, APP_PORT, appPort);
   const origins = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
   // tools/adhy.mjs runs from the code folder and reads and writes the content folder (ADHY_ROOT). For npm start both are
@@ -140,7 +151,7 @@ export async function start({ appPort, bridgePort = DEFAULT_PORT, providers, bui
   const mine = me === undefined ? createMe({ home: where.home, log, opener }) : me;
   // The Library (bridge/packs.mjs): the courses in the content folder, the course catalogue (Get and Update), a course
   // file from Settings → Advanced. The catalogue cache lives in <home>/cache.
-  const shelf = packs === undefined ? createPacks({ root: where.content, code: where.code, home: where.home, log, allowLocalHttp, packaged }) : packs;
+  const shelf = packs === undefined ? createPacks({ root: where.content, code: where.code, home: where.home, log, allowLocalHttp, packaged, onForeign: trust.note }) : packs;
   // The learner's own files (bridge/files.mjs), beside their progress; `me: null` turns both off.
   const own = files === undefined ? (me === null ? null : createFiles({ home: where.home, log, opener })) : files;
   ls?.resume?.();
@@ -159,7 +170,7 @@ export async function start({ appPort, bridgePort = DEFAULT_PORT, providers, bui
     bridge.closeAllConnections?.(); app.closeAllConnections?.();
     await closed;
   })());
-  return { url: `http://127.0.0.1:${port}/`, port, bridgeUrl, bridgePort: bp, bridge, app, stop, me: mine, files: own, packs: shelf, python: py, home: where.home, where, origins };
+  return { url: `http://127.0.0.1:${port}/`, port, bridgeUrl, bridgePort: bp, bridge, app, stop, me: mine, files: own, packs: shelf, python: py, trust, home: where.home, where, origins };
 }
 
 // One line when app/vendor is incomplete (sizes only, so it costs nothing at launch); null when it is complete.

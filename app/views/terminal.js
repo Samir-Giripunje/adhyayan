@@ -131,6 +131,7 @@ function Pane({ id }) {
   const box = useRef(null);
   useEffect(() => {
     const pane = mountTerminal(box.current, { id });
+    pane.ready.catch(() => {}); // refused: the dock says so
     box.current.terminalPane = pane;
     return () => pane.destroy();
   }, [id]);
@@ -142,10 +143,12 @@ export function TerminalDock({ course }) {
   const [tabs, setTabs] = useState([]);
   const [shown, setShown] = useState(null);
   const [asking, setAsking] = useState(null); // { id, running }
+  const [closed, setClosed] = useState(term.closedByYou());
   useEffect(() => {
     const stop = term.onEvent((e) => {
       if (e.type === 'tabs') setTabs(e.tabs);
       else if (e.type === 'show') setShown(e.id);
+      else if (e.type === 'closed') setClosed(true);
       else if (e.type === 'state') setTabs((ts) => ts.map((t) => (t.id === e.id ? { ...t, busy: e.busy, running: e.running } : t)));
       else if (e.type === 'exit') setTabs((ts) => ts.map((t) => (t.id === e.id ? { ...t, ended: true, busy: false, code: e.code } : t)));
     });
@@ -153,12 +156,13 @@ export function TerminalDock({ course }) {
     return stop;
   }, []);
   const tab = tabs.find((t) => t.id === shown) || tabs.at(-1) || null;
-  if (!tab) return null;
+  const shutNote = closed && html`<div class="term-note" data-testid="term-closed">${term.CLOSED}</div>`;
+  if (!tab) return shutNote ? html`<div class="term-dock" data-testid="term-dock">${shutNote}</div>` : null;
   const shut = async (id, force) => {
     const r = await term.close(id, { force }).catch(() => ({ closed: true }));
     setAsking(r.closed ? null : { id, running: r.running });
   };
-  const again = async () => { const t = await term.open(course, { name: tab.name, folder: tab.folder }); setShown(t.id); };
+  const again = async () => { try { setShown((await term.open(course, { name: tab.name, folder: tab.folder })).id); } catch (e) { console.warn(e.message); } };
   return html`<div class="term-dock" data-testid="term-dock">
     <div class="term-tabs" role="tablist">
       ${tabs.map((t) => html`<span class=${`term-tab ${t.id === tab.id ? 'is-on' : ''}`} key=${t.id}>
@@ -174,6 +178,7 @@ export function TerminalDock({ course }) {
       <${Button} size="sm" data-testid="term-ask-close" onClick=${() => shut(tab.id, true)}>Stop it and close<//>
       <${Button} size="sm" variant="ghost" onClick=${() => setAsking(null)}>Keep it<//>
     </div>`}
+    ${shutNote}
     ${tab.notice && html`<div class="term-note" data-testid="term-notice">${tab.notice}</div>`}
     <${Pane} key=${tab.id} id=${tab.id} />
     ${tab.ended && html`<div class="term-note" data-testid="term-ended"><span>This terminal has ended. Your files are as they were.</span><${Button} size="sm" onClick=${again}>Open it again<//></div>`}

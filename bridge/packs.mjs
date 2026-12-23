@@ -19,7 +19,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { readPack, PackError, PACK_LIMITS, ID, sha256 } from './pack.mjs';
-import { planImport, applyImport, removeCourse, listInstalled, ensureRoot, sweepStaging } from './install.mjs';
+import { planImport, applyImport, removeCourse, listInstalled, ensureRoot, sweepStaging, readRegistry, REGISTRY } from './install.mjs';
 import { downloadPack, fetchBytes } from './remote.mjs';
 import { createCatalogReader, courseState, DEFAULT_CATALOG } from './catalog.mjs';
 
@@ -37,7 +37,7 @@ function writeAtomic(file, data) {
 
 export const isWorkingCopy = (root) => existsSync(join(root, 'published.json'));
 
-export function createPacks({ root, code, home = null, log = () => {}, allowLocalHttp = false, validate = null, packaged = false, now = () => new Date(), catalog = null, fetchImpl } = {}) {
+export function createPacks({ root, code, home = null, log = () => {}, allowLocalHttp = false, validate = null, packaged = false, now = () => new Date(), catalog = null, fetchImpl, onForeign = () => {} } = {}) {
   const staged = new Map();
   let v = validate;
   const getValidate = async () => (v ||= (await import('../tools/node.mjs')).validator());
@@ -63,6 +63,8 @@ export function createPacks({ root, code, home = null, log = () => {}, allowLoca
 
   async function stage(buf, source, extra = {}) {
     expire();
+    // Its title and lessons are about to be shown: anything but the app's own catalogue counts (bridge/trust.mjs).
+    if (extra.official !== true) onForeign(source === 'file' ? 'file' : 'catalogue', 'a course file');
     const pack = readPack(buf, { validate: await getValidate() });
     const id = `imp-${randomBytes(8).toString('hex')}`;
     const s = { pack, source, at: Date.now(), ...extra };
@@ -144,6 +146,7 @@ export function createPacks({ root, code, home = null, log = () => {}, allowLoca
         if (!(e instanceof PackError)) throw e;
         return { ok: false, reason: e.code, error: e.message, url: reader.urlOf(url), defaultUrl: reader.defaultUrl, workingCopy, courses: [], lists: [], updates: 0 };
       }
+      if (cat.url !== DEFAULT_CATALOG && (cat.courses.length || cat.lists?.length)) onForeign('catalogue', 'another catalogue address');
       const mine = Object.fromEntries(listInstalled(root).map((c) => [c.id, c]));
       const courses = cat.courses.map((e) => ({ ...e, state: courseState(e, mine[e.id], { workingCopy }), installed: mine[e.id] ? { version: mine[e.id].version, revision: mine[e.id].revision ?? mine[e.id].version } : null }));
       const lists = (cat.lists || []).map((l) => ({ ...l, state: listState(l) }));
@@ -199,6 +202,12 @@ export function createPacks({ root, code, home = null, log = () => {}, allowLoca
       const errors = (await getValidate())('sheet', sheet);
       if (errors.length) throw new PackError('schema', 'the problem list is not in a format this app reads', errors.slice(0, 20));
       if (sheet.id !== list) throw new PackError('mismatch', `the file is the list “${sheet.id}”, not “${list}”`);
+      const official = reader.urlOf(url) === DEFAULT_CATALOG && entry.url.startsWith('https://');
+      if (official) { // noted before the file is there, so it is never served unknown
+        const reg = readRegistry(root);
+        reg.lists = { ...(reg.lists || {}), [list]: sha256(buf) };
+        writeAtomic(join(root, REGISTRY), `${JSON.stringify(reg, null, 2)}\n`);
+      } else onForeign('catalogue', 'a problem list from another address');
       writeAtomic(join(root, 'sheets', `${list}.json`), buf);
       const ix = readJson(join(root, 'sheets', 'index.json'), {}) || {};
       ix.sheets = [...new Set([...(ix.sheets || []), list])];

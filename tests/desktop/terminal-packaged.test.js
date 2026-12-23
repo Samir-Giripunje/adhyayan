@@ -10,6 +10,9 @@ import { browserEnv } from '../tmp-browser.js';
 import { _electron as electron } from 'playwright';
 import { descendants, processTable } from '../../electron/processes.mjs';
 import { tmp } from '../tmp.js';
+import { collectCourse, packBytes, readPack } from '../../bridge/pack.mjs';
+import { applyImport, removeCourse, readRegistry } from '../../bridge/install.mjs';
+import { validator } from '../../tools/node.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const BUILT = process.env.ADHY_APP ? resolve(ROOT, process.env.ADHY_APP) : null;
@@ -104,5 +107,48 @@ test('the built app’s terminal', { skip: !BUILT && 'set ADHY_APP to a built ap
   ({ app } = await launch(user));
   await sleep(1000);
   assert.deepEqual(pids.filter(alive), [], 'the next start ended them');
+  await app.close();
+});
+
+// A course that is not official, in the built app: the system's dialog (stubbed here, in the main process, where no
+// page can reach), No across a reload and a second window, and the memory of it after the course is gone.
+test('the built app asks before a terminal once it has shown a course that is not official', { skip: !BUILT && 'set ADHY_APP to a built app', timeout: 600000 }, async () => {
+  const user = tmp('adhy-termask-');
+  const lib = join(user, 'Adhyayan', 'library');
+  mkdirSync(join(lib, 'courses'), { recursive: true });
+  const SOURCE = join(ROOT, 'tests', 'fixtures', 'content');
+  const id = JSON.parse(readFileSync(join(SOURCE, 'courses', 'index.json'), 'utf8')).courses[0];
+  const validate = await validator();
+  applyImport(lib, readPack(packBytes(collectCourse(SOURCE, id)), { validate }), { code: ROOT, source: 'file' });
+  const reg = readRegistry(lib);
+  reg.courses.python = { source: 'catalogue', official: true, sha256: 'x', version: 1 };
+  writeFileSync(join(lib, '.courses.json'), JSON.stringify(reg));
+
+  const stub = (app, answer) => app.evaluate(({ dialog }, answer) => {
+    global.asked = [];
+    dialog.showMessageBox = async (_w, box) => { global.asked.push(box); return { response: answer }; };
+  }, answer);
+  const asked = (app) => app.evaluate(() => global.asked.map((b) => b.message));
+  const tryOpen = (page) => page.evaluate(async () => { try { await window.term.open('python', { name: 'a', folder: 'a' }); return 'opened'; } catch (e) { return e.code; } });
+
+  let { app, page } = await launch(user);
+  await stub(app, 0);
+  assert.equal(await tryOpen(page), 'closed_by_you');
+  await page.reload();
+  await page.locator('.topbar .brand').waitFor();
+  await page.evaluate(async () => { window.term = await import('./app/term.js'); });
+  assert.equal(await tryOpen(page), 'closed_by_you', 'still closed after a reload');
+  assert.equal(await page.evaluate(() => window.open(location.href)), null, 'no second window');
+  assert.equal(app.windows().length, 1);
+  assert.equal((await asked(app)).length, 1, 'asked once');
+  await app.close();
+
+  // the course is removed; what it showed is remembered
+  removeCourse(lib, id);
+  ({ app, page } = await launch(user));
+  await stub(app, 1);
+  assert.equal(await tryOpen(page), 'opened');
+  assert.equal(await tryOpen(page), 'opened');
+  assert.deepEqual(await asked(app), ['Let Adhyayan open a terminal?']);
   await app.close();
 });

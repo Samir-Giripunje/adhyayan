@@ -21,8 +21,8 @@ export function DevTermPage() {
   useEffect(() => { term.offered(course).then(setOk); }, [course]);
 
   const where = () => ({ name: name || undefined, folder });
-  const openIt = async () => { setSaid(''); try { await term.open(course, where()); } catch (e) { setSaid(e.message); } };
-  const send = async () => { setSaid(''); try { await term.sendLine(course, where(), line); } catch (e) { setSaid(e.message); } };
+  const openIt = async () => { setSaid(''); try { await term.open(course, where()); } catch (e) { if (e.code !== 'closed_by_you') setSaid(e.message); } };
+  const send = async () => { setSaid(''); try { await term.sendLine(course, where(), line); } catch (e) { if (e.code !== 'closed_by_you') setSaid(e.message); } };
 
   if (ok === null) return html`<div class="page term-dev"></div>`;
   if (!ok) return html`<div class="page term-dev"><h1>Terminal</h1><p data-testid="term-none">${term.available() ? 'This course has no terminal here: it is offered for a course from the app’s own catalogue, on a computer with the app’s Python.' : NO_DESKTOP}</p></div>`;

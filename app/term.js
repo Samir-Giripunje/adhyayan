@@ -5,14 +5,22 @@
 //     const tab = await open(course, { name: 'shop', folder: 'dbwork' })   // { id, name, folder, path, shell, busy, running, ended, notice }
 //     await sendLine(course, { name: 'shop', folder: 'dbwork' }, 'python3 serve.py')  // opens it if needed; never presses Enter
 //     write(id, data)   resize(id, cols, rows)   close(id, { force })   list()   onEvent(f) → stop()
-//     events: {type:'data',id,data} {type:'state',id,busy,running} {type:'exit',id,code} {type:'tabs',tabs} {type:'show',id}
+//     events: {type:'data',id,data} {type:'state',id,busy,running} {type:'exit',id,code} {type:'tabs',tabs} {type:'show',id} {type:'closed'}
+// Once the app has shown a course that is not official, open, write, insert and attach wait for the learner's yes in a
+// system dialog; after a no they fail with code 'closed_by_you' and CLOSED as the words (TerminalDock shows them).
 const bridge = () => (typeof window !== 'undefined' && window.adhyDesktop?.terminal) || null;
 export const available = () => !!bridge();
+
+// Said when the learner answered no to the app's question (electron/terminal.mjs), until the app is started again.
+export const CLOSED = 'The terminal stays closed for now, as you chose. Your lessons and your files are as they were. To be asked again, quit Adhyayan and open it once more.';
+let closed = false;
+export const closedByYou = () => closed;
 
 async function call(act, args) {
   const b = bridge();
   if (!b) throw Object.assign(new Error('A terminal needs the desktop app.'), { code: 'no_desktop' });
   const r = await b.call(act, args);
+  if (r?.error?.code === 'closed_by_you') { closed = true; tell({ type: 'closed' }); throw Object.assign(new Error(CLOSED), { code: r.error.code }); }
   if (r?.error) throw Object.assign(new Error(r.error.message), { code: r.error.code });
   return r?.ok;
 }
