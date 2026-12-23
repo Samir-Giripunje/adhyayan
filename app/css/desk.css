@@ -31,13 +31,15 @@
   .d-text { position: relative; min-height: 0; min-width: 0; }
   .d-editor { position: absolute; inset: 0; }
   .d-page .CodeMirror { height: 100%; background: none; color: inherit; font: inherit; line-height: var(--lh-code); }
+  /* CodeMirror measures its window by these; under the app's border-box it takes it for 50px lower than it is and scrolls for nothing */
+  .d-page :is(.CodeMirror-scroll, .CodeMirror-sizer, .CodeMirror-gutter, .CodeMirror-gutters, .CodeMirror-linenumber) { box-sizing: content-box; }
   .d-page .CodeMirror-lines { padding: var(--pad-code) 0; }
   .d-page .CodeMirror pre.CodeMirror-line { padding: 0 var(--sp-6) 0 calc(var(--in, 0) * 1ch); text-indent: calc(var(--in, 0) * -1ch); }
   .d-page .CodeMirror-gutters { background: none; border: 0; }
   .d-page .CodeMirror-linenumbers { width: var(--gut); }
   .d-page .CodeMirror pre { font: inherit; }
   .d-page .CodeMirror-code > div { position: relative; }
-  .d-page .CodeMirror-linenumber { box-sizing: content-box; text-align: right; padding: 0 calc(var(--gut) - var(--num)) 0 0; min-width: 0; color: inherit; }
+  .d-page .CodeMirror-linenumber { text-align: right; padding: 0 calc(var(--gut) - var(--num)) 0 0; min-width: 0; color: inherit; }
   .d-page .CodeMirror-vscrollbar, .d-page .CodeMirror-hscrollbar { scrollbar-width: thin; }
   .d-page .CodeMirror .has-word pre.CodeMirror-line { padding-right: var(--word-room, 11rem); } /* no word ever lies on the code */
   .d-beside { position: absolute; top: 0; left: 0; right: 0; height: 0; z-index: var(--z-raised); pointer-events: none; }

@@ -88,7 +88,17 @@ export function Result({ play, stale, file, idle, told, onLine, onMore, onSend }
   // result is read from its beginning.
   useLayoutEffect(() => {
     const el = box.current?.querySelector('.d-printed');
-    if (el && play?.arrived) el.scrollTop = error || play.rec.end.how === 'stopped' ? el.scrollHeight : 0;
+    if (!el || !play?.arrived) return undefined;
+    if (!error && play.rec.end.how !== 'stopped') { el.scrollTop = 0; return undefined; }
+    // … and stays at its end while the page finds its room (his guess comes in below it), until he scrolls himself
+    let end = true;
+    const down = () => { if (end) el.scrollTop = el.scrollHeight; };
+    const his = () => { end = false; };
+    down();
+    const sized = new ResizeObserver(down);
+    sized.observe(el);
+    for (const t of ['wheel', 'pointerdown', 'keydown']) el.addEventListener(t, his, { passive: true });
+    return () => { sized.disconnect(); for (const t of ['wheel', 'pointerdown', 'keydown']) el.removeEventListener(t, his); };
   }, [play, play?.arrived]);
 
   return html`<${Surface} name="result" data-old=${on(stale && play?.arrived)} aria-label="The result">

@@ -156,8 +156,9 @@ export function createEditor(host, { value, label, onChange, onCaret }) {
       const s = cm.getScrollInfo();
       const b = box(line + 1);
       const room = Math.min(56, (s.clientHeight - (b.bottom - b.top)) / 2);
+      const most = Math.max(0, box(cm.lineCount()).bottom + 8 - s.clientHeight); // no further than the text goes
       if (b.top - room < s.top) cm.scrollTo(null, Math.max(0, b.top - room));
-      else if (b.bottom + room > s.top + s.clientHeight) cm.scrollTo(null, b.bottom + room - s.clientHeight);
+      else if (b.bottom + room > s.top + s.clientHeight) cm.scrollTo(null, Math.min(most, b.bottom + room - s.clientHeight));
     },
     // His cursor goes to where Python stopped.
     goTo(n, col = 0) {

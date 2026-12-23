@@ -91,7 +91,8 @@ function Desk({ topic, at, trial }) {
   }, [end, done]);
 
   const stage = useStage(root, { look, move, light, ready: program.ready });
-  const told = useMemo(() => screen.turn && picked && seen.shown && { turn: screen.turn, picked }, [picked, seen.shown]);
+  const fits = done && !!end; // the answer is about the run the lesson asked for, not about any other
+  const told = useMemo(() => screen.turn && picked && fits && { turn: screen.turn, picked }, [picked, fits]);
   useSpare(root, { quiet: running, full: onAndOn(play), deps: [running, onAndOn(play), play, look, light, text.stale, program.ready, told] });
 
   async function start() {

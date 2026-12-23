@@ -75,6 +75,8 @@ async function walk(theme, size) {
   await d.go(1, 'right');
   await d.run('done');
   await both('it ran to the end');
+  const box = await page.evaluate(() => { const cm = document.querySelector('.CodeMirror').CodeMirror; const i = cm.getScrollInfo(); return { top: i.top, off: Math.abs(i.clientHeight - cm.getWrapperElement().clientHeight) }; });
+  assert.ok(box.top === 0 && box.off < 2, `a program that fits is never scrolled, and the editor knows its own height: ${JSON.stringify(box)}`);
   await d.go(1, 'bracket');
   await d.run();
   await both('Python cannot read it');
