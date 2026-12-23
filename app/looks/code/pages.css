@@ -298,9 +298,9 @@
   .pg-over { max-width: var(--page-w); margin: 0 auto; padding: 34px var(--page-x) 0; }
   .pg-street h1 { font-size: 2.125rem; margin-bottom: 8px; }
   .pg-courses { list-style: none; margin: 26px 0 40px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
-  .pg-courses li { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow); overflow: hidden; }
-  .pg-courses li[data-is="open"] { border-color: var(--mark-line); }
-  .pg-front { position: relative; background: var(--deep); padding: 16px 18px; min-height: 182px; }
+  .pg-courses > li { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow); overflow: hidden; }
+  .pg-courses > li[data-is="open"] { border-color: var(--mark-line); }
+  .pg-front { position: relative; background: var(--deep); padding: 16px 18px; min-height: 160px; }
   .pg-frontdoor { position: absolute; inset: 0; border: 0; background: none; cursor: pointer; }
   .cd-course .cd-com { color: var(--deep-ink-3); margin: 0 0 8px; }
   .cd-course .cd-com:last-child { margin: 6px 0 0 34px; }
@@ -313,10 +313,11 @@
   .cd-course li[data-is="done"] .cd-dot, .cd-course li[data-is="here"] .cd-dot { background: var(--deep-run); border-color: var(--deep-run); }
   .cd-course li[data-is="here"] { color: var(--deep-ink); }
   .cd-course li[data-is="here"] .cd-dot { box-shadow: var(--deep-run-halo); }
-  .pg-sign { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-  .pg-sign h2 { font-size: 1.1875rem; line-height: 1.25; }
-  .pg-sign p { margin: 0 0 8px; color: var(--ink-2); font-size: var(--fs-small); }
-  .pg-sign div { margin-top: auto; display: flex; align-items: center; }
+  /* the sign: the course's name, then how far he is and the key on one line */
+  .pg-sign { padding: 14px 18px 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; align-items: center; gap: 10px 12px; flex: 1; }
+  .pg-sign h2 { grid-column: 1 / -1; align-self: start; font-size: 1.1875rem; line-height: 1.25; }
+  .pg-sign p { margin: 0; color: var(--ink-2); font-size: var(--fs-small); }
+  .pg-sign div { display: flex; align-items: center; }
 
   /* the list of all units (opened from the path): one panel of numbered lines */
   .pg-all { position: fixed; inset: 0; z-index: var(--z-modal); background: color-mix(in srgb, var(--ground) 72%, transparent); display: grid; place-items: center; }
