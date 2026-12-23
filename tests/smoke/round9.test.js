@@ -65,3 +65,22 @@ describe('a program that goes wrong', () => {
     } finally { await s.close(); }
   });
 });
+
+describe('nothing is given away before the learner tries', () => {
+  test('the whole lesson holds what follows an untried guess until it is opened; a blank is one width', async () => {
+    const s = await openScreen(app, 'light', '#/c/system-design/t/sd-cache-basics', { setup: serveDemo });
+    const { page } = s;
+    try {
+      await page.locator('[data-testid="lesson"][data-flow]').waitFor();
+      await page.getByTestId('flow-show-all').click();
+      const held = page.getByTestId('held').first();
+      await held.waitFor();
+      assert.equal(await held.getByTestId('flow-answer').isVisible(), false);
+      await held.locator('summary').click();
+      await held.getByTestId('flow-answer').waitFor();
+      const sizes = await page.locator('input.fl-blank').evaluateAll((e) => e.map((x) => x.size));
+      assert.ok(sizes.every((n) => n === 14), `every empty blank is the same width: ${sizes}`);
+      assertNoErrors(s.errors);
+    } finally { await s.close(); }
+  });
+});

@@ -298,6 +298,7 @@
   .ct-again { margin-top: var(--sp-3); }
   .ct-again p { margin: 0 0 var(--sp-2); }
   .ct-again-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+  details.held > summary { cursor: pointer; color: var(--accent-text); font-weight: var(--fw-semibold); margin-top: var(--sp-3); }
   .stop-says { margin-top: var(--sp-2); }
   .stop-says p { margin: 0 0 var(--sp-1); }
   .stop-says details > summary { cursor: pointer; }

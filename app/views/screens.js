@@ -37,6 +37,10 @@ const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const stepKey = (s) => s.key;
 const cellsOf = (s) => s.blocks.map((x) => x.block).filter((b) => isCell(b));
 const picsOf = (s) => s.blocks.map((x) => x.block).filter((b) => b.type === 'diagram' && steppedFrom(b));
+// In the whole lesson, what follows a question not yet tried is its reply: it opens on a click.
+export function Held({ on, children }) {
+  return on ? html`<details class="held" data-testid="held"><summary>Show what comes after your answer</summary>${children}</details>` : children;
+}
 const cleanAny = (block, rec, guess) => (guess ? cleanGuess(block, rec) : cleanTurn(block, rec));
 // a screen's second turn (then) is kept beside its first, under the screen's key with ":then"
 export const thenKey = (s) => `${stepKey(s)}:then`;
@@ -199,11 +203,11 @@ export function ScreenLesson({ courseId, courseTitle, topicId, topic, L, sample,
       ${s.turn && html`<${Item} id=${s.turn.id} ...${ctx}>${s.guess
         ? html`<${GuessCard} block=${s.turn.block} rec=${r} lead=${lead} onChange=${(g) => setTurn(s, g)} />`
         : html`<${Turn} block=${s.turn.block} rec=${r} lead=${lead} kicker="Your turn" tutor=${tutor && { packet: { ...tutor.packet, section: s.title } }} onChange=${(x) => setTurn(s, x)} />`}</${Item}>`}
-      ${s.after && (answered(s) || st.all) && html`<${Item} id=${s.after.id} ...${ctx} class="fl-text sc-after"><div data-testid="screen-after"><${Md} src=${s.after.md} /></div></${Item}>`}
+      ${s.after && (answered(s) || st.all) && html`<${Item} id=${s.after.id} ...${ctx} class="fl-text sc-after"><${Held} on=${!answered(s) && !!s.turn}><div data-testid="screen-after"><${Md} src=${s.after.md} /></div></${Held}></${Item}>`}
       ${thenOpen(s) && html`<${Item} id=${s.then.id} ...${ctx} class="sc-then"><div data-testid="screen-then">${s.then.guess
         ? html`<${GuessCard} block=${s.then.block} rec=${thenRec(s)} lead=${!st.all && st.at === s.n && !attempted(thenRec(s))} onChange=${(g) => setThen(s, g)} />`
         : html`<${Turn} block=${s.then.block} rec=${thenRec(s)} lead=${!st.all && st.at === s.n && !attempted(thenRec(s))} kicker="Now this" tutor=${tutor && { packet: { ...tutor.packet, section: s.title } }} onChange=${(x) => setThen(s, x)} />`}</div></${Item}>`}
-      ${s.then?.after && thenOpen(s) && (done(s.then.block, s.then.guess, thenRec(s)) || st.all) && html`<${Item} id=${s.then.after.id} ...${ctx} class="fl-text sc-after"><div data-testid="screen-then-after"><${Md} src=${s.then.after.md} /></div></${Item}>`}`;
+      ${s.then?.after && thenOpen(s) && (done(s.then.block, s.then.guess, thenRec(s)) || st.all) && html`<${Item} id=${s.then.after.id} ...${ctx} class="fl-text sc-after"><${Held} on=${!done(s.then.block, s.then.guess, thenRec(s))}><div data-testid="screen-then-after"><${Md} src=${s.then.after.md} /></div></${Held}></${Item}>`}`;
   };
   const screen = (s) => {
     const common = { 'data-part': String(s.n), 'data-testid': 'screen', 'data-screen': s.id || s.key, 'data-diagram-scope': '', 'aria-label': s.title };

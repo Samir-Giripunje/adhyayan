@@ -21,6 +21,7 @@ import { StepBar, useScreenBack } from './stepbar.js';
 import { Button, Card, Tag, Segments } from './kit.js';
 import { Turn, GuessCard, RecapCard, attempted, turnSig, cleanTurn, cleanGuess, hashOf } from './turns.js';
 import { cleanPics } from './diagram.js';
+import { Held } from './screens.js';
 import { isCell, isTask, cleanCell, cellTried, folds } from '../core/cell.js';
 import { keepsState, picShape } from '../core/diagram.js';
 
@@ -149,8 +150,8 @@ export function FlowLesson({ courseId, topicId, topic, L, sample, bridges, orpha
     ${L.hook.guess && html`<${Item} id=${L.hook.guess.id} ...${ctx}>
       <${GuessCard} block=${L.hook.guess.block} rec=${st.guess} answered=${answerOut && !guessDone} lead=${!st.all && st.at === 0 && !guessDone}
         onChange=${(g) => { if (g.s !== 'idle' && !guessDone) fresh.current = 'answer'; save({ ...st, guess: { ...g, sig: turnSig(L.hook.guess.block) } }); }} /></${Item}>`}
-    ${answerOut && html`<section class=${cx('ls answer fl-answer', fresh.current === 'answer' && 'fl-enter')} data-testid="flow-answer" aria-label="The answer">
-      <${Item} id=${L.answer.id} ...${ctx}><${Md} src=${L.answer.md} /></${Item}></section>`}
+    ${answerOut && html`<${Held} on=${!!L.hook.guess && !guessDone && st.at === 0}><section class=${cx('ls answer fl-answer', fresh.current === 'answer' && 'fl-enter')} data-testid="flow-answer" aria-label="The answer">
+      <${Item} id=${L.answer.id} ...${ctx}><${Md} src=${L.answer.md} /></${Item}></section></${Held}>`}
   </section>`;
 
   const turnOf = (s, k) => s.turn && html`<${Item} id=${s.turn.id} ...${ctx}>

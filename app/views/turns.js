@@ -300,7 +300,7 @@ function FillForm({ block, v, set, view, marks }) {
     const name = many ? `Blank ${k}` : 'The blank';
     const ctl = b.options
       ? html`<${Select} class="fl-sel" wrapClass=${cx('fl-slot', st)} aria-label=${name} placeholder="Choose" value=${val[k] ?? ''} disabled=${!set} options=${b.options.map((o) => [o, o])} onChange=${(e) => set && set({ ...val, [k]: e.target.value })} />`
-      : html`<${Input} class=${cx('fl-blank', st, s.code && 'mono')} aria-label=${name} value=${val[k] ?? ''} disabled=${!set} size=${Math.max(4, String(b.answer || '').length + 2)} autocomplete="off" spellcheck="false" onInput=${(e) => set && set({ ...val, [k]: e.target.value })} />`;
+      : html`<${Input} class=${cx('fl-blank', st, s.code && 'mono')} aria-label=${name} value=${val[k] ?? ''} disabled=${!set} size=${Math.max(14, String(val[k] ?? '').length + 2)} autocomplete="off" spellcheck="false" onInput=${(e) => set && set({ ...val, [k]: e.target.value })} />`;
     return html`<span class="fl-slot-wrap">${ctl}${view === 'marks' && st && html`<${Mark} ok=${st === 'right'} yes="Right" no="Not this" />`}</span>`;
   };
   // A line break in the template is a new line (item 7): the code form keeps it in its <pre>; the prose form breaks the
@@ -324,7 +324,7 @@ function OutputForm({ block, v, set, view }) {
         <span class="opt-mark" aria-hidden="true">${st === 'right' ? html`<${Tick} />` : st === 'wrong' ? html`<${Icon} name="x" size=${14} />` : String.fromCharCode(65 + i)}</span><span class="fl-out-opt">${o}</span>
         ${view === 'marks' && st && html`<${Mark} ok=${st === 'right'} />`}</button></div>`;
     })}</div>`
-      : html`<${Textarea} class="fl-out-in" rows=${Math.max(2, String(s.answer || '').split('\n').length + 1)} aria-label="What it prints" placeholder="What it prints" spellcheck="false" value=${v || ''} disabled=${!set} onInput=${(e) => set && set(e.target.value)} />`}
+      : html`<${Textarea} class="fl-out-in" rows=${Math.max(4, String(v || '').split('\n').length + 1)} aria-label="What it prints" placeholder="What it prints" spellcheck="false" value=${v || ''} disabled=${!set} onInput=${(e) => set && set(e.target.value)} />`}
     ${view === 'solved' && html`<div class="fl-printed"><span class="fl-label">It prints</span><pre>${s.answer}</pre></div>`}
   </div>`;
 }

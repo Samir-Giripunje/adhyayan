@@ -260,8 +260,12 @@ function DrawerBody({ courseId, n, nodeKey, lessons, onClose }) {
   const need = x.type === 'lesson' && !x.unwritten ? topicNeed(model, derived.E, x.id) : null;
   // a test the plan has not listed but the learner may take says so; a passed or taken one says that
   const words = test ? (test.status === 'taken' ? stateWords(x) : testShort(test, day)) : note || stateWords(x, ev);
-  const learn = x.type === 'lesson' ? (topic ? learnLines(topic) : (model.info[x.id]?.kcStatements || [])) : x.type === 'activity' ? kcStatementsOf(content, section?.brief?.kcs) : [];
-  const teaser = topic && !x.unwritten ? answerLine(topic) : null;
+  // what a lesson concludes is for after it: before that, the title says what it is about
+  const read = x.type === 'lesson' ? x.state === 'done' || derived.E.topics[x.id]?.studiedDay != null : x.state === 'done';
+  const learn = !read ? [] : x.type === 'lesson' ? (topic ? learnLines(topic) : (model.info[x.id]?.kcStatements || [])) : x.type === 'activity' ? kcStatementsOf(content, section?.brief?.kcs) : [];
+  const teaser = read && topic && !x.unwritten ? answerLine(topic) : null;
+  // before it: the headings of its screens say what comes, without saying how it ends
+  const heads = !read && x.type === 'lesson' ? (topic?.screens || []).map((s) => s.title).filter(Boolean) : [];
   const anchor = x.anchor ? model.info[x.anchor]?.title : null;
   const ask = askWords(!!state.settings.plain);
   const askDiya = () => {
@@ -288,7 +292,9 @@ function DrawerBody({ courseId, n, nodeKey, lessons, onClose }) {
         ${teaser && html`<div class="td-teaser"><span class="td-h">In one line</span><p data-content>${teaser}</p></div>`}
         ${section?.blurb && html`<p class="td-blurb" data-content>${section.blurb}</p>`}
         ${anchor && html`<p class="small muted">Comes after the lesson <span data-content>${anchor}</span>.</p>`}
-        ${learn.length > 0 && html`<section class="td-sec"><h3 class="td-h">${x.type === 'activity' ? 'What you will practise' : 'What you will learn'}</h3>
+        ${heads.length > 1 && html`<section class="td-sec" data-testid="drawer-ahead"><h3 class="td-h">In this lesson</h3>
+          <ul class="td-learn">${heads.map((h) => html`<li data-content><${Md} inline src=${h} /></li>`)}</ul></section>`}
+        ${learn.length > 0 && html`<section class="td-sec"><h3 class="td-h">${x.type === 'activity' ? 'What you practised' : 'What you learnt'}</h3>
           <ul class="td-learn">${learn.map((l) => html`<li data-content><${Md} inline src=${l} /></li>`)}</ul></section>`}
         ${test && test.status !== 'taken' && html`<p class="td-blurb" data-testid="test-line">${testLine(test, day)}</p>`}
         ${test?.status === 'missing' && html`<section class="td-sec" data-testid="test-missing"><h3 class="td-h">Still to do</h3>
