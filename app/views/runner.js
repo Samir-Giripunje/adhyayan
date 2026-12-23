@@ -43,10 +43,16 @@ function Step({ row, item, profiles, mode, onAnswered, onNext, last, seed }) {
     setResult(r);
     onAnswered(r, { hints, seconds: Math.round((now() - t0.current) / 1000) });
   };
+  // Not knowing is an answer too: it counts as not yet, and the worked answer opens.
+  const giveUp = () => {
+    const r = { correct: false, skipped: true };
+    setResult(r);
+    onAnswered(r, { hints, seconds: Math.round((now() - t0.current) / 1000) });
+  };
   // a miss gets its reason once: the picked option's own sentence or a known wrong value's (both shown above), else the
   // worked answer, else a hint
   const said = result && !result.correct && (result.commonWrong || (item.options || []).some((o) => (o.id === value || [value].flat().includes(o.id)) && o.why_md) || result.rows);
-  const why = result && !result.correct && !said ? item.solution_md || item.hints?.[0] || null : null;
+  const why = result && !result.correct && (!said || result.skipped) ? item.solution_md || item.hints?.[0] || null : null;
   return html`<${Card} as="article" class=${cx('runner-card', result && 'is-fresh')} data-testid="runner-card">
     <div class="rc-meta"><${Dots} level=${item.level} />${row.label && html`<span class="small muted">${row.label}</span>`}</div>
     <div class=${cx('q', 'item-card', 'bare', `k-${item.kind}`, result && (result.correct ? 'is-right' : 'is-wrong'))} data-item=${item.id} data-kind=${item.kind}>
@@ -54,7 +60,7 @@ function Step({ row, item, profiles, mode, onAnswered, onNext, last, seed }) {
     </div>
     ${hints > 0 && !result && html`<div class="hint" data-content>${item.hints.slice(0, hints).map((h) => html`<div><${Icon} name="spark" /> <${Md} src=${h} inline /></div>`)}</div>`}
     ${result && html`<div class=${cx('verdict', result.correct ? 'ok' : 'bad')} data-testid="verdict">
-      <b>${result.correct ? html`<${Icon} name="check" size=${16} /> Correct` : result.partial != null ? `Not yet: ${Math.round(result.partial * 100)}% right` : 'Not yet'}</b>
+      <b>${result.correct ? html`<${Icon} name="check" size=${16} /> Correct` : result.skipped ? 'Here is how it goes' : result.partial != null ? `Not yet: ${Math.round(result.partial * 100)}% right` : 'Not yet'}</b>
       ${!result.correct && html`<span class="verdict-note small">No marks lost. It comes back later so it sticks.</span>`}
       ${result.commonWrong && html`<div data-content><${Md} src=${result.commonWrong.why_md} /></div>`}
       ${why && html`<div class="solution" data-content data-testid="verdict-why"><${Md} src=${why} /></div>`}
@@ -63,6 +69,7 @@ function Step({ row, item, profiles, mode, onAnswered, onNext, last, seed }) {
     </div>`}
     <footer class="rc-foot">
       ${mode === 'practice' && !result && item.hints?.length > 0 && hints < 2 && html`<${Button} variant="ghost" onClick=${() => setHints(hints + 1)}>${hints ? 'Another hint' : 'Hint'}</${Button}>`}
+      ${!result && item.solution_md && item.class !== 'judged' && !['code', 'debug'].includes(item.kind) && html`<${Button} variant="quiet" data-testid="runner-showme" onClick=${giveUp}>Not sure: show the worked answer</${Button}>`}
       <span class="grow"></span>
       ${result ? html`<${Button} variant="primary" data-testid="runner-next" onClick=${onNext}>${last ? 'See result' : 'Next'}</${Button}>`
         : html`<${Button} variant="primary" data-testid="runner-check" disabled=${!ready} onClick=${check}>Check</${Button}>`}

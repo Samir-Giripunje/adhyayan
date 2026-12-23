@@ -84,3 +84,24 @@ describe('nothing is given away before the learner tries', () => {
     } finally { await s.close(); }
   });
 });
+
+describe('every answer gets its explanation', () => {
+  test('a practice question can be given up, and then the worked answer is open', async () => {
+    const s = await openScreen(app, 'light', '#/practice/topic/system-design/sd-dns');
+    const { page } = s;
+    try {
+      // tasks and written answers have ways of their own: go on to the first question
+      const card = page.getByTestId('runner-card'), showMe = page.getByTestId('runner-showme');
+      await card.waitFor({ timeout: WAIT_MS });
+      for (let i = 0; i < 20 && !(await showMe.count()); i++) {
+        if (await page.getByTestId('written-stuck').count()) await page.getByTestId('written-stuck').click();
+        await page.getByTestId('runner-next').click();
+      }
+      await showMe.click();
+      await page.getByTestId('verdict-why').waitFor();
+      assert.match(await page.getByTestId('verdict').innerText(), /Here is how it goes/);
+      await page.getByTestId('runner-next').waitFor();
+      assertNoErrors(s.errors);
+    } finally { await s.close(); }
+  });
+});
