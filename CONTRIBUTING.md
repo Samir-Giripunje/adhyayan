@@ -11,7 +11,7 @@ git clone https://github.com/Samir-Giripunje/adhyayan.git
 git clone https://github.com/Samir-Giripunje/adhyayan-courses.git   # optional: the course content, next to the app
 cd adhyayan
 npm install                      # once: playwright, ajv, and the two tutor SDKs (pinned)
-npm run vendor                   # once: Pyodide into app/vendor (the other libraries are committed); safe to re-run
+npm run vendor                   # once: Pyodide into app/vendor and a CPython (~22 MB) into vendor-python/; safe to re-run
 npm start                        # app + local bridge; opens http://127.0.0.1:8741/ (--no-open or CI=1 to not open)
 npm run desktop                  # the desktop app on this working tree
 npm test                         # everything: test:core, test:smoke, test:desktop (about 2.5 min)

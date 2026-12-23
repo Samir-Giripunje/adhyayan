@@ -44,6 +44,12 @@ CodeMirror and Ajv (about 0.9 MB) are committed; Pyodide's core files and its `s
 gitignored and downloaded. The Python worker loads the package only for a program that names `sqlite3`.
 A missing file falls back to the same pinned CDN URL with a console warning, so a fresh clone works online without
 `npm run vendor`; `npm start` says once when the folder is incomplete.
+
+**The Python inside the app.** `npm run vendor` also fetches one pinned CPython (about 22 MB, gitignored in
+`vendor-python/`; `--python none` skips it). The installer carries its own system's archive; `bridge/python-home.mjs`
+unpacks it once into `<ADHY_HOME>/runtime/`, `bridge/python-run.mjs` runs programs, `app/py-real.js` is the page's side,
+and `bridge/python.mjs` decides who gets it (official courses only; everything else stays with Pyodide). Switched on for
+Apple-silicon Macs only (`PYTHON_SYSTEMS`) until the others have been tried; `ADHY_PYTHON=1` / `0` forces it.
 Any static server still works (`python3 -m http.server 8741`), but then the tutor is offline, answers are mocked and
 progress stays in the browser only.
 

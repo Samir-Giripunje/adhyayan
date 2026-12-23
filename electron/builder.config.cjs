@@ -19,6 +19,19 @@
 // repository; ADHY_RELEASE_REPO=none builds without a feed (the app then never checks). The Mac app updates itself
 // from the release's zip (electron/mac-update.mjs: Squirrel.Mac would need a signed app), so the `zip` target and
 // latest-mac.yml must be uploaded with every release; its integrity rests on https and the sha512 in latest-mac.yml.
+// The Python inside the app (bridge/python-home.mjs): vendor-python/<platform>-<arch>/cpython.tar.gz, fetched by
+// `npm run vendor`, goes beside app.asar as python-runtime/, only the one for the system being built. A build for a
+// system whose archive is pinned but not fetched stops here, rather than shipping an app without it.
+const { existsSync, readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const PLATFORMS = { mac: 'darwin', windows: 'win32', linux: 'linux' };
+const ARCHS = { 0: 'ia32', 1: 'x64', 3: 'arm64' }; // electron-builder's Arch
+function pythonThere(context) {
+  const target = `${PLATFORMS[context.packager.platform.name] || context.electronPlatformName}-${ARCHS[context.arch]}`;
+  const pinned = JSON.parse(readFileSync(join(__dirname, '..', 'tools', 'vendor-manifest.json'), 'utf8')).python?.targets?.[target];
+  if (pinned && !existsSync(join(__dirname, '..', 'vendor-python', target, 'cpython.tar.gz'))) throw new Error(`Python for ${target} is missing: run  node tools/vendor.mjs --python ${target}`);
+}
+
 const [owner, repo] = (process.env.ADHY_RELEASE_REPO || 'Samir-Giripunje/adhyayan').split('/');
 
 module.exports = {
@@ -34,6 +47,8 @@ module.exports = {
     'node_modules/@openai/codex-win32-*/**',
   ],
   npmRebuild: false,
+  beforePack: pythonThere,
+  extraResources: [{ from: 'electron/python-licences.txt', to: 'python-runtime/LICENCES.txt' }],
   electronLanguages: ['en', 'en-GB', 'en-US'],
   files: [
     'package.json',
@@ -67,7 +82,7 @@ module.exports = {
   ],
   extraMetadata: { main: 'electron/main.mjs' },
   fileAssociations: [{ ext: 'adhy', name: 'Adhyayan course', description: 'Adhyayan course file', mimeType: 'application/x-adhyayan-course', role: 'Viewer', icon: 'icon' }],
-  mac: {
+  mac: { extraResources: [{ from: 'vendor-python/darwin-${arch}', to: 'python-runtime' }],
     target: [{ target: 'dmg' }, { target: 'zip' }],
     category: 'public.app-category.education',
     icon: 'electron/build/icon.icns',
@@ -77,8 +92,8 @@ module.exports = {
     darkModeSupport: true,
   },
   dmg: { title: 'Adhyayan ${version}', writeUpdateInfo: false },
-  win: { target: [{ target: 'nsis', arch: ['x64'] }], icon: 'electron/build/icon.ico' },
+  win: { extraResources: [{ from: 'vendor-python/win32-${arch}', to: 'python-runtime' }], target: [{ target: 'nsis', arch: ['x64'] }], icon: 'electron/build/icon.ico' },
   nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, shortcutName: 'Adhyayan' },
-  linux: { target: [{ target: 'AppImage', arch: ['x64'] }], icon: 'electron/build/icons', category: 'Education', synopsis: 'A local-first study platform' },
+  linux: { extraResources: [{ from: 'vendor-python/linux-${arch}', to: 'python-runtime' }], target: [{ target: 'AppImage', arch: ['x64'] }], icon: 'electron/build/icons', category: 'Education', synopsis: 'A local-first study platform' },
   publish: owner && repo ? [{ provider: 'github', owner, repo, releaseType: 'release' }] : null,
 };

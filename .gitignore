@@ -39,3 +39,4 @@ sim/out/*
 !sim/out/gate-summary.json
 # a catalogue site built locally with `node tools/publish.mjs --out site`
 site/
+vendor-python/

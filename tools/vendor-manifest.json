@@ -1,6 +1,17 @@
 {
   "format": "adhy.vendor/1",
   "about": "Every third-party file the page loads, pinned by URL, SHA-256 and size. npm run vendor fetches them into app/vendor/; committed:false files (Pyodide) are gitignored. Bump a version: edit the URL and path, run node tools/vendor.mjs --pin, review the diff.",
+  "python": {
+    "about": "The Python that goes inside the app (python-build-standalone, install_only_stripped). npm run vendor fetches the one for this computer into vendor-python/<system>/ (gitignored); --python <systems> picks others. Each installer carries only its own.",
+    "version": "3.13.18",
+    "release": "20261215",
+    "targets": {
+      "darwin-arm64": { "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%2B20261215-aarch64-apple-darwin-install_only_stripped.tar.gz", "sha256": "d48c41b0e03bb060c3a87e18b00e4b1947671fb0286fa6c9066e1637f40c82c8", "bytes": 22986874 },
+      "darwin-x64": { "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%2B20261215-x86_64-apple-darwin-install_only_stripped.tar.gz", "sha256": "f42a1c210e73a27dcbecb5bafc0ef6733b5d9f2606c73fc714ecef3e3428cfc0", "bytes": 22515558 },
+      "win32-x64": { "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz", "sha256": "8eeb270d51cc9cd544cb6c314719f170b251859b61016ec7915494d016ef5932", "bytes": 22419587 },
+      "linux-x64": { "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%2B20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz", "sha256": "ff74eb4cbfedf13968cb04545b4626bbcd1c05bf976f7dbaa625cb5143ef44b7", "bytes": 31647691 }
+    }
+  },
   "files": [
     {
       "path": "htm-3.1.1/preact/standalone.umd.js",

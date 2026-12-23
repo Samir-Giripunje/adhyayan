@@ -10,6 +10,7 @@ import { TutorError } from './env.mjs';
 import { MeError } from './me.mjs';
 import { PackError, PACK_LIMITS } from './pack.mjs';
 import { filesRoute } from './files-route.mjs';
+import { PythonError } from './python-home.mjs';
 
 export const DEFAULT_PORT = 8765;
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -40,7 +41,7 @@ export async function defaultProviders({ cwd = TUTOR_HOME } = {}) {
   return { claude: claudeProvider({ cwd }), codex: codexProvider({ cwd }) };
 }
 
-export function createBridge({ providers, token, origins, version = '1', healthTtl = 60e3, now = Date.now, log = () => {}, builds = null, changes = null, lessons = null, me = null, packs = null, files = null }) {
+export function createBridge({ providers, token, origins, version = '1', healthTtl = 60e3, now = Date.now, log = () => {}, builds = null, changes = null, lessons = null, me = null, packs = null, files = null, python = null }) {
   const allowed = new Set(origins);
   const secret = Buffer.from(token);
   const validate = bridgeValidator();
@@ -132,6 +133,66 @@ export function createBridge({ providers, token, origins, version = '1', healthT
     }
   }
 
+  // Python on this computer (bridge/python-run.mjs). On top of the bridge's token, Origin and Host checks every call
+  // carries a second key: the desktop app hands it only to its own window (never over HTTP), so no other website,
+  // program or account that can reach 127.0.0.1 can start a program. A course must be one from the app's own
+  // catalogue (python.official): everything else runs in the browser's Python.
+  const pythonAllowed = (req) => {
+    const got = Buffer.from(String(req.headers['x-adhy-python'] || ''));
+    const want = Buffer.from(python.key);
+    return got.length === want.length && timingSafeEqual(got, want);
+  };
+
+  async function pythonRoute(req, res, url, cors) {
+    if (!python) return json(res, 404, { code: 'no_python', error: 'Python on this computer is not available here' }, cors);
+    if (!pythonAllowed(req)) return json(res, 403, { code: 'python_key', error: 'only the app itself may run Python on this computer' }, cors);
+    const p = url.pathname.slice('/py/'.length);
+    const offered = (course) => python.enabled && typeof course === 'string' && python.official(course);
+    if (req.method === 'GET' && p === 'state') {
+      const course = url.searchParams.get('course');
+      if (!offered(course)) return json(res, 200, { kind: 'none', reason: python.enabled ? 'course' : 'system' }, cors);
+      return json(res, 200, { kind: 'real', ...python.home.state(), ...(python.home.ready() && python.home.state().state === 'idle' ? { state: 'ready' } : {}) }, cors);
+    }
+    if (req.method !== 'POST') return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
+    const b = await readBody(req);
+    if (['send', 'stop', 'more', 'close'].includes(p)) {
+      const h = python.service.get(String(b.id || ''));
+      if (!h) return json(res, 200, { ok: false }, cors);
+      if (p === 'send') h.send(String(b.text ?? '').slice(0, 20000));
+      else if (p === 'more') h.more();
+      else if (p === 'close') h.close?.();
+      else h.stop();
+      return json(res, 200, { ok: true }, cors);
+    }
+    if (!['prepare', 'run', 'check', 'prompt'].includes(p)) return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
+    if (!offered(b.course)) return json(res, 403, { code: 'python_course', error: 'this course runs in the browser’s Python' }, cors);
+    if (p === 'prepare') {
+      python.home.prepare().catch(() => {});
+      return json(res, 202, python.home.state(), cors);
+    }
+    if (p === 'check') {
+      try { return json(res, 200, await python.service.check(b), cors); } catch (e) {
+        if (!(e instanceof PythonError)) throw e;
+        return json(res, e.code === 'bad_request' ? 400 : 503, { code: e.code, error: e.message }, cors);
+      }
+    }
+    // run and prompt: one stream of events; the page going away ends the program
+    res.writeHead(200, { ...cors, 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' });
+    const send = (event, data) => { if (!res.writableEnded && !res.destroyed) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
+    let handle = null, gone = false;
+    res.on('close', () => { gone = true; if (!res.writableFinished) handle?.end(); });
+    const emit = (events) => { send('events', events); if (events.some((e) => e.type === 'end')) res.end(); };
+    try {
+      handle = p === 'run' ? await python.service.run(b, emit) : await python.service.prompt(emit);
+      if (gone) handle.end();
+      else send('id', { id: handle.id });
+    } catch (e) {
+      log(`[python] ${p} failed: ${e.message}`);
+      const message = e instanceof PythonError ? `${e.message}.` : 'Python could not run on this computer.';
+      emit([{ type: 'end', how: 'broken', why: null, exit: false, error: { type: 'HarnessError', message }, ran: [], lines: 0, seconds: 0, message }]);
+    }
+  }
+
   async function gate(body, providerId, cors) {
     const why = isolationViolation(body) || isolationViolation(body.packet);
     if (why) return [403, { code: 'exam_isolation', error: `Refused: ${why}. Nothing reaches the tutor while a test is open.` }];
@@ -197,6 +258,7 @@ export function createBridge({ providers, token, origins, version = '1', healthT
       }
       return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
     }
+    if (url.pathname.startsWith('/py/')) return pythonRoute(req, res, url, cors);
     if (url.pathname === '/library' || url.pathname.startsWith('/library/')) {
       if (!packs) return (req.method === 'GET' && url.pathname === '/library') || (req.method === 'POST' && url.pathname === '/library/catalog') ? json(res, 200, null, cors) : json(res, 404, { code: 'not_found', error: 'the course library is not available here' }, cors);
       return library(req, res, url, cors);
@@ -319,7 +381,7 @@ export function createBridge({ providers, token, origins, version = '1', healthT
     if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host)) return json(res, 403, { code: 'host', error: 'host not allowed' });
     const origin = req.headers.origin;
     if (!origin || !allowed.has(origin)) return json(res, 403, { code: 'origin', error: 'origin not allowed' });
-    const cors = { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '600', vary: 'origin' };
+    const cors = { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'authorization, content-type, x-adhy-python', 'access-control-max-age': '600', vary: 'origin' };
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
     if (!authorized(req.headers.authorization)) return json(res, 401, { code: 'auth', error: 'missing or wrong bridge token' }, cors);
     try { await route(req, res, cors); } catch (e) {
