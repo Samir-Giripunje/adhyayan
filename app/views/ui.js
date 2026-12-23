@@ -126,3 +126,6 @@ export function Empty({ icon = 'spark', title, children, action }) {
 
 export const pct = (x) => `${Math.round((x || 0) * 100)}%`;
 export { fmt };
+
+// A check's name is plain text that may hold `code`: shown as code, never with its backticks as characters.
+export const ticked = (text) => String(text ?? '').split('`').map((part, i) => (i % 2 ? html`<code>${part}</code>` : part));

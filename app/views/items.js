@@ -8,7 +8,7 @@ import { GivenFiles, YourFile } from './given.js';
 import { givenOf } from '../core/given.js';
 import { practiceFile, programOf, tracebackParts } from '../core/cell.js';
 import { Button, IconButton, Input, Select, Textarea, Chip } from './kit.js';
-import { Tick } from './ui.js';
+import { Tick, ticked } from './ui.js';
 import { PyPre } from './code.js';
 
 export const KIND_LABEL = { single: 'Single choice', multi: 'Multiple correct', numeric: 'Numerical', passage: 'Passage', assert_reason: 'Assertion–Reason', match: 'Match the columns', order: 'Put in order', predict_output: 'Predict the output', trace: 'Trace the table', complexity: 'Complexity', estimate: 'Estimate', pattern_id: 'Name the pattern', case: 'Your call', debug: 'Debug', code: 'Code', design: 'Design', explain: 'Explain' };
@@ -83,7 +83,7 @@ function MatchR({ item, value, set, res, locked }) {
   return html`<div class="match-grid">${leftRows(item).map((l) => {
     const row = res?.rows?.find((r) => r.id === l.id);
     return html`<div class=${cx('match-row', row && (row.ok ? 'right' : 'wrong'))}><div class="match-l"><${Md} src=${l.md} inline /></div>
-      <${Select} disabled=${locked} value=${value?.[l.id] || ''} onChange=${(e) => set({ ...value, [l.id]: e.target.value })} aria-label=${`match for row ${l.id}`} placeholder="choose…" options=${rights.map((r) => [r.id, r.md.replace(/[*_`$]/g, '')])} />
+      <${Select} disabled=${locked} value=${value?.[l.id] || ''} onChange=${(e) => set({ ...value, [l.id]: e.target.value })} aria-label=${`match for row ${l.id}`} placeholder="choose…" options=${rights.map((r) => [r.id, r.md.replace(/\*\*|[`$]/g, '')])} />
       ${res && html`<div class="opt-why small">${row?.ok ? '' : html`<b>Key:</b> ${rights.find((r) => r.id === item.answer.rows[l.id])?.md} · `}<${Md} src=${l.why_md} inline /></div>`}</div>`;
   })}</div>`;
 }
@@ -137,7 +137,7 @@ function CodeR({ item, value, set, locked, onCode, heldOut }) {
       <${Button} variant="primary" size="sm" disabled=${busy || locked} onClick=${() => run(true)}>Submit (adds held-out tests)</${Button}>${busy && html`<span class="small muted">running in Pyodide…</span>`}</div>
     ${out && html`<div class="test-out">${out.error?.traceback ? html`<pre class="cc-tb" data-testid="item-traceback" tabindex="0">${tracebackParts(out.error).head}<b class="cc-tb-last">${tracebackParts(out.error).last}</b></pre>`
       : out.error ? html`<div class="bad-text small"><b>${out.error.type}</b>: ${out.error.message}${out.error.line ? ` (line ${out.error.line})` : ''}</div>` : null}
-      ${item.tests.visible.map((t) => { const r = out.tests.find((x) => x.id === t.id); return html`<div class=${cx('test-row', r?.passed ? 'ok' : 'bad')}><${Icon} name=${r?.passed ? 'check' : 'x'} size=${13} /> ${t.name}${!r?.passed && t.fail_md ? html` · <${Md} src=${t.fail_md} inline />` : ''}</div>`; })}
+      ${item.tests.visible.map((t) => { const r = out.tests.find((x) => x.id === t.id); return html`<div class=${cx('test-row', r?.passed ? 'ok' : 'bad')}><${Icon} name=${r?.passed ? 'check' : 'x'} size=${13} /> ${ticked(t.name)}${!r?.passed && t.fail_md ? html` · <${Md} src=${t.fail_md} inline />` : ''}</div>`; })}
       ${out.submit && html`<div class="test-row muted small">${out.tests.filter((x) => !item.tests.visible.some((v) => v.id === x.id)).filter((x) => x.passed).length}/${out.held} held-out tests passed</div>`}</div>`}
   </div>`;
 }

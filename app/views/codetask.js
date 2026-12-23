@@ -14,6 +14,7 @@ import { givenOf } from '../core/given.js';
 import { fetchHeldOut } from './items.js';
 import { Button, Card } from './kit.js';
 import { Dots } from './runner.js';
+import { ticked } from './ui.js';
 import { now } from '../store.js';
 
 const DRAFT = 'adhy.code-draft';
@@ -28,7 +29,7 @@ function Checks({ tests, results }) {
     const r = results.find((x) => x.id === t.id);
     if (!r) return null;
     return html`<li class=${r.passed ? 'ok' : 'bad'} data-testid="code-check" data-passed=${String(!!r.passed)}>
-      <p class="ct-name"><${Icon} name=${r.passed ? 'check' : 'x'} size=${14} /> <span>${t.name}</span></p>
+      <p class="ct-name"><${Icon} name=${r.passed ? 'check' : 'x'} size=${14} /> <span>${ticked(t.name)}</span></p>
       ${!r.passed && html`<div class="ct-why">${plain(r.message) && !sameSaid(r.message, t.fail_md) && html`<p class="ct-said">${r.message}</p>`}${t.fail_md && html`<${Md} src=${t.fail_md} />`}</div>`}</li>`;
   })}</ul>`;
 }

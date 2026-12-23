@@ -9,6 +9,7 @@ import { whenWords } from '../core/unittest.js';
 import { go } from '../learner.js';
 import { ItemBody } from './items.js';
 import { PyPre } from './code.js';
+import { ticked } from './ui.js';
 import { Button, Card } from './kit.js';
 
 const firstSentence = (md) => {
@@ -47,7 +48,9 @@ export function lessonGroups(p, model, E, lookup) {
     else if (skill) group = 'next';
     else group = 'know';
     const items = t.items.map((id) => lookup[id]).filter(Boolean);
-    const miss = items.find((x) => !p.graded[x.id]?.correct && (group !== 'back' || x.class !== 'code'));
+    // a writing task that failed says more about what to mend than a reading question, so it is named first
+    const wrong = items.filter((x) => !p.graded[x.id]?.correct && (group !== 'back' || x.class !== 'code'));
+    const miss = wrong.find((x) => x.class === 'code' && (records[x.id]?.error || records[x.id]?.checks?.some((c) => !c.passed))) || wrong[0];
     const look = group === 'next' || group === 'back' ? (miss ? lookAt(miss, records[miss.id]) : '') : '';
     return { id: t.id, title: info.title, extra: !!t.extra, group, note, look, items };
   });
@@ -137,7 +140,8 @@ function TaskAnswer({ item, code, record, ok }) {
     <div data-content><${Md} src=${item.prompt_md} class="q-prompt" /></div>
     ${code != null && html`<${PyPre} class="q-code" code=${String(code)} />`}
     ${record?.error && html`<p class="bad-text small">${record.error}</p>`}
-    ${record?.checks && html`<ul class="ct-checks">${record.checks.map((c) => html`<li class=${c.passed ? 'ok' : 'bad'}><p class="ct-name"><${Icon} name=${c.passed ? 'check' : 'x'} size=${14} /> <span>${c.name}</span></p>${!c.passed && c.why && html`<div class="ct-why"><${Md} src=${c.why} /></div>`}</li>`)}</ul>`}
+    ${/* a program that stopped is told by its error alone: advice for other mistakes would mislead */ ''}
+    ${!record?.error && record?.checks && html`<ul class="ct-checks">${record.checks.map((c) => html`<li class=${c.passed ? 'ok' : 'bad'}><p class="ct-name"><${Icon} name=${c.passed ? 'check' : 'x'} size=${14} /> <span>${ticked(c.name)}</span></p>${!c.passed && c.why && html`<div class="ct-why"><${Md} src=${c.why} /></div>`}</li>`)}</ul>`}
     ${ok && item.solution_md && html`<div class="solution small" data-content><p class="fl-label">One way to do it</p><${Md} src=${item.solution_md} /></div>`}`;
 }
 

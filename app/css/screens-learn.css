@@ -496,6 +496,7 @@
   .ct-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-top: var(--sp-3); }
   .ct-actions .grow { flex: 1; }
   .ct-checks { list-style: none; padding: 0; margin: var(--sp-3) 0 0; display: grid; gap: var(--sp-2); font-size: var(--fs-sm); }
+  .ct-name > span { white-space: pre-wrap; }
   .ct-name { display: flex; gap: var(--sp-1_5); align-items: flex-start; margin: 0; }
   .ct-checks li.ok .ct-name { color: var(--success); }
   .ct-checks li.bad .ct-name { color: var(--st-review); font-weight: 600; }
