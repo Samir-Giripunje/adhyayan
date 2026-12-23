@@ -101,7 +101,8 @@ function within(x, key, tol) {
 function gradeValue(item, r) {
   const a = item.answer || {};
   if (item.kind === 'predict_output' && typeof a.value === 'string') {
-    const correct = sameOutput(r, a.value);
+    // `accept`: other ways of typing the same answer (`pip install x` and `python -m pip install x`)
+    const correct = [a.value, ...(a.accept || [])].some((v) => sameOutput(r, v));
     return { correct, label: normText(r) };
   }
   const x = parseNumber(r, a.unit);

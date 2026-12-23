@@ -608,7 +608,7 @@ The app's **Notebook → Swarm contract** tab computes these counts live for eve
 
 **The first sentence of `solution_md` names the idea** ("A negative index counts from the end."). After a test, the result page shows that sentence after "Look at:", on its own, so it must make sense without the question's own numbers. There is no separate field for it.
 
-- **Kinds:** `mcq` (exactly one correct), `multi` (≥ 1 correct), `numeric` (`value`, `tolerance`, optional `unit`), `order` (`sequence` lists every option id), `short` (rubric + `pass`). A predict-the-output item is an `mcq` or `numeric` with a `code` snippet.
+- **Kinds:** `mcq` (exactly one correct), `multi` (≥ 1 correct), `numeric` (`value`, `tolerance`, optional `unit`), `order` (`sequence` lists every option id), `short` (rubric + `pass`). A predict-the-output item is an `mcq` or `numeric` with a `code` snippet. A typed text answer (`predict_output` with a string `value`) is compared as one string (outer and repeated spaces do not count): where more than one way of typing it is right, list the others in `answer.accept` (`{"value": "pip install -e .", "tolerance": 0, "accept": ["python -m pip install -e ."]}`).
 - **Difficulty:** 1 recall · 2 apply · 3 analyse or multi-step · 4 transfer or challenge.
 - **Every option has `why_md`**, explaining the right answer and every wrong one. A learner who picks a distractor must leave knowing *why* it was tempting and why it's wrong.
 - **Distractors are misconceptions, not noise.** Tag them with `misconception: "mc-…"`. That tag drives the mistake log: three misses on the same tag form one entry, not three.

@@ -62,8 +62,8 @@
   .md th, .md td { border: 1px solid var(--line); padding: var(--sp-1_5) var(--sp-2_5); text-align: left; }
   .md blockquote { margin: var(--sp-2) 0; padding: var(--sp-1) var(--sp-4); border-left: 3px solid var(--line-2); color: var(--text-2); }
   .md strong { font-weight: 650; }
-  .md pre { max-width: 100%; contain: inline-size; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--sp-2_5) var(--sp-4); margin: var(--sp-3) 0; font: var(--fs-sm)/1.55 var(--mono); color: var(--text); background: var(--bg-3); }
-  .md pre code { background: none; border: 0; padding: 0; font: inherit; white-space: pre; }
+  .md pre, .md-inline pre { max-width: 100%; contain: inline-size; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--sp-2_5) var(--sp-4); margin: var(--sp-3) 0; font: var(--fs-sm)/1.55 var(--mono); color: var(--text); background: var(--bg-3); }
+  .md pre code, .md-inline pre code { background: none; border: 0; padding: 0; font: inherit; white-space: pre; }
   .md-inline p { display: inline; margin: 0; }
   .katex { font-size: 1.05em; }
   .katex-display { overflow-x: auto; overflow-y: hidden; padding: var(--sp-1_5) 0; }

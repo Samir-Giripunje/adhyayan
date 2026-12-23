@@ -48,7 +48,11 @@ export function mdToHtml(src, inline = false, cache = true) {
   const prose = (t) => {
     let s = t.replace(/\\\$/g, () => put('$'));
     // short inline code (`total = total + 5`) never breaks across lines: the line breaks around it instead
-    s = s.replace(/`[^`\n]*`/g, (m) => put(m.length - 2 <= INLINE_CODE_WHOLE ? window.marked.parseInline(m).replace(/^<code>/, '<code class="nw">') : window.marked.parseInline(m)));
+    // (spaces at both edges are kept: markdown would drop one of each, and in `  hi  ` they are the point)
+    s = s.replace(/`[^`\n]*`/g, (m) => {
+      const code = /^` +[^ `].*[^ `] +`$|^` +[^ `] +`$/.test(m) ? `<code>${escapeHtml(m.slice(1, -1))}</code>` : window.marked.parseInline(m);
+      return put(m.length - 2 <= INLINE_CODE_WHOLE ? code.replace(/^<code>/, '<code class="nw">') : code);
+    });
     // a line that is only "9." is a number, not the start of a list
     s = s.replace(/^([ \t]*\d+)([.)])[ \t]*$/gm, '$1\\$2');
     // __main__ and __init__ are names, not bold
@@ -60,7 +64,8 @@ export function mdToHtml(src, inline = false, cache = true) {
   };
   // (a fence may be indented, as inside a list item: its code is left alone too)
   const s = src.split(/(^[ \t]*```[^\n]*\n[\s\S]*?^[ \t]*```[ \t]*$)/m).map((part, i) => (i % 2 ? part : prose(part))).join('');
-  let out = inline ? window.marked.parseInline(s) : window.marked.parse(s);
+  // a code block inside a line (in a choice) keeps its lines
+  let out = inline && !/^[ \t]*```/m.test(src) ? window.marked.parseInline(s) : window.marked.parse(s);
   out = out.replace(/\uE000(\d+)\uE001/g, (_, i) => slots[+i]);
   out = window.DOMPurify.sanitize(out, { USE_PROFILES: { html: true, mathMl: true, svg: true }, ADD_ATTR: ['data-term', 'target'] });
   out = out.replace(/<a /g, '<a target="_blank" rel="noopener" ');

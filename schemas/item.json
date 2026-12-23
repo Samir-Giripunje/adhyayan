@@ -146,6 +146,13 @@
             },
             "unit": {
               "type": "string"
+            },
+            "accept": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
             }
           },
           "required": [

@@ -105,3 +105,16 @@ describe('every answer gets its explanation', () => {
     } finally { await s.close(); }
   });
 });
+
+test('text in backticks keeps its edge spaces, and a code block in a choice keeps its lines', async () => {
+  const s = await openScreen(app, 'light', '#/', {});
+  try {
+    const out = await s.page.evaluate(async () => {
+      const { mdToHtml } = await import('/app/lib.js');
+      return [mdToHtml('it prints ` hi `', true, false), mdToHtml('```python\nif x:\n    y()\n```', true, false)];
+    });
+    assert.match(out[0], /<code[^>]*> hi <\/code>/);
+    assert.match(out[1], /<pre><code[^>]*>[^<]*if x:\n {4}y\(\)/);
+    assertNoErrors(s.errors, 'rendering');
+  } finally { await s.close(); }
+});
