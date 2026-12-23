@@ -209,6 +209,14 @@ export function PracticePage({ id }) {
   return html`<${SetRunner} key=${id} set=${s} courseId=${courseId} />`;
 }
 
+// A question from a lesson that is not the practice's own says where it is from: its unit where that differs.
+function fromOf(model, topic, scope) {
+  const info = model.info[topic];
+  if (!info || scope.includes(topic)) return null;
+  const unit = info.unit !== model.info[scope[0]]?.unit && model.units[info.unit]?.title;
+  return `Review · from ${unit || info.title}`;
+}
+
 // The come-back of a missed question, to go at the end of the run. A missed quick-check slot comes back as a quick-check
 // question (it is the slot that must be right); any other as a question on the same idea, or itself, in another order.
 function againRow(row, model, content, used, n, setId) {
@@ -244,7 +252,7 @@ function SetRunner({ set, courseId }) {
     const topics = m.scope.topics.map((t) => t.id);
     // a quick-check question missed earlier comes back here too
     const pre = halfway ? [] : exitsFor(model, E, lookup, topics, { retry: true, avoid: used.current }).filter((x) => !E.sets[m.id]?.exits?.[`${x.topic}:${x.slot}`]);
-    const setRows = m.items.filter((r) => lookup[r.item] && !E.lastGraded?.[`${m.id}|${r.item}`]).map((r) => ({ key: `set:${r.item}`, item: lookup[r.item], ctx, slot: r.slot, labelCtx: { ctx: halfway ? 'mixed' : 'set', slot: r.slot } }));
+    const setRows = m.items.filter((r) => lookup[r.item] && !E.lastGraded?.[`${m.id}|${r.item}`]).map((r) => ({ key: `set:${r.item}`, item: lookup[r.item], ctx, slot: r.slot, label: fromOf(model, lookup[r.item].topic, topics), labelCtx: { ctx: halfway ? 'mixed' : 'set', slot: r.slot } }));
     pre.forEach((x) => used.current.add(x.item.id));
     // what was missed before (this practice, left in the middle, or an earlier one) and is still to be put right
     const back = halfway ? [] : topics.flatMap((t) => Object.keys(E.topics[t]?.missed || {})).filter((id) => lookup[id] && !setRows.some((x) => x.item.id === id))
