@@ -64,7 +64,7 @@ const commandOf = (pid) => new Promise((resolve) => {
 // joined. After PAUSE_LINES printed lines it holds: hold(true) stops the reading, and the rest waits for more().
 function channel({ emit, hold, lines = PAUSE_LINES, chars = PAUSE_CHARS }) {
   const queue = [];
-  let batch = [], timer = null, paused = false, printed = 0, limit = lines, sent = 0, charLimit = chars, muted = false, total = 0;
+  let batch = [], timer = null, paused = false, printed = 0, limit = lines, sent = 0, charLimit = chars, muted = false, total = 0, open = false;
   const flush = () => { clearTimeout(timer); timer = null; if (batch.length) { const b = batch; batch = []; emit(b); } };
   const soon = () => { timer ||= setTimeout(flush, BATCH_MS); };
   const add = (ev) => {
@@ -85,6 +85,7 @@ function channel({ emit, hold, lines = PAUSE_LINES, chars = PAUSE_CHARS }) {
       const n = count(text);
       printed += n;
       total += n;
+      if (text) open = !text.endsWith('\n');
       sent += text.length;
       add({ ...ev, text });
       if (printed >= limit || sent >= charLimit) { paused = true; add({ type: 'pause', lines: total }); hold(true); flush(); }
@@ -97,7 +98,7 @@ function channel({ emit, hold, lines = PAUSE_LINES, chars = PAUSE_CHARS }) {
     release() { muted = true; queue.splice(0, queue.length, ...queue.filter((e) => e.type !== 'out' || e.stream === 'e')); if (paused) { paused = false; printed = sent = 0; hold(false); } drain(); },
     unmute() { muted = false; },
     get paused() { return paused; },
-    get lines() { return total; },
+    get lines() { return total + (open ? 1 : 0); },
     finish(ev) { paused = false; drain(); if (ev) add(ev); flush(); },
   };
 }
@@ -224,9 +225,9 @@ if __name__ == "__main__":
     const py = await python.prepare();
     await swept;
     if (closed) throw new PythonError('closed', 'the app is closing');
-    current?.end(); // a second run ends the first
-    let stopped = false, gone = false;
-    const me = { id: tag(), stop: () => { stopped = true; }, send: () => {}, more: () => {}, end: () => { stopped = gone = true; } };
+    current?.end('replaced'); // a second run ends the first
+    let stopped = null, gone = false; // stopped: why ('user' or 'replaced')
+    const me = { id: tag(), stop: () => { stopped = 'user'; }, send: () => {}, more: () => {}, end: (why = 'user') => { stopped = why; gone = true; } };
     current = me;
     const mine = where === 'mine';
     const cwd = mine ? join(home, 'python', 'reports') : await mkdtemp(join(tmpdir(), 'adhy-py-run-'));
@@ -245,7 +246,7 @@ if __name__ == "__main__":
       }
       side();
     } catch (e) { throwAway(); throw e; }
-    if (stopped || gone || current !== me) { throwAway(); emit([{ type: 'start' }, { type: 'end', how: 'stopped', error: null, ran: [], lines: 0, seconds: 0 }]); return me; }
+    if (stopped || gone || current !== me) { throwAway(); emit([{ type: 'start' }, { type: 'end', how: 'stopped', why: stopped || 'replaced', exit: false, error: null, ran: [], lines: 0, seconds: 0 }]); return me; }
 
     const shorten = shortener(cwd, !mine);
     const target = join(real(cwd), file);
@@ -276,7 +277,7 @@ if __name__ == "__main__":
       else if (m.t === 'names') out.push({ type: 'names', at: m.at, values: m.values });
       else if (m.t === 'wait') { waiting = { prompt: m.p, shown: false }; waitTimer = setTimeout(ask, PROMPT_SETTLE_MS); }
       else if (m.t === 'got') { clearTimeout(waitTimer); waiting = null; }
-      else if (m.t === 'error') error = { type: m.type, message: shorten(m.message), line: m.line, col: m.col, endCol: m.endCol, traceback: shorten(m.traceback), ...(m.unread ? { unread: true } : {}) };
+      else if (m.t === 'error') error = { type: m.type, message: shorten(m.message), line: m.line, col: m.col, endCol: m.endCol, from: m.from, round: m.round, traceback: shorten(m.traceback), ...(m.unread ? { unread: true } : {}) };
       else if (m.t === 'done') { done = true; partial = m.partial; for (const n of m.ran) ran.add(n); }
     };
     // what goes round sys.stdout (os.write, a program it starts) has no line of his
@@ -284,13 +285,14 @@ if __name__ == "__main__":
     if (child.stderr) readText(child.stderr, (t) => text('e', t));
     if (child.stdio[3]) readLines(child.stdio[3], said);
 
-    const finish = (how, message) => {
+    const finish = (how, message, exit = false) => {
       if (ended) return;
       ended = true;
       clearTimeout(longTimer); clearTimeout(killTimer); clearTimeout(waitTimer);
       for (const s of streams) s.destroy();
       const unread = !!error?.unread;
-      out.finish({ type: 'end', how, error: how === 'broken' ? null : error, ran: unread ? [] : [...ran].sort((a, b) => a - b), lines: out.lines, seconds: (Date.now() - began) / 1000, ...(partial ? { partial: true } : {}), ...(message ? { message } : {}) });
+      const said = how === 'broken' ? { type: 'HarnessError', message } : error;
+      out.finish({ type: 'end', how, why: how === 'stopped' ? stopped : null, exit, error: said, ran: unread ? [] : [...ran].sort((a, b) => a - b), lines: out.lines, seconds: (Date.now() - began) / 1000, ...(partial ? { partial: true } : {}), ...(message ? { message } : {}) });
       killTree(child.pid);
       throwAway();
       if (current === me) current = null;
@@ -302,7 +304,7 @@ if __name__ == "__main__":
       if (error) return finish('error');
       if (!done && signal) return finish('broken', `Python was ended by the computer (${signal}).`);
       if (!done && !spoke && exit !== 0) return finish('broken', broken);
-      return finish('done');
+      return finish('done', undefined, exit !== 0);
     };
     child.once('close', closedUp);
     // a program it started can hold the pipes open after Python has ended: give the last words a moment, then close
@@ -312,13 +314,13 @@ if __name__ == "__main__":
     me.more = () => out.more();
     me.stop = () => {
       if (ended || stopped) return;
-      stopped = true;
+      stopped = 'user';
       out.release();
       if (child.exitCode != null) return finish('stopped');
       killTree(child.pid, 'SIGINT');
       killTimer = setTimeout(() => { killTree(child.pid); setTimeout(() => finish('stopped'), 500); }, stopMs);
     };
-    me.end = () => { if (ended) return; stopped = true; out.release(); killTree(child.pid); finish('stopped'); };
+    me.end = (why = 'user') => { if (ended) return; stopped = why; out.release(); killTree(child.pid); finish('stopped'); };
     return me;
   }
 
@@ -370,7 +372,7 @@ if __name__ == "__main__":
       ended = true;
       clearTimeout(promptTimer); clearTimeout(killTimer);
       for (const s of streams) s.destroy();
-      out.finish({ type: 'end', how, error: null, ran: [], lines: out.lines, seconds: 0 });
+      out.finish({ type: 'end', how, why: how === 'stopped' ? 'user' : null, exit: false, error: how === 'broken' ? { type: 'HarnessError', message: 'Python could not run on this computer.' } : null, ran: [], lines: out.lines, seconds: 0 });
       killTree(child.pid);
       rmSync(cwd, { recursive: true, force: true });
       if (repl === me) repl = null;

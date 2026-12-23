@@ -187,7 +187,8 @@ export function createBridge({ providers, token, origins, version = '1', healthT
       else send('id', { id: handle.id });
     } catch (e) {
       log(`[python] ${p} failed: ${e.message}`);
-      emit([{ type: 'end', how: 'broken', error: null, ran: [], lines: 0, seconds: 0, message: e instanceof PythonError ? `${e.message}.` : 'Python could not run on this computer.' }]);
+      const message = e instanceof PythonError ? `${e.message}.` : 'Python could not run on this computer.';
+      emit([{ type: 'end', how: 'broken', why: null, exit: false, error: { type: 'HarnessError', message }, ran: [], lines: 0, seconds: 0, message }]);
     }
   }
 

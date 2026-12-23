@@ -24,6 +24,7 @@ export const NEEDED_BYTES = 300 * 1024 * 1024;
 const LOCK_STALE_MS = 10 * 60e3;
 const LOCK_WAIT_MS = 5 * 60e3;
 const TEST_MS = 60e3;
+const COMPILE_MS = 180e3;
 const gunzipAsync = promisify(gunzip);
 
 export class PythonError extends Error {
@@ -144,6 +145,18 @@ export function testLine(exe, { timeoutMs = TEST_MS } = {}) {
   });
 }
 
+// The archive carries the standard library as source only, and programs are told to write no .pyc files, so every run
+// would compile it again (about a second). Compiled once, after Python is ready and without anyone waiting.
+export function compileLibrary(exe, dir, platform = process.platform) {
+  const lib = platform === 'win32' ? join(dir, 'Lib') : join(dir, 'lib', 'python3.13');
+  let child;
+  const done = new Promise((resolve) => {
+    child = execFile(exe, ['-m', 'compileall', '-q', '-j', '0', '-x', '(site-packages|[\\/]test[\\/]|idlelib|tkinter|turtledemo|ensurepip)', lib],
+      { env: pythonEnv(), timeout: COMPILE_MS, maxBuffer: 4 * 1024 * 1024, windowsHide: true }, (err) => resolve(!err));
+  });
+  return { done, stop: () => child?.kill('SIGKILL') };
+}
+
 async function takeLock(dir, { waitMs = LOCK_WAIT_MS, now = Date.now } = {}) {
   const file = join(dir, '.lock');
   const until = now() + waitMs;
@@ -182,7 +195,7 @@ export function findArchive({ code, resources = process.resourcesPath, platform 
 }
 
 // The door to the unpacked Python: state() for the page, prepare() to unpack (once; later calls only look), exe().
-export function createPythonHome({ home, pin, archive, platform = process.platform, log = () => {}, busy = () => false, freeBytes = null, test = testLine }) {
+export function createPythonHome({ home, pin, archive, platform = process.platform, log = () => {}, busy = () => false, freeBytes = null, test = testLine, compile = compileLibrary }) {
   const runtime = join(home, 'runtime');
   const dir = join(runtime, RUNTIME);
   let state = { state: 'idle', version: null, message: '' };
@@ -192,7 +205,18 @@ export function createPythonHome({ home, pin, archive, platform = process.platfo
     const m = readJson(join(dir, MARKER));
     return m && existsSync(exeIn(dir, platform)) ? m : null;
   };
-  const ready = (m) => { state = { state: 'ready', version: m.version, message: `Python ${m.version} on this computer` }; return { exe: exeIn(dir, platform), dir, version: m.version }; };
+  let compiling = null;
+  const ready = (m) => {
+    state = { state: 'ready', version: m.version, message: `Python ${m.version} on this computer` };
+    const exe = exeIn(dir, platform);
+    if (!m.compiled && !compiling) {
+      compiling = compile(exe, dir, platform);
+      compiling.done.then(async (ok) => {
+        if (ok && current()?.sha256 === m.sha256) await writeFile(join(dir, MARKER), `${JSON.stringify({ ...m, compiled: true }, null, 2)}\n`);
+      }).catch(() => {});
+    }
+    return { exe, dir, version: m.version };
+  };
 
   async function build() {
     if (!pin || !archive) {
@@ -236,6 +260,8 @@ export function createPythonHome({ home, pin, archive, platform = process.platfo
     dir,
     state: () => state,
     ready: () => { const m = current(); return !!m && (!pin || m.sha256 === pin.sha256); },
+    close() { compiling?.stop(); },
+    compiled: () => compiling?.done || Promise.resolve(true),
     prepare() {
       inflight ||= build().catch((e) => {
         state = { state: 'error', version: null, message: e instanceof PythonError ? `${e.message}.` : 'Python could not be set up on this computer.' };

@@ -49,6 +49,6 @@ export function createPython({ home, code, root, packaged = false, log = () => {
     official: (course) => officialCourse({ root, home, course, trustContent }),
     home: runtime,
     service,
-    close: () => service.close(),
+    close: () => { runtime.close(); service.close(); },
   };
 }

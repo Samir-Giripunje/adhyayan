@@ -276,7 +276,7 @@ def _setup():
             python_says(kind, value, tb)
         finally:
             said, capture[0] = "".join(capture[0]), None
-            line = col = end = None
+            line = col = end = outer = None
             unread = False
             try:
                 if isinstance(value, SyntaxError) and value.filename and mine(value.filename):
@@ -285,22 +285,26 @@ def _setup():
                     end = value.end_offset - 1 if value.end_offset and value.end_offset > 0 and value.end_lineno == value.lineno else None
                 else:
                     step = tb
+                    first = None
                     while step is not None:
                         if mine(step.tb_frame.f_code.co_filename):
                             line = step.tb_lineno
+                            first = first or line
                             col = end = None
                             if step.tb_lasti >= 0:
                                 pos = list(step.tb_frame.f_code.co_positions())[step.tb_lasti // 2]
                                 if pos[0] == line and pos[1] == line:
                                     col, end = pos[2], pos[3]
                         step = step.tb_next
+                    if first != line:
+                        outer = first
             except Exception:
                 pass
             try:
                 message = str(value.msg if isinstance(value, SyntaxError) else value)
             except Exception:
                 message = ""
-            send({"t": "error", "type": kind.__name__, "message": message[:2000], "line": line, "col": col, "endCol": end, "unread": unread, "traceback": said[-40000:]})
+            send({"t": "error", "type": kind.__name__, "message": message[:2000], "line": line, "col": col, "endCol": end, "from": outer, "round": rounds.get(line) if not state["sampling"] else None, "unread": unread, "traceback": said[-40000:]})
 
     sys.excepthook = excepthook
 
