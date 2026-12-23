@@ -44,7 +44,8 @@ export function openDoc({ folder = 'reports', path, code = null }) {
   const take = (f, message = '') => { hash = f.hash; watcher?.saved(hash); set({ status: 'ready', exists: true, dirty: false, text: f.text, rev: state.rev + 1, message, theirs: null }); };
   const conflict = (theirs) => {
     clearTimeout(timer);
-    doc.told = false;
+    // said again (and an Enter held again) only for another text than the one already told of
+    if (state.status !== 'conflict' || state.theirs?.hash !== theirs?.hash) doc.told = false;
     set({ status: 'conflict', theirs, message: theirs ? `${path} was changed outside the app while you were typing here. Nothing was saved over it.` : `${path} was deleted or moved outside the app. Nothing was saved.` });
   };
 
