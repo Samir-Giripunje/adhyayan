@@ -285,8 +285,6 @@ let sqlite = null;
 // little, missing it breaks the program. A failed load is tried again on the next run.
 const needsSqlite = (...sources) => /\bsqlite3\b/.test(sources.join('\n'));
 
-self.loadSqlite = () => loadSqlite();
-
 function loadSqlite() {
   sqlite ||= (async () => {
     const local = base === LOCAL && await fetch(LOCAL + SQLITE, { method: 'HEAD' }).then((r) => r.ok, () => false);

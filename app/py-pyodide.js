@@ -70,7 +70,6 @@ export function startRun(req, onEvent) {
   const ran = new Set();
   let lines = 0;
   let partial = false;
-  let told = 0; // events the page has been given
   let done = false;
   let holder = null;
   let timer = null;
@@ -80,7 +79,7 @@ export function startRun(req, onEvent) {
   const file = req.file || 'main.py';
 
   const secondsNow = () => (started ? (performance.now() - started) / 1000 : 0);
-  const push = (ev) => { told++; box.push(ev); };
+  const push = (ev) => box.push(ev);
 
   function end(how, extra = {}, keep = false) {
     if (done) return;
@@ -132,8 +131,8 @@ export function startRun(req, onEvent) {
         holder.worker.terminate();
         holder = null;
         clearTimeout(timer);
-        // nothing told yet but the start: the same program again, with a lower limit
-        if (told <= 1 && depthAt < DEPTHS.length - 1) { depthAt++; go(); return; }
+        // nothing printed yet: the same program again, with a lower limit (its lines are simply told again)
+        if (!lines && !partial && depthAt < DEPTHS.length - 1) { depthAt++; ran.clear(); go(); return; }
         const message = 'maximum recursion depth exceeded';
         end('error', { error: { type: 'RecursionError', message, line: null, traceback: `RecursionError: ${message}\n` } });
       } else end('broken', { message: m.unavailable ? m.message : `Python could not run this: ${m.message}`, error: { type: 'HarnessError', message: m.message } });

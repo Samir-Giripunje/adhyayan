@@ -37,7 +37,7 @@ self.doorMessage = async (pyodide, m) => {
     await loadDoor(pyodide);
     if (door === 'run') {
       const r = m.req;
-      if (/\bsqlite3\b/.test([r.code, ...(r.given || []).map((g) => g.code)].join('\n'))) await self.loadSqlite();
+      if (/\bsqlite3\b/.test([r.code, ...(r.given || []).map((g) => g.code)].join('\n'))) await loadSqlite();
       post('begin');
       const run = pyodide.globals.get('__adhy_door');
       const json = run(r.code, r.file, JSON.stringify((r.given || []).map(({ name, code }) => ({ name, code }))), r.starter || '', r.trace !== false, r.depth, JSON.stringify(r.typed || []), sink);

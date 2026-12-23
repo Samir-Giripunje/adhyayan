@@ -87,6 +87,20 @@ test('the trace changes nothing: the same output, the same error, the same depth
   }
 });
 
+test('a recursion that overflows the browser ends in RecursionError with its line, and the next run works', async () => {
+  for (const code of ['class A:\n    def __repr__(self):\n        return f"A({self!r})"\nprint(A())\n', 'class A:\n    def __init__(self):\n        A()\nA()\n']) {
+    const r = await go({ code });
+    assert.equal(r.end.error.type, 'RecursionError', code);
+    assert.ok(r.end.error.line, code);
+    assert.equal((await go({ code: 'print(2 + 2)' })).out, '4\n');
+  }
+});
+
+test('sqlite3 is there for a program that names it', async () => {
+  const r = await go({ code: 'import sqlite3\ndb = sqlite3.connect(":memory:")\nprint(db.execute("select 1 + 1").fetchone()[0])\n' });
+  assert.deepEqual([r.end.how, r.out], ['done', '2\n']);
+});
+
 test('given files and a given program that imports his file', async () => {
   await open();
   const r = await go({ file: 'money.py', code: 'def total(a):\n    return sum(a)\n', given: [{ name: 'main.py', code: 'from money import total\nprint(total([1, 2]))\n' }], starter: 'main.py' });
