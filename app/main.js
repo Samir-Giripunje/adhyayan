@@ -1,6 +1,6 @@
 import { html, render, useState, useEffect, useLayoutEffect, useRef, useMemo, cx, Icon } from './lib.js';
 import { loadContent } from './content.js';
-import { setContent, useStore, onCelebrate, getState, getDerived, flush, todayIndex } from './store.js';
+import { setContent, useStore, onCelebrate, getState, getDerived, getContent, flush, todayIndex } from './store.js';
 import { activeDays, dailyStreak } from './core/streak.js';
 import { isDev } from './dev.js';
 import { loadCourses } from './course-loader.js';
@@ -15,6 +15,7 @@ import { PathPage, NextRedirect } from './views/path.js';
 import { LessonPage } from './views/topic.js';
 import { PracticeStart, DonePractice, TopicPractice, PracticePage, RetryPage, CheckPage, MorePage, ReviewPage, HalfwayPage, RepairPage, LeftPage, OnePage } from './views/runner.js';
 import { StartPaper, TestPage, ResultPage, RevisionPage } from './views/test.js';
+import { projectState, projectText } from './core/project.js';
 import { YouPage, applyTheme, plainReceipt } from './views/you.js';
 import { LabPage } from './views/practice.js';
 import { PlacementPage, ForkPage, SketchPage, IntakePage } from './views/intake.js';
@@ -87,7 +88,11 @@ function unitCompleted(p) {
       const u = m.info[ev.topic]?.unit;
       if (!u) continue;
       const route = m.units[u].route;
-      if (route.length && route.every((id) => derived.E.topics[id]?.fullProofDay != null)) return { n: m.unitOrder.indexOf(u) + 1, title: m.units[u].title };
+      if (route.length && route.every((id) => derived.E.topics[id]?.fullProofDay != null)) {
+        // what is still open beside the test is said, not covered by the word "complete"
+        const project = m.units[u].project && projectState(derived.E, m.id, u) !== 'done' ? projectText(getContent().courses.courses[m.id]?.units?.[u]?.capstone, m.units[u].title).title : null;
+        return { n: m.unitOrder.indexOf(u) + 1, title: m.units[u].title, project };
+      }
     }
   }
   return null;
@@ -117,9 +122,10 @@ function Celebrations() {
   // The number counts up (600 ms) for the eye; screen readers get the final line once, from the live region.
   return html`<div class="toasts"><${DiskNote} />${toast && html`<${Toast} tone="xp" data-testid="xp-toast" aria-hidden="true" title=${html`+<${CountUp} key=${toast.id} to=${toast.xp} /> XP`}>${toast.label}</${Toast}>`}
       <span class="sr-only" aria-live="polite">${toast ? `+${toast.xp} XP · ${toast.label}` : ''}</span></div>
-    <${Overlay} open=${!!moment} onClose=${() => setMoment(null)} variant="modal" label=${moment ? `Unit ${moment.n} complete` : 'Unit complete'} rootClass="unit-moment" class="um-card"
+    <${Overlay} open=${!!moment} onClose=${() => setMoment(null)} variant="modal" label=${moment ? 'Unit test passed' : 'Unit test'} rootClass="unit-moment" class="um-card"
       rootProps=${{ 'data-testid': 'unit-moment', onClick: () => setMoment(null) }}>
-      ${moment && html`<span class="um-tick"><${Icon} name="check" size=${22} /></span><h2 class="display">Unit ${moment.n} complete</h2><p>${moment.title}</p>
+      ${moment && html`<span class="um-tick"><${Icon} name="check" size=${22} /></span><h2 class="display">Unit test passed</h2><p>Unit ${moment.n} · ${moment.title}</p>
+        ${moment.project && html`<p data-testid="unit-moment-project">Still to do: your project, ${moment.project}.</p>`}
         <${Button} variant="ghost" size="sm" class="um-close" onClick=${() => setMoment(null)}>Keep going</${Button}>`}
     </${Overlay}>`;
 }

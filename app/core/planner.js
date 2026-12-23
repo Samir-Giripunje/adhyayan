@@ -4,7 +4,7 @@ import { atDay, dayIndex, isStudyDay, nextStudyDay, studyDaysIn, weekStart, WEEK
 import { cardDueDay, firstSetItems, setMinutes, contractShape, practicedParts } from './evidence.js';
 import { fitCode } from './assemble.js';
 import { writtenMinutes } from './written.js';
-import { obligations, analysisDue, sizePart, partMinutes, contractMinutes, isStuck, papersFor, REVISION_KINDS, label as paperLabel, LAB_CHECK_MIN, eligibleRetained } from './obligations.js';
+import { handedIn, obligations, analysisDue, sizePart, partMinutes, contractMinutes, isStuck, papersFor, REVISION_KINDS, label as paperLabel, LAB_CHECK_MIN, eligibleRetained } from './obligations.js';
 import { analysisMinutes, PAPER_FACTOR } from './contracts.js';
 
 export const HALFWAY_MIN = 8;
@@ -220,7 +220,7 @@ function unitOpened(model, E, uid, admittedToday) {
 }
 
 function unitTestDone(E, uid) {
-  return papersFor(E, `unit:${uid}`).some((p) => p.status === 'done');
+  return papersFor(E, `unit:${uid}`).some(handedIn);
 }
 
 export function guardCheck(model, E, day, D_day, topicId, { obls = [], admittedToday = [], todayTest = 0 } = {}) {
@@ -370,7 +370,8 @@ export function planDay({ model, E, day, D_day, admission, reviewMore = 0, extra
     if (pm <= b) { reserve({ kind: 'paper', ref: o.id, ob: o, part: o.entries, min: pm, short: true, why: `${paperLabel(o.kind)} reserved after [Later]: it needs ${pm} min in one go` }); o.placed = true; }
   }
 
-  const carried = analysisDue(E, day).filter((a) => a.doneDay < day);
+  // only this course's tests: another course's result waits in that course
+  const carried = analysisDue(E, day).filter((a) => a.doneDay < day && !(E.papers[a.attempt]?.manifest.topics || []).every((t) => !model.info[t.id]) || !E.papers[a.attempt]?.manifest.topics.length);
   for (const a of carried) { const m = Math.min(a.minutes, b); if (m > 0) reserve({ kind: 'analysis', ref: a.attempt, min: m, of: a.minutes, why: `analysis of yesterday's ${paperLabel(a.kind)}${m < a.minutes ? ` (${m} of ${a.minutes} min; the rest tomorrow)` : ''}` }); }
 
   const halfway = halfwayDue(model, E, day);

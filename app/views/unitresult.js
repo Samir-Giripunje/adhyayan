@@ -83,13 +83,25 @@ export function verdictWords(groups, missed = false) {
   return { head: 'Here is where to go next.', line: 'Nothing is lost: each lesson below has its own way on.' };
 }
 
-export function UnitResult({ p, model, courseId, E, lookup, title, next, more }) {
+export function UnitResult({ p, model, courseId, E, lookup, title, next, more, seen }) {
   const attempt = p.attempt;
   const groups = lessonGroups(p, model, E, lookup);
   const day = todayIndex();
   const asked = groups.flatMap((g) => g.items);
-  const words = asked.length && asked.every((x) => p.graded[x.id]?.blank) ? { head: 'Nothing was answered yet.', line: 'Nothing is lost: each lesson below has its way back.' }
-    : verdictWords(groups, asked.some((x) => !p.graded[x.id]?.correct));
+  // a unit test only opened: one way on, to take it, and no list of lessons to go back to
+  const uid = p.meta?.unit;
+  const blank = !!asked.length && asked.every((x) => p.graded[x.id]?.blank) && p.kind === 'unit' && !!uid;
+  if (blank) {
+    const take = `#/test/start/${encodeURIComponent(`unit:${uid}`)}`;
+    return html`<div class="page v2-page narrow result-page unit-result" data-testid="result">
+      <p class="kicker">${title}</p>
+      <h1 class="display" data-testid="score">Nothing was answered yet.</h1>
+      <p class="lede takeaway" data-testid="takeaway">Nothing was counted. The test is here when you are ready.</p>
+      <div class="cta-row"><${Button} variant="primary" size="lg" data-testid="take-test" href=${take} onClick=${(e) => { e.preventDefault(); seen?.(); go(courseId, take); }}>Take the test</${Button}></div>
+      <div class="cta-row"><${Button} variant="quiet" data-testid="result-next" href=${`#/next/${courseId}`} onClick=${(e) => { e.preventDefault(); seen?.(); go(courseId, `#/next/${courseId}`); }}>Not now</${Button}></div>
+    </div>`;
+  }
+  const words = verdictWords(groups, asked.some((x) => !p.graded[x.id]?.correct));
   const lessonHref = (id) => `#/c/${courseId}/t/${id}`;
   const open = (href) => (e) => { e.preventDefault(); go(courseId, href); };
   const second = (id) => secondTryOf(model, E, id, day);
@@ -102,11 +114,11 @@ export function UnitResult({ p, model, courseId, E, lookup, title, next, more })
       <p class="ur-title"><a href=${lessonHref(g.id)} onClick=${open(lessonHref(g.id))}><b>${g.title}</b></a>${g.extra ? html` <span class="small muted">(extra)</span>` : ''}</p>
       ${g.note && html`<p class="ur-note">${g.note}</p>`}
       ${g.look && html`<div class="small ur-look" data-content><span class="muted">Look at: </span><${Md} src=${g.look} inline /></div>`}
-      ${g.owed > 0 && html`<div class="ur-way small"><span class="ur-links"><a data-testid="retry-one" href=${`#/analysis/${attempt}/retry/${g.id}`} onClick=${open(`#/analysis/${attempt}/retry/${g.id}`)}>${g.owed === 1 ? 'Try the missed question' : 'Try the missed questions'}</a></span></div>`}
+      ${g.owed > 0 && html`<div class="ur-way small"><span class="ur-links"><a data-testid="retry-one" href=${`#/analysis/${attempt}/retry/${g.id}`} onClick=${open(`#/analysis/${attempt}/retry/${g.id}`)}>${g.owed === 1 ? 'Try the same question again' : 'Try the same questions again'}</a></span></div>`}
       ${g.group === 'next' && s && html`<div class="ur-way small" data-testid="way-second">
         <span class="ur-links"><a href=${practise} onClick=${open(practise)}>Practise one task</a> <a data-testid="try-now" href=${`#/test/start/${encodeURIComponent(s.id)}`} onClick=${open(`#/test/start/${encodeURIComponent(s.id)}`)}>Try it now</a></span></div>`}
-      ${g.group === 'back' && html`<div class="ur-way small" data-testid="way-back"><span class="muted">Reread the lesson, then answer a few new questions.</span>
-        <span class="ur-links"><a href=${lessonHref(g.id)} onClick=${open(lessonHref(g.id))}>Open the lesson</a>${q ? html` <a data-testid="ask-again" href=${`#/test/start/${encodeURIComponent(q.id)}`} onClick=${open(`#/test/start/${encodeURIComponent(q.id)}`)}>New questions now</a>` : ''}</span></div>`}
+      ${g.group === 'back' && html`<div class="ur-way small" data-testid="way-back"><span class="muted">Reread the lesson, then answer a few new questions (not the ones you just saw).</span>
+        <span class="ur-links"><a href=${lessonHref(g.id)} onClick=${open(lessonHref(g.id))}>Open the lesson</a>${q ? html` <a data-testid="ask-again" href=${`#/test/start/${encodeURIComponent(q.id)}`} onClick=${open(`#/test/start/${encodeURIComponent(q.id)}`)}>Answer new questions now</a>` : ''}</span></div>`}
     </li>`;
   };
   return html`<div class="page v2-page narrow result-page unit-result" data-testid="result">

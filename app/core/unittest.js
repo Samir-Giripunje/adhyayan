@@ -1,7 +1,7 @@
 // Where a learner stands with a unit's test, from the same evidence the plan uses: what is still to do, or when it
 // opens. Pure. The words are here too, so that every screen says the same thing.
 import { nextStudyDay, weekday } from './cal.js';
-import { papersFor, unitReady, unitObligation, stuckDay, noQuestions } from './obligations.js';
+import { handedIn, papersFor, unitReady, unitObligation, stuckDay, noQuestions } from './obligations.js';
 import { topicDone } from './next.js';
 import { practicedParts } from './evidence.js';
 
@@ -26,7 +26,7 @@ export function topicNeed(model, E, id) {
 export function unitTestState(model, E, uid, day) {
   const u = model.units[uid];
   const papers = papersFor(E, `unit:${uid}`);
-  if (papers.some((p) => p.status === 'done')) return { status: 'taken' };
+  if (papers.some(handedIn)) return { status: 'taken' };
   const open = papers.find((p) => p.status === 'open');
   // a long test is sat in parts: with no part begun and not handed in, the next one comes in the plan
   if (open) return { status: open.parts.some((x) => x.startedDay != null && x.submittedDay == null) || !open.parts.length ? 'started' : 'later', attempt: open.attempt };

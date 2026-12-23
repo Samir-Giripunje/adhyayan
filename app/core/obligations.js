@@ -41,6 +41,9 @@ export function papersFor(E, obligation) {
   return Object.values(E.papers).filter((p) => p.meta?.obligation === obligation || p.meta?.obligation?.startsWith?.(`${obligation}#`));
 }
 
+// A test handed in with nothing at all answered was only opened: it is not a sitting, and the test is still there to take.
+export const handedIn = (p) => p.status === 'done' && !(p.parts?.length && p.parts.every((x) => x.answered === 0));
+
 export function retainedQual(tp, info) {
   if (!tp) return null;
   if (info.mode === 'code' && tp.proof.code != null) return tp.retained.code ? null : { q: 'code', p: tp.proof.code };
@@ -163,7 +166,7 @@ export function lastUnitTestDay(model, E) {
     if (!u.route.length) continue;
     const allClaimed = u.route.every((id) => claimedOrKept(E.topics[id]));
     if (allClaimed) continue;
-    const ps = papersFor(E, `unit:${uid}`).filter((p) => p.status === 'done');
+    const ps = papersFor(E, `unit:${uid}`).filter(handedIn);
     if (!ps.length) return { done: false };
     last = Math.max(last ?? -Infinity, ...ps.map((p) => p.doneDay));
   }
@@ -203,7 +206,7 @@ export const label = (k) => ({ unit: 'unit test', retest: 'retest', 'lab-check':
 
 // The day a unit's test was last handed in, or null.
 export function unitTestDay(E, uid) {
-  const done = papersFor(E, `unit:${uid}`).filter((p) => p.status === 'done');
+  const done = papersFor(E, `unit:${uid}`).filter(handedIn);
   return done.length ? Math.max(...done.map((p) => p.doneDay)) : null;
 }
 
@@ -256,7 +259,7 @@ export function obligations(model, E, d, { extra = [] } = {}) {
 
   for (const uid of model.unitOrder) {
     const ob = `unit:${uid}`;
-    if (busy.has(ob) || papersFor(E, ob).length) continue;
+    if (busy.has(ob) || papersFor(E, ob).some((p) => p.status === 'open' || handedIn(p))) continue;
     const ready = unitReady(model, E, uid);
     if (ready == null) continue;
     const due = nextStudyDay(ready, study);
@@ -285,7 +288,7 @@ export function obligations(model, E, d, { extra = [] } = {}) {
 }
 
 function unitHasTest(model, E, uid) {
-  return papersFor(E, `unit:${uid}`).some((p) => p.status === 'done');
+  return papersFor(E, `unit:${uid}`).some(handedIn);
 }
 
 function recallClass(model, E, d, slotWd, study, busy, notes) {
@@ -329,7 +332,7 @@ function recallClass(model, E, d, slotWd, study, busy, notes) {
     if (busy.has(ob) || papersFor(E, ob).length) continue;
     const tested = s.units.every((u) => !model.units[u].route.length || model.units[u].route.every((id) => claimedOrKept(E.topics[id])) || unitHasTest(model, E, u));
     if (!tested) continue;
-    const tests = s.units.flatMap((u) => papersFor(E, `unit:${u}`).filter((p) => p.status === 'done').map((p) => p.doneDay));
+    const tests = s.units.flatMap((u) => papersFor(E, `unit:${u}`).filter(handedIn).map((p) => p.doneDay));
     if (!tests.length) continue;
     const since = slotOnOrAfter(Math.max(...tests) + 1, slotWd);
     if (since > d) continue;

@@ -1,5 +1,5 @@
 import { evidenceState } from './evidence.js';
-import { papersFor } from './obligations.js';
+import { handedIn, papersFor } from './obligations.js';
 import { anchorOf } from './sections.js';
 import { projectState } from './project.js';
 
@@ -116,7 +116,7 @@ export function topicDone(E, id, info) {
 export function unitTest(model, E, u) {
   const route = model.units[u]?.route || [];
   const passed = route.length > 0 && route.every((id) => E.topics[id]?.fullProofDay != null || E.topics[id]?.retained?.concept || E.topics[id]?.retained?.code);
-  const taken = papersFor(E, `unit:${u}`).some((p) => p.status === 'done');
+  const taken = papersFor(E, `unit:${u}`).some(handedIn);
   return passed ? 'passed' : taken ? 'taken' : 'todo';
 }
 

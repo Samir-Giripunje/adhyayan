@@ -147,6 +147,7 @@ export function cutPart(ob, model, M) {
 export const ITEM_MINUTES = { mcq: 1, predict: 1.25, code: 15, parts: 1.25, judged: 3 };
 const honestMinutes = (it) => (it?.est_seconds || (it?.class === 'code' ? 600 : 75)) / 60;
 export function topicMinutes(manifest, lookup) {
-  // the new rule says what the items themselves claim; older papers keep their flat minutes
-  return Object.fromEntries(manifest.topics.map((t) => [t.id, t.items.reduce((a, id) => a + (t.writes != null ? honestMinutes(lookup[id]) : ITEM_MINUTES[lookup[id]?.class] ?? 1), 0)]));
+  // the new rule, and a second try, say what the items themselves claim; older papers keep their flat minutes
+  const honest = (t) => t.writes != null || t.qualification === 'code';
+  return Object.fromEntries(manifest.topics.map((t) => [t.id, t.items.reduce((a, id) => a + (honest(t) ? honestMinutes(lookup[id]) : ITEM_MINUTES[lookup[id]?.class] ?? 1), 0)]));
 }
