@@ -555,11 +555,11 @@ test('a course file with anything the 0.3 apps refuse needs app 0.4.0, wherever 
   assert.equal(needs040App('items', [{ id: 'a', file: 'cart.py', answer: { value: 3 } }]), false);
   assert.equal(needs040App('unit', { capstone: { prompt_md: 'x', answer_md: 'y' } }), true);
   assert.equal(needs040App('unit', { capstone: { prompt_md: 'x' } }), false);
-  // one marked question in a sealed form is enough, and an older app is told which version it needs
-  const root = rootWith([PD]);
-  const f = join(root, 'atlas', 'topics', 'pd-closures', 'items.json');
+  // one marked question is enough, and an older app is told which version it needs
+  const root = rootWith([EMB]);
+  const f = join(root, 'atlas', 'topics', 'emb-cosine', 'items.json');
   const items = rj(f); items[0].pick = true; writeFileSync(f, JSON.stringify(items));
-  const buf = make(root, PD);
+  const buf = make(root, EMB);
   refused(() => read(buf, { app: '0.3.1' }), 'needs_newer_app');
   assert.equal(read(buf).manifest.needs.app, '0.4.0');
 });
