@@ -27,6 +27,8 @@
 @import url('desk.css');
 @import url('../looks/house/icons.css');
 @import url('../looks/house/desk.css');
+@import url('../looks/house/pages.css');
+@import url('../looks/code/pages.css');
 @import url('../looks/code/icons.css');
 @import url('../looks/code/desk.css');
 @import url('terminal.css');

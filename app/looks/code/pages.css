@@ -1,0 +1,4 @@
+/* Code's drawing of the pages: being drawn. */
+@layer looks {
+  :root[data-look="code"] .pg-world { display: contents; }
+}

@@ -1,3 +1,3 @@
-// The looks there are. 'code' (design 3) has a place but no views and no sheet yet: it is shown to no one.
+// The looks there are: 'house' (design 5, "light at night") and 'code' (design 3, "the program made visible").
 export const KNOWN = ['house', 'code'];
 export const lookName = (settings) => (KNOWN.includes(settings?.look) ? settings.look : 'house');

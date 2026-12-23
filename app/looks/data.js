@@ -43,3 +43,14 @@ export function unitLinks(view, unit) {
     activity: (a) => `#/c/${courseId}/a/${a.id}`,
   };
 }
+
+// The learner's own files the pages know of, and where each is written and run: tally.py in the project of the first
+// unit that has one, report.py in the lesson the learner stands in (its screens open it on the desk), else what is next.
+export const OWN_FILES = ['report.py', 'tally.py'];
+export function fileHref(view, name) {
+  const { story, n, courseId } = view;
+  if (name === 'tally.py') { const u = story.units.find((x) => x.project); if (u) return `#/c/${courseId}/u/${u.id}/project`; }
+  const s = story.stands, u = s && story.byId[s.unit];
+  const l = u && s.spot === 'lesson' && u.lessons.find((x) => x.id === s.id);
+  return l && !l.unwritten ? unitLinks(view, u).lesson(l) : n.href;
+}

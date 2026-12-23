@@ -80,34 +80,13 @@
   body.house-page .topbar .brand span { font: 600 var(--fs-brand)/1 var(--font-title); padding-top: 5px; }
   .top-course { display: inline-flex; align-items: center; gap: var(--sp-2); margin-left: var(--sp-3); }
   body.house-page .top-course::before { content: ''; width: 1px; height: 18px; background: var(--line-2); margin-right: var(--sp-1); }
-  .hs-page { position: relative; min-height: 100vh; }
   .hs-defs { position: absolute; }
   .hs-pic { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .hs-over { opacity: 0; pointer-events: none; transition: opacity var(--lamp-on) ease-out; }
   .hs-over.on { opacity: 1; }
 
   /* ── home ── */
-  .hs-hero { position: relative; height: 100vh; min-height: 600px; overflow: hidden; }
   .hs-sky { object-fit: cover; }
-  .hs-greet { position: absolute; left: clamp(40px, 4.6vw, 96px); top: 0; bottom: 0; width: clamp(420px, 33vw, 560px); display: flex; flex-direction: column; justify-content: center; padding: 70px 0 30px; }
-  .hs-greet h1 { font: var(--w-title) var(--fs-greet)/1.02 var(--font-title); letter-spacing: -.015em; margin: 0 0 var(--sp-3); color: var(--ink); }
-  .hs-lead { color: var(--ink-2); font-size: var(--fs-lead); line-height: 1.5; margin: 0 0 var(--sp-5); max-width: 27em; }
-  .hs-card .lk-face { padding: var(--sp-5) var(--sp-6); }
-  .hs-card small { font-size: var(--fs-small); color: var(--ink-2); }
-  .hs-card h2 { font: var(--w-title) var(--fs-card)/1.15 var(--font-title); margin: 2px 0 0; color: var(--ink); }
-  .hs-card h2 .hs-pre, .hs-card h2 .hs-min { font: 500 var(--fs-small)/1 var(--font-text); color: var(--ink-2); }
-  .hs-unseen { display: inline-block; width: 0; height: 0; overflow: hidden; white-space: pre; vertical-align: top; }
-  .hs-sub { color: var(--ink-2); margin: var(--sp-1) 0 var(--sp-3); font-size: var(--fs-small); }
-  .hs-card .lk-wicks { margin: 0; }
-  .hs-row { display: flex; align-items: center; gap: var(--sp-4); margin-top: var(--sp-4); flex-wrap: wrap; }
-  .hs-note { margin: var(--sp-3) 0 0; font-size: var(--fs-note); color: var(--ink-2); }
-  .hs-also { margin-top: var(--sp-4); font-size: var(--fs-small); color: var(--ink-2); display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-1_5); }
-  .hs-also p { margin: 0; }
-  .hs-also a { color: inherit; }
-  .hs-recall { color: var(--mark); }
-  .hs-mine { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); align-items: center; }
-  .lk-file { display: inline-flex; align-items: center; gap: var(--sp-2); font: 500 var(--fs-note)/1 var(--font-code); color: var(--ink); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-key); background: var(--raise); border: 0; cursor: pointer; }
-  .hs-ways { display: flex; gap: var(--sp-6); }
   .hs-house { position: absolute; right: 2.6vw; bottom: 5.2vh; height: 89vh; width: 89vh; container-type: size; max-width: 62vw; max-height: 62vw; }
   .hs-house.zoom { will-change: transform, opacity; transform-origin: 0 0; transition: transform var(--zoom-go) cubic-bezier(.6, .05, .25, 1); }
   .hs-full { opacity: 0; transition: opacity var(--lamp-on) ease-out; }
@@ -121,33 +100,15 @@
   .hs-tip p { font-size: var(--fs-note); color: var(--ink-2); margin: 0; }
   .hs-tip small { font-size: var(--fs-note); color: var(--mark); font-weight: 600; }
   .hs-foot { position: fixed; z-index: var(--z-raised); left: clamp(40px, 4.6vw, 96px); bottom: var(--sp-6); display: flex; gap: var(--sp-2_5); }
-  .hs-hero .hs-foot { position: absolute; left: auto; right: auto; }
-  .hs-hero .hs-house ~ .hs-foot { left: clamp(40px, 4.6vw, 96px); }
   .lk-key.lk-quiet { height: 40px; font-weight: 500; padding: 0 var(--sp-4); }
   .lk-key[aria-pressed="true"] { color: var(--mark); box-shadow: var(--ring-mark); }
   .hs-plain { position: absolute; right: 4vw; bottom: 6vh; width: min(44vw, 640px); display: flex; flex-direction: column; align-items: center; gap: var(--sp-4); }
   .hs-plain .pb { max-height: 72vh; width: 100%; }
-  .hs-page.home { max-width: none; margin: 0; padding: 0; }
   .home-more { position: relative; max-width: 1120px; margin: 0 auto; padding: var(--sp-8) var(--sp-8) 0; }
 
   /* all the units */
-  .hs-all { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--veil); display: grid; place-items: center; }
-  .hs-all .lk-panel { width: min(1220px, 94vw); max-height: 88vh; }
-  .hs-all .lk-head { gap: var(--sp-5); }
-  .hs-all .lk-head b { font: var(--w-title) var(--fs-h2)/1 var(--font-title); padding-top: 4px; }
-  .hs-all .lk-head .lk-iconkey { margin-left: auto; }
-  .hs-cols { padding: var(--sp-5) var(--sp-7); columns: 3; column-gap: var(--sp-8); }
-  .hs-cols section { break-inside: avoid; margin-bottom: var(--sp-5); }
-  .hs-cols h3 { font: var(--w-title) var(--fs-lead)/1.25 var(--font-title); margin: 0 0 var(--sp-1_5); padding-bottom: var(--sp-1_5); border-bottom: 1px solid var(--line-2); color: var(--ink); }
-  .hs-cols ul { list-style: none; margin: 0; padding: 0; }
-  .hs-cols li button { display: grid; grid-template-columns: 26px 1fr auto; gap: var(--sp-1); width: 100%; padding: var(--sp-1_5) var(--sp-2); border: 0; background: none; border-radius: var(--r-key); font: 400 var(--fs-small)/1.4 var(--font-text); color: var(--ink); text-align: left; cursor: pointer; }
-  .hs-cols li span { color: var(--ink-3); }
-  .hs-cols li span:nth-child(2) { color: var(--ink); }
-  .hs-cols li span:last-child { white-space: nowrap; padding-left: var(--sp-3); }
-  @media (hover: hover) { .hs-cols li button:hover { background: var(--raise); } }
 
   /* ── a room, and the finished moment ── */
-  .hs-room { height: 100vh; min-height: 560px; overflow: hidden; }
   .hs-scene { position: absolute; inset: 0; }
   .hs-plates { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .hs-plate circle { fill: var(--plate); stroke: var(--plate-edge); stroke-width: 1.5; }
@@ -160,52 +121,17 @@
   .hs-file { position: absolute; right: var(--sp-6); top: 72px; width: min(460px, 42vw); max-height: 70vh; }
   .hs-file { z-index: var(--z-raised); }
   /* Home's words column is narrow, so there the card stands over the house, where a room has it. */
-  .hs-hero .hs-file { position: fixed; }
   /* The app's notice about saved progress keeps clear of the keys and the room's list at the bottom left. */
   body.house-page .toasts:has(.disk-note) { top: var(--sp-2); bottom: auto; left: 50%; translate: -50% 0; width: max-content; max-width: 70vw; }
   body.house-page .toast.disk-note { max-width: 70vw; }
   .hs-file-keys { margin-left: auto; display: flex; align-items: center; gap: var(--sp-4); }
   .hs-file-text { overflow: auto; min-height: 0; background: var(--well); }
   .hs-file-text .code-block { border: 0; border-radius: 0; background: transparent; }
-  .hs-side { position: absolute; left: 18px; top: 18px; bottom: 18px; width: clamp(430px, 31.5vw, 520px); margin-top: 48px; }
-  .hs-side.short { bottom: auto; max-height: calc(100% - 84px); }
-  .hs-in { padding: var(--sp-4) var(--sp-6) var(--sp-1); flex: none; }
-  .hs-in h1 { font: var(--w-title) var(--fs-h1)/1.1 var(--font-title); margin: var(--sp-3) 0 var(--sp-1_5); color: var(--ink); }
-  .hs-in .hs-lead { font-size: var(--fs-ui); margin: 0; }
-  .hs-side .lk-lamps { flex: 1; min-height: 0; justify-content: space-evenly; }
-  .hs-side.short .lk-lamps { justify-content: flex-start; flex: 0 1 auto; }
-  .hs-ahead { border-top: 1px solid var(--line); padding: var(--sp-4) var(--sp-6); color: var(--ink-2); }
-  .hs-ahead p { margin: 0 0 var(--sp-3); }
-  .hs-ahead div, .hs-ways-end div { display: flex; align-items: center; gap: var(--sp-4); }
-  .hs-more { border-top: 1px solid var(--line); padding: var(--sp-2) var(--sp-6); flex: none; font-size: var(--fs-note); }
   .hs-plainroom { position: absolute; left: 600px; right: 4vw; bottom: 8vh; top: 12vh; display: grid; place-items: end center; }
   .hs-plainroom .pb { max-width: 100%; max-height: 100%; width: min(100%, 560px); }
-  .hs-kicker { color: var(--ink-2); font-size: var(--fs-small); margin: var(--sp-1) 0 0; }
-  .hs-can { list-style: none; margin: var(--sp-4) 0 0; padding: 0; }
-  .hs-can li { display: flex; gap: var(--sp-3); padding: var(--sp-2_5) 0; border-top: 1px solid var(--line); line-height: 1.5; }
-  .hs-can .lk-ic { color: var(--mark); margin-top: 3px; }
-  .hs-ways-end { margin: var(--sp-4) 0 var(--sp-4); display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
 
   /* ── the street ── */
-  .hs-street { overflow: hidden; }
-  .hs-street > .hs-sky { position: fixed; height: 100vh; }
   .hs-over { position: relative; }
-  .hs-street .hs-over { opacity: 1; pointer-events: auto; padding: 80px clamp(24px, 4vw, 72px) var(--sp-8); }
-  .hs-street h1 { font: var(--w-title) var(--fs-greet)/1.05 var(--font-title); margin: 0 0 var(--sp-2); color: var(--ink); }
-  .hs-houses { list-style: none; margin: var(--sp-6) 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-8) var(--sp-12); align-items: flex-end; }
-  .hs-houses li { width: 300px; }
-  .hs-houses li.big { width: min(54vh, 600px); }
-  .hs-front { position: relative; height: 260px; display: flex; align-items: flex-end; justify-content: center; }
-  .big .hs-front { height: min(54vh, 600px); }
-  @media (max-height: 799px) { .hs-street h1 { font-size: var(--fs-h1); } .hs-front { height: 200px; } }
-  .hs-front .hs-pic { inset: 0; }
-  .hs-front .pb { max-width: 100%; max-height: 100%; }
-  .hs-frontdoor { position: absolute; inset: 0; border: 0; background: none; border-radius: var(--r-panel); cursor: pointer; }
-  .hs-frontdoor:focus-visible { box-shadow: var(--ring-focus-key); }
-  @media (hover: hover) { .hs-frontdoor:hover { box-shadow: var(--ring-focus-key); } }
-  .hs-sign h2 { font: var(--w-title) var(--fs-h2)/1.2 var(--font-title); margin: var(--sp-3) 0 var(--sp-1); color: var(--ink); }
-  .hs-sign p { margin: 0 0 var(--sp-3); color: var(--ink); }
-  .hs-sign div { display: flex; gap: var(--sp-3); align-items: center; }
 
   /* ── Diya, who shows the way ── */
   .lk-ask { position: relative; }
@@ -223,20 +149,6 @@
   .lk-key kbd { font: 500 var(--fs-note)/1 var(--font-text); opacity: .75; background: none; border: 0; }
   .fr-nook { max-width: 340px; margin-top: var(--sp-4); }
   /* the finished moment: the panel stands in the middle, and its keys are always in sight */
-  .hs-done .hs-side { top: 50%; bottom: auto; height: auto; max-height: calc(100% - 96px); margin: 0; transform: translateY(-46%); }
-  .hs-done .hs-in { padding: var(--sp-6) var(--pad-x) 0; }
-  .hs-done h1 { font: var(--w-title) var(--fs-greet)/1.08 var(--font-title); margin: 0 0 var(--sp-3); color: var(--ink); }
-  .hs-done h1 span { display: block; }
-  .hs-done .hs-lead b { color: var(--ink); }
-  .hs-points { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 0 var(--pad-x); margin-top: var(--sp-4); }
-  .hs-done .hs-can { margin: 0; }
-  .hs-done .hs-can li { line-height: 1.55; }
-  .hs-done .hs-ways-end { flex: none; margin: var(--sp-4) var(--pad-x) var(--sp-4); align-items: stretch; }
-  .hs-done .hs-ways-end div { gap: var(--sp-3); }
-  .hs-done .hs-ways-end .hs-wide { flex: 1; min-width: 0; justify-content: space-between; height: auto; min-height: 46px; white-space: normal; text-align: left; line-height: 1.35; padding-block: var(--sp-2); }
-  @media (max-height: 799px) { .hs-done .hs-in h1 { font-size: var(--fs-h1); } }
-  .hs-done .hs-enough { align-self: center; }
-  .hs-mine-file { position: absolute; right: 5.5vw; top: 17%; width: min(440px, 34vw); max-height: 62vh; }
   .hs-lines { margin: 0; padding: var(--sp-3) 0; list-style: none; counter-reset: ln; background: var(--well); overflow: auto; min-height: 0; }
   .hs-lines li { counter-increment: ln; display: flex; gap: var(--sp-4); line-height: var(--lh-code); }
   .hs-lines li::before { content: counter(ln); width: 3.2em; flex: none; text-align: right; color: var(--ink-3); border-right: 2px solid var(--trace); padding-right: var(--sp-2); }
@@ -260,13 +172,6 @@
   .pb-win.half { fill: var(--trace-wash); stroke: var(--key-2); }
   .pb-win:focus-visible { stroke: var(--mark-line); stroke-width: 3; }
 
-  @media (max-height: 799px) {
-    .hs-greet { padding-top: 60px; }
-    .hs-greet .hs-lead { margin-bottom: var(--sp-3); }
-    .hs-card .lk-face { padding: var(--sp-4) var(--sp-5); }
-    .hs-side .lk-row { min-height: 42px; padding-block: 3px; }
-    .hs-in h1 { margin-block: var(--sp-2) 3px; font-size: var(--fs-card); }
-  }
 }
 
 /* the lesson frame's own places (the developer page, and the lesson page to come) */
