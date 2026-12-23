@@ -366,6 +366,14 @@
         "lang": { "enum": ["python", "sql", "bash", "json", "text", "http"] },
         "code": { "type": "string" },
         "caption_md": { "$ref": "#/$defs/md" },
+        "kind": {
+          "enum": ["python", "printed", "error", "session", "shell", "file"],
+          "description": "What the block is, when the app would read it wrongly from its text, caption and the block above (app/core/codekind.js): printed by the computer, an error (last line marked), a session with its prompts, commands to type, or a file."
+        },
+        "name": {
+          "type": "string", "minLength": 1, "maxLength": 60, "pattern": "^[^\\n]*$",
+          "description": "The file's name, shown on top of a file."
+        },
         "runnable": { "type": "boolean" },
         "collapsed": { "type": "boolean", "description": "Start folded to one line, the summary and the line count (\"report.py so far · 10 lines\"); opens on a click, remembered with the learner's place in the lesson, shown open in Show the whole lesson. Needs summary (app/core/cell.js foldIssues)." },
         "summary": { "type": "string", "minLength": 1, "maxLength": 60, "pattern": "^[^\\n]*$", "description": "The one line a collapsed block shows (\"report.py so far\"); the app adds the line count." },

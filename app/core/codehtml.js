@@ -92,7 +92,10 @@ export function codeHtml(code, k, { ws = null, CM } = {}) {
       const at = lines.map((l) => l.trimEnd()).lastIndexOf(last);
       return lines.map((l, i) => (i === at ? `<b class="code-err-last">${esc(l)}</b>` : esc(l))).join('\n');
     }
-    case 'file': return FILE_RULES[k.format] ? ruled(text, FILE_RULES[k.format]) : esc(text);
+    case 'file':
+      // a table's first line is its column names
+      if (k.format === 'csv') { const at = text.indexOf('\n'); return span('cm-property', at < 0 ? text : text.slice(0, at)) + esc(at < 0 ? '' : text.slice(at)); }
+      return FILE_RULES[k.format] ? ruled(text, FILE_RULES[k.format]) : esc(text);
     default: return esc(text);
   }
 }

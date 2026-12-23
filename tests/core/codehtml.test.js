@@ -17,3 +17,10 @@ test('files are coloured quietly, plain text not at all; a sentence\'s mark over
   assert.equal(inlineHtml('report.py', 'py').python, true);
   assert.equal(inlineHtml('x = 1', 'text').python, false);
 });
+
+test('the schema lets an author state a block\'s kind and a file\'s name', async () => {
+  const schema = JSON.parse((await import('node:fs')).readFileSync(new URL('../../topic-schema.json', import.meta.url), 'utf8'));
+  const props = schema.$defs.block_code.properties;
+  assert.deepEqual(props.kind.enum, (await import('../../app/core/codekind.js')).KINDS);
+  assert.equal(props.name.type, 'string');
+});

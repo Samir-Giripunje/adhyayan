@@ -30,6 +30,8 @@ const TRACE = /^\s*(Traceback \(most recent call last\)|File "[^"]+", line \d)/m
 const SAYS_RUN = /\breal\b|\brun(s)?\b.*\b(output|printed)\b|\b(what|which)\b.{0,60}\b(prints?|printed|see|saw|got|shows?|comes?)\b|\bprints? (this|these)\b|\byou (should )?see\b|\bit prints\b|\bthe output\b|\boutput\b|\bprinted\b|\bthat run\b|\bthis run\b|\bfrom (a|the) run\b|^ours\b|\bon (the )?screen\b|\breply\b|\banswers?\b|\bwindow\b|\bscreen\b|\bwith [`\w ,]+ typed\b/i;
 // lines only a run writes: the course's report, a labelled result, a test run, a server's log
 const PRINTED_LINE = /^([\w./\\-]+:\d+(:\d+)?: |Help on |Obtaining |Successfully |Ticket time report|Day by day:|Day \d+ \(|[A-Z][\w' ()]{0,38}:( |$)|=+ .* =+$|collected \d+ item|[\d.]+ - - \[|<[\w ].*>$|[({[].*[)}\]]$)/;
+// the words above a fence or a block that end in "prints:", "shows this:", "Run it: `python3 x.py`."
+const LEAD_RUN = /(\bprints?\b|\bshows?\b|\brun it\b|\btells you\b)[^\n]{0,80}(:|\)\.|`\.)\s*$/i;
 const TYPE_AT = /\btype (this|these|it|them)\b.{0,60}>>>|\bat `?>>>`?/i;
 const NAMED = /^\s*(the (file )?)?`?([\w./-]+\.(py|csv|json|txt|toml|cfg|ini|md|html|log|sql|yaml|yml))`?( \([^)]*\))?[.:]?\s*$|^\s*`?([\w./-]+\.(csv|json|txt|toml|md|html|log|sql|yaml|yml))`?[,:]? (as (it|they) arrived|holds|looks like this|in full).*$/i;
 const ARRIVED = /\bas (it|they) arrived\b/i;
@@ -99,7 +101,7 @@ export function kindOf(block, { before = null, lead = '' } = {}) {
   if (/\b[\w-]+\.toml\b/.test(caption)) return made('file', 'the words name a .toml file', { format: 'toml' });
   if (TYPE_AT.test(caption) || TYPE_AT.test(lead)) return made('python', 'to type at >>>');
   const follows = ['python', 'shell', 'session', 'printed', 'error'].includes(before);
-  const says = SAYS_RUN.test(caption) || (!caption && SAYS_RUN.test(lead));
+  const says = SAYS_RUN.test(caption) || (!caption && (SAYS_RUN.test(lead) || LEAD_RUN.test(lead)));
   if (ERROR_LINE.test(lastLine(code))) return made('error', 'ends with an error');
   if (TRACE.test(code)) return made(follows || says ? 'error' : 'printed', 'holds a traceback', { sure: follows || says });
   if (follows) return made('printed', 'follows a program');
