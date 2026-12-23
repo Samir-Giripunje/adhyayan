@@ -42,7 +42,7 @@ export function synthCourse({ D = 60, days = ['mon', 'tue', 'thu', 'sat'], R, s 
   return { course, topics, model, unitIds };
 }
 
-const T = (E, id) => (E.topics[id] ||= { id, beats: new Set(), parts: new Set(), lessonDay: null, studiedDay: null, exitSlots: {}, exitPassedDay: null, exitAttempted: false, setFirst: [], setKcs: new Set(), setsBeforePracticed: 0, setDays: [], practicedDay: null, practicedAssisted: false, codePracticeDay: null, proof: { concept: null, code: null }, labPassedDay: null, retained: { concept: null, code: null }, fullProofDay: null, firstProofDay: null, failed: [], lastFailDay: null, claim: null, ladder: freshLadder(), redeemable: new Set(), seenItems: new Set(), retainedFails: [] });
+const T = (E, id) => (E.topics[id] ||= { id, beats: new Set(), parts: new Set(), lessonDay: null, studiedDay: null, exitSlots: {}, exitPassedDay: null, exitAttempted: false, setFirst: [], missed: {}, setKcs: new Set(), setsBeforePracticed: 0, setDays: [], practicedDay: null, practicedAssisted: false, codePracticeDay: null, proof: { concept: null, code: null }, labPassedDay: null, retained: { concept: null, code: null }, fullProofDay: null, firstProofDay: null, failed: [], lastFailDay: null, claim: null, ladder: freshLadder(), redeemable: new Set(), seenItems: new Set(), retainedFails: [] });
 
 export function seed(model, spec = {}, E = emptyEvidence()) {
   for (const [id, s] of Object.entries(spec.topics || {})) {

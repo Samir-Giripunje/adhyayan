@@ -13,7 +13,7 @@ import { BankPage, ActivityPage } from './views/section.js';
 import { PreviewPage } from './views/preview.js';
 import { PathPage, NextRedirect } from './views/path.js';
 import { LessonPage } from './views/topic.js';
-import { PracticeStart, DonePractice, TopicPractice, PracticePage, RetryPage, CheckPage, MorePage, ReviewPage, HalfwayPage, RepairPage } from './views/runner.js';
+import { PracticeStart, DonePractice, TopicPractice, PracticePage, RetryPage, CheckPage, MorePage, ReviewPage, HalfwayPage, RepairPage, LeftPage } from './views/runner.js';
 import { StartPaper, TestPage, ResultPage, RevisionPage } from './views/test.js';
 import { YouPage, applyTheme, plainReceipt } from './views/you.js';
 import { LabPage } from './views/practice.js';
@@ -155,6 +155,7 @@ function route(r) {
   if (a === 'practice' && b === 'start') return html`<${PracticeStart} key=${c} courseId=${c} />`;
   if (a === 'practice' && b === 'done') return html`<${DonePractice} key=${c} courseId=${c} />`;
   if (a === 'practice' && b === 'topic') return html`<${TopicPractice} key=${d} courseId=${c} topicId=${d} />`;
+  if (a === 'practice' && b === 'left') return html`<${LeftPage} key=${d} courseId=${c} topicId=${d} />`;
   if (a === 'practice' && b === 'halfway') return html`<${HalfwayPage} key=${c} unit=${c} />`;
   if (a === 'practice' && b === 'repair') return html`<${RepairPage} key=${c} ref_=${decodeURIComponent(c || '')} />`;
   if (a === 'practice' && b && c === 'retry') return html`<${RetryPage} key=${b} id=${b} />`;

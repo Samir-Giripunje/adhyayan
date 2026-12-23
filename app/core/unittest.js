@@ -3,6 +3,7 @@
 import { nextStudyDay, weekday } from './cal.js';
 import { papersFor, unitReady, unitObligation, stuckDay, noQuestions } from './obligations.js';
 import { topicDone } from './next.js';
+import { practicedParts } from './evidence.js';
 
 const claimed = (tp) => !!tp?.claim && tp.claim.audit !== 'unclaimed';
 // every screen of the lesson has been gone through
@@ -51,13 +52,25 @@ export function unitStanding(model, E, uid, day) {
   return { total: route.length, done: route.filter((id) => topicDone(E, id, model.info[id])).length, shaky: route.filter((id) => topicNeed(model, E, id) === 'shaky'), test: unitTestState(model, E, uid, day) };
 }
 
-export function standLine(s, model, unitTitle) {
-  const names = s.shaky.map((id) => model.info[id].title);
-  const still = names.length ? ` Still shaky: ${names.join(', ')}. One more practice clears ${names.length === 1 ? 'it' : 'them'}.` : '';
+export function standLine(s, model, unitTitle, E) {
+  const still = s.shaky.map((id) => ` Still to do in ${model.info[id].title}: ${leftWords(model, E, id)}.`).join('');
   return `${unitTitle}: ${s.done} of ${s.total} lessons done.${still}`;
 }
 
-export const NEED_WORDS = { unwritten: 'not written yet', lesson: 'finish the lesson', practice: 'do its practice', again: 'practise it once more', shaky: 'practise it once more' };
+// What is left of a lesson that has been practised and is not done, in words the learner can act on.
+export function leftWords(model, E, id) {
+  const tp = E.topics[id], info = model.info[id];
+  if (!tp || !info) return 'do its practice';
+  if (!lessonRead(info, tp)) return 'finish reading it';
+  const p = practicedParts(tp, info);
+  const left = [p.missed ? `put ${p.missed === 1 ? 'one question' : `${p.missed} questions`} right` : null, !p.a ? 'finish its quick check' : null, !p.c ? 'pass one writing task' : null].filter(Boolean);
+  return left.join(' and ') || 'do its practice';
+}
+
+export function needWords(model, E, id, need = topicNeed(model, E, id)) {
+  return need === 'unwritten' ? 'not written yet' : need === 'lesson' ? 'finish the lesson' : need === 'practice' ? 'do its practice' : leftWords(model, E, id);
+}
+
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const whenWords = (due, day) => (due - day <= 1 ? 'tomorrow' : due - day < 7 ? `on ${DAYS[weekday(due)]}` : `in ${due - day} days`);
 
@@ -96,8 +109,8 @@ export function lessonNote(model, E, id) {
   const tp = E.topics[id];
   switch (topicNeed(model, E, id)) {
     case 'practice': return 'Read · practice still to do';
-    case 'again': return 'Practised · not done yet';
-    case 'shaky': return 'Practised twice · still shaky';
+    case 'again':
+    case 'shaky': { const w = leftWords(model, E, id); return `Still to do: ${w}`; }
     case 'lesson': return tp && (tp.lessonDay != null || tp.beats.size) ? 'Started' : null;
     default: return null;
   }

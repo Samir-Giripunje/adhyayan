@@ -29,7 +29,11 @@ test('what is still missing is named lesson by lesson, and a lesson says what th
   E.topics.A.setDays = [day];
   E.topics.A.setsBeforePracticed = 1;
   assert.equal(topicNeed(model, E, 'A'), 'again');
-  assert.equal(lessonNote(model, E, 'A'), 'Practised · not done yet');
+  assert.equal(lessonNote(model, E, 'A'), 'Still to do: finish its quick check');
+  E.topics.A.exitSlots = Object.fromEntries(Array.from({ length: model.info.A.exitSlots }, (_, i) => [i + 1, { correct: true, items: [] }]));
+  E.topics.A.missed = { 'A/s0': { kcs: [] }, 'A/s1': { kcs: [] } };
+  assert.equal(lessonNote(model, E, 'A'), 'Still to do: put 2 questions right');
+  E.topics.A.missed = {};
   const s = unitTestState(model, E, 'u1', day);
   assert.equal(s.status, 'missing');
   assert.match(testLine(s, day), /^Not open yet\./);
@@ -61,7 +65,7 @@ test('a lesson practised twice and still shaky does not hold the test back, and 
   assert.match(testLine(s, day), /^You have practised every lesson\. /, 'never "done" while one is shaky');
   // one screen's count is every screen's: what is done, and what is still shaky
   const stand = unitStanding(model, E, 'u1', day);
-  assert.equal(standLine(stand, model, 'Unit'), `Unit: 1 of 2 lessons done. Still shaky: ${model.info.B.title}. One more practice clears it.`);
+  assert.equal(standLine(stand, model, 'Unit', E), `Unit: 1 of 2 lessons done. Still to do in ${model.info.B.title}: finish its quick check.`);
 });
 
 test('a test taken ahead of the plan proves what it passes; the same day without the choice does not', () => {

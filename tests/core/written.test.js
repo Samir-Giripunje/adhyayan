@@ -74,7 +74,7 @@ test('the self-check moves no score: no rating, no ladder, no window, no XP, not
     assert.deepEqual(E.kcs, before.kcs);
     assert.deepEqual(E.topics[T], before.topics[T]);
     assert.equal(E.xp, before.xp);
-    assert.deepEqual(practicedParts(E.topics[T] || { setFirst: [], exitSlots: {}, parts: new Set() }, m.info[T]), practicedParts(before.topics[T] || { setFirst: [], exitSlots: {}, parts: new Set() }, m.info[T]));
+    assert.deepEqual(practicedParts(E.topics[T] || { setDays: [], beats: new Set(), exitSlots: {} }, m.info[T]), practicedParts(before.topics[T] || { setDays: [], beats: new Set(), exitSlots: {} }, m.info[T]));
     assert.equal(evidenceState(E, T, m.info[T]), evidenceState(before, T, m.info[T]));
     assert.equal(E.sets.s.answers[`${T}/write-a`].correct, null);
   }

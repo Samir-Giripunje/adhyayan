@@ -54,9 +54,10 @@ test('a set whose questions left the course is not a step', () => {
 });
 
 test('a lesson is asked only for what its problem list can ask', () => {
-  const ti = { mode: 'code', exitSlots: 0, kcs: ['k1', 'k2'], stock: stockOf([{ use: 'set', class: 'mcq', level: 1, kcs: ['k1'] }]) };
-  const tp = { exitAttempted: true, setFirst: [{ correct: true, level: 1, kcs: ['k1'] }], codePracticeDay: null };
-  assert.deepEqual([practicedParts(tp, ti).b, practicedParts(tp, ti).c], [true, true], 'one question, no code task, no L2, one idea unasked');
+  const ti = { mode: 'code', exitSlots: 0, beats: [], stock: stockOf([{ use: 'set', class: 'mcq', level: 1, kcs: ['k1'] }]) };
+  const tp = { exitAttempted: true, setDays: [1], missed: {}, beats: new Set(), codePracticeDay: null };
+  assert.deepEqual([practicedParts(tp, ti).b, practicedParts(tp, ti).c], [true, true], 'no code task to pass');
+  assert.equal(practicedParts({ ...tp, setDays: [] }, { ...ti, stock: stockOf([]) }).b, true, 'no question to practise: no practice asked');
 });
 
 test('nothing due that has no question: no recall, no mixed practice, no empty test', () => {
@@ -75,9 +76,3 @@ test('nothing due that has no question: no recall, no mixed practice, no empty t
   assert.equal(unit(), undefined, 'not offered again while it has no questions');
 });
 
-test('ideas answered right in the quick check count: everything right is never "still to go"', () => {
-  const ti = { mode: 'quiz', exitSlots: 1, kcs: ['k1', 'k2'] };
-  const set = ['a', 'b', 'c'].map(() => ({ correct: true, level: 2, kcs: ['k1'] }));
-  const tp = { exitSlots: { 1: { correct: true, kcs: ['k2'] } }, setFirst: set, codePracticeDay: null };
-  assert.equal(practicedParts(tp, ti).b, true);
-});

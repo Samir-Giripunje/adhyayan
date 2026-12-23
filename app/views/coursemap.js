@@ -3,7 +3,7 @@
 // outline share. Plain DOM and CSS: the wires are borders, zoom is CSS zoom, nothing to build.
 import { html, useState, useEffect, useLayoutEffect, useRef, cx, Icon, Md } from '../lib.js';
 import { useStore, todayIndex } from '../store.js';
-import { unitTestState, topicNeed, lessonNote, testShort, testLine, NEED_WORDS } from '../core/unittest.js';
+import { unitTestState, topicNeed, lessonNote, testShort, testLine, needWords, leftWords } from '../core/unittest.js';
 import { evidenceState } from '../core/evidence.js';
 import { sectionsOf } from '../core/sections.js';
 import { mapModel, defaultOpen, reviewTopics, openHref, openLabel, stateWords, answerLine, learnLines, stepZoom, fitZoom, ZOOMS, SMALL_COURSE, PHONE_MAX } from '../core/mapview.js';
@@ -49,7 +49,7 @@ const MARK = { lesson: 'cm-mark-round', activity: 'cm-mark-square', project: 'cm
 const KIND_ICON = { code: 'terminal', written: 'pen', design: 'boxes', 'question-bank': 'target', 'mock-exam': 'clock', projects: 'boxes', 'case-study': 'note', 'build-task': 'terminal' };
 
 // The state in words for screen readers (the name comes from the node's own text, so titles stay content).
-const nodeState = (x) => (x.unwritten ? 'Not written yet' : SHAPE_LABEL[x.shape] || '');
+const nodeState = (x, note) => (x.unwritten ? 'Not written yet' : note || SHAPE_LABEL[x.shape] || '');
 
 function Mark({ x, fresh }) {
   if (x.type === 'test') {
@@ -65,7 +65,7 @@ function Node({ x, fresh, onOpen, selected, formatOf, enter, note, test }) {
     data-node-key=${x.key} data-map-item data-testid="map-node" data-type=${x.type} data-shape=${x.shape} aria-current=${x.shape === 'current' ? 'step' : undefined} aria-haspopup="dialog"
     onClick=${() => onOpen(x.key)}>
     <${Mark} x=${x} fresh=${fresh} />
-    <span class="cm-text"><span class="cm-title" data-content data-vt=${x.type === 'lesson' ? `lesson:${x.id}` : undefined}>${x.title}</span><span class="cm-sub">${icon && html`<${Icon} name=${icon} size=${12} />`}${meta}</span><span class="sr-only">, ${nodeState(x)}</span></span>
+    <span class="cm-text"><span class="cm-title" data-content data-vt=${x.type === 'lesson' ? `lesson:${x.id}` : undefined}>${x.title}</span><span class="cm-sub">${icon && html`<${Icon} name=${icon} size=${12} />`}${meta}</span><span class="sr-only">, ${nodeState(x, note)}</span></span>
   </button>`;
 }
 
@@ -285,8 +285,8 @@ function DrawerBody({ courseId, n, nodeKey, lessons, onClose }) {
           <ul class="td-learn">${learn.map((l) => html`<li data-content><${Md} inline src=${l} /></li>`)}</ul></section>`}
         ${test && test.status !== 'taken' && html`<p class="td-blurb" data-testid="test-line">${testLine(test, day)}</p>`}
         ${test?.status === 'missing' && html`<section class="td-sec" data-testid="test-missing"><h3 class="td-h">Still to do</h3>
-          <ul class="td-learn">${test.missing.map((m) => html`<li><a href=${m.need === 'lesson' || m.need === 'unwritten' ? `#/c/${courseId}/t/${m.id}` : `#/practice/topic/${courseId}/${m.id}`} data-content>${model.info[m.id].title}</a>: ${NEED_WORDS[m.need]}</li>`)}</ul></section>`}
-        ${test?.shaky?.length > 0 && html`<p class="small muted" data-testid="test-shaky">Still shaky: ${test.shaky.map((id, i) => html`${i > 0 ? ', ' : ''}<a href=${`#/practice/topic/${courseId}/${id}`} data-content>${model.info[id].title}</a>`)}. The test asks about ${test.shaky.length === 1 ? 'it' : 'them'} too; one more practice clears ${test.shaky.length === 1 ? 'it' : 'them'} as well.</p>`}
+          <ul class="td-learn">${test.missing.map((m) => html`<li><a href=${m.need === 'lesson' || m.need === 'unwritten' ? `#/c/${courseId}/t/${m.id}` : `#/practice/topic/${courseId}/${m.id}`} data-content>${model.info[m.id].title}</a>: ${needWords(model, derived.E, m.id, m.need)}</li>`)}</ul></section>`}
+        ${test?.shaky?.length > 0 && html`<p class="small muted" data-testid="test-shaky">Still to finish: ${test.shaky.map((id, i) => html`${i > 0 ? '; ' : ''}<a href=${`#/practice/topic/${courseId}/${id}`} data-content>${model.info[id].title}</a> (${leftWords(model, derived.E, id)})`)}. The test asks about ${test.shaky.length === 1 ? 'it' : 'them'} too, so you can take it first if you like.</p>`}
         ${x.type === 'test' && unit && test?.status !== 'missing' && html`<section class="td-sec"><h3 class="td-h">What it covers</h3>
           <ul class="td-learn">${unit.topics.map((t) => html`<li class=${cx(t.state === 'done' && 'done')}><span data-content>${t.title}</span>${t.state === 'done' ? html`<span class="sr-only"> (done)</span>` : ''}</li>`)}</ul>
           <p class="small muted">No hints during a test, and questions wait until it is over. A miss costs nothing: each lesson says what to do next.</p></section>`}
@@ -296,7 +296,7 @@ function DrawerBody({ courseId, n, nodeKey, lessons, onClose }) {
         ${x.unwritten && html`<div class="td-gen" data-testid="drawer-generate"><${LessonState} courseId=${courseId} id=${x.id} state=${stateOf(lessons, x.id)} /></div>`}
         ${href ? html`<${Button} variant="primary" data-testid="drawer-open" href=${href} onClick=${open} iconRight="arrow" iconSize=${15}>${test?.status === 'early' ? 'Take it now' : test?.status === 'started' ? 'Carry on' : openLabel(x)}</${Button}>`
           : x.type === 'test' && x.state === 'passed' ? html`<span class="small muted td-wait">Passed. A recall test comes back later.</span>` : ''}
-        ${(need === 'practice' || need === 'again' || need === 'shaky') && html`<${Button} data-testid="drawer-practise" href=${`#/practice/topic/${courseId}/${x.id}`}>Practise it</${Button}>`}
+        ${(need === 'practice' || need === 'again' || need === 'shaky') && html`<${Button} data-testid="drawer-practise" href=${`#/practice/topic/${courseId}/${x.id}`}>${need === 'practice' ? 'Practise it' : 'Finish it'}</${Button}>`}
         <${Button} class="td-ask" data-testid="drawer-ask" aria-label=${`${ask.label} about this`} onClick=${askDiya}><${TutorAvatar} size=${22} />${ask.text}</${Button}>
       </footer>`;
 }

@@ -89,25 +89,25 @@
       {
         "month": 1,
         "topics_per_day": 0.8,
-        "review_min": 2.76,
-        "test_min": 8.43,
-        "hands_on_min": 14.49,
+        "review_min": 2.84,
+        "test_min": 8.66,
+        "hands_on_min": 14.51,
         "binding": "ceiling"
       },
       {
         "month": 2,
-        "topics_per_day": 0.36,
-        "review_min": 3.1,
-        "test_min": 14.89,
-        "hands_on_min": 19.49,
+        "topics_per_day": 0.37,
+        "review_min": 3.28,
+        "test_min": 14.75,
+        "hands_on_min": 19.28,
         "binding": "tests"
       },
       {
         "month": 3,
         "topics_per_day": 0,
-        "review_min": 2.63,
-        "test_min": 45,
-        "hands_on_min": 3,
+        "review_min": 3.68,
+        "test_min": 15.36,
+        "hands_on_min": 32.29,
         "binding": "tests"
       }
     ]

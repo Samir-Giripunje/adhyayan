@@ -1,5 +1,5 @@
 import { rng, shuffle, hashStr, DAY_MS } from './util.js';
-import { firstSetItems, setMinutes, cardDueDay, kcRecall } from './evidence.js';
+import { DONE_RULE, firstSetItems, setMinutes, cardDueDay, kcRecall } from './evidence.js';
 import { HALFWAY_MIN } from './planner.js';
 import { writtenTask, writtenMinutes } from './written.js';
 
@@ -244,9 +244,16 @@ export function freezeSet({ id, created, day, mode = 'session', scope, model, E,
   ordered.splice(ordered.length - stretchKeep.length, 0, ...late, ...(write ? [write] : []));
   const manifest = {
     id, created, scope: { mode, topics: scopeTopics.map((t) => ({ id: t.id, version: t.version, kcs: t.kcs, c_t: t.c_t })) }, minutes, seed,
-    items: ordered.map((x) => ({ item: x.it.id, version: x.it.version, hash: itemHash(x.it), slot: x.slot, reason: x.reason })), pending_coverage: [...new Set(pending)], rungs_at_start: rungs, status: 'open',
+    items: ordered.map((x) => ({ item: x.it.id, version: x.it.version, hash: itemHash(x.it), slot: x.slot, reason: x.reason })), rule: DONE_RULE, pending_coverage: [...new Set(pending)], rungs_at_start: rungs, status: 'open',
   };
   return manifest;
+}
+
+// The question asked in place of a missed one, at the end of the same practice: another on the same idea where the
+// lesson has one (one never seen first), else the same question again. `used`: ids already in the run.
+export function comeBack(items, E, orig, used = new Set()) {
+  const like = practicePool(items, orig.topic).filter((x) => x.id !== orig.id && !used.has(x.id) && x.level <= Math.max(2, orig.level || 2) && x.kcs.some((k) => orig.kcs.includes(k)) && x.class !== 'code' && x.class !== 'judged');
+  return like.find((x) => !E.exposure.has(x.id)) || orig;
 }
 
 export function reviewItem(pool, kc, mode, E, chosen = new Set()) {
@@ -300,7 +307,7 @@ export function freezeHalfway({ id, created, unit, topics, model, E, items, seed
   const codeMin = task ? codeMinutes(task.it) : 0;
   return {
     id, created, scope: { mode: 'unit', topics: topics.map((t) => ({ id: t, version: model.info[t].version || 1, kcs: model.info[t].kcs, c_t: picked.filter((p) => p.topic === t && !isCodeTask(p.it)).length })) }, minutes: HALFWAY_MIN + codeMin, seed,
-    items: picked.map((x) => ({ item: x.it.id, version: x.it.version, hash: itemHash(x.it), slot: 'halfway', reason: x.reason })), pending_coverage: [], rungs_at_start: Object.fromEntries(topics.map((t) => [t, E.topics[t]?.ladder?.rung ?? 2])), status: 'open',
+    items: picked.map((x) => ({ item: x.it.id, version: x.it.version, hash: itemHash(x.it), slot: 'halfway', reason: x.reason })), rule: DONE_RULE, pending_coverage: [], rungs_at_start: Object.fromEntries(topics.map((t) => [t, E.topics[t]?.ladder?.rung ?? 2])), status: 'open',
   };
 }
 

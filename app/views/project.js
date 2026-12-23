@@ -3,7 +3,7 @@
 // Finish. Nothing is locked behind it: they can leave it for later and take the unit test.
 import { html, useState, useEffect, Md, cx, Icon } from '../lib.js';
 import { useStore, emit, getDraft, setDraft, flush, todayIndex } from '../store.js';
-import { unitTestState, testLine, NEED_WORDS } from '../core/unittest.js';
+import { unitTestState, testLine, needWords } from '../core/unittest.js';
 import { XP } from '../core/evidence.js';
 import { projectKey, projectState, projectText, projectWhere, isCodeProject, answerSeen, closingHref, closingText } from '../core/project.js';
 import { courseNext, StepBar } from './stepbar.js';
@@ -75,7 +75,7 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
   const testName = stand.status === 'early' ? 'Take the unit test now' : 'Take the unit test';
   // what is true about the test today, so that nothing here promises what cannot be opened
   const again = stand.status === 'missing' ? stand.missing.filter((m) => m.need === 'again') : [];
-  const about = stand.status === 'missing' ? `The unit test still waits for: ${stand.missing.map((m) => `${model.info[m.id].title} (${NEED_WORDS[m.need]})`).join('; ')}. The next lesson is open either way.`
+  const about = stand.status === 'missing' ? `The unit test still waits for: ${stand.missing.map((m) => `${model.info[m.id].title} (${needWords(model, E, m.id, m.need)})`).join('; ')}. The next lesson is open either way.`
     : stand.status === 'early' ? `${testLine(stand, day)} Nothing here holds you back.`
       : test ? 'Nothing is locked: the unit test and the next lesson are open either way.' : 'Nothing is locked: the next lesson is open either way.';
   return html`<div class="page project-page" data-testid="project" data-unit=${unitId}>

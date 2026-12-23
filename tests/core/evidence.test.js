@@ -10,7 +10,7 @@ const c = synthCourse({ D: 60, units: [{ id: 'u1', topics: [{ id: 'q', n: 2, min
 const info = c.model.info;
 let seq = 0;
 const ev = (day, type, payload) => { seq++; const ts = atDay(day) + seq * 1000; return { v: 1, id: `e${seq}`, dev: 't', seq, ts, day: dateOf(day), type, ...payload, ...(type.includes('.') && !['lesson.beat', 'lesson.slice'].includes(type) ? {} : { t: ts, rules: 'adhy-core@1' }) }; };
-const g = (day, topic, item, kcs, correct, extra = {}) => ev(day, 'graded', { item: `${topic}/${item}`, version: 1, family: `${topic}-${item}`, kind: extra.cls === 'predict' ? 'numeric' : extra.cls === 'code' ? 'code' : 'single', cls: extra.cls || 'mcq', level: extra.level ?? 2, topic, kcs, ctx: extra.ctx || 'set', ref: extra.ref || 's1', slot: extra.slot ?? 'current', correct, first: true, assisted: false, revealed: false, confidence: extra.confidence || 'think', hints: 0, seconds: 60 });
+const g = (day, topic, item, kcs, correct, extra = {}) => ev(day, 'graded', { ...(extra.mends ? { mends: extra.mends } : {}), item: `${topic}/${item}`, version: 1, family: `${topic}-${item}`, kind: extra.cls === 'predict' ? 'numeric' : extra.cls === 'code' ? 'code' : 'single', cls: extra.cls || 'mcq', level: extra.level ?? 2, topic, kcs, ctx: extra.ctx || 'set', ref: extra.ref || 's1', slot: extra.slot ?? 'current', correct, first: true, assisted: false, revealed: false, confidence: extra.confidence || 'think', hints: 0, seconds: 60 });
 
 function study(day, id, { setCorrect = [true, true, true, true], cls = 'mcq' } = {}) {
   const t = info[id];
@@ -18,13 +18,13 @@ function study(day, id, { setCorrect = [true, true, true, true], cls = 'mcq' } =
   for (const b of t.beats) out.push(ev(day, 'lesson.beat', { topic: id, beat: b.id, part: b.part, kcs: b.kcs, minutes: b.min }));
   for (const p of t.parts) out.push(ev(day, 'study.encounter', { topic: id, topic_version: 1, part: p, kcs: t.kcs, minutes: 10, source: 'lesson' }));
   t.exit.forEach((_, i) => out.push(g(day, id, `exit-${i + 1}`, [t.kcs[i % t.n]], true, { ctx: 'exit', slot: i + 1, cls })));
-  out.push(ev(day, 'set.frozen', { manifest: { id: `set-${id}`, created: '2026-11-23T09:00:00.000Z', scope: { mode: 'session', topics: [{ id, version: 1, kcs: t.kcs, c_t: 4 }] }, minutes: 6, seed: 1, items: [], pending_coverage: [], rungs_at_start: {}, status: 'open' } }));
+  out.push(ev(day, 'set.frozen', { manifest: { id: `set-${id}`, created: '2026-11-23T09:00:00.000Z', scope: { mode: 'session', topics: [{ id, version: 1, kcs: t.kcs, c_t: 4 }] }, minutes: 6, seed: 1, items: setCorrect.map((_, i) => ({ item: `${id}/s${i}`, version: 1, hash: 'h', slot: 'current', reason: 't' })), rule: 'done@2', pending_coverage: [], rungs_at_start: {}, status: 'open' } }));
   setCorrect.forEach((ok, i) => out.push(g(day, id, `s${i}`, [t.kcs[i % t.n]], ok, { ref: `set-${id}`, cls, level: i ? 2 : 1 })));
   out.push(ev(day, 'set.submitted', { set: `set-${id}` }));
   return out;
 }
 
-test('Practiced = every exit slot correct + last ≥ 3 set first attempts ≥ 70% with every KC and one at L2+; pays quiz slots once and first-pass', () => {
+test('done = read, quick check, a practice, and every missed question put right; no score decides it; pays quiz slots once and first-pass', () => {
   const d = MONDAY;
   const E = foldEvidence(study(d, 'q'), info);
   assert.equal(E.topics.q.practicedDay, d);
@@ -32,9 +32,27 @@ test('Practiced = every exit slot correct + last ≥ 3 set first attempts ≥ 70
   assert.equal(E.ledger.filter((l) => l.key.startsWith('quiz:q:')).length, 3);
   assert.ok(E.ledger.every((l) => !l.key.startsWith('quiz:q:') || l.xp === 4));
   assert.equal(E.ledger.find((l) => l.key === 'first-pass:q').xp, Math.round(3.75 * 3));
-  const weak = foldEvidence(study(d, 'p', { setCorrect: [true, false, false, true], cls: 'predict' }), info);
-  assert.equal(weak.topics.p.practicedDay, null, '2 of 4 < 70%');
-  assert.equal(practicedParts(weak.topics.p, info.p).b, false);
+  // three of four missed: not done while they stand, done as soon as each is put right (itself, or the one asked in its place)
+  const evs = study(d, 'p', { setCorrect: [false, false, false, true], cls: 'predict' });
+  const weak = foldEvidence(evs, info);
+  assert.equal(weak.topics.p.practicedDay, null);
+  assert.equal(practicedParts(weak.topics.p, info.p).missed, 3);
+  const mend = (item, mends) => g(d, 'p', item, [info.p.kcs[0]], true, { ctx: 'extra', ref: 'retry:set-p', slot: null, cls: 'predict', ...(mends ? { mends } : {}) });
+  const two = foldEvidence([...evs, mend('s0'), { ...mend('other'), mends: 'p/s1' }], info);
+  assert.equal(practicedParts(two.topics.p, info.p).missed, 1);
+  const all = foldEvidence([...evs, mend('s0'), { ...mend('other'), mends: 'p/s1' }, mend('s2')], info);
+  assert.equal(all.topics.p.practicedDay, d);
+  assert.ok(all.mended.has('p/s1'));
+  // a missed comeback does not stand in for the question, and an unrelated right answer does not clear it
+  assert.equal(foldEvidence([...evs, mend('unrelated')], info).topics.p.practicedDay, null);
+});
+
+test('an old record: a practice finished under the earlier rule made the lesson done, whatever was missed', () => {
+  const d = MONDAY;
+  const old = study(d, 'p', { setCorrect: [false, false, false, true], cls: 'predict' }).map((e) => (e.type === 'set.frozen' ? { ...e, manifest: { ...e.manifest, rule: undefined } } : e));
+  const E = foldEvidence(old, info);
+  assert.equal(E.topics.p.practicedDay, d);
+  assert.ok(E.ledger.some((l) => l.key === 'first-pass:p'));
 });
 
 test('code mode also needs its practice code item passed (in a set or the Lab)', () => {

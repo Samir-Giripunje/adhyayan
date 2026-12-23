@@ -107,6 +107,9 @@
         "additionalProperties": false
       }
     },
+    "rule": {
+      "type": "string"
+    },
     "pending_coverage": {
       "type": "array",
       "items": {

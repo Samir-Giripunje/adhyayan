@@ -39,7 +39,7 @@ export function makeWalker({ model, items, sealed = {}, admission = null, learne
 
   function graded(ctx, it, ref, extraFields = {}) {
     const a = answer(ctx, it, { ...extraFields, ref });
-    return emit('graded', { item: it.id, version: it.version, family: it.family, kind: it.kind, cls: it.class, level: it.level, topic: it.topic, kcs: extraFields.kcs || it.kcs, ctx, ref, slot: extraFields.slot ?? null, correct: a.blank ? false : a.correct, blank: a.blank, first: extraFields.first ?? true, assisted: a.assisted, revealed: false, confidence: a.confidence, hints: 0, seconds: a.seconds, misconception: a.correct ? null : (it.options || []).find((o) => !o.correct && o.misconception)?.misconception || null, ...(extraFields.extra ? { extra: true } : {}) });
+    return emit('graded', { item: it.id, version: it.version, family: it.family, kind: it.kind, cls: it.class, level: it.level, topic: it.topic, kcs: extraFields.kcs || it.kcs, ctx, ref, slot: extraFields.slot ?? null, correct: a.blank ? false : a.correct, blank: a.blank, first: extraFields.first ?? true, assisted: a.assisted, revealed: false, confidence: a.confidence, hints: 0, seconds: a.seconds, misconception: a.correct ? null : (it.options || []).find((o) => !o.correct && o.misconception)?.misconception || null, ...(extraFields.extra ? { extra: true } : {}), ...(extraFields.mends ? { mends: extraFields.mends } : {}) });
   }
 
   function doLearn(it) {
@@ -82,6 +82,12 @@ export function makeWalker({ model, items, sealed = {}, admission = null, learne
       // a written answer is checked by the learner, never graded
       if (isWritten(x)) { const ticked = pointsOf(x).map((c) => c.id); emit('written.checked', { item: x.id, topic: x.topic, ref: manifest.id, ticked, stuck: false, done: selfCheck(x, ticked).done }); continue; }
       graded('set', x, manifest.id, { slot: row.slot, extra: row.slot === 'interleave' && /extra practice/.test(row.reason) });
+    }
+    // what was missed comes back at the end of the same practice until it is right (the last try is taken as right)
+    for (const t of it.topics) for (const id of Object.keys(E.topics[t.id]?.missed || {})) {
+      const x = lookup[id];
+      for (let tries = 0; x && E.topics[t.id].missed[id] && tries < 3; tries++) graded('extra', x, `retry:${manifest.id}`, { extra: true, first: false, mends: id });
+      if (x && E.topics[t.id].missed[id]) emit('graded', { item: x.id, version: x.version, family: x.family, kind: x.kind, cls: x.class, level: x.level, topic: x.topic, kcs: x.kcs, ctx: 'extra', ref: `retry:${manifest.id}`, slot: null, correct: true, first: false, assisted: false, revealed: false, confidence: 'think', hints: 0, seconds: 30, misconception: null, extra: true, mends: id });
     }
     emit('set.submitted', { set: manifest.id });
   }

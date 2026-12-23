@@ -1,12 +1,12 @@
 import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
 import { useStore, emit, now, todayIndex, getDerived, getContent, getState } from '../store.js';
-import { freezeHalfway, forge, reviewSession, practicePool, askable } from '../core/assemble.js';
+import { freezeHalfway, forge, reviewSession, practicePool, askable, comeBack, codeTasks } from '../core/assemble.js';
 import { gradeItem, isAnswered, emptyResponse } from '../core/items.js';
 import { earlyExit } from '../core/ladder.js';
 import { halfwayDue } from '../core/planner.js';
-import { evidenceState } from '../core/evidence.js';
+import { evidenceState, practicedParts } from '../core/evidence.js';
 import { DONE_STATES, earlierWords } from '../core/next.js';
-import { unitStanding, standLine, testLine, firstGo, firstGoLine, NEED_WORDS } from '../core/unittest.js';
+import { unitStanding, standLine, testLine, firstGo, firstGoLine, needWords, leftWords } from '../core/unittest.js';
 import { dateOf } from '../core/cal.js';
 import { todayPlan, itemLookup, servableItems } from '../plan.js';
 import { ItemBody } from './items.js';
@@ -92,12 +92,15 @@ export function Runner({ title, rows, mode = 'practice', onAnswer, onDone, leave
   const item = row.item;
   const onAnswered = (r, meta) => {
     setAnswered({ ...answered, [row.key]: r });
-    const skip = onAnswer(row, r, { ...meta, assisted: !!assisted.current[row.key] || meta.hints > 0 }) || [];
-    if (skip.length) setQueue(queue.filter((x, j) => j <= i || !skip.includes(x.key)));
+    // rows to ask again at the end of the run (a missed question coming back)
+    const add = onAnswer(row, r, { ...meta, assisted: !!assisted.current[row.key] || meta.hints > 0 }) || [];
+    if (add.length) setQueue([...queue, ...add]);
   };
   const next = () => (i + 1 < queue.length ? setI(i + 1) : onDone());
+  // the questions that come back are counted on their own, so the count of the practice never moves
+  const firstGoCount = queue.filter((x) => !x.again).length;
   return html`<div class=${cx('page', 'runner-page', isCode(item) && 'is-code', isWritten(item) && 'is-written')} data-testid=${testid}>
-    <${RunnerHead} title=${title} step=${i + 1} total=${queue.length} leave=${leave} />
+    <${RunnerHead} title=${title} step=${row.again ? i - firstGoCount + 1 : i + 1} total=${row.again ? queue.length - firstGoCount : firstGoCount} noun=${row.again ? 'Once more' : ''} leave=${leave} />
     ${isCode(item) ? html`<${CodeTask} key=${row.key} row=${row} item=${item} runRef=${ref} onAnswered=${onAnswered} onNext=${next} last=${i + 1 >= queue.length} />`
       : isWritten(item) ? html`<${WrittenTask} key=${row.key} row=${row} item=${item} runRef=${ref} onAnswered=${onAnswered} onNext=${next} last=${i + 1 >= queue.length} later=${later && row.ctx !== 'exit'} />`
       : html`<${Step} key=${row.key} row=${row} item=${item} profiles=${content.courses.profiles} mode=${mode} onAnswered=${onAnswered} onNext=${next} last=${i + 1 >= queue.length} seed=${row.seed} />`}
@@ -150,6 +153,8 @@ function startSet(courseId, topics) {
   if (!model || !topics.length) return false;
   const open = Object.values(E.sets).find((s) => s.status === 'open' && !s.halfway && askable(s, itemLookup(getContent())) && s.manifest.scope.topics.some((t) => topics.includes(t.id)));
   if (open) return to(`#/practice/${open.manifest.id}`);
+  const done = (t) => E.topics[t]?.practicedDay == null && E.topics[t]?.setDays.length;
+  if (topics.length === 1 && done(topics[0]) && leftRows(model, getContent(), courseId, topics[0]).length) return to(`#/practice/left/${courseId}/${topics[0]}`);
   const manifest = freezeFor(courseId, topics);
   if (!manifest.items.length) return exitsFor(model, E, itemLookup(getContent()), topics, { retry: true }).length > 0 && to(`#/check/${courseId}/${topics[0]}`);
   emit('set.frozen', { manifest });
@@ -199,6 +204,26 @@ export function PracticePage({ id }) {
   return html`<${SetRunner} key=${id} set=${s} courseId=${courseId} />`;
 }
 
+// The come-back of a missed question, to go at the end of the run. A missed quick-check slot comes back as a quick-check
+// question (it is the slot that must be right); any other as a question on the same idea, or itself, in another order.
+function againRow(row, model, content, used, n, setId) {
+  const E = getDerived().E;
+  if (row.ctx === 'exit') {
+    const next = exitsFor(model, E, itemLookup(content), [row.topic], { retry: true, avoid: used }).find((x) => x.slot === row.slot);
+    return next && { ...next, key: `again:${row.topic}:${row.slot}:${n}`, again: true, label: 'Once more', seed: `again:${n}:${setId}` };
+  }
+  const orig = row.orig || row.item;
+  if (isWritten(orig) || isCode(orig)) return null;
+  const item = comeBack(servableItems(content), E, orig, used);
+  return { key: `again:${orig.id}:${n}`, item, orig, ctx: 'extra', again: true, label: 'Once more', seed: `again:${n}:${setId}` };
+}
+
+// Emits the answer to a come-back row.
+function answerAgain(row, r, meta, setId) {
+  if (row.ctx === 'exit') emit('graded', graded(row.item, { topic: row.topic, ctx: 'exit', ref: row.topic, slot: row.slot, first: false, correct: !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null }));
+  else emit('graded', graded(row.item, { topic: row.orig.topic, ctx: 'extra', ref: `retry:${setId}`, slot: null, mends: row.orig.id, first: false, extra: true, correct: r.correct == null ? null : !!r.correct, revealed: !!meta.revealed, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null }));
+}
+
 function SetRunner({ set, courseId }) {
   const { derived, content } = useStore();
   const model = derived.models[courseId];
@@ -206,30 +231,50 @@ function SetRunner({ set, courseId }) {
   const halfway = set.halfway;
   const ctx = halfway ? 'halfway' : 'set';
   useEffect(() => setCtx({ topic: m.scope.topics[0]?.id, course: courseId, section: 'Practice', beat: null, beatTitle: '', item: null }), []);
+  const used = useRef(new Set(m.items.map((x) => x.item)));
+  const times = useRef(0);
   const [rows] = useState(() => {
     const E = getDerived().E;
     const lookup = itemLookup(content);
-    // a quick-check question missed earlier comes back here too: practising once more is how a lesson gets done
-    const pre = halfway ? [] : exitsFor(model, E, lookup, m.scope.topics.map((t) => t.id), { retry: true, avoid: new Set(m.items.map((x) => x.item)) }).filter((x) => !E.sets[m.id]?.exits?.[`${x.topic}:${x.slot}`]);
+    const topics = m.scope.topics.map((t) => t.id);
+    // a quick-check question missed earlier comes back here too
+    const pre = halfway ? [] : exitsFor(model, E, lookup, topics, { retry: true, avoid: used.current }).filter((x) => !E.sets[m.id]?.exits?.[`${x.topic}:${x.slot}`]);
     const setRows = m.items.filter((r) => lookup[r.item] && !E.lastGraded?.[`${m.id}|${r.item}`]).map((r) => ({ key: `set:${r.item}`, item: lookup[r.item], ctx, slot: r.slot, labelCtx: { ctx: halfway ? 'mixed' : 'set', slot: r.slot } }));
-    return [...pre, ...setRows];
+    pre.forEach((x) => used.current.add(x.item.id));
+    // what was missed before (this practice, left in the middle, or an earlier one) and is still to be put right
+    const back = halfway ? [] : topics.flatMap((t) => Object.keys(E.topics[t]?.missed || {})).filter((id) => lookup[id] && !setRows.some((x) => x.item.id === id))
+      .map((id) => againRow({ item: lookup[id], ctx: 'extra' }, model, content, used.current, times.current++, m.id)).filter(Boolean);
+    const slots = halfway ? [] : Object.values(E.sets[m.id]?.exits || {}).filter((x) => x.correct === false && !E.topics[x.topic]?.exitSlots?.[x.slot]?.correct)
+      .map((x) => againRow({ ctx: 'exit', topic: x.topic, slot: x.slot }, model, content, used.current, times.current++, m.id)).filter(Boolean);
+    return [...pre, ...setRows, ...slots, ...back];
   });
   const firsts = useRef({});
+  const again = (row) => {
+    const next = againRow(row, model, content, used.current, times.current++, m.id);
+    if (next) used.current.add(next.item.id);
+    return next ? [next] : [];
+  };
   const onAnswer = (row, r, meta) => {
-    if (row.ctx === 'exit') { emit('graded', graded(row.item, { topic: row.topic, ctx: 'exit', ref: row.topic, in: m.id, slot: row.slot, correct: isWritten(row.item) ? null : !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null })); return []; }
+    const missed = r.correct != null && !r.correct;
+    if (row.again) { answerAgain(row, r, meta, m.id); return missed ? again(row) : []; }
+    if (row.ctx === 'exit') {
+      emit('graded', graded(row.item, { topic: row.topic, ctx: 'exit', ref: row.topic, in: m.id, slot: row.slot, correct: isWritten(row.item) ? null : !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null }));
+      return missed && !isWritten(row.item) ? again(row) : [];
+    }
     const it = row.item;
     if (isWritten(it)) { emit('written.checked', { item: it.id, topic: it.topic, ref: m.id, ...r.written }); return []; }
     emit('graded', graded(it, { ctx, ref: m.id, slot: row.slot, correct: r.correct == null ? null : !!r.correct, revealed: !!meta.revealed, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null }));
-    if (ctx !== 'set' || row.slot !== 'current' || isCode(it)) return [];
-    const mine = (firsts.current[it.topic] ||= []);
-    mine.push({ item: it.id, correct: !!r.correct, first: true, assisted: meta.assisted, revealed: false, seconds: meta.seconds });
-    const current = rows.filter((x) => x.ctx === 'set' && x.slot === 'current' && x.item.topic === it.topic && !isCode(x.item) && !isWritten(x.item));
-    if (mine.length === 5 && earlyExit(mine, Object.fromEntries(current.map((x) => [x.item.id, x.item.est_seconds || 60])))) {
-      const r0 = getDerived().E.topics[it.topic]?.ladder.rung ?? 2;
-      if (r0 < 5) emit('ladder.move', { topic: it.topic, from: r0, to: r0 + 1, why: 'early exit: first 5 correct, unaided and fast' });
-      return current.filter((x) => !mine.some((a) => a.item === x.item.id)).map((x) => x.key);
+    const back = missed && !halfway && !isCode(it) ? again(row) : [];
+    // five right and quick at the start of a topic raise its level; every question is still asked
+    if (ctx === 'set' && row.slot === 'current' && !isCode(it)) {
+      const mine = (firsts.current[it.topic] ||= []);
+      mine.push({ item: it.id, correct: !!r.correct, first: true, assisted: meta.assisted, revealed: false, seconds: meta.seconds });
+      if (mine.length === 5 && earlyExit(mine, Object.fromEntries(rows.filter((x) => x.item.topic === it.topic).map((x) => [x.item.id, x.item.est_seconds || 60])))) {
+        const r0 = getDerived().E.topics[it.topic]?.ladder.rung ?? 2;
+        if (r0 < 5) emit('ladder.move', { topic: it.topic, from: r0, to: r0 + 1, why: 'first 5 correct, unaided and fast' });
+      }
     }
-    return [];
+    return back;
   };
   const title = halfway ? 'Mixed practice' : `Practice · ${m.scope.topics.length > 1 ? `${m.scope.topics.length} topics` : model.info[m.scope.topics[0].id]?.title}`;
   // nothing to ask and nothing answered (its questions have left the course) is not a practice: nothing is saved
@@ -239,6 +284,58 @@ function SetRunner({ set, courseId }) {
   return html`<${Runner} title=${title} rows=${rows} onAnswer=${onAnswer} onDone=${() => emit('set.submitted', { set: m.id })} leave="#/" testid="practice-runner" bar=${bar} ref=${m.id} later />`;
 }
 
+// What a lesson still needs once its practice is finished: the questions missed, the quick check, a writing task.
+function leftRows(model, content, courseId, topicId) {
+  const E = getDerived().E;
+  const lookup = itemLookup(content);
+  const used = new Set();
+  const out = exitsFor(model, E, lookup, [topicId], { retry: true });
+  out.forEach((x) => used.add(x.item.id));
+  let n = 0;
+  for (const id of Object.keys(E.topics[topicId]?.missed || {})) {
+    if (!lookup[id]) continue;
+    const row = againRow({ item: lookup[id], ctx: 'extra' }, model, content, used, n++, 'left');
+    used.add(row.item.id);
+    out.push({ ...row, again: false, label: 'From your practice' });
+  }
+  const tp = E.topics[topicId];
+  if (tp && !practicedParts(tp, model.info[topicId]).c) {
+    for (const item of codeTasks(servableItems(content), topicId, E, { max: 1 })) out.push({ key: `left:${item.id}`, item, ctx: 'set', slot: 'current', again: false });
+  }
+  return out;
+}
+
+export function LeftPage({ courseId, topicId }) {
+  const { derived, content } = useStore();
+  const model = derived.models[courseId];
+  const [rows] = useState(() => (model?.info[topicId] ? leftRows(model, content, courseId, topicId) : []));
+  const [done, setDone] = useState(false);
+  const n = useRef(100);
+  const used = useRef(new Set(rows.map((x) => x.item.id)));
+  useEffect(() => setCtx({ topic: topicId, course: courseId, section: 'Practice', beat: null, beatTitle: '', item: null }), []);
+  if (!model?.info[topicId]) return html`<div class="page v2-page narrow"><p>Topic not found. <a href="#/">Go home</a></p></div>`;
+  const E = derived.E;
+  const title = model.info[topicId].title;
+  if (done || !rows.length) {
+    const isDone = E.topics[topicId]?.practicedDay != null;
+    return html`<${ResultView} title=${title} score=${isDone ? 'Lesson done' : 'Saved'} takeaway=${isDone ? `You've put right everything you missed. ${title} is ticked off.` : 'What is left stays here for you.'}
+      primary=${html`<${NextLink} courseId=${courseId} after=${[topicId]} primary />`} more=${html`<${UnitStand} courseId=${courseId} model=${model} E=${E} topics=${[topicId]} />`} />`;
+  }
+  const onAnswer = (row, r, meta) => {
+    const missed = r.correct != null && !r.correct;
+    if (isCode(row.item)) {
+      emit('graded', graded(row.item, { ctx: 'set', ref: 'left', slot: 'current', correct: !!r.correct, revealed: !!meta.revealed, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds }));
+      return [];
+    }
+    answerAgain(row, r, meta, 'left');
+    if (!missed || isWritten(row.item)) return [];
+    const next = againRow(row, model, content, used.current, n.current++, 'left');
+    if (next) used.current.add(next.item.id);
+    return next ? [next] : [];
+  };
+  return html`<${Runner} title=${`${title} · to finish it`} rows=${rows} onAnswer=${onAnswer} onDone=${() => setDone(true)} leave="#/" testid="left-runner" ref="left" />`;
+}
+
 function Finish({ id }) {
   useEffect(() => { emit('set.submitted', { set: id }); }, []);
   return html`<div class="page v2-page narrow"><p class="muted">Saving…</p></div>`;
@@ -246,7 +343,7 @@ function Finish({ id }) {
 
 function missedOf(set, model, E) {
   const lookup = itemLookup(getContent());
-  const setMissed = Object.entries(set.answers).filter(([id, a]) => a.correct === false && !E.items[id]?.everCorrect && lookup[id]).map(([id]) => lookup[id]);
+  const setMissed = Object.entries(set.answers).filter(([id, a]) => a.correct === false && !E.items[id]?.everCorrect && !E.mended.has(id) && lookup[id]).map(([id]) => lookup[id]);
   // only what this practice asked: a quick-check slot missed in it and still not right
   const exits = Object.values(set.exits || {}).filter((x) => x.correct === false && !E.topics[x.topic]?.exitSlots?.[x.slot]?.correct);
   return { setMissed, exits, n: setMissed.length + exits.length };
@@ -273,8 +370,9 @@ function PracticeResult({ set, courseId }) {
   // a set that ended early says why: its other questions were skipped after a quick, clean start
   const skipped = set.manifest.items.filter((r) => lookup[r.item] && !isCode(lookup[r.item]) && !isWritten(lookup[r.item]) && !set.answers[r.item]).length;
   const early = skipped ? ` Your first five were right and quick, so ${skipped === 1 ? 'one more like them was' : `${skipped} more like them were`} skipped.` : '';
-  const takeaway = go0.missed === 0 ? (got.length ? `You've got ${model.info[got[0]].title}. It's ticked off on your path.` : 'All correct. Nice work.')
-    : firstGoLine(go0, shaky ? model.info[shaky].title : '');
+  const toFinish = !set.halfway && shaky && E.topics[shaky] ? ` Still to do in ${model.info[shaky].title}: ${leftWords(model, E, shaky)}.` : '';
+  const takeaway = (go0.missed === 0 ? (got.length ? `You've got ${model.info[got[0]].title}. It's ticked off on your path.` : 'All correct. Nice work.')
+    : `${firstGoLine(go0)}${got.includes(topics[0]) ? ` ${model.info[topics[0]].title} is ticked off on your path.` : ''}`) + toFinish;
   const missedTopics = [...new Set([...missed.setMissed.map((x) => x.topic), ...missed.exits.map((x) => x.topic)])].filter((t) => model.info[t]?.stocked);
   const revisit = missedTopics.map((t) => ({ id: t, title: model.info[t].title, href: `#/c/${courseId}/t/${t}` }));
   const mood = total && right / total >= 0.8 ? 'pleased' : 'idle';
@@ -296,8 +394,8 @@ function UnitStand({ courseId, model, E, topics }) {
   if (s.status === 'taken' || s.status === 'none') return null;
   const href = s.status === 'due' || s.status === 'early' ? `#/test/start/${encodeURIComponent(`unit:${uid}`)}` : s.status === 'started' ? `#/test/${s.attempt}` : null;
   return html`<section class="unit-stand small" data-testid="unit-stand">
-    <p class="muted" data-testid="stand-line">${standLine(stand, model, model.units[uid].title)}</p>
-    ${s.status === 'missing' ? html`<p class="muted">The unit test still waits for: ${s.missing.map((m, i) => html`${i > 0 ? '; ' : ''}${model.info[m.id].title} (${NEED_WORDS[m.need]})`)}.</p>`
+    <p class="muted" data-testid="stand-line">${standLine(stand, model, model.units[uid].title, E)}</p>
+    ${s.status === 'missing' ? html`<p class="muted">The unit test still waits for: ${s.missing.map((m, i) => html`${i > 0 ? '; ' : ''}${model.info[m.id].title} (${needWords(model, E, m.id, m.need)})`)}.</p>`
       : html`<p class="muted">${testLine(s, day)}</p>`}
     <${PractiseAgain} courseId=${courseId} model=${model} ids=${[...(s.status === 'missing' ? s.missing.filter((m) => m.need === 'again').map((m) => m.id) : []), ...stand.shaky]} />
     ${href && html`<${Button} size="sm" href=${href} data-testid="stand-test" onClick=${(e) => { e.preventDefault(); go(courseId, href); }}>${s.status === 'early' ? 'Take the unit test now' : s.status === 'started' ? 'Carry on with the unit test' : 'Take the unit test'}</${Button}>`}

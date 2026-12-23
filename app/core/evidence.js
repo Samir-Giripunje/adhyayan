@@ -3,6 +3,8 @@ import { dayIndex } from './cal.js';
 import { freshLadder, ladderStep } from './ladder.js';
 
 export const RULES = 'adhy-core@1';
+// The rule a practice set was made under, carried by its manifest: see practicedParts.
+export const DONE_RULE = 'done@2';
 export const CLOSED_TYPES = new Set(['study.encounter', 'study.claim', 'plan.day', 'plan.sitting', 'keep_going', 'review.more', 'hold', 'budget.change', 'set.frozen', 'set.submitted', 'paper.created', 'paper.started', 'paper.submitted', 'paper.flag', 'review.pass', 'analysis.confirm', 'ladder.move', 'plan.diff', 'override', 'placement.result', 'claim.audit', 'bank.attempt', 'job.state', 'worker.state', 'migration.applied']);
 export const NEW_KC_CAP = 12;
 const EXIT_MIN = { micro: 2, standard: 3, big: 4 };
@@ -73,7 +75,7 @@ const SET_CTX = new Set(['set']);
 function newTopic(id) {
   return {
     id, beats: new Set(), parts: new Set(), lessonDay: null, studiedDay: null, exitSlots: {}, exitPassedDay: null, exitAttempted: false,
-    setFirst: [], setKcs: new Set(), setsBeforePracticed: 0, setDays: [], practicedDay: null, practicedAssisted: false, codePracticeDay: null,
+    setFirst: [], missed: {}, setKcs: new Set(), setsBeforePracticed: 0, setDays: [], practicedDay: null, practicedAssisted: false, codePracticeDay: null,
     proof: { concept: null, code: null }, labPassedDay: null, retained: { concept: null, code: null }, fullProofDay: null, firstProofDay: null,
     failed: [], lastFailDay: null, claim: null, ladder: freshLadder(), redeemable: new Set(), seenItems: new Set(), retainedFails: [],
   };
@@ -82,7 +84,7 @@ function newTopic(id) {
 export function emptyEvidence() {
   return {
     written: {}, topics: {}, kcs: {}, items: {}, exposure: new Set(), sets: {}, papers: {}, days: {}, xp: 0, ledger: [], paid: new Set(), milestones: [],
-    external: {}, overrides: [], actions: [], holds: [], later: {}, flags: [], newKcsByDay: {}, reviewsByDay: {}, lastDay: null, pending: new Map(), cardsT: {},
+    external: {}, overrides: [], actions: [], holds: [], later: {}, flags: [], mended: new Set(), newKcsByDay: {}, reviewsByDay: {}, lastDay: null, pending: new Map(), cardsT: {},
   };
 }
 
@@ -167,6 +169,7 @@ export function applyEvent(E, ev, info) {
       for (const b of info[ev.topic]?.beats || []) if (b.part === ev.part) tp.beats.add(b.id);
       studiedDay(E, ev, day, 0);
       checkStudied(E, tp, info[ev.topic], day);
+      checkPracticed(E, tp, info[ev.topic], ev, day);
       break;
     }
     case 'lesson.slice': {
@@ -213,7 +216,9 @@ export function applyEvent(E, ev, info) {
         sc.kcs.forEach((k) => tp.setKcs.add(k));
         tp.setDays.push(day);
         if (!tp.practicedDay) tp.setsBeforePracticed += 1;
-        checkPracticed(E, tp, info[sc.id], ev, day);
+        // a practice finished under the earlier rule (its set carries no rule) made its lessons done: old records keep that
+        if (!s.halfway && s.manifest.rule !== DONE_RULE) markPracticed(E, tp, info[sc.id], ev, day);
+        else checkPracticed(E, tp, info[sc.id], ev, day);
       }
       break;
     }
@@ -397,6 +402,13 @@ function gradedEvent(E, g, info, day, t) {
     if (!tp.exitPassedDay && exitPassed(tp, ti)) tp.exitPassedDay = day;
     checkStudied(E, tp, ti, day);
   }
+  // What a practice missed stays to be put right: the same question answered right later, or the one asked in its
+  // place (`mends`). A code task is not a question: one that passes is what a writing lesson asks.
+  if (g.correct && !g.revealed) {
+    delete tp.missed[g.mends || g.item];
+    if (g.mends) E.mended.add(g.mends);
+  }
+  else if (SET_CTX.has(g.ctx) && g.slot !== 'interleave' && g.correct === false && g.cls !== 'judged' && g.cls !== 'code') tp.missed[g.item] = { kcs: g.kcs || [] };
   if (SET_CTX.has(g.ctx) && g.first && g.slot !== 'interleave' && g.cls !== 'judged' && !(g.cls === 'code' && !g.correct)) {
     tp.setFirst.push({ item: g.item, family: g.family, kcs: g.kcs, level: g.level, correct: !!g.correct, assisted: !!g.assisted, revealed: !!g.revealed, day, confidence: g.confidence, cls: g.cls });
     const r = ladderStep(tp.ladder, { level: g.level, first: true, correct: !!g.correct, assisted: !!(g.assisted || g.hints), revealed: !!g.revealed, confidence: g.confidence, family: g.family });
@@ -424,31 +436,34 @@ function checkStudied(E, tp, ti, day) {
   if (allParts && (tp.exitAttempted || !ti.exitSlots)) tp.studiedDay = day;
 }
 
+// A lesson is done when the learner has been through it, its quick check (`a`) and its practice, and every question
+// they missed has been put right (`b`); a lesson with writing also asks one written task that passes (`c`). No score
+// decides it: the unit test is what judges. An idea missed at first is remembered by the recalls.
 export function practicedParts(tp, ti) {
   const a = ti.exitSlots ? exitPassed(tp, ti) : tp.exitAttempted;
-  const win = tp.setFirst.filter((x) => !x.revealed).slice(-6);
-  const correct = win.filter((x) => x.correct).length;
-  // an idea answered right in the quick check counts too: the practice has no reason to ask it again, and a learner
-  // who got everything right must not be told there is more to do
-  const kcHit = new Set([...tp.setFirst.filter((x) => x.correct && !x.revealed), ...Object.values(tp.exitSlots || {}).filter((x) => x.correct)].flatMap((x) => x.kcs || []));
+  const read = tp.studiedDay != null || (ti.beats || []).every((x) => tp.beats.has(x.id));
   // a lesson is asked only for what its problem list can ask, or it could never be done
   const stock = ti.stock;
-  const need = stock ? Math.min(3, stock.set) : 3;
-  const b = !!stock && !stock.set ? true : win.length >= need && correct / win.length >= 0.7 && ti.kcs.every((k) => kcHit.has(k) || (stock && !stock.kcs.includes(k))) && (!!stock && !stock.hard ? true : win.some((x) => x.correct && x.level >= 2));
+  const missed = Object.keys(tp.missed || {}).length;
+  const b = !!stock && !stock.set ? true : tp.setDays.length > 0 && !missed;
   const c = ti.mode !== 'code' || tp.codePracticeDay != null || (!!stock && !stock.code);
-  return { a, b, c, window: win.length, correct };
+  return { a, b, c, read, missed, practised: tp.setDays.length > 0 };
 }
 
-function checkPracticed(E, tp, ti, ev, day) {
+function markPracticed(E, tp, ti, ev, day) {
   if (!ti || tp.practicedDay != null) return;
-  const p = practicedParts(tp, ti);
-  if (!(p.a && p.b && p.c)) return;
   tp.practicedDay = day;
   const assisted = tp.setFirst.slice(-6).some((x) => x.assisted && x.correct) || !!tp.codeAssisted;
   tp.practicedAssisted = assisted;
   const full = XP.firstPass(ti);
   if (newMaterialOk(E, ti, day)) pay(E, `first-pass:${ti.id}`, assisted ? Math.round(full / 2) : full, assisted ? `Practiced with help: ${ti.title || ti.id} (½ now, ½ on a clean redo)` : `Practiced: ${ti.title || ti.id}`, ev, 'practiced', ti.id);
   milestone(E, 'first-practiced', 'First topic Practiced', ev);
+}
+
+function checkPracticed(E, tp, ti, ev, day) {
+  if (!ti || tp.practicedDay != null) return;
+  const p = practicedParts(tp, ti);
+  if (p.a && p.b && p.c && p.read) markPracticed(E, tp, ti, ev, day);
 }
 
 function coveredAll(p) {
