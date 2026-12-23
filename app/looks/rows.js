@@ -3,7 +3,7 @@
 import { html, cx } from '../lib.js';
 import { go } from '../learner.js';
 import { numberWord, cap } from '../core/house.js';
-import { Ic } from './house/common.js';
+import { Ic } from './icons.js';
 
 export function rowsOf(view, unit, links) {
   const { story } = view;

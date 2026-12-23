@@ -71,9 +71,12 @@
   :root[data-look="house"] .lk-rim, :root[data-look="house"] .lk-glow { display: block; left: 0; top: 0; width: 1200px; height: 1200px; margin: -600px 0 0 -600px; will-change: transform; background: radial-gradient(circle closest-side, var(--tone), transparent); transform: translate(-900px, -900px); }
   :root[data-look="house"] .lk-glow { --tone: var(--fall); }
   :root[data-look="house"] .lk-rim { --tone: var(--rim); }
+  :root[data-look="house"][data-theme="light"] .lk-glow { width: 760px; height: 660px; margin: -330px 0 0 -430px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='660'%3E%3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='2.5'/%3E%3C/filter%3E%3Cg fill='%23fffdf2' filter='url(%23b)' transform='translate(225 10) skewX(-20)'%3E%3Crect x='40' y='20' width='205' height='280'/%3E%3Crect x='262' y='20' width='205' height='280'/%3E%3Crect x='40' y='318' width='205' height='290'/%3E%3Crect x='262' y='318' width='205' height='290'/%3E%3C/g%3E%3C/svg%3E") no-repeat; opacity: .95; }
+  @media (prefers-color-scheme: light) { :root[data-look="house"]:not([data-theme="dark"]) .lk-glow { width: 760px; height: 660px; margin: -330px 0 0 -430px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='660'%3E%3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='2.5'/%3E%3C/filter%3E%3Cg fill='%23fffdf2' filter='url(%23b)' transform='translate(225 10) skewX(-20)'%3E%3Crect x='40' y='20' width='205' height='280'/%3E%3Crect x='262' y='20' width='205' height='280'/%3E%3Crect x='40' y='318' width='205' height='290'/%3E%3Crect x='262' y='318' width='205' height='290'/%3E%3C/g%3E%3C/svg%3E") no-repeat; opacity: .95; } }
   body.house-page .topbar { position: absolute; left: 0; right: 0; background: transparent; border: 0; backdrop-filter: none; z-index: var(--z-topbar); }
   body.house-page .app-body { min-height: 0; padding-bottom: 0; }
   body.house-page .topbar .logo { display: none; }
+  .topbar .lk-iconkey { width: 36px; height: 36px; }
   body.house-page .topbar .brand span { font: 600 var(--fs-brand)/1 var(--font-title); padding-top: 5px; }
   .top-course { display: inline-flex; align-items: center; gap: var(--sp-2); margin-left: var(--sp-3); }
   body.house-page .top-course::before { content: ''; width: 1px; height: 18px; background: var(--line-2); margin-right: var(--sp-1); }
@@ -93,6 +96,7 @@
   .hs-card small { font-size: var(--fs-small); color: var(--ink-2); }
   .hs-card h2 { font: var(--w-title) var(--fs-card)/1.15 var(--font-title); margin: 2px 0 0; color: var(--ink); }
   .hs-card h2 .hs-pre, .hs-card h2 .hs-min { font: 500 var(--fs-small)/1 var(--font-text); color: var(--ink-2); }
+  .hs-unseen { display: inline-block; width: 0; height: 0; overflow: hidden; white-space: pre; vertical-align: top; }
   .hs-sub { color: var(--ink-2); margin: var(--sp-1) 0 var(--sp-3); font-size: var(--fs-small); }
   .hs-card .lk-wicks { margin: 0; }
   .hs-row { display: flex; align-items: center; gap: var(--sp-4); margin-top: var(--sp-4); flex-wrap: wrap; }
@@ -196,7 +200,37 @@
   /* ── Diya, who shows the way ── */
   .lk-ask { position: relative; }
   .lk-ask > .lk-perch { position: absolute; right: var(--sp-3); top: var(--sp-1); }
+  .fr-room { display: inline-flex; align-items: center; gap: var(--sp-2_5); }
+  .fr-thumb { display: block; width: 74px; height: 36px; overflow: hidden; border-radius: var(--r-small); }
+  .fr-thumb .hs-nook { width: 74px; height: 36px; aspect-ratio: auto; border-radius: 0; }
+  .fr-bar .fr-wicks { width: 230px; flex: none; }
+  .fr-of { font-size: var(--fs-small); color: var(--ink-2); white-space: nowrap; }
+  .fr-list { position: absolute; right: var(--sp-6); top: 56px; width: 380px; max-height: 70vh; z-index: var(--z-popover); }
+  .fr-list ol { list-style: none; margin: 0; padding: var(--sp-2) 0; }
+  .fr-list li { display: flex; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4); font-size: var(--fs-small); color: var(--ink-2); }
+  .fr-list li[aria-current] { color: var(--ink); background: var(--raise); }
+  .lk-cmd { font: 400 var(--fs-note) var(--font-code); color: var(--ink-3); background: none; border: 0; padding: 0; }
+  .lk-key kbd { font: 500 var(--fs-note)/1 var(--font-text); opacity: .75; background: none; border: 0; }
   .fr-nook { max-width: 340px; margin-top: var(--sp-4); }
+  /* the finished moment: the panel stands in the middle, and its keys are always in sight */
+  .hs-done .hs-side { top: 50%; bottom: auto; height: auto; max-height: calc(100% - 96px); margin: 0; transform: translateY(-46%); }
+  .hs-done .hs-in { padding: var(--sp-6) var(--pad-x) 0; }
+  .hs-done h1 { font: var(--w-title) var(--fs-greet)/1.08 var(--font-title); margin: 0 0 var(--sp-3); color: var(--ink); }
+  .hs-done h1 span { display: block; }
+  .hs-done .hs-lead b { color: var(--ink); }
+  .hs-points { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 0 var(--pad-x); margin-top: var(--sp-4); }
+  .hs-done .hs-can { margin: 0; }
+  .hs-done .hs-can li { line-height: 1.55; }
+  .hs-done .hs-ways-end { flex: none; margin: var(--sp-4) var(--pad-x) var(--sp-4); align-items: stretch; }
+  .hs-done .hs-ways-end div { gap: var(--sp-3); }
+  .hs-done .hs-ways-end .hs-wide { flex: 1; min-width: 0; justify-content: space-between; height: auto; min-height: 46px; white-space: normal; text-align: left; line-height: 1.35; padding-block: var(--sp-2); }
+  @media (max-height: 799px) { .hs-done .hs-in h1 { font-size: var(--fs-h1); } }
+  .hs-done .hs-enough { align-self: center; }
+  .hs-mine-file { position: absolute; right: 5.5vw; top: 17%; width: min(440px, 34vw); max-height: 62vh; }
+  .hs-lines { margin: 0; padding: var(--sp-3) 0; list-style: none; counter-reset: ln; background: var(--well); overflow: auto; min-height: 0; }
+  .hs-lines li { counter-increment: ln; display: flex; gap: var(--sp-4); line-height: var(--lh-code); }
+  .hs-lines li::before { content: counter(ln); width: 3.2em; flex: none; text-align: right; color: var(--ink-3); border-right: 2px solid var(--trace); padding-right: var(--sp-2); }
+  .hs-lines code { font: 400 var(--fs-code)/var(--lh-code) var(--font-code); white-space: pre; color: var(--ink); background: none; border: 0; padding: 0; }
   /* the room beside a lesson's last screen */
   .hs-nook { position: relative; width: 100%; aspect-ratio: 1.61; border-radius: var(--r-box); overflow: hidden; }
   .hs-nook .pb { width: 100%; height: 100%; }

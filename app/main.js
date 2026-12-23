@@ -34,10 +34,11 @@ import { Toast, Menu, Overlay, Button, EmptyState, IconButton } from './views/ki
 import { connectDisk, useDisk, dismissNote } from './disk.js';
 import { DesktopWelcome, AppUpdate } from './views/desktop.js';
 import { LibraryPage } from './views/library.js';
-import { applyLook, viewOf, lookName } from './looks/index.js';
+import { applyLook, viewOf } from './looks/index.js';
 import { FramePage } from './views/frame.js';
 import { startedCourses } from './learner.js';
-import { SunKey, Ic } from './looks/house/common.js';
+import { SunKey } from './looks/theme.js';
+import { Ic } from './looks/icons.js';
 import { ExplorePage, UpdateDot, useCatalog, loadCatalog, updatesCount } from './views/catalog.js';
 
 function useRoute() {
@@ -82,12 +83,12 @@ export const isHousePage = (r) => !r[0] || r[0] === 'street' || r[0] === 'lamp' 
 
 function Header({ route: r }) {
   const { content, state } = useStore();
-  const course = !r[0] && lookName(state.settings) === 'house' ? startedCourses()[0] : null;
+  const course = !r[0] ? startedCourses()[0] : null;
   const title = course && content.courses.courses[course]?.course.title;
   return html`<header class="topbar">
     <a class="brand" href="#/" aria-label="Adhyayan home"><${Logo} /><span>Adhyayan</span></a>
     ${title && html`<a class="lk-word top-course" href="#/street" data-testid="top-course" data-vt=${`course:${course}`}>${title}<${Ic} n="houses" /></a>`}
-    <div class="top-right">${lookName(state.settings) === 'house' && html`<${SunKey} />`}${isDev() && html`<${QueueChip} />`}<${StreakChip} /><${YouMenu} /></div>
+    <div class="top-right"><${SunKey} />${isDev() && html`<${QueueChip} />`}<${StreakChip} /><${YouMenu} /></div>
   </header>`;
 }
 

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planModel } from '../../app/core/model.js';
 import { coursePath } from '../../app/core/next.js';
-import { courseStory, lamp, placeOf, roomLamps, homeLead, whereLine, greeting, part, tonight } from '../../app/core/house.js';
+import { courseStory, lamp, placeOf, roomLamps, finishedSay, homeLead, whereLine, greeting, part, tonight } from '../../app/core/house.js';
 import { foldEvidence, emptyEvidence } from '../../app/core/evidence.js';
 import { projectState } from '../../app/core/project.js';
 import { atDay, dateOf } from '../../app/core/cal.js';
@@ -95,4 +95,15 @@ test('an old record draws the same house: events the House does not know change 
   assert.equal(s.lit, 1);
   assert.equal(s.byId.u1.project.state, 'later');
   assert.equal(JSON.stringify(old), before);
+});
+
+test('the finished moment says no more than the record shows, three points at a time', () => {
+  const u = story([read('a'), ...oldDone('a'), read('b')]).byId.u1;
+  const done = finishedSay(u, 'a', ['one', 'two', 'three', 'four']);
+  assert.deepEqual(done.title, ['The first', 'lamp is lit.']);
+  assert.equal(done.after, '. The first lamp in First steps is lit. What you can do now:');
+  assert.deepEqual([done.points.length, done.more], [3, ['four']]);
+  const half = finishedSay(u, 'b', ['one']);
+  assert.deepEqual(half.title, ['The second', 'lamp is half way.']);
+  assert.deepEqual(half.points, []);
 });

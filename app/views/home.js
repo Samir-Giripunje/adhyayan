@@ -6,7 +6,7 @@ import { matchCatalogue, intentFor, parseChips, courseIdFor, architectCommand } 
 import { loadCourses, forgetCourseIndex } from '../course-loader.js';
 import { startedCourses, nextFor, useRecordPlan, go } from '../learner.js';
 import { setCtx } from './tutor.js';
-import { ExploreRow, ExploreCard, shortTitle, unstarted, gridCols, spanOf } from './explore.js';
+import { ExploreRow, ExploreCard, Emblem, shortTitle, unstarted, gridCols, spanOf } from './explore.js';
 import { useChange, BuildingLine } from './change.js';
 import { useLessons, stateOf } from './generate.js';
 import { nextLessonLine } from '../core/genstate.js';

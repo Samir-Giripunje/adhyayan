@@ -4,7 +4,8 @@
 // Nothing here names a colour or a font.
 import { html, useState, useEffect, useRef, cx } from '../lib.js';
 import { where, litKey } from '../core/where.js';
-import { useLight, Ic, Defs, Diya, SunKey } from '../looks/house/common.js';
+import { useLight, SunKey } from '../looks/theme.js';
+import { Ic } from '../looks/icons.js';
 import { viewOf } from '../looks/index.js';
 import { useStore } from '../store.js';
 
@@ -13,7 +14,13 @@ const LINES = ['print("Ticket time report")', 'print("Total minutes:")', 'print(
 export function FramePage() {
   const { content, state: saved } = useStore();
   const course = content.courses.ids.find((c) => c === 'python');
-  const Nook = viewOf('Nook', saved.settings);
+  const [Nook, Diya, Defs, Sign] = ['Nook', 'Diya', 'Defs', 'Sign'].map((v) => viewOf(v, saved.settings));
+  // The bar's words are the real lesson's: its unit, its title and its screens.
+  const topic = course && content.courses.atlas.topics['py-running-python'];
+  const unit = course && content.courses.courses.python.units?.['py-u1-first-steps'];
+  const screens = topic?.screens?.map((s) => s.title) || [];
+  const at = Math.min(4, Math.max(0, screens.length - 1));
+  const [list, setList] = useState(false);
   const root = useRef();
   const desk = useRef();
   const th = useLight();
@@ -23,7 +30,13 @@ export function FramePage() {
   const page = { running: state === 'running', done: state === 'done', guess: !guess && state === 'ready', ready: true };
   const spot = where(page), lit = litKey(page);
   useEffect(() => { if (state !== 'running') return undefined; const t = setTimeout(() => setState('done'), 1200); return () => clearTimeout(t); }, [state]);
-  const run = () => setState(state === 'running' ? 'done' : 'running');
+  const run = () => setState((v) => (v === 'running' ? 'done' : 'running'));
+  useEffect(() => {
+    const k = (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); run(); } else if (e.key === 'Escape') setList(false); };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, []);
+  const mac = /Mac/.test(navigator.platform);
   const pull = (side) => (e) => {
     const el = e.currentTarget, box = (side === 'w' ? desk.current : desk.current.querySelector('.lk-right')).getBoundingClientRect();
     el.setPointerCapture(e.pointerId);
@@ -40,7 +53,17 @@ export function FramePage() {
   const perch = (at) => spot === at && html`<i class="lk-perch" data-perch></i>`;
   return html`<div class="fr-page" data-testid="frame" data-where=${spot} ref=${root}>
     <${Defs} />
-    <div class="lk-bar fr-bar"><button type="button" class="lk-word"><${Ic} n="left" />The room</button><span class="lk-title">A lesson page, stand-in words</span><div class="lk-wicks fr-wicks" aria-hidden="true">${[0, 1, 2, 3, 4, 5].map((i) => html`<i key=${i} class=${cx(i < 2 && 'on', i === 2 && 'here')}></i>`)}</div><span class="lk-push"></span><button type="button" class="lk-word">Ask Diya</button><${SunKey} /></div>
+    <div class="lk-bar fr-bar">
+      <button type="button" class="lk-word fr-room">${course && html`<span class="fr-thumb"><${Nook} courseId=${course} topicId="py-running-python" cover /></span>`}<span>${unit?.title?.split(':')[0] || 'The room'}</span></button>
+      <span class="lk-title">${topic ? `Lesson 1: ${topic.title}` : 'A lesson page'}</span>
+      <span class="lk-push"></span>
+      ${screens.length > 0 && html`<div class="lk-wicks fr-wicks" aria-hidden="true">${screens.map((t, i) => html`<i key=${i} class=${cx(i < at && 'on', i === at && 'here')}></i>`)}</div>
+        <span class="fr-of">${at + 1} of ${screens.length}</span>
+        <button type="button" class="lk-iconkey" aria-label="The list of screens" aria-expanded=${list} data-testid="screen-list" onClick=${() => setList(!list)}><${Ic} n="list" /></button>`}
+      <${SunKey} />
+      <button type="button" class="lk-key fr-ask">Ask Diya</button>
+      ${list && html`<div class="lk-panel fr-list"><div class="lk-face"><ol class="lk-scroll">${screens.map((t, i) => html`<li key=${i} aria-current=${i === at ? 'step' : undefined}><span>${i + 1}</span>${t}</li>`)}</ol></div></div>`}
+    </div>
     <div class="lk-desk fr-desk" ref=${desk} style=${`--words:${cut.w}%`}>
       <section class="lk-panel lk-words"><i class="lk-rim"></i><div class="lk-face"><i class="lk-glow"></i>
         <div class="lk-scroll">
@@ -56,11 +79,11 @@ export function FramePage() {
         <section class="lk-panel"><i class="lk-rim"></i><div class="lk-face"><i class="lk-glow"></i>
           <div class="lk-head lk-tabs" role="tablist"><button type="button" role="tab" aria-selected="true" class="lk-tab on">report.py <small>yours</small></button><button type="button" role="tab" aria-selected="false" class="lk-tab">try it <small>practice</small></button></div>
           <div class="lk-code">${LINES.map((l, i) => html`<div key=${i} class=${cx('lk-ln', state === 'done' && 'on', state === 'running' && i === 1 && 'now')}><span class="lk-no">${i + 1}</span><i class="lk-wk"></i><span class="lk-tx">${l}</span></div>`)}${perch('edit')}${perch('line')}</div>
-          <div class="lk-runbar">${perch('run')}<button type="button" class=${cx('lk-key', state === 'running' && 'halt', lit === 'run' && 'lit')} data-testid="run" onClick=${run}>${state === 'running' ? 'Stop' : 'Run'}</button><span class="lk-saved"><${Ic} n="tick" />Saved</span></div>
+          <div class="lk-runbar">${perch('run')}<button type="button" class=${cx('lk-key', state === 'running' && 'halt', lit === 'run' && 'lit')} data-testid="run" onClick=${run}><${Ic} n=${state === 'running' ? 'stop' : 'play'} />${state === 'running' ? 'Stop' : 'Run'}<kbd>${mac ? '⌘ ↵' : 'Ctrl ↵'}</kbd></button><span class="lk-saved"><${Ic} n="tick" />Saved</span></div>
         </div></section>
         <div class="lk-seam h" role="separator" aria-orientation="horizontal" aria-label="Move the seam" tabindex="0" onPointerDown=${pull('h')} onKeyDown=${keys('h')}></div>
         <section class="lk-panel"><i class="lk-rim"></i><div class="lk-face"><i class="lk-glow"></i>
-          <div class="lk-head"><b>Result</b></div>
+          <div class="lk-head"><${Sign} /><b>Result</b><span class="lk-push"></span><code class="lk-cmd">python3 report.py</code></div>
           <div class="lk-scroll fr-res">
             ${state === 'done' ? html`<div class="lk-verdict ok"><span class="lk-mk"><${Ic} n="tick" /></span><div><h2>It ran to the end</h2><p>Three lines, as expected.</p></div></div><div class="lk-paper">Ticket time report\nTotal minutes:\n1350</div>${course && html`<div class="fr-nook"><${Nook} courseId=${course} topicId="py-running-python" /></div>`}` : html`<p>${state === 'running' ? 'Running…' : 'Press Run to see what Python prints.'}</p>`}
           </div>

@@ -48,3 +48,8 @@ export function Nook({ courseId }) {
   const view = useCourseStory(courseId);
   return html`<div class="hs-nook"><${Building} story=${view.story} /></div>`;
 }
+
+// A look without a light of its own has no lamp and no sign.
+export function Diya() { return null; }
+export function Sign() { return null; }
+export function Defs() { return null; }

@@ -104,6 +104,29 @@ export function roomLamps(unit, count) {
   });
 }
 
+const ORDINAL = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
+export const POINTS_SHOWN = 3;
+
+// What the finished moment says about one lesson. `points`: what the learner can now do, in the course's own words (the
+// lesson's short recap where it has one). Only as much is claimed as the record shows.
+export function finishedSay(unit, lessonId, points = []) {
+  const i = unit.lessons.findIndex((l) => l.id === lessonId), lesson = unit.lessons[i];
+  const lit = lesson.lamp === 1, half = lesson.lamp === 0.5;
+  const lamp = ORDINAL[i] ? `The ${ORDINAL[i]}` : `Lamp ${i + 1}`;
+  const state = lit ? 'is lit' : half ? 'is half way' : 'is still dark';
+  const name = unit.title.split(':')[0];
+  const rest = unit.lit * 2 === unit.total ? `You are half way through ${name}.` : unit.lit === unit.total ? `That was the last lamp of ${name}.` : `${cap(numberWord(unit.lit))} of the ${numberWord(unit.total)} lamps in ${name} are lit.`;
+  return {
+    i, lit, half,
+    title: ORDINAL[i] ? [lamp, `lamp ${state}.`] : [`${lamp} ${state}.`],
+    name: lesson.title,
+    before: lit ? 'You finished ' : '',
+    after: lit ? `. ${unit.lit === 1 && unit.total > 1 ? `The first lamp in ${name} is lit.` : rest}${points.length ? ' What you can do now:' : ''}` : half ? '. Its practice lights the rest of it.' : '. Read the lesson to light it.',
+    points: lit ? points.slice(0, POINTS_SHOWN) : [],
+    more: lit ? points.slice(POINTS_SHOWN) : [],
+  };
+}
+
 // The line under the greeting.
 export function homeLead(story) {
   if (!story.started) return 'Every lesson lights one lamp. The first one is waiting in your first room.';

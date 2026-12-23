@@ -9,7 +9,7 @@ import { Picture } from './pictures.js';
 import { useLight, Defs } from './common.js';
 import { drawable } from './home.js';
 
-export function Nook({ courseId, topicId }) {
+export function Nook({ courseId, topicId, cover }) {
   const { story } = useCourseStory(courseId);
   const th = useLight();
   const unit = story.units.find((u) => u.lessons.some((l) => l.id === topicId)) || story.here;
@@ -19,5 +19,5 @@ export function Nook({ courseId, topicId }) {
   const floor = R.w === 1000 ? 700 : 104, h = R.w * 0.62;
   const lamps = roomLamps(unit, R.lamps.length);
   return html`<div class="hs-nook" data-testid="nook" data-unit=${unit.id}><${Defs} />
-    <${Picture} name=${`nook|${unit.n}|${th}|${lamps.join('')}`} viewBox=${`0 ${floor - h + h * 0.06} ${R.w} ${h}`} draw=${() => scene(unit.n, th, lamps)} /></div>`;
+    <${Picture} name=${`nook|${unit.n}|${th}|${lamps.join('')}`} viewBox=${`0 ${floor - h + h * 0.06} ${R.w} ${h}`} par=${cover ? 'xMidYMid slice' : undefined} draw=${() => scene(unit.n, th, lamps)} /></div>`;
 }

@@ -108,7 +108,7 @@ function Card({ view }) {
   const where = [n.finished ? '' : whereLine(story, story.current), n.finished ? 'All topics done' : `Topic ${n.path.position} of ${n.path.total}`].filter(Boolean).join(' · ');
   return html`<article class="lk-panel hs-card continue-card" data-testid="continue-card" data-course=${courseId} data-vt-scope><i class="lk-rim"></i><div class="lk-face"><i class="lk-glow"></i>
     <small>${kicker}</small>
-    <h2 data-testid="next-line">${normal ? html`<span class=${kicker === 'Next' ? 'sr-only' : 'hs-pre'}>Next: </span>${n.copy.title}${n.copy.min ? html`<span class="hs-min"> · ${n.copy.min} min</span>` : ''}` : nextLine(n, state)}</h2>
+    <h2 data-testid="next-line">${normal ? html`<span class=${kicker === 'Next' ? 'hs-unseen' : 'hs-pre'}>Next: </span>${n.copy.title}${n.copy.min ? html`<span class="hs-min"> · ${n.copy.min} min</span>` : ''}` : nextLine(n, state)}</h2>
     <p class="hs-sub">${where}</p>
     <${BuildingLine} change=${change} />
     <${Wicks} unit=${unit} at=${lessonAt?.id} />
