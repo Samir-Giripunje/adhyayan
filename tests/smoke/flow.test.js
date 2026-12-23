@@ -339,7 +339,7 @@ describe('flow lesson · a saved place against changed content', () => {
       await cont.click();
       const req = step(page, 5);
       await req.waitFor();
-      assert.equal(await req.locator('.code-block .code-bar span').first().innerText(), 'http');
+      assert.equal(await req.locator('.code-block .code-bar span').first().innerText(), 'HTTP');
       assert.equal(await req.locator('.code-block pre code').innerText(), HTTP, 'the request is shown as written');
       assert.equal(await req.locator('.code-block pre code *').count(), 0, 'no highlighting');
       assert.equal((await page.getByTestId('flow-rail').innerText()).trim(), 'Part 6 of 7');

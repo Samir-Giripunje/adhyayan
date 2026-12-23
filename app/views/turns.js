@@ -7,7 +7,8 @@ import { optionVerdict } from '../core/items.js';
 import { gradeTurn, recased, answerOfTurn, initialTurn, snap, normOutput, normText, isTyped, fmtAmount, moveItem, orderMoved, ORDER_HINT } from '../core/turn.js';
 import { OpenTurn, cleanOpen } from './open.js';
 import { Button, IconButton, Segmented, Select, Input, Textarea } from './kit.js';
-import { CodeBlock } from './lesson.js';
+import { CodeBlock, CodeBox } from './code.js';
+import { pyTokens } from '../core/codehtml.js';
 import { Tick } from './ui.js';
 
 const S = (b) => b?.spec || {};
@@ -306,8 +307,15 @@ function FillForm({ block, v, set, view, marks }) {
   // A line break in the template is a new line (item 7): the code form keeps it in its <pre>; the prose form breaks the
   // text around it with <br>, since inline Markdown would join the lines ("POST /orders HTTP/1.1" above "Host: …").
   const prose = (p) => p.split(/\r?\n/).flatMap((line, j) => (j ? [html`<br class="fl-br" />`, html`<${MdBit} src=${line} />`] : [html`<${MdBit} src=${line} />`]));
-  const parts = pieces(s.text).map((p, i) => (i % 2 ? slot(p) : s.code ? p : prose(p)));
-  return s.code ? html`<pre class="fl-fill code"><code>${parts}</code></pre>` : html`<p class="fl-fill">${parts}</p>`;
+  // A program with blanks is coloured as the whole program, with each blank standing for a name.
+  const painted = () => {
+    const bits = pieces(s.text);
+    const marked = bits.map((p, i) => (i % 2 ? `__blank${(i - 1) / 2}__` : p)).join('');
+    return pyTokens(marked).flatMap(([t, style]) => String(t).split(/(__blank\d+__)/).map((x, j) => (j % 2 ? slot(bits[2 * Number(x.slice(7, -2)) + 1])
+      : x && style ? html`<span class=${`cm-${style.replace(/ +/g, ' cm-')}`}>${x}</span>` : x)));
+  };
+  const parts = s.code ? painted() : pieces(s.text).map((p, i) => (i % 2 ? slot(p) : prose(p)));
+  return s.code ? html`<pre class="fl-fill code cm-s-adhy"><code>${parts}</code></pre>` : html`<p class="fl-fill">${parts}</p>`;
 }
 
 // The learner predicts what the code prints and the turn compares that with the output the lesson states. The code is
@@ -325,7 +333,7 @@ function OutputForm({ block, v, set, view }) {
         ${view === 'marks' && st && html`<${Mark} ok=${st === 'right'} />`}</button></div>`;
     })}</div>`
       : html`<${Textarea} class="fl-out-in" rows=${Math.max(4, String(v || '').split('\n').length + 1)} aria-label="What it prints" placeholder="What it prints" spellcheck="false" value=${v || ''} disabled=${!set} onInput=${(e) => set && set(e.target.value)} />`}
-    ${view === 'solved' && html`<div class="fl-printed"><span class="fl-label">It prints</span><pre>${s.answer}</pre></div>`}
+    ${view === 'solved' && html`<div class="fl-printed"><span class="fl-label">It prints</span><${CodeBox} bar=${false} code=${String(s.answer)} kind=${{ kind: 'printed' }} /></div>`}
   </div>`;
 }
 

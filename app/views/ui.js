@@ -3,7 +3,8 @@ import { grade, initialOrder } from '../core/grade.js';
 import { emit, useStore } from '../store.js';
 import { Button, IconButton, Chip, Input, Textarea, EmptyState } from './kit.js';
 import { cheerDiya } from './tutor.js';
-import { PyPre } from './code.js';
+import { CodeBox, shownKind } from './code.js';
+import { inlineHtml } from '../core/codehtml.js';
 
 const DIFF = ['', 'Recall', 'Apply', 'Analyse', 'Challenge'];
 export function Diff({ n }) {
@@ -45,7 +46,7 @@ export function Question({ q, ctx = 'lesson', topic, layer, mode = 'instant', va
       ${extra}
     </div>
     <div data-content><${Md} src=${q.prompt_md} class="q-prompt" />
-    ${q.code && html`<${PyPre} class="q-code" code=${q.code} />`}</div>
+    ${q.code && html`<${CodeBox} class="q-code" bar=${false} code=${q.code} kind=${shownKind(q.code)} />`}</div>
     ${q.kind === 'mcq' || q.kind === 'multi' ? html`<div class="opts" role=${q.kind === 'mcq' ? 'radiogroup' : 'group'}>
       ${q.options.map((o) => {
         const chosen = q.kind === 'mcq' ? cur === o.id : (cur || []).includes(o.id);
@@ -128,4 +129,8 @@ export const pct = (x) => `${Math.round((x || 0) * 100)}%`;
 export { fmt };
 
 // A check's name is plain text that may hold `code`: shown as code, never with its backticks as characters.
-export const ticked = (text) => String(text ?? '').split('`').map((part, i) => (i % 2 ? html`<code>${part}</code>` : part));
+export const ticked = (text) => String(text ?? '').split('`').map((part, i) => {
+  if (!(i % 2)) return part;
+  const { python, html: painted } = inlineHtml(part);
+  return html`<code class=${python ? 'cm-s-read' : null} dangerouslySetInnerHTML=${{ __html: painted }}></code>`;
+});

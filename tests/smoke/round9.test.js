@@ -114,8 +114,10 @@ test('text in backticks keeps its edge spaces, and a code block in a choice keep
       const { mdToHtml } = await import('/app/lib.js');
       return [mdToHtml('it prints ` hi `', true, false), mdToHtml('```python\nif x:\n    y()\n```', true, false)];
     });
-    assert.match(out[0], /<code[^>]*> hi <\/code>/);
-    assert.match(out[1], /<pre><code[^>]*>[^<]*if x:\n {4}y\(\)/);
+    // the text inside the code, whatever colours it
+    const texts = await s.page.evaluate((list) => list.map((h) => { const d = document.createElement('div'); d.innerHTML = h; return d.querySelector('code').textContent; }), out);
+    assert.equal(texts[0], ' hi ');
+    assert.equal(texts[1], 'if x:\n    y()');
     assertNoErrors(s.errors, 'rendering');
   } finally { await s.close(); }
 });

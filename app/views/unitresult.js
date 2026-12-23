@@ -8,7 +8,7 @@ import { gradeItem, emptyResponse } from '../core/items.js';
 import { whenWords } from '../core/unittest.js';
 import { go } from '../learner.js';
 import { ItemBody } from './items.js';
-import { PyPre } from './code.js';
+import { CodeBox, shownKind } from './code.js';
 import { ticked } from './ui.js';
 import { Button, Card } from './kit.js';
 import { sameSaid } from '../core/cell.js';
@@ -166,7 +166,7 @@ function QuestionAnswer({ item, value, graded, seed }) {
 function TaskAnswer({ item, code, record, ok }) {
   return html`<p class="small"><b>${ok ? 'Passed every check' : code == null || String(code).trim() === String(item.code).trim() ? 'Not written' : 'Not there yet'}</b></p>
     <div data-content><${Md} src=${item.prompt_md} class="q-prompt" /></div>
-    ${code != null && html`<${PyPre} class="q-code" code=${String(code)} />`}
+    ${code != null && html`<${CodeBox} class="q-code" bar=${false} code=${String(code)} kind=${{ kind: 'python' }} />`}
     ${record?.error && ((record.stop || readError(record.error))
       ? (ranTooLong(record.stop || readError(record.error)) ? html`<p class="small">The program never finished, so it was stopped.</p>` : html`<${StopSays} error=${record.stop || readError(record.error)} code=${String(code ?? '')} />`)
       : html`<p class="bad-text small">${record.error}</p>`)}

@@ -5,8 +5,9 @@
 import { html, Md, cx } from '../lib.js';
 import { useStore, setSetting } from '../store.js';
 import { SYSTEMS, LEARNER_SYSTEMS, covers, variantFor, guessSystem } from '../core/screens.js';
-import { CodeBlock, Callout } from './lesson.js';
-import { codeRole } from '../core/cell.js';
+import { Callout } from './lesson.js';
+import { CodeBlock } from './code.js';
+import { blockKind } from '../core/codekind.js';
 
 export const mySystem = (settings) => (LEARNER_SYSTEMS.includes(settings?.system) ? settings.system : guessSystem());
 
@@ -35,7 +36,7 @@ export function SystemsBlock({ block }) {
     })}</div>
     ${cur && html`<div class="sys-panel" role="tabpanel" id=${`${id(cur)}-panel`} aria-labelledby=${`${id(cur)}-tab`} data-testid="system-panel">
       ${cur.md && html`<${Md} src=${cur.md} class="sys-md" />`}
-      ${(cur.blocks || []).map((x, i) => (x.type === 'code' ? html`<${CodeBlock} key=${i} block=${x} role=${codeRole(cur.blocks, i)} />` : html`<${Callout} key=${i} block=${x} />`))}
+      ${(cur.blocks || []).map((x, i) => (x.type === 'code' ? html`<${CodeBlock} key=${i} block=${x} role=${blockKind(cur.blocks, i)} />` : html`<${Callout} key=${i} block=${x} />`))}
     </div>`}
   </figure>`;
 }

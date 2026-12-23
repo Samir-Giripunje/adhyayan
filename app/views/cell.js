@@ -13,13 +13,15 @@
 // rec/onChange: the learner's state (freshCell / cleanCell), saved with their place by the lesson page. Without
 // onChange (the style guide, a cell outside a flow lesson) it keeps its own state while on screen.
 // Styles: app/css/flow.css (.cc-*).
+import { PY_MODE, ensurePythonMode } from '../core/pymode.js';
 import { html, useState, useEffect, useRef, Md, cx, Icon, useOverflowX } from '../lib.js';
 import { runPython, pyStatus, onPyStatus, stopPython } from '../runner.js';
 import { stopWords, ranTooLong } from '../core/errors.js';
 import { gradeCell, stoppedIn, failLine, testSays, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, hasCheck, cellFile, lockedLines, lockedAt, lockNote, withVariant, variantsOf, variantLines, cellRun, valuesOnly, programOf } from '../core/cell.js';
 import { Button } from './kit.js';
 import { Tick, ticked } from './ui.js';
-import { PyPre } from './code.js';
+import { CodeBox } from './code.js';
+import { codeHtml } from '../core/codehtml.js';
 import { GivenFiles, YourFile } from './given.js';
 import { givenOf } from '../core/given.js';
 
@@ -50,8 +52,8 @@ export function Editor({ value, readonly, onInput, label, api, lock, ws = false 
   const [plain, setPlain] = useState(!window.CodeMirror);
   useEffect(() => {
     if (!window.CodeMirror || !host.current) { setPlain(true); return undefined; }
-    const ed = window.CodeMirror(host.current, {
-      value, mode: 'python', theme: 'adhy', lineNumbers: true, indentUnit: 4, tabSize: 4, matchBrackets: true, viewportMargin: Infinity,
+    const ed = (ensurePythonMode(window.CodeMirror), window.CodeMirror)(host.current, {
+      value, mode: PY_MODE, theme: 'adhy', lineNumbers: true, indentUnit: 4, tabSize: 4, matchBrackets: true, viewportMargin: Infinity,
       readOnly: !!readonly, screenReaderLabel: label, lineWrapping: false,
       extraKeys: { Tab: (c) => c.execCommand(c.somethingSelected() ? 'indentMore' : 'insertSoftTab'), 'Shift-Tab': 'indentLess', Esc: (c) => c.getInputField().blur() },
     });
@@ -97,10 +99,10 @@ export function StopSays({ error, code, tried, full = false }) {
   if (!w) return null;
   return html`<div class="stop-says" data-testid="stop-says">
     <p><b>${w.where}${tried ? ', while being tried with a check' : ''}.</b>${w.why ? ` ${w.why}.` : ''}</p>
-    ${w.at?.src && html`<pre class="stop-line" data-testid="stop-line"><span aria-hidden="true">${w.at.line}  </span>${w.at.src}</pre>`}
+    ${w.at?.src && html`<${CodeBox} class="stop-line" bar=${false} noCopy kind=${{ kind: 'python' }} code="" preProps=${{ 'data-testid': 'stop-line' }}><span class="stop-no" aria-hidden="true">${w.at.line}  </span><span dangerouslySetInnerHTML=${{ __html: codeHtml(w.at.src, { kind: 'python' }) }}></span><//>`}
     ${tried && html`<p class="small muted">It was being checked for: ${ticked(tried)}</p>`}
     <p class="small">Python says: <code>${w.python}</code></p>
-    ${full && error.traceback && html`<details class="small"><summary>Python’s full message</summary><pre class="cc-tb" data-testid="cell-traceback" tabindex="0">${tracebackParts(error).head}<b class="cc-tb-last">${tracebackParts(error).last}</b></pre></details>`}
+    ${full && error.traceback && html`<details class="small"><summary>Python’s full message</summary><${CodeBox} class="cc-tb" bar=${false} kind=${{ kind: 'error' }} code="" preProps=${{ 'data-testid': 'cell-traceback', tabindex: '0' }}>${tracebackParts(error).head}<b class="cc-tb-last">${tracebackParts(error).last}</b><//></details>`}
   </div>`;
 }
 
@@ -108,7 +110,7 @@ export function StopSays({ error, code, tried, full = false }) {
 export function Streams({ parts, preRef, class: klass = 'cc-stdout', testid = 'cell-stdout' }) {
   const last = parts.length - 1;
   const text = (p, i) => (i === last ? p[1].replace(/\n$/, '') : p[1]);
-  return html`<pre ref=${preRef} class=${klass} data-testid=${testid} tabindex="0">${parts.map((p, i) => (p[0] === 'e' ? html`<span class="cc-err" data-testid="stream-err">${text(p, i)}</span>` : text(p, i)))}</pre>
+  return html`<${CodeBox} class=${klass} bar=${false} kind=${{ kind: 'printed' }} code="" preRef=${preRef} preProps=${{ 'data-testid': testid, tabindex: '0' }}>${parts.map((p, i) => (p[0] === 'e' ? html`<span class="cc-err" data-testid="stream-err">${text(p, i)}</span>` : text(p, i)))}<//>
   <p class="small muted cc-err-note"><span class="cc-err-key" aria-hidden="true"></span> Marked lines went to the error stream, where warnings and logging write. <code>print</code> writes to the normal output.</p>`;
 }
 
@@ -128,10 +130,10 @@ export function Output({ run, starting, code = null }) {
   return html`<div class="cc-out" data-testid="cell-output" data-state=${err ? 'error' : 'ok'}>
     <p class="cc-out-h"><span>${long ? (printed ? 'The first lines it printed' : 'Stopped') : err ? 'Python stopped' : 'Output'}</span><${More} on=${wide} /></p>
     ${parts ? html`<${Streams} preRef=${out} parts=${parts} />`
-      : printed ? html`<pre ref=${out} class="cc-stdout" data-testid="cell-stdout" tabindex="0">${printed.replace(/\n$/, '')}</pre>` : !err && html`<p class="small muted cc-none">It ran and printed nothing.</p>`}
+      : printed ? html`<${CodeBox} class="cc-stdout" bar=${false} kind=${{ kind: 'printed' }} code=${printed.replace(/\n$/, '')} preRef=${out} preProps=${{ 'data-testid': 'cell-stdout', tabindex: '0' }} />` : !err && html`<p class="small muted cc-none">It ran and printed nothing.</p>`}
     ${long && html`<p class="cc-long" data-testid="cell-long">${err.type === 'Stopped' ? 'You stopped it.' : err.message}</p>`}
     ${tb && code != null && html`<${StopSays} error=${err} code=${code} full />`}
-    ${tb && code == null && html`<pre ref=${tbox} class="cc-tb" data-testid="cell-traceback" tabindex="0">${tb.head}<b class="cc-tb-last">${tb.last}</b></pre>`}
+    ${tb && code == null && html`<${CodeBox} class="cc-tb" bar=${false} kind=${{ kind: 'error' }} code="" preRef=${tbox} preProps=${{ 'data-testid': 'cell-traceback', tabindex: '0' }}>${tb.head}<b class="cc-tb-last">${tb.last}</b><//>`}
   </div>`;
 }
 
@@ -146,7 +148,7 @@ function Verdict({ block, g, rec, code }) {
   const d = g.diff;
   return html`<div class="fl-fb wrong cc-fb" tabindex="-1" data-testid="cell-verdict" data-state="wrong">
     <p class="fl-fb-head"><${Icon} name="loop" size=${15} /><span>${failLine(g)}</span></p>
-    ${v && html`<div class="cc-variant" data-testid="cell-variant"><p class="fl-label">Data set ${v.n}: the locked lines were</p><${PyPre} class="cc-variant-code" tabindex="0" code=${v.lines.join('\n')} /></div>`}
+    ${v && html`<div class="cc-variant" data-testid="cell-variant"><p class="fl-label">Data set ${v.n}: the locked lines were</p><${CodeBox} class="cc-variant-code" bar=${false} preProps=${{ tabindex: '0' }} code=${v.lines.join('\n')} kind=${{ kind: 'python' }} /></div>`}
     ${d && html`<dl class="cc-diff" data-testid="cell-diff">
       <div><dt>Expected</dt><dd><code>${d.expected ?? '(nothing)'}</code></dd></div>
       <div><dt>Got</dt><dd><code>${d.got ?? '(nothing)'}</code></dd></div></dl>`}
@@ -253,7 +255,7 @@ export function CodeCell({ block, rec: saved, onChange, lead = false, testid = '
       ${rec.hints > 0 && html`<ol class="cc-hints" data-testid="cell-hints">${hints.slice(0, rec.hints).map((h, i) => html`<li><span class="fl-label">Hint ${i + 1}</span> <${Md} src=${h} inline /></li>`)}</ol>`}
       ${ready && !rec.sol && html`<div class="fl-actions"><${Button} variant="ghost" data-testid="cell-show-solution" onClick=${() => commit({ ...latest.current, sol: true })}>${rec.s === 'right' ? 'Compare with our solution' : 'Show the solution'}</${Button}></div>`}
       ${rec.sol && html`<div class="cc-solution" data-testid="cell-solution"><p class="fl-label">${rec.s === 'right' ? 'One solution' : 'The solution'}</p>
-        <${PyPre} class="cc-sol-code" tabindex="0" code=${block.solution} />
+        <${CodeBox} class="cc-sol-code" bar=${false} preProps=${{ tabindex: '0' }} code=${block.solution} kind=${{ kind: 'python' }} />
         ${rec.s !== 'right' && html`<div class="fl-actions"><${Button} size="sm" variant="secondary" data-testid="cell-use-solution" onClick=${useSolution}>Put it in the editor</${Button}><span class="small muted">Then run it and see why it works.</span></div>`}</div>`}
     </div>
     ${block.caption_md && html`<${Md} src=${block.caption_md} class="small muted cc-cap" />`}

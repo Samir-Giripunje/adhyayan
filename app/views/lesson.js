@@ -14,8 +14,8 @@ import { Button, IconButton, Chip, Field, Textarea } from './kit.js';
 import { DiagramCard, CompareCard } from './diagram.js';
 import { TurnBlock, RecapCard } from './turns.js';
 import { CodeCell } from './cell.js';
-import { folds, foldSummary, codeRole, joinsAbove, saysOnlyOutput } from '../core/cell.js';
-import { paintCode } from './code.js';
+import { blockKind, joinsAbove } from '../core/codekind.js';
+import { CodeBlock } from './code.js';
 import { SystemsBlock } from './systems.js';
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -166,7 +166,7 @@ function Beat({ beat, n, topic, layer }) {
   const doubts = derived.doubts.filter((d) => d.ctx?.beat === beat.id).length;
   const items = [];
   beat.blocks.forEach((bl, i) => {
-    items.push(html`<div class=${cx('block-wrap', joinsAbove(beat.blocks, i) && 'is-joined')} data-block-index=${i} key=${i}><${Block} block=${bl} topic=${topic} layer=${layer} role=${codeRole(beat.blocks, i)} /></div>`);
+    items.push(html`<div class=${cx('block-wrap', joinsAbove(beat.blocks, i) && 'is-joined')} data-block-index=${i} key=${i}><${Block} block=${bl} topic=${topic} layer=${layer} role=${blockKind(beat.blocks, i)} /></div>`);
     for (const br of bridges.filter((x) => x.block.anchor.after_block === i)) items.push(html`<${BridgeBlock} key=${br.block.id} br=${br} topic=${topic} layer=${layer} />`);
   });
   for (const br of bridges.filter((x) => !(x.block.anchor.after_block >= 0 && x.block.anchor.after_block < beat.blocks.length))) items.push(html`<${BridgeBlock} key=${br.block.id} br=${br} topic=${topic} layer=${layer} />`);
@@ -276,50 +276,6 @@ function MathBlock({ block }) {
     ${block.parts && html`<${Button} variant="link" onClick=${() => setParts(!parts)}>${parts ? 'Hide' : 'Read it'} symbol by symbol</${Button}>
     ${parts && html`<table class="sym-table">${block.parts.map((p) => html`<tr><td class="sym">${p.symbol}</td><td>${p.means}</td></tr>`)}</table>`}`}
   </div>`;
-}
-
-// Only Python is coloured. Any other language (text and http among them: a raw request, a DNS record) is literal text.
-// A block wider than its box (a long line, a list of ten reads on a phone) scrolls inside it and says so in the bar.
-// show_whitespace draws leading spaces (paintCode); the bar says so, and Copy gives the code as written.
-// collapsed: one line (the summary and the line count) that opens on a click, and folds again from the bar. `open` /
-// `onOpen`: the lesson page keeps whether the learner opened it (else it is kept here); `all` (Show the whole
-// lesson) shows it open.
-// role (core/cell.js codeRole) says what a `text` block is, from the block before it; without one it is judged alone.
-const ROLE_LABEL = { output: 'output', terminal: 'terminal', error: 'error message' };
-export function CodeBlock({ block, open: kept, onOpen, all = false, role = codeRole([block], 0) }) {
-  const ref = useRef();
-  const pre = useRef();
-  const [copied, setCopied] = useState(false);
-  const [local, setLocal] = useState(false);
-  const foldable = folds(block);
-  const open = !foldable || all || (onOpen ? kept === true : local);
-  const setOpen = (v) => (onOpen ? onOpen(v) : setLocal(v));
-  const output = role === 'output';
-  const folded = foldable ? foldSummary(block) : null;
-  const sum = folded && !block.summary && role ? { ...folded, label: ROLE_LABEL[role].replace(/^./, (c) => c.toUpperCase()) } : folded;
-  const caption = block.caption_md && !(output && saysOnlyOutput(block.caption_md)) ? block.caption_md : null;
-  // The code element's content is set here only, never as a Preact child: a re-render (the block turning wide in a
-  // narrow column) would put the plain text back after the highlighted lines and show the code twice.
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    paintCode(el, block.code, block.lang, block.show_whitespace || null);
-  }, [block.code, block.lang, JSON.stringify(block.show_whitespace ?? null), open]);
-  const wide = useOverflowX(pre, [block.code, open]);
-  const ws = !!block.show_whitespace;
-  if (!open) {
-    return html`<figure class="code-block is-folded" data-folded="">
-      <button type="button" class="code-fold" aria-expanded="false" data-testid="code-open" onClick=${() => setOpen(true)}>
-        <${Icon} name="chev" size=${14} /><span class="code-fold-label">${sum.label}</span><span class="code-fold-n"> · ${sum.count}</span><span class="code-fold-cta">Show</span>
-      </button>
-      ${caption && html`<figcaption><${Md} src=${caption} inline /></figcaption>`}
-    </figure>`;
-  }
-  return html`<figure class=${cx('code-block', ws && 'show-ws', foldable && 'is-open', role && `is-${role}`)} data-wide=${wide ? '' : undefined}>
-    <div class="code-bar"><span>${sum ? html`<span class="code-fold-label">${sum.label}</span> · ${sum.count}` : ROLE_LABEL[role] || block.lang}${ws && html`<span class="code-ws-note" data-testid="code-ws-note"> · dots mark spaces</span>`}</span>${wide && html`<span class="code-more" data-testid="code-more">Scroll for more <${Icon} name="arrow" size=${12} /></span>`}<span class="code-actions">${foldable && !all && html`<${Button} variant="ghost" size="sm" aria-expanded="true" data-testid="code-fold" onClick=${() => setOpen(false)}>Fold</${Button}>`}${!output && html`<${Button} variant="ghost" size="sm" icon=${copied ? 'check' : 'copy'} aria-live="polite" onClick=${() => { navigator.clipboard?.writeText(block.code); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>${copied ? 'Copied' : 'Copy'}</${Button}>`}</span></div>
-    <pre class="cm-s-read" ref=${pre} tabindex=${wide ? '0' : undefined}><code ref=${ref}></code></pre>
-    ${caption && html`<figcaption><${Md} src=${caption} inline /></figcaption>`}
-  </figure>`;
 }
 
 const CALLOUT_ICON = { misconception: 'x', tip: 'spark', warning: 'bolt', history: 'clock', analogy: 'bridge', production: 'globe' };
