@@ -3,7 +3,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useApp, openScreen, assertNoErrors, WAIT_MS } from './harness.js';
-import { walkedProgress, openWith, EMB } from './state.js';
+import { walkedProgress, openWith, EMB, testDay } from './state.js';
+import { startPaper } from './answer.js';
 import { demoTopic } from '../../app/core/demo-lesson.js';
 import { flowLesson } from '../content.mjs';
 
@@ -116,5 +117,24 @@ test('text in backticks keeps its edge spaces, and a code block in a choice keep
     assert.match(out[0], /<code[^>]*> hi <\/code>/);
     assert.match(out[1], /<pre><code[^>]*>[^<]*if x:\n {4}y\(\)/);
     assertNoErrors(s.errors, 'rendering');
+  } finally { await s.close(); }
+});
+
+test('a unit test handed in blank offers the test, and nothing to reread', async () => {
+  const { progress } = testDay();
+  const s = await openWith(app, 'light', '#/test/start/unit%3Aemb-u1-meaning', progress, { viewport: { width: 1280, height: 900 } });
+  const { page } = s;
+  try {
+    await startPaper(page);
+    for (let i = 0; i < 80 && !(await page.getByTestId('submit-test').count()); i++) await page.getByTestId('test-next').click();
+    await page.getByTestId('submit-test').click();
+    const confirm = page.getByRole('dialog').getByRole('button', { name: 'Hand it in' });
+    if (await confirm.count()) await confirm.first().click();
+    await page.getByTestId('take-test').waitFor({ timeout: WAIT_MS });
+    const body = await page.locator('.app-body').first().innerText();
+    assert.match(body, /Nothing was answered yet\./);
+    assert.doesNotMatch(body, /Test passed|reread|Read .* again/i);
+    if (process.env.PICS) await page.screenshot({ path: `${process.env.PICS}/5a-blank-test-1280.png` });
+    assertNoErrors(s.errors, 'a blank test');
   } finally { await s.close(); }
 });

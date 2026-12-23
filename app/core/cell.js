@@ -368,7 +368,7 @@ export function failLine(g) {
     if (g.failed) return `${at}one check did not pass: ${g.failed.name}.`;
     return `${at}line ${g.diff.line} of the output is different. If your lines use the numbers from the locked lines instead of their names, that could be why.`;
   }
-  if (g.error) return g.error.type === 'Timeout' ? 'It ran for too long and was stopped. Is there a loop that never ends?' : `Python stopped with ${/^[AEIOU]/.test(g.error.type) ? 'an' : 'a'} ${g.error.type}${g.error.line ? ` on line ${g.error.line} of your program` : ''}. The last line of the message says what went wrong.`;
+  if (g.error) return g.error.type === 'Timeout' ? 'So it could not be checked yet.' : `Python stopped with ${/^[AEIOU]/.test(g.error.type) ? 'an' : 'a'} ${g.error.type}${g.error.line ? ` on line ${g.error.line} of your program` : ''}. The last line of the message says what went wrong.`;
   if (g.diff) {
     const d = g.diff;
     if (d.got == null) return `Nearly. Line ${d.line} is missing from the output.`;

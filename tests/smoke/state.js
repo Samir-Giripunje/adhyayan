@@ -1,6 +1,8 @@
 import { makeWalker } from '../../app/core/walk.js';
 import { loadCourse } from '../core/course-fixtures.js';
 import { dayIndex } from '../../app/core/cal.js';
+import { planDay } from '../../app/core/planner.js';
+import { unitReady } from '../../app/core/obligations.js';
 import { isolateDesk, WAIT_MS } from './harness.js';
 
 export const EMB = 'embeddings-semantic-search';
@@ -39,4 +41,19 @@ export async function openWith(app, theme, hash, progress, { viewport = { width:
   await page.goto(`${app.base}/index.html${hash}`);
   await page.locator('.topbar .brand').waitFor();
   return { page, errors, close: () => context.close() };
+}
+
+// The day after the first unit of the embeddings course is practised: its test is due.
+export function testDay() {
+  const c = loadCourse(EMB);
+  const today = dayIndex(Date.now());
+  let target = null;
+  const w = makeWalker({ model: c.model, items: c.items, sealed: c.sealed, dev: 'smoke', learner: { execute: (plan, day) => plan.items.filter((it) => day !== target || it.kind === 'set').map((it) => ({ it, min: it.min })) } });
+  let d = today;
+  for (; d < today + 60 && unitReady(c.model, w.E, 'emb-u1-meaning') == null; d++) w.studyDay(d);
+  target = d + 1; // the day after the last lesson is practised
+  w.studyDay(target, { D_day: 120 });
+  const plan = planDay({ model: c.model, E: w.E, day: target, D_day: 120, admission: c.admission || null });
+  const progress = { format: 'adhy.progress/1', device: 'smoke', seq: w.log.length, created: Date.now(), events: w.log, cards: {}, notes: {}, drafts: {}, settings: { theme: 'system', plain: false, clock_offset_days: target - today, worker: 'on', weekly_target: 4, tutor: 'claude-code', reduced_motion: false, course: EMB, budgets: {} } };
+  return { progress, plan };
 }
