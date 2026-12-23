@@ -32,6 +32,13 @@
     .lk-word:hover, .lk-iconkey:hover { color: var(--ink); background: var(--raise); }
   }
 
+  /* the look of the app, House or Code: two radio keys, the chosen one raised */
+  .lk-looks { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-key); background: var(--raise); }
+  .lk-looks button { height: 30px; padding: 0 var(--sp-3); border: 0; border-radius: var(--r-small); background: none; color: var(--ink-2); font: 500 var(--fs-small)/1 var(--font-text); cursor: pointer; }
+  .lk-looks [aria-checked="true"] { background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+  .lk-looks button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .top-right .lk-looks { margin-right: var(--sp-2); }
+
   /* progress: behind the learner lit, where they stand high, ahead always dark */
   .lk-wicks { display: flex; gap: var(--sp-1); align-items: center; }
   .lk-wicks i { height: 5px; flex: 1; border-radius: var(--r-small); background: var(--line-2); opacity: .6; }

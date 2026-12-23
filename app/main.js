@@ -43,6 +43,7 @@ import { applyLook, viewOf } from './looks/index.js';
 import { FramePage } from './views/frame.js';
 import { startedCourses } from './learner.js';
 import { SunKey } from './looks/theme.js';
+import { LookSwitch } from './looks/switch.js';
 import { Ic } from './looks/icons.js';
 import { ExplorePage, UpdateDot, useCatalog, loadCatalog, updatesCount } from './views/catalog.js';
 
@@ -93,7 +94,7 @@ function Header({ route: r }) {
   return html`<header class="topbar">
     <a class="brand" href="#/" aria-label="Adhyayan home"><${Logo} /><span>Adhyayan</span></a>
     ${title && html`<a class="lk-word top-course" href="#/street" data-testid="top-course" data-vt=${`course:${course}`}>${title}<${Ic} n="houses" /></a>`}
-    <div class="top-right"><${SunKey} />${isDev() && html`<${QueueChip} />`}<${StreakChip} /><${YouMenu} /></div>
+    <div class="top-right"><${LookSwitch} /><${SunKey} />${isDev() && html`<${QueueChip} />`}<${StreakChip} /><${YouMenu} /></div>
   </header>`;
 }
 
