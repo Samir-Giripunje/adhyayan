@@ -180,6 +180,8 @@ function harden() {
     return (await shell.openPath(dir)) === '';
   });
   ipcMain.handle('adhy:info', (e) => (fromApp(e) ? { version: app.getVersion(), packaged: PACKAGED, firstRun: !readState(stateFile('desktop.json'))?.welcomed, home: server?.home || null, me: server?.me?.paths?.me || null, library: server?.where?.library || null, cli: lookup && { claude: lookup.claude, codex: lookup.codex, shell: lookup.shell } } : null));
+  // The key for running Python on this computer: to this window only, never over HTTP (bridge/server.mjs /py/*).
+  ipcMain.handle('adhy:python-key', (e) => (fromApp(e) ? server?.python?.key || null : null));
   // App updates (electron/updater.mjs): state | check | download | restart | open-page. Off until set up.
   ipcMain.handle('adhy:update', async (e, action) => {
     if (!fromApp(e)) return null;
@@ -212,6 +214,7 @@ async function boot() {
     node: { execPath: process.execPath, env: { ELECTRON_RUN_AS_NODE: '1' } },
     opener: (p) => { shell.openPath(p); },
     csp: true,
+    pythonKeyInPage: false,
     version: app.getVersion(),
     log: (m) => log(m),
   });

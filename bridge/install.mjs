@@ -212,7 +212,7 @@ function unregisterIndex(root, id) {
 
 // Installs or updates. `force`: also take the same or an older version. `source`: where the file came from (shown in
 // the Library). Returns what was done (plan + reanchored).
-export function applyImport(root, pack, { force = false, code = null, source = 'file', revision = null, now = () => new Date() } = {}) {
+export function applyImport(root, pack, { force = false, code = null, source = 'file', revision = null, official = false, now = () => new Date() } = {}) {
   ensureRoot(root, code);
   const plan = planImport(root, pack);
   if (plan.conflicts.length) {
@@ -270,7 +270,7 @@ export function applyImport(root, pack, { force = false, code = null, source = '
     for (const f of packAssets(pack)) swapIn(moves, fileOf(stage, f.path), fileOf(root, f.path), fileOf(trash, f.path));
     registerIndex(root, id, pack.manifest.index, { reanchor: !!reanchor });
     const reg = readRegistry(root);
-    reg.courses[id] = { version: plan.version, ...(revision != null ? { revision } : {}), sha256: pack.sha256, content_sha256: pack.manifest.content_sha256, source, installed: now().toISOString() };
+    reg.courses[id] = { version: plan.version, ...(revision != null ? { revision } : {}), sha256: pack.sha256, content_sha256: pack.manifest.content_sha256, source, ...(official ? { official: true } : {}), installed: now().toISOString() };
     delete reg.removed[id];
     writeRegistry(root, reg);
     return { ...plan, changed: true, reanchored: reanchor ? Object.values(reanchor.blocks).reduce((a, m) => a + Object.keys(m).length, 0) : 0 };

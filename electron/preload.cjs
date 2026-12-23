@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('adhyDesktop', {
   platform: process.platform,
   openFolder: (what) => ipcRenderer.invoke('adhy:open-folder', what === 'backups' ? 'backups' : 'me'),
   info: () => ipcRenderer.invoke('adhy:info'),
+  pythonKey: () => ipcRenderer.invoke('adhy:python-key'),
   welcomed: () => ipcRenderer.invoke('adhy:welcomed'),
   update: {
     state: () => update('state').then(plain),

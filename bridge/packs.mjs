@@ -21,7 +21,7 @@ import { dirname, join } from 'node:path';
 import { readPack, PackError, PACK_LIMITS, ID, sha256 } from './pack.mjs';
 import { planImport, applyImport, removeCourse, listInstalled, ensureRoot, sweepStaging } from './install.mjs';
 import { downloadPack, fetchBytes } from './remote.mjs';
-import { createCatalogReader, courseState } from './catalog.mjs';
+import { createCatalogReader, courseState, DEFAULT_CATALOG } from './catalog.mjs';
 
 const TTL = 30 * 60e3;
 const STAGED = /^imp-[a-f0-9]{16}$/;
@@ -118,7 +118,7 @@ export function createPacks({ root, code, home = null, log = () => {}, allowLoca
       const plan = planFor(s);
       // A catalogue update whose course.json kept (or lowered) its version: the revision said update, so it is forced.
       const forced = force || (!!s.catalog && plan.action === 'update' && ['same', 'older'].includes(planImport(root, s.pack).action));
-      const r = applyImport(root, s.pack, { force: forced, code, source: s.source, revision: s.catalog?.revision ?? null, now });
+      const r = applyImport(root, s.pack, { force: forced, code, source: s.source, revision: s.catalog?.revision ?? null, official: s.official === true, now });
       staged.delete(id);
       const out = s.catalog ? { ...r, version: s.catalog.revision, from: plan.from, action: plan.action === 'update' ? 'update' : r.action } : r;
       log(`[library] ${r.changed ? (out.action === 'install' ? 'installed' : out.action === 'update' ? `updated ${out.from} → ${out.version}` : `replaced with v${out.version}`) : 'already installed:'} ${r.course}${r.reanchored ? ` · ${r.reanchored} patch anchor(s) moved` : ''}${r.kept.length ? ` · kept ${r.kept.length} lesson(s) written here` : ''}`);
@@ -169,7 +169,9 @@ export function createPacks({ root, code, home = null, log = () => {}, allowLoca
         entry = fresh;
         buf = await downloadPack(entry.url, entry.sha256, { allowLocalHttp, fetchImpl });
       }
-      const r = await stage(buf, 'catalogue', { catalog: { revision: entry.version, whats_new: entry.whats_new } });
+      // From the address built into the app, over https, and right by its sum: what may run on this computer's Python.
+      const official = reader.urlOf(url) === DEFAULT_CATALOG && entry.url.startsWith('https://');
+      const r = await stage(buf, 'catalogue', { catalog: { revision: entry.version, whats_new: entry.whats_new }, official });
       if (staged.get(r.id).pack.manifest.course !== course) { staged.delete(r.id); throw new PackError('mismatch', `the catalogue's file for “${course}” holds another course; nothing was installed`); }
       return { ...r, entry: { id: entry.id, title: entry.title, version: entry.version, whats_new: entry.whats_new } };
     },
