@@ -7,7 +7,7 @@
 // said when the part is handed in.
 import { html, useState, useEffect, useRef, Md, Icon } from '../lib.js';
 import { runPython, warmPython, pyStatus, onPyStatus } from '../runner.js';
-import { practiceFile, programOf } from '../core/cell.js';
+import { practiceFile, programOf, sameSaid } from '../core/cell.js';
 import { Editor, Output } from './cell.js';
 import { GivenFiles, YourFile } from './given.js';
 import { givenOf } from '../core/given.js';
@@ -29,7 +29,7 @@ function Checks({ tests, results }) {
     if (!r) return null;
     return html`<li class=${r.passed ? 'ok' : 'bad'} data-testid="code-check" data-passed=${String(!!r.passed)}>
       <p class="ct-name"><${Icon} name=${r.passed ? 'check' : 'x'} size=${14} /> <span>${t.name}</span></p>
-      ${!r.passed && html`<div class="ct-why">${plain(r.message) && html`<p class="ct-said">${r.message}</p>`}${t.fail_md && html`<${Md} src=${t.fail_md} />`}</div>`}</li>`;
+      ${!r.passed && html`<div class="ct-why">${plain(r.message) && !sameSaid(r.message, t.fail_md) && html`<p class="ct-said">${r.message}</p>`}${t.fail_md && html`<${Md} src=${t.fail_md} />`}</div>`}</li>`;
   })}</ul>`;
 }
 

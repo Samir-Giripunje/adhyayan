@@ -15,7 +15,7 @@
 // Styles: app/css/flow.css (.cc-*).
 import { html, useState, useEffect, useRef, Md, cx, Icon, useOverflowX } from '../lib.js';
 import { runPython, pyStatus, onPyStatus } from '../runner.js';
-import { gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, hasCheck, cellFile, lockedLines, lockedAt, lockNote, withVariant, variantsOf, variantLines, cellRun, valuesOnly, programOf } from '../core/cell.js';
+import { gradeCell, failLine, testSays, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, hasCheck, cellFile, lockedLines, lockedAt, lockNote, withVariant, variantsOf, variantLines, cellRun, valuesOnly, programOf } from '../core/cell.js';
 import { Button } from './kit.js';
 import { Tick } from './ui.js';
 import { PyPre } from './code.js';
@@ -125,6 +125,7 @@ function Verdict({ block, g, rec }) {
     ${g.said && html`<dl class="cc-diff" data-testid="cell-said"><div><dt>Python said</dt><dd><code>${g.said}</code></dd></div></dl>`}
     ${g.note && html`<div data-testid="cell-error-note"><${Md} src=${g.note} class="fl-fb-md" /></div>`}
     ${g.failed?.fail_md && !g.note && html`<${Md} src=${g.failed.fail_md} class="fl-fb-md" />`}
+    ${g.failed && !g.failed.fail_md && !g.note && testSays(g.failed.message) && html`<p class="fl-fb-md" data-testid="cell-test-said">${testSays(g.failed.message)}</p>`}
     ${rec.fails === 1 && !g.error && html`<p class="small muted">Change the code and run it again. Nothing is lost.</p>`}
   </div>`;
 }

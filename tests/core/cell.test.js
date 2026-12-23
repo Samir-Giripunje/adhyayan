@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { cellIssues, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, lockNote, withVariant, variantLines, cellRun, valuesOnly, everyTests, whitespaceIssues, showsWhitespace, folds, foldSummary, foldIssues, codeRole, joinsAbove, saysOnlyOutput } from '../../app/core/cell.js';
+import { cellIssues, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, lockNote, withVariant, variantLines, cellRun, valuesOnly, everyTests, whitespaceIssues, showsWhitespace, folds, foldSummary, foldIssues, codeRole, joinsAbove, saysOnlyOutput, testSays, sameSaid } from '../../app/core/cell.js';
 import { CELL_FIX, CELL_TESTS, CELL_RUN, CELL_TRACEBACK, CELL_TYPE_ERROR, CELL_AVERAGE } from '../../app/core/demo-lesson.js';
 import { lessonCellJobs, judge, runPython } from '../../tools/stock-check.mjs';
 import { lessonCellFailures } from '../../tools/referee.mjs';
@@ -215,7 +215,7 @@ test('a run with variants: the data set that failed is named, kindly; a changed 
   assert.equal(g.passed, false);
   assert.deepEqual(g.variant, { n: 2, of: 3, lines: ['mon = 300', 'tue = 420', 'wed = 480'] });
   assert.deepEqual(g.diff, { line: 1, expected: 'Daily average: 400.0', got: 'Daily average: 450.0' });
-  assert.equal(failLine(g), 'It works for the values shown. With data set 2 of 3, line 1 of the output is different. Use the names, not the numbers they hold, so it works for any values.');
+  assert.equal(failLine(g), 'It works for the values shown. With data set 2 of 3, line 1 of the output is different. If your lines use the numbers from the locked lines instead of their names, that could be why.');
   const e = gradeCell(CELL_AVERAGE, main, { expected: 'Daily average: 450.0', variants: [{ run: { stdout: '', error: { type: 'IndexError', message: 'x' } }, expected: 'y', lines: ['mon = 1'] }] });
   assert.match(failLine(e), /With data set 2 of 2, Python stopped with an IndexError\./);
   assert.equal(gradeCell(CELL_AVERAGE, main, { expected: 'Daily average: 400.0' }).diff.line, 1, 'with no output stated, the data shown is compared with the solution');
@@ -509,4 +509,11 @@ test('a text block is read from where it stands: output, terminal lines, an erro
   assert.equal(codeRole([code('http', 'GET /'), code('text', 'a log line')], 1), null);
   assert.equal(saysOnlyOutput('What it prints.'), true);
   assert.equal(saysOnlyOutput('What it prints (the last line of the error).'), false);
+});
+
+test('a test’s own message is shown when it is a sentence for a learner, and said once beside the advice', () => {
+  assert.equal(testSays('average([]) should give back 0'), 'average([]) should give back 0');
+  for (const m of ['assertion failed', 'It should be true that: x == 2', 'Could not read your code: run it again.', 'TypeError: nope happened here', 'got {x} instead', 'nope', '']) assert.equal(testSays(m), '', m);
+  assert.ok(sameSaid('Count the empty list too.', 'count the empty list too'));
+  assert.ok(!sameSaid('Count the empty list.', 'Return 0 instead.'));
 });

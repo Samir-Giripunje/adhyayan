@@ -344,6 +344,18 @@ function graded(block, run, more) {
   return { ...none, passed: true };
 }
 
+// The text written into a test (`assert x, "..."`), shown only where it is a sentence for a learner: not Python's own
+// wording, not a traceback line, not the harness's note that it could not read the code.
+export function testSays(message) {
+  const m = String(message || '').trim();
+  if (!m || /^(assertion failed|it should be true that|could not read your code|it did not run)/i.test(m)) return '';
+  if (/^[A-Z]\w*(Error|Exception): /.test(m) || m.includes('{') && /\{\w+\}/.test(m)) return '';
+  return m.split(/\s+/).length >= 3 ? m : '';
+}
+const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+// Where a test's own text and the author's advice say the same thing, it is said once.
+export const sameSaid = (a, b) => !!norm(a) && !!norm(b) && (norm(a).includes(norm(b)) || norm(b).includes(norm(a)));
+
 // What a failed check says: kind, specific, and never the answer.
 export function failLine(g) {
   if (!g || g.passed !== false) return '';
@@ -352,7 +364,7 @@ export function failLine(g) {
     const at = `It works for the values shown. With data set ${g.variant.n} of ${g.variant.of}, `;
     if (g.error) return `${at}Python stopped with ${/^[AEIOU]/.test(g.error.type) ? 'an' : 'a'} ${g.error.type}.`;
     if (g.failed) return `${at}one check did not pass: ${g.failed.name}.`;
-    return `${at}line ${g.diff.line} of the output is different. Use the names, not the numbers they hold, so it works for any values.`;
+    return `${at}line ${g.diff.line} of the output is different. If your lines use the numbers from the locked lines instead of their names, that could be why.`;
   }
   if (g.error) return g.error.type === 'Timeout' ? 'It ran for too long and was stopped. Is there a loop that never ends?' : `Python stopped with ${/^[AEIOU]/.test(g.error.type) ? 'an' : 'a'} ${g.error.type}. The last line of the message says what went wrong.`;
   if (g.diff) {
