@@ -85,7 +85,7 @@ export function OpenTurn({ block, rec, onChange, lead = false, testid = 'turn', 
         ${!r.v.text.trim() && html`<span class="small muted fl-hint">Write your answer first. Nobody marks it.</span>`}
       </div>` : mine}
     ${r.s === 'pushback' && html`<div class="op-pushback" tabindex="-1" data-testid="open-pushback">
-      <p class="op-pb-head"><${Icon} name="doubt" size=${15} /> <span>The interviewer asks</span></p>
+      <p class="op-pb-head"><${Icon} name="doubt" size=${15} /> <span>A follow-up question</span></p>
       <${Md} src=${s.pushback.md} class="op-pb-md" />
       <${Textarea} class="op-text" rows=${3} data-testid="open-again" aria-label="Your answer to the follow-up" placeholder="A sentence or two" value=${r.v.again} onInput=${(e) => set({ again: e.target.value })} />
       <div class="fl-actions"><${Button} variant=${lead ? 'primary' : 'secondary'} disabled=${!r.v.again.trim()} data-testid="open-again-submit" onClick=${() => onChange({ ...r, s: 'review' })}>Submit and compare</${Button}></div>

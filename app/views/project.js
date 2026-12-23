@@ -118,7 +118,7 @@ function Project({ courseId, unitId, c, model, E, unit, plain }) {
         <p class="small muted" data-testid="project-about">${about}</p>
         <${PractiseAgain} courseId=${courseId} model=${model} ids=${again.map((m) => m.id)} />
       </section>`}
-    <${StepBar} courseId=${courseId} here=${{ type: 'project', id: unitId }} next=${here ? null : { label: nx.label, href: nx.href, testid: 'result-next', primary: done && !last }} />
+    <${StepBar} courseId=${courseId} here=${{ type: 'project', id: unitId }} next=${here ? null : { label: nx.label, href: nx.href, testid: 'result-next', primary: false }} />
   </div>`;
 }
 

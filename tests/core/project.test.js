@@ -55,7 +55,7 @@ test('Next offers the project once the unit\'s lessons are read, never after the
   const items = [{ kind: 'learn', topic: 'c' }, { kind: 'project', ref: 'u1' }, { kind: 'set', topics: [] }];
   assert.equal(nextStep(items).kind, 'set', 'practice first');
   assert.equal(nextStep(items.slice(0, 2)).kind, 'project', 'then the project, before the next lesson');
-  assert.equal(stepCopy({ kind: 'project', ref: 'u1' }, m).title, 'Project · Files');
+  assert.equal(stepCopy({ kind: 'project', ref: 'u1' }, m).title, 'Project · A library', 'by the project’s own name');
 });
 
 test('finishing pays the biggest single reward, once', () => {

@@ -84,7 +84,7 @@ export function stepCopy(it, model) {
       const unit = it.ob?.unit || model.info[it.ob?.entries?.[0]?.id]?.unit;
       return { group: 'test', title: kind === 'unit' && unit ? `Unit test · ${unitTitle(unit)}` : PAPER_TITLE[kind] || 'Test', min };
     }
-    case 'project': return { group: 'project', title: `Project · ${unitTitle(it.ref)}`, min: null };
+    case 'project': { const own = model.units[it.ref]?.project; return { group: 'project', title: `Project · ${own && own !== 'Your project' ? own : unitTitle(it.ref)}`, min: null }; }
     case 'hands-on': return { group: 'handson', title: `Hands-on · ${unitTitle(it.ref) || 'lab'}`, min };
     case 'repair': return { group: 'fixup', title: `Fix-up · ${t(it.action?.target || it.topic)}`, min };
     case 'activity': return { group: 'activity', title: it.title, min };

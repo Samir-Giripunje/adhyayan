@@ -229,6 +229,7 @@
   .cm-mark { display: inline-block; flex: none; width: 18px; height: 18px; }
   .cm-mark.cm-mark-square { border-radius: var(--r-xs); }
   .mixed-line { margin: var(--sp-1_5) 0; text-align: center; }
+  .mixed-line a { position: relative; z-index: 1; padding: 0 var(--sp-2); background: var(--bg-0); }
   .cm-mark.cm-mark-project { display: grid; place-items: center; width: 20px; height: 20px; border: 0; background: none; color: var(--text-3); }
   .cm-mark.cm-mark-project.shape-done { color: var(--st-done); background: none; }
   .cm-node.st-current .cm-mark.cm-mark-project { color: var(--on-accent); background: none; box-shadow: none; }
