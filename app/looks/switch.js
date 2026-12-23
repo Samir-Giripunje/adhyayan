@@ -21,9 +21,10 @@ export function LookSwitch({ class: klass = '', at = 'bar' }) {
   const key = (e) => {
     if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
     e.preventDefault();
+    const group = e.currentTarget.parentElement; // (gone from the event once it has been handled)
     const i = DESK_LOOKS.findIndex((l) => l.id === now), next = DESK_LOOKS[(i + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1) + DESK_LOOKS.length) % DESK_LOOKS.length];
     setLook(next.id);
-    requestAnimationFrame(() => e.currentTarget?.parentElement?.querySelector(`[data-look-key="${next.id}"]`)?.focus());
+    requestAnimationFrame(() => group.querySelector(`[data-look-key="${next.id}"]`)?.focus());
   };
   return html`<div class=${`lk-looks ${klass}`} role="radiogroup" aria-label="The look of the app">${DESK_LOOKS.map((l) => html`<button type="button" key=${l.id} role="radio" aria-checked=${l.id === now} tabindex=${l.id === now ? 0 : -1} data-testid=${`${at}-look-${l.id}`} data-look-key=${l.id} onKeyDown=${key} onClick=${() => l.id !== now && setLook(l.id)}>${l.name}</button>`)}</div>`;
 }
