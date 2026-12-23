@@ -8,9 +8,9 @@ import { fates } from '../../core/run-record.js';
 // The unit's room; nothing for a course that is not on this shelf.
 const Room = ({ courseId, ...rest }) => (getContent().courses.courses[courseId] ? html`<${Nook} courseId=${courseId} cover ...${rest} />` : null);
 
-// How bright the lamp of the lesson burns: low when he comes in, brighter with every screen that is done, full only when
-// the lesson is (the finished page begins with that light).
-const strength = (done, of) => (done >= of ? 0.97 : Math.round((0.12 + (0.5 * done) / of) * 100) / 100);
+// How bright the lamp of the lesson burns: low when he comes in, brighter with every screen that is done, full on
+// the last one (the finished page begins with that light).
+const strength = (done, of) => (done >= of ? 0.97 : Math.round((0.4 + (0.5 * done) / of) * 100) / 100);
 
 // His own program on the laptop in the room: a bar for each line, as long as the line; lit when Python has run it, the
 // broken one red, a line it never reached dark. Only the first room has a laptop (art.js, ROOM 1).
@@ -58,7 +58,7 @@ export default {
   scenes: {
     unit: ({ courseId, topicId }) => html`<${Room} courseId=${courseId} topicId=${topicId} burn="all" />`,
     rest: ({ courseId, topicId, L, done, play }) => html`<${Room} courseId=${courseId} topicId=${topicId} burn=${lampOf(L, done)}>${play && Laptop(play)}</${Room}>`,
-    beside: ({ courseId, topicId, L, done }) => html`<${Room} courseId=${courseId} topicId=${topicId} burn=${lampOf(L, done)} />`,
+    beside: ({ courseId, topicId, L, done, end }) => html`<${Room} courseId=${courseId} topicId=${topicId} tall burn=${end ? 0.97 : lampOf(L, done)} />`,
   },
 
   // The guide is Diya: 46 × 42, and her flame is at (35, 14). She stands beside his next move.

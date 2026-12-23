@@ -326,16 +326,16 @@
   .d-talk li:first-child { margin-top: 0; }
   .d-sign { color: var(--mark); font-weight: 500; }
   .d-page .d-talk li code { white-space: pre-wrap; }
-  .d-talk li:is([data-is="said"], [data-is="error"]) { width: fit-content; min-width: 200px; max-width: calc(100% - 40px); margin-left: 40px; padding: 0 18px; background: var(--print); color: var(--print-ink); font-size: var(--fs-small); line-height: 23px; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .d-talk li[data-is="error"] { min-width: 420px; color: var(--print-ink-2); }
-  .d-talk li:not([data-is="said"], [data-is="error"]) + li:is([data-is="said"], [data-is="error"]) { margin-top: 7px; padding-top: 9px; border-radius: var(--r-paper) var(--r-paper) 0 0; }
-  .d-talk li:is([data-is="said"], [data-is="error"]):not(:has(+ li:is([data-is="said"], [data-is="error"]))) { padding-bottom: 16px; mask: var(--torn); }
-  .d-talk li[data-last] { color: var(--paper-bad); font-weight: 700; }
+  .d-came { width: fit-content; min-width: 200px; max-width: calc(100% - 40px); margin: 7px 0 0 40px; padding: 9px 18px 16px; border-radius: var(--r-paper) var(--r-paper) 0 0; background: var(--print); color: var(--print-ink); font-size: var(--fs-small); line-height: 23px; mask: var(--torn); }
+  .d-came:has([data-is="error"]) { min-width: min(420px, 100% - 40px); }
+  .d-came p { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .d-came [data-is="error"] { color: var(--print-ink-2); }
+  .d-came [data-last] { color: var(--paper-bad); font-weight: 700; }
   .d-talk li[data-is="quiet"] { margin: 2px 0 0 40px; color: var(--ink-3); font: 400 var(--fs-small)/1.6 var(--font-text); }
   .d-talk-say { margin-bottom: 12px; color: var(--ink-3); font: 400 var(--fs-ui)/1.5 var(--font-text); }
   .d-typing { gap: 11px; margin-top: 14px; }
   .d-typing[data-busy] { opacity: .45; }
-  .d-page .d-typing input { caret-color: var(--mark-line); }
+  .d-page .d-typing input { caret-color: var(--mark-line); outline: 0; }
   .d-prompt-foot { display: flex; align-items: center; justify-content: space-between; height: 60px; padding: 0 10px 0 18px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: var(--fs-ui); }
   .d-page .d-halt { box-shadow: var(--key-halt); color: var(--bad); }
 

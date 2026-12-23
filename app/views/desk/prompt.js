@@ -11,7 +11,18 @@ function Line({ x }) {
   if (x.is === 'typed') return html`<li data-is="typed"><b class="d-sign">${x.prompt.trim()}</b><code class="cm-s-dark cm-s-desk"><${Coloured} text=${x.text} /></code></li>`;
   if (x.is === 'quiet') return html`<li data-is="quiet">${x.named ? 'No answer: that line only gave a name to a value.' : 'No answer: that line had nothing to show.'}</li>`;
   if (x.is === 'reset') return html`<li data-is="quiet">Python was started again here. The names from before are gone.</li>`;
-  return html`<li data-is=${x.is} data-last=${on(x.last)}><span>${x.text}</span></li>`;
+  return html`<li class="d-came">${x.lines.map((l, i) => html`<p key=${i} data-is=${l.is} data-last=${on(l.last)}>${l.text}</p>`)}</li>`;
+}
+
+// What Python answered to one line stands on one slip, however many lines it has.
+function slips(lines) {
+  const out = [];
+  for (const x of lines) {
+    if (x.is !== 'said' && x.is !== 'error') out.push(x);
+    else if (out.at(-1)?.lines) out.at(-1).lines.push(x);
+    else out.push({ is: 'slip', lines: [x] });
+  }
+  return out;
 }
 
 export function Prompt({ prompt, asked, place = 'type', children }) {
@@ -22,7 +33,8 @@ export function Prompt({ prompt, asked, place = 'type', children }) {
   const box = useSink([log.length, log.at(-1)?.text, state]);
   const typed = log.filter((x) => x.is === 'typed');
   // the last line of an error names it: the only one in the colour of errors
-  const shown = log.map((x, i) => (x.is === 'error' && log[i + 1]?.is !== 'error' ? { ...x, last: true } : x));
+  const lines = log.map((x, i) => (x.is === 'error' && log[i + 1]?.is !== 'error' ? { ...x, last: true } : x));
+  const shown = slips(lines);
   useEffect(() => { prompt.open(); }, []);
   useLayoutEffect(() => { if (state === 'waiting' && !asked) input.current?.focus({ preventScroll: true }); }, [state === 'waiting', asked]);
   const go = (e) => { e.preventDefault(); if (prompt.send(text)) { setText(''); back.current = 0; } };
@@ -41,7 +53,7 @@ export function Prompt({ prompt, asked, place = 'type', children }) {
       ${state === 'broken' && html`<p class="d-talk-say" role="status">${prompt.message}</p>`}
       ${state === 'paused' && html`<p class="d-talk-say">It has printed a great deal and is still going. <button type="button" class="d-key d-small" onClick=${prompt.more}><span>Let it go on</span></button></p>`}
       ${state !== 'closed' && state !== 'broken' && html`<form class="d-typing" data-busy=${on(state !== 'waiting')} onSubmit=${go}><b class="d-sign">${prompt.prompt.trim()}</b>
-        <input ref=${input} value=${text} data-place=${place} readonly=${state !== 'waiting'} aria-label="A line for Python" autocomplete="off" autocapitalize="off" spellcheck="false" data-testid="desk-type" onInput=${(e) => setText(e.target.value)} onKeyDown=${older} /></form>`}
+        <input ref=${input} value=${text} data-place=${place} readonly=${state !== 'waiting'} aria-label="A line for Python" autocomplete="off" autocapitalize="off" spellcheck=${false} data-testid="desk-type" onInput=${(e) => setText(e.target.value)} onKeyDown=${older} /></form>`}
     </div>
     <footer class="d-prompt-foot"><p>One line, one answer. Nothing here is saved.</p>
       ${state === 'busy' || state === 'paused' ? html`<${Key} name="halt" icon="stop" onClick=${prompt.stop}>Stop</${Key}>` : html`<button type="button" class="d-quiet" data-testid="desk-again" onClick=${prompt.again}><${Ic} n="undo" />Start again</button>`}</footer>

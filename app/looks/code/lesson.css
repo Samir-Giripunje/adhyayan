@@ -344,15 +344,15 @@
   .d-talk li:first-child { margin-top: 0; }
   .d-sign { color: var(--deep-own); font-weight: 500; }
   .d-talk li .d-sign { position: absolute; left: 0; }
-  .d-talk li:is([data-is="said"], [data-is="error"])::before { content: ""; position: absolute; left: 25px; top: 0; bottom: 0; width: 2px; background: var(--deep-run-line); }
-  .d-talk li[data-is="error"] { color: var(--deep-ink-2); }
-  .d-talk li[data-is="error"]::before { background: var(--deep-bad); }
-  .d-talk li[data-last] { color: var(--deep-bad); font-weight: 600; }
+  .d-came::before { content: ""; position: absolute; left: 25px; top: 0; bottom: 0; width: 2px; background: var(--deep-run-line); }
+  .d-came [data-is="error"] { color: var(--deep-ink-2); }
+  .d-came:has([data-is="error"])::before { background: var(--deep-bad); }
+  .d-came [data-last] { color: var(--deep-bad); font-weight: 600; }
   .d-talk li[data-is="quiet"] { color: var(--deep-ink-3); font: 400 14.5px/1.7 var(--font-text); }
   .d-talk-say { margin-bottom: 10px; color: var(--deep-ink-2); font: 400 15px/1.5 var(--font-text); }
   .d-typing { gap: 13px; margin-top: 12px; }
   .d-typing[data-busy] { opacity: .45; }
-  .d-page .d-typing input { caret-color: var(--deep-own); }
+  .d-page .d-typing input { caret-color: var(--deep-own); outline: 0; }
   .d-prompt-foot { display: flex; align-items: center; justify-content: space-between; height: var(--h-run); padding: 0 10px 0 18px; background: var(--raise); color: var(--ink-2); font-size: 14.5px; }
   .d-page .d-halt { height: 38px; background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--line-2); }
   .d-halt .d-ic { color: var(--bad); }

@@ -10,8 +10,9 @@ import { useLight, Defs } from './common.js';
 import { drawable } from './home.js';
 
 // burn: 'all' shows the room with every lamp lit (the sign of the unit) · a number is how bright this lesson's lamp is:
+// tall: a high place, so the room is seen from a step back (R.tall in art.js, where the room has one).
 // when it grows, the new light comes up over the old one. children: what is drawn over the room, in its own measures.
-export function Nook({ courseId, topicId, cover, burn, children }) {
+export function Nook({ courseId, topicId, cover, tall, burn, children }) {
   const { story } = useCourseStory(courseId);
   const th = useLight();
   const unit = story.units.find((u) => u.lessons.some((l) => l.id === topicId)) || story.here;
@@ -21,7 +22,7 @@ export function Nook({ courseId, topicId, cover, burn, children }) {
   const floor = R.w === 1000 ? 700 : 104, h = R.w * 0.62;
   const mine = unit.lessons.findIndex((l) => l.id === topicId);
   const lit = (b) => roomLamps(unit, R.lamps.length).map((v, i) => (b === 'all' ? 1 : typeof b === 'number' && i === mine ? Math.max(v, b) : v));
-  const viewBox = `0 ${floor - h + h * 0.06} ${R.w} ${h}`;
+  const viewBox = tall && R.tall ? R.tall : `0 ${floor - h + h * 0.06} ${R.w} ${h}`;
   const par = cover ? 'xMidYMid slice' : undefined;
   const pic = (b, over) => html`<${Picture} key=${`${b}${over ? '+' : ''}`} name=${`nook|${unit.n}|${th}|${lit(b).join('_')}`} viewBox=${viewBox} par=${par} draw=${() => scene(unit.n, th, lit(b))} over=${over} />`;
   const [first, setFirst] = useState(burn);

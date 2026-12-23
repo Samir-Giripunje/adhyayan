@@ -44,7 +44,7 @@ function Choose({ block, v, set, marks, label }) {
 function Typed({ block, v, set, marks, label, onEnter }) {
   const s = S(block);
   const g = gradeTurn(block, v);
-  return html`<div class="d-typed"><label><input class="d-blank" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label=${label} data-testid="typed-number" value=${v ?? ''} disabled=${!set} data-verdict=${marks ? (g.correct ? 'right' : 'wrong') : undefined}
+  return html`<div class="d-typed"><label><input class="d-blank" inputmode="decimal" autocomplete="off" spellcheck=${false} aria-label=${label} data-testid="typed-number" value=${v ?? ''} disabled=${!set} data-verdict=${marks ? (g.correct ? 'right' : 'wrong') : undefined}
       onInput=${(e) => set?.(e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); onEnter?.(); } }} />${s.unit && html`<span>${s.unit}</span>`}</label>
     ${set && g.unreadable && html`<p class="d-soft">That does not read as one number. 20000, 20,000 and 20k all do.</p>`}</div>`;
 }
@@ -100,7 +100,7 @@ function Fill({ block, v, set, marks }) {
     const props = { class: 'd-blank', 'aria-label': `Gap ${k}`, 'data-verdict': verdict(marks, k), disabled: !set, 'data-blank': k };
     if (b.options) return html`<select ...${props} value=${at[k] ?? ''} onChange=${put}><option value="" disabled>choose</option>${b.options.map((o) => html`<option key=${o} value=${o}>${o}</option>`)}</select>`;
     const wide = Math.max(8, String(b.answer ?? '').length + 3, String(at[k] ?? '').length + 1);
-    return html`<input ...${props} style=${`width:${wide + 2}ch`} value=${at[k] ?? ''} autocomplete="off" spellcheck="false" onInput=${put} />`;
+    return html`<input ...${props} style=${`width:${wide + 2}ch`} value=${at[k] ?? ''} autocomplete="off" spellcheck=${false} onInput=${put} />`;
   };
   const bits = pieces(s.text);
   if (!s.code) return html`<p class="d-fill">${bits.map((p, i) => (i % 2 ? slot(p) : p.split('\n').map((l, j) => html`${j ? html`<br />` : ''}<${Words} src=${l} />`)))}</p>`;
@@ -112,7 +112,7 @@ function Fill({ block, v, set, marks }) {
 function Prints({ block, v, set }) {
   const s = S(block);
   if (s.options) return html`<${Choose} block=${{ spec: { options: s.options.map((o) => ({ id: o, md: `\`${o}\`` })) } }} v=${s.options.find((o) => normOutput(o) === normOutput(v))} set=${set} label="What it prints" />`;
-  return html`<textarea class="d-blank d-lines" rows="4" aria-label="What it prints" spellcheck="false" value=${v || ''} disabled=${!set} onInput=${(e) => set?.(e.target.value)}></textarea>`;
+  return html`<textarea class="d-blank d-lines" rows="4" aria-label="What it prints" spellcheck=${false} value=${v || ''} disabled=${!set} onInput=${(e) => set?.(e.target.value)}></textarea>`;
 }
 
 const FORM = { pick: Choose, order: Order, sort: Sort, fill: Fill, output: Prints };
