@@ -54,3 +54,18 @@ test('a cell shows warnings and logging, in order, the same on every run', async
     assertNoErrors(s.errors);
   } finally { await s.close(); }
 });
+
+test('what the checks print is not the learner’s output', async () => {
+  const s = await openScreen(app, 'light', ROUTE, { setup: serve, viewport: { width: 1440, height: 900 } });
+  const { page } = s;
+  try {
+    await page.locator('[data-testid="lesson"][data-flow]').waitFor();
+    const r = await page.evaluate(async () => (await import('/app/runner.js')).runPython({
+      code: 'def f(x):\n    print("called with", x)\n    return x * 2\nprint("mine")',
+      tests: [{ id: 't1', code: 'print("from the test")\nassert f(2) == 4' }, { id: 't2', code: 'import sys\nassert "mine" in sys.stdout.getvalue()' }],
+    }));
+    assert.equal(r.stdout, 'mine\n');
+    assert.deepEqual(r.tests.map((t) => t.passed), [true, true], 'a test can still read what the program printed');
+    assertNoErrors(s.errors);
+  } finally { await s.close(); }
+});

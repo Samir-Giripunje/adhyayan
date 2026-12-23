@@ -156,6 +156,7 @@ def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]",
     err = __AdhyErr(out)
     ns = {"__name__": "__main__", "__file__": run or file}
     res = {"stdout": "", "error": None, "tests": []}
+    said = ""
     old, old_err = sys.stdout, sys.stderr
     logs = __adhy_log_state()
     # the last line ends in a newline, as linecache itself would make it: Python 3.11+ places the error carets with the
@@ -189,6 +190,9 @@ def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]",
                 text = shelf.clean("".join(traceback.format_exception(type(e), e, tb)))
                 res["error"] = {"type": type(e).__name__, "message": shelf.clean(str(e)), "line": line, "traceback": text[-4000:]}
             err.learner = False  # what the hidden tests write to the error stream is not the learner's
+            # the learner's own output ends here: what a test prints (and what a function it calls prints) is not theirs.
+            # The stream stays the same one, so a test can still read what the program printed.
+            said = out.getvalue()
             if res["error"] is None:
                 if run:
                     shelf.forget()  # the tests import the module for themselves, as it is now
@@ -204,9 +208,9 @@ def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]",
         sys.stdout, sys.stderr = old, old_err
         caught.__exit__(None, None, None)
         __adhy_log_reset(logs)
-    res["stdout"] = out.getvalue()[-6000:]
+    res["stdout"] = said[-6000:]
     if err.marks:
-        res["parts"] = __adhy_parts(out.getvalue(), err.marks)
+        res["parts"] = __adhy_parts(said, err.marks)
     return json.dumps(res)
 `;
 
