@@ -62,6 +62,7 @@ const itemProps = (key, ctx, i) => ({
   'data-key': key,
   'data-step': ctx.stepOf(key) ?? undefined,
   'data-veil': ctx.veil.has(key) ? '' : undefined,
+  'data-past': ctx.past.has(key) ? '' : undefined,
   style: `--i:${Math.min(i, 12)}`,
   onMouseEnter: () => ctx.hover(key), onMouseLeave: () => ctx.hover(null),
 });
@@ -218,7 +219,9 @@ function DiagramSvg({ block, width, play, hotKeys, onHover, zoom, svgRef, fault 
   const fp = fault ? (block.spec?.faults?.points || []).find((p) => p.id === fault) : null;
   const veil = veiledKeys(block, cut);
   const alt = cut == null ? block.alt : veiledAlt(block);
-  const ctx = { lit, veil, stepOf: (k) => stepOfKey(block, k), hover: onHover || (() => {}), fault, onFault, skip: new Set(fp?.skip || []) };
+  // what was shown in earlier steps stays readable, only quieter than the newest
+  const past = new Set(frame ? frames.slice(0, play).flatMap((f) => f.keys) : []);
+  const ctx = { lit, past, veil, stepOf: (k) => stepOfKey(block, k), hover: onHover || (() => {}), fault, onFault, skip: new Set(fp?.skip || []) };
   const snap = block.kind === 'memory' ? (frame ? frame.snapshot : L.steps.length - 1) : 0;
   const scale = zoom ? 1 : Math.min(1, width / L.width);
   const dim = lit.size > 0 && block.kind !== 'memory';
