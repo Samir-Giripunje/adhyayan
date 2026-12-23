@@ -24,7 +24,7 @@ export function applyTheme(theme) {
   else root.setAttribute('data-theme', theme);
 }
 
-const RECEIPT = { review: 'Remembered', quiz: 'Quick check', redeem: 'Solved it alone', practiced: 'Topic practised', proof: 'Test passed', retained: 'Still remembered a week later', project: 'Project finished' };
+const RECEIPT = { review: 'Remembered', quiz: 'Quick check', redeem: 'Solved it alone', practiced: 'Topic practised', proof: 'Passed a lesson in a test', retained: 'Still remembered a week later', project: 'Project finished' };
 export const plainReceipt = (r) => RECEIPT[r.kind] || 'Practice';
 
 const TABS = [['courses', 'My courses'], ['progress', 'Progress'], ['notes', 'Notes and doubts'], ['problems', 'Problem list'], ['settings', 'Settings']];
