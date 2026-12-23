@@ -31,6 +31,9 @@ export function goingRound(play) {
   return loopAt(play);
 }
 
+// It prints on and on: the newest lines are shown while they come.
+export const onAndOn = (play) => !!play && !play.arrived && !play.rec.waiting && (play.printed > 200 || !!goingRound(play));
+
 export function Program({ api, program, file, mine, play, running, stale, lit, steps, onSteps, onRun, onStop, onTyped, folder }) {
   const look = useLook();
   const moment = useMemo(() => momentOf(play, { stale, look }), [play, play?.at, play?.printed, play?.arrived, play?.rec.paused, stale, look]);

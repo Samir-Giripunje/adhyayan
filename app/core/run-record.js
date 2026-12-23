@@ -17,6 +17,7 @@ export function newRecord({ file, code, mine = false }) {
   return {
     file, code: String(code ?? ''), mine,
     began: false,        // Python has started on it
+    last: 0,             // the line that came on the tape last
     tape: [], cut: false, // cut: the tape is longer than we keep
     rows: [], letGo: 0,  // { text, line, from, err }; letGo: how many were dropped after ROWS_HEAD
     printed: 0,          // complete lines printed
@@ -37,6 +38,7 @@ function keepRow(rec, row) {
   }
 }
 function put(rec, n) {
+  if (n) rec.last = n;
   if (rec.tape.length < TAPE_MAX) rec.tape.push(n);
   else rec.cut = true;
 }
@@ -56,6 +58,8 @@ export function take(rec, e) {
         row.text += text.slice(from, at);
         rec.open = null;
         keepRow(rec, row);
+        // After the first 2,000 lines Python only says now and then where it is; what it prints says it too.
+        if (row.line && row.line !== rec.last && rec.last) put(rec, row.line);
         put(rec, 0);
         from = at + 1;
       }
@@ -153,6 +157,7 @@ export function fates(play) {
     return out;
   }
   for (const n of play.ran) out.set(n, 'ran');
+  if (!play.arrived && play.now) for (const n of around(rec.code, play.now)) out.set(n, 'ran');
   if (!play.arrived && play.now) out.set(play.now, 'now');
   if (error?.line) {
     for (const n of statementLines(rec.code)) if (!play.ran.has(n)) out.set(n, 'never');
@@ -164,6 +169,18 @@ export function fates(play) {
 
 // ── going round ────────────────────────────────────────────────────────────────────────────────────────────────────
 const indent = (t) => /^[ \t]*/.exec(t)[0].replace(/\t/g, '    ').length;
+// The lines a line stands under (its `for`, its `if`, its `def`): Python came through them to get there.
+function around(code, n) {
+  const lines = code.split('\n');
+  const out = [];
+  let own = indent(lines[n - 1] || '');
+  for (let i = n - 2; i >= 0 && own > 0; i--) {
+    if (!lines[i].trim() || indent(lines[i]) >= own) continue;
+    own = indent(lines[i]);
+    out.push(i + 1);
+  }
+  return out;
+}
 // The last line of the block that begins on line n (1-based), blank lines and comments at its end left out.
 export function blockEnd(lines, n) {
   const own = indent(lines[n - 1]);
@@ -175,6 +192,11 @@ export function blockEnd(lines, n) {
   }
   return end;
 }
+// Python has left the loop on line n: it is on a line that is neither in the loop nor in a function called from there.
+function away({ now, rec }, lines, n) {
+  if (now >= n && now <= blockEnd(lines, n)) return false;
+  return !around(rec.code, now).some((k) => /^\s*(async\s+)?def\b/.test(lines[k - 1]));
+}
 // The loop Python is in right now: the innermost `while` or `for` whose first line came again and again just before.
 // { from, to, round } (round null when nobody counted), or null.
 export function loopAt(play) {
@@ -184,6 +206,7 @@ export function loopAt(play) {
   let best = null;
   for (const [n, k] of times) {
     if (k < 3 || !/^\s*(async\s+)?(while|for)\b/.test(lines[n - 1] || '')) continue;
+    if (away(play, lines, n)) continue;
     if (!best || indent(lines[n - 1]) < indent(lines[best - 1])) best = n;
   }
   if (!best) return null;

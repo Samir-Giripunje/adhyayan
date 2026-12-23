@@ -4,7 +4,7 @@ import { html, useState, useRef, useEffect, useLayoutEffect, useMemo, Md } from 
 import { Ic, Mark, Name, Surface, mac, on, useLook } from '../../looks/kit.js';
 import { foldRows, traceParts, namesOn } from '../../core/run-record.js';
 import { said } from '../../core/said.js';
-import { goingRound } from './program.js';
+import { goingRound, onAndOn } from './program.js';
 
 const CHUNK = 200;   // a long print is laid out in pieces, so only the piece in view costs anything
 const TAIL = 40;     // while it goes on and on, the newest lines
@@ -76,17 +76,18 @@ export function Result({ play, stale, file, idle, told, onLine, onMore, onSend }
   const look = useLook();
   const box = useRef();
   const loop = goingRound(play);
-  const live = !!play && !play.arrived && (!!loop || play.printed > 200) && !play.rec.waiting;
+  const live = onAndOn(play);
   const s = said({ play, stale, idle: idle || look.voice.idle, loop });
   const error = play?.arrived && play.rec.end.how === 'error' ? play.rec.end.error : null;
   const names = useMemo(() => (error?.line && !error.unread && !s.inside ? namesOn(play.rec, error.line) : []), [error]);
   const [before, after] = s.line ? s.head.split(`line ${s.line}`) : [s.head];
 
   // After an error the last lines matter, so the result goes to its end; the headline and Python's last line stay in
-  // view by themselves (they stick, see the sheets). Any other result is read from its beginning.
+  // view by themselves (they stick, see the sheets). After Stop he goes on seeing the lines he stopped at. Any other
+  // result is read from its beginning.
   useLayoutEffect(() => {
     const el = box.current?.querySelector('.d-printed');
-    if (el && play?.arrived) el.scrollTop = error ? el.scrollHeight : 0;
+    if (el && play?.arrived) el.scrollTop = error || play.rec.end.how === 'stopped' ? el.scrollHeight : 0;
   }, [play, play?.arrived]);
 
   return html`<${Surface} name="result" data-old=${on(stale && play?.arrived)} aria-label="The result">

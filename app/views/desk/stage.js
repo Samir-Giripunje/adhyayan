@@ -71,9 +71,11 @@ export function useStage(root, { look, move, light, ready }) {
 
 // Room left over under a short result: a look may show something there (data-spare on the desk). Measured only when the
 // result has come to rest, so nothing jumps while a program runs.
-export function useSpare(root, { quiet, deps }) {
+// full: it prints on and on, so all the room is for the print.
+export function useSpare(root, { quiet, full, deps }) {
   useLayoutEffect(() => {
     const desk = root.current?.querySelector('.d-desk');
+    if (desk && full) desk.removeAttribute('data-spare');
     if (!desk || quiet) return;
     const look = () => {
       const said = desk.querySelector('.d-said');

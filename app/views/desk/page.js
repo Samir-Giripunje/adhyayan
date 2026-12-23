@@ -16,7 +16,7 @@ import { useProgram } from './use-program.js';
 import { useRun } from './use-run.js';
 import { useStage, useSpare, seam, turnTo } from './stage.js';
 import { Words } from './words.js';
-import { Program } from './program.js';
+import { Program, onAndOn } from './program.js';
 import { Result } from './result.js';
 import { TRIALS } from './trials.js';
 
@@ -91,7 +91,7 @@ function Desk({ topic, at, trial }) {
 
   const stage = useStage(root, { look, move, light, ready: program.ready });
   const told = useMemo(() => screen.turn && picked && seen.shown && { turn: screen.turn, picked }, [picked, seen.shown]);
-  useSpare(root, { quiet: running, deps: [running, play, look, light, text.stale, program.ready, told] });
+  useSpare(root, { quiet: running, full: onAndOn(play), deps: [running, onAndOn(play), play, look, light, text.stale, program.ready, told] });
 
   async function start() {
     if (!cell || run.running) return;

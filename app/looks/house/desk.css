@@ -340,7 +340,7 @@
 
   /* a loop is a way for the light: up by the bend, down beside the numbers, again and again */
   .d-loop svg { stroke: var(--trace); stroke-width: 2px; stroke-linecap: round; stroke-linejoin: round; }
-  .d-loop-down { translate: -26px 0; stroke-width: 3px; stroke-dasharray: 0 6px; opacity: .8; }
+  .d-loop-down { translate: -18px 0; stroke-width: 3px; stroke-dasharray: 0 6px; opacity: .8; }
   .d-loop:not([data-live]) svg { opacity: .5; }
   .d-loop[data-live] .d-loop-down { animation: house-down var(--round) linear infinite; }
   .d-rider { width: 12px; height: 12px; border-radius: 50%; background: var(--key); box-shadow: 0 0 0 4px var(--trace-wash), 0 0 14px 3px var(--now-wash); animation: house-ride var(--round) linear infinite; }

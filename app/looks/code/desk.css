@@ -5,7 +5,7 @@
 @layer looks {
 :root[data-look="code"] {
   --gut: 60px;
-  --num: 34px;
+  --num: 38px;
   --pad-code: 14px;
   --ease: cubic-bezier(.2, .8, .2, 1);
 
@@ -247,10 +247,10 @@
   .d-word[data-is="from"] b { background: var(--deep-from-wash); color: var(--deep-from); }
 
   /* the bead: where Python is. A ring when it has come to the end */
-  .d-bead { left: calc(var(--gut) * -1 + 9px); top: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--deep-run); box-shadow: var(--deep-run-halo); transform: translateY(var(--y)); transition: transform var(--fly) var(--ease); }
+  .d-bead { left: calc(var(--gut) * -1 + 6px); top: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--deep-run); box-shadow: var(--deep-run-halo); transform: translateY(var(--y)); transition: transform var(--fly) var(--ease); }
   .d-bead[data-is="stop"] { background: var(--deep-bad); box-shadow: var(--deep-bad-halo); }
   .d-bead[data-is="end"] { background: none; box-shadow: inset 0 0 0 2px var(--deep-run); }
-  .d-ending { left: calc(var(--gut) * -1 + 30px); display: flex; align-items: center; gap: 7px; color: var(--deep-run); font: 500 11.5px/22px var(--font-code); opacity: .9; animation: code-rise .3s var(--ease); }
+  .d-ending { left: calc(var(--gut) * -1 + 27px); display: flex; align-items: center; gap: 7px; color: var(--deep-run); font: 500 11.5px/22px var(--font-code); opacity: .9; animation: code-rise .3s var(--ease); }
   .d-ending::before { content: ""; width: 22px; height: 1px; background: var(--deep-run-line); }
 
   /* a loop: a dashed bend back to its first line, and the bead rides it */
