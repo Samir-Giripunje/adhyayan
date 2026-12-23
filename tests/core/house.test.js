@@ -107,3 +107,10 @@ test('the finished moment says no more than the record shows, three points at a 
   assert.deepEqual(half.title, ['The second', 'lamp is half way.']);
   assert.deepEqual(half.points, []);
 });
+
+test('the first room has a lamp and a plate for each of the seven lessons of Python unit 1, then the stove and the door', async () => {
+  const { ROOMS } = await import('../../app/looks/house/art.js');
+  const R = ROOMS[1];
+  assert.equal(R.plates.length, 7);
+  assert.equal(R.lamps.length, R.plates.length + 2, 'so roomLamps takes the lessons, the project and the test as they are');
+});
