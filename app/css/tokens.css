@@ -26,6 +26,11 @@
     --hl-keyword: #6A35B0; --hl-string: #1B6540; --hl-number: #8F4600; --hl-comment: #565C70; --hl-fn: #1F49B0; --hl-var: #7A3B5E; --hl-prop: #3A4670; --hl-def: #00626A; --hl-op: #9B1C5A;
     /* what the computer printed: a quiet grey of its own, never coloured as Python; its last error line in --print-bad */
     --print: #E7E9EF; --print-ink: #161A2B; --print-bad: #A3141C;
+    /* the terminal (app/views/terminal.js): its own ink on its own ground, and the sixteen colours programs ask for, by role */
+    --term-bg: #FFFDF8; --term-fg: #161A2B; --term-cursor: #9A5800; --term-cursor-ink: #FFFDF8; --term-selection: #D6DEF5;
+    --term-black: #161A2B; --term-red: #A3141C; --term-green: #1B6540; --term-yellow: #7C5200; --term-blue: #1F49B0; --term-magenta: #6A35B0; --term-cyan: #00626A; --term-white: #5E6479;
+    --term-bright-black: #646B80; --term-bright-red: #BF2F38; --term-bright-green: #11785A; --term-bright-yellow: #8F4600; --term-bright-blue: #2A55C9; --term-bright-magenta: #7446C9; --term-bright-cyan: #0E7490; --term-bright-white: #3C4258;
+    --term-font: var(--mono); --term-size: 14px;
     --glow: none;
     /* Diya, the tutor's oil lamp (app/views/diya.js) */
     --diya-clay: #B5532B; --diya-rim: #E3925E; --diya-edge: #C27A0E;
@@ -53,6 +58,9 @@
       --scrim: rgb(8 10 20 / .55);
       --hl-keyword: #C3A6FF; --hl-string: #9BE3B5; --hl-number: #FFC67A; --hl-comment: #9DA6C0; --hl-fn: #8FB4FF; --hl-var: #F2D0A4; --hl-prop: #CFE3FF; --hl-def: #7BDCD0; --hl-op: #F59AC4;
     --print: #2B3250; --print-ink: #EEF0F6; --print-bad: #FF9C9C;
+    --term-bg: #0B0F1B; --term-fg: #EEF0F6; --term-cursor: #FFB547; --term-cursor-ink: #1A1206; --term-selection: #34406A;
+    --term-black: #5E6783; --term-red: #FF7A7A; --term-green: #7FDBA8; --term-yellow: #FFC67A; --term-blue: #8FB4FF; --term-magenta: #C3A6FF; --term-cyan: #7BDCD0; --term-white: #D4D8E4;
+    --term-bright-black: #8D95AE; --term-bright-red: #FF9C9C; --term-bright-green: #A6ECC4; --term-bright-yellow: #FFD9A0; --term-bright-blue: #B4CCFF; --term-bright-magenta: #D9C6FF; --term-bright-cyan: #A8EBE2; --term-bright-white: #FFFFFF;
       --glow: radial-gradient(1200px 600px at 70% -10%, rgb(255 181 71 / .07), transparent);
       --diya-clay: #C4683A; --diya-rim: #F0A673; --diya-edge: transparent;
       --diya-off: #586079; --diya-off-rim: #737B96; --diya-off-eye: #C9CEDD; --diya-wick: #9AA1B8;
@@ -79,6 +87,9 @@
     --scrim: rgb(8 10 20 / .55);
     --hl-keyword: #C3A6FF; --hl-string: #9BE3B5; --hl-number: #FFC67A; --hl-comment: #9DA6C0; --hl-fn: #8FB4FF; --hl-var: #F2D0A4; --hl-prop: #CFE3FF; --hl-def: #7BDCD0; --hl-op: #F59AC4;
     --print: #2B3250; --print-ink: #EEF0F6; --print-bad: #FF9C9C;
+    --term-bg: #0B0F1B; --term-fg: #EEF0F6; --term-cursor: #FFB547; --term-cursor-ink: #1A1206; --term-selection: #34406A;
+    --term-black: #5E6783; --term-red: #FF7A7A; --term-green: #7FDBA8; --term-yellow: #FFC67A; --term-blue: #8FB4FF; --term-magenta: #C3A6FF; --term-cyan: #7BDCD0; --term-white: #D4D8E4;
+    --term-bright-black: #8D95AE; --term-bright-red: #FF9C9C; --term-bright-green: #A6ECC4; --term-bright-yellow: #FFD9A0; --term-bright-blue: #B4CCFF; --term-bright-magenta: #D9C6FF; --term-bright-cyan: #A8EBE2; --term-bright-white: #FFFFFF;
     --glow: radial-gradient(1200px 600px at 70% -10%, rgb(255 181 71 / .07), transparent);
     --diya-clay: #C4683A; --diya-rim: #F0A673; --diya-edge: transparent;
     --diya-off: #586079; --diya-off-rim: #737B96; --diya-off-eye: #C9CEDD; --diya-wick: #9AA1B8;

@@ -1,0 +1,21 @@
+/* The terminal (app/views/terminal.js): the parts and their spacing. Colour and type are the --term-* roles. */
+@layer screens {
+  .term-dock { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--term-bg); }
+  .term-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); padding: var(--sp-1_5) var(--sp-2); background: var(--bg-3); border-bottom: 1px solid var(--line); }
+  .term-tab { display: inline-flex; align-items: center; border-radius: var(--r-xs); color: var(--text-2); font-size: var(--fs-sm); }
+  .term-tab.is-on { background: var(--bg-1); color: var(--text); }
+  .term-tab button { display: inline-flex; align-items: center; gap: var(--sp-1_5); background: none; border: 0; color: inherit; font: inherit; padding: var(--sp-1) var(--sp-2); cursor: pointer; }
+  .term-tab .term-shut { color: var(--text-3); padding-inline: var(--sp-1_5); }
+  .term-dot { width: 8px; height: 8px; border-radius: var(--r-round); border: 1px solid var(--text-3); }
+  .term-dot.is-busy { background: var(--accent); border-color: var(--accent-edge); }
+  .term-running { color: var(--text-3); font-size: var(--fs-xs); }
+  .term-where { margin-left: auto; color: var(--text-3); font-family: var(--term-font); font-size: var(--fs-xs); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 45%; }
+  .term-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); background: var(--bg-2); border-bottom: 1px solid var(--line); color: var(--text); font-size: var(--fs-md); }
+  .term-pane { height: 26rem; padding: var(--sp-2) 0 var(--sp-2) var(--sp-3); background: var(--term-bg); }
+  .term-dev { padding: var(--sp-6) var(--gutter); max-width: 62rem; margin: 0 auto; }
+  .term-row { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: end; margin-block: var(--sp-3); }
+  .term-row label { display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--text-2); }
+  .term-row input, .term-row select { font: inherit; color: var(--text); background: var(--bg-1); border: 1px solid var(--line-2); border-radius: var(--r-xs); padding: var(--sp-1_5) var(--sp-2); }
+  .term-row .term-line { flex: 1 1 20rem; }
+  .term-line input { font-family: var(--term-font); }
+}
