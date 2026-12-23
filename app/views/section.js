@@ -1,5 +1,5 @@
 import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
-import { useStore, emit, now, getDraft, setDraft, getState } from '../store.js';
+import { useStore, emit, now, getDraft, setDraft, getState, getDerived } from '../store.js';
 import { gradeItem, isAnswered, emptyResponse } from '../core/items.js';
 import { setItems, mockPaper, bankItem, topicMisses, sectionsOf, topicQuestions, lastAttempt, answeredBank, poolFor, marksOf } from '../core/sections.js';
 import { KINDS, statusOf } from '../kinds/index.js';
@@ -46,7 +46,7 @@ const BODY = {};
 const bodyOf = (kind) => (BODY[kind] ||= KINDS[kind]?.view(UI) || null);
 
 function statusFor(content, state, courseId, s) {
-  return statusOf(s, { events: state.events, course: courseId, content, pool: () => poolFor(content, courseId) });
+  return statusOf(s, { events: state.events, course: courseId, content, pool: () => poolFor(content, courseId, getDerived().E) });
 }
 
 export function ActivityBody({ courseId, section }) {
@@ -95,7 +95,7 @@ export function ActivityPage({ courseId, sectionId }) {
   </div>`;
 }
 
-function paperFor(content, courseId, sectionId, setId) {
+function paperFor(content, courseId, sectionId, setId, mode = null) {
   const sections = sectionsOf(content, courseId);
   const titleOf = (t) => content.courses.atlas.topics[t]?.title || t;
   if (sectionId === 'topic') {
@@ -107,7 +107,8 @@ function paperFor(content, courseId, sectionId, setId) {
   if (section.kind === 'mock-exam') {
     const n = Number(/^mock-(\d+)$/.exec(setId)?.[1] || 0);
     if (!n) return null;
-    const p = mockPaper(section, n, poolFor(content, courseId));
+    const sat = mode === 'test' ? getDraft(`bank:${courseId}:${sectionId}:${setId}`)?.ids : lastAttempt(getState().events, courseId, sectionId, setId)?.items.map((r) => r.item);
+    const p = mockPaper(section, n, poolFor(content, courseId, getDerived().E), sat || null);
     return { title: p.title, items: p.items, minutes: p.minutes, pass: section.mock.pass_pct || null };
   }
   const set = section.sets?.find((x) => x.id === setId);
@@ -116,7 +117,7 @@ function paperFor(content, courseId, sectionId, setId) {
 
 export function BankPage({ courseId, sectionId, setId, mode }) {
   const { content, state } = useStore();
-  const [paper] = useState(() => paperFor(content, courseId, sectionId, setId));
+  const [paper] = useState(() => paperFor(content, courseId, sectionId, setId, mode));
   if (!paper || !paper.items.length) return html`<div class="page v2-page narrow"><p>This paper could not be found. <a href=${`#/c/${courseId}`}>Back to your course</a></p></div>`;
   if (mode === 'result') return html`<${BankResult} courseId=${courseId} sectionId=${sectionId} setId=${setId} paper=${paper} />`;
   if (mode === 'test') return html`<${BankTest} courseId=${courseId} sectionId=${sectionId} setId=${setId} paper=${paper} />`;
@@ -157,7 +158,7 @@ function BankTest({ courseId, sectionId, setId, paper }) {
   const it = items[cur];
   const left = Math.max(0, paper.minutes * 60 - Math.round((now() - startedAt.current) / 1000));
   useEffect(() => { setCheckMode(true); setCtx({ topic: null, section: 'Test', beat: null, beatTitle: '', item: null, check: true }); const i = setInterval(() => setTick((x) => x + 1), 15000); return () => { clearInterval(i); setCheckMode(false); }; }, []);
-  useEffect(() => { setDraft(key, { answers, flags, startedAt: startedAt.current }); }, [answers, flags]);
+  useEffect(() => { setDraft(key, { answers, flags, startedAt: startedAt.current, ids: items.map((x) => x.id) }); }, [answers, flags]);
   useEffect(() => { if (left === 0) finish(); }, [left === 0]);
   const finish = () => {
     const results = Object.fromEntries(items.map((x) => { const a = answers[x.id]; const r = isAnswered(x, a) ? gradeItem(x, a) : null; return [x.id, { correct: !!r?.correct, blank: !r }]; }));

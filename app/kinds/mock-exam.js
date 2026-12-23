@@ -1,6 +1,6 @@
 // Kind: mock-exam. Full timed papers, assembled by code from the course's banks and its own practice questions.
 import { int, obj } from './schema.js';
-import { mockPaper, poolFor, lessonsWithoutPractice, lastAttempt, attempted } from '../core/sections.js';
+import { mockPaper, mockReady, MOCK_LESSONS, poolFor, lessonsWithoutPractice, lastAttempt, attempted } from '../core/sections.js';
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const SIZE = { syllabus: { papers: 2, questions: 30, minutes: 45, pass_pct: 70 }, interview: { papers: 2, questions: 10, minutes: 30 }, concept: { papers: 1, questions: 15, minutes: 25 } };
@@ -24,15 +24,15 @@ export default {
   writer: null,
   needsPractice: true,
   preview: (s, { scopeWords } = {}) => `: ${plural(s.mock.papers, 'timed paper')} of up to ${s.mock.questions} questions, mixed from ${scopeWords || 'your course'}`,
-  ready: (s, { pool }) => mockPaper(s, 1, pool()).items.length > 0,
+  ready: (s, { pool }) => mockReady(s, pool()),
   done: (s, { events, course }) => { const seen = attempted(events, course, s.id, 'test'); return Array.from({ length: s.mock.papers }, (_, i) => `mock-${i + 1}`).every((p) => seen.has(p)); },
   minutes: (s) => s.mock.minutes,
   evidence: () => [],
   view: ({ html, useStore, SectionState }) => function MockExam({ courseId, section, content }) {
-    const { state } = useStore();
-    const pool = poolFor(content, courseId);
+    const { state, derived } = useStore();
+    const pool = poolFor(content, courseId, derived.E);
     const papers = Array.from({ length: section.mock.papers }, (_, i) => mockPaper(section, i + 1, pool));
-    if (!papers[0].items.length) return html`<div class="section-empty"><p class="small muted" data-testid="mock-empty">Mocks appear once there are questions to mix: add papers, or read a few lessons.</p>${lessonsWithoutPractice(content, courseId).length > 0 && html`<${SectionState} courseId=${courseId} section=${section} />`}</div>`;
+    if (!mockReady(section, pool)) return html`<div class="section-empty"><p class="small muted" data-testid="mock-empty">This asks only about lessons you have done, so it opens once you have done ${MOCK_LESSONS} of them.</p>${lessonsWithoutPractice(content, courseId).length > 0 && html`<${SectionState} courseId=${courseId} section=${section} />`}</div>`;
     return html`<div class="paper-list">${papers.map((p) => {
       const last = lastAttempt(state.events, courseId, section.id, p.id);
       return html`<article class="paper-row" data-testid="mock-row" data-set=${p.id}>

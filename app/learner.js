@@ -15,7 +15,7 @@ import { practiceReached } from './core/tryit.js';
 
 export function activityStates(content, events, courseId, { E = null, settings = null } = {}) {
   let pool = null;
-  const ctx = { events, course: courseId, content, pool: () => (pool ||= poolFor(content, courseId)) };
+  const ctx = { events, course: courseId, content, pool: () => (pool ||= poolFor(content, courseId, E)) };
   const on = handsOnOn(settings, courseId);
   return sectionsOf(content, courseId).map((s) => {
     const k = KINDS[s.kind];

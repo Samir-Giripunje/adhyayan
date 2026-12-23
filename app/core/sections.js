@@ -65,11 +65,20 @@ export function inScope(scope, unitOf = () => null) {
   return (t) => topics.has(t) || units.has(unitOf(t));
 }
 
-export function mockPaper(section, n, { banks = {}, courseItems = [], unitOf } = {}) {
+// A mock over the course asks only about lessons the learner has done, and is offered once there are a few of them.
+export const MOCK_LESSONS = 3;
+export function mockReady(section, pool) {
+  const items = mockPaper(section, 1, pool).items;
+  const courseOnly = section.mock.from.every((x) => x === 'course');
+  return items.length > 0 && (!courseOnly || pool.learned == null || pool.learned >= MOCK_LESSONS);
+}
+
+// `ids`: a paper already sat (or being sat) keeps its questions, whatever has been learned since.
+export function mockPaper(section, n, { banks = {}, courseItems = [], unitOf, learnedItems = null } = {}, ids = null) {
   const m = section.mock;
   const pool = [];
   for (const src of m.from) {
-    if (src === 'course') pool.push(...courseItems.filter((it) => it.use === 'set' && it.class === 'mcq'));
+    if (src === 'course') pool.push(...(ids ? courseItems : learnedItems || courseItems).filter((it) => it.use === 'set' && it.class === 'mcq'));
     else {
       const bank = banks[src.slice(5)];
       if (bank) for (const q of bank.questions) pool.push(bankItem(bank, q, bank.sets.find((s) => s.id === q.set)));
@@ -78,7 +87,8 @@ export function mockPaper(section, n, { banks = {}, courseItems = [], unitOf } =
   const seen = new Set();
   const want = inScope(section.scope, unitOf);
   const unique = pool.filter((it) => !seen.has(it.id) && seen.add(it.id) && (it.bank?.topics || [it.topic]).some(want));
-  const picked = shuffle(unique, rng(`${section.id}:mock-${n}`)).slice(0, m.questions);
+  const byId = ids && new Map(unique.map((it) => [it.id, it]));
+  const picked = ids ? ids.map((id) => byId.get(id)).filter(Boolean) : shuffle(unique, rng(`${section.id}:mock-${n}`)).slice(0, m.questions);
   return { id: `mock-${n}`, title: `Mock ${n}`, minutes: picked.length >= m.questions ? m.minutes : Math.max(5, Math.round((m.minutes * picked.length) / m.questions)), items: picked };
 }
 
@@ -149,11 +159,14 @@ export function answeredBank(events) {
   return right;
 }
 
-export function poolFor(content, courseId) {
+// With `E`, the pool also says what has been learned: the lessons practised to the end (or claimed as known).
+export function poolFor(content, courseId, E = null) {
   const course = content.courses.courses[courseId];
   const placements = course.course.placements;
   const topics = Object.keys(placements).filter((t) => content.courses.atlas.topics[t]?.status !== 'stub');
-  return { banks: banksOf(course.sections || []), courseItems: topics.flatMap((t) => content.courses.atlas.items[t] || []), unitOf: (t) => placements[t]?.unit || null };
+  const learned = E && topics.filter((t) => E.topics[t]?.practicedDay != null || E.topics[t]?.claim);
+  const itemsOf = (list) => list.flatMap((t) => content.courses.atlas.items[t] || []);
+  return { banks: banksOf(course.sections || []), courseItems: itemsOf(topics), unitOf: (t) => placements[t]?.unit || null, ...(E ? { learned: learned.length, learnedItems: itemsOf(learned) } : {}) };
 }
 
 export function lessonsWithoutPractice(content, courseId) {
