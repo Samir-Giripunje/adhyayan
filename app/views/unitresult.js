@@ -124,10 +124,13 @@ function Answers({ p, groups }) {
   </section>`;
 }
 
+const TYPED = new Set(['predict_output', 'numeric', 'estimate']);
+
 function QuestionAnswer({ item, value, graded, seed }) {
   const res = value != null ? gradeItem(item, value) : null;
   const v = value ?? emptyResponse(item);
   return html`<p class="small"><b>${graded?.blank ? 'Left blank' : graded?.correct ? 'Right' : 'Not quite'}</b></p>
+    ${TYPED.has(item.kind) && typeof value === 'string' && value.trim() !== '' && html`<div class="small" data-testid="typed-answer"><p class="fl-label">You typed</p><pre class="q-code">${value}</pre></div>`}
     <div class="q item-card bare embedded"><${ItemBody} item=${item} value=${v} set=${() => {}} result=${res || { correct: false }} locked seed=${seed} labelCtx=${{ paperKind: 'unit', ctx: 'paper' }} /></div>
     ${item.solution_md && html`<div class="solution small" data-content><p class="fl-label">Why</p><${Md} src=${item.solution_md} /></div>`}`;
 }
