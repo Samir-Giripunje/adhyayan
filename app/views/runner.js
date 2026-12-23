@@ -266,11 +266,12 @@ function SetRunner({ set, courseId }) {
   const again = (row) => {
     const next = againRow(row, model, content, used.current, times.current++, m.id);
     if (next) used.current.add(next.item.id);
-    return next ? [next] : [];
+    return next ? [{ ...next, round: (row.round || 0) + 1 }] : [];
   };
   const onAnswer = (row, r, meta) => {
     const missed = r.correct != null && !r.correct;
-    if (row.again) { answerAgain(row, r, meta, m.id); return missed ? again(row) : []; }
+    // twice more in one sitting at most: then it waits, still to be put right, and the practice can end
+    if (row.again) { answerAgain(row, r, meta, m.id); return missed && (row.round || 1) < 2 ? again(row) : []; }
     if (row.ctx === 'exit') {
       emit('graded', graded(row.item, { topic: row.topic, ctx: 'exit', ref: row.topic, in: m.id, slot: row.slot, correct: isWritten(row.item) ? null : !!r.correct, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null }));
       return missed && !isWritten(row.item) ? again(row) : [];
@@ -358,10 +359,10 @@ export function LeftPage({ courseId, topicId }) {
       return [];
     }
     answerAgain(row, r, meta, 'left');
-    if (!missed || isWritten(row.item)) return [];
+    if (!missed || isWritten(row.item) || (row.round || 0) >= 2) return [];
     const next = againRow(row, model, content, used.current, n.current++, 'left');
     if (next) used.current.add(next.item.id);
-    return next ? [next] : [];
+    return next ? [{ ...next, round: (row.round || 0) + 1 }] : [];
   };
   return html`<${Runner} title=${`${title} · to finish it`} rows=${rows} onAnswer=${onAnswer} onDone=${() => setDone(true)} leave="#/" testid="left-runner" ref="left" />`;
 }

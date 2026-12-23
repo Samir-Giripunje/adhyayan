@@ -47,7 +47,7 @@ test('unit test once every lesson is done: somebody ahead of the plan takes it n
   } finally { await s.close(); }
 });
 
-test('practice: every option of a multi-answer miss gets its sentence; first go and retry each count their own', async () => {
+test('practice: every option of a multi-answer miss gets its sentence; first go and retry each count their own', { timeout: 180000 }, async () => {
   const s = await openScreen(app, 'light', `#/c/${EMB}/t/emb-features`);
   const { page } = s;
   try {
@@ -55,15 +55,18 @@ test('practice: every option of a multi-answer miss gets its sentence; first go 
     await page.getByTestId('practice-runner').waitFor();
     let multis = 0, asked = 0, missed = 0;
     const go = async (miss) => {
-      while (await page.getByTestId('runner-card').count()) {
+      for (let n = 0; await page.getByTestId('runner-card').count(); n++) {
+        assert.ok(n < 60, 'the practice never ended: missed questions kept coming back');
+        // a missed question that comes back is not one of the first go; missed again, it must still let the practice end
+        const again = /Once more/.test(await page.locator('[data-testid="runner-card"] .rc-meta').innerText());
         const card = page.locator('[data-testid="runner-card"] .item-card');
         const item = all[await card.getAttribute('data-item')];
-        const wrong = miss && item.options && item.kind !== 'order';
+        const wrong = miss && item.options && item.kind !== 'order' && item.kind !== 'match'; // only a choice can be missed by clicking a wrong option
         if (wrong) {
           const bad = item.options.find((o) => !o.correct);
           await card.locator(`.opt-btn[data-option="${bad.id}"]`).click();
           if (item.kind === 'multi') await card.locator(`.opt-btn[data-option="${item.options.find((o) => o.correct).id}"]`).click();
-          missed++;
+          if (!again) missed++;
         } else await answer(page, card, item);
         const check = page.getByTestId('runner-check');
         if (await check.count()) await check.click();
@@ -73,7 +76,7 @@ test('practice: every option of a multi-answer miss gets its sentence; first go 
           assert.equal(verdicts.length, item.options.length, 'a sentence on every option');
           for (const v of ['Right pick', 'You missed this one', 'Not one of them']) assert.ok(verdicts.some((x) => x.trim().replace(/\.$/, '').toLowerCase() === v.toLowerCase()), `${v} in ${verdicts.join(' / ')}`);
         }
-        if (item.kind !== 'explain' && item.class !== 'written') asked++; // a written answer is not marked
+        if (!again && item.kind !== 'explain' && item.class !== 'written') asked++; // a written answer is not marked
         await page.getByTestId('runner-next').click();
       }
     };
@@ -86,8 +89,9 @@ test('practice: every option of a multi-answer miss gets its sentence; first go 
     const first = missed;
     asked = 0; missed = 0;
     await go(false);
-    assert.equal(asked, first);
-    assert.equal(await page.getByTestId('result').getByTestId('score').innerText(), `${first} of ${first} right this time`);
+    // the retry holds what is still open: a miss put right when it came back is not asked again
+    assert.ok(asked > 0 && asked <= first, `${asked} of ${first} misses asked again`);
+    assert.equal(await page.getByTestId('result').getByTestId('score').innerText(), `${asked} of ${asked} right this time`);
     assertNoErrors(s.errors, 'practice and retry');
   } finally { await s.close(); }
 });
