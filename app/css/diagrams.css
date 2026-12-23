@@ -274,6 +274,9 @@
   button.tb-line { cursor: pointer; border-style: dashed; border-color: color-mix(in oklab, var(--code-ink) 12%, transparent); }
   .tb-n { flex: none; width: 2.6em; padding-left: var(--sp-1); font-style: normal; text-align: right; color: var(--code-gutter); user-select: none; }
   .tb-t { white-space: pre; }
+  /* side by side, a long line of the program wraps rather than being cut off */
+  .tb-wide .tb-src .tb-t { white-space: pre-wrap; min-width: 0; }
+  .tb-wide .tb-src .tb-line { width: auto; }
   .tb-line.is-named .tb-n { color: var(--code-ink); }
   .tb-line.is-lit { background: color-mix(in oklab, var(--accent) 20%, transparent); box-shadow: var(--mark-accent); }
   /* the gutter (the "entry n" tag, then the line number) stays at the left edge of the pane while a long line scrolls under
