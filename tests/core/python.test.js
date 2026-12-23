@@ -167,7 +167,8 @@ describe('with the real Python', { skip: !archive && 'no vendor-python archive h
     writeFileSync(join(dir, 'report.py'), code);
     for (const g of given) writeFileSync(join(dir, g.name), g.code);
     const r = spawnSync(exe, ['report.py'], { cwd: dir, input, encoding: 'utf8', env: pythonEnv(), timeout: 20000 });
-    return { stdout: r.stdout, stderr: r.stderr.split(`${dir}/`).join('').split(`${dir}\\`).join('') };
+    const unwin = (t) => t.replace(/\r\n/g, '\n');
+    return { stdout: unwin(r.stdout), stderr: unwin(r.stderr).split(`${dir}/`).join('').split(`${dir}\\`).join('') };
   };
 
   test('it unpacks and starts', async () => {
@@ -256,8 +257,9 @@ describe('with the real Python', { skip: !archive && 'no vendor-python archive h
     assert.equal(r.end.how, 'stopped');
     assert.ok(Date.now() - stoppedAt < 2500);
     assert.equal(r.out('o').split('\n').length - 1, 10000);
-    assert.match(r.end.error.traceback, /KeyboardInterrupt/);
-    assert.doesNotMatch(r.end.error.traceback, /sitecustomize/);
+    // Windows cannot send an interrupt to a program: Stop ends it at once, with nothing said
+    if (unix) assert.match(r.end.error.traceback, /KeyboardInterrupt/);
+    if (unix) assert.doesNotMatch(r.end.error.traceback, /sitecustomize/);
   });
 
   test('a long run says so once and is never ended by itself; samples carry the line; Stop ends it', async () => {
@@ -338,7 +340,7 @@ describe('with the real Python', { skip: !archive && 'no vendor-python archive h
     p.send(''); await sleep(400);
     p.stop();
     await next();
-    assert.match(said(), /KeyboardInterrupt/);
+    if (unix) assert.match(said(), /KeyboardInterrupt/);
     p.close();
     await sleep(200);
     assert.equal(events.at(-1).type, 'end');

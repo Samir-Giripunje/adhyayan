@@ -146,12 +146,13 @@ export function testLine(exe, { timeoutMs = TEST_MS } = {}) {
 }
 
 // The archive carries the standard library as source only, and programs are told to write no .pyc files, so every run
-// would compile it again (about a second). Compiled once, after Python is ready and without anyone waiting.
+// would compile it again (about a second). Compiled once, after Python is ready and without anyone waiting, in one
+// process: with workers (-j), ending it at quit would leave them running.
 export function compileLibrary(exe, dir, platform = process.platform) {
   const lib = platform === 'win32' ? join(dir, 'Lib') : join(dir, 'lib', 'python3.13');
   let child;
   const done = new Promise((resolve) => {
-    child = execFile(exe, ['-m', 'compileall', '-q', '-j', '0', '-x', '(site-packages|[\\/]test[\\/]|idlelib|tkinter|turtledemo|ensurepip)', lib],
+    child = execFile(exe, ['-m', 'compileall', '-q', '-x', '(site-packages|[\\/]test[\\/]|idlelib|tkinter|turtledemo|ensurepip)', lib],
       { env: pythonEnv(), timeout: COMPILE_MS, maxBuffer: 4 * 1024 * 1024, windowsHide: true }, (err) => resolve(!err));
   });
   return { done, stop: () => child?.kill('SIGKILL') };

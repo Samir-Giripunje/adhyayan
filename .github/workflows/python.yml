@@ -1,0 +1,53 @@
+# The Python inside the app, tried on each system before that system gets it (bridge/python.mjs PYTHON_SYSTEMS): the
+# tests with the real archive, then the built app walked end to end (tests/desktop/python-packaged.test.js).
+# Run it by hand (Actions → Python inside the app → Run workflow), or when the Python code changes.
+name: Python inside the app
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['bridge/python*', 'bridge/python-side/**', 'app/py-real.js', 'tools/vendor*', 'electron/**', '.github/workflows/python.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, build: '--mac --arm64', app: dist/mac-arm64/Adhyayan.app, target: darwin-arm64 }
+          - { os: windows-latest, build: '--win --x64', app: dist/win-unpacked/Adhyayan.exe, target: win32-x64 }
+          - { os: ubuntu-latest, build: '--linux --x64', app: dist/linux-unpacked/adhyayan, target: linux-x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      ADHY_PY_REQUIRE: '1'
+      ADHY_RELEASE_REPO: none
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run vendor -- --python ${{ matrix.target }}
+      - run: npx playwright install --with-deps chromium
+      - run: node --test --test-global-setup=tests/tmp.js tests/core/python.test.js tests/core/vendor.test.js
+      - name: The page's side, in a browser
+        run: node --test --test-global-setup=tests/tmp.js tests/smoke/py-real.test.js
+      - run: npx electron-builder ${{ matrix.build }} --dir --publish never --config electron/builder.config.cjs
+      - name: The built app (Linux needs a display)
+        env:
+          ADHY_APP: ${{ matrix.app }}
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+            xvfb-run -a node --test --test-global-setup=tests/tmp.js tests/desktop/python-packaged.test.js
+          else
+            node --test --test-global-setup=tests/tmp.js tests/desktop/python-packaged.test.js
+          fi
