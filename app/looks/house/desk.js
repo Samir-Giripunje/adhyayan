@@ -44,8 +44,8 @@ export default {
     flame: { x: 35, y: 14 },
     // r: the place on the page. → where her left upper corner goes, and her size
     stand: {
-      run: (r) => ({ x: r.right + 13, y: r.top + r.height / 2 - 24, s: 1 }),
-      next: (r) => ({ x: r.left - 58, y: r.top + r.height / 2 - 24, s: 1 }),
+      run: (r) => ({ x: r.right + 13, y: r.top + r.height / 2 - 21, s: 1 }),
+      next: (r) => ({ x: r.left - 60, y: r.top + r.height / 2 - 20, s: 1 }),
       guess: (r) => ({ x: r.right - 52, y: r.top + 4, s: 1 }),
       edit: (r) => ({ x: r.right - 62, y: r.top + r.height / 2 - 22, s: 1 }),
       line: (r) => ({ x: r.right + 14, y: r.top + r.height / 2 - 21, s: 0.76 }),

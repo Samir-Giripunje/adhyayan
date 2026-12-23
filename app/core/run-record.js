@@ -146,6 +146,10 @@ export function newPlay(rec, { steps = true } = {}) {
 // Ended by us or by him while it was going round: shown as a program that goes on, until the tape's end.
 const goesRound = (rec) => rec.end.how === 'stopped' && rec.end.why !== 'replaced';
 
+// Python may be far ahead of what the page shows. Only when the page has caught up with it does it say that Python
+// waits for an answer, or that a long print is held.
+export const caughtUp = (play) => play.at >= play.rec.tape.length;
+
 // ── what stands on a line ──────────────────────────────────────────────────────────────────────────────────────────
 // Map(line → 'ran' | 'now' | 'stop' | 'from' | 'never'). 'from': the line of the main program that led to the error.
 export function fates(play) {

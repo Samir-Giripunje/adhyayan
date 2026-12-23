@@ -100,9 +100,12 @@ test('a loop: Stop by key and by keyboard, a switch in the middle, no old mark a
   const { page } = d;
   const now = () => page.evaluate(() => { const cm = document.querySelector('.CodeMirror').CodeMirror; const p = document.querySelector('.d-page'); return { text: cm.getValue(), undo: cm.historySize().undo, at: cm.getCursor().ch, running: p.hasAttribute('data-running'), marks: p.querySelectorAll('.is-ran, .is-now, .d-loop, .d-word, .d-slip, .d-bead').length }; });
   await d.go(2);
+  const key = () => page.getByTestId('desk-run').evaluate((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; });
+  const runAt = await key();
   await page.keyboard.press('Meta+Enter');
   await page.locator('.d-loop-say').waitFor();
   await page.evaluate(() => { const cm = document.querySelector('.CodeMirror').CodeMirror; cm.focus(); cm.setCursor({ line: 1, ch: 17 }); });
+  assert.deepEqual(await key(), runAt, 'Stop stands where Run was');
   const before = await now();
   for (const look of ['code', 'house']) {
     await d.look(look);

@@ -9,6 +9,7 @@
   .d-page button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
   .d-page :is(pre, code, kbd) { font-size: inherit; }
   .d-page code { border: 0; }
+  .d-page .md { font-size: inherit; line-height: inherit; }
   .d-page a { color: inherit; text-decoration: none; }
   .d-page :is(.d-read, .d-said, .d-printed) { overflow: auto; min-height: 0; min-width: 0; }
   .d-page :is(.d-read, .d-said):focus { outline: none; }

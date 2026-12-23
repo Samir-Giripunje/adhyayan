@@ -1,7 +1,7 @@
 // The right side, above: the program and the bar with Run.
 import { html, useMemo, useRef, useEffect } from '../../lib.js';
 import { Ic, Key, Surface, mac, on, useLook } from '../../looks/kit.js';
-import { fates, loopAt } from '../../core/run-record.js';
+import { fates, loopAt, caughtUp } from '../../core/run-record.js';
 import { ProgramText, chipsOf } from './editor.js';
 
 const NONE = { fates: new Map(), chips: [], error: null, loop: null, at: 0, ended: false };
@@ -13,6 +13,8 @@ export function momentOf(play, { stale, look }) {
   const map = fates(play);
   const error = play.arrived && rec.end.how === 'error' ? rec.end.error : null;
   const round = goingRound(play);
+  const live = !!round && !play.arrived && !(rec.paused && caughtUp(play));
+  if (live) for (let n = round.from; n <= round.to; n++) if (map.has(n)) map.set(n, 'now'); // too fast to show one by one
   return {
     look,
     fates: map,
@@ -20,7 +22,7 @@ export function momentOf(play, { stale, look }) {
     error,
     at: error ? error.line : play.arrived ? 0 : play.now,
     ended: play.arrived && rec.end.how === 'done',
-    loop: round && { ...round, live: !play.arrived && !rec.paused, words: (play.arrived ? look.voice.rounds : look.voice.round)(round.round, round.from) },
+    loop: round && { ...round, live, words: (play.arrived ? look.voice.rounds : look.voice.round)(round.round, round.from) },
   };
 }
 // The loop is drawn when a program goes on and on, or was stopped while it did: not for three quick rounds.
@@ -32,11 +34,11 @@ export function goingRound(play) {
 }
 
 // It prints on and on: the newest lines are shown while they come.
-export const onAndOn = (play) => !!play && !play.arrived && !play.rec.waiting && (play.printed > 200 || !!goingRound(play));
+export const onAndOn = (play) => !!play && !play.arrived && !(play.rec.waiting && caughtUp(play)) && (play.printed > 200 || !!goingRound(play));
 
 export function Program({ api, program, file, mine, play, running, stale, lit, steps, onSteps, onRun, onStop, onTyped, folder }) {
   const look = useLook();
-  const moment = useMemo(() => momentOf(play, { stale, look }), [play, play?.at, play?.printed, play?.arrived, play?.rec.paused, stale, look]);
+  const moment = useMemo(() => momentOf(play, { stale, look }), [play, play?.at, play?.printed, play?.arrived, play?.rec.paused && caughtUp(play), stale, look]);
 
   // While it is shown, the program goes along with Python; at the end it goes to the line that matters. The moment he
   // scrolls or types himself, it leaves the place to him.

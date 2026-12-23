@@ -130,11 +130,12 @@ export function createEditor(host, { value, label, onChange, onCaret }) {
           gutter: 0,
         }),
         ...loop,
+        middle: (top.top + low.bottom) / 2,
       };
     }
     const bottom = cm.lineCount() ? box(cm.lineCount()).bottom : 0;
     render(html`
-      ${y && html`<i class="d-bead" data-extra data-is=${fates.get(at) === 'stop' ? 'stop' : 'now'} data-going=${ring?.live ? '' : undefined} style=${`--y:${(y.top + y.first) / 2}px`}></i>`}
+      ${y && html`<i class="d-bead" data-extra data-is=${fates.get(at) === 'stop' ? 'stop' : 'now'} data-going=${ring?.live ? '' : undefined} style=${`--y:${ring ? ring.middle : (y.top + y.first) / 2}px`}></i>`}
       ${ended && html`<i class="d-bead" data-extra data-is="end" style=${`--y:${bottom + 11}px`}></i><p class="d-ending" data-extra style=${`top:${bottom}px`}>ran to the end</p>`}
       ${chips.map((c) => { const b = box(c.n); return html`<span key=${c.is} class="d-word" data-is=${c.is} style=${`top:${b.top}px;height:${b.first - b.top}px`}><b>${c.word}</b></span>`; })}
       ${chips.filter((c) => c.is === 'stop').map((c) => { const b = box(c.n); return html`<i key="place" class="d-spot" data-place="line" style=${`left:0;width:${b.right}px;top:${b.last}px;height:${b.bottom - b.last}px`}></i>`; })}

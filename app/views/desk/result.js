@@ -2,7 +2,7 @@
 // the line that names the error always in view.
 import { html, useState, useRef, useEffect, useLayoutEffect, useMemo, Md } from '../../lib.js';
 import { Ic, Mark, Name, Surface, mac, on, useLook } from '../../looks/kit.js';
-import { foldRows, traceParts, namesOn } from '../../core/run-record.js';
+import { caughtUp, foldRows, traceParts, namesOn } from '../../core/run-record.js';
 import { said } from '../../core/said.js';
 import { goingRound, onAndOn } from './program.js';
 
@@ -28,14 +28,15 @@ function Printed({ play, error, live, look, onSend }) {
   const have = play.arrived || rec.cut ? rec.rows : rec.rows.slice(0, n);
   const fold = open.rows ? null : foldRows(have.length, { error: !!error });
   const trace = useMemo(() => (error?.traceback ? traceParts(error.traceback) : null), [error]);
+  const asks = rec.waiting && !play.arrived && caughtUp(play);
   const nothing = !have.length && !rec.open && !trace;
   if (live) {
     return html`<div class="d-printed" data-tail style="--rows:5" data-testid="desk-printed"><p class="d-printed-name" data-extra><span>Printed</span><small>${n.toLocaleString('en-US')} lines</small></p>
       <${Rows} rows=${have.slice(-TAIL)} look=${look} /></div>`;
   }
-  if (nothing && !rec.waiting) return null;
+  if (nothing && !asks) return null;
   const middle = rec.letGo && !fold ? rec.letGo : 0;
-  const rows = have.length + (trace ? trace.head.length + trace.foot.length + 1 : 0) + (rec.waiting ? 1 : 0);
+  const rows = have.length + (trace ? trace.head.length + trace.foot.length + 1 : 0) + (asks ? 1 : 0);
   return html`<div class="d-printed" style=${`--rows:${Math.min(5, rows)}`} data-testid="desk-printed">
     <p class="d-printed-name" data-extra><span>Printed</span>${n > 20 && html`<small>${n.toLocaleString('en-US')} lines</small>`}</p>
     ${fold ? html`${fold.from > 0 && html`<${Rows} rows=${have.slice(0, fold.from)} look=${look} />`}
@@ -43,8 +44,8 @@ function Printed({ play, error, live, look, onSend }) {
       <${Rows} rows=${have.slice(fold.to)} look=${look} />`
     : middle ? html`<${Rows} rows=${have.slice(0, 1000)} look=${look} /><p class="d-fold">${middle.toLocaleString('en-US')} lines here are not kept.</p><${Rows} rows=${have.slice(1000)} look=${look} />`
     : have.length > 0 && html`<${Rows} rows=${have} look=${look} />`}
-    ${rec.open && !play.arrived && html`<ol class="d-rows"><li><span>${rec.open.text}</span></li></ol>`}
-    ${rec.waiting && !play.arrived && html`<${Answer} onSend=${onSend} />`}
+    ${rec.open && !play.arrived && caughtUp(play) && html`<ol class="d-rows"><li><span>${rec.open.text}</span></li></ol>`}
+    ${asks && html`<${Answer} onSend=${onSend} />`}
     ${trace && html`<pre class="d-trace" data-testid="desk-trace">${trace.head.join('\n')}${trace.folded.length > 0 && (open.trace
       ? `\n${trace.folded.join('\n')}\n${trace.foot.join('\n')}`
       : html`<${Fold} data-testid="desk-more-trace" onOpen=${() => setOpen({ ...open, trace: true })}>${trace.frames} calls in between.</${Fold}>${trace.foot.join('\n')}`)}</pre>

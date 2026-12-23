@@ -12,6 +12,7 @@ import { lookName } from '../../looks/name.js';
 import { DESK_LOOKS } from '../../looks/desk.js';
 import { Beads, Ic, Niche, Scene, on, useLook } from '../../looks/kit.js';
 import { move as nextMove, litKey, ticks as ticksOf, done as isDone } from '../../core/move.js';
+import { caughtUp } from '../../core/run-record.js';
 import { useProgram } from './use-program.js';
 import { useRun } from './use-run.js';
 import { useStage, useSpare, seam, turnTo } from './stage.js';
@@ -79,7 +80,7 @@ function Desk({ topic, at, trial }) {
   const facts = {
     program: !!cell, running, how: end?.how || null, unread: !!end?.error?.unread, stale: text.stale, changed: text.changed || !!trial,
     asks: !!screen.turn && !picked && !play, guessed: !!picked, tests: {}, failedBefore: seen.failed,
-    starting: !!play && !play.rec.began, waiting: !!play?.rec.waiting && running,
+    starting: !!play && !play.rec.began, waiting: !!play?.rec.waiting && running && caughtUp(play),
   };
   const move = nextMove(steps, facts);
   const lit = litKey(move, facts);
@@ -136,7 +137,7 @@ function Desk({ topic, at, trial }) {
       <${Program} api=${api} program=${program} file=${cell.file} mine=${!!cell.mine} folder="reports" play=${play} running=${running} stale=${text.stale} lit=${lit}
         steps=${steps_} onSteps=${() => setSteps(!steps_)} onRun=${start} onStop=${run.stop} onTyped=${typed} />
       <${Result} play=${play} stale=${text.stale} file=${cell.file} told=${told} onMore=${run.more} onSend=${run.send}
-        idle=${screen.turn && !play ? (picked ? 'Your guess is made. Press Run, and compare.' : null) : cell.endless ? 'This program has no end: Run, watch, then Stop.' : null}
+        idle=${screen.turn && !play ? (picked ? 'Your guess is made. Press Run, and compare.' : 'Make your guess first, then press Run. It makes the answer easier to remember.') : cell.endless ? 'This program has no end: Run, watch, then Stop.' : null}
         onLine=${(n, error) => { api.current?.show(n); api.current?.goTo(n, error?.col); }} />
       <${Scene} of="rest" courseId=${COURSE} topicId=${TOPIC} />
     </div>`}

@@ -239,17 +239,16 @@
     text-align: center;
     transition: background .5s, box-shadow .5s;
   }
-  .d-steps li[data-done]::before { content: ""; background: var(--key); box-shadow: 0 0 14px 1px var(--now-wash); }
+  .d-steps li[data-done]::before { content: ""; background: var(--key); box-shadow: none; }
   .d-steps li[data-done]::after {
     content: "";
     position: absolute;
-    left: 9px;
-    top: 7px;
-    width: 5px;
-    height: 9px;
-    border: solid var(--key-ink);
-    border-width: 0 2.2px 2.2px 0;
-    rotate: 42deg;
+    left: 5px;
+    top: 6px;
+    width: 16px;
+    height: 16px;
+    background: var(--key-ink);
+    mask: var(--ic-tick) center / contain no-repeat;
   }
   .d-guess { padding: 14px 18px 16px; border-radius: var(--r-box); background: var(--raise); }
   .d-guess h2 { min-height: 34px; padding-right: 54px; font: 600 var(--fs-text)/1.35 var(--font-text); }
@@ -283,7 +282,8 @@
   .d-seam:is(:hover, :focus-visible)::after { opacity: .8; }
 
   /* ── the program and the result share the height by what is in them ──
-     The program is as high as its text, with room for three lines more; it never takes more than half. */
+     The program is as high as its text, with room for two lines more; it never takes more than its share. It is as
+     high before a run as after it, so Stop stands where Run was. */
   .d-desk {
     grid-area: 2 / 4;
     display: grid;
@@ -291,10 +291,9 @@
     min-width: 0;
     min-height: 0;
     --program: calc(var(--h-head) + var(--h-run) + 21px + var(--text-h, 84px));
-    grid-template-rows: minmax(0, min(50%, calc(var(--program) + 3.5 * var(--lh-code)))) minmax(0, 1fr);
+    grid-template-rows: minmax(0, min(46%, calc(var(--program) + 2.5 * var(--lh-code)))) minmax(0, 1fr);
   }
-  [data-end="error"] .d-desk { grid-template-rows: minmax(0, min(46%, calc(var(--program) + var(--lh-code)))) minmax(0, 1fr); }
-  .d-desk[data-spare] { grid-template-rows: minmax(0, min(50%, calc(var(--program) + 1.5 * var(--lh-code)))) minmax(0, auto) minmax(150px, 1fr); }
+  .d-desk[data-spare] { grid-template-rows: minmax(0, min(46%, calc(var(--program) + 2.5 * var(--lh-code)))) minmax(0, auto) minmax(150px, 1fr); }
   .d-scene-rest { display: none; }
   .d-desk[data-spare] .d-scene-rest { display: block; min-height: 0; contain: size; overflow: hidden; border-radius: var(--r-panel); box-shadow: 0 0 0 1.2px var(--line), var(--shadow); animation: house-come .5s ease-out; }
   .d-scene-rest :is(.hs-nook, canvas) { display: block; width: 100%; height: 100%; }
@@ -317,7 +316,7 @@
   /* one line: a wash of light over its whole width, and the wick at the edge of the margin */
     .d-page :where(.CodeMirror-code > div)::before { content: ""; position: absolute; inset: 0 0 0 calc(var(--gut) * -1); opacity: 0; }
   .d-page :where(.CodeMirror-code > div)::after { content: ""; position: absolute; left: calc(52px - var(--gut)); top: 0; bottom: 0; width: 3px; background: var(--line-2); opacity: .6; }
-  .d-page .is-caret::before { background: var(--raise); opacity: .5; }
+  .d-page:not([data-end], [data-running]) .is-caret::before { background: var(--raise); opacity: .5; }
   .d-page .is-ran::before { background: linear-gradient(90deg, var(--trace-wash), transparent 80%); opacity: 1; }
   .d-page .is-now::before { background: linear-gradient(90deg, var(--now-wash), var(--trace-wash) 45%, transparent 90%); opacity: 1; }
   .d-page .is-from::before { background: linear-gradient(90deg, var(--trace-wash), transparent 80%); opacity: 1; }

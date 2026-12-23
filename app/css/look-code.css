@@ -51,11 +51,11 @@
     --bg-3: var(--raise-2);
     --line-strong: var(--ink-3);
     /* the program is always on the dark ground, by day too, and so are its colours */
-    --deep: #0a0d0e;
-    --deep-line: #12181a;
+    --deep: #111617;
+    --deep-line: #192022;
     --deep-ink: #e4ece9;
-    --deep-ink-2: #7c8b88;
-    --deep-ink-3: #4d5b5a;
+    --deep-ink-2: #93a19e;
+    --deep-ink-3: #74827f;
     --deep-run: #c6f36d;
     --deep-run-wash: rgb(198 243 109 / .085);
     --deep-run-line: rgb(198 243 109 / .62);
@@ -120,6 +120,8 @@
     color-scheme: light;
   }
   :root[data-look="code"][data-theme="dark"] {
+    --deep: #0a0d0e;
+    --deep-line: #12181a;
     --ground: #0e1213;
     --rail: #0b0f10;
     --panel: #161c1e;
