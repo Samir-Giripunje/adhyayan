@@ -243,19 +243,30 @@ export function foldRows(n, { error = false } = {}) {
 }
 
 const FRAME = /^\s{2}File "/;
-// Python's message in parts: { head, folded, foot, last }. `last` is the line that names the error, always shown; a long
-// message keeps its first entry (his main program) and its last one (where it stopped).
-export function traceParts(text, { max = 12 } = {}) {
+// Python's message in parts: { parts: [{ lines, folded? }], last }. `last` is the line that names the error, always
+// shown. Of a long message the entries that tell him something stay: the first one, the last one in his own file (his
+// line), and the last one of all (where it stopped); two or more calls between them fold into one line (folded: how many).
+export function traceParts(text, { max = 10 } = {}) {
   const lines = String(text ?? '').replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n');
   let k = lines.length - 1;
   while (k > 0 && !/^[A-Za-z_][\w.]*(: |:$|$)/.test(lines[k])) k--;
   if (k === 0 && lines.length > 1 && /^\s|^Traceback/.test(lines[0])) k = lines.length - 1;
   const last = lines.slice(k).join('\n');
   const body = lines.slice(0, k);
-  const frames = body.flatMap((t, i) => (FRAME.test(t) ? [i] : []));
-  if (body.length <= max || frames.length < 3) return { head: body, folded: [], foot: [], last };
-  const cut = frames[frames.length - 1];
-  return { head: body.slice(0, frames[1]), folded: body.slice(frames[1], cut), foot: body.slice(cut), last, frames: frames.length - 2 };
+  const at = body.flatMap((t, i) => (FRAME.test(t) ? [i] : []));
+  if (body.length <= max || at.length < 4) return { parts: body.length ? [{ lines: body }] : [], last };
+  const fileOf = (i) => /"([^"]*)"/.exec(body[i])?.[1];
+  const his = at.findLastIndex((i) => fileOf(i) === fileOf(at[0]));
+  const stay = new Set([0, his, at.length - 1]);
+  const entry = (j) => body.slice(at[j], at[j + 1] ?? body.length);
+  const parts = [{ lines: body.slice(0, at[0]) }];
+  for (let j = 0; j < at.length;) {
+    let to = j;
+    while (to < at.length && !stay.has(to)) to++;
+    if (to - j >= 2) { parts.push({ lines: at.slice(j, to).flatMap((_, n) => entry(j + n)), folded: to - j }); j = to; } else { parts.push({ lines: entry(j) }); j++; }
+  }
+  // neighbours that both stay are one piece
+  return { parts: parts.reduce((out, x) => { const before = out.at(-1); if (before && !before.folded && !x.folded) before.lines = [...before.lines, ...x.lines]; else out.push({ ...x }); return out; }, []), last };
 }
 // The function Python was in when it stopped: the name in the last entry, or null in the main program.
 export function insideOf(text) {

@@ -3,9 +3,30 @@ import { html } from '../../lib.js';
 import { getContent } from '../../store.js';
 import { Nook } from './nook.js';
 import { DIYA, Defs } from './common.js';
+import { fates } from '../../core/run-record.js';
 
 // The unit's room; nothing for a course that is not on this shelf.
 const Room = ({ courseId, ...rest }) => (getContent().courses.courses[courseId] ? html`<${Nook} courseId=${courseId} cover ...${rest} />` : null);
+
+// How bright the lamp of the lesson burns: low when he comes in, brighter with every screen that is done, full only when
+// the lesson is (the finished page begins with that light).
+const strength = (done, of) => (done >= of ? 0.97 : Math.round((0.12 + (0.5 * done) / of) * 100) / 100);
+
+// His own program on the laptop in the room: a bar for each line, as long as the line; lit when Python has run it, the
+// broken one red, a line it never reached dark. Only the first room has a laptop (art.js, ROOM 1).
+const lampOf = (L, done) => strength(L.steps.filter((_, i) => done(i)).length, L.steps.length);
+
+const LINES = 14;
+function Own({ play }) {
+  const map = fates(play);
+  const lines = play.rec.code.replace(/\s+$/, '').split('\n');
+  const at = [...map].find(([, is]) => is === 'stop')?.[0] || 1;
+  const from = Math.max(0, Math.min(lines.length - LINES, at - 9));
+  return html`<rect x="605" y="403" width="101" height="70" rx="2" data-is="screen" />
+    ${lines.slice(from, from + LINES).map((l, i) => { const t = l.trimEnd(); const into = t.search(/\S/); return t && html`<rect key=${i} x=${614 - i * 0.2 + Math.min(20, into * 1.8)} y=${406.4 + i * 4.75} height="2.6" rx="1.3" width=${Math.max(5, Math.min(80 - Math.min(20, into * 1.8), (t.length - into) * 1.9))}
+      data-is=${/^\s*#/.test(t) ? 'note' : { stop: 'stop', ran: 'ran', from: 'ran', now: 'ran' }[map.get(from + i + 1)] || 'dark'} data-as=${i % 3} />`; })}`;
+}
+const Laptop = (play) => ({ R, viewBox, par }) => R.laptop && html`<svg class="hs-own" viewBox=${viewBox} preserveAspectRatio=${par}><${Own} play=${play} /></svg>`;
 
 // Diya flies in a low bow, slowly at both ends.
 function bow(a, b) {
@@ -25,17 +46,19 @@ export default {
     up: (unit) => unit,
     next: (title) => title,
     end: 'Light the lamp',
+    endSign: 'lamp',
     idle: 'Press Run. Each line lights up when Python comes to it.',
     round: (n) => (n ? html`round <b>${n.toLocaleString('en-US')}</b>` : 'round and round'),
     rounds: (n) => (n ? html`stopped in round <b>${n.toLocaleString('en-US')}</b>` : 'stopped while it went round'),
     printedBy: (n) => `line ${n}`,
   },
 
-  // The unit's own room: small in the bar with all its lamps lit, as its sign; under a short result as it is today,
-  // with the lamp of this lesson burning.
+  // The unit's own room: small in the bar with all its lamps lit, as its sign; under a short result, and beside words
+  // that have no program, as it is today, with the lamp of this lesson as bright as he has come.
   scenes: {
     unit: ({ courseId, topicId }) => html`<${Room} courseId=${courseId} topicId=${topicId} burn="all" />`,
-    rest: ({ courseId, topicId }) => html`<${Room} courseId=${courseId} topicId=${topicId} burn="here" />`,
+    rest: ({ courseId, topicId, L, done, play }) => html`<${Room} courseId=${courseId} topicId=${topicId} burn=${lampOf(L, done)}>${play && Laptop(play)}</${Room}>`,
+    beside: ({ courseId, topicId, L, done }) => html`<${Room} courseId=${courseId} topicId=${topicId} burn=${lampOf(L, done)} />`,
   },
 
   // The guide is Diya: 46 × 42, and her flame is at (35, 14). She stands beside his next move.
@@ -49,6 +72,8 @@ export default {
       guess: (r) => ({ x: r.right - 52, y: r.top + 4, s: 1 }),
       edit: (r) => ({ x: r.right - 62, y: r.top + r.height / 2 - 22, s: 1 }),
       line: (r) => ({ x: r.right + 14, y: r.top + r.height / 2 - 21, s: 0.76 }),
+      answer: (r) => ({ x: r.right + 12, y: r.top + r.height / 2 - 21, s: 0.95 }),
+      step: (r) => ({ x: r.left - 56, y: r.top + r.height / 2 - 20, s: 0.95 }),
       type: (r) => ({ x: r.right - 56, y: r.top + r.height / 2 - 22, s: 0.9 }),
     },
     fly: (a, b) => ({ path: bow(a, b), ms: 640 }),

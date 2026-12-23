@@ -1,148 +1,100 @@
-// The lesson desk: the words on the left; on the right the program, the bar with Run, and the result. One page for both
-// looks. It lives beside the old lesson page, behind developer mode:
-//   ?dev=1#/dev/desk/<screen>          a screen of Python's first lesson, by number (8: Break it · 14: the endless loop)
-//   ?dev=1#/dev/desk/<screen>/<trial>  the same screen with another program in it (TRIALS)
-import { html, useState, useEffect, useRef, useMemo } from '../../lib.js';
-import { useStore } from '../../store.js';
+// The lesson page. One stop of the lesson at a time: the words on the left, and on the right what the screen works with.
+// One page for both looks (app/looks/README.md). The page itself, with its bar, its light and its guide, stays while the
+// stops change, so nothing jumps and Diya flies from one screen into the next; so does the talk at >>>.
+//
+//   #/c/<course>/t/<topic>/<stop>        a lesson of a unit whose file says "page": "desk" (app/views/topic.js)
+//   ?dev=1#/dev/desk/<topic>/<stop>      any lesson with screens on this page
+//   ?dev=1#/dev/desk/<screen>/<trial>    Python's first lesson, with another program in it (TRIALS)
+import { html, useState, useEffect, useLayoutEffect, useRef, useMemo } from '../../lib.js';
+import { useStore, getContent } from '../../store.js';
 import { warmUp } from '../../py.js';
 import { openCourse } from '../../py-open.js';
-import { openTutor } from '../tutor.js';
-import { useLight, SunKey } from '../../looks/theme.js';
-import { lookName } from '../../looks/name.js';
-import { DESK_LOOKS } from '../../looks/desk.js';
-import { Beads, Ic, Niche, Scene, on, useLook } from '../../looks/kit.js';
-import { move as nextMove, litKey, ticks as ticksOf, done as isDone } from '../../core/move.js';
-import { caughtUp } from '../../core/run-record.js';
-import { useProgram } from './use-program.js';
-import { useRun } from './use-run.js';
-import { useStage, useSpare, seam, turnTo } from './stage.js';
-import { Words } from './words.js';
-import { Program, onAndOn } from './program.js';
-import { Result } from './result.js';
+import { lessonLayout } from '../../core/lesson.js';
+import { carriedTurns, carriedText } from '../../core/screens.js';
+import { useCourseStory } from '../../looks/data.js';
+import { useLight } from '../../looks/theme.js';
+import { useLook } from '../../looks/kit.js';
+import { setCtx, inCheck } from '../tutor.js';
+import { useLesson } from './use-lesson.js';
+import { usePrompt } from './use-prompt.js';
+import { useStage, turnTo } from './stage.js';
+import { Bar } from './bar.js';
+import { Block } from './words.js';
+import { LessonScreen } from './screen.js';
+import { TurnRound } from './turns-round.js';
 import { TRIALS } from './trials.js';
 
-const COURSE = 'python';
-const TOPIC = 'py-running-python';
+const NONE = [];
 
-function Bar({ screens, at, unit, unitNo, lesson, lessonNo, onLook, look }) {
-  const [list, setList] = useState(false);
-  return html`<header class="d-bar">
-    <a class="d-up" href="#/"><${Scene} of="unit" courseId=${COURSE} topicId=${TOPIC} /><${Ic} n="left" /><span>${look.voice.up(unit, unitNo)}</span></a>
-    <p class="d-where"><span class="d-where-no" data-extra>Lesson ${lessonNo}</span><span class="d-where-name">${lesson}</span></p>
-    <button type="button" class="d-way" aria-haspopup="true" aria-expanded=${list} onClick=${() => setList(!list)}>
-      <${Beads} of=${screens.length} at=${at} /><span class="d-count">${at + 1} of ${screens.length}</span><${Ic} n="list" data-extra />
-    </button>
-    <span class="d-looks" role="radiogroup" aria-label="Look">${DESK_LOOKS.map((l) => html`<button type="button" key=${l.id} role="radio" aria-checked=${l.id === look.id} data-testid=${`look-${l.id}`} onClick=${() => l.id !== look.id && onLook(l.id)}>${l.name}</button>`)}</span>
-    <span class="d-sun"><${SunKey} /></span>
-    <button type="button" class="d-ask" onClick=${() => openTutor()}><${Ic} n="lamp" data-extra />Ask Diya</button>
-    ${list && html`<nav class="d-list d-surface" aria-label="The screens of this lesson"><${Niche} /><ol>${screens.map((s, i) => html`<li key=${i} data-is=${i === at ? 'here' : i < at ? 'past' : 'ahead'}><a href=${`#/dev/desk/${i + 1}`} onClick=${() => setList(false)}>${s.title}</a></li>`)}</ol></nav>`}
-  </header>`;
-}
-
-export function DeskPage({ at: number, trial }) {
-  const { content } = useStore();
-  const topic = content.courses.atlas.topics[TOPIC];
-  const at = Math.max(0, Math.min((topic?.screens?.length || 1) - 1, (Number(number) || 8) - 1));
-  useEffect(() => { openCourse(content.courses, COURSE).then(() => warmUp()); return () => { openCourse(content.courses, null); }; }, []);
-  if (!topic?.screens) return html`<p>The first Python lesson is not in this course folder.</p>`;
-  return html`<${Desk} key=${`${at}/${trial || ''}`} topic=${topic} at=${at} trial=${TRIALS[trial] && { id: trial, ...TRIALS[trial] }} />`;
-}
-
-function Desk({ topic, at, trial }) {
-  const { content, state } = useStore();
+// wanted: the stop in the address, if there is one. base: the address of the lesson without it.
+// finish(): the learner has come to the end and says so. keep: his answers are kept (not in the sample, not with a trial).
+export function LessonDesk({ courseId, courseTitle, topicId, topic, L, wanted, base, trial = null, sample = false, bridges = NONE, orphans = NONE, notes = null, finish, finished = false }) {
   const look = useLook();
   const light = useLight();
   const root = useRef();
   const api = useRef(null);
-  const screen = topic.screens[at];
-  const lessonCell = screen.blocks?.find((b) => b.type === 'code_cell');
-  const cell = trial ? { id: `${screen.id}-${trial.id}`, file: trial.file, code: trial.code } : lessonCell;
-  const steps = screen.blocks?.find((b) => b.type === 'steps')?.items || [];
-  const program = useProgram({ id: cell?.id || screen.id, file: cell?.file || '', starter: cell?.code || '', mine: !!cell?.mine });
-  const run = useRun();
-  const { play, running } = run;
+  const les = useLesson({ courseId, topicId, L, finished, keep: !sample && !trial });
+  const { stops } = les;
+  const [first] = useState(() => les.open(wanted));
+  const found = wanted == null ? first : stops.findIndex((x) => x.at === String(wanted));
+  const at = found < 0 ? first : found;
+  const stop = stops[at];
+  const prompt = usePrompt();
+  const stage = useStage(root, { look, light });
+  const came = useRef(null); // the stop he came from, on this page
 
-  const [text, setText] = useState({ stale: false, changed: false }); // facts about the text, not the text: a letter typed draws nothing here
-  const [picked, setPicked] = useState(null);
-  const [steps_, setSteps] = useState(true);
-  const [seen, setSeen] = useState({ failed: false, shown: false });
-
-  const know = () => {
-    const now = program.now();
-    const next = { stale: !!run.play && now !== run.play.rec.code, changed: now.trimEnd() !== String(cell?.code || '').trimEnd() };
-    setText((t) => (t.stale === next.stale && t.changed === next.changed ? t : next));
-  };
-  useEffect(know, [play, program.ready]);
-  program.onOther((t) => api.current?.set(t));
-  const typed = (value) => { program.typed(value); know(); };
-
-  const end = play?.arrived ? play.rec.end : null;
-  const facts = {
-    program: !!cell, running, how: end?.how || null, unread: !!end?.error?.unread, stale: text.stale, changed: text.changed || !!trial,
-    asks: !!screen.turn && !picked && !play, guessed: !!picked, tests: {}, failedBefore: seen.failed,
-    starting: !!play && !play.rec.began, waiting: !!play?.rec.waiting && running && caughtUp(play),
-  };
-  const move = nextMove(steps, facts);
-  const lit = litKey(move, facts);
-  const done = isDone(steps, facts);
+  useEffect(() => { openCourse(getContent().courses, courseId).then(() => warmUp()); return () => { openCourse(getContent().courses, null); }; }, []);
+  // the address says where he is, so Back in the browser goes one screen back, and a reload stays here
+  useEffect(() => { if (wanted == null || found < 0) history.replaceState(history.state, '', `${location.pathname}${location.search}${base}/${stop.at}`); }, [wanted]);
   useEffect(() => {
-    if (end?.how === 'error') setSeen((s) => ({ ...s, failed: true }));
-    if (done && end) setSeen((s) => (s.shown ? s : { ...s, shown: true }));
-  }, [end, done]);
+    les.visit(stop);
+    setCtx({ beat: L.beat?.id || null, beatTitle: L.beat?.title || '', section: stop.s ? stop.s.title : topic.title, selection: '', block: null, blockIndex: -1 });
+    document.title = `${stop.title} · ${topic.title}`;
+  }, [at]);
+  // a new screen is read from its beginning, also by a screen reader
+  useLayoutEffect(() => { if (came.current != null && came.current !== at) root.current.querySelector('.d-read')?.focus({ preventScroll: true }); came.current = at; }, [at]);
+  const before = came.current;
 
-  const stage = useStage(root, { look, move, light, ready: program.ready });
-  const fits = done && !!end; // the answer is about the run the lesson asked for, not about any other
-  const told = useMemo(() => screen.turn && picked && fits && { turn: screen.turn, picked }, [picked, fits]);
-  useSpare(root, { quiet: running, full: onAndOn(play), deps: [running, onAndOn(play), play, look, light, text.stale, program.ready, told] });
+  const to = (i) => (stops[i] ? `${base}/${stops[i].at}` : null);
+  const next = stops[at + 1];
+  const onward = !next ? { words: look.voice.end, sign: look.voice.endSign, onClick: () => finish?.() }
+    : { href: to(at + 1), words: stop.kind === 'part' ? look.voice.next(stop.next.title || `Part ${stop.next.n}`) : look.voice.next(next.kind === 'keep' && !L.recap ? 'The end' : next.title) };
 
-  async function start() {
-    if (!cell || run.running) return;
-    if (!(await program.save())) return;
-    run.start({ file: cell.file, code: program.now(), mine: !!cell.mine, steps: steps_ && !matchMedia('(prefers-reduced-motion: reduce)').matches && !state.settings.plain });
-  }
-  // the keys of the page: Run, Stop
-  const keys = useRef();
-  keys.current = (e) => {
-    if (!(e.metaKey || e.ctrlKey)) return;
-    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); start(); }
-    else if (e.key === '.' && run.running) { e.preventDefault(); e.stopPropagation(); run.stop(); }
-  };
-  useEffect(() => {
-    const k = (e) => keys.current(e);
-    window.addEventListener('keydown', k, true);
-    return () => window.removeEventListener('keydown', k, true);
-  }, []);
-  // words that come after a run are brought into view, once
-  useEffect(() => {
-    const el = seen.shown && root.current?.querySelector('.d-after');
-    if (!el) return;
-    const box = el.closest('.d-read');
-    const a = el.getBoundingClientRect();
-    const b = box.getBoundingClientRect();
-    const by = Math.min(a.bottom + 16 - b.bottom, a.top - b.top - 90);
-    if (by > 0) box.scrollBy({ top: by, behavior: 'smooth' });
-  }, [seen.shown]);
+  const { story } = useCourseStory(courseId);
+  const unit = story.units.find((u) => u.lessons.some((l) => l.id === topicId));
+  const ctx = useMemo(() => ({ beat: L.beat, topic, bridges }), [L, topic, bridges]);
+  const tutor = sample || inCheck() ? null : { packet: { course: { id: courseId, title: courseTitle || courseId }, topic: { title: topic.title } } };
 
-  const unit = content.courses.courses[COURSE]?.units?.['py-u1-first-steps'];
-  const to = (i) => (topic.screens[i] ? `#/dev/desk/${i + 1}` : null);
-  const unitName = unit?.title?.split(':')[0] || 'First steps';
+  // coming back to a later part of the lesson: what it was about, once, over its first screen
+  const s = stop.s;
+  const sit = s && L.sittings.find((x) => x.from === s.i && x.n > 1);
+  const back = sit && (sit.recap_md || carriedTurns(topic).length) && !(before != null && Math.abs(before - at) <= 1);
+  const carried = back ? carriedTurns(topic).filter((c) => c.screen < sit.from).map((c) => ({ id: c.turn.id, label: c.label, where: L.steps[c.screen].title, text: carriedText(c.turn, les.turn(L.steps[c.screen], c.then)) })) : [];
+  const lead = html`${s?.n === 1 && notes && html`<div class="d-block d-notes">${notes}</div>`}
+    ${back && html`<div class="d-block d-last-time" data-testid="last-time"><h2>Last time</h2>${sit.recap_md && html`<${Block} block=${{ type: 'prose', md: sit.recap_md }} />`}
+      ${carried.length > 0 && (sit.hideRecord == null ? html`<${Block} block=${{ type: 'carried', title: 'What you worked out' }} rows=${carried} />` : null)}</div>`}`;
 
-  return html`<main class="d-page" ref=${root} data-desk data-time=${light} data-move=${move} data-running=${on(running)} data-end=${end && !text.stale ? end.how : undefined} data-testid="desk" data-words-only=${on(!cell)}>
+  const shared = { les, L, topic, ctx, stage, root, back: to(at - 1), onward, sample };
+  return html`<main class="d-page" ref=${root} data-desk data-time=${light} data-testid="desk" data-topic=${topicId} data-stop=${stop.at} data-kind=${stop.kind}>
     <i class="d-ground" aria-hidden="true"><i data-light></i></i>
-    <${Bar} screens=${topic.screens} at=${at} unit=${unitName} unitNo=${1} lesson=${topic.title} lessonNo=${1} look=${look}
-      onLook=${(id) => turnTo(id, { host: root.current, editor: api.current, from: stage.where() })} />
-    <${Words} screen=${screen} ticks=${ticksOf(steps, facts)} picked=${picked} onPick=${setPicked} ran=${!!play} asked=${move === 'guess'} shown=${!!screen.after_md && seen.shown}
-      lit=${lit} back=${to(at - 1)} onward=${{ href: to(at + 1) || '#/', title: topic.screens[at + 1]?.title }} />
-    ${cell && program.ready && html`<div class="d-seam" role="separator" aria-orientation="vertical" aria-label="Width of the words" tabindex="0" ...${seam}></div>
-    <div class="d-desk">
-      <${Program} api=${api} program=${program} file=${cell.file} mine=${!!cell.mine} folder="reports" play=${play} running=${running} stale=${text.stale} lit=${lit}
-        steps=${steps_} onSteps=${() => setSteps(!steps_)} onRun=${start} onStop=${run.stop} onTyped=${typed} />
-      <${Result} play=${play} stale=${text.stale} file=${cell.file} told=${told} onMore=${run.more} onSend=${run.send}
-        idle=${screen.turn && !play ? (picked ? 'Your guess is made. Press Run, and compare.' : 'Make your guess first, then press Run. It makes the answer easier to remember.') : cell.endless ? 'This program has no end: Run, watch, then Stop.' : null}
-        onLine=${(n, error) => { api.current?.show(n); api.current?.goTo(n, error?.col); }} />
-      <${Scene} of="rest" courseId=${COURSE} topicId=${TOPIC} />
-    </div>`}
+    <${Bar} stops=${stops} at=${at} done=${(x) => (x.kind === 'screen' ? les.isDone(x.s) : x.kind === 'recall' ? les.st.recallDone : false)} to=${to} up=${{ href: unit ? `#/c/${courseId}/u/${unit.id}` : `#/c/${courseId}`, unit: unit ? unit.title.split(':')[0] : story.title, n: unit?.n }}
+      lesson=${{ title: topic.title, n: unit ? unit.lessons.findIndex((l) => l.id === topicId) + 1 : null }} look=${look} courseId=${courseId} topicId=${topicId} ask=${!sample}
+      onLook=${(id) => turnTo(id, { host: root.current, editor: api.current, from: stage.flameOf(id) })} />
+    ${s ? html`<${LessonScreen} key=${`${s.key}/${trial?.id || ''}`} s=${s} ...${shared} trial=${trial} prompt=${prompt} look=${look} light=${light} lead=${lead} tutor=${tutor} apiRef=${api} />`
+    : html`<${TurnRound} key=${stop.at} stop=${stop} ...${shared} courseId=${courseId} orphans=${orphans} away=${unit ? `#/c/${courseId}/u/${unit.id}` : `#/c/${courseId}`} />`}
     <div class="d-guide" aria-hidden="true">${look.guide && html`<${look.guide.Drawn} />`}</div>
   </main>`;
 }
-export { lookName };
+
+export function DeskPage({ at, trial }) {
+  const { content } = useStore();
+  const byNumber = !at || /^\d+$/.test(at);
+  const topicId = byNumber ? 'py-running-python' : at;
+  const courseId = content.courses.ids?.find((id) => content.courses.courses[id]?.course.placements[topicId]) || 'python';
+  const topic = content.courses.atlas.topics[topicId];
+  const L = useMemo(() => (topic?.screens ? lessonLayout(topic) : null), [topic]);
+  const program = byNumber && TRIALS[trial] ? { id: trial, ...TRIALS[trial] } : null;
+  if (!L) return html`<p>This lesson is not in the course folder, or it has no screens.</p>`;
+  return html`<${LessonDesk} key=${`${topicId}/${program?.id || ''}`} courseId=${courseId} topicId=${topicId} topic=${topic} L=${L} trial=${program}
+    wanted=${byNumber ? at || '8' : trial} base=${byNumber ? '#/dev/desk' : `#/dev/desk/${topicId}`} finish=${() => { location.hash = `#/lamp/${courseId}/${topicId}`; }} finished=${false} />`;
+}

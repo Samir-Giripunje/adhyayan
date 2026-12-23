@@ -1,0 +1,292 @@
+// One screen of a lesson: its words on the left, and on the right what it works with: a program and its result, the
+// prompt (>>>), a picture. This file puts the facts together and asks app/core/move.js what comes next; everything that
+// shows the way (the lit key, Diya, the bead, the ticks) is told by that one answer.
+import { html, Md, useState, useEffect, useLayoutEffect, useRef, useMemo } from '../../lib.js';
+import { useStore } from '../../store.js';
+import { Scene, on } from '../../looks/kit.js';
+import { move as nextMove, litKey, ticks as ticksOf, done as programDone, openStep } from '../../core/move.js';
+import { caughtUp } from '../../core/run-record.js';
+import { deskOf, phaseOf, promptShown } from '../../core/stops.js';
+import { hasCheck, freshCell, afterRun, solutionReady } from '../../core/cell.js';
+import { givenOf } from '../../core/given.js';
+import { gradeTurn } from '../../core/turn.js';
+import { carriedTurns, carriedText } from '../../core/screens.js';
+import { readVersion } from '../../files.js';
+import { onEngine } from '../../py.js';
+import { Item } from '../flow.js';
+import { useProgram } from './use-program.js';
+import { useRun } from './use-run.js';
+import { useCheck, checks, sameStart } from './use-check.js';
+import { typedDone } from './use-prompt.js';
+import { useSpare, seam } from './stage.js';
+import { Words, ScreenBlocks, Block } from './words.js';
+import { Question } from './question.js';
+import { Program, onAndOn } from './program.js';
+import { Result } from './result.js';
+import { Prompt } from './prompt.js';
+import { Picture, picturePhase } from './picture.js';
+import { Other } from './other.js';
+import { Tabs } from './tabs.js';
+
+const LOOK_MS = 4000;  // so long the broken line comes before Next
+const bare = (code) => String(code).replace(/\s+/g, '').replace(/'/g, '"');
+const FOLDER = 'reports';
+
+// What a screen says about itself on the page, for the sheets and the tests
+const setFact = (el, name, value) => (value == null || value === false ? el.removeAttribute(name) : el.setAttribute(name, value === true ? '' : value));
+
+export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root, look, light, back, onward, lead, tutor, apiRef, sample }) {
+  const { state } = useStore();
+  const blocks = s.blocks.map((x) => x.block);
+  const desk = useMemo(() => deskOf({ blocks }), [s]);
+  const own = desk.find((x) => x.kind === 'file')?.block || null;
+  const cell = trial ? { id: `${s.key}-${trial.id}`, type: 'code_cell', file: trial.file, code: trial.code } : own;
+  const typing = desk.find((x) => x.kind === 'prompt')?.block || null;
+  const pictures = desk.filter((x) => x.kind === 'picture');
+  const mine = !!cell?.mine && !sample;
+  const onDesk = (b) => b.type === 'code_cell' || b.type === 'diagram';
+  const turn = s.turn?.block || null;
+  const then = s.then?.block || null;
+
+  // ── the program, its run, and the lesson's look at it ──
+  const api = apiRef;
+  const rec = (cell && les.cell(cell)) || (cell ? freshCell(cell) : null);
+  const program = useProgram({ cell: cell && { ...cell, mine }, kept: { get: () => (trial ? undefined : les.cell(cell)?.code), set: (code) => { if (!trial) les.setCell(cell, { ...(les.cell(cell) || freshCell(cell)), code }); } } });
+  const run = useRun();
+  const check = useCheck();
+  const { play, running } = run;
+  const [text, setText] = useState({ stale: false, changed: false }); // facts about the text, not the text: a letter typed draws nothing here
+  const know = () => {
+    if (!cell) return;
+    const now = program.now();
+    const next = { stale: !!run.play && now !== run.play.rec.code, changed: bare(now) !== bare(cell.code) };
+    setText((t) => (t.stale === next.stale && t.changed === next.changed ? t : next));
+  };
+  useEffect(know, [play, program.ready]);
+  program.onOther((t) => { api.current?.set(t); know(); });
+  const typed = (value) => { program.typed(value); know(); };
+  const [walk, setWalk] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [fresh, setFresh] = useState(false);
+
+  // ── the steps ──
+  // A screen that has a task but no list of steps shows the task as its one step: it goes with the check as a whole.
+  const listed = blocks.find((b) => b.type === 'steps')?.items || [];
+  const job = !trial && !listed.length && cell && checks(cell) && cell.goal_md ? cell.goal_md : null;
+  const wanted = typing?.check?.typed || [];
+  const since = useRef(prompt.lines);
+  const said = typing ? typedDone(wanted, prompt.log, since.current) : [];
+  const steps = useMemo(() => (typing ? listed.map((x) => { const k = wanted.findIndex((w) => !x.when && x.md.includes(w)); return k < 0 ? x : { ...x, when: `typed-${k}` }; }) : listed), [s]);
+
+  // ── the question ── A guess beside a program is answered by the run (at >>> by the first line typed), so it closes then.
+  const guess = !!s.guess && !!turn;
+  const byRun = guess && !!(cell || typing);
+  const saved = turn && les.turn(s);
+  const chosen = guess && !!saved && gradeTurn(turn, saved.v).complete;
+  const closed = byRun && !!saved && saved.s !== 'idle';
+  const lock = () => { if (byRun && !closed) les.setTurn(s, false, { ...(saved || { v: null }), s: chosen ? 'locked' : 'skipped' }); };
+  const lines = prompt.lines;
+  useEffect(() => { if (typing && lines > since.current) lock(); }, [lines]);
+
+  // ── the facts ──
+  const isDone = les.isDone(s) && !trial;
+  const end = play?.arrived ? play.rec.end : null;
+  const seen = check.res?.play === play ? check.res : null;
+  const graded = !!cell && checks(cell);
+  const asGiven = end?.how === 'error' && !text.changed && !graded && !trial;       // the lesson's own program ends that way
+  const facts = {
+    program: !!cell || !!typing, prompt: !!typing, running,
+    checking: graded && !!end && end.how === 'done' && (!seen || seen.busy),
+    how: end ? (end.how === 'stopped' && end.why !== 'user' ? 'ended' : end.how) : null,
+    wants: cell?.raises || asGiven ? 'error' : cell?.endless ? 'stopped' : 'done',
+    unread: !!end?.error?.unread, stale: text.stale, changed: text.changed || !!trial,
+    asks: byRun && !closed && !chosen, guessed: closed || chosen,
+    tests: typing ? Object.fromEntries(said.map((x, i) => [`typed-${i}`, x])) : seen?.tests || {},
+    passed: typing ? (wanted.length ? said.every(Boolean) : lines > since.current) : graded ? (!end || (end.how === 'done' && (!seen || seen.busy)) ? null : seen?.g?.passed === true) : undefined,
+    failedBefore: failed, finished: isDone, fresh,
+    starting: !!play && !play.rec.began, waiting: !!play?.rec.waiting && running && caughtUp(play),
+  };
+  const program_ = programDone(steps, facts);
+  // the questions that are not answered by a run come after it, one after the other
+  const phase = turn && !byRun ? phaseOf(turn, guess, saved) : null;
+  const answered = !turn ? true : byRun ? (closed && (isDone || program_)) : phase === 'done';
+  const thenPhase = then && answered ? phaseOf(then, !!s.then.guess, les.turn(s, true)) : null;
+  facts.question = phase && phase !== 'done' ? phase : thenPhase && thenPhase !== 'done' ? thenPhase : null;
+  const drawn = pictures.map((p) => picturePhase(p.block, les.pic(p.block)));
+  facts.picture = drawn.find(Boolean) || null;
+  facts.first = desk[0]?.kind === 'picture' ? 'picture' : null;
+  const move = nextMove(steps, facts);
+  const lit = litKey(move, facts);
+  const marks = job ? [isDone || facts.passed === true] : ticksOf(steps, facts);
+  const nowAt = marks.findIndex((t) => t !== true);
+
+  useEffect(() => { if (program_ && !trial) les.setDone(s); }, [program_]);
+  useEffect(() => { if (!facts.program && move === 'next') les.setDone(s); }, [move]);
+  useEffect(() => { if (end?.how === 'error') setFailed(true); }, [end]);
+  // After an error the broken line comes first, for a moment, or until he does something himself.
+  useEffect(() => {
+    if (end?.how !== 'error') { setFresh(false); return undefined; }
+    setFresh(true);
+    const go = () => setFresh(false);
+    const timer = setTimeout(go, LOOK_MS);
+    const on_ = ['wheel', 'pointerdown', 'keydown'];
+    for (const t of on_) window.addEventListener(t, go, { passive: true, capture: true });
+    return () => { clearTimeout(timer); for (const t of on_) window.removeEventListener(t, go, { capture: true }); };
+  }, [end]);
+
+  // ── what stands in front on the right ──
+  const tabs = [
+    ...desk.filter((x) => x.kind !== 'prompt').map((x) => (x.kind === 'file' ? { id: 'file', name: cell.file, is: mine ? 'yours' : cell.readonly ? 'example' : 'practice' } : { id: x.id, name: pictures.length > 1 ? x.block.title : 'Picture', is: 'picture' })),
+    ...(cell ? givenOf(cell).map((g) => ({ id: `given-${g.name}`, name: g.name, is: 'given', g })) : []),
+    ...(typing || (cell && promptShown(topic, s.i)) ? [{ id: 'prompt', name: '>>>', is: 'prompt' }] : []),
+  ];
+  const [front, setFront] = useState(() => (typing ? 'prompt' : trial ? 'file' : tabs[0]?.id));
+  const shown = tabs.some((t) => t.id === front) ? front : tabs[0]?.id;
+  // a picture that has been seen to its end makes room for the program
+  const row = html`<${Tabs} tabs=${tabs} shown=${shown} onShow=${setFront} folder=${mine ? FOLDER : null} file=${mine ? cell.file : null}
+    onVersion=${async (v, when) => { const f = await readVersion(cell.file, v.id); setOther({ title: `${cell.file}, ${when}`, text: f.text ?? f, words: 'Bring this back', take: () => program.bring(v.id) }); }} />`;
+
+  // ── his file and what this screen starts from ──
+  const [other, setOther] = useState(null);
+  const [differs, setDiffers] = useState(false);
+  useEffect(() => {
+    if (!mine || !program.ready || !program.had || isDone) return undefined;
+    let live = true;
+    const ask = async () => {
+      const same = await sameStart({ file: cell.file, text: program.now(), start: cell.code, want: cell.check?.output });
+      if (live && same === false) setDiffers(true);
+      if (same !== null) off();
+    };
+    const off = onEngine(() => { ask(); });
+    ask();
+    return () => { live = false; off(); };
+  }, [program.ready]);
+  const taken = async (f) => { if (await f()) { setOther(null); setDiffers(false); run.forget(); } };
+  const beside = () => setOther({ title: `${cell.file}, as this screen starts from it`, text: cell.code, words: 'Copy into my file', take: () => program.take(cell.code) });
+  const news = program.news === 'changed' ? html`<p>This file was changed outside the app. Its newer text is here now; Undo brings yours back.</p>`
+    : program.news === 'gone' ? html`<p>Your file is no longer in its folder. It is made again when you type or press Run.</p>`
+    : differs && !other && !isDone && !play ? html`<p>Your ${cell.file} prints something else than this screen starts from.</p><button type="button" class="d-link" data-testid="desk-beside" onClick=${beside}>See it beside yours</button><button type="button" class="d-link" data-testid="desk-copy-in" onClick=${() => taken(() => program.take(cell.code))}>Copy into my file</button>` : null;
+
+  // ── run ──
+  async function start() {
+    if (!cell || run.running) return;
+    if (!(await program.save())) return;
+    setOther(null);
+    lock();
+    run.start({
+      file: cell.file, code: program.now(), mine, given: givenOf(cell), starter: typeof cell.run === 'string' ? cell.run : undefined,
+      steps: walk && !matchMedia('(prefers-reduced-motion: reduce)').matches && !state.settings.plain,
+      ended: (p) => check.look(p, { cell: trial ? null : cell, typed: p.rec.typed }),
+    });
+  }
+  // his tries, for the hints and the solution (cell.js afterRun)
+  useEffect(() => { if (seen?.g && end && !trial) les.setCell(cell, afterRun(cell, { ...(les.cell(cell) || freshCell(cell)), code: mine ? cell.code : program.now() }, seen.g)); }, [seen?.g, end]);
+  const keys = useRef();
+  keys.current = (e) => {
+    if (!(e.metaKey || e.ctrlKey) || !cell || shown !== 'file') return;
+    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); start(); } else if (e.key === '.' && run.running) { e.preventDefault(); e.stopPropagation(); run.stop(); }
+  };
+  useEffect(() => {
+    const k = (e) => keys.current(e);
+    window.addEventListener('keydown', k, true);
+    return () => window.removeEventListener('keydown', k, true);
+  }, []);
+
+  // ── after every drawing: the facts stand on the page, and the guide goes where the next move is ──
+  const was = useRef(isDone);
+  useLayoutEffect(() => {
+    const el = root.current;
+    for (const [k, v] of Object.entries({
+      'data-move': move, 'data-running': running, 'data-end': end && !text.stale ? (asGiven ? 'given' : end.how) : null, 'data-right': end && !text.stale && facts.passed === true,
+      'data-words-only': !desk.length && !trial, 'data-done': isDone || (facts.program && program_), 'data-just-done': !was.current && (isDone || program_), 'data-ready': !cell || program.ready,
+    })) setFact(el, k, v);
+    stage.follow(move);
+  });
+  const after = s.after && answered && (!byRun || isDone || program_);
+  const thenAfter = s.then?.after && thenPhase === 'done';
+  const told = useMemo(() => (byRun && saved && cell && closed && end && (isDone || program_) && !text.stale ? { block: turn, rec: saved } : null), [byRun, saved?.v, closed, end, isDone || program_, text.stale]);
+  useSpare(root, { quiet: running, full: onAndOn(play), deps: [running, onAndOn(play), play, look, light, text.stale, program.ready, told, shown, other, check.res] });
+
+  // words that come after a run or an answer are brought into view, once
+  const box = useRef();
+  const came = useRef({ after: !!after, then: !!thenAfter, first: true });
+  useEffect(() => {
+    const fresh_ = (after && !came.current.after) || (thenAfter && !came.current.then);
+    came.current = { after: !!after, then: !!thenAfter };
+    if (!fresh_) return;
+    const el = [...box.current.querySelectorAll('.d-after')].at(-1);
+    const a = el.getBoundingClientRect();
+    const b = box.current.getBoundingClientRect();
+    const by = Math.min(a.bottom + 16 - b.bottom, a.top - b.top - 90);
+    if (by > 0) box.current.scrollBy({ top: by, behavior: 'smooth' });
+  }, [!!after, !!thenAfter]);
+
+  // ── what is said ──
+  const step = openStep(steps, facts);
+  const nextWords = move === 'edit' && step ? `Thanks. ${step.md}` : move === 'type' ? 'Thanks. Now type it at `>>>`, and compare.' : 'Thanks. Now press **Run**, and compare what comes with your guess.';
+  const idle = facts.asks ? 'Make your guess first, then press Run. It makes the answer easier to remember.'
+    : byRun && chosen && !closed ? (move === 'edit' ? 'Your guess is made. Make the change, then press Run, and compare.' : 'Your guess is made. Press Run, and compare.')
+    : cell?.endless ? 'This program has no end: Run, watch, then Stop.' : null;
+  const carried = (b) => (b.turns || []).map((id) => {
+    const c = carriedTurns(topic).find((x) => x.turn.id === id);
+    const from = c && L.steps[c.screen];
+    return c && { id, label: c.label, text: carriedText(c.turn, les.turn(from, c.then)), where: from.title };
+  }).filter(Boolean);
+  const more = (x) => (x.block.type === 'steps' ? { ticks: marks, now: nowAt } : x.block.type === 'carried' ? { rows: carried(x.block) } : x.block.type === 'code' ? { opened: les.opened(x), onOpen: (v) => les.setOpened(x, v) } : {});
+  const ask = (b, record, set, isGuess, extra = {}) => html`<${Question} block=${b} rec=${record} guess=${isGuess} onChange=${set} asked=${move === 'guess'} lit=${lit === 'answer'} tutor=${tutor && { packet: { ...tutor.packet, section: s.title } }} ...${extra} />`;
+
+  const screenDone = (i) => les.isDone(L.steps[i]);
+
+  return html`<${Words} title=${s.title} back=${back} onward=${onward} lit=${lit === 'next'} box=${box} askable=${!sample} beat=${ctx.beat}>
+      ${lead}
+      ${s.text && html`<${Item} id=${s.text.id} ...${ctx}><${Block} block=${{ type: 'prose', md: s.text.md }} /></${Item}>`}
+      <${ScreenBlocks} blocks=${s.blocks} beside=${onDesk} ctx=${ctx} more=${more} />
+      ${job && html`<${Block} block=${{ type: 'steps', items: [{ md: job }] }} ticks=${marks} now=${0} />`}
+      ${cell && !trial && html`<${Help} cell=${cell} rec=${rec} mine=${mine} done=${isDone || facts.passed === true} onRec=${(r) => les.setCell(cell, r)}
+        onTake=${() => (mine ? setOther({ title: `${cell.file}, one way to write it`, text: cell.solution, words: 'Copy into my file', take: () => program.take(cell.solution) }) : taken(() => program.take(cell.solution)))} />`}
+      ${turn && html`<${Item} id=${s.turn.id} ...${ctx}>${ask(turn, saved, (r) => les.setTurn(s, false, r), guess, { byRun, closed, next: nextWords })}</${Item}>`}
+      ${after && html`<${Item} id=${s.after.id} ...${ctx}><div class="d-block d-after" data-testid="desk-after"><${Md} src=${s.after.md} /></div></${Item}>`}
+      ${then && answered && html`<${Item} id=${s.then.id} ...${ctx}>${ask(then, les.turn(s, true), (r) => les.setTurn(s, true, r), !!s.then.guess)}</${Item}>`}
+      ${thenAfter && html`<${Item} id=${s.then.after.id} ...${ctx}><div class="d-block d-after"><${Md} src=${s.then.after.md} /></div></${Item}>`}
+    </${Words}>
+    <div class="d-seam" role="separator" aria-orientation="vertical" aria-label="Width of the words" tabindex="0" ...${seam}></div>
+    ${!desk.length && !trial ? html`<${Scene} of="beside" L=${L} at=${s.i} done=${screenDone} courseId=${les.courseId} topicId=${topic.id} />`
+    : html`<div class="d-desk" data-shows=${shown === 'file' ? 'file' : shown?.startsWith('given') ? 'given' : shown === 'prompt' ? 'prompt' : 'picture'}>
+      ${cell && program.ready && html`<${Program} api=${api} program=${program} cell=${cell} mine=${mine} play=${play} running=${running} stale=${text.stale} lit=${lit} hidden=${shown !== 'file'}
+        steps=${walk} onSteps=${() => setWalk(!walk)} onRun=${start} onStop=${run.stop} onTyped=${typed} news=${news}
+        onFresh=${!mine && !cell.readonly && !trial && text.changed ? () => taken(() => program.take(cell.code)) : null}>${shown === 'file' && row}</${Program}>
+      ${shown === 'file' && (other ? html`<${Other} ...${other} mine=${program.now()} onTake=${() => taken(other.take)} onClose=${() => { setOther(null); setDiffers(false); }} />`
+      : html`<${Result} play=${play} stale=${text.stale} file=${cell.file} told=${told} idle=${idle} want=${trial ? null : cell.check?.output ?? null} notes=${cell.check?.notes} cell=${cell} res=${check.res}
+        todo=${step && !isDone && !facts.checking ? step.md : null} onMore=${run.more} onSend=${run.send} onPoint=${(n) => api.current?.point(n)}
+        onLine=${(n, error) => { api.current?.show(n); api.current?.goTo(n, error?.col); }} />`)}
+      ${shown === 'file' && !other && html`<${Scene} of="rest" courseId=${les.courseId} topicId=${topic.id} L=${L} at=${s.i} done=${screenDone} play=${play?.arrived && !text.stale ? play : null} />`}`}
+      ${pictures.map((p) => html`<${Picture} key=${p.id} block=${p.block} state=${les.pic(p.block)} onState=${(x) => les.setPic(p.block, x)} lit=${lit} move=${move} shown=${shown === p.id}>${shown === p.id && row}</${Picture}>`)}
+      ${shown === 'prompt' && html`<${Prompt} prompt=${prompt} asked=${facts.asks} place=${typing ? 'type' : undefined}>${row}</${Prompt}>`}
+      ${tabs.filter((t) => t.is === 'given' && t.id === shown).map((t) => html`<${Given} key=${t.id} g=${t.g}>${row}</${Given}>`)}
+    </div>`}`;
+}
+
+// A file that belongs to the program: it is read here, never changed.
+function Given({ g, children }) {
+  return html`<section class="d-given d-surface" aria-label=${g.name}>${children}
+    ${g.note_md && html`<p class="d-given-say"><${Md} inline src=${g.note_md} /></p>`}
+    <${Block} block=${{ type: 'code', code: g.code.replace(/\n$/, ''), name: undefined, kind: g.name.endsWith('.py') ? 'python' : 'file', lang: g.name.split('.').pop() }} /></section>`;
+}
+
+// Hints, one at a time, and one way to write it when they were not enough. Never in the way: a word until it is wanted.
+function Help({ cell, rec, mine, done, onRec, onTake }) {
+  const hints = cell.hints || [];
+  const open = hints.slice(0, rec.hints);
+  const ready = solutionReady(cell, rec);
+  const [see, setSee] = useState(false);
+  if (!hints.length && !ready) return null;
+  if (done && !open.length && !cell.solution) return null;
+  return html`<div class="d-block d-help" data-testid="desk-help">
+    ${open.length > 0 && html`<ul>${open.map((h, i) => html`<li key=${i}><${Md} inline src=${h} /></li>`)}</ul>`}
+    ${see && html`<${Block} block=${{ type: 'code', lang: 'python', kind: 'python', code: cell.solution }} />`}
+    <div class="d-ways">
+      ${!done && open.length < hints.length && html`<button type="button" class="d-quiet" data-testid="desk-hint" onClick=${() => onRec({ ...rec, hints: rec.hints + 1 })}>${open.length ? 'Another hint' : 'A hint'}</button>`}
+      ${ready && !see && html`<button type="button" class="d-quiet" data-testid="desk-solution" onClick=${() => setSee(true)}>${done ? 'Compare with our way' : 'Show me one way'}</button>`}
+      ${ready && see && html`<button type="button" class="d-quiet" data-testid="desk-solution-take" onClick=${onTake}>${mine ? 'See it beside mine' : 'Put it in the editor'}</button>`}
+    </div></div>`;
+}

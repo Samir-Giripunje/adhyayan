@@ -3,6 +3,7 @@ import { html, useMemo, useRef, useEffect } from '../../lib.js';
 import { Ic, Key, Surface, mac, on, useLook } from '../../looks/kit.js';
 import { fates, loopAt, caughtUp } from '../../core/run-record.js';
 import { ProgramText, chipsOf } from './editor.js';
+import { lockedLines, lockedAt } from '../../core/cell.js';
 
 const NONE = { fates: new Map(), chips: [], error: null, loop: null, at: 0, ended: false };
 
@@ -36,8 +37,12 @@ export function goingRound(play) {
 // It prints on and on: the newest lines are shown while they come.
 export const onAndOn = (play) => !!play && !play.arrived && !(play.rec.waiting && caughtUp(play)) && (play.printed > 200 || !!goingRound(play));
 
-export function Program({ api, program, file, mine, play, running, stale, lit, steps, onSteps, onRun, onStop, onTyped, folder }) {
+const DEAF_MS = 600; // so long after a run ended by itself the key does nothing: he meant Stop, and it says Run by now
+
+// news: something about his file that he should know (page.js). children: the row of tabs.
+export function Program({ api, program, cell, mine, play, running, stale, lit, steps, onSteps, onRun, onStop, onTyped, onFresh, news, hidden, children }) {
   const look = useLook();
+  const { file, readonly } = cell;
   const moment = useMemo(() => momentOf(play, { stale, look }), [play, play?.at, play?.printed, play?.arrived, play?.rec.paused && caughtUp(play), stale, look]);
 
   // While it is shown, the program goes along with Python; at the end it goes to the line that matters. The moment he
@@ -57,16 +62,18 @@ export function Program({ api, program, file, mine, play, running, stale, lit, s
     api.current?.show(moment.at);
   }, [moment.at, moment.error, look]);
 
-  return html`<${Surface} name="program" data-own=${on(mine)} aria-label="Your program">
-    <div class="d-tabs" data-place="edit">
-      <span class="d-folder" data-extra><${Ic} n="folder" />${folder}</span>
-      <span class="d-tab" aria-current="true"><b>${file}</b><small data-extra data-is=${mine ? 'yours' : 'practice'}>${mine ? 'yours' : 'practice'}</small></span>
-    </div>
-    <span class="d-saved" role="status">${program.saved ? html`<${Ic} n="tick" />Saved` : 'Saving…'}</span>
-    <div class="d-text" ref=${host}><${ProgramText} api=${api} value=${program.first} label=${`${file}, your program`} onChange=${onTyped} moment=${moment} /></div>
+  const turned = useRef({ running: false, at: 0 });
+  if (turned.current.running !== running) turned.current = { running, at: performance.now() };
+  const press = () => { if (running) onStop(); else if (performance.now() - turned.current.at > DEAF_MS || !play) onRun(); };
+
+  return html`<${Surface} name="program" data-own=${on(mine)} aria-label="Your program" hidden=${hidden}>${children}
+    <span class="d-saved" role="status">${readonly ? '' : program.saved ? html`<${Ic} n="tick" />Saved` : 'Saving…'}</span>
+    <div class="d-text" ref=${host}><${ProgramText} api=${api} value=${program.first} label=${readonly ? `${file}, an example` : `${file}, your program`} onChange=${onTyped} moment=${moment}
+      readonly=${!!readonly} spaces=${!!cell.show_whitespace} locked=${lockedLines(cell).length ? (code) => lockedAt(cell, code) : null} /></div>
     <${Key} name="run" icon=${running ? 'stop' : 'play'} kbd=${running ? (mac ? '⌘ .' : 'Ctrl .') : (mac ? '⌘ ↵' : 'Ctrl ↵')} lit=${lit === 'run'} place="run"
-      data-going=${on(running)} data-testid="desk-run" onClick=${running ? onStop : onRun}>${running ? 'Stop' : 'Run'}</${Key}>
+      data-going=${on(running)} data-testid="desk-run" onClick=${press}>${running ? 'Stop' : 'Run'}</${Key}>
+    ${onFresh && html`<button type="button" class="d-quiet d-fresh" data-testid="desk-fresh" disabled=${running} onClick=${onFresh}><${Ic} n="undo" />Start over</button>`}
     <button type="button" class="d-switch" role="switch" aria-checked=${steps} onClick=${onSteps}>Show the steps</button>
-    ${program.note && html`<p class="d-note" role="status">${program.note}</p>`}
+    ${(program.note || news) && html`<div class="d-note" role="status" data-testid="desk-note">${program.note ? html`<p>${program.note}</p>` : news}</div>`}
   </${Surface}>`;
 }

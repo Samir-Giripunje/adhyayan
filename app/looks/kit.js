@@ -41,7 +41,7 @@ export function Key({ name, icon, after, kbd, lit, place, href, children, ...res
   </${Tag}>`;
 }
 
-// The small sign beside a sentence or a row. is: ok · bad · run · stop · idle · wait
+// The small sign beside a sentence or a row. is: ok · bad · run · stop · idle · wait · ne (different) · pen (not there yet) · open
 export const Mark = ({ is }) => html`<i class="d-mark" data-is=${is} aria-hidden="true"></i>`;
 
 // A name that points at a value: day → 'Fri'
@@ -49,12 +49,11 @@ export const Name = ({ name, repr, type }) => html`<li class="d-name">
   <b class="d-name-tag">${name}</b><i class="d-name-wire"></i><span class="d-name-value" data-type=${type === 'str' ? 'text' : 'number'}>${repr}</span>
 </li>`;
 
-// How far he is: one bead per screen.
-export const Beads = ({ of, at }) => html`<ol class="d-beads" aria-hidden="true">
-  ${Array.from({ length: of }, (_, i) => html`<li key=${i} data-is=${i === at ? 'here' : i < at ? 'past' : 'ahead'}></li>`)}
-</ol>`;
+// How far he is: one bead per screen. list: 'past' (done, or behind him) · 'here' · 'ahead'
+export const Beads = ({ list }) => html`<ol class="d-beads" aria-hidden="true">${list.map((is, i) => html`<li key=${i} data-is=${is}></li>`)}</ol>`;
 
-// A drawing only one look may have. of: which picture ('unit': the unit, small · 'rest': under a short result).
+// A drawing only one look may have. of: which picture ('unit': the unit, small · 'rest': under a
+// short result · 'beside': beside words that have no program, where he is in the lesson).
 export function Scene({ of, ...rest }) {
   const look = useLook();
   const Drawn = look.scenes?.[of];

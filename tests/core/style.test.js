@@ -140,7 +140,7 @@ test('hover styles only where the pointer can hover (no sticky hover on touch)',
 test('every token used is defined', () => {
   const css = [...FILES.map(read), ...LOOK_FILES.map(readLook)].join('\n');
   const defined = new Set([...css.matchAll(/(--[a-z0-9_-]+)\s*:/gi)].map((m) => m[1]));
-  const runtime = new Set(['--tint', '--lc', '--cc', '--c', '--h', '--em', '--em-size', '--span', '--zoom', '--sbw', '--ov-width', '--cols', '--words', '--ed', '--rows', '--in', '--y', '--n', '--round', '--text-h']); // set per element or from JS
+  const runtime = new Set(['--tint', '--lc', '--cc', '--c', '--h', '--em', '--em-size', '--span', '--zoom', '--sbw', '--ov-width', '--cols', '--words', '--ed', '--rows', '--in', '--y', '--n', '--round', '--text-h', '--at', '--right']); // set per element or from JS
   const used = [...new Set([...css.matchAll(/var\((--[a-z0-9_-]+)/gi)].map((m) => m[1]))];
   assert.deepEqual(used.filter((u) => !defined.has(u) && !runtime.has(u)), []);
 });
@@ -154,10 +154,10 @@ test('the two looks: each sheet stands in its own layer under its own name, and 
     assert.equal(css.split('{').length, css.split('}').length, `${f} is balanced`);
   }
   // a token both desks use must exist in both looks, or one of them would silently draw nothing
-  const own = (l) => new Set([...`${read(`look-${l}.css`)}${readLook(`${l}/desk.css`)}${read('tokens.css')}`.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
+  const own = (l) => new Set([...`${read(`look-${l}.css`)}${readLook(`${l}/desk.css`)}${readLook(`${l}/lesson.css`)}${read('tokens.css')}`.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
   for (const l of ['house', 'code']) {
     const has = own(l);
-    const used = [...new Set([...`${read('desk.css')}${readLook(`${l}/desk.css`)}`.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => m[1]))];
-    assert.deepEqual(used.filter((u) => !has.has(u) && !/^--(rows|in|y|n|round|text-h|words|ic.*)$/.test(u)), [], `${l} has every token it uses`);
+    const used = [...new Set([...`${read('desk.css')}${readLook(`${l}/desk.css`)}${readLook(`${l}/lesson.css`)}`.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => m[1]))];
+    assert.deepEqual(used.filter((u) => !has.has(u) && !/^--(rows|in|y|n|round|text-h|words|at|right|stays|hl-.*|ic.*)$/.test(u)), [], `${l} has every token it uses`);
   }
 });

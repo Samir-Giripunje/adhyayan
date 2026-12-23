@@ -31,18 +31,25 @@ export function useRun() {
     L.frame = requestAnimationFrame(step);
   }
 
-  async function start({ file, code, mine, steps }) {
+  // ended: called with the play the moment Python has ended, often long before the page has shown all of it
+  async function start({ file, code, mine, steps, given = [], starter, ended }) {
     const turn = ++L.turn;
     L.handle?.stop();
     L.handle = null;
     const rec = newRecord({ file, code, mine });
+    rec.typed = [];
     const play = newPlay(rec, { steps });
     L.play = play;
     show();
     follow(play);
     await pyReady();
     if (turn !== L.turn) return;
-    L.handle = py.startRun({ file, code, where: mine ? 'mine' : 'practice', given: [], trace: true }, (e) => { if (L.play === play) take(rec, e); });
+    L.handle = py.startRun({ file, code, where: mine ? 'mine' : 'practice', given, starter, trace: true }, (e) => {
+      if (L.play !== play) return;
+      take(rec, e);
+      if (e.type === 'long') show();
+      if (e.type === 'end') ended?.(play);
+    });
     if (play.arrived || play.wanted) L.handle.stop();
   }
 
@@ -58,12 +65,16 @@ export function useRun() {
       if (!play || play.arrived) return;
       play.steps = false;
       play.wanted = true;
+      // Python in the page prints so fast that it was ended for its many lines before the page could show them. What he
+      // saw is a program that went on, and he stopped it: that is what is said, and what counts.
+      const { end } = play.rec;
+      if (end?.how === 'stopped' && end.why !== 'replaced') play.rec.end = { ...end, why: 'user', seconds: Math.min(end.seconds || Infinity, play.shown / 1000) };
       play.finish();
       L.handle?.stop();
       show();
     },
     more() { L.play.rec.paused = null; L.handle?.more(); show(); },
-    send(text) { L.play.rec.waiting = null; L.handle?.send(text); show(); },
+    send(text) { L.play.rec.typed.push(text); L.play.rec.waiting = null; L.handle?.send(text); show(); },
     forget() { L.turn++; L.play = null; L.handle?.stop(); show(); },
   };
 }

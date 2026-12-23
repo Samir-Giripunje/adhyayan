@@ -22,14 +22,14 @@ function family(mono) {
   if (!families[k]) families[k] = getComputedStyle(document.documentElement).getPropertyValue(mono ? '--mono' : '--sans').trim() || (mono ? 'monospace' : 'sans-serif');
   return families[k];
 }
-function measure(text, f = {}) {
+export function measure(text, f = {}) {
   try {
     canvas ||= document.createElement('canvas').getContext('2d');
     canvas.font = `${f.weight || 400} ${f.size || 13}px ${family(f.mono)}`;
     return canvas.measureText(String(text ?? '')).width;
   } catch { return approxMeasure(text, f); }
 }
-function useFonts() {
+export function useFonts() {
   const [, bump] = useState(0);
   useEffect(() => { if (fontsReady) return undefined; const f = () => bump((n) => n + 1); fontWaiters.add(f); return () => fontWaiters.delete(f); }, []);
   return fontsReady;
@@ -302,7 +302,8 @@ function useStepKeys(playable, at, setAt, total, stop) {
   };
 }
 
-function Body({ block, at, width, hotKeys, onHover, zoom, svgRef, fault, onFault, tb, cut = null }) {
+// also drawn on the lesson desk (app/views/desk/picture.js), which puts its own frame and keys round it
+export function Body({ block, at, width, hotKeys, onHover, zoom, svgRef, fault, onFault, tb, cut = null }) {
   const frames = useMemo(() => playSteps(block), [block]);
   const s = block.spec || {};
   // Eager: a lesson shows one screen at a time and a picture is small, so it is there when its screen is (and in a
@@ -473,7 +474,7 @@ export function cleanPics(block, raw) {
   }
   return out;
 }
-const pauseDone = (p, rec) => !!rec && (!p.turn ? rec.seen === true : p.guess ? rec.s !== 'idle' : attempted(rec));
+export const pauseDone = (p, rec) => !!rec && (!p.turn ? rec.seen === true : p.guess ? rec.s !== 'idle' : attempted(rec));
 // What a stepped picture counts. A memory picture counts steps, not lines: one line can take two steps (x = x + 1:
 // work out the right side, then move the arrow), so "Line 3 of 4" would be wrong for a three-line program.
 const STEP_WORD = { memory: 'Step', sequence: 'Message', flow: 'Arrow' };

@@ -6,7 +6,7 @@
 //   prompt    … and it is the prompt: he types there
 //   running   Python is running, or its run is still being shown
 //   checking  the run is shown, and the lesson is still looking at it
-//   how       how the shown run ended: 'done' | 'error' | 'stopped' | 'broken' | null (none, or not there yet)
+//   how       how the shown run ended: 'done' | 'error' | 'stopped' (by him) | 'ended' (by the app) | 'broken' | null (none, or not there yet)
 //   wants     how a run of this program is meant to end: 'done' (the usual) | 'error' | 'stopped'
 //   unread    Python could not read the file: nothing ran
 //   stale     the program was changed after that run
@@ -82,7 +82,7 @@ export function move(steps, f) {
   // the first step is a change nobody can check: until he has changed something, the program is the place
   if (steps?.[0] && !steps[0].when && !f.changed) return 'edit';
   if (f.asks) return 'guess';
-  if (f.how && !f.stale && f.how !== 'broken') return 'edit';  // it ran, and something is still missing
+  if (f.how && !f.stale && f.how !== 'broken' && f.how !== 'ended') return 'edit';  // it ran, and something is still missing
   return 'run';
 }
 // The first step that is still to be done, or null: what a sentence says when a run was fine and something is missing.

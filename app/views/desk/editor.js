@@ -26,13 +26,19 @@ export function chipsOf(fates, unread) {
   return out;
 }
 
-export function createEditor(host, { value, label, onChange, onCaret }) {
+// The leading spaces of every line, drawn as dots while he types (a lesson about spaces asks for it).
+const SPACES = { name: 'leading-spaces', token(t) { if (t.sol() && t.match(/^[ \t]+/)) return 'ws-lead'; t.skipToEnd(); return null; } };
+
+// readonly: an example, to run and to read. spaces: show the leading spaces. locked: text → the lines (from 0) that are
+// given and cannot be changed, or null when one of them is gone (app/core/cell.js lockedAt).
+export function createEditor(host, { value, label, onChange, onCaret, readonly = false, spaces = false, locked = null }) {
   const CM = window.CodeMirror;
   ensurePythonMode(CM);
   const cm = CM(host, {
     value, mode: PY_MODE, theme: 'dark desk', lineNumbers: true, indentUnit: 4, tabSize: 4, matchBrackets: true,
     // every line is in the page, so every mark has its line; long lines wrap, so no mark is ever off to the right
     viewportMargin: Infinity, lineWrapping: true, screenReaderLabel: label, scrollbarStyle: 'native', cursorScrollMargin: 30,
+    readOnly: readonly,
     extraKeys: {
       Tab: (c) => c.execCommand(c.somethingSelected() ? 'indentMore' : 'insertSoftTab'),
       'Shift-Tab': 'indentLess',
@@ -48,12 +54,36 @@ export function createEditor(host, { value, label, onChange, onCaret }) {
   let slip = null;       // the underlined place
   let caret = null;
   let scene = { fates: new Map(), chips: [] };
+  let goesOn = [];       // the wrapped lines: { y, x } where the second row begins
+  let pointed = null;    // the line a printed line points at
 
-  // A wrapped line goes on under its own beginning, not at the margin.
+  if (spaces) cm.addOverlay(SPACES);
+  // A wrapped line goes on under its own beginning, two letters further in, not at the margin.
   cm.on('renderLine', (_, line, el) => {
     const n = CM.countColumn(line.text, null, 4);
-    el.style.setProperty('--in', n);
+    el.style.setProperty('--in', n + 2);
   });
+
+  // Given lines: grey, and they cannot be changed. He can write lines between them.
+  let locks = [];
+  function lock() {
+    locks.forEach((m) => m.clear());
+    locks = [];
+    const at = locked?.(cm.getValue()) || [];
+    cm.operation(() => {
+      for (let i = 0; i < cm.lineCount(); i++) cm.removeLineClass(i, 'wrap', 'is-given');
+      const last = cm.lineCount() - 1;
+      for (let k = 0; k < at.length; k++) {
+        const from = at[k];
+        while (at[k + 1] === at[k] + 1) k++;
+        const to = at[k];
+        const end = to === last;
+        locks.push(cm.markText({ line: from, ch: 0 }, end ? { line: to, ch: cm.getLine(to).length } : { line: to + 1, ch: 0 }, { readOnly: true, inclusiveLeft: true, inclusiveRight: end }));
+        for (let i = from; i <= to; i++) cm.addLineClass(i, 'wrap', 'is-given');
+      }
+    });
+  }
+  lock();
 
   function wipe() {
     has.forEach((is, i) => is && cm.removeLineClass(i, 'wrap', `is-${is}`));
@@ -66,7 +96,7 @@ export function createEditor(host, { value, label, onChange, onCaret }) {
   }
 
   cm.on('beforeChange', () => cm.operation(wipe)); // while the line numbers are still the old ones
-  cm.on('change', (_, ch) => { beside(); onChange(cm.getValue(), ch.origin); });
+  cm.on('change', (_, ch) => { point(null); findWraps(); beside(); onChange(cm.getValue(), ch.origin); });
   cm.on('cursorActivity', () => {
     const line = cm.getCursor().line;
     if (caret === line) return;
@@ -84,6 +114,17 @@ export function createEditor(host, { value, label, onChange, onCaret }) {
     const end = cm.charCoords({ line: i, ch: cm.getLine(i).length }, 'local');
     const start = cm.charCoords({ line: i, ch: 0 }, 'local');
     return { top: start.top, bottom: end.bottom, first: start.bottom, last: end.top, right: end.left };
+  }
+
+  function findWraps() {
+    const lh = cm.defaultTextHeight();
+    goesOn = [];
+    cm.eachLine((l) => {
+      if (l.height < lh * 1.6) return;
+      const i = l.lineNo();
+      const at = cm.charCoords({ line: i, ch: Math.max(0, l.text.search(/\S/)) }, 'local');
+      goesOn.push({ x: at.left, y: at.bottom });
+    });
   }
 
   // Draws a moment of the run. Only what differs from the last moment is touched.
@@ -113,6 +154,29 @@ export function createEditor(host, { value, label, onChange, onCaret }) {
     beside();
   }
 
+  // A printed line points at the line that printed it: that one is lit, the others fall back.
+  function point(n) {
+    if (n === pointed) return;
+    cm.operation(() => {
+      if (pointed && pointed <= cm.lineCount()) cm.removeLineClass(pointed - 1, 'wrap', 'is-pointed');
+      if (n && n <= cm.lineCount()) cm.addLineClass(n - 1, 'wrap', 'is-pointed');
+    });
+    pointed = n;
+    cm.getWrapperElement().classList.toggle('has-point', !!n);
+  }
+
+  // Scrolling comes to rest on a whole line: never half a line at the top.
+  const scroller = cm.getScrollerElement();
+  const rest = () => {
+    const s = cm.getScrollInfo();
+    if (s.top < 1 || s.top + s.clientHeight >= s.height - 1) return;
+    const line = cm.lineAtHeight(s.top, 'local');
+    const [a, b] = [cm.heightAtLine(line, 'local'), cm.heightAtLine(line + 1, 'local')];
+    const to = s.top - a < b - s.top ? a : b;
+    if (Math.abs(to - s.top) >= 1) scroller.scrollTo({ top: to, behavior: 'smooth' });
+  };
+  scroller.addEventListener('scrollend', rest);
+
   // The layer beside the lines.
   function beside() {
     const { fates, chips, loop, at, ended, look } = scene;
@@ -135,10 +199,11 @@ export function createEditor(host, { value, label, onChange, onCaret }) {
     }
     const bottom = cm.lineCount() ? box(cm.lineCount()).bottom : 0;
     render(html`
+      ${goesOn.map((g) => html`<i key=${`on${g.y}`} class="d-goes-on" style=${`left:${g.x}px;top:${g.y}px`}>↳</i>`)}
       ${y && html`<i class="d-bead" data-extra data-is=${fates.get(at) === 'stop' ? 'stop' : 'now'} data-going=${ring?.live ? '' : undefined} style=${`--y:${ring ? ring.middle : (y.top + y.first) / 2}px`}></i>`}
       ${ended && html`<i class="d-bead" data-extra data-is="end" style=${`--y:${bottom + 11}px`}></i><p class="d-ending" data-extra style=${`top:${bottom}px`}>ran to the end</p>`}
       ${chips.map((c) => { const b = box(c.n); return html`<span key=${c.is} class="d-word" data-is=${c.is} style=${`top:${b.top}px;height:${b.first - b.top}px`}><b>${c.word}</b></span>`; })}
-      ${chips.filter((c) => c.is === 'stop').map((c) => { const b = box(c.n); return html`<i key="place" class="d-spot" data-place="line" style=${`left:0;width:${b.right}px;top:${b.last}px;height:${b.bottom - b.last}px`}></i>`; })}
+      ${chips.filter((c) => c.is === 'stop').map((c) => { const b = box(c.n); return html`<i key="place" class="d-spot" data-place="line" style=${`left:0;width:${Math.max(...[-1, 0, 1].map((k) => (c.n + k > 0 && c.n + k <= cm.lineCount() ? box(c.n + k).right : 0)))}px;top:${b.last}px;height:${b.bottom - b.last}px`}></i>`; })}
       ${ring && html`<div key="loop" class="d-loop" data-live=${ring.live ? '' : undefined} style=${`--round:${ring.ms}ms;--from:${ring.y0 ?? 0}`}>
         <svg><path class="d-loop-arc" d=${ring.arc} /><path class="d-loop-tip" d=${ring.tip} />${ring.down && html`<path class="d-loop-down" d=${ring.down} />`}</svg>
         ${ring.live && html`<i class="d-rider" style=${`offset-path:path("${ring.ride}")`}></i>`}
@@ -148,8 +213,9 @@ export function createEditor(host, { value, label, onChange, onCaret }) {
     host.closest('[data-desk]')?.style.setProperty('--text-h', `${Math.ceil(bottom)}px`);
   }
 
+  findWraps();
   return {
-    cm, draw, box,
+    cm, draw, box, point,
     // Brings a line into view with two lines round it. Never moves when it is there already.
     show(n) {
       const line = Math.max(0, Math.min(cm.lineCount() - 1, n - 1));
@@ -157,8 +223,9 @@ export function createEditor(host, { value, label, onChange, onCaret }) {
       const b = box(line + 1);
       const room = Math.min(56, (s.clientHeight - (b.bottom - b.top)) / 2);
       const most = Math.max(0, box(cm.lineCount()).bottom + 8 - s.clientHeight); // no further than the text goes
-      if (b.top - room < s.top) cm.scrollTo(null, Math.max(0, b.top - room));
-      else if (b.bottom + room > s.top + s.clientHeight) cm.scrollTo(null, Math.min(most, b.bottom + room - s.clientHeight));
+      const whole = (y) => { const l = cm.lineAtHeight(Math.max(0, y), 'local'); const h = cm.heightAtLine(l, 'local'); return h < y - 1 ? cm.heightAtLine(l + 1, 'local') : h; };
+      if (b.top - room < s.top) cm.scrollTo(null, line < 2 ? 0 : whole(b.top - room));
+      else if (b.bottom + room > s.top + s.clientHeight) cm.scrollTo(null, Math.min(most, whole(b.bottom + room - s.clientHeight)));
     },
     // His cursor goes to where Python stopped.
     goTo(n, col = 0) {
@@ -166,20 +233,20 @@ export function createEditor(host, { value, label, onChange, onCaret }) {
       cm.setCursor({ line: n - 1, ch: col ?? 0 });
     },
     // Another text comes in from outside. It is an edit like any other, so Undo brings back what stood here.
-    set(text) { cm.replaceRange(text, { line: 0, ch: 0 }, { line: cm.lineCount(), ch: 0 }, 'outside'); },
+    set(text) { locks.forEach((m) => m.clear()); cm.replaceRange(text, { line: 0, ch: 0 }, { line: cm.lineCount(), ch: 0 }, 'outside'); lock(); },
     // After letters or widths have changed: measure again, and lay the marks where the lines are now.
-    measure() { cm.refresh(); beside(); },
+    measure() { cm.refresh(); findWraps(); beside(); },
     destroy() { render(null, layer); host.textContent = ''; },
   };
 }
 
-// api: a ref that gets the editor. moment: { fates, chips, error, loop, at, ended, look } (see draw above).
-export function ProgramText({ api, value, label, onChange, moment }) {
+// api: a ref that gets the editor. The rest is createEditor's. moment: { fates, chips, error, loop, at, ended, look } (see draw above).
+export function ProgramText({ api, value, label, onChange, moment, readonly, spaces, locked }) {
   const host = useRef();
   const told = useRef(onChange);
   told.current = onChange;
   useLayoutEffect(() => {
-    const ed = createEditor(host.current, { value, label, onChange: (...a) => told.current(...a) });
+    const ed = createEditor(host.current, { value, label, readonly, spaces, locked, onChange: (...a) => told.current(...a) });
     api.current = ed;
     const sized = new ResizeObserver(() => ed.measure());
     sized.observe(host.current);

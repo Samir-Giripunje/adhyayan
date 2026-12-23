@@ -1,74 +1,130 @@
 // The left side: the lesson's own words, block by block. A new kind of block is one entry in BLOCKS and one drawn shape
 // in each look's sheet (app/looks/README.md says how; tests/smoke/desk.test.js fails when a shape is missing).
-import { html, Md, useMemo, cx } from '../../lib.js';
-import { Ic, Key, Surface, on, useLook } from '../../looks/kit.js';
-import { pyLines } from '../../core/codehtml.js';
-import { kindOf } from '../../core/codekind.js';
+import { html, Md, useMemo, useState } from '../../lib.js';
+import { useStore, setSetting } from '../../store.js';
+import { Ic, Key, Mark, Surface, on } from '../../looks/kit.js';
+import { codeHtml } from '../../core/codehtml.js';
+import { kindOf, blockKind, joinsAbove, kindLabel, copyText } from '../../core/codekind.js';
+import { folds, foldSummary } from '../../core/cell.js';
+import { SYSTEMS, LEARNER_SYSTEMS, covers, variantFor } from '../../core/screens.js';
+import { mySystem } from '../systems.js';
+import { Item } from '../flow.js';
 
 const Prose = ({ block }) => html`<${Md} class="d-block d-prose" src=${block.md} />`;
 
-function Code({ block }) {
-  const python = kindOf(block)?.kind === 'python' || block.lang === 'python';
-  const lines = useMemo(() => (python ? pyLines(block.code) : null), [block]);
-  return html`<figure class="d-block d-code" data-kind=${python ? 'python' : 'text'}>
-    <pre><code class="cm-s-dark cm-s-desk" dangerouslySetInnerHTML=${lines ? { __html: lines.join('\n') } : undefined}>${lines ? undefined : block.code}</code></pre>
+function Copy({ text }) {
+  const [done, setDone] = useState(false);
+  const copy = async () => { try { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1600); } catch { /* the browser said no: the text can still be selected */ } };
+  return html`<button type="button" class="d-copy" data-testid="desk-copy" onClick=${copy}>${done ? 'Copied' : 'Copy'}</button>`;
+}
+
+// Code that is read, not run. What it IS decides how it looks: Python, something printed, an error, typed lines, a file.
+// role: { kind, format, name } · joins: it was printed by the block right above, and hangs on it
+function Code({ block, role, joins, opened, onOpen }) {
+  const k = role || kindOf(block);
+  const inside = useMemo(() => codeHtml(block.code, k, { ws: block.show_whitespace }), [block, k.kind]);
+  const copy = copyText(block.code, k.kind);
+  const folded = folds(block) && !opened;
+  const says = kindLabel(k, block.code);
+  const label = (k.kind === 'python' && !k.name) || says === 'Text' ? null : says;
+  return html`<figure class="d-block d-code" data-kind=${k.kind} data-joins=${on(joins)} data-folded=${on(folded)}>
+    ${(label || copy != null) && html`<p class="d-code-bar"><span class="d-code-name">${label}</span>${copy != null && !folded && html`<${Copy} text=${copy} />`}</p>`}
+    ${folded ? html`<button type="button" class="d-fold" onClick=${() => onOpen?.(true)}>${foldSummary(block).text} <u>Show it</u></button>`
+    : html`<pre tabindex="0"><code class="cm-s-dark cm-s-desk" dangerouslySetInnerHTML=${{ __html: inside }}></code></pre>`}
     ${block.caption_md && html`<figcaption><${Md} inline src=${block.caption_md} /></figcaption>`}
   </figure>`;
 }
 
-// ticks: true, false, or null for a step nothing can check (app/core/move.js)
-const Steps = ({ block, ticks }) => html`<ol class="d-block d-steps" data-testid="desk-steps">
-  ${block.items.map((s, i) => html`<li key=${i} data-done=${on(ticks[i])}><${Md} inline src=${s.md} /></li>`)}
+// ticks: true, false, or null for a step nothing can check (app/core/move.js). now: the step he is at
+const Steps = ({ block, ticks = [], now }) => html`<ol class="d-block d-steps" data-testid="desk-steps" data-one=${on(block.items.length === 1)}>
+  ${block.items.map((s, i) => html`<li key=${i} data-done=${on(ticks[i])} data-now=${on(i === now)}><${Md} inline src=${s.md} /></li>`)}
 </ol>`;
 
+const Cell = ({ md }) => html`<${Md} inline src=${String(md)} />`;
 const Table = ({ block }) => html`<div class="d-block d-table"><table>
-  ${block.head && html`<thead><tr>${block.head.map((c) => html`<th><${Md} inline src=${c} /></th>`)}</tr></thead>`}
-  <tbody>${block.rows.map((r) => html`<tr>${r.map((c) => html`<td><${Md} inline src=${String(c)} /></td>`)}</tr>`)}</tbody>
+  ${block.head && html`<thead><tr>${block.head.map((c) => html`<th><${Cell} md=${c} /></th>`)}</tr></thead>`}
+  <tbody>${block.rows.map((r) => html`<tr>${r.map((c) => html`<td><${Cell} md=${c} /></td>`)}</tr>`)}</tbody>
 </table></div>`;
+
+// Things side by side. The first column says what is compared.
+const Compare = ({ block }) => html`<figure class="d-block d-compare">
+  ${block.title && html`<figcaption><${Md} inline src=${block.title} /></figcaption>`}
+  <table data-columns=${block.columns.length}><thead><tr>${block.columns.map((c) => html`<th scope="col"><${Cell} md=${c} /></th>`)}</tr></thead>
+    <tbody>${block.rows.map((r) => html`<tr>${r.map((c, i) => (i ? html`<td><${Cell} md=${c} /></td>` : html`<th scope="row"><${Cell} md=${c} /></th>`))}</tr>`)}</tbody></table>
+</figure>`;
+
+const SAYS = { misconception: 'Easy to get wrong', tip: 'A tip', warning: 'Watch out', history: 'Where it comes from', analogy: 'Think of it like this', production: 'In real programs' };
+const SIGN = { misconception: 'ne', tip: 'hint', warning: 'bang', history: 'clock', analogy: 'box', production: 'file' };
+const Callout = ({ block }) => html`<aside class="d-block d-callout" data-is=${block.kind}>
+  <p class="d-callout-name"><${Ic} n=${SIGN[block.kind] || 'hint'} /><span>${SAYS[block.kind] || 'Good to know'}</span></p>
+  ${block.title && html`<h3><${Md} inline src=${block.title} /></h3>`}<${Md} src=${block.md} />
+</aside>`;
+
+// What differs by computer: his own is open, and the page remembers which that is.
+function Systems({ block }) {
+  const { state } = useStore();
+  const mine = mySystem(state.settings);
+  const cur = variantFor(block, mine);
+  const pick = (v) => { if (!covers(v.system, mine)) setSetting('system', LEARNER_SYSTEMS.find((m) => covers(v.system, m)) || mine); };
+  const move = (e, i) => {
+    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const list = e.currentTarget.parentElement;
+    const next = (i + d + block.variants.length) % block.variants.length;
+    pick(block.variants[next]);
+    requestAnimationFrame(() => list.children[next]?.focus());
+  };
+  return html`<figure class="d-block d-systems">
+    ${block.title && html`<figcaption><${Md} inline src=${block.title} /></figcaption>`}
+    <div class="d-system-list" role="tablist" aria-label="Your computer">${block.variants.map((v, i) => html`<button type="button" key=${v.system} class="d-system" role="tab" aria-selected=${v === cur} tabindex=${v === cur ? 0 : -1} data-system=${v.system} onClick=${() => pick(v)} onKeyDown=${(e) => move(e, i)}>${SYSTEMS[v.system] || v.system}</button>`)}</div>
+    ${cur && html`<div class="d-system-says" role="tabpanel">${cur.md && html`<${Prose} block=${cur} />`}<${Blocks} list=${cur.blocks || []} /></div>`}
+  </figure>`;
+}
+
+// A problem solved step by step, all of it to read: the reason stands beside each step.
+const Worked = ({ block }) => html`<section class="d-block d-worked">
+  <h3><${Md} inline src=${block.title} /></h3><${Md} src=${block.problem_md} />
+  <ol>${block.steps.map((s, i) => html`<li key=${i}><${Md} src=${s.md} />${s.why_md && html`<p class="d-why"><${Md} inline src=${s.why_md} /></p>`}</li>`)}</ol>
+  <div class="d-verdict" data-is="ok"><${Mark} is="ok" /><p><${Md} inline src=${block.answer_md} /></p></div>
+</section>`;
+
+// His own answers from earlier screens. rows: [{ id, label, text, where }]
+const Carried = ({ block, rows = [] }) => html`<section class="d-block d-carried" data-testid="carried">
+  <h3>${block.title || 'What you answered'}</h3>
+  <dl>${rows.map((r) => html`<div key=${r.id}><dt>${r.label}</dt><dd>${r.text ?? html`<span class="d-soft">Not answered yet (“${r.where}”).</span>`}</dd></div>`)}</dl>
+</section>`;
+
+const Maths = ({ block }) => html`<div class="d-block d-maths"><${Md} src=${`$$${block.tex}$$`} />${block.explain_md && html`<${Md} src=${block.explain_md} />`}
+  ${block.parts && html`<dl>${block.parts.map((p) => html`<div key=${p.symbol}><dt>${p.symbol}</dt><dd>${p.means}</dd></div>`)}</dl>`}</div>`;
 
 // A kind this page does not know yet. Its words are never lost: they stand in a drawn box, so a lesson that is ahead of
 // the page can still be read, and nobody can miss that a part has to be made.
 const textOf = (x) => (typeof x === 'string' ? [x] : Array.isArray(x) ? x.flatMap(textOf) : x && typeof x === 'object' ? Object.entries(x).filter(([k]) => /^(md|title|text|label|code|items|rows|head|.*_md)$/.test(k)).flatMap(([, v]) => textOf(v)) : []);
 const Unknown = ({ block }) => html`<div class="d-block d-unknown" data-kind=${block.type}>${textOf(block).map((t) => html`<${Md} src=${t} />`)}</div>`;
 
-export const BLOCKS = { prose: Prose, code: Code, steps: Steps, table: Table };
+export const BLOCKS = { prose: Prose, code: Code, steps: Steps, table: Table, compare: Compare, callout: Callout, systems: Systems, worked_example: Worked, carried: Carried, math: Maths };
 export const Block = (props) => { const Shape = BLOCKS[props.block.type] || Unknown; return html`<${Shape} ...${props} />`; };
 
-// A question before the run. Open: choose. Answered and run: what he said, in one line, so he can compare.
-export function Guess({ turn, picked, onPick, closed, asked }) {
-  const { options } = turn.spec;
-  const mine = options.find((o) => o.id === picked);
-  if (closed) {
-    return html`<div class="d-block d-guess" data-closed data-testid="desk-guess">
-      <h2><${Md} inline src=${turn.prompt_md} /></h2>
-      <p>${mine ? html`<span class="d-soft">You guessed:</span> <${Md} inline src=${mine.md} />` : 'You ran it without a guess.'}</p>
-    </div>`;
-  }
-  return html`<div class="d-block d-guess" data-asked=${on(asked)} data-testid="desk-guess">
-    <h2 data-place="guess"><${Md} inline src=${turn.prompt_md} /></h2>
-    <div role="radiogroup" aria-label="Your guess">
-      ${options.map((o) => html`<button type="button" key=${o.id} class="d-option" role="radio" aria-checked=${o.id === picked} onClick=${() => onPick(o.id)}><${Md} inline src=${o.md} /></button>`)}
-    </div>
-    ${mine && html`<p class="d-guess-said"><${Md} inline src=${mine.why_md} /></p>`}
-  </div>`;
+// Blocks one after another. A code block has to know its neighbours: a print hangs on the program that printed it.
+export const Blocks = ({ list }) => list.map((b, i) => html`<${Block} key=${i} block=${b} role=${b.type === 'code' ? blockKind(list, i) : undefined} joins=${joinsAbove(list, i)} />`);
+
+// The blocks of a screen that stand among its words, each in the wrapper that notes, Ask Diya and the marker pen read.
+// more(x): what a block gets from the page (ticks, his answers, whether it is open).
+export function ScreenBlocks({ blocks, beside, ctx, more }) {
+  const list = blocks.map((x) => x.block);
+  return blocks.map((x, i) => (beside(x.block) ? null : html`<${Item} key=${x.id} id=${x.id} ...${ctx}><${Block} block=${x.block} role=${x.block.type === 'code' ? blockKind(list, i) : undefined} joins=${joinsAbove(list, i)} ...${more?.(x)} /></${Item}>`));
 }
 
-// screen: a screen of a lesson. ticks, picked, …: what the page knows. shown: the words that come after the answer.
-export function Words({ screen, ticks, picked, onPick, ran, asked, shown, lit, back, onward }) {
-  const look = useLook();
-  const blocks = (screen.blocks || []).filter((b) => b.type !== 'code_cell');
+// The panel: what is read, and under it Back and the way on. onward: { words, href | onClick }
+export function Words({ children, title, back, onward, lit, askable = true, extra, box, testid = 'desk-words', beat }) {
   return html`<${Surface} name="words" aria-label="The lesson">
-    <div class="d-read" tabindex="-1" data-testid="desk-words">
-      <h1>${screen.title}</h1>
-      ${screen.md && html`<${Prose} block=${screen} />`}
-      ${blocks.map((b, i) => html`<${Block} key=${b.id || i} block=${b} ticks=${ticks} />`)}
-      ${screen.turn && html`<${Guess} turn=${screen.turn} picked=${picked} onPick=${onPick} closed=${ran} asked=${asked} />`}
-      ${shown && html`<div class="d-block d-after" data-testid="desk-after"><${Md} src=${screen.after_md} /></div>`}
+    <div class="d-read" ref=${box} tabindex="-1" data-testid=${testid} data-askable=${on(askable)} data-diagram-scope data-beat=${beat?.id} data-beat-title=${beat?.title}>
+      <h1>${title}</h1>${children}
     </div>
-    <nav class="d-foot" aria-label="Screens">
-      <a class="d-quiet d-back" href=${back} aria-disabled=${back ? undefined : 'true'}><${Ic} n="left" />Back</a>
-      <${Key} name="onward" href=${onward.href} after="right" lit=${lit === 'next'} place="next" data-testid="desk-next">${onward.title ? look.voice.next(onward.title) : look.voice.end}</${Key}>
+    <nav class="d-foot" aria-label="Screens"><i class="d-way-on" data-extra aria-hidden="true"></i>
+      <a class="d-quiet d-back" href=${back || undefined} aria-disabled=${back ? undefined : 'true'} data-testid="desk-back"><${Ic} n="left" />Back</a>${extra}
+      <${Key} name="onward" href=${onward.href} onClick=${onward.onClick} after=${onward.sign || 'right'} lit=${lit} place="next" data-testid="desk-next">${onward.words}</${Key}>
     </nav>
   </${Surface}>`;
 }
-export { cx };

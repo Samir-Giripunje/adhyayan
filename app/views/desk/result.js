@@ -1,17 +1,19 @@
-// The right side, below: what came. A plain sentence first, then exactly what Python printed, and its own message with
-// the line that names the error always in view.
+// The right side, below: what came. A plain sentence first, then what Python printed (beside what the lesson asked for,
+// when it asked for something), and Python's own message with the line that names the error always in view.
 import { html, useState, useRef, useEffect, useLayoutEffect, useMemo, Md } from '../../lib.js';
 import { Ic, Mark, Name, Surface, mac, on, useLook } from '../../looks/kit.js';
 import { caughtUp, foldRows, traceParts, namesOn } from '../../core/run-record.js';
-import { said } from '../../core/said.js';
+import { said, judged } from '../../core/said.js';
 import { goingRound, onAndOn } from './program.js';
+import { Match, rowsNow } from './match.js';
+import { Told } from './question.js';
 
 const CHUNK = 200;   // a long print is laid out in pieces, so only the piece in view costs anything
 const TAIL = 40;     // while it goes on and on, the newest lines
 
-function Rows({ rows, look }) {
+function Rows({ rows, look, last }) {
   const line = (r, i) => html`<li key=${i} data-line=${r.line ?? undefined} data-err=${on(r.err)} data-by=${r.line ? look.voice.printedBy(r.line) : undefined}><span>${r.text}</span></li>`;
-  if (rows.length <= CHUNK) return html`<ol class="d-rows">${rows.map(line)}</ol>`;
+  if (rows.length <= CHUNK) return html`<ol class="d-rows" data-last=${on(last)}>${rows.map(line)}</ol>`;
   const parts = Array.from({ length: Math.ceil(rows.length / CHUNK) }, (_, i) => rows.slice(i * CHUNK, (i + 1) * CHUNK));
   return html`<div class="d-long">${parts.map((p, i) => html`<ol key=${i} class="d-rows" style=${`--n:${p.length}`}>${p.map(line)}</ol>`)}</div>`;
 }
@@ -30,25 +32,30 @@ function Printed({ play, error, live, look, onSend }) {
   const trace = useMemo(() => (error?.traceback ? traceParts(error.traceback) : null), [error]);
   const asks = rec.waiting && !play.arrived && caughtUp(play);
   const nothing = !have.length && !rec.open && !trace;
+  const cap = play.arrived && rec.end.how === 'stopped' && rec.end.why === 'flood';
   if (live) {
     return html`<div class="d-printed" data-tail style="--rows:5" data-testid="desk-printed"><p class="d-printed-name" data-extra><span>Printed</span><small>${n.toLocaleString('en-US')} lines</small></p>
       <${Rows} rows=${have.slice(-TAIL)} look=${look} /></div>`;
   }
   if (nothing && !asks) return null;
   const middle = rec.letGo && !fold ? rec.letGo : 0;
-  const rows = have.length + (trace ? trace.head.length + trace.foot.length + 1 : 0) + (asks ? 1 : 0);
+  // what had been printed before an error keeps its last line in view over the message
+  const lead = trace && have.length ? have.slice(0, -1) : have;
+  const rows = have.length + (trace ? trace.parts.reduce((k, p) => k + (p.folded ? 1 : p.lines.length), 1) : 0) + (asks ? 1 : 0);
   return html`<div class="d-printed" style=${`--rows:${Math.min(5, rows)}`} data-testid="desk-printed">
     <p class="d-printed-name" data-extra><span>Printed</span>${n > 20 && html`<small>${n.toLocaleString('en-US')} lines</small>`}</p>
     ${fold ? html`${fold.from > 0 && html`<${Rows} rows=${have.slice(0, fold.from)} look=${look} />`}
       <${Fold} data-testid="desk-more-rows" onOpen=${() => setOpen({ ...open, rows: true })}>${(fold.to - fold.from + rec.letGo).toLocaleString('en-US')} ${error ? 'lines came before this one.' : 'more lines came here.'}</${Fold}>
-      <${Rows} rows=${have.slice(fold.to)} look=${look} />`
-    : middle ? html`<${Rows} rows=${have.slice(0, 1000)} look=${look} /><p class="d-fold">${middle.toLocaleString('en-US')} lines here are not kept.</p><${Rows} rows=${have.slice(1000)} look=${look} />`
-    : have.length > 0 && html`<${Rows} rows=${have} look=${look} />`}
+      ${!trace && html`<${Rows} rows=${have.slice(fold.to)} look=${look} />`}`
+    : middle ? html`<${Rows} rows=${have.slice(0, 1000)} look=${look} /><p class="d-fold">${middle.toLocaleString('en-US')} lines here are not kept.</p><${Rows} rows=${lead.slice(1000)} look=${look} />`
+    : lead.length > 0 && html`<${Rows} rows=${lead} look=${look} />`}
+    ${trace && have.length > 0 && html`<${Rows} rows=${have.slice(-1)} look=${look} last />`}
     ${rec.open && !play.arrived && caughtUp(play) && html`<ol class="d-rows"><li><span>${rec.open.text}</span></li></ol>`}
     ${asks && html`<${Answer} onSend=${onSend} />`}
-    ${trace && html`<pre class="d-trace" data-testid="desk-trace">${trace.head.join('\n')}${trace.folded.length > 0 && (open.trace
-      ? `\n${trace.folded.join('\n')}\n${trace.foot.join('\n')}`
-      : html`<${Fold} data-testid="desk-more-trace" onOpen=${() => setOpen({ ...open, trace: true })}>${trace.frames} calls in between.</${Fold}>${trace.foot.join('\n')}`)}</pre>
+    ${cap && html`<p class="d-cap" data-testid="desk-cap"><span>stopped here, at ${rec.end.lines.toLocaleString('en-US')} lines</span></p>`}
+    ${trace && html`<div class="d-trace" data-testid="desk-trace">${trace.parts.map((p, i) => (p.folded && !open.trace
+      ? html`<${Fold} key=${i} data-testid="desk-more-trace" onOpen=${() => setOpen({ ...open, trace: true })}>${p.folded} calls in between.</${Fold}>`
+      : html`<pre key=${i}>${p.lines.join('\n')}</pre>`))}</div>
       <p class="d-trace-end" data-testid="desk-trace-end">${trace.last}</p>`}
   </div>`;
 }
@@ -62,38 +69,35 @@ function Answer({ onSend }) {
   </form>`;
 }
 
-const Told = ({ turn, picked }) => {
-  const mine = turn.spec.options.find((o) => o.id === picked);
-  const right = turn.spec.options.find((o) => o.correct);
-  if (!mine || !right) return null;
-  return html`<dl class="d-told" data-testid="desk-told">
-    <div><dt>You guessed</dt><dd><${Md} inline src=${mine.md} /></dd></div>
-    <div><dt>What came</dt><dd><${Md} inline src=${right.md} /></dd></div>
-    ${turn.explain_md && html`<div class="d-told-why"><dd><${Md} inline src=${turn.explain_md} /></dd></div>`}
-  </dl>`;
-};
-
-export function Result({ play, stale, file, idle, told, onLine, onMore, onSend }) {
+// res: what the lesson's look at this run found (use-check.js). want, notes: what it should print. todo: the step that
+// is still open after a good run. told: { block, rec } his guess beside the answer.
+export function Result({ play, stale, file, idle, told, want, notes, cell, res, todo, onLine, onPoint, onMore, onSend }) {
   const look = useLook();
   const box = useRef();
   const loop = goingRound(play);
   const live = onAndOn(play);
-  const s = said({ play, stale, idle: idle || look.voice.idle, loop });
-  const error = play?.arrived && play.rec.end.how === 'error' ? play.rec.end.error : null;
+  const end = play?.arrived ? play.rec.end : null;
+  const error = end?.how === 'error' ? end.error : null;
+  const mine = res?.play === play ? res : null;
+  const plain = said({ play, stale, idle: idle || look.voice.idle, loop });
+  const good = end?.how === 'done' && !stale;
+  const verdict = useMemo(() => (good && mine?.g ? judged({ g: mine.g, rows: want != null ? rowsNow(want, play.rec, 0, true).rows : null, block: cell }) : null), [good, mine, want]);
+  const s = verdict ? { ...verdict, more: '' } : good && mine?.busy ? { is: 'run', head: 'It ran. Comparing it with the job', more: '' } : plain;
   const names = useMemo(() => (error?.line && !error.unread && !s.inside ? namesOn(play.rec, error.line) : []), [error]);
   const [before, after] = s.line ? s.head.split(`line ${s.line}`) : [s.head];
+  const table = want != null && !error && !live && !(play && !play.arrived && play.rec.waiting) && end?.how !== 'stopped';
 
-  // After an error the last lines matter, so the result goes to its end; the headline and Python's last line stay in
-  // view by themselves (they stick, see the sheets). After Stop he goes on seeing the lines he stopped at. Any other
-  // result is read from its beginning.
+  // After an error the last lines matter, so the result goes to its end; the headline, the last line printed and
+  // Python's last line stay in view by themselves (they stick, see the sheets). After Stop he goes on seeing the lines
+  // he stopped at. Any other result is read from its beginning.
   useLayoutEffect(() => {
     const el = box.current?.querySelector('.d-printed');
     if (!el || !play?.arrived) return undefined;
     if (!error && play.rec.end.how !== 'stopped') { el.scrollTop = 0; return undefined; }
     // … and stays at its end while the page finds its room (his guess comes in below it), until he scrolls himself
-    let end = true;
-    const down = () => { if (end) el.scrollTop = el.scrollHeight; };
-    const his = () => { end = false; };
+    let ends = true;
+    const down = () => { if (ends) el.scrollTop = el.scrollHeight; };
+    const his = () => { ends = false; };
     down();
     const sized = new ResizeObserver(down);
     sized.observe(el);
@@ -101,18 +105,29 @@ export function Result({ play, stale, file, idle, told, onLine, onMore, onSend }
     return () => { sized.disconnect(); for (const t of ['wheel', 'pointerdown', 'keydown']) el.removeEventListener(t, his); };
   }, [play, play?.arrived]);
 
+  // a printed line points at the line of code that printed it
+  const at = (e) => { const n = Number(e.target.closest?.('[data-line]')?.dataset.line); onPoint(n && !stale ? n : null); };
+
   return html`<${Surface} name="result" data-old=${on(stale && play?.arrived)} aria-label="The result">
     <h2 class="d-result-name" data-extra><${Ic} n="lamp" />Result</h2>
     <code class="d-command">${mac ? 'python3' : 'python'} ${file}</code>
-    <div class="d-said" ref=${box} data-live=${on(live)} tabindex="-1" data-testid="desk-result">
+    <div class="d-said" ref=${box} data-live=${on(live)} tabindex="-1" data-testid="desk-result" onMouseOver=${at} onMouseLeave=${() => onPoint(null)}>
       <div class="d-sentence" data-is=${s.is} role="status" data-testid="desk-sentence"><${Mark} is=${s.is} />
         <h3>${before}${s.line && html`<button type="button" class="d-link" data-place="line" onClick=${() => onLine(s.line, error)}>line ${s.line}</button>${after}`}</h3>
         ${s.inside ? html`<p>It was inside <code>${s.inside}</code>${s.more[0] && `, ${s.more[0]}`}; ${s.more[1]}.</p>` : s.more && html`<p>${s.more}</p>`}
+        ${error && mine?.g?.note && !stale && html`<p class="d-says"><${Md} inline src=${mine.g.note} /></p>`}
+        ${s.md && html`<p class="d-says"><${Md} inline src=${s.md} /></p>`}
+        ${s.data && html`<ul class="d-tried">${s.data.map((l) => html`<li key=${l}><code>${l}</code></li>`)}</ul>`}
+        ${s.python && html`<p class="d-python">${s.python}</p>`}
+        ${good && !verdict && mine?.lost && html`<p>${mine.lost}</p>`}
+        ${good && todo && (!verdict || verdict.is === 'ok') && html`<p class="d-todo" data-testid="desk-todo">Still to do: <${Md} inline src=${todo} /></p>`}
         ${s.pause && html`<p><button type="button" class="d-key d-small" data-testid="desk-more" onClick=${onMore}><span>Let it go on</span></button></p>`}
       </div>
       ${names.length > 0 && html`<div class="d-names"><span class="d-soft">On that line</span><ul>${names.map((n) => html`<${Name} key=${n.name} ...${n} />`)}</ul></div>`}
-      ${play && html`<${Printed} play=${play} error=${error} live=${live} look=${look} onSend=${onSend} />`}
-      ${told && html`<${Told} ...${told} />`}
+      ${table ? html`<${Match} want=${want} notes=${notes} play=${play} look=${look} />`
+      : play ? html`<${Printed} play=${play} error=${error} live=${live} look=${look} onSend=${onSend} />`
+      : html`<div class="d-printed d-ready" data-extra aria-hidden="true"><p class="d-printed-name"><span>Printed</span></p><p>$ ${mac ? 'python3' : 'python'} ${file}</p></div>`}
+      ${told && html`<${Told} ...${told} came="What came" />`}
     </div>
   </${Surface}>`;
 }
