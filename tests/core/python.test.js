@@ -5,7 +5,7 @@ import { test, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
 import { spawnSync, execFileSync } from 'node:child_process';
-import { writeFileSync, readFileSync, existsSync, mkdirSync, readdirSync, realpathSync } from 'node:fs';
+import { writeFileSync, readFileSync, existsSync, mkdirSync, readdirSync, realpathSync, symlinkSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -361,6 +361,41 @@ describe('with the real Python', { skip: !archive && 'no vendor-python archive h
     await sleep(200);
     assert.equal(events.at(-1).type, 'end');
     assert.equal(service.running(), false);
+  });
+
+  test('his file runs in ITS folder: the module and the data beside it are found, and its .venv is used', async () => {
+    const dir = join(home, 'python', 'dbwork');
+    mkdirSync(join(dir, 'tests'), { recursive: true });
+    writeFileSync(join(dir, 'rides.py'), 'FARE = 40\n');
+    writeFileSync(join(dir, 'log.db'), 'rows');
+    const code = 'import rides, os, sys\nprint(rides.FARE, open("log.db").read(), os.path.basename(os.getcwd()), sys.prefix != sys.base_prefix)\n';
+    writeFileSync(join(dir, 'serve.py'), code);
+    const r = await run({ file: 'serve.py', folder: 'dbwork', code: 'not used: the file is there\n', where: 'mine' });
+    assert.equal(r.out(), '40 rows dbwork False\n', r.out('e'));
+    writeFileSync(join(dir, 'tests', 'test_x.py'), 'import os\nprint(os.path.basename(os.getcwd()))\n');
+    assert.equal((await run({ file: 'tests/test_x.py', folder: 'dbwork', where: 'mine' })).out(), 'dbwork\n');
+
+    // a .venv made with the app's Python, with something installed in it
+    execFileSync(exe, ['-m', 'venv', '--without-pip', join(dir, '.venv')]);
+    const lib = join(dir, '.venv', unix ? 'lib' : 'Lib');
+    const site = unix ? join(lib, readdirSync(lib)[0], 'site-packages') : join(lib, 'site-packages');
+    writeFileSync(join(site, 'installed_here.py'), 'WHAT = "from the venv"\n');
+    writeFileSync(join(dir, 'serve.py'), 'import installed_here, rides, sys\nprint(installed_here.WHAT, rides.FARE, sys.prefix.endswith(".venv"))\n');
+    const v = await run({ file: 'serve.py', folder: 'dbwork', where: 'mine' });
+    assert.equal(v.out(), 'from the venv 40 True\n', v.out('e'));
+    assert.equal(v.events[0].python, '.venv');
+    const checked = await service.check({ file: 'serve.py', folder: 'dbwork', where: 'mine', code: 'import installed_here\n', tests: [{ id: 't', code: 'import installed_here' }] });
+    assert.equal(checked.tests[0].passed, true, JSON.stringify(checked));
+    // one that cannot work is left alone, and the run says so
+    writeFileSync(join(dir, '.venv', 'pyvenv.cfg'), 'home = /nowhere\n');
+    writeFileSync(join(dir, 'serve.py'), 'print(1)\n');
+    const broken = await run({ file: 'serve.py', folder: 'dbwork', where: 'mine' });
+    assert.equal(broken.out(), '1\n');
+    assert.match(broken.events[0].note, /Make it again/);
+    // no way out, and no link
+    for (const [file, folder] of [['../x.py', 'dbwork'], ['serve.py', '..'], ['serve.py', 'versions']]) await assert.rejects(() => service.run({ file, folder, where: 'mine' }, () => {}), (e) => e.code === 'bad_request' || e.code === 'bad_folder', `${folder} ${file}`);
+    symlinkSync(tmp('adhy-elsewhere-'), join(dir, 'linked'));
+    await assert.rejects(() => service.run({ file: 'linked/x.py', folder: 'dbwork', where: 'mine' }, () => {}), (e) => e.code === 'bad_request');
   });
 
   test('close ends what runs, and a next start ends what a killed app left', async () => {

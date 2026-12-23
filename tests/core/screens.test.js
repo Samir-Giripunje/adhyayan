@@ -127,7 +127,7 @@ test('per-piece limits: screen md, after_md, titles, options, blocks, two new wo
   assert.match(issue((x) => { x.screens[9].after_md = 'Shown later.'; }), /has after_md but no turn/);
   assert.match(issue((x) => { x.screens[0].title = 'word '.repeat(11); }), /title is 11 words \(at most 10\)/);
   assert.match(issue((x) => { x.screens[1].turn.spec.options[0].md = 'word '.repeat(51); }), /option a is 51 words \(at most 50\)/);
-  assert.match(issue((x) => { x.screens[1].blocks.push(...[1, 2, 3, 4, 5].map(() => ({ type: 'callout', kind: 'tip', md: 'x' }))); }), /7 blocks \(at most 6\)/);
+  assert.match(issue((x) => { x.screens[1].blocks.push(...Array.from({ length: 9 }, () => ({ type: 'callout', kind: 'tip', md: 'x' }))); }), /11 blocks \(at most 10\)/);
   assert.match(issue((x) => { x.screens[1].blocks.push({ type: 'poem', md: 'x' }); }), /block type "poem"/);
   assert.match(issue((x) => { x.screens[9].blocks.shift(); x.screens[9].layout = 'columns'; }), /layout columns puts blocks side by side: it needs two or more/);
   assert.match(issue((x) => { x.screens[0].introduces = ['cache hit', 'cache miss', 'cache hit ratio']; x.screens[2].introduces = []; }), /introduces 3 new terms \(at most 2 per screen\)/);
@@ -419,11 +419,10 @@ test('a screen may put body text between and after its blocks, in the author\'s 
   // the tutor and the critic read it where it stands, and it counts as reading
   assert.match(lessonText(t), /Before it\.[\s\S]*After it: \*\*this\*\* is why\./);
   assert.ok(screensMinutes(t) >= screensMinutes(demo()));
-  // text does not count against the block limit; a fifth other block still does
-  const four = with_((x) => { const b = x.screens[i].blocks[0]; x.screens[i].blocks = [text('a'), b, text('b'), structuredClone(b), text('c'), structuredClone(b), text('d'), structuredClone(b), text('e')]; });
-  assert.equal(validator()('topic', four).length, 0);
-  const five = with_((x) => { const b = x.screens[i].blocks[0]; x.screens[i].blocks = [b, b, b, b, b].map((y) => structuredClone(y)); });
-  assert.ok(validator()('topic', five).length > 0, 'the schema still allows four blocks besides text');
+  // text does not count against the block limit; an eleventh other block still does
+  const many = (n) => with_((x) => { const b = x.screens[i].blocks[0]; x.screens[i].blocks = Array.from({ length: n }, () => [structuredClone(b), text('x')]).flat(); });
+  assert.equal(validator()('topic', many(10)).length, 0);
+  assert.ok(validator()('topic', many(11)).length > 0, 'at most ten blocks besides text');
   assert.equal(validator()('topic', with_((x) => { x.screens[i].blocks = [text('only text')]; })).length, 0);
   const bad = (b) => row(with_((x) => { x.screens[i].blocks = [b]; }), 'screens');
   assert.match(bad({ type: 'prose', md: ' ' }).detail, /a text block needs md/);

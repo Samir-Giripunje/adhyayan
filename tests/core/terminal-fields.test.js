@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { terminalIssues } from '../../app/core/stock.js';
+import { terminalIssues, fileIssues } from '../../app/core/stock.js';
+import { lessonPath, screenFolders } from '../../app/core/files.js';
 import { needs040App } from '../../bridge/pack.mjs';
 import { validator } from '../../tools/node.mjs';
 
@@ -53,4 +54,14 @@ test('send has a tab, a block terminal means send, one name one folder', () => {
 test('a course with these fields says which app reads it', () => {
   assert.equal(needs040App('topic', { screens: [{ terminal: { folder: 'x' }, blocks: [] }] }), true);
   assert.equal(needs040App('topic', { screens: [{ blocks: [code()] }] }), true);
+});
+
+test('a screen’s files: plain paths below the learner’s folder, each once', () => {
+  const screen = (files, more = {}) => [{ id: 's-a', title: 'A', files, ...more }];
+  assert.deepEqual(fileIssues(screen([{ path: 'dbwork/serve.py', code: '', open: true }, { path: 'dbwork/tests/test_x.py' }, { path: 'reports/pyproject.toml' }])), []);
+  for (const path of ['serve.py', '../x/y.py', '/etc/hosts', 'dbwork/.venv/x.py', '~/a.py', 'versions/a.py', 'dbwork/a.db', 'dbwork/']) assert.equal(fileIssues(screen([{ path }])).length, 1, path);
+  assert.equal(fileIssues(screen([{ path: 'a/b.py' }, { path: 'A/B.py' }])).length, 1);
+  assert.equal(fileIssues(screen([{ path: 'a/b.py', open: true }, { path: 'a/c.py', open: true }])).length, 1);
+  assert.deepEqual(lessonPath('reports/src/ticketkit/__init__.py'), { folder: 'reports', name: 'src/ticketkit/__init__.py' });
+  assert.deepEqual(lessonPath('shop/api/app.py', screenFolders({ terminal: { folder: 'shop/api' } })), { folder: 'shop/api', name: 'app.py' });
 });

@@ -1,7 +1,8 @@
 // Runs Python on this computer for the page (the contract: authoring RUN-CONTRACT.md, app/py-real.js). One program at a
 // time, and one >>> prompt beside it.
 //
-//   run      where:'mine' runs his file in his folder (<home>/python/reports/); 'practice' in a throwaway one. A file
+//   run      where:'mine' runs his file in its folder (<home>/python/<folder>/, reports when none is named), with that
+//            folder's .venv if it has one of the app's making; 'practice' in a throwaway one. A file
 //            that is there is never written; one that is missing is made from `code`. The program is started as
 //            `python3 report.py` would start it, with bridge/python-side/sitecustomize.py telling what happens down a
 //            fourth pipe. Events are handed on in batches. After 5,000 printed lines we stop reading, so the program
@@ -14,13 +15,15 @@
 // Nothing is left running: close() ends everything, the helper ends its program when its pipe breaks, and what a killed
 // app left behind (<home>/runtime/running.json) is ended at the next start.
 import { spawn, execFile, execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync, realpathSync, renameSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync, realpathSync, renameSync, lstatSync } from 'node:fs';
 import { mkdir, writeFile, readFile, readdir, stat, copyFile, rm, mkdtemp } from 'node:fs/promises';
 import { createHash, randomBytes } from 'node:crypto';
 import { StringDecoder } from 'node:string_decoder';
 import { tmpdir, homedir } from 'node:os';
-import { dirname, join, sep } from 'node:path';
+import { dirname, join, sep, delimiter } from 'node:path';
 import { PythonError, pythonEnv, alive } from './python-home.mjs';
+import { makeFolder, venvProblem } from './terminal.mjs';
+import { closedDir, folderList, pathList, validPath } from '../app/core/files.js';
 
 export const PAUSE_LINES = 5000;
 export const PAUSE_CHARS = 1_000_000;
@@ -31,13 +34,15 @@ const BATCH_MS = 16;
 const PROMPT_SETTLE_MS = 40;
 const SNAPSHOT_MAX = 50 * 1024 * 1024;
 const SNAPSHOT_FILE_MAX = 5 * 1024 * 1024;
+const SNAPSHOT_FILES = 2000;
 const NAME = /^(?!\.)[\p{L}\p{M}\p{N} _.-]{1,80}(\/(?!\.)[\p{L}\p{M}\p{N} _.-]{1,80})?$/u;
 
 export const safeName = (name) => typeof name === 'string' && NAME.test(name) && !name.split('/').some((p) => p === '..' || p === '.' || /[ .]$/.test(p));
 
-function checkFiles({ file, given = [], starter = null }) {
+function checkFiles({ file, given = [], starter = null, where = 'practice' }) {
   const bad = (m) => new PythonError('bad_request', m);
-  if (!safeName(file) || !file.endsWith('.py') || file.includes('/')) throw bad('that is not a file name Python can run here');
+  // his own file may lie in a subfolder of its folder (tests/test_x.py): plain names only, as the app writes them
+  if (where === 'mine' ? !validPath(file) || !file.endsWith('.py') : !safeName(file) || !file.endsWith('.py') || file.includes('/')) throw bad('that is not a file name Python can run here');
   if (!Array.isArray(given) || given.length > 20 || !given.every((g) => safeName(g?.name) && typeof g.code === 'string' && g.name !== file)) throw bad('the given files are not right');
   if (starter != null && !given.some((g) => g.name === starter && starter.endsWith('.py') && !starter.includes('/'))) throw bad('the given program to start is not among the given files');
 }
@@ -191,22 +196,56 @@ if __name__ == "__main__":
   };
 
   // A copy of his folder, small files only, before the program can change them.
-  async function copyFolder(from, to, budget = { left: SNAPSHOT_MAX }) {
+  async function copyFolder(from, to, budget = { left: SNAPSHOT_MAX, files: SNAPSHOT_FILES }) {
     await mkdir(to, { recursive: true });
     for (const e of await readdir(from, { withFileTypes: true })) {
-      if (e.name === '__pycache__' || e.name.startsWith('.')) continue;
+      if (e.name.startsWith('.') || (e.isDirectory() && closedDir(e.name))) continue;
+      if (budget.files <= 0) return;
       const a = join(from, e.name), b = join(to, e.name);
       if (e.isDirectory()) await copyFolder(a, b, budget);
       else if (e.isFile()) {
         const size = (await stat(a)).size;
         if (size > SNAPSHOT_FILE_MAX || size > budget.left) continue;
         budget.left -= size;
+        budget.files -= 1;
         await copyFile(a, b);
       }
     }
   }
 
   const real = (p) => { try { return realpathSync(p); } catch { return p; } };
+
+  // His folder for a run (made if needed), and the file in it. A link on the way is refused: it could lead anywhere.
+  function ownPlace(folder, file) {
+    let cwd;
+    try { cwd = makeFolder(home, folderList(folder).join('/')); }
+    catch (e) { if (e.code === 'bad_folder') throw new PythonError('bad_request', e.message); throw e; }
+    let at = cwd;
+    for (const part of pathList(file)) {
+      at = join(at, part);
+      try { if (lstatSync(at).isSymbolicLink()) throw new PythonError('bad_request', `${part} is a link, so it is not run`); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    }
+    return cwd;
+  }
+
+  // The Python for a folder: its own .venv, when the learner made one there with the app's Python (what he installed
+  // in it is then there when he presses Run, as in the terminal after `activate`). A .venv that is broken, or was made
+  // by another Python, is not used, and the run says so.
+  function pythonFor(folder, py) {
+    const plain = { exe: py.exe, python: 'app', note: null, extra: {} };
+    const venv = join(folder, '.venv');
+    let cfg;
+    try { cfg = readFileSync(join(venv, 'pyvenv.cfg'), 'utf8'); } catch { return plain; }
+    const broken = venvProblem(folder);
+    if (broken) return { ...plain, note: broken };
+    const windows_ = process.platform === 'win32';
+    const bin = join(venv, windows_ ? 'Scripts' : 'bin');
+    const exe = join(bin, windows_ ? 'python.exe' : 'python3');
+    const madeBy = /^home\s*=\s*(.+?)\s*$/m.exec(cfg)?.[1];
+    if (!madeBy || real(madeBy) !== real(dirname(py.exe)) || !existsSync(exe)) return { ...plain, note: 'The .venv here was made by another Python, so Run used the app’s own. What you installed in the .venv is there in the terminal.' };
+    const key = Object.keys(process.env).find((k) => k.toUpperCase() === 'PATH') || 'PATH';
+    return { exe, python: '.venv', note: null, extra: { VIRTUAL_ENV: venv, [key]: `${bin}${delimiter}${process.env[key] || ''}` } };
+  }
   // The long folder path in what Python says: left out for a throwaway folder, else ~ for the home folder.
   // our helper's own lines, where an interrupt landed inside it, are not the learner's program
   const ownFrames = /^ {2}File "[^"\n]*[\\/]helper-[0-9a-f]{8}[\\/]sitecustomize\.py".*\n(?: {4}.*\n)*/gm;
@@ -219,8 +258,8 @@ if __name__ == "__main__":
 
   // ── run ────────────────────────────────────────────────────────────────────────────────────────────────────────────
   async function run(spec, emit) {
-    const { file, code = '', where = 'practice', given = [], starter = null, trace = true } = spec;
-    checkFiles({ file, given, starter });
+    const { file, code = '', where = 'practice', folder, given = [], starter = null, trace = true } = spec;
+    checkFiles({ file, given, starter, where });
     if (typeof code !== 'string') throw new PythonError('bad_request', 'no program');
     const py = await python.prepare();
     await swept;
@@ -230,10 +269,12 @@ if __name__ == "__main__":
     const me = { id: tag(), stop: () => { stopped = 'user'; }, send: () => {}, more: () => {}, end: (why = 'user') => { stopped = why; gone = true; } };
     current = me;
     const mine = where === 'mine';
-    const cwd = mine ? join(home, 'python', 'reports') : await mkdtemp(join(tmpdir(), 'adhy-py-run-'));
+    const cwd = mine ? ownPlace(folder, file) : await mkdtemp(join(tmpdir(), 'adhy-py-run-'));
+    let using;
     const throwAway = () => { if (!mine) rmSync(cwd, { recursive: true, force: true }); };
     try {
       await mkdir(cwd, { recursive: true });
+      using = mine ? pythonFor(cwd, py) : { exe: py.exe, python: 'app', note: null, extra: {} };
       if (mine) await writeNew(join(cwd, file), code);
       else await writeFile(join(cwd, file), code);
       for (const g of given) await (mine ? writeNew : (p, t) => mkdir(dirname(p), { recursive: true }).then(() => writeFile(p, t)))(join(cwd, ...g.name.split('/')), g.code.endsWith('\n') ? g.code : `${g.code}\n`);
@@ -242,7 +283,7 @@ if __name__ == "__main__":
         const to = await mkdtemp(join(tmpdir(), 'adhy-py-before-'));
         await copyFolder(cwd, to);
         if (snapshot) await rm(snapshot.dir, { recursive: true, force: true });
-        snapshot = { dir: to, file };
+        snapshot = { dir: to, file, folder: folderList(folder).join('/'), using };
       }
       side();
     } catch (e) { throwAway(); throw e; }
@@ -250,14 +291,14 @@ if __name__ == "__main__":
 
     const shorten = shortener(cwd, !mine);
     const target = join(real(cwd), file);
-    const env = pythonEnv({ PYTHONPATH: side(), ADHY_RUN: `3\n${trace ? 1 : 0}\n${target}` });
+    const env = pythonEnv({ PYTHONPATH: side(), ADHY_RUN: `3\n${trace ? 1 : 0}\n${target}`, ...using.extra });
     const began = Date.now();
-    const child = start(py.exe, [starter || file], { cwd, env, stdio: ['pipe', 'pipe', 'pipe', 'pipe'] });
+    const child = start(using.exe, [starter || file], { cwd, env, stdio: ['pipe', 'pipe', 'pipe', 'pipe'] });
     const streams = [child.stdout, child.stderr, child.stdio[3]].filter(Boolean);
     const ran = new Set();
     let error = null, partial = false, done = false, spoke = false, longTimer = null, killTimer = null, waiting = null, waitTimer = null, ended = false;
     const out = channel({ emit, lines: pauseLines, hold: (yes) => { for (const s of streams) yes ? s.pause() : s.resume(); } });
-    out.push({ type: 'start' });
+    out.push({ type: 'start', ...(using.python !== 'app' ? { python: using.python } : {}), ...(using.note ? { note: using.note } : {}) });
     const long = () => { longTimer = setTimeout(() => { if (!waiting && !out.paused) out.push({ type: 'long', seconds: Math.round((Date.now() - began) / 1000) }); else long(); }, longMs); };
     long();
     // the question input() printed comes first, then the typing place
@@ -329,18 +370,20 @@ if __name__ == "__main__":
 
   // ── check ──────────────────────────────────────────────────────────────────────────────────────────────────────────
   async function checkNow(spec) {
-    const { file, code = '', prelude = '', tests = [], given = [], starter = null, typed = [] } = spec;
-    checkFiles({ file, given, starter });
+    const { file, code = '', prelude = '', tests = [], where, folder, given = [], starter = null, typed = [] } = spec;
+    checkFiles({ file, given, starter, where });
     const py = await python.prepare();
     const box = await mkdtemp(join(tmpdir(), 'adhy-py-check-'));
     try {
       const cwd = join(box, 'folder');
-      if (snapshot?.file === file && existsSync(snapshot.dir)) await copyFolder(snapshot.dir, cwd);
+      // the check of his own file sees the folder as it was before the run, and has the Python the run had
+      const ran = snapshot?.file === file && snapshot.folder === folderList(folder).join('/') && existsSync(snapshot.dir) ? snapshot : null;
+      if (ran) await copyFolder(ran.dir, cwd);
       else await mkdir(cwd);
       await writeFile(join(box, 'job.json'), JSON.stringify({ prelude, code, tests: tests.map(({ id, code: c }) => ({ id, code: c })), file, given: given.map(({ name, code: c }) => ({ name, code: c })), run: starter || '' }));
       const answer = join(box, 'answer.json');
       const late = await new Promise((resolve, reject) => {
-        const child = start(py.exe, [join(side(), 'check.py'), join(box, 'job.json'), answer], { cwd, env: pythonEnv(), stdio: ['pipe', 'ignore', 'ignore'] });
+        const child = start(ran?.using.exe || py.exe, [join(side(), 'check.py'), join(box, 'job.json'), answer], { cwd, env: pythonEnv(ran?.using.extra), stdio: ['pipe', 'ignore', 'ignore'] });
         const timer = setTimeout(() => { killTree(child.pid); resolve(true); }, checkMs);
         child.once('error', (e) => { clearTimeout(timer); reject(e); });
         child.once('exit', () => { clearTimeout(timer); killTree(child.pid); resolve(false); });
