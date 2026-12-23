@@ -756,6 +756,9 @@
           "type": "integer",
           "minimum": 0
         },
+        "rule": {
+          "const": "read@2"
+        },
         "answered": {
           "type": "integer",
           "minimum": 0
