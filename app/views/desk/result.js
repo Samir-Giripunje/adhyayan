@@ -55,7 +55,7 @@ function Printed({ play, error, live, look, onSend }) {
 // input(): Python holds until he answers.
 function Answer({ onSend }) {
   const box = useRef();
-  useEffect(() => { box.current?.focus(); }, []);
+  useLayoutEffect(() => { box.current?.focus(); }, []); // at once: he may be typing already
   return html`<form class="d-answer" onSubmit=${(e) => { e.preventDefault(); onSend(box.current.value); box.current.value = ''; }}>
     <input ref=${box} data-place="type" aria-label="Your answer" autocomplete="off" spellcheck="false" data-testid="desk-answer" /><small>Enter</small>
   </form>`;

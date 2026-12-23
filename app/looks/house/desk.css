@@ -336,6 +336,7 @@
   .d-word { padding-right: 14px; }
   .d-word b { padding: 0 10px; border-radius: 7px; background: var(--panel); box-shadow: var(--key-rest); color: var(--ink-2); font: 500 13.5px/22px var(--font-text); }
   .d-word[data-is="stop"] b { box-shadow: inset 0 0 0 1.3px var(--bad-line); color: var(--bad); }
+  .d-word[data-is="from"] b { box-shadow: inset 0 0 0 1.3px var(--mark-line); color: var(--mark); }
   .d-word[data-is="never"] b { background: var(--raise); box-shadow: none; }
 
   /* a loop is a way for the light: up by the bend, down beside the numbers, again and again */

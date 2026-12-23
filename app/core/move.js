@@ -1,5 +1,5 @@
 // His next move on a lesson page, and the ticks beside the steps. One answer for everything that shows the way: the lit
-// key, Diya and the bead all ask here, so they can never disagree. Pure; tests/core/desk.test.js.
+// key, Diya and the bead all ask here, so they can never disagree. Pure; tests/core/move.test.js.
 //
 // The facts (f):
 //   running   Python is running, or its run is still being shown

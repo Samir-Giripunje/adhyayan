@@ -1,7 +1,11 @@
 // The House at the lesson desk: what design 5, "light at night", needs beside its sheet (desk.css).
 import { html } from '../../lib.js';
+import { getContent } from '../../store.js';
 import { Nook } from './nook.js';
 import { DIYA, Defs } from './common.js';
+
+// The unit's room; nothing for a course that is not on this shelf.
+const Room = ({ courseId, ...rest }) => (getContent().courses.courses[courseId] ? html`<${Nook} courseId=${courseId} cover ...${rest} />` : null);
 
 // Diya flies in a low bow, slowly at both ends.
 function bow(a, b) {
@@ -30,8 +34,8 @@ export default {
   // The unit's own room: small in the bar with all its lamps lit, as its sign; under a short result as it is today,
   // with the lamp of this lesson burning.
   scenes: {
-    unit: ({ courseId, topicId }) => html`<${Nook} courseId=${courseId} topicId=${topicId} cover burn="all" />`,
-    rest: ({ courseId, topicId }) => html`<${Nook} courseId=${courseId} topicId=${topicId} cover burn="here" />`,
+    unit: ({ courseId, topicId }) => html`<${Room} courseId=${courseId} topicId=${topicId} burn="all" />`,
+    rest: ({ courseId, topicId }) => html`<${Room} courseId=${courseId} topicId=${topicId} burn="here" />`,
   },
 
   // The guide is Diya: 46 × 42, and her flame is at (35, 14). She stands beside his next move.

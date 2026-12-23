@@ -3,7 +3,7 @@
    --pad-code (the space above the first line), --gut (the width of the margin with the numbers) and --num (where in
    that margin the numbers end). */
 @layer screens {
-  .d-page { position: fixed; inset: 0; z-index: var(--z-stepbar); display: grid; overflow: hidden; }
+  .d-page { position: fixed; inset: 0; z-index: var(--z-stepbar); display: grid; overflow: clip; }
   .d-page :is(ol, ul) { list-style: none; margin: 0; padding: 0; }
   .d-page :is(h1, h2, h3, p, dl, dd, figure, pre) { margin: 0; }
   .d-page button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
@@ -56,11 +56,13 @@
   .d-rows li, .d-trace, .d-trace-end { white-space: pre-wrap; overflow-wrap: anywhere; }
   .d-long > .d-rows { content-visibility: auto; contain-intrinsic-size: auto calc(var(--n) * var(--lh-print)); }
 
+  :root:has(.d-page) { overflow: hidden; } /* what lies behind this page does not scroll */
   /* the app's own floating help and notes: this page has its own key for the first, and its Next stands under the second */
   :root:has(.d-page) .fab { display: none; }
   :root:has(.d-page) .toasts { bottom: 84px; }
 
   .d-guide { position: fixed; left: 0; top: 0; pointer-events: none; transform-origin: 0 0; }
+  .d-page :has(> [data-light]) { overflow: clip; }
   .d-page [data-light] { position: absolute; left: 0; top: 0; pointer-events: none; }
   .d-seam { cursor: col-resize; touch-action: none; }
 

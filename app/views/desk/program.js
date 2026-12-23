@@ -58,7 +58,7 @@ export function Program({ api, program, file, mine, play, running, stale, lit, s
   return html`<${Surface} name="program" data-own=${on(mine)} aria-label="Your program">
     <div class="d-tabs" data-place="edit">
       <span class="d-folder" data-extra><${Ic} n="folder" />${folder}</span>
-      <span class="d-tab" aria-current="true"><b>${file}</b><small data-is=${mine ? 'yours' : 'practice'}>${mine ? 'yours' : 'practice'}</small></span>
+      <span class="d-tab" aria-current="true"><b>${file}</b><small data-extra data-is=${mine ? 'yours' : 'practice'}>${mine ? 'yours' : 'practice'}</small></span>
     </div>
     <span class="d-saved" role="status">${program.saved ? html`<${Ic} n="tick" />Saved` : 'Saving…'}</span>
     <div class="d-text" ref=${host}><${ProgramText} api=${api} value=${program.first} label=${`${file}, your program`} onChange=${onTyped} moment=${moment} /></div>

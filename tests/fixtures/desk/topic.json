@@ -1,0 +1,29 @@
+{
+  "id": "py-running-python", "title": "A small lesson for the tests", "status": "drafted",
+  "screens": [
+    { "id": "s-one", "title": "Make a slip", "md": "A first error is easy to read when it is your own. In line 2, write:",
+      "blocks": [
+        { "type": "code", "lang": "python", "code": "Print(\"Two\")", "caption_md": "A capital P." },
+        { "type": "steps", "items": [{ "md": "Change `print` in line 2 to `Print`." }, { "md": "Answer below, then press **Run**.", "when": "failed" }] },
+        { "type": "code_cell", "id": "cc-one", "lang": "python", "file": "slip.py", "code": "print(\"One\")\nprint(\"Two\")\nprint(1 + 2)" }
+      ],
+      "guess": true,
+      "turn": { "type": "turn", "id": "tn-one", "form": "pick", "prompt_md": "What will Python show?",
+        "spec": { "options": [
+          { "id": "a", "md": "One, then an error", "why_md": "Now press Run.", "correct": true },
+          { "id": "b", "md": "Nothing at all", "why_md": "Now press Run." }] },
+        "explain_md": "Python begins at line 1 and stops at the first line it cannot carry out." },
+      "after_md": "Line 1 ran, and Python stopped at line 2.\n\nLeave the capital where it is." },
+    { "id": "s-two", "title": "Round and round", "md": "This program has no end.",
+      "blocks": [
+        { "type": "code_cell", "id": "cc-two", "lang": "python", "file": "tick.py", "code": "while True:\n    print(\"Tick\")", "endless": true },
+        { "type": "steps", "items": [{ "md": "Press **Run**.", "when": "ran" }, { "md": "Press **Stop**.", "when": "stopped" }] },
+        { "type": "prose", "md": "Stop ends the program and nothing else." }
+      ] },
+    { "id": "s-three", "title": "Kinds of values", "md": "Two of them.",
+      "blocks": [
+        { "type": "table", "head": ["Written", "Kind"], "rows": [["`450`", "a number"], ["`\"450\"`", "a text"]] },
+        { "type": "not_drawn_yet", "title": "A kind of block this page does not know", "md": "Its words are shown all the same." }
+      ] }
+  ]
+}

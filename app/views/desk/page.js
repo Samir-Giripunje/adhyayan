@@ -27,7 +27,7 @@ function Bar({ screens, at, unit, unitNo, lesson, lessonNo, onLook, look }) {
   const [list, setList] = useState(false);
   return html`<header class="d-bar">
     <a class="d-up" href="#/"><${Scene} of="unit" courseId=${COURSE} topicId=${TOPIC} /><${Ic} n="left" /><span>${look.voice.up(unit, unitNo)}</span></a>
-    <p class="d-where"><span class="d-where-no">Lesson ${lessonNo}</span><span class="d-where-name">${lesson}</span></p>
+    <p class="d-where"><span class="d-where-no" data-extra>Lesson ${lessonNo}</span><span class="d-where-name">${lesson}</span></p>
     <button type="button" class="d-way" aria-haspopup="true" aria-expanded=${list} onClick=${() => setList(!list)}>
       <${Beads} of=${screens.length} at=${at} /><span class="d-count">${at + 1} of ${screens.length}</span><${Ic} n="list" data-extra />
     </button>

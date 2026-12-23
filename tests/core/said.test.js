@@ -1,0 +1,28 @@
+// The sentence over the result (app/core/said.js).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { newRecord, newPlay, take } from '../../app/core/run-record.js';
+import { said } from '../../app/core/said.js';
+
+const REPORT = 'print("Ticket time report")\nPrint("Total minutes:")\nprint(450 + 510 + 390)';
+const out = (text, line, more = {}) => ({ type: 'out', text, stream: 'o', line, ...more });
+const line = (n) => ({ type: 'line', n });
+const end = (how, more = {}) => ({ type: 'end', how, why: null, error: null, ran: null, lines: 0, seconds: 0.1, ...more });
+const NAME_ERROR = { type: 'NameError', message: "name 'Print' is not defined", line: 2, col: 0, endCol: 5, traceback: 'Traceback (most recent call last):\n  File "report.py", line 2, in <module>\n    Print("Total minutes:")\n    ^^^^^\nNameError: name \'Print\' is not defined\n' };
+function played(code, events, { steps = false } = {}) {
+  const rec = newRecord({ file: 'report.py', code });
+  const play = newPlay(rec, { steps });
+  for (const e of [{ type: 'start' }, ...events]) take(rec, e);
+  play.tick(16);
+  return play;
+}
+const broke = () => played(REPORT, [line(1), out('Ticket time report\n', 1), line(2), end('error', { error: NAME_ERROR, ran: [1, 2], lines: 1 })]);
+
+test('the sentence over the result says only what is known', () => {
+  assert.equal(said({ play: null, idle: 'Press Run.' }).is, 'idle');
+  const s = said({ play: broke() });
+  assert.deepEqual([s.is, s.line], ['bad', 2]);
+  assert.match(s.head, /line 2/);
+  assert.equal(said({ play: played('print(1)', [line(1), out('1\n', 1), end('done', { ran: [1], lines: 1 })]) }).is, 'ok');
+  assert.notEqual(said({ play: played('print(1)', [line(1)]) }).is, 'ok', 'a run that goes on has not succeeded');
+});

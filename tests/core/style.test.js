@@ -14,7 +14,7 @@ const FILES = readdirSync(DIR).filter((f) => f.endsWith('.css'));
 const ALLOW = {
   rawDuration: (sel) => /\.(diya|dy-)/.test(sel),
   // tokens.css, and each look's own sheet (the sheet that names a look's colours)
-  hexFiles: new Set(['tokens.css', 'look-house.css']),
+  hexFiles: new Set(['tokens.css', 'look-house.css', 'look-code.css']),
   fontFiles: new Set(['tokens.css', 'fonts.css']),
 };
 
@@ -52,6 +52,11 @@ function rules(src) {
   return out;
 }
 
+// The complete sheets of the two looks (app/looks/README.md): they name their own sizes, so only what would break the
+// page is checked here; that they draw every part is checked in the browser (tests/smoke/desk.test.js).
+const LOOK_FILES = ['house', 'code'].flatMap((l) => readdirSync(new URL(`../looks/${l}/`, DIR)).filter((f) => f.endsWith('.css')).map((f) => `${l}/${f}`));
+const readLook = (f) => readFileSync(new URL(`../looks/${f}`, DIR), 'utf8');
+
 const ALL = FILES.flatMap((f) => rules(read(f)).map((r) => ({ ...r, file: f })));
 const where = (r, d) => `${r.file}:${r.line} ${r.sel} { ${d.prop}: ${d.value} }`;
 const each = (pred) => ALL.flatMap((r) => r.decls.filter((d) => pred(r, d)).map((d) => where(r, d)));
@@ -61,13 +66,14 @@ test('one entry stylesheet, layered, and nothing else: index.html loads app/css/
   assert.deepEqual([...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]), ['app/css/index.css']);
   assert.doesNotMatch(html, /fontsource|fonts\.googleapis/, 'fonts are self-hosted');
   const index = read('index.css');
-  assert.match(index, /@layer vendor, reset, tokens, base, components, screens, utilities;/);
+  assert.match(index, /@layer vendor, reset, tokens, base, components, screens, looks, utilities;/);
   const imported = [...index.matchAll(/@import url\('([^']+)'\)/g)].map((m) => m[1]);
   assert.deepEqual(imported.filter((u) => /^(https?:)?\/\//.test(u)), [], 'no stylesheet from a CDN: KaTeX and CodeMirror come from app/vendor');
   const vendor = imported.filter((u) => u.startsWith('../vendor/'));
   assert.equal(vendor.length, 2, 'KaTeX and CodeMirror');
   for (const u of vendor) assert.match(index, new RegExp(`@import url\\('${u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'\\) layer\\(vendor\\);`), `${u} sits in the vendor layer`);
-  assert.deepEqual(new Set(imported.filter((u) => !u.startsWith('../vendor/'))), new Set(FILES.filter((f) => f !== 'index.css')), 'every file in app/css is imported once');
+  assert.deepEqual(new Set(imported.filter((u) => !u.startsWith('../'))), new Set(FILES.filter((f) => f !== 'index.css')), 'every file in app/css is imported once');
+  assert.deepEqual(new Set(imported.filter((u) => u.startsWith('../looks/')).map((u) => u.slice(9))), new Set(LOOK_FILES), 'and every sheet of a look');
   for (const old of ['styles.css', 'v2.css', 'lamplight.css', 'lamplight2.css']) assert.ok(!existsSync(new URL(`../../app/${old}`, import.meta.url)), `app/${old} is gone`);
   for (const f of FILES.filter((x) => !['index.css', 'fonts.css'].includes(x))) assert.match(read(f), /@layer (reset|tokens|base|components|screens|utilities)\b/, `${f} declares its layer`);
 });
@@ -132,9 +138,26 @@ test('hover styles only where the pointer can hover (no sticky hover on touch)',
 });
 
 test('every token used is defined', () => {
-  const css = FILES.map(read).join('\n');
+  const css = [...FILES.map(read), ...LOOK_FILES.map(readLook)].join('\n');
   const defined = new Set([...css.matchAll(/(--[a-z0-9_-]+)\s*:/gi)].map((m) => m[1]));
-  const runtime = new Set(['--tint', '--lc', '--cc', '--c', '--h', '--em', '--em-size', '--span', '--zoom', '--sbw', '--ov-width', '--cols', '--words', '--ed']); // set per element or from JS
+  const runtime = new Set(['--tint', '--lc', '--cc', '--c', '--h', '--em', '--em-size', '--span', '--zoom', '--sbw', '--ov-width', '--cols', '--words', '--ed', '--rows', '--in', '--y', '--n', '--round', '--text-h']); // set per element or from JS
   const used = [...new Set([...css.matchAll(/var\((--[a-z0-9_-]+)/gi)].map((m) => m[1]))];
   assert.deepEqual(used.filter((u) => !defined.has(u) && !runtime.has(u)), []);
+});
+
+test('the two looks: each sheet stands in its own layer under its own name, and each has the same tokens', () => {
+  for (const f of LOOK_FILES) {
+    const css = readLook(f).replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.match(css, /^\s*@layer looks \{/, `${f} is in the layer looks`);
+    assert.ok(css.includes(`:root[data-look="${f.split('/')[0]}"]`), `${f} speaks only for its own look`);
+    assert.doesNotMatch(css, /!important/, f);
+    assert.equal(css.split('{').length, css.split('}').length, `${f} is balanced`);
+  }
+  // a token both desks use must exist in both looks, or one of them would silently draw nothing
+  const own = (l) => new Set([...`${read(`look-${l}.css`)}${readLook(`${l}/desk.css`)}${read('tokens.css')}`.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
+  for (const l of ['house', 'code']) {
+    const has = own(l);
+    const used = [...new Set([...`${read('desk.css')}${readLook(`${l}/desk.css`)}`.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => m[1]))];
+    assert.deepEqual(used.filter((u) => !has.has(u) && !/^--(rows|in|y|n|round|text-h|words|ic.*)$/.test(u)), [], `${l} has every token it uses`);
+  }
 });
