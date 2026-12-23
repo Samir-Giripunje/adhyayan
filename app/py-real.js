@@ -142,8 +142,8 @@ function stream(path, body, onEvent, refused) {
 
 // `refused(when)` is called instead of an answer when the learner has said no (app/py.js hands the work on).
 export function startRun(req, onEvent, refused) {
-  const { file, code, where, given, starter, trace = true } = req;
-  const s = stream('/py/run', { course, file, code, where, given, starter, trace }, onEvent, refused);
+  const { file, code, where, folder, given, starter, trace = true } = req;
+  const s = stream('/py/run', { course, file, code, where, folder, given, starter, trace }, onEvent, refused);
   return {
     stop: () => s.command('stop'),
     send: (text) => s.command('send', { text }),
@@ -151,11 +151,11 @@ export function startRun(req, onEvent, refused) {
   };
 }
 
-export async function check({ file, code, prelude = '', tests = [], given = [], starter = null, typed = [] }, refused) {
+export async function check({ file, code, prelude = '', tests = [], where, folder, given = [], starter = null, typed = [] }, refused) {
   const failed = (message) => ({ tests: [], stdout: '', error: { type: 'RuntimeUnavailable', message } });
   if (!(await find())) return failed('This computer’s Python is not reachable.');
   try {
-    return await (await call('/py/check', { course, file, code, prelude, tests, given, starter, typed })).json();
+    return await (await call('/py/check', { course, file, code, prelude, tests, where, folder, given, starter, typed })).json();
   } catch (e) { return e.code === 'closed_by_you' && refused ? refused() : failed(`The check could not be run: ${e.message}`); }
 }
 
