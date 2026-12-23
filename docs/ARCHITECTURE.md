@@ -203,6 +203,8 @@ quit"). **Later** hides it until the next start. Settings → **Adhyayan x.y.z**
 
 ## Python and the learner's own files
 
+- `app/py-open.js` picks the engine as the route changes: a course with programs (`app/core/py-course.js`) is offered the
+  computer's Python, anything else and every page outside a course gets the browser's. `#/dev/run` tries both by hand.
 - `app/py.js` is the one door to Python for the coding place: `startRun` (events: lines, printed text with the line that
   wrote it, names, end), `check`, `openPrompt`. Behind it stand `app/py-pyodide.js` (a worker of the page: `py-worker.js`,
   `py-door.js`, `py-door.py`) and, plugged in with `useEngine`, the real Python. Lesson cells and practice still use

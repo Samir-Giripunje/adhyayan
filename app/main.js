@@ -3,6 +3,9 @@ import { loadContent } from './content.js';
 import { setContent, useStore, onCelebrate, getState, getDerived, getContent, flush, todayIndex } from './store.js';
 import { activeDays, dailyStreak } from './core/streak.js';
 import { isDev } from './dev.js';
+import { courseOfRoute } from './core/py-course.js';
+import { openCourse } from './py-open.js';
+import { DevRunPage } from './views/devrun.js';
 import { loadCourses } from './course-loader.js';
 import { TutorPanel, SelectionToolbar, TermPopover } from './views/tutor.js';
 import { changeRoute, routeCommitted, initRoute } from './motion.js';
@@ -53,7 +56,7 @@ function MockBanner() {
 }
 
 const MENU = [['courses', 'My courses', 'book'], ['explore', 'Explore courses', 'spark', '#/explore'], ['library', 'Library', 'boxes', '#/library'], ['progress', 'Progress', 'trophy'], ['notes', 'Notes and doubts', 'note'], ['problems', 'Problem list', 'list'], ['settings', 'Settings', 'gear']];
-const DEV_MENU = [['#/dev/kit', 'Style guide'], ['#/kinds', 'Item kinds'], ['#/queue', 'Generation queue'], ['#/notebook/contract', 'Swarm contract'], ['#/notebook/bridges', 'Bridges'], ['#/new', 'Old intake'], ['#/map', 'Strata map']];
+const DEV_MENU = [['#/dev/kit', 'Style guide'], ['#/dev/run', 'Run Python'], ['#/kinds', 'Item kinds'], ['#/queue', 'Generation queue'], ['#/notebook/contract', 'Swarm contract'], ['#/notebook/bridges', 'Bridges'], ['#/new', 'Old intake'], ['#/map', 'Strata map']];
 
 function YouMenu() {
   const { cat } = useCatalog();
@@ -189,6 +192,7 @@ function route(r) {
     if (a === 'sheets') return html`<${SheetsPage} key=${b || 'problems'} tab=${b || 'problems'} />`;
     if (a === 'dev' && b === 'map') return html`<${CourseMapPage} key=${c} courseId=${c} />`;
     if (a === 'dev' && b === 'kit') return html`<${StyleGuidePage} />`;
+    if (a === 'dev' && b === 'run') return html`<${DevRunPage} />`;
   }
   return html`<div class="page narrow v2-page"><${EmptyState} title="Nothing here" mood="idle" action=${html`<${Button} href="#/">Go home</${Button}>`}>That address does not lead anywhere in Adhyayan.</${EmptyState}></div>`;
 }
@@ -204,6 +208,8 @@ function App() {
   useEffect(() => { document.body.classList.toggle('plain-mode', !!state.settings.plain); }, [state.settings.plain]);
   // a new route starts at the top; then the page change (if any) may take its "after" picture
   useLayoutEffect(() => { window.scrollTo({ top: 0 }); routeCommitted(); }, [r.join('/')]);
+  // which Python the course on screen gets (app/py-open.js)
+  useEffect(() => { const c = courseOfRoute(r); if (content && c !== undefined) openCourse(content.courses, c); }, [r.join('/'), content]);
   if (!content) return null;
   return html`<${Header} />${isDev() && html`<${MockBanner} />`}<div class=${cx('app-body', state.settings.plain && 'plain')}>${route(r)}</div>
     ${isDev() && html`<footer class="foot"><span>Adhyayan · dev mode</span><span>${DEV_MENU.map(([href, label]) => html`<a href=${href}>${label}</a> `)}</span></footer>`}
