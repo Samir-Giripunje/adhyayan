@@ -1,6 +1,6 @@
 // Which course a page belongs to, and whether that course has programs to run. Pure: app/py-open.js acts on it.
 
-const IN_COURSE = new Set(['c', 'sample', 'check', 'more', 'bank', 'next', 'placement']);
+const IN_COURSE = new Set(['c', 'sample', 'check', 'more', 'bank', 'next', 'placement', 'lamp']);
 const PRACTICE_OF_COURSE = new Set(['start', 'done', 'topic', 'one', 'left']);
 // pages of one set, paper or question, which do not name their course: whatever was open stays
 const KEEP = new Set(['practice', 'review', 'test', 'analysis', 'revision']);

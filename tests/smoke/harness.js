@@ -24,7 +24,7 @@ const ALL_THEMES = ['light', 'dark'];
 export const THEMES = process.env.SMOKE_THEMES ? process.env.SMOKE_THEMES.split(',').map((t) => t.trim()).filter(Boolean) : ALL_THEMES;
 for (const t of THEMES) if (!ALL_THEMES.includes(t)) throw new Error(`SMOKE_THEMES: unknown theme "${t}" (use ${ALL_THEMES.join(', ')})`);
 // The page colour (--bg-0) of the Lamplight design: "morning paper" cream in light, deep ink blue in dark.
-const BACKGROUND = { light: 'rgb(246, 243, 236)', dark: 'rgb(14, 18, 32)' };
+const BACKGROUND = { light: 'rgb(203, 217, 220)', dark: 'rgb(13, 28, 38)' };
 
 export const readJson = (p) => JSON.parse(readFileSync(repoPath(p), 'utf8'));
 
