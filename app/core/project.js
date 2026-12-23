@@ -63,7 +63,7 @@ export function projectPitch(capstone, unitTitle = '') {
   const { title, task } = projectText(capstone, unitTitle);
   const sentences = String(task).split(/\n\s*\n/)[0].replace(/\s+/g, ' ').match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g)?.map((x) => x.trim()) || [];
   const long = sentences.find((x) => /\b(takes|about)\b.*\b(hours?|minutes?)\b/i.test(x)) || '';
-  const starts = [/^At the end/, /^This (unit’s |unit's )?project/, /^(Build|Write|Make|Design|Plan)\b/];
+  const starts = [/^At the end/, /^Now\b/, /^This (unit’s |unit's )?project/, /^(Build|Write|Make|Design|Plan)\b/];
   const what = starts.map((re) => sentences.find((x) => re.test(x))).find(Boolean) || sentences.find((x) => x !== long) || '';
   return { title, what, long: long === what ? '' : long };
 }

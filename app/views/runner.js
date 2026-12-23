@@ -349,7 +349,7 @@ export function LeftPage({ courseId, topicId }) {
     const isDone = E.topics[topicId]?.practicedDay != null;
     const end = isDone && endOfUnit(courseId, model, E, [topicId]);
     return html`<${ResultView} title=${title} score=${isDone ? 'Lesson done' : 'Saved'} takeaway=${isDone ? `You've put right everything you missed. ${title} is ticked off.` : 'What is left stays here for you.'}
-      primary=${end?.primary || html`<${NextLink} courseId=${courseId} after=${[topicId]} primary />`} more=${html`${end && end.more}<${UnitStand} courseId=${courseId} model=${model} E=${E} topics=${[topicId]} />`} />`;
+      primary=${end?.primary || html`<${NextLink} courseId=${courseId} after=${[topicId]} primary />`} more=${html`${end && end.more}<${UnitStand} courseId=${courseId} model=${model} E=${E} topics=${[topicId]} brief=${!!end} />`} />`;
   }
   const onAnswer = (row, r, meta) => {
     const missed = r.correct != null && !r.correct;
@@ -401,8 +401,8 @@ function PracticeResult({ set, courseId }) {
   const again = set.manifest.items.some((r) => set.answers[r.item] && E.written[r.item] && !E.written[r.item].done);
   const writeAgain = again ? ' Your written answer comes back in a later practice.' : '';
   const toFinish = !set.halfway && shaky && E.topics[shaky] ? ` Still to do in ${model.info[shaky].title}: ${leftWords(model, E, shaky)}.` : '';
-  const takeaway = (go0.missed === 0 ? (got.length ? `You've got ${model.info[got[0]].title}. It's ticked off on your path.` : 'All correct. Nice work.')
-    : `${firstGoLine(go0)}${got.includes(topics[0]) ? ` ${model.info[topics[0]].title} is ticked off on your path.` : ''}`) + toFinish;
+  const takeaway = (go0.missed === 0 ? (got.length && !set.halfway ? `You've got ${model.info[got[0]].title}. It's ticked off on your path.` : 'All correct. Nice work.')
+    : `${firstGoLine(go0)}${!set.halfway && got.includes(topics[0]) ? ` ${model.info[topics[0]].title} is ticked off on your path.` : ''}`) + toFinish;
   const missedTopics = [...new Set([...missed.setMissed.map((x) => x.topic), ...missed.exits.map((x) => x.topic)])].filter((t) => model.info[t]?.stocked);
   const revisit = missedTopics.map((t) => ({ id: t, title: model.info[t].title, href: `#/c/${courseId}/t/${t}` }));
   const mood = total && right / total >= 0.8 ? 'pleased' : 'idle';
@@ -410,10 +410,10 @@ function PracticeResult({ set, courseId }) {
   const title = `${set.halfway ? 'Mixed practice' : 'Practice'}${go0.missed ? ' · your first go' : ' done'}`;
   const end = !unread && endOfUnit(courseId, model, E, topics);
   return html`<${ResultView} title=${title} score=${`${right} of ${total} right`} takeaway=${takeaway + later + writeAgain} meter=${total <= 30 ? { right, total } : null} mood=${mood} revisit=${revisit}
-    primary=${missed.n ? html`<${Button} variant="primary" size="lg" data-testid="retry-missed" href=${`#/practice/${set.manifest.id}/retry`}>Retry missed</${Button}><${NextLink} courseId=${courseId} after=${topics} button />`
+    primary=${missed.n ? html`<${Button} variant="primary" size="lg" data-testid="retry-missed" href=${`#/practice/${set.manifest.id}/retry`}>Retry missed</${Button}>${end?.primary || html`<${NextLink} courseId=${courseId} after=${topics} button />`}`
       : unread ? html`<${Button} variant="primary" size="lg" data-testid="back-to-lesson" href=${`#/c/${courseId}/t/${unread}`}>Read the rest of the lesson</${Button}><${NextLink} courseId=${courseId} after=${topics} button />`
       : end?.primary || html`<${NextLink} courseId=${courseId} after=${topics} primary />`}
-    more=${html`${end && end.more}<${UnitStand} courseId=${courseId} model=${model} E=${E} topics=${topics} />${more}`} />`;
+    more=${html`${end && end.more}<${UnitStand} courseId=${courseId} model=${model} E=${E} topics=${topics} brief=${!!end} />${more}`} />`;
 }
 
 // After a unit's last lesson the way on is said in words: the mixed practice, the project, a night, the unit test.
@@ -437,7 +437,7 @@ function endOfUnit(courseId, model, E, topics) {
     const later = () => { emit('project.later', { course: courseId, unit: uid, on: true }); go(courseId, `#/next/${courseId}`); };
     return {
       primary: html`${button('Start the project', `#/c/${courseId}/u/${uid}/project`, 'unit-project')}<${Button} variant="secondary" size="lg" data-testid="unit-project-later" onClick=${later}>Later</${Button}>`,
-      more: html`<section class="unit-end" data-testid="unit-end"><p>${lessons} Next is the project, <b>${p.title}</b>. ${p.what} ${p.long}</p>
+      more: html`<section class="unit-end" data-testid="unit-end"><p>${lessons} Next is the project, <b>${p.title}</b>. <${Md} inline src=${`${p.what} ${p.long}`} /></p>
         <p class="small muted">Then, after a night’s sleep, the unit test. “Later” moves on; the project stays open for you.</p>${extra}</section>`,
     };
   }
@@ -445,7 +445,7 @@ function endOfUnit(courseId, model, E, topics) {
 }
 
 // Where the unit stands after a practice: how many of its lessons are done, and what its test still waits for.
-function UnitStand({ courseId, model, E, topics }) {
+function UnitStand({ courseId, model, E, topics, brief = false }) {
   const uid = model.info[topics[0]]?.unit;
   const route = model.units[uid]?.route || [];
   if (!route.length || !topics.every((t) => route.includes(t))) return null;
@@ -455,7 +455,7 @@ function UnitStand({ courseId, model, E, topics }) {
   if (s.status === 'taken' || s.status === 'none') return null;
   const href = s.status === 'due' || s.status === 'early' ? `#/test/start/${encodeURIComponent(`unit:${uid}`)}` : s.status === 'started' ? `#/test/${s.attempt}` : null;
   return html`<section class="unit-stand small" data-testid="unit-stand">
-    <p class="muted" data-testid="stand-line">${standLine(stand, model, model.units[uid].title, E)}</p>
+    ${!brief && html`<p class="muted" data-testid="stand-line">${standLine(stand, model, model.units[uid].title, E)}</p>`}
     ${s.status === 'missing' ? html`<p class="muted">The unit test still waits for: ${s.missing.map((m, i) => html`${i > 0 ? '; ' : ''}${model.info[m.id].title} (${needWords(model, E, m.id, m.need)})`)}.</p>`
       : html`<p class="muted">${testLine(s, day)}</p>`}
     <${PractiseAgain} courseId=${courseId} model=${model} ids=${[...(s.status === 'missing' ? s.missing.filter((m) => m.need === 'again').map((m) => m.id) : []), ...stand.shaky]} />
@@ -497,7 +497,7 @@ function RetryDone({ courseId, set, tally }) {
   const takeaway = !total ? 'Nothing left to go back to.' : right === total ? 'Going back over misses is how they stick.' : `${total - right === 1 ? 'The one still wrong comes' : 'The ones still wrong come'} back in a later practice.`;
   const end = endOfUnit(courseId, model, derived.E, topics);
   return html`<${ResultView} title="Retry done" score=${total ? `${right} of ${total} right this time` : 'Done'} takeaway=${takeaway} primary=${end?.primary || html`<${NextLink} courseId=${courseId} after=${topics} primary />`}
-    more=${html`${end && end.more}<${UnitStand} courseId=${courseId} model=${model} E=${derived.E} topics=${topics} />`} />`;
+    more=${html`${end && end.more}<${UnitStand} courseId=${courseId} model=${model} E=${derived.E} topics=${topics} brief=${!!end} />`} />`;
 }
 
 export function CheckPage({ courseId, topicId }) {
