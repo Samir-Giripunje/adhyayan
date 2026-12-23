@@ -88,11 +88,11 @@ export function CodeTask({ row, item, runRef, onAnswered, onNext, last, exam = n
       exam.onResult({ visible: passes(item.tests.visible), held: passes(held), submitted: held.length > 0 && !r.error });
       return;
     }
-    if (pass) { setPassed(true); writeDraft(key, null); onAnswered({ correct: true }, { hints, revealed: seen, seconds: Math.round((now() - t0.current) / 1000) }); }
+    if (pass) { setPassed(true); writeDraft(key, null); onAnswered({ correct: true }, { hints, tries: fails, revealed: seen, seconds: Math.round((now() - t0.current) / 1000) }); }
     else if (held.length) setFails((n) => n + 1);
   };
   const leave = () => {
-    if (!passed && fails > 0) onAnswered({ correct: false }, { hints, revealed: seen, seconds: Math.round((now() - t0.current) / 1000) });
+    if (!passed && fails > 0) onAnswered({ correct: false }, { hints, tries: fails, revealed: seen, seconds: Math.round((now() - t0.current) / 1000) });
     onNext();
   };
   const more = item.hints?.length || 0;

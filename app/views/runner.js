@@ -268,7 +268,7 @@ function SetRunner({ set, courseId }) {
     }
     const it = row.item;
     if (isWritten(it)) { emit('written.checked', { item: it.id, topic: it.topic, ref: m.id, ...r.written }); return []; }
-    emit('graded', graded(it, { ctx, ref: m.id, slot: row.slot, correct: r.correct == null ? null : !!r.correct, revealed: !!meta.revealed, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, misconception: r.misconception || null }));
+    emit('graded', graded(it, { ctx, ref: m.id, slot: row.slot, correct: r.correct == null ? null : !!r.correct, revealed: !!meta.revealed, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds, ...(meta.tries ? { tries: meta.tries } : {}), misconception: r.misconception || null }));
     const back = missed && !halfway && !isCode(it) ? again(row) : [];
     // five right and quick at the start of a topic raise its level; every question is still asked
     if (ctx === 'set' && row.slot === 'current' && !isCode(it)) {
@@ -359,7 +359,8 @@ function PracticeResult({ set, courseId }) {
   const E = derived.E;
   const model = derived.models[courseId];
   // a written answer is checked by the learner and is never counted
-  const answers = Object.values(set.answers).filter((a) => a.correct != null);
+  // a code task passed only after failed checks was not right on the first go
+  const answers = Object.values(set.answers).filter((a) => a.correct != null).map((a) => (a.tries ? { correct: false } : a));
   const topics = set.manifest.scope.topics.map((t) => t.id);
   const exitSlots = Object.values(set.exits || {}).filter((x) => x.correct != null).map((x) => ({ correct: x.correct, items: [x] }));
   const missed = missedOf(set, model, E);
@@ -372,9 +373,6 @@ function PracticeResult({ set, courseId }) {
   const later = left ? ` ${left === 1 ? 'A code task is' : `${left} code tasks are`} left for later, and ${left === 1 ? 'comes' : 'come'} back in a later practice.` : '';
   const again = set.manifest.items.some((r) => set.answers[r.item] && E.written[r.item] && !E.written[r.item].done);
   const writeAgain = again ? ' Your written answer comes back in a later practice.' : '';
-  // a set that ended early says why: its other questions were skipped after a quick, clean start
-  const skipped = set.manifest.items.filter((r) => lookup[r.item] && !isCode(lookup[r.item]) && !isWritten(lookup[r.item]) && !set.answers[r.item]).length;
-  const early = skipped ? ` Your first five were right and quick, so ${skipped === 1 ? 'one more like them was' : `${skipped} more like them were`} skipped.` : '';
   const toFinish = !set.halfway && shaky && E.topics[shaky] ? ` Still to do in ${model.info[shaky].title}: ${leftWords(model, E, shaky)}.` : '';
   const takeaway = (go0.missed === 0 ? (got.length ? `You've got ${model.info[got[0]].title}. It's ticked off on your path.` : 'All correct. Nice work.')
     : `${firstGoLine(go0)}${got.includes(topics[0]) ? ` ${model.info[topics[0]].title} is ticked off on your path.` : ''}`) + toFinish;
@@ -383,7 +381,7 @@ function PracticeResult({ set, courseId }) {
   const mood = total && right / total >= 0.8 ? 'pleased' : 'idle';
   const more = topics.length === 1 && html`<p class="more-row"><${Button} variant="ghost" size="sm" href=${`#/more/${courseId}/${topics[0]}`} data-testid="more-problems">More problems</${Button}></p>`;
   const title = `${set.halfway ? 'Mixed practice' : 'Practice'}${go0.missed ? ' · your first go' : ' done'}`;
-  return html`<${ResultView} title=${title} score=${`${right} of ${total} right`} takeaway=${takeaway + early + later + writeAgain} meter=${total <= 30 ? { right, total } : null} mood=${mood} revisit=${revisit}
+  return html`<${ResultView} title=${title} score=${`${right} of ${total} right`} takeaway=${takeaway + later + writeAgain} meter=${total <= 30 ? { right, total } : null} mood=${mood} revisit=${revisit}
     primary=${missed.n ? html`<${Button} variant="primary" size="lg" data-testid="retry-missed" href=${`#/practice/${set.manifest.id}/retry`}>Retry missed</${Button}><${NextLink} courseId=${courseId} after=${topics} button />` : html`<${NextLink} courseId=${courseId} after=${topics} primary />`}
     more=${html`${!set.halfway && html`<${UnitStand} courseId=${courseId} model=${model} E=${E} topics=${topics} />`}${more}`} />`;
 }
