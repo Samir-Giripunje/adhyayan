@@ -134,6 +134,7 @@
   .hs-all { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--veil); display: grid; place-items: center; }
   .hs-all .lk-panel { width: min(1220px, 94vw); max-height: 88vh; }
   .hs-all .lk-head { gap: var(--sp-5); }
+  .hs-all .lk-head b { font: var(--w-title) var(--fs-h2)/1 var(--font-title); padding-top: 4px; }
   .hs-all .lk-head .lk-iconkey { margin-left: auto; }
   .hs-cols { padding: var(--sp-5) var(--sp-7); columns: 3; column-gap: var(--sp-8); }
   .hs-cols section { break-inside: avoid; margin-bottom: var(--sp-5); }
@@ -185,9 +186,10 @@
   .hs-street h1 { font: var(--w-title) var(--fs-greet)/1.05 var(--font-title); margin: 0 0 var(--sp-2); color: var(--ink); }
   .hs-houses { list-style: none; margin: var(--sp-6) 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-8) var(--sp-12); align-items: flex-end; }
   .hs-houses li { width: 300px; }
-  .hs-houses li.big { width: min(64vh, 600px); }
+  .hs-houses li.big { width: min(54vh, 600px); }
   .hs-front { position: relative; height: 260px; display: flex; align-items: flex-end; justify-content: center; }
-  .big .hs-front { height: min(64vh, 600px); }
+  .big .hs-front { height: min(54vh, 600px); }
+  @media (max-height: 799px) { .hs-street h1 { font-size: var(--fs-h1); } .hs-front { height: 200px; } }
   .hs-front .hs-pic { inset: 0; }
   .hs-front .pb { max-width: 100%; max-height: 100%; }
   .hs-frontdoor { position: absolute; inset: 0; border: 0; background: none; border-radius: var(--r-panel); cursor: pointer; }
@@ -252,7 +254,6 @@
 
   @media (max-height: 799px) {
     .hs-greet { padding-top: 60px; }
-    .hs-greet h1 { font-size: var(--fs-card); }
     .hs-greet .hs-lead { margin-bottom: var(--sp-3); }
     .hs-card .lk-face { padding: var(--sp-4) var(--sp-5); }
     .hs-side .lk-row { min-height: 42px; padding-block: 3px; }

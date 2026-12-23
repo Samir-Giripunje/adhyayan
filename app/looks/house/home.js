@@ -84,7 +84,7 @@ export function AllUnits({ view, onClose }) {
   return html`<div class="hs-all" role="dialog" aria-modal="true" aria-label=${`All ${story.units.length} units`} data-testid="all-units-list" onClick=${(e) => { if (e.target === e.currentTarget) onClose(); }}>
     <div class="lk-panel"><div class="lk-face" ref=${ref}>
       <div class="lk-head"><b>All ${story.units.length} units</b><a class="lk-word" href=${`#/c/${courseId}`} onClick=${(e) => { e.preventDefault(); go(courseId, `#/c/${courseId}`); }}>The whole course, step by step</a><button type="button" class="lk-iconkey" aria-label="Close" onClick=${onClose}><${Ic} n="close" /></button></div>
-      <div class="hs-cols lk-scroll">${story.stages.map((s) => html`<section key=${s.id}><h3>${s.title || `Part ${s.n}`}</h3><ul>${s.units.map((u) => html`<li key=${u.id}><button type="button" data-unit=${u.id} onClick=${() => { onClose(); go(courseId, `#/c/${courseId}/u/${u.id}`); }}><span>${u.n}</span><span>${u.title}</span><span>${u.lit ? `${u.lit} of ${u.total}` : `${u.total}`}</span></button></li>`)}</ul></section>`)}</div>
+      <div class="hs-cols lk-scroll">${story.stages.map((s) => html`<section key=${s.id}><h3>${s.title || `Part ${s.n}`}</h3><ul>${s.units.map((u) => html`<li key=${u.id}><button type="button" data-unit=${u.id} onClick=${() => { onClose(); go(courseId, `#/c/${courseId}/u/${u.id}`); }}><span>${u.n}</span><span>${u.title}</span><span>${u.lit ? `${u.lit} of ${u.total}` : `${u.total} ${u.total === 1 ? 'lesson' : 'lessons'}`}</span></button></li>`)}</ul></section>`)}</div>
     </div></div>
   </div>`;
 }
