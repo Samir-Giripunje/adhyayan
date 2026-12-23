@@ -64,7 +64,7 @@ export function createPacks({ root, code, home = null, log = () => {}, allowLoca
   async function stage(buf, source, extra = {}) {
     expire();
     // Its title and lessons are about to be shown: anything but the app's own catalogue counts (bridge/trust.mjs).
-    if (extra.official !== true) onForeign(source === 'file' ? 'file' : 'catalogue', 'a course file');
+    if (extra.official !== true) onForeign(source === 'file' ? 'file' : 'catalogue', 'a course file', sha256(buf));
     const pack = readPack(buf, { validate: await getValidate() });
     const id = `imp-${randomBytes(8).toString('hex')}`;
     const s = { pack, source, at: Date.now(), ...extra };
@@ -146,7 +146,7 @@ export function createPacks({ root, code, home = null, log = () => {}, allowLoca
         if (!(e instanceof PackError)) throw e;
         return { ok: false, reason: e.code, error: e.message, url: reader.urlOf(url), defaultUrl: reader.defaultUrl, workingCopy, courses: [], lists: [], updates: 0 };
       }
-      if (cat.url !== DEFAULT_CATALOG && (cat.courses.length || cat.lists?.length)) onForeign('catalogue', 'another catalogue address');
+      if (cat.url !== DEFAULT_CATALOG && (cat.courses.length || cat.lists?.length)) onForeign('catalogue', 'another catalogue address', cat.url);
       const mine = Object.fromEntries(listInstalled(root).map((c) => [c.id, c]));
       const courses = cat.courses.map((e) => ({ ...e, state: courseState(e, mine[e.id], { workingCopy }), installed: mine[e.id] ? { version: mine[e.id].version, revision: mine[e.id].revision ?? mine[e.id].version } : null }));
       const lists = (cat.lists || []).map((l) => ({ ...l, state: listState(l) }));
@@ -207,7 +207,7 @@ export function createPacks({ root, code, home = null, log = () => {}, allowLoca
         const reg = readRegistry(root);
         reg.lists = { ...(reg.lists || {}), [list]: sha256(buf) };
         writeAtomic(join(root, REGISTRY), `${JSON.stringify(reg, null, 2)}\n`);
-      } else onForeign('catalogue', 'a problem list from another address');
+      } else onForeign('catalogue', 'a problem list from another address', sha256(buf));
       writeAtomic(join(root, 'sheets', `${list}.json`), buf);
       const ix = readJson(join(root, 'sheets', 'index.json'), {}) || {};
       ix.sheets = [...new Set([...(ix.sheets || []), list])];

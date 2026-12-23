@@ -43,6 +43,36 @@ export function useEngine(real) {
 export const engine = () => impl.engine();
 export function onEngine(f) { listeners.add(f); return () => listeners.delete(f); }
 export const warmUp = () => impl.warmUp?.();
-export const startRun = (req, onEvent) => impl.startRun(req, onEvent);
-export const check = (req) => impl.check(req);
-export const openPrompt = (onEvent) => impl.openPrompt(onEvent);
+
+// The real engine answers `refused` when the learner said no to the app's question (bridge/consent.mjs). What was asked
+// for is then done by Python in the page, and the page says once, calmly, what that changes.
+export const CLOSED = 'Python on this computer stays closed until you open Adhyayan again, as you chose. Run now uses the Python inside this page: input() cannot wait for your typing, a long program is ended after 8 seconds, and what a program writes to a file is not kept. Your files are as they were.';
+let told = false;
+function inThePage() {
+  useEngine(null);
+  if (told || typeof document === 'undefined') return;
+  told = true;
+  const note = Object.assign(document.createElement('div'), { className: 'py-closed' });
+  note.setAttribute('role', 'status');
+  note.dataset.testid = 'py-closed';
+  const ok = Object.assign(document.createElement('button'), { type: 'button', textContent: 'OK', onclick: () => note.remove() });
+  note.append(Object.assign(document.createElement('span'), { textContent: CLOSED }), ok);
+  document.body.append(note);
+}
+
+// A handle whose work can be handed to the other engine while the page holds it.
+function handed(start, methods) {
+  let h = null;
+  let dead = false;
+  const hand = (when) => {
+    inThePage();
+    // refused at the start: the same work, in the page. Refused later (a line for a running program): that one has ended.
+    if (when === 'start' && !dead) h = start(pyodide);
+  };
+  h = start(impl, hand);
+  return Object.fromEntries(methods.map((m) => [m, (...a) => { if (m === 'stop' || m === 'close') dead = true; return h[m]?.(...a); }]));
+}
+
+export const startRun = (req, onEvent) => handed((python, refused) => python.startRun(req, onEvent, refused), ['stop', 'send', 'more']);
+export const openPrompt = (onEvent) => handed((python, refused) => python.openPrompt(onEvent, refused), ['send', 'stop', 'more', 'close']);
+export const check = (req) => impl.check(req, () => { inThePage(); return pyodide.check(req); });

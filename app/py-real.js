@@ -18,6 +18,9 @@ let status = { kind: 'real', state: 'idle', version: null, message: '', cannot: 
 const listeners = new Set();
 const setStatus = (s) => { status = { ...status, ...s }; for (const f of listeners) f(status); };
 export const engine = () => status;
+// The learner said no to the app's question (bridge/consent.mjs): this engine is not to be used again this start.
+let closed = false;
+export const closedByYou = () => closed;
 export function onEngine(f) { listeners.add(f); return () => listeners.delete(f); }
 
 // The bridge of this launch and the key for Python: the desktop app gives the key only to its own window.
@@ -36,7 +39,8 @@ async function call(path, body, signal) {
   const r = await fetch(`${bridge.url}${path}`, { method: body ? 'POST' : 'GET', headers: { ...bridge.headers, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal });
   if (!r.ok) {
     const j = await r.json().catch(() => ({}));
-    throw new Error(j.error || `HTTP ${r.status}`);
+    if (j.code === 'closed_by_you') closed = true;
+    throw Object.assign(new Error(j.error || `HTTP ${r.status}`), { code: j.code });
   }
   return r;
 }
@@ -49,6 +53,7 @@ export async function connect(courseId) {
   if (!(await find())) return false;
   try {
     const s = await (await call(`/py/state?course=${encodeURIComponent(courseId)}`)).json();
+    if (s.reason === 'closed_by_you') closed = true;
     if (s.kind !== 'real' || s.state === 'error') return false;
     take(s);
     if (s.state !== 'ready') warmUp();
@@ -86,7 +91,7 @@ function outbox(onEvent) {
 const brokenEnd = (message) => ({ type: 'end', how: 'broken', why: null, exit: false, error: { type: 'RuntimeUnavailable', message }, message, ran: [], lines: 0, seconds: 0 });
 
 // One stream of events from the bridge (run or >>>). Commands given before the program has its id wait for it.
-function stream(path, body, onEvent) {
+function stream(path, body, onEvent, refused) {
   const box = outbox(onEvent);
   const abort = new AbortController();
   let id = null, over = false;
@@ -95,7 +100,7 @@ function stream(path, body, onEvent) {
   const command = (name, extra = {}) => {
     if (over) return;
     if (!id) { waiting.push([name, extra]); return; }
-    tell = tell.then(() => call(`/py/${name}`, { id, ...extra })).catch(() => {});
+    tell = tell.then(() => call(`/py/${name}`, { id, ...extra })).catch((e) => { if (e.code === 'closed_by_you') refused?.('send'); });
   };
   const got = (event, data) => {
     if (event === 'id') { id = data.id; for (const [n, x] of waiting.splice(0)) command(n, x); return; }
@@ -127,6 +132,7 @@ function stream(path, body, onEvent) {
     } catch (e) {
       if (over || abort.signal.aborted) return;
       over = true;
+      if (e.code === 'closed_by_you' && refused) return refused('start');
       box.push({ type: 'start' });
       box.push(brokenEnd(`${e.message}`.replace(/\.?$/, '.')));
     }
@@ -134,9 +140,10 @@ function stream(path, body, onEvent) {
   return { command, abort: () => abort.abort(), get over() { return over; } };
 }
 
-export function startRun(req, onEvent) {
+// `refused(when)` is called instead of an answer when the learner has said no (app/py.js hands the work on).
+export function startRun(req, onEvent, refused) {
   const { file, code, where, given, starter, trace = true } = req;
-  const s = stream('/py/run', { course, file, code, where, given, starter, trace }, onEvent);
+  const s = stream('/py/run', { course, file, code, where, given, starter, trace }, onEvent, refused);
   return {
     stop: () => s.command('stop'),
     send: (text) => s.command('send', { text }),
@@ -144,16 +151,16 @@ export function startRun(req, onEvent) {
   };
 }
 
-export async function check({ file, code, prelude = '', tests = [], given = [], starter = null, typed = [] }) {
+export async function check({ file, code, prelude = '', tests = [], given = [], starter = null, typed = [] }, refused) {
   const failed = (message) => ({ tests: [], stdout: '', error: { type: 'RuntimeUnavailable', message } });
   if (!(await find())) return failed('This computer’s Python is not reachable.');
   try {
     return await (await call('/py/check', { course, file, code, prelude, tests, given, starter, typed })).json();
-  } catch (e) { return failed(`The check could not be run: ${e.message}`); }
+  } catch (e) { return e.code === 'closed_by_you' && refused ? refused() : failed(`The check could not be run: ${e.message}`); }
 }
 
-export function openPrompt(onEvent) {
-  const s = stream('/py/prompt', { course }, onEvent);
+export function openPrompt(onEvent, refused) {
+  const s = stream('/py/prompt', { course }, onEvent, refused);
   return {
     send(line) { for (const part of String(line).replace(/\r\n?/g, '\n').split('\n')) s.command('send', { text: part }); },
     stop: () => s.command('stop'),

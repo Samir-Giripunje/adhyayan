@@ -3,7 +3,7 @@
 // ADHY_APP=<built app> (dist/mac-arm64/Adhyayan.app); skipped without it. HOME and ADHY_HOME are temporary.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync, appendFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { browserEnv } from '../tmp-browser.js';
@@ -111,8 +111,9 @@ test('the built app’s terminal', { skip: !BUILT && 'set ADHY_APP to a built ap
 });
 
 // A course that is not official, in the built app: the system's dialog (stubbed here, in the main process, where no
-// page can reach), No across a reload and a second window, and the memory of it after the course is gone.
-test('the built app asks before a terminal once it has shown a course that is not official', { skip: !BUILT && 'set ADHY_APP to a built app', timeout: 600000 }, async () => {
+// page can reach), one yes for Run and the terminal, No across a reload and a second window, Run going on in the page,
+// and the memory of it, and of the tick, across restarts.
+test('the built app asks before anything runs once it has shown a course that is not official', { skip: !BUILT && 'set ADHY_APP to a built app', timeout: 600000 }, async () => {
   const user = tmp('adhy-termask-');
   const lib = join(user, 'Adhyayan', 'library');
   mkdirSync(join(lib, 'courses'), { recursive: true });
@@ -124,31 +125,72 @@ test('the built app asks before a terminal once it has shown a course that is no
   reg.courses.python = { source: 'catalogue', official: true, sha256: 'x', version: 1 };
   writeFileSync(join(lib, '.courses.json'), JSON.stringify(reg));
 
-  const stub = (app, answer) => app.evaluate(({ dialog }, answer) => {
+  const stub = (app, response, tick = false) => app.evaluate(({ dialog }, a) => {
     global.asked = [];
-    dialog.showMessageBox = async (_w, box) => { global.asked.push(box); return { response: answer }; };
-  }, answer);
+    dialog.showMessageBox = async (_w, box) => { global.asked.push(box); return { response: a.response, checkboxChecked: a.tick }; };
+  }, { response, tick });
   const asked = (app) => app.evaluate(() => global.asked.map((b) => b.message));
+  const ready = (page) => page.evaluate(async () => {
+    window.term = await import('./app/term.js');
+    window.py = await import('./app/py.js');
+    window.real = await import('./app/py-real.js');
+  });
   const tryOpen = (page) => page.evaluate(async () => { try { await window.term.open('python', { name: 'a', folder: 'a' }); return 'opened'; } catch (e) { return e.code; } });
+  // Run as a lesson does it: the computer's Python when it may be used; → [what was printed, the engine after]
+  const run = (page, code) => page.evaluate(async (code) => {
+    if (await window.real.connect('python')) window.py.useEngine(window.real);
+    let out = '';
+    await new Promise((done) => window.py.startRun({ file: 'a.py', code, where: 'practice', given: [], trace: false }, (e) => { if (e.type === 'out') out += e.text; if (e.type === 'end') done(); }));
+    return [out.trim(), window.py.engine().kind];
+  }, code);
+  const WHERE = 'import sys; print(sys.platform)';
 
   let { app, page } = await launch(user);
-  await stub(app, 0);
+  await ready(page);
+  await stub(app, 0, true);
+  assert.equal((await asked(app)).length, 0, 'opening the app asks nothing');
+  assert.deepEqual(await run(page, WHERE), ['emscripten', 'pyodide'], 'No: the same Run, in the page');
+  assert.equal(await page.getByTestId('py-closed').count(), 1);
   assert.equal(await tryOpen(page), 'closed_by_you');
   await page.reload();
   await page.locator('.topbar .brand').waitFor();
-  await page.evaluate(async () => { window.term = await import('./app/term.js'); });
+  await ready(page);
+  assert.deepEqual(await run(page, WHERE), ['emscripten', 'pyodide']);
   assert.equal(await tryOpen(page), 'closed_by_you', 'still closed after a reload');
   assert.equal(await page.evaluate(() => window.open(location.href)), null, 'no second window');
   assert.equal(app.windows().length, 1);
   assert.equal((await asked(app)).length, 1, 'asked once');
   await app.close();
 
-  // the course is removed; what it showed is remembered
+  // yes, with the tick (a no is never remembered, whatever the tick said)
+  ({ app, page } = await launch(user));
+  await ready(page);
+  await stub(app, 1, true);
+  assert.deepEqual(await run(page, WHERE), ['darwin', 'real']);
+  assert.equal(await tryOpen(page), 'opened');
+  assert.deepEqual(await asked(app), ['May programs run on this computer?'], 'one question for both');
+  await app.close();
+  ({ app, page } = await launch(user));
+  await ready(page);
+  await stub(app, 0);
+  assert.equal(await tryOpen(page), 'opened');
+  assert.deepEqual(await run(page, WHERE), ['darwin', 'real']);
+  assert.deepEqual(await asked(app), [], 'not asked again');
+  await app.close();
+
+  // a file changed on disk: asked again. The course removed: what it showed is remembered, and less does not ask
+  appendFileSync(join(lib, 'courses', id, 'course.json'), ' ');
+  ({ app, page } = await launch(user));
+  await ready(page);
+  await stub(app, 0);
+  assert.equal(await tryOpen(page), 'closed_by_you');
+  assert.equal((await asked(app)).length, 1);
+  await app.close();
   removeCourse(lib, id);
   ({ app, page } = await launch(user));
-  await stub(app, 1);
+  await ready(page);
+  await stub(app, 0);
   assert.equal(await tryOpen(page), 'opened');
-  assert.equal(await tryOpen(page), 'opened');
-  assert.deepEqual(await asked(app), ['Let Adhyayan open a terminal?']);
+  assert.deepEqual(await asked(app), []);
   await app.close();
 });

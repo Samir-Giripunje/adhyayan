@@ -36,7 +36,8 @@ import { adhyHome } from '../bridge/paths.mjs';
 import { readState, writeState, restoreBounds, trackWindow } from './window-state.mjs';
 import { reapDescendants } from './processes.mjs';
 import { setupUpdates } from './updater.mjs';
-import { setupTerminals, consentBox } from './terminal.mjs';
+import { setupTerminals } from './terminal.mjs';
+import { consentBox } from '../bridge/consent.mjs';
 
 export const RESERVED_PORTS = new Set([5432, 8000, 8031, 8080, 8090, 8741, 8765, 8766]);
 const HERE = fileURLToPath(new URL('.', import.meta.url));
@@ -220,15 +221,18 @@ async function boot() {
     version: app.getVersion(),
     // What the app has shown outlives a restart, because what a page saved does (bridge/trust.mjs).
     exposure: { remembered: prefs.foreignCourse || null, remember: (x) => writeState(stateFile('desktop.json'), { ...(readState(stateFile('desktop.json')) || {}), foreignCourse: x }) },
+    // The one question before anything runs on this computer (bridge/consent.mjs): a dialog of the system.
+    ask: async (why) => {
+      if (!win || win.isDestroyed()) return null;
+      const r = await dialog.showMessageBox(win, consentBox(why));
+      return { yes: r.response === 1, remember: r.checkboxChecked === true };
+    },
     log: (m) => log(m),
   });
   server = await starting;
   if (shutdown) return; // stopAll waits for this start, then stops it
   appOrigin = new URL(server.url).origin;
-  terminals = setupTerminals({ app, ipcMain, getWindow: () => win, sameOrigin, server, home: server.where.home, code: server.where.code, log, ask: async (why) => {
-    if (!win || win.isDestroyed()) return false;
-    return (await dialog.showMessageBox(win, consentBox(why))).response === 1;
-  } });
+  terminals = setupTerminals({ app, ipcMain, getWindow: () => win, sameOrigin, server, home: server.where.home, code: server.where.code, log });
   if (prefs.port !== server.port) writeState(stateFile('desktop.json'), { ...(readState(stateFile('desktop.json')) || {}), port: server.port });
   log(`[desktop] app ${server.url} · bridge ${server.bridgeUrl} · progress in ${server.me?.paths?.me} · courses in ${server.where.content} (${server.where.source})`);
   Menu.setApplicationMenu(menu());

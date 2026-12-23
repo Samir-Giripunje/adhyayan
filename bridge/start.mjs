@@ -14,6 +14,7 @@ import { createFiles } from './files.mjs';
 import { subscriptionEnv } from './env.mjs';
 import { createPython } from './python.mjs';
 import { createTrust, contentFolder } from './trust.mjs';
+import { createConsent } from './consent.mjs';
 
 export const AVOID = new Set([8000, 8031, 8080, 8090, 8766]);
 export const APP_PORT = 8741;
@@ -128,7 +129,7 @@ export async function anyFree(server, { prefer = null, avoid = AVOID, tries = 30
 // `ports: { app, bridge, avoid }` (any free port, the app's last one first), `node` (how to run tools/adhy.mjs: the
 // Electron binary with ELECTRON_RUN_AS_NODE), `opener` (Open folder), `csp` (send the Content-Security-Policy),
 // `providers` (already made, after the login shell's PATH is in place), `version` (the app's version).
-export async function start({ appPort, bridgePort = DEFAULT_PORT, providers, builds, changes, lessons, me, packs, files, home, content = null, log = console.log, packaged = false, ports = null, node = null, opener = defaultOpener, csp = false, version = '0', exposure = {}, allowLocalHttp = process.env.ADHY_ALLOW_LOCAL_HTTP === '1', python, pythonKeyInPage = true } = {}) {
+export async function start({ appPort, bridgePort = DEFAULT_PORT, providers, builds, changes, lessons, me, packs, files, home, content = null, log = console.log, packaged = false, ports = null, node = null, opener = defaultOpener, csp = false, version = '0', exposure = {}, ask = null, allowLocalHttp = process.env.ADHY_ALLOW_LOCAL_HTTP === '1', python, pythonKeyInPage = true } = {}) {
   const token = newToken();
   let bridgeUrl = null;
   const where = layout(home || adhyHome(), { packaged, content });
@@ -136,8 +137,10 @@ export async function start({ appPort, bridgePort = DEFAULT_PORT, providers, bui
   // Python on this computer; `python: null` turns it off. Its key goes to the page over HTTP (npm start) or only to
   // the desktop app's own window (electron/main.mjs passes pythonKeyInPage: false).
   const py = python === undefined ? createPython({ home: where.home, code: where.code, root: where.content, packaged, log }) : python;
-  // What has been shown that is not official; only the desktop app uses it. `exposure`: remembered from earlier starts.
+  // What has been shown that is not official, and whether programs may run after that. Only the desktop app can ask
+  // (`ask`). `exposure`: remembered from earlier starts.
   const trust = createTrust({ root: where.content, home: where.home, trustContent: !packaged && process.env.ADHY_TRUST_CONTENT === '1', log, ...exposure });
+  const consent = createConsent({ trust, ask, log });
   const app = staticServer({ onContent: trust.content, root: where.code, content: where.content, bridgeInfo: () => bridgeUrl && { url: bridgeUrl, token, ...(py && pythonKeyInPage ? { python: py.key } : {}) }, csp: csp ? ({ hashes }) => contentPolicy({ bridgeUrl, hashes }) : null });
   const port = ports ? await anyFree(app, { prefer: ports.app, avoid: ports.avoid }) : await firstFree(app, APP_PORT, appPort);
   const origins = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
@@ -155,7 +158,7 @@ export async function start({ appPort, bridgePort = DEFAULT_PORT, providers, bui
   // The learner's own files (bridge/files.mjs), beside their progress; `me: null` turns both off.
   const own = files === undefined ? (me === null ? null : createFiles({ home: where.home, log, opener })) : files;
   ls?.resume?.();
-  const bridge = createBridge({ providers: providers || await defaultProviders({ cwd: where.tutor }), token, origins, log, builds: b, changes: ch, lessons: ls, me: mine, packs: shelf, files: own, python: py });
+  const bridge = createBridge({ providers: providers || await defaultProviders({ cwd: where.tutor }), token, origins, log, builds: b, changes: ch, lessons: ls, me: mine, packs: shelf, files: own, python: py, consent });
   const bp = ports ? await anyFree(bridge, { prefer: ports.bridge, avoid: ports.avoid }) : await firstFree(bridge, bridgePort, null);
   bridgeUrl = `http://127.0.0.1:${bp}`;
   let stopping = null;
@@ -170,7 +173,7 @@ export async function start({ appPort, bridgePort = DEFAULT_PORT, providers, bui
     bridge.closeAllConnections?.(); app.closeAllConnections?.();
     await closed;
   })());
-  return { url: `http://127.0.0.1:${port}/`, port, bridgeUrl, bridgePort: bp, bridge, app, stop, me: mine, files: own, packs: shelf, python: py, trust, home: where.home, where, origins };
+  return { url: `http://127.0.0.1:${port}/`, port, bridgeUrl, bridgePort: bp, bridge, app, stop, me: mine, files: own, packs: shelf, python: py, trust, consent, home: where.home, where, origins };
 }
 
 // One line when app/vendor is incomplete (sizes only, so it costs nothing at launch); null when it is complete.
