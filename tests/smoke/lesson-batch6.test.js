@@ -38,7 +38,7 @@ describe('batch 6 · whitespace (item 1)', () => {
       const blocks = page.locator('section[data-screen="s-hit-ratio"] figure.code-block');
       const shown = blocks.nth(0);
       await shown.scrollIntoViewIfNeeded();
-      assert.equal(await shown.getAttribute('class'), 'code-block show-ws');
+      assert.equal(await shown.getAttribute('class'), 'code-block show-ws is-python');
       assert.match(await shown.getByTestId('code-ws-note').innerText(), /dots mark spaces/);
       const lead = shown.locator('code .ws-lead');
       assert.equal(await lead.count(), 1, 'only line 2 is marked');
@@ -62,7 +62,7 @@ describe('batch 6 · whitespace (item 1)', () => {
       await shown.getByRole('button', { name: 'Copy' }).click();
       assert.equal(await page.evaluate(() => window.__copied), STRAY);
       // a block without the option is drawn as before
-      assert.equal(await blocks.nth(1).getAttribute('class'), 'code-block');
+      assert.equal(await blocks.nth(1).getAttribute('class'), 'code-block is-python');
       assert.equal(await blocks.nth(1).locator('.ws-lead').count(), 0);
       // the code cell marks leading spaces in the editor, and keeps marking them as the learner types
       const cell = page.locator('section[data-screen="s-count-in-code"] [data-testid="cell-editor"]');

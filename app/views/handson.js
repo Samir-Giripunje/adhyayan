@@ -1,3 +1,5 @@
+import { PY_MODE, ensurePythonMode } from '../core/pymode.js';
+import { CodeBox } from './code.js';
 import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
 import { emit, useStore, getDraft, setDraft, getDerived } from '../store.js';
 import { runPython, pyStatus, onPyStatus, warmPython } from '../runner.js';
@@ -76,8 +78,8 @@ export function Workspace({ ex, topic, prelude, onSubmit = null, split = false, 
   useEffect(() => {
     const code = getDraft(draftKey) ?? ex.starter;
     if (window.CodeMirror && hostRef.current) {
-      const cm = window.CodeMirror(hostRef.current, {
-        value: code, mode: 'python', lineNumbers: true, indentUnit: 4, tabSize: 4, viewportMargin: Infinity, theme: 'adhy', lineWrapping: true,
+      const cm = (ensurePythonMode(window.CodeMirror), window.CodeMirror)(hostRef.current, {
+        value: code, mode: PY_MODE, lineNumbers: true, indentUnit: 4, tabSize: 4, viewportMargin: Infinity, theme: 'adhy', lineWrapping: true,
         extraKeys: { Tab: (c) => c.replaceSelection('    '), 'Cmd-Enter': () => runRef.current(false), 'Ctrl-Enter': () => runRef.current(false), 'Shift-Cmd-Enter': () => runRef.current(true), 'Shift-Ctrl-Enter': () => runRef.current(true) },
       });
       cm.on('change', () => setDraft(draftKey, cm.getValue()));
@@ -122,7 +124,7 @@ export function Workspace({ ex, topic, prelude, onSubmit = null, split = false, 
       <${Button} variant="ghost" size="sm" type="submit" onClick=${() => { if (st.revealed) { setShowSol(!showSol); setPeeked(true); } else setConfirmReveal(true); }}>${st.revealed ? (showSol ? 'Hide' : 'Show') + ' solution' : 'Reveal solution'}</${Button}>
     </div>
     ${hints > 0 && html`<ol class="hints">${ex.hints.slice(0, hints).map((h) => html`<li><${Md} src=${h} inline /></li>`)}</ol>`}
-    ${showSol && html`<div class="solution"><h5>Reference solution</h5><pre class="code-pre">${ex.solution}</pre>${ex.solution_walkthrough_md && html`<${Md} src=${ex.solution_walkthrough_md} />`}</div>`}
+    ${showSol && html`<div class="solution"><h5>Reference solution</h5><${CodeBox} class="code-pre" bar=${false} code=${ex.solution} kind=${{ kind: 'python' }} />${ex.solution_walkthrough_md && html`<${Md} src=${ex.solution_walkthrough_md} />`}</div>`}
     ${foot}
   </div>`;
 
@@ -142,7 +144,7 @@ export function Workspace({ ex, topic, prelude, onSubmit = null, split = false, 
   </section>`;
   const output = html`<section class="ws-output" aria-label="Output">
     <header class="ws-panel-h"><span>Output</span></header>
-    ${out?.parts ? html`<${Streams} parts=${out.parts} class="stdout" testid="handson-stdout" />` : out?.stdout ? html`<pre class="stdout">${out.stdout}</pre>` : html`<p class="ws-empty">${out ? 'Your code printed nothing.' : 'Nothing yet. Run your code to see what it prints.'}</p>`}
+    ${out?.parts ? html`<${Streams} parts=${out.parts} class="stdout" testid="handson-stdout" />` : out?.stdout ? html`<${CodeBox} class="stdout" bar=${false} code=${out.stdout} kind=${{ kind: 'printed' }} />` : html`<p class="ws-empty">${out ? 'Your code printed nothing.' : 'Nothing yet. Run your code to see what it prints.'}</p>`}
   </section>`;
   const bar = html`<div class="ws-bar">
     <${Button} variant="run" size="sm" type="submit" disabled=${busy} onClick=${() => run(false)} title="Run the visible checks (⌘↵)"><${Icon} name="play" size=${13} /> Run visible checks</${Button}>

@@ -1,15 +1,17 @@
 // Given files above a code editor (app/core/given.js): what somebody else wrote and the learner's program uses. Each is
 // one folded line with its name and its note; opened, it is code to read, never to change. The learner's own editor gets
 // a heading of its own (YourFile), so it is plain at a glance which box is theirs.
-import { html, useState, useRef, useLayoutEffect, Md, Icon, cx, useOverflowX } from '../lib.js';
+import { html, useState, useRef, Md, Icon, cx, useOverflowX } from '../lib.js';
 import { givenOf, givenLines } from '../core/given.js';
-import { paintCode } from './code.js';
+import { CodeBox } from './code.js';
+import { kindOf } from '../core/codekind.js';
 
 function GivenFile({ file, all }) {
   const [opened, setOpened] = useState(false);
   const open = all || opened;
-  const pre = useRef(), code = useRef();
-  useLayoutEffect(() => { if (open && code.current) paintCode(code.current, file.code.replace(/\n+$/, ''), file.name.endsWith('.py') ? 'python' : 'text'); }, [open, file.code]);
+  const pre = useRef();
+  const text = file.code.replace(/\n+$/, '');
+  const kind = kindOf({ lang: file.name.endsWith('.py') ? 'python' : file.name.split('.').pop(), code: text, name: file.name });
   const wide = useOverflowX(pre, [open, file.code]);
   const n = givenLines(file.code);
   const head = html`<${Icon} name="lock" size=${13} /><code class="given-name">${file.name}</code><span class="given-n"> · ${n} line${n === 1 ? '' : 's'} · read only</span>`;
@@ -17,7 +19,7 @@ function GivenFile({ file, all }) {
     ${all ? html`<p class="given-bar">${head}</p>` : html`<button type="button" class="given-bar" aria-expanded=${String(open)} data-testid="given-toggle" onClick=${() => setOpened(!opened)}>
       ${head}<span class="given-cta">${open ? 'Hide' : 'Look inside'}</span></button>`}
     ${file.note_md && html`<div class="given-note"><${Md} src=${file.note_md} inline /></div>`}
-    ${open && html`<pre class="given-code cm-s-read" ref=${pre} tabindex="0" aria-label=${`${file.name}, read only`}><code ref=${code}></code></pre>`}
+    ${open && html`<${CodeBox} class="given-code" bar=${false} preRef=${pre} preProps=${{ tabindex: '0', 'aria-label': `${file.name}, read only` }} code=${text} kind=${kind} />`}
     ${open && wide && html`<p class="given-more code-more">Scroll for more <${Icon} name="arrow" size=${12} /></p>`}
   </li>`;
 }

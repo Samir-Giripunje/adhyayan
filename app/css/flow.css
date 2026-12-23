@@ -179,7 +179,7 @@
   .fl-output .code-block { margin: 0; }
   .fl-out-opt { font: var(--fs-md)/1.5 var(--mono); white-space: pre-wrap; }
   .fl-out-in { width: 100%; font: var(--fs-md)/1.5 var(--mono); }
-  .fl-printed pre { margin: 0; padding: var(--sp-2_5) var(--sp-4); border-radius: var(--r-sm); background: var(--code-bg); color: var(--code-ink); font: var(--fs-sm)/1.55 var(--mono); white-space: pre-wrap; overflow-x: auto; }
+  .fl-printed pre { white-space: pre-wrap; }
 
   /* ── the guess: your guess beside the answer ── */
   .fl-compare-wrap { margin-top: var(--sp-4); }
@@ -265,8 +265,9 @@
   .given-cta { margin-left: auto; padding-left: var(--sp-3); font: var(--fw-semibold) var(--fs-xs)/1 var(--sans); color: var(--accent-text); white-space: nowrap; }
   .given-bar:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
   .given-note { padding: 0 var(--sp-3) var(--sp-2); color: var(--text-2); }
-  .given-code { margin: 0; max-height: 26rem; overflow: auto; padding: var(--sp-2_5) var(--sp-3); border-top: 1px dashed var(--line-strong); background: var(--bg-1); color: var(--text); font: var(--fs-sm)/1.55 var(--mono); white-space: pre; border-radius: 0 0 var(--r-sm) var(--r-sm); }
-  .given-file.is-all .given-code { max-height: none; } /* the whole lesson: the whole file */
+  .given-code { border: 0; border-top: 1px dashed var(--line-strong); border-radius: 0 0 var(--r-sm) var(--r-sm); }
+  .given-code pre { max-height: 26rem; overflow: auto; }
+  .given-file.is-all .given-code pre { max-height: none; } /* the whole lesson: the whole file */
   .given-more { margin: 0; padding: var(--sp-1) var(--sp-3); text-align: right; }
   .yours-h { color: var(--text); }
   .yours-h .icon { color: var(--accent-text); }
@@ -283,16 +284,16 @@
   .cc-out.is-starting { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--bg-3); color: var(--text-2); }
   .cc-spin { width: 14px; height: 14px; border-radius: var(--r-round); border: 2px solid var(--line-strong); border-top-color: var(--accent-text); animation: spin var(--dur-4) linear infinite; }
   .cc-out-h { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-1); font: var(--fw-semibold) var(--fs-2xs)/var(--lh-2xs) var(--mono); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--text-3); }
-  .cc-stdout, .cc-tb, .cc-sol-code, .cc-variant-code { --sx-bg: var(--code-bg); margin: 0; padding: var(--sp-2_5) var(--sp-4); border-radius: var(--r-sm); background-color: var(--code-bg); color: var(--code-ink); font: var(--fs-sm)/1.55 var(--mono); white-space: pre; overflow-x: auto; max-width: 100%; }
+  .cc-stdout, .cc-tb, .cc-sol-code, .cc-variant-code { margin: 0; }
+  .cc-stdout pre, .cc-sol-code pre, .cc-variant-code pre { overflow-x: auto; max-width: 100%; }
   .cc-stdout + .cc-tb { margin-top: var(--sp-2); }
   /* a long traceback line wraps inside the pane rather than hiding past its edge */
-  .cc-err { color: var(--code-number); border-bottom: 1px solid color-mix(in oklab, var(--code-number) 45%, transparent); }
+  .cc-err { color: var(--hl-number); border-bottom: 1px solid color-mix(in oklab, var(--hl-number) 45%, transparent); }
   .cc-err-note { margin: var(--sp-1) 0 0; }
-  .cc-err-key { display: inline-block; width: var(--sp-3); height: var(--sp-1); margin-right: var(--sp-1); vertical-align: middle; background: var(--code-bg); border-bottom: var(--sp-1) solid var(--code-number); }
+  .cc-err-key { display: inline-block; width: var(--sp-3); height: var(--sp-1); margin-right: var(--sp-1); vertical-align: middle; background: var(--print); border-bottom: var(--sp-1) solid var(--hl-number); }
   .stdout .cc-err { color: var(--hl-number); }
-  .ws-output .stdout .cc-err { color: var(--code-number); }
-  .cc-tb { color: var(--code-ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
-  .cc-tb-last { display: inline-block; margin-top: var(--sp-0_5); color: var(--code-ink); font-weight: var(--fw-bold); border-left: 3px solid var(--code-bad); padding-left: var(--sp-2); margin-left: calc(var(--sp-2) * -1 - 3px); }
+  .cc-tb pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cc-tb-last { display: inline-block; margin-top: var(--sp-0_5); }
   .cc-none { margin: 0; }
   .cc-long { margin: var(--sp-2) 0 0; }
   .ct-again { margin-top: var(--sp-3); }
@@ -302,8 +303,9 @@
   .stop-says { margin-top: var(--sp-2); }
   .stop-says p { margin: 0 0 var(--sp-1); }
   .stop-says details > summary { cursor: pointer; }
-  .stop-line { margin: 0 0 var(--sp-1); padding: var(--sp-1) var(--sp-3); border-radius: var(--r-sm); background: var(--code-bg); color: var(--code-ink); font: var(--fs-sm)/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-  .stop-line span { color: var(--code-ink-2); }
+  .stop-line { margin: 0 0 var(--sp-1); }
+  .stop-line pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--sp-1) var(--sp-3); }
+  .stop-no { color: var(--text-3); }
   .cc-fb { margin-top: var(--sp-3); }
   .cc-diff { display: grid; gap: var(--sp-1); margin: var(--sp-2) 0 0; min-width: 0; }
   .cc-diff div { display: grid; grid-template-columns: 9ch minmax(0, 1fr); align-items: baseline; gap: var(--sp-2); min-width: 0; }
@@ -329,9 +331,9 @@
 /* ── boxes that scroll sideways say so ──
    Code, output and data never clip silently on a phone: a box wider than its room scrolls inside itself, and a soft
    shade at the edge that has more (background-attachment: local covers it at the end) shows there is more to see.
-   A lesson code block also says "Scroll for more" in its bar (CodeBlock, app/views/lesson.js). */
+   A lesson code block also says "Scroll for more" in its bar (CodeBox, app/views/code.js). */
 @layer screens {
-  .code-block pre, .fl-printed pre, .cc-stdout, .cc-tb, .cc-sol-code, .cc-variant-code, .dg-mem .dg-code {
+  .code-block pre, .dg-mem .dg-code {
     --sx-shade: color-mix(in oklab, var(--text) 30%, transparent);
     background:
       linear-gradient(to right, var(--sx-bg) 30%, transparent) left center / var(--sp-10) 100% no-repeat local,
@@ -341,8 +343,7 @@
       var(--sx-bg);
   }
   .code-block pre { --sx-bg: var(--bg-3); }
-  .fl-printed pre { --sx-bg: var(--code-bg); }
-  .fl-printed pre, .cc-stdout, .cc-tb, .cc-sol-code, .cc-variant-code, .dg-mem .dg-code { --sx-shade: color-mix(in oklab, var(--code-ink) 60%, transparent); }
+  .dg-mem .dg-code { --sx-shade: color-mix(in oklab, var(--code-ink) 60%, transparent); }
   .code-more { display: inline-flex; align-items: center; gap: var(--sp-1); margin-left: auto; margin-right: var(--sp-2); font: var(--fw-semibold) var(--fs-2xs)/1 var(--mono); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--accent-text); white-space: nowrap; }
 }
 

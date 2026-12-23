@@ -45,19 +45,38 @@
   .sym-table td { padding: var(--sp-1) var(--sp-3) var(--sp-1) 0; border-bottom: 1px solid var(--line); }
   .sym { font-family: var(--mono); color: var(--accent-text); white-space: nowrap; }
   .code-bar { display: flex; justify-content: space-between; align-items: center; padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3); font: var(--fs-xs) var(--mono); color: var(--text-3); border-bottom: 1px solid var(--line); }
-  /* code that is only read (lesson blocks, a question's program; a cell's solution sets the dark --hl-* below) */
-  .cm-s-read .cm-keyword { color: var(--hl-keyword); font-weight: 500; }
-  .cm-s-read .cm-def, .cm-s-read .cm-builtin { color: var(--hl-fn); }
-  .cm-s-read .cm-string, .cm-s-read .cm-string-2 { color: var(--hl-string); }
-  .cm-s-read .cm-number { color: var(--hl-number); }
-  .cm-s-read .cm-comment { color: var(--hl-comment); font-style: italic; }
-  .cm-s-read .cm-variable-2 { color: var(--hl-var); }
-  .cm-s-read .cm-property { color: var(--hl-prop); }
-  .cc-sol-code, .cc-variant-code { --hl-keyword: var(--code-keyword); --hl-string: var(--code-string); --hl-number: var(--code-number); --hl-comment: var(--code-comment); --hl-fn: var(--code-fn); --hl-var: var(--code-var); --hl-prop: var(--code-prop); }
-  /* what a program printed: no Copy, a lighter ground, and drawn as one with its program */
-  .code-block.is-output { background: var(--bg-1); }
-  .code-block.is-output .code-bar { padding-block: var(--sp-1_5) var(--sp-1); border-bottom: 0; }
-  .code-block.is-output pre { --sx-bg: var(--bg-1); padding-top: var(--sp-1); }
+  /* Code is coloured the same everywhere (app/core/codehtml.js, app/core/pymode.js): read (--hl-*), and on the dark
+     ground of the editor and the step-through picture, where the --hl-* names point at the --code-* values. */
+  .cm-s-adhy, .cm-s-dark { --hl-keyword: var(--code-keyword); --hl-string: var(--code-string); --hl-number: var(--code-number); --hl-comment: var(--code-comment); --hl-fn: var(--code-fn); --hl-var: var(--code-var); --hl-prop: var(--code-prop); --hl-def: var(--code-def); --hl-op: var(--code-op); }
+  :is(.cm-s-read, .cm-s-adhy, .cm-s-dark) .cm-keyword { color: var(--hl-keyword); font-weight: 500; }
+  :is(.cm-s-read, .cm-s-adhy, .cm-s-dark) .cm-def { color: var(--hl-def); font-weight: 700; }
+  :is(.cm-s-read, .cm-s-adhy, .cm-s-dark) .cm-call, :is(.cm-s-read, .cm-s-adhy, .cm-s-dark) .cm-builtin { color: var(--hl-fn); }
+  :is(.cm-s-read, .cm-s-adhy, .cm-s-dark) .cm-string, :is(.cm-s-read, .cm-s-adhy, .cm-s-dark) .cm-string-2 { color: var(--hl-string); }
+  :is(.cm-s-read, .cm-s-adhy, .cm-s-dark) .cm-number { color: var(--hl-number); }
+  :is(.cm-s-read, .cm-s-adhy, .cm-s-dark) .cm-comment { color: var(--hl-comment); font-style: italic; }
+  :is(.cm-s-read, .cm-s-adhy, .cm-s-dark) .cm-operator { color: var(--hl-op); }
+  :is(.cm-s-read, .cm-s-adhy, .cm-s-dark) .cm-variable-2, :is(.cm-s-read, .cm-s-adhy, .cm-s-dark) .cm-meta { color: var(--hl-var); }
+  :is(.cm-s-read, .cm-s-adhy, .cm-s-dark) .cm-property { color: var(--hl-prop); }
+  :not(pre) > code.cm-s-read .cm-def { font-weight: var(--fw-semibold); }
+  /* a box by its kind (app/core/codekind.js): printed and error lie on their own grey, never in Python colours */
+  .code-block.is-printed, .code-block.is-error { background: var(--print); color: var(--print-ink); }
+  .code-block.is-printed .code-bar, .code-block.is-error .code-bar { border-bottom: 0; padding-block: var(--sp-1_5) var(--sp-1); color: var(--print-ink); }
+  .code-block.is-printed pre, .code-block.is-error pre { --sx-bg: var(--print); color: var(--print-ink); }
+  .code-block.is-error { border-left: 3px solid var(--print-bad); }
+  .code-err-last, .code-block .cc-tb-last { color: var(--print-bad); font-weight: var(--fw-bold); }
+  .cm-prompt { color: var(--hl-comment); user-select: none; }
+  .cm-said { color: var(--text-2); }
+  /* Copy shows when the box is pointed at or reached by keyboard */
+  .code-block .code-copy { opacity: 0; transition: opacity var(--dur-2) var(--ease-standard); }
+  .code-block:focus-within .code-copy { opacity: 1; }
+  @media (hover: hover) { .code-block:hover .code-copy { opacity: 1; } }
+  @media (hover: none) { .code-block .code-copy { opacity: 1; } }
+  .code-block.no-bar { position: relative; border-radius: var(--r-sm); }
+  .code-block.no-bar > .code-actions { position: absolute; top: var(--sp-1); right: var(--sp-1); }
+  .code-block.no-bar pre { font-size: var(--fs-sm); line-height: 1.55; padding: var(--sp-2_5) var(--sp-4); }
+  .md .code-block pre, .md-inline .code-block pre { margin: 0; border: 0; border-radius: 0; background: transparent; }
+  .md .code-block, .md-inline .code-block { margin: var(--sp-3) 0; }
+  button.code-copy[data-code-copy] { border: 0; background: transparent; color: inherit; font: var(--fw-semibold) var(--fs-xs)/1 var(--sans); padding: var(--sp-1_5) var(--sp-2); cursor: pointer; border-radius: var(--r-xs); }
   .block-wrap:has(+ .block-wrap.is-joined) > .code-block { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
   .block-wrap.is-joined > .code-block { border-top-left-radius: 0; border-top-right-radius: 0; border-top-width: 0; }
   .code-block pre { margin: 0; padding: var(--sp-3) var(--sp-4); overflow-x: auto; font-size: var(--fs-md); line-height: 1.6; }
@@ -350,7 +369,7 @@
   }
   .kicker .type-tag { margin-right: var(--sp-1_5); }
   .visual { margin: 0; border: 1px solid color-mix(in oklab, var(--ramp-5) 30%, var(--line)); background: var(--bg-2); box-shadow: var(--e1); overflow: hidden; border-radius: var(--r-md); border-color: var(--line); }
-  .code-block { margin: 0; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--bg-3); }
+  .code-block { margin: 0; min-width: 0; max-width: 100%; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--bg-3); }
   .bridge { margin: var(--sp-4) 0; padding: var(--sp-4) var(--sp-5); border: 2px dashed var(--accent); background: color-mix(in oklab, var(--accent) 5%, var(--bg-2)); position: relative; border-radius: var(--r-md); }
   .just-done.shape-done { animation: sd-fill var(--dur-3) var(--ease-standard) both; }
   .just-done.shape-done::after { animation: sd-tick var(--dur-3) var(--ease-standard) both; }

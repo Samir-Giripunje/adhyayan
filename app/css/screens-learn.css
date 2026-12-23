@@ -6,7 +6,8 @@
   .q-head { display: flex; align-items: center; gap: var(--sp-2_5); margin-bottom: var(--sp-1_5); }
   .q-kind { font: 650 var(--fs-xs) var(--sans); letter-spacing: .07em; text-transform: uppercase; color: var(--accent-text); display: flex; gap: var(--sp-1_5); align-items: center; }
   .q-head .diff { margin-left: auto; }
-  .q-code, .code-pre, .json { background: var(--bg-3); border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--sp-2_5) var(--sp-4); overflow-x: auto; font-size: var(--fs-sm); line-height: 1.55; margin: var(--sp-2) 0; white-space: pre; }
+  .q-code, .code-pre { margin: var(--sp-2) 0; }
+  .json { background: var(--bg-3); border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--sp-2_5) var(--sp-4); overflow-x: auto; font-size: var(--fs-sm); line-height: 1.55; margin: var(--sp-2) 0; white-space: pre; }
   .json.small { font-size: var(--fs-xs); max-height: 260px; }
   .opt-btn:disabled { cursor: default; }
   .opt-why { font-size: var(--fs-md); color: var(--text-2); padding: var(--sp-1_5) var(--sp-3) var(--sp-0_5) var(--sp-11); line-height: 1.5; }
@@ -65,7 +66,8 @@
   .hidden-tag { font: var(--fs-2xs) var(--mono); text-transform: uppercase; padding: 1px var(--sp-1_5); border-radius: var(--r-2xs); background: var(--bg-3); border: 1px solid var(--line); color: var(--text-3); }
   .fail-md { flex-basis: 100%; padding: var(--sp-1_5) var(--sp-2_5) var(--sp-1_5) var(--sp-6); font-size: var(--fs-md); color: var(--text-2); }
   .fail-md code { display: block; margin-bottom: var(--sp-1); color: var(--st-review); }
-  .stdout { background: var(--bg-3); border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--sp-2_5) var(--sp-4); overflow-x: auto; font-size: var(--fs-sm); line-height: 1.55; margin: var(--sp-2) 0; white-space: pre; max-height: 180px; overflow: auto; }
+  .stdout { margin: var(--sp-2) 0; }
+  .stdout pre { max-height: 180px; overflow: auto; }
   .verdict-chip { margin-left: auto; font: 650 var(--fs-2xs) var(--mono); text-transform: uppercase; padding: var(--sp-0_5) var(--sp-2); border-radius: var(--r-xs); flex: none; }
   .verdict-chip.v-best { background: var(--success); color: var(--on-state); }
   .verdict-chip.v-viable { background: var(--warning); color: var(--on-state); }
@@ -262,14 +264,6 @@
   .cm-s-adhy .CodeMirror-linenumber { color: var(--code-gutter); }
   .cm-s-adhy .CodeMirror-cursor { border-left: 2px solid var(--accent); }
   .cm-s-adhy .CodeMirror-selected, .cm-s-adhy .CodeMirror-focused .CodeMirror-selected { background: var(--code-selection); }
-  .cm-s-adhy .cm-keyword { color: var(--code-keyword); font-weight: 500; }
-  .cm-s-adhy .cm-def { color: var(--code-fn); font-weight: 500; }
-  .cm-s-adhy .cm-string { color: var(--code-string); }
-  .cm-s-adhy .cm-number { color: var(--code-number); }
-  .cm-s-adhy .cm-comment { color: var(--code-comment); font-style: italic; }
-  .cm-s-adhy .cm-builtin { color: var(--code-fn); }
-  .cm-s-adhy .cm-variable-2 { color: var(--code-var); }
-  .cm-s-adhy .cm-property { color: var(--code-prop); }
   .cm-s-adhy .CodeMirror-matchingbracket { color: var(--accent); text-decoration: underline; }
   .ws-bar { margin-top: var(--sp-2_5); flex-wrap: wrap; display: flex; align-items: center; gap: var(--sp-2); margin: 0; padding: var(--sp-2_5) var(--sp-4); background: var(--code-panel); border-top: 1px solid var(--code-line); }
   .ws-bar .btn.run { background: transparent; color: var(--code-fn); border-color: color-mix(in oklab, var(--code-fn) 55%, transparent); }
@@ -297,8 +291,9 @@
   .ws-verdict { margin: var(--sp-3) 0 0; }
   .ws-checks .ok-text { color: var(--code-ok); }
   .ws-file .btn.ghost, .ws-bar .muted, .hidden-row, .ws-checks .muted { color: var(--code-comment); }
-  .cm-s-adhy .cm-operator, .cm-s-adhy .cm-variable, .ws-checks .muted b { color: var(--code-ink); }
-  .ws-output .stdout { margin: 0; background: transparent; border: 0; padding: 0; color: var(--code-ink); font-size: var(--fs-sm); max-height: 260px; }
+  .cm-s-adhy .cm-variable, .ws-checks .muted b { color: var(--code-ink); }
+  .ws-output .stdout { margin: 0; }
+  .ws-output .stdout pre { max-height: 260px; }
   .ws-empty { margin: 0; color: var(--code-comment); font: var(--fs-sm)/1.5 var(--mono); }
   .workspace:not(.split) .ws-panels, .workspace:not(.split) .ws-checks, .workspace:not(.split) .ws-output { background: var(--code-panel); color: var(--code-ink); border-radius: var(--r-sm); margin-top: var(--sp-2); }
   .workspace:not(.split) .ws-bar { border-radius: var(--r-sm); margin-top: var(--sp-2); }

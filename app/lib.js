@@ -2,6 +2,8 @@ const P = window.htmPreact;
 export const { html, render, h, useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect } = P;
 export * from './core/util.js';
 import { keepNumbered } from './core/util.js';
+import { boxHtml, inlineHtml } from './core/codehtml.js';
+import { kindOf } from './core/codekind.js';
 
 export const cx = (...xs) => xs.filter(Boolean).join(' ');
 export const uid = (p = 'x') => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -49,9 +51,15 @@ export function mdToHtml(src, inline = false, cache = true) {
     let s = t.replace(/\\\$/g, () => put('$'));
     // short inline code (`total = total + 5`) never breaks across lines: the line breaks around it instead
     // (spaces at both edges are kept: markdown would drop one of each, and in `  hi  ` they are the point)
-    s = s.replace(/`[^`\n]*`/g, (m) => {
-      const code = /^` +[^ `].*[^ `] +`$|^` +[^ `] +`$/.test(m) ? `<code>${escapeHtml(m.slice(1, -1))}</code>` : window.marked.parseInline(m);
-      return put(m.length - 2 <= INLINE_CODE_WHOLE ? code.replace(/^<code>/, '<code class="nw">') : code);
+    // A mark straight after the closing tick overrules what the span reads as: `2 h 25 min`<!--text--> or <!--py-->.
+    s = s.replace(/(`[^`\n]*`)(?:<!--(py|text)-->)?/g, (_, m, mark) => {
+      let inner = m.slice(1, -1);
+      // markdown drops one space at each edge; in `  hi  ` they are the point, and both stay
+      if (!/^ +[^ ].*[^ ] +$|^ +[^ ] +$/.test(inner) && /^ [\s\S]* $/.test(inner) && inner.trim()) inner = inner.slice(1, -1);
+      const short = m.length - 2 <= INLINE_CODE_WHOLE;
+      const { python, html: painted } = inlineHtml(inner, mark);
+      const names = [short && 'nw', python && 'cm-s-read'].filter(Boolean).join(' ');
+      return put(`<code${names ? ` class="${names}"` : ''}>${painted}</code>`);
     });
     // a line that is only "9." is a number, not the start of a list
     s = s.replace(/^([ \t]*\d+)([.)])[ \t]*$/gm, '$1\\$2');
@@ -63,9 +71,24 @@ export function mdToHtml(src, inline = false, cache = true) {
     return s.replace(/\[\[([^\]]+)\]\]/g, (_, x) => put(`<button type="button" class="term" data-term="${escapeHtml(x)}">${escapeHtml(x)}</button>`));
   };
   // (a fence may be indented, as inside a list item: its code is left alone too)
-  const s = src.split(/(^[ \t]*```[^\n]*\n[\s\S]*?^[ \t]*```[ \t]*$)/m).map((part, i) => (i % 2 ? part : prose(part))).join('');
+  // Every fenced block becomes a CodeBox of its kind (core/codekind.js). The words above it and the block before it
+  // help to read a `text` block; a fence inside a list or a quote keeps the plain look.
+  const parts = src.split(/(^[ \t]*```[^\n]*\n[\s\S]*?^[ \t]*```[ \t]*$)/m);
+  let before = null;
+  const s = parts.map((part, i) => {
+    if (!(i % 2)) return prose(part);
+    const m = /^([ \t]*)```([\w+-]*)[ \t]*([^\n]*)\n([\s\S]*?)\n?[ \t]*```[ \t]*$/.exec(part);
+    if (!m || m[2] === 'mermaid') { before = null; return part; }
+    const [, indent, lang, name, raw] = m;
+    const code = indent ? raw.split('\n').map((l) => (l.startsWith(indent) ? l.slice(indent.length) : l.replace(/^[ \t]+/, ''))).join('\n') : raw;
+    const lead = parts[i - 1].trim().split(/\n\s*\n/).at(-1) || '';
+    const k = kindOf({ lang: lang || 'text', code, name: name.trim() || null }, { before: parts[i - 1].trim() ? null : before, lead });
+    before = k.kind;
+    return `\n${indent}${put(boxHtml(code, k))}\n`;
+  }).join('');
   // a code block inside a line (in a choice) keeps its lines
   let out = inline && !/^[ \t]*```/m.test(src) ? window.marked.parseInline(s) : window.marked.parse(s);
+  out = out.replace(/<p>(\uE000\d+\uE001)<\/p>/g, (m, slot) => (slots[+slot.slice(1, -1)].startsWith('<figure') ? slot : m));
   out = out.replace(/\uE000(\d+)\uE001/g, (_, i) => slots[+i]);
   out = window.DOMPurify.sanitize(out, { USE_PROFILES: { html: true, mathMl: true, svg: true }, ADD_ATTR: ['data-term', 'target'] });
   out = out.replace(/<a /g, '<a target="_blank" rel="noopener" ');

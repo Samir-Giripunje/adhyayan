@@ -3,6 +3,7 @@
 // The card re-lays itself out at its own width (a flow turns vertical on a phone), offers Play steps for flow,
 // sequence and memory diagrams, lights the matching element when a numbered step in the lesson text is hovered or
 // focused (and the other way round), zooms to a full-screen Overlay, and carries a text version.
+import { pyLines } from '../core/codehtml.js';
 import { html, useState, useEffect, useLayoutEffect, useRef, useMemo, cx, Icon, Md, iconPaths } from '../lib.js';
 import { layoutDiagram, FONT, approxMeasure } from '../core/diagram-layout.js';
 import { playSteps, stepTargets, stepOfKey, diagramText, KIND_WORD, PLAYABLE, steppedFrom, pauseBefore, keepsState, veilCut, veiledKeys } from '../core/diagram.js';
@@ -273,7 +274,7 @@ function useBarPin(stage) {
 }
 
 function CodePanel({ code, line }) {
-  return html`<pre class="dg-code" aria-label="The program">${code.split('\n').map((l, i) => html`<span class=${cx('dg-cl', line === i + 1 && 'on')}><i>${i + 1}</i>${l || ' '}</span>`)}</pre>`;
+  return html`<pre class="dg-code cm-s-adhy" aria-label="The program">${pyLines(code).map((l, i) => html`<span class=${cx('dg-cl', line === i + 1 && 'on')}><i>${i + 1}</i><span dangerouslySetInnerHTML=${{ __html: l || ' ' }}></span></span>`)}</pre>`;
 }
 function Output({ lines, fresh }) {
   return html`<div class="dg-out" aria-label="Printed output"><span class="dg-out-h">Printed</span>${lines.length ? lines.map((l, i) => html`<code class=${cx(i >= lines.length - fresh && 'new')}>${l}</code>`) : html`<span class="small muted">nothing yet</span>`}</div>`;
