@@ -7,7 +7,7 @@ import { halfwayDue } from '../core/planner.js';
 import { evidenceState, practicedParts } from '../core/evidence.js';
 import { DONE_STATES, earlierWords } from '../core/next.js';
 import { unitStanding, standLine, testLine, firstGo, firstGoLine, needWords, leftWords, unitTestState } from '../core/unittest.js';
-import { unitEnd, projectPitch } from '../core/project.js';
+import { unitEnd, projectPitch, putOff } from '../core/project.js';
 import { dateOf } from '../core/cal.js';
 import { todayPlan, itemLookup, servableItems } from '../plan.js';
 import { ItemBody } from './items.js';
@@ -462,11 +462,13 @@ function UnitStand({ courseId, model, E, topics, brief = false }) {
   const stand = unitStanding(model, E, uid, day);
   const s = stand.test;
   if (s.status === 'taken' || s.status === 'none') return null;
+  const put = putOff(model, E, courseId, uid);
   const href = s.status === 'due' || s.status === 'early' ? `#/test/start/${encodeURIComponent(`unit:${uid}`)}` : s.status === 'started' ? `#/test/${s.attempt}` : null;
   return html`<section class="unit-stand small" data-testid="unit-stand">
     ${!brief && html`<p class="muted" data-testid="stand-line">${standLine(stand, model, model.units[uid].title, E)}</p>`}
     ${s.status === 'missing' ? html`<p class="muted">The unit test still waits for: ${s.missing.map((m, i) => html`${i > 0 ? '; ' : ''}${model.info[m.id].title} (${needWords(model, E, m.id, m.need)})`)}.</p>`
       : html`<p class="muted">${testLine(s, day)}</p>`}
+    ${put && html`<p class="muted" data-testid="stand-project">Still open: your project, <a href=${`#/c/${courseId}/u/${uid}/project`} data-content>${projectPitch(getContent().courses.courses[courseId].units[uid].capstone, model.units[uid].title).title}</a>.</p>`}
     <${PractiseAgain} courseId=${courseId} model=${model} ids=${[...(s.status === 'missing' ? s.missing.filter((m) => m.need === 'again').map((m) => m.id) : []), ...stand.shaky]} />
     ${href && html`<${Button} size="sm" href=${href} data-testid="stand-test" onClick=${(e) => { e.preventDefault(); go(courseId, href); }}>${s.status === 'early' ? 'Take the unit test now' : s.status === 'started' ? 'Carry on with the unit test' : 'Take the unit test'}</${Button}>`}
   </section>`;

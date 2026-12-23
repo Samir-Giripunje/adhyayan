@@ -58,6 +58,9 @@ export function dueMixed(model, E) {
 // Projects whose lessons are all done and that are not finished: they stay in sight until done.
 export const openProjects = (model, E) => model.unitOrder.filter((u) => model.units[u].project && lessonsDone(model, E, u) && projectState(E, model.id, u) !== 'done');
 
+// A project put off with "Later" is still the unit's: the box that says where the unit stands names it.
+export const putOff = (model, E, courseId, uid) => projectState(E, courseId, uid) === 'later' && openProjects(model, E).includes(uid);
+
 // What the learner will have at the end, and how long it takes, both in the project's own words.
 export function projectPitch(capstone, unitTitle = '') {
   const { title, task } = projectText(capstone, unitTitle);
