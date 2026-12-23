@@ -81,8 +81,7 @@ export function UnitResult({ p, model, courseId, E, lookup, title, next, more })
   const row = (g) => {
     const s = g.group === 'next' ? second(g.id) : null;
     const q = g.group === 'back' ? again(g.id) : null;
-    const unit = model.info[g.id].unit;
-    const practise = `#/c/${courseId}/u/${unit}/lab`;
+    const practise = `#/practice/one/${courseId}/${g.id}`;
     return html`<li key=${g.id} class="ur-row" data-testid="result-lesson" data-group=${g.group} data-topic=${g.id}>
       <p class="ur-title"><a href=${lessonHref(g.id)} onClick=${open(lessonHref(g.id))}><b>${g.title}</b></a>${g.extra ? html` <span class="small muted">(extra)</span>` : ''}</p>
       ${g.note && html`<p class="ur-note">${g.note}</p>`}

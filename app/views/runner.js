@@ -319,6 +319,21 @@ function leftRows(model, content, courseId, topicId) {
   return out;
 }
 
+// One writing task from a lesson, for somebody who wants a warm-up before a test: one, not a page of them.
+export function OnePage({ courseId, topicId }) {
+  const { derived, content } = useStore();
+  const model = derived.models[courseId];
+  const [rows] = useState(() => (model?.info[topicId] ? codeTasks(servableItems(content), topicId, getDerived().E, { max: 1 }).map((item) => ({ key: `one:${item.id}`, item, ctx: 'set', slot: 'current' })) : []));
+  const [done, setDone] = useState(false);
+  useEffect(() => setCtx({ topic: topicId, course: courseId, section: 'Practice', beat: null, beatTitle: '', item: null }), []);
+  useEffect(() => { if (model && !rows.length) location.replace(`#/practice/topic/${courseId}/${topicId}`); }, [rows.length]);
+  if (!model?.info[topicId]) return html`<div class="page v2-page narrow"><p>Topic not found. <a href="#/">Go home</a></p></div>`;
+  if (!rows.length) return null;
+  if (done) return html`<${ResultView} title=${model.info[topicId].title} score="Warm-up done" takeaway="That is the warm-up. The test is there when you are ready." primary=${html`<${NextLink} courseId=${courseId} after=${[topicId]} primary />`} />`;
+  const onAnswer = (row, r, meta) => { emit('graded', graded(row.item, { ctx: 'set', ref: 'one', slot: 'current', correct: !!r.correct, revealed: !!meta.revealed, assisted: meta.assisted, hints: meta.hints, seconds: meta.seconds })); return []; };
+  return html`<${Runner} title=${`One task · ${model.info[topicId].title}`} rows=${rows} onAnswer=${onAnswer} onDone=${() => setDone(true)} leave="#/" testid="one-runner" />`;
+}
+
 export function LeftPage({ courseId, topicId }) {
   const { derived, content } = useStore();
   const model = derived.models[courseId];

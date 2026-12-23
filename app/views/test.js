@@ -92,7 +92,7 @@ function Intro({ ob, res, lookup, model, courseId, content, onStart }) {
   const unit = ob.unit ?? model.info[topics[0].id]?.unit;
   const title = ob.kind === 'unit' ? model.units[unit]?.title : model.info[topics[0].id]?.title;
   const id = topics[0].id;
-  const practise = second && (content.courses.atlas.items[id] || []).some((x) => x.use === 'set' && x.class === 'code') ? `#/c/${courseId}/u/${unit}/lab` : `#/practice/topic/${courseId}/${id}`;
+  const practise = second && (content.courses.atlas.items[id] || []).some((x) => x.use === 'set' && x.class === 'code') ? `#/practice/one/${courseId}/${id}` : `#/practice/topic/${courseId}/${id}`;
   const writing = topics.some((t) => t.items.some((i) => lookup[i]?.class === 'code'));
   const lead = ob.kind === 'unit' ? (writing ? 'Lesson by lesson, in the order you learned them: a few questions, and where the lesson teaches you to write something, you write it.' : 'Lesson by lesson, in the order you learned them: a few questions on each.')
     : ob.chance ? `The test before this one did not ask enough about ${model.info[id].title} to say what you can do. This is one short go, once.`
