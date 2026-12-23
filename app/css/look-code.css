@@ -167,6 +167,57 @@
     --shadow-pop: 0 0 0 1px var(--line), 0 30px 60px -20px rgb(0 0 0 / .6);
     color-scheme: dark;
   }
+  /* night when the computer is at night and the learner has not chosen: the same as the switch set to night */
+  @media (prefers-color-scheme: dark) {
+    :root[data-look="code"]:not([data-theme="light"]) {
+      --deep: #0a0d0e;
+      --deep-line: #12181a;
+      --ground: #0e1213;
+      --rail: #0b0f10;
+      --panel: #161c1e;
+      --raise: #1b2326;
+      --raise-2: #222b2f;
+      --hover: #243034;
+      --line: #263034;
+      --line-2: #33403f;
+      --step: #222b2f;
+      --hair: rgb(255 255 255 / .045);
+      --ink: #e8eeec;
+      --ink-2: #aeb9b6;
+      --ink-3: #82908c;
+      --key: #c6f36d;
+      --key-2: #b4e055;
+      --key-ink: #152006;
+      --key-shadow: 0 1px 0 rgb(255 255 255 / .4) inset, 0 8px 18px -10px rgb(198 243 109 / .45);
+      --mark: #c6f36d;
+      --mark-line: rgb(198 243 109 / .42);
+      --mark-soft: rgb(198 243 109 / .12);
+      --mark-halo: 0 0 0 3px rgb(198 243 109 / .12), 0 0 10px rgb(198 243 109 / .45);
+      --own: #f4be4f;
+      --own-ink: #f4be4f;
+      --own-soft: rgb(244 190 79 / .12);
+      --bad: #ff7a6b;
+      --bad-line: rgb(255 122 107 / .45);
+      --bad-soft: rgb(255 122 107 / .11);
+      --print: #1d2629;
+      --print-ink: #e8eeec;
+      --print-ink-2: #aeb9b6;
+      --print-hover: #232e31;
+      --chip: #202a2d;
+      --syn-keyword: #ff8fb1;
+      --syn-call: #c3a6ff;
+      --syn-text: #8fe3a6;
+      --syn-number: #ffa066;
+      --syn-comment: #71817d;
+      --syn-name: #86c9ff;
+      --name-wash: rgb(134 201 255 / .11);
+      --text-wash: rgb(143 227 166 / .11);
+      --number-wash: rgb(255 160 102 / .12);
+      --shadow: 0 1px 0 rgb(255 255 255 / .035) inset, 0 24px 48px -24px rgb(0 0 0 / .75), 0 2px 6px rgb(0 0 0 / .25);
+      --shadow-pop: 0 0 0 1px var(--line), 0 30px 60px -20px rgb(0 0 0 / .6);
+      color-scheme: dark;
+    }
+  }
   @media (max-width: 1366px) {
     :root[data-look="code"] { --fs-text: 1.03125rem; --fs-h1: 1.8125rem; --pad-x: 36px; }
   }
