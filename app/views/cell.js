@@ -14,10 +14,11 @@
 // onChange (the style guide, a cell outside a flow lesson) it keeps its own state while on screen.
 // Styles: app/css/flow.css (.cc-*).
 import { html, useState, useEffect, useRef, Md, cx, Icon, useOverflowX } from '../lib.js';
-import { runPython, pyStatus, onPyStatus } from '../runner.js';
-import { gradeCell, failLine, testSays, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, hasCheck, cellFile, lockedLines, lockedAt, lockNote, withVariant, variantsOf, variantLines, cellRun, valuesOnly, programOf } from '../core/cell.js';
+import { runPython, pyStatus, onPyStatus, stopPython } from '../runner.js';
+import { stopWords, ranTooLong } from '../core/errors.js';
+import { gradeCell, stoppedIn, failLine, testSays, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, hasCheck, cellFile, lockedLines, lockedAt, lockNote, withVariant, variantsOf, variantLines, cellRun, valuesOnly, programOf } from '../core/cell.js';
 import { Button } from './kit.js';
-import { Tick } from './ui.js';
+import { Tick, ticked } from './ui.js';
 import { PyPre } from './code.js';
 import { GivenFiles, YourFile } from './given.js';
 import { givenOf } from '../core/given.js';
@@ -79,6 +80,29 @@ function useStarting() {
 // "Scroll for more" beside a box's label while what it holds is wider than the box (a long line on a phone).
 const More = ({ on }) => on && html`<span class="code-more" data-testid="cell-more">Scroll for more <${Icon} name="arrow" size=${12} /></span>`;
 
+// Beside a run that is taking long: end it. A quick run never shows it.
+export function StopButton({ busy, class: klass }) {
+  const [slow, setSlow] = useState(false);
+  // only once Python is running: stopping it while it is still starting would stop nothing of theirs
+  const py = useStarting();
+  const running = !!busy && py.state === 'ready';
+  useEffect(() => { if (!running) return setSlow(false); const t = setTimeout(() => setSlow(true), 700); return () => clearTimeout(t); }, [running]);
+  return running && slow ? html`<${Button} variant="secondary" icon="x" class=${klass} data-testid="run-stop" onClick=${stopPython}>Stop</${Button}>` : null;
+}
+
+// The learner's program stopped: which error, on which line, and that line. `full`: Python's own message, folded away.
+export function StopSays({ error, code, tried, full = false }) {
+  const w = stopWords(error, code);
+  if (!w) return null;
+  return html`<div class="stop-says" data-testid="stop-says">
+    <p><b>${w.where}${tried ? ', while being tried with a check' : ''}.</b>${w.why ? ` ${w.why}.` : ''}</p>
+    ${w.at?.src && html`<pre class="stop-line" data-testid="stop-line"><span aria-hidden="true">${w.at.line}  </span>${w.at.src}</pre>`}
+    ${tried && html`<p class="small muted">It was being checked for: ${ticked(tried)}</p>`}
+    <p class="small">Python says: <code>${w.python}</code></p>
+    ${full && error.traceback && html`<details class="small"><summary>Python’s full message</summary><pre class="cc-tb" data-testid="cell-traceback" tabindex="0">${tracebackParts(error).head}<b class="cc-tb-last">${tracebackParts(error).last}</b></pre></details>`}
+  </div>`;
+}
+
 // Output and error stream together, in the order written; what went to the error stream is set a little apart.
 export function Streams({ parts, preRef, class: klass = 'cc-stdout', testid = 'cell-stdout' }) {
   const last = parts.length - 1;
@@ -87,26 +111,30 @@ export function Streams({ parts, preRef, class: klass = 'cc-stdout', testid = 'c
   <p class="small muted cc-err-note"><span class="cc-err-key" aria-hidden="true"></span> Marked lines went to the error stream, where warnings and logging write. <code>print</code> writes to the normal output.</p>`;
 }
 
-// The output: what was printed, then the traceback with its last line emphasised.
-export function Output({ run, starting }) {
+// The output: what was printed, then the traceback with its last line emphasised. A run that never ended keeps what it
+// printed, with one sentence; with `code` (a task, not a lesson), an error is said in plain words first.
+export function Output({ run, starting, code = null }) {
   const out = useRef(), tbox = useRef();
   const wideOut = useOverflowX(out, [run]), wideTb = useOverflowX(tbox, [run]);
   const wide = wideOut || wideTb;
   if (starting) return html`<div class="cc-out is-starting" data-testid="cell-output" data-state="starting"><span class="cc-spin" aria-hidden="true"></span> Starting Python… <span class="small muted">The first run takes a few seconds.</span></div>`;
   if (!run) return null;
   const err = run.error;
-  const tb = err ? tracebackParts(err) : null;
+  const long = ranTooLong(err);
+  const tb = err && !long ? tracebackParts(err) : null;
   const printed = String(run.stdout || '');
   const parts = run.parts || null;
   return html`<div class="cc-out" data-testid="cell-output" data-state=${err ? 'error' : 'ok'}>
-    <p class="cc-out-h"><span>${err ? 'Python stopped' : 'Output'}</span><${More} on=${wide} /></p>
+    <p class="cc-out-h"><span>${long ? (printed ? 'The first lines it printed' : 'Stopped') : err ? 'Python stopped' : 'Output'}</span><${More} on=${wide} /></p>
     ${parts ? html`<${Streams} preRef=${out} parts=${parts} />`
       : printed ? html`<pre ref=${out} class="cc-stdout" data-testid="cell-stdout" tabindex="0">${printed.replace(/\n$/, '')}</pre>` : !err && html`<p class="small muted cc-none">It ran and printed nothing.</p>`}
-    ${err && html`<pre ref=${tbox} class="cc-tb" data-testid="cell-traceback" tabindex="0">${tb.head}<b class="cc-tb-last">${tb.last}</b></pre>`}
+    ${long && html`<p class="cc-long" data-testid="cell-long">${err.type === 'Stopped' ? 'You stopped it.' : err.message}</p>`}
+    ${tb && code != null && html`<${StopSays} error=${err} code=${code} full />`}
+    ${tb && code == null && html`<pre ref=${tbox} class="cc-tb" data-testid="cell-traceback" tabindex="0">${tb.head}<b class="cc-tb-last">${tb.last}</b></pre>`}
   </div>`;
 }
 
-function Verdict({ block, g, rec }) {
+function Verdict({ block, g, rec, code }) {
   const v = g?.variant;
   if (!hasCheck(block) || block.readonly || !g || g.passed == null) return null;
   if (g.passed) {
@@ -124,7 +152,8 @@ function Verdict({ block, g, rec }) {
     ${v && g.error && html`<dl class="cc-diff" data-testid="cell-diff"><div><dt>Got</dt><dd><code>${tracebackParts(g.error).last}</code></dd></div></dl>`}
     ${g.said && html`<dl class="cc-diff" data-testid="cell-said"><div><dt>Python said</dt><dd><code>${g.said}</code></dd></div></dl>`}
     ${g.note && html`<div data-testid="cell-error-note"><${Md} src=${g.note} class="fl-fb-md" /></div>`}
-    ${g.failed?.fail_md && !g.note && html`<${Md} src=${g.failed.fail_md} class="fl-fb-md" />`}
+    ${g.failed?.fail_md && !g.note && !stoppedIn(g.failed) && html`<${Md} src=${g.failed.fail_md} class="fl-fb-md" />`}
+    ${g.failed && !g.note && g.failed.raised && html`<${StopSays} error=${g.failed.raised} code=${code} tried=${g.failed.name} />`}
     ${g.failed && !g.failed.fail_md && !g.note && testSays(g.failed.message) && html`<p class="fl-fb-md" data-testid="cell-test-said">${testSays(g.failed.message)}</p>`}
     ${rec.fails === 1 && !g.error && html`<p class="small muted">Change the code and run it again. Nothing is lost.</p>`}
   </div>`;
@@ -185,7 +214,9 @@ export function CodeCell({ block, rec: saved, onChange, lead = false, testid = '
       verdict = gradeCell(block, r, more);
     }
     setBusy(false);
-    setRes({ run: r, g: verdict });
+    // a run the learner ended is not a try: nothing is judged or counted
+    if (r.error?.type === 'Stopped') { setRes({ run: r, g: { passed: null }, code: now }); commit({ ...latest.current, code: now }); return; }
+    setRes({ run: r, g: verdict, code: now });
     commit(afterRun(block, { ...latest.current, code: now }, verdict));
     requestAnimationFrame(() => fb.current?.querySelector('.cc-fb')?.focus({ preventScroll: true }));
   };
@@ -210,12 +241,13 @@ export function CodeCell({ block, rec: saved, onChange, lead = false, testid = '
     </div>
     <div class="fl-actions cc-actions">
       <${Button} variant=${lead && rec.s !== 'right' ? 'primary' : 'secondary'} icon="play" disabled=${busy} data-testid="cell-run" onClick=${go}>${busy ? 'Running…' : check ? 'Run and check' : 'Run'}</${Button}>
+      <${StopButton} busy=${busy} />
       ${!block.readonly && html`<${Button} variant="ghost" icon="undo" disabled=${busy || !changed} data-testid="cell-reset" onClick=${reset}>Reset</${Button}>`}
       ${check && rec.s !== 'right' && rec.hints < hints.length && html`<${Button} variant="quiet" data-testid="cell-hint" onClick=${() => commit({ ...latest.current, hints: latest.current.hints + 1, late: 0 })}>${rec.hints ? `Another hint (${rec.hints + 1} of ${hints.length})` : 'A hint'}</${Button}>`}
     </div>
     <div class="cc-below" ref=${fb} aria-live="polite">
       <${Output} run=${busy ? null : run} starting=${starting} />
-      ${!busy && html`<${Verdict} block=${block} g=${g} rec=${rec} />`}
+      ${!busy && html`<${Verdict} block=${block} g=${g} rec=${rec} code=${res?.code} />`}
       ${!run && !busy && rec.s === 'right' && html`<p class="small cc-passed" data-testid="cell-passed"><${Icon} name="check" size=${13} /> You passed this check before. Run it again any time.</p>`}
       ${rec.hints > 0 && html`<ol class="cc-hints" data-testid="cell-hints">${hints.slice(0, rec.hints).map((h, i) => html`<li><span class="fl-label">Hint ${i + 1}</span> <${Md} src=${h} inline /></li>`)}</ol>`}
       ${ready && !rec.sol && html`<div class="fl-actions"><${Button} variant="ghost" data-testid="cell-show-solution" onClick=${() => commit({ ...latest.current, sol: true })}>${rec.s === 'right' ? 'Compare with our solution' : 'Show the solution'}</${Button}></div>`}

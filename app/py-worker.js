@@ -19,6 +19,26 @@ import gc, sys, io, json, traceback, linecache, logging, warnings, os, shutil, t
 
 # stdout stays a plain StringIO: it is what checks judge, and a Python write() of ours would take a frame from every
 # print (an endless recursion would end one call sooner). The error stream notes where in the output each write fell.
+# The first lines a program prints are passed to the page as they are written, so that a program which never ends (and is
+# then stopped from outside) still shows what it did. After those, the stream's own write takes over again.
+PEEK_LINES = 20
+
+def __adhy_peek(stream, send):
+    left = [PEEK_LINES, 2000]
+    plain = stream.write
+    def write(s):
+        n = plain(s)
+        if s and getattr(stream, "learner", True) and left[0] > 0 and left[1] > 0:
+            cut = s[:left[1]].splitlines(True)[:left[0]]
+            send("".join(cut))
+            left[0] -= sum(1 for x in cut if x.endswith(chr(10)))
+            left[1] -= len(s)
+            if left[0] <= 0 or left[1] <= 0:
+                stream.write = plain
+        return n
+    stream.write = write
+    return plain
+
 class __AdhyErr(io.StringIO):
     def __init__(self, out):
         super().__init__()
@@ -173,7 +193,7 @@ def __adhy_clean_leave(folder, back):
 # test can read the learner's source back (linecache.getlines(__file__)); frames of this harness are left out.
 # given: the given files as JSON (see __AdhyShelf); "[]" for none. run: the given program that imports the learner's
 # file and is started in its place ("" when the learner's own file is the program).
-def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]", run="", keep=0):
+def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]", run="", keep=0, send=None):
     sys.setrecursionlimit(depth)
     back = os.getcwd()
     folder = None if keep else os.path.realpath(tempfile.mkdtemp(prefix="adhy-run-"))
@@ -181,6 +201,9 @@ def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]",
         os.chdir(folder)
     out = io.StringIO()
     err = __AdhyErr(out)
+    if send:
+        plain = __adhy_peek(out, send)
+        __adhy_peek(err, send)
     ns = {"__name__": "__main__", "__file__": run or file}
     res = {"stdout": "", "error": None, "tests": []}
     said = ""
@@ -217,6 +240,8 @@ def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]",
                 text = shelf.clean("".join(traceback.format_exception(type(e), e, tb)))
                 res["error"] = {"type": type(e).__name__, "message": shelf.clean(str(e)), "line": line, "traceback": text[-4000:]}
             err.learner = False  # what the hidden tests write to the error stream is not the learner's
+            if send:
+                out.write = plain
             # the learner's own output ends here: what a test prints (and what a function it calls prints) is not theirs.
             # The stream stays the same one, so a test can still read what the program printed.
             said = out.getvalue()
@@ -230,7 +255,10 @@ def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]",
                     except AssertionError as e:
                         res["tests"].append({"id": t["id"], "passed": False, "message": shelf.clean(str(e)) or "assertion failed"})
                     except BaseException as e:
-                        res["tests"].append({"id": t["id"], "passed": False, "message": shelf.clean(f"{type(e).__name__}: {e}")})
+                        # the learner's program stopped while this check used it: which error, and on which line of theirs
+                        frames = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == mine]
+                        res["tests"].append({"id": t["id"], "passed": False, "message": shelf.clean(f"{type(e).__name__}: {e}"),
+                            "raised": {"type": type(e).__name__, "message": shelf.clean(str(e)), "line": frames[-1].lineno if frames else None}})
     finally:
         sys.stdout, sys.stderr = old, old_err
         caught.__exit__(None, None, None)
@@ -284,7 +312,7 @@ onmessage = async (e) => {
   }
   try {
     const run = pyodide.globals.get('__adhy_run');
-    const json = run(prelude || '', code, JSON.stringify(tests || []), file || '<your code>', depth || 1000, JSON.stringify((given || []).map(({ name, code: c }) => ({ name, code: c }))), program || '', keep ? 1 : 0);
+    const json = run(prelude || '', code, JSON.stringify(tests || []), file || '<your code>', depth || 1000, JSON.stringify((given || []).map(({ name, code: c }) => ({ name, code: c }))), program || '', keep ? 1 : 0, (text) => postMessage({ type: 'out', id, text }));
     run.destroy();
     postMessage({ type: 'result', id, result: JSON.parse(json) });
   } catch (err) {

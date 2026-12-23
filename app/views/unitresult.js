@@ -12,6 +12,8 @@ import { PyPre } from './code.js';
 import { ticked } from './ui.js';
 import { Button, Card } from './kit.js';
 import { sameSaid } from '../core/cell.js';
+import { readError, ranTooLong } from '../core/errors.js';
+import { StopSays } from './cell.js';
 
 const firstSentence = (md) => {
   const text = String(md || '').split(/\n\s*\n/)[0].trim();
@@ -26,7 +28,10 @@ export const checksOf = (p) => Object.assign({}, ...Object.entries(p.meta || {})
 function lookAt(item, record) {
   if (item.class === 'code') {
     const bad = record?.checks?.find((c) => !c.passed);
-    return record?.error ? `The program stopped: ${record.error}` : bad ? bad.why || bad.name : '';
+    const stop = record?.stop || readError(record?.error);
+    if (stop) return ranTooLong(stop) ? 'The program never finished, so it was stopped. Is there a loop that never ends?' : `The program stopped${stop.line ? ` on line ${stop.line}` : ''}: ${stop.type}: ${stop.message}`;
+    if (bad?.raised) return `The program stopped while it was being checked${bad.raised.line ? `, on line ${bad.raised.line}` : ''}: ${bad.raised.type}: ${bad.raised.message}`;
+    return bad ? firstSentence(bad.why || bad.name) : '';
   }
   const own = item.kind === 'single' || item.kind === 'multi' ? item.options?.find((o) => o.correct)?.why_md : null;
   return firstSentence(item.solution_md || item.explain_md || own);
@@ -150,9 +155,11 @@ function TaskAnswer({ item, code, record, ok }) {
   return html`<p class="small"><b>${ok ? 'Passed every check' : code == null || String(code).trim() === String(item.code).trim() ? 'Not written' : 'Not there yet'}</b></p>
     <div data-content><${Md} src=${item.prompt_md} class="q-prompt" /></div>
     ${code != null && html`<${PyPre} class="q-code" code=${String(code)} />`}
-    ${record?.error && html`<p class="bad-text small">${record.error}</p>`}
+    ${record?.error && ((record.stop || readError(record.error))
+      ? (ranTooLong(record.stop || readError(record.error)) ? html`<p class="small">The program never finished, so it was stopped.</p>` : html`<${StopSays} error=${record.stop || readError(record.error)} code=${String(code ?? '')} />`)
+      : html`<p class="bad-text small">${record.error}</p>`)}
     ${/* a program that stopped is told by its error alone: advice for other mistakes would mislead */ ''}
-    ${!record?.error && record?.checks && html`<ul class="ct-checks">${record.checks.map((c) => html`<li class=${c.passed ? 'ok' : 'bad'}><p class="ct-name"><${Icon} name=${c.passed ? 'check' : 'x'} size=${14} /> <span>${ticked(c.name)}</span></p>${!c.passed && (c.said || c.why) && html`<div class="ct-why">${c.said && !sameSaid(c.said, c.why) && html`<p class="ct-said">${c.said}</p>`}${c.why && html`<${Md} src=${c.why} />`}</div>`}</li>`)}</ul>`}
+    ${!record?.error && record?.checks && html`<ul class="ct-checks">${record.checks.map((c) => html`<li class=${c.passed ? 'ok' : 'bad'}><p class="ct-name"><${Icon} name=${c.passed ? 'check' : 'x'} size=${14} /> <span>${ticked(c.name)}</span></p>${!c.passed && c.raised && html`<div class="ct-why"><${StopSays} error=${c.raised} code=${String(code ?? '')} /></div>`}${!c.passed && (c.said || c.why) && html`<div class="ct-why">${c.said && !sameSaid(c.said, c.why) && html`<p class="ct-said">${c.said}</p>`}${c.why && html`<${Md} src=${c.why} />`}</div>`}</li>`)}</ul>`}
     ${ok && item.solution_md && html`<div class="solution small" data-content><p class="fl-label">One way to do it</p><${Md} src=${item.solution_md} /></div>`}`;
 }
 

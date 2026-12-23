@@ -22,6 +22,7 @@ function spawn() {
     const m = e.data;
     if (m.type === 'ready') setStatus({ state: 'ready', version: m.version, message: `Python ${m.version} ready (Pyodide, in your browser)` });
     else if (m.type === 'load-error') setStatus({ state: 'error', message: `Python failed to load: ${m.message}` });
+    else if (m.type === 'out') { const p = pending.get(m.id); if (p) p.printed += m.text; }
     else if (m.type === 'result') settle(m.id, m.result);
   };
   worker.onerror = (e) => {
@@ -35,6 +36,18 @@ function settle(id, result) {
   if (p) { clearTimeout(p.timer); pending.delete(id); p.resolve(result); }
 }
 
+// Ends the run in hand: Python is thrown away, and what had been printed is kept.
+function cut(id, type, message) {
+  const p = pending.get(id);
+  if (!p) return;
+  discard();
+  settle(id, { error: { type, message }, tests: [], stdout: p.printed });
+  setStatus({ state: 'idle', message: 'Python restarts on your next run.' });
+}
+export function stopPython() {
+  for (const id of [...pending.keys()]) cut(id, 'Stopped', 'You stopped it.');
+}
+
 // A Python that died (or never loaded) is thrown away: the next run starts a fresh one.
 function discard() { worker?.terminate(); worker = null; }
 
@@ -44,13 +57,8 @@ function runOnce(request, depth) {
   if (!worker) spawn();
   const id = ++seq;
   return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      pending.delete(id);
-      discard();
-      resolve({ error: { type: 'Timeout', message: `Stopped after ${TIMEOUT_MS / 1000}s: the program didn’t finish. A loop that never ends does this, and so does waiting for a database that is still held open. Python restarts on your next run.` }, tests: [], stdout: '' });
-      setStatus({ state: 'idle', message: 'Runtime restarted after a timeout.' });
-    }, TIMEOUT_MS + (status.state === 'ready' ? 0 : 60000));
-    pending.set(id, { resolve, timer });
+    const timer = setTimeout(() => cut(id, 'Timeout', `It was still running after ${TIMEOUT_MS / 1000} seconds, so it was stopped. A loop that never ends does this, and so does waiting for a database that is still held open.`), TIMEOUT_MS + (status.state === 'ready' ? 0 : 60000));
+    pending.set(id, { resolve, timer, printed: '' });
     worker.postMessage({ id, depth, ...request });
   });
 }

@@ -8,7 +8,9 @@
 import { html, useState, useEffect, useRef, Md, Icon } from '../lib.js';
 import { runPython, warmPython, pyStatus, onPyStatus } from '../runner.js';
 import { practiceFile, programOf, sameSaid } from '../core/cell.js';
-import { Editor, Output } from './cell.js';
+import { Editor, Output, StopButton, StopSays } from './cell.js';
+import { stoppedIn } from '../core/cell.js';
+import { ranTooLong } from '../core/errors.js';
 import { GivenFiles, YourFile } from './given.js';
 import { givenOf } from '../core/given.js';
 import { fetchHeldOut } from './items.js';
@@ -25,13 +27,14 @@ const writeDraft = (k, v) => { try { v == null ? localStorage.removeItem(k) : lo
 // What a failed test says about this run: its own message when it says something, then the author's advice.
 const plain = (m) => (m && !/^(assertion failed|It should be true that)/.test(m) ? m : '');
 // `facts`: in a test, what holds and what came out, and none of the author's advice.
-function Checks({ tests, results, facts = false }) {
+function Checks({ tests, results, facts = false, code = '' }) {
   return html`<ul class="ct-checks">${tests.map((t) => {
     const r = results.find((x) => x.id === t.id);
     if (!r) return null;
     return html`<li class=${r.passed ? 'ok' : 'bad'} data-testid="code-check" data-passed=${String(!!r.passed)}>
       <p class="ct-name"><${Icon} name=${r.passed ? 'check' : 'x'} size=${14} /> <span>${ticked(t.name)}</span></p>
-      ${!r.passed && html`<div class="ct-why">${plain(r.message) && (facts || !sameSaid(r.message, t.fail_md)) && html`<p class="ct-said">${r.message}</p>`}${!facts && t.fail_md && html`<${Md} src=${t.fail_md} />`}</div>`}</li>`;
+      ${!r.passed && html`<div class="ct-why">${stoppedIn(r) ? (r.raised ? html`<${StopSays} error=${r.raised} code=${code} />` : html`<p class="ct-said">${r.message}</p>`)
+        : html`${plain(r.message) && (facts || !sameSaid(r.message, t.fail_md)) && html`<p class="ct-said">${r.message}</p>`}${!facts && t.fail_md && html`<${Md} src=${t.fail_md} />`}`}</div>`}</li>`;
   })}</ul>`;
 }
 
@@ -43,8 +46,9 @@ export async function checkCode(item, text) {
   const r = await runPython({ prelude: '', code: text, tests: all, file: practiceFile(item), given: givenOf(item), run: programOf(item) });
   const type = r.error?.type;
   if (type === 'HarnessError' || type === 'RuntimeUnavailable' || (!held.length && !type)) return { unavailable: true, run: r, tests: all };
-  const checks = all.map((t) => { const x = r.tests.find((y) => y.id === t.id); return { name: t.name, shown: item.tests.visible.some((v) => v.id === t.id), passed: !!x?.passed && !r.error, said: x?.passed ? '' : plain(x?.message), why: x?.passed ? '' : t.fail_md || plain(x?.message) || '' }; });
-  return { correct: !r.error && all.length > 0 && checks.every((c) => c.passed), checks, error: r.error ? `${r.error.type}: ${r.error.message}` : null, run: r, tests: all };
+  const checks = all.map((t) => { const x = r.tests.find((y) => y.id === t.id), stopped = !x?.passed && stoppedIn(x); return { name: t.name, shown: item.tests.visible.some((v) => v.id === t.id), passed: !!x?.passed && !r.error, said: x?.passed || stopped ? '' : plain(x?.message), why: x?.passed || stopped ? '' : t.fail_md || plain(x?.message) || '', ...(stopped ? { raised: x.raised || null, said: '' } : {}) }; });
+  const stop = r.error ? { type: r.error.type, message: r.error.message, line: r.error.line ?? null } : null;
+  return { correct: !r.error && all.length > 0 && checks.every((c) => c.passed), checks, error: stop ? `${stop.type}: ${stop.message}` : null, stop, run: r, tests: all };
 }
 
 export function CodeTask({ row, item, runRef, onAnswered, onNext, last, exam = null }) {
@@ -70,9 +74,10 @@ export function CodeTask({ row, item, runRef, onAnswered, onNext, last, exam = n
     if (gentle) {
       const c = await checkCode(item, text);
       // Run shows the program and the checks you can see; the rest is kept for the hand-in
-      setOut({ run: c.run, tests: c.tests.filter((t) => item.tests.visible.some((v) => v.id === t.id)), checked: false, unavailable: !!c.unavailable });
+      setOut({ run: c.run, tests: c.tests.filter((t) => item.tests.visible.some((v) => v.id === t.id)), checked: false, unavailable: !!c.unavailable, code: text });
+      if (c.run.error?.type === 'Stopped') { setBusy(null); return; }
       setBusy(null);
-      exam.onResult(c.unavailable ? { ran: text } : { ran: text, correct: c.correct, checks: c.checks, error: c.error });
+      exam.onResult(c.unavailable ? { ran: text } : { ran: text, correct: c.correct, checks: c.checks, error: c.error, stop: c.stop });
       return;
     }
     const held = check ? await fetchHeldOut(item) : [];
@@ -81,9 +86,10 @@ export function CodeTask({ row, item, runRef, onAnswered, onNext, last, exam = n
     const ok = !r.error && all.length > 0 && all.every((t) => r.tests.find((x) => x.id === t.id)?.passed);
     // a check with no hidden tests to hand (they failed to load) is not a pass
     const pass = check && ok && held.length > 0;
-    setOut({ run: r, tests: all, checked: check, offline: check && !held.length });
+    setOut({ run: r, tests: all, checked: check, offline: check && !held.length, code: text });
     setBusy(null);
-    if (!check) return;
+    // a run the learner ended is not a try
+    if (!check || r.error?.type === 'Stopped') return;
     if (exam) {
       const passes = (list) => list.map((t) => !!r.tests.find((x) => x.id === t.id)?.passed);
       // the record the test marks (a program that does not run is not a submission)
@@ -118,6 +124,7 @@ export function CodeTask({ row, item, runRef, onAnswered, onNext, last, exam = n
         <div class="ct-actions">
           <${Button} variant=${gentle ? 'primary' : 'secondary'} icon="play" disabled=${!!busy} data-testid="code-run" onClick=${() => go(false)}>${busy === 'run' ? 'Running…' : 'Run'}</${Button}>
           ${!gentle && html`<${Button} variant=${passed ? 'secondary' : 'primary'} disabled=${!!busy || passed} data-testid="code-submit" onClick=${() => go(true)}>${busy === 'check' ? 'Checking…' : 'Check my code'}</${Button}>`}
+          <${StopButton} busy=${!!busy} />
           <${Button} variant="ghost" icon="undo" disabled=${!!busy || code === starter} data-testid="code-reset" onClick=${reset}>Start again</${Button}>
           <span class="grow"></span>
           ${!exam && !passed && hints < more && html`<${Button} variant="quiet" data-testid="code-hint" onClick=${() => setHints(hints + 1)}>${hints ? 'Another hint' : 'A hint'}</${Button}>`}
@@ -126,12 +133,12 @@ export function CodeTask({ row, item, runRef, onAnswered, onNext, last, exam = n
         <div class="ct-out" aria-live="polite">
           ${busy && py.state !== 'ready' && html`<p class="ct-wait" role="status"><span class="cc-spin" aria-hidden="true"></span> Starting Python. The first time takes a few seconds.</p>`}
           ${!busy && out && html`<div data-testid="code-result">
-            <${Output} run=${out.run} />
-            ${!out.run.error && html`<${Checks} tests=${visible} results=${out.run.tests} facts=${gentle} />`}
+            <${Output} run=${out.run} code=${out.code} />
+            ${!out.run.error && html`<${Checks} tests=${visible} results=${out.run.tests} facts=${gentle} code=${out.code} />`}
             ${out.offline && html`<p class="bad-text">The rest of the checks could not load, so this is not marked. Try Check again.</p>`}
-            ${!exam && out.checked && !out.run.error && shownOk && failedHidden.length > 0 && html`<div class="ct-hidden"><p><b>It works on the data shown, but not on other data.</b></p><${Checks} tests=${failedHidden} results=${out.run.tests} /></div>`}
+            ${!exam && out.checked && !out.run.error && shownOk && failedHidden.length > 0 && html`<div class="ct-hidden"><p><b>It works on the data shown, but not on other data.</b></p><${Checks} tests=${failedHidden} results=${out.run.tests} code=${out.code} /></div>`}
             ${exam && out.checked && !out.offline && !out.run.error && hidden.length > 0 && html`<p class="small muted" data-testid="code-exam-hidden">${hidden.length - failedHidden.length} of ${hidden.length} checks on other data passed.</p>`}
-            ${exam && out.checked && !out.offline && html`<p class="small muted" data-testid="code-exam-note">${out.run.error ? 'Fix the error, then check again.' : 'Your last check is what counts. If you change the code, check it again.'}</p>`}
+            ${exam && out.checked && !out.offline && html`<p class="small muted" data-testid="code-exam-note">${out.run.error ? (ranTooLong(out.run.error) ? 'Change it, then check again.' : 'Fix the error, then check again.') : 'Your last check is what counts. If you change the code, check it again.'}</p>`}
             ${gentle && html`<p class="small muted" data-testid="code-gentle-note">${out.unavailable ? 'Python could not start just now. Your code is kept: try Run again in a moment.' : 'Run it as often as you like. When you hand this part in, the same code is tried on other data too, and you will see what was found.'}</p>`}
             ${!gentle && !out.checked && shownOk && !passed && html`<p class="small muted">The checks you can see pass. <b>Check my code</b> tries it on other data too.</p>`}
           </div>`}

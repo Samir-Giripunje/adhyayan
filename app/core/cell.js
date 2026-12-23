@@ -314,6 +314,8 @@ export function firstDiff(expected, got) {
 // output), variants: [{ run (the learner's code on the variant), expected (the solution's output on it), lines }],
 // locked: false when a locked line was changed }.
 export const gradeCell = (block, run, more = {}) => answered(block, graded(block, run, more));
+// A check that stopped the program is told by its error: advice written for another mistake would mislead.
+export const stoppedIn = (test) => !!test?.raised || /^[A-Z]\w*(Error|Exception): /.test(String(test?.message || ''));
 function graded(block, run, more) {
   const r = run || {};
   const none = { error: null, diff: null, failed: null, variant: null, locked: false };
@@ -327,7 +329,7 @@ function graded(block, run, more) {
   let failed = null;
   for (const t of ck.tests || []) {
     const x = (r.tests || []).find((y) => y.id === t.id);
-    if (!x || !x.passed) { failed = { ...t, message: x?.message || 'it did not run' }; break; }
+    if (!x || !x.passed) { failed = { ...t, message: x?.message || 'it did not run', raised: x?.raised || null }; break; }
   }
   if (diff || failed) return { ...none, passed: false, diff, failed };
   const vs = more.variants || [];
@@ -338,7 +340,7 @@ function graded(block, run, more) {
     if (d) return { ...none, passed: false, diff: d, variant };
     for (const t of everyTests(block)) {
       const x = (v.run?.tests || []).find((y) => y.id === t.id);
-      if (!x || !x.passed) return { ...none, passed: false, failed: { ...t, message: x?.message || 'it did not run' }, variant };
+      if (!x || !x.passed) return { ...none, passed: false, failed: { ...t, message: x?.message || 'it did not run', raised: x?.raised || null }, variant };
     }
   }
   return { ...none, passed: true };
@@ -366,7 +368,7 @@ export function failLine(g) {
     if (g.failed) return `${at}one check did not pass: ${g.failed.name}.`;
     return `${at}line ${g.diff.line} of the output is different. If your lines use the numbers from the locked lines instead of their names, that could be why.`;
   }
-  if (g.error) return g.error.type === 'Timeout' ? 'It ran for too long and was stopped. Is there a loop that never ends?' : `Python stopped with ${/^[AEIOU]/.test(g.error.type) ? 'an' : 'a'} ${g.error.type}. The last line of the message says what went wrong.`;
+  if (g.error) return g.error.type === 'Timeout' ? 'It ran for too long and was stopped. Is there a loop that never ends?' : `Python stopped with ${/^[AEIOU]/.test(g.error.type) ? 'an' : 'a'} ${g.error.type}${g.error.line ? ` on line ${g.error.line} of your program` : ''}. The last line of the message says what went wrong.`;
   if (g.diff) {
     const d = g.diff;
     if (d.got == null) return `Nearly. Line ${d.line} is missing from the output.`;

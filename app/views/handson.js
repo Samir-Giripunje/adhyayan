@@ -1,7 +1,8 @@
 import { html, useState, useEffect, useRef, Md, cx, Icon } from '../lib.js';
 import { emit, useStore, getDraft, setDraft, getDerived } from '../store.js';
 import { runPython, pyStatus, onPyStatus, warmPython } from '../runner.js';
-import { Streams } from './cell.js';
+import { ranTooLong } from '../core/errors.js';
+import { Streams, StopButton, StopSays } from './cell.js';
 import { dayIndex } from '../core/rules.js';
 import { Diff, Modal } from './ui.js';
 import { setCtx } from './tutor.js';
@@ -89,13 +90,14 @@ export function Workspace({ ex, topic, prelude, onSubmit = null, split = false, 
   const run = async (submit) => {
     setBusy(true);
     const tests = submit ? ex.tests : ex.tests.filter((t) => !t.hidden);
-    const r = await runPython({ prelude, code: code(), tests });
+    const text = code();
+    const r = await runPython({ prelude, code: text, tests });
     setBusy(false);
-    const results = tests.map((t) => { const x = (r.tests || []).find((y) => y.id === t.id); return { id: t.id, name: t.name, hidden: !!t.hidden, passed: !!x?.passed, message: x?.message, fail_md: t.fail_md, misconception: t.misconception }; });
+    const results = tests.map((t) => { const x = (r.tests || []).find((y) => y.id === t.id); return { id: t.id, name: t.name, hidden: !!t.hidden, passed: !!x?.passed, message: x?.message, raised: x?.raised, fail_md: t.fail_md, misconception: t.misconception }; });
     const passed = !r.error && results.length > 0 && results.every((x) => x.passed);
-    setOut({ ...r, results, submit, passed });
+    setOut({ ...r, results, submit, passed, code: text });
     if (split && window.matchMedia?.('(max-width: 1023px)').matches) setTab('checks');
-    if (r.error?.type === 'Timeout' || r.error?.type === 'RuntimeUnavailable') return;
+    if (ranTooLong(r.error) || r.error?.type === 'RuntimeUnavailable') return;
     if (submit) {
       emit('exercise_submit', { ex: ex.id, passed, results: results.map(({ id, name, passed: p, misconception }) => ({ id, name, passed: p, misconception })), est: ex.est_minutes, kcs: ex.kcs, topic: topic.id, clean: hints === 0 && !peeked && !(st.revealed && !st.passT), code: code() });
       onSubmit?.({ passed, hints, revealed: peeked || !!st.revealed });
@@ -126,13 +128,13 @@ export function Workspace({ ex, topic, prelude, onSubmit = null, split = false, 
 
   const checks = html`<section class=${cx('ws-checks', out && 'ws-out', out && (out.passed ? 'ok' : 'bad'))} aria-label="Checks" data-testid="ws-checks">
     <header class="ws-panel-h"><span>Checks</span><span class="small">${out ? `${out.results.filter((r) => r.passed).length} of ${out.results.length} pass` : `${ex.tests.length} check${ex.tests.length === 1 ? '' : 's'}`}</span></header>
-    ${out?.error && html`<div class="err"><b>${out.error.type}</b>${out.error.line ? ` (line ${out.error.line})` : ''}: ${out.error.message}</div>`}
+    ${out?.error && (ranTooLong(out.error) ? html`<p class="cc-long" data-testid="cell-long">${out.error.type === 'Stopped' ? 'You stopped it.' : out.error.message}</p>` : html`<${StopSays} error=${out.error} code=${out.code} full />`)}
     <ul class="tests">
       ${visible.map((t) => { const r = byId[t.id]; return html`<li class=${cx(r ? (r.passed ? 'pass' : 'fail') : 'todo')}>
         <span class=${cx('ck', r ? (r.passed ? 'ck-pass' : 'ck-fail') : 'ck-todo')} aria-hidden="true"></span><span class="tname">${t.name}</span><span class="sr-only">${r ? (r.passed ? 'passes' : 'not yet') : 'not run yet'}</span>
-        ${r && !r.passed && html`<div class="fail-md">${r.message && html`<code>${r.message}</code>`}<${Md} src=${r.fail_md} /></div>`}
+        ${r && !r.passed && html`<div class="fail-md">${r.raised ? html`<${StopSays} error=${r.raised} code=${out.code} />` : html`${r.message && html`<code>${r.message}</code>`}<${Md} src=${r.fail_md} />`}</div>`}
       </li>`; })}
-      ${hidden > 0 && (out?.submit ? (out.results.filter((r) => r.hidden)).map((r) => html`<li class=${r.passed ? 'pass' : 'fail'}><span class=${cx('ck', r.passed ? 'ck-pass' : 'ck-fail')} aria-hidden="true"></span><span class="tname"><span class="hidden-tag">edge case</span> ${r.name}</span>${!r.passed && html`<div class="fail-md">${r.message && html`<code>${r.message}</code>`}<${Md} src=${r.fail_md} /></div>`}</li>`)
+      ${hidden > 0 && (out?.submit ? (out.results.filter((r) => r.hidden)).map((r) => html`<li class=${r.passed ? 'pass' : 'fail'}><span class=${cx('ck', r.passed ? 'ck-pass' : 'ck-fail')} aria-hidden="true"></span><span class="tname"><span class="hidden-tag">edge case</span> ${r.name}</span>${!r.passed && html`<div class="fail-md">${r.raised ? html`<${StopSays} error=${r.raised} code=${out.code} />` : html`${r.message && html`<code>${r.message}</code>`}<${Md} src=${r.fail_md} />`}</div>`}</li>`)
         : html`<li class="todo hidden-row"><span class="ck ck-lock" aria-hidden="true"></span><span class="tname">${hidden} more edge case${hidden === 1 ? '' : 's'}, checked when you submit</span></li>`)}
     </ul>
     ${out?.submit && out.passed && html`<p class="ok-text ws-verdict"><${Icon} name="check" size=${14} /> Every check passes, edge cases too.</p>`}
@@ -145,6 +147,7 @@ export function Workspace({ ex, topic, prelude, onSubmit = null, split = false, 
   const bar = html`<div class="ws-bar">
     <${Button} variant="run" size="sm" type="submit" disabled=${busy} onClick=${() => run(false)} title="Run the visible checks (⌘↵)"><${Icon} name="play" size=${13} /> Run visible checks</${Button}>
     <${Button} variant="primary" size="sm" type="submit" disabled=${busy} onClick=${() => run(true)} title="Run every check, edge cases too (⇧⌘↵)"><${Icon} name="check" size=${13} /> Submit</${Button}>
+    <${StopButton} busy=${busy} />
     ${busy && html`<span class="small muted"><span class="dots"><i></i><i></i><i></i></span> running…</span>`}
   </div>`;
   const editor = html`<div class="ws-editor-wrap">

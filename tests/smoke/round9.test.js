@@ -1,0 +1,60 @@
+// Round 9, as a learner meets it: a program that never ends keeps what it printed and can be stopped; a program that
+// stops in a check is said in plain words with its line.
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { useApp, openScreen, assertNoErrors, WAIT_MS } from './harness.js';
+import { walkedProgress, openWith, EMB } from './state.js';
+import { demoTopic } from '../../app/core/demo-lesson.js';
+import { flowLesson } from '../content.mjs';
+
+const app = useApp();
+const DEMO = demoTopic(flowLesson());
+const serveDemo = (context) => context.route('**/atlas/topics/sd-cache-basics/topic.json', (route) => route.fulfill({ json: DEMO }));
+const set = (loc, code) => loc.locator('.CodeMirror').evaluate((el, c) => el.CodeMirror.setValue(c), code);
+
+async function openCells(page) {
+  await page.locator('[data-testid="lesson"][data-flow]').waitFor();
+  await page.getByTestId('guess-skip').first().click();
+  await page.getByTestId('flow-show-all').click();
+  await page.locator('[data-testid="code-cell"]').first().waitFor();
+}
+
+describe('a program that goes wrong', () => {
+  test('a loop keeps its first lines and has a Stop button; a stopped run is not a try', async () => {
+    const s = await openScreen(app, 'light', '#/c/system-design/t/sd-cache-basics', { setup: serveDemo });
+    const { page } = s;
+    try {
+      await openCells(page);
+      const cell = page.locator('[data-testid="code-cell"][data-cell="cc-with-late"]');
+      await set(cell, 'n = 0\nwhile True:\n    n += 1\n    print("round", n)\n');
+      await cell.getByTestId('cell-run').click();
+      await cell.getByTestId('run-stop').click({ timeout: 120000 });
+      await cell.getByTestId('cell-long').waitFor();
+      assert.equal(await cell.getByTestId('cell-long').innerText(), 'You stopped it.');
+      const printed = await cell.getByTestId('cell-stdout').innerText();
+      assert.match(printed, /^round 1\n[\s\S]*round 20$/);
+      assert.equal(await cell.getByTestId('cell-verdict').count(), 0, 'nothing is judged');
+      // and the next run works in a fresh Python
+      await set(cell, 'print("back")\n');
+      await cell.getByTestId('cell-run').click();
+      await cell.locator('[data-testid="cell-stdout"]', { hasText: 'back' }).waitFor({ timeout: 120000 });
+      assertNoErrors(s.errors);
+    } finally { await s.close(); }
+  });
+
+  test('a practice task: an error names the line in plain words, with Python’s own message folded away', async () => {
+    const { progress, c } = walkedProgress({ until: (E) => E.topics['emb-cosine']?.studiedDay != null });
+    const s = await openWith(app, 'light', `#/c/${EMB}/u/${c.model.info['emb-cosine'].unit}/lab`, progress);
+    try {
+      const card = s.page.getByTestId('lab-code').first();
+      await card.locator('.CodeMirror').waitFor({ timeout: WAIT_MS });
+      await set(card, 'def f():\n    pass\nprint(totl)\n');
+      await card.getByTestId('code-submit').click();
+      const says = card.getByTestId('stop-says').first();
+      await says.waitFor({ timeout: 120000 });
+      assert.match(await says.innerText(), /stopped on line 3[\s\S]*name that Python doesn’t know[\s\S]*print\(totl\)[\s\S]*NameError/);
+      assert.equal(await card.locator('[data-testid="cell-traceback"]').isVisible(), false);
+      assert.deepEqual(s.errors, []);
+    } finally { await s.close(); }
+  });
+});
