@@ -17,7 +17,7 @@ export const opener = (courseId) => (h) => (e) => { e.preventDefault(); go(cours
 // The lessons of the unit he is in, one mark each: done, here, or still to come.
 export function Steps({ unit, at }) {
   if (!unit?.lessons.length) return null;
-  return html`<div class="lk-wicks pg-steps" aria-hidden="true">${unit.lessons.map((l) => html`<i key=${l.id} class=${cx(l.id === at ? 'here' : l.lamp === 1 && 'on')} data-is=${l.id === at ? 'here' : l.lamp === 1 ? 'done' : l.lamp === 0.5 ? 'half' : 'todo'}></i>`)}</div>`;
+  return html`<div class="lk-wicks pg-steps" aria-hidden="true">${unit.lessons.map((l, i) => html`<i key=${l.id} class=${cx(l.id === at ? 'here' : l.lamp === 1 && 'on')} data-is=${l.id === at ? 'here' : l.lamp === 1 ? 'done' : l.lamp === 0.5 ? 'half' : 'todo'}><span class="pg-step" data-extra data-n=${i + 1}>${l.title}</span></i>`)}</div>`;
 }
 
 // What is next, with one lit key: the only one on the page. kind: start · next · resume · where · done

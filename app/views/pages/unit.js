@@ -27,6 +27,7 @@ export function UnitView({ courseId, unitId }) {
   const open = opener(courseId);
   const stage = story.stages.find((s) => s.units.includes(unit));
   const report = files.find((f) => f.name === 'report.py');
+  const about = view.course?.units?.[unit.id]?.outcome;
   return html`<div class="pg-page pg-unit" data-testid="room" data-unit=${unitId} data-is=${unit.done ? 'done' : unit.lit || unit.half ? 'begun' : 'todo'} ref=${root}>
     <${World} of="unit" view=${view} unit=${unit} rows=${rows} file=${report?.text ?? null} th=${th} />
     <${Panel} as="aside" class=${voice.short(view, unit) ? 'pg-side short' : 'pg-side'} aria-label=${`Unit ${unit.n}: ${unit.title}`}>
@@ -34,6 +35,7 @@ export function UnitView({ courseId, unitId }) {
         <nav class="pg-trail"><a class="lk-word pg-back" href="#/" onClick=${open('#/')}><${Ic} n="house" />${voice.home(view)}</a>${stage && html`<span class="pg-stage" data-extra>${stage.title ? `Stage ${stage.n} · ${stage.title}` : `Stage ${stage.n}`}</span>`}</nav>
         <h1><span class="pg-n" data-extra>Unit ${unit.n} · </span>${unit.title}</h1>
         <p class="pg-lead">${voice.unitLead(unit, story)}</p>
+        ${about && html`<p class="pg-about" data-extra><span>By its end you can</span> ${about[0].toLowerCase()}${about.slice(1)}</p>`}
       </div>
       <${Rows} view=${view} rows=${rows} />
       ${away && html`<div class="pg-ahead"><p>${voice.away(here)}</p><div><a class="lk-key lit" href=${`#/c/${courseId}/u/${here.id}`} onClick=${open(`#/c/${courseId}/u/${here.id}`)}>${voice.awayKey} <${Ic} n="right" /></a><i class="lk-perch" data-perch></i></div></div>`}
