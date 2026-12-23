@@ -1,0 +1,33 @@
+// The bridge's /files routes: the learner's own files (bridge/files.mjs), behind the same token, Origin and Host checks
+// as everything else. A request names a file only by its plain name; the folder is fixed here.
+import { FileError } from './files.mjs';
+
+const STATUS = { bad_name: 400, bad_text: 400, no_version: 404, too_large: 413, not_text: 422, not_a_file: 422, not_a_folder: 422 };
+const MAX_FILE_BODY = 4 * 1024 * 1024; // the text, JSON-escaped
+
+export async function filesRoute({ files, req, res, url, cors, json, readBody }) {
+  const get = req.method === 'GET';
+  // Without a store the page keeps the files in the browser.
+  if (!files) return get && url.pathname === '/files' ? json(res, 200, null, cors) : json(res, 404, { code: 'not_found', error: 'your files are not available here' }, cors);
+  const q = (k) => url.searchParams.get(k) || '';
+  try {
+    if (get) {
+      if (url.pathname === '/files') return json(res, 200, { dir: files.dir, files: files.list() }, cors);
+      if (url.pathname === '/files/read') return json(res, 200, { file: files.read(q('name')) }, cors);
+      if (url.pathname === '/files/versions') return json(res, 200, { versions: files.versions(q('name')) }, cors);
+      if (url.pathname === '/files/version') return json(res, 200, files.version(q('name'), q('id')), cors);
+    } else if (req.method === 'POST') {
+      const b = await readBody(req, MAX_FILE_BODY);
+      if (url.pathname === '/files/make') return json(res, 200, files.make(b.name, b.text, { again: b.again === true }), cors);
+      if (url.pathname === '/files/save') return json(res, 200, files.save(b.name, b.text, { base: typeof b.base === 'string' ? b.base : null }), cors);
+      if (url.pathname === '/files/keep') return json(res, 200, files.keep(b.name), cors);
+      if (url.pathname === '/files/restore') return json(res, 200, { file: files.restore(b.name, b.id) }, cors);
+      if (url.pathname === '/files/open') return json(res, 200, files.reveal(), cors);
+    }
+    return json(res, 404, { code: 'not_found', error: 'not found' }, cors);
+  } catch (e) {
+    if (e instanceof FileError) return json(res, STATUS[e.code] || 422, { code: e.code, error: e.message }, cors);
+    if (e?.code && /^E[A-Z]+$/.test(e.code)) return json(res, 500, { code: 'disk', error: `the computer would not let the app do that (${e.code})` }, cors);
+    throw e;
+  }
+}

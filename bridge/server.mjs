@@ -9,6 +9,7 @@ import { judgeSchema, checkVerdicts } from '../app/core/tryit.js';
 import { TutorError } from './env.mjs';
 import { MeError } from './me.mjs';
 import { PackError, PACK_LIMITS } from './pack.mjs';
+import { filesRoute } from './files-route.mjs';
 
 export const DEFAULT_PORT = 8765;
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -39,7 +40,7 @@ export async function defaultProviders({ cwd = TUTOR_HOME } = {}) {
   return { claude: claudeProvider({ cwd }), codex: codexProvider({ cwd }) };
 }
 
-export function createBridge({ providers, token, origins, version = '1', healthTtl = 60e3, now = Date.now, log = () => {}, builds = null, changes = null, lessons = null, me = null, packs = null }) {
+export function createBridge({ providers, token, origins, version = '1', healthTtl = 60e3, now = Date.now, log = () => {}, builds = null, changes = null, lessons = null, me = null, packs = null, files = null }) {
   const allowed = new Set(origins);
   const secret = Buffer.from(token);
   const validate = bridgeValidator();
@@ -176,6 +177,7 @@ export function createBridge({ providers, token, origins, version = '1', healthT
   async function route(req, res, cors) {
     const url = new URL(req.url, 'http://bridge');
     if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, await health(url.searchParams.has('refresh')), cors);
+    if (url.pathname === '/files' || url.pathname.startsWith('/files/')) return filesRoute({ files, req, res, url, cors, json, readBody });
     if (url.pathname === '/me' || url.pathname.startsWith('/me/')) {
       // The learner's own files (bridge/me.mjs). Every path is fixed here: nothing in a request names a file.
       // Without a store a GET answers null (like /lessons), so the page simply keeps progress in the browser.
@@ -348,7 +350,10 @@ if (!process.versions.electron && process.argv[1] && fileURLToPath(import.meta.u
   const { createMe } = await import('./me.mjs');
   const { adhyHome } = await import('./paths.mjs');
   const me = createMe({ home: adhyHome(), log: console.log });
-  const server = createBridge({ providers: await defaultProviders(), token, origins: [origin, origin.replace('127.0.0.1', 'localhost')], log: console.log, builds, changes, lessons, me });
+  const { createFiles } = await import('./files.mjs');
+  const { defaultOpener } = await import('./me.mjs');
+  const files = createFiles({ home: adhyHome(), opener: defaultOpener });
+  const server = createBridge({ providers: await defaultProviders(), token, origins: [origin, origin.replace('127.0.0.1', 'localhost')], log: console.log, builds, changes, lessons, me, files });
   const port = await listen(server, +arg('--port', process.env.ADHY_BRIDGE_PORT || DEFAULT_PORT));
   console.log(`tutor bridge on http://127.0.0.1:${port} for ${origin}\ntoken: ${token}`);
 }

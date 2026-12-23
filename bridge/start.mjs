@@ -10,6 +10,7 @@ import { createLessons, othersOf } from './lessons.mjs';
 import { createMe, defaultOpener } from './me.mjs';
 import { adhyHome, layout, contentLine, CONTENT_DIRS } from './paths.mjs';
 import { createPacks } from './packs.mjs';
+import { createFiles } from './files.mjs';
 import { subscriptionEnv } from './env.mjs';
 
 export const AVOID = new Set([8000, 8031, 8080, 8090, 8766]);
@@ -117,7 +118,7 @@ export async function anyFree(server, { prefer = null, avoid = AVOID, tries = 30
 // `ports: { app, bridge, avoid }` (any free port, the app's last one first), `node` (how to run tools/adhy.mjs: the
 // Electron binary with ELECTRON_RUN_AS_NODE), `opener` (Open folder), `csp` (send the Content-Security-Policy),
 // `providers` (already made, after the login shell's PATH is in place), `version` (the app's version).
-export async function start({ appPort, bridgePort = DEFAULT_PORT, providers, builds, changes, lessons, me, packs, home, content = null, log = console.log, packaged = false, ports = null, node = null, opener = defaultOpener, csp = false, version = '0', allowLocalHttp = process.env.ADHY_ALLOW_LOCAL_HTTP === '1' } = {}) {
+export async function start({ appPort, bridgePort = DEFAULT_PORT, providers, builds, changes, lessons, me, packs, files, home, content = null, log = console.log, packaged = false, ports = null, node = null, opener = defaultOpener, csp = false, version = '0', allowLocalHttp = process.env.ADHY_ALLOW_LOCAL_HTTP === '1' } = {}) {
   const token = newToken();
   let bridgeUrl = null;
   const where = layout(home || adhyHome(), { packaged, content });
@@ -136,8 +137,10 @@ export async function start({ appPort, bridgePort = DEFAULT_PORT, providers, bui
   // The Library (bridge/packs.mjs): the courses in the content folder, the course catalogue (Get and Update), a course
   // file from Settings → Advanced. The catalogue cache lives in <home>/cache.
   const shelf = packs === undefined ? createPacks({ root: where.content, code: where.code, home: where.home, log, allowLocalHttp, packaged }) : packs;
+  // The learner's own files (bridge/files.mjs), beside their progress; `me: null` turns both off.
+  const own = files === undefined ? (me === null ? null : createFiles({ home: where.home, log, opener })) : files;
   ls?.resume?.();
-  const bridge = createBridge({ providers: providers || await defaultProviders({ cwd: where.tutor }), token, origins, log, builds: b, changes: ch, lessons: ls, me: mine, packs: shelf });
+  const bridge = createBridge({ providers: providers || await defaultProviders({ cwd: where.tutor }), token, origins, log, builds: b, changes: ch, lessons: ls, me: mine, packs: shelf, files: own });
   const bp = ports ? await anyFree(bridge, { prefer: ports.bridge, avoid: ports.avoid }) : await firstFree(bridge, bridgePort, null);
   bridgeUrl = `http://127.0.0.1:${bp}`;
   let stopping = null;
@@ -151,7 +154,7 @@ export async function start({ appPort, bridgePort = DEFAULT_PORT, providers, bui
     bridge.closeAllConnections?.(); app.closeAllConnections?.();
     await closed;
   })());
-  return { url: `http://127.0.0.1:${port}/`, port, bridgeUrl, bridgePort: bp, bridge, app, stop, me: mine, packs: shelf, home: where.home, where, origins };
+  return { url: `http://127.0.0.1:${port}/`, port, bridgeUrl, bridgePort: bp, bridge, app, stop, me: mine, files: own, packs: shelf, home: where.home, where, origins };
 }
 
 // One line when app/vendor is incomplete (sizes only, so it costs nothing at launch); null when it is complete.
