@@ -251,6 +251,11 @@
       "id": "L24",
       "result": "pass",
       "detail": "no screen lessons"
+    },
+    {
+      "id": "L25",
+      "result": "pass",
+      "detail": "17 planned"
     }
   ]
 }

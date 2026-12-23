@@ -21,7 +21,7 @@
 }
 
 /* Python stays closed (app/py.js): one calm line, out of the way, until OK. */
-.py-closed { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 60; display: flex; gap: 16px; align-items: center;
-  width: min(720px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 12px; background: var(--term-bg); color: var(--term-fg);
-  border: 1px solid var(--term-selection); box-shadow: 0 8px 24px rgb(0 0 0 / .18); font-size: 14px; line-height: 1.5; }
-.py-closed button { flex: none; cursor: pointer; font: inherit; background: none; color: inherit; border: 1px solid currentColor; border-radius: 8px; padding: 4px 14px; }
+.py-closed { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: var(--z-toast); display: flex; gap: 16px; align-items: center;
+  width: min(720px, calc(100vw - 32px)); padding: 12px 16px; border-radius: var(--r-md); background: var(--term-bg); color: var(--term-fg);
+  border: 1px solid var(--line); font-size: var(--fs-md); line-height: var(--lh-md); }
+.py-closed button { flex: none; cursor: pointer; font: inherit; background: none; color: inherit; border: 1px solid currentColor; border-radius: var(--r-xs); padding: var(--sp-1) var(--sp-3); }
