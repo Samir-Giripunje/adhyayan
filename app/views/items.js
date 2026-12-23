@@ -50,7 +50,10 @@ function ValueR({ item, value, set, res, locked }) {
   }
   const a = item.answer || {};
   return html`<div class="num-row">
-    <${Input} class=${cx('num-in', item.kind === 'predict_output' && typeof a.value === 'string' && 'wide')} inputmode=${typeof a.value === 'number' ? 'decimal' : 'text'} placeholder=${item.kind === 'predict_output' ? 'exactly what it prints' : 'your answer'} value=${value} disabled=${locked} onInput=${(e) => set(e.target.value)} aria-label="answer" />
+    ${item.kind === 'predict_output' && typeof a.value === 'string'
+      // what a program prints may run over several lines, so Enter starts a new one
+      ? html`<${Textarea} class="num-in wide" rows="3" spellcheck="false" placeholder="exactly what it prints" value=${value} disabled=${locked} onInput=${(e) => set(e.target.value)} aria-label="answer" />`
+      : html`<${Input} class="num-in" inputmode=${typeof a.value === 'number' ? 'decimal' : 'text'} placeholder=${item.kind === 'predict_output' ? 'exactly what it prints' : 'your answer'} value=${value} disabled=${locked} onInput=${(e) => set(e.target.value)} aria-label="answer" />`}
     ${a.unit && html`<span class="unit">${a.unit}</span>`}
     ${res && html`<span class="num-key">Answer: <b>${String(a.value)}</b>${a.unit ? ` ${a.unit}` : ''}${a.tolerance ? ` (± ${a.tolerance})` : ''}</span>`}</div>`;
 }

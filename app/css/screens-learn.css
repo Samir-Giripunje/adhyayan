@@ -87,7 +87,7 @@
   .pparts { display: grid; gap: var(--sp-2_5); margin-top: var(--sp-2); }
   .ppart { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: var(--sp-2); }
   .part-n { font: 700 var(--fs-sm)/28px var(--mono); color: var(--accent); }
-  .num-in.wide { width: min(100%, 420px); font-family: var(--mono); }
+  .num-in.wide { width: min(100%, 420px); font-family: var(--mono); resize: vertical; }
   .cx-row { display: flex; gap: var(--sp-4); flex-wrap: wrap; margin: var(--sp-2_5) 0; }
   .cx-sel { display: flex; gap: var(--sp-2); align-items: center; font-size: var(--fs-md); }
   .cx-sel span:first-child { font-weight: 600; color: var(--text-3); text-transform: uppercase; font-size: var(--fs-xs); letter-spacing: .06em; }
