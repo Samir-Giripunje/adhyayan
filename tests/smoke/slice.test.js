@@ -50,6 +50,10 @@ const screen = async (page) => {
   return null;
 };
 
+// "Leave it for later" goes on to the next thing by itself. That can be a weekly test with no questions yet, which is
+// written down only once its page has looked for them: going home before that finds the same test there again, for ever.
+const settled = (page) => page.waitForFunction((ids) => document.querySelector('h1')?.textContent === 'Not ready yet' || ids.some((id) => document.querySelector(`[data-testid="${id}"]`)), SCREENS.filter((id) => id !== 'project'));
+
 async function nextDay(page) {
   await page.evaluate(async () => { const m = await import('./app/store.js'); m.setSetting('clock_offset_days', (m.getState().settings.clock_offset_days || 0) + 1); m.flush(); });
 }
@@ -106,7 +110,7 @@ describe('step 11 · the vertical slice through the v2 flow · light', () => {
           await page.getByTestId('continue').click();
           let id = await screen(page);
           if (id === 'revision') { tested = true; break; }
-          if (id === 'project') { note('the unit’s project offered after its lessons (left for later)'); await page.getByTestId('project-later').click(); await page.getByTestId('project').waitFor({ state: 'detached' }); continue; }
+          if (id === 'project') { note('the unit’s project offered after its lessons (left for later)'); await page.getByTestId('project-later').click(); await page.getByTestId('project').waitFor({ state: 'detached' }); await settled(page); continue; }
           if (id === 'tryit') { note(`hands-on task offered after its lesson: ${await page.getByTestId('activity-page').getAttribute('data-section')} (skipped for now)`); await page.getByTestId('tryit-skip').click(); id = await screen(page); }
           if (id === 'lesson') { await page.getByTestId('lesson-practice').click(); id = await screen(page); }
           if (id === 'fixup') { await page.getByTestId('fixup-start').click(); id = await screen(page); }
