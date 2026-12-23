@@ -2,7 +2,7 @@
 // Every surface that can stand there (program, prompt, picture, given file) begins with the same row, so nothing moves
 // when he changes from one to the other.
 import { html, useState, useEffect, useRef } from '../../lib.js';
-import { Ic, Niche, mac } from '../../looks/kit.js';
+import { Ic, Niche, mac, on } from '../../looks/kit.js';
 import { filesWhere, listVersions, showFolder, BROWSER_NOTE } from '../../files.js';
 
 const TAG = { yours: 'yours', practice: 'practice', example: 'example', given: 'given' };
@@ -50,8 +50,8 @@ function Folder({ name, file, onVersion, onOpen }) {
   </div>`;
 }
 
-// tabs: [{ id, name, is }]   shown: the id of the one in front
-export function Tabs({ tabs, shown, onShow, folder, file, onVersion, onOpen }) {
+// tabs: [{ id, name, is }]   shown: the id of the one in front   wanted: the one his next move is behind, if it is not in front
+export function Tabs({ tabs, shown, wanted, onShow, folder, file, onVersion, onOpen }) {
   const step = (e, i) => {
     const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!d) return;
@@ -60,7 +60,7 @@ export function Tabs({ tabs, shown, onShow, folder, file, onVersion, onOpen }) {
   };
   return html`<div class="d-tabs" data-place="edit">
     ${folder && html`<${Folder} name=${folder} file=${file} onVersion=${onVersion} onOpen=${onOpen} />`}
-    <div class="d-tab-list" role="tablist" aria-label="Beside the lesson">${tabs.map((t, i) => html`<button type="button" key=${t.id} class="d-tab" role="tab" aria-selected=${t.id === shown} tabindex=${t.id === shown ? 0 : -1} data-is=${t.is} data-testid=${`desk-tab-${t.id}`}
+    <div class="d-tab-list" role="tablist" aria-label="Beside the lesson">${tabs.map((t, i) => html`<button type="button" key=${t.id} class="d-tab" role="tab" aria-selected=${t.id === shown} tabindex=${t.id === shown ? 0 : -1} data-is=${t.is} data-lit=${on(t.id === wanted)} data-place=${t.id === wanted ? 'tab' : undefined} data-testid=${`desk-tab-${t.id}`}
       onClick=${() => onShow(t.id)} onKeyDown=${(e) => step(e, i)}><b>${t.name}</b>${TAG[t.is] && html`<small data-is=${t.is}>${TAG[t.is]}</small>`}</button>`)}</div>
   </div>`;
 }

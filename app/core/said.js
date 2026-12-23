@@ -3,7 +3,7 @@
 //   → { is, head, line?, more, md? }    is: idle | wait | run | ok | stop | bad      line: the number in the headline
 // md: more, in the lesson's own words (Markdown). What a check found is said by judged() below.
 import { sentence } from './result.js';
-import { failLine, stoppedIn, testSays, tracebackParts } from './cell.js';
+import { stoppedIn, testSays, tracebackParts } from './cell.js';
 import { insideOf, caughtUp } from './run-record.js';
 
 const big = (n) => n.toLocaleString('en-US');
@@ -42,13 +42,21 @@ const COUNT = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight
 const NTH = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
 const agreeing = (n) => (n === 1 ? 'The line agrees' : n === 2 ? 'Both lines agree' : `All ${COUNT[n] || n} lines agree`);
 
+// It was tried again with other values in the grey lines. What he can do with that, without the word "data set".
+function otherValues(g) {
+  const at = 'We put other values in the grey lines and ran it again.';
+  if (g.error) return `${at} Python stopped.`;
+  if (g.failed) return `${at} One thing did not hold: ${g.failed.name}.`;
+  return `${at} Line ${g.diff.line} came out different from what it should be. If you typed a number that a name already holds, use the name.`;
+}
+
 // g: gradeCell's verdict (app/core/cell.js). rows: compareOutput's rows, when the screen says what should be printed.
 // → { is, head, md, data?, python? }, or null while nothing is known.  data: the other values it was tried with
 export function judged({ g, rows = null, block }) {
   if (!g || g.passed == null || (g.error && !g.variant)) return null;
   if (g.passed) return { is: 'ok', head: rows ? agreeing(rows.length) : 'It does what it should', md: block.success_md || '' };
   if (g.locked) return { is: 'wait', head: 'One of the grey lines was changed', md: 'They are given, and the rest of the program needs them as they were. **Start over** puts them back.' };
-  if (g.variant) return { is: 'wait', head: 'It works for these values, not yet for others', md: failLine(g).replace(/^It works for the values shown\. /, ''), data: g.variant.lines, python: g.error ? tracebackParts(g.error).last : null };
+  if (g.variant) return { is: 'wait', head: 'It works for these values, not yet for others', md: otherValues(g), data: g.variant.lines, python: g.error ? tracebackParts(g.error).last : null };
   const own = g.failed && !stoppedIn(g.failed) ? g.failed.fail_md || testSays(g.failed.message) : '';
   const python = g.failed?.raised ? tracebackParts(g.failed.raised).last : null;
   if (g.diff) {
