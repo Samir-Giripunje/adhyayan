@@ -42,6 +42,10 @@ function Step({ row, item, profiles, mode, onAnswered, onNext, last, seed }) {
     setResult(r);
     onAnswered(r, { hints, seconds: Math.round((now() - t0.current) / 1000) });
   };
+  // a miss gets its reason once: the picked option's own sentence or a known wrong value's (both shown above), else the
+  // worked answer, else a hint
+  const said = result && !result.correct && (result.commonWrong || (item.options || []).some((o) => (o.id === value || [value].flat().includes(o.id)) && o.why_md) || result.rows);
+  const why = result && !result.correct && !said ? item.solution_md || item.hints?.[0] || null : null;
   return html`<${Card} as="article" class=${cx('runner-card', result && 'is-fresh')} data-testid="runner-card">
     <div class="rc-meta"><${Dots} level=${item.level} />${row.label && html`<span class="small muted">${row.label}</span>`}</div>
     <div class=${cx('q', 'item-card', 'bare', `k-${item.kind}`, result && (result.correct ? 'is-right' : 'is-wrong'))} data-item=${item.id} data-kind=${item.kind}>
@@ -52,8 +56,9 @@ function Step({ row, item, profiles, mode, onAnswered, onNext, last, seed }) {
       <b>${result.correct ? html`<${Icon} name="check" size=${16} /> Correct` : result.partial != null ? `Not yet: ${Math.round(result.partial * 100)}% right` : 'Not yet'}</b>
       ${!result.correct && html`<span class="verdict-note small">No marks lost. It comes back later so it sticks.</span>`}
       ${result.commonWrong && html`<div data-content><${Md} src=${result.commonWrong.why_md} /></div>`}
-      ${item.solution_md && html`<${Button} variant="link" onClick=${() => setSol(!sol)}>${sol ? 'Hide' : 'Show'} the worked answer</${Button}>`}
-      ${sol && html`<div class="solution" data-content><${Md} src=${item.solution_md} /></div>`}
+      ${why && html`<div class="solution" data-content data-testid="verdict-why"><${Md} src=${why} /></div>`}
+      ${item.solution_md && item.solution_md !== why && html`<${Button} variant="link" onClick=${() => setSol(!sol)}>${sol ? 'Hide' : 'Show'} the worked answer</${Button}>`}
+      ${sol && item.solution_md !== why && html`<div class="solution" data-content><${Md} src=${item.solution_md} /></div>`}
     </div>`}
     <footer class="rc-foot">
       ${mode === 'practice' && !result && item.hints?.length > 0 && hints < 2 && html`<${Button} variant="ghost" onClick=${() => setHints(hints + 1)}>${hints ? 'Another hint' : 'Hint'}</${Button}>`}

@@ -103,7 +103,7 @@ describe('lesson code cells and stepped pictures', () => {
       await fix.getByTestId('cell-run').click();
       await fix.getByTestId('cell-variant').waitFor({ timeout: PY });
       assert.equal(await fix.getByTestId('cell-stdout').innerText(), CELL_FIX.check.output, 'it prints the right lines for the figures shown');
-      assert.match(await fix.getByTestId('cell-verdict').innerText(), /It works for the values shown\. With data set 2 of 3, line 1 of the output is different\. Use the names, not the numbers they hold/);
+      assert.match(await fix.getByTestId('cell-verdict').innerText(), /It works for the values shown\. With data set 2 of 3, line 1 of the output is different\. If your lines use the numbers from the locked lines instead of their names/);
       assert.equal(await fix.getByTestId('cell-variant').locator('pre').innerText(), 'amounts = [300, 430, 75]');
       assert.match(await fix.getByTestId('cell-diff').innerText(), /Expected\s+Before: \[300, 430, 75\]\s+Got\s+Before: \[1200, 850, 430, 2150\]/i);
       // write the fix (not the solution button) and pass, on every data set

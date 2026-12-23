@@ -15,7 +15,8 @@ const decs = (x) => (String(x ?? '').split('.')[1] || '').length;
 export const fmtNum = (s, v) => (Number.isFinite(+v) ? (+v).toFixed(Math.max(decs(s.step), decs(s.min))) : '');
 const unitGap = (u) => (!u ? '' : /^[%°]/.test(u) ? u : ` ${u}`);
 export const withUnit = (s, v) => `${fmtNum(s, v)}${unitGap(s.unit)}`;
-const plain = (md) => String(md ?? '').replace(/[*_`]/g, '');
+// Markdown as words for a screen reader: code keeps every character (underscores too), emphasis marks go.
+const plain = (md) => String(md ?? '').split(/(`[^`]*`)/).map((x) => (x.startsWith('`') && x.endsWith('`') && x.length > 1 ? x.slice(1, -1) : x.replace(/\*/g, '').replace(/(?<![\w])_+(?=\S)|(?<=\S)_+(?![\w])/g, ''))).join('');
 
 // One state per turn, saved with the learner's place: v (the value), s (idle · wrong · right · shown), n (wrong checks).
 export const freshTurn = (block) => ({ v: initialTurn(block), s: 'idle', n: 0 });
@@ -375,7 +376,9 @@ function Checked({ block, rec, onChange, lead = false, testid = 'turn', kicker =
   // reader. Chips have no room for reasons: their box shows the reason instead of the generic line.
   const chosenWhy = block.form === 'pick' && !s.multi ? (s.options || []).find((o) => o.id === r.v)?.why_md : null;
   const ownWhy = r.s === 'wrong' && chosenWhy ? (s.layout === 'chips' ? 'box' : 'option') : null;
-  const typedWhy = r.s === 'wrong' && isTyped(block) ? g.wrong?.why_md : ownWhy === 'box' ? chosenWhy : null;
+  // a wrong number, blank, order or output says why: what the author wrote about that answer, else the explanation
+  const typedWhy = r.s === 'wrong' && isTyped(block) && g.wrong?.why_md ? g.wrong.why_md : ownWhy === 'box' ? chosenWhy
+    : r.s === 'wrong' && ['number', 'fill', 'order', 'output'].includes(block.form) ? block.explain_md : null;
   return html`<section class=${cx('fl-turn', `fl-f-${block.form}`, isTyped(block) && 'fl-f-typed')} ref=${ref} data-testid=${testid} data-form=${block.form} data-state=${r.s} data-turn=${block.id} aria-label="Your turn">
     <p class="fl-kicker"><${Icon} name="pen" size=${13} /> ${kicker}</p>
     <${Md} src=${block.prompt_md} class="fl-prompt" />
