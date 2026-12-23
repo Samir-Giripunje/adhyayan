@@ -346,7 +346,7 @@
   /* ── a picture ── the program above, and under it two wells: what Python keeps, and what it printed */
   .d-page .d-picture[data-large] { position: fixed; background: var(--panel); }
   .d-page .d-picture-name { padding: 16px 20px 12px; font: 650 1.0625rem/1.4 var(--font-text); letter-spacing: 0; }
-  .d-page .d-listing code { padding: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; }
+  .d-page :is(.d-listing, .d-talk) code { padding: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; }
   .d-listing { counter-reset: line; background: var(--deep); color: var(--deep-ink); font: 400 calc(var(--fs-code) + 1px)/34px var(--font-code); }
   .d-picture .d-listing { margin: 0 20px; padding: 8px 0; border-radius: var(--r-box); }
   .d-listing li { counter-increment: line; position: relative; display: flex; min-height: 34px; padding-right: 18px; }

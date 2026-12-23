@@ -44,7 +44,9 @@ export function differing(a, b) {
     });
     return out;
   };
-  return { a: ranges(x, m, keepA), b: ranges(y, n, keepB) };
+  // two lines that share little are simply different: marking the letters they happen to share would say nothing
+  const alike = (p + q + keepA.size) * 2 >= Math.max(x.length, y.length);
+  return alike ? { a: ranges(x, m, keepA), b: ranges(y, n, keepB) } : { a: [], b: [] };
 }
 
 // "It should print | What came". Spaces at the end of a line and a missing last newline are forgiven, and told.

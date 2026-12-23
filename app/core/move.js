@@ -55,7 +55,8 @@ export function ticks(steps, f) {
   if (f.finished || (loose(steps) && !f.prompt && f.tried > 1 && done(steps, f))) return (steps || []).map(() => true);
   let all = true;
   const list = (steps || []).map((s) => {
-    if (!s.when) return null;
+    // answering is something he did, whether a check was written for it or not
+    if (!s.when) return all && f.guessed && asksFor(s) === 'guess' && (f.how || !/\brun\b/i.test(s.md)) ? true : null;
     all &&= holds(s.when, f);
     return all;
   });

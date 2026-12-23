@@ -44,6 +44,7 @@ export function LessonDesk({ courseId, courseTitle, topicId, topic, L, wanted, b
   const came = useRef(null); // the stop he came from, on this page
 
   useEffect(() => { openCourse(getContent().courses, courseId).then(() => warmUp()); return () => { openCourse(getContent().courses, null); }; }, []);
+  useEffect(() => { const was = document.title; return () => { document.title = was; }; }, []);
   // the address says where he is, so Back in the browser goes one screen back, and a reload stays here
   useEffect(() => { if (wanted == null || found < 0) history.replaceState(history.state, '', `${location.pathname}${location.search}${base}/${stop.at}`); }, [wanted]);
   useEffect(() => {

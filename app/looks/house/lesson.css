@@ -332,7 +332,7 @@
   .d-picture { grid-row: 1 / -1; padding: 1.2px; }
   .d-page .d-picture[data-large] { position: fixed; background: var(--panel); }
   .d-page .d-picture-name { padding: 16px 22px 12px; font-size: var(--fs-h2); line-height: 1.25; }
-  .d-page .d-listing code { padding: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; }
+  .d-page :is(.d-listing, .d-talk) code { padding: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; }
   .d-listing { counter-reset: line; padding: 11px 0; background: var(--deep); border-block: 1px solid var(--line); font: 400 calc(var(--fs-code) + 1px)/32px var(--font-code); }
   .d-listing li { counter-increment: line; position: relative; display: flex; min-height: 32px; padding-right: 20px; }
   .d-listing li::before { content: counter(line); flex: none; width: 36px; color: var(--ink-3); font-size: 14px; text-align: right; }

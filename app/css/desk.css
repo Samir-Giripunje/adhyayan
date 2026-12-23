@@ -107,7 +107,6 @@
   /* a note never lies on the words: it stands in the bar, at its right end, and goes by itself */
   :root:has(.d-page) .toasts { left: auto; right: 12px; top: 6px; bottom: auto; }
   :root:has(.d-page) .toast { --stays: 6s; animation: desk-go var(--dur-4) var(--stays) forwards; }
-  :root:has(.d-page) .py-closed { top: 8px; bottom: auto; }
 
   .d-guide { position: fixed; left: 0; top: 0; pointer-events: none; transform-origin: 0 0; }
   .d-page :has(> [data-light]) { overflow: clip; }

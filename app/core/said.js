@@ -9,6 +9,9 @@ import { insideOf, caughtUp } from './run-record.js';
 const big = (n) => n.toLocaleString('en-US');
 const lines = (n) => `${big(n)} line${n === 1 ? '' : 's'}`;
 
+const LONG = 'It has been running for more than ten seconds. A long job does that, and so does a loop that never ends. Stop ends it, and nothing is lost.';
+const ENDLESS = /^\s*while\s*\(?\s*(True|1)\s*\)?\s*:/;
+
 export function said({ play, stale, idle, loop }) {
   if (!play) return { is: 'idle', head: 'Nothing has run yet', more: idle || '' };
   const { rec } = play;
@@ -17,8 +20,8 @@ export function said({ play, stale, idle, loop }) {
     if (!rec.began) return { is: 'run', head: 'Getting Python ready', more: 'Only the first run waits for this. Your program starts by itself.' };
     if (rec.waiting && caughtUp(play)) return { is: 'run', head: 'It is waiting for you', more: 'Type your answer below, and press Enter.' };
     if (rec.paused && caughtUp(play)) return { is: 'run', head: `It printed ${lines(rec.paused.lines)}, so we paused it`, more: 'It is still going. Press Stop, or let it go on.', pause: true };
-    if (loop) return { is: 'run', head: play.printed ? `${lines(play.printed)}, and still going` : 'Still going', more: 'It will not stop by itself. Press Stop.' };
-    return { is: 'run', head: play.now ? `Running line ${play.now}` : 'Running', more: rec.long ? 'It has been running for more than ten seconds. A long job does that, and so does a loop that never ends. Stop ends it, and nothing is lost.' : '' };
+    if (loop) return { is: 'run', head: play.printed ? `${lines(play.printed)}, and still going` : 'Still going', more: ENDLESS.test(String(rec.code).split('\n')[loop.from - 1] || '') ? 'It will not stop by itself. Press Stop.' : rec.long ? LONG : 'Press Stop when you have seen enough.' };
+    return { is: 'run', head: play.now ? `Running line ${play.now}` : 'Running', more: rec.long ? LONG : '' };
   }
   const e = rec.end;
   const [head, ...rest] = sentence(e, { code: rec.code, mine: rec.mine }).split(/(?<=\.) /);

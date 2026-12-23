@@ -14,6 +14,7 @@ import { AskedBefore } from './section.js';
 import { StepBar } from './stepbar.js';
 import { Button, Card, Chip, Tag, EmptyState, Loading, Skeleton, SkeletonText } from './kit.js';
 import { FlowLesson } from './flow.js';
+import { LessonDesk } from './desk/page.js';
 import { ScreenLesson } from './screens.js';
 import { hashOf } from './turns.js';
 
@@ -86,7 +87,8 @@ function useSampleMode(on) {
   }, [on]);
 }
 
-export function LessonPage({ courseId, topicId, sample = false }) {
+// stop: where in the lesson the address points, for a lesson on the desk (app/views/desk/page.js)
+export function LessonPage({ courseId, topicId, stop, sample = false }) {
   const c = useCourse(courseId);
   const { derived, content, state } = useStore();
   const topic = c?.atlas[topicId];
@@ -123,10 +125,10 @@ export function LessonPage({ courseId, topicId, sample = false }) {
   const tp = derived.E.topics[topicId];
   const gap = (content.courses.queue?.summary?.gaps || []).some((g) => g.topic === topicId);
   // Going to practice from the middle is fine, but what was not reached stays unread (`whole` false).
-  const finish = (whole) => {
+  const finish = (whole, to) => {
     const evs = whole === false ? [] : finishEvents(topic, { beats: tp?.beats || new Set(), parts: tp?.parts || new Set() });
     if (evs.length) emitMany(evs);
-    go(courseId, n ? `#/practice/topic/${courseId}/${topicId}` : (model && onwardFrom(courseId, topicId).ahead?.href) || `#/next/${courseId}`);
+    go(courseId, to || (n ? `#/practice/topic/${courseId}/${topicId}` : (model && onwardFrom(courseId, topicId).ahead?.href) || `#/next/${courseId}`));
   };
   const num = model ? lessonNumber(model, topicId) : null;
   const total = model ? routeTopics(model).length : null;
@@ -140,6 +142,12 @@ export function LessonPage({ courseId, topicId, sample = false }) {
   const short = topic.edition === 'short' && html`<p class="short-note small"><${ShortTag} /> <span class="muted">The fuller lesson is being written. What you do here counts.</span></p>`;
   const notes = html`${short}${sample && html`<p class="sample-note small" data-testid="sample-note"><${Icon} name="eye" size=${14} /> A look inside this course. Nothing here is saved, and the course doesn't start until you choose to.</p>`}
     ${gap && html`<p class="heads-up small" data-testid="heads-up"><${Icon} name="shield" size=${14} /> Parts of this lesson are still being double-checked. If something looks off, raise a doubt.</p>`}`;
+  // A unit whose lessons were written for the desk says so in its file ("page": "desk"); every other lesson stays where it was.
+  if (L.screens && c.units?.[c.course.placements[topicId].unit]?.page === 'desk') {
+    const end = () => { if (sample) { location.hash = preview; return; } finish(true, `#/lamp/${courseId}/${topicId}`); };
+    return html`<${LessonDesk} key=${`${courseId}:${topicId}:${hashOf([topic.format, topic.recall, topic.screens])}`} courseId=${courseId} courseTitle=${c.course.title} topicId=${topicId} topic=${topic} L=${L} sample=${sample} bridges=${bridges} orphans=${orphans}
+      wanted=${stop} base=${sample ? `#/sample/${courseId}/${topicId}` : `#/c/${courseId}/t/${topicId}`} notes=${short || sample || gap ? notes : null} finish=${end} finished=${!!tp?.beats?.has(L.beat?.id)} />`;
+  }
   if (L.screens) {
     return html`<${ScreenLesson} key=${`${courseId}:${topicId}:${hashOf([topic.format, topic.recall, topic.screens])}`} courseId=${courseId} courseTitle=${c.course.title} topicId=${topicId} topic=${topic} L=${L} sample=${sample} bridges=${bridges} orphans=${orphans}
       head=${head} meta=${meta} notes=${notes} n=${n} finish=${finish} finished=${!!tp?.beats?.has(L.beat?.id)} />`;

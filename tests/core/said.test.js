@@ -26,3 +26,13 @@ test('the sentence over the result says only what is known', () => {
   assert.equal(said({ play: played('print(1)', [line(1), out('1\n', 1), end('done', { ran: [1], lines: 1 })]) }).is, 'ok');
   assert.notEqual(said({ play: played('print(1)', [line(1)]) }).is, 'ok', 'a run that goes on has not succeeded');
 });
+
+test('a program that goes on: only "while True" is said to never end by itself; after ten seconds Stop is offered calmly', () => {
+  const forever = 'n = 0\nwhile True:\n    n = n + 1';
+  const job = 'for n in range(10):\n    print(n)';
+  const going = (code, long) => { const p = played(code, [line(1), line(2)]); p.rec.long = long; return p; };
+  assert.match(said({ play: going(forever), loop: { from: 2, to: 3 } }).more, /will not stop by itself/);
+  assert.doesNotMatch(said({ play: going(job), loop: { from: 1, to: 2 } }).more, /will not stop/);
+  assert.match(said({ play: going(job, true), loop: { from: 1, to: 2 } }).more, /ten seconds.*nothing is lost/);
+  assert.match(said({ play: going('sum(range(10**9))\nprint(1)', true) }).more, /ten seconds/, 'one long line, no loop');
+});

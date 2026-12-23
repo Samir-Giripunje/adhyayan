@@ -33,11 +33,11 @@ function Printed({ play, error, live, look, onSend }) {
   const asks = rec.waiting && !play.arrived && caughtUp(play);
   const nothing = !have.length && !rec.open && !trace;
   const cap = play.arrived && rec.end.how === 'stopped' && rec.end.why === 'flood';
-  if (live) {
+  if (live && n) {
     return html`<div class="d-printed" data-tail style="--rows:5" data-testid="desk-printed"><p class="d-printed-name" data-extra><span>Printed</span><small>${n.toLocaleString('en-US')} lines</small></p>
       <${Rows} rows=${have.slice(-TAIL)} look=${look} /></div>`;
   }
-  if (nothing && !asks) return null;
+  if (nothing && !asks) return live ? html`<p class="d-soft">Nothing printed yet.</p>` : null;
   const middle = rec.letGo && !fold ? rec.letGo : 0;
   // what had been printed before an error keeps its last line in view over the message
   const lead = trace && have.length ? have.slice(0, -1) : have;

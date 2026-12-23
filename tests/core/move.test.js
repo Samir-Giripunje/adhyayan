@@ -125,3 +125,9 @@ test('a program that is meant to end with an error is done when it has', () => {
   assert.equal(done([], { ...F, how: 'error' }), false);
   assert.equal(done([], { ...F, wants: 'stopped', how: 'stopped' }), true);
 });
+
+test('an answer he gave is ticked, also where no check was written for it', () => {
+  const steps = [{ md: 'Answer the question below. Then press **Run**.' }, { md: 'Read the last line of the message.' }, { md: 'Add the bracket, and run again.', when: 'mended' }];
+  assert.deepEqual(ticks(steps, { guessed: true }), [null, null, false]);
+  assert.deepEqual(ticks(steps, { guessed: true, how: 'error', unread: true }), [true, null, false]);
+});

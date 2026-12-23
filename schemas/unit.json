@@ -78,6 +78,10 @@
       "minItems": 1,
       "maxItems": 8
     },
+    "page": {
+      "enum": ["desk"],
+      "description": "desk: the lessons of this unit open on the lesson desk (words and program side by side, app/views/desk). Left out: the page they always had."
+    },
     "halfway_after": {
       "oneOf": [
         {
