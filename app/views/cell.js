@@ -46,14 +46,14 @@ function applyLocks(ed, lock) {
 const WS_OVERLAY = { name: 'leading-whitespace', token(stream) { if (stream.sol() && stream.match(/^[ \t]+/)) return 'ws-lead'; stream.skipToEnd(); return null; } };
 
 // CodeMirror when it loaded (app/vendor), else a plain text area. Tab indents; Escape lets Tab leave the editor.
-export function Editor({ value, readonly, onInput, label, api, lock, ws = false }) {
+export function Editor({ value, readonly, onInput, label, api, lock, ws = false, mode = PY_MODE }) {
   const host = useRef();
   const cm = useRef(null);
   const [plain, setPlain] = useState(!window.CodeMirror);
   useEffect(() => {
     if (!window.CodeMirror || !host.current) { setPlain(true); return undefined; }
     const ed = (ensurePythonMode(window.CodeMirror), window.CodeMirror)(host.current, {
-      value, mode: PY_MODE, theme: 'adhy', lineNumbers: true, indentUnit: 4, tabSize: 4, matchBrackets: true, viewportMargin: Infinity,
+      value, mode, theme: 'adhy', lineNumbers: true, indentUnit: 4, tabSize: 4, matchBrackets: true, viewportMargin: Infinity,
       readOnly: !!readonly, screenReaderLabel: label, lineWrapping: false,
       extraKeys: { Tab: (c) => c.execCommand(c.somethingSelected() ? 'indentMore' : 'insertSoftTab'), 'Shift-Tab': 'indentLess', Esc: (c) => c.getInputField().blur() },
     });

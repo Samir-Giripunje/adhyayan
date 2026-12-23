@@ -6,8 +6,11 @@
 //     await sendLine(course, { name: 'shop', folder: 'dbwork' }, 'python3 serve.py')  // opens it if needed; never presses Enter
 //     write(id, data)   resize(id, cols, rows)   close(id, { force })   list()   onEvent(f) → stop()
 //     events: {type:'data',id,data} {type:'state',id,busy,running} {type:'exit',id,code} {type:'tabs',tabs} {type:'show',id} {type:'closed'}
+//             {type:'held',id,message}: an Enter was not sent, because an open file was changed outside (app/filedoc.js)
 // Once the app has shown a course that is not official, open, write, insert and attach wait for the learner's yes in a
 // system dialog; after a no they fail with code 'closed_by_you' and CLOSED as the words (TerminalDock shows them).
+import { flushAll } from './filedoc.js';
+
 const bridge = () => (typeof window !== 'undefined' && window.adhyDesktop?.terminal) || null;
 export const available = () => !!bridge();
 
@@ -42,7 +45,22 @@ export const cleanLine = (text) => {
 
 export const offered = async (course) => { try { return available() && !!(await call('offered', { course })); } catch { return false; } };
 export const open = (course, { name, folder, shell, cols, rows } = {}) => call('open', { course, name, folder, shell, cols, rows });
-export const write = (id, data) => call('write', { id, data });
+// What the learner types goes to the shell in order. An Enter waits until their open files are on disk (app/filedoc.js),
+// so that `python3 serve.py` runs the text they see. If one of those files was changed outside, this Enter is held back
+// once and the page is told ({ type: 'held', message }).
+let writing = Promise.resolve();
+export const write = (id, data) => {
+  const next = writing.then(async () => {
+    let out = data;
+    if (/[\r\n]/.test(out)) {
+      const held = await flushAll({ use: true }).catch(() => null);
+      if (held) { tell({ type: 'held', id, message: `${held} Press Enter again to run what is on the disk.` }); out = out.split(/[\r\n]/)[0]; }
+    }
+    return out ? call('write', { id, data: out }) : null;
+  });
+  writing = next.catch(() => {});
+  return next;
+};
 export const insert = (id, text) => call('insert', { id, text });
 export const resize = (id, cols, rows) => call('resize', { id, cols, rows });
 export const close = (id, { force = false } = {}) => call('close', { id, force });
@@ -56,6 +74,7 @@ export const ack = (id, n) => call('ack', { id, n });
 export async function sendLine(course, where, text) {
   const line = cleanLine(text);
   if (line == null) throw Object.assign(new Error('Only one line can be sent to the terminal.'), { code: 'bad_input' });
+  await flushAll({ use: true }).catch(() => {});
   const tab = await open(course, where);
   tell({ type: 'show', id: tab.id });
   if (!tab.reused) await promptShown(tab.id);

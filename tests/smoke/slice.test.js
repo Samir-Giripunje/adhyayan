@@ -67,7 +67,8 @@ describe('step 11 · the vertical slice through the v2 flow · light', () => {
       // The walk starts on a Wednesday whatever today is. Started early in the week, the placement claims turn three
       // days old on the course's weekly slot (Friday) and a weekly recall test falls due before the unit test; the
       // fixture has no questions for it, so its page says "Not ready yet" and the walk can never reach the unit test.
-      await page.evaluate(async () => { const m = await import('./app/store.js'); m.setSetting('clock_offset_days', (3 - new Date(m.now()).getDay() + 7) % 7); m.flush(); });
+      // The weekday is the learner's (a day runs from 4 in the morning, app/core/cal.js), not the calendar's: weekday 2.
+      await page.evaluate(async () => { const m = await import('./app/store.js'); const c = await import('./app/core/cal.js'); m.setSetting('clock_offset_days', (2 - c.weekday(m.todayIndex()) + 7) % 7); m.flush(); });
       await page.reload();
       await page.getByTestId('goal-input').fill('System design for interviews');
       await page.getByTestId('make-course').click();
