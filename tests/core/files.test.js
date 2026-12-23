@@ -84,8 +84,8 @@ test('a run keeps a copy only when the text changed, at most 50, and putting one
 test('no path leaves the folder: dots, slashes, absolute names, links', () => {
   const { files, home, dir } = make();
   files.make('report.py', START);
-  for (const bad of ['../x.py', '..', 'a/b.py', 'a\\b.py', '/etc/hosts', join(dir, 'report.py'), '.hidden.py', 'report', 'con.py', 'report .py', '', 'x.sh', null]) {
-    assert.equal(validName(bad), false, String(bad));
+  for (const bad of ['../x.py', '..', 'a/../b.py', 'a//b.py', '.venv/b.py', '__pycache__/b.py', 'a.egg-info/b.py', 'a/b/c/d/e/f.py', 'a\\b.py', '/etc/hosts', join(dir, 'report.py'), '.hidden.py', 'report', 'con.py', 'report .py', '', 'x.sh', null]) {
+    if (!String(bad).includes('/')) assert.equal(validName(bad), false, String(bad));
     for (const act of [() => files.read(bad), () => files.make(bad, 'x'), () => files.save(bad, 'x'), () => files.keep(bad), () => files.versions(bad)]) assert.throws(act, code('bad_name'), String(bad));
   }
   const outside = join(home, 'secret.py');
@@ -100,6 +100,78 @@ test('no path leaves the folder: dots, slashes, absolute names, links', () => {
   files.save('hard.py', 'new\n', { base: files.read('hard.py').hash });
   assert.equal(readFileSync(outside, 'utf8'), 'secret\n');
   assert.throws(() => files.version('report.py', '../../report.py'), code('no_version'));
+});
+
+test('any folder a terminal opens, with files in subfolders; each file has its own history', () => {
+  const { files, home, dir } = make();
+  const py = join(home, 'python');
+  const a = files.make('serve.py', 'one\n', { folder: 'dbwork' });
+  assert.equal(readFileSync(join(py, 'dbwork', 'serve.py'), 'utf8'), 'one\n');
+  assert.equal(files.read('serve.py'), null, 'reports is another folder');
+  files.make('src/ticketkit/__init__.py', '', { folder: 'reports' });
+  assert.equal(readFileSync(join(dir, 'src', 'ticketkit', '__init__.py'), 'utf8'), '');
+  files.make('tests/test_x.py', 't\n', { folder: 'weekcheck' });
+  assert.equal(files.read('Tests/Test_X.py', { folder: 'WeekCheck' }).name, 'tests/test_x.py', 'capitals are one file');
+  assert.equal(files.save('serve.py', 'two\n', { folder: 'dbwork', base: a.file.hash }).saved, true);
+  writeFileSync(join(py, 'dbwork', 'serve.py'), 'from another editor\n');
+  const r = files.save('serve.py', 'three\n', { folder: 'dbwork', base: a.file.hash });
+  assert.deepEqual([r.saved, r.disk.text], [false, 'from another editor\n']);
+  assert.deepEqual(files.versions('serve.py', { folder: 'dbwork' }).map((v) => files.version('serve.py', v.id, { folder: 'dbwork' }).text), ['from another editor\n', 'one\n']);
+  assert.equal(files.versions('serve.py').length, 0);
+  assert.deepEqual(readdirSync(join(py, 'versions', 'dbwork', 'serve.py')).length, 2);
+  assert.deepEqual(readdirSync(join(dir, '..', 'dbwork')), ['serve.py'], 'no temporary file is left');
+  // reading a folder that is not there makes nothing
+  assert.equal(files.read('x.py', { folder: 'kiosk' }), null);
+  assert.equal(files.tree({ folder: 'kiosk' }).exists, false);
+  assert.equal(existsSync(join(py, 'kiosk')), false);
+  for (const folder of ['..', 'a/b/c/d', 'versions', 'Versions/reports', '.venv', '/tmp', 'a/../..', '~']) assert.throws(() => files.read('x.py', { folder }), code('bad_folder'), folder);
+});
+
+test('no link on the way: a linked folder or subfolder is refused', () => {
+  const { files, home } = make();
+  const elsewhere = tmp('adhy-elsewhere-');
+  writeFileSync(join(elsewhere, 'x.py'), 'theirs\n');
+  files.make('serve.py', 'x', { folder: 'dbwork' });
+  symlinkSync(elsewhere, join(home, 'python', 'dbwork', 'linked'));
+  symlinkSync(elsewhere, join(home, 'python', 'shop'));
+  for (const [name, folder] of [['linked/x.py', 'dbwork'], ['x.py', 'shop'], ['x.py', 'dbwork/linked']]) {
+    assert.throws(() => files.read(name, { folder }), code('not_a_folder'), `${folder} ${name}`);
+    assert.throws(() => files.save(name, 'mine', { folder }), code('not_a_folder'));
+    assert.throws(() => files.make(name, 'mine', { folder }), code('not_a_folder'));
+  }
+  assert.throws(() => files.tree({ folder: 'shop' }), code('not_a_folder'));
+  assert.equal(readFileSync(join(elsewhere, 'x.py'), 'utf8'), 'theirs\n');
+  assert.equal(files.tree({ folder: 'dbwork' }).entries.some((e) => e.path.startsWith('linked')), false);
+});
+
+test('the list of a folder: files and folders, what tools made only by name, never thousands', () => {
+  const { files, home } = make();
+  const at = join(home, 'python', 'shop');
+  for (const d of ['.venv/lib', '__pycache__', '.pytest_cache', 'shop.egg-info', 'tests', '.git']) mkdirSync(join(at, d), { recursive: true });
+  for (const f of ['.venv/lib/x.py', '__pycache__/a.pyc', 'tests/test_a.py', 'app.py', 'log.db', '.DS_Store']) writeFileSync(join(at, f), 'x');
+  const t = files.tree({ folder: 'shop' });
+  assert.deepEqual(t.entries.map((e) => `${e.path}${e.kind === 'folder' ? '/' : ''}${e.closed ? ' closed' : ''}${e.text === false ? ' no' : ''}`),
+    ['__pycache__/ closed', '.pytest_cache/ closed', '.venv/ closed', 'app.py', 'log.db no', 'shop.egg-info/ closed', 'tests/', 'tests/test_a.py']);
+  assert.equal(t.more, false);
+  for (let i = 0; i < 6000; i++) writeFileSync(join(at, `f${i}.txt`), '');
+  const began = Date.now();
+  const big = files.tree({ folder: 'shop' });
+  assert.deepEqual([big.entries.length, big.more], [200, true]);
+  assert.ok(Date.now() - began < 1500, `${Date.now() - began} ms`);
+  assert.equal(files.list({ folder: 'shop' }).length, 200);
+  assert.deepEqual(files.newFolder('src/shopkit', { folder: 'shop' }), { made: 'shop/src/shopkit' });
+});
+
+test('on the website, folders are kept apart and reports stays where it was', async () => {
+  const kept = new Map();
+  const s = browserStore({ getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)) });
+  await s.make('report.py', 'r\n');
+  await s.make('report.py', 'd\n', { folder: 'dbwork' });
+  await s.make('tests/test_x.py', 't\n', { folder: 'dbwork' });
+  assert.deepEqual(Object.keys(JSON.parse(kept.get('adhy.files.v1')).files).sort(), ['dbwork:report.py', 'dbwork:tests/test_x.py', 'report.py']);
+  assert.equal((await s.read('report.py')).text, 'r\n');
+  assert.deepEqual((await s.list()).map((f) => f.name), ['report.py']);
+  assert.deepEqual((await s.tree('dbwork')).entries.map((e) => e.path), ['report.py', 'tests', 'tests/test_x.py']);
 });
 
 test('a linked reports folder is refused', () => {
