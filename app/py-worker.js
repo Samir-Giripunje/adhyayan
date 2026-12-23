@@ -312,7 +312,7 @@ onmessage = async (e) => {
   }
   try {
     const run = pyodide.globals.get('__adhy_run');
-    const json = run(prelude || '', code, JSON.stringify(tests || []), file || '<your code>', depth || 1000, JSON.stringify((given || []).map(({ name, code: c }) => ({ name, code: c }))), program || '', keep ? 1 : 0, (text) => postMessage({ type: 'out', id, text }));
+    const json = run(prelude || '', code, JSON.stringify(tests || []), file || '<your code>', depth || 1000, JSON.stringify((given || []).map(({ name, code: c }) => ({ name, code: c }))), program || '', keep ? 1 : 0, e.data.peek ? (text) => postMessage({ type: 'out', id, text }) : undefined);
     run.destroy();
     postMessage({ type: 'result', id, result: JSON.parse(json) });
   } catch (err) {

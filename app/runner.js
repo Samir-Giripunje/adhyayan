@@ -59,7 +59,8 @@ function runOnce(request, depth) {
   return new Promise((resolve) => {
     const timer = setTimeout(() => cut(id, 'Timeout', `It was still running after ${TIMEOUT_MS / 1000} seconds, so it was stopped. A loop that never ends does this, and so does waiting for a database that is still held open.`), TIMEOUT_MS + (status.state === 'ready' ? 0 : 60000));
     pending.set(id, { resolve, timer, printed: '' });
-    worker.postMessage({ id, depth, ...request });
+    // (`peek`: send the first lines while it still runs, so that a run stopped half-way keeps them)
+    worker.postMessage({ id, depth, peek: true, ...request });
   });
 }
 

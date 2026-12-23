@@ -136,8 +136,8 @@ for (const theme of THEMES) {
         await page.getByTestId('explore-courses').waitFor();
         await card(page, PD).waitFor();
         assert.equal(await page.getByTestId('cat-card').count(), 2);
-        assert.match(await card(page, PD).getByTestId('cat-meta').innerText(), /^4 lessons · about \d+ h · \d+ KB$/);
-        assert.match(await card(page, EMB).getByTestId('cat-meta').innerText(), /^17 lessons · about \d+ h · \d+ KB$/);
+        assert.match(await card(page, PD).getByTestId('cat-meta').innerText(), /^4 lessons · about \d+ h of lessons · \d+ KB$/);
+        assert.match(await card(page, EMB).getByTestId('cat-meta').innerText(), /^17 lessons · about \d+ h of lessons · \d+ KB$/);
         assert.equal(await card(page, PD).getByTestId('cat-get').innerText(), 'Get');
         await noImport(page, 'Home');
         await assertNoJargon(page, 'Home with the catalogue');
