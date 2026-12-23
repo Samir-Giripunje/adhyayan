@@ -53,8 +53,12 @@ export function lessonGroups(p, model, E, lookup) {
     // a writing task that failed says more about what to mend than a reading question, so it is named first
     const wrong = items.filter((x) => !p.graded[x.id]?.correct);
     const miss = wrong.find((x) => x.class === 'code' && (records[x.id]?.error || records[x.id]?.checks?.some((c) => !c.passed))) || wrong[0];
-    const look = group === 'next' || group === 'back' ? (miss ? lookAt(miss, records[miss.id]) : '') : '';
-    return { id: t.id, title: info.title, extra: !!t.extra, group, note, look, items };
+    // the task decides the group, so a question missed beside it is said on the row, until it has been put right
+    const owed = group === 'write' || group === 'know' ? wrong.filter((x) => x.class !== 'code' && p.graded[x.id] && !p.reviewPass?.[x.id] && !p.voided?.has(x.id)) : [];
+    if (owed.length) note = owed.length === 1 ? 'One question to look at.' : `${owed.length} questions to look at.`;
+    const named = group === 'next' || group === 'back' ? miss : owed[0];
+    const look = named ? lookAt(named, records[named.id]) : '';
+    return { id: t.id, title: info.title, extra: !!t.extra, group, note, look, owed: owed.length, items };
   });
 }
 
@@ -75,6 +79,7 @@ export function verdictWords(groups, missed = false) {
 }
 
 export function UnitResult({ p, model, courseId, E, lookup, title, next, more }) {
+  const attempt = p.attempt;
   const groups = lessonGroups(p, model, E, lookup);
   const day = todayIndex();
   const asked = groups.flatMap((g) => g.items);
@@ -92,6 +97,7 @@ export function UnitResult({ p, model, courseId, E, lookup, title, next, more })
       <p class="ur-title"><a href=${lessonHref(g.id)} onClick=${open(lessonHref(g.id))}><b>${g.title}</b></a>${g.extra ? html` <span class="small muted">(extra)</span>` : ''}</p>
       ${g.note && html`<p class="ur-note">${g.note}</p>`}
       ${g.look && html`<div class="small ur-look" data-content><span class="muted">Look at: </span><${Md} src=${g.look} inline /></div>`}
+      ${g.owed > 0 && html`<div class="ur-way small"><span class="ur-links"><a data-testid="retry-one" href=${`#/analysis/${attempt}/retry/${g.id}`} onClick=${open(`#/analysis/${attempt}/retry/${g.id}`)}>${g.owed === 1 ? 'Try the missed question' : 'Try the missed questions'}</a></span></div>`}
       ${g.group === 'next' && s && html`<div class="ur-way small" data-testid="way-second">
         <span class="ur-links"><a href=${practise} onClick=${open(practise)}>Practise one task</a> <a data-testid="try-now" href=${`#/test/start/${encodeURIComponent(s.id)}`} onClick=${open(`#/test/start/${encodeURIComponent(s.id)}`)}>Try it now</a></span></div>`}
       ${g.group === 'back' && html`<div class="ur-way small" data-testid="way-back"><span class="muted">Reread the lesson, then answer a few new questions.</span>

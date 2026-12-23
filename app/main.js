@@ -164,7 +164,7 @@ function route(r) {
   if (a === 'review') return html`<${ReviewPage} />`;
   if (a === 'test' && b === 'start') return html`<${StartPaper} key=${c} obId=${decodeURIComponent(c || '')} />`;
   if (a === 'test') return html`<${TestPage} key=${b} attempt=${b} />`;
-  if (a === 'analysis') return html`<${ResultPage} key=${`${b}/${c || ''}`} attempt=${b} retry=${c === 'retry'} />`;
+  if (a === 'analysis') return html`<${ResultPage} key=${`${b}/${c || ''}/${d || ''}`} attempt=${b} retry=${c === 'retry'} only=${d} />`;
   if (a === 'revision') return html`<${RevisionPage} obId=${decodeURIComponent(b || '')} />`;
   if (a === 'bank' && b && c && d) return html`<${BankPage} key=${r.join('/')} courseId=${b} sectionId=${c} setId=${d} mode=${['test', 'practice', 'retry', 'result'].includes(e) ? e : 'practice'} />`;
   if (a === 'library') return html`<${LibraryPage} key=${`${b || ''}/${c || ''}`} openId=${b === 'open' ? c : null} />`;

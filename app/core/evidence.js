@@ -483,10 +483,11 @@ function unitResult(p, entry, ti, items) {
   const code = gs.filter((g) => g.cls === 'code');
   const wrongRead = read.filter((id) => !p.graded[id]?.correct).length;
   const allowed = ti && writes(ti) ? 1 : read.length <= 2 ? 0 : 1;
-  // The allowance is for a slip beside right answers: where nothing was answered right (one question, left blank),
-  // nothing was shown. Hand-ins recorded before READ_RULE keep what they were given.
-  const reading = read.length ? { n: read.length, wrong: wrongRead, pass: wrongRead <= allowed && (p.readRule !== READ_RULE || wrongRead < read.length) } : null;
   const writing = entry.writes ? { pass: code.length > 0 && code.every((g) => g.correct) } : null;
+  // The allowance is for a slip beside something shown: a question answered right, or the task passed. With neither (one
+  // question left blank, the task too) nothing was shown. Hand-ins recorded before READ_RULE keep what they were given.
+  const shown = wrongRead < read.length || !!writing?.pass || p.readRule !== READ_RULE;
+  const reading = read.length ? { n: read.length, wrong: wrongRead, pass: wrongRead <= allowed && shown } : null;
   const correct = gs.filter((g) => g.correct).length;
   return { items: items.length, correct, wrong: items.length - correct, kcOk: true, reading, writing, pass: items.length > 0 && (!reading || reading.pass) && (!writing || writing.pass) };
 }

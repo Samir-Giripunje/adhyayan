@@ -110,6 +110,8 @@ test('a unit test handed in blank passes nothing and earns nothing; one right an
   assert.equal(blank.topics.A.proof.concept ?? null, null);
   assert.deepEqual(blank.ledger.filter((l) => l.xp > 0), []);
   assert.ok(hand([true, null]).topics.A.proof.concept != null, 'the question was answered right');
+  assert.ok(hand([false, true]).topics.A.proof.concept != null, 'the task decides: one slip beside a passed task');
+  assert.equal(hand([false, false]).topics.A.proof.concept ?? null, null);
 });
 
 test('a practice keeps one count: the first go, and what became of the misses since', () => {

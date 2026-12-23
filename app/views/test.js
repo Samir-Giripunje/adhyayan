@@ -258,7 +258,7 @@ function finishAnalysis(p, a) {
   ]);
 }
 
-export function ResultPage({ attempt, retry }) {
+export function ResultPage({ attempt, retry, only }) {
   const r = useAnalysis(attempt);
   if (!r.p) return html`<div class="page v2-page narrow"><p>This test could not be found. <a href="#/">Go home</a></p></div>`;
   if (!r.ready) return html`<div class="page v2-page narrow"><p class="muted">Marking your test…</p></div>`;
@@ -267,7 +267,7 @@ export function ResultPage({ attempt, retry }) {
   const theirWork = isUnitPaper2(p) || p.kind === 'lab-check';
   if (p.status !== 'done' && isGentle(p)) return html`<${PartDone} p=${p} model=${model} lookup=${r.lookup} partNo=${p.parts.reduce((n, x, i) => (x.submittedDay != null ? i : n), 0)} courseId=${courseId} next=${html`<${NextLink} courseId=${courseId} />`} />`;
   if (p.status !== 'done') return html`<${ResultView} title="Part done" score="Saved" takeaway="The rest of this test is planned for your next study day." primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
-  if (retry) return html`<${ReviewPass} key=${attempt} r=${r} />`;
+  if (retry) return html`<${ReviewPass} key=${attempt} r=${r} only=${only} />`;
   const lost = a._losses;
   const weak = a._topics.filter((t) => !/→ (Proven|Retained)|kept/.test(t.evidence_change) && t.wrong + t.skipped > 0);
   // only a fix-up with work in it is put in the plan
@@ -288,9 +288,10 @@ export function ResultPage({ attempt, retry }) {
     secondary=${r.pending.length ? next : null} more=${more} />`;
 }
 
-function ReviewPass({ r }) {
+// `only`: the missed questions of one lesson, as its row on the result offers them.
+function ReviewPass({ r, only }) {
   const { content } = useStore();
-  const [rows] = useState(() => r.pending.filter((l) => !(isUnitPaper2(r.p) && l.code)).map((l) => ({ key: `pass:${l.item}`, item: r.lookup[l.item], seed: `${r.p.attempt}:review` })).filter((x) => x.item));
+  const [rows] = useState(() => r.pending.filter((l) => !(isUnitPaper2(r.p) && l.code) && (!only || r.lookup[l.item]?.topic === only)).map((l) => ({ key: `pass:${l.item}`, item: r.lookup[l.item], seed: `${r.p.attempt}:review` })).filter((x) => x.item));
   const onAnswer = (row, res) => { emit('review.pass', { attempt: r.p.attempt, item: row.item.id, correct: !!res.correct }); return []; };
   if (!rows.length) { location.replace(`#/analysis/${r.p.attempt}`); return null; }
   return html`<${Runner} title="Retry missed" rows=${rows} mode="retry" onAnswer=${onAnswer} onDone=${() => location.replace(`#/analysis/${r.p.attempt}`)} leave=${`#/analysis/${r.p.attempt}`} testid="review-pass" />`;
