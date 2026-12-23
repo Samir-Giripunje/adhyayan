@@ -6,6 +6,8 @@ const CORE = ['pyodide.js', 'pyodide.asm.js', 'pyodide.asm.wasm', 'python_stdlib
 // Python's sqlite3 module is not part of the runtime above: it is a package of its own, loaded only for a program that
 // names it (below), so every other lesson starts as fast as without it.
 const SQLITE = 'sqlite3-1.0.0-cp312-cp312-pyodide_2024_0_wasm32.whl';
+// the run with line, print and name events (app/py.js)
+importScripts('py-door.js');
 
 async function pyodideBase() {
   const here = await Promise.all(CORE.map((f) => fetch(LOCAL + f, { method: 'HEAD' }).then((r) => r.ok, () => false)));
@@ -193,7 +195,7 @@ def __adhy_clean_leave(folder, back):
 # test can read the learner's source back (linecache.getlines(__file__)); frames of this harness are left out.
 # given: the given files as JSON (see __AdhyShelf); "[]" for none. run: the given program that imports the learner's
 # file and is started in its place ("" when the learner's own file is the program).
-def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]", run="", keep=0, send=None):
+def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]", run="", keep=0, send=None, typed="[]"):
     sys.setrecursionlimit(depth)
     back = os.getcwd()
     folder = None if keep else os.path.realpath(tempfile.mkdtemp(prefix="adhy-run-"))
@@ -207,7 +209,8 @@ def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]",
     ns = {"__name__": "__main__", "__file__": run or file}
     res = {"stdout": "", "error": None, "tests": []}
     said = ""
-    old, old_err = sys.stdout, sys.stderr
+    old, old_err, old_in = sys.stdout, sys.stderr, sys.stdin
+    answers = json.loads(typed)
     logs = __adhy_log_state()
     # the last line ends in a newline, as linecache itself would make it: Python 3.11+ places the error carets with the
     # line's trailing newline counted, so a last line without one got them one column late
@@ -219,6 +222,8 @@ def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]",
     caught.__enter__()
     try:
         sys.stdout, sys.stderr = out, err
+        if answers:  # input() reads these, as if typed
+            sys.stdin = io.StringIO("".join(a + chr(10) for a in answers))
         with __AdhyShelf(json.loads(given)) as shelf:
             exec(prelude, ns)
             if prelude:
@@ -260,7 +265,7 @@ def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]",
                         res["tests"].append({"id": t["id"], "passed": False, "message": shelf.clean(f"{type(e).__name__}: {e}"),
                             "raised": {"type": type(e).__name__, "message": shelf.clean(str(e)), "line": frames[-1].lineno if frames else None}})
     finally:
-        sys.stdout, sys.stderr = old, old_err
+        sys.stdout, sys.stderr, sys.stdin = old, old_err, old_in
         caught.__exit__(None, None, None)
         __adhy_log_reset(logs)
         __adhy_let_go(ns)
@@ -279,6 +284,8 @@ let sqlite = null;
 // Any mention of the module counts, in the prelude, the program or a test: loading it when it is not needed costs
 // little, missing it breaks the program. A failed load is tried again on the next run.
 const needsSqlite = (...sources) => /\bsqlite3\b/.test(sources.join('\n'));
+
+self.loadSqlite = () => loadSqlite();
 
 function loadSqlite() {
   sqlite ||= (async () => {
@@ -303,7 +310,8 @@ const ready = (async () => {
 })();
 
 onmessage = async (e) => {
-  const { id, prelude, code, tests, file, depth, given, run: program, keep } = e.data;
+  if (e.data.door) { await ready; return self.doorMessage(pyodide, e.data); }
+  const { id, prelude, code, tests, file, depth, given, run: program, keep, typed } = e.data;
   await ready;
   if (!pyodide) { postMessage({ type: 'result', id, result: { error: { type: 'RuntimeUnavailable', message: 'Python runtime failed to load (offline?)' }, tests: [], stdout: '' } }); return; }
   if (needsSqlite(prelude, code, ...(tests || []).map((t) => t.code), ...(given || []).map((g) => g.code))) {
@@ -312,7 +320,7 @@ onmessage = async (e) => {
   }
   try {
     const run = pyodide.globals.get('__adhy_run');
-    const json = run(prelude || '', code, JSON.stringify(tests || []), file || '<your code>', depth || 1000, JSON.stringify((given || []).map(({ name, code: c }) => ({ name, code: c }))), program || '', keep ? 1 : 0, e.data.peek ? (text) => postMessage({ type: 'out', id, text }) : undefined);
+    const json = run(prelude || '', code, JSON.stringify(tests || []), file || '<your code>', depth || 1000, JSON.stringify((given || []).map(({ name, code: c }) => ({ name, code: c }))), program || '', keep ? 1 : 0, e.data.peek ? (text) => postMessage({ type: 'out', id, text }) : undefined, JSON.stringify(typed || []));
     run.destroy();
     postMessage({ type: 'result', id, result: JSON.parse(json) });
   } catch (err) {
