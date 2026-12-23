@@ -39,11 +39,12 @@ export function TurnRound({ stop, les, L, topic, ctx, stage, root, back, onward,
   const move = recap && !opened ? 'answer' : asked ? (complete ? 'answer' : 'guess') : 'next';
   useLayoutEffect(() => facts(root, stage, move, kind !== 'recall' && move === 'next'));
   const title = kind === 'recall' ? 'From earlier lessons' : kind === 'part' ? `That was part ${stop.sit.n}` : 'What to keep';
-  return html`<${Words} title=${title} back=${back} onward=${onward} lit=${move === 'next'} askable=${!sample} beat=${ctx.beat} extra=${kind === 'part' ? html`<a class="d-quiet" href=${away} data-testid="desk-stop-here">Stop here for now</a>` : null}>
+  return html`<${Words} title=${title} back=${back} onward=${onward} lit=${move === 'next'} askable=${!sample} beat=${ctx.beat}>
       ${kind === 'recall' && html`<p class="d-block">A few questions to warm up. Nothing is marked, and you can go on whenever you like.</p>
         ${L.recall.map((r) => html`<${Item} key=${r.id} id=${r.id} ...${ctx}><${Question} block=${r.block} rec=${les.recall(r.block)} guess onChange=${(x) => les.setRecall(r.block, x)} asked=${asked === r && move === 'guess'} lit=${asked === r && move === 'answer'} /></${Item}>`)}`}
       ${recap && html`<${Item} id=${recap.id} ...${ctx}><${Keep} block=${recap.block} open=${opened} onOpen=${open} lit=${move === 'answer'} /></${Item}>`}
-      ${kind === 'part' && opened && html`<p class="d-block">A good place to stop, if you like. ${sample ? '' : 'Everything is kept, and the lesson opens again right here.'} Next comes ${stop.next.title ? html`<b>${stop.next.title}</b>` : `part ${stop.next.n}`}.</p>`}
+      ${kind === 'part' && opened && html`<p class="d-block">Next comes ${stop.next.title ? html`<b>${stop.next.title}</b>` : `part ${stop.next.n}`}.</p>
+        <p class="d-block d-rest-here">This is a good place to stop, if you like. ${sample ? '' : 'Everything is kept, and the lesson opens again right here.'} <a class="d-link" href=${away} data-testid="desk-stop-here">Stop here for now</a></p>`}
       ${kind === 'keep' && opened && html`
         ${!recap && html`<p class="d-block">That is the whole lesson.</p>`}
         ${L.deeper.length > 0 && html`<div class="d-block d-more-to-read"><h3>If you want to know more</h3>${L.deeper.map((d) => html`<${Deeper} key=${d.id} d=${d} topic=${topic} bridges=${ctx.bridges} lessonBeat=${L.beat} />`)}</div>`}

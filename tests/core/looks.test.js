@@ -22,3 +22,11 @@ test('the look follows the setting; every view the House draws has a plain one t
   assert.deepEqual(views(read('app/looks/house/index.js')), ['Defs', 'Diya', 'FinishedView', 'HomeView', 'Nook', 'RoomView', 'Sign', 'StreetView']);
   assert.deepEqual(views(read('app/looks/plain/index.js')), views(read('app/looks/house/index.js')));
 });
+
+test('each look has one night: the same whether the learner chose it or the app follows the computer', () => {
+  for (const look of ['house', 'code']) {
+    const s = read(`app/css/look-${look}.css`);
+    const names = (open) => { const at = s.indexOf(open); assert.ok(at > 0, `${look}: ${open}`); return s.slice(s.indexOf('{', at) + 1, s.indexOf('}', at)).split(';').map((x) => x.trim().replace(/\s+/g, ' ')).filter(Boolean); };
+    assert.deepEqual(names(s.includes(`"${look}"]:not([data-theme])`) ? `:root[data-look="${look}"]:not([data-theme])` : `:root[data-look="${look}"]:not([data-theme="light"])`), names(`:root[data-look="${look}"][data-theme="dark"]`));
+  }
+});

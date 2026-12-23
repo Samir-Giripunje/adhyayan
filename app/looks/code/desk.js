@@ -6,7 +6,7 @@ export default {
   name: 'Code',
 
   voice: {
-    up: (unit, n) => `Unit ${n}`,
+    up: (unit, n) => (n ? `Unit ${n}` : unit),
     next: (title) => html`<span class="d-soft">Next:</span> ${title}`,
     end: 'Finish the lesson',
     endSign: 'tick',

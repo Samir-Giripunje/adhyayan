@@ -11,6 +11,7 @@
 //   unread    Python could not read the file: nothing ran
 //   stale     the program was changed after that run
 //   changed   the program is not what the screen started with
+//   tried     how many different programs he has run on this screen
 //   asks      a question before the run is open (a guess)
 //   guessed   it has been answered
 //   tests     { <id>: true | false } the checks of the last run
@@ -34,12 +35,24 @@ export function holds(when, f) {
   }
 }
 
+// What a step asks for: a run, a change to the program, or an answer. A step with a check says it itself; the others are
+// read as he reads them, by their first words.
+const RUNS = ['ran', 'failed', 'stopped', 'mended'];
+export function asksFor(step) {
+  if (step?.when) return step.when === 'guessed' ? 'guess' : RUNS.includes(step.when) ? 'run' : 'edit';
+  const md = String(step?.md || '');
+  return /^\W*(answer|guess|make your guess|before you press)\b/i.test(md) ? 'guess' : /^\W*(press|click) \W*run\b/i.test(md) ? 'run' : 'edit';
+}
+// Steps after the last one that is checked: "change it, and run again". Nobody can say what came of them, but a second,
+// different program that ran shows that he did them.
+const loose = (steps) => { const l = steps || []; return l.length > 1 && !l.at(-1).when; };
+
 // One entry per step: true (ticked), false (still to do), null (nothing can check it: a number, never a tick). A step
 // is ticked only while everything checked before it is. Steps follow each other, so one that nothing can check goes with
 // the next one that can be: he could not have done the second without the first.
 // Once the screen is finished its ticks stay, whatever he tries after that.
 export function ticks(steps, f) {
-  if (f.finished) return (steps || []).map((s, i) => (s.when || steps.slice(i).some((x) => x.when) ? true : null));
+  if (f.finished || (loose(steps) && !f.prompt && f.tried > 1 && done(steps, f))) return (steps || []).map(() => true);
   let all = true;
   const list = (steps || []).map((s) => {
     if (!s.when) return null;
@@ -56,8 +69,10 @@ export function done(steps, f) {
   if (f.running || f.checking) return false;
   if (f.passed === false || f.passed === null) return false;
   if (f.prompt) return f.passed === true;
-  const t = ticks(steps, f).filter((_, i) => steps[i].when);
-  if (t.length) return t.every(Boolean);
+  if (loose(steps) && !(f.tried > 1)) return false;
+  let checked = 0;
+  for (const s of steps || []) if (s.when) { checked++; if (!holds(s.when, f)) return false; }
+  if (checked) return true;
   return !!f.how && !f.stale && !f.asks && (f.how === (f.wants || 'done') || (f.wants === 'error' && f.unread));
 }
 
@@ -79,8 +94,8 @@ export function move(steps, f) {
   if (done(steps, f)) return after();                          // also after an error the screen asked for
   if (f.prompt) return f.asks ? 'guess' : 'type';
   if (f.how === 'error' && !f.stale) return 'line';
-  // the first step is a change nobody can check: until he has changed something, the program is the place
-  if (steps?.[0] && !steps[0].when && !f.changed) return 'edit';
+  // the first thing it asks for is a change: until he has changed something, the program is the place
+  if (steps?.[0] && asksFor(steps[0]) === 'edit' && !f.changed) return 'edit';
   if (f.asks) return 'guess';
   if (f.how && !f.stale && f.how !== 'broken' && f.how !== 'ended') return 'edit';  // it ran, and something is still missing
   return 'run';
@@ -89,7 +104,10 @@ export function move(steps, f) {
 export function openStep(steps, f) {
   const t = ticks(steps, f);
   const i = t.findIndex((x) => x === false);
-  if (i < 0) return null;
+  if (i < 0) { // the rest cannot be checked: it goes on after what is ticked, or after the first run
+    const last = Math.max(t.lastIndexOf(true), f.how && asksFor(steps?.[0]) === 'run' ? 0 : -1);
+    return t.includes(null) ? steps[last + 1] || null : null;
+  }
   // the steps before it that nothing can check belong to it, and the first of them is where he left off
   let k = i;
   while (k > 0 && t[k - 1] === null) k--;

@@ -26,7 +26,7 @@ export function useCheck() {
     const stdout = printedOf(rec);
     if (end.how === 'error') return put({ g: gradeCell(cell, { stdout, error: end.error, tests: [] }) });
     if (end.how !== 'done') return put({ failed: true });
-    const ask = (x) => py.check({ file: rec.file, code: x.code, prelude: x.prelude || '', tests: x.tests || [], given: givenOf(cell), starter: programOf(cell), typed });
+    const ask = (x) => py.check({ file: rec.file, code: x.code, prelude: x.prelude || '', tests: x.tests || [], given: givenOf(cell), starter: programOf(cell) || undefined, typed });
     const more = { locked: lockedLines(cell).length && !lockedAt(cell, code) ? false : undefined };
     const plan = cellRun(cell, code);
     const vs = variantsOf(cell);

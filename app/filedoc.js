@@ -145,8 +145,9 @@ export function openDoc({ folder = 'reports', path, code = null }) {
       const [v] = await listVersions(path, where);
       if (v) take(await restoreVersion(path, v.id, where), `${path} is back as the app last had it.`);
     }),
-    startAgain: () => queue(async () => {
-      const made = await makeFile(path, code ?? '', { again: true, ...where });
+    // a deleted file, made again: with the text the page shows, or with the lesson's
+    startAgain: (text) => queue(async () => {
+      const made = await makeFile(path, typeof text === 'string' ? text : code ?? '', { again: true, ...where });
       take(made.file);
     }),
     async close() {

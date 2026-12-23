@@ -11,7 +11,7 @@ import { hasCheck, freshCell, afterRun, solutionReady } from '../../core/cell.js
 import { givenOf } from '../../core/given.js';
 import { gradeTurn } from '../../core/turn.js';
 import { carriedTurns, carriedText } from '../../core/screens.js';
-import { readVersion } from '../../files.js';
+import { readVersion, keepCopy } from '../../files.js';
 import { onEngine } from '../../py.js';
 import { Item } from '../flow.js';
 import { useProgram } from './use-program.js';
@@ -24,7 +24,7 @@ import { Question } from './question.js';
 import { Program, onAndOn } from './program.js';
 import { Result } from './result.js';
 import { Prompt } from './prompt.js';
-import { Picture, picturePhase } from './picture.js';
+import { Picture, picturePhase, tapping } from './picture.js';
 import { Other } from './other.js';
 import { Tabs } from './tabs.js';
 
@@ -94,6 +94,8 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const seen = check.res?.play === play ? check.res : null;
   const graded = !!cell && checks(cell);
   const asGiven = end?.how === 'error' && !text.changed && !graded && !trial;       // the lesson's own program ends that way
+  const tried = useRef(new Set()); // the different programs he has run here
+  if (end && end.how !== 'broken') tried.current.add(bare(play.rec.code));
   const facts = {
     program: !!cell || !!typing, prompt: !!typing, running,
     checking: graded && !!end && end.how === 'done' && (!seen || seen.busy),
@@ -103,7 +105,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
     asks: byRun && !closed && !chosen, guessed: closed || chosen,
     tests: typing ? Object.fromEntries(said.map((x, i) => [`typed-${i}`, x])) : seen?.tests || {},
     passed: typing ? (wanted.length ? said.every(Boolean) : lines > since.current) : graded ? (!end || (end.how === 'done' && (!seen || seen.busy)) ? null : seen?.g?.passed === true) : undefined,
-    failedBefore: failed, finished: isDone, fresh,
+    tried: tried.current.size, failedBefore: failed, finished: isDone, fresh,
     starting: !!play && !play.rec.began, waiting: !!play?.rec.waiting && running && caughtUp(play),
   };
   const program_ = programDone(steps, facts);
@@ -143,7 +145,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const [front, setFront] = useState(() => (typing ? 'prompt' : trial ? 'file' : tabs[0]?.id));
   const shown = tabs.some((t) => t.id === front) ? front : tabs[0]?.id;
   // a picture that has been seen to its end makes room for the program
-  const row = html`<${Tabs} tabs=${tabs} shown=${shown} onShow=${setFront} folder=${mine ? FOLDER : null} file=${mine ? cell.file : null}
+  const row = html`<${Tabs} tabs=${tabs} shown=${shown} onShow=${setFront} folder=${mine ? FOLDER : null} file=${mine ? cell.file : null} onOpen=${program.save}
     onVersion=${async (v, when) => { const f = await readVersion(cell.file, v.id); setOther({ title: `${cell.file}, ${when}`, text: f.text ?? f, words: 'Bring this back', take: () => program.bring(v.id) }); }} />`;
 
   // ── his file and what this screen starts from ──
@@ -163,7 +165,8 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   }, [program.ready]);
   const taken = async (f) => { if (await f()) { setOther(null); setDiffers(false); run.forget(); } };
   const beside = () => setOther({ title: `${cell.file}, as this screen starts from it`, text: cell.code, words: 'Copy into my file', take: () => program.take(cell.code) });
-  const news = program.news === 'changed' ? html`<p>This file was changed outside the app. Its newer text is here now; Undo brings yours back.</p>`
+  const news = program.news === 'both' ? html`<p>This file was changed outside the app while you were typing here. Which text do you want? The other one is kept.</p><button type="button" class="d-link" data-testid="desk-keep-mine" onClick=${program.mine}>Mine, on this page</button><button type="button" class="d-link" data-testid="desk-take-theirs" onClick=${program.theirs}>The one from outside</button>`
+    : program.news === 'changed' ? html`<p>This file was changed outside the app. Its newer text is here now; Undo brings yours back.</p>`
     : program.news === 'gone' ? html`<p>Your file is no longer in its folder. It is made again when you type or press Run.</p>`
     : differs && !other && !isDone && !play ? html`<p>Your ${cell.file} prints something else than this screen starts from.</p><button type="button" class="d-link" data-testid="desk-beside" onClick=${beside}>See it beside yours</button><button type="button" class="d-link" data-testid="desk-copy-in" onClick=${() => taken(() => program.take(cell.code))}>Copy into my file</button>` : null;
 
@@ -171,6 +174,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   async function start() {
     if (!cell || run.running) return;
     if (!(await program.save())) return;
+    if (mine) keepCopy(cell.file).catch(() => {}); // an earlier version for each run, when the text is a new one
     setOther(null);
     lock();
     run.start({
@@ -224,8 +228,9 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   // ── what is said ──
   const step = openStep(steps, facts);
   const nextWords = move === 'edit' && step ? `Thanks. ${step.md}` : move === 'type' ? 'Thanks. Now type it at `>>>`, and compare.' : 'Thanks. Now press **Run**, and compare what comes with your guess.';
-  const idle = facts.asks ? 'Make your guess first, then press Run. It makes the answer easier to remember.'
-    : byRun && chosen && !closed ? (move === 'edit' ? 'Your guess is made. Make the change, then press Run, and compare.' : 'Your guess is made. Press Run, and compare.')
+  const idle = move === 'edit' ? (facts.asks ? 'First the change, then your guess, then Run.' : byRun && chosen ? 'Your guess is made. Make the change, then press Run, and compare.' : 'Make your change up there, then press Run.')
+    : facts.asks ? 'Make your guess first, then press Run. It makes the answer easier to remember.'
+    : byRun && chosen && !closed ? 'Your guess is made. Press Run, and compare.'
     : cell?.endless ? 'This program has no end: Run, watch, then Stop.' : null;
   const carried = (b) => (b.turns || []).map((id) => {
     const c = carriedTurns(topic).find((x) => x.turn.id === id);
@@ -241,6 +246,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
       ${lead}
       ${s.text && html`<${Item} id=${s.text.id} ...${ctx}><${Block} block=${{ type: 'prose', md: s.text.md }} /></${Item}>`}
       <${ScreenBlocks} blocks=${s.blocks} beside=${onDesk} ctx=${ctx} more=${more} />
+      ${pictures.map((p) => { const q = tapping(p.block, les.pic(p.block), (x) => les.setPic(p.block, x)); return q && html`<div class="d-block" key=${`${p.id}-q`}>${ask(q.turn, q.rec, q.set, false)}</div>`; })}
       ${job && html`<${Block} block=${{ type: 'steps', items: [{ md: job }] }} ticks=${marks} now=${0} />`}
       ${cell && !trial && html`<${Help} cell=${cell} rec=${rec} mine=${mine} done=${isDone || facts.passed === true} onRec=${(r) => les.setCell(cell, r)}
         onTake=${() => (mine ? setOther({ title: `${cell.file}, one way to write it`, text: cell.solution, words: 'Copy into my file', take: () => program.take(cell.solution) }) : taken(() => program.take(cell.solution)))} />`}

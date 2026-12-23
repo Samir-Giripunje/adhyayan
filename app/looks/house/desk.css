@@ -114,7 +114,7 @@
     color: var(--ink);
     font: 500 .87em/1.3 var(--font-code);
   }
-  .cm-s-desk, .d-read .cm-s-read {
+  .cm-s-desk, .d-page .cm-s-read {
     --hl-keyword: var(--syn-keyword);
     --hl-fn: var(--syn-call);
     --hl-string: var(--syn-text);

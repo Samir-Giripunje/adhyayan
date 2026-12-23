@@ -6,6 +6,27 @@ import { ticks, done, move, litKey, openStep } from '../../app/core/move.js';
 const F = { program: true, running: false, how: null, unread: false, stale: false, changed: false, asks: false, guessed: false, tests: {} };
 const BREAK = [{ md: 'Change line 2.' }, { md: 'Press Run.', when: 'failed' }];
 
+test('steps that nobody can check at the end: a second, different program shows that he did them', () => {
+  const list = [{ md: 'Press **Run**, and read it.' }, { md: 'Change line 2.' }, { md: 'Run again.' }];
+  const f = { program: true, wants: 'done', tried: 0 };
+  assert.equal(move(list, f), 'run');
+  assert.equal(move(list, { ...f, how: 'done', tried: 1 }), 'edit');
+  assert.equal(move(list, { ...f, changed: true, stale: true, how: 'done', tried: 1 }), 'run');
+  const both = { ...f, changed: true, how: 'done', tried: 2 };
+  assert.equal(move(list, both), 'next');
+  assert.deepEqual(ticks(list, both), [true, true, true]);
+  const first = [{ md: 'Press Run.', when: 'ran' }, { md: 'Add a line.' }, { md: 'Run again.' }];
+  assert.deepEqual(ticks(first, { ...f, how: 'done', tried: 1 }), [true, null, null]);
+  assert.equal(openStep(first, { ...f, how: 'done', tried: 1 }).md, 'Add a line.');
+});
+
+test('the first step says where he begins: a change, a run or an answer', () => {
+  const f = { program: true, asks: true };
+  assert.equal(move([{ md: 'Answer the question below. Then press **Run**.' }, { md: 'x', when: 'mended' }], f), 'guess');
+  assert.equal(move([{ md: 'Write the label.', when: 'label' }], { program: true }), 'edit');
+  assert.equal(move([{ md: 'Write the label.', when: 'label' }], { program: true, changed: true }), 'run');
+});
+
 test('"Break it": change the program, guess, run; after the error Next is the move, not Run', () => {
   assert.equal(move(BREAK, { ...F, asks: true }), 'edit');
   assert.equal(move(BREAK, { ...F, changed: true, asks: true }), 'guess');

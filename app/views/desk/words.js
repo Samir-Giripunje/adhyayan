@@ -3,7 +3,7 @@
 import { html, Md, useMemo, useState } from '../../lib.js';
 import { useStore, setSetting } from '../../store.js';
 import { Ic, Key, Mark, Surface, on } from '../../looks/kit.js';
-import { codeHtml } from '../../core/codehtml.js';
+import { codeHtml, pyLines } from '../../core/codehtml.js';
 import { kindOf, blockKind, joinsAbove, kindLabel, copyText } from '../../core/codekind.js';
 import { folds, foldSummary } from '../../core/cell.js';
 import { SYSTEMS, LEARNER_SYSTEMS, covers, variantFor } from '../../core/screens.js';
@@ -22,7 +22,12 @@ function Copy({ text }) {
 // role: { kind, format, name } · joins: it was printed by the block right above, and hangs on it
 function Code({ block, role, joins, opened, onOpen }) {
   const k = role || kindOf(block);
-  const inside = useMemo(() => codeHtml(block.code, k, { ws: block.show_whitespace }), [block, k.kind]);
+  // line by line: a line too long for its box goes on under itself, two characters further in, never at the margin
+  const inside = useMemo(() => {
+    const raw = String(block.code).split('\n');
+    const lines = k.kind === 'python' && !block.show_whitespace ? pyLines(block.code) : codeHtml(block.code, k, { ws: block.show_whitespace }).split('\n');
+    return lines.map((l, i) => `<span class="d-l" style="--in:${/^ */.exec(raw[i] || '')[0].length}">${l}</span>`).join('');
+  }, [block, k.kind]);
   const copy = copyText(block.code, k.kind);
   const folded = folds(block) && !opened;
   const says = kindLabel(k, block.code);
@@ -117,13 +122,13 @@ export function ScreenBlocks({ blocks, beside, ctx, more }) {
 }
 
 // The panel: what is read, and under it Back and the way on. onward: { words, href | onClick }
-export function Words({ children, title, back, onward, lit, askable = true, extra, box, testid = 'desk-words', beat }) {
+export function Words({ children, title, back, onward, lit, askable = true, box, testid = 'desk-words', beat }) {
   return html`<${Surface} name="words" aria-label="The lesson">
     <div class="d-read" ref=${box} tabindex="-1" data-testid=${testid} data-askable=${on(askable)} data-diagram-scope data-beat=${beat?.id} data-beat-title=${beat?.title}>
       <h1>${title}</h1>${children}
     </div>
     <nav class="d-foot" aria-label="Screens"><i class="d-way-on" data-extra aria-hidden="true"></i>
-      <a class="d-quiet d-back" href=${back || undefined} aria-disabled=${back ? undefined : 'true'} data-testid="desk-back"><${Ic} n="left" />Back</a>${extra}
+      <a class="d-quiet d-back" href=${back || undefined} aria-disabled=${back ? undefined : 'true'} data-testid="desk-back"><${Ic} n="left" />Back</a>
       <${Key} name="onward" href=${onward.href} onClick=${onward.onClick} after=${onward.sign || 'right'} lit=${lit} place="next" data-testid="desk-next">${onward.words}</${Key}>
     </nav>
   </${Surface}>`;

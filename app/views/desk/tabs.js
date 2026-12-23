@@ -28,7 +28,8 @@ export function useCard() {
 }
 
 // His folder: where it is, how to see it in the Finder, and the earlier versions of the file on the desk.
-function Folder({ name, file, onVersion }) {
+// onOpen: his file is on the disk before the folder is shown
+function Folder({ name, file, onVersion, onOpen }) {
   const card = useCard();
   const [where, setWhere] = useState(null);
   const [old, setOld] = useState(null);
@@ -41,7 +42,7 @@ function Folder({ name, file, onVersion }) {
     <button type="button" class="d-folder" aria-haspopup="true" aria-expanded=${card.open} data-testid="desk-folder" onClick=${() => card.set(!card.open)}><${Ic} n="folder" />${name}</button>
     ${card.open && html`<div class="d-menu d-surface" data-testid="desk-folder-menu"><${Niche} />
       ${where?.kind === 'disk' && html`<p class="d-menu-say">Your files are in a real folder on this computer:</p><p class="d-path">${where.path}</p>
-        <button type="button" class="d-menu-row" data-testid="desk-show-folder" onClick=${() => { showFolder(); card.set(false); }}><${Ic} n="folder" /><span>${mac ? 'Show in Finder' : 'Show the folder'}</span></button>`}
+        <button type="button" class="d-menu-row" data-testid="desk-show-folder" onClick=${async () => { card.set(false); await onOpen?.(); showFolder().catch(() => {}); }}><${Ic} n="folder" /><span>${mac ? 'Show in Finder' : 'Show the folder'}</span></button>`}
       ${where?.kind === 'browser' && html`<p class="d-menu-say">${BROWSER_NOTE}</p>`}
       ${file && old && html`<p class="d-menu-head">Earlier versions of ${file}</p>
         ${old.length ? html`<ul class="d-versions">${old.slice(0, 12).map((v) => html`<li key=${v.id}><button type="button" class="d-menu-row" onClick=${() => { onVersion(v, when(v.at)); card.set(false); }}><${Ic} n="clock" /><span>${when(v.at)}</span></button></li>`)}</ul>` : html`<p class="d-menu-say">None yet. The app keeps one each time you run a changed file.</p>`}`}
@@ -50,15 +51,15 @@ function Folder({ name, file, onVersion }) {
 }
 
 // tabs: [{ id, name, is }]   shown: the id of the one in front
-export function Tabs({ tabs, shown, onShow, folder, file, onVersion }) {
+export function Tabs({ tabs, shown, onShow, folder, file, onVersion, onOpen }) {
   const step = (e, i) => {
     const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!d) return;
     e.preventDefault();
     onShow(tabs[(i + d + tabs.length) % tabs.length].id);
   };
-  return html`<div class="d-tabs">
-    ${folder && html`<${Folder} name=${folder} file=${file} onVersion=${onVersion} />`}
+  return html`<div class="d-tabs" data-place="edit">
+    ${folder && html`<${Folder} name=${folder} file=${file} onVersion=${onVersion} onOpen=${onOpen} />`}
     <div class="d-tab-list" role="tablist" aria-label="Beside the lesson">${tabs.map((t, i) => html`<button type="button" key=${t.id} class="d-tab" role="tab" aria-selected=${t.id === shown} tabindex=${t.id === shown ? 0 : -1} data-is=${t.is} data-testid=${`desk-tab-${t.id}`}
       onClick=${() => onShow(t.id)} onKeyDown=${(e) => step(e, i)}><b>${t.name}</b>${TAG[t.is] && html`<small data-is=${t.is}>${TAG[t.is]}</small>`}</button>`)}</div>
   </div>`;
