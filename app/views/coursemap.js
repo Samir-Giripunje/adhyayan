@@ -9,6 +9,7 @@ import { sectionsOf } from '../core/sections.js';
 import { mapModel, defaultOpen, reviewTopics, openHref, openLabel, stateWords, answerLine, learnLines, stepZoom, fitZoom, ZOOMS, SMALL_COURSE, PHONE_MAX } from '../core/mapview.js';
 import { SHAPE_LABEL, hoursLabel } from '../core/steps.js';
 import { hrefFor, go } from '../learner.js';
+import { openProjects } from '../core/project.js';
 import { MixedLine } from './practise-again.js';
 import { formatOfFor } from './stepbar.js';
 import { openTutor, setCtx, TutorAvatar, askWords } from './tutor.js';
@@ -63,7 +64,7 @@ function Mark({ x, fresh }) {
 
 function Node({ x, fresh, onOpen, selected, formatOf, enter, note, test }) {
   const meta = x.type === 'test' ? TEST_SHORT[x.state] || test || '' : [x.type === 'lesson' && x.n ? `Lesson ${x.n}` : x.tag, x.unwritten ? 'not written yet' : x.short ? 'short version for now' : note ? note : x.min ? `${x.min} min` : null].filter(Boolean).join(' · ');
-  const icon = x.type === 'project' ? 'trophy' : x.type === 'activity' ? KIND_ICON[formatOf(x.id)] || KIND_ICON[x.kind] || 'spark' : null;
+  const icon = x.type === 'activity' ? KIND_ICON[formatOf(x.id)] || KIND_ICON[x.kind] || 'spark' : null;
   return html`<button type="button" class=${cx('cm-node', `cm-${x.type}`, `st-${x.shape}`, x.unwritten && 'unwritten', selected && 'sel', 'enter-item')} style=${enterStyle(enter)}
     data-node-key=${x.key} data-map-item data-testid="map-node" data-type=${x.type} data-shape=${x.shape} aria-current=${x.shape === 'current' ? 'step' : undefined} aria-haspopup="dialog"
     onClick=${() => onOpen(x.key)}>
@@ -78,7 +79,8 @@ export function CourseMap({ courseId, n, onOpen, selected, lessons }) {
   const formatOf = formatOfFor(content, courseId);
   const review = reviewTopics(n.model, n.plan);
   const day = todayIndex();
-  const noteOf = (x) => (x.type === 'lesson' && x.state !== 'done' ? lessonNote(n.model, derived.E, x.id) : null);
+  const unfinished = openProjects(n.model, derived.E);
+  const noteOf = (x) => (x.type === 'lesson' && x.state !== 'done' ? lessonNote(n.model, derived.E, x.id) : x.type === 'project' && unfinished.includes(x.id) ? 'not done yet' : null);
   const testOf = (x) => (x.type === 'test' && x.state === 'todo' ? testShort(unitTestState(n.model, derived.E, x.unit, day), day) : null);
   const [open, setOpen] = useState(() => defaultOpen(n.path));
   const [zoom, setZoom] = useState(1);

@@ -408,7 +408,7 @@ function PracticeResult({ set, courseId }) {
   const mood = total && right / total >= 0.8 ? 'pleased' : 'idle';
   const more = topics.length === 1 && html`<p class="more-row"><${Button} variant="ghost" size="sm" href=${`#/more/${courseId}/${topics[0]}`} data-testid="more-problems">More problems</${Button}></p>`;
   const title = `${set.halfway ? 'Mixed practice' : 'Practice'}${go0.missed ? ' · your first go' : ' done'}`;
-  const end = !unread && endOfUnit(courseId, model, E, topics);
+  const end = !unread && endOfUnit(courseId, model, E, topics, missed.n > 0);
   return html`<${ResultView} title=${title} score=${`${right} of ${total} right`} takeaway=${takeaway + later + writeAgain} meter=${total <= 30 ? { right, total } : null} mood=${mood} revisit=${revisit}
     primary=${missed.n ? html`<${Button} variant="primary" size="lg" data-testid="retry-missed" href=${`#/practice/${set.manifest.id}/retry`}>Retry missed</${Button}>${end?.primary || html`<${NextLink} courseId=${courseId} after=${topics} button />`}`
       : unread ? html`<${Button} variant="primary" size="lg" data-testid="back-to-lesson" href=${`#/c/${courseId}/t/${unread}`}>Read the rest of the lesson</${Button}><${NextLink} courseId=${courseId} after=${topics} button />`
@@ -418,14 +418,15 @@ function PracticeResult({ set, courseId }) {
 
 // After a unit's last lesson the way on is said in words: the mixed practice, the project, a night, the unit test.
 // Returns what a result page shows for it, or null when the unit is not at its end.
-function endOfUnit(courseId, model, E, topics) {
+function endOfUnit(courseId, model, E, topics, second = false) {
   const uid = model.info[topics[0]]?.unit;
   const end = uid && unitEnd(model, E, uid);
   const test = uid && unitTestState(model, E, uid, todayIndex());
   if (!end || test.status === 'taken') return null;
   const unit = model.units[uid];
   const to = (href) => (e) => { e.preventDefault(); go(courseId, href); };
-  const button = (label, href, testid) => html`<${Button} variant="primary" size="lg" data-testid=${testid} href=${href} onClick=${to(href)}>${label}</${Button}>`;
+  // beside "Retry missed" it is the second button, not a second first one
+  const button = (label, href, testid) => html`<${Button} variant=${second ? 'secondary' : 'primary'} size="lg" data-testid=${testid} href=${href} onClick=${to(href)}>${label}</${Button}>`;
   const extra = end.extra && topics.includes(unit.route[unit.route.length - 1])
     && html`<p class="small" data-testid="unit-extra">Extra, if you like: <a href=${`#/c/${courseId}/t/${end.extra}`}>${model.info[end.extra].title}</a>. The unit and its test do without it.</p>`;
   const lessons = `All ${unit.route.length} lessons of ${unit.title} are done.`;
