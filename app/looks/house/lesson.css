@@ -217,10 +217,19 @@
   .d-page .d-code button.d-fold { padding: 10px 18px; border: 1px dashed var(--line-2); }
   .d-page .d-code button.d-fold:hover { background: var(--raise); }
 
+  /* the way on: a long name takes two lines, and Diya always has her place beside it */
+  .d-foot { gap: 62px; }
+  .d-foot > * { flex: none; }
+  .d-page .d-foot .d-key { flex: 0 1 auto; min-width: 0; }
+  .d-page .d-foot[data-long] .d-key { font-size: 15px; line-height: 1.2; white-space: normal; text-align: start; }
+
   /* a ruled sheet; the first row stands on the raised band */
   .d-page :is(.d-table table, .d-compare table, .d-read .md table) { display: table; width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; border: 0; border-radius: var(--r-box); overflow: hidden; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--fs-ui); line-height: 1.45; }
   .d-page .d-read :is(th, td) { padding: 9px 14px; border: 0; text-align: left; vertical-align: top; }
   .d-page .d-read thead th { background: var(--raise); font-weight: 600; }
+  .d-page .d-read .md table:not(:last-child) { margin-bottom: .95em; }
+  .d-page .d-read table:has(th:nth-child(4)) { font-size: 14.5px; }
+  .d-page .d-read table:has(th:nth-child(4)) :is(th, td) { padding-inline: 8px; }
   .d-page .d-read :is(td, tbody th) { border-top: 1px solid var(--line); }
   .d-page .d-compare figcaption { margin-bottom: 8px; font-weight: 600; }
   .d-page .d-compare tbody th { color: var(--ink-2); font-weight: 600; }

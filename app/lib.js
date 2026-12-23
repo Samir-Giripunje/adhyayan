@@ -91,6 +91,8 @@ export function mdToHtml(src, inline = false, cache = true) {
   out = out.replace(/<p>(\uE000\d+\uE001)<\/p>/g, (m, slot) => (slots[+slot.slice(1, -1)].startsWith('<figure') ? slot : m));
   out = out.replace(/\uE000(\d+)\uE001/g, (_, i) => slots[+i]);
   out = window.DOMPurify.sanitize(out, { USE_PROFILES: { html: true, mathMl: true, svg: true }, ADD_ATTR: ['data-term', 'target'] });
+  // in a table a long name may go on in the next line, between its words: NoFee|Post|Invoice
+  out = out.replace(/<t[dh]\b[^>]*>[\s\S]*?<\/t[dh]>/g, (cell) => cell.replace(/[A-Za-z]{12,}(?![^<]*>)/g, (name) => name.replace(/([a-z])(?=[A-Z][a-z])/g, '$1<wbr>')));
   out = out.replace(/<a /g, '<a target="_blank" rel="noopener" ');
   if (cache) mdCache.set(key, out);
   return out;

@@ -127,7 +127,7 @@ export function Words({ children, title, back, onward, lit, askable = true, box,
     <div class="d-read" ref=${box} tabindex="-1" data-testid=${testid} data-askable=${on(askable)} data-diagram-scope data-beat=${beat?.id} data-beat-title=${beat?.title}>
       <h1>${title}</h1>${children}
     </div>
-    <nav class="d-foot" aria-label="Screens"><i class="d-way-on" data-extra aria-hidden="true"></i>
+    <nav class="d-foot" aria-label="Screens" data-long=${on(String(onward.words || '').length > 32)}><i class="d-way-on" data-extra aria-hidden="true"></i>
       <a class="d-quiet d-back" href=${back || undefined} aria-disabled=${back ? undefined : 'true'} data-testid="desk-back"><${Ic} n="left" />Back</a>
       <${Key} name="onward" href=${onward.href} onClick=${onward.onClick} after=${onward.sign || 'right'} lit=${lit} place="next" data-testid="desk-next">${onward.words}</${Key}>
     </nav>

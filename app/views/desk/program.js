@@ -58,9 +58,10 @@ export function Program({ api, program, cell, mine, play, running, stale, lit, s
     return () => { el.removeEventListener('wheel', mark); el.removeEventListener('keydown', mark, true); };
   }, []);
   useEffect(() => {
-    if (!moment.at || (his.current && !moment.error)) return;
-    api.current?.show(moment.at);
-  }, [moment.at, moment.error, look]);
+    const at = moment.at || (moment.ended ? Infinity : 0); // ran to the end: the end is shown, with its word
+    if (!at || (his.current && !moment.error)) return;
+    api.current?.show(at);
+  }, [moment.at, moment.error, moment.ended, look]);
 
   const turned = useRef({ running: false, at: 0 });
   if (turned.current.running !== running) turned.current = { running, at: performance.now() };

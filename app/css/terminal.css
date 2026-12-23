@@ -28,5 +28,5 @@
   width: min(720px, calc(100vw - 32px)); padding: 12px 16px; border-radius: var(--r-md); background: var(--term-bg); color: var(--term-fg);
   border: 1px solid var(--line); font-size: var(--fs-md); line-height: var(--lh-md); }
 .py-closed button { flex: none; cursor: pointer; font: inherit; background: none; color: inherit; border: 1px solid currentColor; border-radius: var(--r-xs); padding: var(--sp-1) var(--sp-3); }
-/* on the lesson page: at the top, over nothing he reads, in the look's own colours */
-:root:has(.d-page) .py-closed { top: 8px; bottom: auto; border: 0; border-radius: var(--r-md); background: var(--panel); box-shadow: var(--shadow-pop); color: var(--ink); }
+/* on the lesson page: in the corner under the result, over no words and no key, in the look's own colours */
+:root:has(.d-page) .py-closed { left: auto; right: 16px; transform: none; width: min(480px, calc(100vw - 32px)); border: 0; border-radius: var(--r-md); background: var(--panel); box-shadow: var(--shadow-pop); color: var(--ink); }

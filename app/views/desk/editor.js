@@ -221,8 +221,9 @@ export function createEditor(host, { value, label, onChange, onCaret, readonly =
       const line = Math.max(0, Math.min(cm.lineCount() - 1, n - 1));
       const s = cm.getScrollInfo();
       const b = box(line + 1);
+      if (scene.ended && line === cm.lineCount() - 1) b.bottom += 18;
       const room = Math.min(56, (s.clientHeight - (b.bottom - b.top)) / 2);
-      const most = Math.max(0, box(cm.lineCount()).bottom + 8 - s.clientHeight); // no further than the text goes
+      const most = Math.max(0, box(cm.lineCount()).bottom + (scene.ended ? 26 : 8) - s.clientHeight); // no further than the text goes, and the word under its end
       const whole = (y) => { const l = cm.lineAtHeight(Math.max(0, y), 'local'); const h = cm.heightAtLine(l, 'local'); return h < y - 1 ? cm.heightAtLine(l + 1, 'local') : h; };
       if (b.top - room < s.top) cm.scrollTo(null, line < 2 ? 0 : whole(b.top - room));
       else if (b.bottom + room > s.top + s.clientHeight) cm.scrollTo(null, Math.min(most, whole(b.bottom + room - s.clientHeight)));
