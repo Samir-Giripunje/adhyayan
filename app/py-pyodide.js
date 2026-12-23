@@ -230,7 +230,16 @@ export function openPrompt(onEvent) {
       waiting.push(...String(line).replace(/\r\n?/g, '\n').split('\n'));
       next();
     },
-    stop() { if (!closed && busy) fresh('user'); },
+    stop() {
+      if (closed) return;
+      if (busy) { fresh('user'); return; }
+      // half a statement typed (the `... ` prompt): Stop drops it, as at Python's own prompt, and the names stay
+      if (ready && prompt === '... ') {
+        busy = true;
+        box.push({ type: 'out', text: '\nKeyboardInterrupt\n', stream: 'e', line: null });
+        holder.worker.postMessage({ door: 'prompt-cancel', id });
+      }
+    },
     close,
   };
 }

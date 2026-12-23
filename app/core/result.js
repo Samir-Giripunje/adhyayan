@@ -155,12 +155,15 @@ export function sentence(end, { code = '', mine = false } = {}) {
   // an error
   if (e.unread) return e.line ? `Python could not read line ${e.line}. Nothing ran.` : 'Python could not read this program. Nothing ran.';
   if (!e.line) return 'Python stopped with an error.';
+  // only the browser's Python says this: it cannot wait at input() for him to type
+  if (e.needsInput) return `It asked you to type something at line ${e.line}. The Python in the browser cannot wait for typing, so it stopped there.`;
   const statements = statementLines(code);
   const ran = new Set(end.ran || []);
   const before = statements.filter((n) => ran.has(n) && n !== e.line && n !== e.from);
   const never = statements.filter((n) => !ran.has(n));
   let first = `Python stopped at line ${e.line}`;
-  if (e.round > 1) first += `, on its ${ordinal(e.round)} time through`;
+  // a recursion's count is how deep it got, not a time round a loop, and only one engine can still count there
+  if (e.round > 1 && e.type !== 'RecursionError') first += `, on its ${ordinal(e.round)} time through`;
   if (e.from && e.from !== e.line) first += `, in a function called on line ${e.from}`;
   const rest = [];
   if (before.length) rest.push(`${lineWords(before)} ran`);

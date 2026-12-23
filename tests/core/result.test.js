@@ -59,3 +59,11 @@ test('the way back: does his file still print what this screen starts from', () 
   assert.equal(wayBack({ startPrinted: 'a\nb\n', minePrinted: 'a\n' }).same, false);
   assert.equal(wayBack({ startPrinted: 'a\n', minePrinted: 'a\n', mineStopped: true }).same, false);
 });
+
+test('the sentence reads the same whichever Python ran: recursion has no count, and input() in the browser is named', () => {
+  const code = 'def f(n):\n    return f(n + 1)\nf(0)\n';
+  const deep = (round) => ({ how: 'error', error: { type: 'RecursionError', line: 2, from: 3, round }, ran: [1, 2, 3] });
+  assert.equal(sentence(deep(998), { code }), sentence(deep(null), { code }));
+  assert.equal(sentence(deep(998), { code }), 'Python stopped at line 2, in a function called on line 3. Line 1 ran.');
+  assert.match(sentence({ how: 'error', error: { type: 'EOFError', line: 1, needsInput: true }, ran: [1] }, { code: 'input()\n' }), /^It asked you to type something at line 1\./);
+});

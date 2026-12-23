@@ -49,6 +49,10 @@ self.doorMessage = async (pyodide, m) => {
       pyodide.globals.get('__adhy_prompt_open')();
       return post('ready');
     }
+    if (door === 'prompt-cancel') {
+      pyodide.runPython('__adhy_console.resetbuffer()');
+      return post('pushed', { state: 'ready' });
+    }
     if (door === 'prompt-line') {
       post('begin');
       const push = pyodide.globals.get('__adhy_prompt_push');
