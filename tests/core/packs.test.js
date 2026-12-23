@@ -528,8 +528,8 @@ test('the content folder: ADHY_CONTENT (or a --content folder) moves course cont
 
 test('a course file needs app 0.2.0 when it holds a flow lesson, and 0.1.0 when it holds none', async () => {
   const { appVersion, NEEDS_APP } = await import('../../bridge/pack.mjs');
-  assert.match(appVersion(), /^0\.3\.\d+$/, 'this app is a 0.3 release, which reads flow and screen lessons');
-  assert.deepEqual(NEEDS_APP, { base: '0.1.0', flow: '0.2.0', screens: '0.3.0', assets: '0.3.1' });
+  assert.match(appVersion(), /^0\.4\.\d+$/, 'this app is a 0.4 release, which reads flow and screen lessons');
+  assert.deepEqual(NEEDS_APP, { base: '0.1.0', flow: '0.2.0', screens: '0.3.0', assets: '0.3.1', path: '0.4.0' });
   const old = collectCourse(rootWith([PD]), PD).manifest;
   assert.equal(old.needs.app, '0.1.0', 'no flow lesson: the older app still opens it');
   const SD = 'system-design';
@@ -541,6 +541,27 @@ test('a course file needs app 0.2.0 when it holds a flow lesson, and 0.1.0 when 
   refused(() => read(buf, { app: '0.1.0' }), 'needs_newer_app');
   assert.equal(read(buf, { app: '0.2.0' }).manifest.needs.app, '0.2.0');
   assert.equal(read(make(rootWith([PD]), PD), { app: '0.1.0' }).manifest.needs.app, '0.1.0');
+});
+
+test('a course file with anything the 0.3 apps refuse needs app 0.4.0, wherever it stands: lesson, question or unit page', async () => {
+  const { needs040App } = await import('../../bridge/pack.mjs');
+  assert.equal(needs040App('topic', { unit_test: 'read' }), true);
+  assert.equal(needs040App('topic', { edition: 'short' }), true);
+  assert.equal(needs040App('topic', { screens: [{ blocks: [{ type: 'code' }, { type: 'prose' }] }] }), true);
+  assert.equal(needs040App('topic', { screens: [{ blocks: [{ type: 'code_cell', check: { errors: [{ error: 'KeyError', md: 'x' }] } }] }] }), true);
+  assert.equal(needs040App('topic', { screens: [{ blocks: [{ type: 'code' }, { type: 'compare' }] }] }), false);
+  assert.equal(needs040App('items', [{ id: 'a' }, { id: 'b', pick: true }]), true);
+  assert.equal(needs040App('items', [{ id: 'a', file: 'shop/cart.py' }]), true);
+  assert.equal(needs040App('items', [{ id: 'a', file: 'cart.py', answer: { value: 3 } }]), false);
+  assert.equal(needs040App('unit', { capstone: { prompt_md: 'x', answer_md: 'y' } }), true);
+  assert.equal(needs040App('unit', { capstone: { prompt_md: 'x' } }), false);
+  // one marked question in a sealed form is enough, and an older app is told which version it needs
+  const root = rootWith([PD]);
+  const f = join(root, 'atlas', 'topics', 'pd-closures', 'items.json');
+  const items = rj(f); items[0].pick = true; writeFileSync(f, JSON.stringify(items));
+  const buf = make(root, PD);
+  refused(() => read(buf, { app: '0.3.1' }), 'needs_newer_app');
+  assert.equal(read(buf).manifest.needs.app, '0.4.0');
 });
 
 test('needs.app is decided from the archived topic bytes, and any new-only field or block raises it', async () => {
