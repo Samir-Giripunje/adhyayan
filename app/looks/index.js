@@ -3,9 +3,10 @@
 // of its own for a screen falls back to the plain one, so a new look is a sheet and, when wanted, one folder.
 import * as house from './house/index.js';
 import * as plain from './plain/index.js';
+import { lookName } from './name.js';
+export { lookName };
 
 export const LOOKS = { house };
-export const lookName = (settings) => (LOOKS[settings?.look] ? settings.look : settings?.look === 'code' ? 'code' : 'house');
 export const viewOf = (name, settings) => LOOKS[lookName(settings)]?.[name] || plain[name];
 
 // The one attribute every sheet of a look hangs on. index.html sets it before the first paint as well.

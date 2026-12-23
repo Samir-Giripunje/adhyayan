@@ -111,6 +111,29 @@ Settings → **AI tutor** shows which are connected, and you pick one provider, 
 Everything marked **MOCK** on screen (interview judging, sealing, and tutor answers when the tutor is offline) is a prototype stand-in.
 Strata's own docs (`DESIGN.md`, `AUTHORING.md`) describe the base this grew from.
 
+## Looks: how the app is dressed
+
+`data-look` on the root element (beside `data-theme`; `index.html` sets both before the first paint) names the look.
+There is one app. A look is:
+
+| Part | Where | What it holds |
+|---|---|---|
+| Story | `app/core/house.js` (pure, tested) | What to show from the course and the learner's record: lamps (done, half, dark), rooms, project, practice, test, stage exams, reviews due, the words. `app/looks/data.js` is the only place a look touches the store. |
+| Sheet | `app/css/look-<name>.css` | The role tokens (`--ground`, `--panel`, `--ink`, `--key`, `--trace`, `--syn-*`, type, corners, shadows, motion) and what only this look draws. Screens not yet moved read the old names (`--bg-*`, `--text*`, `--accent`), which the sheet maps to roles. |
+| Shared parts | `app/css/looks-parts.css` (`.lk-*`), `app/looks/rows.js` | Panel, key, tabs, steps, bulb, verdict, progress, rows of a unit. Written once; they name roles, never a colour or a font. |
+| Views | `app/looks/<name>/` | Home, room, street, finished moment, the small picture beside a lesson's last screen. `viewOf(view, settings)` (`app/looks/index.js`) picks them; a look without a view of its own gets the plain one in `app/looks/plain/`. |
+| Plain building | `app/looks/plain/building.js` | For a course with no drawn house (System Design, a learner's own): a floor per stage, a window per unit. |
+
+`house` is design 5 ("light at night"; `authoring/council-app/designs/final/LOOK.md` in the planning workspace). `code` (design 3) has a place
+(`settings.look: 'code'`) and no sheet or views yet; `tests/fixtures/look-code.css` is a proof that a sheet can re-dress the
+shared parts, and `tests/core/looks.test.js` keeps its role names equal to the House sheet's.
+
+The House's drawings (`app/looks/house/art.js`, generated from the mock's `rooms/*.js`) are painted once into canvases and
+kept (`pictures.js`), so a lit room or the whole house is a copy on screen, not hundreds of shapes repainted. The lesson
+page's frame and Diya's rule of where she stands (`app/core/where.js`) can be seen with `?dev=1` at `#/dev/frame`.
+`app/files.js` (`ownFile(name)`) is the one place a look asks for the learner's own files; it answers `null` until
+the coding place fills it in.
+
 ## The desktop app
 
 ```bash
