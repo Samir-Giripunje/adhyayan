@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { SCHEMA_NAMES, lint, blocking, LINTS, splitKept } from '../../app/core/lint.js';
 import { validator, loadCourseBundle, schemaChecks, readJson, at, readCompileInputs, code } from '../../tools/node.mjs';
 import { flowLesson } from '../content.mjs';
@@ -30,8 +30,8 @@ test('status variants: a drafted unit must carry its drafted fields', () => {
   assert.ok(v('topic', { ...topic, status: 'stocked' }).length > 0);
 });
 
-test('the 24 lints are registered with the phases of Appendix F.6', () => {
-  assert.equal(Object.keys(LINTS).length, 24);
+test('the 25 lints are registered with the phases of Appendix F.6', () => {
+  assert.equal(Object.keys(LINTS).length, 25);
   const byPhase = (p) => Object.entries(LINTS).filter(([, x]) => x[0] === p).map(([id]) => id);
   assert.deepEqual(byPhase('U'), ['L4', 'L16', 'L22']);
   assert.deepEqual(byPhase('T'), ['L7', 'L8', 'L18', 'L23']);
@@ -92,6 +92,7 @@ const PHASE_S_FAILURES = {
   L21: (b) => { b.course.placements['emb-ivf'].status = 'claimed'; },
   // one sitting of twelve open-answer screens reads well over 25 minutes
   L24: (b) => { Object.assign(topic(b, 'emb-model'), { format: 'design-walkthrough', screens: Array.from({ length: 12 }, (_, i) => ({ id: `s-${i + 1}`, title: 'A screen', md: 'word '.repeat(120), turn: { type: 'turn', id: `tn-${i + 1}`, form: 'open', prompt_md: 'Why?', spec: {} } })) }); },
+  L25: (b) => { b.architect[0].topics = b.architect[0].topics.filter((t) => t.id !== 'emb-features'); },
 };
 
 test('the golden embeddings course passes every phase-S lint before mutation', () => {
@@ -212,4 +213,21 @@ test('L24 warns on a long sitting only, naming the sitting and its minutes', () 
   assert.equal(r.result, 'warn');
   assert.match(r.failures[0].message, /^sitting 1 reads about \d+ min \(12 screens\), over 25: add a sitting break$/);
   assert.equal(blocking([r]).length, 0);
+});
+
+test('L25: a placed topic without a stage-plan entry is reported, written or not', () => {
+  const id = 'embeddings-semantic-search';
+  const root = new URL('../fixtures/content/', import.meta.url);
+  const j = (p) => JSON.parse(readFileSync(new URL(p, root), 'utf8'));
+  const course = j(`courses/${id}/course.json`);
+  const architect = course.stages.map((s) => j(`courses/${id}/architect/${s.id}.json`));
+  const run = (bundle) => lint(bundle, { phases: ['S'] }).find((r) => r.id === 'L25');
+  assert.equal(run({ course, architect }).result, 'pass');
+  const gone = architect[0].topics[1];
+  const without = architect.map((p, i) => (i ? p : { ...p, topics: p.topics.filter((t) => t.id !== gone.id) }));
+  for (const topics of [{}, { [gone.id]: j(`atlas/topics/${gone.id}/topic.json`) }]) {
+    const r = run({ course, architect: without, topics });
+    assert.equal(r.result, 'fail');
+    assert.deepEqual(r.failures.map((f) => f.target), [gone.id]);
+  }
 });

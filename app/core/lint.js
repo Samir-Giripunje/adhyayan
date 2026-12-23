@@ -35,6 +35,7 @@ export const LINTS = {
   L22: ['U', 'warn', 'full-contract unit paper ≤ 60 planned minutes'],
   L23: ['T', 'block', 'every item kind has a registered renderer'],
   L24: ['S', 'warn', `each sitting of a screen lesson stays under about ${SITTING_MINUTES} minutes; its screens and sittings are within its format's usual range (warnings only: content is never cut to fit)`],
+  L25: ['S', 'block', 'every placed topic has an entry in a stage plan (architect/)'],
 };
 
 export function createValidator(Ajv, schemas, strataSchema) {
@@ -103,7 +104,18 @@ function findCycle(topics) {
   return null;
 }
 
+// A lesson course.json places that no stage plan holds: the pages that plan from the stage files (home) fail on it. A
+// written topic file does not stand in for the entry.
+function unplanned(m, bundle) {
+  const planned = new Set((bundle.architect || []).flatMap((p) => p.topics.map((t) => t.id)));
+  return m.order.filter((id) => !planned.has(id));
+}
+
 const phaseS = {
+  L25(m, b) {
+    const gaps = unplanned(m, b);
+    return row('L25', gaps.map((id) => ({ target: id, message: 'is in course.json and in no architect/ stage file' })), gaps.length ? `${gaps.length} topic(s) without a stage-plan entry` : `${m.order.length} planned`);
+  },
   L1(m) {
     const cycle = findCycle(m.topics);
     return row('L1', cycle ? [{ target: cycle[0], message: `cycle ${cycle.join(' → ')}` }] : [], cycle ? `cycle ${cycle.join(' → ')}` : 'acyclic');
@@ -385,6 +397,8 @@ const phaseT = {
 export function lint(bundle, { phases = ['S', 'U', 'T'] } = {}) {
   const m = courseModel(bundle);
   const out = [];
+  // a topic with neither an entry nor a file is unknown to every other lint: say that, and only that
+  if (unplanned(m, bundle).some((id) => !m.topics[id]?.kcs)) return [phaseS.L25(m, bundle)];
   if (phases.includes('S')) for (const fn of Object.values(phaseS)) out.push(fn(m, bundle));
   if (phases.includes('U')) {
     const units = m.unitOrder.filter((u) => bundle.units?.[u] && bundle.units[u].status !== 'stub');
