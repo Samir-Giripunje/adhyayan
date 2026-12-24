@@ -1,16 +1,11 @@
-// The diagram card: a typed lesson diagram (app/core/diagram.js) laid out by app/core/diagram-layout.js and drawn as
-// themed inline SVG. Every colour is a CSS variable (app/css/diagrams.css), so a theme change needs no re-render.
-// The card re-lays itself out at its own width (a flow turns vertical on a phone), offers Play steps for flow,
-// sequence and memory diagrams, lights the matching element when a numbered step in the lesson text is hovered or
-// focused (and the other way round), zooms to a full-screen Overlay, and carries a text version.
+// A typed lesson picture (app/core/diagram.js) laid out by app/core/diagram-layout.js and drawn as themed inline SVG. Every
+// colour is a CSS variable (app/css/diagrams.css), so a theme change needs no re-render. The frame around it, its keys and
+// its questions are the desk's (app/views/desk/picture.js).
 import { pyLines } from '../core/codehtml.js';
-import { html, useState, useEffect, useLayoutEffect, useRef, useMemo, cx, Icon, Md, iconPaths } from '../lib.js';
-import { layoutDiagram, FONT, TALL, bigOf, approxMeasure } from '../core/diagram-layout.js';
-import { playSteps, stepTargets, stepOfKey, diagramText, KIND_WORD, PLAYABLE, steppedFrom, pauseBefore, keepsState, veilCut, veiledKeys } from '../core/diagram.js';
-import { parseTraceback, sourceOf, sourceLines, baseName, readTarget, targetKey, labelKey } from '../core/traceback.js';
-import { Button, IconButton, Overlay } from './kit.js';
-import { cleanPics, pauseDone, turnSig, cleanTurn, freshTurn } from '../core/kept.js';
-import { Turn, GuessCard, Mark } from './turns.js';
+import { html, useState, useEffect, useMemo, cx } from '../lib.js';
+import { layoutDiagram, TALL, bigOf, approxMeasure } from '../core/diagram-layout.js';
+import { playSteps, stepTargets, stepOfKey, veiledKeys } from '../core/diagram.js';
+import { parseTraceback, sourceOf, sourceLines, baseName, labelKey } from '../core/traceback.js';
 
 // ── text measuring with the real fonts ─────────────────────────────────────────────────────────────────────────────
 let canvas = null;
@@ -35,21 +30,6 @@ export function useFonts() {
   useEffect(() => { if (fontsReady) return undefined; const f = () => bump((n) => n + 1); fontWaiters.add(f); return () => fontWaiters.delete(f); }, []);
   return fontsReady;
 }
-function useWidth(ref, fallback = 680) {
-  const [w, setW] = useState(fallback);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return undefined;
-    const read = () => { const x = Math.floor(el.clientWidth); if (x > 0) setW((old) => (Math.abs(old - x) > 1 ? x : old)); };
-    read();
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const ro = new ResizeObserver(read);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return w;
-}
-const quiet = () => (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches) || document.body.classList.contains('plain-mode');
 
 // ── SVG bits ───────────────────────────────────────────────────────────────────────────────────────────────────────
 function Lines({ x, y, lines, lh, cls, anchor = 'middle' }) {
@@ -205,7 +185,7 @@ function MemorySvg({ L, ctx, snap }) {
     ${S.arrows.map((a, k) => html`<g class=${cx('dg-item dg-arrow', lit(a.key) && 'is-lit')} style=${`--i:${Math.min(12, S.frames.length + S.objects.length + k)}`} key=${a.key}><path class="dg-wire" d=${a.d} /><polygon class="dg-head" points=${pts(a.head)} /></g>`)}`;
 }
 
-// ── the diagram itself (used inline and in the zoom overlay) ───────────────────────────────────────────────────────
+// ── the diagram itself ───────────────────────────────────────────────────────
 // What a screen reader is told of a picture that is holding its later steps back (its own description tells the whole story).
 const veiledAlt = (block) => `${block.title}. A picture in steps: what comes after the question is hidden until you answer it.`;
 
@@ -257,26 +237,6 @@ function SequenceHeads({ L, ctx, scale, dim }) {
   </svg>`;
 }
 
-// The step bar floats at the foot of the window only over a picture too tall to see with it, and only once the top of
-// the picture has risen clear: otherwise it would lie over the first names and lines as the picture comes into view.
-// A picture that fits keeps its bar under it, where it covers nothing.
-const PIN = { top: 112, clear: 160, chrome: 210 };
-function useBarPin(stage) {
-  const [pinned, setPinned] = useState(false);
-  useEffect(() => {
-    const el = stage.current;
-    if (!el) return undefined;
-    const look = () => { const r = el.getBoundingClientRect(); setPinned(r.height > innerHeight - PIN.chrome && r.top + PIN.top < innerHeight - PIN.clear); };
-    look();
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(look);
-    ro?.observe(el);
-    addEventListener('scroll', look, { passive: true });
-    addEventListener('resize', look);
-    return () => { ro?.disconnect(); removeEventListener('scroll', look); removeEventListener('resize', look); };
-  }, []);
-  return pinned;
-}
-
 function CodePanel({ code, line }) {
   return html`<pre class="dg-code cm-s-adhy" aria-label="The program">${pyLines(code).map((l, i) => html`<span class=${cx('dg-cl', line === i + 1 && 'on')}><i>${i + 1}</i><span dangerouslySetInnerHTML=${{ __html: l || ' ' }}></span></span>`)}</pre>`;
 }
@@ -284,29 +244,6 @@ function Output({ lines, fresh }) {
   return html`<div class="dg-out" aria-label="Printed output"><span class="dg-out-h">Printed</span>${lines.length ? lines.map((l, i) => html`<code class=${cx(i >= lines.length - fresh && 'new')}>${l}</code>`) : html`<span class="small muted">nothing yet</span>`}</div>`;
 }
 
-// Play controls: Previous · Step n of N · caption · Next · Done. Arrow keys work from anywhere in the card.
-function PlayBar({ frames, at, setAt, onDone, testid }) {
-  const f = frames[at];
-  return html`<div class="dg-play" data-testid=${testid}>
-    <${IconButton} icon="chevl" label="Previous step" disabled=${at <= 0} onClick=${() => setAt(at - 1)} data-testid="dg-prev" />
-    <div class="dg-play-text" aria-live="polite"><span class="dg-play-n tnum">Step ${at + 1} of ${frames.length}</span><span class="dg-play-cap">${f?.run && html`<code>${f.run}</code> `}${f?.caption}</span></div>
-    <${IconButton} icon="chev" label="Next step" disabled=${at >= frames.length - 1} onClick=${() => setAt(at + 1)} data-testid="dg-next" />
-    <${Button} size="sm" variant="ghost" onClick=${onDone} data-testid="dg-done">Show all</${Button}>
-  </div>`;
-}
-
-function useStepKeys(playable, at, setAt, total, stop) {
-  return (e) => {
-    if (!playable || e.target.closest('a, input, textarea, summary')) return;
-    if (e.key === 'ArrowRight') { e.preventDefault(); setAt(at < 0 ? 0 : Math.min(total - 1, at + 1)); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); if (at > 0) setAt(at - 1); }
-    else if (e.key === 'Home' && at >= 0) { e.preventDefault(); setAt(0); }
-    else if (e.key === 'End' && at >= 0) { e.preventDefault(); setAt(total - 1); }
-    else if (e.key === 'Escape' && at >= 0) { e.preventDefault(); stop(); }
-  };
-}
-
-// also drawn on the lesson desk (app/views/desk/picture.js), which puts its own frame and keys round it
 export function Body({ block, at, width, room, hotKeys, onHover, zoom, svgRef, fault, onFault, tb, cut = null }) {
   const frames = useMemo(() => playSteps(block), [block]);
   const s = block.spec || {};
@@ -393,256 +330,4 @@ function TracebackView({ spec, width, picked = null, verdict = null, tappable = 
       })}</div>
     </div>`}
   </div>`;
-}
-
-// The tap question under a traceback: a pick turn whose options are the parts (or lines) to tap.
-function TapAsk({ ask, rec, onChange }) {
-  const kinds = new Set(Object.values(ask.targets || {}).map((t) => readTarget(t)?.kind));
-  return html`<div class="tb-ask" data-testid="tb-ask">
-    <p class="tb-ask-h small muted"><${Icon} name="eye" size=${13} /> Tap ${kinds.has('line') ? 'the line in the program' : 'the part of the traceback'}, or choose it in the list.</p>
-    <${Turn} block=${ask.turn} rec=${rec} onChange=${onChange} testid="tb-turn" />
-  </div>`;
-}
-
-// Fault toggles under a sequence: one chip per place the fault can go (and "No fault" when the author gives the
-// outcome without one). With predict, the outcome stays hidden until the learner says what will happen there.
-const FAULT_ICON = { crash: 'x', slow: 'clock', cut: 'unlink' };
-function FaultPanel({ faults, pics, onPlace, onPick }) {
-  const points = faults.points || [];
-  const choices = [...(faults.ok != null ? [{ id: null, label: 'No fault', kind: 'none' }] : []), ...points];
-  const p = points.find((x) => x.id === pics.fault) || null;
-  const outcome = p ? p.outcome : pics.fault == null ? faults.ok ?? null : null;
-  const guessed = p ? pics.picks[p.id] : null;
-  const hidden = !!p && faults.predict && !guessed;
-  const keys = (e) => {
-    if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
-    e.preventDefault(); e.stopPropagation();
-    const i = choices.findIndex((c) => c.id === (pics.fault ?? null));
-    const j = (i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length;
-    onPlace(choices[j].id);
-    requestAnimationFrame(() => e.currentTarget?.querySelectorAll('[role="radio"]')[j]?.focus());
-  };
-  return html`<div class="dg-faults" data-testid="dg-faults" data-fault=${pics.fault ?? ''}>
-    ${faults.prompt_md ? html`<${Md} src=${faults.prompt_md} class="dg-faults-h" />` : html`<p class="dg-faults-h">Put the fault somewhere, then see what happens.</p>`}
-    <div class="dg-fchips" role="radiogroup" aria-label="Where the fault is" onKeyDown=${keys}>
-      ${choices.map((c) => { const on = (pics.fault ?? null) === c.id; return html`<button type="button" role="radio" aria-checked=${on} tabindex=${on || (pics.fault == null && c === choices[0] && !choices.some((x) => x.id === null)) ? 0 : -1} class=${cx('dg-fchip', `k-${c.kind}`, on && 'on')} data-testid="dg-fchip" data-id=${c.id ?? ''} onClick=${() => onPlace(c.id)}>
-        ${c.kind !== 'none' && html`<${Icon} name=${FAULT_ICON[c.kind]} size=${13} />`}<span>${c.label}</span></button>`; })}
-    </div>
-    <div class="dg-fout" aria-live="polite" data-testid="dg-fout" data-state=${!outcome ? 'none' : hidden ? 'ask' : 'shown'}>
-      ${!outcome ? html`<p class="small muted">Pick a place for the fault.</p>`
-        : hidden ? html`<p class="dg-fout-q">What happens now?</p><div class="dg-fouts">${faults.outcomes.map((o) => html`<button type="button" class="dg-fo can-pick" data-testid="dg-fpredict" onClick=${() => onPick(p.id, o)}>${o}</button>`)}</div>`
-        : html`<div class="dg-fouts" role="list" aria-label="Outcomes">${faults.outcomes.map((o) => html`<span role="listitem" class=${cx('dg-fo', o === outcome && 'on')} aria-current=${o === outcome ? 'true' : undefined}>${o === outcome && html`<${Icon} name="check" size=${12} />`}${o}</span>`)}</div>
-          ${guessed && html`<p class="dg-fout-mark"><${Mark} ok=${guessed === outcome} yes="As you said" no=${`You said ${guessed}`} /></p>`}
-          ${p ? html`<${Md} src=${p.md} class="dg-fout-md" />` : html`<p class="dg-fout-md small muted">Nothing goes wrong: every message arrives.</p>`}`}
-    </div>
-  </div>`;
-}
-
-// ── the card ───────────────────────────────────────────────────────────────────────────────────────────────────────
-// What a stepped picture counts. A memory picture counts steps, not lines: one line can take two steps (x = x + 1:
-// work out the right side, then move the arrow), so "Line 3 of 4" would be wrong for a three-line program.
-const STEP_WORD = { memory: 'Step', sequence: 'Message', flow: 'Arrow' };
-
-// The question (or note) a stepped picture stops for, above its controls.
-function PauseCard({ block, pause, rec, onChange, testid = 'dg-pause' }) {
-  const set = (r) => onChange({ ...r, sig: turnSig(pause.turn) });
-  return html`<div class="dg-pause" data-testid=${testid} data-before=${pause.before} data-guess=${pause.guess ? '' : undefined} data-note=${pause.turn ? undefined : ''}>
-    <p class="dg-pause-h"><${Icon} name="eye" size=${13} /> Before step ${pause.before}</p>
-    ${!pause.turn ? html`<div class="dg-pause-note" data-testid="dg-pause-note"><${Md} src=${pause.note_md} /></div>` : pause.guess ? html`<${GuessCard} block=${pause.turn} rec=${rec} onChange=${set} answered=${false} />` : html`<${Turn} block=${pause.turn} rec=${rec} onChange=${set} testid="dg-pause-turn" />`}
-  </div>`;
-}
-
-// "Show the whole lesson": every step of a stepped picture, in order, and each pause (a question or a note) at its place, so
-// the learner who opens everything meets what Next would have stopped for. The answers are the picture's own (the same
-// record), so a question answered here shows answered in the stepper too.
-function AllSteps({ block, pics, setPics, cut = null }) {
-  const all = playSteps(block);
-  const frames = cut == null ? all : all.slice(0, cut);
-  const word = STEP_WORD[block.kind] || 'Step';
-  const put = (p) => (r) => setPics({ ...pics, pauses: { ...pics.pauses, [p.before]: r } });
-  const rows = [];
-  frames.forEach((f, i) => {
-    for (const p of (block.pauses || []).filter((x) => x.before === i + 1)) rows.push(html`<li class="dg-all-pause" key=${`p${p.before}`} data-testid="dg-all-pause" data-before=${p.before}>${pics.ask === p.before ? html`<p class="small muted">Before step ${p.before}: asked above, where the picture has stopped.</p>` : html`<${PauseCard} block=${block} pause=${p} rec=${pics.pauses[p.before]} onChange=${put(p)} testid="dg-all-pause-card" />`}</li>`);
-    rows.push(html`<li class="dg-all-step" key=${`s${i}`} data-step=${i + 1}><span class="dg-all-n tnum">${word} ${i + 1} of ${all.length}</span> ${f.run && html`<code>${f.run}</code> `}${f.caption}</li>`);
-  });
-  if (cut != null) {
-    const p = (block.pauses || []).find((x) => x.before === cut + 1);
-    rows.push(html`<li class="dg-all-pause" key="ask" data-testid="dg-all-pause" data-before=${p.before}>${pics.ask === p.before ? html`<p class="small muted">Before step ${p.before}: asked above, where the picture has stopped.</p>` : html`<${PauseCard} block=${block} pause=${p} rec=${pics.pauses[p.before]} onChange=${put(p)} testid="dg-all-pause-card" />`}</li>`);
-    rows.push(html`<li class="dg-all-held" key="held" data-testid="dg-all-held"><p class="small muted">The rest shows once you answer.</p></li>`);
-  }
-  return html`<div class="dg-all" data-testid="dg-all"><p class="dg-all-h">Every step</p><ol class="dg-all-list">${rows}</ol></div>`;
-}
-
-// Back · Step n of N (Message, Arrow) and the step's caption · Next step. Next stops at a pause until its question is answered (or
-// skipped: then the button says so).
-function StepperBar({ block, frames, at, onBack, onNext, waiting, testid }) {
-  const f = frames[at];
-  const word = STEP_WORD[block.kind] || 'Step';
-  return html`<div class="dg-play dg-stepper" data-testid=${testid}>
-    <${Button} size="sm" variant="ghost" icon="chevl" disabled=${at <= 0} onClick=${onBack} data-testid="dg-back">Back</${Button}>
-    <div class="dg-play-text" aria-live="polite"><span class="dg-play-n tnum">${word} ${at + 1} of ${frames.length}</span><span class="dg-play-cap">${f?.run && html`<code>${f.run}</code> `}${f?.caption}</span></div>
-    <${Button} size="sm" variant="secondary" iconRight=${waiting ? undefined : 'chev'} disabled=${at >= frames.length - 1} onClick=${onNext} data-testid="dg-next-line" data-skip=${waiting ? '' : undefined}>${waiting ? 'Skip this one' : `Next ${word.toLowerCase()}`}</${Button}>
-  </div>`;
-}
-
-// state/onState: a stepped picture's place and pause answers, kept by the lesson page (cleanPics); without them the
-// card keeps its own while it is on screen. A picture with no `start` ignores both and behaves as before.
-// all: "Show the whole lesson" is on: a stepped picture also lists every step and each pause question under it, so nothing
-// is hidden behind Next (app batch 5, items 6 and 12).
-export function DiagramCard({ block, testid = 'diagram', state = null, onState = null, all = false }) {
-  const card = useRef();
-  const stage = useRef();
-  const svgRef = useRef();
-  const width = useWidth(stage);
-  const frames = useMemo(() => playSteps(block), [block]);
-  const targets = useMemo(() => stepTargets(block), [block]);
-  const playable = PLAYABLE.has(block.kind) && frames.length > 1;
-  const stepped = playable && !!steppedFrom(block);
-  const kept = keepsState(block);
-  const [ownPics, setOwnPics] = useState(() => cleanPics(block, null));
-  const pics = kept ? (onState ? cleanPics(block, state) : ownPics || cleanPics(block, null)) : null;
-  const setPics = (n) => (onState ? onState(n) : setOwnPics(n));
-  const [free, setAt] = useState(-1);
-  const at = stepped ? pics.at : free;
-  const pending = stepped ? pauseBefore(block, at + 1) : null;
-  const asking = stepped && pending && pics.ask === pending.before ? pending : null;
-  const waiting = !!asking && !pauseDone(asking, pics.pauses[asking.before]);
-  const cut = stepped ? veilCut(block, at, (p) => pauseDone(p, pics.pauses[p.before])) : null;
-  // The question a picture stops for opens under it, which on a laptop is often behind the step bar: bring it, and the
-  // buttons under it, into view when Next step has just opened it (not when a saved lesson comes back with it open).
-  const reveal = useRef(false);
-  useEffect(() => {
-    if (!reveal.current || !asking) return;
-    reveal.current = false;
-    const q = card.current?.querySelector('.dg-pause'), bar = card.current?.querySelector('.dg-stepper');
-    if (!q || !bar) return;
-    const behavior = quiet() ? 'auto' : 'smooth';
-    const tall = bar.getBoundingClientRect().bottom - q.getBoundingClientRect().top > innerHeight * 0.75;
-    (tall ? q : bar).scrollIntoView({ behavior, block: tall ? 'start' : 'nearest' });
-  }, [asking]);
-  const next = () => {
-    if (!stepped || at >= frames.length - 1) return;
-    if (pending && !asking && !pauseDone(pending, pics.pauses[pending.before])) {
-      // a note is shown once: it counts as seen the moment Next stops for it, so the next Next goes on
-      reveal.current = true;
-      setZoom(false); setPics({ ...pics, ask: pending.before, pauses: pending.turn ? pics.pauses : { ...pics.pauses, [pending.before]: { seen: true } } }); return;
-    }
-    setPics({ ...pics, at: at + 1, ask: null });
-  };
-  const back = () => { if (stepped && at > 0) setPics({ ...pics, at: at - 1, ask: null }); };
-  const moveTo = (k) => (k > at ? next() : k < at ? back() : null);
-  const [hover, setHover] = useState(null);
-  const [textStep, setTextStep] = useState(null);
-  const [zoom, setZoom] = useState(false);
-  const [entered, setEntered] = useState(false);
-  // enter animation, once, when the card first comes into view (CSS keyframes; off under reduced motion / plain mode)
-  useEffect(() => {
-    if (quiet() || typeof IntersectionObserver === 'undefined') return undefined;
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setEntered(true); io.disconnect(); } });
-    io.observe(card.current);
-    return () => io.disconnect();
-  }, []);
-  // the numbered steps in the lesson text beside it ⇄ the diagram's tagged elements
-  const playStep = at >= 0 ? frames[at]?.step ?? null : null;
-  const hoverStep = hover ? stepOfKey(block, hover) : null;
-  const litStep = textStep ?? hoverStep ?? playStep;
-  useEffect(() => {
-    if (!targets.size) return undefined;
-    const scope = card.current?.closest('[data-diagram-scope]');
-    if (!scope) return undefined;
-    const list = [...scope.querySelectorAll('.md ol')].find((ol) => !card.current.contains(ol));
-    if (!list) return undefined;
-    const items = [...list.children].filter((x) => x.tagName === 'LI');
-    items.forEach((li, i) => { if (targets.has(i + 1)) { li.dataset.step = String(i + 1); li.tabIndex = 0; li.classList.add('dg-tstep'); } });
-    const on = (e) => { const li = e.target.closest?.('li[data-step]'); if (li && list.contains(li)) setTextStep(+li.dataset.step); };
-    const off = (e) => { const li = e.target.closest?.('li[data-step]'); if (li && !li.contains(e.relatedTarget)) setTextStep(null); };
-    list.addEventListener('mouseover', on); list.addEventListener('mouseout', off); list.addEventListener('focusin', on); list.addEventListener('focusout', off);
-    return () => { list.removeEventListener('mouseover', on); list.removeEventListener('mouseout', off); list.removeEventListener('focusin', on); list.removeEventListener('focusout', off); };
-  }, [targets]);
-  useEffect(() => {
-    const scope = card.current?.closest('[data-diagram-scope]');
-    if (!scope) return;
-    scope.querySelectorAll('li.dg-tstep').forEach((li) => li.classList.toggle('is-step-lit', +li.dataset.step === litStep));
-  }, [litStep]);
-  const hotKeys = textStep != null ? targets.get(textStep) || [] : hoverStep != null ? targets.get(hoverStep) || [] : hover ? [hover] : [];
-  const stop = () => setAt(-1);
-  const keys = useStepKeys(playable, at, stepped ? moveTo : setAt, frames.length, stepped ? () => {} : stop);
-  const scaled = () => +(svgRef.current?.getAttribute('data-scale') || 1) < 0.92;
-  // fault toggles (a sequence) and a tap question (a traceback)
-  const faults = block.kind === 'sequence' ? block.spec?.faults || null : null;
-  const placeFault = (id) => setPics({ ...pics, fault: id });
-  const ask = block.kind === 'traceback' ? block.spec?.ask || null : null;
-  const tapRec = ask ? cleanTurn(ask.turn, pics.tap) || freshTurn(ask.turn) : null;
-  const tb = block.kind !== 'traceback' ? null : {
-    picked: ask && tapRec.v ? targetKey(block.spec, ask.targets?.[tapRec.v]) : null,
-    verdict: ask ? tapRec.s : null,
-    tappable: ask ? new Set(Object.values(ask.targets || {}).map((t) => targetKey(block.spec, t)).filter(Boolean)) : null,
-    onTap: ask && tapRec.s === 'idle' ? (key) => {
-      const id = Object.keys(ask.targets || {}).find((o) => targetKey(block.spec, ask.targets[o]) === key);
-      if (id) setPics({ ...pics, tap: { ...tapRec, v: id, sig: turnSig(ask.turn) } });
-    } : null,
-  };
-  const lines = useMemo(() => diagramText(block, cut), [block, cut]);
-  const pinned = useBarPin(stage);
-  return html`<figure ref=${card} class=${cx('dg-card', `dg-k-${block.kind}`, entered && 'dg-in', at >= 0 && 'is-playing')} id=${block.id} data-testid=${testid} data-kind=${block.kind} onKeyDown=${keys}>
-    <header class="dg-head">
-      <div class="dg-titles"><span class="dg-kicker">${KIND_WORD[block.kind]}</span><h4 class="dg-title">${block.title}</h4></div>
-      <div class="dg-tools">
-        ${playable && !stepped && at < 0 && html`<${Button} size="sm" variant="ghost" icon="play" onClick=${() => setAt(0)} data-testid="dg-play">Play steps</${Button}>`}
-        ${!['image', 'traceback'].includes(block.kind) && html`<${IconButton} icon="expand" size=${16} label="Zoom in on the diagram" onClick=${() => setZoom(true)} data-testid="dg-zoom" />`}
-      </div>
-    </header>
-    ${faults && html`<${FaultPanel} faults=${faults} pics=${pics} onPlace=${placeFault} onPick=${(id, o) => setPics({ ...pics, picks: { ...pics.picks, [id]: o } })} />`}
-    <div class=${cx('dg-live', !ask && !asking && pinned && 'sticks')}><div class="dg-stage" ref=${stage} tabindex=${playable ? 0 : undefined} role=${playable ? 'group' : undefined} aria-label=${playable ? `${block.title}. Use the left and right arrow keys to step through it.` : undefined}
-      onClick=${(e) => { if (!['image', 'traceback'].includes(block.kind) && !e.target.closest('button, .dg-fz') && scaled()) setZoom(true); }}>
-      <${Body} block=${block} at=${at} width=${width} hotKeys=${hotKeys} onHover=${setHover} svgRef=${svgRef} fault=${faults ? pics.fault : null} onFault=${faults ? placeFault : null} tb=${tb} cut=${cut} />
-    </div>
-    ${ask && html`<${TapAsk} ask=${ask} rec=${pics.tap} onChange=${(r) => setPics({ ...pics, tap: { ...r, sig: turnSig(ask.turn) } })} />`}
-    ${asking && html`<${PauseCard} block=${block} pause=${asking} rec=${pics.pauses[asking.before]} onChange=${(r) => setPics({ ...pics, pauses: { ...pics.pauses, [asking.before]: r } })} />`}
-    ${stepped ? html`<${StepperBar} block=${block} frames=${frames} at=${at} onBack=${back} onNext=${next} waiting=${waiting} testid="dg-stepper" />`
-      : at >= 0 && html`<${PlayBar} frames=${frames} at=${at} setAt=${setAt} onDone=${stop} testid="dg-playbar" />`}</div>
-    ${(block.caption_md || block.kind === 'image') && html`<figcaption class="dg-cap">${block.caption_md && html`<${Md} src=${block.caption_md} inline />`}${block.kind === 'image' && html`<span class="dg-credit">${block.spec.credit} · ${block.spec.licence}</span>`}</figcaption>`}
-    ${stepped && all && html`<${AllSteps} block=${block} pics=${pics} setPics=${setPics} cut=${cut} />`}
-    ${lines.length > 0 && html`<details class="dg-text"><summary>Text version</summary><ol>${lines.map((l) => html`<li>${l}</li>`)}</ol>${cut != null && html`<p class="small muted">The rest shows once you answer.</p>`}</details>`}
-    <${ZoomView} open=${zoom} block=${block} cut=${cut} at=${at} setAt=${stepped ? moveTo : setAt} stepped=${stepped} onClose=${() => setZoom(false)} />
-  </figure>`;
-}
-
-// The zoomed diagram: laid out for the room the overlay gives it, and never narrower than a desktop card, so on a
-// phone it is the full-size drawing to pan around (the inline card is the one that reflows).
-function ZoomBody({ block, at, keys, cut }) {
-  const box = useRef();
-  const w = useWidth(box, 680);
-  return html`<div class="dg-zoom-body" ref=${box} tabindex="0" onKeyDown=${keys} data-testid="dg-zoom-body"><${Body} block=${block} at=${at} width=${Math.max(680, w - 48)} zoom cut=${cut} /></div>`;
-}
-
-function ZoomView({ open, block, at, setAt, onClose, stepped = false, cut = null }) {
-  const frames = useMemo(() => playSteps(block), [block]);
-  const playable = PLAYABLE.has(block.kind) && frames.length > 1;
-  const keys = useStepKeys(playable, at, setAt, frames.length, stepped ? () => {} : () => setAt(-1));
-  return html`<${Overlay} open=${open} onClose=${onClose} variant="modal" label=${`${block.title} (zoomed)`} class="dg-zoom" rootClass="dg-zoom-root">
-    <div class="dg-zoom-head"><div class="dg-titles"><span class="dg-kicker">${KIND_WORD[block.kind]}</span><h3 class="dg-title">${block.title}</h3></div>
-      ${playable && !stepped && at < 0 && html`<${Button} size="sm" variant="ghost" icon="play" onClick=${() => setAt(0)}>Play steps</${Button}>`}
-      <${IconButton} icon="close" label="Close" onClick=${onClose} data-testid="dg-zoom-close" /></div>
-    ${open && html`<${ZoomBody} block=${block} at=${at} keys=${keys} cut=${cut} />`}
-    ${stepped ? html`<${StepperBar} block=${block} frames=${frames} at=${at} onBack=${() => setAt(at - 1)} onNext=${() => setAt(at + 1)} testid="dg-zoom-stepper" />`
-      : at >= 0 && html`<${PlayBar} frames=${frames} at=${at} setAt=${setAt} onDone=${() => setAt(-1)} testid="dg-zoom-playbar" />`}
-  </${Overlay}>`;
-}
-
-// A comparison table as a lesson visual. When every cell outside the first column is one of a few short words (You /
-// Provider, Yes / No) it reads as a grid: each value gets a shape-and-tone chip, so the pattern shows at a glance.
-export function CompareCard({ block }) {
-  const body = (block.rows || []).flatMap((r) => r.slice(1));
-  const vals = [...new Set(body.map((c) => String(c).trim()))];
-  const grid = vals.length >= 2 && vals.length <= 3 && vals.every((v) => v.split(/\s+/).length <= 2 && v.length <= 14);
-  const tone = (v) => vals.indexOf(String(v).trim());
-  return html`<figure class=${cx('dg-card dg-k-compare', grid && 'is-grid')} data-testid="compare-visual">
-    <header class="dg-head"><div class="dg-titles"><span class="dg-kicker">Compare</span><h4 class="dg-title">${block.title}</h4></div></header>
-    <div class="dg-table"><table>
-      <thead><tr>${block.columns.map((c) => html`<th scope="col"><${Md} src=${c} inline /></th>`)}</tr></thead>
-      <tbody>${block.rows.map((r) => html`<tr>${r.map((c, i) => (i === 0 ? html`<th scope="row"><${Md} src=${c} inline /></th>` : grid ? html`<td><span class=${`dg-chip v-${tone(c)}`}>${c}</span></td>` : html`<td><${Md} src=${c} inline /></td>`))}</tr>`)}</tbody>
-    </table></div>
-    ${block.caption_md && html`<figcaption class="dg-cap"><${Md} src=${block.caption_md} inline /></figcaption>`}
-  </figure>`;
 }

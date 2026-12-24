@@ -31,13 +31,8 @@ export default {
   done: (s, ctx) => !!s.task && ticked(s, ctx),
   minutes: (s) => s.task?.minutes || null,
   evidence: () => [],
-  view: ({ html, Md, SectionState, Checks }) => function BuildTask({ courseId, section }) {
-    if (!section.task) return html`<${SectionState} courseId=${courseId} section=${section} />`;
-    const t = section.task;
-    return html`<div class="build-task" data-testid="build-task" data-content>
-      <${Md} src=${t.brief_md} /><p class="small muted">About ${t.minutes} min</p>
-      <h4>Steps</h4><ol>${t.steps.map((x) => html`<li><${Md} src=${x} inline /></li>`)}</ol>
-      <h4>Done when</h4><${Checks} courseId=${courseId} section=${section} part="task" checks=${t.done_when} />
-    </div>`;
-  },
+  page: (s, { marks }) => (!s.task ? { toWrite: true } : {
+    says: [s.task.brief_md], minutes: s.task.minutes, checks: { part: 'task', list: s.task.done_when }, name: 'Step by step',
+    rows: s.task.steps.map((x, i) => ({ id: `step-${i + 1}`, no: i + 1, title: x })), done: ticked(s, marks),
+  }),
 };

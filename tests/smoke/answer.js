@@ -1,8 +1,10 @@
+// Answers what stands on the desk, as a learner does: in a practice, a quick check, a test and the few questions before a course.
 import { normBigO, leftRows } from '../../app/core/items.js';
-import { rng, shuffle } from '../../app/core/util.js';
 
 // As the learner types it: a text put in with setValue is not their own, and the end-of-unit screen would not keep it.
 export const typeCode = (scope, code) => scope.evaluate((el, text) => { const cm = el.querySelector('.CodeMirror').CodeMirror; cm.replaceRange(text, { line: 0, ch: 0 }, { line: cm.lineCount(), ch: 0 }, '+input'); }, code);
+export const reference = (item) => /```python\n([\s\S]*?)```/.exec(item.solution_md)[1];
+export const CHOICE = ['single', 'multi', 'assert_reason', 'pattern_id', 'case'];
 
 // The end of a unit opens on what is coming; a paper already begun opens on its questions.
 export async function startPaper(page) {
@@ -11,71 +13,71 @@ export async function startPaper(page) {
   await page.getByTestId('test-runner').waitFor();
 }
 
-export async function answer(page, scope, item) {
-  const correct = (item.options || []).map((o, i) => [o, i]).filter(([o]) => o.correct);
+// One question, right or wrong. An order that is to be wrong stays as it lies.
+export async function answer(scope, item, right = true) {
+  if (CHOICE.includes(item.kind)) {
+    const list = scope.locator('.d-options').first();
+    for (const o of right ? item.options.filter((x) => x.correct) : [item.options.find((x) => !x.correct)]) await list.locator(`[data-option="${o.id}"]`).click();
+    return;
+  }
   switch (item.kind) {
-    case 'single': case 'pattern_id': case 'case': case 'assert_reason': case 'multi':
-      for (const [o] of correct) await scope.locator(`.opts .opt-btn[data-option="${o.id}"]`).first().click();
-      return;
-    case 'numeric': case 'estimate': case 'predict_output':
-      return scope.locator('.num-in').first().fill(String(item.answer.value));
-    case 'complexity':
-      for (const k of ['time', 'space']) {
-        const sel = scope.locator(`select[aria-label="${k} complexity"]`);
-        const values = await sel.locator('option').evaluateAll((os) => os.map((o) => o.value));
-        await sel.selectOption(values.find((v) => normBigO(v) === normBigO(item.answer[k])));
-      }
-      return;
-    case 'order': {
-      let cur = shuffle(item.options.map((o) => o.id), rng(item.id));
-      if (cur.every((id, i) => id === item.answer.sequence[i])) cur = cur.slice(1).concat(cur[0]);
-      for (let i = 0; i < cur.length; i++) {
-        for (let j = cur.indexOf(item.answer.sequence[i]); j > i; j--) {
-          await scope.locator('.order-list li').nth(j).getByRole('button', { name: 'move up' }).click();
-          [cur[j - 1], cur[j]] = [cur[j], cur[j - 1]];
-        }
-      }
-      return;
-    }
-    case 'match':
-      for (const l of leftRows(item)) await scope.locator(`select[aria-label="match for row ${l.id}"]`).selectOption(item.answer.rows[l.id]);
-      return;
-    case 'trace':
-      for (const [k, v] of Object.entries(item.answer.cells)) await scope.locator(`input[aria-label="cell ${k}"]`).fill(String(v));
-      return;
-    case 'passage':
-      for (const [i, p] of item.parts.entries()) await answer(page, scope.locator('.ppart').nth(i), p);
-      return;
-    case 'code': case 'debug': {
-      const ref = /```python\n([\s\S]*?)```/.exec(item.solution_md)[1];
-      await scope.locator('.CodeMirror').waitFor();
-      await typeCode(scope, ref);
-      // the coding screen (practice: a pass shows the verdict; a test: "your last check counts"), or the small box of the
-      // developer "kinds" page
-      const submit = scope.getByRole('button', { name: 'Submit (adds held-out tests)' });
-      if (await submit.count()) {
-        await submit.click();
-        await scope.locator('.test-out .test-row').first().waitFor({ timeout: 120000 });
-      } else if (await scope.getByTestId('code-run').count() && !(await scope.getByTestId('code-submit').count())) {
-        await scope.getByTestId('code-run').click();
-        await scope.getByTestId('code-gentle-note').waitFor({ timeout: 120000 });
-      } else {
-        const exam = await scope.getByTestId('code-exam').count();
-        await scope.getByTestId('code-submit').click();
-        await scope.getByTestId(exam ? 'code-exam-note' : 'verdict').waitFor({ timeout: 120000 });
-      }
-      return;
-    }
-    case 'design': case 'explain': {
-      const text = item.rubric.criteria.map((c) => `${c.text}.`).join(' ');
-      // a practice run or quick check: write, compare, tick every point, done. Elsewhere: fill the box.
-      if (!(await scope.getByTestId('written-text').count())) return scope.locator('textarea').fill(text);
-      await scope.getByTestId('written-text').fill(text);
-      await scope.getByTestId('written-compare').click();
-      for (const tick of await scope.getByTestId('written-tick').all()) await tick.check();
-      await scope.getByTestId('written-done').click();
-      return;
-    }
+    case 'numeric': case 'estimate': case 'predict_output': return scope.locator('.d-blank').first().fill(right ? String(item.answer.value) : '12345');
+    case 'complexity': for (const k of ['time', 'space']) {
+      const s = scope.locator(`select[aria-label="${k}"]`);
+      const values = await s.locator('option').evaluateAll((os) => os.map((o) => o.value).filter(Boolean));
+      await s.selectOption(values.find((v) => (normBigO(v) === normBigO(item.answer[k])) === right));
+    } return;
+    case 'match': for (const [i, l] of leftRows(item).entries()) { const s = scope.locator('select').nth(i); if (right) await s.selectOption(item.answer.rows[l.id]); else await s.selectOption({ index: 1 }); } return;
+    case 'trace': for (const [k, v] of Object.entries(item.answer.cells)) await scope.locator(`[data-blank="${k}"]`).fill(right ? String(v) : '0.123'); return;
+    case 'passage': for (const [i, p] of item.parts.entries()) await answer(scope.locator('.d-parts > li').nth(i), p, right); return;
+    case 'order': if (right) for (const [i, id] of item.answer.sequence.entries()) {
+      const at = async () => (await scope.locator('.d-order > li').evaluateAll((els) => els.map((e) => e.dataset.item))).indexOf(id);
+      for (let j = await at(); j > i; j--) await scope.locator(`.d-order > li[data-item="${id}"] [data-way="up"]`).click();
+    } return;
     default: throw new Error(item.kind);
   }
+}
+
+// The question in front, answered and left behind, in a run (practice, quick check, recall) or a test.
+//   right(item): whether to answer it right → { item, ran: in a run it was checked at once }
+export async function answerFront(page, all, right = () => true) {
+  const desk = page.locator('.d-page[data-item]');
+  const id = await desk.getAttribute('data-item');
+  const item = all[id];
+  if (!item) throw new Error(`no such question: ${id}`);
+  const ok = right(item);
+  const test = await page.getByTestId('test-next').count();
+  if (['code', 'debug'].includes(item.kind)) {
+    await desk.locator('.CodeMirror').waitFor();
+    await typeCode(desk, ok ? reference(item) : 'print("not this")\n');
+    if (!test) { await page.getByTestId('desk-run').click(); await page.waitForFunction((d) => { const p = document.querySelector('.d-page'); return p.dataset.end && !p.hasAttribute('data-running') && (!d || p.hasAttribute('data-done')) && !document.querySelector('[data-testid=desk-sentence]')?.textContent.includes('…'); }, ok, { timeout: 90000 }); }
+  } else if (item.rubric) {
+    const text = item.rubric.criteria.map((c) => `${c.text}.`).join(' ');
+    if (test) await desk.locator('textarea').first().fill(text);
+    else {
+      await page.getByTestId('written-text').fill(text);
+      await page.getByTestId('written-compare').click();
+      if (ok) for (const tick of await page.getByTestId('written-tick').all()) await tick.check();
+      await page.getByTestId('written-done').click();
+    }
+  } else {
+    await answer(desk, item, ok);
+    if (!test) { await page.getByTestId('runner-check').click(); await page.getByTestId('verdict').waitFor(); }
+  }
+  return { item, ok };
+}
+export async function goOn(page) {
+  const before = await page.evaluate(() => `${location.hash} ${document.querySelector('.d-page')?.dataset.item || ''} ${document.querySelector('.d-numbers [aria-current]')?.textContent || ''}`);
+  await page.getByTestId('test-next').or(page.getByTestId('runner-next')).first().click();
+  await page.waitForFunction((b) => `${location.hash} ${document.querySelector('.d-page')?.dataset.item || ''} ${document.querySelector('.d-numbers [aria-current]')?.textContent || ''}` !== b, before);
+}
+// All of them, to the page after the last one. → what was asked
+export async function answerAll(page, all, right) {
+  const asked = [];
+  while (await page.locator('.d-page[data-item]').count()) {
+    if (asked.length > 80) throw new Error('it never ended');
+    asked.push(await answerFront(page, all, right));
+    await goOn(page);
+  }
+  return asked;
 }

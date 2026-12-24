@@ -1,7 +1,7 @@
 // Finished drawings kept as pictures. A room or the house is hundreds of shapes and masks: painting that on every
 // frame is what makes a slow laptop slow. So each drawing is painted once into a canvas at the size shown, kept, and
 // afterwards only copied.
-import { html, useRef, useEffect, useLayoutEffect, useState } from '../../lib.js';
+import { html, useRef, useLayoutEffect, useState } from '../../lib.js';
 import { LIGHTDEFS } from './art.js';
 
 const cache = new Map();

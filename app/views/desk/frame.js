@@ -23,9 +23,6 @@ export function useDesk(courseId) {
   return { look, light, root, api, stage, plain: !!state.settings?.plain };
 }
 
-// Is this unit on the desk? The unit's file says it ("page": "desk"); every other unit keeps the pages it had.
-export const onDesk = (course, unitId) => course?.units?.[unitId]?.page === 'desk';
-export const topicOnDesk = (course, topicId) => onDesk(course, course?.course?.placements?.[topicId]?.unit);
 
 // bar: what the bar shows (bar.js). facts: data-… attributes that say what page this is.
 export function Frame({ desk, bar, facts, children, testid = 'desk' }) {

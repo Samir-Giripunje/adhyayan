@@ -55,7 +55,7 @@ export async function browserValidator() {
 
 export async function loadCourses() {
   const ids = await courseIds();
-  const [profiles, visualSamples, admission] = await Promise.all([getJson('framework/profiles.json'), getJson('framework/visual-samples.json', true), getJson('framework/admission.json', true)]);
+  const [profiles, admission] = await Promise.all([getJson('framework/profiles.json'), getJson('framework/admission.json', true)]);
   const courses = {};
   const topics = {}, items = {};
   await Promise.all(ids.map(async (id) => {
@@ -93,5 +93,5 @@ export async function loadCourses() {
   const catalogue = (await getJson('courses/catalogue.json', true))?.sketches || [];
   const sheets = await Promise.all(((await getJson('sheets/index.json', true))?.sheets || []).map((id) => getJson(`sheets/${id}.json`)));
   const queue = await getJson('desk/queue.json', true);
-  return { ids, courses, atlas: { topics, items, placement }, profiles, visualSamples, admission, catalogue, sheets, queue };
+  return { ids, courses, atlas: { topics, items, placement }, profiles, admission, catalogue, sheets, queue };
 }

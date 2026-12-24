@@ -1,7 +1,6 @@
 // A unit, written once for every look: its lessons, practice, project and test in one list, where he stands, and the
 // look's own world of the unit (the House: its room with a lamp for each lesson; Code: his report.py as it grows).
 import { html, useRef, Md } from '../../lib.js';
-import { go } from '../../learner.js';
 import { useCourseStory, unitLinks } from '../../looks/data.js';
 import { Rows, rowsOf } from '../../looks/rows.js';
 import { usePages, World, Guide } from '../../looks/pages.js';

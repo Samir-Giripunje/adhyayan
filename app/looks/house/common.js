@@ -1,5 +1,5 @@
 // What the House's screens share: night or morning, the sun key, Diya and her light, the sky, the laptop's words.
-import { html, useState, useEffect, useRef, cx } from '../../lib.js';
+import { html, useEffect, useRef, cx } from '../../lib.js';
 import { useLight, SunKey } from '../theme.js';
 import { Ic } from '../icons.js';
 export { useLight, SunKey, Ic };

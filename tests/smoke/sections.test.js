@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, THEMES, readJson } from './harness.js';
+import { useApp, openScreen, assertNoErrors, assertNoJargon, readJson } from './harness.js';
 import { guarded } from './desk-open.js';
 import { sdSections, SD } from '../core/section-fixtures.js';
 import { itemId } from '../../app/core/sections.js';
@@ -8,7 +8,6 @@ import { itemId } from '../../app/core/sections.js';
 const app = useApp();
 const S = sdSections();
 const LIST = [S.bank, S.mocks, S.cases, S.projects];
-const KEY = Object.fromEntries(S.bank.questions.map((q) => [itemId(S.bank, q), q.options.filter((o) => o.correct).map((o) => o.id)]));
 
 async function withSections(context) {
   await context.route('**/courses/index.json', async (route) => {
@@ -23,119 +22,126 @@ async function withSections(context) {
   });
 }
 
-async function answer(page, { wrong = [] } = {}) {
-  const card = page.locator('[data-testid="runner-card"] .item-card');
-  const id = await card.getAttribute('data-item');
-  const key = KEY[id];
-  const pick = wrong.includes(id) ? ['abcd'.split('').find((x) => !key.includes(x))] : key;
-  for (const o of pick) await card.locator(`.opt-btn[data-option="${o}"]`).click();
-  return id;
+const right = (q) => q.options.filter((o) => o.correct).map((o) => o.id);
+const BY_STEM = S.bank.questions.map((q) => [q.stem_md.replace(/`/g, ''), { id: itemId(S.bank, q), key: right(q) }]);
+
+// Answers the question in front, right or with one that is wrong; says which question it was.
+async function answer(page, { wrong = false } = {}) {
+  const text = await page.locator('.d-page .d-read').innerText();
+  const [, q] = BY_STEM.find(([stem]) => text.includes(stem.slice(0, 40)));
+  for (const o of wrong ? ['abcd'.split('').find((x) => !q.key.includes(x))] : q.key) await page.locator(`.d-page [data-option="${o}"]`).click();
+  return q.id;
 }
+const eventsOf = (page) => page.evaluate(async () => { const m = await import('./app/store.js'); m.flush(); return JSON.parse(localStorage.getItem('adhy.progress.v1')).events; });
 
-for (const theme of THEMES) {
-  test(`S-sections (${theme}): every section kind renders at the end of the path; a paper plays as a timed test with a result, then Retry missed`, async () => {
-    const s = await openScreen(app, theme, `#/preview/${SD}`, { setup: withSections, viewport: { width: 1440, height: 1000 } });
-    const { page } = s;
-    try {
-      await page.getByTestId('start-course').click();
-      await page.getByTestId('path').waitFor();
-      const sections = page.getByTestId('course-section');
-      await sections.first().waitFor();
-      assert.deepEqual(await sections.evaluateAll((els) => els.map((e) => e.dataset.kind)), ['question-bank', 'mock-exam', 'case-study'], 'projects with nothing written are not shown');
-      assert.deepEqual(await page.locator('.cs-title').allTextContents(), LIST.filter((x) => x !== S.projects).map((x) => `◆${x.title}`));
-      const rows = page.getByTestId('paper-row');
-      assert.equal(await rows.count(), 2);
-      assert.match((await rows.nth(0).innerText()).replace(/\n+/g, '\n'), /Phone screen questions\n3 questions · about 5 min\nFrom Example Co · 2025 · source · 1 answer to check/);
-      assert.equal(await rows.nth(0).getByTestId('source-link').getAttribute('href'), 'https://example.com/interviews');
-      assert.match(await rows.nth(1).getByTestId('paper-source').innerText(), /From your file “notes\.pdf”/);
-      assert.equal(await page.getByTestId('mock-row').count(), 2);
-      assert.match((await page.getByTestId('mock-row').first().innerText()).replace(/\n+/g, '\n'), /Mock 1\n5 questions · 8 min, timed/);
-      assert.equal(await page.getByTestId('case').count(), 1);
-      assert.deepEqual(await primaryButtons(page), ['Continue'], 'sections add no primary button');
-      await assertNoJargon(page, 'path with sections');
-      await assertLayout(page, 'path with sections');
-
-      await rows.nth(0).getByTestId('paper-test').click();
-      await page.getByTestId('bank-test').waitFor();
-      assert.match(await page.getByTestId('test-note').innerText(), /No hints in a test\. About 5 min left\./);
-      assert.equal(await page.getByRole('button', { name: 'Hint' }).count(), 0);
-      assert.ok(await page.getByTestId('flag-fab').isVisible());
-      const first = await answer(page, { wrong: [itemId(S.bank, S.bank.questions[0])] });
-      await page.getByTestId('test-next').click();
-      await answer(page);
-      await page.getByTestId('test-next').click();
-      await answer(page);
-      await assertNoJargon(page, 'paper as a test');
-      await page.getByTestId('submit-test').click();
-      await page.getByTestId('bank-result').waitFor();
-      assert.equal(await page.getByTestId('score').innerText(), '2 of 3 right');
-      assert.match(await page.getByTestId('takeaway').innerText(), /^Shaky on /);
-      assert.match(await page.getByTestId('bank-revisit').innerText(), /Lessons to revisit/);
-      assert.match(await page.getByTestId('bank-flag-note').innerText(), /1 answer in this paper is marked “Check this answer”/);
-      assert.deepEqual(await primaryButtons(page), ['Retry missed']);
-      await assertNoJargon(page, 'paper result');
-      const events = await page.evaluate(async () => { const m = await import('./app/store.js'); m.flush(); return JSON.parse(localStorage.getItem('adhy.progress.v1')).events; });
-      const paper = events.filter((e) => e.type === 'activity.paper');
-      assert.equal(paper.length, 1);
-      assert.deepEqual([paper[0].mode, paper[0].correct, paper[0].total], ['test', 2, 3]);
-      assert.equal(events.filter((e) => e.type === 'graded').length, 0, 'a paper does not touch lesson grading or review cards');
-      await page.getByTestId('retry-missed').click();
-      await page.getByTestId('bank-runner').waitFor();
-      assert.equal(await page.getByTestId('runner-count').innerText(), '1 of 1');
-      assert.equal(await page.locator('[data-testid="runner-card"] .item-card').getAttribute('data-item'), first);
-      await answer(page);
-      await page.getByTestId('runner-check').click();
-      await page.getByTestId('runner-next').click();
-      await page.getByTestId('bank-result').waitFor();
-      assert.equal(await page.getByTestId('score').innerText(), '1 of 1 right');
-      await page.getByTestId('bank-back').click();
-      await page.getByTestId('path').waitFor();
-      assert.match(await page.getByTestId('paper-last').first().innerText(), /last time 1 of 1/);
-      assertNoErrors(s.errors);
-    } finally { await s.close(); }
-  });
-}
-
-test('S-sections: practice a paper question by question, open a mock, and see "Asked before" on a lesson', async () => {
-  const s = await openScreen(app, 'light', `#/preview/${SD}`, { setup: withSections });
+test('S-sections: every kind has its page; a paper is a test with a clock, then its result, then the missed one again', async () => {
+  const s = guarded(await openScreen(app, 'dark', `#/preview/${SD}`, { setup: withSections, viewport: { width: 1440, height: 900 } }));
   const { page } = s;
-  try {
-    await page.getByTestId('start-course').click();
-    await page.getByTestId('path').waitFor();
-    await page.getByTestId('paper-row').nth(0).getByTestId('paper-practice').click();
-    await page.getByTestId('bank-runner').waitFor();
-    for (let i = 0; i < 3; i++) {
-      const id = await page.locator('[data-testid="runner-card"] .item-card').getAttribute('data-item');
-      const label = await page.locator('.rc-meta').innerText();
-      assert.equal(/Check this answer/.test(label), id === itemId(S.bank, S.bank.questions[2]), 'only the disputed key is marked');
-      await answer(page);
-      await page.getByTestId('runner-check').click();
-      await page.getByTestId('verdict').waitFor();
-      await page.getByTestId('runner-next').click();
-    }
-    await page.getByTestId('bank-result').waitFor();
-    assert.equal(await page.getByTestId('score').innerText(), '3 of 3 right');
-    assert.match(await page.getByTestId('takeaway').innerText(), /^Full marks/);
-    await page.evaluate((c) => { location.hash = `#/c/${c}`; }, SD);
-    await page.getByTestId('mock-start').first().click();
-    await page.getByTestId('bank-test').waitFor();
-    assert.equal(await page.getByTestId('runner-count').innerText(), '1 of 5'); // no lesson done yet, so only the bank's questions
-    await page.evaluate(([c, t]) => { location.hash = `#/c/${c}/t/${t}/end`; }, [SD, S.topics[1]]);
-    await page.getByTestId('keep-show').or(page.getByTestId('asked-before')).first().waitFor();
-    if (await page.getByTestId('keep-show').count()) await page.getByTestId('keep-show').click();
-    const asked = page.getByTestId('asked-before');
-    await asked.waitFor();
-    assert.equal(await asked.locator('li').count(), 2);
-    assert.match(await asked.getByTestId('asked-practice').innerText(), /^Practise these 2/);
-    await assertNoJargon(page, 'lesson with Asked before');
-    const d = guarded(s);
-    await d.both('questions asked before');
-    assert.deepEqual(d.wrong, []);
-    await asked.getByTestId('asked-practice').click();
-    await page.getByTestId('bank-runner').waitFor();
-    assert.equal(await page.getByTestId('runner-count').innerText(), '1 of 2');
-    assertNoErrors(s.errors);
-  } finally { await s.close(); }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByTestId('start-course').click();
+  await page.getByTestId('path').waitFor();
+  const go = (h) => page.evaluate((x) => { location.hash = x; }, h);
+  const list = page.getByTestId('course-section');
+  await list.first().waitFor();
+  assert.deepEqual(await list.evaluateAll((els) => els.map((e) => e.dataset.kind)), ['question-bank', 'mock-exam', 'case-study'], 'projects with nothing written are not shown');
+
+  await page.locator(`[data-section="${S.cases.id}"] a`).click();
+  await page.locator(`.d-page[data-section="${S.cases.id}"]`).waitFor();
+  assert.ok(await page.getByTestId('activity-tick').isVisible(), 'the only case stands open');
+  await s.both('a case');
+  await page.getByTestId('activity-tick').locator('input').check();
+  await page.locator('.d-page[data-done]').waitFor();
+  await s.both('a case, done');
+
+  await go(`#/c/${SD}/a/${S.mocks.id}`);
+  await page.getByTestId('mock-row').first().waitFor();
+  assert.match(await page.getByTestId('mock-row').first().innerText(), /Mock 1[\s\S]*5 questions in 8 minutes, with a clock/);
+  await s.both('mock papers');
+
+  await go(`#/c/${SD}/a/${S.bank.id}`);
+  const rows = page.getByTestId('paper-row');
+  await rows.first().waitFor();
+  assert.equal(await rows.count(), 2);
+  assert.match(await rows.nth(0).innerText(), /Phone screen questions\s+3 questions, about 5 minutes\. 1 answer to check\. From Example Co/);
+  assert.match(await rows.nth(1).innerText(), /From your file “notes\.pdf”/);
+  await assertNoJargon(page, 'papers');
+  await s.both('papers');
+
+  await rows.nth(0).getByTestId('paper-test').click();
+  await page.getByTestId('test-runner').waitFor();
+  assert.match(await page.locator('.d-bar').innerText(), /about 5 min left/);
+  assert.equal(await page.getByTestId('desk-hint').count(), 0, 'no hints in a test');
+  await s.both('a paper with a clock');
+  const first = await answer(page, { wrong: true });
+  await page.getByTestId('test-next').click();
+  await answer(page);
+  await page.getByTestId('test-next').click();
+  await answer(page);
+  await page.getByTestId('test-next').click();
+  await page.getByTestId('submit-test').waitFor();
+  await s.both('a paper, before it is handed in');
+  await assertNoJargon(page, 'paper as a test');
+  await page.getByTestId('submit-test').click();
+  await page.getByTestId('bank-result').waitFor();
+  assert.equal(await page.locator('.d-read h1').innerText(), '2 of 3 right');
+  assert.match(await page.getByTestId('bank-result').innerText(), /Most worth another look/);
+  assert.match(await page.getByTestId('bank-flag-note').innerText(), /1 answer in this paper is marked “Check this answer”/);
+  assert.deepEqual(await page.getByTestId('desk-answered').evaluateAll((els) => els.map((e) => e.dataset.is)), ['ne', 'ok', 'ok']);
+  await page.getByTestId('desk-see').first().click();
+  await s.both('the result of a paper');
+  const paper = (await eventsOf(page)).filter((e) => e.type === 'activity.paper');
+  assert.deepEqual(paper.map((e) => [e.mode, e.correct, e.total]), [['test', 2, 3]]);
+  assert.equal((await eventsOf(page)).filter((e) => e.type === 'graded').length, 0, 'a paper does not touch lesson grading or review cards');
+
+  await page.getByTestId('retry-missed').click();
+  await page.getByTestId('bank-runner').waitFor();
+  assert.equal(await answer(page), first, 'only the missed one comes again');
+  await page.getByTestId('runner-check').click();
+  await page.getByTestId('verdict').waitFor();
+  await page.getByTestId('runner-next').click();
+  await page.getByTestId('bank-result').waitFor();
+  assert.equal(await page.locator('.d-read h1').innerText(), '1 of 1 right');
+  await go(`#/c/${SD}/a/${S.bank.id}`);
+  assert.match(await rows.nth(0).innerText(), /Last time: 1 of 1/);
+  await s.end();
+});
+
+test('S-sections: practise a paper question by question, open a mock, and see "Asked before" on a lesson', async () => {
+  const s = guarded(await openScreen(app, 'light', `#/preview/${SD}`, { setup: withSections }));
+  const { page } = s;
+  await page.getByTestId('start-course').click();
+  await page.getByTestId('path').waitFor();
+  const go = (h) => page.evaluate((x) => { location.hash = x; }, h);
+  await go(`#/bank/${SD}/${S.bank.id}/round-1/practice`);
+  await page.getByTestId('bank-runner').waitFor();
+  for (let i = 0; i < 3; i++) {
+    const marked = /Check this answer/.test(await page.locator('.d-page').innerText());
+    const id = await answer(page);
+    assert.equal(marked, id === itemId(S.bank, S.bank.questions[2]), 'only the disputed key is marked');
+    await page.getByTestId('runner-check').click();
+    await page.getByTestId('verdict').waitFor();
+    await page.getByTestId('runner-next').click();
+  }
+  await page.getByTestId('bank-result').waitFor();
+  assert.equal(await page.locator('.d-read h1').innerText(), '3 of 3 right');
+  assert.match(await page.getByTestId('bank-result').innerText(), /Everything was right/);
+  await go(`#/c/${SD}/a/${S.mocks.id}`);
+  await page.getByTestId('paper-test').first().click();
+  await page.getByTestId('test-runner').waitFor();
+  assert.equal(await page.locator('.d-numbers li').count(), 5); // no lesson done yet, so only the bank's questions
+  await go(`#/c/${SD}/t/${S.topics[1]}/end`);
+  await page.getByTestId('keep-show').or(page.getByTestId('asked-before')).first().waitFor();
+  if (await page.getByTestId('keep-show').count()) await page.getByTestId('keep-show').click();
+  const asked = page.getByTestId('asked-before');
+  await asked.waitFor();
+  assert.equal(await asked.locator('li').count(), 2);
+  assert.match(await asked.getByTestId('asked-practice').innerText(), /^Practise these 2/);
+  await assertNoJargon(page, 'lesson with Asked before');
+  await s.both('questions asked before');
+  await asked.getByTestId('asked-practice').click();
+  await page.getByTestId('bank-runner').waitFor();
+  assert.match(await page.locator('.d-count').innerText(), /^1 of 2/);
+  await s.end();
 });
 
 test('S-activities: activities render where they are anchored (after a lesson, a unit, a stage); a build task is ticked done', async () => {
@@ -166,13 +172,17 @@ test('S-activities: activities render where they are anchored (after a lesson, a
     await assertNoJargon(page, 'path with anchored activities');
     await node.locator('a').click();
     await page.getByTestId('activity-page').waitFor();
-    await page.getByTestId('build-task').waitFor();
     const checks = page.getByTestId('done-check');
+    await checks.first().waitFor();
     assert.equal(await checks.count(), 2);
+    const d = guarded(s);
+    await d.both('a build task');
     await checks.nth(0).check();
-    assert.equal(await page.getByTestId('activity-done').count(), 0);
+    assert.equal(await page.locator('.d-page[data-done]').count(), 0);
     await checks.nth(1).check();
-    await page.getByTestId('activity-done').waitFor();
+    await page.locator('.d-page[data-done]').waitFor();
+    await d.both('a build task, done');
+    assert.deepEqual(d.wrong, []);
     await assertNoJargon(page, 'build task');
     const events = await page.evaluate(async () => { const m = await import('./app/store.js'); m.flush(); return JSON.parse(localStorage.getItem('adhy.progress.v1')).events; });
     assert.deepEqual(events.filter((e) => e.type === 'activity.mark').map((e) => [e.activity, e.part, e.check, e.on]), [[build.id, 'task', 0, true], [build.id, 'task', 1, true]]);

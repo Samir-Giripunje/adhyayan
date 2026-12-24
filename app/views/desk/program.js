@@ -80,7 +80,7 @@ export function Program({ api, program, cell, after, mine, sample, text, still, 
 
   const turned = useRef({ running: false, at: 0 });
   if (turned.current.running !== running) turned.current = { running, at: performance.now() };
-  const press = () => { if (running) onStop(); else if (performance.now() - turned.current.at > DEAF_MS || !play) onRun(); };
+  const press = () => { if (running) onStop(); else if (performance.now() - turned.current.at > DEAF_MS || !play || stale) onRun(); };
 
   return html`<${Surface} name="program" data-own=${on(mine)} data-sample=${on(sample)} data-text=${on(text || still)} aria-label=${sample ? 'The script' : text ? file : 'Your program'} hidden=${hidden}>${children}
     <span class="d-saved" role="status">${readonly || sample ? '' : program.saved ? html`<${Ic} n="tick" />Saved` : 'Saving…'}</span>

@@ -2,10 +2,10 @@
 // row, and a sum with its numbers to change. Each tells the page how it stands (onState), so that what there is to try is
 // ticked by itself. lit: his next move is in the tool. place: where the guide stands.
 import { html, Md, useRef, useState, useMemo } from '../../lib.js';
-import { Ic, Key, on } from '../../looks/kit.js';
+import { Key, on } from '../../looks/kit.js';
 import { evalOutputs } from '../../core/expr.js';
 import { queueParams, queueControls, queueVars, queueChart, fmtQ } from '../../core/queue.js';
-import { useRoom } from './picture.js';
+import { useRoom } from './small.js';
 
 const clean = (v) => +(+v).toFixed(6);
 

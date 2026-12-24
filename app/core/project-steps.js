@@ -3,6 +3,7 @@
 // capstone.prompt_md); its bold headings say where a step begins. Pure; tests/core/project-steps.test.js.
 import { validPath, folderList, lessonPath } from './files.js';
 import { fenceWords } from './codekind.js';
+import { parseFlowchart } from './mermaid.js';
 
 // The paragraphs of a text. A fence is never cut, whatever stands in it; one that begins at the margin is a paragraph of
 // its own, with or without an empty line around it.
@@ -37,10 +38,26 @@ function named(rest) {
   return first && first.length <= 64 && !/\be\.g$/.test(first) ? { title: first, rest: rest.slice(first.length + 1).trim() } : null;
 }
 
+// A task written as one numbered list ("1. Write a decorator …  2. Put …"): each line of it is a step.
+const ITEM = /^(\d+)\.\s+/;
+function numbered(p) {
+  const lines = p.split('\n');
+  if (!ITEM.test(p) || lines.filter((l) => ITEM.test(l)).length < 3) return [p];
+  const out = [];
+  for (const l of lines) {
+    const n = ITEM.exec(l);
+    if (!n) { out[out.length - 1] += `\n${l}`; continue; }
+    const rest = l.slice(n[0].length), name = /^\*\*([^*]+)\*\*\s*/.exec(rest);
+    out.push(name ? `**Step ${n[1]}. ${name[1]}** ${rest.slice(name[0].length)}` : `**Step ${n[1]}.** ${rest}`);
+  }
+  return out;
+}
+
 // → { lead, steps: [{ title, md, group? }], after }
 //   lead: the words before the first step · group: a heading that stands over some steps · after: what is not part of it
 export function projectSteps(md) {
-  const parts = paragraphs(md);
+  let parts = paragraphs(md);
+  if (!parts.some((p) => STEP.test(p))) parts = parts.flatMap(numbered);
   const lead = [];
   const steps = [];
   const after = [];
@@ -69,13 +86,23 @@ export function projectSteps(md) {
 // A text in the parts the desk draws: words, and every fence as a piece of code of its own. A fence inside a list
 // belongs to its line and stays with it.
 // terminal: the page's own (capstone.terminal), for commands that go to it. Boxes for one system after another stand as
-// one, and he sees his.
+// one, and he sees his. A flowchart written as text (```mermaid) stands as the picture it means; one that cannot be read
+// stays what it is.
+function drawing(src) {
+  try {
+    const { direction, nodes, edges } = parseFlowchart(src);
+    const name = (id) => nodes.find((n) => n.id === id).label;
+    return { type: 'diagram', kind: 'flow', alt: edges.map((e) => `${name(e.from)} → ${name(e.to)}${e.label ? `: ${e.label}` : ''}`).join('. '), spec: { direction: /^(LR|RL)$/.test(direction) ? 'LR' : 'TB', nodes, edges: edges.map(({ from, to, label }) => ({ from, to, ...(label ? { label } : {}) })) } };
+  } catch { return null; }
+}
 export function mdBlocks(md, terminal = null) {
   const out = [];
   for (const p of paragraphs(md)) {
     const f = /^(`{3,}|~{3,})([^\n`]*)\n([\s\S]*?)\n?\1`*\s*$/.exec(p);
     if (f) {
       const { lang, name, send, system, tab } = fenceWords(f[2]);
+      const drawn = lang === 'mermaid' && drawing(f[3]);
+      if (drawn) { out.push(drawn); continue; }
       const above = out.at(-1);
       const file = /^\*\*`([^`]+)`\*\*$/.exec(above?.md || '')?.[1]; // its name, on a line of its own, goes onto the box
       if (file) out.pop();
@@ -95,7 +122,8 @@ export function mdBlocks(md, terminal = null) {
 //   the unit file may name them (capstone.files, the shape a lesson's screen has, and `look: true` for one that is only
 //   looked at); otherwise they are read from the task: the program he writes, the files it gives him to start from, and
 //   a file "in the tab beside it".
-export function projectFiles(capstone) {
+// code: the course is one of programs, so there is a file even where the task names none (undefined: its words decide)
+export function projectFiles(capstone, code) {
   const md = String(capstone?.prompt_md || '');
   const good = (f) => { try { folderList(f.folder); return validPath(f.name); } catch { return false; } };
   if (Array.isArray(capstone?.files) && capstone.files.length) {
@@ -104,7 +132,7 @@ export function projectFiles(capstone) {
   const folder = /\bnew folder `([\w-]+)`/i.exec(md)?.[1] || 'reports';
   const starters = [...md.matchAll(/^\*\*`([\w-]+\.\w+)`\*\*\s*\n+```\w*\n([\s\S]*?)\n```/gm)].map((m) => ({ name: m[1], code: `${m[2]}\n` }));
   const beside = [...md.matchAll(/`([\w-]+\.py)` in the tab beside it/g)].map((m) => m[1]);
-  const own = [/(?:write it in|program is|Write one new file,|Keep your program,) `([\w-]+\.py)`/i, /\bIn `([\w-]+\.py)`/, /`([\w-]+\.py)`/].map((re) => re.exec(md)?.[1]).find((n) => n && !beside.includes(n)) || (/\bPython\b|\bscript\b|\bprogram\b/.test(md) ? 'project.py' : null);
+  const own = [/(?:write it in|program is|Write one new file,|Keep your program,) `([\w-]+\.py)`/i, /\bIn `([\w-]+\.py)`/, /`([\w-]+\.py)`/].map((re) => re.exec(md)?.[1]).find((n) => n && !beside.includes(n)) || (code ?? /\bPython\b|\bscript\b|\bprogram\b/.test(md) ? 'project.py' : null);
   const list = [...(own && !starters.some((s) => s.name === own) ? [{ name: own, code: null }] : []), ...starters, ...beside.map((name) => ({ name, code: null, look: true }))];
   return list.map((f, i) => ({ folder, name: f.name, code: f.code, open: f.name === own || (!own && !i), look: !!f.look })).filter(good);
 }
@@ -133,4 +161,17 @@ export function projectMove(f) {
   if (f.empty) return 'edit';
   if (f.how && !f.stale && f.how !== 'broken') return f.ran ? 'answer' : 'edit';
   return 'run';
+}
+
+// ── a project of words ── (a design, answered on paper and in the box beside the task: no file and no terminal)
+export const isWordProject = (capstone, code) => !capstone?.terminal && !projectFiles(capstone, code).length;
+// Its text with the name of every part as a heading: "**Part 2. The move.** The front door …" → [{ head, md }]
+export function partsOf(md) {
+  const out = [];
+  for (const p of paragraphs(md)) {
+    const m = /^\*\*([^*\n]{3,70})\*\*(?=\s|$)/.exec(p);
+    const named = m && !/^`/.test(m[1]);
+    if (named || !out.length) out.push({ head: named ? bare(m[1]) : null, md: [named ? p.slice(m[0].length).trim() : p] }); else out.at(-1).md.push(p);
+  }
+  return out.map((x) => ({ ...x, md: x.md.filter((p) => p && p !== '---').join('\n\n') }));
 }

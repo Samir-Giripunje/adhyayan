@@ -1,4 +1,4 @@
-import { html, useState, useEffect, cx, Icon } from '../lib.js';
+import { html, useState, useEffect, Icon } from '../lib.js';
 import { useStore, emitMany, setSetting, adoption, getState } from '../store.js';
 import { withDepth } from '../core/diffs.js';
 import { weeksFor, hoursFor } from '../core/estimate.js';

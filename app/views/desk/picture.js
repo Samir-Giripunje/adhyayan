@@ -18,6 +18,7 @@ import { useLinked } from './linked.js';
 import { quietMotion } from '../../motion.js';
 import { fit } from '../../core/picture-fit.js';
 import { Question } from './question.js';
+import { useRoom } from './small.js';
 
 const COUNT = { memory: 'Step', sequence: 'Message', flow: 'Arrow' };
 const BIG = 1.42;     // a drawing is never blown up further than this
@@ -135,20 +136,6 @@ function useFit(ref, L, code, prints) {
     return () => sized.disconnect();
   }, [L, code, prints]);
   return at;
-}
-
-// The room a drawing has, inside its box's padding.
-export function useRoom(ref) {
-  const [room, set] = useState({ w: 0, h: 0 });
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const look = () => { const css = getComputedStyle(el); const w = el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight); const h = el.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom); set((r) => (Math.abs(r.w - w) < 2 && Math.abs(r.h - h) < 2 ? r : { w, h })); };
-    look();
-    const sized = new ResizeObserver(look);
-    sized.observe(el);
-    return () => sized.disconnect();
-  }, []);
-  return room;
 }
 
 // What a picture asks on the way, before it goes on. It stands among the words, as every question does, so that the

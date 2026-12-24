@@ -31,7 +31,10 @@
   .d-page .d-tab[data-lit] { align-self: center; height: 34px; border-radius: 9px; background: var(--warm); box-shadow: var(--key-edge); color: var(--key-ink); }
   .d-tab[data-lit]:not(:last-child) { margin-right: 54px; } /* Diya stands between it and the next */
   .d-page .d-tab[data-lit] small { background: none; box-shadow: none; color: inherit; }
-  .d-tab b { font-weight: 500; }
+  .d-tab b, .d-menu-tab b { font-weight: 500; }
+  .d-tab-more .d-ic { width: 14px; height: 14px; }
+  .d-page .d-more-place .d-menu { left: auto; right: 0; width: max-content; min-width: 210px; padding: 8px; }
+  .d-menu-tab { font-family: var(--font-code); }
   .d-tab[data-is="picture"] b { font: 600 var(--fs-small) var(--font-text); }
   .d-tab[aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2.5px; border-radius: 3px 3px 0 0; background: var(--mark-line); }
   .d-tab small { padding: 2px 8px; border-radius: 6px; background: var(--raise); color: var(--ink-2); font: 500 13.5px var(--font-text); }
@@ -183,7 +186,9 @@
   .d-model li { padding: 2px 0; }
   .d-page .d-pushback { margin-top: 14px; font-weight: 600; }
   .d-page .d-points { margin-top: 14px; font-size: var(--fs-ui); }
-  .d-points legend { margin-bottom: 4px; font-weight: 600; }
+  .d-page .d-points h3, .d-points legend { margin-bottom: 4px; font-weight: 600; }
+  .d-points li { position: relative; padding: 5px 0 5px 20px; line-height: 1.45; list-style: none; }
+  .d-points li::before { content: ''; position: absolute; left: 3px; top: 14px; width: 7px; height: 7px; border-radius: 50%; background: var(--key); }
   .d-points label { display: flex; gap: 12px; padding: 6px 8px; margin: 0 -8px; border-radius: 9px; line-height: 1.45; cursor: pointer; }
   .d-points label:hover { background: var(--raise-2); }
   .d-points input { flex: none; width: 21px; height: 21px; margin: 1px 0 0; accent-color: var(--key-2); }

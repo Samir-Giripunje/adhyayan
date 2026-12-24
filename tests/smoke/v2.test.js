@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, existsSync } from 'node:fs';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, primaryButtons, readJson, resize, ROOT, THEMES } from './harness.js';
 import { walkedProgress, openWith, EMB } from './state.js';
-import { answer, startPaper } from './answer.js';
+import { answerAll, startPaper } from './answer.js';
 import { finishLesson } from './desk-open.js';
 import { unitReady } from '../../app/core/obligations.js';
 import { nextStudyDay } from '../../app/core/cal.js';
@@ -25,22 +25,8 @@ export async function check(page, where) {
   await page.setViewportSize(VIEWPORTS[0]);
 }
 
-export async function answerAll(page, { wrongTopic } = {}) {
-  let n = 0;
-  while (await page.getByTestId('runner-card').count()) {
-    const card = page.locator('[data-testid="runner-card"] .item-card');
-    const item = all[await card.getAttribute('data-item')];
-    if (wrongTopic && item.topic === wrongTopic && item.options) await card.locator(`.opt-btn[data-option="${item.options.find((o) => !o.correct).id}"]`).first().click();
-    else await answer(page, card, item);
-    const checkBtn = page.getByTestId('runner-check');
-    if (await checkBtn.count()) { await checkBtn.click(); await page.getByTestId('runner-next').click(); }
-    else if (await page.getByTestId('runner-next').count()) await page.getByTestId('runner-next').click(); // a code task grades itself
-    else if (await page.getByTestId('test-next').count()) await page.getByTestId('test-next').click();
-    else break;
-    n++;
-  }
-  return n;
-}
+// Only questions with options are missed, and only those of one lesson.
+const missing = (topic) => (item) => !(item.topic === topic && item.options);
 
 const practiced = () => walkedProgress({ until: (E) => E.topics['emb-features']?.practicedDay != null });
 const COURSES = readJson('courses/index.json').courses;
@@ -225,10 +211,8 @@ for (const theme of THEMES) {
         assert.equal(await page.getByTestId('finished').getAttribute('data-is'), 'half', 'its practice is still to do');
         await page.getByTestId('practise-first').click();
         await page.getByTestId('practice-runner').waitFor();
-        assert.match(await page.getByTestId('runner-count').innerText(), /^1 of \d+$/);
-        await page.locator('.dots').first().waitFor();
         await check(page, 'Runner');
-        const n = await answerAll(page);
+        const n = (await answerAll(page, all)).length;
         assert.ok(n >= 3);
         await page.getByTestId('result').waitFor();
         assert.match(await page.getByTestId('score').innerText(), /^\d+ of \d+ right$/);
@@ -251,14 +235,12 @@ for (const theme of THEMES) {
         assert.equal(await page.getByRole('button', { name: 'Ask a question' }).count(), 0);
         assert.equal(await page.getByRole('button', { name: /Hint/ }).count(), 0, 'no hints in a test');
         await page.getByTestId('flag-fab').click();
-        await page.getByTestId('flag-form').locator('.chip').first().click();
+        await page.getByTestId('flag-form').locator('textarea').fill('What does it mean by a lookup?');
         await page.getByTestId('flag-save').click();
         await check(page, 'Test');
-        await answerAll(page, { wrongTopic: 'emb-model' });
+        await answerAll(page, all, missing('emb-model'));
         await page.getByTestId('submit-test').click();
         await page.getByTestId('result').waitFor({ timeout: 20000 });
-        const moment = page.getByTestId('unit-moment');
-        if (await moment.count()) await moment.click();
         assert.equal(await page.locator('[data-testid="result-lesson"][data-group="back"]').getAttribute('data-topic'), 'emb-model');
         await check(page, 'Test result');
         // left by the top bar, the result is still the next thing: the fix-up it promises enters the plan from it
@@ -269,7 +251,7 @@ for (const theme of THEMES) {
         await page.evaluate((h) => { location.hash = h; }, result);
         await page.getByTestId('retry-missed').click();
         await page.getByTestId('review-pass').waitFor();
-        await answerAll(page, { wrongTopic: 'emb-model' });
+        await answerAll(page, all, missing('emb-model'));
         await page.getByTestId('result').waitFor();
         await page.getByTestId('result-next').click();
         await page.waitForFunction(() => /#\/(practice\/repair|review|c\/|practice|check)/.test(location.hash));

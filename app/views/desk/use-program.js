@@ -30,7 +30,10 @@ export function useProgram({ cell, kept }) {
       const first = cell.readonly ? starter : kept?.get() ?? starter;
       M.text = first;
       say({ ready: true, first });
-      return () => { clearTimeout(M.timer); if (M.dirty) save(); };
+      // the window closed or loaded again right after a key: what he typed is kept first, then the store writes (app/store.js)
+      const now = () => { if (M.dirty) save(); };
+      window.addEventListener('beforeunload', now, { capture: true });
+      return () => { window.removeEventListener('beforeunload', now, { capture: true }); clearTimeout(M.timer); now(); };
     }
     const doc = openDoc({ folder, path: file, code: cell.code ?? null });
     M.doc = doc;
@@ -98,6 +101,6 @@ export function useProgram({ cell, kept }) {
 }
 
 // What he should know about his own file: something outside the app changed it, or it is gone.
-export const fileNews = (program) => (program.news === 'both' ? html`<p>This file was changed outside the app while you were typing here. Which text do you want? The other one is kept.</p><button type="button" class="d-link" data-testid="desk-keep-mine" onClick=${program.mine}>Mine, on this page</button><button type="button" class="d-link" data-testid="desk-take-theirs" onClick=${program.theirs}>The one from outside</button>`
+export const fileNews = (program, runs = true) => (program.news === 'both' ? html`<p>This file was changed outside the app while you were typing here. Which text do you want? The other one is kept.</p><button type="button" class="d-link" data-testid="desk-keep-mine" onClick=${program.mine}>Mine, on this page</button><button type="button" class="d-link" data-testid="desk-take-theirs" onClick=${program.theirs}>The one from outside</button>`
   : program.news === 'changed' ? html`<p>This file was changed outside the app. Its newer text is here now; Undo brings yours back.</p>`
-  : program.news === 'gone' ? html`<p>Your file is no longer in its folder. It is made again when you type or press Run.</p>` : null);
+  : program.news === 'gone' ? html`<p>Your file is no longer in its folder. It is made again ${runs ? 'when you type or press Run' : 'as soon as you type here'}.</p>` : null);

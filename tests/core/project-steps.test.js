@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { workLines } from '../../app/core/work.js';
-import { paragraphs, projectSteps, projectFiles, mdBlocks, projectMove, stepsDone, stepNow, asksWords } from '../../app/core/project-steps.js';
+import { paragraphs, projectSteps, projectFiles, mdBlocks, projectMove, stepsDone, stepNow, asksWords, partsOf, isWordProject } from '../../app/core/project-steps.js';
 
 const TASK = `You have built a ticket report. Now build your own.
 
@@ -123,4 +123,28 @@ test('the next move where the project runs in a terminal', () => {
 test('a file is in the folder of the project’s terminal', () => {
   const f = projectFiles({ prompt_md: 'x', terminal: { folder: 'reports/kit' }, files: [{ path: 'reports/kit/src/a.py' }, { path: 'dbwork/b.py' }] });
   assert.deepEqual(f.map((x) => [x.folder, x.name]), [['reports/kit', 'src/a.py'], ['dbwork', 'b.py']]);
+});
+
+test('a task written as one numbered list has a step for each line of it', () => {
+  const { lead, steps } = projectSteps('Build a kit.\n\n1. **Announce.** Print the name first.\n   Then call it.\n2. Count the calls. Keep the number.\n3. Put both on one function.\n\nThat is all.');
+  assert.equal(lead, 'Build a kit.');
+  assert.deepEqual(steps.map((s) => s.title), ['Announce', 'Count the calls', 'Put both on one function']);
+  assert.match(steps[0].md, /Print the name first\.\n\s*Then call it\./);
+  assert.equal(projectSteps('Two things:\n\n1. One.\n2. Two.').steps.length, 0, 'two lines are a list, not steps');
+});
+
+test('a project of words: no file, no terminal; its bold run-ins are its parts', () => {
+  const md = 'A shop grows.\n\n**What you have**\n\n- one server\n\n**Part 1. Draw it.** Every box.\n\nAnd every arrow.\n\n---';
+  assert.deepEqual(partsOf(md), [{ head: null, md: 'A shop grows.' }, { head: 'What you have', md: '- one server' }, { head: 'Part 1. Draw it', md: 'Every box.\n\nAnd every arrow.' }]);
+  assert.equal(isWordProject({ prompt_md: md }, false), true);
+  assert.equal(isWordProject({ prompt_md: md }, true), false, 'in a course of programs there is a file to write in');
+  assert.equal(isWordProject({ prompt_md: md, terminal: { folder: 'x' } }, false), false);
+});
+
+test('a flowchart written as text stands as the picture it means; one that cannot be read stays as it is', () => {
+  const [p] = mdBlocks('```mermaid\nflowchart TD\n  A["Reader"] -->|1. ask| B["Cache"]\n  A --> C[Database]\n```');
+  assert.deepEqual([p.type, p.kind, p.spec.direction, p.spec.nodes.map((n) => n.label)], ['diagram', 'flow', 'TB', ['Reader', 'Cache', 'Database']]);
+  assert.deepEqual(p.spec.edges, [{ from: 'A', to: 'B', label: '1. ask' }, { from: 'A', to: 'C' }]);
+  assert.equal(p.alt, 'Reader → Cache: 1. ask. Reader → Database');
+  assert.equal(mdBlocks('```mermaid\nsequenceDiagram\n A->>B: hi\n```')[0].type, 'code');
 });

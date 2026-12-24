@@ -109,12 +109,6 @@ export default {
   done: (s, ctx) => tryitDone(s, ctx.events, ctx.course),
   minutes: (s) => s.brief?.minutes || null,
   evidence: () => [],
-  view: ({ html, Md, SectionState, SkipBar, CodeTask, AnswerTask }) => function TryIt({ courseId, section }) {
-    if (!section.tryit) return html`<${SectionState} courseId=${courseId} section=${section} /><${SkipBar} courseId=${courseId} section=${section} />`;
-    const t = section.tryit;
-    // The task pane carries the type tag, minutes, title and Skip for now (in its footer, after the task).
-    return html`<div class="tryit" data-testid="tryit" data-format=${t.format}>
-      ${t.format === 'code' ? html`<${CodeTask} courseId=${courseId} section=${section} />` : html`<${AnswerTask} courseId=${courseId} section=${section} />`}
-    </div>`;
-  },
+  // a place to work (app/views/desk/writing.js, or the desk's run of tasks for code), not a list
+  page: (s) => (s.tryit ? { work: s.tryit.format } : { toWrite: true }),
 };

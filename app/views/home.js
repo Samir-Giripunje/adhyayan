@@ -6,11 +6,11 @@ import { matchCatalogue, intentFor, parseChips, courseIdFor, architectCommand } 
 import { loadCourses, forgetCourseIndex } from '../course-loader.js';
 import { startedCourses, nextFor, useRecordPlan, go } from '../learner.js';
 import { setCtx } from './tutor.js';
-import { ExploreRow, ExploreCard, Emblem, shortTitle, unstarted, gridCols, spanOf } from './explore.js';
+import { ExploreRow, ExploreCard, Emblem, shortTitle, unstarted, gridCols } from './explore.js';
 import { useChange, BuildingLine } from './change.js';
 import { useLessons, stateOf } from './generate.js';
 import { nextLine, nextButton } from './pages/next-words.js';
-import { Button, Input, Chip, Card, Loading, Skeleton, SkeletonText } from './kit.js';
+import { Button, Input, Chip, Card, Loading, SkeletonText } from './kit.js';
 import { pollMs } from '../core/poll.js';
 import { useCatalog, CatalogSection, UpdatesLine } from './catalog.js';
 import { viewOf } from '../looks/index.js';

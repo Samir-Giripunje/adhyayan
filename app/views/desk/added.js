@@ -1,18 +1,11 @@
 // An explanation Diya wrote for him, because he asked: it stands in the lesson under the words he asked about. He can take
 // it out, and put it back. It may end with one question of its own, to see whether it helped.
-import { html, Md, useRef, useState } from '../../lib.js';
+import { html, Md, useState } from '../../lib.js';
 import { useStore, emit } from '../../store.js';
 import { Ic } from '../../looks/kit.js';
 import { pickOf } from '../../core/desk-layout.js';
-import { Body } from '../diagram.js';
-import { useRoom } from './picture.js';
+import { Small } from './small.js';
 import { Question } from './question.js';
-
-function Small({ block }) {
-  const box = useRef();
-  const room = useRoom(box);
-  return html`<div class="d-drawing d-small-drawing" ref=${box} data-testid="desk-added-picture">${room.w > 0 && html`<${Body} block=${block} at=${-1} width=${room.w} room=${{ w: room.w, h: 420 }} />`}</div>`;
-}
 
 export function Added({ br, topic, layer }) {
   const { derived } = useStore();
@@ -29,7 +22,7 @@ export function Added({ br, topic, layer }) {
     <p class="d-callout-name"><${Ic} n="lamp" /><span>${doubt?.text ? html`Because you asked: “${doubt.text.slice(0, 90)}”` : 'Added for you'}</span>
       <button type="button" class="d-quiet" data-testid="added-out" onClick=${() => emit('bridge_reverted', { id: b.id, topic: topic.id })}>Take it out</button></p>
     <h3>${b.title}</h3><${Md} src=${b.md} />
-    ${b.diagram && html`<${Small} block=${b.diagram} />`}
+    ${b.diagram && html`<${Small} block=${b.diagram} testid="desk-added-picture" />`}
     ${ask && html`<${Question} block=${ask.block} rec=${rec} onChange=${answer} />`}
     ${b.provenance?.agent && html`<p class="d-soft d-by">Written by ${b.provenance.agent}</p>`}
     ${br.verified === false && html`<p class="d-soft">This did not settle it yet. Ask Diya once more, and she begins further back.</p>`}

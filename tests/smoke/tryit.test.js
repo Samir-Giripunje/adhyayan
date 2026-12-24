@@ -1,8 +1,10 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, THEMES, readJson } from './harness.js';
+import { useApp, openScreen, assertNoErrors, assertNoJargon, THEMES, readJson } from './harness.js';
 import { createBridge, listen } from '../../bridge/server.mjs';
 import { walkedProgress, openWith } from './state.js';
+import { typeCode } from './answer.js';
+import { guarded, LOOKS } from './desk-open.js';
 import { nextTopics } from '../../app/core/planner.js';
 
 const app = useApp();
@@ -16,12 +18,6 @@ const S = {
   design: readJson(`courses/${SD}/sections/${SD}-tryit-sd-dns-routing.json`),
 };
 const events = (page) => page.evaluate(async () => { const m = await import('./app/store.js'); m.flush(); return JSON.parse(localStorage.getItem('adhy.progress.v1')).events; });
-
-// A stand-in for the Pyodide worker: no 10 MB download in a smoke test. It passes every test when the learner's code
-// holds the fix, and fails the registration and counting tests otherwise.
-const FAKE_PY = `postMessage({ type: 'ready', version: 'smoke' });
-onmessage = (e) => { const { id, code, tests } = e.data; const fixed = /wrapper\\.calls \\+= 1/.test(code);
-  postMessage({ type: 'result', id, result: { stdout: '', error: null, tests: tests.map((t) => ({ id: t.id, passed: fixed || t.id === 't4', ...(fixed || t.id === 't4' ? {} : { message: 'assertion failed' }) })) } }); };`;
 
 // A real bridge with a fake provider that quotes the learner's own words (plus one invented quote, which must come back "Not sure").
 async function judgeBridge(context, calls) {
@@ -56,20 +52,19 @@ async function skipThenOpen(page, s) {
   await node.waitFor();
   assert.equal(await node.getAttribute('data-kind'), 'try-it');
   await node.locator('a').click();
-  await page.getByTestId('activity-page').waitFor();
-  await page.getByTestId('tryit').waitFor();
-  assert.equal(await page.getByTestId('tryit').getAttribute('data-format'), s.tryit.format);
+  await page.locator(`.d-page[data-section="${s.id}"]`).waitFor();
+  assert.equal(await page.locator('.d-page').getAttribute('data-format'), s.tryit.format);
   await assertNoJargon(page, `${s.tryit.format} task`);
   await page.getByTestId('tryit-skip').click();
   await page.getByTestId('path').waitFor();
   assert.equal(await node.getAttribute('data-state'), 'skipped');
   assert.match(await node.innerText(), /Skipped · open it any time/);
   await node.locator('a').click();
-  await page.getByTestId('tryit-skipped').waitFor();
+  await page.getByTestId('tryit-unskip').waitFor();
 }
 
 async function backToPathDone(page, s) {
-  await page.getByTestId('activity-done').waitFor();
+  await page.locator('.d-page[data-done]').waitFor();
   await page.evaluate((c) => { location.hash = `#/c/${c}`; }, s.course);
   await page.getByTestId('path').waitFor();
   assert.equal(await page.locator(`[data-testid="activity-node"][data-section="${s.id}"]`).getAttribute('data-state'), 'done');
@@ -80,20 +75,21 @@ for (const theme of THEMES) {
     const calls = [];
     const s = S.written;
     const sc = await openTask(app, theme, s, (ctx) => judgeBridge(ctx, calls));
-    const { page } = sc;
+    const { page } = guarded(sc);
     try {
       await skipThenOpen(page, s);
+      await sc.both(`${s.tryit.format} task`);
       await page.getByTestId('tryit-text').fill('It prints quit three times. Each lambda keeps the variable label and reads it when called.');
       await page.getByTestId('tryit-submit').click();
       const result = page.getByTestId('tryit-result');
       await result.waitFor();
       assert.equal(await result.getAttribute('data-by'), 'ai');
-      assert.match(await page.getByTestId('tryit-by').innerText(), /^AI feedback · Claude m1$/);
+      assert.match(await page.getByTestId('tryit-by').innerText(), /^Read by Claude m1\. An AI can be wrong/);
       assert.equal(await page.getByTestId('tryit-feedback').innerText(), 'Good prediction; now add the two fixes.');
       assert.deepEqual(await page.getByTestId('tryit-verdict').evaluateAll((els) => els.map((e) => e.dataset.verdict)), ['pass', 'uncertain', 'revise', 'revise'], 'the invented quote is shown as Not sure');
       assert.equal(await page.getByText('MOCK').count(), 0);
       await assertNoJargon(page, 'written task, AI feedback');
-      await assertLayout(page, 'written task, AI feedback');
+      await sc.both('written task, what the AI said');
       assert.equal(calls.length, 1);
       await backToPathDone(page, s);
       await page.locator(`[data-testid="activity-node"][data-section="${s.id}"] a`).click();
@@ -101,20 +97,22 @@ for (const theme of THEMES) {
       await page.getByTestId('tryit-text').fill('It prints quit three times. Fix it with lambda label=label, or with a factory function.');
       await page.getByTestId('tryit-submit').click();
       await page.getByTestId('tryit-history').waitFor();
-      assert.match(await page.getByTestId('tryit-history').innerText(), /^Try 1: 1 of 4 met$/);
+      assert.match(await page.getByTestId('tryit-history').innerText(), /^Try 1: 1 of 4 points\.$/);
       const ev = await events(page);
       assert.deepEqual(ev.filter((e) => e.type.startsWith('activity.')).map((e) => [e.type, e.round ?? e.on ?? null, e.by ?? null]), [['activity.skip', true, null], ['activity.submit', 1, null], ['activity.check', 1, 'ai'], ['activity.submit', 2, null], ['activity.check', 2, 'ai']], 'every round is kept');
       assert.equal(ev.filter((e) => e.type === 'graded').length, 0, 'a written answer never touches grading');
       assertNoErrors(sc.errors);
+      assert.deepEqual(sc.wrong, []);
     } finally { await sc.close(); }
   });
 
   test(`S-tryit design (${theme}): open from the path, skip, estimate and design, the tutor is offline so a self-check against the model answer, done`, async () => {
     const s = S.design;
     const sc = await openTask(app, theme, s);
-    const { page } = sc;
+    const { page } = guarded(sc);
     try {
       await skipThenOpen(page, s);
+      await sc.both(`${s.tryit.format} task`);
       const est = page.getByTestId('tryit-estimate');
       assert.equal(await est.count(), 2);
       await est.nth(0).fill('500');
@@ -122,43 +120,49 @@ for (const theme of THEMES) {
       await page.getByTestId('tryit-text').fill('Latency-based routing with health checks; A records per region, www as a CNAME; a 60 s TTL.');
       await page.getByTestId('tryit-submit').click();
       await page.getByTestId('tryit-self-check').waitFor();
-      assert.match(await page.getByTestId('tryit-self-reason').innerText(), /AI checker is not available/);
+      assert.equal(await page.getByTestId('tryit-self-reason').count(), 0, 'no AI set up is nothing to excuse: he compares it himself');
       await assertNoJargon(page, 'design task, self-check');
+      for (const l of LOOKS) { await sc.look(l); await page.getByTestId('tryit-self-done').scrollIntoViewIfNeeded(); await sc.check(`design task, beside the good answer, ${l}`); } // he reads down to it
       const ticks = page.getByTestId('tryit-self-tick');
       assert.equal(await ticks.count(), 5);
       await ticks.nth(0).check();
       await ticks.nth(3).check();
       await page.getByTestId('tryit-self-done').click();
       await page.getByTestId('tryit-result').waitFor();
-      assert.equal(await page.getByTestId('tryit-by').innerText(), 'You checked this yourself');
+      assert.equal(await page.getByTestId('tryit-by').innerText(), 'You checked this yourself.');
       assert.deepEqual(await page.getByTestId('tryit-verdict').evaluateAll((els) => els.map((e) => e.dataset.verdict)), ['pass', 'revise', 'revise', 'pass', 'revise']);
-      await assertLayout(page, 'design task, result');
+      await sc.both('design task, what he found');
       await backToPathDone(page, s);
       const ev = (await events(page)).filter((e) => e.type === 'activity.submit');
       assert.deepEqual(ev.map((e) => e.estimates), [{ e1: '500', e2: '150' }]);
       assertNoErrors(sc.errors);
+      assert.deepEqual(sc.wrong, []);
     } finally { await sc.close(); }
   });
 
-  test(`S-tryit code (${theme}): open from the path, skip, fix the code, Submit passes, the Lab's graded event is sent, done`, async () => {
+  test(`S-tryit code (${theme}): open from the path, skip, fix the code, the cases pass, the graded event of each lesson is sent, done`, async () => {
     const s = S.code;
-    const sc = await openTask(app, theme, s, (ctx) => ctx.route('**/app/py-worker.js', (r) => r.fulfill({ contentType: 'application/javascript', body: FAKE_PY })));
-    const { page } = sc;
+    const sc = await openTask(app, theme, s);
+    const { page } = guarded(sc);
     try {
       await skipThenOpen(page, s);
-      await page.getByTestId('tryit-code').waitFor();
-      await page.locator('.CodeMirror').waitFor();
-      await page.getByRole('button', { name: 'Submit' }).click();
-      await page.locator('.ws-out.bad').waitFor();
-      assert.equal(await page.getByTestId('activity-done').count(), 0, 'failing tests: not done');
-      await page.evaluate((code) => document.querySelector('.CodeMirror').CodeMirror.setValue(code), s.tryit.exercise.solution);
-      await page.getByRole('button', { name: 'Submit' }).click();
-      await page.getByTestId('tryit-passed').waitFor();
+      await sc.both(`${s.tryit.format} task`);
+      await page.locator('.d-page .CodeMirror').waitFor();
+      const settled = (end) => page.waitForFunction((e) => { const p = document.querySelector('.d-page'); return p.dataset.end === e && !p.hasAttribute('data-running') && !document.querySelector('[data-testid=desk-sentence]')?.textContent.includes('…'); }, end, { timeout: 90000 });
+      await page.getByTestId('desk-run').click();
+      await settled('done');
+      assert.equal(await page.locator('.d-page[data-done]').count(), 0, 'failing cases: not done');
+      await sc.both('code task, a case that fails');
+      await typeCode(page.locator('.d-page'), s.tryit.exercise.solution);
+      await page.getByTestId('desk-run').click();
+      await page.locator('.d-page[data-done]').waitFor({ timeout: 60000 });
+      await sc.both('code task, solved');
       await assertNoJargon(page, 'code task passed');
       const graded = (await events(page)).filter((e) => e.type === 'graded');
-      assert.deepEqual(graded.map((e) => [e.ctx, e.cls, e.topic, e.correct, e.first]), [['lab', 'code', 'pd-decorator-syntax', false, true], ['lab', 'code', 'pd-wrapper-functions', false, true], ['lab', 'code', 'pd-decoration-time', false, true], ['lab', 'code', 'pd-decorator-syntax', true, false], ['lab', 'code', 'pd-wrapper-functions', true, false], ['lab', 'code', 'pd-decoration-time', true, false]]);
+      assert.deepEqual(graded.map((e) => [e.ctx, e.cls, e.topic, e.correct, e.first]), ['pd-decorator-syntax', 'pd-wrapper-functions', 'pd-decoration-time'].map((t) => ['lab', 'code', t, true, true]), 'a try that does not work yet is no answer: only the one he got right is written down');
       await backToPathDone(page, s);
       assertNoErrors(sc.errors);
+      assert.deepEqual(sc.wrong, []);
     } finally { await sc.close(); }
   });
 }

@@ -18,7 +18,7 @@ export { CONTENT };
 // How long a page waits for something to show. Six files share the CPU (`--test-concurrency=6`), and a long flow can
 // stall for a while when the machine is busy: a wait that runs out is a failure, so it gets room. It never makes a
 // passing test slower.
-export const WAIT_MS = 30000;
+export const WAIT_MS = Number(process.env.ADHY_WAIT_MS) || 30000;
 // SMOKE_THEMES=dark (or light) runs one theme for a quick loop; unset, every theme runs.
 const ALL_THEMES = ['light', 'dark'];
 export const THEMES = process.env.SMOKE_THEMES ? process.env.SMOKE_THEMES.split(',').map((t) => t.trim()).filter(Boolean) : ALL_THEMES;

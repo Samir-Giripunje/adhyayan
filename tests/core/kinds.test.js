@@ -111,6 +111,24 @@ test('done rules: papers, mocks, cases, projects and build tasks each finish fro
   assert.equal(statusOf(ready, { ...c, events: [mark(ready.id, 'task', 0), mark('other', 'task', 1)] }).done, false, 'marks belong to one activity');
 });
 
+test('what a kind hands to the page: rows with their state and their ways on, or that it still has to be written', () => {
+  const { bank, cases } = sdSections();
+  const ctx2 = (events = []) => ({ marks: { events, course: SD }, pool: () => ({ banks: { [bank.id]: bank }, courseItems: [] }), missing: () => 0 });
+  for (const k of Object.values(KINDS)) assert.equal(typeof k.page, 'function', k.id);
+  const papers = KINDS['question-bank'].page(bank, ctx2());
+  assert.ok(papers.rows.length && papers.rows.every((r) => !r.done && r.title && r.ways.map((w) => w.mode).join() === 'test,practice'));
+  const done = KINDS['question-bank'].page(bank, ctx2([{ type: 'activity.paper', course: SD, activity: bank.id, set: papers.rows[0].id, mode: 'test', items: [], correct: 3, total: 5 }]));
+  assert.ok(done.rows[0].done);
+  assert.match(done.rows[0].say, /Last time: 3 of 5/);
+  assert.equal(KINDS['question-bank'].page({ ...bank, sets: [] }, ctx2()).wantsPapers, true);
+  assert.equal(KINDS['case-study'].page(cases, ctx2()).rows[0].tick.part, cases.cases[0].id);
+  assert.equal(KINDS['case-study'].page({ ...cases, cases: [] }, ctx2()).toWrite, true);
+  const task = { brief_md: 'Build it.', steps: ['a', 'b'], done_when: ['it runs', 'it caches'], topics: ['sd-dns'], minutes: 20 };
+  const build = { ...makeActivity('build-task', { course: { id: SD, archetype: 'concept', goal: { target: 'interview' } }, created: '2026-11-19', after: 'topic:sd-dns' }), status: 'ready', task };
+  const page = KINDS['build-task'].page(build, ctx2([{ type: 'activity.mark', course: SD, activity: build.id, part: 'task', check: 0, on: true }]));
+  assert.deepEqual([page.rows.map((r) => r.no), page.checks, page.done], [[1, 2], { part: 'task', list: task.done_when }, false]);
+});
+
 test('activity events are declared in the event schema and leave evidence, XP and review cards exactly as they were', () => {
   const env = { v: 1, id: 'e', dev: 'd', seq: 1, ts: 1, day: '2026-11-19', t: 1, rules: 'r' };
   assert.deepEqual(v('event', { ...env, type: 'activity.mark', course: SD, activity: `${SD}-build`, kind: 'build-task', part: 'task', check: 0, on: true }), []);

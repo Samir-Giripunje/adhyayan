@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useRef, useMemo, Md, cx, Icon, fmt, clamp } from './lib.js';
+import { html, useState, useEffect, useRef, useMemo, Md, cx, clamp } from './lib.js';
 import { evalOutputs, compileExpr } from './core/expr.js';
 import { queueModel, queueParams, queueControls, queueVars, queueReadouts, queueOrigin, fmtQ } from './core/queue.js';
 import { ringParams, ringState, ringVars } from './core/ring.js';

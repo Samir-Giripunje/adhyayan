@@ -2,7 +2,7 @@
 // surface, how much room is left under a short result, the seam, and the turn from one look into the other.
 // A part says "his next move could be here" (data-place="run"); the stage finds the one that is on the screen, and the
 // look says how its guide stands beside it. No look is named here.
-import { useRef, useEffect, useLayoutEffect } from '../../lib.js';
+import { useRef, useLayoutEffect } from '../../lib.js';
 import { applyLook } from '../../looks/index.js';
 import { deskLook } from '../../looks/desk.js';
 import { setSetting } from '../../store.js';

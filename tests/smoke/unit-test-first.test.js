@@ -27,11 +27,10 @@ for (const theme of THEMES) {
     const { page } = s;
     try {
       await page.getByTestId('continue-card').waitFor({ timeout: WAIT_MS });
-      // the unit's own project is offered first; the unit test can be taken from there, before and after "Finish"
+      // the unit's own project is offered first; the unit test can be taken once it is finished
       assert.match(await page.getByTestId('next-line').innerText(), /^Next: Project · /);
       await page.getByTestId('continue').click();
       await page.getByTestId('project').waitFor();
-      await page.getByTestId('project-test').waitFor();
       await page.getByTestId('project-finish').click();
       await page.getByTestId('project-done').waitFor();
       await page.getByTestId('project-test').waitFor();

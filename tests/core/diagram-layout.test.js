@@ -190,3 +190,10 @@ test('a picture of few boxes with a pane to itself stands taller and larger; one
   boxes.forEach((x, i) => boxes.slice(i + 1).forEach((y) => assert.ok(!boxesOverlap(x, y), `${x.name} and ${y.name}`)));
   assert.ok(!layoutGraph(chain(7), { room }).tall);
 });
+
+test('the words on two arrows never cover each other: the boxes stand further apart', () => {
+  const spec = { direction: 'TB', nodes: [['b', 'Browser'], ['s', 'App servers'], ['n', 'Copies near viewers'], ['r', 'Records store: 1 KB each, hot ones in memory'], ['c', 'Clip store: 45 TB, only the last day']].map(([id, label]) => ({ id, label })),
+    edges: [['b', 's', 'post, view: 4,950/s peak'], ['s', 'r', 'write or read one record'], ['s', 'c', 'new clips: 3.6 Gbps'], ['b', 'n', 'fetch clips: 115 Gbps'], ['n', 'c', 'fetch missing clips']].map(([from, to, label]) => ({ from, to, label })) };
+  const words = layoutGraph(spec, { width: 460 }).edges.map((e) => e.label);
+  for (const [i, a] of words.entries()) for (const b of words.slice(i + 1)) assert.ok(!boxesOverlap(a, b), `${a.lines} / ${b.lines}`);
+});

@@ -139,6 +139,7 @@
 
   /* ── a test ── Its questions are the numbers of lines; the ones he has answered are marked in amber, as all that is his. */
   .d-numbers { display: flex; gap: 4px; }
+  .d-numbers + .d-count { margin-left: 12px; color: var(--ink-2); white-space: nowrap; }
   .d-page .d-numbers button { display: block; padding: 0; border-radius: 6px; }
   .d-num { flex: none; position: relative; display: grid; place-items: center; width: 26px; height: 24px; border-radius: 6px; color: var(--ink-3); font: 500 13.5px var(--font-code); }
   .d-numbers button:hover .d-num { background: var(--raise); color: var(--ink); }
@@ -197,6 +198,16 @@
   }
   .d-page[data-time="day"] { --term-bg: #111617; }
   .d-desk[data-shell] { grid-template: var(--h-head) minmax(0, clamp(120px, calc(var(--text-h, 78px) + var(--more) * var(--lh-code)), 38vh)) auto var(--h-head) minmax(0, 1fr) / auto 1fr auto auto; }
+  /* a page of his own, with the amber edge his files have */
+  .d-write { flex: 1; padding: 18px 20px; }
+  .d-page .d-write > .d-lines { margin: 0 0 0 -20px; padding: 0 12px 0 18px; border: 0; border-left: 2px solid var(--own); border-radius: 0; box-shadow: none; background: none; font: 400 16.5px/1.7 var(--font-text); }
+  .d-write > .d-ways { padding-top: 14px; }
+  .d-page .d-estimates { margin-bottom: 18px; padding: 4px 16px 12px; border-radius: var(--r-box); background: var(--raise); }
+  .d-estimates legend { float: left; width: 100%; padding: 8px 0 4px; color: var(--ink-3); font-size: 13px; font-weight: 600; }
+  .d-estimates label { clear: both; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 5px 0; font-size: 15.5px; line-height: 1.4; }
+  .d-estimates .d-typed { flex: none; display: flex; align-items: center; gap: 8px; width: 210px; margin: 0; }
+  .d-guesses { margin: 0 0 8px; padding: 0 0 8px; border-bottom: 1px solid var(--hair); list-style: none; }
+  .d-waiting { color: var(--ink-2); font: 600 20px/1.4 var(--font-text); }
   .d-desk[data-shows="shell"] { grid-template: minmax(0, 1fr) / 1fr; }
   .d-desk[data-shell] .d-tabs { grid-column-end: -1; padding-right: 84px; }
   .d-page .d-tabs[data-many] .d-tab { padding: 0 9px; }

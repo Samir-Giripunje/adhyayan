@@ -202,10 +202,10 @@ export function casesSaid(rows, { what = 'case', name = (i) => `${what} ${i + 1}
 // Everything a run of a task has to say, as rows: its cases first; when all of them are right, whatever check is still
 // open (one thing at a time); and when that is right too, the values nobody saw that it is wrong for.
 //   visible, held: the task's checks (held: the ones with other values) · results: Python's answers, or null before a run
-//   told, toldHeld: readCases of the two extra checks
+//   told, toldHeld: readCases of the two extra checks · sure: these are all the checks there are
 // → { rows, right, head, more, is }   row: { kind: 'case' | 'check', key, is: 'ok' | 'ne' | 'open', name, say, … the case }
 const OWN = /^(assertion failed|It should be true that)/;
-export function caseRows({ visible, held = [], results = null, told, toldHeld }) {
+export function caseRows({ visible, held = [], results = null, told, toldHeld, sure = false }) {
   const of = (t) => results?.find((x) => x.id === t.id);
   const passed = (t) => of(t)?.passed === true;
   const why = (t) => t.fail_md || (OWN.test(of(t)?.message || '') ? '' : of(t)?.message) || '';
@@ -242,5 +242,5 @@ export function caseRows({ visible, held = [], results = null, told, toldHeld })
     return { rows, right: false, is: 'ne', head: others.length ? 'Right with these values, not yet with others' : 'Nearly there. One thing is still open', more: others.length ? `Look at ${others[0].name}. What is different about it?` : '' };
   }
   const more = oneOfEach(toldHeld).filter((c) => !cases.some((x) => JSON.stringify(x.given) === JSON.stringify(c.given))).length;
-  return { rows, right: held.length > 0, ...casesSaid(rows, { what: cases.length ? 'case' : 'check', more }) };
+  return { rows, right: sure || held.length > 0, ...casesSaid(rows, { what: cases.length ? 'case' : 'check', more }) };
 }

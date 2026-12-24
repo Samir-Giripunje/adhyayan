@@ -2,6 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, readJson, THEMES } from './harness.js';
 import { answer } from './answer.js';
+import { guarded } from './desk-open.js';
 
 const app = useApp();
 const events = async (page, pred = '() => true') => { await page.waitForFunction((src) => { const p = JSON.parse(localStorage.getItem('adhy.progress.v1') || 'null'); return p && new Function('evs', `return (${src})(evs)`)(p.events); }, pred); return page.evaluate(() => JSON.parse(localStorage.getItem('adhy.progress.v1')).events); };
@@ -69,35 +70,36 @@ for (const theme of THEMES) {
         await s.page.getByTestId('course-tools').click();
         await s.page.getByRole('menuitem', { name: /^Know some of this already\?/ }).click();
         await s.page.getByTestId('placement').waitFor();
-        const probeItem = await s.page.locator('.placement-page .item-card').getAttribute('data-item');
+        const probeItem = await s.page.locator('.d-page[data-item]').getAttribute('data-item');
         assert.match(probeItem, /^sd-[a-z0-9-]+\/placement-\d+$/, 'the first item comes from the generated probe pool (step 10)');
         assertNoErrors(s.errors);
       } finally { await s.close(); }
     });
 
     test('Embeddings placement walks probed topics only, one item at a time, and claims a topic with its ancestors', async () => {
-      const s = await openScreen(app, theme, '#/placement/embeddings-semantic-search');
+      const s = guarded(await openScreen(app, theme, '#/placement/embeddings-semantic-search'));
       try {
         const served = [];
         for (let i = 0; i < 2; i++) {
           await s.page.getByTestId('placement').waitFor();
-          assert.match(await s.page.getByTestId('probe-topic').innerText(), /Pooling and token limits/);
           await assertNoJargon(s.page, 'Placement');
-          const card = s.page.locator('.item-card').first();
+          const card = s.page.locator('.d-page[data-item]');
           const id = await card.getAttribute('data-item');
           served.push(id);
-          await answer(s.page, card, probeItems[id]);
-          await s.page.locator('.seg-btn', { hasText: 'Sure' }).click();
+          await answer(card, probeItems[id]);
+          await s.page.getByTestId('sure-sure').click();
+          if (!i) await s.both('a question, answered');
           await s.page.getByTestId('placement-next').click();
         }
         await s.page.getByTestId('placement-done').waitFor();
         await assertNoJargon(s.page, 'Placement result');
+        await s.both('what he may skip');
+        assert.deepEqual(s.wrong, []);
         assert.deepEqual(served.sort(), ['emb-pooling/placement-1', 'emb-pooling/placement-2']);
-        const claims = await s.page.getByTestId('claims').innerText();
+        const claims = (await s.page.getByTestId('claim').allInnerTexts()).join('\n');
         assert.match(claims, /Pooling and token limits/);
         assert.match(claims, /What an embedding model is/);
         await s.page.getByTestId('placement-save').click();
-        await s.page.getByTestId('placement-saved').waitFor();
         const evs = await events(s.page, '(evs) => evs.some((e) => e.type === "placement.result")');
         const results = evs.filter((e) => e.type === 'placement.result');
         assert.ok(results.some((e) => e.topic === 'emb-pooling' && e.result === 'claimed'));

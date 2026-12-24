@@ -88,7 +88,7 @@ test('the door: only our own window’s top frame at our own address, only an of
 
 test('there is no way in over the network: the bridge has no terminal route', () => {
   for (const f of ['bridge/server.mjs', 'bridge/start.mjs']) assert.doesNotMatch(readFileSync(join(CODE, f), 'utf8'), /terminal|\/term\b/i, f);
-  assert.doesNotMatch(readFileSync(join(CODE, 'app/views/devterm.js'), 'utf8'), /useRoute|location\.(hash|search)|URLSearchParams/, 'nothing is taken from the address');
+  assert.doesNotMatch(readFileSync(join(CODE, 'app/views/terminal.js'), 'utf8'), /useRoute|location\.(hash|search)|URLSearchParams/, 'nothing is taken from the address');
 });
 
 // ── real shells ──────────────────────────────────────────────────────────────────────────────────────────────────────

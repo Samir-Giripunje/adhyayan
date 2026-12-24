@@ -5,7 +5,9 @@ import { unopened } from './items.js';
 import { readError, ranTooLong } from './errors.js';
 
 const firstSentence = (md) => {
-  const text = String(md || '').split(/\n\s*\n/)[0].trim();
+  const para = String(md || '').split(/\n\s*\n/)[0].trim();
+  // a list is told by its first point, without the number in front
+  const text = /^(?:\d+[.)]|[-*])\s/.test(para) ? para.replace(/^(?:\d+[.)]|[-*])\s+/, '').split(/\n\s*(?:\d+[.)]|[-*])\s/)[0] : para;
   const m = /^(.*?[.!?])(\s+(?=[A-Z`*]))/s.exec(text);
   return (m ? m[1] : text).slice(0, 320);
 };

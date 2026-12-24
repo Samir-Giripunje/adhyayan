@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, readJson, THEMES, ROOT, isolateDesk } from './harness.js';
-import { answer } from './answer.js';
+import { answerFront, goOn } from './answer.js';
 import { guarded } from './desk-open.js';
 import { CONTENT } from '../content.mjs';
 
@@ -35,12 +35,21 @@ for (const theme of THEMES) {
       await context.addInitScript((p) => localStorage.setItem('adhy.progress.v1', p), JSON.stringify(progress));
       const page = await context.newPage();
       try {
-        await page.goto(`${app.base}/index.html#/c/${EMB}/t/emb-cosine`);
-        await page.locator('[data-bridge="br-1-by-id"]').waitFor({ state: 'attached' });
-        assert.equal(await page.locator('[data-bridge="br-1-by-id"]').evaluate((el) => el.previousElementSibling?.dataset.blockId), 'blk-emb-cosine-03');
-        await page.goto(`${app.base}/index.html#/c/${EMB}/t/emb-metrics`);
-        await page.locator('[data-bridge="br-2-legacy"]').waitFor({ state: 'attached' });
-        assert.equal(await page.locator('[data-bridge="br-2-legacy"]').evaluate((el) => el.previousElementSibling?.dataset.blockId), 'blk-emb-metrics-04');
+        // the note stands right under the words it belongs to, on whichever screen of the lesson those are
+        const under = async (topic, bridge) => {
+          await page.goto(`${app.base}/index.html#/c/${EMB}/t/${topic}`);
+          const note = page.locator(`[data-bridge="${bridge}"]`);
+          for (let n = 0; n < 30; n++) {
+            await page.locator(`.d-page[data-topic="${topic}"][data-ready]`).waitFor();
+            if (await note.count()) return note.evaluate((el) => el.previousElementSibling?.dataset.blockId);
+            const at = await page.locator('.d-page').getAttribute('data-stop');
+            await page.getByTestId('desk-next').click();
+            await page.waitForFunction((x) => document.querySelector('.d-page')?.dataset.stop !== x, at);
+          }
+          return null;
+        };
+        assert.equal(await under('emb-cosine', 'br-1-by-id'), 'blk-emb-cosine-03');
+        assert.equal(await under('emb-metrics', 'br-2-legacy'), 'blk-emb-metrics-04');
       } finally { await context.close(); }
     });
 
@@ -57,23 +66,32 @@ for (const theme of THEMES) {
       } finally { await s.close(); }
     });
 
-    test('One item of every kind renders and grades; an unregistered kind is refused (G0)', async () => {
+    test('One question of every kind is asked on the desk and marked right with its own answer', { timeout: 120000 }, async () => {
       const missing = PICKS.filter((p) => !p.item).map((p) => p.kind);
       assert.deepEqual(missing, [], 'every kind has a stocked public item');
-      const s = await openScreen(app, theme, '?dev=1#/kinds');
+      const s = await openScreen(app, theme, '#/');
       try {
-        for (const { kind, item } of PICKS) {
-          const card = s.page.locator(`[data-kind-slot="${kind}"] .item-card`).first();
-          await card.waitFor();
-          assert.equal(await card.getAttribute('data-item'), item.id);
-          await answer(s.page, card, item);
-          await card.getByRole('button', { name: /^(Check|Submit for judging)$/ }).click();
-          if (item.class === 'judged') {
-            await card.locator('.rubric-out').waitFor();
-            assert.match(await card.locator('.verdict').innerText(), /never counts toward proof/);
-          } else assert.match(await card.getAttribute('class'), /is-right/, `${kind}: ${item.id} graded correct with its key`);
+        await s.page.evaluate(async ([rows, course]) => {
+          const { html, render, useState } = await import('./app/lib.js');
+          const { DeskRun } = await import('./app/views/desk/task.js');
+          window.results = {};
+          const Host = () => {
+            const [at, go] = useState(0);
+            const [answered, set] = useState({});
+            return html`<${DeskRun} courseId=${course} title="One of each" queue=${rows} at=${at} go=${go} answered=${answered} onAnswered=${(r, res) => { window.results[r.key] = res; set((a) => ({ ...a, [r.key]: res })); }} onDone=${() => {}} runRef="smoke" testid="run" />`;
+          };
+          const root = document.getElementById('app');
+          render(null, root);
+          render(html`<${Host} />`, root);
+        }, [PICKS.map(({ item }) => ({ key: item.id, item, topic: item.topic, ctx: 'set', seed: 1 })), EMB]);
+        for (const [i, { kind, item }] of PICKS.entries()) {
+          await s.page.locator(`.d-page[data-item="${item.id}"]`).waitFor();
+          await answerFront(s.page, { [item.id]: item });
+          const got = await s.page.evaluate((id) => window.results[id], item.id);
+          if (item.class === 'judged') assert.equal(got.correct ?? null, null, `${kind}: a written answer is never marked`);
+          else assert.equal(got.correct, true, `${kind}: ${item.id} graded correct with its key`);
+          if (i + 1 < PICKS.length) await goOn(s.page);
         }
-        assert.match(await s.page.locator('[data-kind-slot="unregistered"]').innerText(), /rejected by G0/);
         assertNoErrors(s.errors);
       } finally { await s.close(); }
     });
@@ -81,17 +99,27 @@ for (const theme of THEMES) {
     test('Each of the 12 generic visuals renders; its task is false at the start and reachable by one input (G6)', async () => {
       const samples = readJson('framework/visual-samples.json').samples;
       assert.deepEqual(Object.keys(samples).sort(), ['array', 'calc', 'compare', 'flow', 'graph', 'hash-ring', 'matrix', 'plot', 'queue-sim', 'timeline', 'trace-table', 'tree']);
-      const s = await openScreen(app, theme, '?dev=1#/kinds');
+      const s = await openScreen(app, theme, '#/');
       try {
+        await s.page.evaluate(async (all) => {
+          const { html, render } = await import('./app/lib.js');
+          const { WIDGETS } = await import('./app/widgets.js');
+          const { evalPredicate } = await import('./app/core/predicate.js');
+          window.met = {};
+          const One = ({ kind, sample }) => html`<figure data-visual-kind=${kind}><${WIDGETS[kind].Component} params=${sample.params} onState=${(vars) => { (window.met[kind] ||= []).push(evalPredicate(sample.task.when, vars)); }} /></figure>`;
+          const root = document.getElementById('app');
+          render(null, root);
+          render(html`<div>${Object.entries(all).map(([kind, sample]) => html`<${One} key=${kind} kind=${kind} sample=${sample} />`)}</div>`, root);
+        }, samples);
         for (const [kind, sample] of Object.entries(samples)) {
           const fig = s.page.locator(`[data-visual-kind="${kind}"]`);
           await fig.scrollIntoViewIfNeeded();
-          assert.equal(await fig.getAttribute('data-true-at-start'), 'false', kind);
-          assert.equal(await fig.locator('.vtasks li.done').count(), 0, kind);
+          await s.page.waitForFunction((k) => window.met[k], kind);
+          assert.ok(!(await s.page.evaluate((k) => window.met[k].includes(true), kind)), `${kind}: not met at the start`);
           if (kind === 'plot') await fig.locator('input[type=range]').evaluate((el) => { el.value = '0.14'; el.dispatchEvent(new Event('input', { bubbles: true })); });
           else if (kind === 'graph') await fig.locator(`g[aria-label="${sample.act}"]`).click();
           else await fig.getByRole(kind === 'compare' ? 'tab' : 'button', { name: sample.act, exact: kind !== 'tree' }).first().click();
-          await fig.locator('.vtasks li.done').waitFor({ timeout: 3000 });
+          await s.page.waitForFunction((k) => window.met[k].includes(true), kind, { timeout: 3000 });
         }
         assertNoErrors(s.errors);
       } finally { await s.close(); }

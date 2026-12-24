@@ -32,7 +32,6 @@ const TAG_TONE = { lesson: null, practice: null, task: 'tt-task', tryit: 'tt-tas
 export function Tag({ tone, children, class: klass, ...rest }) {
   return html`<span class=${cx('type-tag', TAG_TONE[tone], klass)} ...${rest}>${children}</span>`;
 }
-export const TypeTag = Tag;
 
 // ── Chip ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 // A choice, a filter or a suggestion. on = selected (aria-pressed). tone: warn · review · ok. With href or onClick it
@@ -160,11 +159,6 @@ export function Progress({ value = 0, label, class: klass }) {
   const pct = Math.round(Math.max(0, Math.min(1, value || 0)) * 100);
   return html`<span class=${cx('pbar', klass)} role="progressbar" aria-label=${label} aria-valuemin="0" aria-valuemax="100" aria-valuenow=${pct}><i style=${`width:${pct}%`}></i></span>`;
 }
-// One segment per step: done ones are jade, the current one is marigold.
-export function Segments({ total, done = 0, now = -1, value, label, class: klass }) {
-  return html`<div class=${cx('progress-segs', klass)} role="progressbar" aria-label=${label} aria-valuemin="0" aria-valuemax=${total} aria-valuenow=${value ?? done}>
-    ${Array.from({ length: total }, (_, i) => html`<i class=${cx(i < done && 'done', i === now && 'now')}></i>`)}</div>`;
-}
 
 // ── StateNode: the five state shapes (never colour alone; the label says it in words) ───────────────────────────
 export const STATE_WORDS = { new: 'Not started', current: 'You are here', done: 'Done', review: 'Due for recall', skipped: 'Skipped', waiting: 'Waiting', off: 'Off' };
@@ -172,15 +166,6 @@ export const STATE_WORDS = { new: 'Not started', current: 'You are here', done: 
 export function StateNode({ state = 'new', size = 12, label, fresh, class: klass }) {
   const quiet = label === false;
   return html`<span class=${cx('shape', `shape-${state}`, fresh && 'just-done', klass)} style=${size !== 12 ? `width:${size}px;height:${size}px` : undefined} role=${quiet ? undefined : 'img'} aria-label=${quiet ? undefined : label ?? STATE_WORDS[state]} aria-hidden=${quiet ? 'true' : undefined}></span>`;
-}
-
-// ── Meter: right / missed at a glance ─────────────────────────────────────────────────────────────────────────────
-// The pills light up one after another (a count up, about 40 ms each); legend adds the Right / Not yet key when there
-// is a miss to explain.
-export function Meter({ results = [], label, legend, class: klass }) {
-  const right = results.filter((r) => r === 'right').length;
-  return html`<div class=${cx('meter-wrap', klass)}><div class="meter" role="img" aria-label=${label ?? `${right} of ${results.length} right`}>${results.map((r, i) => html`<i class=${r} style=${`--i:${Math.min(i, 24)}`}></i>`)}</div>
-    ${legend && results.some((r) => r !== 'right') && html`<p class="meter-legend" aria-hidden="true"><span><i class="right"></i>Right</span><span><i class="miss"></i>Not yet</span></p>`}</div>`;
 }
 
 // ── Toast ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -311,9 +296,6 @@ export function Modal({ title, onClose, children, wide, foot, class: klass }) {
     ${foot && html`<div class="modal-foot">${foot}</div>`}
   </${Overlay}>`;
 }
-// A side panel on desktop that becomes a bottom sheet on a phone.
-export const Drawer = (p) => html`<${Overlay} variant="drawer" sheetBelow=${760} ...${p} />`;
-export const Sheet = (p) => html`<${Overlay} variant="sheet" ...${p} />`;
 
 // ── Menu: a button that opens a short list of actions ("⋯ Course tools", the You menu). The menu button has
 // aria-haspopup / aria-expanded; the list is role="menu" with role="menuitem" rows and a roving focus: opening moves

@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, assertLayout, readJson, asWritten, THEMES } from './harness.js';
+import { guarded, SIZES } from './desk-open.js';
 
 const C = 'embeddings-semantic-search';
 const U = 'emb-u3-scale';
@@ -14,38 +15,44 @@ const app = useApp();
 
 for (const theme of THEMES) {
   test(`project (${theme}): write, keep across a reload, compare, finish`, async () => {
-    const { page, errors, close } = await openScreen(app, theme, `#/c/${C}/u/${U}/project`, { setup });
-    try {
-      await page.getByTestId('project').waitFor();
-      assert.equal(await page.locator('h1').innerText(), 'Plan the search');
-      assert.equal(await page.getByTestId('project-compare-open').count(), 0, 'the good answer starts closed');
-      assert.equal(await page.getByTestId('project-compare').isDisabled(), true, 'nothing written yet');
-      await assertNoJargon(page, 'the project');
-      await assertLayout(page, 'the project');
+    const d = guarded(await openScreen(app, theme, `#/c/${C}/u/${U}/project`, { setup, viewport: SIZES[theme === 'dark' ? 0 : 1] }));
+    const { page } = d;
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.getByTestId('project').waitFor();
+    assert.equal(await page.locator('.d-read h1').innerText(), 'Plan the search');
+    assert.equal(await page.getByTestId('project-compare-open').count(), 0, 'the good answer starts closed');
+    assert.equal(await page.getByTestId('project-compare').isDisabled(), true, 'nothing written yet');
+    await assertNoJargon(page, 'the project');
+    await d.both('the project');
 
-      const answer = 'one line\n    indented  twice\n';
-      await page.getByTestId('project-answer').fill(answer);
-      await page.waitForTimeout(600);
-      await page.reload();
-      await page.getByTestId('project-answer').waitFor();
-      assert.equal(await page.getByTestId('project-answer').inputValue(), answer, 'kept, spacing and all');
+    const answer = `one line\n    indented  twice\n${'A longer thought about sizes. '.repeat(12)}`;
+    await page.getByTestId('project-answer').fill(answer);
+    await d.both('written');
+    await page.waitForTimeout(600);
+    await page.reload();
+    await page.getByTestId('project-answer').waitFor();
+    assert.equal(await page.getByTestId('project-answer').inputValue(), answer, 'kept, spacing and all');
 
-      await page.getByTestId('project-compare').click();
-      await page.getByTestId('project-compare-open').waitFor();
-      assert.equal(await page.locator('[data-testid="project-compare-open"] pre').count(), 1, 'an indented code fence is a code block');
-      const svg = page.locator('[data-testid="project-compare-open"] .concept-map svg');
-      assert.equal(await svg.getAttribute('aria-label'), 'Diagram: Query to Index', 'the diagram is drawn, and said');
-      assert.equal(await page.locator('[data-testid="project-compare-open"] .concept-map rect').count(), 2);
-      await page.getByTestId('project-checklist').locator('input').first().check();
+    await page.getByTestId('project-compare').click();
+    const good = page.getByTestId('project-compare-open');
+    await good.waitFor();
+    assert.equal(await good.locator('pre').count(), 1, 'an indented code fence is a code block');
+    await good.locator('svg [data-n], svg .dg-node, svg rect').first().waitFor();
+    assert.match(await good.locator('svg').first().textContent(), /Query[\s\S]*Index/, 'the drawing is drawn');
+    assert.equal(await page.getByTestId('project-answer').inputValue(), answer, 'his own stays beside it');
+    await page.getByTestId('project-checklist').locator('input').first().check();
+    await d.both('beside the good answer');
 
-      await page.getByTestId('project-finish').click();
-      await page.getByTestId('project-done').waitFor();
-      assert.equal(await page.getByTestId('project-last').count() + await page.getByTestId('project-last-waits').count(), 0, 'no closing_md, no last page');
-      await page.reload();
-      await page.getByTestId('project-done').waitFor();
-      assert.equal(await page.getByTestId('project-checklist').locator('input').first().isChecked(), true);
-      assertNoErrors(errors, 'the project');
-    } finally { await close(); }
+    await page.getByTestId('project-finish').click();
+    await page.getByTestId('project-done').waitFor();
+    assert.equal(await page.getByTestId('project-last').count(), 0, 'no closing_md, no last page');
+    await d.both('finished');
+    await page.reload();
+    await page.getByTestId('project-room').waitFor();
+    await page.getByTestId('desk-side-answer').click();
+    assert.equal(await page.getByTestId('project-checklist').locator('input').first().isChecked(), true);
+    await d.both('opened again');
+    await d.end();
   });
 
   test(`project (${theme}): the unit page says which lessons are needed and which only help`, async () => {
@@ -69,12 +76,13 @@ for (const theme of THEMES) {
     } finally { await close(); }
   });
 
-  test(`project (${theme}): it can be finished without opening the answer, or left for later`, async () => {
+  test(`project (${theme}): it can be left for later, or done on paper and finished with a look at the good answer`, async () => {
     const { page, errors, close } = await openScreen(app, theme, `#/c/${C}/u/${U}/project`, { setup });
     try {
       await page.getByTestId('project-later').click();
       await page.waitForFunction(() => !location.hash.includes('/project') && !location.hash.startsWith('#/next'));
       await page.evaluate((h) => { location.hash = h; }, `#/c/${C}/u/${U}/project`);
+      await page.getByTestId('project-peek').click();
       await page.getByTestId('project-finish').click();
       await page.getByTestId('project-done').waitFor();
       assertNoErrors(errors, 'leaving and finishing');
@@ -95,11 +103,12 @@ for (const theme of THEMES) {
       await page.getByTestId('project-answer').fill('my plan');
       await page.getByTestId('project-compare').click();
       await page.getByTestId('project-finish').click();
+      await page.getByTestId('project-last').click();
       const last = page.getByTestId('project-last-page');
       await last.waitFor();
-      assert.equal(await last.locator('h1').innerText(), 'You can stop here.');
-      assert.match(await last.locator('article').innerText(), /Keep one program alive\./);
-      assert.equal(await last.locator('button, input, textarea').count(), 0, 'nothing to answer');
+      assert.equal(await last.locator('.d-read h1').innerText(), 'You can stop here.');
+      assert.match(await last.locator('.d-read').innerText(), /Keep one program alive\./);
+      assert.equal(await last.locator('.d-read input, .d-read textarea').count(), 0, 'nothing to answer');
       await assertLayout(page, 'the last page');
       await last.getByRole('link', { name: 'Back to your project' }).click();
       await page.getByTestId('project-last').click();
@@ -111,11 +120,12 @@ for (const theme of THEMES) {
   });
 }
 
-test('project: finished without seeing the answer, the last page waits for it', async () => {
+test('project: one that was finished long ago without a look at the good answer: the last page waits for that look', async () => {
   const { page, errors, close } = await openScreen(app, THEMES[0], `#/c/${C}/u/${U}/project`, { setup: closing });
   try {
-    await page.getByTestId('project-finish').click();
-    await page.getByTestId('project-last-waits').waitFor();
+    await page.getByTestId('project').waitFor();
+    await page.evaluate(async ([course, unit]) => { (await import('./app/store.js')).emit('project.finish', { course, unit, title: 'Plan the search' }); }, [C, U]);
+    await page.getByTestId('project-room').waitFor();
     assert.equal(await page.getByTestId('project-last').count(), 0);
     await page.getByTestId('project-peek').click();
     await page.getByTestId('project-last').click();
@@ -132,6 +142,7 @@ test('project: ahead of the plan, Next is the lesson after this unit, with the p
   const ahead = async (context) => { await asWritten()(context); await context.route(new RegExp(`/courses/${C}/units/${earlier}\\.json$`), (r) => r.fulfill({ json: { ...other, capstone: CAPSTONE } })); };
   const { page, errors, close } = await openScreen(app, THEMES[0], `#/c/${C}/u/${earlier}/project`, { setup: ahead });
   try {
+    await page.getByTestId('project-peek').click();
     await page.getByTestId('project-finish').click();
     await page.getByTestId('project-done').waitFor();
     const next = await page.getByTestId('project-next').innerText();

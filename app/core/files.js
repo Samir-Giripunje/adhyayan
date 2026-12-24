@@ -57,3 +57,10 @@ export function lessonPath(path, folders = []) {
 }
 // The terminal folders a screen names (its own and its blocks'), for lessonPath.
 export const screenFolders = (screen) => [screen?.terminal?.folder, ...(screen?.blocks || []).map((b) => b?.terminal?.folder)].filter(Boolean);
+
+// The files of a screen as tabs: { key, folder, name, code, open }. One that cannot be read is left out.
+export function screenTabs(files, folders = []) {
+  return (files || []).flatMap((f) => {
+    try { const at = lessonPath(f.path, folders); return [{ key: fileKey(`${at.folder}/${at.name}`), ...at, code: f.code ?? null, open: !!f.open }]; } catch { return []; }
+  });
+}

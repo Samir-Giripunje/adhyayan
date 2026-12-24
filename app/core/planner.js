@@ -1,10 +1,10 @@
 import { roundHalfUp } from './util.js';
 import { review as fsrsReview, Rating, emptyCard } from './fsrs.js';
-import { atDay, dayIndex, isStudyDay, nextStudyDay, studyDaysIn, weekStart, WEEKDAYS } from './cal.js';
-import { cardDueDay, firstSetItems, setMinutes, contractShape, practicedParts } from './evidence.js';
+import { atDay, isStudyDay, nextStudyDay, studyDaysIn, weekStart } from './cal.js';
+import { cardDueDay, firstSetItems, setMinutes, practicedParts } from './evidence.js';
 import { fitCode } from './assemble.js';
 import { writtenMinutes } from './written.js';
-import { handedIn, obligations, analysisDue, sizePart, partMinutes, contractMinutes, isStuck, papersFor, REVISION_KINDS, label as paperLabel, LAB_CHECK_MIN, eligibleRetained } from './obligations.js';
+import { handedIn, obligations, analysisDue, sizePart, partMinutes, contractMinutes, isStuck, papersFor, REVISION_KINDS, label as paperLabel } from './obligations.js';
 import { analysisMinutes, PAPER_FACTOR } from './contracts.js';
 
 export const HALFWAY_MIN = 8;

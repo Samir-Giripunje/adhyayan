@@ -12,11 +12,22 @@ const SAYS = {
   paused: 'Writing has paused, and goes on when your usage limit resets.', failed: 'Writing it did not work this time.',
 };
 
+const canAsk = (state) => state === 'none' || state === 'failed';
+
+// Where the writing of a lesson or an activity stands, and the key that asks for it.
+export function ToWrite({ courseId, state, what }) {
+  const { note, asking, ask } = useGenerate(courseId);
+  const again = state === 'failed';
+  return html`<div class="d-block d-to-write" data-testid="lesson-state" data-state=${state}>
+    ${SAYS[state] && html`<p role="status">${SAYS[state]}</p>`}
+    ${canAsk(state) && html`<div class="d-ways"><${Key} name="hand" lit place="answer" disabled=${asking} data-testid=${again ? 'try-again' : 'generate'} onClick=${() => ask({ ...what, ...(again ? { retry: true } : {}) })}>${again ? 'Try again' : 'Have it written'}</${Key}></div>`}
+    <${GenNote} note=${note} /></div>`;
+}
+
 export function UnwrittenDesk({ courseId, topicId, title, kcs = [], sample, preview }) {
   const desk = useDesk(courseId);
   const lessons = useLessons(sample ? null : courseId);
   const state = sample ? null : stateOf(lessons, topicId);
-  const { note, asking, ask } = useGenerate(courseId);
   const view = useCourseStory(courseId);
   const { story } = view;
   const unit = unitOfLesson(view, topicId);
@@ -24,8 +35,7 @@ export function UnwrittenDesk({ courseId, topicId, title, kcs = [], sample, prev
   const around = unit?.lessons || [];
   const n = around.findIndex((l) => l.id === topicId) + 1;
   const L = { steps: [...around.map((l) => ({ key: l.id, title: l.title })), ...(n ? [] : [{ key: topicId, title }])] };
-  const again = state === 'failed';
-  const can = !sample && (state === 'none' || again);
+  const can = !sample && canAsk(state);
   useEffect(() => { document.title = title; }, [title]);
   useLayoutEffect(() => {
     for (const k of ['data-words-only', 'data-ready']) desk.root.current.setAttribute(k, '');
@@ -36,10 +46,7 @@ export function UnwrittenDesk({ courseId, topicId, title, kcs = [], sample, prev
   return html`<${Frame} desk=${desk} bar=${bar} testid="lesson-not-ready" facts=${{ 'data-topic': topicId, 'data-kind': 'unwritten' }}>
     <${Words} title=${title} askable=${false} left=${html`<span></span>`} lit=${!can} onward=${{ href: away, words: sample ? 'See the course' : 'Back to the unit', testid: 'not-ready-back' }}>
       <p class="d-block">This lesson isn’t written yet. ${sample ? 'It shows up here when it is ready.' : 'Once it is written, it opens right here.'}</p>
-      ${!sample && html`<div class="d-block d-to-write" data-testid="lesson-state" data-state=${state}>
-        ${SAYS[state] && html`<p role="status">${SAYS[state]}</p>`}
-        ${can && html`<div class="d-ways"><${Key} name="hand" lit place="answer" disabled=${asking} data-testid=${again ? 'try-again' : 'generate'} onClick=${() => ask({ topics: [topicId], ...(again ? { retry: true } : {}) })}>${again ? 'Try again' : 'Have it written'}</${Key}></div>`}
-        <${GenNote} note=${note} /></div>`}
+      ${!sample && html`<${ToWrite} courseId=${courseId} state=${state} what=${{ topics: [topicId] }} />`}
       ${kcs.length > 0 && html`<div class="d-block d-will"><h3>What it will teach</h3><ul>${kcs.map((k) => html`<li key=${k.id}><${Md} inline src=${k.statement} /></li>`)}</ul></div>`}
     </${Words}>
     <div class="d-seam" aria-hidden="true"></div>

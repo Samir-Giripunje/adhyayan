@@ -4,7 +4,7 @@
 // always was (app/views/runner.js gives the rows and takes the answers).
 import { html, Md, useState, useEffect, useLayoutEffect, useRef, useMemo } from '../../lib.js';
 import { getContent, now } from '../../store.js';
-import { Ic, Key, Mark, Scene, on, mac } from '../../looks/kit.js';
+import { Ic, Key, Mark, Scene } from '../../looks/kit.js';
 import { useCourseStory, unitOfLesson } from '../../looks/data.js';
 import { gradeItem, isAnswered, emptyResponse, unopened } from '../../core/items.js';
 import { isWritten, pointsOf, goodAnswer, selfCheck } from '../../core/written.js';
@@ -14,7 +14,6 @@ import { caughtUp } from '../../core/run-record.js';
 import { said } from '../../core/said.js';
 import { litKey } from '../../core/move.js';
 import { promptShown } from '../../core/stops.js';
-import { holdsData } from '../../core/cases.js';
 import { pyLines } from '../../core/codehtml.js';
 import { isProgram, taskFile, taskTitle, taskWords, besideOf, taskMove, questionMove, solutionParts, sameProgram, asHeading } from '../../core/task.js';
 import { useDesk, Frame } from './frame.js';
@@ -115,7 +114,7 @@ function Tries({ list, starter, code, item, right, onTake }) {
   const newest = [...list].reverse();
   const one = (t, i) => {
     const here = bare(t.code) === bare(code);
-    return html`<li key=${t.at} data-is=${t.right ? 'ok' : 'ne'}><pre class="cm-s-dark cm-s-desk" dangerouslySetInnerHTML=${{ __html: pyLines(ownLines(t.code, starter).join('\n')).join('\n') }}></pre>
+    return html`<li key=${t.at} data-is=${t.right ? 'ok' : undefined}><pre class="cm-s-dark cm-s-desk" dangerouslySetInnerHTML=${{ __html: pyLines(ownLines(t.code, starter).join('\n')).join('\n') }}></pre>
       <p class="d-try-signs">${t.signs ? t.signs.map((ok, j) => html`<${Mark} key=${j} is=${ok ? 'ok' : 'ne'} />`) : html`<${Mark} is=${t.end === 'error' ? 'bad' : 'stop'} />`}</p>
       ${here ? html`<p class="d-soft">in the editor now</p>` : html`<button type="button" class="d-quiet" data-testid="desk-try-back" onClick=${() => onTake(t.code)}><${Ic} n="undo" />Take this one back</button>`}</li>`;
   };
@@ -140,7 +139,7 @@ function TaskProgram({ row, item, k, runRef, desk, words, prompt, topic, answere
   const cell = useMemo(() => ({ type: 'code_cell', file, code: starter, given: item.given, run: item.run }), [item]);
   k.tries ||= parsed(store.get(triesKey)) || [];
   k.t0 ||= now();
-  const program = useProgram({ cell, kept: { get: () => k.code ?? store.get(key) ?? undefined, set: (code) => { k.code = code; if (!k.right) store.set(key, code); } } });
+  const program = useProgram({ cell, kept: { get: () => k.code ?? store.get(key) ?? item.kept, set: (code) => { k.code = code; if (!k.right) store.set(key, code); } } });
   const run = useRun();
   const { play, running } = run;
   const cases = useCases(item);
@@ -177,7 +176,7 @@ function TaskProgram({ row, item, k, runRef, desk, words, prompt, topic, answere
       k.code = code;
       store.set(key, null);
       store.set(triesKey, null);
-      if (!answered) onAnswered({ correct: true }, meta());
+      if (!answered) onAnswered({ correct: true, code }, meta());
       setSide('tries');
     } else if (!k.right) {
       if (rows && !mine.right && !mine.lost) k.fails = (k.fails || 0) + 1;
@@ -219,7 +218,7 @@ function TaskProgram({ row, item, k, runRef, desk, words, prompt, topic, answere
 
   const plain = said({ play, stale: text.stale, idle: 'Each line lights up when Python comes to it.' });
   const show = res?.rows && (!play || end) ? res : !play && cases.first;
-  const idle = cases.first ? 'These are the values it will be tried with. Run tries them all.' : 'Write it in the file, then press Run. Then you see here what it does with different values.';
+  const idle = item.tests.held ? 'This is what it is checked for. Run checks all of it.' : cases.first ? 'These are the values it will be tried with. Run tries them all.' : 'Write it in the file, then press Run. Then you see here what it does with different values.';
   const sentence = text.stale && res?.rows ? { is: 'idle', head: typeof plain.head === 'string' ? plain.head : 'You changed the program', more: typeof plain.more === 'string' ? plain.more : '' } : show?.head ? { is: res.is, head: res.head, more: res.lost || res.more } : { is: 'idle', head: 'Not run yet', more: idle };
 
   return html`<${Words} ...${words} title=${title} kicker=${side === 'problem' ? words.kicker : null} box=${box} lit=${lit === 'next'} top=${html`<${Sides} list=${sides} shown=${side} onShow=${setSide} />`}>
@@ -354,10 +353,11 @@ function TaskWritten({ row, item, k, runRef, desk, words, scene, later, onAnswer
         ${d.stage === 'write' ? html`<textarea class="d-blank d-lines" rows="8" aria-label="Your answer" data-testid="written-text" value=${d.text} onInput=${(e) => save({ text: e.target.value })}></textarea>
           <p class="d-soft">Say it as you would to a friend. Nobody marks it: you compare it with a good answer yourself.</p>
           <div class="d-ways"><${Key} name="hand" lit=${move === 'answer'} place="answer" disabled=${!d.text.trim()} data-testid="written-compare" onClick=${() => save({ stage: 'compare' })}>Compare with a good answer</${Key}><button type="button" class="d-quiet" data-testid="written-stuck" onClick=${() => finish('stuck')}>I am stuck, show me</button></div>`
-        : html`${d.text.trim() && html`<div class="d-own"><h3>Your answer</h3><p>${d.text}</p></div>`}
+        : html`${d.text.trim() && html`<div class="d-own" data-testid="written-mine"><h3>Your answer</h3><p>${d.text}</p></div>`}
           <div class="d-model" data-testid="written-good"><h3>A good answer</h3><${Md} src=${goodAnswer(item)} /></div>
-          <fieldset class="d-points" disabled=${over}><legend>${d.stage === 'stuck' ? 'It makes these points' : 'Tick what yours says too, even in other words'}</legend>
-            ${points.map((c) => html`<label key=${c.id}><input type="checkbox" data-testid="written-tick" checked=${!!d.ticks[c.id]} onChange=${(e) => save({ ticks: { ...d.ticks, [c.id]: e.target.checked } })} /><span><${Md} inline src=${c.text} /></span></label>`)}</fieldset>
+          ${d.stage === 'stuck' ? html`<div class="d-points"><h3>It makes these points</h3><ul>${points.map((c) => html`<li key=${c.id}><${Md} inline src=${c.text} /></li>`)}</ul></div>`
+          : html`<fieldset class="d-points" disabled=${over}><legend>Tick what yours says too, even in other words</legend>
+            ${points.map((c) => html`<label key=${c.id}><input type="checkbox" data-testid="written-tick" checked=${!!d.ticks[c.id]} onChange=${(e) => save({ ticks: { ...d.ticks, [c.id]: e.target.checked } })} /><span><${Md} inline src=${c.text} /></span></label>`)}</fieldset>`}
           ${d.stage === 'compare' && html`<div class="d-ways"><${Key} name="hand" lit place="answer" data-testid="written-done" onClick=${() => finish('done')}>I have ticked what I said</${Key}><button type="button" class="d-quiet" data-testid="written-edit" onClick=${() => save({ stage: 'write' })}>Change my answer</button></div>`}
           ${over && html`<div class="d-verdict" data-is=${result && !result.missed.length ? 'ok' : 'wait'} data-testid="written-note" role="status"><${Mark} is=${result && !result.missed.length ? 'ok' : 'wait'} /><p>${result ? (result.missed.length ? html`<b>Take with you what was missing.</b> It is the part worth saying next time.` : html`<b>You said every point.</b>`) : html`<b>Read it slowly, and see how it gets there.</b>`}${!(result && result.done) && later ? ' It comes back in a later practice.' : ''}</p></div>`}`}
       </div>`}
@@ -367,7 +367,8 @@ function TaskWritten({ row, item, k, runRef, desk, words, scene, later, onAnswer
 // ── the run of tasks ───────────────────────────────────────────────────────────────────────────────────────────────
 // queue, at, go(i): the tasks and the one in front · answered: { key: result } · onAnswered(row, result, meta)
 // title: 'Practice · Whole division' · comesBack: a missed question returns
-export function DeskRun({ courseId, title, queue, at, go, answered, onAnswered, onDone, runRef, later, comesBack, testid }) {
+// aside: a quiet way out of the first task, where there is one · facts: data-… attributes for the page
+export function DeskRun({ courseId, title, queue, at, go, answered, onAnswered, onDone, runRef, later, comesBack, testid, aside = null, facts = null, last = 'See how it went' }) {
   const desk = useDesk(courseId);
   const { root } = desk;
   const view = useCourseStory(courseId);
@@ -400,8 +401,9 @@ export function DeskRun({ courseId, title, queue, at, go, answered, onAnswered, 
   const words = {
     label: 'The task', kicker: row.label || (row.again ? 'Once more' : null), ways: 'Tasks', askable: false, testid: 'desk-words',
     back: at > 0 ? () => go(at - 1) : null,
+    left: aside && at === 0 && !answered[row.key] ? html`<button type="button" class="d-quiet d-back" data-testid=${aside.testid} onClick=${aside.onClick}>${aside.words}</button>` : undefined,
     onward: next >= 0 ? { words: queue[next].item.title ? `Next task: ${queue[next].item.title}` : 'Next task', onClick: () => go(next), testid: 'runner-next' }
-      : { words: 'See how it went', onClick: finish, no: stuck, testid: 'runner-next' },
+      : { words: last, onClick: finish, no: stuck, testid: 'runner-next' },
   };
   const first = queue.filter((r) => !r.again).length;
   const bar = {
@@ -417,7 +419,7 @@ export function DeskRun({ courseId, title, queue, at, go, answered, onAnswered, 
   const scene = { courseId, topicId, at, done: (i) => !!answered[queue[i]?.key], L: { steps: queue.map((r) => ({ key: r.key, title: r.item.title || taskWords(r.item, 44) })) } };
   const give = (r, meta) => onAnswered(row, r, meta);
   const shared = { key: row.key, row, item, k, runRef, desk, words, prompt, scene, later: later && row.ctx !== 'exit', comesBack, answered: answered[row.key], onAnswered: give, topic: courses.atlas.topics[topicId], profiles: courses.profiles };
-  return html`<${Frame} desk=${desk} bar=${bar} testid=${testid} facts=${{ 'data-page': 'task', 'data-item': item.id, 'data-kind': item.kind }}>
+  return html`<${Frame} desk=${desk} bar=${bar} testid=${testid} facts=${{ 'data-page': 'task', 'data-item': item.id, 'data-kind': item.kind, ...facts }}>
     ${isProgram(item) ? html`<${TaskProgram} ...${shared} />` : isWritten(item) ? html`<${TaskWritten} ...${shared} />` : html`<${TaskQuestion} ...${shared} />`}
   </${Frame}>`;
 }

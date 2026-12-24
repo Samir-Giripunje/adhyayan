@@ -9,7 +9,7 @@ import { useStore, emit } from '../../store.js';
 import { evalPredicate } from '../../core/predicate.js';
 import { plotModel, amount } from '../../core/plot.js';
 import { WIDGETS } from '../../widgets.js';
-import { useRoom } from './picture.js';
+import { useRoom } from './small.js';
 import { Handle, Queue, Rows, Sum } from './tools.js';
 
 // Which of its tasks he has done: kept with everything else he did (never for a sample lesson).

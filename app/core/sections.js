@@ -203,5 +203,9 @@ export function skippedOf(events, course, activity) {
   return on;
 }
 
+// A unit's hands-on work with something still open, left for today: Next goes on without it, and tomorrow it is back.
+export const handsOnId = (unit) => `hands-on-${unit}`;
+export const leftToday = (events, course, unit, dayKey) => events.some((e) => e.type === 'activity.skip' && e.course === course && e.activity === handsOnId(unit) && e.on && e.day === dayKey);
+
 // The course-level switch for hands-on tasks (You → Settings). On unless the learner turned it off.
 export const handsOnOn = (settings, course) => settings?.handson?.[course] !== false;

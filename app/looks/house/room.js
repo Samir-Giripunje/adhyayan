@@ -1,6 +1,6 @@
 // The House's world of a unit: its room, a lamp for each lesson, the stove for the project, the door for the test. The
 // list beside it is the shared page's (app/views/pages/unit.js).
-import { html, useState, useEffect, useRef, useMemo, cx, Md } from '../../lib.js';
+import { html, useState, useEffect, useRef, cx } from '../../lib.js';
 import { go } from '../../learner.js';
 import { roomLamps } from '../../core/house.js';
 import { Building } from '../plain/building.js';

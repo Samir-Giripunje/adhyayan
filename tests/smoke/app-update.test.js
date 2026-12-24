@@ -131,14 +131,21 @@ for (const theme of THEMES) {
   });
 }
 
-test('S-app-update: the style guide lists the control in its four states', async () => {
-  const s = await openScreen(app, 'light', '?dev=1#/dev/kit');
+test('S-app-update: the control in its four states', async () => {
+  const s = await openScreen(app, 'light', '#/');
   try {
-    await s.page.getByTestId('style-guide').waitFor();
-    const items = s.page.locator('#sg-app-update [data-testid="sg-app-update"]');
-    assert.equal(await items.count(), 4);
-    assert.deepEqual((await s.page.locator('#sg-app-update [data-testid="app-update"]').evaluateAll((els) => els.map((e) => e.dataset.status))), ['available', 'downloading', 'ready', 'available']);
-    assert.match(await s.page.locator('#sg-app-update').innerText(), /Update to 0\.2\.2[\s\S]*Downloading update… 43%[\s\S]*Restart to update[\s\S]*Version 0\.2\.2 is out[\s\S]*Get it/);
+    await s.page.evaluate(async () => {
+      const { html, render } = await import('./app/lib.js');
+      const { UpdateCard } = await import('./app/views/desktop.js');
+      const states = [{ status: 'available', version: '0.2.2' }, { status: 'downloading', version: '0.2.2', percent: 43 }, { status: 'ready', version: '0.2.2' }, { status: 'available', version: '0.2.2', manual: true }];
+      const root = document.getElementById('app');
+      render(null, root);
+      render(html`<div>${states.map((x, i) => html`<${UpdateCard} key=${i} state=${x} onAct=${() => {}} />`)}</div>`, root);
+    });
+    const all = s.page.getByTestId('app-update');
+    await all.first().waitFor();
+    assert.deepEqual(await all.evaluateAll((els) => els.map((e) => e.dataset.status)), ['available', 'downloading', 'ready', 'available']);
+    assert.match((await all.allInnerTexts()).join('\n'), /Update to 0\.2\.2[\s\S]*Downloading update… 43%[\s\S]*Restart to update[\s\S]*Version 0\.2\.2 is out[\s\S]*Get it/);
     assertNoErrors(s.errors);
   } finally { await s.close(); }
 });

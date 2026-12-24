@@ -23,6 +23,8 @@ const Question = obj({
   check: obj({ solved: { type: 'array', items: { type: 'string', pattern: '^[a-z]$' } }, agree: { type: 'boolean' }, confidence: { enum: ['sure', 'think', 'guess'] }, note: { type: 'string' } }, ['solved', 'agree']),
 }, ['id', 'set', 'n', 'kind', 'stem_md', 'options', 'topics', 'level', 'key_from', 'check']);
 
+const from = (src) => (!src ? '' : src.kind === 'own-file' ? `From your file “${src.title}”.` : `From ${src.publisher}${src.year ? `, ${src.year}` : ''}: [the source](${src.url}).`);
+
 export default {
   id: 'question-bank',
   noun: 'section',
@@ -40,30 +42,12 @@ export default {
   done: (s, { events, course }) => { const seen = attempted(events, course, s.id); return s.sets.length > 0 && s.sets.every((x) => seen.has(x.id)); },
   minutes: (s, { events, course }) => { const seen = attempted(events, course, s.id); return s.sets.find((x) => !seen.has(x.id))?.minutes || null; },
   evidence: () => [],
-  view: ({ html, useStore, focusChange }) => {
-    const sourceLine = (src) => {
-      if (!src) return null;
-      if (src.kind === 'own-file') return html`<span>From your file “${src.title}”</span>`;
-      return html`<span>From ${src.publisher}${src.year ? ` · ${src.year}` : ''} · <a href=${src.url} target="_blank" rel="noopener noreferrer" data-testid="source-link">source</a></span>`;
-    };
-    const PaperRow = ({ courseId, section, set, last }) => {
-      const flagged = set.questions.filter((id) => !section.questions.find((q) => q.id === id)?.check.agree).length;
-      return html`<article class="paper-row" data-testid="paper-row" data-set=${set.id}>
-        <div class="pr-main">
-          <h3 class="pr-title" data-content>${set.title}</h3>
-          <p class="small muted pr-meta">${plural(set.questions.length, 'question')} · about ${set.minutes} min${last ? html` · <span data-testid="paper-last">last time ${last.correct} of ${last.total}</span>` : ''}</p>
-          <p class="small muted pr-source" data-testid="paper-source">${sourceLine(set.source)}${flagged ? html` · <span data-testid="paper-flagged">${plural(flagged, 'answer')} to check</span>` : ''}</p>
-        </div>
-        <div class="pr-actions">
-          <a class="btn sm" data-testid="paper-test" href=${`#/bank/${courseId}/${section.id}/${set.id}/test`}>Take as a test</a>
-          <a class="link-quiet small" data-testid="paper-practice" href=${`#/bank/${courseId}/${section.id}/${set.id}/practice`}>Practise</a>
-        </div>
-      </article>`;
-    };
-    return function QuestionBank({ courseId, section }) {
-      const { state } = useStore();
-      if (!section.sets.length) return html`<div class="section-empty"><p class="small muted" data-testid="bank-empty">No papers yet. Attach a past paper or a link in “Change this course” below to add one.</p><button class="btn sm gen-btn" data-testid="add-papers" onClick=${focusChange}>Add papers</button></div>`;
-      return html`<div class="paper-list">${section.sets.map((set) => html`<${PaperRow} key=${set.id} courseId=${courseId} section=${section} set=${set} last=${lastAttempt(state.events, courseId, section.id, set.id)} />`)}</div>`;
-    };
-  },
+  page: (s, { marks }) => (!s.sets.length ? { says: ['There are no papers here yet. Attach a past paper or a link to one under **Change this course**, and its questions come here.'], wantsPapers: true } : {
+    name: s.sets.length === 1 ? 'The paper' : 'The papers', rows: s.sets.map((set) => {
+      const last = lastAttempt(marks.events, marks.course, s.id, set.id);
+      const flagged = set.questions.filter((id) => !s.questions.find((q) => q.id === id)?.check.agree).length;
+      return { id: set.id, done: !!last, title: set.title, say: `${plural(set.questions.length, 'question')}, about ${set.minutes} minutes.${last ? ` Last time: ${last.correct} of ${last.total}.` : ''}${flagged ? ` ${plural(flagged, 'answer')} to check.` : ''} ${from(set.source)}`.trim(),
+        ways: [{ words: 'Take it as a test', mode: 'test' }, { words: 'Practise it', mode: 'practice' }], testid: 'paper-row' };
+    }),
+  }),
 };

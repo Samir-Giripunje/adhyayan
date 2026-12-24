@@ -118,3 +118,12 @@ test('sections through Change this course: mocks and projects are added at the e
   assert.equal(again.status, 'empty');
   assert.equal(again.cannot.filter((x) => /You already have/.test(x)).length, 3);
 });
+
+test('hands-on work left open is left for today only, and only in its own unit and course', async () => {
+  const { handsOnId, leftToday } = await import('../../app/core/sections.js');
+  const events = [{ type: 'activity.skip', course: 'c', activity: handsOnId('u1'), on: true, day: '2026-11-17' }];
+  assert.equal(leftToday(events, 'c', 'u1', '2026-11-17'), true);
+  assert.equal(leftToday(events, 'c', 'u1', '2026-11-18'), false);
+  assert.equal(leftToday(events, 'c', 'u2', '2026-11-17'), false);
+  assert.equal(leftToday(events, 'd', 'u1', '2026-11-17'), false);
+});

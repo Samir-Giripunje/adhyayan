@@ -1,4 +1,4 @@
-import { html, useState, useEffect, Md, cx, Icon } from '../lib.js';
+import { html, useState, useEffect, cx, Icon } from '../lib.js';
 import { useStore } from '../store.js';
 import { evidenceState } from '../core/evidence.js';
 import { courseModel } from '../core/lint.js';

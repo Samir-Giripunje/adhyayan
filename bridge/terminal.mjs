@@ -97,6 +97,7 @@ export const RC = {
     'bindkey -e',
     'unsetopt beep',
     "PROMPT='%F{blue}%1~%f $ '",
+    "PROMPT_EOL_MARK=''", // output without a line end: the next prompt still begins a line, but zsh's own % is not shown
     "RPROMPT=''",
     '',
   ].join('\n'),
@@ -274,7 +275,7 @@ export function createTerminals({ home, code, python, log = () => {}, emit = () 
     const childEnv = terminalEnv({ base: env, pythonDir: py.dir, side: dir, mark, platform, shellPath: shell.argv[0] });
     const cols = sizeOf(spec.cols, 10, 500, 80), rows = sizeOf(spec.rows, 2, 200, 24);
     const child = spawn(py.exe || exeIn(py.dir, platform), ['-I', '-B', join(dir, 'term.py'), String(cols), String(rows), ...shell.argv], { cwd, env: childEnv, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
-    const t = { id, name, folder, path: cwd, shell: shell.name, mark, child, shellPid: 0, running: null, ended: false, code: null, notice: venvProblem(cwd, platform), backlog: [], size: 0, attached: false, unshown: 0, held: false };
+    const t = { id, name, folder, path: cwd, shell: shell.name, mark, child, shellPid: 0, running: null, ended: false, code: null, notice: venvProblem(cwd, platform), backlog: [], size: 0, cols, attached: false, unshown: 0, held: false };
     tabs.set(id, t);
     const out = new StringDecoder('utf8');
     const put = (data) => {
@@ -333,6 +334,7 @@ export function createTerminals({ home, code, python, log = () => {}, emit = () 
   function resize(id, cols, rows) {
     const t = get(id);
     if (!Number.isInteger(cols) || !Number.isInteger(rows)) return false;
+    t.cols = sizeOf(cols, 10, 500);
     return send(t, 'r', `${sizeOf(cols, 10, 500)} ${sizeOf(rows, 2, 200)}`);
   }
 
@@ -378,7 +380,7 @@ export function createTerminals({ home, code, python, log = () => {}, emit = () 
     t.attached = true;
     t.unshown = 0;
     flow(t);
-    return { ...shown(t), backlog: t.backlog.join('') };
+    return { ...shown(t), cols: t.cols, backlog: t.backlog.join('') };
   }
   function detach(id) { const t = tabs.get(id); if (t) { t.attached = false; t.unshown = 0; flow(t); } }
   function detachAll() { for (const id of tabs.keys()) detach(id); }

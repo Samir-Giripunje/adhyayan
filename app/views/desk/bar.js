@@ -14,7 +14,7 @@ export function Bar({ up, place, way, look, onLook, courseId, topicId, ask = tru
   return html`<header class="d-bar">
     <a class="d-up" href=${up.href} data-testid="desk-up"><${Scene} of="unit" courseId=${courseId} topicId=${topicId} /><${Ic} n="left" /><span>${look.voice.up(up.unit, up.n)}</span></a>
     <p class="d-where" data-notices>${place.no && html`<span class="d-where-no" data-extra>${place.no}</span>`}<span class="d-where-name">${place.name}</span></p>
-    <div class="d-way-place" ref=${card.box}>${way?.numbers && html`<${Numbers} list=${way.numbers} label=${way.label} />`}${way && !way.numbers && html`<button type="button" class="d-way" aria-haspopup="true" aria-expanded=${card.open} data-testid="desk-way" onClick=${() => card.set(!card.open)}>
+    <div class="d-way-place" ref=${card.box}>${way?.numbers && html`<${Numbers} list=${way.numbers} label=${way.label} />${way.left && html`<span class="d-count" data-testid="desk-left">${way.left}</span>`}`}${way && !way.numbers && html`<button type="button" class="d-way" aria-haspopup="true" aria-expanded=${card.open} data-testid="desk-way" onClick=${() => card.set(!card.open)}>
         <${Beads} list=${way.beads} /><span class="d-count">${way.words}</span><${Ic} n="list" data-extra />
       </button>
       ${card.open && html`<nav class="d-list d-surface" aria-label=${way.label} data-testid="desk-list"><${Niche} /><ol>${way.list.map((s) => html`<li key=${s.key} data-is=${s.is} data-kind=${s.kind} data-done=${on(s.done)}><a href=${s.href} aria-current=${s.here ? 'page' : undefined} aria-disabled=${s.href || s.onClick ? undefined : 'true'} role=${s.href ? undefined : 'button'} tabindex=${s.href || !s.onClick ? undefined : 0}
@@ -26,7 +26,7 @@ export function Bar({ up, place, way, look, onLook, courseId, topicId, ask = tru
   </header>`;
 }
 
-// numbers: [{ n, title, here, done, onClick }] stand there instead, when every one of a few can be gone to (a test)
+// numbers: [{ n, title, here, done, onClick }] stand there instead, when every one of a few can be gone to (a test) · left: how long he still has
 
 // The way through a lesson: its stops (app/core/stops.js). at: the index of this one · done(stop) · to(i): its address
 export function lessonWay({ stops, at, done, to }) {

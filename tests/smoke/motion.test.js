@@ -101,13 +101,19 @@ test('lists rise in once: catalogue cards, outline rows and map nodes animate on
   }
 });
 
-test('a segment fills smoothly, and the toast springs', async () => {
-  const g = await openScreen(app, 'light', '?dev=1#/dev/kit');
+// The parts themselves, on a page of their own: draw(kit, html) runs in the page.
+const mount = (page, draw) => page.evaluate(async (fn) => {
+  const lib = await import('./app/lib.js');
+  const kit = await import('./app/views/kit.js');
+  const root = document.getElementById('app');
+  lib.render(null, root);
+  lib.render((0, eval)(`(${fn})`)(kit, lib), root);
+}, String(draw));
+
+test('the toast springs', async () => {
+  const g = await openScreen(app, 'light', '#/');
   try {
-    await g.page.getByTestId('style-guide').waitFor();
-    await g.page.locator('#sg-motion').getByRole('button', { name: 'Next step' }).click();
-    assert.ok(await anims(g.page, '#sg-motion .progress-segs') > 0, 'a progress segment fills smoothly');
-    await g.page.getByRole('button', { name: 'Show a toast' }).click();
+    await mount(g.page, ({ Toast }, { html }) => html`<div class="toasts"><${Toast} tone="xp" title="+20 XP">Practice done</${Toast}></div>`);
     const t = await g.page.locator('.toasts .toast').last().evaluate((el) => ({ n: el.getAnimations().length, name: getComputedStyle(el).animationName, ease: getComputedStyle(el).animationTimingFunction }));
     assert.ok(t.n === 1 && t.name === 'toast-in' && /^linear\(/.test(t.ease), `the toast springs in (${JSON.stringify(t)})`);
     assertNoErrors(g.errors);
@@ -187,22 +193,29 @@ test('Popover: selecting lesson text shows the toolbar; Escape closes it', async
   } finally { await s.close(); }
 });
 
-test('style guide: the new components are there; skeletons shimmer, and stop under reduced motion', async () => {
-  const s = await openScreen(app, 'dark', '?dev=1#/dev/kit');
+test('skeletons shimmer and stop under reduced motion; a definition closes with Escape and gives the focus back', async () => {
+  const s = await openScreen(app, 'dark', '#/');
   const { page } = s;
   try {
-    await page.getByTestId('style-guide').waitFor();
-    for (const id of ['switch', 'menu', 'empty']) await page.locator(`#sg-${id}`).waitFor();
-    assert.ok(await page.getByRole('switch').count() >= 2);
-    assert.ok(await page.locator('#sg-empty [role="status"][aria-busy="true"]').count() >= 1, 'skeletons say they are loading');
-    assert.ok(await anims(page, '#sg-empty .skel') > 0, 'skeletons shimmer');
+    await mount(page, ({ Loading, SkeletonText, Popover }, { html, useState }) => {
+      const One = () => {
+        const [at, set] = useState(null);
+        return html`<div><${Loading}><${SkeletonText} lines=${3} /></${Loading}>
+          <button type="button" onClick=${(e) => set(e.currentTarget)}>Show a definition</button>
+          ${at && html`<${Popover} anchor=${at} returnTo=${at} label="Embedding" onClose=${() => set(null)}><p>A list of numbers.</p></${Popover}>`}</div>`;
+      };
+      return html`<${One} />`;
+    });
+    await page.locator('.skel').first().waitFor();
+    assert.ok(await page.locator('[role="status"][aria-busy="true"]').count() >= 1, 'skeletons say they are loading');
+    assert.ok(await anims(page, '.skel') > 0, 'skeletons shimmer');
     await page.getByRole('button', { name: 'Show a definition' }).click();
     await page.getByRole('dialog', { name: 'Embedding' }).waitFor();
     await page.keyboard.press('Escape');
-    assert.equal(await page.getByRole('dialog', { name: 'Embedding' }).count(), 0);
+    await page.getByRole('dialog', { name: 'Embedding' }).waitFor({ state: 'detached' });
     assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Show a definition', 'focus returns to what opened it');
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    assert.equal(await anims(page, '#sg-empty .skel'), 0);
+    assert.equal(await anims(page, '.skel'), 0);
     assertNoErrors(s.errors);
   } finally { await s.close(); }
 });

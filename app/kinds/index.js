@@ -1,8 +1,11 @@
 // The registry of course activity kinds. One module per kind (app/kinds/<kind>.js) declares everything about it:
-// schema fragment, defaults (make), renderer (view), writer (skill mode and output schema, or null), preview line,
+// schema fragment, defaults (make), what its page holds (page), writer (skill mode and output schema, or null), preview line,
 // ready/done rules, minutes and evidence policy. Everything else (the section schema's kind enum and per-kind
-// blocks, archetype defaults, the writer modes, the path renderer map) is derived from this list.
-// Plain ES module: no DOM, so Node tools import it too. A kind's `view(ui)` receives html and helpers from the views.
+// blocks, archetype defaults, the writer modes, the pages) is derived from this list.
+// Plain ES module: no DOM, so Node tools import it too.
+// page(section, { marks: { events, course }, pool(), missing() }) says what stands on its page; app/views/section.js draws it:
+//   { toWrite }: not written yet · { wantsPapers }: papers to attach · { work: 'code' | 'written' | 'design' }: a place to work
+//   says: [markdown] · minutes · checks: { part, list }, to tick · name, rows: [{ id, no, done, title, say, md, stepsName, steps, checks, tick: { part, label }, ways: [{ words, mode }] }]
 import questionBank from './question-bank.js';
 import mockExam from './mock-exam.js';
 import caseStudy from './case-study.js';
@@ -14,7 +17,7 @@ export const KIND_LIST = [questionBank, mockExam, caseStudy, projects, buildTask
 export const KINDS = Object.fromEntries(KIND_LIST.map((k) => [k.id, k]));
 export const KIND_IDS = KIND_LIST.map((k) => k.id);
 
-const FN = ['make', 'preview', 'ready', 'done', 'minutes', 'evidence', 'view'];
+const FN = ['make', 'preview', 'ready', 'done', 'minutes', 'evidence', 'page'];
 export const PARTS = ['id', 'noun', 'label', 'schema', 'template', 'archetypes', 'writer', ...FN];
 
 export function kindIssues(list = KIND_LIST) {

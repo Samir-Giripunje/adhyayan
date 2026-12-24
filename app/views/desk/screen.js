@@ -7,7 +7,7 @@ import { Scene, on } from '../../looks/kit.js';
 import { move as nextMove, litKey, ticks as ticksOf, done as programDone, openStep } from '../../core/move.js';
 import { caughtUp } from '../../core/run-record.js';
 import { deskOf, phaseOf, promptShown, isReading } from '../../core/stops.js';
-import { cellFile, hasCheck, freshCell, afterRun, solutionReady } from '../../core/cell.js';
+import { cellFile, freshCell, afterRun, solutionReady } from '../../core/cell.js';
 import { givenOf } from '../../core/given.js';
 import { gradeTurn, isTyped, snap } from '../../core/turn.js';
 import { carriedTurns, carriedText } from '../../core/screens.js';

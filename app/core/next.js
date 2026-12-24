@@ -55,7 +55,7 @@ export function lessonNumber(model, id) {
 }
 export const lessonName = (model, id) => { const n = lessonNumber(model, id); return n ? `Lesson ${n}` : 'Lesson'; };
 
-const PAPER_TITLE = { unit: 'Unit test', retest: 'Retest', 'lab-check': 'Second try', weekly: 'Recall test', recall: 'Recall test', stage: 'Recall test', final: 'Final test', mock: 'Mock interview' };
+export const PAPER_TITLE = { unit: 'Unit test', retest: 'Retest', 'lab-check': 'Second try', weekly: 'Recall test', recall: 'Recall test', stage: 'Recall test', final: 'Final test', mock: 'Mock interview' };
 
 // Why a due unit test is offered now, in one sentence for the learner.
 export function testNote(it, model) {

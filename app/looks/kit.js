@@ -40,9 +40,9 @@ export function Panel({ as = 'section', class: klass, faceRef, children, ...rest
 }
 
 // A key to press. lit: it is his next move (one on the page at most). place: the guide may stand beside it.
-export function Key({ name, icon, after, kbd, lit, place, href, children, ...rest }) {
+export function Key({ name, icon, after, kbd, lit, place, href, class: klass, children, ...rest }) {
   const Tag = href ? 'a' : 'button';
-  return html`<${Tag} class=${cx('d-key', name && `d-${name}`)} type=${href ? undefined : 'button'} href=${href} data-lit=${on(lit)} data-place=${place} ...${rest}>
+  return html`<${Tag} class=${cx('d-key', name && `d-${name}`, klass)} type=${href ? undefined : 'button'} href=${href} data-lit=${on(lit)} data-place=${place} ...${rest}>
     ${icon && html`<${Ic} n=${icon} />`}<span>${children}</span>${after && html`<${Ic} n=${after} />`}${kbd && html`<kbd>${kbd}</kbd>`}
   </${Tag}>`;
 }

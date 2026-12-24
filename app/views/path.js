@@ -1,9 +1,9 @@
-import { html, useState, useEffect, useRef, cx, Icon } from '../lib.js';
+import { html, useState, useEffect, cx, Icon } from '../lib.js';
 import { useStore, isAdopted, emit, todayIndex } from '../store.js';
 import { unitTestState, lessonNote, testShort } from '../core/unittest.js';
 import { matchStudied } from '../core/assemble.js';
 import { probeSet } from '../core/placement.js';
-import { nextTarget, lessonName, moreIn } from '../core/next.js';
+import { nextTarget, lessonName } from '../core/next.js';
 import { nextLessonLine } from '../core/genstate.js';
 import { nextFor, useRecordPlan, go, metKcs } from '../learner.js';
 import { nextLine, nextButton } from './pages/next-words.js';
@@ -11,7 +11,6 @@ import { ProgressLine } from './you.js';
 import { Modal } from './ui.js';
 import { setCtx } from './tutor.js';
 import { ChangeBox, BuildingLine, useChange } from './change.js';
-import { Sections } from './section.js';
 import { useLessons, stateOf, LessonState, useGenerate, GenNote } from './generate.js';
 import { PreviewPage } from './preview.js';
 import { MixedLine } from './practise-again.js';
@@ -133,7 +132,7 @@ function CoursePath({ courseId }) {
     ${!onNode && html`<${NextCard} courseId=${courseId} n=${n} lessons=${lessons} />`}
     <${View} courseId=${courseId} n=${n} onNode=${onNode} lessons=${lessons} onOpen=${openDrawer} selected=${drawer} />
     <${TopicDrawer} courseId=${courseId} n=${n} nodeKey=${drawer} lessons=${lessons} onClose=${closeDrawer} instant=${handoff} />
-    <${Sections} courseId=${courseId} list=${n.path.end.map((a) => (c.sections || []).find((x) => x.id === a.id)).filter(Boolean)} />
+    ${n.path.end.length > 0 && html`<ul class="course-sections">${n.path.end.map((a) => (c.sections || []).find((x) => x.id === a.id)).filter(Boolean).map((s) => html`<li key=${s.id} data-testid="course-section" data-kind=${s.kind} data-section=${s.id}><a href=${`#/c/${courseId}/a/${s.id}`}><b>${s.title}</b></a> <span class="small muted">${s.blurb}</span></li>`)}</ul>`}
     ${n.path.waiting > 0 && html`<${MoreLine} courseId=${courseId} ids=${model.waiting.filter((id) => !n.path.levels.some((l) => l.units.some((u) => u.id === model.info[id]?.unit)))} whole lessons=${lessons} />`}
     <${ChangeBox} courseId=${courseId} />
     ${picker === 'practice' && html`<${Modal} title="Practice anything" onClose=${() => setPicker(null)}>

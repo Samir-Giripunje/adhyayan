@@ -10,14 +10,14 @@ import { courseOfRoute } from './core/py-course.js';
 import { openCourse } from './py-open.js';
 import { DevRunPage } from './views/devrun.js';
 import { DeskPage } from './views/desk/page.js';
-import { DevTermPage } from './views/devterm.js';
 import { loadCourses } from './course-loader.js';
 import { TutorPanel, SelectionToolbar, TermPopover } from './views/tutor.js';
 import { changeRoute, routeCommitted, initRoute } from './motion.js';
 import { HomePage, BuildPage, refreshCourses } from './views/home.js';
 import { onCourseUpdated } from './views/change.js';
 import { onLessonsReady } from './views/generate.js';
-import { BankPage, ActivityPage } from './views/section.js';
+import { ActivityPage } from './views/section.js';
+import { BankPage } from './views/bank.js';
 import { PreviewPage } from './views/preview.js';
 import { PathPage, NextRedirect } from './views/path.js';
 import { LessonPage } from './views/topic.js';
@@ -25,18 +25,15 @@ import { PracticeStart, DonePractice, TopicPractice, PracticePage, RetryPage, Ch
 import { StartPaper, TestPage, ResultPage, RevisionPage } from './views/test.js';
 import { YouPage } from './views/you.js';
 import { applyTheme } from './looks/theme.js';
-import { LabPage } from './views/practice.js';
-import { PlacementPage, ForkPage, SketchPage, IntakePage } from './views/intake.js';
-import { MapPage } from './views/map.js';
-import { TopicPage } from './views/lesson.js';
+import { HandsOnPage } from './views/practice.js';
+import { ForkPage, SketchPage, IntakePage } from './views/intake.js';
+import { PlacementPage } from './views/placement.js';
 import { NotebookPage } from './views/notebook.js';
 import { CourseMapPage } from './views/course.js';
 import { UnitPage } from './views/unit.js';
 import { ProjectPage, ProjectLastPage } from './views/project.js';
-import { KindsPage } from './views/kinds.js';
 import { SheetsPage } from './views/sheets.js';
 import { QueuePage, QueueSignal } from './views/queue.js';
-import { StyleGuidePage } from './views/styleguide.js';
 import { connectDisk } from './disk.js';
 import { DesktopWelcome, AppUpdate } from './views/desktop.js';
 import { LibraryPage } from './views/library.js';
@@ -59,7 +56,7 @@ function MockBanner() {
 // The screens that fill the window with the house: the bar lies over them, see-through.
 export const isHousePage = (r) => !r[0] || r[0] === 'street' || r[0] === 'lamp' || (r[0] === 'c' && r[2] === 'u' && !r[4] && !isDev());
 
-const DEV_ROUTES = new Set(['kinds', 'queue', 'notebook', 'map', 't', 'new', 'sketch', 'dev', 'sheets']);
+const DEV_ROUTES = new Set(['queue', 'notebook', 'new', 'sketch', 'dev', 'sheets']);
 
 function route(r) {
   const [a, b, c, d, e, g] = r;
@@ -73,7 +70,7 @@ function route(r) {
   if (a === 'c' && !b) { location.replace('#/you/courses'); return null; }
   if (a === 'c' && c === 't') return html`<${LessonPage} key=${d} courseId=${b} topicId=${d} stop=${e} />`;
   if (a === 'sample') return html`<${LessonPage} key=${`sample/${c}`} courseId=${b} topicId=${c} stop=${d} sample />`;
-  if (a === 'c' && c === 'u' && e === 'lab') return html`<${LabPage} key=${d} courseId=${b} unitId=${d} />`;
+  if (a === 'c' && c === 'u' && e === 'lab') return html`<${HandsOnPage} key=${d} courseId=${b} unitId=${d} />`;
   if (a === 'c' && c === 'u' && e === 'project' && g === 'last') return html`<${ProjectLastPage} key=${d} courseId=${b} unitId=${d} />`;
   if (a === 'c' && c === 'u' && e === 'project') return html`<${ProjectPage} key=${d} courseId=${b} unitId=${d} />`;
   if (a === 'c' && c === 'u' && isDev()) return html`<${UnitPage} key=${d} courseId=${b} unitId=${d} />`;
@@ -102,20 +99,15 @@ function route(r) {
   if (a === 'you') return html`<${YouPage} key=${`${b || 'courses'}/${c || ''}`} tab=${b || 'courses'} sub=${c} />`;
   if (a === 'placement') return html`<${PlacementPage} key=${b} courseId=${b} />`;
   if (DEV_ROUTES.has(a) && isDev()) {
-    if (a === 'kinds') return html`<${KindsPage} />`;
     if (a === 'queue') return html`<${QueuePage} />`;
     if (a === 'notebook') return html`<${NotebookPage} tab=${b || 'doubts'} />`;
-    if (a === 'map') return html`<${MapPage} />`;
-    if (a === 't') return html`<${TopicPage} topicId=${b} layer=${c || 'basics'} />`;
     if (a === 'new' && b === 'fork') return html`<${ForkPage} key=${c} id=${c} />`;
     if (a === 'new') return html`<${IntakePage} />`;
     if (a === 'sketch') return html`<${SketchPage} key=${b} id=${b} />`;
     if (a === 'sheets') return html`<${SheetsPage} key=${b || 'problems'} tab=${b || 'problems'} />`;
     if (a === 'dev' && b === 'map') return html`<${CourseMapPage} key=${c} courseId=${c} />`;
-    if (a === 'dev' && b === 'kit') return html`<${StyleGuidePage} />`;
     if (a === 'dev' && b === 'run') return html`<${DevRunPage} />`;
     if (a === 'dev' && b === 'desk') return html`<${DeskPage} at=${c} trial=${d} />`;
-    if (a === 'dev' && b === 'terminal') return html`<${DevTermPage} />`;
   }
   return html`<${Nowhere} />`;
 }

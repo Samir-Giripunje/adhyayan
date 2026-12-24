@@ -30,4 +30,5 @@ test('a task that failed is told by its error, or by the first check that did no
   const task = { class: 'code' };
   assert.match(lookAt(task, { stop: { type: 'NameError', message: 'x', line: 3 } }), /stopped on line 3: NameError/);
   assert.equal(lookAt(task, { checks: [{ passed: true }, { passed: false, name: 'n', why: 'It adds twice. Look again.' }] }), 'It adds twice.');
+  assert.equal(lookAt({ kind: 'numeric', solution_md: '1. The loop ends at `3`.\n2. It prints that.' }), 'The loop ends at `3`.', 'a list: its first point, not its number');
 });

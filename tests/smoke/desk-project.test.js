@@ -19,8 +19,8 @@ const CAPSTONE = {
   prompt_md: `Two tools read your program.\n\n**Set up.** Make an environment.\n\n1. Open the folder.\n2. Then:\n\n\`\`\`bash send mac-linux\npython3 -m venv .venv\nsource .venv/bin/activate\n\`\`\`\n\n\`\`\`bash windows\npy -m venv .venv\n.venv\\Scripts\\activate\n\`\`\`\n\n3. The name in brackets shows that it is on.\n\n**Step 1. Serve it.** In one window:\n\n\`\`\`bash send\npython3 serve.py\n\`\`\`\n\nand in a second one:\n\n\`\`\`bash send "lent 2"\npython3 lent.py\n\`\`\`\n\n**Step 2. Change it.** Add a line of your own.`,
 };
 
-async function open(look, theme, size, shell) {
-  const setup = (context) => context.route(new RegExp(`/courses/${C}/units/${U}\\.json$`), (r) => r.fulfill({ json: { ...unit, capstone: CAPSTONE } }));
+async function open(look, theme, size, shell, files = CAPSTONE.files) {
+  const setup = (context) => context.route(new RegExp(`/courses/${C}/units/${U}\\.json$`), (r) => r.fulfill({ json: { ...unit, capstone: { ...CAPSTONE, files } } }));
   const d = guarded(await openScreen(app, theme, '?dev=1#/dev/run', { viewport: size, setup }));
   const { page } = d;
   page.setDefaultTimeout(12000);
@@ -97,6 +97,30 @@ describe('a project with a terminal', { concurrency: true }, () => {
     assert.match(await page.getByTestId('own-shell').innerText(), /in the folder lent/);
     assert.equal(await page.locator('.d-system').count(), 2, 'they choose their computer');
     await d.all('no terminal in the app');
+    await d.end();
+  });
+  test('more files than the row has room for: the rest wait behind one key, >>> and the one in front always stand', { timeout: 60000 }, async () => {
+    const more = ['availability_report', 'check_every_address', 'reading_the_settings', 'waiting_and_trying', 'words_for_people'].map((n) => ({ path: `lent/${n}.py`, code: `NAME = "${n}"\n` }));
+    const d = await open('house', 'dark', SIZES[0], false, [...CAPSTONE.files, ...more]);
+    const { page } = d;
+    const key = page.getByTestId('desk-tabs-more');
+    for (const look of LOOKS) {
+      await d.look(look);
+      await key.waitFor();
+      assert.match(await key.innerText(), /^\d more/);
+      const row = await page.locator('.d-tabs').first().evaluate((el) => ({ cut: el.scrollWidth - el.clientWidth, right: el.getBoundingClientRect().right, last: Math.max(...[...el.querySelectorAll('.d-tab')].filter((x) => x.offsetParent).map((x) => x.getBoundingClientRect().right)) }));
+      assert.ok(row.cut <= 1 && row.last <= row.right + 1, `${look}: nothing is cut (${JSON.stringify(row)})`);
+      assert.equal(await page.locator('.d-tabs .d-tab', { hasText: '>>>' }).isVisible(), true);
+      await key.click();
+      await page.getByTestId('desk-tabs-menu').waitFor();
+      await d.check(`the files behind the key, ${look}`);
+      const last = page.getByTestId('desk-tabs-menu').getByRole('button').last();
+      const name = (await last.innerText()).split('\n')[0];
+      await last.click();
+      await page.getByTestId('desk-tabs-menu').waitFor({ state: 'detached' });
+      assert.match(await page.locator('.d-tabs .d-tab[aria-selected="true"]').innerText(), new RegExp(name.replace('.', '\\.')), 'the one he took stands in the row now');
+      await d.check(`one of them in front, ${look}`);
+    }
     await d.end();
   });
 });

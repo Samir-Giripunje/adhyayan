@@ -28,10 +28,9 @@ export default {
   done: (s, { events, course }) => { const m = marksOf(events, course, s.id); return s.cases.length > 0 && s.cases.every((c) => m.has(c.id)); },
   minutes: (s, { events, course }) => { const m = marksOf(events, course, s.id); return s.cases.find((c) => !m.has(c.id))?.minutes || null; },
   evidence: () => [],
-  view: ({ html, Md, SectionState, Tick }) => function Cases({ courseId, section }) {
-    if (section.status === 'writing' && !section.cases.length) return html`<${SectionState} courseId=${courseId} section=${section} />`;
-    return html`<div class="case-list">${section.cases.map((c) => html`<details class="case" data-testid="case"><summary><span class="case-title" data-content>${c.title}</span><span class="small muted">about ${c.minutes} min</span></summary>
-      <div data-content><${Md} src=${c.brief_md} /><ol>${c.questions.map((q) => html`<li><${Md} src=${q} inline /></li>`)}</ol></div>
-      <${Tick} courseId=${courseId} section=${section} part=${c.id} label="I have worked through this case" /></details>`)}</div>`;
+  page: (s, { marks }) => {
+    if (!s.cases.length) return { toWrite: true };
+    const m = marksOf(marks.events, marks.course, s.id);
+    return { name: s.cases.length === 1 ? 'The case' : 'The cases', rows: s.cases.map((c) => ({ id: c.id, done: m.has(c.id), title: c.title, say: `About ${c.minutes} min.`, md: c.brief_md, steps: c.questions, tick: { part: c.id, label: 'I have worked through this case' }, testid: 'case' })) };
   },
 };

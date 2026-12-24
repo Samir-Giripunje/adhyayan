@@ -3,7 +3,7 @@
 import { html, useState, useRef, useLayoutEffect, Md, Icon, cx, useOverflowX } from '../lib.js';
 import { Button } from './kit.js';
 import { folds, foldSummary, saysOnlyOutput } from '../core/cell.js';
-import { kindOf, kindLabel, copyText } from '../core/codekind.js';
+import { kindLabel, copyText } from '../core/codekind.js';
 import { codeHtml } from '../core/codehtml.js';
 import { ensurePythonMode } from '../core/pymode.js';
 
@@ -26,12 +26,6 @@ globalThis.document?.addEventListener('click', (e) => {
   b.textContent = 'Copied';
   setTimeout(() => { b.textContent = 'Copy'; }, 1200);
 });
-
-// What a question shows: Python, unless it plainly is something else (a traceback, a session, commands).
-export function shownKind(code) {
-  const k = kindOf({ lang: 'text', code });
-  return k.sure && ['error', 'session', 'shell', 'printed'].includes(k.kind) ? k : kindOf({ lang: 'python', code });
-}
 
 /**
  * code, kind: { kind, format?, name? } (kindOf). caption: markdown. ws: show_whitespace.
@@ -74,10 +68,4 @@ export function CodeBox({ code, kind: k, caption = null, ws = null, bar = true, 
     <pre class="cm-s-read" ref=${pre} tabindex=${wide ? '0' : undefined} ...${preProps}><code ref=${painted ? ref : undefined}>${children}</code></pre>
     ${said && html`<figcaption><${Md} src=${said} inline /></figcaption>`}
   </figure>`;
-}
-
-// A lesson's `code` block. `role` is its kind, read from where it stands (core/codekind.js blockKind).
-export function CodeBlock({ block, role, ...rest }) {
-  const k = role || kindOf(block);
-  return html`<${CodeBox} code=${block.code} kind=${k} caption=${block.caption_md} ws=${block.show_whitespace || null} block=${block} ...${rest} />`;
 }

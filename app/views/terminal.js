@@ -92,7 +92,8 @@ export function mountTerminal(el, { id, focus = true } = {}) {
     x.open(el);
     linkAddresses(x);
     x.onData((d) => { if (!replaying) term.write(id, d, { line: lineNow }).catch(() => {}); });
-    x.onResize(({ cols, rows }) => term.resize(id, cols, rows).catch(() => {}));
+    const sized = () => term.resize(id, x.cols, x.rows).catch(() => {});
+    x.onResize(() => { if (!replaying) sized(); });
     x.attachCustomKeyEventHandler((e) => {
       if (e.type !== 'keydown') return true;
       if (mac && e.metaKey && e.key === 'k') { x.clear(); e.preventDefault(); return false; }
@@ -105,11 +106,10 @@ export function mountTerminal(el, { id, focus = true } = {}) {
     const had = await term.attach(id);
     if (gone) return;
     early.length = 0; // what came before the answer is in the backlog
-    term.resize(id, x.cols, x.rows).catch(() => {});
-    // the old output may ask the terminal questions; its answers must not be typed into the shell again
-    x.write(had.backlog, () => { replaying = false; });
-    watcher = new ResizeObserver(refit);
-    watcher.observe(el);
+    // What it showed before was written for the width it had then, so it is shown at that width and then fitted. And it
+    // may ask the terminal questions; its answers must not be typed into the shell again.
+    if (had.cols) x.resize(had.cols, x.rows);
+    x.write(had.backlog, () => { if (gone) return; replaying = false; refit(); sized(); watcher = new ResizeObserver(refit); watcher.observe(el); });
     themes = new MutationObserver(dress);
     themes.observe(document.documentElement, { attributes: true });
     media = window.matchMedia('(prefers-color-scheme: dark)');

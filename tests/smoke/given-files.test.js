@@ -1,34 +1,9 @@
-// Given files (app/core/given.js) in a code task of the hands-on page. (In a lesson: desk-program.test.js.)
+// Given files (app/core/given.js) that make a package. (In a lesson: desk-program.test.js. In a task: practice-code.test.js.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { useApp, openScreen, assertNoErrors, WAIT_MS } from './harness.js';
-import { walkedProgress, openWith, EMB } from './state.js';
+import { useApp, openScreen, assertNoErrors } from './harness.js';
 
 const app = useApp();
-const SHOP = { name: 'shop.py', code: 'seen = []\n\n\ndef price(name):\n    seen.append(name)\n    return {"tea": 30}[name]\n', note_md: 'The shop\'s own code.' };
-
-test('a code task shows its given files above the editor and runs with them', async () => {
-  const { progress, c } = walkedProgress({ until: (E) => E.topics['emb-cosine']?.studiedDay != null });
-  const setup = (context) => context.route('**/atlas/topics/emb-cosine/items.json', async (route) => {
-    const items = await (await route.fetch()).json();
-    for (const x of items) if (x.class === 'code') x.given = [SHOP];
-    return route.fulfill({ json: items });
-  });
-  const s = await openWith(app, 'dark', `#/c/${EMB}/u/${c.model.info['emb-cosine'].unit}/lab`, progress, { setup });
-  try {
-    const card = s.page.getByTestId('lab-code').first();
-    await card.locator('.CodeMirror').waitFor({ timeout: WAIT_MS });
-    const file = await card.getByTestId('given-file').boundingBox(), editor = await card.locator('.CodeMirror').boundingBox();
-    assert.ok(file.y + file.height <= editor.y, 'the given file stands above the editor');
-    assert.match(await card.getByTestId('yours-heading').innerText(), /Your code[\s\S]*you change this one/);
-    await card.locator('.CodeMirror').evaluate((el) => el.CodeMirror.setValue('import shop\nprint("price", shop.price("tea"))'));
-    await card.getByTestId('code-run').click();
-    await card.getByTestId('code-result').waitFor({ timeout: 120000 });
-    assert.match(await card.getByTestId('cell-stdout').innerText(), /price 30/);
-    assert.deepEqual(s.errors, []);
-  } finally { await s.close(); }
-});
-
 test('a package: the given program imports the learner’s file in its folder, a mistake shows as that program’s traceback, and the tests read the module anew', async () => {
   const s = await openScreen(app, 'light', '#/');
   try {

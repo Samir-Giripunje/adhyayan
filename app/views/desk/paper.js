@@ -1,9 +1,9 @@
 // The end of a unit on the desk: what the test asks, its questions one at a time, a last look over everything, and what
 // came of it. He may go to and fro and change what he likes until he hands it in, so nothing here says what is right
-// before that. What a part holds and how it is handed in is app/views/unitrunner.js; how it is judged, unitresult.js.
+// before that. What a part holds and how it is handed in is app/views/paper.js; what is said of it, paper-end.js.
 import { html, Md, useState, useEffect, useLayoutEffect, useRef, useMemo } from '../../lib.js';
-import { emit, getContent } from '../../store.js';
-import { Ic, Key, Num, Surface } from '../../looks/kit.js';
+import { getContent } from '../../store.js';
+import { Ic, Surface } from '../../looks/kit.js';
 import { useCourseStory, unitOfLesson } from '../../looks/data.js';
 import { emptyResponse, isAnswered } from '../../core/items.js';
 import { programOf } from '../../core/cell.js';
@@ -13,6 +13,7 @@ import { said } from '../../core/said.js';
 import { pyLines } from '../../core/codehtml.js';
 import { litKey } from '../../core/move.js';
 import { taskFile, taskTitle, taskWords, askedIn, besideOf, taskMove } from '../../core/task.js';
+import { PAPER_TITLE } from '../../core/next.js';
 import { unmark } from '../../core/util.js';
 import { useDesk, Frame } from './frame.js';
 import { useProgram } from './use-program.js';
@@ -35,18 +36,20 @@ const isCode = (x) => x.class === 'code';
 const same = (a, b) => String(a ?? '').replace(/\s+$/gm, '') === String(b ?? '').replace(/\s+$/gm, '');
 
 // Something about a question is not clear: a note he finds again beside the result. The page stays out of the test.
-function Unclear({ p, item }) {
+function Unclear({ part, item }) {
+  const { p } = part;
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const kept = (p.flags || []).filter((f) => f.item === item.id).at(-1);
   if (!open) return html`<p class="d-block d-unclear">${kept ? html`<span class="d-soft" data-testid="note-kept">Your note is kept. You can ask Diya about it when the test is handed in.</span>` : html`<button type="button" class="d-link" data-testid="flag-fab" onClick=${() => setOpen(true)}>Is something unclear here? Leave a note</button>`}</p>`;
-  const keep = () => { emit('paper.flag', { attempt: p.attempt, item: item.id, reason: 'unclear', note: text }); setOpen(false); };
+  const keep = () => { part.note(item.id, text); setOpen(false); };
   return html`<div class="d-block d-unclear" data-testid="flag-form"><label><span class="d-soft">What is unclear? You can ask Diya about it when the test is handed in.</span><textarea class="d-blank d-lines" rows="2" value=${text} onInput=${(e) => setText(e.target.value)}></textarea></label>
     <div class="d-ways"><button type="button" class="d-key" data-testid="flag-save" onClick=${keep}><span>Keep the note</span></button><button type="button" class="d-quiet" onClick=${() => setOpen(false)}>Leave it</button></div></div>`;
 }
 
 // ── a question ──
-function PaperQuestion({ part, item, desk, words, scene, profiles }) {
+// top: words before it · children: something to say about the answer (probe.js)
+export function PaperQuestion({ part, item, desk, words, scene, profiles, top, children }) {
   const { p, answers } = part;
   const { md, code, below } = useMemo(() => besideOf(item), [item]);
   const board = useItemBoard(item, md, below, !!code);
@@ -54,12 +57,12 @@ function PaperQuestion({ part, item, desk, words, scene, profiles }) {
   const ready = isAnswered(item, answers[item.id]);
   const move = ready ? 'next' : 'guess';
   return html`<${Words} ...${words} asked=${move === 'guess'} lit=${move === 'next'}>
-      <${Told} board=${board} />
+      ${top}<${Told} board=${board} />
       <div class="d-block d-asked" data-item=${item.id} data-kind=${item.kind} data-state="open">
         <${ItemForm} item=${item} profiles=${profiles} v=${v} set=${(x) => part.setAns(item.id, x)} res=${null} seed=${p.attempt} onEnter=${words.onward.onClick} />
         ${!ready && leftToDo(item) && html`<p class="d-soft d-left-to-do">${leftToDo(item)}</p>`}
-      </div>
-      <${Unclear} p=${p} item=${item} />
+      </div>${children}
+      <${Unclear} part=${part} item=${item} />
     </${Words}><${Seam} />
     ${code ? html`<${Reading} code=${code} desk=${desk} move=${move} />` : html`<${NoScript} desk=${desk} move=${move} scene=${scene} board=${board} />`}`;
 }
@@ -119,7 +122,7 @@ function PaperProgram({ part, item, desk, words }) {
   const sentence = text.stale && res?.rows ? { is: 'idle', head: now.head, more: now.more } : show?.head ? { is: res.is, head: res.head, more: fits ? OTHERS : res.lost || res.more } : { is: 'idle', head: ranBefore ? 'You have written it, and it ran' : 'Not run yet', more: ranBefore ? OTHERS : 'These are the values it will be tried with. Run tries them all.' };
   return html`<${Words} ...${words} lit=${lit === 'next'}>
       <${Md} class="d-block" src=${item.prompt_md} /><${Context} item=${item} />
-      <${Unclear} p=${p} item=${item} />
+      <${Unclear} part=${part} item=${item} />
     </${Words}><${Seam} />
     <div class="d-desk" data-cases data-item=${item.id} data-kind=${item.kind} data-shows=${front === 'file' ? 'file' : 'given'}>
       ${program.ready && html`<${Program} api=${api} program=${program} cell=${cell} mine=${false} play=${play} running=${running} stale=${text.stale} lit=${wanted ? null : lit} hidden=${front !== 'file'}
@@ -139,7 +142,7 @@ function LookOver({ part, desk, words, model }) {
   const go = (x) => () => part.stamp(items.indexOf(x));
   const link = (x) => html`<button type="button" class="d-link" data-testid=${`go-${items.indexOf(x) + 1}`} onClick=${go(x)}>Question ${items.indexOf(x) + 1}</button>`;
   const list = (xs) => xs.map((x, i) => html`${i ? (i === xs.length - 1 ? ' and ' : ', ') : ''}${link(x)}`);
-  const say = (x) => `${model.info[x.topic]?.title}. ${isCode(x) ? (!part.done(x) ? 'Not written yet.' : unrun.includes(x) ? 'Written, and never run.' : 'Written, and it ran.') : part.done(x) ? 'Answered.' : 'Still empty.'}`;
+  const say = (x) => `${part.left == null ? `${model.info[x.topic]?.title}. ` : ''}${isCode(x) ? (!part.done(x) ? 'Not written yet.' : unrun.includes(x) ? 'Written, and never run.' : 'Written, and it ran.') : part.done(x) ? 'Answered.' : 'Still empty.'}`;
   return html`<${Words} ...${words} lit>
       <p class="d-block">${blank.length ? html`${answeredN} of ${items.length} questions ${answeredN === 1 ? 'is' : 'are'} answered. ${list(blank)} ${blank.length === 1 ? 'is' : 'are'} still empty. What you leave empty counts as not answered, and comes back another time.` : `All ${(FEW[items.length] || String(items.length)).toLowerCase()} questions are answered.`}</p>
       ${unrun.length > 0 && html`<div class="d-block" data-testid="unrun-note">${unrun.map((x) => html`<p key=${x.id}>You wrote the program for <b>${model.info[x.topic]?.title}</b> and never ran it. A run may show something to mend: ${link(x)}.</p>`)}</div>`}
@@ -149,29 +152,31 @@ function LookOver({ part, desk, words, model }) {
     <${Answers} name=${busy ? 'Trying your programs …' : `Your ${few(items.length, 'question').toLowerCase()}`} rows=${items.map((x, i) => ({ id: x.id, no: { n: i + 1, done: part.done(x) }, title: isCode(x) ? taskTitle(x) : askedIn(x), say: say(x), key: { words: part.done(x) ? 'Look again' : 'Go to it', onClick: go(x), testid: `over-${i + 1}` } }))} />`;
 }
 
-// part: usePart of app/views/unitrunner.js
+// part: usePart of app/views/paper.js
 export function DeskPaper({ part, courseId, model }) {
   const desk = useDesk(courseId);
   const { root } = desk;
   const { p, items, cur, it, stamp, busy } = part;
   const view = useCourseStory(courseId);
   const { story } = view;
+  const many = part.left != null; // over many lessons and with a clock: it belongs to no unit, and names no lesson (that would help)
   const topicId = (it || items.at(-1)).topic;
-  const unit = unitOfLesson(view, topicId);
+  const unit = many ? null : unitOfLesson(view, topicId);
   const name = unit ? unit.title.split(':')[0] : story.title;
-  const title = { 'lab-check': 'Second try', retest: 'A few new questions' }[p.kind] || 'Unit test';
+  const title = part.title ? part.title : p.kind === 'retest' ? 'A few new questions' : PAPER_TITLE[p.kind] || 'Test';
   useEffect(() => { document.title = `${title} · ${name}`; }, [title, name]);
   const came = useRef(false);
   useLayoutEffect(() => { if (came.current) { const el = root.current.querySelector('.d-read'); el.scrollTop = 0; el.focus({ preventScroll: true }); } came.current = true; }, [cur]);
+  const left = part.left == null ? '' : part.left < 1 ? 'less than a minute left' : `about ${Math.ceil(part.left)} min left`;
   const bar = {
     courseId, topicId, ask: false, up: { href: unit ? `#/c/${courseId}/u/${unit.id}` : `#/c/${courseId}`, unit: name, n: unit?.n }, place: { name: p.kind === 'unit' ? `${name}, unit test` : title },
-    way: { label: 'The questions', words: it ? `${cur + 1} of ${items.length}` : 'The last look',
-      ...(items.length <= 14 ? { numbers: items.map((x, i) => ({ n: i + 1, title: `Question ${i + 1}: ${model.info[x.topic]?.title}`, done: part.done(x), here: i === cur, onClick: () => stamp(i) })) } : {}),
+    way: { label: 'The questions', words: `${it ? `${cur + 1} of ${items.length}` : 'The last look'}${left && `, ${left}`}`, left,
+      ...(items.length <= 14 ? { numbers: items.map((x, i) => ({ n: i + 1, title: `Question ${i + 1}${many ? '' : `: ${model.info[x.topic]?.title}`}`, done: part.done(x), here: i === cur, onClick: () => stamp(i) })) } : {}),
       beads: items.map((x, i) => (i === cur ? 'here' : part.done(x) ? 'past' : 'ahead')),
       list: items.map((x, i) => ({ key: x.id, title: `${i + 1}. ${unmark(askedIn(x, 58))}`, kind: 'screen', is: i === cur ? 'here' : i < cur ? 'past' : 'ahead', here: i === cur, done: part.done(x), onClick: () => stamp(i) })) },
   };
   const words = {
-    label: 'The test', ways: 'Questions', askable: false, testid: 'desk-words', title: it ? `Question ${cur + 1}` : 'Look it over', kicker: it ? model.info[it.topic]?.title : null,
+    label: 'The test', ways: 'Questions', askable: false, testid: 'desk-words', title: it ? `Question ${cur + 1}` : 'Look it over', kicker: it && !many ? model.info[it.topic]?.title : null,
     back: cur > 0 && !busy ? () => stamp(cur - 1) : null,
     onward: !it ? { words: busy ? 'Trying your programs …' : part.laterParts ? 'Hand in this part' : 'Hand it in', sign: 'tick', onClick: () => !busy && part.handIn(), no: busy, testid: 'submit-test' }
       : { words: cur + 1 < items.length ? 'Next question' : 'Look it over', onClick: () => stamp(cur + 1), testid: 'test-next' },

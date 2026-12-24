@@ -6,10 +6,10 @@ import { papersFor } from './core/obligations.js';
 import { nextTopics, setCap } from './core/planner.js';
 import { freezeSet, isCodeTask, codeMinutes, codeTasks, exitRows, askable } from './core/assemble.js';
 import { isWritten, writtenMinutes } from './core/written.js';
-import { dateOf } from './core/cal.js';
+import { dateOf, dayKey } from './core/cal.js';
 import { nextStep, stepCopy, testNote, coursePath, lessonName, dueActivities, aheadOf, topicDone, earlierWords } from './core/next.js';
 import { dueProject, dueMixed } from './core/project.js';
-import { sectionsOf, poolFor, skippedOf, handsOnOn, anchorOf } from './core/sections.js';
+import { sectionsOf, poolFor, skippedOf, leftToday, handsOnOn, anchorOf } from './core/sections.js';
 import { statusOf, KINDS } from './kinds/index.js';
 import { practiceReached } from './core/tryit.js';
 
@@ -151,7 +151,7 @@ export function nextFor(courseId, { peek = false, analysed = null, leaving = nul
     if (it.kind === 'lab-practice') return codeTasks(servableItems(content), it.topic, E, { day }).length > 0;
     if (it.kind === 'analysis') { const p = paperOf(it.ref); return !!p && p.status === 'done' && !p.analysisDone; }
     // Spare minutes are not a next step when the unit's hands-on page has nothing new on it.
-    if (it.kind === 'hands-on') return it.ref !== leaving && handsOnLeft(model, E, content.courses.courses[courseId]?.labs?.[it.ref], derived, it.ref);
+    if (it.kind === 'hands-on') return it.ref !== leaving && !leftToday(getState().events, courseId, it.ref, dayKey(now())) && handsOnLeft(model, E, content.courses.courses[courseId]?.labs?.[it.ref], derived, it.ref);
     return true;
   };
   const done = (x) => !x.kind.startsWith('open-') && ((x.kind === 'analysis' && !!analysed && paperOf(x.ref)?.attempt === analysed) || itemDone(x, E, day) || (x.kind === 'learn' && !model.info[x.topic]?.exitSlots && read(x)));

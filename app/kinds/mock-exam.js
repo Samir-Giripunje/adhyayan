@@ -1,6 +1,6 @@
 // Kind: mock-exam. Full timed papers, assembled by code from the course's banks and its own practice questions.
 import { int, obj } from './schema.js';
-import { mockPaper, mockReady, MOCK_LESSONS, poolFor, lessonsWithoutPractice, lastAttempt, attempted } from '../core/sections.js';
+import { mockPaper, mockReady, MOCK_LESSONS, lastAttempt, attempted } from '../core/sections.js';
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const SIZE = { syllabus: { papers: 2, questions: 30, minutes: 45, pass_pct: 70 }, interview: { papers: 2, questions: 10, minutes: 30 }, concept: { papers: 1, questions: 15, minutes: 25 } };
@@ -28,17 +28,12 @@ export default {
   done: (s, { events, course }) => { const seen = attempted(events, course, s.id, 'test'); return Array.from({ length: s.mock.papers }, (_, i) => `mock-${i + 1}`).every((p) => seen.has(p)); },
   minutes: (s) => s.mock.minutes,
   evidence: () => [],
-  view: ({ html, useStore, SectionState }) => function MockExam({ courseId, section, content }) {
-    const { state, derived } = useStore();
-    const pool = poolFor(content, courseId, derived.E);
-    const papers = Array.from({ length: section.mock.papers }, (_, i) => mockPaper(section, i + 1, pool));
-    if (!mockReady(section, pool)) return html`<div class="section-empty"><p class="small muted" data-testid="mock-empty">This asks only about lessons you have done, so it opens once you have done ${MOCK_LESSONS} of them.</p>${lessonsWithoutPractice(content, courseId).length > 0 && html`<${SectionState} courseId=${courseId} section=${section} />`}</div>`;
-    return html`<div class="paper-list">${papers.map((p) => {
-      const last = lastAttempt(state.events, courseId, section.id, p.id);
-      return html`<article class="paper-row" data-testid="mock-row" data-set=${p.id}>
-        <div class="pr-main"><h3 class="pr-title">${p.title}</h3><p class="small muted pr-meta">${plural(p.items.length, 'question')} · ${p.minutes} min, timed${section.mock.pass_pct ? ` · pass mark ${section.mock.pass_pct}%` : ''}${last ? ` · last time ${last.correct} of ${last.total}` : ''}</p></div>
-        <div class="pr-actions"><a class="btn sm" data-testid="mock-start" href=${`#/bank/${courseId}/${section.id}/${p.id}/test`}>Start</a></div>
-      </article>`;
-    })}</div>`;
+  page: (s, { marks, pool, missing }) => {
+    const from = pool();
+    if (!mockReady(s, from)) return { says: [`It asks only about lessons you have done, so it opens once you have done ${MOCK_LESSONS} of them.`], toWrite: missing() > 0 };
+    return { name: s.mock.papers === 1 ? 'The paper' : 'The papers', rows: Array.from({ length: s.mock.papers }, (_, i) => {
+      const p = mockPaper(s, i + 1, from), last = lastAttempt(marks.events, marks.course, s.id, p.id);
+      return { id: p.id, done: !!last, title: p.title, say: `${plural(p.items.length, 'question')} in ${p.minutes} minutes, with a clock.${s.mock.pass_pct ? ` ${s.mock.pass_pct}% is a pass.` : ''}${last ? ` Last time: ${last.correct} of ${last.total}.` : ''}`, ways: [{ words: 'Take it', mode: 'test' }], testid: 'mock-row' };
+    }) };
   },
 };

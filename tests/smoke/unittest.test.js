@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useApp, openScreen, assertNoErrors, assertNoJargon } from './harness.js';
 import { walkedProgress, openWith, EMB } from './state.js';
-import { answer } from './answer.js';
+import { answerFront, goOn, CHOICE } from './answer.js';
 import { finishLesson } from './desk-open.js';
 import { loadCourse } from '../core/course-fixtures.js';
 
@@ -57,29 +57,24 @@ test('practice: every option of a multi-answer miss gets its sentence; first go 
     await page.getByTestId('practice-runner').waitFor();
     let multis = 0, asked = 0, missed = 0;
     const go = async (miss) => {
-      for (let n = 0; await page.getByTestId('runner-card').count(); n++) {
+      for (let n = 0; await page.locator('.d-page[data-item]').count(); n++) {
         assert.ok(n < 60, 'the practice never ended: missed questions kept coming back');
         // a missed question that comes back is not one of the first go; missed again, it must still let the practice end
-        const again = /Once more/.test(await page.locator('[data-testid="runner-card"] .rc-meta').innerText());
-        const card = page.locator('[data-testid="runner-card"] .item-card');
-        const item = all[await card.getAttribute('data-item')];
-        const wrong = miss && item.options && item.kind !== 'order' && item.kind !== 'match'; // only a choice can be missed by clicking a wrong option
-        if (wrong) {
-          const bad = item.options.find((o) => !o.correct);
-          await card.locator(`.opt-btn[data-option="${bad.id}"]`).click();
-          if (item.kind === 'multi') await card.locator(`.opt-btn[data-option="${item.options.find((o) => o.correct).id}"]`).click();
-          if (!again) missed++;
-        } else await answer(page, card, item);
-        const check = page.getByTestId('runner-check');
-        if (await check.count()) await check.click();
-        if (wrong && item.kind === 'multi') {
+        const again = /Once more/.test(await page.locator('.d-read').innerText());
+        const desk = page.locator('.d-page');
+        const item = all[await desk.getAttribute('data-item')];
+        const choice = CHOICE.includes(item.kind); // only a choice is missed here
+        if (miss && item.kind === 'multi') { // one that is wrong and one that is right
+          for (const o of [item.options.find((x) => !x.correct), item.options.find((x) => x.correct)]) await desk.locator(`.d-options [data-option="${o.id}"]`).click();
+          await page.getByTestId('runner-check').click();
+          await page.getByTestId('verdict').waitFor();
           multis++;
-          const verdicts = await card.locator('.opt-verdict').allInnerTexts();
-          assert.equal(verdicts.length, item.options.length, 'a sentence on every option');
-          for (const v of ['Right pick', 'You missed this one', 'Not one of them']) assert.ok(verdicts.some((x) => x.trim().replace(/\.$/, '').toLowerCase() === v.toLowerCase()), `${v} in ${verdicts.join(' / ')}`);
-        }
-        if (!again && item.kind !== 'explain' && item.class !== 'written') asked++; // a written answer is not marked
-        await page.getByTestId('runner-next').click();
+          const said = await desk.locator('.d-options').innerText();
+          for (const o of item.options) assert.ok(await desk.locator(`.d-options [data-option="${o.id}"]`).locator('xpath=..').innerText().then((t) => t.replace(/\s+/g, ' ').length > o.md.replace(/[`*]/g, '').length + 8), `a sentence on every option: ${said}`);
+        } else await answerFront(page, all, () => !(miss && choice));
+        if (miss && choice && !again) missed++;
+        if (!again && !item.rubric) asked++; // a written answer is not marked
+        await goOn(page);
       }
     };
     await go(true);

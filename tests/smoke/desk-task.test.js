@@ -4,16 +4,14 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useApp, WAIT_MS } from './harness.js';
 import { openWith, testDay, EMB } from './state.js';
-import { typeCode } from './answer.js';
+import { answer, reference, typeCode } from './answer.js';
 import { guarded, onTheDesk, SIZES, LOOKS } from './desk-open.js';
 import { loadCourse } from '../core/course-fixtures.js';
-import { leftRows, normBigO } from '../../app/core/items.js';
 
 const c = loadCourse(EMB);
 const UNIT = 'emb-u1-meaning';
 const app = useApp();
 const all = Object.fromEntries([...Object.values(c.items).flat(), ...Object.values(c.sealed).flatMap((s) => [...s.A, ...s.B])].map((x) => [x.id, x]));
-const reference = (item) => /```python\n([\s\S]*?)```/.exec(item.solution_md)[1];
 
 // One of each kind, from the unit's own questions.
 const KINDS = [...new Map(c.model.units[UNIT].route.flatMap((t) => c.items[t]).map((x) => [x.kind, x])).values()];
@@ -38,27 +36,6 @@ const walk = (go) => async () => {
   }
   await d.end();
 };
-
-async function answer(scope, item, right) {
-  const list = scope.locator('.d-options').first();
-  if (['single', 'multi', 'assert_reason', 'pattern_id', 'case'].includes(item.kind)) {
-    const pick = right ? item.options.filter((o) => o.correct) : [item.options.find((o) => !o.correct)];
-    for (const o of pick) await list.locator(`[data-option="${o.id}"]`).click();
-    return;
-  }
-  switch (item.kind) {
-    case 'numeric': case 'estimate': case 'predict_output': return scope.locator('.d-blank').first().fill(right ? String(item.answer.value) : '12345');
-    case 'complexity': for (const k of ['time', 'space']) {
-      const s = scope.locator(`select[aria-label="${k}"]`);
-      const values = await s.locator('option').evaluateAll((os) => os.map((o) => o.value).filter(Boolean));
-      await s.selectOption(values.find((v) => (normBigO(v) === normBigO(item.answer[k])) === right));
-    } return;
-    case 'match': for (const [i, l] of leftRows(item).entries()) { const s = scope.locator('select').nth(i); if (right) await s.selectOption(item.answer.rows[l.id]); else await s.selectOption({ index: 1 }); } return;
-    case 'trace': for (const [k, v] of Object.entries(item.answer.cells)) await scope.locator(`[data-blank="${k}"]`).fill(right ? String(v) : '0.123'); return;
-    case 'passage': for (const [i, p] of item.parts.entries()) await answer(scope.locator('.d-parts > li').nth(i), p, right); return;
-    default: // an order: as it lies
-  }
-}
 
 const everyKind = (theme, size, right) => walk(async (hold) => {
   const { progress } = testDay();

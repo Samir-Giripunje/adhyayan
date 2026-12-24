@@ -41,11 +41,11 @@ export function guard({ plain }) {
   }
   const FACTS = ['data-is', 'data-done', 'data-lit', 'data-going', 'data-asked', 'data-closed', 'data-old', 'data-type', 'data-tail'];
   const USUAL = ['ahead', 'past', 'yours', 'practice', 'idle', 'now', 'run', 'never', 'prompt', 'file', 'example', 'picture', 'guess', 'turn', 'tip', 'thing', 'open', 'given', 'number', 'production', 'history', 'analogy']; // a part may simply look like this, or has a sign of its own for it
-  const told = new Set(); // (a part with a mark in front says it with the mark)
+  const told = new Set(); // (a part with a mark in front says it with the mark, or with its number)
   for (const fact of FACTS) for (const el of all(`[${fact}]`)) {
     const value = el.getAttribute(fact);
     const key = `${[...el.classList].find((c) => c.startsWith('d-')) || el.parentElement.className || el.tagName}[${fact}="${value}"]`;
-    if (told.has(key) || !seen(el) || el.matches('.d-sentence, .d-verdict, tr') || el.querySelector(':scope > .d-mark') || (['data-is', 'data-type'].includes(fact) && USUAL.includes(value))) continue;
+    if (told.has(key) || !seen(el) || el.matches('.d-sentence, .d-verdict, tr') || el.querySelector(':scope > .d-mark, :scope > .d-num') || (['data-is', 'data-type'].includes(fact) && USUAL.includes(value))) continue;
     told.add(key);
     const before = picture(el);
     el.removeAttribute(fact);

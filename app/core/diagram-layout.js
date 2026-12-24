@@ -205,7 +205,18 @@ function sizeNode(n, kind, measure, horizontal, tall) {
 }
 
 // tall: for a picture of few boxes in a large room: the sign over the name, and the words on the arrows in short lines
+// Where the words on two arrows would cover each other, the boxes stand further apart, until they don't.
 function placeGraph(g, spec, kind, measure, orient, tall = false) {
+  let first = null;
+  for (const more of [0, 24, 48, 80, 120, 170]) {
+    const L = placeOnce(g, spec, kind, measure, orient, tall, more);
+    const words = L.edges.map((e) => e.label).filter(Boolean);
+    if (!words.some((a, i) => words.slice(i + 1).some((b) => overlap(a, b)))) return L;
+    first ||= L;
+  }
+  return first;
+}
+function placeOnce(g, spec, kind, measure, orient, tall, more) {
   const H = orient === 'LR';
   const groups = (kind === 'architecture' ? spec.zones : spec.groups) || [];
   const { layers, chains } = orderLayers(g.nodes, g.dag, g.layer, groups);
@@ -248,7 +259,7 @@ function placeGraph(g, spec, kind, measure, orient, tall = false) {
   let m = 0;
   layers.forEach((_, li) => { mainAt[li] = m; m += layerMain[li] + gapAfter[li]; });
   // cross-axis stacking, with room for group labels and padding around groups
-  const GAP = H ? 22 : 26, GPAD = 14, GLABEL = 22;
+  const GAP = (H ? 22 : 26) + more, GPAD = 14, GLABEL = 22;
   const crossAt = {};
   let maxCross = 0;
   const spans = layers.map((l) => {

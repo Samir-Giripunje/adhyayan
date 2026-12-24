@@ -159,13 +159,26 @@
   .d-page .d-talk li[data-answer] .d-sign { position: static; white-space: pre-wrap; }
   .d-page .d-blank { max-width: 100%; }
   .d-page .d-lines { display: block; width: 100%; resize: vertical; }
+  /* a page to write on (a "Try it", a project of words): the box fills it, and scrolls by itself */
+  .d-write { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .d-write[data-beside] { display: block; overflow: auto; }
+  .d-page .d-write > .d-lines { flex: 1; min-height: 120px; resize: none; }
+  .d-write > .d-ways { flex: none; }
+  .d-typed input { min-width: 0; }
+  .d-sure { display: flex; flex-wrap: wrap; gap: 8px; }
+  .d-page .d-sure .d-option { width: auto; margin: 0; }
+  .d-waiting { position: absolute; inset: 0; display: grid; place-content: center; animation: d-late var(--dur-3) calc(var(--dur-3) * 1.4) both; }
+  @keyframes d-late { from { opacity: 0; } }
   .d-slider { position: relative; }
   .d-page .d-slider input { display: block; width: 100%; }
-  .d-folder-place, .d-way-place { position: relative; }
+  .d-folder-place, .d-way-place, .d-more-place { position: relative; }
+  .d-way-place:has(.d-numbers) { display: flex; align-items: center; }
+  .d-page .d-tab[hidden] { display: none; }
+  .d-more-place { flex: none; display: flex; }
+  .d-menu-tab small { margin-left: auto; }
   .d-page .d-menu { position: absolute; z-index: var(--z-popover); }
   .d-desk > :has(.d-menu) { z-index: var(--z-raised); }
 
-  .d-tabs[data-many] .d-tab-list { overflow: auto hidden; scrollbar-width: none; }
   .d-tabs[data-full] :is(.d-folder span, .d-tab[aria-selected="false"] small) { display: none; }
 
   /* the terminal: its tabs, what it has to say, and the shell in all the room that is left */

@@ -29,10 +29,9 @@ export default {
   done: (s, { events, course }) => { const m = marksOf(events, course, s.id); return s.projects.length > 0 && s.projects.every((p) => finished(m, p)); },
   minutes: (s, { events, course }) => { const m = marksOf(events, course, s.id); return s.projects.find((p) => !finished(m, p))?.minutes || null; },
   evidence: () => [],
-  view: ({ html, Md, SectionState, Checks }) => function Projects({ courseId, section }) {
-    if (section.status === 'writing' && !section.projects.length) return html`<${SectionState} courseId=${courseId} section=${section} />`;
-    return html`<div class="case-list">${section.projects.map((p) => html`<details class="case" data-testid="project"><summary><span class="case-title" data-content>${p.title}</span><span class="small muted">about ${p.minutes} min</span></summary>
-      <div data-content><${Md} src=${p.brief_md} /><h4>Steps</h4><ol>${p.steps.map((x) => html`<li><${Md} src=${x} inline /></li>`)}</ol><h4>Done when</h4>
-      <${Checks} courseId=${courseId} section=${section} part=${p.id} checks=${p.done_when} /></div></details>`)}</div>`;
+  page: (s, { marks }) => {
+    if (!s.projects.length) return { toWrite: true };
+    const m = marksOf(marks.events, marks.course, s.id);
+    return { name: s.projects.length === 1 ? 'The project' : 'The projects', rows: s.projects.map((p) => ({ id: p.id, done: finished(m, p), title: p.title, say: `About ${p.minutes} min.`, md: p.brief_md, stepsName: 'Step by step', steps: p.steps, checks: { part: p.id, list: p.done_when }, testid: 'project' })) };
   },
 };

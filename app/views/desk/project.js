@@ -7,8 +7,8 @@ import { useStore, emit, getDraft, setDraft, flush, todayIndex } from '../../sto
 import { Ic, Scene } from '../../looks/kit.js';
 import { useCourseStory } from '../../looks/data.js';
 import { unitTestState, testLine, needWords } from '../../core/unittest.js';
-import { projectKey, projectState, projectText, answerSeen, closingHref, closingText } from '../../core/project.js';
-import { projectSteps, paragraphs, projectFiles, mdBlocks, stepsDone, stepNow, projectMove, asksWords } from '../../core/project-steps.js';
+import { projectKey, projectState, projectText, isCodeProject, answerSeen, closingHref, closingText } from '../../core/project.js';
+import { projectSteps, isWordProject, paragraphs, projectFiles, mdBlocks, stepsDone, stepNow, projectMove, asksWords, partsOf } from '../../core/project-steps.js';
 import { litKey } from '../../core/move.js';
 import { workLines, terminalsOf, tabFor, tabNames } from '../../core/work.js';
 import { readFile } from '../../files.js';
@@ -26,11 +26,14 @@ import { useOwnFiles, OwnFiles } from './own-files.js';
 import { Ending } from './ending.js';
 import { Stages, bringStep } from './stages.js';
 import { Shell } from './shell.js';
+import { ProjectPaper } from './project-paper.js';
 import { usePlace, useLines, thisSystem, mayHold } from './use-lines.js';
 
 const PROUD = 'That is a program of your own. Nobody gave you the numbers, and nobody gave you the lines.';
 
-const Text = ({ md }) => { const list = useMemo(() => mdBlocks(md), [md]); return html`<${Blocks} list=${list} />`; };
+const codeCourse = (capstone, model) => isCodeProject(capstone, Object.values(model.info).map((i) => i.mode));
+
+export const Text = ({ md }) => { const list = useMemo(() => mdBlocks(md), [md]); return html`<${Blocks} list=${list} />`; };
 
 // A file of his from a lesson, only to look at: what is in it now.
 function LookAt({ folder, name, children }) {
@@ -44,6 +47,8 @@ function LookAt({ folder, name, children }) {
 export function DeskProject(props) {
   const [over, setOver] = useState(false); // finished just now: the end page
   const place = usePlace(props.courseId, !props.c.units[props.unitId].capstone.terminal);
+  const { capstone } = props.c.units[props.unitId];
+  if (!over && isWordProject(capstone, codeCourse(capstone, props.model))) return html`<${ProjectPaper} ...${props} onOver=${() => setOver(true)} />`;
   return over ? html`<${ProjectEnd} ...${props} />` : place && html`<${Work} key=${String(place.shell)} ...${props} inApp=${place.shell} onOver=${() => setOver(true)} />`;
 }
 
@@ -63,8 +68,9 @@ function Work({ courseId, unitId, c, model, E, inApp, onOver }) {
   useEffect(() => () => flush(), []);
 
   const { title, task } = useMemo(() => projectText(capstone, unit.title), [capstone]);
+  const code = codeCourse(capstone, model);
   const parts = useMemo(() => projectSteps(task), [task]);
-  const files = useMemo(() => projectFiles({ ...capstone, prompt_md: task }).map((f) => ({ ...f, key: `${f.folder}/${f.name}` })), [capstone]);
+  const files = useMemo(() => projectFiles({ ...capstone, prompt_md: task }, code).map((f) => ({ ...f, key: `${f.folder}/${f.name}` })), [capstone]);
   const mine = useMemo(() => files.filter((f) => !f.look), [files]);
   const text = useMemo(() => { const of = (md) => mdBlocks(md, capstone.terminal);
     // A long opening shows what the project is, its first paragraph; the rest is one press away, so step 1 is in sight
@@ -153,7 +159,7 @@ function Work({ courseId, unitId, c, model, E, inApp, onOver }) {
 
   return html`<${Frame} desk=${desk} bar=${bar} testid="project" facts=${{ 'data-page': 'project', 'data-unit': unitId }}>
     <${Words} title=${side === 'answer' ? 'A good answer' : title} label="The project" ways="Go on" askable=${false} box=${box} lit=${lit === 'next' && !finished} onward=${onward}
-      left=${finished ? html`<span></span>` : html`<button type="button" class="d-quiet d-back" data-testid="project-later" onClick=${later}>Leave it for later</button>`}
+      left=${finished ? html`<${LastPage} courseId=${courseId} unitId=${unitId} capstone=${capstone} />` : html`<button type="button" class="d-quiet d-back" data-testid="project-later" onClick=${later}>Leave it for later</button>`}
       top=${html`<${Sides} list=${sides} shown=${side} onShow=${setSide} />`}>
       ${side === 'answer' ? html`<p class="d-block">One good way, not the only one. Look for what yours does differently, and why.</p><${Text} md=${answer} />`
       : html`${told ? html`${draw(text.lead)}${text.rest.length > 0 && (more ? draw(text.rest) : html`<p class="d-block d-lead-shut"><button type="button" class="d-quiet" aria-expanded="false" data-testid="project-more" onClick=${() => setMore(true)}><${Ic} n="down" />More about the project</button></p>`)}` : html`<p class="d-block d-lead-shut"><button type="button" class="d-quiet" aria-expanded="false" data-testid="project-lead" onClick=${() => { setTold(true); setMore(true); }}><${Ic} n="down" />What you are making</button></p>`}
@@ -179,8 +185,9 @@ function ProjectEnd({ courseId, unitId, c, model, E }) {
   const { state } = useStore();
   const { capstone } = c.units[unitId];
   const { title, task } = projectText(capstone, c.units[unitId].title);
-  const { steps } = projectSteps(task);
-  const own = projectFiles({ ...capstone, prompt_md: task }).find((f) => !f.look);
+  const words = isWordProject(capstone, codeCourse(capstone, model));
+  const steps = words ? partsOf(task).filter((p) => p.head).map((p) => ({ title: p.head.replace(/^Part \d+[.:]\s*/, '') })) : projectSteps(task).steps;
+  const own = projectFiles({ ...capstone, prompt_md: task }, codeCourse(capstone, model)).find((f) => !f.look);
   const nx = courseNext(courseId, model.units[unitId].route);
   const test = testHrefFor(nx.n, E, courseId, unitId);
   const day = todayIndex();
@@ -200,6 +207,10 @@ function ProjectEnd({ courseId, unitId, c, model, E }) {
     visits=${again.map((m) => ({ title: model.info[m.id].title, say: 'One more practice of it, before the test.', words: 'Practise', href: `#/practice/topic/${courseId}/${m.id}`, onClick: to(`#/practice/topic/${courseId}/${m.id}`) }))}
     onward=${ways[0]} others=${ways.slice(1)} scene=${{ steps: steps.map((s, i) => ({ key: i, title: s.title.replace(/`/g, '') })), end: 'end of the project', made: own && { name: own.name, folder: own.folder } }} />`;
 }
+
+// The way to it from a project that is finished, whenever he opens it again.
+export const LastPage = ({ courseId, unitId, capstone }) => (capstone.closing_md && answerSeen(capstone, getDraft(projectKey(courseId, unitId)))
+  ? html`<a class="d-quiet d-back" href=${closingHref(courseId, unitId)} data-testid="project-last">Read the last page</a>` : html`<span></span>`);
 
 // The last page of a course's last project: a few words, and the way back.
 export function DeskLastPage({ courseId, unitId, c, model }) {

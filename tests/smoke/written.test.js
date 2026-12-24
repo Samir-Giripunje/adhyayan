@@ -22,7 +22,7 @@ for (const theme of THEMES) {
   test(`written answer (${theme}): text survives a reload, the points are ticked, missed ones are named, "stuck" shows the answer`, async () => {
     const { progress, items: [first, second] } = withSet(['emb-features/set-11', 'emb-search/set-9']);
     const s = await openWith(app, theme, '#/practice/written-set', progress);
-    const card = s.page.getByTestId('runner-card');
+    const card = s.page.locator('.d-page');
     await card.getByTestId('written-text').waitFor({ timeout: WAIT_MS });
     assert.equal(await card.getByTestId('written-compare').isDisabled(), true, 'nothing written yet');
     assert.equal(await card.getByTestId('written-good').count(), 0);
@@ -41,7 +41,7 @@ for (const theme of THEMES) {
     assert.equal(await card.getByTestId('written-tick').nth(1).isChecked(), true, 'ticks survive a reload');
     await card.getByTestId('written-done').click();
     const note = await card.getByTestId('written-note').innerText();
-    assert.match(note, /Take these with you/);
+    assert.match(note, /Take with you what was missing/);
     assert.match(note, /comes back/, 'the point marked as essential was missed');
     assert.doesNotMatch(note, /%|score|wrong/i);
     await s.page.getByTestId('runner-next').click();
@@ -70,14 +70,16 @@ for (const theme of THEMES) {
     });
     await s.page.goto(`${app.base}/index.html#/check/embeddings-semantic-search/emb-model`);
     await s.page.reload();
-    const card = s.page.getByTestId('runner-card');
+    const card = s.page.locator('.d-page');
     for (let i = 0; i < 8; i++) {
       await card.waitFor({ timeout: WAIT_MS });
       if (await card.getByTestId('written-text').count()) break;
-      await card.locator('.opt-btn, .num-in').first().waitFor();
-      if (await card.locator('.opt-btn').count()) await card.locator('.opt-btn').first().click(); else await card.locator('.num-in').fill('1');
+      const at = await card.getAttribute('data-item');
+      await card.locator('.d-options .d-option, .d-blank').first().waitFor();
+      if (await card.locator('.d-options').count()) await card.locator('.d-options .d-option').first().click(); else await card.locator('.d-blank').first().fill('1');
       await s.page.getByTestId('runner-check').click();
       await s.page.getByTestId('runner-next').click();
+      await s.page.waitForFunction((x) => document.querySelector('.d-page')?.dataset.item !== x, at);
     }
     await card.getByTestId('written-text').fill('A first try.');
     await card.getByTestId('written-compare').click();

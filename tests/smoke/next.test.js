@@ -93,10 +93,10 @@ async function toPrompt(page, seen = []) {
     await finishLesson(page, t);
     const next = BEFORE[BEFORE.indexOf(t) + 1];
     for (;;) {
-      await page.locator(`[data-testid="lab"], [data-testid="next-prompt"], [data-testid="tryit"], [data-testid="project"]${next ? `, .d-page[data-topic="${next}"]` : ''}`).first().waitFor();
+      await page.locator(`[data-testid="hands-on"], [data-testid="next-prompt"], [data-testid="activity-page"], [data-testid="project"]${next ? `, .d-page[data-topic="${next}"]` : ''}`).first().waitFor();
       // the unit's project comes after its lessons: left for later, Next goes on
       if (await page.getByTestId('project').count()) { await page.getByTestId('project-later').click(); await page.getByTestId('project').waitFor({ state: 'detached' }); continue; }
-      if (!(await page.getByTestId('tryit').count())) break;
+      if (!(await page.getByTestId('activity-page').count())) break;
       seen.push(await page.getByTestId('activity-page').getAttribute('data-section'));
       await page.getByTestId('tryit-skip').click();
       await page.getByTestId('path').waitFor();
@@ -104,8 +104,9 @@ async function toPrompt(page, seen = []) {
       // (Next opens the next step, or its prompt over the course: the wait at the top of the loop is for either. This
       // used to wait for the course to go away, which it does not under the prompt, and burned a 20 s timeout.)
     }
-    if (await page.getByTestId('lab').count()) {
-      await page.getByTestId('log-handson').click();
+    if (await page.getByTestId('hands-on').count()) {
+      // every task left for later: the page says so, and Next goes on
+      for (let k = 0; k < 20 && !(await page.getByTestId('result-next').count()); k++) { await page.getByTestId('runner-next').click(); await page.waitForTimeout(100); }
       await page.getByTestId('result-next').click();
     }
   }
@@ -131,7 +132,7 @@ test('S-next: after a lesson with no practice problems, Next moves on; it used t
     await page.evaluate((c) => { location.hash = `#/practice/start/${c}`; }, C);
     await page.getByTestId('no-practice').waitFor();
     assert.equal(await settled(page, 'practice with no problems'), `#/practice/start/${C}`, 'it says so and stays put');
-    assert.equal(await page.locator('h1').innerText(), 'No practice problems here yet');
+    assert.equal(await page.locator('h1').innerText(), 'Nothing to practise here yet');
     await assertNoJargon(page, 'No practice problems');
     await page.evaluate((c) => { location.hash = `#/practice/topic/${c}/nope`; }, C);
     await page.waitForFunction((c) => location.hash === `#/practice/topic/${c}/nope`, C);
