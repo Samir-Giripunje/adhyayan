@@ -61,12 +61,32 @@ async function walk(theme, size) {
   await d.go(3);
   for (const look of LOOKS) {
     await d.look(look);
-    const m = await page.evaluate(() => { const c = document.querySelector('.d-read p code'), key = document.querySelector('.d-foot .d-key'), w = key.querySelector('span'); return { code: c.getBoundingClientRect().right - document.querySelector('.d-read p').getBoundingClientRect().right, key: key.offsetHeight, one: w.offsetHeight < 34, cut: w.scrollWidth > w.clientWidth, title: key.title }; });
+    const m = await page.evaluate(() => { const c = document.querySelector('.d-read p code'), key = document.querySelector('.d-foot .d-key'), w = key.querySelector('span'), k = key.getBoundingClientRect(), t = w.getBoundingClientRect(), f = key.parentElement.getBoundingClientRect(); return { code: c.getBoundingClientRect().right - document.querySelector('.d-read p').getBoundingClientRect().right, whole: w.scrollWidth <= w.clientWidth + 1 && w.textContent.includes('far longer than the key it stands on'), inKey: t.top >= k.top && t.bottom <= k.bottom, inFoot: k.top >= f.top && k.bottom <= f.bottom && k.left >= f.left && k.right <= f.right, lines: Math.round(t.height / parseFloat(getComputedStyle(w).lineHeight)) }; });
     assert.ok(m.code <= 1, `${look}: long code stays in the column of the words (${m.code})`);
-    assert.ok(m.key < 50 && m.one && m.cut && /far longer than the key/.test(m.title), `${look}: the way on is one line, its whole name under the pointer (${JSON.stringify(m)})`);
+    assert.ok(m.whole && m.inKey && m.inFoot && m.lines >= 2, `${look}: the way on says its whole name, on as many lines as it needs (${JSON.stringify(m)})`);
   }
   await d.go(4);
   for (const look of LOOKS) { await d.look(look); await page.waitForTimeout(700); assert.deepEqual(await under(page), [], `${look}: the guide covers nothing`); }
+  // no room anywhere by her move (all above the foot is taken): she goes to the way on, never across an edge
+  for (const look of ['house']) { // (Code has no guide: its bead stands in the program's margin)
+    await d.look(look);
+    await page.evaluate(() => {
+      const taken = document.createElement('button');
+      taken.id = 'taken';
+      taken.style.cssText = `position:fixed;left:0;top:0;width:100vw;height:${document.querySelector('.d-foot').getBoundingClientRect().top - 2}px;opacity:0;pointer-events:none`;
+      document.querySelector('.d-page').append(taken);
+      document.querySelector('.d-read').dispatchEvent(new Event('scroll'));
+    });
+    await page.waitForTimeout(900);
+    const at = await page.evaluate(() => {
+      const g = document.querySelector('.d-guide').getBoundingClientRect(), n = document.querySelector('[data-testid=desk-next]').getBoundingClientRect();
+      const across = [...document.querySelectorAll('.d-surface')].some((x) => { const r = x.getBoundingClientRect(); return g.top < r.bottom && g.bottom > r.top && ((g.left < r.right - 2 && g.right > r.right + 2) || (g.left < r.left - 2 && g.right > r.left + 2)); });
+      return { beside: g.right <= n.left + 6 && g.left >= n.left - 80 && g.bottom > n.top && g.top < n.bottom, across };
+    });
+    assert.deepEqual(at, { beside: true, across: false }, `${look}: beside the way on, whole`);
+    await page.evaluate(() => { document.getElementById('taken').remove(); document.querySelector('.d-read').dispatchEvent(new Event('scroll')); });
+  }
+  await d.look(LOOKS.at(-1));
   assert.match(await page.locator('.d-named').innerText(), /question/i);
   await d.go(3);
 

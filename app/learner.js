@@ -83,7 +83,8 @@ export function hrefFor(it, model, E, courseId) {
     case 'lab-practice': return `#/practice/topic/${courseId}/${it.topic}`;
     case 'learn': {
       const tp = E.topics[it.topic];
-      const read = (it.beats || []).every((b) => tp?.beats.has(b));
+      // a slice of a long beat names no beat: that is a lesson still being read
+      const read = !it.partial && (it.beats || []).every((b) => tp?.beats.has(b));
       return it.retryExit || (read && tp?.beats.size) ? `#/check/${courseId}/${it.topic}` : `#/c/${courseId}/t/${it.topic}`;
     }
     case 'revision': return `#/revision/${encodeURIComponent(it.ref)}`;

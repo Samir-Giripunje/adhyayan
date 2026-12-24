@@ -244,7 +244,7 @@
   .pg-begin > .lk-face { padding: var(--sp-4) var(--sp-5) var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-3); }
   .pg-begin .pg-go { margin-top: 0; }
   .pg-estimate > span { font: var(--w-title) var(--fs-lead)/1.3 var(--font-title); }
-  @media (max-height: 799px) {
+  @media (max-height: 899px) {
     .pg-preview .pg-words { justify-content: flex-start; gap: var(--sp-2); width: clamp(420px, 37.5vw, 560px); padding: 58px 0 0; }
     .pg-preview .pg-words .pg-hello { font-size: var(--fs-card); }
     .pg-preview .pg-lead { line-height: 1.4; max-width: none; }
@@ -252,6 +252,8 @@
   .pg-begin > .lk-face { padding: var(--sp-3) var(--sp-5); gap: var(--sp-2); }
     .pg-firstlesson { font-size: var(--fs-note); line-height: 1.4; }
   }
+  /* the two keys under the house's words have their own strip at the foot: the words end above it, or scroll */
+  .pg-preview .pg-first:has(.hs-house ~ .hs-foot) .pg-words { bottom: 76px; padding-bottom: var(--sp-2); overflow-y: auto; scrollbar-width: thin; }
   .pg-alone { position: absolute; right: 5vw; bottom: 9vh; width: min(52vw, 760px); }
   .pg-preview:has(.pg-alone) .pg-first::after { content: ''; position: absolute; left: 40vw; right: 0; bottom: calc(9vh - 14px); height: 14px; background: linear-gradient(180deg, var(--raise-2) 0 2px, var(--raise) 2px); }
 }

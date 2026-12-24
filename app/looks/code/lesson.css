@@ -235,7 +235,9 @@
   /* the way on */
   .d-foot { gap: 16px; }
   .d-foot > * { flex: none; }
-  .d-page .d-foot .d-key { flex: 0 1 auto; min-width: 0; }
+  /* the way on says its name whole: the key takes a second line, and grows with it */
+  .d-page .d-foot .d-key { flex: 0 1 auto; min-width: 0; height: auto; min-height: 44px; padding-block: 5px; white-space: normal; }
+  @media (max-height: 760px) { .d-page .d-foot .d-key { min-height: 40px; } }
 
   /* a table is a listing: hair lines, the head small and quiet, no frame */
   .d-page :is(.d-table table, .d-compare table, :is(.d-read, .d-pieces, .d-tool-rows) .md table) { display: table; width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; border: 0; border-radius: var(--r-box); overflow: hidden; background: var(--panel); font-size: 15.5px; line-height: 1.45; }

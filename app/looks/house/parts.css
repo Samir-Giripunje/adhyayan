@@ -114,5 +114,8 @@
 
   .empty-state h4 { font: var(--w-title) var(--fs-card)/1.2 var(--font-title); color: var(--ink); }
   .empty-state { color: var(--ink-2); font-size: var(--fs-ui); }
+  /* a page's own empty panel is wide: its title stands on one line, its words keep a readable column */
+  .pg-empty .empty-state { max-width: 760px; }
+  .pg-empty .es-text { max-width: 30em; }
 }
 }

@@ -172,7 +172,7 @@ export function Words({ children, title, titleIs, kicker, top, back, onward, lit
     <nav class="d-foot" aria-label=${ways}><i class="d-way-on" data-extra aria-hidden="true"></i>
       ${left ?? (typeof back === 'function' ? html`<button type="button" class="d-quiet d-back" data-testid="desk-back" onClick=${back}><${Ic} n="left" />Back</button>`
       : html`<a class="d-quiet d-back" href=${back || undefined} aria-disabled=${back ? undefined : 'true'} data-testid="desk-back"><${Ic} n="left" />Back</a>`)}
-      <${Key} name="onward" href=${onward.href} onClick=${onward.onClick} after=${onward.sign || 'right'} lit=${lit} place="next" disabled=${onward.no} title=${String(onward.words || '').length > 24 ? onward.words : undefined} data-testid=${onward.testid || 'desk-next'}>${onward.words}</${Key}>
+      <${Key} name="onward" href=${onward.href} onClick=${onward.onClick} after=${onward.sign || 'right'} lit=${lit} place="next" disabled=${onward.no} data-testid=${onward.testid || 'desk-next'}>${onward.words}</${Key}>
     </nav>
   </${Surface}>`;
 }

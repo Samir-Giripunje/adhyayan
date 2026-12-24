@@ -89,3 +89,20 @@ test('step 6 demo clock: U1 test proves 4 and fails 1 → repair → retest → 
   assert.ok(E.topics['emb-cosine'].proof.code != null, '1.3 Proven through its second try');
   assert.ok(Object.values(E.papers).some((p) => p.meta.obligation === 'lab:emb-cosine' && p.status === 'done'));
 });
+
+test('a lesson longer than a day’s time is read over several days, and until it is read the plan offers it again every day', () => {
+  const c = loadCourse(EMB, { budget: { daily_min: 30 } });
+  // the first lesson as the real courses have theirs: one long beat, here 45 minutes
+  const first = c.model.order.find((id) => c.model.route.has(id));
+  const info = c.model.info[first];
+  const beat = { ...info.beats[0], kcs: info.kcs, min: 45 };
+  Object.assign(info, { beats: [beat], est_min: 45 });
+  // the app records nothing for a lesson until the learner finishes it: it must stay the lesson of the day
+  const idle = makeWalker({ model: c.model, items: c.items, sealed: c.sealed, learner: { execute: (plan) => plan.items.filter((it) => it.kind !== 'learn').map((it) => ({ it, min: it.min })) } });
+  for (let d = MONDAY; d < MONDAY + 4; d++) { const p = idle.studyDay(d); if (p) assert.ok(p.items.some((x) => x.kind === 'learn' && x.topic === first && x.partial), `day ${d - MONDAY}: the long lesson is offered`); }
+  // the simulated learner reads a slice a day and goes on where it stopped
+  const w = makeWalker({ model: c.model, items: c.items, sealed: c.sealed });
+  const plans = w.run(MONDAY, MONDAY + 14, { until: (E) => E.topics[first]?.beats.has(beat.id) });
+  assert.ok(w.E.topics[first].beats.has(beat.id), 'read in the end');
+  assert.ok(plans.filter((p) => p.items.some((x) => x.kind === 'learn' && x.partial)).length >= 2, 'over more than one day');
+});

@@ -231,7 +231,8 @@
   /* the way on: Diya always has her place beside it */
   .d-foot { gap: 62px; }
   .d-foot > * { flex: none; }
-  .d-page .d-foot .d-key { flex: 0 1 auto; min-width: 0; }
+  /* the way on says its name whole: the key takes a second line, and grows with it */
+  .d-page .d-foot .d-key { flex: 0 1 auto; min-width: 0; height: auto; min-height: 44px; padding-block: 5px; white-space: normal; }
 
   /* a ruled sheet; the first row stands on the raised band */
   .d-page :is(.d-table table, .d-compare table, :is(.d-read, .d-pieces, .d-tool-rows) .md table) { display: table; width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; border: 0; border-radius: var(--r-box); overflow: hidden; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--fs-ui); line-height: 1.45; }

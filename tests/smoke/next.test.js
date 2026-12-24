@@ -288,3 +288,19 @@ test('S-next: an unwritten lesson opened directly offers Generate and becomes th
   } finally { await s.close(); }
 });
 
+
+test('a slice of a long lesson opens the lesson, not its quick check, even with part of it read', async () => {
+  const context = await app.browser.newContext();
+  await isolateDesk(context);
+  const page = await context.newPage();
+  page.setDefaultTimeout(WAIT_MS);
+  await page.goto(`${app.base}/index.html`);
+  const hrefs = await page.evaluate(async () => {
+    const { hrefFor } = await import('./app/learner.js');
+    const E = { topics: { t: { beats: new Set(['b1']) } } };
+    const item = { kind: 'learn', topic: 't', beats: [] };
+    return [hrefFor({ ...item, partial: { beat: 'b2', min: 10 } }, {}, E, 'c'), hrefFor(item, {}, E, 'c')];
+  });
+  assert.deepEqual(hrefs, ['#/c/c/t/t', '#/check/c/t']);
+  await context.close();
+});

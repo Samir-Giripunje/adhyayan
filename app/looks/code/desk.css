@@ -98,8 +98,7 @@
     grid-area: 1 / 1 / 2 / -1;
     position: relative;
     z-index: var(--z-raised);
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto auto;
+    display: flex;
     align-items: center;
     gap: 0 14px;
     padding: 0 14px 0 10px;
@@ -109,6 +108,10 @@
   }
   .d-up { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px 0 6px; border-radius: 9px; color: var(--ink-2); font-weight: 500; white-space: nowrap; }
   .d-up:hover { background: var(--raise); color: var(--ink); }
+  /* where there is no room for both names, the unit's gives way: the lesson's is what he looks for */
+  .d-up { flex: 0 100000 auto; min-width: 110px; }
+  .d-up > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .d-way-place { margin-left: auto; } /* (all the free room stays in one piece: a notice stands there) */
   .d-where { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
   .d-where-no::after { content: " · "; color: var(--ink-3); font-weight: 500; }
   .d-way { display: flex; align-items: center; gap: 10px; height: 36px; border-radius: 9px; color: var(--ink-2); white-space: nowrap; }
@@ -122,7 +125,7 @@
   .d-beads:has(li:nth-child(22)) { gap: 2px; }
   .d-beads:has(li:nth-child(22)) li { width: 6px; }
   .d-page .d-beads [data-is="here"] { width: 11px; height: 11px; margin: 0 2px; border-radius: 50%; background: var(--key); box-shadow: var(--mark-halo); }
-  .d-looks { justify-self: end; display: flex; padding: 3px; border-radius: 9px; background: var(--raise); font-size: 13px; font-weight: 600; }
+  .d-looks { display: flex; padding: 3px; border-radius: 9px; background: var(--raise); font-size: 13px; font-weight: 600; }
   .d-looks button { border-radius: 6px; color: var(--ink-3); }
   .d-page .d-looks button { padding: 4px 11px; }
   .d-looks button:hover { color: var(--ink); }
@@ -308,7 +311,6 @@
     & { --more: 1.5; }
     .d-said { padding: 12px 16px 14px; }
     .d-foot { padding-block: 10px 12px; }
-    .d-foot .d-key { height: 40px; }
     .d-tab { height: 33px; }
     .d-page :is(.d-block, .d-block p) { margin-bottom: 12px; }
   }

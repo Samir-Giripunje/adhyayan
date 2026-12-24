@@ -168,12 +168,13 @@
   }
   .d-up:hover { background: var(--raise); color: var(--ink); }
   /* where there is no room for both names, the unit's gives way: the lesson's is what he looks for */
-  .d-up { flex: 0 9 auto; min-width: 150px; }
+  .d-up { flex: 0 100000 auto; min-width: 150px; }
   .d-up > span { overflow: hidden; text-overflow: ellipsis; }
   .d-scene-unit { width: 74px; height: 36px; border-radius: 7px; overflow: hidden; }
   .d-scene-unit :is(.hs-nook, canvas) { display: block; width: 100%; height: 100%; }
   .d-where { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
   .d-where-no::after { content: ": "; }
+  @media (max-width: 1340px) { .d-up { gap: 8px; } .d-scene-unit { width: 48px; } .d-way { gap: 10px; } }
   .d-way-place { margin-left: auto; }
   .d-way {
     display: flex;
@@ -187,7 +188,8 @@
     white-space: nowrap;
   }
   .d-way:hover { background: var(--raise); }
-  .d-beads { display: flex; align-items: center; gap: 4px; width: 230px; }
+  /* the names come first: on a narrower window it is the row of beads that gives way, not the lesson's name */
+  .d-beads { display: flex; align-items: center; gap: 4px; width: clamp(84px, 100vw - 1180px, 230px); }
   .d-beads li { flex: 1; height: 5px; border-radius: 4px; background: var(--line-2); opacity: .6; }
   .d-beads [data-is="past"] { background: var(--trace); opacity: 1; }
   .d-beads [data-is="here"] { height: 11px; border-radius: 5px; background: var(--key); box-shadow: 0 0 12px 1px var(--now-wash); opacity: 1; }
@@ -213,8 +215,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: var(--h-foot);
-    padding: 0 18px 0 calc(var(--pad-x) - 17px);
+    min-height: var(--h-foot);
+    padding: 6px 18px 6px calc(var(--pad-x) - 17px);
     border-top: 1px solid var(--line);
   }
   .d-steps { counter-reset: step; }
@@ -390,7 +392,7 @@
   @media (max-height: 799px) {
     .d-said { padding: 13px 20px 12px; }
     .d-sentence { margin-bottom: 10px; }
-    .d-beads { width: 170px; }
+    .d-beads { width: clamp(84px, 100vw - 1180px, 170px); }
     & { --lh-print: 23px; --more: 1; }
   }
   @media (prefers-reduced-motion: reduce) {

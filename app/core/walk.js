@@ -42,16 +42,30 @@ export function makeWalker({ model, items, sealed = {}, admission = null, learne
     return emit('graded', { item: it.id, version: it.version, family: it.family, kind: it.kind, cls: it.class, level: it.level, topic: it.topic, kcs: extraFields.kcs || it.kcs, ctx, ref, slot: extraFields.slot ?? null, correct: a.blank ? false : a.correct, blank: a.blank, first: extraFields.first ?? true, assisted: a.assisted, revealed: false, confidence: a.confidence, hints: 0, seconds: a.seconds, misconception: a.correct ? null : (it.options || []).find((o) => !o.correct && o.misconception)?.misconception || null, ...(extraFields.extra ? { extra: true } : {}), ...(extraFields.mends ? { mends: extraFields.mends } : {}) });
   }
 
+  const sliced = {};
+  for (const ev of events) if (ev.type === 'lesson.slice') sliced[`${ev.topic}/${ev.beat}`] = (sliced[`${ev.topic}/${ev.beat}`] || 0) + ev.minutes;
+
+  function readBeat(topic, b) {
+    const ti = info[topic];
+    emit('lesson.beat', { topic, beat: b.id, part: b.part, kcs: b.kcs, minutes: b.min });
+    const partBeats = ti.beats.filter((x) => x.part === b.part);
+    if (partBeats.every((x) => E.topics[topic].beats.has(x.id)) && !E.topics[topic].parts.has(b.part)) emit('study.encounter', { topic, topic_version: ti.version || 1, part: b.part, kcs: [...new Set(partBeats.flatMap((x) => x.kcs))], minutes: partBeats.reduce((a, x) => a + x.min, 0), source: 'lesson' });
+  }
+
   function doLearn(it) {
     const ti = info[it.topic];
     const tp = E.topics[it.topic];
-    if (it.partial) { emit('lesson.slice', { topic: it.topic, beat: it.partial.beat, minutes: it.partial.min }); return; }
-    for (const bid of it.beats) {
-      const b = ti.beats.find((x) => x.id === bid);
-      emit('lesson.beat', { topic: it.topic, beat: bid, part: b.part, kcs: b.kcs, minutes: b.min });
-      const partBeats = ti.beats.filter((x) => x.part === b.part);
-      if (partBeats.every((x) => E.topics[it.topic].beats.has(x.id)) && !E.topics[it.topic].parts.has(b.part)) emit('study.encounter', { topic: it.topic, topic_version: ti.version || 1, part: b.part, kcs: [...new Set(partBeats.flatMap((x) => x.kcs))], minutes: partBeats.reduce((a, x) => a + x.min, 0), source: 'lesson' });
+    if (it.partial) {
+      const { beat, min } = it.partial;
+      emit('lesson.slice', { topic: it.topic, beat, minutes: min });
+      // A beat longer than the day goes on where it stopped: once the days' minutes add up to it, it is read.
+      const b = ti.beats.find((x) => x.id === beat);
+      const key = `${it.topic}/${beat}`;
+      sliced[key] = (sliced[key] || 0) + min;
+      if (sliced[key] >= b.min) readBeat(it.topic, b);
+      return;
     }
+    for (const bid of it.beats) readBeat(it.topic, ti.beats.find((x) => x.id === bid));
     if (it.exit && (!E.topics[it.topic]?.exitAttempted || it.retryExit)) {
       const used = new Set();
       (ti.exit || []).forEach((id, i) => {

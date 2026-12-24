@@ -36,12 +36,12 @@ function lies(root, box) {
   return false;
 }
 
-// Where she may stand instead, best first: on the upper edge of the surface, from its right end to its left; then at the
-// edge of the window beside the place.
+// Where she may stand instead, best first: on the upper edge of the surface, from its right end to its left; then inside
+// its right edge, beside the place. Never across an edge of a surface.
 function* elsewhere(p, size, r, el) {
   const top = el.closest('.d-surface')?.getBoundingClientRect();
   if (top) for (let x = top.right - size.w * p.s - 14; x > Math.max(top.left, top.right - 420); x -= 22) yield { ...p, x, y: top.top - size.h * p.s + 6 };
-  yield { ...p, x: innerWidth - size.w * p.s * 0.8 - 2, y: r.top + r.height / 2 - size.h * p.s / 2, s: p.s * 0.8 };
+  yield { ...p, x: (top?.right ?? innerWidth) - size.w * p.s * 0.8 - 6, y: r.top + r.height / 2 - size.h * p.s / 2, s: p.s * 0.8 };
 }
 
 // The guide stays while the screens of a lesson change, so she flies from the last screen's Next to the new screen's
@@ -59,9 +59,10 @@ export function useStage(root, { look, light }) {
     if (!size) return { ...p, name };
     const free = (q) => !lies(root.current, { left: q.x + 2 * q.s, top: q.y + 4 * q.s, right: q.x + (size.w - 2) * q.s, bottom: q.y + size.h * q.s });
     if (free(p)) return { ...p, name };
-    let q = p;
-    for (q of elsewhere(p, size, found.r, found.el)) if (free(q)) break;
-    return { ...q, name };
+    for (const q of elsewhere(p, size, found.r, found.el)) if (free(q)) return { ...q, name };
+    // no room by this move: she waits at the way on, where she always has her place
+    const home = name !== 'next' && spot(G, 'next');
+    return home ? { ...home, name } : null;
   }
   function stand({ jump = false } = {}) {
     const host = root.current;
