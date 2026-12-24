@@ -346,7 +346,9 @@ function DoubtMessage({ d, fresh }) {
     if (live.mocked !== false && !live.turns.length && !currentStatus().live) { emit('doubt_followup', { doubt: live.id, answer: deeperMock(live), topic: live.ctx.topic }); return; }
     followUp('I am still confused. Explain it one level more basic, with one small concrete example.');
   };
+  // An explanation takes a while to write. Whoever has gone to another page by then is not pulled back.
   const patch = async () => {
+    const from = location.hash;
     const st = currentStatus();
     const v = validators(getContent());
     const steps = [];
@@ -377,9 +379,10 @@ function DoubtMessage({ d, fresh }) {
     steps.push({ text: `added to your lesson, right after the part you asked about · ${(r.latency_ms / 1000).toFixed(1)} s · ${fmtTokens(r.usage) || ''}`, state: 'ok' });
     show();
     await wait(300);
-    jumpToBridge(block);
+    if (location.hash === from) jumpToBridge(block);
   };
   const patchMock = async () => {
+    const from = location.hash;
     const block = buildBridge({ ...live, tutor: state.settings.tutor });
     const v = validators(getContent());
     const steps = [{ text: `offline example: drafting a <b>${block.kind}</b> explanation for this doubt`, state: 'run' }];
@@ -400,7 +403,7 @@ function DoubtMessage({ d, fresh }) {
     steps.push({ text: 'your copy of the lesson now has this explanation', state: 'ok' });
     setLog([...steps]);
     await wait(350);
-    jumpToBridge(block);
+    if (location.hash === from) jumpToBridge(block);
   };
   const resolved = live.status === 'resolved';
   const pending = live.answer == null && !!liveOf(`${live.id}:0`);
