@@ -114,3 +114,20 @@ test('the first room has a lamp and a plate for each of the seven lessons of Pyt
   assert.equal(R.plates.length, 7);
   assert.equal(R.lamps.length, R.plates.length + 2, 'so roomLamps takes the lessons, the project and the test as they are');
 });
+
+// the words of tests/smoke/pages.test.js, which serves them over the fixture
+const LINES = ['See where matching words misses what you meant.', 'Describe meaning with numbers a computer can compare.', 'Measure how close two meanings point, with `cosine`.'];
+
+test('a lesson may carry one line for the unit list: text of at most 90 characters, nothing else', async () => {
+  const { validator } = await import('../../tools/node.mjs');
+  const { readFileSync } = await import('node:fs');
+  const unit = JSON.parse(readFileSync(new URL('../fixtures/content/courses/embeddings-semantic-search/units/emb-u1-meaning.json', import.meta.url), 'utf8'));
+  for (const [t, line] of unit.topics.slice(0, 3).map((x, i) => [x, LINES[i]])) t.line = line;
+  assert.deepEqual(validator()('unit', unit), [], 'a unit with lines is a good unit');
+  const long = structuredClone(unit);
+  long.topics[0].line = 'word '.repeat(19);
+  assert.ok(validator()('unit', long).length > 0, 'a line over 90 characters is refused');
+  const empty = structuredClone(unit);
+  empty.topics[0].line = '';
+  assert.ok(validator()('unit', empty).length > 0, 'an empty line is refused');
+});
