@@ -43,6 +43,7 @@ const stepHolds = (s, f) => (s.once && !!f.held?.includes(s.when)) || holds(s.wh
 // What a step asks for: a run, a change to the program, or an answer. A step with a check says it itself; the others are
 // read as he reads them, by their first words.
 const RUNS = ['ran', 'failed', 'stopped', 'mended'];
+const CHANGE = /^\W*(change|add|delete|remove|put|write|replace|mend|fix|rename|move|take|give|set|make (?!your guess))\b/i;
 export function asksFor(step) {
   if (step?.when) return step.when === 'guessed' ? 'guess' : RUNS.includes(step.when) ? 'run' : 'edit';
   const md = String(step?.md || '');
@@ -65,7 +66,10 @@ export function ticks(steps, f) {
     all &&= stepHolds(s, f);
     return all;
   });
-  for (let i = list.length - 2; i >= 0; i--) if (list[i] === null && list[i + 1]) list[i] = true;
+  // not one that plainly asks for a change, while the program is as the screen gave it: a later step that holds then
+  // came from another run than the job
+  const unchanged = (s, after) => !f.changed && !f.prompt && f.passed !== true && !(after.once && f.held?.includes(after.when)) && CHANGE.test(String(s.md || ''));
+  for (let i = list.length - 2; i >= 0; i--) if (list[i] === null && list[i + 1] && !unchanged(steps[i], steps[i + 1])) list[i] = true;
   return list;
 }
 

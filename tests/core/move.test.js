@@ -149,3 +149,11 @@ test('a screen that is only read: Next from the start, also after he ran the pro
   assert.equal(move([], { ...f, how: 'error', fresh: true }), 'line');
   assert.equal(move([], { ...f, how: 'error' }), 'next');
 });
+
+test('a step that asks for a change is not ticked backwards by a run of the program as it was given', () => {
+  const steps = [{ md: 'Delete the space on line 3.' }, { md: 'Press **Run**.', when: 'ran' }];
+  const ran = { program: true, how: 'done', changed: false };
+  assert.deepEqual(ticks(steps, ran), [null, true]);
+  assert.deepEqual(ticks(steps, { ...ran, changed: true }), [true, true]);
+  assert.deepEqual(ticks([{ md: 'Read the first line.' }, steps[1]], ran), [true, true]);
+});
