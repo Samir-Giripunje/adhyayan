@@ -43,7 +43,7 @@ export const RESERVED_PORTS = new Set([5432, 8000, 8031, 8080, 8090, 8741, 8765,
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const PACKAGED = app.isPackaged || process.env.ADHY_PACKAGED === '1';
 const DEV = !app.isPackaged;
-const BG = { dark: '#0E1220', light: '#F6F3EC' };
+const BG = { dark: '#08121a', light: '#bccdd3' };
 
 app.setName('Adhyayan');
 // A test (or a second profile) with its own ADHY_HOME also gets its own Electron settings folder, so nothing touches

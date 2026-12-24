@@ -27,7 +27,6 @@ export function useCheckMode() {
 
 let ctx = { route: '', topic: null, layer: null, beat: null, beatTitle: '', section: '', selection: '', blockIndex: -1 };
 const ctxSubs = new Set();
-export const getCtx = () => ctx;
 export function setCtx(patch) {
   const next = { ...ctx, ...patch };
   if (JSON.stringify(next) === JSON.stringify(ctx)) return;
@@ -430,14 +429,15 @@ function DoubtMessage({ d, fresh }) {
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function jumpToBridge(block) {
+function jumpToBridge(block) {
   const content = getContent();
   const course = courseOfTopic(content, block.anchor.topic);
   const shown = () => document.querySelector(`[data-bridge="${block.id}"]`);
   if (!shown()) {
     const topic = content.courses?.atlas.topics[block.anchor.topic];
     const at = topic && (getDerived().bridges[block.id]?.anchor || blockAnchor(block, content))?.block;
-    const target = course && !content.topics[block.anchor.topic] ? `#/c/${course}/t/${block.anchor.topic}${at ? `/${stopWith(deskLayout(topic), at)}` : ''}` : `#/t/${block.anchor.topic}/${block.anchor.layer}`;
+    if (!course) return;
+    const target = `#/c/${course}/t/${block.anchor.topic}${at ? `/${stopWith(deskLayout(topic), at)}` : ''}`;
     if (location.hash !== target) location.hash = target;
   }
   let tries = 0;
@@ -522,7 +522,7 @@ export function TutorPanel() {
     <${Button} class=${cx('fab', open && 'hidden')} data-testid="ask-fab" onClick=${() => { setSel(c.selection || ''); setOpen(true); setTimeout(() => inputRef.current?.focus(), 50); }} aria-label=${ask.label}>
       <${TutorAvatar} size=${24} /><span>${ask.text}</span>${open_n > 0 && html`<b class="fab-badge">${open_n}</b>`}
     </${Button}>
-    <${Overlay} open=${open} onClose=${() => setOpen(false)} variant="drawer" sheetBelow=${641} initialFocus=${false} panelTag="aside" class="tutor" label=${ask.text} panelProps=${{ 'data-testid': 'tutor-panel' }}>
+    <${Overlay} open=${open} onClose=${() => setOpen(false)} variant="drawer" initialFocus=${false} panelTag="aside" class="tutor" label=${ask.text} panelProps=${{ 'data-testid': 'tutor-panel' }}>
       <header class="tutor-head">
         <${TutorAvatar} size=${34} state=${face} />
         <h4>${tab === 'chat' ? 'What is unclear?' : 'What you asked before'}</h4>

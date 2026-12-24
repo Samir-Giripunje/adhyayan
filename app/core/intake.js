@@ -47,10 +47,7 @@ export function courseIdFor(goalText) {
   return slug(goalCore(goalText));
 }
 
-export const LEVELS = ['new', 'some', 'rusty', 'strong'];
-export const TARGETS = ['interview', 'job', 'exam', 'project', 'curious'];
 export const DEPTHS = ['survey', 'working', 'deep'];
-export const BUDGETS = [30, 60, 90, 120, 180];
 export const WEEKDAYS = WEEK;
 
 export function matchCatalogue(text, entries) {

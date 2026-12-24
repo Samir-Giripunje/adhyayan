@@ -1,5 +1,5 @@
 import { practicePool } from './assemble.js';
-import { contractItems, addCounts, unitPapers } from './contracts.js';
+import { contractItems, unitPapers } from './contracts.js';
 import { isV2, isFlow, V2_MINUTES, exitMinutes, readingMinutes } from './lesson.js';
 import { isScreens, screenShaped, SCREEN_TOPIC, SITTING_MINUTES, sittingMinutes, formatAdvice } from './screens.js';
 import { sectionSchema } from '../kinds/index.js';
@@ -424,12 +424,4 @@ export function splitKept(results, accepted) {
   const isKept = (r) => r.failures.length > 0 && r.failures.every((f) => keys.has(`${r.id}|${f.target}`));
   const blockers = blocking(results);
   return { open: blockers.filter((r) => !isKept(r)), kept: blockers.filter(isKept) };
-}
-
-export function routeAggregates(bundle) {
-  const m = courseModel(bundle);
-  const modes = { code: { topics: 0, kcs: 0 }, prediction: { topics: 0, kcs: 0 }, quiz: { topics: 0, kcs: 0 } };
-  for (const id of m.route) { const t = m.topics[id]; modes[t.mode].topics++; modes[t.mode].kcs += t.kcs.length; }
-  const counts = addCounts(...[...m.route].map((id) => contractItems(m.topics[id].mode, m.topics[id].kcs.length)));
-  return { modes, contractItems: counts, model: m };
 }

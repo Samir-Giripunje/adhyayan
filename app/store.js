@@ -275,8 +275,3 @@ export function resetProgress() {
   notify();
   for (const f of replaceSubs) f(state, 'start-over');
 }
-
-export function lastEvent(pred) {
-  for (let i = state.events.length - 1; i >= 0; i--) if (pred(state.events[i])) return state.events[i];
-  return null;
-}

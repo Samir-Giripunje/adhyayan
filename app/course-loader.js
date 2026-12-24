@@ -1,4 +1,3 @@
-import { createValidator, SCHEMA_NAMES } from './core/lint.js';
 import { withLocalSections } from './core/sections.js';
 
 const getJson = async (path, optional = false) => {
@@ -17,10 +16,6 @@ export async function courseIds() {
 }
 
 const migrated = async (id) => ((await courseIndex()).migrated || []).includes(id);
-
-export async function loadBuildRun(id) {
-  return (await migrated(id)) ? null : getJson(`courses/${id}/runs/architect-1.json`, true);
-}
 
 export async function loadCourseBundle(id) {
   const dir = `courses/${id}`;
@@ -42,15 +37,6 @@ export async function loadCourseBundle(id) {
     if (A.length || B.length) sealed[t] = { A, B };
   }));
   return { course, coursePass, sources, candidates, intent, profiles, architect, units, topics, items, sealed, migrations: migration ? [migration] : [], anchors: migration ? migration.anchors.map((a) => a.new) : [] };
-}
-
-let validate = null;
-export async function browserValidator() {
-  if (validate) return validate;
-  const Ajv = window.ajv2020?.default || window.ajv2020;
-  const schemas = Object.fromEntries(await Promise.all(SCHEMA_NAMES.map(async (n) => [n, await getJson(`schemas/${n}.json`)])));
-  validate = createValidator(Ajv, schemas, await getJson('topic-schema.json'));
-  return validate;
 }
 
 export async function loadCourses() {

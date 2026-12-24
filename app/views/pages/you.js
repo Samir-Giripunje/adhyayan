@@ -9,7 +9,6 @@ import { dateOf, shortDate } from '../../core/cal.js';
 import { evidenceState } from '../../core/evidence.js';
 import { startedCourses, nextFor } from '../../learner.js';
 import { usePages, World, Guide } from '../../looks/pages.js';
-import { storyFor } from '../../looks/data.js';
 import { useLight } from '../../looks/theme.js';
 import { Panel } from '../../looks/kit.js';
 import { Ic } from '../../looks/icons.js';

@@ -17,8 +17,8 @@ made visible"). There is one page, written once. Each look has its own complete 
     app/looks/house/desk.css, code/desk.css    the drawing of every part, complete, one sheet per look
     app/looks/house/desk.js, code/desk.js      what a sheet cannot do: a look's own words, Diya's places, the loop's arc
 
-A lesson has this page when the file of its unit says `"page": "desk"` (schemas/unit.json); every other unit keeps the page it
-had. Any lesson with screens can be tried here before that: `?dev=1#/dev/desk/<topic>/<screen>`.
+Every lesson of every course has this page, and so have practice, tests and results. Any lesson can be opened by its topic
+alone: `?dev=1#/dev/desk/<topic>/<screen>`.
 
 See it: `npm start`, then `?dev=1#/dev/desk/8` ("Break it") and `#/dev/desk/14` (the endless loop). Other programs to
 try are in `app/views/desk/trials.js`: `#/dev/desk/8/long`, `/deep`, `/quote`, `/flood`, `/wrap`, `/asks`.

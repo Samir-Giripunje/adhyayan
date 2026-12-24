@@ -48,7 +48,6 @@ export const writes = (info) => (info.unitTest ? info.unitTest === 'write' : inf
 export const isUnitPaper2 = (p) => /^(unit-test|retest)@2$/.test(p?.blueprint || '');
 
 export const contractShape = (info) => (info.mode === 'quiz' ? { mcq: 2 * info.n, predict: 0 } : { mcq: 0, predict: info.n + 1 });
-export const contractSize = (info) => { const c = contractShape(info); return c.mcq + c.predict; };
 export const conceptLabel = (info) => (info.mode === 'quiz' ? 'concept' : 'prediction');
 export const XP = {
   quizSlot: (cls) => (cls === 'predict' ? 5 : 4),
@@ -132,7 +131,6 @@ export function flushRatings(E, beforeDay) {
 }
 
 export const cardDueDay = (card) => (card ? dayIndex(card.due) : null);
-export const isDue = (E, kc, day) => { const c = E.kcs[kc]?.card; return !!c && cardDueDay(c) <= day; };
 
 function newMaterialOk(E, info, day) {
   const set = (E.newKcsByDay[day] ||= new Set());

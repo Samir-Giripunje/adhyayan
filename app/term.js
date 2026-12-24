@@ -9,7 +9,7 @@
 //             {type:'entered',id,line}: an Enter went to the shell, and what stood on its line then (app/views/terminal.js reads it)
 //             {type:'held',id,message}: an Enter was not sent, because an open file was changed outside (app/filedoc.js)
 // Once the app has shown a course that is not official, open, write, insert and attach wait for the learner's yes in a
-// system dialog; after a no they fail with code 'closed_by_you' and CLOSED as the words (TerminalDock shows them).
+// system dialog; after a no they fail with code 'closed_by_you' and CLOSED as the words (app/views/desk/shell.js shows them).
 import { flushAll } from './filedoc.js';
 
 const bridge = () => (typeof window !== 'undefined' && window.adhyDesktop?.terminal) || null;

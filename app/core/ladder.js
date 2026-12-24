@@ -1,5 +1,4 @@
 export const RUNGS = [1, 2, 3, 4, 5];
-export const RUNG_NAME = { 1: 'Recognise', 2: 'Apply', 3: 'Analyse', 4: 'Transfer', 5: 'Design' };
 export const START_RUNG = 2;
 const CODE_KINDS = new Set(['code', 'debug']);
 

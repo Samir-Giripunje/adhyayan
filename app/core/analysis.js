@@ -92,10 +92,3 @@ function narrative(paper, byTopic, losses, model) {
   const lost = losses.length;
   return `*Model text (MOCK narrative, generated from the numbers above).* ${proven ? `${proven} topic${proven > 1 ? 's' : ''} changed state.` : 'No state changed.'} ${lost ? `${lost} item${lost > 1 ? 's' : ''} lost; each has a suggested cause you can confirm in one tap.` : 'Nothing lost.'}`;
 }
-
-export function trend(E, paper, n = 3) {
-  return Object.values(E.papers).filter((p) => p.kind === paper.kind && p.status === 'done' && p.attempt !== paper.attempt && p.doneDay <= (paper.doneDay ?? Infinity)).sort((a, b) => b.doneDay - a.doneDay).slice(0, n).map((p) => {
-    const ids = p.manifest.topics.flatMap((t) => t.items);
-    return { attempt: p.attempt, day: p.doneDay, accuracy: ids.length ? ids.filter((id) => p.graded[id]?.correct).length / ids.length : 0 };
-  });
-}

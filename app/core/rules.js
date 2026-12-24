@@ -1,8 +1,7 @@
-import { DAY_MS, clamp } from './util.js';
+import { DAY_MS } from './util.js';
 import { sumUsage } from './tutor.js';
 
 export const RULES_VERSION = 'strata-core@1';
-export const LAYERS = ['basics', 'intermediate', 'advanced', 'hands-on', 'interview', 'real-world'];
 export const LAYER_META = {
   basics: { n: 1, short: 'Basics', name: 'Basics', arc: 'basic' },
   intermediate: { n: 2, short: 'Intermediate', name: 'Intermediate', arc: 'intermediate' },
@@ -384,21 +383,6 @@ export function topicEvidence(d, topicId) {
   return 'new';
 }
 
-export const EVIDENCE_LABEL = { new: 'Not started', learning: 'Learning', practiced: 'Practiced', proven: 'Proven', retained: 'Retained' };
-
-export function kcHealth(d, kcId, now) {
-  const c = d.kc[kcId];
-  return c ? retrievability(c, now) : null;
-}
-
-export function topicHealth(d, topic, now) {
-  const rs = (topic.kcs || []).map((k) => kcHealth(d, k.id, now)).filter((x) => x != null);
-  if (!rs.length) return null;
-  return rs.reduce((a, b) => a + b, 0) / rs.length;
-}
-
-export const healthTier = (r) => (r == null ? 'none' : r >= 0.9 ? 'fresh' : r >= 0.8 ? 'fading' : 'rusty');
-
 export function proofAvailability(d, topicId, now) {
   const practiced = d.practicedAt[topicId];
   const proven = d.provenAt[topicId];
@@ -435,44 +419,4 @@ export function dueKcs(d, now) {
     .map(([id, c]) => ({ id, R: retrievability(c, now), card: c }))
     .filter((x) => x.R < 0.9)
     .sort((a, b) => a.R - b.R);
-}
-
-export function weakestKcs(d, now, n = 4) {
-  return Object.entries(d.kc)
-    .map(([id, c]) => ({ id, R: retrievability(c, now), card: c }))
-    .sort((a, b) => a.R - b.R)
-    .slice(0, n);
-}
-
-export function layerProgress(d, topic, layer) {
-  if (!topic.layers?.[layer]) return null;
-  const L = topic.layers[layer];
-  const seen = d.seen[topic.id] || new Set();
-  const beats = L.beats.length;
-  const seenN = L.beats.filter((b) => seen.has(b.id)).length;
-  const checks = L.beats.flatMap((b) => b.blocks.filter((x) => x.type === 'check').map((x) => x.question.id));
-  const correct = checks.filter((id) => d.q[id]?.everCorrect).length;
-  const cp = d.checkpoints[`${topic.id}:${layer}`];
-  const frac = clamp((seenN / beats) * 0.5 + (checks.length ? (correct / checks.length) * 0.25 : 0.25) + (cp?.passed ? 0.25 : 0), 0, 1);
-  return { beats, seenN, checks: checks.length, correct, cleared: !!cp?.passed, frac };
-}
-
-export function sectionProgress(d, topic, section) {
-  if (['basics', 'intermediate', 'advanced'].includes(section)) return layerProgress(d, topic, section);
-  if (section === 'hands-on') {
-    const exs = topic.hands_on?.exercises || [];
-    const n = exs.filter((e) => d.ex[e.id]?.passT).length;
-    return { frac: exs.length ? n / exs.length : 0, label: `${n}/${exs.length} passed`, cleared: n === exs.length && n > 0 };
-  }
-  if (section === 'interview') {
-    const qs = topic.interview?.questions || [];
-    const n = qs.filter((q) => (d.interview[q.id]?.best || 0) >= 0.7).length;
-    return { frac: qs.length ? n / qs.length : 0, label: `${n}/${qs.length} ≥ 70%`, cleared: n === qs.length && n > 0 };
-  }
-  if (section === 'real-world') {
-    const cs = topic.real_world?.case_studies || [];
-    const n = cs.filter((c) => d.decisions[c.id]).length;
-    return { frac: cs.length ? n / cs.length : 0, label: `${n}/${cs.length} decisions`, cleared: n === cs.length && n > 0 };
-  }
-  return { frac: 0 };
 }

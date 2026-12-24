@@ -44,10 +44,6 @@ export function slotOnOrAfter(day, slotWeekday) {
   return day + ((slotWeekday - weekday(day) + 7) % 7);
 }
 
-export function lastStudyWeekday(study) {
-  return Math.max(...study);
-}
-
 export function shortDate(day) {
   const d = new Date(day * DAY_MS);
   return `${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][weekday(day)]} ${d.getUTCDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()]}`;

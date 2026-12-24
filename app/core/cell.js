@@ -103,25 +103,6 @@ export function lockedAt(block, code) {
   }
   return at;
 }
-// "Line 3", "Lines 1–6 and 13".
-function lineList(numbers) {
-  const runs = [];
-  for (const n of numbers) { const r = runs.at(-1); if (r && n === r[1] + 1) r[1] = n; else runs.push([n, n]); }
-  const parts = runs.flatMap(([a, b]) => (a === b ? [`${a}`] : b === a + 1 ? [`${a}`, `${b}`] : [`${a}–${b}`]));
-  return `${numbers.length === 1 ? 'Line' : 'Lines'} ${parts.length < 2 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`}`;
-}
-// The note over a cell with locked lines: only what is true of this cell. It names the locked lines by the numbers
-// they have now (the learner may have added lines above them), and, with variants, the lines the check changes.
-export function lockNote(block, code = block?.code) {
-  const want = lockedLines(block);
-  if (!want.length) return '';
-  const at = lockedAt(block, code) || lockedAt(block, block.code);
-  const locked = at.map((i) => i + 1);
-  const out = [`${lineList(locked)} ${locked.length === 1 ? 'is' : 'are'} locked (shaded). Change the others.`];
-  const tried = [...new Set(variantsOf(block).flatMap((v) => Object.keys(v?.lines || {}).map(Number)))].map((n) => locked[want.indexOf(n)]).filter(Boolean).sort((a, b) => a - b);
-  if (tried.length) out.push(`Run and check also tries other values in ${lineList(tried).toLowerCase()}, so make your code work for any values there.`);
-  return out.join(' ');
-}
 // `code` with a variant's lines in place of the locked lines they name; null when a locked line was changed.
 export function withVariant(block, code, variant) {
   const at = lockedAt(block, code);
@@ -428,27 +409,6 @@ const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').tr
 // Where a test's own text and the author's advice say the same thing, it is said once.
 export const sameSaid = (a, b) => !!norm(a) && !!norm(b) && (norm(a).includes(norm(b)) || norm(b).includes(norm(a)));
 
-// What a failed check says: kind, specific, and never the answer.
-export function failLine(g) {
-  if (!g || g.passed !== false) return '';
-  if (g.locked) return 'One of the locked lines was changed. Reset puts them back; your other lines go too.';
-  if (g.variant) {
-    const at = `It works for the values shown. With data set ${g.variant.n} of ${g.variant.of}, `;
-    if (g.error) return `${at}Python stopped with ${/^[AEIOU]/.test(g.error.type) ? 'an' : 'a'} ${g.error.type}.`;
-    if (g.failed) return `${at}one check did not pass: ${g.failed.name}.`;
-    return `${at}line ${g.diff.line} of the output is different. If your lines use the numbers from the locked lines instead of their names, that could be why.`;
-  }
-  if (g.error) return g.error.type === 'Timeout' ? 'It took too long, so it could not be checked.' : `Python stopped with ${/^[AEIOU]/.test(g.error.type) ? 'an' : 'a'} ${g.error.type}${g.error.line ? ` on line ${g.error.line} of your program` : ''}. The last line of the message says what went wrong.`;
-  if (g.diff) {
-    const d = g.diff;
-    if (d.got == null) return `Nearly. Line ${d.line} is missing from the output.`;
-    if (d.expected == null) return `Nearly. Line ${d.line} is extra: the check expects ${d.line - 1} line${d.line === 2 ? '' : 's'}.`;
-    return `Not yet. Line ${d.line} of the output is different.`;
-  }
-  if (g.failed) return `Not yet. One check did not pass: ${g.failed.name}.`;
-  return 'Not yet.';
-}
-
 // The traceback as Python prints it, split so the page can emphasise its last line (the error and its message).
 export function tracebackParts(error) {
   const t = String(error?.traceback || '').replace(/\n+$/, '');
@@ -490,8 +450,6 @@ export function afterRun(block, rec, g) {
 // The solution opens once the check has passed, or once every hint is open and a run after the last one still failed
 // (with no hints: after two failed runs).
 export const solutionReady = (block, rec) => !!block?.solution && (rec.s === 'right' || ((block.hints || []).length ? rec.hints >= block.hints.length && rec.late >= 1 : rec.fails >= 2));
-// Tried: the cell ran at least once (the lesson's Continue stops reading "Skip this one").
-export const cellTried = (rec) => !!rec && rec.runs > 0;
 
 // ── text ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 // What the learner reads before acting (the goal); code is not prose and does not count.

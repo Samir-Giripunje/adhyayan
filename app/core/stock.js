@@ -613,38 +613,21 @@ export function projectIssues(capstone) {
   return out.map((m) => m.replace(/^screen 1[^:]*: /, ''));
 }
 
-// ── what the lesson desk draws ──
+// ── what the lesson page can draw ──
 const WAITS = ['ran', 'failed', 'stopped', 'mended'];
 const allBlocks = (blocks) => (blocks || []).flatMap((b) => (b?.type === 'systems' ? [b, ...(b.variants || []).flatMap((v) => v?.blocks || [])] : [b]));
-// The fields only the lesson desk draws (CONTENT-CONTRACT.md): the page they always had ignores them, or breaks on them.
-export function deskFields(screen) {
-  const out = new Set();
-  if (screen?.files != null) out.add('files');
-  if (screen?.terminal != null) out.add('terminal');
-  for (const b of allBlocks(screen?.blocks)) {
-    if (b?.type === 'steps') out.add('the steps block');
-    if (b?.send != null) out.add('send');
-    for (const k of ['mine', 'prompt', 'endless']) if (b?.type === 'code_cell' && b[k] != null) out.add(k);
-    for (const k of ['notes', 'typed']) if (b?.type === 'code_cell' && b.check?.[k] != null) out.add(`check.${k}`);
-  }
-  return [...out];
-}
-// desk: true when the lesson's unit opens on the desk ("page": "desk"), false when it does not, undefined when the unit
-// is not known (then nothing about the page is said).
-export function deskIssues(screens, { desk } = {}) {
+export function deskIssues(screens) {
   const out = [];
   (screens || []).forEach((s, i) => {
     const at = screenLabel(s, i);
     const bad = (m) => out.push(`${at}: ${m}`);
     const blocks = (s?.blocks || []).filter(Boolean);
-    const used = deskFields(s);
-    if (desk === false && used.length) bad(`${used.join(', ')} ${used.length === 1 ? 'is' : 'are'} drawn only by the lesson desk, and this lesson's unit does not open there: add "page": "desk" to the unit file (once all its lessons are written for it), or take ${used.length === 1 ? 'it' : 'them'} out`);
 
     const cells = blocks.filter((b) => b.type === 'code_cell');
     const program = cells.find((b) => b.prompt !== true);
     const prompt = cells.find((b) => b.prompt === true);
     const work = isWorkScreen(s || {}, blocks);
-    if (desk && cells.length > 1) bad(`has ${cells.length} code cells, and the desk shows one: keep one, or give each its own screen`);
+    if (cells.length > 1) bad(`has ${cells.length} code cells, and the page shows one: keep one, or give each its own screen`);
     if (!work && (s?.files != null || s?.terminal != null || blocks.some(sendsLines)) && hasProgram(blocks)) bad('its files, terminal and send buttons are not drawn, because a screen with a code cell or a picture shows that instead: move them to a screen of their own, or take out the code cell or picture');
 
     const steps = blocks.filter((b) => b.type === 'steps');
@@ -666,12 +649,10 @@ export function deskIssues(screens, { desk } = {}) {
   return out;
 }
 
-// A unit file's own fields for the desk: its project's files, terminal and last sentence are drawn only there, and the
-// line under a lesson's title is plain words.
+// A unit file: the line under a lesson's title is plain words.
 export function unitIssues(unit) {
   const out = [];
   if (!unit) return out;
-  if (unit.page !== 'desk') for (const k of ['files', 'terminal', 'done_md']) if (unit.capstone?.[k] != null) out.push(`capstone.${k} is drawn only by the lesson desk, and this unit has no "page": "desk": add it, or take ${k} out`);
   for (const t of unit.topics || []) {
     if (t?.line == null) continue;
     const bare = String(t.line).replace(/`[^`]*`/g, '');
@@ -680,7 +661,7 @@ export function unitIssues(unit) {
   return out;
 }
 
-export function screenChecks(topic, { bench = [], caseStudy = false, desk } = {}) {
+export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {
   const C = SCREEN_CAPS, F = FLOW_CAPS;
   const screens = Array.isArray(topic.screens) ? topic.screens : [];
   const fmt = FORMATS[topic.format];
@@ -699,7 +680,7 @@ export function screenChecks(topic, { bench = [], caseStudy = false, desk } = {}
   const ids = screens.map((s) => s?.id);
   const dupId = ids.find((x, i) => x && ids.indexOf(x) !== i);
   if (dupId) screenIssues.push(`screen id ${dupId} is used twice`);
-  screenIssues.push(...terminalIssues(screens), ...fileIssues(screens), ...deskIssues(screens, { desk }), ...besideIssues(topic));
+  screenIssues.push(...terminalIssues(screens), ...fileIssues(screens), ...deskIssues(screens), ...besideIssues(topic));
   screens.forEach((s, i) => {
     const at = screenLabel(s, i);
     const bad = (m) => screenIssues.push(`${at}: ${m}`);
@@ -758,7 +739,7 @@ export function screenChecks(topic, { bench = [], caseStudy = false, desk } = {}
     });
     if (s.turn && s.turn.type !== 'turn') bad('turn must be a block of type "turn"');
     if (s.turn?.form === 'pick') for (const o of s.turn.spec?.options || []) if (words(o.md) > C.option) bad(`option ${o.id} is ${words(o.md)} words (at most ${C.option})`);
-    reveal.push(...revealIssues(s, { desk }).map((m) => `${at}: ${m}`));
+    reveal.push(...revealIssues(s).map((m) => `${at}: ${m}`));
     if (s.skip != null) {
       const k = s.skip;
       const to = screens.findIndex((x) => x?.id === k.to);

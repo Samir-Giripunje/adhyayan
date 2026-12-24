@@ -178,8 +178,6 @@ export function gradeItem(item, r, { code } = {}) {
   }
 }
 
-export const countsTowardProof = (item) => !['design', 'explain'].includes(item.kind);
-
 // Where several answers may be right, every option gets its own sentence once the question is marked, so this says
 // which of the four cases it was.
 // How high the box for a printed answer stands: the same for every question, so it tells nothing of the answer, and it

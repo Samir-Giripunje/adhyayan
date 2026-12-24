@@ -2,7 +2,6 @@ export const CAP = 4;
 export const MAX_ATTEMPT = 2;
 export const STATES = ['queued', 'leased', 'submitted', 'validating', 'accepted', 'rejected', 'blocked', 'expired'];
 export const LIVE = new Set(['queued', 'leased', 'submitted', 'validating']);
-export const TERMINAL = new Set(['accepted', 'blocked']);
 
 export const ROLES = {
   'adhy-intake': { bg: false, kind: 'interactive' },
@@ -38,8 +37,6 @@ export const KINDS = {
   review: { role: 'adhy-critic', mode: 'content', lease: 20, gates: ['G4'], vendor: 'other' },
   forge: { role: 'adhy-setter', mode: 'forge', lease: 20, gates: ['G0', 'G2', 'G5', 'G3'], interactive: true },
 };
-
-export const VERIFIES = { solve: ['probe', 'stock', 'forms', 'transfer', 'forge', 'patch'], novice: ['lesson'], review: ['lesson', 'stock', 'forms'] };
 
 export function newSpec({ id, kind, course, unit, topic, inputs, priority, created, attempt = 0, schema }) {
   const k = KINDS[kind];

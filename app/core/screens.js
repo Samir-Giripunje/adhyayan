@@ -241,14 +241,14 @@ export const sittingMinutes = (t) => sittingsOf(t).map((x) => ({ n: x.n, title: 
 // ── the reveal rule: a screen never shows the answer to its own question ───────────────────────────────────────────
 // What the screen itself shows before the learner answers: its md and its blocks (code, cells, callouts, tables,
 // captions, worked examples, systems variants, and a playable picture's final state when it does not open at step 1).
-function shownBits(s, { desk = false } = {}) {
+function shownBits(s) {
   const out = [{ where: 'md', text: mdText(s?.md) }];
   const walk = (b, where) => {
     if (!b) return;
     if (b.type === 'prose') out.push({ where, text: mdText(b.md) });
     else if (b.type === 'code') out.push({ where, text: String(b.code ?? ''), code: true }, { where, text: mdText(b.caption_md) });
-    // the lesson desk shows what the program should print from the start, with its notes beside it
-    else if (b.type === 'code_cell') out.push({ where, text: String(b.code ?? ''), code: true, cell: b }, { where, text: mdText(b.goal_md) }, ...(desk && b.check?.output != null ? [{ where: `${where}'s “It should print”`, text: String(b.check.output), code: true }, { where: `${where}'s notes`, text: (b.check.notes || []).join('\n') }] : []));
+    // the page shows what the program should print from the start, with its notes beside it
+    else if (b.type === 'code_cell') out.push({ where, text: String(b.code ?? ''), code: true, cell: b }, { where, text: mdText(b.goal_md) }, ...(b.check?.output != null ? [{ where: `${where}'s “It should print”`, text: String(b.check.output), code: true }, { where: `${where}'s notes`, text: (b.check.notes || []).join('\n') }] : []));
     else if (b.type === 'callout') out.push({ where, text: `${b.title || ''} ${mdText(b.md)}` });
     else if (b.type === 'steps') out.push({ where, text: (b.items || []).map((x) => mdText(x?.md)).join('\n') });
     else if (b.type === 'compare') out.push({ where, text: [b.title, ...(b.columns || []), ...(b.rows || []).flat()].map(mdText).join('\n') });
@@ -272,10 +272,10 @@ const hasNumber = (text, v) => {
 };
 // A screen's second turn (then) is checked the same way against everything shown before it: the screen, the first
 // turn's reveal (after_md) and the first turn's own explanation.
-export function revealIssues(s, opts = {}) {
-  const first = turnReveal(s?.turn, shownBits(s, opts), 'after_md');
+export function revealIssues(s) {
+  const first = turnReveal(s?.turn, shownBits(s), 'after_md');
   if (!s?.then?.turn) return first;
-  const before = [...shownBits(s, opts), { where: 'after_md', text: mdText(s.after_md) }, { where: 'the first turn\'s explanation', text: mdText(s.turn?.explain_md) }].filter((x) => x.text && x.text.trim());
+  const before = [...shownBits(s), { where: 'after_md', text: mdText(s.after_md) }, { where: 'the first turn\'s explanation', text: mdText(s.turn?.explain_md) }].filter((x) => x.text && x.text.trim());
   return [...first, ...turnReveal(s.then.turn, before, 'then.after_md').map((m) => `then: ${m}`)];
 }
 function turnReveal(t, bits, later) {

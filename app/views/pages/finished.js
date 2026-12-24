@@ -24,7 +24,7 @@ export function FinishedView({ courseId, topicId }) {
   const [all, setAll] = useState(false);
   const files = useOwnFiles(courseId);
   const unit = unitOfLesson(view, topicId);
-  if (!unit) return html`<div class="page v2-page narrow"><p>That lesson is not part of this course. <a href=${`#/c/${courseId}`}>Back to the course</a></p></div>`;
+  if (!unit) return html`<div class="page"><p>That lesson is not part of this course. <a href=${`#/c/${courseId}`}>Back to the course</a></p></div>`;
   const topic = content.courses.atlas.topics[topicId];
   const points = topic?.recap?.points?.length ? topic.recap.points : (topic?.kcs || []).map((k) => k.statement).filter(Boolean);
   const say = unit.lessons.some((l) => l.id === topicId) ? finishedSay(unit, topicId, points) : finishedExtra(topic?.title || topicId, !!E.topics[topicId]?.beats.size, points);

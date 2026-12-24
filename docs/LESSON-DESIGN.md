@@ -372,8 +372,8 @@ cases lesson): the first lesson of each gets an Opus author and the full two-rou
 This is what a screen lesson can use today (app at commit `85c626a`). The shapes and caps are in AUTHORING.md §0b and
 the author skill. AUTHORING.md §0b lists `then` and `sitting` among a screen's fields, but does not yet show a
 then-turn's shape or a sitting's `recap` (ask, points, pitfall); the author skill ("Screen lessons") does.
-`app/core/demo-screens.js` is a complete, gate-passing example of every piece. The style guide
-(`#/dev/kit?dev=1`, "Screen lessons", "Code cells", "Pictures and widgets") shows each piece in both themes.
+`app/core/demo-screens.js` is a complete, gate-passing example of every piece. See any lesson, or a draft of
+one, in the app: `?dev=1#/dev/desk/<topic>/<screen>`, in both looks, by day and by night.
 
 ### 7.1 The pieces
 

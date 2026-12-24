@@ -12,8 +12,6 @@ const pending = new Map();
 let seq = 0;
 
 function setStatus(s) { status = { ...status, ...s }; for (const f of listeners) f(status); }
-export const pyStatus = () => status;
-export function onPyStatus(f) { listeners.add(f); return () => listeners.delete(f); }
 
 function spawn() {
   worker = new Worker('app/py-worker.js');
@@ -44,14 +42,9 @@ function cut(id, type, message) {
   settle(id, { error: { type, message }, tests: [], stdout: p.printed });
   setStatus({ state: 'idle', message: 'Python restarts on your next run.' });
 }
-export function stopPython() {
-  for (const id of [...pending.keys()]) cut(id, 'Stopped', 'You stopped it.');
-}
 
 // A Python that died (or never loaded) is thrown away: the next run starts a fresh one.
 function discard() { worker?.terminate(); worker = null; }
-
-export function warmPython() { if (!worker) spawn(); }
 
 function runOnce(request, depth) {
   if (!worker) spawn();

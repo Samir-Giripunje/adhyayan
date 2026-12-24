@@ -1,10 +1,9 @@
 // The terminal on a page. mountTerminal(element, { id }) puts one tab's pane into an element and keeps it fitted;
 // useTerminals(course) is what every page with terminals has to know and do (which are open, which is in front, what one
-// has to say, the asking before a running program is ended); TerminalDock draws it in the plainest way (#/dev/terminal),
-// app/views/desk/shell.js in the looks. All colour and type come from the --term-* roles (app/css/tokens.css).
+// has to say, the asking before a running program is ended); app/views/desk/shell.js draws it. All colour and type come from
+// the --term-* roles (app/looks/<look>/task.css).
 import { html, useState, useEffect, useRef } from '../lib.js';
 import * as term from '../term.js';
-import { Button } from './kit.js';
 
 const VENDOR = 'app/vendor/xterm-6.0.0';
 let libs = null;
@@ -23,7 +22,6 @@ export function loadXterm() {
 }
 
 export const ANSI = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white'];
-export const TERM_ROLES = ['bg', 'fg', 'cursor', 'cursor-ink', 'selection', ...ANSI, ...ANSI.map((c) => `bright-${c}`), 'font', 'size'];
 
 // The roles as they are on this element now (read through a probe, so a role may be var() of another).
 function theme(el) {
@@ -188,33 +186,4 @@ export function useTerminals(course, front = (tabs) => tabs.at(-1)) {
     heard: () => setHeld(null),
     again: async () => { try { setShown((await term.open(course, { name: tab.name, folder: tab.folder })).id); } catch (e) { console.warn(e.message); } },
   };
-}
-
-// The terminals that are open, one tab each. `course` is needed to start one again after its shell has ended.
-export function TerminalDock({ course }) {
-  const T = useTerminals(course);
-  const { tabs, tab } = T;
-  const shutNote = T.closed && html`<div class="term-note" data-testid="term-closed">${term.CLOSED}</div>`;
-  if (!tab) return shutNote ? html`<div class="term-dock" data-testid="term-dock">${shutNote}</div>` : null;
-  return html`<div class="term-dock" data-testid="term-dock">
-    <div class="term-tabs" role="tablist">
-      ${tabs.map((t) => html`<span class=${`term-tab ${t.id === tab.id ? 'is-on' : ''}`} key=${t.id}>
-        <button type="button" role="tab" aria-selected=${t.id === tab.id} data-testid=${`term-tab-${t.name}`} onClick=${() => T.show(t.id)}>
-          <span class=${`term-dot ${t.busy ? 'is-busy' : ''}`} aria-hidden="true"></span>${t.name}${t.busy && html`<span class="term-running">${t.running} is running</span>`}${t.ended && html`<span class="term-running">ended</span>`}
-        </button>
-        <button type="button" class="term-shut" aria-label=${`Close ${t.name}`} data-testid=${`term-close-${t.name}`} onClick=${() => T.shut(t.id)}>×</button>
-      </span>`)}
-      <span class="term-where" data-testid="term-where">${tab.path}</span>
-    </div>
-    ${T.asking && html`<div class="term-note" role="alertdialog" data-testid="term-ask">
-      <span><b>${T.asking.running}</b> is still running in <b>${tab.name}</b>. Closing this terminal stops it.</span>
-      <${Button} size="sm" data-testid="term-ask-close" onClick=${() => T.shut(tab.id, true)}>Stop it and close<//>
-      <${Button} size="sm" variant="ghost" onClick=${T.keep}>Keep it<//>
-    </div>`}
-    ${shutNote}
-    ${tab.notice && html`<div class="term-note" data-testid="term-notice">${tab.notice}</div>`}
-    ${T.held && html`<div class="term-note" role="status" data-testid="term-held"><span>${T.held.message}</span><${Button} size="sm" variant="ghost" onClick=${T.heard}>OK<//></div>`}
-    <${Pane} key=${tab.id} id=${tab.id} />
-    ${tab.ended && html`<div class="term-note" data-testid="term-ended"><span>This terminal has ended. Your files are as they were.</span><${Button} size="sm" onClick=${T.again}>Open it again<//></div>`}
-  </div>`;
 }

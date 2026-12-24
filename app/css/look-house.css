@@ -9,21 +9,17 @@
     --r-panel: 14px; --r-inner: 13px; --r-box: 11px; --r-key: 11px; --r-small: 7px; --r-bulb: 50%; --r-paper: 5px;
     --gap: 12px; --pad-x: 36px; --pad-y: 28px; --h-head: 48px; --h-foot: 70px; --h-run: 60px;
     --quick: .16s; --soft: .32s; --fly: .64s; --lamp-on: 1.2s; --zoom-go: .62s; --sway: 1.1s;
-    --display: var(--font-title);
     --key-rest: inset 0 0 0 1px var(--line-2); --key-edge: inset 0 1px 0 rgb(255 255 255 / .55), inset 0 -2px 0 rgb(120 60 0 / .22); --key-halt: inset 0 0 0 1.5px var(--bad-line);
     --ring-line: inset 0 0 0 1.5px var(--line-2); --ring-ink: inset 0 0 0 1.7px var(--ink-3); --ring-key: inset 0 0 0 1.6px var(--key-2); --ring-bad: inset 0 0 0 1.7px var(--bad-line); --ring-mark: inset 0 0 0 1.6px var(--mark-line); --ring-dot: inset 0 0 0 1.7px var(--mark-line), inset 0 0 0 5px var(--panel);
     --ring-focus-key: 0 0 0 2.5px var(--key);
-    --text: var(--ink); --text-2: var(--ink-2); --text-3: var(--ink-3);
-    --accent: var(--key); --accent-edge: var(--key-2); --accent-hover: var(--key); --on-accent: var(--key-ink); --accent-text: var(--mark);
-    --link: var(--syn-call); --focus: var(--mark-line); --st-current: var(--mark); --st-new: var(--ink-3); --line-strong: var(--ink-3);
-    --glow: none;
+    --focus: var(--mark-line); --code-bg: var(--well); --print-bad: #a3141c;
     --ground:#bccdd3;--ground-2:#cbd9dc;--panel:#eaf0ef;--well:#f4f7f4;--raise:#dbe5e6;--raise-2:#cddadc;--line:#cbd8da;--line-2:#9fb4ba;
     --ink:#17262e;--ink-2:#3c4f58;--ink-3:#46585f;
     --key:#ffc940;--key-2:#eeae1d;--key-ink:#2b1d02;--mark:#6f4200;--mark-line:#c27c00;--key-shadow:0 8px 18px -10px rgb(170 110 0 / .6);
     --trace:#eeae1d;--trace-wash:rgb(255 205 70 / .26);--now-wash:rgb(255 196 40 / .48);--dark-wash:#d0dbde;
     --bad:#a92f1c;--bad-line:#cf6a58;
     --print:#fff7de;--print-ink:#2a2216;--print-ink-2:#655537;
-    --syn-keyword:#7a2f9e;--syn-call:#0b5c93;--syn-text:#2c6a25;--syn-number:#9c4107;--syn-comment:#5b6e76;
+    --syn-keyword:#7a2f9e;--syn-call:#0b5c93;--syn-text:#2c6a25;--syn-number:#9c4107;--syn-comment:#53656d;--teal:#05636b;--rose:#a3305f;
     --shadow:0 16px 30px -18px rgb(38 66 80 / .5),0 1px 3px rgb(38 66 80 / .16);--shadow-pop:0 0 0 1px var(--line-2),0 26px 50px -20px rgb(38 66 80 / .6);--veil:rgb(70 95 106 / .5);
     --fall:rgb(255 251 225 / .55);--rim:rgb(255 255 255 / 1);--pool:rgb(255 251 225 / .5);
     --bg-0:var(--ground-2);--bg-1:var(--panel);--bg-2:var(--well);--bg-3:var(--raise);
@@ -38,10 +34,9 @@
     --trace:#ffd391;--trace-wash:rgb(150 98 42 / .34);--now-wash:rgb(206 138 58 / .5);--dark-wash:#060d12;
     --bad:#ffa493;--bad-line:#b05d50;
     --print:#e9ddbf;--print-ink:#2a2216;--print-ink-2:#665637;
-    --syn-keyword:#e4bff7;--syn-call:#8fcdf5;--syn-text:#b1dba0;--syn-number:#ffc08d;--syn-comment:#93a7af;
+    --syn-keyword:#e4bff7;--syn-call:#8fcdf5;--syn-text:#b1dba0;--syn-number:#ffc08d;--syn-comment:#93a7af;--teal:#9adfd6;--rose:#f5a3bd;
     --shadow:0 18px 40px -18px rgb(0 0 0 / .75),0 2px 6px rgb(0 0 0 / .3);--shadow-pop:0 0 0 1px var(--line-2),0 26px 60px -18px rgb(0 0 0 / .8);--veil:rgb(5 12 18 / .72);
     --fall:rgb(122 80 38 / .6);--rim:rgb(255 214 150 / .85);--pool:rgb(120 78 38 / .5);
-    /* the app's older names, for the screens not yet moved: one world, not two */
     --bg-0:var(--ground-2);--bg-1:var(--panel);--bg-2:var(--raise);--bg-3:var(--raise-2);
     --stname:#cddadd;--door-hover:rgb(255 220 160 / .07);--plate:#0d1a23;--plate-edge:#6f8b98;--plate-ink:#e6ecea;
       color-scheme: dark;
@@ -54,10 +49,9 @@
     --trace:#ffd391;--trace-wash:rgb(150 98 42 / .34);--now-wash:rgb(206 138 58 / .5);--dark-wash:#060d12;
     --bad:#ffa493;--bad-line:#b05d50;
     --print:#e9ddbf;--print-ink:#2a2216;--print-ink-2:#665637;
-    --syn-keyword:#e4bff7;--syn-call:#8fcdf5;--syn-text:#b1dba0;--syn-number:#ffc08d;--syn-comment:#93a7af;
+    --syn-keyword:#e4bff7;--syn-call:#8fcdf5;--syn-text:#b1dba0;--syn-number:#ffc08d;--syn-comment:#93a7af;--teal:#9adfd6;--rose:#f5a3bd;
     --shadow:0 18px 40px -18px rgb(0 0 0 / .75),0 2px 6px rgb(0 0 0 / .3);--shadow-pop:0 0 0 1px var(--line-2),0 26px 60px -18px rgb(0 0 0 / .8);--veil:rgb(5 12 18 / .72);
     --fall:rgb(122 80 38 / .6);--rim:rgb(255 214 150 / .85);--pool:rgb(120 78 38 / .5);
-    /* the app's older names, for the screens not yet moved: one world, not two */
     --bg-0:var(--ground-2);--bg-1:var(--panel);--bg-2:var(--raise);--bg-3:var(--raise-2);
     --stname:#cddadd;--door-hover:rgb(255 220 160 / .07);--plate:#0d1a23;--plate-edge:#6f8b98;--plate-ink:#e6ecea;
     color-scheme: dark;
@@ -103,8 +97,6 @@
   .lk-key.lk-quiet { height: 40px; font-weight: 500; padding: 0 var(--sp-4); }
   .lk-key[aria-pressed="true"] { color: var(--mark); box-shadow: var(--ring-mark); }
 
-  /* all the units */
-
   /* ── a room, and the finished moment ── */
   .hs-scene { position: absolute; inset: 0; }
   .hs-plates { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -138,5 +130,4 @@
   .hs-diya.on { opacity: 1; }
   .hs-diya svg { width: 100%; height: 100%; overflow: visible; display: block; }
   :root[data-look="house"][data-theme="light"] .hs-diya .halo { opacity: 0; }
-
 }

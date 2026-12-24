@@ -52,11 +52,6 @@ export const setItems = (section, setId) => {
   return set ? set.questions.map((id) => byId[id]).filter(Boolean).map((q) => bankItem(section, q, set)) : [];
 };
 
-export function bankStats(section) {
-  const flagged = section.questions.filter((q) => !q.check.agree).length;
-  return { sets: section.sets.length, questions: section.questions.length, flagged, minutes: section.sets.reduce((a, s) => a + s.minutes, 0) };
-}
-
 export const paperMinutes = (n) => Math.max(5, Math.round(n * 1.5));
 
 export function inScope(scope, unitOf = () => null) {

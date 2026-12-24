@@ -23,7 +23,7 @@ export const WAIT_MS = Number(process.env.ADHY_WAIT_MS) || 30000;
 const ALL_THEMES = ['light', 'dark'];
 export const THEMES = process.env.SMOKE_THEMES ? process.env.SMOKE_THEMES.split(',').map((t) => t.trim()).filter(Boolean) : ALL_THEMES;
 for (const t of THEMES) if (!ALL_THEMES.includes(t)) throw new Error(`SMOKE_THEMES: unknown theme "${t}" (use ${ALL_THEMES.join(', ')})`);
-// The page colour (--bg-0) of the Lamplight design: "morning paper" cream in light, deep ink blue in dark.
+// The page colour (--bg-0) of each look, by day and by night.
 const BACKGROUND = { house: { light: 'rgb(203, 217, 220)', dark: 'rgb(13, 28, 38)' }, code: { light: 'rgb(242, 239, 231)', dark: 'rgb(14, 18, 19)' } };
 // the learner's own settings before the first page: setup for openScreen
 const wear = (look) => (context) => context.addInitScript((l) => {

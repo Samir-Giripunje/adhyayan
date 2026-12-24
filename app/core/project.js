@@ -58,9 +58,6 @@ export function dueMixed(model, E) {
 // Projects whose lessons are all done and that are not finished: they stay in sight until done.
 export const openProjects = (model, E) => model.unitOrder.filter((u) => model.units[u].project && lessonsDone(model, E, u) && projectState(E, model.id, u) !== 'done');
 
-// A project put off with "Later" is still the unit's: the box that says where the unit stands names it.
-export const putOff = (model, E, courseId, uid) => projectState(E, courseId, uid) === 'later' && openProjects(model, E).includes(uid);
-
 // What the learner will have at the end, and how long it takes, both in the project's own words.
 export function projectPitch(capstone, unitTitle = '') {
   const { title, task } = projectText(capstone, unitTitle);
@@ -95,10 +92,3 @@ export function projectText(capstone, unitTitle = '') {
 // modes: the mode of every lesson of the course. A programming course (a quarter or more of it code) makes code projects;
 // elsewhere only a task that names a Python file or an editor is one.
 export const isCodeProject = (capstone, modes = []) => (modes.length > 0 && modes.filter((m) => m === 'code').length * 4 >= modes.length) || /VS Code|[\w-]\.py\b/.test(capstone?.prompt_md || '');
-
-// Where the work happens, one plain line. A code project is done in the learner's own editor, which the task may name.
-export function projectWhere(capstone, code) {
-  if (!code) return 'Plan and write your answer here. Take your time: it is saved as you type.';
-  const editor = /VS Code/.test(capstone?.prompt_md || '') ? 'VS Code' : 'your own editor';
-  return `You do this one on your own computer, in ${editor}. Paste your program or your notes here; it is saved as you type.`;
-}

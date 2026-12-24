@@ -9,8 +9,6 @@ import { startedCourses } from '../learner.js';
 import { useBuild, useCourseRefresh, refreshCourses, makeCourse, startGoal, myBuilds, forget, setBuild, pollBuild, readDraft, LIVE, SHOWN } from '../course-builder.js';
 import { useCatalog } from '../catalogue.js';
 import { viewOf } from '../looks/index.js';
-import { Panel } from '../looks/kit.js';
-import { Ic } from '../looks/icons.js';
 import { setCtx } from './tutor.js';
 import { CatalogSection, UpdatesLine } from './pages/catalogue.js';
 import { Plots, Plot, Named, ReadyPlot, ReadyCourses } from './pages/plots.js';

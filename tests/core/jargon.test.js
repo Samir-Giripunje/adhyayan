@@ -12,7 +12,7 @@ test('every hide-list term from the old screens is caught', () => {
   for (const s of old) assert.ok(jargonHits(s).length > 0, s);
 });
 
-test('the learner-visible jargon from the Lamplight review is caught', () => {
+test('the learner-visible jargon is caught', () => {
   const old = [
     'Find and fix the bug kc-decorators-run-at-definition', 'kc-dot-cosine', 'WORKED', 'FADED', 'SCRATCH', 'Faded', 'Your bridge', 'View bridge',
     'Doubts that a bridge resolves become spaced-review items.', 'Tutor: Claude · offline (mock)', 'MOCKED RESPONSE', 'mocked tutor',

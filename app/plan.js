@@ -1,4 +1,4 @@
-import { planDay, label as topicLabel } from './core/planner.js';
+import { planDay } from './core/planner.js';
 import { practicePool, codeTasks, codeWanted } from './core/assemble.js';
 import { writtenTask } from './core/written.js';
 import { dateOf } from './core/cal.js';
@@ -106,44 +106,3 @@ export function itemDone(it, E, day) {
     default: return false;
   }
 }
-
-export function itemHref(it, model, E, courseId) {
-  switch (it.kind) {
-    case 'review': return '#/review';
-    case 'paper': {
-      const open = it.ob?.attempt || papersFor(E, it.ob?.obligation || it.ref).find((p) => p.status === 'open')?.attempt;
-      return open ? `#/test/${open}` : `#/test/start/${encodeURIComponent(it.ref)}`;
-    }
-    case 'analysis': { const p = E.papers[it.ref] || papersFor(E, it.ref)[0]; return p ? `#/analysis/${p.attempt}` : '#/'; }
-    case 'revision': return `#/revision/${encodeURIComponent(it.ref)}`;
-    case 'halfway': return `#/practice/halfway/${it.ref}`;
-    case 'repair': return `#/practice/repair/${encodeURIComponent(it.ref)}`;
-    case 'learn': return `#/c/${courseId}/t/${it.topic}`;
-    case 'set': return '#/practice/session';
-    case 'lab-practice': return `#/c/${courseId}/u/${model.info[it.topic].unit}/lab`;
-    case 'hands-on': return `#/c/${courseId}/u/${it.ref}/lab`;
-    default: return null;
-  }
-}
-
-export const KIND_TITLE = { review: 'Reviews', revision: 'Revision sheet', paper: 'Test', analysis: 'Analysis', halfway: 'Halfway check', repair: 'Repair', learn: 'Learn', set: 'Session Set', 'lab-practice': 'Lab', 'hands-on': 'Hands-on', debrief: 'Debrief' };
-
-export function itemTitle(it, model) {
-  const t = (id) => topicLabel(model, id);
-  switch (it.kind) {
-    case 'review': return `${it.topics.length} topic${it.topics.length > 1 ? 's' : ''} · ${it.kcs.length} KC${it.kcs.length > 1 ? 's' : ''}`;
-    case 'paper': return `${paperName(it.ob?.kind)}${it.part?.length && it.ob?.entries && it.part.length < it.ob.entries.length ? ` · part: ${it.part.map((e) => model.info[e.id]?.label || e.id).join(', ')}` : ''}`;
-    case 'analysis': return `of the ${it.pending ? 'paper above' : 'last paper'}`;
-    case 'revision': return 'recap cards and your notes';
-    case 'halfway': return `topics ${it.topics.map((x) => model.info[x]?.label).join(', ')}`;
-    case 'repair': return it.action?.reason?.split(':')[0] || 'repair';
-    case 'learn': return `${t(it.topic)}${it.partial ? ` · ${it.partial.min} of its first beat` : it.continued ? ' · continue' : ''}`;
-    case 'set': return `${it.topics.length > 1 ? `${it.topics.length} topics` : t(it.topics[0].id)}`;
-    case 'lab-practice': return `practice code item · ${t(it.topic)}`;
-    case 'hands-on': return model.units[it.ref]?.title ? `${model.units[it.ref].title}: Lab, Field, Interview` : 'Lab, Field, Interview';
-    case 'debrief': return 'close the day';
-    default: return it.kind;
-  }
-}
-
-export const paperName = (k) => ({ unit: 'Unit test', retest: 'Retest', 'lab-check': 'Second try', weekly: "This week's test", recall: "This week's test", stage: "This week's test", final: 'Final', mock: 'Mock' }[k] || 'Test');

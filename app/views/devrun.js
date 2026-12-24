@@ -137,7 +137,7 @@ export function DevRunPage() {
   }
   const push = (e) => { e.preventDefault(); if (!repl.current) return; echo.current?.(`${line}\n`); repl.current.send(line); setLine(''); };
 
-  return html`<div class="page v2-page" data-testid="devrun">
+  return html`<div class="page" data-testid="devrun">
     <h1>Run Python</h1>
     <p><label>Engine <select data-testid="devrun-engine" value=${want} onChange=${(e) => choose(e.target.value)}>
       <option value="">the browser’s</option>

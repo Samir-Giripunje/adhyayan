@@ -1,13 +1,12 @@
 // The shared UI kit: the JS half of app/css/components.css. Small, stateless components with clear variants, sizes
-// and states, plus one Overlay primitive (Modal · Drawer · Sheet) that every dialog, drawer and panel uses.
-// The style guide (#/dev/kit with ?dev=1, app/views/styleguide.js) shows each one in every variant and state.
-// Class names stay the ones the screens and the tests already know (btn, chip, type-tag, seg-btn, shape-…).
+// and states, plus one Overlay primitive (modal · drawer) that every dialog, drawer and panel uses.
+// Class names stay the ones the screens and the tests already know (btn, chip, type-tag, seg-btn, …).
 import { html, useState, useEffect, useLayoutEffect, useRef, cx, Icon } from '../lib.js';
 import { getState } from '../store.js';
 import { Diya } from './diya.js';
 
 // ── Button ────────────────────────────────────────────────────────────────────────────────────────────────────────
-// variant: primary (the one marigold action on a screen) · secondary (default) · ghost · quiet (an underlined text
+// variant: primary (the one lit key on a page) · secondary (default) · ghost · quiet (an underlined text
 // action) · link · danger · run. size: sm · md · lg. A Button with href is a link styled as a button.
 const VARIANT = { primary: 'btn primary', secondary: 'btn', ghost: 'btn ghost', danger: 'btn danger', run: 'btn run', quiet: 'link-quiet', link: 'link-btn' };
 export function Button({ variant = 'secondary', size = 'md', icon, iconRight, iconSize, loading, disabled, href, block, type = 'button', class: klass, children, ...rest }) {
@@ -26,9 +25,8 @@ export function IconButton({ icon, label, size = 18, class: klass, ...rest }) {
 }
 
 // ── Tag (TypeTag) ─────────────────────────────────────────────────────────────────────────────────────────────────
-// What a step is: LESSON · PRACTICE · TRY IT · CODE · UNIT TEST · RECALL. tone: task (blue edge) · test / recall
-// (violet) · done (jade) · current (marigold fill) · next (a soft marigold: the step that is up next).
-const TAG_TONE = { lesson: null, practice: null, task: 'tt-task', tryit: 'tt-task', test: 'tt-test', recall: 'tt-recall', done: 'tt-done', current: 'tt-current', next: 'tt-next' };
+// What a step is: LESSON · PRACTICE · TRY IT · CODE · UNIT TEST · RECALL. tone: none · task · test.
+const TAG_TONE = { task: 'tt-task', test: 'tt-test' };
 export function Tag({ tone, children, class: klass, ...rest }) {
   return html`<span class=${cx('type-tag', TAG_TONE[tone], klass)} ...${rest}>${children}</span>`;
 }
@@ -42,16 +40,6 @@ export function Chip({ on, tone, href, onClick, icon, as = 'span', children, cla
   if (href != null) return html`<a class=${c} href=${href} ...${rest}>${body}</a>`;
   if (onClick) return html`<button type="button" class=${c} aria-pressed=${on == null ? undefined : String(!!on)} onClick=${onClick} ...${rest}>${body}</button>`;
   return html`<${as} class=${c} ...${rest}>${body}</${as}>`;
-}
-
-// ── Card / Panel ──────────────────────────────────────────────────────────────────────────────────────────────────
-// variant: raised (default) · flat · inset · interactive (lifts on hover, presses on click; give it href or onClick).
-// An interactive card with onClick and no `as` is a <button>; with href it is a link. selected marks the picked one.
-export function Card({ variant = 'raised', as, href, selected, class: klass, children, ...rest }) {
-  const c = cx('card', variant !== 'raised' && variant, selected && 'on', klass);
-  if (href != null) return html`<a class=${cx(c, 'interactive')} href=${href} ...${rest}>${children}</a>`;
-  const tag = as || (variant === 'interactive' && rest.onClick ? 'button' : 'div');
-  return html`<${tag} type=${tag === 'button' ? 'button' : undefined} class=${c} aria-pressed=${tag === 'button' && selected != null ? String(!!selected) : undefined} ...${rest}>${children}</${tag}>`;
 }
 
 // ── Field ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -160,34 +148,14 @@ export function Progress({ value = 0, label, class: klass }) {
   return html`<span class=${cx('pbar', klass)} role="progressbar" aria-label=${label} aria-valuemin="0" aria-valuemax="100" aria-valuenow=${pct}><i style=${`width:${pct}%`}></i></span>`;
 }
 
-// ── StateNode: the five state shapes (never colour alone; the label says it in words) ───────────────────────────
-export const STATE_WORDS = { new: 'Not started', current: 'You are here', done: 'Done', review: 'Due for recall', skipped: 'Skipped', waiting: 'Waiting', off: 'Off' };
-// label={false} when the words are already next to it (the shape is then hidden from screen readers).
-export function StateNode({ state = 'new', size = 12, label, fresh, class: klass }) {
-  const quiet = label === false;
-  return html`<span class=${cx('shape', `shape-${state}`, fresh && 'just-done', klass)} style=${size !== 12 ? `width:${size}px;height:${size}px` : undefined} role=${quiet ? undefined : 'img'} aria-label=${quiet ? undefined : label ?? STATE_WORDS[state]} aria-hidden=${quiet ? 'true' : undefined}></span>`;
-}
-
 // ── Toast ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 export function Toast({ tone, title, children, class: klass, ...rest }) {
   return html`<div class=${cx('toast', tone, klass)} ...${rest}>${title && html`<b>${title}</b>`}<span>${children}</span></div>`;
 }
 
-// ── Tooltip ───────────────────────────────────────────────────────────────────────────────────────────────────────
-// A short text label for a control, on hover (after a beat) and on keyboard focus. The control gets
-// aria-describedby. Never put anything the learner needs only here.
-let tipN = 0;
-export function Tooltip({ text, below, children }) {
-  const [id] = useState(() => `tip-${++tipN}`);
-  const ref = useRef();
-  useEffect(() => { ref.current?.querySelector('a, button, input, select, textarea, [tabindex]')?.setAttribute('aria-describedby', id); }, []);
-  return html`<span class="tip-host" ref=${ref}>${children}<span role="tooltip" id=${id} class=${cx('tooltip', below && 'below')}>${text}</span></span>`;
-}
-
 // ── Overlay ───────────────────────────────────────────────────────────────────────────────────────────────────────
-// One primitive for every layer above the page. variant: modal (centred dialog) · drawer (side panel) · sheet
-// (bottom). sheetBelow: a drawer becomes a sheet under this width (phones). modal (default: true for modal and sheet,
-// false for a drawer) adds the backdrop, traps focus and locks the page scroll; a non-modal drawer leaves the page
+// One primitive for every layer above the page. variant: modal (centred dialog) · drawer (side panel). modal (default:
+// true for modal, false for a drawer) adds the backdrop, traps focus and locks the page scroll; a non-modal drawer leaves the page
 // usable beside it. All of them: Escape closes the top one only, focus returns to what opened it (returnFocus), and
 // with open=false the exit animation plays before it unmounts (exit=false skips it, e.g. when it hands over to
 // another overlay). Reduced motion and plain mode skip the motion.
@@ -222,23 +190,8 @@ const quiet = () => {
   try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
 };
 const exitMs = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur-2')) || 200;
-export function useMedia(query) {
-  const get = () => !!query && typeof window !== 'undefined' && window.matchMedia(query).matches;
-  const [on, setOn] = useState(get);
-  useEffect(() => {
-    if (!query) return undefined;
-    const m = window.matchMedia(query);
-    const f = () => setOn(m.matches);
-    f(); m.addEventListener('change', f);
-    return () => m.removeEventListener('change', f);
-  }, [query]);
-  return on;
-}
-
-export function Overlay({ open = true, onClose, variant = 'modal', sheetBelow = 0, modal, label, labelledby, initialFocus, returnFocus = true, exit = true, panelTag = 'div', class: panelClass, rootClass, backdropClass, rootProps = {}, panelProps = {}, children }) {
-  const phone = useMedia(sheetBelow ? `(max-width: ${sheetBelow - 1}px)` : null);
-  const v = variant === 'drawer' && phone ? 'sheet' : variant;
-  const isModal = modal ?? v !== 'drawer';
+export function Overlay({ open = true, onClose, variant = 'modal', modal, label, labelledby, initialFocus, returnFocus = true, exit = true, panelTag = 'div', class: panelClass, rootClass, backdropClass, rootProps = {}, panelProps = {}, children }) {
+  const isModal = modal ?? variant !== 'drawer';
   const [mounted, setMounted] = useState(open);
   const [closing, setClosing] = useState(false);
   const panel = useRef();
@@ -282,9 +235,9 @@ export function Overlay({ open = true, onClose, variant = 'modal', sheetBelow = 
   }, [active, isModal]);
 
   if (!mounted) return null;
-  return html`<div class=${cx('ov', rootClass)} data-variant=${v} data-modal=${String(isModal)} data-state=${closing ? 'closing' : 'open'} ...${rootProps}>
+  return html`<div class=${cx('ov', rootClass)} data-variant=${variant} data-modal=${String(isModal)} data-state=${closing ? 'closing' : 'open'} ...${rootProps}>
     ${isModal && html`<div class=${cx('ov-backdrop', backdropClass)} aria-hidden="true" onClick=${() => onClose?.()}></div>`}
-    <${panelTag} ref=${panel} class=${cx('ov-panel', `ov-${v}`, panelClass)} role="dialog" aria-modal=${isModal ? 'true' : undefined} aria-label=${label} aria-labelledby=${labelledby} aria-hidden=${closing ? 'true' : undefined} tabindex="-1" ...${panelProps}>${children}</${panelTag}>
+    <${panelTag} ref=${panel} class=${cx('ov-panel', `ov-${variant}`, panelClass)} role="dialog" aria-modal=${isModal ? 'true' : undefined} aria-label=${label} aria-labelledby=${labelledby} aria-hidden=${closing ? 'true' : undefined} tabindex="-1" ...${panelProps}>${children}</${panelTag}>
   </div>`;
 }
 
@@ -403,7 +356,7 @@ export function EmptyState({ title, children, action, mood = 'idle', icon = 'spa
   </div>`;
 }
 
-// ── Enter: the one-time staggered rise of a list (catalogue cards, outline rows, map nodes) when it first shows.
+// ── Enter: the one-time staggered rise of a list (the courses side by side) when it first shows.
 // useEnter() is true for the first moments after a list mounts (so re-renders never replay it); enterStyle(i) gives
 // item i its place in the stagger, capped at 8. CSS: .enter-on .enter-item (components.css).
 export const ENTER_CAP = 8;

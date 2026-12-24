@@ -172,7 +172,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 function landing(catalog) {
   const rows = catalog.courses.map((c) => `<li><b>${esc(c.title)}</b> · ${c.lessons.written} of ${c.lessons.total} lessons written · about ${c.hours} h · ${esc(c.whats_new)}</li>`).join('\n');
   return `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(catalog.title)}</title>
-<style>body{font:16px/1.5 system-ui,sans-serif;max-width:42rem;margin:2rem auto;padding:0 1rem;color:#1f2430;background:#f6f3ec}@media (prefers-color-scheme:dark){body{color:#d8dbe4;background:#0e1220}}code{font-size:.9em}</style></head>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:42rem;margin:2rem auto;padding:0 1rem;color:#17262e;background:#eaf0ef}@media (prefers-color-scheme:dark){body{color:#f0e9db;background:#08121a}}code{font-size:.9em}</style></head>
 <body><h1>${esc(catalog.title)}</h1><p>The course catalogue for <a href="https://github.com/Samir-Giripunje/adhyayan">Adhyayan</a>. Open the app and choose <b>Explore courses</b> to get one; this page is only the list. Built ${esc(catalog.generated.slice(0, 10))}.</p>
 <ul>\n${rows}\n</ul><p>Course content: <a href="https://github.com/Samir-Giripunje/adhyayan-courses">Samir-Giripunje/adhyayan-courses</a>, CC BY-SA 4.0 except where a file says otherwise. Machine-readable list: <a href="catalog.json"><code>catalog.json</code></a>.</p></body></html>\n`;
 }

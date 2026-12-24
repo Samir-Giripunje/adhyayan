@@ -1,6 +1,5 @@
 import { rng, shuffle } from './util.js';
 import { contractShape, writes } from './evidence.js';
-import { partMinutes } from './obligations.js';
 
 const ORIGIN_RANK = { static: 0, frozen: 1, generated: 2, 'curated-ref': 3 };
 const SECTION = (it) => (it.class === 'mcq' ? 'A' : it.class === 'predict' ? 'B' : 'C');
@@ -137,12 +136,6 @@ export function shuffledOptions(item, attempt) {
 }
 
 export const sectionOf = SECTION;
-
-export function cutPart(ob, model, M) {
-  const out = [];
-  for (const e of ob.entries) { if (partMinutes([...out, e], model.info) > M) break; out.push(e); }
-  return out;
-}
 
 export const ITEM_MINUTES = { mcq: 1, predict: 1.25, code: 15, parts: 1.25, judged: 3 };
 const honestMinutes = (it) => (it?.est_seconds || (it?.class === 'code' ? 600 : 75)) / 60;

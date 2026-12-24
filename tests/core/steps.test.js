@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stepBar, shapeOf, tagOf, hrefOf, rowFacts, hoursOf, hoursLabel, unitOfHere } from '../../app/core/steps.js';
+import { shapeOf, tagOf, hrefOf, hoursOf, hoursLabel } from '../../app/core/steps.js';
 
 // A coursePath()-shaped value: two units, the first with two lessons, a try-it and its unit test.
 const path = {
@@ -44,29 +44,7 @@ test('hrefs: unwritten lessons and unit tests open nothing', () => {
   assert.equal(hrefOf({ type: 'activity', id: 'a1', state: 'off' }, 'c'), null);
 });
 
-test('the step bar: the current unit as dots, here marked, Previous and Next skip what cannot open and cross units', () => {
-  const m = stepBar(path, 'c', { type: 'lesson', id: 't2' }, formatOf);
-  assert.equal(m.unit.id, 'u1');
-  assert.deepEqual(m.steps.map((s) => s.shape), ['done', 'skipped', 'current', 'review']);
-  assert.equal(m.index, 2);
-  assert.equal(m.prev.href, '#/c/c/a/a1');
-  assert.equal(m.next.href, '#/c/c/t/t4', 'the unit test and the unwritten lesson are skipped');
-  const first = stepBar(path, 'c', { type: 'lesson', id: 't1' }, formatOf);
-  assert.equal(first.prev, null);
-});
-
-test('the Lab (not a node) sits after its unit: no dot is current, Previous is the unit’s last step, Next the next unit', () => {
-  const m = stepBar(path, 'c', { type: 'lab', unit: 'u1' }, formatOf);
-  assert.equal(m.index, -1);
-  assert.equal(m.prev.href, '#/c/c/t/t2');
-  assert.equal(m.next.href, '#/c/c/t/t4');
-  assert.equal(unitOfHere(path, { type: 'lesson', id: 'nope' }), null);
-  assert.equal(stepBar(path, 'c', { type: 'lesson', id: 'nope' }), null);
-});
-
-test('row facts and hours: XP only for code tasks here, hours from lesson minutes', () => {
-  assert.deepEqual(rowFacts({ type: 'activity', kind: 'try-it', id: 'a1', min: 15 }, formatOf), { min: 15, xp: 75 });
-  assert.deepEqual(rowFacts({ type: 'activity', kind: 'try-it', id: 'w', min: 15 }, formatOf), { min: 15, xp: null });
+test('hours, from the minutes of the lessons', () => {
   assert.equal(hoursOf(path.levels[0].units[0].nodes), 0.5);
   assert.equal(hoursOf([]), null);
   assert.equal(hoursLabel(0.5), '30 min');

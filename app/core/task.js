@@ -1,7 +1,6 @@
 // A practice task, a quick-check question or a test question as the desk shows it: its heading, the program that stands
 // beside it, and his next move. Pure; tests/core/task.test.js.
 import { shownCode } from './items.js';
-import { givenOf } from './given.js';
 import { unmark } from './util.js';
 
 export const isProgram = (item) => ['code', 'debug'].includes(item?.kind);
@@ -94,7 +93,6 @@ export function answerRow(item, was) {
   return { id: item.id, is: 'ne', title, say: 'Not yet. It comes back in a later practice.' };
 }
 
-export const hasGiven = (item) => givenOf(item).length > 0;
 // The program of a good answer, and what is said about it.
 export function solutionParts(item) {
   const md = String(item?.solution_md || '');

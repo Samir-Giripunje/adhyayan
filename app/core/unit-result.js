@@ -58,13 +58,6 @@ export function lessonGroups(p, model, E, lookup) {
   });
 }
 
-export const GROUPS = [
-  { key: 'write', title: 'You can write this' },
-  { key: 'know', title: 'You understand this' },
-  { key: 'next', title: 'You can read this; writing it is next' },
-  { key: 'back', title: 'Go back to this' },
-];
-
 // `missed`: something was answered wrong, even where the lesson as a whole held.
 export function verdictWords(groups, missed = false) {
   const keys = new Set(groups.map((g) => g.group));

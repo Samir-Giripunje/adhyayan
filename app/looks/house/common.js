@@ -6,9 +6,6 @@ export { useLight, SunKey, Ic };
 import { LIGHTDEFS, rnd, rr, O, B, D, S_, N, n1, resetSeed } from './art.js';
 
 
-// The sign of a result: the House's lamp.
-export const Sign = () => html`<${Ic} n="lamp" />`;
-
 // The defs Diya's halo and the pictures use, once in the page.
 export function Defs() {
   return html`<svg class="hs-defs" width="0" height="0" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: `<defs>${LIGHTDEFS}</defs>` }}></svg>`;

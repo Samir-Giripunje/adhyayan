@@ -1,4 +1,4 @@
-/* The parts every look shares: panel, key, tabs, steps, bulb, verdict, progress, paper, the lesson's frame. Each is
+/* The parts every look shares: panel, key, progress, bulb, rows of lessons. Each is
    written once and names only roles (tokens of a look, app/css/look-*.css); no colour and no font is named here
    (tests/core/looks.test.js). A look that wants another mark for progress or another light says so in its own sheet. */
 @layer components {
@@ -9,12 +9,10 @@
   /* panel: a frame that can catch light (.lk-rim) and a face on it (.lk-glow, then the content) */
   .lk-panel { position: relative; background: var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow); padding: 1.2px; overflow: hidden; display: flex; min-width: 0; min-height: 0; }
   .lk-face { position: relative; flex: 1; min-width: 0; min-height: 0; background: var(--panel); border-radius: var(--r-inner); overflow: hidden; display: flex; flex-direction: column; color: var(--ink); }
-  .lk-face > * { position: relative; }
+  .lk-face > :where(:not(.ov)) { position: relative; }
   .lk-rim, .lk-glow { position: absolute; pointer-events: none; display: none; }
   .lk-head { height: var(--h-head); flex: none; display: flex; align-items: center; gap: var(--sp-2_5); padding: 0 var(--sp-2_5) 0 var(--sp-4); border-bottom: 1px solid var(--line); font-size: var(--fs-small); color: var(--ink-2); }
   .lk-head b { font-weight: 600; color: var(--ink); }
-  .lk-foot { height: var(--h-foot); flex: none; display: flex; align-items: center; gap: var(--sp-3); padding: 0 var(--sp-4) 0 var(--sp-6); border-top: 1px solid var(--line); }
-  .lk-foot .lk-perch { margin-left: auto; }
 
   /* key: quiet until it is the next move; then, and only then, it is lit */
   .lk-key { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); height: 44px; padding: 0 var(--sp-5); border: 0; border-radius: var(--r-key); font: 600 var(--fs-ui)/1 var(--font-text); white-space: nowrap; background: var(--raise); color: var(--ink); box-shadow: var(--key-rest); cursor: pointer; text-decoration: none; transition: background var(--quick), box-shadow var(--quick), color var(--quick), filter var(--quick); }
@@ -64,69 +62,4 @@
   .lk-row small { font-size: var(--fs-note); color: var(--ink-2); display: block; }
   .lk-lamps li.cur .lk-row { background: var(--trace-wash); }
   @media (hover: hover) { .lk-row:hover { background: var(--raise); } }
-
-  /* numbered steps: a step is ticked only when it is really done */
-  .lk-steps { list-style: none; counter-reset: s; margin: 0 0 1em; padding: 0; }
-  .lk-steps li { counter-increment: s; position: relative; padding: 0 0 .6em 42px; }
-  .lk-steps li::before, .lk-steps li::after { position: absolute; content: ""; }
-  .lk-steps li::before { content: counter(s); left: 0; top: 1px; width: 26px; height: 26px; border-radius: var(--r-bulb); font: 600 var(--fs-tag)/26px var(--font-text); text-align: center; color: var(--ink-2); box-shadow: var(--ring-line); }
-  .lk-steps li.on::before { content: ""; background: var(--key); box-shadow: none; }
-  .lk-steps li.on::after { left: 9px; top: 7px; width: 5px; height: 9px; border: solid var(--key-ink); border-width: 0 2.2px 2.2px 0; transform: rotate(42deg); }
-
-  /* a guess */
-  .lk-ask { border-radius: var(--r-box); background: var(--raise); padding: var(--sp-3) var(--sp-4) var(--sp-4); margin: 2px 0 1.1em; }
-  .lk-ask h2 { font: 600 var(--fs-text)/1.35 var(--font-text); margin: 0 0 var(--sp-1_5); }
-  .lk-opt { display: flex; gap: var(--sp-3); align-items: center; width: 100%; padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--r-key); margin-top: var(--sp-1_5); background: var(--panel); color: var(--ink); line-height: 1.4; font: 400 var(--fs-ui)/1.4 var(--font-text); text-align: left; cursor: pointer; }
-  .lk-opt i { width: 19px; height: 19px; border-radius: var(--r-round); box-shadow: var(--ring-ink); flex: none; }
-  .lk-opt.on { background: var(--trace-wash); box-shadow: var(--ring-mark); }
-  .lk-opt.on i { background: var(--key); box-shadow: var(--ring-dot); }
-
-  /* tabs of the program */
-  .lk-tabs { gap: 0; padding-left: var(--sp-1); }
-  .lk-tab { display: flex; align-items: center; gap: var(--sp-2); height: 100%; padding: 0 var(--sp-3); border: 0; background: none; font: 500 var(--fs-small)/1 var(--font-code); color: var(--ink-2); position: relative; cursor: pointer; }
-  .lk-tab.on { color: var(--ink); }
-  .lk-tab.on::after { content: ""; position: absolute; left: var(--sp-2_5); right: var(--sp-2_5); bottom: -1px; height: 2.5px; border-radius: var(--r-small); background: var(--mark-line); }
-  .lk-tab small { font: 500 var(--fs-tag)/1 var(--font-text); color: var(--ink-2); background: var(--raise); padding: 2px var(--sp-2); border-radius: var(--r-small); }
-  @media (hover: hover) { .lk-tab:hover { color: var(--ink); background: var(--raise); } }
-
-  /* code to read, and code where the learner types */
-  .lk-code { position: relative; flex: 1; min-height: 0; overflow: auto; background: var(--well); font: 400 var(--fs-code)/var(--lh-code) var(--font-code); padding: var(--sp-2_5) 0; }
-  .lk-ln { display: flex; height: var(--lh-code); }
-  .lk-ln .lk-no { width: 52px; text-align: right; padding-right: var(--sp-4); color: var(--ink-3); font-size: var(--fs-note); flex: none; }
-  .lk-ln .lk-wk { width: 3px; flex: none; background: var(--line-2); opacity: .6; margin-right: var(--sp-4); }
-  .lk-ln .lk-tx { white-space: pre; padding-right: var(--sp-6); }
-  .lk-ln.on .lk-wk, .lk-ln.now .lk-wk { background: var(--trace); opacity: 1; }
-  .lk-ln.on { background: linear-gradient(90deg, var(--trace-wash), transparent 80%); }
-  .lk-ln.now { background: linear-gradient(90deg, var(--now-wash), var(--trace-wash) 45%, transparent 90%); }
-  .lk-runbar { height: var(--h-run); flex: none; display: flex; align-items: center; gap: var(--sp-3); padding: 0 var(--sp-4); border-top: 1px solid var(--line); }
-  .lk-runbar .lk-key { min-width: 126px; }
-  .lk-runbar .lk-saved { margin-left: auto; font-size: var(--fs-note); color: var(--ink-3); display: flex; gap: var(--sp-1_5); align-items: center; }
-
-  /* result: a plain sentence, then what Python printed, on paper. Paper is always Python speaking. */
-  .lk-verdict { display: flex; gap: var(--sp-3); align-items: flex-start; margin-bottom: var(--sp-3); font-size: var(--fs-ui); line-height: 1.45; }
-  .lk-verdict h2 { font: var(--w-title) var(--fs-h2)/1.22 var(--font-title); margin: 0; }
-  .lk-verdict p { margin: 2px 0 0; color: var(--ink-2); }
-  .lk-verdict .lk-mk { width: 28px; height: 28px; border-radius: var(--r-bulb); flex: none; display: grid; place-items: center; box-shadow: var(--ring-ink); color: var(--ink-2); }
-  .lk-verdict.ok .lk-mk { background: var(--key); color: var(--key-ink); box-shadow: none; }
-  .lk-verdict.bad .lk-mk { box-shadow: var(--ring-bad); color: var(--bad); }
-  .lk-paper { background: var(--print); color: var(--print-ink); font: 400 var(--fs-small)/25px var(--font-code); padding: var(--sp-2) var(--sp-4) var(--sp-4); border-radius: var(--r-paper) var(--r-paper) 0 0; white-space: pre-wrap; }
-
-  /* the frame of a lesson: words | program over result, with seams that can be pulled */
-  .lk-desk { display: grid; grid-template-columns: var(--words, 42.5%) var(--gap) minmax(0, 1fr); min-height: 0; }
-  .lk-right { display: grid; grid-template-rows: var(--ed, 50%) var(--gap) minmax(0, 1fr); min-height: 0; min-width: 0; }
-  .lk-seam { position: relative; border-radius: var(--r-small); touch-action: none; }
-  .lk-seam::after { content: ""; position: absolute; left: 50%; top: 50%; border-radius: var(--r-small); background: var(--ink-3); opacity: 0; transition: opacity var(--quick); }
-  .lk-seam.v { cursor: col-resize; }
-  .lk-seam.v::after { width: 3px; height: 44px; margin: -22px 0 0 -1.5px; }
-  .lk-seam.h { cursor: row-resize; }
-  .lk-seam.h::after { width: 44px; height: 3px; margin: -1.5px 0 0 -22px; }
-  .lk-seam:focus-visible::after { opacity: .8; }
-  @media (hover: hover) { .lk-seam:hover::after { opacity: .8; } }
-  .lk-words { font-size: var(--fs-text); line-height: var(--lh-text); }
-  .lk-words .lk-scroll { flex: 1; padding: var(--pad-y) var(--pad-x); }
-  .lk-words .lk-scroll > * { max-width: 680px; }
-  .lk-words h1 { font: var(--w-title) var(--fs-h1)/1.12 var(--font-title); margin: 2px 0 var(--sp-4); }
-  .lk-bar { display: flex; align-items: center; gap: var(--sp-3); height: 58px; padding: 0 var(--sp-3); }
-  .lk-bar .lk-title { font-weight: 600; font-size: var(--fs-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
-  .lk-bar .lk-push { margin-left: auto; }
 }

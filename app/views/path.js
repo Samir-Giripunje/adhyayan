@@ -34,7 +34,7 @@ export function NextRedirect({ courseId }) {
   const t = nextTarget(n, courseId, cameFrom);
   const [waiting] = useState(t.prompt || null);
   useEffect(() => { if (!waiting) location.replace(t.to); }, []);
-  if (!waiting) return html`<div class="page v2-page narrow"><${Loading} label="Opening your next step" testid="page-loading"><${SkeletonText} lines=${3} /></${Loading}></div>`;
+  if (!waiting) return html`<div class="page"><${Loading} label="Opening your next step" testid="page-loading"><${SkeletonText} lines=${3} /></${Loading}></div>`;
   return html`<${PathPage} courseId=${courseId} /><${NextPrompt} courseId=${courseId} topic=${waiting} practice=${n.practice} />`;
 }
 

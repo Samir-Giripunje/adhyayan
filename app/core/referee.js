@@ -1,5 +1,5 @@
 import { diagramSummary } from './diagram.js';
-import { gradeItem, leftRows } from './items.js';
+import { gradeItem } from './items.js';
 import { isV2, isFlow, v2Parts, flowParts, mdText, V2_FIELDS, FLOW_FIELDS, V2_BEAT } from './lesson.js';
 import { turnText, answerOfTurn } from './turn.js';
 import { cellText } from './cell.js';
@@ -279,17 +279,4 @@ export function lessonText(topic, { answers = false } = {}) {
   }
   if (topic.recap) lines.push(`\n**Recap** ${[topic.recap.formula, topic.recap.template, topic.recap.pitfall].filter(Boolean).join(' · ')}`);
   return lines.join('\n');
-}
-
-export function routeFinding(f, { topic, staged }) {
-  const target = String(f.target || '');
-  for (const [kind, ids] of Object.entries(staged)) if (ids.some((id) => target === id || target.startsWith(`${id}/`) || id.endsWith(target))) return kind;
-  if (/^(blk-|b-|d-|mc-|kc-)/.test(target) || target === topic) return 'lesson';
-  if (/set|exit/.test(target)) return 'stock';
-  if (/test|form/.test(target)) return 'forms';
-  return 'lesson';
-}
-
-export function matchRowsOk(item) {
-  return leftRows(item).every((l) => item.answer?.rows?.[l.id]);
 }

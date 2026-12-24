@@ -13,9 +13,8 @@
   .pg-page .lk-rim, .pg-page .lk-glow, .pg-page .lk-perch, .pg-back .lk-ic, .pg-can .lk-ic { display: none; }
   .pg-world { display: contents; }
 
-  /* the pages fill the window with the ground; the home of the app's older pages is as wide as the window here */
+  /* the pages fill the window with the ground; */
   body.house-page { background: var(--ground); }
-  .pg-page.home { max-width: none; margin: 0; padding: 0; }
 
   /* ── the bar over the pages: a strip of the ground, not a sky ── */
   body.house-page .topbar { position: sticky; top: 0; background: color-mix(in srgb, var(--ground) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--hair); }

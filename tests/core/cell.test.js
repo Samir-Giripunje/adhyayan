@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { cellIssues, changeAt, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, lockNote, withVariant, variantLines, cellRun, valuesOnly, everyTests, whitespaceIssues, showsWhitespace, folds, foldSummary, foldIssues, saysOnlyOutput, testSays, sameSaid, onceIds, partDone } from '../../app/core/cell.js';
+import { cellIssues, changeAt, cellFile, firstDiff, sameLine, gradeCell, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, withVariant, variantLines, cellRun, valuesOnly, everyTests, whitespaceIssues, showsWhitespace, folds, foldSummary, foldIssues, testSays, sameSaid, onceIds, partDone } from '../../app/core/cell.js';
 import { CELL_FIX, CELL_TESTS, CELL_RUN, CELL_TRACEBACK, CELL_TYPE_ERROR, CELL_AVERAGE } from '../../app/core/demo-lesson.js';
 import { judged } from '../../app/core/said.js';
 import { lessonCellJobs, judge, runPython } from '../../tools/stock-check.mjs';
@@ -94,19 +94,15 @@ test('a run against the check: the first differing line, kindly; tests by id; an
   const wrong = gradeCell(CELL_FIX, { stdout: 'Before: [1200, 850, 2150, 990]\nAfter:  [1200, 850, 2150, 990]\n', tests: [] });
   assert.equal(wrong.passed, false);
   assert.deepEqual(wrong.diff, { line: 1, expected: 'Before: [1200, 850, 430, 2150]', got: 'Before: [1200, 850, 2150, 990]' });
-  assert.equal(failLine(wrong), 'Not yet. Line 1 of the output is different.');
-  assert.match(failLine(gradeCell(CELL_FIX, { stdout: 'Before: [1200, 850, 430, 2150]\n', tests: [] })), /Line 2 is missing/);
   assert.equal(gradeCell(CELL_FIX, { stdout: `${CELL_FIX.check.output}\n`, tests: [] }).passed, true);
 
   const t = gradeCell(CELL_TESTS, { stdout: '', tests: [{ id: 'adds', passed: true }, { id: 'keeps', passed: false, message: 'assertion failed' }] });
   assert.equal(t.passed, false);
   assert.equal(t.failed.id, 'keeps');
-  assert.match(failLine(t), /One check did not pass: it leaves the list it was given as it was/);
   assert.equal(gradeCell(CELL_TESTS, { stdout: '', tests: [{ id: 'adds', passed: true }] }).failed.id, 'keeps', 'a test that did not run fails');
 
   const e = gradeCell(CELL_FIX, { stdout: '', error: { type: 'IndexError', message: 'x' }, tests: [] });
-  assert.match(failLine(e), /^Python stopped with an IndexError\./);
-  assert.match(failLine(gradeCell(CELL_FIX, { error: { type: 'Timeout' } })), /too long/);
+  assert.equal(e.error.type, 'IndexError');
   assert.equal(gradeCell(CELL_RUN, { stdout: 'x' }).passed, null, 'a cell with no check only runs');
 
   assert.deepEqual(tracebackParts({ traceback: 'Traceback (most recent call last):\n  File "main.py", line 1\nNameError: x\n' }), { head: 'Traceback (most recent call last):\n  File "main.py", line 1\n', last: 'NameError: x' });
@@ -116,11 +112,9 @@ test('a run against the check: the first differing line, kindly; tests by id; an
 test('the saved state: runs, failures, hints and when the solution opens; a stale or odd record is cleaned', () => {
   let r = freshCell(CELL_FIX);
   assert.equal(r.code, CELL_FIX.code);
-  assert.equal(cellTried(r), false);
   const bad = { passed: false, diff: { line: 1 } };
   r = afterRun(CELL_FIX, r, bad);
   assert.deepEqual([r.s, r.runs, r.fails, r.late], ['wrong', 1, 1, 0], 'a failure with hints still closed is not late');
-  assert.equal(cellTried(r), true);
   assert.equal(solutionReady(CELL_FIX, r), false);
   r = { ...r, hints: 2 };
   assert.equal(solutionReady(CELL_FIX, r), false, 'every hint open is not enough');
@@ -235,13 +229,11 @@ test('a run with variants: the data set that failed is named, kindly; a changed 
   assert.equal(g.passed, false);
   assert.deepEqual(g.variant, { n: 2, of: 3, lines: ['mon = 300', 'tue = 420', 'wed = 480'] });
   assert.deepEqual(g.diff, { line: 1, expected: 'Daily average: 400.0', got: 'Daily average: 450.0' });
-  assert.equal(failLine(g), 'It works for the values shown. With data set 2 of 3, line 1 of the output is different. If your lines use the numbers from the locked lines instead of their names, that could be why.');
   const e = gradeCell(CELL_AVERAGE, main, { expected: 'Daily average: 450.0', variants: [{ run: { stdout: '', error: { type: 'IndexError', message: 'x' } }, expected: 'y', lines: ['mon = 1'] }] });
-  assert.match(failLine(e), /With data set 2 of 2, Python stopped with an IndexError\./);
+  assert.deepEqual([e.variant.n, e.error.type], [2, 'IndexError']);
   assert.equal(gradeCell(CELL_AVERAGE, main, { expected: 'Daily average: 400.0' }).diff.line, 1, 'with no output stated, the data shown is compared with the solution');
   const l = gradeCell(CELL_AVERAGE, main, { locked: false });
   assert.equal(l.locked, true);
-  assert.match(failLine(l), /locked lines was changed\. Reset puts them back/);
 });
 
 // What the page does on Run and check, with stock-check's Python in place of Pyodide: the learner's code on the data
@@ -396,7 +388,6 @@ test('tests on every variant: the gate, the run plan, and the learner\'s names a
   assert.deepEqual([start.passed, start.variant, start.failed?.id], [false, null, 'top3'], 'the starter fails on the data shown');
   const typed = checkEvery(TOP3, TOP3.code.replace('top3 = ranked[:3]', 'top3 = ["ana", "eve", "li"]'));
   assert.deepEqual([typed.passed, typed.variant?.n, typed.failed?.id], [false, 2, 'top3'], 'typing in the names passes the data shown and fails a variant');
-  assert.equal(failLine(typed), 'It works for the values shown. With data set 2 of 3, one check did not pass: top3 holds the three highest scorers, best first.');
 
   // the Referee: the solution passes every variant; a test the solution cannot pass fails the lesson
   assert.deepEqual(lessonCellFailures(topic(TOP3)), []);
@@ -501,17 +492,6 @@ test('a sentence of ours answers a Python error, from the program or from a test
   assert.ok(has(cellIssues({ ...b, check: { ...b.check, errors: [{ error: 'NameError' }] } }), /no sentence/));
   assert.ok(has(cellIssues({ ...b, check: { ...b.check, errors: [] } }), /1 to 6/));
   assert.match(cellText(b), /NameError \('number'\), the learner is told/);
-});
-
-test('the note over a cell says which lines are locked, by their numbers now, and which the check changes', () => {
-  const code = 'a = 1\nb = 2\nc = 3\nd = 4\nprint(a)\n';
-  const b = { ...structuredClone(CELL_FIX), code, locked: [1, 3, 4, 5], check: { output: '1' }, solution: code };
-  assert.equal(lockNote(b), 'Lines 1 and 3–5 are locked (shaded). Change the others.');
-  assert.equal(lockNote({ ...b, locked: [2] }), 'Line 2 is locked (shaded). Change the others.');
-  assert.equal(lockNote(b, `x = 0\n${code}`), 'Lines 2 and 4–6 are locked (shaded). Change the others.');
-  const v = { ...b, check: { output: '1', variants: [{ lines: { 1: 'a = 9' } }, { lines: { 1: 'a = 8', 3: 'c = 7' } }] } };
-  assert.match(lockNote(v), /also tries other values in lines 1 and 3, so make your code work/);
-  assert.equal(lockNote({ ...b, locked: undefined }), '');
 });
 
 

@@ -24,10 +24,6 @@ export const plainDir = (p) => PART.test(p) && !/[ .]$/.test(p) && !closedDir(p)
 export class FileError extends Error {
   constructor(code, message, extra = {}) { super(message); this.code = code; Object.assign(this, extra); }
 }
-export const checkName = (name) => {
-  if (!validName(name)) throw new FileError('bad_name', 'that is not a file name the app can use');
-  return name;
-};
 // The folder's names. 'versions' is where the app keeps earlier versions, so it is never a learner's folder.
 export function folderList(folder) {
   const f = folder == null || folder === '' ? DEFAULT_FOLDER : folder;

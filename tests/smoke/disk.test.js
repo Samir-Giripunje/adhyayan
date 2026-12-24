@@ -137,6 +137,8 @@ for (const theme of THEMES) {
         await s.page.getByTestId('saved-on-disk').waitFor();
         await s.page.getByTestId('backup').getByRole('button', { name: 'Start over' }).click();
         assert.match(await s.page.locator('.modal').innerText(), /A copy of them is kept in the backups folder\./);
+        const box = await s.page.locator('.modal').boundingBox(), win = s.page.viewportSize();
+        assert.ok(box.y > 0 && box.y + box.height < win.height && Math.abs(box.x + box.width / 2 - win.width / 2) < 12, 'the question stands in the middle of the window');
         await s.page.locator('.modal').getByRole('button', { name: 'Start over' }).click();
         await until(() => b.me.snapshot().epoch !== before.epoch, 'the files are replaced');
         assert.equal(b.me.snapshot().events.length, 0);

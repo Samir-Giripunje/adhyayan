@@ -1,6 +1,5 @@
-// Small earned moments (Lamplight phase 2): the "step done" tick that draws in when a step turns done, and XP that
-// counts up in the receipt toast. Both are off under reduced motion and in plain mode (the CSS stops the tick; the
-// count shows its final number at once). Also the tiny per-browser memory of which ticks were seen,
+// Small earned moments: which steps turned done since the page was last seen, and XP that counts up in the receipt
+// toast (its final number at once under reduced motion and in plain mode). Also the tiny per-browser memory of which ticks were seen,
 // kept apart from the learner's progress and safe when storage is blocked.
 import { html, useState, useEffect } from '../lib.js';
 import { getState } from '../store.js';

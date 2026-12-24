@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { nodeKey, reviewTopics, stepsOf, openHref, openLabel, stateWords, stripMd, firstSentence, answerLine, learnLines, freshlyDone, doneKeys } from '../../app/core/step.js';
-import { nextLabel, handsOnCount, stepBar } from '../../app/core/steps.js';
+import { handsOnCount } from '../../app/core/steps.js';
 import { jargonHits } from '../../app/core/jargon.js';
 
 // A coursePath()-shaped value: unit 1 with three lessons, a try-it after lesson 2 and its unit test; unit 2 with an
@@ -68,17 +68,6 @@ test('the step-done moment: only steps that turned done since last seen, never o
   assert.deepEqual(freshlyDone(null, ['lesson:t1']), []);
   assert.deepEqual(freshlyDone(['lesson:t1'], ['lesson:t1', 'activity:a2']), ['activity:a2']);
   assert.deepEqual(freshlyDone(['lesson:t1', 'activity:a2'], ['lesson:t1']), []);
-});
-
-test('Next names a clear destination: a generic "Try it" title gets its type and its lesson', () => {
-  const p = { levels: [{ name: 'B', units: [{ ...unit1, nodes: unit1.nodes.map((x) => (x.id === 't3' ? { ...x, unwritten: true } : x)) }] }] };
-  const m = stepBar(p, 'c', { type: 'lesson', id: 't2' }, formatOf);
-  assert.equal(m.next.lesson, 'Dot product');
-  assert.equal(nextLabel(m.next), 'Next: Try it · code · Dot product');
-  assert.equal(nextLabel({ type: 'lesson', title: 'Ranking', tag: 'Lesson' }), 'Next: Ranking');
-  assert.equal(nextLabel({ type: 'activity', title: 'Fix a decorator', tag: 'Try it · code', lesson: 'L' }, 'Fix a decorator'), 'Next: Try it · code · L', 'never the same words as this screen');
-  assert.equal(nextLabel({ type: 'activity', title: 'Fix a decorator', tag: 'Try it · code' }), 'Next: Fix a decorator');
-  assert.equal(nextLabel(null), null);
 });
 
 test('hands-on counts respect the practice profile: an exam course with profile "none" counts no Lab exercises', () => {

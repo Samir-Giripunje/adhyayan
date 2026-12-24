@@ -6,7 +6,6 @@ import { KINDS, KIND_IDS, KIND_LIST, makeActivity } from '../kinds/index.js';
 import { FORMATS, TITLE as TRYIT_TITLE } from './tryit.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
-const ID = /^[a-z0-9][a-z0-9-]*$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const SIZE = { micro: { kcs: [1, 1], min: 6 }, standard: { kcs: [2, 3], min: 10 } };
 const UNIT_MAX = 8;

@@ -3,9 +3,7 @@ import { nextStudyDay, slotOnOrAfter, isStudyDay, dateOf } from './cal.js';
 import { paperMinutes, analysisMinutes } from './contracts.js';
 
 export const ITEM_MIN = { mcq: 1.0, predict: 1.25, code: 15 };
-export const LAB_CHECK_MIN = 18;
 const PRIORITY = { part: 0, held: 1, retest: 2, unit: 3, 'lab-check': 3, 'recall-aging': 4, stage: 5, final: 5, recall: 6, weekly: 6, mock: 7 };
-const RECALL_CLASS = new Set(['weekly', 'recall', 'stage', 'final']);
 export const REVISION_KINDS = new Set(['unit', 'recall', 'stage', 'final']);
 
 export const contractMinutes = (info) => { const c = contractShape(info); return c.mcq * ITEM_MIN.mcq + c.predict * ITEM_MIN.predict; };
@@ -32,7 +30,6 @@ const claimActive = (tp) => !!tp?.claim && tp.claim.audit !== 'unclaimed';
 const claimedOrKept = (tp) => claimActive(tp);
 export const stuckDay = (tp) => (tp && tp.practicedDay == null && tp.setsBeforePracticed >= 2 ? tp.setDays[1] ?? tp.setDays[tp.setDays.length - 1] : null);
 export const isStuck = (tp) => stuckDay(tp) != null;
-const fullProof = (tp) => tp?.fullProofDay != null;
 
 // A test that was opened and had no question to put is not offered again for a while (the questions may be written).
 export const noQuestions = (E, obligation, d) => E.noPaper?.[obligation] != null && d - E.noPaper[obligation] < 14;
@@ -153,10 +150,6 @@ export function unitObligation(model, E, uid, due) {
   const entries = unitTestEntries(model, E, uid);
   if (!entries.some((e) => e.qualification === 'concept')) return null;
   return { id: ob, obligation: ob, kind: 'unit', blueprint: 'unit-test@2', priority: PRIORITY.unit, cls: 'proof', dueDay: due, since: due, unit: uid, entries, revision: true, why: `every route topic of ${model.units[uid].title} is practised${entries.some((e) => e.qualification === 'sampled') ? ' or claimed' : ''}` };
-}
-
-function sortSections(entries, info) {
-  return entries;
 }
 
 export function lastUnitTestDay(model, E) {
@@ -392,5 +385,3 @@ export function analysisDue(E, d) {
     return { attempt: p.attempt, kind: p.kind, minutes: analysisMinutes(minutes), paperMinutes: minutes, doneDay: p.doneDay };
   });
 }
-
-export function isRecallClass(kind) { return RECALL_CLASS.has(kind); }

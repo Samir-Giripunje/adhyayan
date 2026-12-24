@@ -1,18 +1,10 @@
-/* Screens · chrome and the browse screens: the top bar, the step bar, page frames, Home and the catalogue, the
-   course preview, and the You pages (progress, settings, problem list). */
+/* Screens · chrome: what stands around every page, and how it behaves: the bar, the notices, the app's own update. */
 @layer screens {
   .brand { display: flex; align-items: center; gap: var(--sp-2_5); color: var(--text); text-decoration: none; }
   .brand small { font-size: var(--fs-xs); color: var(--text-3); margin-top: var(--sp-1); }
   .boot { display: grid; place-items: center; height: 70vh; color: var(--text-3); }
-  .boot-logo { width: 46px; height: 46px; border-radius: var(--r-md); background: repeating-linear-gradient(180deg, var(--ramp-1) 0 7px, var(--ramp-2) 7px 14px, var(--ramp-3) 14px 21px, var(--ramp-4) 21px 28px, var(--ramp-5) 28px 35px, var(--ramp-6) 35px 46px); animation: pulse var(--dur-pulse) infinite; }
+  .boot-logo { width: 22px; height: 22px; border-radius: var(--r-round); background: var(--key); animation: pulse var(--dur-pulse) infinite; }
   .boot-error { max-width: 640px; margin: var(--sp-20) auto; padding: var(--sp-6); background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r-md); }
-  @media (max-width: 1060px) {
-    .brand small { display: none; }
-  }
-  @media (max-width: 760px) {
-    .topbar { padding: var(--sp-2) var(--sp-3); gap: var(--sp-2); flex-wrap: wrap; }
-    .page { padding: var(--sp-5) var(--sp-4) var(--sp-18); }
-  }
   .top-right { margin-left: auto; display: flex; align-items: center; gap: var(--sp-2_5); }
   @media (hover: hover) {
     .streak-chip:hover { border-color: var(--text-3); color: var(--text); }
@@ -28,13 +20,6 @@
   .um-card h2 { font-size: var(--fs-3xl); margin-top: var(--sp-2_5); }
   .um-close { margin-top: var(--sp-4); }
   .um-card p { color: var(--text-3); margin: var(--sp-1_5) 0 0; }
-  @media (max-width: 640px) {
-    .topbar { padding: var(--sp-2_5) var(--sp-4); }
-    .brand span { font-size: var(--fs-xl); }
-    .streak-chip { padding: var(--sp-1_5) var(--sp-2_5); font-size: var(--fs-sm); }
-    .you-btn { padding: var(--sp-1); }
-    .app-body { padding-bottom: var(--sp-22); }
-  }
   .back { display: inline-flex; align-items: center; gap: var(--sp-1_5); margin-bottom: var(--sp-1_5); font-size: var(--fs-md); color: var(--text-3); }
   @media (hover: hover) {
     .back:hover { text-decoration: none; color: var(--text); }
@@ -61,20 +46,11 @@
   .app-update .au-sub { font-size: var(--fs-xs); color: var(--text-3); padding-left: var(--sp-1); }
   .app-update .au-later { flex: none; align-self: flex-start; }
   .app-update.inline { position: static; }
-  @media (max-width: 640px) {
-    .app-update { left: var(--sp-4); right: var(--sp-4); max-width: none; }
-    .app-update.inline { max-width: 100%; }
-  }
   .sample-note, .heads-up { display: flex; gap: var(--sp-2); align-items: center; padding: var(--sp-2_5) var(--sp-4); border-radius: var(--r-md); color: var(--text-2); margin: 0 0 var(--sp-6); background: var(--bg-3); border: 1px solid var(--line); }
-  @media (max-width: 640px) {
-    .you-btn > span:last-child { display: none; }
-  }
   .chip.list-chip { font-size: var(--fs-xs); }
   @media (prefers-reduced-motion: reduce) {
     .build-dot { animation: none; opacity: .7; }
   }
-  .next-line { font-size: var(--fs-lg); color: var(--text); margin: var(--sp-5) 0 0; }
-  .next-why { flex-basis: 100%; margin: var(--sp-2) 0 0; }
   .build-dot { width: 7px; height: 7px; border-radius: var(--r-round); background: var(--accent); animation: pulse var(--dur-breathe) ease-in-out infinite; }
   /* The desktop app: importing the browser version's copy, CLI install help, the first-run welcome (app/views/desktop.js). */
   .import-callout, .install-help { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-1); }
@@ -82,16 +58,19 @@
   .desktop-welcome h4 { margin: var(--sp-4) 0 var(--sp-1); font-size: var(--fs-md); }
   .desktop-welcome .welcome-tutor { margin: 0 0 var(--sp-2); padding-left: var(--sp-5); }
   .desktop-welcome .welcome-go { margin-top: var(--sp-4); justify-content: flex-end; }
-  @media (max-width: 640px) {
-      .goal-row .btn { justify-content: center; }
-  }
   .idea-chip { min-height: 36px; }
-  @media (max-width: 760px) {
-    }
 }
 
 @layer screens {
 
   .you-btn { position: relative; }
   .you-dot { position: absolute; top: var(--sp-0_5); left: var(--sp-6); width: 9px; height: 9px; border-radius: var(--r-round); background: var(--accent); outline: 2px solid var(--bg-2); }
+
+  /* Python stays closed (app/py.js): one calm line, out of the way, until OK. On the lesson page it stands in the corner
+     under the result, over no words and no key. */
+  .py-closed { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: var(--z-toast); display: flex; gap: 16px; align-items: center;
+    width: min(720px, calc(100vw - 32px)); padding: 12px 16px; border-radius: var(--r-md); background: var(--panel); box-shadow: var(--shadow-pop); color: var(--ink);
+    font-size: var(--fs-md); line-height: var(--lh-md); }
+  .py-closed button { flex: none; cursor: pointer; font: inherit; background: none; color: inherit; border: 1px solid currentColor; border-radius: var(--r-xs); padding: var(--sp-1) var(--sp-3); }
+  :root:has(.d-page) .py-closed { left: auto; right: 16px; transform: none; width: min(480px, calc(100vw - 32px)); }
 }

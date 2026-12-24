@@ -513,7 +513,6 @@
   .d-in-words summary { width: fit-content; padding: 2px 0; color: var(--ink-3); cursor: pointer; }
   .d-in-words li { padding: 3px 0; }
 
-  /* ── another text beside his, and a file that is given ── */
   /* ── what a screen without a program is about ── it hangs in the room as a program does, and the room is under it */
   .d-desk[data-shows="board"] { grid-template-rows: minmax(0, 1fr); }
   .d-desk[data-shows="board"][data-spare] { grid-template-rows: auto minmax(0, 1fr); }

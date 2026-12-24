@@ -56,23 +56,34 @@ test('code in a sentence: Python or not', () => {
     assert.equal(inlineKind(t).kind, 'plain', t);
 });
 
-// Every code colour reads at 4.5:1 on its ground, in both themes.
-test('code colours are 4.5:1 or better on their grounds', () => {
-  const css = readFileSync(new URL('../../app/css/tokens.css', import.meta.url), 'utf8');
-  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+// Every code colour, what a program printed and the small words read at 4.5:1 on their ground: both looks, day and night.
+// A name is followed through the roles (tokens.css) to the look's own colour.
+test('code, printed text and small words are 4.5:1 or better in both looks, day and night', () => {
+  const sheet = (name) => readFileSync(new URL(`../../app/css/${name}.css`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const names = (css, head) => { // the names of the first rule with this head
+    const at = css.indexOf(`${head} {`);
+    assert.ok(at >= 0, head);
+    const body = css.slice(css.indexOf('{', at) + 1, css.indexOf('}', at));
+    return Object.fromEntries([...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  };
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt((h.length === 4 ? h.replace(/\w/g, '$&$&') : h).slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   const lum = (h) => { const [r, g, b] = rgb(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-  const read = (block) => Object.fromEntries([...block.matchAll(/(--[\w-]+):\s*(#[0-9A-Fa-f]{6})\b/g)].map((m) => [m[1], m[2]]));
-  const light = read(css.slice(0, css.indexOf('@media (prefers-color-scheme: dark)')));
-  const dark = { ...light, ...read(css.slice(css.indexOf(':root[data-theme="dark"]'), css.indexOf(':root, :root[data-theme]'))) };
-  const fixed = read(css.slice(css.indexOf(':root, :root[data-theme]')));
+  const roles = names(sheet('tokens'), ':root, :root[data-theme]');
+  const kinds = ['keyword', 'string', 'number', 'comment', 'fn', 'var', 'prop', 'def', 'op'];
   const low = [];
-  const check = (theme, fg, bg, f, b) => { const r = ratio(f, b); if (!(r >= 4.5)) low.push(`${theme} ${fg} on ${bg}: ${r.toFixed(2)}`); };
-  const names = ['keyword', 'string', 'number', 'comment', 'fn', 'var', 'prop', 'def', 'op'];
-  for (const [theme, t] of [['light', light], ['dark', dark]]) {
-    for (const n of names) for (const bg of ['--bg-3', '--bg-1']) check(theme, `--hl-${n}`, bg, t[`--hl-${n}`], t[bg]);
-    for (const fg of ['--print-ink', '--print-bad', '--hl-comment', '--hl-number']) check(theme, fg, '--print', t[fg], t['--print']);
+  for (const look of ['house', 'code']) {
+    const css = sheet(`look-${look}`);
+    const day = { ...roles, ...names(css, `:root[data-look="${look}"]`) };
+    const night = { ...day, ...names(css, `:root[data-look="${look}"][data-theme="dark"]`) };
+    for (const [time, all] of [['day', day], ['night', night]]) {
+      const colour = (n) => { const v = all[n]; const to = /^var\((--[\w-]+)\)$/.exec(v || ''); if (to) return colour(to[1]); assert.match(v || '', /^#([0-9a-f]{3}|[0-9a-f]{6})$/i, `${look} ${time} ${n}`); return v; };
+      const check = (fg, bg) => { const r = ratio(colour(fg), colour(bg)); if (!(r >= 4.5)) low.push(`${look} ${time}: ${fg} on ${bg} ${r.toFixed(2)}`); };
+      for (const n of kinds) { check(`--code-${n}`, '--code-bg'); check(`--hl-${n}`, '--panel'); check(`--hl-${n}`, look === 'code' ? '--chip' : '--raise'); }
+      for (const fg of ['--print-ink', '--print-ink-2', '--print-bad']) check(fg, '--print');
+      for (const fg of ['--text', '--text-2', '--text-3', '--accent-text', '--success', '--warning', '--danger', '--link']) check(fg, '--panel');
+      check('--on-accent', '--accent');
+    }
   }
-  for (const n of names) check('dark ground', `--code-${n}`, '--code-bg', fixed[`--code-${n}`], fixed['--code-bg']);
   assert.deepEqual(low, []);
 });

@@ -27,7 +27,6 @@ export function loadCatalog({ force = false } = {}) {
   loading = p;
   return p;
 }
-export const catalogNow = () => current;
 
 export function useCatalog() {
   const [s, set] = useState({ cat: current, jobs: { ...jobs } });

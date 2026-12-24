@@ -19,11 +19,10 @@
 @layer base {
   html { scroll-padding-top: calc(var(--topbar-h) + var(--sp-4)); }
   body {
-    background-color: var(--bg-0); background-image: var(--glow); background-repeat: no-repeat; background-attachment: fixed;
+    background-color: var(--bg-0);
     color: var(--text); font: var(--fw-regular) var(--fs-base)/var(--lh-base) var(--sans);
     -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-kerning: normal; text-rendering: optimizeLegibility;
   }
-  body.plain-mode { background-image: none; }
   a { color: var(--link); text-decoration: none; }
   @media (hover: hover) { a:hover { text-decoration: underline; text-underline-offset: 3px; } }
   /* code keeps its own capitals, even inside a label set in capitals (@log never becomes @LOG) */
@@ -39,11 +38,9 @@
   :focus:not(:focus-visible) { outline: none; }
 
   /* text styles */
-  .display { font-family: var(--display); font-weight: var(--fw-bold); letter-spacing: var(--tr-tight); }
   .kicker { font: var(--fw-semibold) var(--fs-2xs)/var(--lh-2xs) var(--mono); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--text-3); }
   .small { font-size: var(--fs-sm); }
   .muted { color: var(--text-3); }
-  .lede { font-size: var(--fs-lg); line-height: var(--lh-lg); color: var(--text-2); max-width: 60ch; }
   .ok-text { color: var(--success); font-weight: var(--fw-medium); }
   .bad-text { color: var(--st-review); font-weight: var(--fw-semibold); }
   .warn-text { color: var(--warning); }
@@ -52,7 +49,7 @@
   .tnum { font-variant-numeric: tabular-nums; }
 
   /* rendered Markdown */
-  .md, .prose { font-size: var(--fs-base); line-height: 1.7; }
+  .md { font-size: var(--fs-base); line-height: 1.7; }
   .md > :first-child { margin-top: 0; }
   .md > :last-child { margin-bottom: 0; }
   .md ul, .md ol { padding-left: var(--sp-6); }
@@ -79,7 +76,6 @@
   @keyframes rise { from { opacity: 0; transform: translateY(4px); } }
   @keyframes pop { from { transform: translateY(12px) scale(.98); opacity: 0; } }
   @keyframes pop-in { from { transform: translateY(-4px) scale(.97); opacity: 0; } }
-  @keyframes meter-in { from { transform: scaleX(.2); opacity: 0; } }
   @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
   @keyframes nudge { 0% { transform: none; } 35% { transform: translateX(4px); box-shadow: var(--halo-review); } 100% { transform: none; } }
   @keyframes toast-in { from { transform: translateY(14px) scale(.95); opacity: 0; } }
@@ -87,20 +83,11 @@
   @keyframes blink { 50% { opacity: 1; } }
   @keyframes bridge-in { from { opacity: 0; transform: scaleY(.92); } }
   @keyframes flash { 0% { box-shadow: var(--flash-0); } 40% { box-shadow: var(--flash-1); } }
-  @keyframes cm-pulse { 50% { box-shadow: var(--glow-node-peak); } }
-  /* overlays: a side drawer slides in from the right, a sheet rises from the bottom, a modal scales up */
+  /* overlays: a side drawer slides in from the right, a modal scales up */
   @keyframes drawer-in { from { transform: translateX(24px); opacity: 0; } }
   @keyframes drawer-out { to { transform: translateX(24px); opacity: 0; } }
-  @keyframes sheet-in { from { transform: translateY(40px); opacity: 0; } }
-  @keyframes sheet-out { to { transform: translateY(40px); opacity: 0; } }
   @keyframes modal-in { from { transform: translateY(8px) scale(.97); opacity: 0; } }
   @keyframes modal-out { to { transform: translateY(4px) scale(.98); opacity: 0; } }
-  /* the "step done" moment: the dot fills, then a jade check draws in */
-  @keyframes sd-fill { 0% { background: transparent; border-color: var(--st-new); transform: scale(.7); } 55% { background: var(--st-done); border-color: var(--st-done); transform: scale(1.14); } 100% { transform: scale(1); } }
-  @keyframes sd-tick { 0%, 35% { clip-path: inset(100% 100% 0 0); } 65% { clip-path: inset(calc(100% - 2px) 0 0 0); } 100% { clip-path: inset(0 0 0 0); } }
-  @keyframes sd-pop { 0% { transform: scale(.7); } 60% { transform: scale(1.12); } 100% { transform: none; } }
-  @keyframes sd-dash { 0%, 40% { stroke-dashoffset: 14; } 100% { stroke-dashoffset: 0; } }
-  /* Diya */
 
   /* ── page changes (View Transitions; app/motion.js starts them). The page cross-fades with a small rise in
      200 ms; a course or lesson title that is on both pages morphs into place. The top bar stays put. ── */

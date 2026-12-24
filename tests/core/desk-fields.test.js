@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { cellIssues } from '../../app/core/cell.js';
-import { deskIssues, deskFields, unitIssues, terminalIssues, screenChecks } from '../../app/core/stock.js';
+import { deskIssues, unitIssues, terminalIssues } from '../../app/core/stock.js';
 import { revealIssues, SCREEN_BLOCKS, stepsText } from '../../app/core/screens.js';
 import { isWorkScreen } from '../../app/core/work.js';
 import { needs050App, needs040App, NEEDS_APP } from '../../bridge/pack.mjs';
@@ -21,7 +21,7 @@ const checked = (check, x = {}) => cell({ check, solution: 'print(2)', ...x });
 const prompt = (x = {}) => ({ type: 'code_cell', id: 'cc-p', lang: 'python', file: 'prompt.py', code: '', prompt: true, check: { typed: ['450 + 510', 'print('] }, ...x });
 const steps = (...items) => ({ type: 'steps', items: items.map((x) => (typeof x === 'string' ? { md: x } : x)) });
 const screen = (blocks, x = {}) => ({ id: 's-a', title: 'A', blocks, ...x });
-const issues = (s, desk = true) => deskIssues([s], { desk }).join('\n');
+const issues = (s) => deskIssues([s]).join('\n');
 const TEST = { id: 'label', name: 'label', code: 'assert True' };
 
 test('the schemas take mine, prompt, endless, notes, typed and steps, and nothing looser', () => {
@@ -80,10 +80,10 @@ test('a step waits for a test of that screen, or for a thing that can happen the
   assert.equal(issues(screen([steps('one', 'two')], { terminal: { folder: 'x' } })), '');
   assert.match(issues(screen([cell(), steps('a'), steps('b')])), /two steps blocks/);
   assert.match(issues(screen([checked({ tests: [{ ...TEST, id: 'ran' }] })])), /rename the test/);
-  assert.equal(deskIssues([screen([cell(), steps('x')])], { desk: true }).length, 0);
+  assert.equal(deskIssues([screen([cell(), steps('x')])]).length, 0);
 });
 
-test('one program a screen on the desk', () => {
+test('one program a screen', () => {
   assert.equal(issues(screen([cell()])), '');
   assert.match(issues(screen([cell(), cell({ id: 'cc-b' })])), /2 code cells/);
 });
@@ -107,34 +107,22 @@ test('every computer gets the same boxes to send from, at the same places', () =
   assert.match(terminalIssues([screen([systems([box('a'), box('b')])])]).join(), /needs a terminal/);
 });
 
-test('the desk’s fields are refused where the unit does not open on the desk', () => {
-  const used = [cell({ mine: true }), steps('x')];
-  assert.equal(issues(screen(used), true), '');
-  assert.equal(issues(screen(used), undefined), '', 'the unit is not known: nothing is said');
-  assert.match(issues(screen(used), false), /mine, the steps block|the steps block, mine/);
-  assert.equal(issues(screen([cell()]), false), '');
-  assert.deepEqual(deskFields(screen([prompt()])).sort(), ['check.typed', 'prompt']);
-  assert.match(screenChecks({ format: 'clear-explanation', screens: [screen(used)] }, { desk: false }).find((c) => c.id === 'screens').detail, /lesson desk/);
-});
-
-test('a step, and what the program should print on the desk, cannot show the answer to a guess', () => {
+test('a step, and what the program should print, cannot show the answer to a guess', () => {
   const turn = { type: 'turn', form: 'pick', spec: { options: [{ id: 'a', md: 'It prints the total', correct: true }, { id: 'b', md: 'It prints nothing at all' }] } };
   const s = (blocks) => screen(blocks, { guess: true, turn });
   assert.deepEqual(revealIssues(s([cell()])), []);
   assert.match(revealIssues(s([steps('See: It prints the total.')])).join(), /shows the right choice/);
   const output = s([checked({ output: 'It prints the total' })]);
-  assert.deepEqual(revealIssues(output), [], 'the old page shows the expected output only after a run');
-  assert.match(revealIssues(output, { desk: true }).join(), /It should print/);
+  assert.match(revealIssues(output).join(), /It should print/);
 });
 
 test('a step’s words are read by the tutor and counted', () => {
   assert.equal(stepsText(steps('Press Run.')), 'What to do:\n1. Press Run.');
 });
 
-test('a unit file: its project’s files and terminal need the desk, and a lesson’s line is plain', () => {
-  const unit = (x) => ({ page: 'desk', topics: [{ id: 'a', line: 'Name a `[x]` and **see**.'.replace(' and **see**', '') }], capstone: { files: [{ path: 'x/a.py' }], terminal: { folder: 'x' }, done_md: 'Done.' }, ...x });
+test('a unit file: a lesson’s line is plain', () => {
+  const unit = (x) => ({ topics: [{ id: 'a', line: 'Name a `[x]` and **see**.'.replace(' and **see**', '') }], capstone: { files: [{ path: 'x/a.py' }], terminal: { folder: 'x' }, done_md: 'Done.' }, ...x });
   assert.deepEqual(unitIssues(unit()), []);
-  assert.equal(unitIssues(unit({ page: undefined })).length, 3);
   for (const line of ['**Bold** move.', 'See [this](x).', 'One.\nTwo.', '# A heading']) assert.equal(unitIssues(unit({ topics: [{ id: 'a', line }] })).length, 1, line);
 });
 

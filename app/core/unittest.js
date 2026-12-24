@@ -52,11 +52,6 @@ export function unitStanding(model, E, uid, day) {
   return { total: route.length, done: route.filter((id) => topicDone(E, id, model.info[id])).length, shaky: route.filter((id) => topicNeed(model, E, id) === 'shaky'), test: unitTestState(model, E, uid, day) };
 }
 
-export function standLine(s, model, unitTitle, E) {
-  const still = s.shaky.map((id) => ` Still to do in ${model.info[id].title}: ${leftWords(model, E, id)}.`).join('');
-  return `${unitTitle}: ${s.done} of ${s.total} lessons done.${still}`;
-}
-
 // What is left of a lesson that has been practised and is not done, in words the learner can act on.
 export function leftWords(model, E, id) {
   const tp = E.topics[id], info = model.info[id];

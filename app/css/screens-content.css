@@ -1,7 +1,5 @@
 /* Screens · lesson content blocks and interactive visuals (callouts, worked examples, code, tables, widgets, diagrams). */
 @layer screens {
-  .worked { border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-4) var(--sp-5); background: var(--bg-2); box-shadow: var(--e1); }
-  .step-in { animation: rise var(--dur-2) var(--ease-out); }
   .code-bar { display: flex; justify-content: space-between; align-items: center; padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3); font: var(--fs-xs) var(--mono); color: var(--text-3); border-bottom: 1px solid var(--line); }
   /* Code is coloured the same everywhere (app/core/codehtml.js, app/core/pymode.js): read (--hl-*), and on the dark
      ground of the editor and the step-through picture, where the --hl-* names point at the --code-* values. */
@@ -56,12 +54,6 @@
   .code-block.is-folded figcaption { border-top: 1px solid var(--line); }
   @media (hover: hover) { .code-fold:hover { background: color-mix(in oklab, var(--text) 4%, transparent); } .code-fold:hover .code-fold-cta { text-decoration: underline; } }
   .code-block figcaption { font-size: var(--fs-md); color: var(--text-2); padding: var(--sp-2) var(--sp-4) var(--sp-2_5); }
-  .compare { border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--bg-2); }
-  .compare table { border-collapse: collapse; width: 100%; font-size: var(--fs-md); }
-  .compare th, .compare td { padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-  .compare thead th { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); }
-  .compare tbody th { font-weight: 600; }
-  .storyboard .frame { padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--line-2); margin: var(--sp-1_5) 0; }
   .w-split { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(220px, 1fr); gap: var(--sp-5); align-items: start; }
   .w-svg { width: 100%; height: auto; max-width: 420px; display: block; touch-action: none; user-select: none; }
   .w-canvas { max-width: 100%; height: auto; aspect-ratio: 1; border-radius: var(--r-sm); border: 1px solid var(--line); cursor: crosshair; touch-action: none; }
@@ -86,8 +78,10 @@
   .map .ray { stroke: var(--accent-text); stroke-dasharray: 6 5; stroke-width: 1.5; opacity: .6; }
   .nn-line { stroke: var(--text-3); stroke-width: 1; opacity: .6; }
   .nn-line.first { stroke: var(--accent-text); stroke-width: 2; opacity: 1; }
-  .pt circle { stroke: var(--bg-2); stroke-width: 1.5; }
+  .w-svg text { fill: var(--text-2); }
+  .pt circle { fill: var(--text-3); stroke: var(--bg-2); stroke-width: 1.5; }
   .pt text { font-size: var(--fs-xs); fill: var(--text-2); }
+  .pt.hot circle { fill: var(--accent); }
   .pt.hot text { fill: var(--text); font-weight: 650; }
   .query { cursor: grab; }
   .query text { font: 650 var(--fs-xs) var(--sans); fill: var(--accent-text); }
@@ -113,7 +107,7 @@
   .heat-h { font-size: var(--fs-2xs); color: var(--text-3); text-align: center; overflow: hidden; }
   .heat-row .heat-h:first-child { text-align: right; padding-right: var(--sp-1); }
   .heat-cell { height: 34px; border: 1px solid var(--line); border-radius: var(--r-xs); font: var(--fs-2xs) var(--mono); cursor: pointer; padding: 0; color: var(--text); }
-  .heat-cell.diag { cursor: default; opacity: .6; }
+  .heat-cell.diag { cursor: default; color: var(--on-accent); }
   .heat-cell.on { outline: 2.5px solid var(--text); outline-offset: 1px; }
   .pick-out { font-size: var(--fs-md); margin: var(--sp-2) 0 0; }
   .scale .strip { display: flex; gap: var(--sp-0_5); align-items: center; margin: var(--sp-1_5) 0; }
@@ -122,7 +116,8 @@
   .cpt text { font-size: var(--fs-xs); font-weight: 600; }
   .cpt.pos line { stroke: var(--success); }
   .cpt.pos circle, .cpt.pos text { fill: var(--success); }
-  .cpt circle { stroke: var(--bg-2); stroke-width: 2; transition: cx var(--dur-3) var(--ease-standard), cy var(--dur-3) var(--ease-standard); }
+  .cpt.anc circle, .cpt.anc text { fill: var(--accent-text); }
+  .cpt circle { fill: var(--text-3); stroke: var(--bg-2); stroke-width: 2; transition: cx var(--dur-3) var(--ease-standard), cy var(--dur-3) var(--ease-standard); }
   .cpt line { stroke-width: 2; transition: all var(--dur-3) var(--ease-standard); }
   .spark { width: 100%; height: 50px; background: var(--bg-3); border-radius: var(--r-sm); }
   .spark polyline { fill: none; stroke: var(--accent-text); stroke-width: 2; vector-effect: non-scaling-stroke; }
@@ -180,23 +175,10 @@
   .pipe-node.on small { color: inherit; }
   .pipe-detail { margin-top: var(--sp-3); padding: var(--sp-2_5) var(--sp-4); border-radius: var(--r-sm); background: var(--bg-2); border: 1px solid var(--line); font-size: var(--fs-md); }
   .pipe-detail p { margin: var(--sp-1) 0 0; font-family: var(--mono); font-size: var(--fs-sm); color: var(--text-2); }
-  .bridge::before { content: ''; position: absolute; left: -2px; right: -2px; top: -9px; height: 7px; background: repeating-linear-gradient(90deg, var(--accent) 0 10px, transparent 10px 16px); border-radius: var(--r-2xs); opacity: .55; }
-  .bridge h4 { font: 620 var(--fs-xl) var(--display); margin: var(--sp-1_5) 0; }
-  .bridge .q { margin-top: var(--sp-3); box-shadow: none; }
-  .holds { color: var(--success); font-weight: 650; font-size: var(--fs-sm); display: flex; gap: var(--sp-1); align-items: center; }
   .flash-in { animation: bridge-in var(--dur-4) var(--ease-out); }
   .flash { animation: flash var(--dur-pulse) var(--ease-out); }
-  .sha { font-size: var(--fs-xs); color: var(--accent-text); background: none; border: 0; }
   .msg-pair { display: flex; flex-direction: column; gap: var(--sp-1_5); }
   .msg-actions { display: flex; gap: var(--sp-1_5); flex-wrap: wrap; margin-top: var(--sp-2_5); }
-  @media (max-width: 760px) {
-    .w-split, .memcalc, .rrf-cols, .chunk-controls { grid-template-columns: 1fr; }
-    .heat-row { grid-template-columns: 50px repeat(6, 36px); }
-  }
-  .days { display: inline-flex; gap: var(--sp-0_5); }
-  .days i { font: 600 var(--fs-2xs)/18px var(--sans); width: 18px; text-align: center; border-radius: var(--r-xs); color: var(--text-3); background: var(--bg-3); font-style: normal; }
-  .days i.on { background: var(--accent); color: var(--on-accent); }
-  .stages { display: flex; flex-direction: column; gap: var(--sp-5); }
   .concept-map svg { width: 100%; height: auto; display: block; }
   .cm-edge { fill: none; stroke: var(--line-2); stroke-width: 2; }
   .cm-edge.dashed { stroke-dasharray: 5 5; }
@@ -210,7 +192,6 @@
     .concept-map a:hover rect { filter: brightness(1.12); }
   }
   .readout-row.good dd, .mem-verdict.good { color: var(--success); }
-  .queued { display: flex; gap: var(--sp-2); align-items: center; padding: var(--sp-2_5) var(--sp-4); border-radius: var(--r-sm); background: color-mix(in oklab, var(--accent) 8%, transparent); color: var(--text); font-weight: 550; }
   .gv { display: grid; gap: var(--sp-2_5); width: 100%; }
   .gv-inputs { display: flex; flex-wrap: wrap; gap: var(--sp-2_5); }
   .gv-in { display: grid; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--text-3); }
@@ -218,28 +199,28 @@
   .gv-stepper input { width: 64px; text-align: center; border: 0; background: transparent; font: 600 var(--fs-md) var(--mono); color: var(--text); -moz-appearance: textfield; }
   .gv-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; }
   .gv-stepper .icon-btn { width: 28px; height: 30px; font-size: var(--fs-base); }
-  .readout-row.big dd { font: 650 var(--fs-lg) var(--mono); font-size: var(--fs-base); font-weight: 700; color: var(--accent); }
+  .readout-row.big dd { font: 650 var(--fs-lg) var(--mono); font-size: var(--fs-base); font-weight: 700; color: var(--accent-text); }
   .flow-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-1_5); align-items: center; }
   .flow-steps li { display: flex; align-items: center; gap: var(--sp-1_5); }
   .flow-steps button { display: inline-flex; gap: var(--sp-1_5); align-items: center; padding: var(--sp-1_5) var(--sp-3); border-radius: var(--r-sm); border: 1.5px solid var(--line-2); background: var(--bg-2); cursor: pointer; font-size: var(--fs-md); }
   .flow-steps li.seen button { border-color: color-mix(in oklab, var(--accent) 50%, transparent); }
   .step-pill.on, .layer-chip.on, .pipe-node.on, .flow-steps li.on button { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .flow-n { font: 700 var(--fs-2xs)/18px var(--mono); width: 18px; text-align: center; border-radius: var(--r-round); background: var(--bg-3); color: var(--text-2); }
-  .flow-steps li.on .flow-n { background: var(--on-accent); color: var(--accent); }
+  .flow-steps li.on .flow-n { background: var(--on-accent); color: var(--accent-text); }
   .readout dt, .flow-arrow { color: var(--text-3); }
   .flow-detail { min-height: 48px; padding: var(--sp-2_5) var(--sp-4); border-radius: var(--r-sm); background: var(--bg-3); font-size: var(--fs-md); }
   .arr { display: flex; gap: var(--sp-1); flex-wrap: wrap; padding-bottom: var(--sp-5); }
   .arr-cell { position: relative; display: grid; place-items: center; min-width: 42px; height: 42px; border: 1.5px solid var(--line-2); border-radius: var(--r-sm); background: var(--bg-2); font-family: var(--mono); }
   .arr-cell.hot { border-color: var(--accent); background: color-mix(in oklab, var(--accent) 10%, var(--bg-2)); }
   .arr-i { position: absolute; top: -16px; font-size: var(--fs-2xs); color: var(--text-3); }
-  .arr-ptrs { position: absolute; bottom: -18px; display: flex; gap: var(--sp-1); font: 700 var(--fs-2xs) var(--mono); color: var(--accent); }
+  .arr-ptrs { position: absolute; bottom: -18px; display: flex; gap: var(--sp-1); font: 700 var(--fs-2xs) var(--mono); color: var(--accent-text); }
   .tree { list-style: none; padding-left: 0; margin: 0; }
   .tree ul { list-style: none; padding-left: var(--sp-5); border-left: 1.5px solid var(--line-2); margin-left: var(--sp-2); }
   .tree-node { display: inline-flex; gap: var(--sp-1_5); align-items: center; border: 0; background: none; padding: var(--sp-1) var(--sp-1_5); border-radius: var(--r-xs); cursor: pointer; font-size: var(--fs-md); }
   @media (hover: hover) {
     .tree-node:hover { background: var(--bg-3); }
   }
-  .tree-node.open { color: var(--accent); font-weight: 600; }
+  .tree-node.open { color: var(--accent-text); font-weight: 600; }
   .tree-caret { width: 12px; color: var(--text-3); }
   .tree-detail { font-size: var(--fs-md); color: var(--text-2); padding: var(--sp-0_5) 0 var(--sp-1) var(--sp-6); }
   .cmp-body { padding: var(--sp-2_5) var(--sp-4); border-radius: var(--r-sm); background: var(--bg-3); }
@@ -282,19 +263,9 @@
   .tl-dot { position: absolute; left: -21px; top: 6px; width: 12px; height: 12px; border-radius: var(--r-round); background: var(--bg-2); border: 2px solid var(--line-2); }
   .tl li.shown .tl-dot { border-color: var(--accent); }
   .tl li.on .tl-dot { background: var(--accent); }
-  .open-set { display: flex; justify-content: space-between; gap: var(--sp-2_5); align-items: center; padding: var(--sp-2) var(--sp-2_5); border-radius: var(--r-sm); background: color-mix(in oklab, var(--accent) 7%, var(--bg-2)); border: 1px solid color-mix(in oklab, var(--accent) 30%, var(--line)); margin-bottom: var(--sp-2_5); font-size: var(--fs-md); }
   .pick { display: inline-flex; gap: var(--sp-1_5); align-items: center; font-size: var(--fs-md); cursor: pointer; }
-  .palette { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--sp-1_5); }
-  .flag-fab { background: var(--bg-2); color: var(--text); border: 1px solid var(--line-2); }
-  .flag-form .field { margin-top: var(--sp-2); }
-  @media (max-width: 560px) {
-    .palette { grid-template-columns: repeat(6, 1fr); }
-  }
   .kicker .type-tag { margin-right: var(--sp-1_5); }
   .code-block { margin: 0; min-width: 0; max-width: 100%; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--bg-3); }
-  .bridge { margin: var(--sp-4) 0; padding: var(--sp-4) var(--sp-5); border: 2px dashed var(--accent); background: color-mix(in oklab, var(--accent) 5%, var(--bg-2)); position: relative; border-radius: var(--r-md); }
-  .just-done.shape-done { animation: sd-fill var(--dur-3) var(--ease-standard) both; }
-  .just-done.shape-done::after { animation: sd-tick var(--dur-3) var(--ease-standard) both; }
 
   /* the queue simulator (app/visuals.js): backlog over time, two markers with leader lines to labels in a band above
      the plot, controls, and the readouts in the lesson's words */
@@ -346,5 +317,4 @@
   .hr-tog .small { font-weight: var(--fw-medium); }
   .hr-moved { margin: 0; }
   .hr-readout dd { white-space: nowrap; }
-
 }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stopWords, stopLine, readError, ranTooLong } from '../../app/core/errors.js';
-import { gradeCell, failLine } from '../../app/core/cell.js';
+import { gradeCell } from '../../app/core/cell.js';
 
 test('a stopped program is said with its line and in plain words', () => {
   const w = stopWords({ type: 'NameError', message: "name 'totl' is not defined", line: 2 }, 'def f():\n    return totl\n');
@@ -18,5 +18,4 @@ test('a check that stopped the program is marked, so its advice for another mist
   const block = { type: 'code_cell', check: { tests: [{ id: 'a', name: 'adds', code: 'x', fail_md: 'Did you add?' }] } };
   const g = gradeCell(block, { stdout: '', tests: [{ id: 'a', passed: false, message: 'TypeError: no', raised: { type: 'TypeError', message: 'no', line: 3 } }] });
   assert.equal(g.failed.raised.line, 3);
-  assert.match(failLine({ passed: false, error: { type: 'NameError', line: 4 } }), /on line 4/);
 });

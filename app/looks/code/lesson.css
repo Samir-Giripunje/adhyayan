@@ -467,7 +467,6 @@
   .d-page .d-over:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
   .d-over .d-ic { width: 14px; height: 14px; color: var(--mark); }
 
-  /* ── >>> ── the same dark ground as his program: what he types and what comes back are one text */
   /* ── something to try ── the graph is an output like any other; amber is what he sets, lime what comes of it */
   .d-page .d-tool { grid-area: 1 / 1 / -1 / -1; }
   .d-tool > .d-niche, .d-asks > .d-niche { display: none; }

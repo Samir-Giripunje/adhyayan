@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { planModel } from '../../app/core/model.js';
 import { coursePath, lessonNumber, nextStep, stepCopy, moreIn, routeTopics } from '../../app/core/next.js';
-import { dueProject, dueMixed, unitEnd, openProjects, projectPitch, projectState, projectText, projectWhere, projectKey, isCodeProject } from '../../app/core/project.js';
+import { dueProject, dueMixed, unitEnd, openProjects, projectPitch, projectState, projectText, projectKey, isCodeProject } from '../../app/core/project.js';
 import { foldEvidence, emptyEvidence, XP } from '../../app/core/evidence.js';
-import { hrefOf, shapeOf, tagOf, stepBar } from '../../app/core/steps.js';
+import { hrefOf, shapeOf, tagOf } from '../../app/core/steps.js';
 import { atDay, dateOf } from '../../app/core/cal.js';
 import { createValidator } from '../../app/core/lint.js';
 import { SCHEMA_NAMES } from '../../app/core/lint.js';
@@ -38,7 +38,6 @@ test('a project sits after its unit\'s lessons and before the unit test, with it
   assert.equal(tagOf(node), 'Project');
   assert.equal(shapeOf(node), 'new');
   assert.equal(shapeOf({ type: 'project', state: 'done' }), 'done');
-  assert.equal(stepBar(p, m.id, { type: 'project', id: 'u1' }).index, 2);
 });
 
 test('Next offers the project once the unit\'s lessons are read, never after the learner has moved on, and never again once finished or set aside', () => {
@@ -112,13 +111,10 @@ test('unit files may give a title, a good answer and a checklist, and topics a s
   assert.ok(v('event', { ...env, type: 'project.later', course: 'c1', unit: 'u1' }).length, 'on is required');
 });
 
-test('the project\'s title and where line', () => {
+test('the project\'s title and its task', () => {
   assert.deepEqual(projectText({ prompt_md: '**Stars**\n\nDo this.' }, 'U'), { title: 'Stars', task: 'Do this.' });
   assert.deepEqual(projectText({ title: 'Given', prompt_md: 'Do.' }, 'U'), { title: 'Given', task: 'Do.' });
   assert.equal(projectText({ prompt_md: 'Do.' }, 'Files').title, 'Your project: Files');
-  assert.match(projectWhere({ prompt_md: 'open it in VS Code' }, true), /VS Code/);
-  assert.match(projectWhere({ prompt_md: 'open report.py' }, true), /your own editor/);
-  assert.match(projectWhere({ prompt_md: 'x' }, false), /write your answer here/);
   assert.equal(isCodeProject({ prompt_md: 'write `summary.py` there' }), true);
   assert.equal(isCodeProject({ prompt_md: 'Design the caching.' }, ['quiz']), false);
   assert.equal(isCodeProject({ prompt_md: 'x' }, ['code']), true);

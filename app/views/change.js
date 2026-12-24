@@ -2,8 +2,7 @@ import { html, useState, useEffect, useRef, cx, Icon } from '../lib.js';
 import { getState } from '../store.js';
 import { changeStatus, startChange, applyCourseChange, cancelCourseChange, getBridge } from '../tutor-client.js';
 import { providerOf, effortFor, PROVIDER_IDS } from '../core/tutor.js';
-import { Modal } from './ui.js';
-import { Button, IconButton, Chip, Field, Input } from './kit.js';
+import { Modal, Button, IconButton, Chip, Field, Input } from './kit.js';
 import { pollMs } from '../core/poll.js';
 
 const LIVE = new Set(['thinking', 'applying', 'writing', 'cancelling']);

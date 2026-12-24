@@ -3,10 +3,10 @@
    --pad-code (the space above the first line), --gut (the width of the margin with the numbers) and --num (where in
    that margin the numbers end). */
 @layer screens {
-  .d-page { position: fixed; inset: 0; z-index: var(--z-stepbar); display: grid; overflow: clip; }
+  .d-page { position: fixed; inset: 0; z-index: var(--z-lesson); display: grid; overflow: clip; }
   .d-page :is(ol, ul) { list-style: none; margin: 0; padding: 0; }
   .d-page :is(h1, h2, h3, p, dl, dd, figure, pre) { margin: 0; }
-  .d-page button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+  .d-page button:not(:where(.d-tool-stage *)) { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
   .d-page :is(pre, code, kbd) { font-size: inherit; }
   .d-page code { border: 0; }
   .d-page .md { font-size: inherit; line-height: inherit; }

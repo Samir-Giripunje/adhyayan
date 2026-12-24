@@ -26,5 +26,3 @@ export function buildContext(ctx, { checkOpen = false } = {}) {
   for (const [k, v] of Object.entries(ctx)) if (v != null && v !== '' && k !== 'check') out[k] = v;
   return out;
 }
-
-export const flagReasons = ['unclear', 'wrong', 'broken', 'other'];

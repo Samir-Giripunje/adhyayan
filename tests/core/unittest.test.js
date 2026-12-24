@@ -2,7 +2,7 @@
 // taken ahead of the plan counts like any other.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { unitTestState, unitStanding, standLine, topicNeed, lessonNote, testLine, testShort, whenWords, firstGo, firstGoLine } from '../../app/core/unittest.js';
+import { unitTestState, unitStanding, topicNeed, lessonNote, testLine, testShort, whenWords, firstGo, firstGoLine } from '../../app/core/unittest.js';
 import { foldEvidence, applyEvent } from '../../app/core/evidence.js';
 import { atDay, dateOf, nextStudyDay } from '../../app/core/cal.js';
 import { synthCourse, synthStock, seed } from './synth.js';
@@ -65,7 +65,7 @@ test('a lesson practised twice and still shaky does not hold the test back, and 
   assert.match(testLine(s, day), /^You have practised every lesson\. /, 'never "done" while one is shaky');
   // one screen's count is every screen's: what is done, and what is still shaky
   const stand = unitStanding(model, E, 'u1', day);
-  assert.equal(standLine(stand, model, 'Unit', E), `Unit: 1 of 2 lessons done. Still to do in ${model.info.B.title}: finish its quick check.`);
+  assert.deepEqual([stand.done, stand.total, stand.shaky], [1, 2, ['B']]);
 });
 
 test('a test taken ahead of the plan proves what it passes; the same day without the choice does not', () => {

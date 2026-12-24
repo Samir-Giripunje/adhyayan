@@ -1,6 +1,6 @@
 /* The lesson diagram card (app/views/diagram.js): a title, the diagram as inline SVG, Play steps, a caption and a
-   text version. Every colour is a token, so the SVG follows the theme without a re-render. Lamplight rules hold here
-   too: marigold (--accent, --accent-text) marks only the step you are on; everything else is ink and hairlines. */
+   text version. Every colour is a token, so the SVG follows the look and the light without a re-render.
+   The accent marks only the step you are on; everything else is ink and hairlines. */
 @layer components {
   .dg-card { margin: var(--sp-6) 0 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-2); box-shadow: var(--e1); overflow: clip; --dg-hot: var(--accent-text); }
   .dg-head { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-5); border-bottom: 1px solid var(--line); }
@@ -125,9 +125,6 @@
 
   /* play controls, caption, text version */
   .dg-play { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--line); background: var(--bg-2); animation: rise var(--dur-2) var(--ease-out); }
-  /* A picture taller than the room above the step bar keeps Back and Next in reach: they stay just above the bar while
-     the picture is on screen. Not while a question stands under the picture. */
-  /* scrolled to, the bar lands above the step bar, not behind it */
   .dg-play-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-0_5); padding: 0 var(--sp-1); }
   .dg-play-n { font-family: var(--mono); font-size: var(--fs-2xs); font-weight: var(--fw-semibold); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--accent-text); }
   .dg-play-cap { font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text); }
@@ -173,24 +170,6 @@
     background-color: var(--bg-1); background-image: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--line-2) 75%, transparent) 1px, transparent 1.3px); background-size: 18px 18px; }
   .dg-zoom-body:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
   .dg-zoom-body .dg-svg { max-width: none; flex: none; }
-  @media (max-width: 640px) {
-    .dg-head { padding-left: var(--sp-4); }
-    .dg-stage { padding: var(--sp-4) var(--sp-2); }
-    .dg-cap, .dg-text { padding-left: var(--sp-4); padding-right: var(--sp-4); }
-    .dg-zoom-root[data-variant="modal"] { padding: 0; }
-    .dg-play { flex-wrap: wrap; row-gap: var(--sp-1); }
-    .dg-play-text { order: -1; flex-basis: 100%; padding: var(--sp-1) var(--sp-1) 0; }
-    .dg-play [data-testid="dg-done"] { margin-left: auto; }
-    .ov-modal.dg-zoom { width: 100%; height: 100dvh; max-height: none; border-radius: 0; }
-    .dg-zoom-body { padding: var(--sp-4); align-items: flex-start; }
-    .dg-table th, .dg-table td { padding: var(--sp-2) var(--sp-1); }
-    .dg-table th:first-child, .dg-table td:first-child { padding-left: var(--sp-3); }
-    .dg-table table { font-size: var(--fs-sm); table-layout: fixed; }
-    .dg-table thead th, .dg-table td, .dg-table tbody th { overflow-wrap: anywhere; }
-    .dg-table td code, .dg-table th code { padding-inline: var(--sp-1); }
-    .dg-table thead th { letter-spacing: .02em; }
-    .dg-chip { padding: var(--sp-0_5) var(--sp-1_5); font-size: var(--fs-xs); }
-  }
   @media (hover: hover) {
     .dg-item[data-step] { cursor: default; }
     li.dg-tstep:hover { background: color-mix(in oklab, var(--accent) 8%, transparent); }
