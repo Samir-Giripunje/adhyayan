@@ -1,7 +1,7 @@
 // The only place the looks touch the store: it gathers one course's story from real progress (app/core/house.js) and
 // the addresses the story's places open. Views of every look draw from this.
 import { useMemo } from '../lib.js';
-import { useStore } from '../store.js';
+import { useStore, getDraft } from '../store.js';
 import { nextFor, useRecordPlan, metKcs } from '../learner.js';
 import { courseStory } from '../core/house.js';
 import { projectState } from '../core/project.js';
@@ -19,8 +19,23 @@ export function storyFor(content, derived, courseId) {
     project: (u) => projectState(E, courseId, u),
     test: (u) => unitTest(n.model, E, u),
   });
-  return { story, n, E, course: c, courseId };
+  return { story, n, E, course: c, courseId, topics: content.courses.atlas.topics };
 }
+
+// Where he is inside a lesson, as the lesson page keeps it (app/views/desk/use-lesson.js, the same draft): the screen he
+// stands on (1 … n; n + 1 is the recap after the last) of its n screens. Null when he has not opened it.
+export function lessonPlace(courseId, topic) {
+  const screens = topic?.screens || [];
+  const d = getDraft(`screens:${courseId}:${topic?.id}`);
+  if (!screens.length || !d || typeof d !== 'object') return null;
+  const n = screens.length;
+  const i = d.place === 'recap' ? n + 1 : screens.findIndex((sc, k) => (sc?.id || `n${k + 1}`) === d.place) + 1;
+  const at = i > 0 ? i : Number.isInteger(d.at) ? Math.min(Math.max(d.at, 1), n + 1) : 1;
+  return { at, n };
+}
+
+// The course's own line for a lesson in its unit's list (courses/<course>/units/<unit>.json, "line"), or null.
+export const lessonLine = (view, unitId, topicId) => view.course?.units?.[unitId]?.topics?.find((t) => t.id === topicId)?.line || null;
 
 export function useCourseStory(courseId) {
   const { content, derived } = useStore();

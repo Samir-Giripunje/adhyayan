@@ -63,7 +63,8 @@ export function pagesGuard({ plain }) {
   // ── holds ──
   if (document.documentElement.scrollWidth > innerWidth + 1) bad(`the page is wider than the window by ${document.documentElement.scrollWidth - innerWidth}px`);
   // the next thing is the lit key, or on a unit the row where he stands
-  const next = [...page.querySelectorAll('.lk-key.lit, .lk-row[aria-current="step"]')].filter(seen);
+  // (a lit key inside that row is the row's own sign, not a second next thing)
+  const next = [...page.querySelectorAll('.lk-key.lit, .lk-row[aria-current="step"]')].filter(seen).filter((el) => !el.parentElement.closest('.lk-row[aria-current="step"]'));
   if (next.length !== 1) bad(`${next.length} next things on the page: ${next.map((el) => `“${el.textContent.trim()}”`).join(', ')}`);
   for (const el of next) {
     const r = el.getBoundingClientRect();

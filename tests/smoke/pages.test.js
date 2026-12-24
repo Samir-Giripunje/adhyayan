@@ -13,7 +13,16 @@ const LOOKS = ['house', 'code'];
 // pg-progress holds the steps and pg-trail the way back: Code gives them a band and a row of their own, the House
 // lets what is in them stand by itself.
 const PLAIN = ['pg-page', 'pg-world', 'pg-over', 'pg-in', 'pg-side', 'pg-go', 'pg-ways-end', 'pg-points', 'pg-unseen', 'pg-wide', 'pg-frontdoor', 'pg-min', 'pg-progress', 'pg-trail'];
-const SIZE = { width: 1280, height: 720 };
+// the three laptop sizes every page is checked at
+const SIZES = [{ width: 1280, height: 720 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }];
+const SIZE = SIZES[0];
+// a line under each lesson of the unit, as courses give them (content field `line`), so the rows are seen with it
+const LINES = ['See where matching words misses what you meant.', 'Describe meaning with numbers a computer can compare.', 'Measure how close two meanings point, with `cosine`.', 'Find the nearest meanings in a pile of notes.'];
+const withLines = (context) => context.route('**/units/emb-u1-meaning.json', async (route) => {
+  const unit = await (await route.fetch()).json();
+  unit.topics.forEach((t, i) => { t.line = LINES[i % LINES.length]; });
+  await route.fulfill({ json: unit });
+});
 const started = () => walkedProgress({ until: (E) => E.topics['emb-features']?.practicedDay != null });
 
 async function look(page, id) {
@@ -24,9 +33,9 @@ async function look(page, id) {
   await page.waitForTimeout(80);
 }
 
-for (const theme of THEMES) {
-  test(`every page in both looks: drawn, said, one next thing (${theme}, 1280×720)`, { timeout: 120000 }, async () => {
-    const s = await openWith(app, theme, '#/', started().progress, { viewport: SIZE });
+for (const theme of THEMES) for (const size of SIZES) {
+  test(`every page in both looks: drawn, said, one next thing (${theme}, ${size.width}×${size.height})`, { timeout: 120000 }, async () => {
+    const s = await openWith(app, theme, '#/', started().progress, { viewport: size, setup: withLines });
     const { page } = s;
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.getByTestId('continue-card').waitFor();

@@ -145,7 +145,7 @@ export const voice = {
   },
   away: (here) => `You are reading ahead. You stand in unit ${here.n}, ${here.title}.`,
   awayKey: 'Back to where you are',
-  testNote: 'After the lessons. Take it when you feel ready; you can take it again.',
+  testNote: 'Questions on all the lessons. Take it when you feel ready; you can take it again.',
   finished: (say, unit) => {
     const n = say.i + 1;
     const last = unit.lit === unit.total;
