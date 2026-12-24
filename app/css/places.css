@@ -173,7 +173,8 @@
   .pg-advanced > summary { cursor: pointer; color: var(--ink-2); font-size: var(--fs-small); }
   .pg-adv { display: block; margin-top: var(--sp-4); }
   .pg-adv > b { display: block; margin-bottom: var(--sp-1); font-weight: 600; }
-  .pg-adv .goal-row { margin: 0 0 var(--sp-2); }
+  .pg-adv-row { display: flex; gap: var(--sp-2_5); margin: 0 0 var(--sp-2); }
+  .pg-adv-row .input { flex: 1; min-width: 0; }
 
   /* the problem list */
   .pg-problems > .lk-face { padding: var(--sp-5) var(--sp-6) var(--sp-4); }
@@ -205,4 +206,79 @@
   .att-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3); }
   .att-name { min-width: 7em; font-size: var(--fs-small); color: var(--ink-2); }
   .minutes-field .num-in { width: 110px; }
+
+  /* ── the courses there are, side by side: their drawings stand on one line, their words under them ── */
+  .pg-plots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pg-plot { display: grid; grid-row: span 2; grid-template-rows: subgrid; min-width: 0; }
+  .pg-plot-front { position: relative; align-self: end; min-width: 0; }
+  .pg-plot-say { display: flex; flex-direction: column; min-width: 0; }
+  .pg-plot-name { margin: 0; }
+  .pg-plot-goal { margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.5; }
+  .pg-plot-facts, .pg-plot-first, .pg-making { margin: 0; font-size: var(--fs-small); color: var(--ink-2); }
+  .pg-plot-first a { color: var(--mark); }
+  .pg-plot-bad { margin: 0; color: var(--bad); font-size: var(--fs-small); line-height: 1.5; }
+  .pg-plot-say > .pg-go { margin-top: auto; }
+  .pg-making { display: flex; align-items: center; gap: var(--sp-2); }
+  .pg-getting { flex: 1; display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-note); color: var(--ink-2); }
+
+  /* a part of a page with its own heading */
+  .pg-part { margin-top: var(--sp-12); }
+  .pg-part-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-4); margin-bottom: var(--sp-5); }
+  .pg-part-head :is(h2, p) { margin: 0; }
+  .pg-part-head p, .pg-part-note { color: var(--ink-2); font-size: var(--fs-small); }
+  .pg-part-note { margin: 0 0 var(--sp-4); }
+  :is(.pg-part-head, .pg-part-note, .pg-notice) a { color: var(--mark); }
+  .pg-top .pg-tools { margin-bottom: var(--sp-5); }
+  .pg-more { position: relative; max-width: var(--page-w, 1250px); margin: 0 auto; padding: var(--sp-8) clamp(32px, 4.6vw, 96px) var(--sp-16); }
+  .pg-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3) var(--sp-5); margin: 0 0 var(--sp-5); padding: var(--sp-3) var(--sp-5); border-radius: var(--r-key); }
+  .pg-notice p { margin: 0; }
+  .pg-notice details { flex-basis: 100%; font-size: var(--fs-small); }
+  .pg-notice ul { margin: var(--sp-2) 0 0; padding-left: 1.2em; }
+
+  /* what is his, a row for each: its small drawing, where it came from, what can be done */
+  .pg-rows { list-style: none; margin: 0; padding: 0; }
+  .pg-owns { display: flex; align-items: center; gap: var(--sp-5); }
+  .pg-owns-say { flex: 1; min-width: 0; }
+  .pg-owns-say h3 { margin: 0; }
+  .pg-owns-facts { margin: var(--sp-1) 0 0; color: var(--ink-2); font-size: var(--fs-small); line-height: 1.5; }
+  .pg-owns-keys { flex: none; max-width: 46%; display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-4); }
+  .pg-owns-state { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-1) var(--sp-2); color: var(--ink-2); font-size: var(--fs-small); }
+  .pg-owns-state .lk-ic { width: 16px; height: 16px; color: var(--mark); }
+  .pg-asked { margin: 0 0 var(--sp-4); padding-left: 1.2em; }
+  .pg-asked li { margin-bottom: var(--sp-1_5); }
+
+  /* a course that has arrived, before it is put in */
+  .pg-arriving { margin-bottom: var(--sp-8); }
+  .pg-arriving > .lk-face { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-6); }
+  .pg-arriving-say { line-height: 1.55; }
+  .pg-arriving-say :is(h2, p) { margin: 0 0 var(--sp-2_5); }
+  .pg-arriving-say p { max-width: 46em; }
+  .pg-diff { margin: 0 0 var(--sp-2); }
+  .pg-diff summary { cursor: pointer; }
+  .pg-diff ul { max-height: 220px; overflow: auto; margin: var(--sp-1_5) 0 var(--sp-2); padding-left: 1.4em; font-size: var(--fs-small); }
+
+  /* ── asking for a course ── */
+  .pg-goal-row { display: flex; gap: var(--sp-3); align-items: center; max-width: 720px; }
+  .pg-goal-row .goal-input { flex: 1; min-width: 0; height: 56px; padding: 0 var(--sp-5); border-radius: var(--r-key); font-size: var(--fs-lead); }
+  .pg-goal-row .lk-key { height: 56px; flex: none; }
+  .pg-goal.compact .goal-input, .pg-goal.compact .lk-key { height: 46px; }
+  .pg-goal.compact .goal-input { font-size: var(--fs-ui); }
+  .pg-ideas p { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: var(--sp-3) 0 0; }
+  .pg-ideas p > span:first-child { margin-right: var(--sp-1); color: var(--ink-2); font-size: var(--fs-small); }
+  .pg-how { margin-top: var(--sp-4); }
+  .pg-how summary { cursor: pointer; }
+  .pg-how pre { margin: var(--sp-3) 0; padding: var(--sp-3) var(--sp-4); max-height: 180px; overflow: auto; white-space: pre-wrap; border-radius: var(--r-small); background: var(--well); color: var(--ink); font: 400 var(--fs-note)/1.6 var(--font-code); }
+
+  /* ── a course he has not begun ── */
+  .pg-back { align-self: flex-start; }
+  .pg-holds { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; }
+  .pg-levels { list-style: none; margin: 0; padding: 0; display: flex; }
+  .pg-levels li { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .pg-levels span { white-space: nowrap; font-size: var(--fs-note); color: var(--ink-2); }
+  .pg-estimate { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+  .pg-estimate small { color: var(--ink-2); font-size: var(--fs-note); }
+  .pg-choice { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+  .pg-choice > span { color: var(--ink-2); font-size: var(--fs-small); white-space: nowrap; }
+  .pg-firstlesson { margin: 0; color: var(--ink-2); font-size: var(--fs-small); line-height: 1.5; }
+  .pg-firstlesson b { color: var(--ink); font-weight: 600; }
 }

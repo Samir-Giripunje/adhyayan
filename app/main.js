@@ -3,7 +3,7 @@ import { Notices } from './views/chrome/notices.js';
 import { Nowhere } from './views/chrome/nowhere.js';
 import { html, render, useState, useEffect, useLayoutEffect, cx } from './lib.js';
 import { loadContent } from './content.js';
-import { setContent, useStore, flush, isAdopted } from './store.js';
+import { setContent, useStore, flush } from './store.js';
 import { isDev } from './dev.js';
 import { courseOfRoute } from './core/py-course.js';
 import { openCourse } from './py-open.js';
@@ -12,12 +12,13 @@ import { DeskPage } from './views/desk/page.js';
 import { loadCourses } from './course-loader.js';
 import { TutorPanel, SelectionToolbar, TermPopover } from './views/tutor.js';
 import { changeRoute, routeCommitted, initRoute } from './motion.js';
-import { HomePage, BuildPage, refreshCourses } from './views/home.js';
+import { HomePage, BuildPage } from './views/home.js';
+import { refreshCourses } from './course-builder.js';
 import { onCourseUpdated } from './views/change.js';
 import { onLessonsReady } from './views/generate.js';
 import { ActivityPage } from './views/section.js';
 import { BankPage } from './views/bank.js';
-import { PreviewPage } from './views/preview.js';
+import { PreviewPage } from './views/pages/preview.js';
 import { PathPage, NextRedirect } from './views/path.js';
 import { LessonPage } from './views/topic.js';
 import { PracticeStart, DonePractice, TopicPractice, PracticePage, RetryPage, CheckPage, MorePage, ReviewPage, HalfwayPage, RepairPage, LeftPage, OnePage } from './views/runner.js';
@@ -30,10 +31,11 @@ import { ProjectPage, ProjectLastPage } from './views/project.js';
 import { WorkerSignal } from './worker-signal.js';
 import { connectDisk } from './disk.js';
 import { DesktopWelcome, AppUpdate } from './views/desktop.js';
-import { LibraryPage } from './views/library.js';
+import { LibraryPage } from './views/pages/library.js';
 import { applyLook, viewOf } from './looks/index.js';
 import { startedCourses } from './learner.js';
-import { ExplorePage, loadCatalog } from './views/catalog.js';
+import { ExplorePage } from './views/pages/catalogue.js';
+import { loadCatalog } from './catalogue.js';
 
 function useRoute() {
   const [h, setH] = useState(() => { initRoute(location.hash || '#/'); return location.hash || '#/'; });
@@ -43,7 +45,7 @@ function useRoute() {
 }
 
 // The screens that fill the window with the house: the bar lies over them, see-through.
-export const isHousePage = (r) => !r[0] || ['street', 'lamp', 'you'].includes(r[0]) || (r[0] === 'c' && r[2] === 'u' && !r[4]) || (r[0] === 'c' && r[1] && (!r[2] || r[2] === 'path') && isAdopted(r[1]));
+export const isHousePage = (r) => !r[0] || ['street', 'lamp', 'you', 'preview', 'explore', 'library', 'build'].includes(r[0]) || (r[0] === 'c' && r[2] === 'u' && !r[4]) || (r[0] === 'c' && r[1] && (!r[2] || r[2] === 'path'));
 
 function route(r) {
   const [a, b, c, d, e, g] = r;

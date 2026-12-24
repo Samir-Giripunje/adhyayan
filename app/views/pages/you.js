@@ -13,7 +13,7 @@ import { storyFor } from '../../looks/data.js';
 import { useLight } from '../../looks/theme.js';
 import { Panel } from '../../looks/kit.js';
 import { Ic } from '../../looks/icons.js';
-import { nextLine } from './next-words.js';
+import { Owned, Line } from './owned.js';
 import { opener } from './parts.js';
 import { Settings } from '../settings.js';
 import { SheetsPage } from '../sheets.js';
@@ -36,7 +36,7 @@ export function YouPage({ tab, sub }) {
     <nav class="pg-doors" aria-label="You">${DOORS.map(([id, label]) => html`<a class="pg-door" key=${id} href=${`#/you/${id}`} data-is=${id === at ? 'here' : 'todo'} aria-current=${id === at ? 'page' : undefined} data-door=${id}>
       <${World} of="corner" which=${id} lit=${id === at} th=${th} /><span class="pg-doorname">${label}</span></a>`)}</nav>
     <section class="pg-tab" data-tab=${at} data-testid=${`you-${at}`} aria-label=${DOORS.find(([id]) => id === at)[1]}>
-      ${at === 'courses' && html`<${MyCourses} th=${th} voice=${voice} />`}
+      ${at === 'courses' && html`<${MyCourses} />`}
       ${at === 'progress' && html`<${Progress} />`}
       ${at === 'notes' && html`<${NotesAndDoubts} />`}
       ${at === 'problems' && html`<${SheetsPage} tab=${sub || 'problems'} base="#/you/problems" />`}
@@ -46,27 +46,11 @@ export function YouPage({ tab, sub }) {
   </div>`;
 }
 
-// How far, as a line that fills. n of total.
-const Line = ({ n, total }) => html`<i class="pg-line" aria-hidden="true" style=${`--far:${total ? n / total : 0}`}></i>`;
-
 // ── his courses: each with its own drawing, and what is next in it ──
-function MyCourses({ th, voice }) {
-  const { content, derived } = useStore();
+function MyCourses() {
   const ids = startedCourses();
   if (!ids.length) return html`<${Panel} class="pg-empty"><${EmptyState} title="No courses yet" action=${html`<a class="lk-key lit" href="#/">Find a course <${Ic} n="right" /></a>`}>Pick one on Home, or describe what you want to learn.</${EmptyState}></${Panel}>`;
-  return html`<ul class="pg-mine">${ids.map((id, i) => {
-    const { story, n } = storyFor(content, derived, id), open = opener(id);
-    return html`<li key=${id}><${Panel} as="article" class="pg-owned" data-course=${id} data-testid="my-course">
-      <div class="pg-owned-front"><${World} of="course" id=${id} story=${story} th=${th} /></div>
-      <div class="pg-owned-say">
-        <h2 data-content>${story.title}</h2>
-        <p class="pg-owned-far">${story.lit} of ${plural(story.total, 'lesson')} done</p>
-        <${Line} n=${story.lit} total=${story.total} />
-        <p class="pg-owned-next" data-content>${nextLine(n)}</p>
-        <div class="pg-go"><a class=${`lk-key ${i === 0 ? 'lit' : ''}`} data-testid="go-on" href=${n.href} onClick=${open(n.href)}>Continue <${Ic} n="right" /></a>${i === 0 && html`<i class="lk-perch" data-perch></i>`}
-          <a class="lk-word" href=${`#/c/${id}`} onClick=${open(`#/c/${id}`)}>${voice.wholeCourse}</a></div>
-      </div></${Panel}></li>`;
-  })}</ul>
+  return html`<ul class="pg-mine">${ids.map((id, i) => html`<${Owned} key=${id} id=${id} lit=${i === 0} />`)}</ul>
   <p class="pg-ways"><a class="lk-word" data-testid="learn-new" href="#/explore"><${Ic} n="find" />Learn something new</a></p>`;
 }
 

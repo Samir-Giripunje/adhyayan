@@ -37,9 +37,6 @@
   :root[data-look="house"] .pg-ways { display: flex; gap: var(--sp-6); }
   :root[data-look="house"] .pg-first .hs-foot { position: absolute; left: auto; right: auto; }
   :root[data-look="house"] .pg-first .hs-house ~ .hs-foot { left: clamp(40px, 4.6vw, 96px); }
-  :root[data-look="house"] .pg-page.pg-home:not(.first) { max-width: none; margin: 0; padding: 0; }
-  /* a first visit keeps the width and the top of .home.first (screens-chrome.css), as it did */
-  :root[data-look="house"] .pg-page.home.first { margin: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; }
   :root[data-look="house"] .pg-all { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--veil); display: grid; place-items: center; }
   :root[data-look="house"] .pg-all .lk-panel { width: min(1220px, 94vw); max-height: 88vh; }
   :root[data-look="house"] .pg-all .lk-head { gap: var(--sp-5); }
@@ -97,6 +94,11 @@
     :root[data-look="house"] .pg-street h1 { font-size: var(--fs-h1); }
     :root[data-look="house"] .pg-front { height: 200px; }
   }
+  /* the first visit: the box he writes in stands above the street, so the houses are as tall as leaves their names in sight */
+  :root[data-look="house"] .pg-street[data-first] .pg-lead { max-width: none; margin-bottom: var(--sp-4); }
+  :root[data-look="house"] .pg-street[data-first] .pg-courses > li.big:first-child { align-self: start; }
+  :root[data-look="house"] .pg-street[data-first] .big .pg-front { height: clamp(210px, 100vh - 490px, 560px); }
+  :root[data-look="house"] .pg-street[data-first] .pg-courses li.big { width: clamp(300px, 100vh - 420px, 560px); }
   /* four courses or more: the drawn house stands on the left and the others gather beside it in two rows, so the
      fourth and fifth are in sight at 1280×720 instead of on a second street below */
   :root[data-look="house"] .pg-courses:has(> li:nth-child(4)) { display: grid; grid-template-columns: auto repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: var(--sp-6) var(--sp-8); align-items: end; }

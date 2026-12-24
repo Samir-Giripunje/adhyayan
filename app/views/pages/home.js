@@ -21,7 +21,7 @@ export function HomeView({ courseId, children }) {
   const runs = useFileRuns(courseId);
   const onUnit = (u) => (u ? go(courseId, `#/c/${courseId}/u/${u.id}`) : setAll(true));
   const done = story.units.reduce((a, u) => a + u.lit, 0);
-  return html`<div class="pg-page pg-home home returning" data-testid="home" data-started=${story.started ? '' : undefined} ref=${root}>
+  return html`<div class="pg-page pg-home" data-testid="home" data-started=${story.started ? '' : undefined} ref=${root}>
     <section class="pg-first">
       <${World} of="home" view=${view} onUnit=${onUnit} th=${th} />
       <div class="pg-words">

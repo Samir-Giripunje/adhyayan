@@ -19,10 +19,10 @@ const hereOf = (story) => story.stands?.unit || story.here?.id;
 const into = (courseId, u) => (e) => { e.preventDefault(); go(courseId, `#/c/${courseId}/u/${u.id}`); };
 
 // One unit as a line of the program: its number, a dot on the rail, its title, and how far he is in it.
-function UnitLine({ view, u, here }) {
+function UnitLine({ view, u, here, hrefOf }) {
   const is = stateOf(u, here);
   return html`<li class="cd-line" data-is=${is} key=${u.id}>
-    <a href=${`#/c/${view.courseId}/u/${u.id}`} onClick=${into(view.courseId, u)} aria-current=${is === 'here' ? 'step' : undefined}>
+    <a href=${hrefOf ? hrefOf(u) : `#/c/${view.courseId}/u/${u.id}`} onClick=${hrefOf ? undefined : into(view.courseId, u)} aria-current=${is === 'here' ? 'step' : undefined}>
       <span class="cd-ln">${two(u.n)}</span><i class="cd-dot" aria-hidden="true"></i>
       <span class="cd-title">${u.title}</span>
       ${u.done ? html`<span class="cd-state" data-is="done"><i class="cd-tick" aria-hidden="true"></i>done</span>`
@@ -33,7 +33,7 @@ function UnitLine({ view, u, here }) {
 
 // The course as a program: each stage a block with its comment and its exam, each unit a numbered line. only: the units
 // to show (a window round one unit); the rest is said in one line.
-function Program({ view, only }) {
+function Program({ view, only, hrefOf }) {
   const { story } = view;
   const here = hereOf(story);
   const N = story.stages.length;
@@ -43,20 +43,21 @@ function Program({ view, only }) {
     const is = s.passed ? 'done' : s.units.some((u) => u.id === here) ? 'here' : s.units.some((u) => u.lit || u.half) ? 'begun' : 'todo';
     return html`<section class="cd-stage" data-is=${is} key=${s.id} aria-label=${`Stage ${s.n} of ${N}${s.title ? `: ${s.title}` : ''}`}>
       <p class="cd-stage-head"><span class="cd-sn">${s.n}</span><span><span class="cd-com"># stage ${s.n} of ${N} · ${numberWord(s.units.length)} ${s.units.length === 1 ? 'unit' : 'units'}</span>${s.title && html`<b>${s.title}</b>`}</span></p>
-      <ol>${units.map((u) => html`<${UnitLine} key=${u.id} view=${view} u=${u} here=${here} />`)}</ol>
+      <ol>${units.map((u) => html`<${UnitLine} key=${u.id} view=${view} u=${u} here=${here} hrefOf=${hrefOf} />`)}</ol>
       ${(!only || units.at(-1) === s.units.at(-1)) && html`<p class="cd-exam" data-is=${s.passed ? 'done' : 'todo'}><i class="cd-flag" aria-hidden="true"></i>Stage ${s.n} exam${s.passed ? html`<span class="cd-state" data-is="done"><i class="cd-tick" aria-hidden="true"></i>passed</span>` : ''}</p>`}
     </section>`;
   })}</div>`;
 }
 
 // Home: the whole course, "the way through".
-function HomeWorld({ view }) {
+// hrefOf: where a unit leads while the course is not his yet (its first lesson as a sample; nowhere when none is written).
+function HomeWorld({ view, hrefOf }) {
   const { story } = view;
   const here = story.byId[hereOf(story)];
   const where = story.finished ? 'Every unit ran to the end.' : story.started && here ? `You are in unit ${here.n}.` : 'You start at the first line.';
   return html`<section class="cd-way" aria-label="The way through">
     <header><h2>The way through</h2><p>${plural(story.units.length, 'unit')} in ${plural(story.stages.length, 'stage')}, each ending with an exam. ${where}</p></header>
-    <${Program} view=${view} />
+    <${Program} view=${view} hrefOf=${hrefOf} />
   </section>`;
 }
 
@@ -147,7 +148,21 @@ const SignWorld = ({ unit }) => html`<p class="cd-com cd-sign"># unit ${two(unit
 const TAB = { courses: '{ }', progress: 'fx', notes: '#', problems: '[ ]', settings: '=' };
 const CornerWorld = ({ which }) => html`<span class="cd-tabsign" aria-hidden="true">${TAB[which]}</span>`;
 
-export const worlds = { home: HomeWorld, unit: UnitWorld, finished: FinishedWorld, street: StreetWorld, course: CourseWorld, ground: StreetWorld, plan: PlanWorld, room: DocWorld, sign: SignWorld, corner: CornerWorld };
+// A course as the head of its program: what is known of it, one name after another, each with its value.
+const HEAD = { open: 'on this computer', here: 'on this computer, not begun', away: 'not on this computer yet', making: 'being written now' };
+function PlotWorld({ title, kind, lessons, hours, size, story }) {
+  const at = story?.started && story.byId[hereOf(story)];
+  const lines = [['course', title, 'string'], ['lessons', lessons, 'number'], ['hours', hours, 'number'], ['size', size, 'string'],
+    kind === 'open' ? ['done', story?.lit ?? 0, 'number'] : null, at ? ['unit', at.title, 'string'] : story ? ['begins', story.units[0]?.title, 'string'] : null].filter((l) => l && l[1] != null);
+  return html`<div class="cd-plot"><p class="cd-com"># ${HEAD[kind]}</p>
+    <ol>${lines.map(([k, v, t], i) => html`<li key=${k} data-content><span class="cd-ln">${i + 1}</span><span class="cd-assign"><span class="cd-vn">${k}</span><i> = </i><span data-is=${t}>${t === 'string' ? `"${v}"` : v}</span></span></li>`)}
+      ${kind === 'making' && [58, 74, 40].map((w, i) => html`<li key=${w} class="cd-ahead" aria-hidden="true"><span class="cd-ln">${lines.length + i + 1}</span><i style=${`width:${w}%`}></i></li>`)}</ol></div>`;
+}
+
+// The name of a course at the head of its row, as a list of installed packages writes it.
+const SpineWorld = ({ id, version }) => html`<span class="cd-spine" aria-hidden="true"><i>${id}</i>==${version}</span>`;
+
+export const worlds = { home: HomeWorld, unit: UnitWorld, finished: FinishedWorld, street: StreetWorld, course: CourseWorld, ground: StreetWorld, plan: PlanWorld, room: DocWorld, sign: SignWorld, corner: CornerWorld, plot: PlotWorld, spine: SpineWorld };
 export const Guide = null;
 
 // The sign of the app: a listing whose first line runs.
@@ -203,6 +218,8 @@ export const voice = {
     };
   },
   goIn: 'Open',
+  explore: 'Every course is a program, a line for each unit. Get one, and it is ready to start on this computer.',
+  library: 'The courses on this computer, and which of them has a newer version.',
   back: 'Home',
   planName: 'The outline of the program',
   courseLead: (story, left) => (!story.started ? `${plural(story.units.length, 'unit')}, ${plural(story.total, 'lesson')}. Nothing has run yet.` : story.finished ? `All ${story.total} lessons ran.` : `${story.lit} of ${plural(story.total, 'lesson')} done.${left ? ` The rest takes about ${left}.` : ''}`),

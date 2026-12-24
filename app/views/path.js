@@ -12,7 +12,7 @@ import { setCtx } from './tutor.js';
 import { Modal, Button, Menu, Field, Textarea, Loading, SkeletonText } from './kit.js';
 import { ChangeBox, BuildingLine, useChange } from './change.js';
 import { useLessons, stateOf, useGenerate, GenNote } from './generate.js';
-import { PreviewPage } from './preview.js';
+import { PreviewPage } from './pages/preview.js';
 import { CourseView } from './pages/course.js';
 import { Nowhere } from './chrome/nowhere.js';
 

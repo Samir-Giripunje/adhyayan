@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+
 // The guard of the pages (home, a unit, the finished lesson, the street: app/views/pages), the same three questions as
 // the desk's (tests/smoke/desk-guard.js), asked of the shared parts. It runs inside the page and uses nothing from
 // outside. What stands in a look's world (.pg-world) is that look's own and is not asked about.
@@ -18,7 +20,7 @@ export function pagesGuard({ plain, leads = true }) {
   const all = (q) => [...page.querySelectorAll(q)].filter(own);
 
   // ── drawn ──
-  const SEEN = ['display', 'color', 'background-color', 'background-image', 'box-shadow', 'border-top-width', 'border-left-width', 'border-bottom-width', 'border-top-color', 'border-top-left-radius', 'padding-left', 'padding-top', 'margin-bottom',
+  const SEEN = ['display', 'color', 'background-color', 'background-image', 'box-shadow', 'border-top-width', 'border-left-width', 'border-bottom-width', 'border-top-color', 'border-top-style', 'font-style', 'border-top-left-radius', 'padding-left', 'padding-top', 'margin-bottom',
     'font-family', 'font-size', 'font-weight', 'line-height', 'text-decoration-line', 'opacity', 'clip-path', 'animation-name', 'gap', 'grid-template-columns', 'flex-direction', 'position', 'width', 'max-width', 'height', 'overflow-y'];
   const one = (el, pseudo) => { const s = getComputedStyle(el, pseudo); if (pseudo && (s.content === 'none' || s.content === 'normal')) return ''; return (pseudo ? [...SEEN, 'content', 'height'] : SEEN).map((p) => s.getPropertyValue(p)).join('|'); };
   const picture = (el, deep = 4) => [one(el), one(el, '::before'), one(el, '::after'), ...(deep ? [...el.children].slice(0, 12).map((c) => picture(c, deep - 1)) : [])].join('\n');
@@ -138,4 +140,32 @@ export function partsIn() {
     got.add(name + ['data-is', 'data-kind', 'data-mark', 'data-testid'].map((f) => (el.hasAttribute(f) ? `[${f}=${el.getAttribute(f)}]` : '')).join(''));
   }
   return [...got].sort();
+}
+
+export const LOOKS = ['house', 'code'];
+// Parts that only hold others or mark a place: nothing to draw.
+// pg-progress holds the steps and pg-trail the way back: Code gives them a band and a row of their own, the House
+// lets what is in them stand by itself.
+export const PLAIN = ['pg-page', 'pg-world', 'pg-over', 'pg-in', 'pg-side', 'pg-go', 'pg-ways-end', 'pg-points', 'pg-unseen', 'pg-wide', 'pg-frontdoor', 'pg-min', 'pg-progress', 'pg-trail', 'pg-goal', 'pg-owns-say', 'pg-home', 'pg-ask'];
+
+// Turns the page over to a look, as the switch in the bar does.
+export async function look(page, id) {
+  await page.getByTestId(`bar-look-${id}`).click();
+  await page.waitForFunction((l) => document.documentElement.dataset.look === l, id);
+  // with motion, the page turns over to the other look: wait until the turn is over
+  await page.evaluate(() => Promise.all(document.getAnimations({ subtree: true }).filter((a) => a.effect?.pseudoElement?.startsWith('::view-transition')).map((a) => a.finished.catch(() => {}))));
+  await page.waitForTimeout(80);
+}
+
+// The page as it stands, in both looks: each draws every part, and both are made of the same parts.
+export async function drawnInBothLooks(page, where, { leads = true } = {}) {
+  const parts = {};
+  for (const l of LOOKS) {
+    await look(page, l);
+    await page.waitForTimeout(400);
+    const found = await page.evaluate(pagesGuard, { plain: PLAIN, leads });
+    assert.deepEqual(found, [], `${where}, ${l}:\n  ${found.join('\n  ')}`);
+    parts[l] = await page.evaluate(partsIn);
+  }
+  assert.deepEqual(parts.code, parts.house, `${where}: both looks are made of the same parts`);
 }

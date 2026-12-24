@@ -14,7 +14,7 @@ import { Button, Segmented, Switch, Input } from './kit.js';
 import { useDisk, openFolder } from '../disk.js';
 import { BrowserCopyHow, AppVersionRow } from './desktop.js';
 import { stageCourseFile, COURSE_FILE } from '../library-client.js';
-import { DEFAULT_CATALOG, useCatalog, loadCatalog } from './catalog.js';
+import { DEFAULT_CATALOG, useCatalog, loadCatalog } from '../catalogue.js';
 
 const DAILY = [[30, '30 min'], [60, '1 h'], [90, '90 min'], [120, '2 h']];
 
@@ -70,7 +70,7 @@ function Advanced() {
   return html`<details class="pg-advanced" data-testid="advanced"><summary>Where courses come from, and a course from a file</summary>
     <form class="pg-adv" data-testid="catalog-source" onSubmit=${save}><b>Course catalogue</b>
       <p>Where Adhyayan finds courses to get and their updates. Leave it empty for the usual one.</p>
-      <div class="goal-row"><${Input} class="lib-source-input" type="url" inputmode="url" aria-label="Course catalogue address" placeholder=${cat?.defaultUrl || DEFAULT_CATALOG} value=${v} data-testid="catalog-source-input" onInput=${(e) => { setV(e.target.value); setMsg(''); }} />
+      <div class="pg-adv-row"><${Input} class="" type="url" inputmode="url" aria-label="Course catalogue address" placeholder=${cat?.defaultUrl || DEFAULT_CATALOG} value=${v} data-testid="catalog-source-input" onInput=${(e) => { setV(e.target.value); setMsg(''); }} />
         <${Button} type="submit" data-testid="catalog-source-save" disabled=${v.trim() === saved}>Save</${Button}>${saved && html`<${Button} variant="ghost" data-testid="catalog-source-reset" onClick=${reset}>Use the usual one</${Button}>`}</div>
       ${msg && html`<p role="status" data-testid="catalog-source-msg">${msg}</p>`}
     </form>

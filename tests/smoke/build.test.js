@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, ROOT, THEMES } from './harness.js';
 import { walkedProgress, openWith, withSkipped } from './state.js';
+import { drawnInBothLooks } from './pages-guard.js';
 import { nextTopics } from '../../app/core/planner.js';
 import { createBridge, listen } from '../../bridge/server.mjs';
 import { createBuilds } from '../../bridge/build.mjs';
@@ -68,6 +69,7 @@ for (const theme of THEMES) {
       assert.equal((await card(page).innerText()).replace(/\s+/g, ' ').trim(), 'Python decorators Being built Cancel', 'title, one calm line, Cancel: no steps, times or percentages');
       assert.equal(await card(page).locator('.build-dot').count(), 1);
       assert.equal(await page.getByTestId('explore-card').filter({ has: page.locator(`[data-course="${BUILT}"]`) }).count(), 0);
+      await drawnInBothLooks(page, `Home with a course being built, ${theme}`);
       await assertNoJargon(page, 'Home · being built');
       f.release();
       const ready = page.getByTestId('my-course-card').and(page.locator(`[data-course="${BUILT}"]`));
@@ -102,7 +104,7 @@ test('S-build: the card survives a reload, one course is built at a time, and Ca
     await make(page, 'Go generics');
     await page.getByTestId('goal-note').filter({ hasText: 'Another course is being built. One course is built at a time.' }).waitFor();
     assert.equal(await card(page).count(), 1);
-    assert.equal(await card(page).locator('.ec-title').innerText(), 'Rust async');
+    assert.equal(await card(page).locator('.pg-plot-name').innerText(), 'Rust async');
     await card(page).getByTestId('build-cancel').click();
     await card(page).waitFor({ state: 'detached' });
     assert.ok(f.calls.includes('cancel'));
@@ -117,7 +119,7 @@ test('S-build: a failed build and a paused one each say so in one plain line', a
   try {
     await make(s.page, 'Rust async');
     await card(s.page).and(s.page.locator('[data-state="failed"]')).waitFor();
-    assert.equal((await card(s.page).getByTestId('build-line').innerText()).replace(/\s+/g, ' '), 'Couldn’t finish building this course. Try again');
+    assert.equal((await card(s.page).getByTestId('build-line').innerText()).replace(/\s+/g, ' '), 'Couldn’t finish building this course.');
     await assertNoJargon(s.page, 'Home · build failed');
     await card(s.page).getByTestId('build-retry').click();
     await s.page.waitForFunction(() => document.querySelector('[data-testid="build-card"]')?.dataset.state === 'failed');

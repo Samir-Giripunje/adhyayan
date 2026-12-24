@@ -36,7 +36,7 @@ const liveEvents = (page) => page.evaluate(async () => (await import('./app/stor
 async function exploreCards(page) {
   await page.getByTestId('explore').waitFor();
   await page.locator('[data-testid="explore-card"]').first().waitFor();
-  await page.waitForFunction(() => !document.querySelector('.explore-card.loading'));
+  await page.waitForFunction(() => !document.querySelector('[data-testid="explore-card"][aria-busy]'));
   return page.locator('[data-testid="explore-card"]');
 }
 
@@ -50,29 +50,19 @@ for (const theme of THEMES) {
         assert.equal(await s.page.locator('.mainnav').count(), 0, 'no nav bar');
         assert.match((await s.page.getByTestId('streak-chip').innerText()).replace(/\s+/g, ' '), /0 days · 0 XP/);
         assert.equal(await s.page.getByTestId('make-course').isDisabled(), true);
-        assert.deepEqual(await s.page.locator('.examples .course-chip').evaluateAll((els) => els.map((e) => e.dataset.course)), COURSES, 'a chip per course that exists');
-        await s.page.locator('.examples .idea-chip', { hasText: 'SQL' }).click();
+        await s.page.getByTestId('examples').locator('.idea-chip', { hasText: 'SQL' }).click();
         assert.equal(await s.page.getByTestId('goal-input').inputValue(), 'SQL', 'an idea chip fills the box');
         assert.equal(await s.page.getByTestId('make-course').isDisabled(), false);
-        const cards = await exploreCards(s.page);
-        assert.deepEqual(await cards.evaluateAll((els) => els.map((e) => e.dataset.course)), COURSES, 'every course is a sample card');
-        for (let i = 0; i < COURSES.length; i++) {
-          const card = cards.nth(i);
-          assert.ok((await card.locator('.ec-title').innerText()).length > 0);
-          assert.match(await card.locator('.ec-goal').innerText(), /^By the end, you can .+\.$/);
-          const levels = await card.locator('.ec-levels li').allInnerTexts();
-          assert.equal(levels[0], 'Basics');
-          assert.ok(levels.every((l) => ['Basics', 'Core', 'Advanced', 'Interview'].includes(l)), levels.join(' '));
-          assert.match(await card.getByTestId('explore-meta').innerText(), META);
-          assert.match(await card.locator('.ec-first').innerText(), /^First lesson\s+\S/);
-          await card.getByTestId('sample-lesson').waitFor();
-        }
-        assert.ok((await cards.locator('.ec-levels li').allInnerTexts()).includes('Interview'), 'the interview course ends at Interview');
+        const houses = s.page.getByTestId('house');
+        assert.deepEqual((await houses.evaluateAll((els) => els.map((e) => e.dataset.course))).sort(), [...COURSES].sort(), 'every course stands on the street');
+        assert.equal(await s.page.getByTestId('explore-card').count(), 0, 'and is said once');
+        for (const said of await houses.locator('.pg-sign').allInnerTexts()) assert.match(said, /\S[\s\S]*\d+ units?\. Not begun\.\s+Look inside/);
         const box = await s.page.getByTestId('goal-input').boundingBox();
-        const first = await cards.first().boundingBox();
-        assert.ok(first.y > box.y + box.height, 'the cards sit below the box');
+        assert.ok((await houses.first().boundingBox()).y > box.y + box.height, 'the courses stand below the box');
         await check(s.page, 'first-visit Home');
-        await s.page.locator('.examples .course-chip[data-course="system-design"]').click();
+        await s.page.setViewportSize(VIEWPORTS[1]);
+        for (const y of await houses.locator('h2').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().bottom))) assert.ok(y < VIEWPORTS[1].height, 'their names are in sight on the smallest laptop');
+        await s.page.locator('[data-testid="house"][data-course="system-design"] .lk-key').click();
         await s.page.locator('[data-testid="preview"][data-course="system-design"]').waitFor();
         assertNoErrors(s.errors);
       } finally { await s.close(); }
@@ -84,7 +74,8 @@ for (const theme of THEMES) {
         await s.page.getByTestId('goal-input').fill('System design for interviews');
         await s.page.getByTestId('make-course').click();
         await s.page.getByTestId('preview').waitFor();
-        assert.deepEqual(await s.page.locator('.lp-step b').allInnerTexts(), ['Basics', 'Core', 'Advanced', 'Interview']);
+        await s.page.getByTestId('estimate').waitFor();
+        assert.deepEqual(await s.page.locator('.pg-levels b').allInnerTexts(), ['Basics', 'Core', 'Advanced', 'Interview']);
         const est = s.page.getByTestId('estimate');
         assert.match(await est.innerText(), /^About \d+ weeks at 90 min a day, 5 days a week$/);
         await s.page.getByRole('button', { name: '2 h' }).click();
@@ -110,22 +101,25 @@ for (const theme of THEMES) {
         await s.page.getByTestId('continue-card').waitFor();
         assert.match(await s.page.getByTestId('next-line').innerText(), /^Next: .+|^Done for today/);
         assert.match(await s.page.locator('.continue-card').innerText(), /Topic \d+ of \d+/);
-        await s.page.locator('.learn-new [data-testid="goal-input"]').waitFor();
+        await s.page.getByTestId('learn-new').getByTestId('goal-input').waitFor();
         const cards = await exploreCards(s.page);
         assert.deepEqual(await cards.evaluateAll((els) => els.map((e) => e.dataset.course)), COURSES.filter((id) => id !== EMB), 'a started course is not offered again');
-        assert.ok((await cards.first().boundingBox()).y > (await s.page.locator('.learn-new').boundingBox()).y, 'Explore sits under Learn something new');
+        assert.ok((await cards.first().boundingBox()).y > (await s.page.getByTestId('learn-new').boundingBox()).y, 'Explore sits under Learn something new');
         await check(s.page, 'returning Home');
         assertNoErrors(s.errors);
       } finally { await s.close(); }
     });
 
     test('a sample card opens its preview with Start course and the same estimate; once started, it moves to your courses', async () => {
-      const s = await openScreen(app, theme, '#/');
+      const s = await openWith(app, theme, '#/', practiced().progress);
       const { page } = s;
       try {
         const card = (await exploreCards(page)).and(page.locator('[data-course="system-design"]'));
-        const meta = await card.getByTestId('explore-meta').innerText();
-        await card.click();
+        assert.match(await card.locator('.pg-plot-goal').innerText(), /^By the end, you can .+\.$/);
+        assert.match(await card.locator('.pg-plot-first').innerText(), /^First lesson: \S/);
+        const meta = await card.getByTestId('explore-meta').textContent();
+        assert.match(meta, META);
+        await card.getByTestId('explore-open').click();
         await page.locator('[data-testid="preview"][data-course="system-design"]').waitFor();
         await page.getByTestId('start-course').waitFor();
         const hours = /about (\d+) h(?: of lessons)?$/.exec(meta)[1];
@@ -136,10 +130,10 @@ for (const theme of THEMES) {
         await page.getByTestId('path').waitFor();
         await page.goto(`${app.base}/index.html#/`);
         await page.locator('[data-testid="continue-card"][data-course="system-design"]').waitFor();
-        const left = await exploreCards(page);
-        assert.deepEqual(await left.evaluateAll((els) => els.map((e) => e.dataset.course)), COURSES.filter((id) => id !== 'system-design'));
+        await page.locator(`[data-testid="my-course"][data-course="${EMB}"]`).waitFor();
+        assert.equal(await page.locator('[data-testid="explore-card"][data-course="system-design"]').count(), 0, 'it is not offered again');
         await page.goto(`${app.base}/index.html#/preview/system-design`);
-        await page.locator('.cta-row .btn.primary', { hasText: 'Continue' }).waitFor();
+        await page.getByTestId('go-on').filter({ hasText: 'Continue' }).waitFor();
         assertNoErrors(s.errors);
       } finally { await s.close(); }
     });
@@ -148,9 +142,9 @@ for (const theme of THEMES) {
       const s = await openScreen(app, theme, '#/');
       const { page } = s;
       try {
-        const card = (await exploreCards(page)).and(page.locator(`[data-course="${EMB}"]`));
-        const first = (await card.locator('.ec-first b').innerText()).trim();
-        await card.getByTestId('sample-lesson').click();
+        await page.locator(`[data-testid="house"][data-course="${EMB}"] .lk-key`).click();
+        const first = (await page.locator('.pg-firstlesson b').innerText()).trim();
+        await page.getByTestId('try-lesson').click();
         await page.locator('.d-page[data-ready]').waitFor();
         assert.equal(await page.locator('.d-where-name').innerText(), first);
         await page.getByTestId('sample-note').waitFor();
@@ -175,7 +169,7 @@ for (const theme of THEMES) {
         await page.getByTestId('start-course').waitFor();
         await page.goto(`${app.base}/index.html#/`);
         await page.getByTestId('home-first').waitFor();
-        assert.equal(await (await exploreCards(page)).count(), COURSES.length, 'still a first visit');
+        assert.equal(await page.locator('[data-testid="house"][data-is="closed"]').count(), COURSES.length, 'still a first visit');
         assert.equal(await liveEvents(page), 0);
         const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('adhy.progress.v1') || '{"events":[]}'));
         assert.equal(saved.events.length, 0);

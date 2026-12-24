@@ -102,7 +102,6 @@
   .hs-foot { position: fixed; z-index: var(--z-raised); left: clamp(40px, 4.6vw, 96px); bottom: var(--sp-6); display: flex; gap: var(--sp-2_5); }
   .lk-key.lk-quiet { height: 40px; font-weight: 500; padding: 0 var(--sp-4); }
   .lk-key[aria-pressed="true"] { color: var(--mark); box-shadow: var(--ring-mark); }
-  .home-more { position: relative; max-width: 1120px; margin: 0 auto; padding: var(--sp-8) var(--sp-8) 0; }
 
   /* all the units */
 
@@ -127,9 +126,6 @@
   .hs-over { position: relative; }
 
   /* ── Diya, who shows the way ── */
-  .lk-ask { position: relative; }
-  .lk-ask > .lk-perch { position: absolute; right: var(--sp-3); top: var(--sp-1); }
-  .lk-cmd { font: 400 var(--fs-note) var(--font-code); color: var(--ink-3); background: none; border: 0; padding: 0; }
   .lk-key kbd { font: 500 var(--fs-note)/1 var(--font-text); opacity: .75; background: none; border: 0; }
   /* the finished moment: the panel stands in the middle, and its keys are always in sight */
   .hs-lines { margin: 0; padding: var(--sp-3) 0; list-style: none; counter-reset: ln; background: var(--well); overflow: auto; min-height: 0; }

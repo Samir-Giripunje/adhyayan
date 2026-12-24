@@ -46,7 +46,7 @@ export const isBuilding = (c) => !!c && BUILDING.has(c.state);
 
 export function BuildingLine({ change, testid = 'course-building' }) {
   if (!isBuilding(change)) return null;
-  return html`<p class="build-line course-building" data-testid=${testid} role="status"><span class="build-dot" aria-hidden="true"></span>Being built</p>`;
+  return html`<p class="pg-making course-building" data-testid=${testid} role="status"><span class="build-dot" aria-hidden="true"></span>Being built</p>`;
 }
 
 const readFile = (f) => new Promise((resolve, reject) => {
@@ -90,8 +90,8 @@ export function ChangeBox({ courseId }) {
   const showPreview = state === 'ready' || state === 'empty';
   return html`<section class="change-box" data-testid="change-box" data-state=${state || (offline ? 'offline' : 'idle')}>
     <h2>Change this course</h2>
-    ${state === 'thinking' || state === 'cancelling' ? html`<p class="build-line" data-testid="change-thinking" role="status"><span class="build-dot" aria-hidden="true"></span>${state === 'cancelling' ? 'Stopping…' : c.files?.length || c.links?.length ? 'Reading your request and your papers. This can take a few minutes.' : 'Reading your request…'} ${state === 'thinking' && html`<${Button} variant="quiet" class="small" type="submit" data-testid="change-stop" disabled=${asked} onClick=${() => act(cancelCourseChange)}>Cancel</${Button}>`}</p>`
-      : BUILDING.has(state) ? html`<p class="build-line" data-testid="change-applying" role="status"><span class="build-dot" aria-hidden="true"></span>${state === 'applying' ? 'Updating your course…' : 'Updating your course. New lessons appear as they are written.'}</p>`
+    ${state === 'thinking' || state === 'cancelling' ? html`<p class="pg-making" data-testid="change-thinking" role="status"><span class="build-dot" aria-hidden="true"></span>${state === 'cancelling' ? 'Stopping…' : c.files?.length || c.links?.length ? 'Reading your request and your papers. This can take a few minutes.' : 'Reading your request…'} ${state === 'thinking' && html`<${Button} variant="quiet" class="small" type="submit" data-testid="change-stop" disabled=${asked} onClick=${() => act(cancelCourseChange)}>Cancel</${Button}>`}</p>`
+      : BUILDING.has(state) ? html`<p class="pg-making" data-testid="change-applying" role="status"><span class="build-dot" aria-hidden="true"></span>${state === 'applying' ? 'Updating your course…' : 'Updating your course. New lessons appear as they are written.'}</p>`
       : html`<form class="change-form" onSubmit=${send} data-testid="change-form">
         <div class="change-row">
           <${Field} class="change-field" id="change-input" label=${html`<span class="sr-only">What should change?</span>`}>${(p) => html`<${Input} class="change-input" data-testid="change-input" autocomplete="off" placeholder="e.g. skip IAM basics, or my exam is on 20 Dec" value=${text} disabled=${offline} onInput=${(e) => setText(e.target.value)} ...${p} />`}</${Field}>

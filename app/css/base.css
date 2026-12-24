@@ -40,8 +40,7 @@
 
   /* text styles */
   .display { font-family: var(--display); font-weight: var(--fw-bold); letter-spacing: var(--tr-tight); }
-  .kicker, .h-sm { font: var(--fw-semibold) var(--fs-2xs)/var(--lh-2xs) var(--mono); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--text-3); }
-  .h-sm { margin: 0 0 var(--sp-4); }
+  .kicker { font: var(--fw-semibold) var(--fs-2xs)/var(--lh-2xs) var(--mono); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--text-3); }
   .small { font-size: var(--fs-sm); }
   .muted { color: var(--text-3); }
   .lede { font-size: var(--fs-lg); line-height: var(--lh-lg); color: var(--text-2); max-width: 60ch; }

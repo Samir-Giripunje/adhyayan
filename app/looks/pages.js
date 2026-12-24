@@ -1,7 +1,7 @@
 // What a look brings to the pages (home, a unit, the finished lesson, the street) beside its sheet: its world, its guide,
 // its words. This file is the only place of the pages that knows which looks there are; a page asks for "the look" and
 // gets one of these. Each look's module (app/looks/<look>/pages.js) exports:
-//   worlds  { home, unit, finished, course }   its own drawing of the course, the unit, the lesson just done, a course
+//   worlds  { home, unit, finished, course, plot, … }   its own drawing of each place
 //   Mark    its sign beside the app's name (null: the name is enough)
 //   Passed  its picture of a unit whose test is passed
 //   Guide   who shows the way, standing at [data-perch] (null: the lit key is enough)

@@ -7,7 +7,8 @@ import { LogStudied } from './path.js';
 import { setCtx } from './tutor.js';
 import { Button, Chip, Segmented, Select, NavTabs, Field, Input, Textarea, EmptyState } from './kit.js';
 import { Panel } from '../looks/kit.js';
-import { useCatalog, ListRows } from './catalog.js';
+import { useCatalog } from '../catalogue.js';
+import { ListRows } from './pages/catalogue.js';
 
 const OUTCOME_LABEL = { 'solved-clean': 'Solved clean', 'solved-hint-1': 'With hint 1', 'solved-hint-2': 'With hint 2', 'solved-hint-3': 'With hint 3', 'looked-up': 'Looked it up', 'gave-up': 'Gave up' };
 const STATUS_WORD = { new: 'Not tried yet', attempted: 'Tried', solved: 'Solved', mastered: 'Mastered' };

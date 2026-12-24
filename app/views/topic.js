@@ -8,7 +8,7 @@ import { ShortTag } from './more.js';
 import { useCourse } from './use-course.js';
 import { setCtx, setCheckMode } from './tutor.js';
 import { go } from '../learner.js';
-import { Button, EmptyState } from './kit.js';
+import { Nowhere } from './chrome/nowhere.js';
 import { LessonDesk } from './desk/page.js';
 import { UnwrittenDesk } from './desk/unwritten.js';
 import { deskLayout } from '../core/desk-layout.js';
@@ -47,7 +47,7 @@ export function LessonPage({ courseId, topicId, stop, sample = false }) {
     window.addEventListener('adhy:note', h);
     return () => window.removeEventListener('adhy:note', h);
   }, [topicId]);
-  if (!c || !c.course.placements[topicId]) return html`<div class="page v2-page narrow"><${EmptyState} title="We couldn't find that lesson" action=${html`<${Button} href="#/">Go home</${Button}>`} /></div>`;
+  if (!c || !c.course.placements[topicId]) return html`<${Nowhere} title="We couldn’t find that lesson">It may have been taken out of the course, or the course is not on this computer.</${Nowhere}>`;
   const preview = `#/preview/${courseId}`;
   if (!L) {
     const t = c.model.topics[topicId];

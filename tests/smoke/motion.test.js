@@ -31,9 +31,9 @@ test('page change: Home → a course card cross-fades into the preview and its t
   const { page } = s;
   try {
     assert.equal(await page.evaluate(() => typeof document.startViewTransition), 'function', 'this Chromium has the API');
-    const card = page.getByTestId('explore-card').first();
+    const card = page.getByTestId('house').first();
     const id = await card.getAttribute('data-course');
-    await card.getByTestId('explore-open').click();
+    await card.locator('.lk-key').click();
     await page.locator(`[data-testid="preview"][data-course="${id}"]`).waitFor();
     await page.waitForFunction(() => window.__vt.pseudo.length > 0);
     const v = await vt(page);
@@ -47,7 +47,7 @@ test('page change: Home → a course card cross-fades into the preview and its t
     await page.evaluate(() => { location.hash = '#/'; });
     await page.getByTestId('home-first').waitFor();
     assert.equal((await vt(page)).calls, 1, 'no transition under reduced motion');
-    assert.equal(await anims(page, '.explore-card'), 0, 'no list motion under reduced motion');
+    assert.equal(await anims(page, '.pg-courses, .enter-item'), 0, 'no list motion under reduced motion');
     assertNoErrors(s.errors);
   } finally { await s.close(); }
 });
@@ -78,15 +78,15 @@ test('never inside a run: going into recall or a practice set switches at once; 
 });
 
 test('lists rise in once: catalogue cards animate on first render, then never replay', async () => {
-  const s = await openScreen(app, 'light', '#/');
+  const s = await openWith(app, 'light', '#/', practiced());
   const { page } = s;
   try {
     await page.getByTestId('explore-card').first().waitFor();
-    assert.ok(await anims(page, '.explore-grid.enter-on .enter-item') > 0, 'catalogue cards rise in');
-    const delays = await page.locator('.explore-grid .enter-item').evaluateAll((els) => els.map((e) => getComputedStyle(e).animationDelay));
+    assert.ok(await anims(page, '.pg-plots.enter-on .enter-item') > 0, 'catalogue cards rise in');
+    const delays = await page.locator('.pg-plots .enter-item').evaluateAll((els) => els.map((e) => getComputedStyle(e).animationDelay));
     assert.ok(delays.every((d) => parseFloat(d) <= 0.24 + 1e-6), `a short stagger, capped (${delays.join(' ')})`);
-    await page.locator('.explore-grid.enter-on').waitFor({ state: 'detached', timeout: 900 }).catch(() => {}); // it goes after 700 ms; the old fixed wait was 900
-    assert.equal(await page.locator('.explore-grid.enter-on').count(), 0, 'the enter class is gone, so re-renders do not replay it');
+    await page.locator('.pg-plots.enter-on').waitFor({ state: 'detached', timeout: 900 }).catch(() => {}); // it goes after 700 ms; the old fixed wait was 900
+    assert.equal(await page.locator('.pg-plots.enter-on').count(), 0, 'the enter class is gone, so re-renders do not replay it');
     assertNoErrors(s.errors);
   } finally { await s.close(); }
 });

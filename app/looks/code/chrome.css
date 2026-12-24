@@ -135,7 +135,7 @@
   .nowhere .lk-panel { background: none; padding: 0; border: 1px solid var(--line); }
   .nowhere .lk-face { padding: 0 0 22px; border-radius: 0; }
   .nowhere h1 { order: 1; font: var(--w-title) 1.75rem/1.2 var(--font-title); letter-spacing: -.014em; margin: 22px 26px 0; color: var(--ink); }
-  .nowhere p { order: 2; margin: 8px 26px 20px; color: var(--ink-2); font-size: var(--fs-ui); line-height: 1.55; }
+  .nowhere-say { order: 2; margin: 8px 26px 20px; color: var(--ink-2); font-size: var(--fs-ui); line-height: 1.55; }
   .nowhere-at { order: 0; }
   .nowhere-go { order: 3; padding: 0 26px; }
   /* the address stands where a line of his program would, with the place where it ends */

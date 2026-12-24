@@ -16,11 +16,6 @@
   .q-dot { fill: var(--accent-text); stroke: var(--bg-2); stroke-width: 2; }
   .ladder { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--sp-2_5); position: relative; }
   .ladder::before { content: ''; position: absolute; left: 33px; top: 20px; bottom: 20px; width: 2px; background: var(--line); }
-  .stage-badge { flex: none; font: 650 var(--fs-2xs) var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: var(--sp-1) var(--sp-2); border-radius: var(--r-xs); color: var(--on-state); background: var(--ramp-4); min-width: 64px; text-align: center; }
-  .stage-faded { background: var(--ramp-1); }
-  .stage-scratch { background: var(--ramp-2); }
-  .stage-debug { background: var(--st-review); }
-  .stage-build { background: var(--ramp-5); }
   .err { color: var(--st-review); font: var(--fs-sm) var(--mono); white-space: pre-wrap; }
   .tests { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--sp-1_5); font-size: var(--fs-md); }
   .tests li { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
@@ -99,7 +94,6 @@
     .lab-steps { grid-template-columns: 1fr; }
     .lab-step { min-height: 0; padding: var(--sp-2_5) var(--sp-3); }
   }
-  .not-yet { color: var(--st-review); font-weight: 600; }
 
   .sel-quote { margin: var(--sp-1_5) 0; padding: var(--sp-1) var(--sp-2_5); border-left: 3px solid var(--accent); color: var(--text-2); font-size: var(--fs-sm); font-style: italic; background: color-mix(in oklab, var(--accent) 4%, transparent); }
   .fab-badge { position: absolute; top: -5px; right: -3px; min-width: 21px; height: 21px; padding: 0 var(--sp-1_5); border-radius: var(--r-pill); background: var(--accent); color: var(--on-state); font-size: var(--fs-xs); display: grid; place-items: center; }
@@ -198,7 +192,7 @@
 @layer screens {
   .flow-steps button, .step-pill, .pipe-node { transition: border-color var(--dur-1) var(--ease-standard), background-color var(--dur-1) var(--ease-standard), transform var(--dur-1) var(--ease-standard); }
   .flow-steps button:active, .step-pill:active, .pipe-node:active { transform: scale(.99); }
-  .cmap-zoom, .td-min, .row-meta, .cm-sub, .cm-unit-facts, .pv-facts b, .ec-counts b, .ec-meta, .yh-n, .xp-list li b, .streak-chip, .lv-facts, .cs-title, .readout dd, .mem-big, .gv-stepper input, .tests, .CodeMirror-linenumber { font-variant-numeric: tabular-nums; }
+  .cm-sub, .cm-unit-facts, .streak-chip, .readout dd, .mem-big, .gv-stepper input, .tests, .CodeMirror-linenumber { font-variant-numeric: tabular-nums; }
   .CodeMirror, .cm-s-adhy { font-variant-ligatures: none; }
 }
 
@@ -211,4 +205,3 @@
 /* several right answers: each option says which of the four cases it was, then why */
 
 /* after a practice: where the unit stands, and the lessons it leaves out */
-.unit-optional { margin: var(--sp-2) 0 0; }

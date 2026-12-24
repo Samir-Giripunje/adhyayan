@@ -12,9 +12,10 @@ import { Ground, PlanWorld, RoomSign } from './plan.js';
 import { Diya } from './common.js';
 import { Nook } from './nook.js';
 import { Corner } from './you.js';
+import { PlotWorld, SpineWorld } from './plot.js';
 import { useCourseStory } from '../data.js';
 
-export const worlds = { home: HomeWorld, unit: UnitWorld, finished: FinishedWorld, street: StreetWorld, course: CourseWorld, ground: Ground, plan: PlanWorld, room: RoomSign, sign: RoomSign, corner: Corner };
+export const worlds = { home: HomeWorld, unit: UnitWorld, finished: FinishedWorld, street: StreetWorld, course: CourseWorld, ground: Ground, plan: PlanWorld, room: RoomSign, sign: RoomSign, corner: Corner, plot: PlotWorld, spine: SpineWorld };
 export const Guide = Diya;
 export const Mark = null;
 
@@ -50,6 +51,8 @@ export const voice = {
     problems: 'Coding problems on cards: name the pattern, solve it, meet it again later.',
     settings: 'The switches of the house.',
   },
+  explore: 'Every course is a house on this street, and a longer course is a bigger house. Get one, and it is ready to start on this computer.',
+  library: 'The houses that are yours: kept on this computer, and kept up to date.',
   back: 'The house',
   planName: 'The house, a room for each unit',
   courseLead: (story, left) => (!story.started ? `${story.units.length} rooms, and a lamp for each of the ${story.total} lessons. None is lit yet.` : story.finished ? `All ${story.total} lamps are lit.` : `${story.lit} of ${story.total} lamps are lit.${left ? ` The lessons still to come take about ${left}.` : ''}`),

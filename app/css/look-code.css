@@ -59,6 +59,9 @@
     --deep-ink-2: #93a19e;
     --deep-ink-3: #74827f;
     --deep-run: #c6f36d;
+    --deep-name: #86c9ff;
+    --deep-text: #8fe3a6;
+    --deep-number: #ffa066;
     --deep-run-wash: rgb(198 243 109 / .085);
     --deep-run-line: rgb(198 243 109 / .62);
     --deep-run-halo: 0 0 0 4px rgb(198 243 109 / .16), 0 0 14px 2px rgb(198 243 109 / .35);

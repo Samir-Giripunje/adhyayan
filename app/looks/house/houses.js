@@ -60,6 +60,17 @@ export function houseOf(courseId, story) {
   return made.get(key);
 }
 
+// A course that is still being made: two floors stand, the next is being set up inside its scaffold.
+let half;
+export function unfinished() {
+  if (half) return half;
+  let n = 0;
+  const stages = [3, 2].map((k) => ({ passed: false, units: Array.from({ length: k }, () => ({ n: ++n, lessons: [], lit: 0, half: 0 })) }));
+  const rooms = [null, ...[0, 1, 2].map((i) => furnished(i, 250)), ...[3, 4].map((i) => furnished(i, 375))];
+  half = build('making', 'scaffold', fixed('3,2'), rooms, 750, 190);
+  return Object.assign(half, { story: { stages, units: stages.flatMap((s) => s.units) } });
+}
+
 // The rooms of a house, as they are lit: { lamps: { n: [one number per lamp] }, exams: [one per stage] }. full: every lamp.
 export function lightOf(H, story, full) {
   const lamps = Object.fromEntries(story.units.filter((u) => H.rooms[u.n]).map((u) => [u.n, full ? H.rooms[u.n].lamps.map(() => 1) : roomLamps(u, H.rooms[u.n].lamps.length)]));
@@ -68,8 +79,8 @@ export function lightOf(H, story, full) {
 export const lightKey = (st) => `${Object.values(st.lamps).map((v) => v.join('')).join('.')}|${st.exams.join('')}`;
 
 let ids = 0;
-// The whole house, open at the front. th: 'night' or 'day'. The names of its floors are words of the page, not of the picture.
-export function drawHouse(H, th, st) {
+// The whole house, open at the front. th: 'night' or 'day'. asleep: nobody lives there yet. The names of its floors are words of the page, not of the picture.
+export function drawHouse(H, th, st, { asleep } = {}) {
   const nt = th !== 'day', c = pal(nt ? 'nd' : 'ds'), lit = pal(nt ? 'nl' : 'dl');
   const cream = nt ? '#2c4a59' : '#e9ebe3', cream2 = nt ? '#203a48' : '#cfd8d6', wall = nt ? '#1a323f' : '#dfe4de', edge = nt ? '#3d6071' : '#ffffff', shade = nt ? '#0c1b25' : '#a9b9bd';
   const { W, floors, top } = H, tx = W + 9, tw = 86;
@@ -87,8 +98,8 @@ export function drawHouse(H, th, st) {
   s += floors.map(stair).join('') + floors.map((f) => f.units.map(room).join('')).join('');
   for (const f of floors) s += B(f.x - 17, f.y - SL, W + 34 - f.x, SL, cream) + B(f.x - 17, f.y - SL, W + 34 - f.x, 2.4, edge, 0, ' opacity=".6"') + B(f.x - 17, f.y - 2, W + 34 - f.x, 4, shade, 0, ' opacity=".55"') + B(f.x - 9, f.y - SL, 9, FH + SL + (f.x ? SL : 0), cream2);
   s += B(W, top, 9, -top, cream2);
-  const K = { c, th, nt, cream, cream2, edge, wall, shade, top, W, tx, tw };
-  s += { terraces, office, home }[H.shape](K, floors);
+  const K = { c, th, nt, asleep, cream, cream2, edge, wall, shade, top, W, tx, tw };
+  s += { terraces, office, home, scaffold }[H.shape](K, floors);
   return s + B(-26, 0, W + 140, 12, cream2) + B(-26, 0, W + 140, 2.4, edge, 0, ' opacity=".5"');
 }
 
@@ -111,11 +122,23 @@ function office({ c, nt, cream, cream2, edge, top, W }) {
 }
 
 // Any other course's: a tiled roof with a round window, and a chimney with a little smoke.
-function home({ c, nt, cream, edge, top, W }) {
-  const m = W / 2, tile = c('#a8553d'), tile2 = c('#8e4532'), y = top, h = 84;
+function home({ c, nt: night, asleep, cream, edge, top, W }) {
+  const nt = night && !asleep, m = W / 2, tile = c('#a8553d'), tile2 = c('#8e4532'), y = top, h = 84;
   const rows = N(5, (r) => { const q = (r + 0.5) / 5, x0 = -24 + (m - 60) * q * 0.55, x1 = W + 24 - (m - 60) * q * 0.55; return S_(`M${n1(x0)} ${n1(y - h * q)}H${n1(x1)}`, tile2, 1.8); });
   const inset = (m - 60) * 0.55;
   return B(W * 0.2 - 15, y - h - 14, 30, 60, c('#b98a68')) + B(W * 0.2 - 19, y - h - 18, 38, 7, cream) + [[0, -30, 6], [8, -44, 9]].map(([dx, dy, r]) => O(W * 0.2 + dx, y - h + dy + 8, r * 0.8, edge, ' opacity=".35"')).join('')
     + D(`M-26 ${y}L${n1(-26 + inset)} ${y - h}H${n1(W + 26 - inset)}L${W + 26} ${y}z`, tile) + rows + B(-28, y - 3, W + 56, 5, cream, 2)
-    + D(`M${m - 34} ${y}V${y - 34}q0 -30 34 -30t34 30V${y}z`, cream) + O(m, y - 33, 19, nt ? '#ffd391' : '#cfe6ee') + (nt ? O(m, y - 33, 42, 'url(#halo)') : '') + O(m, y - 33, 19, 'none', ` stroke="${edge}" stroke-width="3"`) + S_(`M${m} ${y - 52}V${y - 14}M${m - 19} ${y - 33}H${m + 19}`, edge, 2.6);
+    + D(`M${m - 34} ${y}V${y - 34}q0 -30 34 -30t34 30V${y}z`, cream) + O(m, y - 33, 19, nt ? '#ffd391' : night ? '#16364a' : '#cfe6ee') + (nt ? O(m, y - 33, 42, 'url(#halo)') : '') + O(m, y - 33, 19, 'none', ` stroke="${edge}" stroke-width="3"`) + S_(`M${m} ${y - 52}V${y - 14}M${m - 19} ${y - 33}H${m + 19}`, edge, 2.6);
+}
+
+// Not finished: the posts and the first bricks of the next floor, the scaffold with its planks, a ladder, and the hoist.
+function scaffold({ c, cream, edge, top, W }) {
+  const y = top - 14, pole = c('#c99a5f'), plank = c('#a9683f'), brick = c('#b7604d');
+  const posts = N(4, (i) => B(8 + i * ((W - 28) / 3), y - 92, 12, 92, cream));
+  const wall = N(3, (r) => N(14 - r * 4, (i) => B(24 + i * 26 + (r % 2) * 12, y - 12 - r * 13, 24, 11, brick, 1)));
+  const poles = [-26, W * 0.34, W * 0.67, W + 20].map((x) => S_(`M${n1(x)} 0V${y - 148}`, pole, 5)).join('');
+  const planks = [y - 118, y + 6, y + 132].map((q) => B(-40, q, W + 76, 7, plank, 1) + S_(`M-26 ${q - 34}H${W + 20}`, pole, 2.4)).join('');
+  const lx = W * 0.8, ladder = S_(`M${lx} ${y}l16 -118M${lx + 26} ${y}l16 -118`, pole, 4) + N(7, (i) => S_(`M${n1(lx + 2 + i * 2.2)} ${y - 12 - i * 16}h26`, pole, 3));
+  const hx = W * 0.5, hoist = S_(`M${hx} ${y - 118}V${y - 168}H${hx + 74}M${hx} ${y - 142}l28 -26`, pole, 5) + S_(`M${hx + 66} ${y - 166}v34`, edge, 1.8) + B(hx + 50, y - 132, 32, 14, brick, 1);
+  return B(-17, y, W + 34, 14, cream) + B(-17, y, W + 34, 2.4, edge, 0, ' opacity=".6"') + posts + wall + poles + planks + ladder + hoist;
 }

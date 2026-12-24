@@ -1,6 +1,6 @@
 // The course catalogue end to end in a browser, over a real bridge with an empty library (the app ships no courses)
 // and a catalogue built by `adhy publish` from a copy of the fixture courses, served by a local server
-// (bridge/catalog.mjs, bridge/packs.mjs, app/views/catalog.js, app/views/library.js):
+// (bridge/catalog.mjs, bridge/packs.mjs, app/catalogue.js, app/views/pages/catalogue.js, app/views/pages/library.js):
 //   - Home → Explore courses: cards with lessons, hours and size, Get → progress → Start → the course preview;
 //     no "import" anywhere in the main flows (Home, Explore, Library, the course path and Course tools, the welcome);
 //   - an update published without a course.json bump: the dot on You, the line on Home, "Update available" with
@@ -19,6 +19,7 @@ import { execFileSync } from 'node:child_process';
 import { browserEnv } from '../tmp-browser.js';
 import { chromium } from 'playwright';
 import { ROOT, CONTENT, isolateDesk, assertNoErrors, assertNoJargon, assertLayout, learnerText, routeDone, WAIT_MS, THEMES } from './harness.js';
+import { drawnInBothLooks } from './pages-guard.js';
 import { staticServer } from '../../bridge/start.mjs';
 import { createBridge, listen } from '../../bridge/server.mjs';
 import { createPacks } from '../../bridge/packs.mjs';
@@ -162,12 +163,14 @@ for (const theme of THEMES) {
         await card(page, PD).getByTestId('cat-continue').waitFor();
         await card(page, EMB).getByTestId('cat-get').waitFor();
         await page.getByTestId('catalog-lists').waitFor();
+        await drawnInBothLooks(page, `Explore, ${theme}`);
         await noImport(page, 'Explore courses');
         await assertNoJargon(page, 'Explore courses');
         await page.goto(`${env.base}/index.html#/library`);
         await row(page, PD).getByTestId('course-status').and(page.locator('[data-state="current"]')).waitFor();
         assert.match(await row(page, PD).getByTestId('installed-meta').innerText(), /Version 1 · .* · 4 of 25 lessons written · updated .* · from the course catalogue/);
         await card(page, EMB).getByTestId('cat-get').waitFor();
+        await drawnInBothLooks(page, `Library, ${theme}`, { leads: false });
         await noImport(page, 'Library');
         await assertNoJargon(page, 'Library');
         await assertLayout(page, 'Library');
@@ -215,6 +218,7 @@ for (const theme of THEMES) {
         assert.equal(await page.getByTestId('preview-whats-new').innerText(), 'What’s new: 1 improved');
         assert.equal(await page.getByTestId('diff-counts').innerText(), '0 added, 1 changed, 0 removed');
         assert.match(await page.getByTestId('progress-kept').innerText(), /Your progress is kept/);
+        await drawnInBothLooks(page, `Library with an update asked about, ${theme}`);
         await noImport(page, 'update preview');
         await assertNoJargon(page, 'update preview');
         await page.getByTestId('confirm-update').click();
@@ -293,6 +297,7 @@ for (const theme of THEMES) {
         const off = page.getByTestId('catalog-offline');
         await off.waitFor();
         assert.match(await off.innerText(), /Couldn’t reach the course catalogue\. Check your internet connection, then try again\./);
+        await drawnInBothLooks(page, `Explore offline, ${theme}`, { leads: false });
         await noImport(page, 'Explore offline');
         await assertNoJargon(page, 'Explore offline');
         env.serve(env.site);

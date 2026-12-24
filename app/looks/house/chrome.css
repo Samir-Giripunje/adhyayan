@@ -138,7 +138,7 @@
   .nowhere .lk-panel { width: min(480px, 92vw); }
   .nowhere .lk-face { padding: var(--sp-7) var(--sp-7) var(--sp-6); }
   .nowhere h1 { font: var(--w-title) var(--fs-h1)/1.12 var(--font-title); margin: 0 0 var(--sp-2); color: var(--ink); }
-  .nowhere p { margin: 0 0 var(--sp-3); color: var(--ink-2); font-size: var(--fs-ui); line-height: 1.55; }
+  .nowhere-say { margin: 0 0 var(--sp-3); color: var(--ink-2); font-size: var(--fs-ui); line-height: 1.55; }
   .nowhere code { background: var(--well); color: var(--ink); padding: 2px 7px; border: 0; border-radius: var(--r-small); font: 400 var(--fs-note)/1.5 var(--font-code); overflow-wrap: anywhere; }
   .nowhere-at { margin: 0 0 var(--sp-5); }
   .nowhere-go { display: flex; align-items: center; gap: var(--sp-3); }

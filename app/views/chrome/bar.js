@@ -5,7 +5,7 @@ import { useStore, todayIndex } from '../../store.js';
 import { isDev } from '../../dev.js';
 import { activeDays, dailyStreak } from '../../core/streak.js';
 import { startedCourses } from '../../learner.js';
-import { useCatalog, updatesCount, UpdateDot } from '../catalog.js';
+import { useCatalog, updatesCount } from '../../catalogue.js';
 import { SunKey } from '../../looks/theme.js';
 import { LookSwitch } from '../../looks/switch.js';
 import { BrandMark } from '../../looks/pages.js';
@@ -22,7 +22,7 @@ function YouMenu() {
   const items = MENU.map(([id, label, icon, href]) => ({ label, icon, href: href || `#/you/${id}`, testid: `you-menu-${id}`, hint: id === 'library' && n ? `${n} course update${n === 1 ? '' : 's'} waiting` : undefined }));
   const dev = isDev() && html`<div class="menu-group you-dev" data-testid="dev-menu"><span class="kicker">Dev</span>${DEV_MENU.map(([href, label]) => html`<a role="menuitem" tabindex="-1" href=${href}>${label}</a>`)}</div>`;
   return html`<${Menu} class="you-menu" popClass="you-pop" label="You" testid="you-btn" items=${items} extra=${dev}
-    button=${{ class: 'you-btn', children: html`<span class="you-avatar" aria-hidden="true"><${Icon} name="user" size=${16} /></span><span>You</span><${UpdateDot} />` }} />`;
+    button=${{ class: 'you-btn', children: html`<span class="you-avatar" aria-hidden="true"><${Icon} name="user" size=${16} /></span><span>You</span>${n > 0 && html`<span class="you-dot" data-testid="updates-dot" aria-label=${`${n} course update${n === 1 ? '' : 's'} waiting`} role="img"></span>`}` }} />`;
 }
 
 // The days in a row he has learned on, and his XP. data-extra: the days as marks, seven at most.

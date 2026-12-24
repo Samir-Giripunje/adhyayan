@@ -5,14 +5,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useApp, openScreen, assertNoErrors, THEMES } from './harness.js';
 import { walkedProgress, openWith, EMB } from './state.js';
-import { pagesGuard, partsIn } from './pages-guard.js';
+import { pagesGuard, drawnInBothLooks, look, LOOKS, PLAIN } from './pages-guard.js';
 
 const app = useApp();
-const LOOKS = ['house', 'code'];
-// Parts that only hold others or mark a place: nothing to draw.
-// pg-progress holds the steps and pg-trail the way back: Code gives them a band and a row of their own, the House
-// lets what is in them stand by itself.
-const PLAIN = ['pg-page', 'pg-world', 'pg-over', 'pg-in', 'pg-side', 'pg-go', 'pg-ways-end', 'pg-points', 'pg-unseen', 'pg-wide', 'pg-frontdoor', 'pg-min', 'pg-progress', 'pg-trail'];
 // the three laptop sizes every page is checked at
 const SIZES = [{ width: 1280, height: 720 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }];
 const SIZE = SIZES[0];
@@ -25,14 +20,6 @@ const withLines = (context) => context.route('**/units/emb-u1-meaning.json', asy
 });
 const started = () => walkedProgress({ until: (E) => E.topics['emb-features']?.practicedDay != null });
 
-async function look(page, id) {
-  await page.getByTestId(`bar-look-${id}`).click();
-  await page.waitForFunction((l) => document.documentElement.dataset.look === l, id);
-  // with motion, the page turns over to the other look: wait until the turn is over
-  await page.evaluate(() => Promise.all(document.getAnimations({ subtree: true }).filter((a) => a.effect?.pseudoElement?.startsWith('::view-transition')).map((a) => a.finished.catch(() => {}))));
-  await page.waitForTimeout(80);
-}
-
 for (const theme of THEMES) for (const size of SIZES) {
   test(`every page in both looks: drawn, said, one next thing (${theme}, ${size.width}×${size.height})`, { timeout: 120000 }, async () => {
     const s = await openWith(app, theme, '#/', started().progress, { viewport: size, setup: withLines });
@@ -40,7 +27,7 @@ for (const theme of THEMES) for (const size of SIZES) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.getByTestId('continue-card').waitFor();
     const unit = await page.locator('.pg-into').getAttribute('href');
-    const pages = [['home', '#/', 'continue-card'], ['unit', unit, 'room'], ['finished', `#/lamp/${EMB}/emb-features`, 'finished'], ['street', '#/street', 'street'], ['course', `#/c/${EMB}`, 'path'],
+    const pages = [['home', '#/', 'continue-card'], ['unit', unit, 'room'], ['finished', `#/lamp/${EMB}/emb-features`, 'finished'], ['street', '#/street', 'street'], ['course', `#/c/${EMB}`, 'path'], ['a course before it is begun', '#/preview/system-design', 'start-course'], ['a course not written yet', '#/preview/ml', 'not-ready', false],
       ...['courses', 'progress', 'notes', 'problems', 'settings'].map((t) => [`you, ${t}`, `#/you/${t}`, `you-${t}`, t === 'courses'])];
     await page.evaluate(async () => {
       const store = await import('/app/store.js');
@@ -52,15 +39,7 @@ for (const theme of THEMES) for (const size of SIZES) {
     for (const [name, hash, id, leads = true] of pages) {
       await page.evaluate((h) => { location.hash = h; }, hash);
       await page.getByTestId(id).first().waitFor();
-      const parts = {};
-      for (const l of LOOKS) {
-        await look(page, l);
-        await page.waitForTimeout(400);
-        const found = await page.evaluate(pagesGuard, { plain: PLAIN, leads });
-        assert.deepEqual(found, [], `${name}, ${l}, ${theme}:\n  ${found.join('\n  ')}`);
-        parts[l] = await page.evaluate(partsIn);
-      }
-      assert.deepEqual(parts.code, parts.house, `${name}: both looks are made of the same parts`);
+      await drawnInBothLooks(page, `${name}, ${theme}`, { leads });
     }
     assertNoErrors(s.errors.filter((e) => !/status of 404/.test(e)));
     await s.close();
@@ -146,11 +125,11 @@ test('the look switch: by keyboard, in settings, remembered after a reload, and 
   await s.close();
 });
 
-test('a first visit in Code: the street of programs, with the goal box and one lit key', { timeout: 60000 }, async () => {
+for (const l of LOOKS) test(`a first visit in ${l}: the street of courses, with the goal box and one lit key`, { timeout: 60000 }, async () => {
   const s = await openScreen(app, THEMES[0], '#/', { viewport: SIZE });
   const { page } = s;
   await page.getByTestId('home-first').waitFor();
-  await look(page, 'code');
+  await look(page, l);
   const found = await page.evaluate(pagesGuard, { plain: PLAIN });
   assert.deepEqual(found, [], found.join('\n'));
   assert.ok(await page.getByTestId('house').count() >= 2);
