@@ -74,7 +74,7 @@ function route(r) {
   if (a === 'c' && c === 'u' && isDev()) return html`<${UnitPage} key=${d} courseId=${b} unitId=${d} />`;
   if (a === 'c' && c === 'u' && !e) return html`<${RoomRoute} key=${`${b}/${d}`} courseId=${b} unitId=${d} />`;
   if (a === 'c' && c === 'a' && d) return html`<${ActivityPage} key=${d} courseId=${b} sectionId=${d} />`;
-  if (a === 'c') return html`<${PathPage} key=${b} courseId=${b} />`;
+  if (a === 'c') return html`<${PathPage} key=${b} courseId=${b} change=${d === 'change'} />`;
   if (a === 'check') return html`<${CheckPage} key=${c} courseId=${b} topicId=${c} />`;
   if (a === 'more') return html`<${MorePage} key=${c} courseId=${b} topicId=${c} />`;
   if (a === 'practice' && b === 'start') return html`<${PracticeStart} key=${c} courseId=${c} />`;

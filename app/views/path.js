@@ -80,23 +80,25 @@ function NextPrompt({ courseId, topic, practice }) {
 
 // The course page. A wrapper so a course that has not been started shows its preview right here, in the same frame,
 // instead of rendering nothing while it redirects (the old blank page).
-export function PathPage({ courseId }) {
+export function PathPage({ courseId, change }) {
   const { content } = useStore();
   const c = content.courses.courses[courseId];
   if (!c) return html`<div class="page v2-page narrow"><p>Course not found. <a href="#/">Go home</a></p></div>`;
   if (!isAdopted(courseId)) return html`<${PreviewPage} id=${courseId} />`;
-  return html`<${CoursePath} courseId=${courseId} />`;
+  return html`<${CoursePath} courseId=${courseId} toChange=${change} />`;
 }
 
 // Course views, behind the Map / Outline switch: the map (a roadmap-style spine of units and topic nodes) is the
 // default on desktop, the outline on a phone, and the learner's pick is remembered. Both open the same topic drawer.
 const VIEWS = { map: (p) => html`<${CourseMap} ...${p} />`, outline: (p) => html`<${CourseOutline} ...${p} />` };
 
-function CoursePath({ courseId }) {
+// toChange: the address ends in /change (from a question bank without papers): the box for changing the course is in sight.
+function CoursePath({ courseId, toChange }) {
   const { content, derived, state } = useStore();
   const c = content.courses.courses[courseId];
   const [picker, setPicker] = useState(null);
   useEffect(() => setCtx({ topic: null, course: courseId, layer: null, beat: null, beatTitle: '', section: c.course.title, selection: '' }), [courseId]);
+  useEffect(() => { if (toChange) requestAnimationFrame(focusChange); }, [toChange]);
   const n = nextFor(courseId);
   useRecordPlan(courseId, n);
   const change = useChange(courseId);

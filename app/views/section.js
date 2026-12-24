@@ -65,7 +65,7 @@ function Activity({ courseId, topicId, section: s, page }) {
       ${r.checks && html`<${Checks} courseId=${courseId} section=${s} checks=${r.checks} />`}${r.tick && html`<${Tick} courseId=${courseId} section=${s} tick=${r.tick} />`}` } : {}),
   });
   const says = [...(page.says || []), page.minutes && `Give yourself about ${page.minutes} minutes.`];
-  const papers = page.wantsPapers && { words: 'Add papers', href: `#/c/${courseId}/path`, testid: 'add-papers' };
+  const papers = page.wantsPapers && { words: 'Add papers', href: `#/c/${courseId}/path/change`, testid: 'add-papers' };
   return html`<${Ending} courseId=${courseId} topicId=${topicId} place=${{ name: s.title }} label=${s.title} testid="activity-page" kicker=${done ? 'Done' : KINDS[s.kind].label} title=${s.title} facts=${{ 'data-done': done || null, 'data-section': s.id }}
     says=${[page.toWrite || !page.says ? s.blurb : null, ...says]} move=${done ? 'next' : now || page.toWrite ? 'answer' : 'guess'} onward=${papers || wayTo(courseId, next.label, next.href, 'step-next')} others=${s.kind === 'try-it' ? [{ href: `#/c/${courseId}`, ...skipWay(courseId, s, skippedOf(state.events, courseId, s.id)) }] : []} name=${page.name} answers=${rows.map(row)}>
     ${page.toWrite && html`<${ToWrite} courseId=${courseId} state=${sectionStateOf(lessons, s.id)} what=${{ section: s.id }} />`}
