@@ -471,4 +471,16 @@ const decs = (x) => (String(x ?? '').split('.')[1] || '').length;
 // A typed number has no grid to round to: it is shown as it is (457.8, not 458).
 export const fmtNum = (s, v) => (!Number.isFinite(+v) ? '' : s.typed || s.step == null ? fmtAmount(+v) : (+v).toLocaleString('en-GB', { minimumFractionDigits: Math.max(decs(s.step), decs(s.min)), maximumFractionDigits: Math.max(decs(s.step), decs(s.min)) }));
 export const unitGap = (u) => (!u ? '' : /^[%°]/.test(u) ? u : ` ${u}`);
-export const withUnit = (s, v) => `${fmtNum(s, v)}${unitGap(s.unit)}`;
+// "1 address", "1 write per second": the noun a unit counts is made singular for exactly one. Short forms (ms, GB) and
+// anything written with a capital stay as they are.
+export function unitFor(v, unit) {
+  if (+v !== 1 || !unit) return unit || '';
+  const words = String(unit).split(' ');
+  const stop = words.findIndex((w) => /^(per|a|an|as|of|each)$/.test(w));
+  const at = (stop < 0 ? words.length : stop) - 1;
+  const w = words[at];
+  if (!w || !/^[a-z-]{4,}s$/.test(w) || /(ss|us|is)$/.test(w)) return unit;
+  words[at] = /ies$/.test(w) ? `${w.slice(0, -3)}y` : /(ss|x)es$/.test(w) || /[^a]ches$/.test(w) ? w.slice(0, -2) : w.slice(0, -1);
+  return words.join(' ');
+}
+export const withUnit = (s, v) => `${fmtNum(s, v)}${unitGap(unitFor(v, s.unit))}`;

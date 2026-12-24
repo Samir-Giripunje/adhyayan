@@ -175,3 +175,6 @@ export function partsOf(md) {
   }
   return out.map((x) => ({ ...x, md: x.md.filter((p) => p && p !== '---').join('\n\n') }));
 }
+
+// How the task numbers its own parts ("Part 1", "Step 1"), for the first line of the answer page; null when it does not.
+export const firstPartName = (parts) => parts.map((p) => /^(Part|Step|Task|Stage)\s+\d+/i.exec(p.head || '')?.[0]).find(Boolean) || null;

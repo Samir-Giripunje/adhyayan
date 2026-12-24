@@ -6,7 +6,7 @@ import { emit, getDraft, setDraft, flush } from '../../store.js';
 import { Ic, Surface } from '../../looks/kit.js';
 import { useCourseStory } from '../../looks/data.js';
 import { projectKey, projectState, projectText } from '../../core/project.js';
-import { partsOf } from '../../core/project-steps.js';
+import { partsOf, firstPartName } from '../../core/project-steps.js';
 import { go } from '../../learner.js';
 import { setCtx } from '../tutor.js';
 import { useDesk, Frame } from './frame.js';
@@ -60,7 +60,7 @@ export function ProjectPaper({ courseId, unitId, c, model, E, onOver }) {
     </${Words}><${Seam} />
     <div class="d-desk" data-shows="writing"><${Surface} name="answers" aria-label="Your answer">
       <h2 class="d-answers-name"><${Ic} n="pen" />Your answer<span class="d-soft" data-testid="project-saved">${written ? 'saved as you type' : 'a page for all of it, saved as you type'}</span></h2>
-      <div class="d-write"><textarea class="d-lines" aria-label="Your answer" data-testid="project-answer" placeholder=${'Part 1\n\nWrite as you think. Short lines and rough numbers are fine; the drawing stays on paper.'} value=${work.text} onInput=${(e) => save({ text: e.target.value })}></textarea></div>
+      <div class="d-write"><textarea class="d-lines" aria-label="Your answer" data-testid="project-answer" placeholder=${`${firstPartName(parts) ? `${firstPartName(parts)}\n\n` : ''}Write as you think. Short lines and rough numbers are fine; the drawing stays on paper.`} value=${work.text} onInput=${(e) => save({ text: e.target.value })}></textarea></div>
     </${Surface}></div>
   </${Frame}>`;
 }

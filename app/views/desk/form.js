@@ -7,6 +7,7 @@ import { leftRows, rightChoices, optionVerdict, COMPLEXITY_CLASSES, normBigO, re
 import { traceCells } from '../../core/stock.js';
 import { unmark as plain } from '../../core/util.js';
 import { displayOptions, AR } from '../../core/items.js';
+import { fmtAmount, unitFor, unitGap } from '../../core/turn.js';
 import { ChoiceMd } from './choice.js';
 import { Order } from './question.js';
 
@@ -48,7 +49,7 @@ function Value({ item, v, set, res, onEnter }) {
   return html`<div class="d-typed" data-form=${number ? 'number' : 'output'}>
     ${number ? html`<label><input class="d-blank" inputmode="decimal" autocomplete="off" spellcheck=${false} aria-label="Your answer" data-testid="typed-number" value=${v ?? ''} disabled=${!set} data-verdict=${is} onInput=${(e) => set?.(e.target.value)} onKeyDown=${key} /><${Unit}>${a.unit}</${Unit}></label>`
     : html`<textarea class="d-blank d-lines" rows=${answerRows(v)} aria-label="Your answer" data-testid="typed-output" autocomplete="off" spellcheck=${false} data-verdict=${is} value=${v ?? ''} disabled=${!set} onInput=${(e) => set?.(e.target.value)} onKeyDown=${key}></textarea>`}
-    ${res && !res.correct && html`<div class="d-right-one"><span class="d-soft">The answer</span>${number ? html`<b>${a.value}${a.unit ? ` ${a.unit}` : ''}${a.tolerance ? ` (± ${a.tolerance})` : ''}</b>` : html`<pre class="d-paper">${String(a.value)}</pre>`}</div>`}
+    ${res && !res.correct && html`<div class="d-right-one"><span class="d-soft">The answer</span>${number ? html`<b>${fmtAmount(a.value)}${unitGap(unitFor(a.value, a.unit))}${a.tolerance ? ` (give or take ${fmtAmount(a.tolerance)})` : ''}</b>` : html`<pre class="d-paper">${String(a.value)}</pre>`}</div>`}
   </div>`;
 }
 

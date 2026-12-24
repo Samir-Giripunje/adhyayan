@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { workLines } from '../../app/core/work.js';
 import { projectIssues } from '../../app/core/stock.js';
 import { validator } from '../../tools/node.mjs';
-import { paragraphs, projectSteps, projectFiles, mdBlocks, projectMove, stepsDone, stepNow, asksWords, partsOf, isWordProject } from '../../app/core/project-steps.js';
+import { paragraphs, projectSteps, projectFiles, mdBlocks, projectMove, stepsDone, stepNow, asksWords, partsOf, isWordProject, firstPartName } from '../../app/core/project-steps.js';
 
 const TASK = `You have built a ticket report. Now build your own.
 
@@ -160,4 +160,10 @@ test('a flowchart written as text stands as the picture it means; one that canno
   assert.deepEqual(p.spec.edges, [{ from: 'A', to: 'B', label: '1. ask' }, { from: 'A', to: 'C' }]);
   assert.equal(p.alt, 'Reader → Cache: 1. ask. Reader → Database');
   assert.equal(mdBlocks('```mermaid\nsequenceDiagram\n A->>B: hi\n```')[0].type, 'code');
+});
+
+test('the answer page starts with the part name the task itself uses, or with none', () => {
+  assert.equal(firstPartName(partsOf('Words.\n\n**Step 1. Draw it.** Do.\n\n**Step 2. Count.**')), 'Step 1');
+  assert.equal(firstPartName(partsOf('**Part 1: the path** Do.')), 'Part 1');
+  assert.equal(firstPartName(partsOf('**Your numbers** 400 a second.\n\n1. Draw it.')), null);
 });

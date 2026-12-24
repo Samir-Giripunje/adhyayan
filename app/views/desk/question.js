@@ -12,7 +12,7 @@ import { html, Md, useRef, useState, useEffect } from '../../lib.js';
 import { Ic, Key, Mark, on } from '../../looks/kit.js';
 import { ChoiceMd } from './choice.js';
 import { cleanTurn, cleanGuess, freshTurn, cleanOpen, freshOpen } from '../../core/kept.js';
-import { gradeTurn, answerOfTurn, initialTurn, isTyped, typedBand, moveItem, fmtAmount, snap, normOutput, fmtNum, withUnit } from '../../core/turn.js';
+import { gradeTurn, answerOfTurn, initialTurn, isTyped, typedBand, moveItem, fmtAmount, snap, normOutput, fmtNum, withUnit, unitFor } from '../../core/turn.js';
 import { pyTokens } from '../../core/codehtml.js';
 import { unmark as plain } from '../../core/util.js';
 import { getState } from '../../store.js';
@@ -58,7 +58,7 @@ function Slider({ block, v, set, label }) {
   const at = Number.isFinite(+v) ? +v : initialTurn(block);
   const share = (x) => `${((x - s.min) / (s.max - s.min)) * 100}%`;
   return html`<div class="d-slider" style=${`--at:${share(at)};--right:${share(s.answer)}`}>
-    <output><b>${fmtNum(s, at)}</b>${gap(s.unit)}</output>
+    <output><b>${fmtNum(s, at)}</b>${gap(unitFor(at, s.unit))}</output>
     <input type="range" min=${s.min} max=${s.max} step=${s.step} value=${at} disabled=${!set} aria-label=${label} aria-valuetext=${withUnit(s, at)} onInput=${(e) => set?.(snap(s, +e.target.value))} />
     <p class="d-ends"><span>${withUnit(s, s.min)}</span>${!set && html`<span class="d-here" data-is="right">${withUnit(s, s.answer)}</span>`}<span>${withUnit(s, s.max)}</span></p>
   </div>`;
@@ -141,7 +141,7 @@ function notYet(block, v, g) {
     const extra = v.filter((id) => !all.some((o) => o.id === id)).length;
     return `You have ${v.length - extra} of the ${all.length} that belong here${extra ? `, and ${extra === 1 ? 'one that does not' : `${extra} that do not`}` : ''}.`;
   }
-  if (block.form === 'number') return isTyped(block) ? `Not quite: ${fmtAmount(g.value)}${gap(s.unit)} is too ${g.value < typedBand(s)[0] ? 'low' : 'high'}.` : `It is ${+v < s.answer ? 'more' : 'less'} than ${withUnit(s, v)}.`;
+  if (block.form === 'number') return isTyped(block) ? `Not quite: ${fmtAmount(g.value)}${gap(unitFor(g.value, s.unit))} is too ${g.value < typedBand(s)[0] ? 'low' : 'high'}.` : `It is ${+v < s.answer ? 'more' : 'less'} than ${withUnit(s, v)}.`;
   if (block.form === 'order') return right ? `${right} of ${marks.length} stand in the right place.` : `None of the ${marks.length} stands in its place yet.`;
   if (block.form === 'sort') return `${right} of ${marks.length} are in the right group.`;
   if (block.form === 'fill') return marks.length > 1 ? `${right} of ${marks.length} gaps are right.` : 'That does not fit yet.';
@@ -199,7 +199,7 @@ export function Question({ block, rec: saved, onChange, guess = false, byRun = f
     <div class="d-reply" aria-live="polite">
       ${guess && g.complete && byRun && next && html`<p class="d-guess-said"><${Md} inline src=${next} /></p>`}
       ${s === 'wrong' && html`<div class="d-verdict" data-is="wait"><${Mark} is="wait" /><p><b>${notYet(block, rec.v, g)}</b>${why && html` <${Md} inline src=${why} />`}</p></div>`}
-      ${over && html`<div class="d-verdict" data-is="ok"><${Mark} is="ok" /><p><b>${s === 'right' ? 'Right.' : `The answer${isTyped(block) ? `: ${fmtAmount(S(block).answer)}${gap(S(block).unit)}` : ''}.`}</b> ${s === 'right' && mine && html`<${Md} inline src=${unopened(mine)} /> `}${block.explain_md && html`<${Md} inline src=${s === 'right' ? unopened(block.explain_md) : block.explain_md} />`}</p></div>`}
+      ${over && html`<div class="d-verdict" data-is="ok"><${Mark} is="ok" /><p><b>${s === 'right' ? 'Right.' : `The answer${isTyped(block) ? `: ${fmtAmount(S(block).answer)}${gap(unitFor(S(block).answer, S(block).unit))}` : ''}.`}</b> ${s === 'right' && mine && html`<${Md} inline src=${unopened(mine)} /> `}${block.explain_md && html`<${Md} inline src=${s === 'right' ? unopened(block.explain_md) : block.explain_md} />`}</p></div>`}
     </div>
     ${!over && !(guess && byRun) && html`<div class="d-ways">
       ${guess ? html`<${Key} name="hand" lit=${lit} place="answer" disabled=${!g.complete} data-testid="guess-lock" onClick=${() => onChange({ ...rec, s: 'locked' })}>See the answer</${Key}><button type="button" class="d-quiet" data-testid="guess-skip" onClick=${() => onChange({ ...rec, s: 'skipped' })}>Skip, just show me</button>`
