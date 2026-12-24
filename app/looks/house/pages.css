@@ -1,0 +1,128 @@
+/* The House's drawing of the pages (home, a unit, the finished lesson, the street; app/views/pages). The parts are the
+   shared ones (pg-…); their places and sizes are the ones the House's home, room and finished moment had before the
+   pages were shared, and nothing of them is lost. The House's own world (its sky, house, rooms, Diya) is drawn in
+   app/css/look-house.css and app/looks/house/*.js.
+   Left out (data-extra): the facts under the greeting, the count beside the steps, a file's first lines and line count,
+   the stage and the unit's number above its title, the "lesson 3 of 7" above a finished lesson. The House says these
+   with its lamps. */
+@layer looks {
+  /* the holder of the world has no box: the House's sky, house and rooms stand on the page itself */
+  :root[data-look="house"] .pg-world { display: contents; }
+  :root[data-look="house"] .pg-page [data-extra] { display: none; }
+  /* the room fills the page behind the list, as it did */
+  :root[data-look="house"] .hs-roomworld { position: absolute; inset: 0; }
+  :root[data-look="house"] .pg-page { position: relative; min-height: 100vh; }
+  :root[data-look="house"] .pg-first { position: relative; height: 100vh; min-height: 600px; overflow: hidden; }
+  :root[data-look="house"] .pg-words { position: absolute; left: clamp(40px, 4.6vw, 96px); top: 0; bottom: 0; width: clamp(420px, 33vw, 560px); display: flex; flex-direction: column; justify-content: center; padding: 70px 0 30px; }
+  :root[data-look="house"] .pg-words .pg-hello { font: var(--w-title) var(--fs-greet)/1.02 var(--font-title); letter-spacing: -.015em; margin: 0 0 var(--sp-3); color: var(--ink); }
+  :root[data-look="house"] .pg-lead { color: var(--ink-2); font-size: var(--fs-lead); line-height: 1.5; margin: 0 0 var(--sp-5); max-width: 27em; }
+  :root[data-look="house"] .pg-next .lk-face { padding: var(--sp-5) var(--sp-6); }
+  :root[data-look="house"] .pg-next .pg-kicker { font-size: var(--fs-small); color: var(--ink-2); }
+  :root[data-look="house"] .pg-next h2 { font: var(--w-title) var(--fs-card)/1.15 var(--font-title); margin: 2px 0 0; color: var(--ink); }
+  :root[data-look="house"] .pg-next h2 .pg-min { font: 500 var(--fs-small)/1 var(--font-text); color: var(--ink-2); }
+  :root[data-look="house"] .pg-unseen { display: inline-block; width: 0; height: 0; overflow: hidden; white-space: pre; vertical-align: top; }
+  :root[data-look="house"] .pg-where { color: var(--ink-2); margin: var(--sp-1) 0 var(--sp-3); font-size: var(--fs-small); }
+  :root[data-look="house"] .pg-next .lk-wicks { margin: 0; }
+  :root[data-look="house"] .pg-go { display: flex; align-items: center; gap: var(--sp-4); margin-top: var(--sp-4); flex-wrap: wrap; }
+  :root[data-look="house"] .pg-note { margin: var(--sp-3) 0 0; font-size: var(--fs-note); color: var(--ink-2); }
+  :root[data-look="house"] .pg-also { margin-top: var(--sp-4); font-size: var(--fs-small); color: var(--ink-2); display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-1_5); }
+  :root[data-look="house"] .pg-also p { margin: 0; }
+  :root[data-look="house"] .pg-also a { color: inherit; }
+  :root[data-look="house"] .pg-recall { color: var(--mark); }
+  :root[data-look="house"] .pg-files { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); align-items: center; }
+  :root[data-look="house"] .pg-files-head { font: inherit; color: inherit; margin: 0; }
+  :root[data-look="house"] .pg-files ul, :root[data-look="house"] .pg-file { display: contents; }
+  :root[data-look="house"] .pg-file b { font-weight: inherit; }
+  :root[data-look="house"] .pg-also .lk-file { display: inline-flex; align-items: center; gap: var(--sp-2); font: 500 var(--fs-note)/1 var(--font-code); color: var(--ink); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-key); background: var(--raise); border: 0; cursor: pointer; }
+  :root[data-look="house"] .pg-ways { display: flex; gap: var(--sp-6); }
+  :root[data-look="house"] .pg-first .hs-foot { position: absolute; left: auto; right: auto; }
+  :root[data-look="house"] .pg-first .hs-house ~ .hs-foot { left: clamp(40px, 4.6vw, 96px); }
+  :root[data-look="house"] .pg-page.pg-home:not(.first) { max-width: none; margin: 0; padding: 0; }
+  /* a first visit keeps the width and the top of .home.first (screens-chrome.css), as it did */
+  :root[data-look="house"] .pg-page.home.first { margin: 0; padding-right: 0; padding-bottom: 0; padding-left: 0; }
+  :root[data-look="house"] .pg-all { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--veil); display: grid; place-items: center; }
+  :root[data-look="house"] .pg-all .lk-panel { width: min(1220px, 94vw); max-height: 88vh; }
+  :root[data-look="house"] .pg-all .lk-head { gap: var(--sp-5); }
+  :root[data-look="house"] .pg-all .lk-head b { font: var(--w-title) var(--fs-h2)/1 var(--font-title); padding-top: 4px; }
+  :root[data-look="house"] .pg-all .lk-head .lk-iconkey { margin-left: auto; }
+  :root[data-look="house"] .pg-cols { padding: var(--sp-5) var(--sp-7); columns: 3; column-gap: var(--sp-8); }
+  :root[data-look="house"] .pg-cols section { break-inside: avoid; margin-bottom: var(--sp-5); }
+  :root[data-look="house"] .pg-cols h3 { font: var(--w-title) var(--fs-lead)/1.25 var(--font-title); margin: 0 0 var(--sp-1_5); padding-bottom: var(--sp-1_5); border-bottom: 1px solid var(--line-2); color: var(--ink); }
+  :root[data-look="house"] .pg-cols ul { list-style: none; margin: 0; padding: 0; }
+  :root[data-look="house"] .pg-cols li button { display: grid; grid-template-columns: 26px 1fr auto; gap: var(--sp-1); width: 100%; padding: var(--sp-1_5) var(--sp-2); border: 0; background: none; border-radius: var(--r-key); font: 400 var(--fs-small)/1.4 var(--font-text); color: var(--ink); text-align: left; cursor: pointer; }
+  :root[data-look="house"] .pg-cols li span { color: var(--ink-3); }
+  :root[data-look="house"] .pg-cols li span:nth-child(2) { color: var(--ink); }
+  :root[data-look="house"] .pg-cols li span:last-child { white-space: nowrap; padding-left: var(--sp-3); }
+  @media (hover: hover) {
+    :root[data-look="house"] .pg-cols li button:hover { background: var(--raise); }
+  }
+  :root[data-look="house"] .pg-unit { height: 100vh; min-height: 560px; overflow: hidden; }
+  :root[data-look="house"] .pg-first .hs-file { position: fixed; }
+  :root[data-look="house"] .pg-side { position: absolute; left: 18px; top: 18px; bottom: 18px; width: clamp(430px, 31.5vw, 520px); margin-top: 48px; }
+  :root[data-look="house"] .pg-side.short { bottom: auto; max-height: calc(100% - 84px); }
+  :root[data-look="house"] .pg-in { padding: var(--sp-4) var(--sp-6) var(--sp-1); flex: none; }
+  :root[data-look="house"] .pg-in h1 { font: var(--w-title) var(--fs-h1)/1.1 var(--font-title); margin: var(--sp-3) 0 var(--sp-1_5); color: var(--ink); }
+  :root[data-look="house"] .pg-in .pg-lead { font-size: var(--fs-ui); margin: 0; }
+  :root[data-look="house"] .pg-side .lk-lamps { flex: 1; min-height: 0; justify-content: space-evenly; }
+  :root[data-look="house"] .pg-side.short .lk-lamps { justify-content: flex-start; flex: 0 1 auto; }
+  :root[data-look="house"] .pg-ahead { border-top: 1px solid var(--line); padding: var(--sp-4) var(--sp-6); color: var(--ink-2); }
+  :root[data-look="house"] .pg-ahead p { margin: 0 0 var(--sp-3); }
+  :root[data-look="house"] .pg-ahead div, :root[data-look="house"] .pg-ways-end div { display: flex; align-items: center; gap: var(--sp-4); }
+  :root[data-look="house"] .pg-more { border-top: 1px solid var(--line); padding: var(--sp-2) var(--sp-6); flex: none; font-size: var(--fs-note); }
+  :root[data-look="house"] .pg-can { list-style: none; margin: var(--sp-4) 0 0; padding: 0; }
+  :root[data-look="house"] .pg-can li { display: flex; gap: var(--sp-3); padding: var(--sp-2_5) 0; border-top: 1px solid var(--line); line-height: 1.5; }
+  :root[data-look="house"] .pg-can .lk-ic { color: var(--mark); margin-top: 3px; }
+  :root[data-look="house"] .pg-ways-end { margin: var(--sp-4) 0 var(--sp-4); display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
+  :root[data-look="house"] .pg-street { overflow: hidden; }
+  :root[data-look="house"] .pg-street .hs-sky { position: fixed; height: 100vh; }
+  :root[data-look="house"] .pg-street .pg-over { position: relative; opacity: 1; pointer-events: auto; padding: 80px clamp(24px, 4vw, 72px) var(--sp-8); }
+  :root[data-look="house"] .pg-street h1 { font: var(--w-title) var(--fs-greet)/1.05 var(--font-title); margin: 0 0 var(--sp-2); color: var(--ink); }
+  :root[data-look="house"] .pg-courses { list-style: none; margin: var(--sp-6) 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-8) var(--sp-12); align-items: flex-end; }
+  :root[data-look="house"] .pg-courses li { width: 300px; }
+  :root[data-look="house"] .pg-courses li.big { width: min(54vh, 600px); }
+  :root[data-look="house"] .pg-front { position: relative; height: 260px; display: flex; align-items: flex-end; justify-content: center; }
+  :root[data-look="house"] .big .pg-front { height: min(54vh, 600px); }
+  @media (max-height: 799px) {
+    :root[data-look="house"] .pg-street h1 { font-size: var(--fs-h1); }
+    :root[data-look="house"] .pg-front { height: 200px; }
+  }
+  /* four courses or more: the drawn house stands on the left and the others gather beside it in two rows, so the
+     fourth and fifth are in sight at 1280×720 instead of on a second street below */
+  :root[data-look="house"] .pg-courses:has(> li:nth-child(4)) { display: grid; grid-template-columns: auto repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: var(--sp-6) var(--sp-8); align-items: end; }
+  :root[data-look="house"] .pg-courses:has(> li:nth-child(4)) > li { width: auto; min-width: 0; }
+  :root[data-look="house"] .pg-courses:has(> li:nth-child(4)) > li.big { grid-column: 1; grid-row: 1 / span 2; width: min(54vh, 600px); }
+  :root[data-look="house"] .pg-courses:has(> li:nth-child(4)) > li:not(.big) .pg-front { height: clamp(110px, 22vh - 20px, 220px); }
+  :root[data-look="house"] .pg-front .hs-pic { inset: 0; }
+  :root[data-look="house"] .pg-front .pb { max-width: 100%; max-height: 100%; }
+  :root[data-look="house"] .pg-frontdoor { position: absolute; inset: 0; border: 0; background: none; border-radius: var(--r-panel); cursor: pointer; }
+  :root[data-look="house"] .pg-frontdoor:focus-visible { box-shadow: var(--ring-focus-key); }
+  @media (hover: hover) {
+    :root[data-look="house"] .pg-frontdoor:hover { box-shadow: var(--ring-focus-key); }
+  }
+  :root[data-look="house"] .pg-sign h2 { font: var(--w-title) var(--fs-h2)/1.2 var(--font-title); margin: var(--sp-3) 0 var(--sp-1); color: var(--ink); }
+  :root[data-look="house"] .pg-sign p { margin: 0 0 var(--sp-3); color: var(--ink); }
+  :root[data-look="house"] .pg-sign div { display: flex; gap: var(--sp-3); align-items: center; }
+  :root[data-look="house"] .pg-done .pg-side { top: 50%; bottom: auto; height: auto; max-height: calc(100% - 96px); margin: 0; transform: translateY(-46%); }
+  :root[data-look="house"] .pg-done .pg-in { padding: var(--sp-6) var(--pad-x) 0; }
+  :root[data-look="house"] .pg-done h1 { font: var(--w-title) var(--fs-greet)/1.08 var(--font-title); margin: 0 0 var(--sp-3); color: var(--ink); }
+  :root[data-look="house"] .pg-done h1 span { display: block; }
+  :root[data-look="house"] .pg-done .pg-lead b { color: var(--ink); }
+  :root[data-look="house"] .pg-points { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 0 var(--pad-x); margin-top: var(--sp-4); }
+  :root[data-look="house"] .pg-done .pg-can { margin: 0; }
+  :root[data-look="house"] .pg-done .pg-can li { line-height: 1.55; }
+  :root[data-look="house"] .pg-done .pg-ways-end { flex: none; margin: var(--sp-4) var(--pad-x) var(--sp-4); align-items: stretch; }
+  :root[data-look="house"] .pg-done .pg-ways-end div { gap: var(--sp-3); }
+  :root[data-look="house"] .pg-done .pg-ways-end .pg-wide { flex: 1; min-width: 0; justify-content: space-between; height: auto; min-height: 46px; white-space: normal; text-align: left; line-height: 1.35; padding-block: var(--sp-2); }
+  @media (max-height: 799px) {
+    :root[data-look="house"] .pg-done .pg-in h1 { font-size: var(--fs-h1); }
+  }
+  :root[data-look="house"] .pg-done .pg-enough { align-self: center; }
+  :root[data-look="house"] .hs-mine-file { position: absolute; right: 5.5vw; top: 17%; width: min(440px, 34vw); max-height: 62vh; }
+  @media (max-height: 799px) {
+    :root[data-look="house"] .pg-words { padding-top: 60px; }
+    :root[data-look="house"] .pg-words .pg-lead { margin-bottom: var(--sp-3); }
+    :root[data-look="house"] .pg-next .lk-face { padding: var(--sp-4) var(--sp-5); }
+    :root[data-look="house"] .pg-side .lk-row { min-height: 42px; padding-block: 3px; }
+    :root[data-look="house"] .pg-in h1 { margin-block: var(--sp-2) 3px; font-size: var(--fs-card); }
+  }
+}

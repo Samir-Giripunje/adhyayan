@@ -1,16 +1,13 @@
-// A unit's room: a lamp for each lesson, the stove for the project, the door for the test, and beside them the list.
-// Units 1 and 5 have their large rooms; the others open with their small room made large.
+// The House's world of a unit: its room, a lamp for each lesson, the stove for the project, the door for the test. The
+// list beside it is the shared page's (app/views/pages/unit.js).
 import { html, useState, useEffect, useRef, useMemo, cx, Md } from '../../lib.js';
 import { go } from '../../learner.js';
-import { roomLamps, numberWord, cap } from '../../core/house.js';
-import { useCourseStory, unitLinks } from '../data.js';
-import { Rows, rowsOf, litWords } from '../rows.js';
+import { roomLamps } from '../../core/house.js';
 import { Building } from '../plain/building.js';
-import { ownFile } from '../../files.js';
 import { FileCard } from './file.js';
 import { ROOMS, scene } from './art.js';
 import { Picture, useSize, picture } from './pictures.js';
-import { useLight, Ic, Defs, Diya } from './common.js';
+import { Defs } from './common.js';
 import { drawable } from './home.js';
 
 // The part of a large or small room that fills the window, to the right of the list.
@@ -40,43 +37,24 @@ export function RoomScene({ n, lamps, th, over, delay }) {
   </div>`;
 }
 
-export function RoomView({ courseId, unitId }) {
-  const view = useCourseStory(courseId);
-  const { story } = view;
-  const th = useLight();
-  const root = useRef();
-  const size = useSize(root);
-  const unit = story.byId[unitId];
-  const [file, setFile] = useState(null);
+// A unit's world: its room, a numbered plate under each lamp, and the laptop with his report.py to read. Units 1 and 5
+// have their large rooms; the others their small room made large; a course the House has not drawn, the plain building.
+export function UnitWorld({ view, unit, file, th }) {
+  const { story, courseId } = view;
+  const holder = useRef();
+  const size = useSize(holder);
   const [card, setCard] = useState(false);
-  useEffect(() => { let live = true; ownFile('report.py').then((t) => live && setFile(t)); return () => { live = false; }; }, [unitId]);
-  if (!unit) return html`<div class="page v2-page narrow"><p>Unit not found. <a href=${`#/c/${courseId}`}>Back to the course</a></p></div>`;
+  useEffect(() => setCard(false), [unit.id]);
   const art = drawable(courseId, story) ? ROOMS[unit.n] : null;
-  const links = unitLinks(view, unit);
-  const rows = rowsOf(view, unit, links);
   const lamps = art ? roomLamps(unit, art.lamps.length) : [];
-  const current = rows.some((r) => r.cur);
-  const here = story.byId[story.stands?.unit];
   const b = art && size && sceneBox(art, size.w, size.h);
-  const small = art && art.w !== 1000;
-  const away = !current && here && here.id !== unit.id;
-  const open = (h) => (e) => { e.preventDefault(); go(courseId, h); };
-  return html`<div class="hs-page hs-room" data-testid="room" data-unit=${unitId} ref=${root}>
-    <${Defs} />
+  return html`<${Defs} /><div class="hs-roomworld" ref=${holder}>
     ${art ? html`<${RoomScene} n=${unit.n} lamps=${lamps} th=${th} />` : html`<div class="hs-plainroom"><${Building} story=${story} onUnit=${(u) => go(courseId, `#/c/${courseId}/u/${u.id}`)} /></div>`}
     ${b && art.plates && html`<svg class="hs-plates" viewBox=${b.box} preserveAspectRatio="xMinYMin meet" aria-hidden="true">${art.plates.map(([x, y], i) => html`<g key=${i} class=${cx('hs-plate', lamps[i] === 1 && 'on')} data-lesson=${i}><circle cx=${x} cy=${y} r="13"/><text x=${x} y=${y + 4.6}>${i + 1}</text></g>`)}</svg>`}
     ${b && art.laptop && file != null && html`<button type="button" class="hs-lap" aria-label="Read your report.py on the laptop" style=${(() => { const l = art.laptop, [x, y] = toPx(b, l.x - 14, l.y - 14); return `left:${x}px;top:${y}px;width:${(l.w + 28) * b.k}px;height:${(l.h + 22) * b.k}px`; })()} onClick=${() => setCard(!card)}></button>`}
     ${card && file != null && html`<${FileCard} name="report.py" text=${file} onClose=${() => setCard(false)} />`}
-    <aside class=${cx('lk-panel hs-side', (small || !art) && 'short')}><i class="lk-rim"></i><div class="lk-face"><i class="lk-glow"></i>
-      <div class="hs-in">
-        <a class="lk-word" href="#/" onClick=${(e) => { e.preventDefault(); go(courseId, '#/'); }}><${Ic} n="house" />${art ? 'The whole house' : 'Home'}</a>
-        <h1>${unit.title}</h1>
-        <p class="hs-lead">${unit.lit || unit.half ? `${litWords(unit)}${unit.project ? (unit.project.state === 'done' ? ' The stove is burning too.' : ' The stove waits for your project.') : ''}` : `Unit ${unit.n} of ${story.units.length}. This room is not lit yet: ${numberWord(unit.total)} lessons will light it.`}</p>
-      </div>
-      <${Rows} view=${view} rows=${rows} />
-      ${away && html`<div class="hs-ahead"><p>You are looking ahead. Your lamp stands in ${here.title}.</p><div><a class="lk-key lit" href=${`#/c/${courseId}/u/${here.id}`} onClick=${open(`#/c/${courseId}/u/${here.id}`)}>Back to your lamp <${Ic} n="right" /></a><i class="lk-perch" data-perch></i></div></div>`}
-      <div class="hs-more"><a class="lk-word" href=${`#/c/${courseId}`} onClick=${open(`#/c/${courseId}`)}>The whole course, step by step</a></div>
-    </div></aside>
-    <${Diya} root=${root} deps=${[unitId, th, size?.w, rows.length]} />
   </div>`;
 }
+
+// The list beside a small room (or the plain building) is only as long as it needs to be.
+export const shortSide = (view, unit) => { const art = drawable(view.courseId, view.story) ? ROOMS[unit.n] : null; return !art || art.w !== 1000; };

@@ -56,11 +56,12 @@ const LIGHTDEFS=`<radialGradient id="hole"><stop offset="0" stop-color="#fff"/><
 <linearGradient id="winN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e2738"/><stop offset="1" stop-color="#2b5a6c"/></linearGradient><linearGradient id="winD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe0ec"/><stop offset="1" stop-color="#f7edd2"/></linearGradient>`;
 
 /* Unit 1, the study. Drawn large: 1000 wide, floor line at 600, what stands in front ends at 700.
-   A lamp for each of the six lessons, 7 the stove (project), 8 the door (test). The laptop shows his own report.py: R.lines written lines are lit, the rest dim. */
+   A lamp for each of the seven lessons (the seventh, a picture light over the board), 8 the stove (project), 9 the door (test). The laptop shows his own report.py: R.lines written lines are lit, the rest dim. */
 ROOM(1,{w:1000,tall:'128 66 670 692',lines:[5,14],laptop:{x:606,y:404,w:100,h:70},
 lamps:[{x:548,y:432,r:300,flame:()=>E(549,430,14,4.5,'#fff6da',' transform="rotate(8 549 430)"')},{x:950,y:398,r:320,flame:()=>D('M918 402l14 -44h40l14 44z','#ffe6a8')+E(952,402,34,5,'#fff6da')},{x:357,y:414,r:265,flame:()=>D('M338 398l9 -28h20l9 28z','#ffe3a0')},{x:452,y:340,r:330,flame:()=>E(452,341,38,5,'#fff6da')+O(452,345,8,'#fffbe9')},{x:148,y:404,r:280,flame:()=>D('M130 412l8 -28h20l8 28z','#ffe3a0')},{x:742,y:404,r:240,flame:()=>D('M742 398q8 11 0 20q-8 -9 0 -20z','#ffd57e')+D('M742 406q4 6 0 11q-4 -5 0 -11z','#fff6da')},
+ {x:887,y:206,r:230,body:c=>S_('M887 176v12',c('#4a3a28'),2.4)+D('M859 188h56l-7 10h-42z',c('#c99a3f'))+E(887,198,21,2.2,c('#7d5a2a')),flame:()=>E(887,199,20,2.4,'#fff6da')},
  {x:213,y:592,r:290,flame:()=>D('M186 590q-6 -26 10 -34q2 12 8 14q-2 -22 14 -30q0 18 10 22q4 -8 2 -14q16 14 10 42z','#ff9d4d')+D('M198 590q-2 -16 8 -20q4 8 8 -8q14 10 12 28z','#ffd57e')},{x:70,y:470,r:260,flame:()=>B(24,276,96,34,'#ffe3a0',2)+B(24,596,96,5,'#ffe3a0')}],
-plates:[[548,384],[906,372],[312,398],[508,322],[186,372],[786,392]],
+plates:[[548,384],[906,372],[312,398],[508,322],[186,372],[786,392],[942,180]],
 draw(c,m){const nt=night(m),lit=m[1]==='l';let s='';
  s+=B(-900,-900,2800,1500,c('#4d8a82'));for(let i=-20;i<44;i++)s+=B(i*40+18,-900,1.6,1350,c('#63a097'),0,' opacity=".35"');
  s+=B(-900,498,2800,102,c('#3a6d68'))+B(-900,494,2800,6,c('#e9d9b4'))+B(-900,588,2800,12,c('#e9d9b4'));for(let i=-11;i<24;i++)s+=B(12+i*78,512,62,64,c('#32615d'),3);

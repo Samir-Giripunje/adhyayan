@@ -12,6 +12,7 @@ import { WorkerToggle } from './queue.js';
 import { SheetsPage } from './sheets.js';
 import { Ring, Modal } from './ui.js';
 import { isDev } from '../dev.js';
+import { LookSwitch } from '../looks/switch.js';
 import { Button, Progress as ProgressBar, NavTabs, Card, Segmented, Switch, EmptyState, StateNode, Chip, Input } from './kit.js';
 import { useDisk, openFolder } from '../disk.js';
 import { BrowserCopyHow, AppVersionRow } from './desktop.js';
@@ -177,6 +178,7 @@ function Settings() {
   const setDaily = (id, x) => setSetting('budgets', { ...(s.budgets || {}), [id]: { ...(s.budgets?.[id] || {}), daily_min: x, review_min: reviewAllowance(x) } });
   return html`<div class="stack settings-v2" data-testid="settings">
     <${PlainSwitch} />
+    <div class="set-row" data-testid="look-setting"><div><b>Look</b><span class="small muted">House: the course as a house lit lesson by lesson. Code: the course as a program, line by line. The same app either way.</span></div><${LookSwitch} at="set" /></div>
     <div class="set-row"><div><b>Theme</b><span class="small muted">Light, dark, or follow your system</span></div><${Segmented} label="Theme" value=${s.theme} onChange=${(th) => { setSetting('theme', th); applyTheme(th); }} options=${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} /></div>
     ${startedCourses().map((id) => { const D = derived.models[id].budget.D; return html`<div class="set-row" data-testid="daily-time"><div><b>Time per day</b><span class="small muted">${derived.models[id].title}</span></div><${Segmented} label=${`Time per day for ${derived.models[id].title}`} value=${D} onChange=${(x) => setDaily(id, x)} options=${DAILY} /></div>`; })}
     ${startedCourses().map((id) => { const on = handsOnOn(s, id); return html`<div class="set-row" data-testid="handson-switch" data-course=${id}><div><b>Hands-on tasks</b><span class="small muted">${derived.models[id].title}: short tasks to write code, explain or design. Off hides them from Next and folds them on the path.</span></div><${Switch} checked=${on} onChange=${(v) => setSetting('handson', { ...(s.handson || {}), [id]: v })} label=${`Hands-on tasks for ${derived.models[id].title}`} hideLabel /></div>`; })}

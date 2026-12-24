@@ -1,0 +1,160 @@
+// What Code brings to the pages (app/looks/pages.js): the program made visible. The course is a program of numbered
+// lines, one per unit, grouped by stage like the blocks of a script; a unit is its lines with his report.py growing
+// beside them; a finished lesson is a listing that ran to its last line, with the names he now knows. There is no guide:
+// the lit key and the lime line are enough. Every fact drawn here comes from the story (app/core/house.js) or the course
+// (its units' outcomes, a lesson's screens and glossary); nothing is made up.
+import { html, cx, Md } from '../../lib.js';
+import { go } from '../../learner.js';
+import { numberWord, cap } from '../../core/house.js';
+import { pyLines } from '../../core/codehtml.js';
+
+const two = (n) => String(n).padStart(2, '0');
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const stateOf = (u, here) => (u.id === here ? 'here' : u.done ? 'done' : u.lit || u.half ? 'begun' : 'todo');
+const hereOf = (story) => story.stands?.unit || story.here?.id;
+const into = (courseId, u) => (e) => { e.preventDefault(); go(courseId, `#/c/${courseId}/u/${u.id}`); };
+
+// One unit as a line of the program: its number, a dot on the rail, its title, and how far he is in it.
+function UnitLine({ view, u, here }) {
+  const is = stateOf(u, here);
+  return html`<li class="cd-line" data-is=${is} key=${u.id}>
+    <a href=${`#/c/${view.courseId}/u/${u.id}`} onClick=${into(view.courseId, u)} aria-current=${is === 'here' ? 'step' : undefined}>
+      <span class="cd-ln">${two(u.n)}</span><i class="cd-dot" aria-hidden="true"></i>
+      <span class="cd-title">${u.title}</span>
+      ${u.done ? html`<span class="cd-state" data-is="done"><i class="cd-tick" aria-hidden="true"></i>done</span>`
+        : u.lit || u.half || is === 'here' ? html`<span class="cd-state" data-is="begun"><span class="cd-beads" aria-hidden="true">${u.lessons.map((l) => html`<i key=${l.id} data-is=${l.lamp === 1 ? 'done' : l.lamp === 0.5 ? 'half' : 'todo'}></i>`)}</span>${u.lit} of ${u.total}</span>`
+        : html`<span class="cd-state">${plural(u.total, 'lesson')}</span>`}
+    </a></li>`;
+}
+
+// The course as a program: each stage a block with its comment and its exam, each unit a numbered line. only: the units
+// to show (a window round one unit); the rest is said in one line.
+function Program({ view, only }) {
+  const { story } = view;
+  const here = hereOf(story);
+  const N = story.stages.length;
+  return html`<div class="cd-prog">${story.stages.map((s) => {
+    const units = only ? s.units.filter((u) => only.includes(u)) : s.units;
+    if (!units.length) return null;
+    const is = s.passed ? 'done' : s.units.some((u) => u.id === here) ? 'here' : s.units.some((u) => u.lit || u.half) ? 'begun' : 'todo';
+    return html`<section class="cd-stage" data-is=${is} key=${s.id} aria-label=${`Stage ${s.n} of ${N}${s.title ? `: ${s.title}` : ''}`}>
+      <p class="cd-stage-head"><span class="cd-sn">${s.n}</span><span><span class="cd-com"># stage ${s.n} of ${N} · ${numberWord(s.units.length)} ${s.units.length === 1 ? 'unit' : 'units'}</span>${s.title && html`<b>${s.title}</b>`}</span></p>
+      <ol>${units.map((u) => html`<${UnitLine} key=${u.id} view=${view} u=${u} here=${here} />`)}</ol>
+      ${(!only || units.at(-1) === s.units.at(-1)) && html`<p class="cd-exam" data-is=${s.passed ? 'done' : 'todo'}><i class="cd-flag" aria-hidden="true"></i>Stage ${s.n} exam${s.passed ? html`<span class="cd-state" data-is="done"><i class="cd-tick" aria-hidden="true"></i>passed</span>` : ''}</p>`}
+    </section>`;
+  })}</div>`;
+}
+
+// Home: the whole course, "the way through".
+function HomeWorld({ view }) {
+  const { story } = view;
+  const here = story.byId[hereOf(story)];
+  const where = story.finished ? 'Every unit ran to the end.' : story.started && here ? `You are in unit ${here.n}.` : 'You start at the first line.';
+  return html`<section class="cd-way" aria-label="The way through">
+    <header><h2>The way through</h2><p>${plural(story.units.length, 'unit')} in ${plural(story.stages.length, 'stage')}, each ending with an exam. ${where}</p></header>
+    <${Program} view=${view} />
+  </section>`;
+}
+
+// His report.py, as it stands now, line by line; the lessons of the unit still to come are dim lines under it.
+function Grows({ unit, file }) {
+  const lines = file.replace(/\n$/, '').split('\n');
+  const ahead = unit.lessons.filter((l) => l.lamp < 1).length;
+  return html`<section class="cd-panel cd-grows" aria-label="Your report.py">
+    <header><h2>Your report.py grows</h2><p>The file as it stands now, ${plural(lines.length, 'line')}. ${ahead ? `The ${numberWord(ahead)} ${ahead === 1 ? 'lesson' : 'lessons'} still to come in this unit may add to it.` : 'Every lesson of this unit has run.'}</p></header>
+    <ol class="cd-code">${pyLines(lines.join('\n')).map((l, k) => html`<li key=${k}><code class="cm-s-read" dangerouslySetInnerHTML=${{ __html: l || ' ' }}></code></li>`)}
+      ${Array.from({ length: Math.min(ahead, 6) }, (_, k) => html`<li key=${`a${k}`} class="cd-ahead" data-extra aria-hidden="true"><i style=${`width:${[62, 40, 74, 52, 66, 46][k]}%`}></i></li>`)}</ol>
+    <footer><i class="cd-file" aria-hidden="true"></i>reports/report.py<span>yours</span></footer>
+  </section>`;
+}
+
+// A unit: what the unit is for, his file, and where the unit stands in the program.
+function UnitWorld({ view, unit, file }) {
+  const { story } = view;
+  const i = story.units.indexOf(unit);
+  const near = story.units.slice(Math.max(0, i - 2), i + 3);
+  return html`<div class="cd-aside">
+    ${file != null && html`<${Grows} unit=${unit} file=${file} />`}
+    <section class="cd-panel cd-near" aria-label="Where this unit stands in the course">
+      <header><h2>In the program</h2></header>
+      <${Program} view=${view} only=${near} />
+    </section>
+  </div>`;
+}
+
+// A finished lesson: its screens as a listing that ran to the end, what he made, and the names he now knows.
+function FinishedWorld({ view, unit, topicId, topic, say, file }) {
+  const screens = (topic?.screens || []).map((s) => s.title).filter(Boolean);
+  const names = (topic?.glossary || []).filter((g) => g.term && g.md);
+  const n = say.i + 1;
+  const ran = say.lit ? screens.length : 0;
+  return html`
+    <section class="cd-ran" aria-label=${`The screens of lesson ${n}`} data-is=${say.lit ? 'done' : say.half ? 'half' : 'todo'}>
+      ${screens.length > 0 && html`<ol>${screens.map((t, k) => html`<li key=${k} data-is=${k < ran ? 'done' : 'todo'}><span class="cd-ln">${k + 1}</span><span class="cd-title">${t}</span>${k < ran && html`<i class="cd-tick" aria-hidden="true"></i>`}</li>`)}
+        <li class="cd-end" data-is=${say.lit ? 'done' : 'todo'}><span class="cd-ln"></span><span>${say.lit ? `end of lesson ${n}` : `lesson ${n} has not reached its end`}</span></li></ol>`}
+    </section>
+    <div class="cd-right">
+    ${file != null && html`<section class="cd-panel cd-made" aria-label="What you made">
+      <header><h2><i class="cd-file" aria-hidden="true"></i>What you made</h2><span>report.py · yours</span></header>
+      <ol class="cd-code">${pyLines(file.replace(/\n$/, '')).map((l, k) => html`<li key=${k}><code class="cm-s-read" dangerouslySetInnerHTML=${{ __html: l || ' ' }}></code></li>`)}</ol>
+    </section>`}
+    ${names.length > 0 && html`<section class="cd-panel cd-names" aria-label="Names you now know">
+      <header><h2>Names you now know</h2></header>
+      <dl>${names.map((g) => html`<div key=${g.term}><dt><code>${g.term}</code></dt><dd><${Md} src=${g.md} inline /></dd></div>`)}</dl>
+    </section>`}
+    </div>`;
+}
+
+// The street has no sky: the courses stand on the plain ground of the page.
+const StreetWorld = () => null;
+
+// A course on the street: the opening lines of its program, and how many more.
+function CourseWorld({ id, story }) {
+  const shown = story.units.slice(0, 5);
+  const here = hereOf(story);
+  return html`<div class="cd-course" aria-hidden="true">
+    <p class="cd-com"># ${story.title}</p>
+    <ol>${shown.map((u) => html`<li key=${u.id} data-is=${story.started ? stateOf(u, here) : 'todo'}><span class="cd-ln">${two(u.n)}</span><i class="cd-dot"></i><span class="cd-title">${u.title}</span></li>`)}</ol>
+    ${story.units.length > shown.length && html`<p class="cd-com">… ${story.units.length - shown.length} more units</p>`}
+  </div>`;
+}
+
+export const worlds = { home: HomeWorld, unit: UnitWorld, finished: FinishedWorld, street: StreetWorld, course: CourseWorld };
+export const Guide = null;
+
+const KICKER = { resume: 'Pick up where you stopped', next: 'Next', start: 'Start here', where: 'Where you are', done: 'The whole program ran' };
+
+export const voice = {
+  lead: (story) => {
+    const u = story.byId[hereOf(story)];
+    if (story.finished) return `${story.title} · all ${story.units.length} units ran to the end`;
+    if (!story.started) return `${story.title} · ${story.units.length} units, and nothing has run yet`;
+    return `${story.title} · unit ${u ? u.n : 1} of ${story.units.length}`;
+  },
+  kicker: (kind) => KICKER[kind],
+  intoUnit: (unit) => `Open unit ${unit.n}`,
+  files: 'Your programs',
+  fileSays: (name, lines) => (lines ? `yours · ${plural(lines, 'line')}` : 'yours · empty'),
+  home: (view) => view.story.title,
+  short: () => false,
+  unitLead: (unit) => {
+    const p = unit.project ? (unit.project.state === 'done' ? ' The project is done.' : ' The project waits for you.') : '';
+    if (unit.done) return `All ${unit.total} lessons ran.${p}`;
+    if (unit.lit || unit.half) return `${unit.lit} of ${plural(unit.total, 'lesson')} done${unit.half ? `, ${numberWord(unit.half)} half way` : ''}.${p}`;
+    return `${cap(numberWord(unit.total))} ${unit.total === 1 ? 'lesson' : 'lessons'}, then practice${unit.project ? ', a project' : ''} and a test. Nothing here has run yet.`;
+  },
+  away: (here) => `You are reading ahead. You stand in unit ${here.n}, ${here.title}.`,
+  awayKey: 'Back to where you are',
+  testNote: 'After the lessons. Take it when you feel ready; you can take it again.',
+  finished: (say, unit) => {
+    const n = say.i + 1;
+    const last = unit.lit === unit.total;
+    return {
+      which: `Lesson ${n} of ${unit.total} in unit ${unit.n}`,
+      title: [say.lit ? `Lesson ${n} ran to the end.` : say.half ? `Lesson ${n} ran half way.` : `Lesson ${n} has not run yet.`],
+      after: say.lit ? `. ${last ? `That was the last lesson of unit ${unit.n}.` : `${unit.lit} of the ${unit.total} lessons in unit ${unit.n} are done.`}${say.points.length ? ' What you can do now:' : ''}` : say.half ? '. Its practice finishes it.' : '. Read the lesson to run it.',
+    };
+  },
+  drawn: () => false,
+  goIn: 'Open',
+};
