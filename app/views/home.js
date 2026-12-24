@@ -51,10 +51,14 @@ export function useBuild() {
   return b;
 }
 
+// Something changed on disk: read the courses again. Asked for while they are being read, they are read once more, since
+// the reading that is under way may have passed the changed file already.
 let refreshing = null;
+let once = false;
 export function refreshCourses() {
+  once = true;
   refreshing ||= (async () => {
-    try { forgetCourseIndex(); replaceCourses(await loadCourses()); } finally { refreshing = null; }
+    try { while (once) { once = false; forgetCourseIndex(); replaceCourses(await loadCourses()); } } finally { refreshing = null; once = false; }
   })();
   return refreshing;
 }
