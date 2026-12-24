@@ -105,3 +105,29 @@ test('a lesson’s starter is made once; a deleted file is not started again by 
   assert.equal(b.state.text, 'x');
   await b.close();
 });
+
+test('look(): a file a program makes, also one that was deleted, is there; deleted under unsaved text, nothing is made', async () => {
+  const where = { folder: 'made' };
+  const read = async () => (await store.read('out.txt', where))?.text ?? null;
+  const write = async (text) => store.save('out.txt', text, { ...where, base: (await store.read('out.txt', where))?.hash ?? null });
+  const drop = () => { const s = JSON.parse(kept.values().next().value); for (const k of Object.keys(s.files)) if (k.endsWith('out.txt')) delete s.files[k]; kept.set(kept.keys().next().value, JSON.stringify(s)); };
+  const first = openDoc({ path: 'out.txt', code: 'starter\n', ...where });
+  await first.ready;
+  await write('by the program\n');
+  await first.look();
+  assert.deepEqual([first.state.text, first.state.exists], ['by the program\n', true], 'the starter gives way to the file');
+  await first.close();
+  await store.keep('out.txt', where);
+  drop();
+  const doc = openDoc({ path: 'out.txt', code: 'starter\n', ...where });
+  await doc.ready;
+  assert.equal(doc.state.status, 'gone');
+  await write('made again\n');
+  await doc.look();
+  assert.deepEqual([doc.state.status, doc.state.text], ['ready', 'made again\n']);
+  doc.edit('typed\n');
+  drop();
+  await doc.flush();
+  assert.deepEqual([doc.state.status, await read()], ['conflict', null], 'they choose; it is not made by itself');
+  await doc.close();
+});

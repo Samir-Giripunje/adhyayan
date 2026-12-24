@@ -9,7 +9,7 @@ const SAVE_MS = 450;
 
 // cell: the screen's program, or null; cell.folder: where his own file stands (reports, when it says nothing). kept: { get() → text or undefined, set(text) } for a practice program.
 // → { ready, first, saved, note, news, where, had, now(), typed(text), save() → may it run?, onOther(f), take(text),
-//     bring(id), mine(), theirs() }
+//     bring(id), look() (the disk, now), mine(), theirs() }
 //   note: something about saving · where: { kind: 'disk' | 'browser', path } · had: the file was there before this screen
 //   news: 'changed' (changed outside, its newer text is shown) · 'both' (changed there and here: he chooses with mine()
 //         or theirs()) · 'gone' (it is no longer in its folder) · ''
@@ -71,6 +71,7 @@ export function useProgram({ cell, kept }) {
   return {
     ...view,
     now: () => M.text,
+    look: () => M.doc?.look(),
     typed(text) {
       if (text === M.text) return;
       M.text = text;
@@ -99,5 +100,5 @@ export function useProgram({ cell, kept }) {
 
 // What he should know about his own file: something outside the app changed it, or it is gone.
 export const fileNews = (program) => (program.news === 'both' ? html`<p>This file was changed outside the app while you were typing here. Which text do you want? The other one is kept.</p><button type="button" class="d-link" data-testid="desk-keep-mine" onClick=${program.mine}>Mine, on this page</button><button type="button" class="d-link" data-testid="desk-take-theirs" onClick=${program.theirs}>The one from outside</button>`
-  : program.news === 'changed' ? html`<p>This file was changed outside the app. Its newer text is here now; Undo brings yours back.</p>`
+  : program.news === 'changed' ? html`<p>This file has changed since it was read. Its newer text is here now; Undo brings back what stood here.</p>`
   : program.news === 'gone' ? html`<p>Your file is no longer in its folder. It is made again when you type or press Run.</p>` : null);

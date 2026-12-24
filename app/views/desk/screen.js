@@ -143,7 +143,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
 
   useEffect(() => { if (program_ && !trial) les.setDone(s); }, [program_]);
   useEffect(() => { if ((!facts.program || reading) && move === 'next') les.setDone(s); }, [move]);
-  useEffect(() => { if (end?.how === 'error') setFailed(true); }, [end]);
+  useEffect(() => { if (end?.how === 'error') setFailed(true); if (end && mine) program.look(); }, [end]);
   // After an error the broken line comes first, for a moment, or until he does something himself.
   useEffect(() => {
     if (end?.how !== 'error') { setFresh(false); return undefined; }

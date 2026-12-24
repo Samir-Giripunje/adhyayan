@@ -84,7 +84,7 @@ export function Program({ api, program, cell, after, mine, sample, text, still, 
 
   return html`<${Surface} name="program" data-own=${on(mine)} data-sample=${on(sample)} data-text=${on(text || still)} aria-label=${sample ? 'The script' : text ? file : 'Your program'} hidden=${hidden}>${children}
     <span class="d-saved" role="status">${readonly || sample ? '' : program.saved ? html`<${Ic} n="tick" />Saved` : 'Saving…'}</span>
-    <div class="d-text" ref=${host}><${ProgramText} api=${api} value=${program.first} label=${readonly || sample ? `${file}, an example` : text ? `${file}, your file` : `${file}, your program`} mode=${text ? null : undefined} onChange=${onTyped} moment=${moment}
+    <div class="d-text" ref=${host}><${ProgramText} api=${api} value=${program.now()} label=${readonly || sample ? `${file}, an example` : text ? `${file}, your file` : `${file}, your program`} mode=${text ? null : undefined} onChange=${onTyped} moment=${moment}
       readonly=${!!readonly} spaces=${!!cell.show_whitespace} locked=${lockedLines(cell).length ? (code) => lockedAt(cell, code) : null} /></div>
     ${!text && !still && html`<${Key} name="run" icon=${running ? 'stop' : 'play'} kbd=${running ? (mac ? '⌘ .' : 'Ctrl .') : (mac ? '⌘ ↵' : 'Ctrl ↵')} lit=${lit === 'run'} place="run"
       data-going=${on(running)} disabled=${closed} data-testid="desk-run" onClick=${press}>${running ? 'Stop' : 'Run'}</${Key}>`}

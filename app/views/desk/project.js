@@ -11,7 +11,7 @@ import { projectKey, projectState, projectText, answerSeen, closingHref, closing
 import { projectSteps, paragraphs, projectFiles, mdBlocks, stepsDone, stepNow, projectMove, asksWords } from '../../core/project-steps.js';
 import { litKey } from '../../core/move.js';
 import { workLines, terminalsOf, tabFor, tabNames } from '../../core/work.js';
-import { readFile } from '../../files.js';
+import { readFile, watchFile } from '../../files.js';
 import { go, courseNext, testHrefFor } from '../../learner.js';
 import { setCtx } from '../tutor.js';
 import { mySystem } from '../../core/screens.js';
@@ -35,7 +35,12 @@ const Text = ({ md }) => { const list = useMemo(() => mdBlocks(md), [md]); retur
 // A file of his from a lesson, only to look at: what is in it now.
 function LookAt({ folder, name, look, from, children }) {
   const [file, setFile] = useState(undefined);
-  useEffect(() => { readFile(name, { folder }).then(setFile, () => setFile(null)); }, [name]);
+  useEffect(() => {
+    let stop;
+    let live = true;
+    readFile(name, { folder }).then((f) => { if (!live) return; setFile(f); stop = watchFile(name, f?.hash ?? null, setFile, { folder }); }, () => live && setFile(null));
+    return () => { live = false; stop?.(); };
+  }, [name]);
   if (file === undefined) return html`<section class="d-given d-surface" aria-label=${name}>${children}</section>`;
   const whose = look !== 'if-there' ? 'Your file from the lessons' : from ? `This is ${from}` : 'Your file from an earlier project';
   const g = file?.text?.trim() || look === 'if-there' ? { name, code: file?.text || '', note_md: `${whose}, as it is now. Here it is only to look at.` } : { name, code: '# nothing here yet', note_md: `There is no \`${name}\` in your folder \`${folder}\` yet. You write it in the lessons of this unit; you can do the project without it.` };
@@ -49,13 +54,16 @@ export function DeskProject(props) {
 }
 
 // The files that have a tab: all of them, save those with look 'if-there' that are not on his computer. Only read.
-function useThere(files) {
+// again: looked for anew when it changes (a tab is opened, a run has ended)
+function useThere(files, again) {
   const [there, setThere] = useState([]);
   useEffect(() => {
     let live = true;
-    Promise.all(files.filter((f) => f.look === 'if-there').map((f) => readFile(f.name, { folder: f.folder }).then((x) => x && f.key, () => null))).then((keys) => live && setThere(keys));
-    return () => { live = false; };
-  }, [files]);
+    const ask = () => Promise.all(files.filter((f) => f.look === 'if-there').map((f) => readFile(f.name, { folder: f.folder }).then((x) => x && f.key, () => null))).then((keys) => live && setThere((was) => (was.join() === keys.join() ? was : keys)));
+    ask();
+    window.addEventListener('focus', ask);
+    return () => { live = false; window.removeEventListener('focus', ask); };
+  }, [files, again]);
   return useMemo(() => files.filter((f) => f.look !== 'if-there' || there.includes(f.key)), [files, there]);
 }
 
@@ -78,7 +86,6 @@ function Work({ courseId, unitId, c, model, E, inApp, onOver }) {
   const parts = useMemo(() => projectSteps(task), [task]);
   const files = useMemo(() => projectFiles({ ...capstone, prompt_md: task }).map((f) => ({ ...f, key: `${f.folder}/${f.name}` })), [capstone]);
   const mine = useMemo(() => files.filter((f) => !f.look), [files]);
-  const standing = useThere(files);
   const text = useMemo(() => { const of = (md) => mdBlocks(md, capstone.terminal);
     // A long opening shows what the project is, its first paragraph; the rest is one press away, so step 1 is in sight
     const [first = '', ...rest] = paragraphs(parts.lead);
@@ -99,6 +106,7 @@ function Work({ courseId, unitId, c, model, E, inApp, onOver }) {
 
   const own = useOwnFiles({ files: mine, open: (mine.find((f) => f.open) || mine[0])?.key, desk, runs: !inApp });
   const at = useLines({ courseId, lines, wants, own, names: useMemo(() => tabNames(mine), [mine]), system, ran: () => latest.current.ran || {}, onRan: (id) => save({ ran: { ...latest.current.ran, [id]: true } }) });
+  const standing = useThere(files, `${own.front} ${own.facts.runs}`);
   const prompt = usePrompt();
   const count = inApp ? at.entered : own.facts.runs;
   const since = useRef(0); // the runs there had been when this step was opened

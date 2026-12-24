@@ -122,6 +122,108 @@ describe('a project with a terminal', { concurrency: true }, () => {
       if (process.env.SHOTS) await having.page.screenshot({ path: `${process.env.SHOTS}/if-there-${look}.png` });
       await having.page.getByTestId('desk-tab-lent/lent.py').click();
     }
+    // the file to look at follows what is on the disk
+    await having.page.getByTestId(tab).click();
+    await having.page.evaluate(async () => { const f = await import('./app/files.js'); const had = await f.readFile('log.py', { folder: 'dbwork' }); await f.saveFile('log.py', 'minutes = [1]\n', { folder: 'dbwork', base: had.hash }); });
+    await having.page.getByText('minutes = [1]').waitFor({ timeout: 6000 });
     await having.end();
+  });
+  test('a file that changed before its tab was first opened shows as it is now, and typing keeps it', { timeout: 60000 }, async () => {
+    const capstone = { ...CAPSTONE, terminal: undefined, prompt_md: 'Write it in `lent.py`.', files: [{ path: 'lent/lent.py', open: true }, { path: 'lent/notes.txt', code: 'old\n' }, { path: 'lent/new.txt' }] };
+    const write = (page, name, text) => page.evaluate(async ([n, t]) => { const f = await import('./app/files.js'); const had = await f.readFile(n, { folder: 'lent' }); return f.saveFile(n, t, { folder: 'lent', base: had?.hash ?? null }); }, [name, text]);
+    const read = (page, name) => page.evaluate(async (n) => (await (await import('./app/files.js')).readFile(n, { folder: 'lent' }))?.text, name);
+    const d = await open('house', 'dark', SIZES[1], false, { capstone, before: (page) => write(page, 'notes.txt', 'old\n') });
+    const { page } = d;
+    await page.getByTestId('desk-tab-lent/lent.py').waitFor();
+    // what a program, or another window, writes while the tabs have never been opened
+    await write(page, 'notes.txt', 'old\nfrom the program\n');
+    await write(page, 'new.txt', 'made by the program\n');
+    const value = () => page.evaluate(() => [...document.querySelectorAll('.CodeMirror')].find((e) => e.offsetParent).CodeMirror.getValue());
+    for (const [name, want] of [['notes.txt', 'old\nfrom the program\n'], ['new.txt', 'made by the program\n']]) {
+      await page.getByTestId(`desk-tab-lent/${name}`).click();
+      await page.waitForFunction((w) => [...document.querySelectorAll('.CodeMirror')].find((e) => e.offsetParent)?.CodeMirror.getValue() === w, want, { timeout: 3000 });
+      await page.locator('.CodeMirror:visible').click();
+      await page.keyboard.press('Meta+ArrowDown');
+      await page.keyboard.type('x');
+      await page.waitForTimeout(900);
+      assert.equal(await read(page, name), `${want}x`);
+    }
+    // changed under an open tab: the tab follows
+    await write(page, 'new.txt', 'again\n');
+    await page.getByTestId('desk-tab-lent/notes.txt').click();
+    await page.getByTestId('desk-tab-lent/new.txt').click();
+    await page.waitForFunction(() => [...document.querySelectorAll('.CodeMirror')].find((e) => e.offsetParent)?.CodeMirror.getValue() === 'again\n', null, { timeout: 2000 });
+    assert.equal(await value(), 'again\n');
+    // what a run, or the terminal, wrote in another file is not the learner changing their program
+    await page.getByTestId('desk-tab-lent/lent.py').click();
+    await page.locator('.CodeMirror:visible').click();
+    await page.keyboard.type('print(1)');
+    await page.keyboard.press('Meta+Enter');
+    await page.waitForFunction(() => document.querySelector('.d-page').dataset.end === 'done');
+    await write(page, 'notes.txt', 'written by the run\n');
+    await page.getByTestId('desk-tab-lent/notes.txt').click();
+    await page.waitForFunction(() => [...document.querySelectorAll('.CodeMirror')].find((e) => e.offsetParent)?.CodeMirror.getValue() === 'written by the run\n', null, { timeout: 2000 });
+    await page.getByTestId('desk-tab-lent/lent.py').click();
+    assert.equal(await page.getByText('You have changed').count(), 0);
+    // typed in while something else writes it: nothing is written over, and they choose
+    await page.getByTestId('desk-tab-lent/notes.txt').click();
+    // (typed and written in one go, so that the page's own save cannot come between them)
+    await page.evaluate(async () => {
+      const cm = [...document.querySelectorAll('.CodeMirror')].find((e) => e.offsetParent).CodeMirror;
+      const f = await import('./app/files.js');
+      const had = await f.readFile('notes.txt', { folder: 'lent' });
+      cm.replaceRange('mine', { line: 0, ch: 0 }, undefined, '+input');
+      await f.saveFile('notes.txt', 'theirs\n', { folder: 'lent', base: had.hash });
+    });
+    await page.getByTestId('desk-take-theirs').waitFor();
+    assert.equal(await read(page, 'notes.txt'), 'theirs\n');
+    await page.getByTestId('desk-take-theirs').click();
+    await page.waitForFunction(() => [...document.querySelectorAll('.CodeMirror')].find((e) => e.offsetParent)?.CodeMirror.getValue() === 'theirs\n');
+    await d.end();
+  });
+  test('a file deleted under its tab is not made again by the app, and a second window never writes over the first', { timeout: 60000 }, async () => {
+    const capstone = { ...CAPSTONE, terminal: undefined, prompt_md: 'Write it in `lent.py`.', files: [{ path: 'lent/lent.py', open: true }, { path: 'lent/notes.txt', code: 'old\n' }] };
+    const read = (page) => page.evaluate(async () => (await (await import('./app/files.js')).readFile('notes.txt', { folder: 'lent' }))?.text ?? null);
+    const d = await open('house', 'dark', SIZES[1], false, { capstone, before: (page) => page.evaluate(async () => (await import('./app/files.js')).saveFile('notes.txt', 'old\n', { folder: 'lent' })) });
+    const { page } = d;
+    const shown = (p, want) => p.waitForFunction((w) => [...document.querySelectorAll('.CodeMirror')].find((e) => e.offsetParent)?.CodeMirror.getValue() === w, want, { timeout: 6000 });
+    const type = async (p, text) => { await p.locator('.CodeMirror:visible').click(); await p.keyboard.press('Meta+ArrowDown'); await p.keyboard.type(text); };
+    await page.getByTestId('desk-tab-lent/notes.txt').click();
+    await shown(page, 'old\n');
+    // a second window on the same project types; the first one takes its text, then both type
+    const other = await page.context().newPage();
+    await other.goto(`${app.base}/index.html?dev=1#/dev/run`);
+    await other.getByTestId('mock-banner').waitFor();
+    await onTheDesk(other, C, U);
+    await likeTheApp({ shell: false })(other);
+    await other.evaluate((h) => { location.hash = h; }, `#/c/${C}/u/${U}/project`);
+    await other.locator('.d-page[data-ready]').waitFor();
+    await other.getByTestId('desk-tab-lent/notes.txt').click();
+    await type(other, 'two\n');
+    await other.waitForTimeout(900);
+    await page.bringToFront();
+    await shown(page, 'old\ntwo\n');
+    await type(page, 'one\n');
+    await page.waitForTimeout(900);
+    await other.bringToFront();
+    await shown(other, 'old\ntwo\none\n');
+    assert.equal(await read(other), 'old\ntwo\none\n');
+    await other.close();
+    await page.bringToFront();
+    // deleted (os.remove, or their terminal): the tab says so, and nothing comes back unasked
+    await page.evaluate(() => {
+      for (const k of Object.keys(localStorage)) {
+        const s = JSON.parse(localStorage.getItem(k) || 'null');
+        const file = s?.files && Object.keys(s.files).find((x) => x.endsWith('notes.txt'));
+        if (file) { delete s.files[file]; localStorage.setItem(k, JSON.stringify(s)); }
+      }
+    });
+    await page.getByTestId('desk-tab-lent/lent.py').click();
+    await page.getByTestId('desk-tab-lent/notes.txt').click();
+    await page.getByText('no longer in its folder').waitFor({ timeout: 6000 });
+    await page.getByTestId('desk-tab-lent/lent.py').click();
+    await page.waitForTimeout(900);
+    assert.equal(await read(page), null);
+    await d.end();
   });
 });

@@ -51,13 +51,19 @@ export function useOwnFiles({ files, open, desk, runs: canRun = true }) {
   };
   const ready = programs.every((p) => p.ready);
   useEffect(know, [play, ran, main, ready]);
-  programs.forEach((p, i) => p.onOther((t) => { apis[i].current?.set(t); know(); }));
+  // (a text from outside is not a change of his: in another file than the one that ran it is what that run, or the
+  // terminal, wrote there)
+  programs.forEach((p, i) => p.onOther((t) => { apis[i].current?.set(t); if (i !== ran) texts.current[i] = t; know(); }));
   useEffect(() => { desk.api.current = apis[at]?.current || null; });
-  useEffect(() => { setOther(null); }, [front]);
+  useEffect(() => { setOther(null); programs[at]?.look(); }, [front]); // a tab he opens shows what is on the disk
 
   const end = play?.arrived ? play.rec.end : null;
   const fresh = useFresh(end);
-  useEffect(() => { if (end && end.how !== 'broken') setRuns((n) => n + 1); }, [end]);
+  useEffect(() => {
+    if (!end || end.how === 'broken') return;
+    setRuns((n) => n + 1);
+    programs.forEach((p) => p.look()); // the program may have written any of them
+  }, [end]);
 
   async function start() {
     if (!canRun || at < 0 || !isPython(files[at].name) || run.running) return;
