@@ -316,6 +316,12 @@
   .cd-made > header { display: flex; align-items: center; justify-content: space-between; }
   .cd-made > header span { font: 400 var(--fs-note)/1 var(--font-code); color: var(--own-ink); }
   .cd-made .cd-code { max-height: 30vh; overflow: auto; margin: 0 16px 16px; border-radius: 10px; }
+  .cd-printed { margin: -4px 16px 16px; }
+  .cd-printed p { margin: 0 0 8px; font-size: var(--fs-note); color: var(--ink-3); }
+  .cd-printed pre { margin: 0; max-height: 9.5em; overflow: auto; padding: 10px 14px; border-radius: 10px; background: var(--deep); color: var(--deep-ink); font: 400 var(--fs-note)/1.6 var(--font-code); }
+  .cd-printed pre span { display: block; white-space: pre-wrap; }
+  .cd-printed pre span[data-is="error"] { color: var(--deep-bad-ink); }
+  .cd-printed .cd-com { color: var(--deep-ink-3); font-style: italic; }
 
   .cd-names dl { margin: 0; padding: 0 20px 14px; display: grid; gap: 10px; }
   .cd-names dl > div { display: grid; grid-template-columns: minmax(110px, 34%) minmax(0, 1fr); gap: 16px; align-items: baseline; }

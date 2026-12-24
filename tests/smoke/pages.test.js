@@ -81,6 +81,12 @@ test('his program on home: Run runs it as the lesson page does; the card shows w
     await look(page, l);
     assert.deepEqual(await page.evaluate(pagesGuard, { plain: PLAIN }), [], `home with a run, ${l}`);
   }
+  // the finished lesson shows under What you made what it printed
+  await page.evaluate((h) => { location.hash = h; }, `#/lamp/${EMB}/emb-features`);
+  await page.getByTestId('made-printed').waitFor();
+  assert.match(await page.getByTestId('made-printed').innerText(), /It printed, when you ran it just now:\s*Total: 960/);
+  assert.deepEqual(await page.evaluate(pagesGuard, { plain: PLAIN }), [], 'finished with a run, code');
+  await page.evaluate(() => { location.hash = '#/'; });
   // the run is kept for the file as it stands; a changed file has no run to show
   await page.reload();
   await page.getByTestId('continue-card').waitFor();

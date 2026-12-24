@@ -8,7 +8,7 @@ import { whereLine } from '../../core/house.js';
 import { OWN_FILES, fileHref, lessonPlace, peekOf } from '../../looks/data.js';
 import { Beads } from '../../looks/rows.js';
 import { pyLines } from '../../core/codehtml.js';
-import { lastRun, lastLines } from './ran.js';
+import { lastRun, lastLines, when } from './ran.js';
 import { nextLine, nextButton } from '../home.js';
 import { useLessons, stateOf } from '../generate.js';
 import { useChange, BuildingLine } from '../change.js';
@@ -105,16 +105,6 @@ function Peek({ view, files, topics, runs }) {
   </figure>`;
 }
 
-// When a run was: "just now", "today at 14:05", "yesterday", "on Thursday", "on 3 March".
-export function when(at) {
-  const d = new Date(at), now = new Date();
-  const days = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
-  if (now - d < 120e3) return 'just now';
-  if (days === 0) return `today at ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-  if (days === 1) return 'yesterday';
-  if (days < 7) return `on ${d.toLocaleDateString('en-GB', { weekday: 'long' })}`;
-  return `on ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`;
-}
 
 // His own files, each leading to the place where it is written and run. The first lines are a look's to show or not.
 export function useOwnFiles(courseId) {

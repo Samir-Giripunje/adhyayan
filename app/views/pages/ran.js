@@ -13,6 +13,9 @@ const NAMES = 8;       // names kept, with a short value each
 const VALUE = 40;
 
 const kept = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+// Keeps a run that has ended, as the last run of that file (rec: a record of app/core/run-record.js). The lesson page can
+// call this too, so that home and the finished lesson show what its runs printed.
+export function keepRun(name, rec) { return keep(name, rec); }
 function keep(name, rec) {
   const rows = rec.rows.slice(-ROWS).map((r) => ({ text: r.text.slice(0, 200), err: !!r.err }));
   const names = Object.entries(rec.names).filter(([, v]) => v && v.repr != null && !['function', 'module', 'type'].includes(v.type))
@@ -63,4 +66,15 @@ export function useFileRuns(courseId) {
 export function lastLines(text, max) {
   const all = String(text ?? '').replace(/\s+$/, '').split('\n');
   return all.slice(-max).map((t, k) => ({ n: all.length - Math.min(max, all.length) + k + 1, text: t }));
+}
+
+// When a run was: "just now", "today at 14:05", "yesterday", "on Thursday", "on 3 March".
+export function when(at) {
+  const d = new Date(at), now = new Date();
+  const days = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
+  if (now - d < 120e3) return 'just now';
+  if (days === 0) return `today at ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+  if (days === 1) return 'yesterday';
+  if (days < 7) return `on ${d.toLocaleDateString('en-GB', { weekday: 'long' })}`;
+  return `on ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`;
 }
