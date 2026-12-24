@@ -34,6 +34,7 @@ import { Asks, Pad } from './asks.js';
 import { Other } from './other.js';
 import { Showing } from './showing.js';
 import { Tabs } from './tabs.js';
+import { Skip } from './skip.js';
 
 const LOOK_MS = 4000;  // so long the broken line comes before Next
 const bare = (code) => String(code).replace(/\s+/g, '').replace(/'/g, '"');
@@ -282,6 +283,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
 
   return html`<${Words} title=${s.title} back=${back} onward=${onward} lit=${lit === 'next'} box=${box} askable=${!sample} beat=${ctx.beat}>
       ${lead}
+      ${s.skip && !trial && html`<${Skip} s=${s} L=${L} les=${les} ctx=${ctx} hrefOf=${hrefOf} />`}
       ${bare_ ? html`<${Told} board=${board} ctx=${ctx} more=${more} />` : html`${s.text && html`<${Item} id=${s.text.id} ...${ctx}><${Block} block=${{ type: 'prose', md: s.text.md }} /></${Item}>`}
       <${ScreenBlocks} blocks=${s.blocks} beside=${onDesk} ctx=${ctx} more=${more} />`}
       ${pictures.map((p) => { const q = tapping(p.block, les.pic(p.block), (x) => les.setPic(p.block, x)); return q && html`<div class="d-block" key=${`${p.id}-q`}>${ask(q.turn, q.rec, q.set, false)}</div>`; })}
