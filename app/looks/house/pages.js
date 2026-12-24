@@ -35,8 +35,8 @@ export const voice = {
   unitLead: (unit, story, courseId) => (unit.lit || unit.half
     ? `${litWords(unit)}${unit.project ? ` ${wordsOf(courseId)[unit.project.state === 'done' ? 'done' : 'open']}` : ''}`
     : `Unit ${unit.n} of ${story.units.length}. This room is not lit yet: ${numberWord(unit.total)} lessons will light it.`),
-  away: (here) => `You are looking ahead. Your lamp stands in ${here.title}.`,
-  awayKey: 'Back to your lamp',
+  away: (here) => `Your lamp stands in ${here.title}.`,
+  awayKey: 'Back to it',
   testNote: 'Opens the door to the next room',
   finished: (say) => ({ title: say.title, after: say.after, which: '' }),
   goIn: 'Go in',

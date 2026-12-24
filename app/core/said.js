@@ -13,10 +13,11 @@ const lines = (n) => `${big(n)} line${n === 1 ? '' : 's'}`;
 const LONG = 'It has been running for more than ten seconds. A long job does that, and so does a loop that never ends. Stop ends it, and nothing is lost.';
 const ENDLESS = /^\s*while\s*\(?\s*(True|1)\s*\)?\s*:/;
 
+// (stale: he typed in the program since that run; 'file': only in another file that lies beside it)
 export function said({ play, stale, idle, loop }) {
   if (!play) return { is: 'idle', head: 'Nothing has run yet', more: idle || '' };
   const { rec } = play;
-  if (stale && play.arrived) return { is: 'wait', head: 'You have changed the program', more: 'Run it again to see what it does now.' };
+  if (stale && play.arrived) return { is: 'wait', head: stale === 'file' ? 'You have changed another file' : 'You have changed the program', more: 'Run it again to see what it does now.' };
   if (!play.arrived) {
     if (!rec.began) return { is: 'run', head: 'Getting Python ready', more: 'Only the first run waits for this. Your program starts by itself.' };
     if (rec.waiting && caughtUp(play)) return { is: 'run', head: 'It is waiting for you', more: 'Type your answer below, and press Enter.' };

@@ -61,3 +61,8 @@ test('a check that stops on an error still says the author\'s sentence, with Pyt
   assert.match(v.python, /ValueError: nope/);
   assert.equal(judged({ g: { passed: false, failed, note: 'Ours for this error.' }, block: {} }).md, 'Ours for this error.');
 });
+
+test('after a run: a change in the program and a change in a file beside it are told apart', () => {
+  assert.equal(said({ play: broke(), stale: true }).head, 'You have changed the program');
+  assert.equal(said({ play: broke(), stale: 'file' }).head, 'You have changed another file');
+});

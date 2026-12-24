@@ -31,14 +31,13 @@ export function UnitView({ courseId, unitId }) {
     <${World} of="unit" view=${view} unit=${unit} rows=${rows} file=${report?.text ?? null} th=${th} />
     <${Panel} as="aside" class=${voice.short(view, unit) ? 'pg-side short' : 'pg-side'} aria-label=${`Unit ${unit.n}: ${unit.title}`}>
       <div class="pg-in">
-        <nav class="pg-trail"><a class="lk-word pg-back" href="#/" onClick=${open('#/')}><${Ic} n="house" />${voice.home(view)}</a>${stage && html`<span class="pg-stage" data-extra>${stage.title ? `Stage ${stage.n} · ${stage.title}` : `Stage ${stage.n}`}</span>`}</nav>
+        <nav class="pg-trail"><a class="lk-word pg-back" href="#/" onClick=${open('#/')}><${Ic} n="house" />${voice.home(view)}</a>${stage && html`<span class="pg-stage" data-extra>${stage.title ? `Stage ${stage.n} · ${stage.title}` : `Stage ${stage.n}`}</span>`}<a class="lk-word pg-whole" href=${`#/c/${courseId}`} onClick=${open(`#/c/${courseId}`)}>All lessons</a></nav>
         <h1><span class="pg-n" data-extra>Unit ${unit.n} · </span>${unit.title}</h1>
         <p class="pg-lead">${voice.unitLead(unit, story, courseId)}</p>
         ${about && html`<p class="pg-about" data-extra><span>By its end you can</span> <${Md} src=${about[0].toLowerCase() + about.slice(1)} inline /></p>`}
       </div>
       <${Rows} view=${view} rows=${rows} />
       ${away && html`<div class="pg-ahead"><p>${voice.away(here)}</p><div><a class="lk-key lit" href=${`#/c/${courseId}/u/${here.id}`} onClick=${open(`#/c/${courseId}/u/${here.id}`)}>${voice.awayKey} <${Ic} n="right" /></a><i class="lk-perch" data-perch></i></div></div>`}
-      <div class="pg-more"><a class="lk-word" href=${`#/c/${courseId}`} onClick=${open(`#/c/${courseId}`)}>The whole course, step by step</a></div>
     </${Panel}>
     <${Guide} root=${root} deps=${[unitId, th, rows.length, files.length]} />
   </div>`;

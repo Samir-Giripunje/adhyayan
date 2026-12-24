@@ -102,6 +102,6 @@ export function useProgram({ cell, kept }) {
 }
 
 // What he should know about his own file: something outside the app changed it, or it is gone.
-export const fileNews = (program, runs = true) => (program.news === 'both' ? html`<p>This file was changed outside the app while you were typing here. Which text do you want? The other one is kept.</p><button type="button" class="d-link" data-testid="desk-keep-mine" onClick=${program.mine}>Mine, on this page</button><button type="button" class="d-link" data-testid="desk-take-theirs" onClick=${program.theirs}>The one from outside</button>`
+export const fileNews = (program, runs = true) => (program.news === 'both' ? html`<p>While you were typing here, something else wrote in this file: a program, or another window. Which text do you want? The other one is kept.</p><button type="button" class="d-link" data-testid="desk-keep-mine" onClick=${program.mine}>Mine, on this page</button><button type="button" class="d-link" data-testid="desk-take-theirs" onClick=${program.theirs}>The other one</button>`
   : program.news === 'changed' ? html`<p>This file has changed since it was read. Its newer text is here now; Undo brings back what stood here.</p>`
   : program.news === 'gone' ? html`<p>Your file is no longer in its folder. It is made again ${runs ? 'when you type or press Run' : 'as soon as you type here'}.</p>` : null);

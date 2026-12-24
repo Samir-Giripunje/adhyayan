@@ -226,6 +226,7 @@
   .pg-side, .pg-side > .lk-face { display: contents; }
   .pg-in { grid-area: head; margin-bottom: 22px; }
   .pg-trail { display: flex; align-items: center; gap: 4px; margin: 0 0 6px; font-size: var(--fs-small); color: var(--ink-2); }
+  .pg-trail .pg-whole { margin-left: auto; }
   .pg-trail .pg-stage::before { content: '›'; margin: 0 10px 0 2px; color: var(--ink-3); }
   .pg-unit .pg-in h1 { font-size: 2.125rem; line-height: 1.14; }
   .pg-n { color: var(--ink-2); }
@@ -273,7 +274,6 @@
   .lk-lamps li[data-is="here"]::before { color: var(--mark); font-weight: 600; }
   .lk-lamps li[data-is="here"] .lk-bulb { width: 14px; height: 14px; background: var(--key); border-color: var(--key); box-shadow: var(--mark-halo); }
   .lk-lamps li:not([data-kind="lesson"]) b { font-weight: 600; }
-  .pg-more { grid-area: more; padding: 14px 0 0 10px; font-size: var(--fs-small); }
   .cd-aside { grid-area: world; display: flex; flex-direction: column; gap: 18px; min-width: 0; align-self: start; position: sticky; top: calc(var(--h-bar) + 20px); }
   .cd-panel { overflow: hidden; }
   .cd-panel > header { padding: 18px 20px 14px; }

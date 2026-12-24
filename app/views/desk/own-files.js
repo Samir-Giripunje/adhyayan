@@ -108,6 +108,6 @@ export function OwnFiles({ own, row, lit, idle, rest, lower, head }) {
         play=${i === ran ? play : null} running=${i === ran && running} stale=${text.own} lit=${lit} steps=${own.walk} onSteps=${() => own.setWalk(!own.walk)} onRun=${own.start} onStop=${run.stop}
         onTyped=${(t) => own.typed(i, t)} news=${fileNews(programs[i], own.canRun)}>${i === at && row}</${Program}>`)}
     ${at >= 0 && (other ? html`<${Other} ...${other} mine=${programs[at].now()} onTake=${async () => { if (await other.take()) { setOther(null); run.forget(); } }} onClose=${() => setOther(null)} />`
-    : html`${head}${lower || html`<${Result} play=${play} stale=${text.stale} file=${file} idle=${idle} want=${null} cell=${cells[Math.max(0, ran)]} res=${null} onMore=${run.more} onSend=${run.send}
+    : html`${head}${lower || html`<${Result} play=${play} stale=${text.stale && !text.own ? 'file' : text.stale} file=${file} idle=${idle} want=${null} cell=${cells[Math.max(0, ran)]} res=${null} onMore=${run.more} onSend=${run.send}
       onPoint=${(n) => (ran === at ? apis[ran]?.current?.point(n) : null)} onLine=${line} />`}${!lower && rest}`)}`;
 }
