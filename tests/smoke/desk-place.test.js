@@ -70,12 +70,12 @@ async function walk(theme, size) {
   assert.match(await page.locator('.d-named').innerText(), /question/i);
   await d.go(3);
 
-  // a notice: over the lesson's name, on nothing that is pressed or read
+  // a notice: in free room of the bar, on nothing that is pressed or read, the lesson's name included
   await page.evaluate(async () => (await import('./app/store.js')).emit('project.finish', { course: 'x', unit: 'y', title: 'z' }));
   await page.getByTestId('xp-toast').waitFor();
   const lies = () => page.evaluate(() => {
     const t = document.querySelector('.toast').getBoundingClientRect();
-    return [...document.querySelectorAll('.d-page :is(a, button, [role=radio], .d-count, .CodeMirror)')].filter((x) => { const r = x.getBoundingClientRect(); return r.width && r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top; }).map((x) => x.className || x.textContent);
+    return [...document.querySelectorAll('.d-page :is(a, button, [role=radio], .d-count, .CodeMirror, .d-where-name, .d-where-no)')].filter((x) => { const r = x.getBoundingClientRect(); return r.width && r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top; }).map((x) => x.className || x.textContent);
   });
   assert.equal(await page.locator('.toasts[data-in-bar]').count(), 1);
   assert.deepEqual(await lies(), []);

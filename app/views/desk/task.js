@@ -16,7 +16,7 @@ import { litKey } from '../../core/move.js';
 import { promptShown } from '../../core/stops.js';
 import { pyLines } from '../../core/codehtml.js';
 import { unmark } from '../../core/util.js';
-import { isProgram, taskFile, taskTitle, askedIn, besideOf, taskMove, questionMove, solutionParts, sameProgram, asHeading } from '../../core/task.js';
+import { isProgram, taskFile, taskTitle, askedIn, besideOf, taskMove, questionMove, solutionParts, sameProgram, headingOf, saysNothing } from '../../core/task.js';
 import { useDesk, Frame } from './frame.js';
 import { useProgram } from './use-program.js';
 import { useRun } from './use-run.js';
@@ -278,7 +278,8 @@ function TaskQuestion({ row, item, k, desk, words, scene, profiles, comesBack, o
   k.t0 ||= now();
   if (!('v' in k)) k.v = startOf(item, emptyResponse(item));
   const { md, code, below } = useMemo(() => besideOf(item), [item]);
-  const board = useItemBoard(item, md, below, !!code);
+  const { head: heading, rest } = headingOf(md);
+  const board = useItemBoard(item, rest, below, !!code);
   const [side, setSide] = useState('problem');
   const res = k.res || null;
   const ready = isAnswered(item, k.v);
@@ -299,13 +300,12 @@ function TaskQuestion({ row, item, k, desk, words, scene, profiles, comesBack, o
   const why = res && !res.correct && (!said_ || res.skipped) ? unopened(item.solution_md) || item.hints?.[0] || null : null;
   const worked = res && (res.correct ? item.solution_md : unopened(item.solution_md));
   const more = worked && worked !== why;
-  const heading = asHeading(md);
   // what the right answer he gave says for itself: it stands beside "Right."
   const because = res?.correct && item.kind !== 'multi' && item.options?.find((o) => o.id === k.v)?.why_md;
   const say = res && (res.correct ? (item.kind === 'multi' ? 'Every one is right.' : 'Right.') : res.skipped ? 'Here is how it goes.' : res.partial > 0 ? `Not yet: ${Math.round(res.partial * 100)}% of it is right.` : 'Not yet.');
   const sides = [{ id: 'problem', name: 'Question', ic: 'box' }, ...(item.hints?.length ? [{ id: 'hints', name: 'Hints', ic: 'hint' }] : [])];
-  return html`<${Words} ...${words} title=${side === 'hints' ? 'Hints' : heading ? html`<${Md} inline src=${heading} />` : taskTitle(item)} titleIs=${side !== 'hints' && heading ? 'question' : undefined} kicker=${side === 'hints' ? null : words.kicker} asked=${move === 'guess' && side === 'problem'} lit=${move === 'next'} box=${box} top=${html`<${Sides} list=${sides} shown=${side} onShow=${setSide} />`}>
-      ${side === 'hints' ? html`<${Hints} item=${{ ...item, hints: item.hints.slice(0, 2) }} k=${k} onOpen=${(n) => { k.hints = n; again(); }} />` : html`${(heading ? item.context_md : true) && html`<${Told} board=${heading ? { ...board, words: board.words.slice(1) } : board} />`}
+  return html`<${Words} ...${words} ...${titleOf(item, heading, side)} kicker=${side === 'hints' ? null : words.kicker} asked=${move === 'guess' && side === 'problem'} lit=${move === 'next'} box=${box} top=${html`<${Sides} list=${sides} shown=${side} onShow=${setSide} />`}>
+      ${side === 'hints' ? html`<${Hints} item=${{ ...item, hints: item.hints.slice(0, 2) }} k=${k} onOpen=${(n) => { k.hints = n; again(); }} />` : html`<${Told} board=${board} />
       <div class="d-block d-asked" data-item=${item.id} data-kind=${item.kind} data-state=${res ? (res.correct ? 'right' : 'wrong') : 'open'}>
         <${ItemForm} item=${item} profiles=${profiles} v=${k.v} set=${res ? null : (v) => { k.v = v; again(); }} res=${res} seed=${row.seed} onEnter=${check} />
         ${res && html`<div class="d-verdict" data-is=${res.correct ? 'ok' : 'wait'} data-testid="verdict" role="status"><${Mark} is=${res.correct ? 'ok' : 'wait'} /><div>
@@ -321,6 +321,14 @@ function TaskQuestion({ row, item, k, desk, words, scene, profiles, comesBack, o
     </${Words}><${Seam} />
     ${code ? html`<${Script} code=${code} item=${item} desk=${desk} open=${!!res} move=${move} waiting="Answer first, from reading it. Then you can run it and see." />` : html`<${NoScript} desk=${desk} move=${move} done=${!!res} scene=${scene} board=${board} />`}`;
 }
+
+// The heading over a question: his own question, when it can stand there. Else the kind of task where that says something
+// ("Work it out", "Put them in order"), and no heading to be seen where it would say nothing.
+const titleOf = (item, heading, side) => {
+  if (side === 'hints') return { title: 'Hints' };
+  if (heading) return { title: html`<${Md} inline src=${heading} />`, titleIs: 'question' };
+  return saysNothing(item) ? { title: 'Question', titleIs: 'none' } : { title: taskTitle(item) };
+};
 
 // ── a few sentences of his own ── Nobody marks them: he lays them beside a good answer and ticks what his says.
 function TaskWritten({ row, item, k, runRef, desk, words, scene, later, onAnswered }) {
@@ -345,11 +353,11 @@ function TaskWritten({ row, item, k, runRef, desk, words, scene, later, onAnswer
   useEffect(() => { if (d.stage !== 'write') box.current?.querySelector('.d-model')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [d.stage]);
   const move = over ? 'next' : d.stage === 'compare' || d.text.trim() ? 'answer' : 'guess';
   const result = d.stage === 'done' ? selfCheck(item, ticked) : null;
-  const heading = asHeading(item.prompt_md);
-  const board = useItemBoard(item, item.prompt_md);
+  const { head: heading, rest } = headingOf(item.prompt_md);
+  const board = useItemBoard(item, rest);
   const sides = [{ id: 'problem', name: 'Question', ic: 'box' }, ...(item.hints?.length ? [{ id: 'hints', name: 'Hints', ic: 'hint' }] : [])];
-  return html`<${Words} ...${words} title=${side === 'hints' ? 'Hints' : heading ? html`<${Md} inline src=${heading} />` : taskTitle(item)} titleIs=${side !== 'hints' && heading ? 'question' : undefined} kicker=${side === 'hints' ? null : words.kicker} asked=${move === 'guess' && side === 'problem'} lit=${move === 'next'} box=${box} top=${html`<${Sides} list=${sides} shown=${side} onShow=${setSide} />`}>
-      ${side === 'hints' ? html`<${Hints} item=${item} k=${k} onOpen=${(n) => { k.hints = n; redraw((x) => x + 1); }} />` : html`${(heading ? item.context_md : true) && html`<${Told} board=${heading ? { ...board, words: board.words.slice(1) } : board} />`}
+  return html`<${Words} ...${words} ...${titleOf(item, heading, side)} kicker=${side === 'hints' ? null : words.kicker} asked=${move === 'guess' && side === 'problem'} lit=${move === 'next'} box=${box} top=${html`<${Sides} list=${sides} shown=${side} onShow=${setSide} />`}>
+      ${side === 'hints' ? html`<${Hints} item=${item} k=${k} onOpen=${(n) => { k.hints = n; redraw((x) => x + 1); }} />` : html`<${Told} board=${board} />
       <div class="d-block d-asked" data-item=${item.id} data-kind=${item.kind} data-stage=${d.stage}>
         ${d.stage === 'write' ? html`<textarea class="d-blank d-lines" rows="8" aria-label="Your answer" data-testid="written-text" value=${d.text} onInput=${(e) => save({ text: e.target.value })}></textarea>
           <p class="d-soft">Say it as you would to a friend. Nobody marks it: you compare it with a good answer yourself.</p>
@@ -406,18 +414,21 @@ export function DeskRun({ courseId, title, queue, at, go, answered, onAnswered, 
     onward: next >= 0 ? { words: queue[next].item.title ? `Next task: ${queue[next].item.title}` : 'Next task', onClick: () => go(next), testid: 'runner-next' }
       : { words: last, onClick: finish, no: stuck, testid: 'runner-next' },
   };
-  const first = queue.filter((r) => !r.again).length;
+  // The questions of this sitting, each once. One that was missed comes back at the end ("Once more"): it is the same
+  // question, so it is not counted or listed a second time, and while it is asked its own place is the one that is lit.
+  const firsts = queue.map((r, i) => ({ r, i })).filter((x) => !x.r.again);
+  const own = row.again ? firsts.findIndex(({ r }) => r.item.id === (row.orig || row.item).id || (row.slot != null && r.slot === row.slot && r.topic === row.topic)) : firsts.findIndex((x) => x.i === at);
   const bar = {
     courseId, topicId, ask: true,
     up: { href: unit ? `#/c/${courseId}/u/${unit.id}` : `#/c/${courseId}`, unit: unit ? unit.title.split(':')[0] : story.title, n: unit?.n },
     place: { no: kind, name },
     way: {
-      label: 'The tasks', words: row.again ? 'Once more' : `${at + 1} of ${first}`,
-      beads: queue.map((r, i) => (i === at ? 'here' : answered[r.key] ? 'past' : 'ahead')),
-      list: queue.map((r, i) => ({ key: r.key, title: unmark(askedIn(r.item, 64)), kind: 'screen', is: i === at ? 'here' : i < at ? 'past' : 'ahead', here: i === at, done: !!answered[r.key], onClick: i <= far.current || answered[r.key] ? () => go(i) : null })),
+      label: 'The tasks', words: row.again ? 'Once more' : `${own + 1} of ${firsts.length}`,
+      beads: firsts.map(({ r }, k) => (k === own ? 'here' : answered[r.key] ? 'past' : 'ahead')),
+      list: firsts.map(({ r, i }, k) => ({ key: r.key, title: unmark(askedIn(r.item, 64)), kind: 'screen', is: k === own ? 'here' : i < at ? 'past' : 'ahead', here: k === own, done: !!answered[r.key], onClick: i <= far.current || answered[r.key] ? () => go(i) : null })),
     },
   };
-  const scene = { courseId, topicId, at, done: (i) => !!answered[queue[i]?.key], L: { of: queue.length === 1 ? 'task' : 'tasks', name: typeof kind === 'string' ? kind : 'The tasks', steps: queue.map((r) => ({ key: r.key, title: unmark(askedIn(r.item, 64)) })) } };
+  const scene = { courseId, topicId, at: Math.max(0, own), done: (k) => !!answered[firsts[k]?.r.key], L: { of: firsts.length === 1 ? 'task' : 'tasks', name: typeof kind === 'string' ? kind : 'The tasks', steps: firsts.map(({ r }) => ({ key: r.key, title: unmark(askedIn(r.item, 64)) })) } };
   const give = (r, meta) => onAnswered(row, r, meta);
   const shared = { key: row.key, row, item, k, runRef, desk, words, prompt, scene, later: later && row.ctx !== 'exit', comesBack, answered: answered[row.key], onAnswered: give, topic: courses.atlas.topics[topicId], profiles: courses.profiles };
   return html`<${Frame} desk=${desk} bar=${bar} testid=${testid} facts=${{ 'data-page': 'task', 'data-item': item.id, 'data-kind': item.kind, ...facts }}>

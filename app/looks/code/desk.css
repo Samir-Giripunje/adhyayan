@@ -181,6 +181,12 @@
   .d-scene-rest { display: none; }
   .d-desk[data-spare]:has(.d-names-now) { grid-template-rows: var(--h-head) minmax(0, clamp(150px, calc(var(--text-h, 78px) + var(--more) * var(--lh-code) + 32px), max(38vh, min(44vh, 100vh - 500px)))) auto var(--h-run) minmax(0, 1fr) auto; }
   .d-desk[data-spare] .d-scene-rest { grid-area: 6 / 1 / 7 / -1; display: block; animation: code-rise .35s var(--ease); }
+  /* a long program (data-long: views/desk/editor.js): the strip with Run stands over it, and until it has run it has the height */
+  .d-desk[data-long][data-shows="file"] { grid-template-rows: var(--h-head) var(--h-run) minmax(0, clamp(150px, calc(var(--text-h, 78px) + var(--more) * var(--lh-code) + 32px), max(38vh, min(44vh, 100vh - 500px)))) auto minmax(0, 1fr) auto; }
+  .d-page:not([data-end], [data-running]) .d-desk[data-long][data-shows="file"]:not(:has(.d-said .d-printed)) { grid-template-rows: var(--h-head) var(--h-run) minmax(0, calc(var(--text-h, 78px) + var(--more) * var(--lh-code) + 32px)) auto minmax(0, 1fr) auto; }
+  .d-page .d-desk[data-long][data-shows="file"] :is(.d-run, .d-switch, .d-command, .d-fresh, .d-result > .d-niche) { grid-row: 2; }
+  .d-page .d-desk[data-long][data-shows="file"] .d-text { grid-row: 3; }
+  .d-page .d-desk[data-long][data-shows="file"] .d-note { grid-row: 4; }
   .d-names-now { display: flex; align-items: baseline; gap: 18px; margin: 0 18px; padding: 14px 0 16px; border-top: 1px solid var(--line); font-size: 13.5px; }
   .d-names-now > span { flex: none; }
   .d-names-now ul { display: flex; flex-wrap: wrap; gap: 8px 22px; }

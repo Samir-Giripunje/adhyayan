@@ -12,7 +12,7 @@ import { caughtUp } from '../../core/run-record.js';
 import { said } from '../../core/said.js';
 import { pyLines } from '../../core/codehtml.js';
 import { litKey } from '../../core/move.js';
-import { taskFile, taskTitle, askedIn, besideOf, taskMove } from '../../core/task.js';
+import { taskFile, taskTitle, askedIn, besideOf, taskMove, headingOf } from '../../core/task.js';
 import { PAPER_TITLE } from '../../core/next.js';
 import { unmark } from '../../core/util.js';
 import { useDesk, Frame } from './frame.js';
@@ -33,6 +33,7 @@ import { Answers } from './ending.js';
 const FEW = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 export const few = (n, one, many = `${one}s`) => `${FEW[n] || n} ${n === 1 ? one : many}`;
 const isCode = (x) => x.class === 'code';
+export const allAnswered = (n) => (n === 1 ? 'The question is answered.' : n === 2 ? 'Both questions are answered.' : `All ${(FEW[n] || String(n)).toLowerCase()} questions are answered.`);
 const same = (a, b) => String(a ?? '').replace(/\s+$/gm, '') === String(b ?? '').replace(/\s+$/gm, '');
 
 // Something about a question is not clear: a note he finds again beside the result. The page stays out of the test.
@@ -54,11 +55,13 @@ function Unclear({ part, item }) {
 export function PaperQuestion({ part, item, desk, words, scene, profiles, top, children }) {
   const { p, answers } = part;
   const { md, code, below } = useMemo(() => besideOf(item), [item]);
-  const board = useItemBoard(item, md, below, !!code);
+  const { head: heading, rest } = headingOf(md);
+  const board = useItemBoard(item, rest, below, !!code);
   const v = answers[item.id] ?? emptyResponse(item);
   const ready = isAnswered(item, answers[item.id]);
   const move = ready ? 'next' : 'guess';
-  return html`<${Words} ...${words} asked=${move === 'guess'} lit=${move === 'next'}>
+  return html`<${Words} ...${words} asked=${move === 'guess'} lit=${move === 'next'}
+      ...${heading ? { title: html`<${Md} inline src=${heading} />`, titleIs: 'question', kicker: [words.title, words.kicker].filter(Boolean).join(' · ') } : {}}>
       ${top}<${Told} board=${board} />
       <div class="d-block d-asked" data-item=${item.id} data-kind=${item.kind} data-state="open">
         <${ItemForm} item=${item} profiles=${profiles} v=${v} set=${(x) => part.setAns(item.id, x)} res=${null} seed=${p.attempt} onEnter=${words.onward.onClick} />
@@ -146,7 +149,7 @@ function LookOver({ part, desk, words, model }) {
   const list = (xs) => xs.map((x, i) => html`${i ? (i === xs.length - 1 ? ' and ' : ', ') : ''}${link(x)}`);
   const say = (x) => `${part.left == null ? `${model.info[x.topic]?.title}. ` : ''}${isCode(x) ? (!part.done(x) ? 'Not written yet.' : unrun.includes(x) ? 'Written, and never run.' : 'Written, and it ran.') : part.done(x) ? 'Answered.' : 'Still empty.'}`;
   return html`<${Words} ...${words} lit>
-      <p class="d-block">${blank.length ? html`${answeredN} of ${items.length} questions ${answeredN === 1 ? 'is' : 'are'} answered. ${list(blank)} ${blank.length === 1 ? 'is' : 'are'} still empty. What you leave empty counts as not answered, and comes back another time.` : `All ${(FEW[items.length] || String(items.length)).toLowerCase()} questions are answered.`}</p>
+      <p class="d-block">${blank.length ? html`${items.length > 1 ? `${answeredN} of ${items.length} questions ${answeredN === 1 ? 'is' : 'are'} answered. ` : ''}${list(blank)} ${blank.length === 1 ? 'is' : 'are'} still empty. What you leave empty counts as not answered, and comes back another time.` : allAnswered(items.length)}</p>
       ${unrun.length > 0 && html`<div class="d-block" data-testid="unrun-note">${unrun.map((x) => html`<p key=${x.id}>You wrote the program for <b>${model.info[x.topic]?.title}</b> and never ran it. A run may show something to mend: ${link(x)}.</p>`)}</div>`}
       <p class="d-block">Once it is handed in, you cannot change it any more. Then you see what was right, and why.${laterParts ? ' The lessons that are left come in the next part.' : ''}</p>
       ${problem && html`<p class="d-block d-problem" role="alert">${problem}</p>`}

@@ -2,7 +2,7 @@
 import { unopened, noteFor, gradeItem, answerRows } from '../../app/core/items.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { taskFile, forFile, taskTitle, asHeading, besideOf, taskMove, questionMove, solutionParts, sameProgram, askedIn, answerRow, taskWords } from '../../app/core/task.js';
+import { taskFile, forFile, taskTitle, asHeading, besideOf, taskMove, questionMove, solutionParts, sameProgram, askedIn, answerRow, taskWords, headingOf, saysNothing } from '../../app/core/task.js';
 import { unmark } from '../../app/core/util.js';
 import { stripMd } from '../../app/core/mapview.js';
 
@@ -109,4 +109,16 @@ test('the box for a printed answer starts at three lines whatever the answer, an
   assert.equal(answerRows('a\nb'), 3);
   assert.equal(answerRows('a\nb\nc\nd'), 5);
   assert.equal(answerRows('x\n'.repeat(40)), 14);
+});
+
+test('the question a short text ends in is its heading; one that leans on the text before it is not made one', () => {
+  const md = 'A shop keeps its prices in a file beside the program.\n\n```python\nopen("p.txt")\n```\n\nWhich line finds the file from every folder?';
+  assert.equal(headingOf(md).head, 'Which line finds the file from every folder?');
+  assert.ok(headingOf(md).rest.endsWith('```'));
+  assert.deepEqual(headingOf('What does the script print?'), { head: 'What does the script print?', rest: '' });
+  for (const leans of ['Why is only the one made by `over` right?', 'Which limit does the load reach first now?', 'Is the step finished?', 'What does it print?', 'How can each bucket be right without one?']) {
+    assert.equal(headingOf(`A long story about a shop, its queue and the people who wait there all day, told at some length so it is not a short prompt at all.\n\n${leans}`).head, null, leans);
+  }
+  assert.ok(saysNothing({ kind: 'single' }));
+  assert.ok(!saysNothing({ kind: 'single', title: 'Two tills' }));
 });

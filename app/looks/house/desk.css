@@ -266,6 +266,17 @@
   }
   .d-desk[data-spare] { grid-template-rows: minmax(0, min(var(--share, max(46%, min(54%, 100% - 370px))), calc(var(--program) + var(--more) * var(--lh-code)))) minmax(0, auto) minmax(150px, 1fr); }
   .d-desk[data-compares] { --share: 46%; } /* what it should print stands there already, and wants its lines */
+  /* a long program (data-long: views/desk/editor.js): Run stands over it, and until it has run it has the height, with
+     the empty result as a strip under it */
+  .d-desk[data-long][data-shows="file"] { grid-template-rows: minmax(0, min(var(--share, max(46%, min(54%, 100% - 370px))), calc(var(--program) + var(--more) * var(--lh-code)))) minmax(0, 1fr); }
+  .d-page:not([data-end], [data-running]) .d-desk[data-long][data-shows="file"]:not(:has(.d-said .d-printed)) { grid-template-rows: minmax(0, calc(var(--program) + var(--more) * var(--lh-code))) minmax(calc(var(--h-head) + 3px), 1fr); }
+  .d-desk[data-long][data-shows="file"] .d-program { grid-template-rows: var(--h-head) var(--h-run) minmax(0, 1fr) auto; }
+  .d-page .d-desk[data-long][data-shows="file"] :is(.d-run, .d-switch, .d-saved, .d-fresh) { grid-row: 2; }
+  .d-page .d-desk[data-long][data-shows="file"] .d-text { grid-row: 3; }
+  .d-page .d-desk[data-long][data-shows="file"] .d-note { grid-row: 4; }
+  .d-page:not([data-end], [data-running]) .d-desk[data-long][data-shows="file"]:not(:has(.d-said .d-printed)) .d-result { overflow: hidden; }
+  .d-page:not([data-end], [data-running]) .d-desk[data-long][data-shows="file"]:not(:has(.d-said .d-printed)) .d-said { min-height: 0; overflow: hidden; container-type: size; }
+  @container (height < 96px) { .d-sentence { display: none; } }
   .d-scene-rest { display: none; }
   .d-desk[data-spare] .d-scene-rest { display: block; min-height: 0; contain: size; overflow: hidden; border-radius: var(--r-panel); box-shadow: 0 0 0 1.2px var(--line), var(--shadow); animation: house-come .5s ease-out; }
   .d-scene-rest :is(.hs-nook, canvas) { display: block; width: 100%; height: 100%; }

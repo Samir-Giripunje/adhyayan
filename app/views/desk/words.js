@@ -167,7 +167,7 @@ export function Words({ children, title, titleIs, kicker, top, back, onward, lit
   useKeyInView(box);
   return html`<${Surface} name="words" aria-label=${label}>${top}
     <div class="d-read" ref=${box} tabindex="-1" data-testid=${testid} data-askable=${on(askable)} data-diagram-scope data-beat=${beat?.id} data-beat-title=${beat?.title}>
-      ${kicker && html`<p class="d-kicker">${kicker}</p>`}<h1 data-place=${asked ? 'guess' : undefined} data-is=${titleIs}>${title}</h1>${children}
+      ${kicker && html`<p class="d-kicker">${kicker}</p>`}<h1 data-place=${asked && titleIs !== 'none' ? 'guess' : undefined} data-is=${titleIs}>${title}</h1>${children}
     </div>
     <nav class="d-foot" aria-label=${ways}><i class="d-way-on" data-extra aria-hidden="true"></i>
       ${left ?? (typeof back === 'function' ? html`<button type="button" class="d-quiet d-back" data-testid="desk-back" onClick=${back}><${Ic} n="left" />Back</button>`

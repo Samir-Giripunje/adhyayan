@@ -27,6 +27,27 @@ export function taskTitle(item) {
 }
 // A short question is its own heading: nothing is said twice, and nothing stands over it that says less.
 export const asHeading = (md) => { const t = String(md || '').trim(); return t.length <= 130 && !/\n|```|^[-*|#>]/.test(t) ? t : null; };
+// The learner's own question as the heading, when the words end in one that can be read before the rest of them:
+// { head, rest } (rest: the words left to stand under it). A short prompt is all heading. head null: the words keep their
+// order and no big heading is made up over them ("Which one?" says nothing).
+const TAIL = /(?:^|[.!?:]["')*]?\s+|\n\n)((?:`[^`\n]*`|[^.!?`\n]|[.](?=\S))+\?)[ \t]*$/;
+const LEANS = /\b(it|its|they|them|their|this|these|those|that|then|here|so|same|instead|either|neither|else|other|both|he|she|his|her|him)\b|\bthe (two|three|first|second|third|rest|step|one|last one)\b|\b(now|which can|one\?)/i;
+const EMPTY = new Set('which what who how why where when is are was were does do did will would should can could may the a an of in on to and or but now also one line answer right wrong true best correct happens happen print prints printed output show shows say says be you your has have had must if anything with choice reason fine helps happened added wrong worth more'.split(' '));
+export function standsAlone(q) {
+  const t = String(q).replace(/`[^`]*`/g, ' code ').toLowerCase();
+  return !LEANS.test(t) && !/^\s*(and|but|or|so|now|also)\b/.test(t) && (t.match(/[a-z_']+/g) || []).filter((w) => !EMPTY.has(w)).length > 1;
+}
+export function headingOf(md) {
+  const t = String(md || '').trim();
+  const whole = asHeading(t);
+  if (whole) return { head: whole, rest: '' };
+  const m = TAIL.exec(t);
+  const q = m?.[1].trim();
+  if (!q || q.length > 110 || /^([-*|#>]|\d+\.)/.test(q) || !standsAlone(q)) return { head: null, rest: t };
+  return { head: q, rest: t.slice(0, t.lastIndexOf(q)).trimEnd() };
+}
+// the headings that name only the kind of question, which its choices show by themselves
+export const saysNothing = (item) => !item.title && ['single', 'multi', 'case', 'pattern_id', 'assert_reason', 'predict_output'].includes(item.kind);
 // The first words of a task, for the list of them.
 export function taskWords(item, max = 58) {
   const text = unmark(String(item.prompt_md || '').replace(/```[\s\S]*?(```|$)/g, ' ')).replace(/\s+/g, ' ').trim();
@@ -38,10 +59,13 @@ export function taskWords(item, max = 58) {
 export function askedIn(item, max = 110) {
   if (item.title) return item.title;
   if (isProgram(item)) return taskTitle(item);
-  const text = String(item.prompt_md || '').replace(/```[\s\S]*?(```|$)/g, ' ').replace(/^\s*[|>#].*$/gm, ' ').replace(/`[^`]*`|\*\*/g, (m) => (m === '**' ? '' : m)).replace(/\s+/g, ' ').trim();
+  const tail = headingOf(besideOf(item).md), own = tail.rest ? tail.head : null; // (a short prompt that is all heading is cut to its question below)
+  if (own && !own.includes('\n') && own.length <= max && standsAlone(own)) return own;
+  const text = String(item.prompt_md || '').replace(/```[\s\S]*?(```|$)/g, ' ').replace(/^\s*[|>#].*$/gm, ' ').replace(/^\s*\*\*[^*\n]+\*\*\s*$/gm, ' ') /* a name over a program */.replace(/`[^`]*`|\*\*/g, (m) => (m === '**' ? '' : m)).replace(/\s+/g, ' ').trim();
   const all = text.match(/(?:`[^`]*`|[^.!?`]|[.](?=\S))+[.!?]?/g)?.map((s) => s.trim()).filter(Boolean) || [];
   const q = all.findIndex((s) => s.endsWith('?'));
-  const one = (q > 0 && all[q].length < 16 ? `${all[q - 1]} ${all[q]}` : all[q]) || all.findLast((s) => !/^(Type|Give|Write|Enter|Round|Answer|Use|Model)\b|^\(/.test(s)) || all[0] || taskWords(item); // ("Why?" alone says nothing)
+  let one = (q > 0 && all[q].length < 16 ? `${all[q - 1]} ${all[q]}` : all[q]) || all.findLast((s) => !/^(Type|Give|Write|Enter|Round|Answer|Use|Model)\b|^\(/.test(s)) || all[0] || taskWords(item); // ("Why?" alone says nothing)
+  if (q >= 0 && !standsAlone(one)) one = all[0]; // a question that leans on what came before it: the opening words
   if (one.length <= max) return one.replace(/:$/, '.');
   const cut = one.slice(0, one.lastIndexOf(' ', max));
   return `${(cut.match(/`/g) || []).length % 2 ? cut.slice(0, cut.lastIndexOf('`')).trimEnd() : cut} …`;

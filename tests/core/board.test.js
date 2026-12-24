@@ -59,3 +59,10 @@ test('a piece says what it is, and a table its own name', () => {
   const at = (block) => boardOf([{ id: 'x', block }]).pieces[0];
   assert.deepEqual([at({ type: 'compare', title: 'Nines', columns: ['a'], rows: [['1']] }), at({ type: 'code', lang: 'python', code: 'a = 1' }), at({ type: 'table', rows: [['1']] })].map((p) => [p.is, p.title]), [['table', 'Nines'], ['python', null], ['table', null]]);
 });
+
+test('several programs that each have a name keep it on their piece, and the name leaves the words', () => {
+  const md = 'Which script runs?\n\n**Script A**\n\n```python\nx = 1\n```\n\n**Script B**\n\n```python\nx = 2\n```';
+  const b = boardOfItem({ id: 'q', kind: 'single' }, md, null);
+  assert.deepEqual(b.pieces.map((p) => p.title), ['Script A', 'Script B']);
+  assert.ok(!b.words.some((w) => /Script [AB]\*\*/.test(w.block?.md || '')));
+});

@@ -210,6 +210,8 @@ function ReviewPass({ r, only }) {
 export function RevisionPage({ obId }) {
   const { derived, content, state } = useStore();
   const courseId = state.settings.course;
+  // a link opened before any course was chosen: there is nothing to revise yet, and Home is where one is chosen
+  if (!derived.models[courseId]) { location.replace('#/'); return null; }
   const { plan } = todayPlan(derived, content, courseId);
   const it = plan.items.find((x) => x.kind === 'paper' && x.ref === obId);
   const topics = (it?.part || it?.ob?.entries || []).map((e) => e.id);
