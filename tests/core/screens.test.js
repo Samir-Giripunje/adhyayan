@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { validator, diagramValidator } from '../../tools/node.mjs';
 import { demoScreens, SCREENS, SYSTEMS_TTL, PLAN, CELL_RATIO } from '../../app/core/demo-screens.js';
 import { demoTopic } from '../../app/core/demo-lesson.js';
-import { FORMATS, FORMAT_IDS, compactCarried, formatAdvice, SCREEN_SANITY, isScreens, screenParts, screenLayout, sittingsOf, sittingAt, revealIssues, carriedTurns, carriedText, variantFor, guessSystem, covers, screenBlocks, screensMinutes } from '../../app/core/screens.js';
+import { FORMATS, FORMAT_IDS, compactCarried, formatAdvice, SCREEN_SANITY, isScreens, screenParts, screenLayout, sittingsOf, sittingAt, revealIssues, carriedTurns, carriedText, variantFor, guessSystem, covers, screenBlocks, screensMinutes, saysLastTime } from '../../app/core/screens.js';
 import { lessonReport, screenChecks, systemsIssues } from '../../app/core/stock.js';
 import { isFlow, isV2, lessonLayout, readingMinutes } from '../../app/core/lesson.js';
 import { mergeLesson, lessonText } from '../../app/core/referee.js';
@@ -441,4 +441,11 @@ test('a Clear explanation may ask nothing at all; the other formats still need w
   const quiet = with_((x) => { x.format = 'clear-explanation'; for (const s of x.screens) { delete s.turn; delete s.guess; delete s.after_md; delete s.then; delete s.skip; s.blocks = (s.blocks || []).filter((b) => !['carried', 'code_cell', 'diagram'].includes(b.type)); if (!s.blocks.length) delete s.blocks; s.md ||= 'Text.'; } delete x.recall; });
   assert.equal(row(quiet, 'format').ok, true, row(quiet, 'format').detail);
   assert.match(row(with_((x) => { x.format = 'fluency-drill'; for (const s of x.screens) delete s.turn; }), 'format').detail, /needs reps/);
+});
+
+test('"Last time" is said or not: never a number, which the page would draw', () => {
+  assert.equal(saysLastTime({ n: 2 }, 0, null, 5), false);
+  assert.equal(saysLastTime(undefined, undefined, null, 5), false);
+  assert.equal(saysLastTime({ n: 2, recap_md: 'x' }, 0, null, 5), true);
+  assert.equal(saysLastTime({ n: 2 }, 2, 4, 5), false);
 });

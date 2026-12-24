@@ -45,6 +45,8 @@ function OnIt({ s, les, L, topic, ctx, stage, root, look, light, back, onward, l
   const blocks = useMemo(() => parts.map((p) => p.block), [parts]);
   const lines = useMemo(() => workLines(s.screen, blocks, system), [s, blocks, system]);
   const wants = useMemo(() => terminalsOf(s.screen, lines, system), [s, lines, system]);
+  // a screen that names no terminal and sends nothing to one has none, only its files
+  const docked = place.shell && wants.length > 0;
   const alone = !place.files && !place.shell; // (a browser: the words, and beside them what they are about)
   const board = useBoard(alone && !steps.length && !lines.length ? parts : [], [parts, alone]);
   const sig = useMemo(() => hashOf([steps.map((x) => x.title), workLines(s.screen, blocks, 'mac').map((l) => l.id)]), [s]);
@@ -56,7 +58,7 @@ function OnIt({ s, les, L, topic, ctx, stage, root, look, light, back, onward, l
 
   // ── his files ──
   const files = useMemo(() => (place.files ? screenTabs(s.screen.files, screenFolders(s.screen)) : NONE), [s]);
-  const own = useOwnFiles({ files, open: (files.find((f) => f.open) || files[0])?.key, desk: { api: apiRef, root, look, light, plain: !!state.settings.plain }, runs: !place.shell });
+  const own = useOwnFiles({ files, open: (files.find((f) => f.open) || files[0])?.key, desk: { api: apiRef, root, look, light, plain: !!state.settings.plain }, runs: !docked });
 
   // ── the terminal ──
   const names = useMemo(() => tabNames(files), [files]);
@@ -99,7 +101,7 @@ function OnIt({ s, les, L, topic, ctx, stage, root, look, light, back, onward, l
     });
   const lit = litKey(move, facts);
   useEffect(() => { if (move === 'next') les.setDone(s); }, [move]);
-  useFacts({ root, stage }, move, { 'data-running': facts.running, 'data-end': facts.how && !facts.stale ? facts.how : null, 'data-done': isDone, 'data-ready': own.ready, 'data-words-only': !files.length && !place.shell && !board.pieces.length });
+  useFacts({ root, stage }, move, { 'data-running': facts.running, 'data-end': facts.how && !facts.stale ? facts.how : null, 'data-done': isDone, 'data-ready': own.ready, 'data-words-only': !files.length && !docked && !board.pieces.length });
 
   // ── the words ──
   const box = useRef();
@@ -122,7 +124,7 @@ function OnIt({ s, les, L, topic, ctx, stage, root, look, light, back, onward, l
   const after = (x, id) => html`<${Item} id=${x.id} ...${ctx}><div class="d-block d-after" data-testid=${id}><${Md} src=${x.md} /></div></${Item}>`;
 
   const row = files.length > 0 && html`<${Tabs} tabs=${files.map((f, i) => ({ id: f.key, name: names[i], is: 'yours', bare: files.length > 1 }))} shown=${own.front} onShow=${own.show} folder=${own.folder} file=${own.file} onOpen=${own.onOpen} onVersion=${own.onVersion} />`;
-  const dock = place.shell && html`<${Shell} shell=${shell} asked=${move === 'type'} busy=${busy} />`;
+  const dock = docked && html`<${Shell} shell=${shell} asked=${move === 'type'} busy=${busy} />`;
   const scene = { courseId, topicId: topic.id, L, at: s.i, done: (i) => les.isDone(L.steps[i]) };
   return html`<${Words} title=${s.title} back=${back} onward=${onward} lit=${lit === 'next'} box=${box} beat=${ctx.beat}>
       ${before}

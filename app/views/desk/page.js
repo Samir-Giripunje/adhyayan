@@ -7,7 +7,7 @@
 import { html, useState, useEffect, useLayoutEffect, useRef, useMemo } from '../../lib.js';
 import { useStore } from '../../store.js';
 import { lessonLayout } from '../../core/lesson.js';
-import { carriedTurns, carriedText } from '../../core/screens.js';
+import { carriedTurns, carriedText, saysLastTime } from '../../core/screens.js';
 import { useCourseStory } from '../../looks/data.js';
 import { setCtx, inCheck } from '../tutor.js';
 import { useLesson } from './use-lesson.js';
@@ -60,7 +60,7 @@ export function LessonDesk({ courseId, courseTitle, topicId, topic, L, wanted, b
   // coming back to a later part of the lesson: what it was about, once, over its first screen
   const s = stop.s;
   const sit = s && L.sittings.find((x) => x.from === s.i && x.n > 1);
-  const back = sit && (sit.recap_md || carriedTurns(topic).length) && !(before != null && Math.abs(before - at) <= 1);
+  const back = saysLastTime(sit, sit && carriedTurns(topic).length, before, at);
   const carried = back ? carriedTurns(topic).filter((c) => c.screen < sit.from).map((c) => ({ id: c.turn.id, label: c.label, where: L.steps[c.screen].title, text: carriedText(c.turn, les.turn(L.steps[c.screen], c.then)) })) : [];
   const lead = html`${s?.n === 1 && notes && html`<div class="d-block d-notes">${notes}</div>`}
     ${back && html`<div class="d-block d-last-time" data-testid="last-time"><h2>Last time</h2>${sit.recap_md && html`<${Block} block=${{ type: 'prose', md: sit.recap_md }} />`}
