@@ -241,7 +241,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   // ── what is said ──
   const step = openStep(steps, facts);
   const nextWords = move === 'edit' && step ? `Thanks. ${step.md}` : move === 'type' ? 'Thanks. Now type it at `>>>`, and compare.' : 'Thanks. Now press **Run**, and compare what comes with your guess.';
-  const idle = move === 'edit' ? (facts.asks ? 'First the change, then your guess, then Run.' : byRun && chosen ? 'Your guess is made. Make the change, then press Run, and compare.' : 'Make your change up there, then press Run.')
+  const idle = move === 'edit' ? (facts.asks ? 'First the change, then your guess, then Run.' : byRun && chosen ? 'Your guess is made. Make the change, then press Run, and compare.' : 'Make your change in the file, then press Run.')
     : facts.asks ? 'Make your guess first, then press Run. It makes the answer easier to remember.'
     : byRun && chosen && !closed ? 'Your guess is made. Press Run, and compare.'
     : reading ? 'This screen is for reading. Run works whenever you want it.'

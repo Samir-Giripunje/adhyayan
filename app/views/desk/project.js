@@ -164,7 +164,7 @@ function Work({ courseId, unitId, c, model, E, inApp, onOver }) {
         ${!all && answer && !work.open && html`<p class="d-block d-more-ways"><button type="button" class="d-link" data-testid="project-peek" onClick=${compare}>Stuck? See a good answer</button></p>`}`}
     </${Words}><${Seam} />
     ${mine.length ? html`<div class="d-desk" data-shows=${own.at >= 0 ? 'file' : look_ ? 'given' : 'prompt'} data-shell=${dock && own.at >= 0 ? '' : undefined}>
-      <${OwnFiles} own=${own} row=${row} lit=${wanted || lit === 'next' || lit === 'answer' ? null : lit} lower=${dock || null} idle=${open === 0 && own.facts.empty ? 'Write your first line up there, then press Run.' : 'Press Run whenever you want to see what it does.'} rest=${html`<${Scene} of="rest" ...${scene} play=${own.play?.arrived && !own.facts.stale ? own.play : null} />`} />
+      <${OwnFiles} own=${own} row=${row} lit=${wanted || lit === 'next' || lit === 'answer' ? null : lit} lower=${dock || null} idle=${open === 0 && own.facts.empty ? 'Write your first line in the file, then press Run.' : 'Press Run whenever you want to see what it does.'} rest=${html`<${Scene} of="rest" ...${scene} play=${own.play?.arrived && !own.facts.stale ? own.play : null} />`} />
       ${look_ && html`<${LookAt} key=${look_.key} ...${look_}>${row}</${LookAt}>`}
       ${own.front === 'prompt' && html`<${Prompt} prompt=${prompt}>${row}</${Prompt}>`}
     </div>` : dock ? html`<div class="d-desk" data-shows="shell" data-shell>${dock}</div>` : html`<${Scene} of="beside" ...${scene} />`}

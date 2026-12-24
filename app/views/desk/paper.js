@@ -125,7 +125,7 @@ function PaperProgram({ part, item, desk, words }) {
       ${program.ready && html`<${Program} api=${api} program=${program} cell=${cell} mine=${false} play=${play} running=${running} stale=${text.stale} lit=${wanted ? null : lit} hidden=${front !== 'file'}
         steps=${walk} onSteps=${() => setWalk(!walk)} onRun=${start} onStop=${run.stop} onTyped=${(t) => { program.typed(t); know(); }} onFresh=${text.changed ? () => program.take(starter) : null}>${front === 'file' && row}</${Program}>`}
       ${front === 'file' && (show ? html`<${Cases} rows=${show.rows} file=${file} sentence=${sentence} old=${text.stale && !!res?.rows} onPoint=${(n) => api.current?.point(n)} />`
-      : html`<${Result} play=${play} stale=${text.stale} file=${file} idle=${ranBefore ? 'You have written it, and it ran. Run it again whenever you like.' : 'Write it up there, then press Run.'} want=${null} cell=${cell} res=${res && { play, busy: res.busy, lost: end?.how === 'done' ? LATER : null }} onMore=${run.more} onSend=${run.send}
+      : html`<${Result} play=${play} stale=${text.stale} file=${file} idle=${ranBefore ? 'You have written it, and it ran. Run it again whenever you like.' : 'Write it in the file, then press Run.'} want=${null} cell=${cell} res=${res && { play, busy: res.busy, lost: end?.how === 'done' ? LATER : null }} onMore=${run.more} onSend=${run.send}
         onPoint=${(n) => api.current?.point(n)} onLine=${(n, error) => { api.current?.show(n); api.current?.goTo(n, error?.col); }} />`)}
       ${tabs.filter((t) => t.is === 'given' && t.id === front).map((t) => html`<${Given} key=${t.id} g=${t.g}>${row}</${Given}>`)}
     </div>`;

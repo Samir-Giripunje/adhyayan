@@ -6,7 +6,7 @@ import { html, Md, useState, useEffect, useLayoutEffect, useRef, useMemo } from 
 import { getContent, now } from '../../store.js';
 import { Ic, Key, Mark, Scene, on, mac } from '../../looks/kit.js';
 import { useCourseStory } from '../../looks/data.js';
-import { gradeItem, isAnswered, emptyResponse } from '../../core/items.js';
+import { gradeItem, isAnswered, emptyResponse, unopened } from '../../core/items.js';
 import { isWritten, pointsOf, goodAnswer, selfCheck } from '../../core/written.js';
 import { programOf } from '../../core/cell.js';
 import { givenOf } from '../../core/given.js';
@@ -16,7 +16,7 @@ import { litKey } from '../../core/move.js';
 import { promptShown } from '../../core/stops.js';
 import { holdsData } from '../../core/cases.js';
 import { pyLines } from '../../core/codehtml.js';
-import { isProgram, taskFile, taskTitle, taskWords, besideOf, taskMove, questionMove, solutionParts, sameProgram, asHeading, afterVerdict } from '../../core/task.js';
+import { isProgram, taskFile, taskTitle, taskWords, besideOf, taskMove, questionMove, solutionParts, sameProgram, asHeading } from '../../core/task.js';
 import { useDesk, Frame } from './frame.js';
 import { useProgram } from './use-program.js';
 import { useRun } from './use-run.js';
@@ -219,7 +219,7 @@ function TaskProgram({ row, item, k, runRef, desk, words, prompt, topic, answere
 
   const plain = said({ play, stale: text.stale, idle: 'Each line lights up when Python comes to it.' });
   const show = res?.rows && (!play || end) ? res : !play && cases.first;
-  const idle = cases.first ? 'These are the values it will be tried with. Run tries them all.' : 'Write it up there, then press Run. Then you see here what it does with different values.';
+  const idle = cases.first ? 'These are the values it will be tried with. Run tries them all.' : 'Write it in the file, then press Run. Then you see here what it does with different values.';
   const sentence = text.stale && res?.rows ? { is: 'idle', head: typeof plain.head === 'string' ? plain.head : 'You changed the program', more: typeof plain.more === 'string' ? plain.more : '' } : show?.head ? { is: res.is, head: res.head, more: res.lost || res.more } : { is: 'idle', head: 'Not run yet', more: idle };
 
   return html`<${Words} ...${words} title=${title} kicker=${side === 'problem' ? words.kicker : null} box=${box} lit=${lit === 'next'} top=${html`<${Sides} list=${sides} shown=${side} onShow=${setSide} />`}>
@@ -296,8 +296,9 @@ function TaskQuestion({ row, item, k, desk, words, scene, profiles, comesBack, o
     document.querySelector('.d-onward')?.focus({ preventScroll: true });
   }, [res]);
   const said_ = res && !res.correct && (res.commonWrong || (item.options || []).some((o) => (o.id === k.v || [k.v].flat().includes(o.id)) && o.why_md) || res.rows);
-  const why = res && !res.correct && (!said_ || res.skipped) ? item.solution_md || item.hints?.[0] || null : null;
-  const more = res && item.solution_md && item.solution_md !== why;
+  const why = res && !res.correct && (!said_ || res.skipped) ? unopened(item.solution_md) || item.hints?.[0] || null : null;
+  const worked = res && (res.correct ? item.solution_md : unopened(item.solution_md));
+  const more = worked && worked !== why;
   const heading = asHeading(md);
   // what the right answer he gave says for itself: it stands beside "Right."
   const because = res?.correct && item.kind !== 'multi' && item.options?.find((o) => o.id === k.v)?.why_md;
@@ -308,10 +309,10 @@ function TaskQuestion({ row, item, k, desk, words, scene, profiles, comesBack, o
       <div class="d-block d-asked" data-item=${item.id} data-kind=${item.kind} data-state=${res ? (res.correct ? 'right' : 'wrong') : 'open'}>
         <${ItemForm} item=${item} profiles=${profiles} v=${k.v} set=${res ? null : (v) => { k.v = v; again(); }} res=${res} seed=${row.seed} onEnter=${check} />
         ${res && html`<div class="d-verdict" data-is=${res.correct ? 'ok' : 'wait'} data-testid="verdict" role="status"><${Mark} is=${res.correct ? 'ok' : 'wait'} /><div>
-          <p><b>${say}</b>${because && html` <${Md} inline src=${afterVerdict(because)} />`}${!res.correct && comesBack && ' It comes back later, so it sticks.'}</p>
+          <p><b>${say}</b>${because && html` <${Md} inline src=${unopened(because)} />`}${!res.correct && comesBack && ' It comes back later, so it sticks.'}</p>
           ${res.commonWrong && html`<${Md} src=${res.commonWrong.why_md} />`}
           ${why && html`<div data-testid="verdict-why"><${Md} src=${why} /></div>`}
-          ${more && (k.sol ? html`<${Md} src=${item.solution_md} />` : html`<p><button type="button" class="d-link" data-testid="desk-worked" onClick=${() => { k.sol = true; again(); }}>How to work it out</button></p>`)}
+          ${more && (k.sol ? html`<${Md} src=${worked} />` : html`<p><button type="button" class="d-link" data-testid="desk-worked" onClick=${() => { k.sol = true; again(); }}>How to work it out</button></p>`)}
         </div></div>`}
         ${!res && html`<div class="d-ways"><${Key} name="hand" lit=${move === 'answer'} place="answer" disabled=${!ready} data-testid="runner-check" onClick=${check}>Check</${Key}>
           ${!ready && html`<span class="d-soft">${leftToDo(item)}</span>`}

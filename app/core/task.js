@@ -79,9 +79,6 @@ export function taskMove(f) {
 }
 export const questionMove = ({ answered, ready }) => (answered ? 'next' : ready ? 'answer' : 'guess');
 
-// The verdict says "Right." itself: a reason that begins with the same word says it once more.
-export const afterVerdict = (md) => String(md || '').replace(/^\s*(?:\*\*)?(?:Right|Correct|Yes|Exactly)(?:\*\*)?\s*[.!:](?:\*\*)?\s+/, '');
-
 // One line of "Your answers" at the end of a practice. was: { correct, mended, tried, written }
 //   correct: at the first go · mended: put right later in the same sitting · correct null: he compared it himself
 const COUNTS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];

@@ -3,9 +3,8 @@
 // wherever it is asked. Shown once, with its answer, it stays as it was handed in.
 import { html, Md, rng, shuffle } from '../../lib.js';
 import { on } from '../../looks/kit.js';
-import { leftRows, rightChoices, optionVerdict, COMPLEXITY_CLASSES, normBigO, rendererFor } from '../../core/items.js';
+import { leftRows, rightChoices, optionVerdict, COMPLEXITY_CLASSES, normBigO, rendererFor, unopened, noteFor } from '../../core/items.js';
 import { traceCells } from '../../core/stock.js';
-import { afterVerdict } from '../../core/task.js';
 import { unmark as plain } from '../../core/util.js';
 import { displayOptions, AR } from '../items.js';
 import { ChoiceMd } from '../turns.js';
@@ -35,7 +34,7 @@ function Choice({ item, v, set, res, seed }) {
       const why = res && o.why_md && (multi || !res.correct) && (multi || chosen(o.id) || o.correct);
       return html`<button type="button" key=${o.id} class="d-option" role=${multi ? 'checkbox' : 'radio'} aria-checked=${chosen(o.id)} data-option=${o.id} disabled=${!set} tabindex=${multi || i === Math.max(0, first) ? 0 : -1}
         data-verdict=${is} onClick=${() => pick(o.id)} onKeyDown=${(e) => move(e, i)}><${ChoiceMd} src=${item.kind === 'assert_reason' && !o.md ? AR[o.id] : o.md} />${res && o.correct && !chosen(o.id) && html`<small>the answer</small>`}</button>
-        ${why && html`<p class="d-why" key=${`${o.id}-why`}>${multi && html`<b>${optionVerdict(!!o.correct, chosen(o.id))}.</b> `}<${Md} inline src=${multi || o.correct ? afterVerdict(o.why_md) : o.why_md} /></p>`}`;
+        ${why && html`<p class="d-why" key=${`${o.id}-why`}>${multi && html`<b>${optionVerdict(!!o.correct, chosen(o.id))}.</b> `}<${Md} inline src=${multi ? unopened(o.why_md) : noteFor(o.why_md, chosen(o.id))} /></p>`}`;
     })}
   </div>`;
 }

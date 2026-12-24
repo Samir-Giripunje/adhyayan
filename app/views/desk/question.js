@@ -5,6 +5,7 @@
 //   a guess    asked before the answer is on the page. Never wrong: his guess and the answer stand side by side.
 //              With a program beside it the run gives the answer, so there is no key to press: he runs it.
 //   a question checked when he asks for it. Not right: the reason, and another go; after two, "Show me".
+import { noteFor } from '../../core/items.js';
 import { html, Md, useRef, useState, useEffect } from '../../lib.js';
 import { Ic, Key, Mark, on } from '../../looks/kit.js';
 import { ChoiceMd, cleanTurn, cleanGuess, freshTurn, fmtNum, withUnit } from '../turns.js';
@@ -158,7 +159,7 @@ export function Told({ block, rec, came = 'The answer' }) {
     <div><dt>You guessed</dt><dd>${rec?.s === 'locked' ? html`<${Md} inline src=${guessWords(block, rec.v)} />` : 'nothing yet'}</dd></div>
     <div><dt>${came}</dt><dd><${Md} inline src=${answerWords(block)} /></dd></div>
     ${own && html`<div class="d-told-why"><dd><${Md} inline src=${own} /></dd></div>`}
-    ${s.multi && html`<div class="d-told-why"><dd><ul>${s.options.filter((o) => o.why_md).map((o) => html`<li key=${o.id}><${Md} inline src=${o.md} />: <${Md} inline src=${o.why_md} /></li>`)}</ul></dd></div>`}
+    ${s.multi && html`<div class="d-told-why"><dd><ul>${s.options.filter((o) => o.why_md).map((o) => html`<li key=${o.id}><${Md} inline src=${o.md} />: <${Md} inline src=${noteFor(o.why_md, rec?.s === 'locked' && [rec.v].flat().includes(o.id))} /></li>`)}</ul></dd></div>`}
     ${block.explain_md && html`<div class="d-told-why"><dd><${Md} inline src=${block.explain_md} /></dd></div>`}
   </dl>`;
 }

@@ -1,7 +1,8 @@
 // The practice page's own decisions: what stands as the heading, which program goes to the desk, what his next move is.
+import { unopened, noteFor } from '../../app/core/items.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { taskFile, forFile, taskTitle, asHeading, besideOf, taskMove, questionMove, solutionParts, sameProgram, afterVerdict, askedIn, answerRow, taskWords } from '../../app/core/task.js';
+import { taskFile, forFile, taskTitle, asHeading, besideOf, taskMove, questionMove, solutionParts, sameProgram, askedIn, answerRow, taskWords } from '../../app/core/task.js';
 import { unmark } from '../../app/core/util.js';
 import { stripMd } from '../../app/core/mapview.js';
 
@@ -53,9 +54,9 @@ test('our way of writing it stands beside his only when it is another one', () =
 });
 
 test('"Right." is said once', () => {
-  assert.equal(afterVerdict('Right. The name is `rent`.'), 'The name is `rent`.');
-  assert.equal(afterVerdict('**Yes.** It is.'), 'It is.');
-  assert.equal(afterVerdict('Right-hand sides come first.'), 'Right-hand sides come first.');
+  assert.equal(unopened('Right. The name is `rent`.'), 'The name is `rent`.');
+  assert.equal(unopened('**Yes.** It is.'), 'It is.');
+  assert.equal(unopened('Right-hand sides come first.'), 'Right-hand sides come first.');
 });
 
 test('the list at the end names what was asked, in one line', () => {
@@ -73,4 +74,15 @@ test('a title keeps every sign of its code; only the marks go', () => {
   assert.equal(unmark('10 - 2 * 3 * 4, `my_name_is`, _so_ **and *so* on**, snake_case_name'), '10 - 2 * 3 * 4, my_name_is, so and so on, snake_case_name');
   assert.equal(unmark('`` a `b` c `` and $x + 1$, for $5 and $6'), 'a `b` c and x + 1, for $5 and $6');
   assert.equal(stripMd('`a * b * c` is *one* sum. [Here](x)'), 'a * b * c is one sum. Here');
+});
+
+test('a right option\'s "Right." is left out for a learner who did not pick it, and only a whole opening', () => {
+  assert.equal(noteFor('Right. The cache is read first.', false), 'The cache is read first.');
+  assert.equal(noteFor('Right. The cache is read first.', true), 'Right. The cache is read first.');
+  assert.equal(unopened('Yes: `int` reads the text.'), '`int` reads the text.');
+  assert.equal(unopened('Right, it stops.'), 'It stops.');
+  assert.equal(unopened('Correct! with `key`, it sorts.'), 'With `key`, it sorts.');
+  assert.equal(unopened('**Exactly.** **Two** names.'), '**Two** names.');
+  assert.equal(unopened('Right.'), '');
+  for (const kept of ['Yes, but only once.', 'Yes, and it looks absurd.', 'Right signs, wrong order.', 'Yes it does.', '**Right. All of it.** More.', 'Yes.py is a file.']) assert.equal(unopened(kept), kept);
 });

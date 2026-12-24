@@ -6,7 +6,7 @@ import { topicOnDesk } from './desk/frame.js';
 import { DeskResult, DeskPartDone } from './desk/paper-end.js';
 import { writes } from '../core/evidence.js';
 import { retestOf, secondTryOf } from '../core/obligations.js';
-import { gradeItem, emptyResponse } from '../core/items.js';
+import { gradeItem, emptyResponse, unopened } from '../core/items.js';
 import { whenWords } from '../core/unittest.js';
 import { go } from '../learner.js';
 import { ItemBody } from './items.js';
@@ -36,7 +36,7 @@ export function lookAt(item, record) {
     return bad ? firstSentence(bad.why || bad.name) : '';
   }
   const own = item.kind === 'single' || item.kind === 'multi' ? item.options?.find((o) => o.correct)?.why_md : null;
-  return firstSentence(item.solution_md || item.explain_md || own);
+  return firstSentence(unopened(item.solution_md || item.explain_md || own));
 }
 
 // The group of each lesson a paper asked about, from what was answered and what has been shown before.
