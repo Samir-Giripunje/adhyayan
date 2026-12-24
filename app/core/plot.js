@@ -32,10 +32,19 @@ export function plotModel(params = {}, vals = {}, { w = 800, h = 400 } = {}) {
   const marks = plotMarkers(params).map((m) => (m.axis === 'x'
     ? { d: `M${xOf(m.at)} ${t}V${b}`, x: xOf(m.at) + (xOf(m.at) > w / 2 ? -7 : 7), y: t + 12, anchor: xOf(m.at) > w / 2 ? 'end' : 'start', label: m.label }
     : { d: `M${l} ${yOf(m.at)}H${r}`, x: l + 10, y: yOf(m.at) - 7, anchor: 'start', label: m.label }));
-  // the points an author named: a ring on the curve, its name on the side with more room
+  // How far the nearest curve (or the dotted one it was) stays from a line of small type of that width at (x0, base line y).
+  const lines = [...now, ...was];
+  const gap = (x0, wide, y) => Math.min(...lines.flatMap((ys) => ys.map((v, i) => {
+    const x = xOf(xs[i]), c = yOf(v);
+    return c == null || x < x0 - 6 || x > x0 + wide + 6 ? Infinity : Math.max(y - 12 - c, c - y - 4, 0);
+  })));
+  // the points an author named: a ring on the curve, its name on the side with more room, above or below where no curve runs
   const points = plotLabelled(params, vals, () => '').map((q) => {
     const x = xOf(q.x), y = yOf(q.y), left = x > (l + r) / 2;
-    return { k: q.k, x, y, label: q.label.replace(/:\s*$/, ''), tx: x + (left ? -9 : 9), ty: y - 12, anchor: left ? 'end' : 'start' };
+    const label = q.label.replace(/:\s*$/, ''), wide = label.length * 7.5, tx = x + (left ? -9 : 9);
+    const ways = [-12, 22, -28, 38, -44, 54, -60, 70].map((d) => y + d).filter((ty) => ty > t + 10 && ty < b - 6).map((ty) => ({ ty, free: gap(left ? tx - wide : tx, wide, ty) }));
+    const { ty } = ways.find((o) => o.free >= 3) || ways.sort((o, u) => u.free - o.free)[0] || { ty: y - 12 };
+    return { k: q.k, x, y, label, tx, ty, anchor: left ? 'end' : 'start' };
   });
   return {
     points,
