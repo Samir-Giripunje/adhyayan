@@ -191,6 +191,19 @@ describe('with the real Python', { skip: !archive && 'no vendor-python archive h
     assert.deepEqual(Object.keys(names.values).sort(), ['big', 'mon']);
   });
 
+  test('the debugger never steps into the app’s own files, at the end of the program or into a print', async () => {
+    const step = async (code, keys) => {
+      const r = await run({ file: 'report.py', code }, (e, h) => { if (e.type === 'wait') h.send(keys.shift() ?? 'c'); });
+      assert.equal(r.end.how, 'done');
+      assert.doesNotMatch(r.out(), /sitecustomize|helper-[0-9a-f]{8}/);
+      return r.out();
+    };
+    await step('breakpoint()\na = 1\nb = 2\n', ['n', 's', 's', 's', 's', 's', 's']);
+    const out = await step('def late(n):\n    print("late", n)\n    return n * 2\nbreakpoint()\nx = late(3)\nprint(x)\n', ['s', 's', 's', 's', 's', 's', 's', 's', 's', 's', 's', 's']);
+    assert.match(out, /report\.py\(2\)late\(\)/); // his own function is still stepped into
+    assert.match(out, /late 3/);
+  });
+
   test('errors are exactly what python3 report.py prints', async () => {
     for (const code of ['a = [1]\ndef g():\n    return a + "x"\nprint("first")\ng()\n', 'Print("hi")\n', 'import nothing_here\n', 'x = 1\nraise SystemExit("bye")\n']) {
       const r = await run({ file: 'report.py', code });
