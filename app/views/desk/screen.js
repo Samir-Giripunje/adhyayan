@@ -254,7 +254,9 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const more = (x) => (x.block.type === 'steps' ? { ticks: marks, now: nowAt } : x.block.type === 'carried' ? { rows: carried(x.block) } : x.block.type === 'code' ? { opened: les.opened(x), onOpen: (v) => les.setOpened(x, v) } : {});
   const ask = (b, record, set, isGuess, extra = {}) => html`<${Question} block=${b} rec=${record} guess=${isGuess} onChange=${set} asked=${move === 'guess'} lit=${lit === 'answer'} tutor=${tutor && { packet: { ...tutor.packet, section: s.title } }} ...${extra} />`;
 
-  const scene = { courseId: les.courseId, topicId: topic.id, L, at: s.i, done: (i) => les.isDone(L.steps[i]) };
+  // (beside words only: his own file when this screen or the one before it works in it, and otherwise not)
+  const near = [s, L.steps[s.i - 1]].flatMap((x) => x?.blocks || []).map((x) => x.block).find((b) => b.type === 'code_cell' && b.mine)?.file || null;
+  const scene = { courseId: les.courseId, topicId: topic.id, L, at: s.i, done: (i) => les.isDone(L.steps[i]), near };
 
   return html`<${Words} title=${s.title} back=${back} onward=${onward} lit=${lit === 'next'} box=${box} askable=${!sample} beat=${ctx.beat}>
       ${lead}
