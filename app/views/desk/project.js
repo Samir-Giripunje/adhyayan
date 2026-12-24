@@ -8,7 +8,7 @@ import { Ic, Scene } from '../../looks/kit.js';
 import { useCourseStory } from '../../looks/data.js';
 import { unitTestState, testLine, needWords } from '../../core/unittest.js';
 import { projectKey, projectState, projectText, answerSeen, closingHref, closingText } from '../../core/project.js';
-import { projectSteps, projectFiles, mdBlocks, stepsDone, stepNow, projectMove, asksWords } from '../../core/project-steps.js';
+import { projectSteps, paragraphs, projectFiles, mdBlocks, stepsDone, stepNow, projectMove, asksWords } from '../../core/project-steps.js';
 import { litKey } from '../../core/move.js';
 import { workLines, terminalsOf, tabFor, tabNames } from '../../core/work.js';
 import { readFile } from '../../files.js';
@@ -68,9 +68,13 @@ function Work({ courseId, unitId, c, model, E, inApp, onOver }) {
   const parts = useMemo(() => projectSteps(task), [task]);
   const files = useMemo(() => projectFiles({ ...capstone, prompt_md: task }).map((f) => ({ ...f, key: `${f.folder}/${f.name}` })), [capstone]);
   const mine = useMemo(() => files.filter((f) => !f.look), [files]);
-  const text = useMemo(() => { const of = (md) => mdBlocks(md, capstone.terminal); return { lead: of(parts.lead), steps: parts.steps.map((s) => of(s.md)), after: of(parts.after) }; }, [parts]);
+  const text = useMemo(() => { const of = (md) => mdBlocks(md, capstone.terminal);
+    // A long opening shows what the project is, its first paragraph; the rest is one press away, so step 1 is in sight
+    const [first = '', ...rest] = paragraphs(parts.lead);
+    const long = rest.join('').length > 200 && !first.endsWith(':');
+    return { lead: of(long ? first : parts.lead), rest: long ? of(rest.join('\n\n')) : [], steps: parts.steps.map((s) => of(s.md)), after: of(parts.after) }; }, [parts]);
   const system = inApp ? thisSystem(state.settings?.system) : null;
-  const blocks = useMemo(() => [...text.lead, ...text.steps.flat(), ...text.after], [text]);
+  const blocks = useMemo(() => [...text.lead, ...text.rest, ...text.steps.flat(), ...text.after], [text]);
   const lines = useMemo(() => workLines(capstone, blocks, system || mySystem(state.settings)), [blocks, system]);
   const wants = useMemo(() => (inApp ? terminalsOf(capstone, lines, system) : []), [lines]);
   const finished = projectState(E, courseId, unitId) === 'done';
@@ -79,6 +83,7 @@ function Work({ courseId, unitId, c, model, E, inApp, onOver }) {
   const all = done.every(Boolean);
   const [open, setFront] = useState(() => stepNow(done));
   const [side, setSide] = useState('project');
+  const [more, setMore] = useState(false);
   const [told, setTold] = useState(!marks.some(Boolean) && !finished); // the first words stand open until a step is done
 
   const own = useOwnFiles({ files: mine, open: (mine.find((f) => f.open) || mine[0])?.key, desk, runs: !inApp });
@@ -153,7 +158,7 @@ function Work({ courseId, unitId, c, model, E, inApp, onOver }) {
       left=${finished ? html`<span></span>` : html`<button type="button" class="d-quiet d-back" data-testid="project-later" onClick=${later}>Leave it for later</button>`}
       top=${html`<${Sides} list=${sides} shown=${side} onShow=${setSide} />`}>
       ${side === 'answer' ? html`<p class="d-block">One good way, not the only one. Look for what yours does differently, and why.</p><${Text} md=${answer} />`
-      : html`${told ? draw(text.lead) : html`<p class="d-block d-lead-shut"><button type="button" class="d-quiet" aria-expanded="false" data-testid="project-lead" onClick=${() => setTold(true)}><${Ic} n="down" />What you are making</button></p>`}
+      : html`${told ? html`${draw(text.lead)}${text.rest.length > 0 && (more ? draw(text.rest) : html`<p class="d-block d-lead-shut"><button type="button" class="d-quiet" aria-expanded="false" data-testid="project-more" onClick=${() => setMore(true)}><${Ic} n="down" />More about the project</button></p>`)}` : html`<p class="d-block d-lead-shut"><button type="button" class="d-quiet" aria-expanded="false" data-testid="project-lead" onClick=${() => { setTold(true); setMore(true); }}><${Ic} n="down" />What you are making</button></p>`}
         <${Stages} name="project" steps=${parts.steps} done=${done} open=${open} onOpen=${setOpen} onDone=${mark} lit=${lit === 'answer'} body=${(i) => html`${draw(text.steps[i])}
           ${asksWords(parts.steps[i]) && html`<textarea class="d-blank d-lines" rows="4" aria-label="Your words" placeholder="Your words, saved as you type" data-testid="project-note" value=${work.notes[i] || ''} onInput=${(e) => save({ notes: { ...latest.current.notes, [i]: e.target.value } })}></textarea>`}`} />
         ${all && html`<div class="d-block d-proud" data-testid="project-all"><${Md} src=${capstone.done_md || PROUD} /></div>
