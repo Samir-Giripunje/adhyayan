@@ -468,6 +468,6 @@ export function turnFeedbackWords(block) {
 
 // ── a slider's number as it is shown ──
 const decs = (x) => (String(x ?? '').split('.')[1] || '').length;
-export const fmtNum = (s, v) => (Number.isFinite(+v) ? (+v).toFixed(Math.max(decs(s.step), decs(s.min))) : '');
+export const fmtNum = (s, v) => (Number.isFinite(+v) ? (+v).toLocaleString('en-GB', { minimumFractionDigits: Math.max(decs(s.step), decs(s.min)), maximumFractionDigits: Math.max(decs(s.step), decs(s.min)) }) : '');
 export const unitGap = (u) => (!u ? '' : /^[%°]/.test(u) ? u : ` ${u}`);
 export const withUnit = (s, v) => `${fmtNum(s, v)}${unitGap(s.unit)}`;

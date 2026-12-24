@@ -271,6 +271,11 @@
             },
             "description": "The step's own id, s-<slug>, unique in the lesson and kept when the lesson is revised: its blocks' ids derive from it, so a learner's saved tutor explanations stay on the right content."
           },
+          "beside": {
+            "type": "string",
+            "pattern": "^s-[a-z0-9-]+$",
+            "description": "A step of words alone that goes on from what an earlier one showed: that one's id. Its picture, table or tool stands beside these words. Left out when the words are about something new."
+          },
           "kind": {
             "enum": [
               "explain",
@@ -661,6 +666,11 @@
           "terminal": {
             "$ref": "https://strata.local/schemas/topic-schema.json#/$defs/terminal_tab",
             "description": "This screen has a terminal tab (in the desktop app, for a course from its catalogue)."
+          },
+          "beside": {
+            "type": "string",
+            "pattern": "^s-[a-z0-9-]+$",
+            "description": "A screen of words alone that goes on from what an earlier one showed: that one's id. Its picture, table or tool stands beside these words. Left out when the words are about something new."
           },
           "hide_record": {
             "const": true,

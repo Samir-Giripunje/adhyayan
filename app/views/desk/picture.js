@@ -13,6 +13,8 @@ import { pyLines } from '../../core/codehtml.js';
 import { Body, measure, useFonts } from '../diagram.js';
 import { turnSig, cleanTurn, freshTurn, cleanPics, pauseDone } from '../../core/kept.js';
 import { phaseOf } from '../../core/stops.js';
+import { faultsOf } from './fault.js';
+import { useLinked } from './linked.js';
 import { Question } from './question.js';
 
 const COUNT = { memory: 'Step', sequence: 'Message', flow: 'Arrow' };
@@ -105,15 +107,17 @@ export function useRoom(ref) {
 }
 
 // lit: the key (or the question's key) is his next move. shown: it stands in front (false: another tab does)
-export function Picture({ block, state, onState, lit, move, shown = true, children }) {
+// again: it is shown again beside later words: it can be walked through, but nothing in it is changed.
+export function Picture({ block, state, onState, lit, move, shown = true, again, children }) {
   const p = pictureAt(block, state);
   const box = useRef();
   const room = useRoom(box);
   const { spec } = block;
   const [large, setLarge] = useState(false);               // a wide drawing with small words may take the whole window
   const cut = p.leads ? veilCut(block, p.at, (x) => pauseDone(x, p.pics.pauses[x.before])) : null;
-  const next = () => { if (!p.last) onState(nextState(block, p)); };
-  const back = () => { if (p.at > 0) onState(p.leads ? { ...p.pics, at: p.at - 1, ask: null } : { free: p.at - 1 }); };
+  const go = (x) => onState(faultsOf(block) && x.free != null ? { ...cleanPics(block, state), ...x } : x); // walking through it leaves a fault where he put it
+  const next = () => { if (!p.last) go(nextState(block, p)); };
+  const back = () => { if (p.at > 0) go(p.leads ? { ...p.pics, at: p.at - 1, ask: null } : { free: p.at - 1 }); };
   const keys = useRef();
   keys.current = (e) => {
     if (large && e.key === 'Escape') { e.preventDefault(); setLarge(false); return; }
@@ -123,6 +127,12 @@ export function Picture({ block, state, onState, lit, move, shown = true, childr
   useEffect(() => { const k = (e) => keys.current(e); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
 
   const f = p.frames[p.at];
+  const faults = faultsOf(block);
+  const pics = faults && cleanPics(block, state);
+  const walked = p.stepped && (p.leads || state?.free != null);
+  // a fault he puts further down is brought into view
+  useEffect(() => { if (pics?.fault && room.w > 0) box.current.querySelector('.dg-fz.is-on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [pics?.fault, room.w > 0]);
+  const linked = useLinked(block, box, { step: walked ? f?.step ?? null : null, shown });
   const memory = block.kind === 'memory';
   const step = memory ? spec.steps[p.at] : null;
   const ran = useMemo(() => new Set(memory ? spec.steps.slice(0, p.at).map((x) => x.line).filter(Boolean) : []), [block, p.at]);
@@ -136,7 +146,7 @@ export function Picture({ block, state, onState, lit, move, shown = true, childr
   return html`<${Surface} name="picture" data-kind=${block.kind} data-code=${on(memory && spec.code)} data-asks=${on(asking)} data-large=${on(large)} aria-label=${block.title} data-testid="desk-picture" hidden=${!shown}>${children}
     <h2 class="d-picture-name">${block.title}</h2>
     ${memory && spec.code && html`<${Listing} code=${spec.code} line=${step.line} ran=${ran} />`}
-    <div class="d-drawing" ref=${box}>${room.w > 0 && (memory ? html`<${Memory} block=${block} at=${p.at} room=${room} />` : html`<${Body} block=${block} at=${p.leads || state?.free != null ? p.at : -1} width=${Math.min(room.w, 960)} room=${room} tb=${tap?.tb} cut=${cut} />`)}</div>
+    <div class="d-drawing" ref=${box}>${room.w > 0 && (memory ? html`<${Memory} block=${block} at=${p.at} room=${room} />` : html`<${Body} block=${block} at=${p.leads || state?.free != null ? p.at : -1} width=${Math.min(room.w, 960)} room=${room} tb=${tap?.tb} cut=${cut} ...${linked} fault=${pics?.fault ?? null} onFault=${faults && !again ? (id) => onState({ ...pics, fault: id }) : null} />`)}</div>
     ${prints && html`<div class="d-printed d-picture-printed" data-testid="desk-picture-printed"><p class="d-printed-name" data-extra><span>Printed</span></p>
       ${(step.output || []).length ? html`<ol class="d-rows">${step.output.map((l, i) => html`<li key=${i} data-new=${on(i >= (spec.steps[p.at - 1]?.output || []).length)}><span>${l}</span></li>`)}</ol>` : html`<p class="d-soft">Printed nothing yet</p>`}</div>`}
     ${asking && (asking.turn ? html`<div class="d-pause"><${Question} block=${asking.turn} rec=${rec} guess=${!!asking.guess} asked=${move === 'guess'} lit=${lit === 'answer'} onChange=${(r) => onState({ ...p.pics, pauses: { ...p.pics.pauses, [asking.before]: { ...r, sig: turnSig(asking.turn) } } })} /></div>`
@@ -147,7 +157,7 @@ export function Picture({ block, state, onState, lit, move, shown = true, childr
         <${Key} name="step" after="right" lit=${lit === 'step'} place="step" disabled=${p.last} data-testid="desk-step" onClick=${next}>${p.open ? 'Skip this one' : `Next ${(COUNT[block.kind] || 'Step').toLowerCase()}`}</${Key}>`
       : html`<p class="d-picture-says">${block.caption_md && html`<${Md} inline src=${block.caption_md} />`}${block.kind === 'image' && html` <span class="d-soft">${[spec.credit, spec.licence].filter(Boolean).join(' · ')}</span>`}</p>
         ${block.kind === 'image' && (large || spec.width > room.w * 1.08) && html`<${Key} name="larger" data-testid="desk-larger" onClick=${() => setLarge(!large)}>${large ? 'Back to the lesson' : 'Larger'}</${Key}>`}
-        ${resting && html`<${Key} name="step" after="right" data-testid="desk-step-through" onClick=${() => onState({ free: 0 })}>Step through it</${Key}>`}`}
+        ${resting && html`<${Key} name="step" after="right" data-testid="desk-step-through" onClick=${() => go({ free: 0 })}>Step through it</${Key}>`}`}
     </footer>
     ${p.stepped && !resting && block.caption_md && html`<p class="d-picture-more"><${Md} inline src=${block.caption_md} /></p>`}
     ${lines.length > 0 && html`<details class="d-in-words"><summary>In words</summary><ol>${lines.map((l) => html`<li>${l}</li>`)}</ol></details>`}

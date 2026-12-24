@@ -13,7 +13,8 @@
 //           recap?: { ask, points: [1–3], pitfall } } (this screen starts a sitting; its recap is shown at the
 //           sitting's end), skip?: { label?, turn, to: "s-<slug>" } ("you know this": pass the check, jump ahead),
 //           layout?: "wide" | "columns", hide_record?: true (on a screen in a later sitting: the sitting's "Last time" card hides
-//           the learner's record until this screen's turn is answered) }
+//           the learner's record until this screen's turn is answered),
+//           beside?: "s-<slug>" (an earlier screen whose picture, table or tool these words go on from: it stands beside them) }
 // A turn with `carry: "<label>"` is a carried answer: a `carried` block ({ type: "carried", title?, turns: [turn ids] })
 // on a later screen shows what the learner answered, and the "Last time" card of a later sitting shows them all.
 import { words, mdText, V2_BEAT, EXIT_MIN, STEP_ID, RESERVED_STEP_SLUGS } from './lesson.js';

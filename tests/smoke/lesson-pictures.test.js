@@ -29,7 +29,7 @@ const setRange = (fig, v) => fig.locator('input[type=range]').evaluate((el, x) =
 
 describe('lesson pictures and widgets', () => {
   test('frames come and go, a traceback takes a tap, faults move, the queue and the ring answer; it all comes back', async () => {
-    const s = await openScreen(app, 'light', ROUTE, { setup: serveDemo, viewport: LAPTOP });
+    const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serveDemo, viewport: LAPTOP });
     const { page } = s;
     try {
       await openAll(page);
@@ -163,7 +163,7 @@ describe('lesson pictures and widgets', () => {
     const LONGDEMO = JSON.parse(json);
     assert.match(JSON.stringify(LONGDEMO), /per working day/);
     for (const viewport of [{ width: 1440, height: 900 }, LAPTOP]) {
-      const s = await openScreen(app, 'light', ROUTE, { setup: (context) => context.route('**/atlas/topics/sd-cache-basics/topic.json', (route) => route.fulfill({ json: LONGDEMO })), viewport });
+      const s = await openScreen(app, 'light', ROUTE, { old: true, setup: (context) => context.route('**/atlas/topics/sd-cache-basics/topic.json', (route) => route.fulfill({ json: LONGDEMO })), viewport });
       const { page } = s;
       try {
         await openAll(page);

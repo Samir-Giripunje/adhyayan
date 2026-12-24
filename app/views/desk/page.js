@@ -6,15 +6,16 @@
 //   ?dev=1#/dev/desk/<screen>/<trial>    Python's first lesson, with another program in it (TRIALS)
 import { html, useState, useEffect, useLayoutEffect, useRef, useMemo } from '../../lib.js';
 import { useStore } from '../../store.js';
-import { lessonLayout } from '../../core/lesson.js';
+import { deskLayout } from '../../core/desk-layout.js';
 import { carriedTurns, carriedText } from '../../core/screens.js';
-import { useCourseStory } from '../../looks/data.js';
+import { useCourseStory, unitOfLesson } from '../../looks/data.js';
 import { setCtx, inCheck } from '../tutor.js';
 import { useLesson } from './use-lesson.js';
 import { usePrompt } from './use-prompt.js';
 import { useDesk, Frame } from './frame.js';
 import { lessonWay } from './bar.js';
 import { Block } from './words.js';
+import { Item } from './item.js';
 import { LessonScreen } from './screen.js';
 import { WorkScreen, isWork } from './work-screen.js';
 import { TurnRound } from './turns-round.js';
@@ -43,6 +44,14 @@ export function LessonDesk({ courseId, courseTitle, topicId, topic, L, wanted, b
     setCtx({ beat: L.beat?.id || null, beatTitle: L.beat?.title || '', section: stop.s ? stop.s.title : topic.title, selection: '', block: null, blockIndex: -1 });
     document.title = `${stop.title} · ${topic.title}`;
   }, [at]);
+  // Diya's answer can be added under the words he asked about: with nothing marked, that is the last thing he has read here
+  const last = useRef(null);
+  useEffect(() => {
+    const seen = [...root.current.querySelectorAll('.d-read [data-block-index]')].map((x) => Number(x.dataset.blockIndex)).filter((i) => i >= 0).pop() ?? -1;
+    if (last.current === `${at}:${seen}`) return;
+    last.current = `${at}:${seen}`;
+    setCtx({ blockIndex: seen });
+  });
   // a new screen is read from its beginning, also by a screen reader
   useLayoutEffect(() => { if (came.current != null && came.current !== at) root.current.querySelector('.d-read')?.focus({ preventScroll: true }); came.current = at; }, [at]);
   const before = came.current;
@@ -52,8 +61,9 @@ export function LessonDesk({ courseId, courseTitle, topicId, topic, L, wanted, b
   const onward = !next ? { words: look.voice.end, sign: look.voice.endSign, onClick: () => finish?.() }
     : { href: to(at + 1), words: stop.kind === 'part' ? look.voice.next(stop.next.title || `Part ${stop.next.n}`) : look.voice.next(next.kind === 'keep' && !L.recap ? 'The end' : next.title) };
 
-  const { story } = useCourseStory(courseId);
-  const unit = story.units.find((u) => u.lessons.some((l) => l.id === topicId));
+  const view = useCourseStory(courseId);
+  const { story } = view;
+  const unit = unitOfLesson(view, topicId);
   const ctx = useMemo(() => ({ beat: L.beat, topic, bridges }), [L, topic, bridges]);
   const tutor = sample || inCheck() ? null : { packet: { course: { id: courseId, title: courseTitle || courseId }, topic: { title: topic.title } } };
 
@@ -62,16 +72,19 @@ export function LessonDesk({ courseId, courseTitle, topicId, topic, L, wanted, b
   const sit = s && L.sittings.find((x) => x.from === s.i && x.n > 1);
   const back = sit && (sit.recap_md || carriedTurns(topic).length) && !(before != null && Math.abs(before - at) <= 1);
   const carried = back ? carriedTurns(topic).filter((c) => c.screen < sit.from).map((c) => ({ id: c.turn.id, label: c.label, where: L.steps[c.screen].title, text: carriedText(c.turn, les.turn(L.steps[c.screen], c.then)) })) : [];
+  // he went on without a guess: what the first screen would have told him then stands over the second one
+  const missed = L.opening && s?.n === 2 && !['locked', 'skipped'].includes(les.turn(L.steps[0])?.s) ? L.opening : null;
   const lead = html`${s?.n === 1 && notes && html`<div class="d-block d-notes">${notes}</div>`}
     ${back && html`<div class="d-block d-last-time" data-testid="last-time"><h2>Last time</h2>${sit.recap_md && html`<${Block} block=${{ type: 'prose', md: sit.recap_md }} />`}
-      ${carried.length > 0 && (sit.hideRecord == null ? html`<${Block} block=${{ type: 'carried', title: 'What you worked out' }} rows=${carried} />` : null)}</div>`}`;
+      ${carried.length > 0 && (sit.hideRecord == null ? html`<${Block} block=${{ type: 'carried', title: 'What you worked out' }} rows=${carried} />` : null)}</div>`}
+    ${missed && html`<div class="d-block d-last-time" data-testid="desk-missed"><h2>The answer, in short</h2><${Item} id=${missed.id} ...${ctx}><${Block} block=${{ type: 'prose', md: missed.md }} /></${Item}></div>`}`;
 
-  const shared = { les, L, topic, ctx, stage, root, back: to(at - 1), onward, sample };
+  const shared = { les, L, topic, ctx, stage, root, back: to(at - 1), onward, sample, hrefOf: (x) => `${base}/${x.n}` };
   const n = unit ? unit.lessons.findIndex((l) => l.id === topicId) + 1 : 0;
   const bar = {
     courseId, topicId, ask: !sample,
     up: { href: unit ? `#/c/${courseId}/u/${unit.id}` : `#/c/${courseId}`, unit: unit ? unit.title.split(':')[0] : story.title, n: unit?.n },
-    place: { no: n ? `Lesson ${n}` : null, name: topic.title },
+    place: { no: n ? `Lesson ${n}` : unit ? 'Extra lesson' : null, name: topic.title },
     way: lessonWay({ stops, at, to, done: (x) => (x.kind === 'screen' ? les.isDone(x.s) : x.kind === 'recall' ? les.st.recallDone : false) }),
   };
   return html`<${Frame} desk=${desk} bar=${bar} facts=${{ 'data-topic': topicId, 'data-stop': stop.at, 'data-kind': stop.kind }}>
@@ -87,7 +100,7 @@ export function DeskPage({ at, trial }) {
   const topicId = byNumber ? 'py-running-python' : at;
   const courseId = content.courses.ids?.find((id) => content.courses.courses[id]?.course.placements[topicId]) || 'python';
   const topic = content.courses.atlas.topics[topicId];
-  const L = useMemo(() => (topic?.screens ? lessonLayout(topic) : null), [topic]);
+  const L = useMemo(() => (topic && topic.status !== 'stub' ? deskLayout(topic) : null), [topic]);
   const program = byNumber && TRIALS[trial] ? { id: trial, ...TRIALS[trial] } : null;
   if (!L) return html`<p>This lesson is not in the course folder, or it has no screens.</p>`;
   return html`<${LessonDesk} key=${`${topicId}/${program?.id || ''}`} courseId=${courseId} topicId=${topicId} topic=${topic} L=${L} trial=${program}

@@ -25,6 +25,12 @@ export function openAt(stops, st, wanted) {
   return n >= 0 ? n : st.at > 1 ? stops.length - 1 : 0;
 }
 
+// The place in the address of the stop where a block of the lesson stands (a note Diya added goes there with it).
+export function stopWith(L, id) {
+  const s = L.steps.find((x) => [x.text, x.turn, x.after, x.then, ...x.blocks].some((b) => b?.id === id));
+  return s ? String(s.n) : 'end';
+}
+
 // ── a question ── Where he is with it:
 //   open   nothing (or not enough) is chosen      ready  it can be handed in
 //   wrong  handed in, and not right yet           done   answered (or the answer was shown)

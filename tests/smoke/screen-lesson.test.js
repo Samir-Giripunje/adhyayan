@@ -41,7 +41,7 @@ async function look(page, where) {
 
 describe('screen lessons', () => {
   test('recall, screens one at a time, typed answers, skipping ahead, a cell checked on every variant, sittings, system tabs, an open answer; all kept', async () => {
-    const s = await openScreen(app, 'light', ROUTE, { setup: serveDemo, viewport: LAPTOP });
+    const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serveDemo, viewport: LAPTOP });
     const { page } = s;
     try {
       const lesson = page.locator('[data-testid="lesson"][data-screens]');
@@ -296,7 +296,7 @@ describe('screen lessons', () => {
       const url = `http://127.0.0.1:${await listen(server, 0)}`;
       await context.route('**/tutor-bridge.json', (route) => route.fulfill({ json: { url, token: TOKEN } }));
     };
-    const s = await openScreen(app, 'dark', ROUTE, { setup, viewport: { width: 1280, height: 800 } });
+    const s = await openScreen(app, 'dark', ROUTE, { old: true, setup, viewport: { width: 1280, height: 800 } });
     const { page } = s;
     try {
       await page.locator('[data-testid="lesson"][data-screens]').waitFor();
@@ -340,7 +340,7 @@ describe('screen lessons', () => {
     ] } : x.id === 's-wrap' ? { ...x, blocks: x.blocks.map((b) => (b.type === 'callout' ? { ...b, title: 'Watch `hit_ratio` on a *dashboard*' } : b)) } : x)) };
     const COLS = { ...t, parts: screenParts(t) };
     for (const viewport of [LAPTOP, { width: 1280, height: 800 }]) {
-      const s = await openScreen(app, 'light', ROUTE, { setup: (context) => context.route('**/atlas/topics/sd-cache-basics/topic.json', (route) => route.fulfill({ json: COLS })), viewport });
+      const s = await openScreen(app, 'light', ROUTE, { old: true, setup: (context) => context.route('**/atlas/topics/sd-cache-basics/topic.json', (route) => route.fulfill({ json: COLS })), viewport });
       const { page } = s;
       try {
         await page.locator('[data-testid="lesson"][data-screens]').waitFor();

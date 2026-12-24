@@ -62,7 +62,7 @@ export default {
   scenes: {
     unit: ({ courseId, topicId }) => html`<${Room} courseId=${courseId} topicId=${topicId} burn="all" />`,
     rest: ({ courseId, topicId, L, done, play }) => html`<${Room} courseId=${courseId} topicId=${topicId} burn=${lampOf(L, done)}>${play && Laptop(play)}</${Room}>`,
-    beside: ({ courseId, topicId, L, done, end }) => html`<${Room} courseId=${courseId} topicId=${topicId} tall burn=${end ? 0.97 : lampOf(L, done)} />`,
+    beside: ({ courseId, topicId, L, done, end, dark }) => html`<${Room} courseId=${courseId} topicId=${topicId} tall burn=${dark ? 0 : end ? 0.97 : lampOf(L, done)} />`,
   },
 
   // The guide is Diya: 46 × 42, and her flame is at (35, 14). She stands beside his next move.
@@ -78,7 +78,7 @@ export default {
       line: (r) => ({ x: r.right + 14, y: r.top + r.height / 2 - 21, s: 0.76 }),
       answer: (r) => ({ x: r.right + 12, y: r.top + r.height / 2 - 21, s: 0.95 }),
       step: (r) => ({ x: r.left - 56, y: r.top + r.height / 2 - 20, s: 0.95 }),
-      try: (r) => ({ x: r.right + 6, y: r.top + r.height / 2 - 24, s: 0.85 }),
+      try: (r) => ({ x: r.right + 60 > innerWidth ? r.left - 52 : r.right + 6, y: r.top + r.height / 2 - 24, s: 0.85 }),
       tab: (r) => ({ x: r.right + 6, y: r.top + r.height / 2 - 21, s: 0.85 }),
       type: (r) => ({ x: r.right - 56, y: r.top + r.height / 2 - 22, s: 0.9 }),
     },

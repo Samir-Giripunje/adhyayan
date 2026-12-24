@@ -1,7 +1,7 @@
 // The stops of a lesson, and where a learner is with a question (app/core/stops.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stopsOf, openAt, phaseOf, deskOf, promptShown, asksToRun, isReading } from '../../app/core/stops.js';
+import { stopsOf, openAt, phaseOf, deskOf, promptShown, asksToRun, isReading, stopWith } from '../../app/core/stops.js';
 
 const step = (n) => ({ n, i: n - 1, title: `Screen ${n}` });
 const L = (recall = []) => ({ recall, steps: [1, 2, 3].map(step), sittings: [{ n: 1, from: 0, to: 1 }, { n: 2, from: 2, to: 2, title: 'Two' }] });
@@ -58,4 +58,9 @@ test('a screen is only read when nothing on it asks: no step, question, check, o
   assert.equal(isReading({ blocks: [prose('x'), { block: { type: 'steps', items: [] } }] }, cell), false);
   assert.equal(isReading({ blocks: [prose('x')], turn: {} }, cell), false);
   assert.equal(isReading({ blocks: [prose('x')] }, { ...cell, endless: true }), false);
+});
+
+test('stopWith: the screen a block stands on; what is on none is at the end', () => {
+  const steps = [{ n: 1, text: { id: 'a' }, blocks: [{ id: 'b' }] }, { n: 2, text: null, blocks: [], turn: { id: 't' }, after: { id: 'c' }, then: null }];
+  assert.deepEqual(['a', 'b', 'c', 't', 'gone'].map((id) => stopWith({ steps }, id)), ['1', '1', '2', '2', 'end']);
 });

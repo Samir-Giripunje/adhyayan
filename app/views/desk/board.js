@@ -41,7 +41,8 @@ export function useShort(desk, box, deps) {
 
 // The pieces, one under the other. beat, askable: as the words have them, so that what is marked here can be asked about.
 // scene: what a look draws in the room that is left under a short board
-export function Board({ board, ctx, more, askable, scene }) {
+// head: a line over them, when they come from another screen
+export function Board({ board, ctx, more, askable, scene, head }) {
   const { pieces } = board;
   const box = useRef();
   // he reads on: the piece his words have come to is in view
@@ -63,7 +64,7 @@ export function Board({ board, ctx, more, askable, scene }) {
   const desk = useRef();
   useShort(desk, box, [board]);
   return html`<div class="d-desk" data-shows="board" ref=${desk}>
-    <${Surface} name="board" aria-label=${pieces.map((p) => p.name).join(', ')}>
+    <${Surface} name="board" aria-label=${pieces.map((p) => p.name).join(', ')}>${head}
       <div class="d-pieces" ref=${box} tabindex="0" data-testid="desk-board" data-askable=${on(askable)} data-beat=${ctx?.beat?.id} data-beat-title=${ctx?.beat?.title}><div>
         ${pieces.map((p, i) => html`<section key=${i} class="d-piece" data-no=${i + 1} aria-label=${p.name}>${p.n && html`<b class="d-piece-no" aria-hidden="true">${p.n}</b>`}
           ${p.parts.map((x, k) => html`<${Held} key=${k} x=${x} ctx=${ctx}>${drawn(x, (y) => ({ ...more?.(y), opened: true }))}</${Held}>`)}</section>`)}

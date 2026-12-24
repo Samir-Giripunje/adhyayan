@@ -45,3 +45,12 @@ test('a lesson: each screen keeps its two questions, and the place is where he s
   assert.equal(restoreScreens({ turns: 'broken' }, L, false).at, 1);
   assert.equal(restoreScreens(null, L, true).at, 3);
 });
+
+test('a fault he put into a sequence, and an answer he tapped in a traceback, are there again when the lesson is opened', () => {
+  const seq = { type: 'diagram', kind: 'sequence', id: 'q', title: 'S', alt: 's', spec: { participants: [{ id: 'a', label: 'a' }, { id: 'b', label: 'b' }], messages: [{ from: 'a', to: 'b', label: 'x' }],
+    faults: { outcomes: ['none', 'one'], predict: true, points: [{ id: 'f', kind: 'cut', label: 'F', outcome: 'none', md: 'm', between: ['a', 'b'], after: 0 }] } } };
+  const L = lessonLayout({ id: 'x', title: 'X', size: 'micro', est_min: 8, kcs: [], format: 'predict-step', screens: [{ id: 's-one', title: 'One', md: 'a', blocks: [seq] }] });
+  const back = restoreScreens({ pics: { q: { fault: 'f', picks: { f: 'one' }, sig: picSig(seq) } } }, L, false);
+  assert.equal(back.pics.q.fault, 'f');
+  assert.deepEqual(back.pics.q.picks, { f: 'one' });
+});

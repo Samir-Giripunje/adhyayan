@@ -129,7 +129,7 @@ export const foldSig = (b) => hashOf({ code: b.code, lang: b.lang });
 
 // ── a lesson in screens ──
 const cellsOf = (s) => s.blocks.map((x) => x.block).filter((b) => isCell(b));
-const picsOf = (s) => s.blocks.map((x) => x.block).filter((b) => b.type === 'diagram' && steppedFrom(b));
+const picsOf = (s) => s.blocks.map((x) => x.block).filter(keepsState);
 const cleanAny = (block, rec, guess) => (guess ? cleanGuess(block, rec) : cleanTurn(block, rec));
 // a screen's second turn (then) is kept beside its first, under the screen's key with ":then"
 export const thenKey = (s) => `${s.key}:then`;

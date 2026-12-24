@@ -5,7 +5,7 @@
 import { html, Md, useState, useEffect, useLayoutEffect, useRef, useMemo } from '../../lib.js';
 import { getContent, now } from '../../store.js';
 import { Ic, Key, Mark, Scene, on, mac } from '../../looks/kit.js';
-import { useCourseStory } from '../../looks/data.js';
+import { useCourseStory, unitOfLesson } from '../../looks/data.js';
 import { gradeItem, isAnswered, emptyResponse } from '../../core/items.js';
 import { isWritten, pointsOf, goodAnswer, selfCheck } from '../../core/written.js';
 import { programOf } from '../../core/cell.js';
@@ -369,7 +369,8 @@ function TaskWritten({ row, item, k, runRef, desk, words, scene, later, onAnswer
 export function DeskRun({ courseId, title, queue, at, go, answered, onAnswered, onDone, runRef, later, comesBack, testid }) {
   const desk = useDesk(courseId);
   const { root } = desk;
-  const { story } = useCourseStory(courseId);
+  const view = useCourseStory(courseId);
+  const { story } = view;
   const { courses } = getContent();
   const kept = useRef({});
   const prompt = usePrompt();
@@ -379,7 +380,7 @@ export function DeskRun({ courseId, title, queue, at, go, answered, onAnswered, 
   const far = useRef(0);
   far.current = Math.max(far.current, at);
   const topicId = row.topic || item.topic;
-  const unit = story.units.find((u) => u.lessons.some((l) => l.id === topicId));
+  const unit = unitOfLesson(view, topicId);
   const [kind, name] = title.includes(' · ') ? title.split(' · ') : [null, title];
   useEffect(() => { document.title = title; }, [title]);
   const came = useRef(false);

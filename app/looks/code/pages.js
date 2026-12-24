@@ -7,6 +7,7 @@ import { html, cx, Md } from '../../lib.js';
 import { go } from '../../learner.js';
 import { numberWord, cap } from '../../core/house.js';
 import { pyLines } from '../../core/codehtml.js';
+import { deskLayout } from '../../core/desk-layout.js';
 import { lastRun } from '../../views/pages/ran.js';
 import { Lines, Printed } from './made.js';
 import { useCourseStory } from '../data.js';
@@ -87,15 +88,15 @@ function UnitWorld({ view, unit, file }) {
 
 // A finished lesson: its screens as a listing that ran to the end, what he made, and the names he now knows.
 function FinishedWorld({ view, unit, topicId, topic, say, file }) {
-  const screens = (topic?.screens || []).map((s) => s.title).filter(Boolean);
+  const screens = (topic ? deskLayout(topic)?.steps || [] : []).map((s) => s.title).filter(Boolean);
   const names = (topic?.glossary || []).filter((g) => g.term && g.md);
-  const n = say.i + 1;
+  const which = say.extra ? 'the extra lesson' : `lesson ${say.i + 1}`;
   const ran = file != null ? lastRun('report.py', file) : null; // what it printed, when the file is as it ran
   const upTo = say.lit ? screens.length : 0;
   return html`
-    <section class="cd-ran" aria-label=${`The screens of lesson ${n}`} data-is=${say.lit ? 'done' : say.half ? 'half' : 'todo'}>
+    <section class="cd-ran" aria-label=${`The screens of ${which}`} data-is=${say.lit ? 'done' : say.half ? 'half' : 'todo'}>
       ${screens.length > 0 && html`<ol>${screens.map((t, k) => html`<li key=${k} data-is=${k < upTo ? 'done' : 'todo'}><span class="cd-ln">${k + 1}</span><span class="cd-title">${t}</span>${k < upTo && html`<i class="cd-tick" aria-hidden="true"></i>`}</li>`)}
-        <li class="cd-end" data-is=${say.lit ? 'done' : 'todo'}><span class="cd-ln"></span><span>${say.lit ? `end of lesson ${n}` : `lesson ${n} has not reached its end`}</span></li></ol>`}
+        <li class="cd-end" data-is=${say.lit ? 'done' : 'todo'}><span class="cd-ln"></span><span>${say.lit ? `end of ${which}` : `${which} has not reached its end`}</span></li></ol>`}
     </section>
     <div class="cd-right">
     ${file != null && html`<section class="cd-panel cd-made" aria-label="What you made">
@@ -162,6 +163,7 @@ export const voice = {
   awayKey: 'Back to where you are',
   testNote: 'Questions on all the lessons. Take it when you feel ready; you can take it again.',
   finished: (say, unit) => {
+    if (say.extra) return { which: `Extra lesson in unit ${unit.n}`, title: [say.lit ? 'An extra lesson ran to the end.' : 'An extra lesson, not run yet.'], after: say.after };
     const n = say.i + 1;
     const last = unit.lit === unit.total;
     return {

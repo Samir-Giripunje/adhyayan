@@ -5,6 +5,8 @@ import { LAYER_META } from '../core/rules.js';
 import { matchDoubt, buildContext } from '../core/doubt.js';
 import { evidenceState } from '../core/evidence.js';
 import { mainEnd } from '../core/lesson.js';
+import { deskLayout } from '../core/desk-layout.js';
+import { stopWith } from '../core/stops.js';
 import { PROVIDERS, buildPacket, recentMistakes, isolationViolation, tutorStatus, tutorSetting, splitDiagrams } from '../core/tutor.js';
 import { useTutorBridge, refreshTutor, streamTutor, requestPatch, getBridge, liveOf } from '../tutor-client.js';
 import { TutorChip, resetLabel } from './tutor-settings.js';
@@ -429,12 +431,18 @@ function DoubtMessage({ d, fresh }) {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function jumpToBridge(block) {
-  const course = courseOfTopic(getContent(), block.anchor.topic);
-  const target = course && !getContent().topics[block.anchor.topic] ? `#/c/${course}/t/${block.anchor.topic}` : `#/t/${block.anchor.topic}/${block.anchor.layer}`;
-  if (location.hash !== target) location.hash = target;
+  const content = getContent();
+  const course = courseOfTopic(content, block.anchor.topic);
+  const shown = () => document.querySelector(`[data-bridge="${block.id}"]`);
+  if (!shown()) {
+    const topic = content.courses?.atlas.topics[block.anchor.topic];
+    const at = topic && (getDerived().bridges[block.id]?.anchor || blockAnchor(block, content))?.block;
+    const target = course && !content.topics[block.anchor.topic] ? `#/c/${course}/t/${block.anchor.topic}${at ? `/${stopWith(deskLayout(topic), at)}` : ''}` : `#/t/${block.anchor.topic}/${block.anchor.layer}`;
+    if (location.hash !== target) location.hash = target;
+  }
   let tries = 0;
   const go = () => {
-    const el = document.querySelector(`[data-bridge="${block.id}"]`);
+    const el = shown();
     if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
     else if (tries++ < 20) setTimeout(go, 120);
   };

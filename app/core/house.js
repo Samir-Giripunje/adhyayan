@@ -127,6 +127,15 @@ export function finishedSay(unit, lessonId, points = []) {
   };
 }
 
+// The same for a lesson beside the course's way: it has no lamp in the house, so none is said to be lit.
+export function finishedExtra(title, read, points = []) {
+  return {
+    i: -1, lit: read, half: false, extra: true, title: read ? ['You read', 'an extra lesson.'] : ['An extra lesson,', 'still to read.'], name: title, before: read ? 'You finished ' : '',
+    after: read ? `. It stands beside the course: nothing after it waits for it.${points.length ? ' What you can do now:' : ''}` : '. It stands beside the course: read it when you like.',
+    points: read ? points.slice(0, POINTS_SHOWN) : [], more: read ? points.slice(POINTS_SHOWN) : [],
+  };
+}
+
 // The line under the greeting.
 export function homeLead(story) {
   if (!story.started) return 'Every lesson lights one lamp. The first one is waiting in your first room.';

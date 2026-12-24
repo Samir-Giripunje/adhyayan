@@ -3,10 +3,11 @@
 // which screens are done.
 import { useState, useRef, useMemo } from '../../lib.js';
 import { getDraft, setDraft } from '../../store.js';
-import { restoreScreens, thenKey, turnSig, picSig, foldSig } from '../../core/kept.js';
+import { restoreScreens, thenKey, sitKey, turnSig, picSig, foldSig } from '../../core/kept.js';
 import { cellSig } from '../../core/cell.js';
 import { hashOf } from '../../core/util.js';
 import { stopsOf, openAt } from '../../core/stops.js';
+import { draftOf } from '../../core/desk-layout.js';
 
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const draftKey = (courseId, topicId) => `screens:${courseId}:${topicId}`;
@@ -17,8 +18,9 @@ export function useLesson({ courseId, topicId, L, finished = false, keep = true,
   const key = draftKey(courseId, topicId);
   const stops = useMemo(() => stopsOf(L), [L]);
   const read = () => {
-    const raw = keep ? getDraft(key) : null;
+    const raw = keep ? getDraft(key) || draftOf(getDraft(`flow:${courseId}:${topicId}`), L) : null;
     const done = {};
+    for (const s of L.steps) if (raw?.past?.includes(s.key)) done[s.key] = jobSig(s);
     for (const s of L.steps) if (isObj(raw?.done) && raw.done[s.key] === jobSig(s)) done[s.key] = raw.done[s.key];
     // a finished lesson is opened to look back at it: from its beginning, not at its last page
     // what he did on a screen that is worked on in files and a terminal (work-screen.js)
@@ -65,7 +67,8 @@ export function useLesson({ courseId, topicId, L, finished = false, keep = true,
     setWork: (s, rec) => put('work', s.key, rec),
     pad: (s) => String(now.current.pads[s.key] ?? ''),
     setPad: (s, text) => put('pads', s.key, text),
-    shown: (name) => now.current.sitRecaps?.[name] === true,
-    show: (name) => put('sitRecaps', name, true),
+    // what to keep was looked at: of a part (sit), or of the whole lesson
+    shown: (sit) => (sit ? now.current.sitRecaps?.[sitKey(L, sit)] === true : now.current.recap === true),
+    show: (sit) => (sit ? put('sitRecaps', sitKey(L, sit), true) : save(() => ({ recap: true }))),
   };
 }

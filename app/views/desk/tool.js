@@ -1,8 +1,8 @@
 // The right side when a screen has something to try out: sliders and the graph they move, large, with one thing to try at
 // a time at its foot. When he has done it, what it shows is said there, and the next one comes.
 //
-// A graph is drawn here, for the two looks. The other tools (a table opened row by row, a queue, a calculator) are those
-// of app/visuals.js and app/widgets.js, set into the same frame.
+// A graph is drawn here, a queue, a sum and a table that comes row by row in tools.js, all for the two looks. The other tools
+// (a hash ring, a tree …) are those of app/visuals.js and app/widgets.js, set into the same frame.
 import { html, Md, useRef, useState, useMemo, useEffect } from '../../lib.js';
 import { Ic, Mark, Surface, on } from '../../looks/kit.js';
 import { useStore, emit } from '../../store.js';
@@ -10,6 +10,7 @@ import { evalPredicate } from '../../core/predicate.js';
 import { plotModel, amount } from '../../core/plot.js';
 import { WIDGETS } from '../../widgets.js';
 import { useRoom } from './picture.js';
+import { Handle, Queue, Rows, Sum } from './tools.js';
 
 // Which of its tasks he has done: kept with everything else he did (never for a sample lesson).
 export function useTried(topic, sample) {
@@ -62,30 +63,32 @@ function Plot({ block, onState, place }) {
   const [at, setAt] = useState(() => plotModel(block.params, vals).start);
   const { curves } = useMemo(() => plotModel(block.params, vals), [block, vals]);
   const set = (name, v) => { const next = { ...vals, [name]: v }; setVals(next); onState(next); };
-  const handle = (s, i) => html`<label class="d-handle" key=${s.name}><span class="d-handle-name" data-place=${i ? undefined : place}>${s.label || s.name}</span><output>${amount(vals[s.name])}</output>
-    <input type="range" min=${s.min} max=${s.max} step=${s.step} value=${vals[s.name]} data-testid="desk-handle" style=${`--at:${((vals[s.name] - s.min) / (s.max - s.min)) * 100}%`} onInput=${(e) => set(s.name, +e.target.value)} />
-    ${(s.max - s.min) / s.step <= 12 && html`<span class="d-handle-stops" aria-hidden="true">${Array.from({ length: Math.round((s.max - s.min) / s.step) + 1 }, (_, k) => html`<i key=${k}>${amount(s.min + k * s.step)}</i>`)}</span>`}</label>`;
+  const stops = (s) => { const n = Math.round((s.max - s.min) / s.step); return n <= 12 && html`<span class="d-handle-stops" aria-hidden="true">${Array.from({ length: n + 1 }, (_, k) => html`<i key=${k}>${amount(s.min + k * s.step)}</i>`)}</span>`; };
   return html`<dl class="d-worth" data-testid="desk-worth">${curves.map((c) => html`<div key=${c.k} class="d-curve" data-series=${c.k + 1}><dt>${c.label}</dt><dd>${amount(c.f(at))}</dd></div>`)}</dl>
     <${Graph} block=${block} vals=${vals} at=${at} setAt=${setAt} />
-    <div class="d-handles">${sliders.map(handle)}
-      <label class="d-handle" data-is="at"><span class="d-handle-name">${x.label}</span><output>${amount(at)}</output><input type="range" min=${x.min} max=${x.max} step=${plotModel.step(x)} value=${at} style=${`--at:${((at - x.min) / (x.max - x.min)) * 100}%`} onInput=${(e) => setAt(+e.target.value)} /></label></div>`;
+    <div class="d-handles">${sliders.map((s, i) => html`<${Handle} key=${s.name} name=${s.label || s.name} says=${amount(vals[s.name])} s=${s} value=${vals[s.name]} onValue=${(v) => set(s.name, v)} place=${i ? undefined : place} stops=${stops(s)} />`)}
+      <${Handle} at name=${x.label} says=${amount(at)} s=${{ min: x.min, max: x.max, step: plotModel.step(x) }} value=${at} onValue=${setAt} testid="desk-handle-at" /></div>`;
 }
 
+const DRAWN = { plot: Plot, 'queue-sim': Queue, 'trace-table': Rows, calc: Sum };
+
+// again: it is shown again beside later words, as it was at the end: nothing in it is a task.
 // tried: useTried. shown: it stands in front (false: another tab does)
-export function Tool({ block, tried, shown = true, children }) {
+export function Tool({ block, tried, shown = true, lit, again, children }) {
   const open = tried.open(block);
   const done = tried.done(block);
   const [fresh, setFresh] = useState(null);           // the one he has just done: what it shows stays until he goes on
   const [first] = useState(() => done.length);
   useEffect(() => { if (done.length > first) setFresh(done.at(-1).id); }, [done.length]);
-  const all = block.tasks || [];
+  const all = again ? [] : block.tasks || [];
   const says = done.find((t) => t.id === fresh) || (open ? null : done.at(-1));
-  const next = open || null;
-  const W = WIDGETS[block.widget]?.Component;
+  const next = (!again && open) || null;
+  const Drawn = DRAWN[block.widget];
+  const W = !Drawn && WIDGETS[block.widget]?.Component;
   const look = (vars, his) => { if (his !== false) tried.look(block, vars); };
   return html`<${Surface} name="tool" data-kind=${block.widget} aria-label=${block.title} data-testid="desk-tool" hidden=${!shown}>${children}
-    <h2 class="d-picture-name">${block.title}</h2>${block.goal_md && html`<div class="d-tool-goal"><${Md} src=${block.goal_md} /></div>`}
-    ${block.widget === 'plot' ? html`<${Plot} block=${block} onState=${look} place=${next ? 'try' : undefined} />`
+    <h2 class="d-picture-name">${block.title}</h2>${block.goal_md && !again && html`<div class="d-tool-goal"><${Md} src=${block.goal_md} /></div>`}
+    ${Drawn ? html`<${Drawn} block=${block} onState=${look} again=${again} lit=${lit && !!next} place=${next ? 'try' : undefined} />`
     : html`<div class="d-tool-stage" data-place=${next ? 'try' : undefined}>${W && html`<${W} params=${block.params || {}} onState=${look} />`}</div>`}
     ${all.length > 0 && html`<div class="d-tries" aria-live="polite">
       ${says && html`<div class="d-try" data-done data-testid="desk-aha"><${Mark} is="ok" /><p><${Md} inline src=${says.aha_md} /></p></div>`}

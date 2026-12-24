@@ -99,10 +99,15 @@ async function fromCdnCache(route) {
   } catch { await route.abort().catch(() => {}); /* offline, or the page closed while this request was in flight */ }
 }
 
-export async function openScreen(app, theme, hash, { viewport = { width: 1280, height: 900 }, setup, view, look } = {}) {
+// old: the screen lessons of System Design open on the old lesson page, as those of a course do that is on its way to the
+// new one, unit by unit (app/views/topic.js `waits`). Goes with that page.
+const onItsWay = (context) => context.route('**/courses/system-design/units/sd-u12-nosql.json', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, json: { ...(await r.json()), page: 'desk' } }); });
+
+export async function openScreen(app, theme, hash, { viewport = { width: 1280, height: 900 }, setup, view, look, old } = {}) {
   const context = await app.browser.newContext({ colorScheme: theme, viewport });
   if (look) await wear(look)(context);
   await isolateDesk(context, { view });
+  if (old) await onItsWay(context);
   if (setup) await setup(context);
   const page = await context.newPage();
   page.setDefaultTimeout(WAIT_MS);

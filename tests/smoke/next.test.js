@@ -77,10 +77,14 @@ async function settled(page, where) {
   return at;
 }
 
+const onLesson = (page, t) => page.locator(`.d-page[data-topic="${t}"]`);
+// To the end of the lesson, and from its lamp on to the next step.
 async function finishLesson(page, t) {
-  await page.locator(`[data-testid="lesson"][data-topic="${t}"]`).waitFor();
-  assert.equal(await page.getByTestId('lesson-practice').innerText(), 'Done · what’s next', 'no practice problems: the lesson ends on “what’s next”');
-  await page.getByTestId('lesson-practice').click();
+  await page.waitForFunction((x) => document.querySelector(`.d-page[data-topic="${x}"][data-ready]`) && location.hash.endsWith(`/${document.querySelector('.d-page').dataset.stop}`), t);
+  await page.evaluate((h) => { location.hash = h; }, `#/c/${C}/t/${t}/end`);
+  await page.locator('.d-page[data-stop="end"][data-ready]').waitFor();
+  await page.getByTestId('desk-next').click();
+  await page.getByTestId('finished').getByTestId('continue').click();
 }
 
 // Reads every written lesson before the first unwritten one, the way a learner does, and ends on the prompt. A hands-on
@@ -91,7 +95,7 @@ async function toPrompt(page, seen = []) {
     await finishLesson(page, t);
     const next = BEFORE[BEFORE.indexOf(t) + 1];
     for (;;) {
-      await page.locator(`[data-testid="lab"], [data-testid="next-prompt"], [data-testid="tryit"], [data-testid="project"]${next ? `, [data-testid="lesson"][data-topic="${next}"]` : ''}`).first().waitFor();
+      await page.locator(`[data-testid="lab"], [data-testid="next-prompt"], [data-testid="tryit"], [data-testid="project"]${next ? `, .d-page[data-topic="${next}"]` : ''}`).first().waitFor();
       // the unit's project comes after its lessons: left for later, Next goes on
       if (await page.getByTestId('project').count()) { await page.getByTestId('project-later').click(); await page.getByTestId('project').waitFor({ state: 'detached' }); continue; }
       if (!(await page.getByTestId('tryit').count())) break;
@@ -118,7 +122,7 @@ test('S-next: after a lesson with no practice problems, Next moves on; it used t
     assert.ok((await nextOf(page)).plan.includes('set'), 'today’s plan owes practice on the lesson');
     await page.getByTestId('continue').first().click();
     await finishLesson(page, BEFORE[0]);
-    await page.getByTestId('lesson-practice').waitFor({ state: 'detached' });
+    await page.getByTestId('finished').waitFor({ state: 'detached' });
     const at = await settled(page, 'after the lesson');
     assert.notEqual(at, HASH, 'Next opened something');
     assert.ok(!at.startsWith('#/practice/'), `practice with nothing in it is not the next step (${at})`);
@@ -150,8 +154,8 @@ test('S-next: Next never opens the screen that sent the learner there; it shows 
   try {
     const first = await page.getByTestId('continue').first().getAttribute('href');
     await page.getByTestId('continue').first().click();
-    await page.locator(`[data-testid="lesson"][data-topic="${BEFORE[0]}"]`).waitFor();
-    assert.equal(await hash(page), first);
+    await onLesson(page, BEFORE[0]).waitFor();
+    await page.waitForFunction((h) => location.hash === `${h}/1`, first);
     await page.evaluate((h) => { location.hash = h; }, HASH);
     await page.getByTestId('path').waitFor();
     assert.equal(await settled(page, 'Next from the step it would open'), `#/c/${C}`);
@@ -198,7 +202,7 @@ test('S-next: without the app running, the prompt says how to start it, and Back
     await stub.getByTestId('gen-offline').waitFor();
     await assertNoJargon(page, 'Unwritten lesson · offline Generate');
     await stub.getByTestId('not-ready-back').click();
-    await page.getByTestId('path').waitFor();
+    await page.getByTestId('room').waitFor();
     assertNoErrors(s.errors);
   } finally { await s.close(); }
 });
@@ -232,8 +236,8 @@ for (const theme of THEMES) {
       await prompt.getByTestId('prompt-line').filter({ hasText: /^Your next lesson is being written\.$/ }).waitFor();
       await assertNoJargon(page, 'Next · lesson being written');
       f.release();
-      await page.locator(`[data-testid="lesson"][data-topic="${STUB}"]`).waitFor({ timeout: 30000 });
-      assert.equal(await hash(page), `#/c/${C}/t/${STUB}`, 'once written, the lesson opens');
+      await onLesson(page, STUB).waitFor({ timeout: 30000 });
+      await page.waitForFunction((h) => location.hash === h, `#/c/${C}/t/${STUB}/1`); // once written, the lesson opens
       assert.equal(await page.locator('.modal').count(), 0);
       assert.deepEqual(f.calls.map((c) => [c.course, c.topics]), [[C, [STUB]]]);
       await settled(page, 'the new lesson');
@@ -259,7 +263,7 @@ test('S-next: a lesson that couldn’t be written says so in the prompt; Try aga
     await page.locator('[data-testid="next-prompt"][data-state="writing"]').waitFor();
     await idle();
     f.release();
-    await page.locator(`[data-testid="lesson"][data-topic="${STUB}"]`).waitFor({ timeout: 30000 });
+    await onLesson(page, STUB).waitFor({ timeout: 30000 });
     assert.equal(f.calls.at(-1).retry, true);
     assertNoErrors(s.errors);
   } finally { await s.close(); }
@@ -273,13 +277,13 @@ test('S-next: an unwritten lesson opened directly offers Generate and becomes th
     await page.evaluate(({ c, t }) => { location.hash = `#/c/${c}/t/${t}`; }, { c: C, t: STUB });
     const stub = page.getByTestId('lesson-not-ready');
     await stub.waitFor();
-    assert.match(await stub.locator('.lede').innerText(), /^This lesson isn't written yet\./);
+    assert.match(await stub.innerText(), /This lesson isn’t written yet\. Once it is written, it opens right here\./);
     await stub.getByTestId('generate').click();
     await stub.locator('[data-testid="lesson-state"][data-state="writing"]').waitFor();
     await assertNoJargon(page, 'Unwritten lesson · being written');
     f.release();
-    await page.locator(`[data-testid="lesson"][data-topic="${STUB}"]`).waitFor({ timeout: 30000 });
-    assert.equal(await hash(page), `#/c/${C}/t/${STUB}`, 'the same page, now the lesson');
+    await onLesson(page, STUB).waitFor({ timeout: 30000 });
+    await page.waitForFunction((h) => location.hash === h, `#/c/${C}/t/${STUB}/1`); // the same page, now the lesson
     assert.deepEqual(f.calls.map((c) => c.topics), [[STUB]]);
     assertNoErrors(s.errors);
   } finally { await s.close(); }

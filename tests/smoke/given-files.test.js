@@ -20,7 +20,7 @@ const serve = (context) => context.route('**/atlas/topics/sd-cache-basics/topic.
 });
 
 test('a lesson cell shows its given files, folded and read only, and the program runs with them, fresh each time', async () => {
-  const s = await openScreen(app, 'light', ROUTE, { setup: serve, viewport: { width: 1440, height: 900 } });
+  const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serve, viewport: { width: 1440, height: 900 } });
   const { page } = s;
   try {
     await page.locator('[data-testid="lesson"][data-flow]').waitFor();

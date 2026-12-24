@@ -26,7 +26,9 @@ export function nextTarget(n, courseId, from = '') {
   if (!n) return { to: '#/' };
   if (!n.item && n.unwritten && n.upcoming) return { prompt: n.upcoming };
   const to = String(n.href || '');
-  return { to: !to.startsWith('#/') || isNextRoute(to) || to === from ? `#/c/${courseId}` : to };
+  // a lesson's address goes on with the screen he is on: `…/t/<lesson>/3`
+  const same = to === from || (/\/t\/[^/]+$/.test(to) && from.startsWith(`${to}/`));
+  return { to: !to.startsWith('#/') || isNextRoute(to) || same ? `#/c/${courseId}` : to };
 }
 
 // The way back for somebody who jumped ahead: the plan's lesson is one they have not done, behind them.

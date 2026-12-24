@@ -41,7 +41,7 @@ async function openAll(page) {
 
 describe('lesson code cells and stepped pictures', () => {
   test('run, check, hints, the solution, a traceback; the picture steps and pauses; everything comes back after a reload', async () => {
-    const s = await openScreen(app, 'light', ROUTE, { setup: serveDemo });
+    const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serveDemo });
     const { page } = s;
     try {
       await page.locator('[data-testid="lesson"][data-flow]').waitFor();
@@ -193,7 +193,7 @@ describe('lesson code cells and stepped pictures', () => {
   });
 
   test('a 1280 × 800 laptop window: long code and long output scroll inside their own boxes and say so; the bottom bar covers nothing', async () => {
-    const s = await openScreen(app, 'light', ROUTE, { setup: serveDemo, viewport: { width: 1280, height: 800 } });
+    const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serveDemo, viewport: { width: 1280, height: 800 } });
     const { page } = s;
     try {
       await openAll(page);

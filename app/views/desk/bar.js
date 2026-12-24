@@ -22,7 +22,7 @@ export function Bar({ up, place, way, look, onLook, courseId, topicId, ask = tru
     </div>
     <span class="d-looks" role="radiogroup" aria-label="Look">${DESK_LOOKS.map((l) => html`<button type="button" key=${l.id} role="radio" aria-checked=${l.id === look.id} data-testid=${`look-${l.id}`} onClick=${() => l.id !== look.id && onLook(l.id)}>${l.name}</button>`)}</span>
     <span class="d-sun"><${SunKey} /></span>
-    ${ask && html`<button type="button" class="d-ask" onClick=${() => openTutor()}><${Ic} n="lamp" data-extra />Ask Diya</button>`}
+    ${ask && html`<button type="button" class="d-ask" data-testid="ask-diya" onClick=${() => openTutor()}><${Ic} n="lamp" data-extra />Ask Diya</button>`}
   </header>`;
 }
 

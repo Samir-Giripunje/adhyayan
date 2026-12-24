@@ -4,8 +4,8 @@
 // is claimed (finishedSay, app/core/house.js).
 import { html, useRef, useState, Md } from '../../lib.js';
 import { metKcs } from '../../learner.js';
-import { finishedSay, tonight } from '../../core/house.js';
-import { useCourseStory } from '../../looks/data.js';
+import { finishedSay, finishedExtra, tonight } from '../../core/house.js';
+import { useCourseStory, unitOfLesson } from '../../looks/data.js';
 import { nextButton } from './next-words.js';
 import { useStore } from '../../store.js';
 import { usePages, World, Guide } from '../../looks/pages.js';
@@ -23,11 +23,11 @@ export function FinishedView({ courseId, topicId }) {
   const root = useRef();
   const [all, setAll] = useState(false);
   const files = useOwnFiles(courseId);
-  const unit = story.units.find((u) => u.lessons.some((l) => l.id === topicId));
+  const unit = unitOfLesson(view, topicId);
   if (!unit) return html`<div class="page v2-page narrow"><p>That lesson is not part of this course. <a href=${`#/c/${courseId}`}>Back to the course</a></p></div>`;
   const topic = content.courses.atlas.topics[topicId];
   const points = topic?.recap?.points?.length ? topic.recap.points : (topic?.kcs || []).map((k) => k.statement).filter(Boolean);
-  const say = finishedSay(unit, topicId, points);
+  const say = unit.lessons.some((l) => l.id === topicId) ? finishedSay(unit, topicId, points) : finishedExtra(topic?.title || topicId, !!E.topics[topicId]?.beats.size, points);
   const words = voice.finished(say, unit);
   const href = n.unwritten && !n.practice ? `#/next/${courseId}` : n.href;
   const next = n.item?.kind === 'learn' && !n.unwritten ? n.model.info[n.item.topic]?.title : n.copy?.title;

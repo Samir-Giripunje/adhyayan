@@ -34,7 +34,7 @@ const FAILOVER = { type: 'visual', id: 'v-failover-window', widget: 'plot', titl
 describe('batch 7 · plot markers (item 6)', () => {
   test('a plot draws its markers as labelled dashed lines that stay put as the sliders move', async () => {
     const t = lesson((x) => screenOf(x, 's-what-reaches-the-db').blocks.push(FAILOVER));
-    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serve(t), viewport: LAPTOP });
     const { page } = s;
     try {
       await showAll(page);
@@ -71,7 +71,7 @@ describe('batch 7 · every curve of a plot is drawn', () => {
     TWO.id = 'v-two-curves';
     TWO.params.curves.push({ label: 'A flat line', expr: '40' });
     const t = lesson((x) => screenOf(x, 's-what-reaches-the-db').blocks.push(TWO));
-    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serve(t), viewport: LAPTOP });
     const { page } = s;
     try {
       await showAll(page);
@@ -98,7 +98,7 @@ describe('batch 7 · lines in a fill (item 7)', () => {
       screenOf(x, 's-hit-ratio').turn = { ...code, id: 'tn-http-code', spec: { ...code.spec, code: true } };
       delete screenOf(x, 's-hit-ratio').skip;
     });
-    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: LAPTOP });
+    const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serve(t), viewport: LAPTOP });
     const { page } = s;
     try {
       await showAll(page);

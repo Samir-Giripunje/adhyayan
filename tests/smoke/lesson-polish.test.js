@@ -23,7 +23,7 @@ const TEXT = () => {
 describe('lesson polish', () => {
   for (const width of [1440, 1280]) {
     test(`text after code, Previous one screen back, and where it leaves to (${width})`, async () => {
-      const s = await openScreen(app, 'light', ROUTE, { setup: serve(TEXT()), viewport: { width, height: 800 } });
+      const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serve(TEXT()), viewport: { width, height: 800 } });
       const { page } = s;
       try {
         await page.getByTestId('recall-skip').click();
@@ -63,7 +63,7 @@ describe('lesson polish', () => {
         { type: 'code', lang: 'python', code: `${long}${long}${long}` }, { type: 'prose', md: 'And after a very wide one.' },
       ];
       t.parts = screenParts(t);
-      const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: { width, height: 800 } });
+      const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serve(t), viewport: { width, height: 800 } });
       const { page } = s;
       try {
         await page.getByTestId('flow-show-all').click();
@@ -81,7 +81,7 @@ describe('lesson polish', () => {
 
   test('a stepped picture opens its question above the step bar', async () => {
     const t = picturesTopic(flowLesson());
-    const s = await openScreen(app, 'light', ROUTE, { setup: serve(t), viewport: { width: 1440, height: 800 } });
+    const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serve(t), viewport: { width: 1440, height: 800 } });
     const { page } = s;
     try {
       await page.getByTestId('flow-show-all').click();
