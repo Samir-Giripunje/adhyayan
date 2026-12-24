@@ -114,6 +114,7 @@
   .d-said { display: flex; flex-direction: column; }
   .d-said > * { flex: none; }
   .d-page .d-said > .d-printed { flex: 0 1 auto; min-height: calc(var(--rows) * var(--lh-print) + 24px); } /* never less than five lines of it, eight of a long message */
+  .d-read { scroll-padding: 24px 0 30px; } /* what is brought into view stands clear of the soft edges */
   .d-printed { scroll-padding: 58px 0 46px; } /* the lines that stay lie on nothing he goes to with the keyboard */
   .d-trace-end { position: sticky; bottom: 0; }
   .d-trace pre { white-space: inherit; font: inherit; }
