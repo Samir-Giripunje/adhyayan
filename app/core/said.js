@@ -63,6 +63,7 @@ function otherValues(g) {
 export function judged({ g, rows = null, block }) {
   if (!g || g.passed == null || (g.error && !g.variant)) return null;
   if (g.passed) return { is: 'ok', head: rows ? agreeing(rows.length) : 'It does what it should', md: block.success_md || '' };
+  if (g.part) return { is: 'ok', head: 'That part is done', md: '' }; // a step with `once`; the next one is named under it
   if (g.locked) return { is: 'wait', head: 'One of the grey lines was changed', md: 'They are given, and the rest of the program needs them as they were. **Start over** puts them back.' };
   if (g.variant) return { is: 'wait', head: 'It works for these values, not yet for others', md: otherValues(g), data: g.variant.lines, python: g.error ? tracebackParts(g.error).last : null };
   const inCheck = checkStopped(g.failed);

@@ -198,7 +198,7 @@ function promptIssues(block, bad) {
 }
 
 // ── the gate ────────────────────────────────────────────────────────────────────────────────────────────────────────
-export function cellIssues(block) {
+export function cellIssues(block, { once = new Set() } = {}) {
   const C = block?.mine === true ? { ...FLOW_CAPS, ...FLOW_CAPS.mine } : FLOW_CAPS;
   const where = `code cell ${block?.id || '?'}`;
   const out = [];
@@ -307,7 +307,7 @@ export function cellIssues(block) {
     hints.forEach((h, i) => { if (!has(h)) bad(`hint ${i + 1} is empty`); else if (words(h) > C.cell_hint) bad(`hint ${i + 1} is ${words(h)} words (at most ${C.cell_hint})`); });
     if (!hasCheck(block)) bad('hints with no check: the learner cannot tell when they are done');
   }
-  if (block.solution != null && normOutput(block.solution) === normOutput(code)) bad('the solution is the starter: there is nothing to change');
+  if (!once.size && block.solution != null && normOutput(block.solution) === normOutput(code)) bad('the solution is the starter: there is nothing to change');
   return [...new Set(out)];
 }
 
@@ -319,6 +319,19 @@ const RAISED = /^([A-Z][A-Za-z]*(?:Error|Exception)|StopIteration): ([\s\S]*)$/;
 export function errorNote(block, type, message) {
   return (block?.check?.errors || []).find((e) => e?.error === type && (!e.has || String(message ?? '').includes(e.has)))?.md ?? null;
 }
+// A step with `once` stays ticked once it has been done (change it, run, change it back). What it waits for is then no
+// longer asked of the program, and the solution need not pass it.
+export const onceIds = (blocks) => new Set((blocks || []).filter((b) => b?.type === 'steps').flatMap((b) => (b.items || []).filter((x) => x?.once === true && x.when).map((x) => x.when)));
+
+// A run at which a `once` step was just done, where all that fails is what later steps wait for: that part is right.
+export function partDone(steps, tests, failed, spare = []) {
+  const at = steps.findIndex((x) => x.once && tests.some((t) => t.id === x.when && t.passed));
+  if (at < 0) return false;
+  const later = new Set(steps.slice(at + 1).map((x) => x.when));
+  const failing = tests.filter((t) => !t.passed && !spare.includes(t.id));
+  return !!failed && failing.length > 0 && failing.every((t) => later.has(t.id));
+}
+
 // gradeCell's verdict with `note` (our sentence) and, for an error raised inside a test, `said` (Python's line).
 function answered(block, g) {
   if (g.passed !== false) return g;
@@ -383,6 +396,7 @@ function graded(block, run, more) {
   const diff = expected != null ? firstDiff(expected, r.stdout || '') : null;
   let failed = null;
   for (const t of ck.tests || []) {
+    if (more.spare?.includes(t.id)) continue;
     const x = (r.tests || []).find((y) => y.id === t.id);
     if (!x || !x.passed) { failed = { ...t, message: x?.message || 'it did not run', raised: x?.raised || null }; break; }
   }
@@ -394,6 +408,7 @@ function graded(block, run, more) {
     const d = values ? null : firstDiff(v.expected ?? '', v.run?.stdout ?? '');
     if (d) return { ...none, passed: false, diff: d, variant };
     for (const t of everyTests(block)) {
+      if (more.spare?.includes(t.id)) continue;
       const x = (v.run?.tests || []).find((y) => y.id === t.id);
       if (!x || !x.passed) return { ...none, passed: false, failed: { ...t, message: x?.message || 'it did not run', raised: x?.raised || null }, variant };
     }
@@ -458,11 +473,13 @@ export function cleanCell(block, rec) {
     code: block.readonly ? String(block.code ?? '') : rec.code,
     s, runs: nat(rec.runs), fails: nat(rec.fails),
     hints: Math.min(nat(rec.hints), (block.hints || []).length), late: nat(rec.late), sol: rec.sol === true && !!block.solution,
+    ...(Array.isArray(rec.held) ? { held: rec.held.filter((x) => typeof x === 'string') } : {}), // steps with once, done
   };
 }
 // After a run: the next state. `g` is gradeCell's verdict.
 export function afterRun(block, rec, g) {
   const r = { ...rec, runs: rec.runs + 1 };
+  if (g.part) return { ...r, s: rec.s === 'idle' ? 'ran' : rec.s }; // a `once` step done: not a failed try
   if (g.passed === true) return { ...r, s: 'right' };
   if (g.passed === false) {
     const all = rec.hints >= (block.hints || []).length;

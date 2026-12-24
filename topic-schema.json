@@ -1151,7 +1151,8 @@
         "type": { "const": "steps" },
         "items": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "type": "object", "required": ["md"], "properties": {
           "md": { "type": "string", "minLength": 1, "maxLength": 600, "pattern": "\\S" },
-          "when": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" }
+          "when": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" },
+          "once": { "const": true, "description": "The step stays ticked once it has been done, also after the learner undoes it (change it, run, change it back). Needs when." }
         }, "additionalProperties": false } }
       },
       "additionalProperties": false

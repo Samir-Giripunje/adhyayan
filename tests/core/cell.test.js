@@ -5,11 +5,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { cellIssues, changeAt, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, lockNote, withVariant, variantLines, cellRun, valuesOnly, everyTests, whitespaceIssues, showsWhitespace, folds, foldSummary, foldIssues, saysOnlyOutput, testSays, sameSaid } from '../../app/core/cell.js';
+import { cellIssues, changeAt, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, lockNote, withVariant, variantLines, cellRun, valuesOnly, everyTests, whitespaceIssues, showsWhitespace, folds, foldSummary, foldIssues, saysOnlyOutput, testSays, sameSaid, onceIds, partDone } from '../../app/core/cell.js';
 import { CELL_FIX, CELL_TESTS, CELL_RUN, CELL_TRACEBACK, CELL_TYPE_ERROR, CELL_AVERAGE } from '../../app/core/demo-lesson.js';
 import { judged } from '../../app/core/said.js';
 import { lessonCellJobs, judge, runPython } from '../../tools/stock-check.mjs';
 import { lessonCellFailures } from '../../tools/referee.mjs';
+import { ticks } from '../../app/core/move.js';
 import { validator } from '../../tools/node.mjs';
 import { code } from '../../tools/node.mjs';
 
@@ -539,4 +540,20 @@ test('a check that stops in its own code is never answered with Python\'s words 
   assert.equal(judged({ g: failed({ type: 'AttributeError', message: 'x', line: null }, { fail_md: 'Give it a return.' }), block: {} }).md, 'Give it a return.');
   const his = judged({ g: failed({ type: 'TypeError', message: 'bad', line: 3 }), block: {} });
   assert.match(his.python, /TypeError: bad/, 'a line of his own: Python\'s message is about his code');
+});
+
+test('a step with once: done, undone again, and the check still finds the screen right', () => {
+  const block = { type: 'code_cell', id: 'cc-once', lang: 'python', code: 'print(480)\n', solution: 'print(480)\n', check: { tests: [{ id: 'more', name: 'It printed 481', code: 'pass' }, { id: 'back', name: 'It prints 480 again', code: 'pass' }] } };
+  const blocks = [{ type: 'steps', items: [{ md: 'a', when: 'more', once: true }, { md: 'b', when: 'back' }] }];
+  assert.deepEqual([...onceIds(blocks)], ['more']);
+  assert.deepEqual(cellIssues(block, { once: onceIds(blocks) }), []);
+  assert.match(cellIssues(block).join(), /the solution is the starter/);
+  const run = (more, back) => ({ stdout: '', tests: [{ id: 'more', passed: more }, { id: 'back', passed: back }] });
+  const first = gradeCell(block, run(true, false));
+  assert.equal(partDone(blocks[0].items, run(true, false).tests, first.failed), true);
+  assert.equal(gradeCell(block, run(false, true)).passed, false);
+  assert.equal(gradeCell(block, run(false, true), { spare: ['more'] }).passed, true);
+  const facts = { how: 'done', tests: { more: false, back: true }, held: ['more'], passed: true };
+  assert.deepEqual(ticks(blocks[0].items, facts), [true, true]);
+  assert.deepEqual(cleanCell(block, { code: 'x', s: 'ran', held: ['more', 3] }).held, ['more']);
 });

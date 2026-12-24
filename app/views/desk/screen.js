@@ -111,7 +111,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
     asks: byRun && !closed && !chosen, guessed: closed || chosen,
     tests: typing ? Object.fromEntries(said.map((x, i) => [`typed-${i}`, x])) : seen?.tests || {},
     passed: typing ? (wanted.length ? said.every(Boolean) : lines > since.current) : graded ? (!end || (end.how === 'done' && (!seen || seen.busy)) ? null : seen?.g?.passed === true) : undefined,
-    tried: tried.current.size, failedBefore: failed, finished: isDone, fresh,
+    held: rec?.held, tried: tried.current.size, failedBefore: failed, finished: isDone, fresh,
     starting: !!play && !play.rec.began, waiting: !!play?.rec.waiting && running && caughtUp(play),
   };
   const program_ = programDone(steps, facts);
@@ -186,11 +186,18 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
     run.start({
       file: cell.file, code: program.now(), mine, given: givenOf(cell), starter: typeof cell.run === 'string' ? cell.run : undefined,
       steps: walk && !matchMedia('(prefers-reduced-motion: reduce)').matches && !state.settings.plain,
-      ended: (p) => check.look(p, { cell: trial ? null : cell, typed: p.rec.typed }),
+      ended: (p) => check.look(p, { cell: trial ? null : cell, typed: p.rec.typed, steps, held: rec?.held }),
     });
   }
   // his tries, for the hints and the solution (cell.js afterRun)
-  useEffect(() => { if (seen?.g && end && !trial) les.setCell(cell, afterRun(cell, { ...(les.cell(cell) || freshCell(cell)), code: mine ? cell.code : program.now() }, seen.g)); }, [seen?.g, end]);
+  useEffect(() => {
+    if (!cell || !end || trial) return;
+    const base = les.cell(cell) || freshCell(cell);
+    const newly = steps.filter((x, i) => x.once && marks[i] === true && !base.held?.includes(x.when)).map((x) => x.when);
+    if (!seen?.g && !newly.length) return;
+    const next = seen?.g ? afterRun(cell, { ...base, code: mine ? cell.code : program.now() }, seen.g) : base;
+    les.setCell(cell, newly.length ? { ...next, held: [...(base.held || []), ...newly] } : next);
+  }, [seen?.g, end]);
   const keys = useRef();
   keys.current = (e) => {
     if (!(e.metaKey || e.ctrlKey) || !cell || shown !== 'file') return;

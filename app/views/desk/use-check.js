@@ -3,7 +3,7 @@
 // Python once more, on their own (app/py.js check), while the run is still being shown.
 import { useState, useRef } from '../../lib.js';
 import * as py from '../../py.js';
-import { gradeCell, cellRun, variantsOf, withVariant, variantLines, valuesOnly, lockedLines, lockedAt, hasCheck, programOf } from '../../core/cell.js';
+import { gradeCell, cellRun, variantsOf, withVariant, variantLines, valuesOnly, lockedLines, lockedAt, hasCheck, programOf, partDone } from '../../core/cell.js';
 import { givenOf } from '../../core/given.js';
 import { ownRows } from '../../core/run-record.js';
 import { normOutput } from '../../core/turn.js';
@@ -18,7 +18,7 @@ export function useCheck() {
   const turn = useRef(0);
 
   // play: a run Python has ended. typed: the answers given to input() in it.
-  async function look(play, { cell, typed = [] }) {
+  async function look(play, { cell, typed = [], steps = [], held = [] }) {
     const me = ++turn.current;
     const put = (x) => { if (me === turn.current) setRes({ play, busy: false, g: null, tests: {}, ...x }); };
     const { rec } = play;
@@ -28,7 +28,7 @@ export function useCheck() {
     if (end.how === 'error') return put({ g: gradeCell(cell, { stdout, error: end.error, tests: [] }) });
     if (end.how !== 'done') return put({ failed: true });
     const ask = (x) => py.check({ file: rec.file, code: x.code, prelude: x.prelude || '', tests: x.tests || [], given: givenOf(cell), starter: programOf(cell) || undefined, typed });
-    const more = { locked: lockedLines(cell).length && !lockedAt(cell, code) ? false : undefined };
+    const more = { locked: lockedLines(cell).length && !lockedAt(cell, code) ? false : undefined, spare: held };
     const plan = cellRun(cell, code);
     const vs = variantsOf(cell);
     let run = { stdout, error: null, tests: [] };
@@ -53,7 +53,9 @@ export function useCheck() {
         }
       }
     }
-    return put({ g: gradeCell(cell, run, more), tests: Object.fromEntries(run.tests.map((t) => [t.id, !!t.passed])) });
+    const g = gradeCell(cell, run, more);
+    if (g.passed === false && !g.error && !g.diff && !g.variant && partDone(steps, run.tests, g.failed, held)) g.part = true;
+    return put({ g, tests: Object.fromEntries(run.tests.map((t) => [t.id, !!t.passed])) });
   }
   return { res, look };
 }
