@@ -56,12 +56,19 @@
   .cd-code { list-style: none; margin: 0; padding: 12px 0; background: var(--deep); counter-reset: ln; font: 400 var(--fs-code)/var(--lh-code) var(--font-code); overflow-x: auto; }
   .cd-code li { counter-increment: ln; display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; min-height: var(--lh-code); }
   .cd-code li::before { content: counter(ln); text-align: right; padding-right: 16px; color: var(--deep-ink-3); font-size: var(--fs-note); }
-  .cd-code code { white-space: pre; color: var(--deep-ink); background: none; border: 0; padding: 0; font: inherit; }
-  .cd-code .cm-keyword { color: var(--deep-keyword); }
-  .cd-code :is(.cm-builtin, .cm-def, .cm-variable-2, .cm-property) { color: var(--deep-call); }
-  .cd-code .cm-string { color: var(--deep-text); }
-  .cd-code .cm-number { color: var(--deep-number); }
-  .cd-code .cm-comment { color: var(--deep-comment); font-style: italic; }
+  /* every code well stands on the deep ground, by day too: it takes the night's colours, as the lesson page's file does */
+  :is(.cd-code, .pg-peek-code, .pg-file-code, .pg-file-printed, .cd-printed, .cd-course) {
+    --hl-keyword: var(--deep-keyword);
+    --hl-fn: var(--deep-call);
+    --hl-string: var(--deep-text);
+    --hl-number: var(--deep-number);
+    --hl-comment: var(--deep-comment);
+    --hl-var: var(--deep-ink);
+    --hl-prop: var(--deep-ink);
+    --hl-def: var(--deep-ink);
+    --hl-op: var(--deep-ink);
+  }
+  :is(.cd-code, .pg-peek-code, .pg-file-code) code { white-space: pre; color: var(--deep-ink); background: none; border: 0; padding: 0; font: inherit; }
   .cd-code .cd-ahead i { display: block; height: 7px; border-radius: 4px; background: var(--deep-line); }
   .cd-code .cd-ahead::before { color: var(--deep-line); }
 
@@ -84,60 +91,86 @@
   .pg-facts dd { margin: 0; font: 650 1.25rem/1 var(--font-title); color: var(--ink); }
   .pg-facts dt { font-size: var(--fs-small); color: var(--ink-2); white-space: nowrap; }
 
-  /* the one next thing: the words on the left, the unit's lessons as numbered lines on the right */
+  /* the one next thing: the words on the left; on the deep right side his file, as it stands, and the names it left */
   .pg-next { grid-area: next; overflow: hidden; }
   .pg-next > .lk-face {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(250px, 38%);
-    grid-template-rows: auto auto auto auto 1fr;
-    column-gap: 28px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto auto 1fr;
     padding: 0;
     background: none;
   }
-  .pg-next > .lk-face > :not(.pg-progress) { grid-column: 1; margin-inline: 28px 0; }
+  .pg-next > .lk-face:has(> .pg-peek) { grid-template-columns: minmax(0, 1fr) minmax(260px, 41%); column-gap: 28px; }
+  .pg-next > .lk-face > :not(.pg-peek) { grid-column: 1; margin-inline: 28px; }
+  .pg-next > .lk-face:has(> .pg-peek) > :not(.pg-peek) { margin-inline: 28px 0; }
   .pg-kicker { margin-top: 26px; display: flex; align-items: center; gap: 10px; font: 500 var(--fs-note)/1 var(--font-code); color: var(--mark); }
   .pg-kicker::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--key); box-shadow: var(--mark-halo); }
   .pg-next[data-is="done"] .pg-kicker::before { background: none; border: 2px solid var(--key); box-shadow: none; }
   .pg-next h2 { margin-top: 12px; font-size: 1.75rem; line-height: 1.18; }
   .pg-next h2 .pg-min { font: 400 var(--fs-small)/1 var(--font-code); color: var(--ink-3); white-space: nowrap; }
   .pg-where { margin-top: 10px; color: var(--ink-2); font-size: var(--fs-small); }
-  .pg-go { display: flex; align-items: center; gap: 18px; margin-top: 26px; margin-bottom: 26px; align-self: end; flex-wrap: wrap; }
+  .pg-go { display: flex; align-items: center; gap: 18px; margin-top: 24px; margin-bottom: 26px; align-self: end; flex-wrap: wrap; }
   .pg-note { margin-bottom: 22px; font-size: var(--fs-note); color: var(--ink-3); }
-  .pg-progress { grid-column: 2; grid-row: 1 / -1; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 22px 24px 22px 0; background: var(--deep); }
-  .pg-steps { display: flex; flex-direction: column; align-items: stretch; gap: 0; position: relative; }
-  .pg-steps::before { content: ''; position: absolute; left: 44px; top: 14px; bottom: 14px; width: 2px; background: var(--deep-line); }
-  .lk-wicks.pg-steps i { height: auto; flex: none; opacity: 1; background: none; border-radius: 0; display: block; }
-  .pg-step { display: grid; grid-template-columns: 34px 22px minmax(0, 1fr); align-items: center; min-height: 30px; font: 400 var(--fs-small)/1.3 var(--font-text); color: var(--deep-ink-2); }
-  .pg-step::before { content: attr(data-n); grid-column: 1; text-align: right; padding-right: 6px; font: 400 var(--fs-note)/1 var(--font-code); color: var(--deep-ink-3); }
-  .pg-step::after { content: ''; grid-column: 2; grid-row: 1; justify-self: center; width: 8px; height: 8px; border-radius: 50%; border: 1.6px solid var(--deep-ink-3); background: var(--deep); position: relative; z-index: 1; }
-  .pg-steps [data-is="done"] .pg-step { color: var(--deep-ink-2); }
-  .pg-steps [data-is="done"] .pg-step::after { background: var(--deep-run); border-color: var(--deep-run); width: 7px; height: 7px; }
-  .pg-steps [data-is="half"] .pg-step::after { background: linear-gradient(90deg, var(--deep-run) 50%, var(--deep) 50%); border-color: var(--deep-run); }
-  .pg-steps [data-is="here"] .pg-step { color: var(--deep-ink); font-weight: 600; background: var(--deep-run-wash); }
-  .pg-steps [data-is="here"] .pg-step::before { color: var(--deep-run); }
-  .pg-steps [data-is="here"] .pg-step::after { width: 11px; height: 11px; background: var(--deep-run); border-color: var(--deep-run); box-shadow: var(--deep-run-halo); }
-  .pg-step { grid-template-areas: "n dot t"; }
-  .pg-step { padding-right: 8px; }
-  .pg-progress .pg-of { padding-left: 34px; font: 400 var(--fs-note)/1 var(--font-code); color: var(--deep-ink-3); }
+  /* the unit's lessons are the way through below: here only how far he is in this lesson */
+  .pg-next .pg-progress { display: none; }
+  .pg-lesson-of { display: flex; align-items: center; gap: 12px; font: 400 var(--fs-note)/1 var(--font-code); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .pg-lesson-of .lk-beads { gap: 3px; }
 
-  /* what else is open today, and his own programs */
+  /* the next screens of the lesson, as numbered lines; the one he opens first is lit and says "next" */
+  .pg-screens { list-style: none; margin-top: 22px; padding: 0; display: flex; flex-direction: column; gap: 4px; position: relative; }
+  .pg-screens::before { content: ''; position: absolute; left: 31px; top: 14px; bottom: 14px; width: 1.6px; background: var(--line); }
+  .pg-screens li { display: grid; grid-template-columns: 22px 20px minmax(0, 1fr) auto; align-items: center; column-gap: 8px; min-height: 26px; font-size: var(--fs-small); color: var(--ink-2); }
+  .pg-sn { text-align: right; font: 400 var(--fs-note)/1 var(--font-code); color: var(--ink-3); }
+  .pg-screens li::after { content: ''; grid-column: 2; grid-row: 1; justify-self: center; width: 7px; height: 7px; border-radius: 50%; border: 1.6px solid var(--ink-3); background: var(--panel); position: relative; z-index: 1; }
+  .pg-st { grid-column: 3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pg-screens li[data-is="next"] { color: var(--ink); font-weight: 600; }
+  .pg-screens li[data-is="next"] .pg-sn { color: var(--mark); }
+  .pg-screens li[data-is="next"]::after { width: 10px; height: 10px; border: 0; background: var(--key); box-shadow: var(--mark-halo); }
+  .pg-screens small { grid-column: 4; padding: 3px 8px; border-radius: 6px; background: var(--mark-soft); color: var(--mark); font: 500 var(--fs-note)/1 var(--font-code); }
+
+  /* the deep side: his file's last whole lines in colour, and under a dashed rule the names his last run left */
+  .pg-peek { grid-column: 2; grid-row: 1 / -1; display: flex; flex-direction: column; justify-content: center; gap: 14px; min-width: 0; margin: 0; padding: 24px 26px 24px 0; background: var(--deep); color: var(--deep-ink); }
+  .pg-peek figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding-left: 18px; font: 600 var(--fs-note)/1.3 var(--font-code); color: var(--deep-ink-2); }
+  .pg-peek figcaption span { font: 400 var(--fs-note)/1.3 var(--font-text); color: var(--deep-ink-3); }
+  .pg-peek-code { list-style: none; margin: 0; padding: 0; font: 400 var(--fs-small)/1.85 var(--font-code); }
+  .pg-peek-code li { display: grid; grid-template-columns: 36px minmax(0, 1fr); }
+  .pg-peek-code li::before { content: attr(value); text-align: right; padding-right: 14px; color: var(--deep-ink-3); font-size: var(--fs-note); }
+  .pg-names { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 14px 0 0 18px; border-top: 1px dashed var(--deep-line); font: 500 var(--fs-small)/26px var(--font-code); }
+  .pg-names div { display: flex; align-items: center; min-width: 0; }
+  .pg-names dt { padding: 0 9px 0 17px; border-radius: 4px 8px 8px 4px; background: radial-gradient(circle at 9px 50%, currentColor 0 1.7px, transparent 2.2px), var(--deep-from-wash); color: var(--deep-from); clip-path: polygon(6px 0, 100% 0, 100% 100%, 6px 100%, 0 50%); }
+  .pg-names dd { position: relative; margin: 0 0 0 30px; padding: 0 9px; border-radius: 7px; background: color-mix(in srgb, var(--deep-number) 13%, transparent); color: var(--deep-number); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pg-names dd[data-type="str"], .pg-names dd[data-type="text"] { background: color-mix(in srgb, var(--deep-text) 12%, transparent); color: var(--deep-text); }
+  .pg-names dd::before { content: ''; position: absolute; left: -25px; top: calc(50% - 1px); width: 18px; height: 2px; border-radius: 1px; background: var(--deep-ink-2); }
+  .pg-names dd::after { content: ''; position: absolute; left: -9px; top: calc(50% - 5px); border: 5px solid transparent; border-right: 0; border-left: 7px solid var(--deep-ink-2); }
+  .pg-names dd { overflow: visible; }
+  .pg-peek-note { padding-left: 18px; font-size: var(--fs-note); color: var(--deep-ink-3); }
+
   .pg-also { grid-area: also; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
   .pg-recall { color: var(--mark); align-self: flex-start; }
   .pg-waiting { margin: 0; padding: 12px 16px; border-radius: var(--r-box); background: var(--own-soft); color: var(--ink); font-size: var(--fs-small); }
   .pg-waiting a { color: var(--own-ink); }
-  .pg-files { padding: 18px 18px 8px; }
-  .pg-files-head { display: flex; align-items: center; gap: 10px; font-size: 1.0625rem; margin: 0 0 12px; }
-  .pg-files-head::before { content: ''; width: 15px; height: 11px; border: 1.6px solid var(--ink-2); border-radius: 2px 2px 3px 3px; }
+  .pg-files { padding: 18px 18px 18px; }
+  .pg-files > .pg-files-head { display: flex; align-items: center; gap: 10px; font-size: 1.0625rem; line-height: 1.3; margin: 0 0 16px; }
+  .pg-files-head::before { content: ''; flex: none; width: 15px; height: 11px; border: 1.6px solid var(--ink-2); border-radius: 2px 2px 3px 3px; }
   .pg-files ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .pg-file { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 10px; padding: 12px 14px; border-radius: var(--r-box); background: var(--raise); }
+  /* a file: its name and how long it is, Run at the right, and under them what it printed or its first lines */
+  .pg-file { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 10px; padding: 12px 12px 12px 14px; border-radius: var(--r-box); background: var(--raise); }
   .pg-file .lk-file { display: inline-flex; align-items: center; gap: 9px; color: var(--ink); text-decoration: none; font: 600 var(--fs-small)/1 var(--font-code); }
   .pg-file .lk-file .lk-ic { width: 15px; height: 15px; color: var(--ink-2); }
   .pg-file .lk-file:hover b { text-decoration: underline; text-underline-offset: 3px; }
-  .pg-file .lk-file::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-box); }
-  .pg-file { position: relative; }
-  .pg-file:has(.lk-file:hover) { background: var(--hover); }
-  .pg-file-says { justify-self: end; font: 400 var(--fs-note)/1 var(--font-code); color: var(--own-ink); }
-  .pg-file-text { grid-column: 1 / -1; margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--deep); color: var(--deep-ink-2); font: 400 var(--fs-note)/1.6 var(--font-code); white-space: pre; overflow: hidden; text-overflow: ellipsis; max-height: 4.9em; }
+  .pg-file-says { font: 400 var(--fs-note)/1.35 var(--font-code); color: var(--own-ink); }
+  .pg-file .pg-run { grid-column: 3; height: 32px; padding: 0 12px; gap: 7px; border-radius: 8px; background: var(--mark-soft); color: var(--mark); font: 600 var(--fs-small)/1 var(--font-text); }
+  .pg-file .pg-run:hover { background: var(--key); color: var(--key-ink); }
+  .pg-file .pg-run .lk-ic { width: 13px; height: 13px; }
+  .pg-file-out { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .pg-file-out > small { font-size: var(--fs-note); line-height: 1.45; color: var(--ink-3); }
+  .pg-file-printed, .pg-file-code { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--deep); color: var(--deep-ink); font: 400 var(--fs-note)/1.65 var(--font-code); }
+  .pg-file-printed span { display: block; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+  .pg-file-printed span[data-is="error"] { color: var(--deep-bad-ink); }
+  .pg-file-code { list-style: none; }
+  .pg-file-code li, .pg-file-code code { display: block; min-width: 0; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+  .pg-file-out[data-is="running"] > small::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--key); box-shadow: var(--mark-halo); animation: cd-blink 1s ease-in-out infinite alternate; }
+  @keyframes cd-blink { to { opacity: .35; } }
   .pg-ways { display: flex; gap: 18px; margin: 0; padding-left: 10px; font-size: var(--fs-small); }
 
   /* the course as a program: the way through */
@@ -192,7 +225,7 @@
   }
   .pg-side, .pg-side > .lk-face { display: contents; }
   .pg-in { grid-area: head; margin-bottom: 22px; }
-  .pg-trail { display: flex; align-items: center; gap: 4px; margin: 0 0 6px -10px; font-size: var(--fs-small); color: var(--ink-2); }
+  .pg-trail { display: flex; align-items: center; gap: 4px; margin: 0 0 6px; font-size: var(--fs-small); color: var(--ink-2); }
   .pg-trail .pg-stage::before { content: '›'; margin: 0 10px 0 2px; color: var(--ink-3); }
   .pg-unit .pg-in h1 { font-size: 2.125rem; line-height: 1.14; }
   .pg-n { color: var(--ink-2); }
@@ -204,21 +237,37 @@
   .pg-ahead div { display: flex; align-items: center; }
   .pg-unit .lk-lamps { grid-area: rows; list-style: none; margin: 0; padding: 10px 0; overflow: visible; }
   .lk-lamps li { position: relative; }
-  .lk-lamps li::before { content: attr(data-mark); position: absolute; left: 0; top: 0; height: 64px; width: 48px; display: grid; place-items: center; font: 400 var(--fs-note)/1 var(--font-code); color: var(--ink-3); z-index: 1; pointer-events: none; }
+  .lk-lamps li::before { content: attr(data-mark); position: absolute; left: 0; top: 0; bottom: 0; width: 48px; display: grid; place-items: center; font: 400 var(--fs-note)/1 var(--font-code); color: var(--ink-3); z-index: 1; pointer-events: none; }
   .lk-lamps li::after { content: ''; position: absolute; left: 58px; top: 0; bottom: 0; width: 2px; background: var(--line); }
   .lk-lamps li:first-child::after { top: 30px; }
   .lk-lamps li:last-child::after { bottom: calc(100% - 34px); }
   .lk-lamps li[data-is="done"]::after { background: var(--key); }
   .lk-lamps li[data-kind="practice"] { margin-top: 10px; }
-  .lk-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; column-gap: 16px; min-height: 64px; padding: 10px 22px 10px 48px; color: var(--ink); text-decoration: none; position: relative; }
+  /* a row: the dot, the title with the course's line under it, then its state and how far he is, at the right */
+  .lk-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; grid-template-rows: auto auto; align-content: center; align-items: center; column-gap: 16px; row-gap: 0; min-height: 64px; padding: 10px 22px 10px 48px; color: var(--ink); text-decoration: none; position: relative; }
   .lk-row:hover { background: var(--hover); }
-  .lk-row .lk-bulb { justify-self: center; width: 10px; height: 10px; border-radius: 50%; border: 1.6px solid var(--ink-3); background: var(--panel); position: relative; z-index: 2; }
+  .lk-row .lk-bulb { grid-column: 1; grid-row: 1 / span 2; justify-self: center; width: 10px; height: 10px; border-radius: 50%; border: 1.6px solid var(--ink-3); background: var(--panel); position: relative; z-index: 2; }
   .lk-row .lk-bulb > * { display: none; }
-  .lk-row b { display: block; font: 600 var(--fs-ui)/1.3 var(--font-text); }
-  .lk-row small { display: block; margin-top: 3px; color: var(--ink-3); font-size: var(--fs-small); line-height: 1.35; }
+  .lk-row .lk-text { display: contents; }
+  .lk-row b { grid-column: 2; grid-row: 1; align-self: end; display: block; font: 600 var(--fs-ui)/1.3 var(--font-text); }
+  .lk-row small { grid-column: 2; grid-row: 2; align-self: start; display: block; margin-top: 3px; color: var(--ink-3); font-size: var(--fs-small); line-height: 1.35; }
+  .lk-row small code { color: var(--ink-2); }
+  .lk-row b:last-child { grid-row: 1 / span 2; align-self: center; }
+  .lk-row .lk-state { grid-column: 3; grid-row: 1 / span 2; align-self: center; margin: 0; font: 500 var(--fs-note)/1 var(--font-code); color: var(--ink-3); white-space: nowrap; }
+  .lk-lamps li[data-is="done"] .lk-state { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 7px; background: var(--mark-soft); color: var(--mark); }
+  .lk-lamps li[data-is="done"] .lk-state::before { content: ''; width: 8px; height: 4.5px; border: solid currentColor; border-width: 0 0 1.6px 1.6px; rotate: -45deg; translate: 0 -1.5px; }
+  .lk-row .lk-side { grid-column: 4; grid-row: 1 / span 2; display: flex; align-items: center; gap: 12px; justify-self: end; }
+  /* where he stands, the beads and "7 of 15" say how far he is; the words stay for a reader that cannot see them */
+  .lk-row[aria-current="step"]:has(.lk-beads) .lk-state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .lk-row .lk-side:empty, .lk-row > span:last-child:empty { display: none; }
+  .lk-of { font: 400 var(--fs-note)/1 var(--font-code); color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .lk-beads { display: flex; align-items: center; gap: 3px; }
+  .lk-beads i { width: 8px; height: 11px; border-radius: 2px; background: var(--line); }
+  .lk-beads i[data-is="done"] { background: var(--key); }
+  .lk-beads i[data-is="here"] { width: 11px; height: 11px; border-radius: 50%; background: var(--key); box-shadow: var(--mark-halo); }
+  .lk-row .lk-side .lk-key { height: 36px; padding: 0 16px; font-size: var(--fs-small); }
   .lk-lamps li[data-is="done"] .lk-bulb { background: var(--key); border-color: var(--key); }
   .lk-lamps li[data-is="done"] b { color: var(--ink-2); }
-  .lk-lamps li[data-is="done"] small { color: var(--mark); font-family: var(--font-code); font-size: var(--fs-note); }
   .lk-lamps li[data-is="half"] .lk-bulb { background: linear-gradient(90deg, var(--key) 50%, var(--panel) 50%); border-color: var(--key); }
   .lk-lamps li[data-is="here"] { background: var(--mark-soft); }
   .lk-lamps li[data-is="here"]::before { color: var(--mark); font-weight: 600; }
@@ -275,6 +324,12 @@
   .cd-made > header { display: flex; align-items: center; justify-content: space-between; }
   .cd-made > header span { font: 400 var(--fs-note)/1 var(--font-code); color: var(--own-ink); }
   .cd-made .cd-code { max-height: 30vh; overflow: auto; margin: 0 16px 16px; border-radius: 10px; }
+  .cd-printed { margin: -4px 16px 16px; }
+  .cd-printed p { margin: 0 0 8px; font-size: var(--fs-note); color: var(--ink-3); }
+  .cd-printed pre { margin: 0; max-height: 9.5em; overflow: auto; padding: 10px 14px; border-radius: 10px; background: var(--deep); color: var(--deep-ink); font: 400 var(--fs-note)/1.6 var(--font-code); }
+  .cd-printed pre span { display: block; white-space: pre-wrap; }
+  .cd-printed pre span[data-is="error"] { color: var(--deep-bad-ink); }
+  .cd-printed .cd-com { color: var(--deep-ink-3); font-style: italic; }
 
   .cd-names dl { margin: 0; padding: 0 20px 14px; display: grid; gap: 10px; }
   .cd-names dl > div { display: grid; grid-template-columns: minmax(110px, 34%) minmax(0, 1fr); gap: 16px; align-items: baseline; }
@@ -287,7 +342,7 @@
   .pg-points .lk-word { margin-top: 6px; font-size: var(--fs-small); }
   /* the one next thing: in the same panel, under what he can do now and above the listing, so it is in sight at 720 */
   .pg-done .pg-ways-end { grid-area: ways; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 0; padding: 10px 32px 22px; border-block: 0; border-radius: 0; box-shadow: none; }
-  .pg-ways-end > div { display: flex; order: -1; flex: 1 1 100%; }
+  .pg-ways-end > div { display: flex; flex: 1 1 100%; }
   .pg-ways-end .lk-key.pg-wide { justify-content: space-between; width: 100%; height: auto; min-height: 48px; padding-block: 10px; white-space: normal; text-align: left; line-height: 1.3; }
   .pg-ways-end .lk-key.pg-wide:not(.lit) { width: auto; min-height: 40px; gap: 10px; }
   .pg-enough { margin-left: auto; font-size: var(--fs-small); }
@@ -329,7 +384,6 @@
     .pg-next h2 { font-size: 1.5rem; }
     .pg-done h1 { font-size: 2.125rem; }
     .lk-row { min-height: 56px; }
-    .lk-lamps li::before { height: 56px; }
   }
 }
 }

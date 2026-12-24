@@ -8,6 +8,7 @@ import { useCourseStory } from '../../looks/data.js';
 import { usePages, World, Guide } from '../../looks/pages.js';
 import { useLight } from '../../looks/theme.js';
 import { NextCard, Also, AllUnits, useOwnFiles } from './parts.js';
+import { useFileRuns } from './ran.js';
 
 export function HomeView({ courseId, children }) {
   const view = useCourseStory(courseId);
@@ -17,6 +18,7 @@ export function HomeView({ courseId, children }) {
   const root = useRef();
   const [all, setAll] = useState(false);
   const files = useOwnFiles(courseId);
+  const runs = useFileRuns(courseId);
   const onUnit = (u) => (u ? go(courseId, `#/c/${courseId}/u/${u.id}`) : setAll(true));
   const done = story.units.reduce((a, u) => a + u.lit, 0);
   return html`<div class="pg-page pg-home home returning" data-testid="home" data-started=${story.started ? '' : undefined} ref=${root}>
@@ -30,8 +32,8 @@ export function HomeView({ courseId, children }) {
           <div><dt>of the course</dt><dd>${story.total ? Math.round((100 * done) / story.total) : 0}%</dd></div>
           <div><dt>${files.length === 1 ? 'file of your own' : 'files of your own'}</dt><dd>${files.length}</dd></div>
         </dl>
-        <${NextCard} view=${view} voice=${voice} />
-        <${Also} view=${view} voice=${voice} files=${files} />
+        <${NextCard} view=${view} voice=${voice} files=${files} runs=${runs} />
+        <${Also} view=${view} voice=${voice} files=${files} runs=${runs} />
       </div>
     </section>
     ${all && html`<${AllUnits} view=${view} onClose=${() => setAll(false)} />`}

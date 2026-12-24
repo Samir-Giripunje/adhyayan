@@ -13,7 +13,16 @@ const LOOKS = ['house', 'code'];
 // pg-progress holds the steps and pg-trail the way back: Code gives them a band and a row of their own, the House
 // lets what is in them stand by itself.
 const PLAIN = ['pg-page', 'pg-world', 'pg-over', 'pg-in', 'pg-side', 'pg-go', 'pg-ways-end', 'pg-points', 'pg-unseen', 'pg-wide', 'pg-frontdoor', 'pg-min', 'pg-progress', 'pg-trail'];
-const SIZE = { width: 1280, height: 720 };
+// the three laptop sizes every page is checked at
+const SIZES = [{ width: 1280, height: 720 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }];
+const SIZE = SIZES[0];
+// a line under each lesson of the unit, as courses give them (content field `line`), so the rows are seen with it
+const LINES = ['See where matching words misses what you meant.', 'Describe meaning with numbers a computer can compare.', 'Measure how close two meanings point, with `cosine`.', 'Find the nearest meanings in a pile of notes.'];
+const withLines = (context) => context.route('**/units/emb-u1-meaning.json', async (route) => {
+  const unit = await (await route.fetch()).json();
+  unit.topics.forEach((t, i) => { t.line = LINES[i % LINES.length]; });
+  await route.fulfill({ json: unit });
+});
 const started = () => walkedProgress({ until: (E) => E.topics['emb-features']?.practicedDay != null });
 
 async function look(page, id) {
@@ -24,9 +33,9 @@ async function look(page, id) {
   await page.waitForTimeout(80);
 }
 
-for (const theme of THEMES) {
-  test(`every page in both looks: drawn, said, one next thing (${theme}, 1280×720)`, { timeout: 120000 }, async () => {
-    const s = await openWith(app, theme, '#/', started().progress, { viewport: SIZE });
+for (const theme of THEMES) for (const size of SIZES) {
+  test(`every page in both looks: drawn, said, one next thing (${theme}, ${size.width}×${size.height})`, { timeout: 120000 }, async () => {
+    const s = await openWith(app, theme, '#/', started().progress, { viewport: size, setup: withLines });
     const { page } = s;
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.getByTestId('continue-card').waitFor();
@@ -49,6 +58,61 @@ for (const theme of THEMES) {
     await s.close();
   });
 }
+
+for (const theme of THEMES) test(`his program on home: Run runs it as the lesson page does; the card shows what it printed, the main card the names it left; every code well reads (${theme})`, { timeout: 120000 }, async () => {
+  const s = await openWith(app, theme, '#/', started().progress, { viewport: SIZES[1] });
+  const { page } = s;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(async () => { const f = await import('/app/files.js'); await f.makeFile('report.py', '# three days\nmon = 450\ntue = 510\nprint("Total:", mon + tue)\n'); });
+  await page.reload();
+  await page.getByTestId('continue-card').waitFor();
+  await look(page, 'code');
+  const card = page.locator('.pg-file[data-file="report.py"]');
+  // before a run: its first whole lines in colour, and no names anywhere: nothing is made up
+  await card.locator('.pg-file-code .cm-number').first().waitFor();
+  assert.equal(await page.locator('.pg-names').count(), 0);
+  assert.match(await page.locator('.pg-peek').innerText(), /report\.py[\s\S]*mon = 450/);
+  await page.getByTestId('run-report.py').click();
+  await card.locator('.pg-file-out[data-is="printed"]').waitFor({ timeout: 60000 });
+  assert.match(await card.locator('.pg-file-out').innerText(), /printed one line when you ran it just now[\s\S]*Total: 960/);
+  assert.deepEqual(await page.locator('.pg-names dt').allInnerTexts(), ['mon', 'tue']);
+  assert.deepEqual(await page.locator('.pg-names dd').allInnerTexts(), ['450', '510']);
+  for (const l of LOOKS) {
+    await look(page, l);
+    assert.deepEqual(await page.evaluate(pagesGuard, { plain: PLAIN }), [], `home with a run, ${l}, ${theme}`);
+  }
+  const unit = await page.locator('.pg-into').getAttribute('href');
+  // the finished lesson shows under What you made what it printed
+  await page.evaluate((h) => { location.hash = h; }, `#/lamp/${EMB}/emb-features`);
+  await page.getByTestId('made-printed').waitFor();
+  assert.match(await page.getByTestId('made-printed').innerText(), /It printed, when you ran it just now:\s*Total: 960/);
+  // with his file and its run, every page in both looks: each piece of code stands out from its ground
+  for (const [hash, id] of [[`#/lamp/${EMB}/emb-features`, 'finished'], [unit, 'room'], ['#/street', 'street']]) {
+    if (!hash) continue;
+    await page.evaluate((h) => { location.hash = h; }, hash);
+    await page.getByTestId(id).first().waitFor();
+    for (const l of LOOKS) {
+      await look(page, l);
+      await page.waitForTimeout(300);
+      assert.deepEqual(await page.evaluate(pagesGuard, { plain: PLAIN }), [], `${id} with his file and a run, ${l}, ${theme}`);
+    }
+    await look(page, 'code');
+  }
+  await page.evaluate(() => { location.hash = '#/'; });
+  // the run is kept for the file as it stands; a changed file has no run to show
+  await page.reload();
+  await page.getByTestId('continue-card').waitFor();
+  await look(page, 'code');
+  await card.locator('.pg-file-out[data-is="printed"]').waitFor();
+  await page.evaluate(async () => { const f = await import('/app/files.js'); const was = await f.readFile('report.py'); await f.saveFile('report.py', 'mon = 1\n', { base: was.hash }); });
+  await page.reload();
+  await page.getByTestId('continue-card').waitFor();
+  await look(page, 'code');
+  await card.locator('.pg-file-out[data-is="lines"]').waitFor();
+  assert.equal(await page.locator('.pg-names').count(), 0);
+  assertNoErrors(s.errors.filter((e) => !/status of 404/.test(e)));
+  await s.close();
+});
 
 test('the look switch: by keyboard, in settings, remembered after a reload, and no view transition when motion is reduced', { timeout: 60000 }, async () => {
   const s = await openWith(app, THEMES[0], '#/', started().progress, { viewport: SIZE });
@@ -85,7 +149,7 @@ test('a first visit in Code: the street of programs, with the goal box and one l
   await s.close();
 });
 
-test('the guard bites: a part a look forgets, words it hides and a second lit key are all found', { timeout: 60000 }, async () => {
+test('the guard bites: a part a look forgets, words it hides, a second lit key and code that cannot be read are all found', { timeout: 60000 }, async () => {
   const s = await openWith(app, THEMES[0], '#/', started().progress, { viewport: SIZE });
   const { page } = s;
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -96,10 +160,13 @@ test('the guard bites: a part a look forgets, words it hides and a second lit ke
     st.textContent = ':root[data-look="code"] .pg-where { display: none !important }';
     document.querySelector('.pg-hello').classList.add('pg-forgotten');
     document.querySelector('.pg-into').classList.add('lk-key', 'lit');
+    // a code well by day that kept the day's colours: dark blue on near-black
+    document.querySelector('.pg-lead').insertAdjacentHTML('afterend', '<pre style="background:#0a0d0e"><code><span style="color:#1d4e89">print</span></code></pre>');
   });
   const found = await page.evaluate(pagesGuard, { plain: PLAIN });
   assert.ok(found.some((f) => /pg-where is not shown/.test(f)), found.join('\n'));
   assert.ok(found.some((f) => /pg-forgotten is not drawn/.test(f)), found.join('\n'));
   assert.ok(found.some((f) => /2 next things/.test(f)), found.join('\n'));
+  assert.ok(found.some((f) => /code “print” is [0-9.]+ to 1 on its ground/.test(f)), found.join('\n'));
   await s.close();
 });

@@ -65,6 +65,11 @@
   :root[data-look="house"] .pg-in .pg-lead { font-size: var(--fs-ui); margin: 0; }
   :root[data-look="house"] .pg-side .lk-lamps { flex: 1; min-height: 0; justify-content: space-evenly; }
   :root[data-look="house"] .pg-side.short .lk-lamps { justify-content: flex-start; flex: 0 1 auto; }
+  /* the course's line under a lesson still to come, where the row has no second line, and only when the room is tall
+     enough for the whole list to stay in sight (at 1280×720 it is not) */
+  @media (min-height: 800px) {
+    :root[data-look="house"] .pg-side .lk-row small:first-of-type.lk-line { display: block; }
+  }
   :root[data-look="house"] .pg-ahead { border-top: 1px solid var(--line); padding: var(--sp-4) var(--sp-6); color: var(--ink-2); }
   :root[data-look="house"] .pg-ahead p { margin: 0 0 var(--sp-3); }
   :root[data-look="house"] .pg-ahead div, :root[data-look="house"] .pg-ways-end div { display: flex; align-items: center; gap: var(--sp-4); }

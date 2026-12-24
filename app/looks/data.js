@@ -1,7 +1,7 @@
 // The only place the looks touch the store: it gathers one course's story from real progress (app/core/house.js) and
 // the addresses the story's places open. Views of every look draw from this.
 import { useMemo } from '../lib.js';
-import { useStore } from '../store.js';
+import { useStore, getDraft } from '../store.js';
 import { nextFor, useRecordPlan, metKcs } from '../learner.js';
 import { courseStory } from '../core/house.js';
 import { projectState } from '../core/project.js';
@@ -19,8 +19,23 @@ export function storyFor(content, derived, courseId) {
     project: (u) => projectState(E, courseId, u),
     test: (u) => unitTest(n.model, E, u),
   });
-  return { story, n, E, course: c, courseId };
+  return { story, n, E, course: c, courseId, topics: content.courses.atlas.topics };
 }
+
+// Where he is inside a lesson, as the lesson page keeps it (app/views/desk/use-lesson.js, the same draft): the screen he
+// stands on (1 … n; n + 1 is the recap after the last) of its n screens. Null when he has not opened it.
+export function lessonPlace(courseId, topic) {
+  const screens = topic?.screens || [];
+  const d = getDraft(`screens:${courseId}:${topic?.id}`);
+  if (!screens.length || !d || typeof d !== 'object') return null;
+  const n = screens.length;
+  const i = d.place === 'recap' ? n + 1 : screens.findIndex((sc, k) => (sc?.id || `n${k + 1}`) === d.place) + 1;
+  const at = i > 0 ? i : Number.isInteger(d.at) ? Math.min(Math.max(d.at, 1), n + 1) : 1;
+  return { at, n };
+}
+
+// The course's own line for a lesson in its unit's list (courses/<course>/units/<unit>.json, "line"), or null.
+export const lessonLine = (view, unitId, topicId) => view.course?.units?.[unitId]?.topics?.find((t) => t.id === topicId)?.line || null;
 
 export function useCourseStory(courseId) {
   const { content, derived } = useStore();
@@ -61,4 +76,24 @@ export function fileHref(view, name, topics = {}) {
     if (reached && !l.unwritten && holds(topics[l.id], name)) last = [u, l];
   }
   return last ? unitLinks(view, last[0]).lesson(last[1]) : n.href;
+}
+
+// The file the main card of home shows on its dark side, with how it comes to be there:
+//   'mine'   the file the next lesson works on, as it stands in his folder
+//   'start'  that file, as the next lesson starts it, when he has not made it yet
+//   'so-far' the next thing works on no file (a lesson of theory, a recall, a test): the program he is building, as it
+//            stands; report.py first, then tally.py
+// null when there is nothing real to show. files: [{ name, text }] as useOwnFiles gives them.
+export function peekOf(view, files, topics = {}) {
+  const { n } = view;
+  const topic = n.item?.kind === 'learn' ? topics[n.item.topic] : null;
+  const name = topic && OWN_FILES.find((f) => holds(topic, f));
+  const have = (f) => files.find((x) => x.name === f && x.text?.trim());
+  if (name && have(name)) return { name, text: have(name).text, from: 'mine' };
+  if (name) {
+    const cell = (topic.screens || []).flatMap((sc) => sc.blocks || []).find((b) => b?.type === 'code_cell' && b.file === name && b.code?.trim());
+    return cell ? { name, text: cell.code, from: 'start' } : null;
+  }
+  const own = (n.item?.kind === 'project' ? ['tally.py', 'report.py'] : OWN_FILES).map(have).find(Boolean);
+  return own ? { name: own.name, text: own.text, from: 'so-far' } : null;
 }
