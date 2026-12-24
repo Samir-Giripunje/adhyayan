@@ -14,7 +14,8 @@ import { Tick } from './ui.js';
 
 const S = (b) => b?.spec || {};
 const decs = (x) => (String(x ?? '').split('.')[1] || '').length;
-export const fmtNum = (s, v) => (Number.isFinite(+v) ? (+v).toFixed(Math.max(decs(s.step), decs(s.min))) : '');
+// A typed number has no grid to round to: it is shown as it is (457.8, not 458).
+export const fmtNum = (s, v) => (!Number.isFinite(+v) ? '' : s.typed || s.step == null ? fmtAmount(+v) : (+v).toFixed(Math.max(decs(s.step), decs(s.min))));
 const unitGap = (u) => (!u ? '' : /^[%°]/.test(u) ? u : ` ${u}`);
 export const withUnit = (s, v) => `${fmtNum(s, v)}${unitGap(s.unit)}`;
 
