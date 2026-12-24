@@ -23,7 +23,7 @@ const PLAIN = task('plain', 'from stall.money import rupees\nprint(rupees(7))\np
 
 async function show(page, look) {
   await page.goto(`${app.base}/index.html?dev=1#/dev/run`);
-  await page.locator('.topbar .brand').waitFor();
+  await page.locator('.topbar .brand').waitFor({ state: 'attached' });
   await page.evaluate(async ([rows, look]) => {
     (await import('./app/store.js')).setSetting('look', look);
     const { html, render, useState } = await import('./app/lib.js');
