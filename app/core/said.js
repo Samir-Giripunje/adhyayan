@@ -67,7 +67,8 @@ export function judged({ g, rows = null, block }) {
   if (g.locked) return { is: 'wait', head: 'One of the grey lines was changed', md: 'They are given, and the rest of the program needs them as they were. **Start over** puts them back.' };
   if (g.variant) return { is: 'wait', head: 'It works for these values, not yet for others', md: otherValues(g), data: g.variant.lines, python: g.error ? tracebackParts(g.error).last : null };
   const inCheck = checkStopped(g.failed);
-  const own = !g.failed ? '' : inCheck ? g.failed.fail_md || checkSaid(g.failed) : !stoppedIn(g.failed) ? g.failed.fail_md || testSays(g.failed.message) : '';
+  // the author's sentence also stands when the check stopped on an error: beside Python's own words, never in their place
+  const own = !g.failed ? '' : inCheck ? g.failed.fail_md || checkSaid(g.failed) : !stoppedIn(g.failed) ? g.failed.fail_md || testSays(g.failed.message) : g.note || g.failed.fail_md || '';
   const python = g.failed?.raised && !inCheck ? tracebackParts(g.failed.raised).last : null;
   if (g.diff) {
     const { line, expected, got } = g.diff;
