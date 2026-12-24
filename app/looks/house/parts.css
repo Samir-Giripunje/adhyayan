@@ -1,0 +1,144 @@
+/* The House's drawing of the small parts every page shares (app/views/kit.js): keys, words to press, fields, switches,
+   tags, tabs, cards, bars. They are the lesson page's own things (app/looks/house/desk.css) at the size a page needs:
+   a key is quiet until it is his next move, then it is lit; a panel is a face with a thin edge; a mark that something is
+   done is a lamp that burns; a word on the way out is only a word. Nothing here is a pill, and no word is shouted in
+   capitals. How the parts work and hold together is app/css/components.css. */
+@layer looks {
+:root[data-look="house"] {
+  /* ── keys ── */
+  .btn {
+    min-height: 40px; padding: var(--sp-2) var(--sp-4); border: 0; border-radius: var(--r-key); background: var(--raise); color: var(--ink);
+    box-shadow: var(--key-rest); font: 600 var(--fs-small)/1.2 var(--font-text);
+    transition: background var(--quick), box-shadow var(--quick), color var(--quick), filter var(--quick);
+  }
+  .btn:active:not(:disabled, [aria-disabled="true"]) { transform: translateY(1.5px); }
+  .btn:focus-visible { outline: 0; box-shadow: var(--ring-focus-key); }
+  .btn:disabled, .btn[aria-disabled="true"] { background: var(--raise); color: var(--ink-3); box-shadow: var(--key-rest); opacity: .62; }
+  .btn.primary, .btn.accent { background: linear-gradient(180deg, var(--key), var(--key-2)); color: var(--key-ink); box-shadow: var(--key-edge), var(--key-shadow); font-weight: 600; }
+  .btn.primary:focus-visible { box-shadow: var(--key-edge), 0 0 0 3px var(--panel), 0 0 0 5.5px var(--key); }
+  .btn.primary:disabled, .btn.accent:disabled, .btn.primary[aria-disabled="true"] { background: var(--raise); color: var(--ink-3); box-shadow: var(--key-rest); }
+  .btn.ghost { background: none; box-shadow: none; color: var(--ink-2); font-weight: 500; }
+  .btn.ghost:disabled { background: none; box-shadow: none; }
+  .btn.run { color: var(--ink); }
+  .btn.danger { color: var(--bad); box-shadow: var(--key-halt); }
+  .btn.sm { min-height: 34px; padding: var(--sp-1_5) var(--sp-3); font-size: var(--fs-note); }
+  .btn.big, .btn.lg { min-height: 46px; padding: var(--sp-2_5) var(--sp-5); font-size: var(--fs-ui); }
+  .btn.icon { min-height: 40px; width: 40px; padding: 0; }
+  .btn.is-loading { color: transparent; }
+  .icon-btn { border: 0; border-radius: var(--r-key); color: var(--ink-2); }
+  .link-btn { color: var(--ink-2); font: 500 var(--fs-note)/1.4 var(--font-text); }
+  .link-quiet { color: var(--ink-2); font: 500 var(--fs-small)/1.4 var(--font-text); text-decoration-color: var(--line-2); }
+  @media (hover: hover) {
+    .btn:hover:not(:disabled, [aria-disabled="true"]) { background: var(--raise-2); }
+    .btn.primary:hover:not(:disabled, [aria-disabled="true"]) { background: linear-gradient(180deg, var(--key), var(--key-2)); filter: brightness(1.06); }
+    .btn.ghost:hover:not(:disabled, [aria-disabled="true"]) { background: var(--raise); color: var(--ink); }
+    .icon-btn:hover:not(:disabled) { background: var(--raise); color: var(--ink); }
+    .link-btn:hover, .link-quiet:hover { color: var(--ink); }
+  }
+
+  /* ── panels: a face with a thin edge, no colour of its own ── */
+  .card { padding: var(--sp-5) var(--sp-6); border: 1.2px solid var(--line); border-radius: var(--r-panel); background: var(--panel); box-shadow: var(--shadow); color: var(--ink); }
+  .card.flat { box-shadow: none; }
+  .card.inset { background: var(--well); box-shadow: none; }
+  .card.on { border-color: var(--mark-line); box-shadow: var(--shadow); }
+  .card h3 { font: var(--w-title) var(--fs-h2)/1.25 var(--font-title); letter-spacing: 0; color: var(--ink); }
+  .card.interactive:focus-visible { outline: 0; box-shadow: var(--ring-focus-key); }
+  @media (hover: hover) { .card.interactive:hover { transform: none; border-color: var(--mark-line); box-shadow: var(--shadow); } }
+
+  /* ── small signs: words, not pills ── */
+  .type-tag { padding: 0; border: 0; background: none; font: 500 var(--fs-note)/1.3 var(--font-text); letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+  .type-tag.tt-done, .type-tag.tt-next, .type-tag.tt-current { background: none; color: var(--mark); }
+  .type-tag.tt-test, .type-tag.tt-recall, .type-tag.tt-task { color: var(--ink-2); }
+  .chip { padding: var(--sp-1_5) var(--sp-3); border: 0; border-radius: var(--r-key); background: var(--raise); color: var(--ink-2); font: 500 var(--fs-note)/1.35 var(--font-text); }
+  button.chip, a.chip { box-shadow: var(--key-rest); color: var(--ink); }
+  .chip.on { background: var(--trace-wash); color: var(--ink); box-shadow: var(--ring-mark); }
+  .chip.warn, .chip.review { background: var(--raise); color: var(--mark); }
+  .chip.bad { background: var(--raise); color: var(--bad); }
+  .chip.ok { background: var(--raise); color: var(--ink); }
+  .chip.kind { font: 500 var(--fs-note)/1.35 var(--font-text); }
+  @media (hover: hover) { button.chip:hover:not(:disabled), a.chip:hover { background: var(--raise-2); color: var(--ink); } }
+  .xp-chip, .done-pill { padding: 0; border: 0; background: none; color: var(--mark); font: 500 var(--fs-note)/1.4 var(--font-text); letter-spacing: 0; }
+  .kicker { font: 500 var(--fs-note)/1.4 var(--font-text); letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+  .status-dot { background: var(--panel); box-shadow: var(--ring-key); }
+  .status-dot.resolved { background: var(--key); box-shadow: none; }
+
+  /* ── fields ── */
+  .field { color: var(--ink-2); font-size: var(--fs-note); }
+  .field-label { font: 600 var(--fs-small)/1.4 var(--font-text); color: var(--ink); }
+  .field-hint { color: var(--ink-2); font-size: var(--fs-note); }
+  .field-error { color: var(--bad); font-size: var(--fs-note); }
+  .input, .textarea, .select, .short-in, .num-in { border: 0; border-radius: var(--r-key); background: var(--well); color: var(--ink); box-shadow: var(--ring-line); font: 400 var(--fs-ui)/1.5 var(--font-text); }
+  .select { background: var(--raise); font-size: var(--fs-small); padding: var(--sp-2) var(--sp-3); }
+  :is(.input, .textarea, .select, .short-in, .num-in):focus-visible { outline: 0; box-shadow: var(--ring-focus-key); }
+  .input[aria-invalid="true"], .textarea[aria-invalid="true"] { box-shadow: var(--ring-bad); }
+  @media (hover: hover) { :is(.input, .textarea, .select):hover:not(:disabled, :focus) { box-shadow: var(--ring-ink); } }
+  .select-wrap > .icon { color: var(--ink-2); }
+
+  /* a switch is a light: dark, or lit */
+  .switch { font: 500 var(--fs-small)/1.4 var(--font-text); color: var(--ink); }
+  .switch input { width: 46px; height: 26px; border: 0; background: var(--well); box-shadow: var(--ring-line); }
+  .switch input::after { top: 4px; left: 4px; width: 18px; height: 18px; background: var(--line-2); box-shadow: none; }
+  .switch input:checked { background: var(--trace-wash); box-shadow: var(--ring-key); }
+  .switch input:checked::after { background: var(--key); transform: translateX(20px); }
+  .switch input:active:not(:disabled)::after, .switch input:checked:active:not(:disabled)::after { width: 18px; }
+  .switch input:checked:active:not(:disabled)::after { transform: translateX(20px); }
+  .switch input:focus-visible { outline: 0; box-shadow: var(--ring-focus-key); }
+
+  .radio-card { padding: var(--sp-3) var(--sp-4); border: 0; border-radius: var(--r-key); background: var(--raise); box-shadow: var(--key-rest); }
+  .radio-card b { font-weight: 600; }
+  .radio-card.on { background: var(--trace-wash); box-shadow: var(--ring-mark); }
+  .radio-card:focus-visible { outline: 0; box-shadow: var(--ring-focus-key); }
+  .rc-dot { width: 19px; height: 19px; border: 0; background: none; box-shadow: var(--ring-ink); }
+  .radio-card.on .rc-dot { background: var(--key); box-shadow: var(--ring-dot); }
+  .rc-text .small { color: var(--ink-2); font-size: var(--fs-note); }
+  @media (hover: hover) { .radio-card:hover:not(:disabled, .on) { background: var(--raise-2); } }
+  .tick-box { accent-color: var(--key-2); }
+  .slider input[type=range] { accent-color: var(--key-2); }
+
+  .seg, .view-switch { gap: 2px; padding: 3px; border: 0; border-radius: var(--r-key); background: var(--raise); }
+  .seg-btn, .vs-btn { min-height: 32px; border-radius: 8px; color: var(--ink-2); font: 500 var(--fs-note)/1.2 var(--font-text); }
+  .seg-btn.on, .vs-btn.on { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: var(--ring-line); }
+  .seg-btn:focus-visible, .vs-btn:focus-visible { outline: 0; box-shadow: var(--ring-focus-key); }
+
+  /* tabs: the tabs over the program */
+  .tabs { gap: var(--sp-2); border-bottom: 1px solid var(--line); }
+  .tabs button, .tabs a { padding: var(--sp-2_5) var(--sp-3); border-bottom: 2.5px solid transparent; color: var(--ink-2); font: 500 var(--fs-small)/1.3 var(--font-text); }
+  .tabs .on, .tabs [aria-selected="true"] { color: var(--ink); border-bottom-color: var(--mark-line); }
+  .tabs .count { border: 0; background: var(--raise); color: var(--ink-2); font-size: var(--fs-tag); }
+  .nav-tabs a { padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--r-key); color: var(--ink-2); font: 500 var(--fs-ui)/1.4 var(--font-text); }
+  .nav-tabs a.on { background: var(--raise); color: var(--ink); box-shadow: none; }
+
+  /* how far: lit behind him, dark ahead */
+  .bar { height: 5px; background: var(--line-2); border-radius: var(--r-small); }
+  .bar i, .bar.ok i, .bar.mid i, .bar.bad i, .pbar i { background: var(--trace); }
+  .pbar { height: 5px; border: 0; background: var(--line-2); }
+  .progress-segs { height: 5px; align-items: center; }
+  .progress-segs i { border: 0; border-radius: var(--r-small); background: var(--line-2); height: 5px; }
+  .progress-segs i::after { background: var(--trace); }
+  .progress-segs i.now { height: 11px; background: var(--key); box-shadow: none; }
+
+  /* where he is: a lamp */
+  .shape-new, .shape-skipped, .shape-waiting, .shape-off { border: 0; background: var(--panel); box-shadow: var(--ring-line); opacity: 1; }
+  .shape-current { border: 0; background: var(--panel); box-shadow: var(--ring-dot); }
+  .shape-done { border: 0; background: var(--key); }
+  .shape-done::after { border-color: var(--key-ink); }
+  .shape-review { border: 0; background: linear-gradient(0deg, var(--key-2) 50%, var(--panel) 50%); box-shadow: var(--ring-key); }
+
+  .meter i { width: 26px; height: 5px; }
+  .meter i.right { background: var(--trace); }
+  .meter i.miss { border: 0; background: none; box-shadow: var(--ring-bad); height: 8px; }
+  .meter i.todo { border: 0; background: var(--line-2); }
+
+  .popover { padding: var(--sp-3) var(--sp-4); border: 0; border-radius: var(--r-panel); background: var(--panel); color: var(--ink); box-shadow: var(--shadow-pop); font: 400 var(--fs-small)/1.5 var(--font-text); }
+  .popover > b:first-child { font: var(--w-title) var(--fs-lead)/1.2 var(--font-title); }
+  .popover.toolbar { background: var(--panel); color: var(--ink); padding: var(--sp-1); }
+  .pop-act { font: 500 var(--fs-small)/1.2 var(--font-text); border-radius: var(--r-key); }
+  .pop-act:focus-visible { outline: 0; box-shadow: var(--ring-focus-key); }
+  @media (hover: hover) { .pop-act:hover { background: var(--raise); } }
+  .term-foot { color: var(--ink-3); font-size: var(--fs-tag); }
+  .tooltip { background: var(--panel); color: var(--ink); box-shadow: var(--shadow-pop); border-radius: var(--r-key); font: 500 var(--fs-note)/1.4 var(--font-text); padding: var(--sp-2) var(--sp-3); }
+
+  .empty-state h4 { font: var(--w-title) var(--fs-card)/1.2 var(--font-title); color: var(--ink); }
+  .empty-state { color: var(--ink-2); font-size: var(--fs-ui); }
+}
+}

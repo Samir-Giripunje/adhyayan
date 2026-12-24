@@ -24,7 +24,14 @@ const ALL_THEMES = ['light', 'dark'];
 export const THEMES = process.env.SMOKE_THEMES ? process.env.SMOKE_THEMES.split(',').map((t) => t.trim()).filter(Boolean) : ALL_THEMES;
 for (const t of THEMES) if (!ALL_THEMES.includes(t)) throw new Error(`SMOKE_THEMES: unknown theme "${t}" (use ${ALL_THEMES.join(', ')})`);
 // The page colour (--bg-0) of the Lamplight design: "morning paper" cream in light, deep ink blue in dark.
-const BACKGROUND = { light: 'rgb(203, 217, 220)', dark: 'rgb(13, 28, 38)' };
+const BACKGROUND = { house: { light: 'rgb(203, 217, 220)', dark: 'rgb(13, 28, 38)' }, code: { light: 'rgb(242, 239, 231)', dark: 'rgb(14, 18, 19)' } };
+// the learner's own settings before the first page: setup for openScreen
+const wear = (look) => (context) => context.addInitScript((l) => {
+  if (sessionStorage.getItem('worn')) return;
+  sessionStorage.setItem('worn', '1');
+  const p = JSON.parse(localStorage.getItem('adhy.progress.v1') || 'null') || { format: 'adhy.progress/1', device: 'test', seq: 0, created: 0, events: [], cards: {}, notes: {}, drafts: {}, settings: {} };
+  localStorage.setItem('adhy.progress.v1', JSON.stringify({ ...p, settings: { ...p.settings, look: l } }));
+}, look);
 
 export const readJson = (p) => JSON.parse(readFileSync(repoPath(p), 'utf8'));
 
@@ -92,8 +99,9 @@ async function fromCdnCache(route) {
   } catch { await route.abort().catch(() => {}); /* offline, or the page closed while this request was in flight */ }
 }
 
-export async function openScreen(app, theme, hash, { viewport = { width: 1280, height: 900 }, setup, view } = {}) {
+export async function openScreen(app, theme, hash, { viewport = { width: 1280, height: 900 }, setup, view, look } = {}) {
   const context = await app.browser.newContext({ colorScheme: theme, viewport });
+  if (look) await wear(look)(context);
   await isolateDesk(context, { view });
   if (setup) await setup(context);
   const page = await context.newPage();
@@ -107,7 +115,7 @@ export async function openScreen(app, theme, hash, { viewport = { width: 1280, h
   assert.match(await page.locator('.topbar .brand').innerText(), /Adhyayan/);
   if (dev) await page.getByTestId('mock-banner').waitFor({ state: 'visible' });
   else assert.equal(await page.getByTestId('mock-banner').count(), 0, 'the MOCK notice is dev-only');
-  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), BACKGROUND[theme]);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), BACKGROUND[look || 'house'][theme]);
   return { page, errors, close: () => context.close() };
 }
 
@@ -135,14 +143,8 @@ export async function assertNoJargon(page, where) {
 }
 
 export async function primaryButtons(page) {
-  return page.evaluate(() => {
-    const probe = document.createElement('i');
-    probe.style.background = 'var(--accent)';
-    document.body.appendChild(probe);
-    const primary = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return [...document.querySelectorAll('.app-body .btn')].filter((b) => b.offsetParent && !b.closest('details:not([open])') && getComputedStyle(b).backgroundColor === primary).map((b) => b.innerText.trim());
-  });
+  return page.evaluate(() => [...document.querySelectorAll('.app-body .btn.primary, .app-body .lk-key.lit')]
+    .filter((b) => b.offsetParent && !b.closest('details:not([open])')).map((b) => b.innerText.trim()));
 }
 
 export async function assertLayout(page, where) {

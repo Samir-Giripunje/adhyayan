@@ -100,7 +100,7 @@ test('the topic drawer opens from a map node and from an outline row: the same d
     await drawer.waitFor({ state: 'detached' });
     await page.locator('[data-testid="row-details"][data-node-key="test:test-emb-u1-meaning"]').click();
     await drawer.waitFor();
-    assert.equal(await drawer.locator('.type-tag').first().innerText(), 'UNIT TEST');
+    assert.equal(await drawer.locator('.type-tag').first().innerText(), 'Unit test');
     assert.match(await drawer.innerText(), /Still to do/i); // no lesson is done: the list of what is left is what it covers
     await page.keyboard.press('Escape');
     await drawer.waitFor({ state: 'detached' });
@@ -119,8 +119,8 @@ test('the drawer’s Open goes to the lesson; Ask Diya opens the tutor with this
     const panel = page.locator('aside.tutor');
     await panel.waitFor();
     assert.equal(await page.getByTestId('topic-drawer').count(), 0, 'the drawer hands over to the tutor');
-    assert.match(await panel.locator('.ctx-chip').first().innerText(), /Describing things with numbers/);
-    assert.match(await panel.locator('.tutor-head h4').innerText(), /Ask Diya/);
+    assert.match(await panel.getByTestId('tutor-sees').innerText(), /Describing things with numbers/);
+    assert.match(await panel.locator('.tutor-head h4').innerText(), /What is unclear\?/);
     await page.keyboard.press('Escape');
     await panel.waitFor({ state: 'detached' });
     await page.locator('[data-node-key="lesson:emb-features"]').click();
@@ -215,7 +215,7 @@ test('Diya: in the step bar and the doubt window; plain mode swaps it for the pl
     await ask.click();
     await q.page.locator('aside.tutor').waitFor();
     assert.equal(await q.page.locator('svg.diya').count(), 0);
-    assert.equal(await q.page.locator('aside.tutor .tutor-head h4').innerText(), 'Ask a question');
+    assert.equal(await q.page.locator('aside.tutor').getAttribute('aria-label'), 'Ask a question');
     assertNoErrors(q.errors);
   } finally { await q.close(); }
 });

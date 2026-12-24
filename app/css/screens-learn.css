@@ -430,33 +430,7 @@
   .mock-tag { display: flex; gap: var(--sp-1_5); align-items: center; font: 600 var(--fs-xs)/1.5 var(--mono); letter-spacing: 0; text-transform: none; color: var(--text-3); margin-bottom: var(--sp-1); }
   .tutor-note { padding: var(--sp-2) var(--sp-4); font-size: var(--fs-sm); color: var(--text-2); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--sp-1_5); background: color-mix(in oklab, var(--warning) 8%, var(--bg-1)); }
   .tutor-note.not-connected, .tutor-note.quota { background: color-mix(in oklab, var(--st-review) 8%, var(--bg-1)); }
-  .diya { display: block; overflow: visible; flex: none; }
-  .diya .dy-outer { stroke: var(--diya-edge); stroke-width: .8; stroke-linejoin: round; }
-  .diya .dy-core { fill: var(--diya-core); }
-  .diya .dy-eyes circle { fill: var(--diya-ink); }
-  .diya .dy-happy path, .diya .dy-sleep path { fill: none; stroke: var(--diya-ink); stroke-width: 1.4; stroke-linecap: round; }
-  .diya .dy-glow { opacity: 0; transition: opacity .3s var(--ease-standard); }
-  .diya .dy-bowl { fill: var(--diya-clay); }
-  .diya .dy-rim { fill: none; stroke: var(--diya-rim); stroke-width: 1.5; stroke-linecap: round; }
-  .diya .dy-dec circle { fill: var(--diya-rim); }
-  .diya .dy-dots circle { fill: var(--text-3); }
-  .diya .dy-flame { transform-box: view-box; transform-origin: 16px 23px; animation: dy-flicker 2.8s ease-in-out infinite; }
-  .diya .dy-eyes { transform-box: view-box; transform-origin: 16px 18.4px; animation: dy-blink 5.5s ease-in-out infinite; }
-  .diya[data-state="thinking"] .dy-flame { transform: rotate(-10deg); animation: dy-lean 2s ease-in-out infinite; }
-  .diya[data-state="thinking"] .dy-eyes { transform: translate(-.8px, -1px); animation: none; }
-  .diya[data-state="thinking"] .dy-dots circle { animation: dy-dot 1.4s ease-in-out infinite; }
-  .diya[data-state="thinking"] .dy-dots circle:nth-child(2) { animation-delay: .2s; }
-  .diya[data-state="thinking"] .dy-dots circle:nth-child(3) { animation-delay: .4s; }
-  .diya[data-state="pleased"] .dy-flame { transform: scale(1.12); animation: dy-glee 1.8s ease-in-out infinite; }
-  .diya[data-state="pleased"] .dy-glow { opacity: 1; }
-  .fab.hidden, .diya .dy-happy, .diya .dy-dots, .diya .dy-wick, .diya .dy-sleep, .diya.dy-sm .dy-dec, .diya[data-state="pleased"] .dy-eyes, .diya[data-state="off"] .dy-flame, .diya[data-state="off"] .dy-glow { display: none; }
-  .diya[data-state="thinking"] .dy-dots, .diya[data-state="pleased"] .dy-happy, .diya[data-state="off"] .dy-wick, .diya[data-state="off"] .dy-sleep { display: inline; }
-  .diya[data-state="off"] .dy-bowl { fill: var(--diya-off); }
-  .diya[data-state="off"] .dy-rim { stroke: var(--diya-off-rim); }
-  .diya[data-state="off"] .dy-dec circle { fill: var(--diya-off-rim); }
-  .diya[data-state="off"] .dy-sleep path { stroke: var(--diya-off-eye); }
-  .diya .dy-thread { fill: none; stroke: var(--diya-wick); stroke-width: 1.6; stroke-linecap: round; }
-  .diya .dy-smoke { fill: none; stroke: var(--text-3); stroke-width: 1; stroke-linecap: round; opacity: .6; }
+  .fab.hidden { display: none; }
   .tutor-avatar { flex: none; display: inline-grid; place-items: center; color: var(--accent-text); }
   .tutor-head .tutor-avatar { width: 46px; height: 46px; border-radius: var(--r-round); background: color-mix(in oklab, var(--accent) 9%, var(--bg-2)); border: 1px solid color-mix(in oklab, var(--accent) 32%, var(--line)); }
   .tutor-head .tutor-avatar[data-state="off"] { color: var(--text-3); background: var(--bg-3); border-color: var(--line); }

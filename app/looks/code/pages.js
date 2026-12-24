@@ -9,6 +9,7 @@ import { numberWord, cap } from '../../core/house.js';
 import { pyLines } from '../../core/codehtml.js';
 import { lastRun } from '../../views/pages/ran.js';
 import { Lines, Printed } from './made.js';
+import { useCourseStory } from '../data.js';
 
 const two = (n) => String(n).padStart(2, '0');
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -125,6 +126,16 @@ function CourseWorld({ id, story }) {
 
 export const worlds = { home: HomeWorld, unit: UnitWorld, finished: FinishedWorld, street: StreetWorld, course: CourseWorld };
 export const Guide = null;
+
+// The sign of the app: a listing whose first line runs.
+export const Mark = () => html`<svg class="brand-mark" viewBox="0 0 26 26" fill="none" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle class="bm-dot" cx="7.200" cy="8.200" r="2.300" /><path class="bm-now" d="M12.500 8.200h7" /><path class="bm-line" d="M6.600 13.200h9.500M6.600 18.200h7" /></svg>`;
+
+// The unit's line in the program, between the one before and the one after: it has run.
+export function Passed({ courseId, unitId }) {
+  const { story } = useCourseStory(courseId);
+  const i = story.units.findIndex((u) => u.id === unitId);
+  return html`<div class="cd-course"><ol>${story.units.slice(Math.max(0, i - 1), i + 2).map((u) => html`<li key=${u.id} data-is=${u.id === unitId ? 'here' : u.done ? 'done' : 'todo'}><span class="cd-ln">${two(u.n)}</span><i class="cd-dot"></i><span class="cd-title">${u.title}</span></li>`)}</ol></div>`;
+}
 
 const KICKER = { resume: 'Pick up where you stopped', next: 'Next', start: 'Start here', where: 'Where you are', done: 'The whole program ran' };
 

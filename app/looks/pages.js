@@ -2,6 +2,8 @@
 // its words. This file is the only place of the pages that knows which looks there are; a page asks for "the look" and
 // gets one of these. Each look's module (app/looks/<look>/pages.js) exports:
 //   worlds  { home, unit, finished, course }   its own drawing of the course, the unit, the lesson just done, a course
+//   Mark    its sign beside the app's name (null: the name is enough)
+//   Passed  its picture of a unit whose test is passed
 //   Guide   who shows the way, standing at [data-perch] (null: the lit key is enough)
 //   voice   the words that belong to its world (lamps and rooms, or lines and programs)
 import { html } from '../lib.js';
@@ -30,4 +32,13 @@ export function World({ of, ...rest }) {
 export function Guide(props) {
   const { Guide: G } = usePages();
   return G ? html`<${G} ...${props} />` : null;
+}
+
+export function BrandMark() {
+  const { Mark } = usePages();
+  return Mark ? html`<${Mark} />` : null;
+}
+export function Passed(props) {
+  const look = usePages();
+  return html`<${look.Passed} ...${props} />`;
 }

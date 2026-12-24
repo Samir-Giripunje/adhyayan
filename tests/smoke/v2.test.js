@@ -61,7 +61,7 @@ for (const theme of THEMES) {
         await s.page.getByTestId('home-first').waitFor();
         assert.equal(await s.page.locator('h1').innerText(), 'What do you want to learn?');
         assert.equal(await s.page.locator('.mainnav').count(), 0, 'no nav bar');
-        assert.match((await s.page.getByTestId('streak-chip').innerText()).replace(/\s+/g, ' '), /🔥 0 days · 0 XP/);
+        assert.match((await s.page.getByTestId('streak-chip').innerText()).replace(/\s+/g, ' '), /0 days · 0 XP/);
         assert.equal(await s.page.getByTestId('make-course').isDisabled(), true);
         assert.deepEqual(await s.page.locator('.examples .course-chip').evaluateAll((els) => els.map((e) => e.dataset.course)), COURSES, 'a chip per course that exists');
         await s.page.locator('.examples .idea-chip', { hasText: 'SQL' }).click();

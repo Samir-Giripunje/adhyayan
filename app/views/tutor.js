@@ -419,7 +419,7 @@ function DoubtMessage({ d, fresh }) {
         ${resolved ? html`<span class="resolved"><${Icon} name="check" size=${13} /> resolved${live.resolvedBy === 'bridge' ? ' (the explanation helped)' : ''}</span>` : html`<${Button} size="sm" onClick=${() => emit('doubt_resolve', { doubt: live.id, by: 'self', topic: live.ctx.topic })}><${Icon} name="check" size=${13} /> Got it</${Button}>`}
         ${!resolved && !live.deeper && html`<${Button} variant="ghost" size="sm" disabled=${busy} onClick=${stillConfused}>Still confused</${Button}>`}
         ${!resolved && live.mocked === false && html`<${Button} variant="ghost" size="sm" disabled=${busy} onClick=${() => setAsking(!asking)}>Follow up</${Button}>`}
-        ${bridge ? html`<${Button} variant="ghost" size="sm" onClick=${() => jumpToBridge(bridge.block)}><${Icon} name="eye" size=${13} /> See it in the lesson</${Button}>` : !log && html`<${Button} variant="primary" size="sm" disabled=${busy} onClick=${patch} title="Add this explanation to your copy of the lesson, right where you got stuck"><${Icon} name="spark" size=${13} /> Add this explanation to my lesson</${Button}>`}
+        ${bridge ? html`<${Button} variant="ghost" size="sm" onClick=${() => jumpToBridge(bridge.block)}><${Icon} name="eye" size=${13} /> See it in the lesson</${Button}>` : !log && html`<${Button} size="sm" disabled=${busy} onClick=${patch} title="Add this explanation to your copy of the lesson, right where you got stuck"><${Icon} name="spark" size=${13} /> Add this explanation to my lesson</${Button}>`}
       </div>`}
       ${asking && html`<div class="followup-box"><${Textarea} rows="2" data-testid="followup-input" aria-label="Your follow-up" placeholder="Ask a follow-up about this answer" value=${follow} onInput=${(e) => setFollow(e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); followUp(follow); } }} /><${Button} variant="primary" size="sm" onClick=${() => followUp(follow)}>Ask</${Button}></div>`}
     `}
@@ -447,7 +447,7 @@ function StatusBar({ st }) {
     <${Md} src=${st.state === 'quota' ? `${st.reason} Resets at ${resetLabel(st.resetsAt)}.` : st.reason} inline />
     <div class="btn-row">
       ${st.switchTo && html`<${Button} size="sm" data-testid="tutor-switch" onClick=${() => setSetting('tutor', tutorSetting(st.switchTo))}>Switch to ${PROVIDERS[st.switchTo].label}</${Button}>`}
-      <${Button} variant="ghost" size="sm" onClick=${() => refreshTutor({ force: true })}>Check again</${Button}>
+      <${Button} variant="quiet" onClick=${() => refreshTutor({ force: true })}>Check again</${Button}>
     </div>
   </div>`;
 }
@@ -484,7 +484,8 @@ export function TutorPanel() {
   const open_n = derived.doubts.filter((x) => x.status === 'open').length;
   const suggestions = here ? (here.anticipated_doubts || []).filter((d) => !c.beat || d.beat === c.beat).slice(0, 3) : [];
   const sugg = here ? (suggestions.length ? suggestions : (here.anticipated_doubts || []).slice(0, 3)) : GENERAL_ASKS.map((question) => ({ question }));
-  const thread = derived.doubts.slice(-8);
+  // the questions of the lesson he is in; every other one is under "Asked before"
+  const thread = derived.doubts.filter((d) => d.id === freshId || (d.ctx?.topic || null) === (c.topic || null)).slice(-8);
   // Starter questions only before the first doubt: after that the thread gets the room, and each answer has Follow up.
   const starters = thread.length === 0 ? sugg : [];
   const send = (q) => {
@@ -515,27 +516,25 @@ export function TutorPanel() {
     </${Button}>
     <${Overlay} open=${open} onClose=${() => setOpen(false)} variant="drawer" sheetBelow=${641} initialFocus=${false} panelTag="aside" class="tutor" label=${ask.text} panelProps=${{ 'data-testid': 'tutor-panel' }}>
       <header class="tutor-head">
-        <${TutorAvatar} size=${32} state=${face} />
-        <h4>${ask.text}</h4>
-        <${Tabs} class="tutor-tabs" label="Doubt window" value=${tab} onChange=${setTab} tabs=${[['chat', 'Ask'], ['log', `History ${derived.doubts.length ? `(${derived.doubts.length})` : ''}`.trim()]]} />
+        <${TutorAvatar} size=${34} state=${face} />
+        <h4>${tab === 'chat' ? 'What is unclear?' : 'What you asked before'}</h4>
         <${IconButton} icon="close" label="Close" onClick=${() => setOpen(false)} />
-        <${TutorChip} st=${st} />
+        <p class="tutor-sees" data-testid="tutor-sees">${ctxLabel(c) === 'Anywhere' ? 'Ask about anything in your courses.' : `${state.settings.plain ? 'You are at' : 'Diya sees where you are'}: ${ctxLabel(c)}`}</p>
       </header>
+      ${derived.doubts.length > 0 && html`<${Tabs} class="tutor-tabs" label="Questions" value=${tab} onChange=${setTab} tabs=${[['chat', 'Ask'], ['log', `Asked before (${derived.doubts.length})`]]} />`}
       ${tab === 'chat' ? html`
         <${StatusBar} st=${st} />
-        <div class="ctx-chips" role="group" aria-label="context sent with your doubt">
-          <${Chip} class="ctx-chip" icon="target">${ctxLabel(c)}</${Chip}>
-          ${sel && html`<${Chip} class="ctx-chip sel" icon="note">“${sel.slice(0, 60)}${sel.length > 60 ? '…' : ''}”<${IconButton} icon="close" size=${13} class="chip-x" label="remove selection" onClick=${() => setSel('')} /></${Chip}>`}
-        </div>
         <div class="thread" ref=${threadRef}>
-          ${thread.length === 0 && html`<div class="tutor-empty">${!state.settings.plain && html`<${Diya} size=${56} state=${st.live && mood !== 'off' ? 'idle' : 'off'} />`}<p><b>Stuck? Ask anything.</b> I already know where you are${sel ? ' and what you highlighted' : ''}. Tip: highlight any sentence in a lesson and hit <i>Ask tutor</i>.</p><p class="small">Every doubt is saved in Notes and doubts. An explanation you add to your lesson comes back later as a quick recall question.</p></div>`}
+          ${thread.length === 0 && html`<div class="tutor-empty"><p>Highlight a sentence in a lesson to ask about just that. What you ask is kept in <a href="#/you/notes" onClick=${() => setOpen(false)}>Notes and doubts</a>.</p></div>`}
           ${thread.map((d) => html`<${DoubtMessage} key=${d.id} d=${d} fresh=${d.id === freshId} />`)}
         </div>
         ${starters.length > 0 && html`<div class="suggest">${starters.map((s) => html`<${Chip} onClick=${() => send(s.question)}>${s.question}</${Chip}>`)}</div>`}
+        ${sel && html`<div class="ctx-chips"><${Chip} class="ctx-chip sel">“${sel.slice(0, 120)}${sel.length > 120 ? '…' : ''}”<${IconButton} icon="close" size=${13} class="chip-x" label="remove selection" onClick=${() => setSel('')} /></${Chip}></div>`}
         <div class="composer">
-          <${Textarea} inputRef=${inputRef} rows="2" aria-label="Your question" placeholder=${sel ? 'What about the highlighted text is unclear?' : 'What is confusing you?'} value=${text} onInput=${(e) => setText(e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
-          <${Button} variant="primary" class="icon" aria-label="Send" onClick=${() => send()} icon="send" />
+          <${Textarea} inputRef=${inputRef} rows="1" aria-label="Your question" placeholder=${sel ? 'What about the highlighted text is unclear?' : 'Ask in your own words'} value=${text} onInput=${(e) => setText(e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
+          <${Button} variant=${text.trim() || sel ? 'primary' : 'secondary'} class="icon" aria-label="Send" onClick=${() => send()} icon="send" />
         </div>
+        <div class="tutor-foot"><${TutorChip} st=${st} /></div>
       ` : html`<div class="thread log">
         ${derived.doubts.length === 0 ? html`<p class="small">No doubts yet.</p>` : [...derived.doubts].reverse().map((d) => html`<div class="log-item"><span class=${cx('status-dot', d.status)}></span><div><b>${d.text || 'Explain the highlighted text'}</b><div class="small">${ctxLabel(d.ctx)} · ${relTime(d.t, now())}${d.mocked === false ? ` · ${PROVIDERS[d.provider]?.label || ''}${d.model ? ` ${d.model}` : ''}` : ' · example answer'}${d.bridge ? ' · added to lesson' : ''}</div></div></div>`)}
         <${Button} variant="ghost" size="sm" href="#/you/notes" onClick=${() => setOpen(false)}>Open Notes and doubts</${Button}>
