@@ -1,7 +1,9 @@
 // What a learner is told at the end of a unit: their work, lesson by lesson, in three groups (and one for a lesson that
 // is an understanding), with the way on beside each, and every answer to look at afterwards. No score out of a number.
 import { html, useState, Md, cx, Icon } from '../lib.js';
-import { todayIndex } from '../store.js';
+import { todayIndex, getContent } from '../store.js';
+import { topicOnDesk } from './desk/frame.js';
+import { DeskResult, DeskPartDone } from './desk/paper-end.js';
 import { writes } from '../core/evidence.js';
 import { retestOf, secondTryOf } from '../core/obligations.js';
 import { gradeItem, emptyResponse } from '../core/items.js';
@@ -25,7 +27,7 @@ export const answersOf = (p) => Object.assign({}, ...Object.entries(p.meta || {}
 export const checksOf = (p) => Object.assign({}, ...Object.entries(p.meta || {}).filter(([k]) => /^part\d+$/.test(k)).map(([, v]) => v.checks || {}));
 
 // What one wrong answer or one unpassed task has to say for itself: one sentence on what to look at.
-function lookAt(item, record) {
+export function lookAt(item, record) {
   if (item.class === 'code') {
     const bad = record?.checks?.find((c) => !c.passed);
     const stop = record?.stop || readError(record?.error);
@@ -67,7 +69,7 @@ export function lessonGroups(p, model, E, lookup) {
   });
 }
 
-const GROUPS = [
+export const GROUPS = [
   { key: 'write', title: 'You can write this' },
   { key: 'know', title: 'You understand this' },
   { key: 'next', title: 'You can read this; writing it is next' },
@@ -83,7 +85,10 @@ export function verdictWords(groups, missed = false) {
   return { head: 'Here is where to go next.', line: 'Nothing is lost: each lesson below has its own way on.' };
 }
 
-export function UnitResult({ p, model, courseId, E, lookup, title, next, more, seen }) {
+export function UnitResult(props) {
+  return topicOnDesk(getContent().courses.courses[props.courseId], props.p.manifest.topics[0]?.id) ? html`<${DeskResult} ...${props} />` : html`<${ResultOnPage} ...${props} />`;
+}
+function ResultOnPage({ p, model, courseId, E, lookup, title, next, more, seen }) {
   const attempt = p.attempt;
   const groups = lessonGroups(p, model, E, lookup);
   const day = todayIndex();
@@ -176,7 +181,10 @@ function TaskAnswer({ item, code, record, ok }) {
 }
 
 // A part handed in, more to come: what the checks found on what they wrote, and that stopping here is normal.
-export function PartDone({ p, model, lookup, partNo, courseId, next }) {
+export function PartDone(props) {
+  return topicOnDesk(getContent().courses.courses[props.courseId], props.p.manifest.topics[0]?.id) ? html`<${DeskPartDone} ...${props} />` : html`<${PartDoneOnPage} ...${props} />`;
+}
+function PartDoneOnPage({ p, model, lookup, partNo, courseId, next }) {
   const records = checksOf(p);
   const part = p.parts[partNo];
   const tasks = (part?.items || []).filter((id) => lookup[id]?.class === 'code');

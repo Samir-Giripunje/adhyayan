@@ -14,7 +14,8 @@ const LOST = 'The rest of the checks could not be loaded, so this does not count
 
 // → { res, first, look(play), last }   res: { play, busy, lost, rows, right, head, more, is }
 //   first: the cases before any run, with what each should print (null until Python has said it)
-export function useCases(item, kept = null) {
+// seen: only the cases he may see (a test: the others are tried when he hands it in)
+export function useCases(item, kept = null, { seen = false } = {}) {
   const [res, setRes] = useState(kept);
   const [first, setFirst] = useState(null);
   const turn = useRef(0);
@@ -46,13 +47,13 @@ export function useCases(item, kept = null) {
     if (end.how !== 'done') return put({ rows: null });
     put({ busy: true, rows: null });
     const { visible } = item.tests;
-    const held = await fetchHeldOut(item);
+    const held = seen ? [] : await fetchHeldOut(item);
     const extra = [casesTest(visible, code), casesTest(held, code, 'adhy-cases-other')].filter(Boolean);
     const r = await ask({ code, tests: [...visible, ...held, ...extra].map(forFile), typed });
     if (r.error && !r.tests?.length) return put({ rows: null, lost: r.error.type === 'RuntimeUnavailable' ? r.error.message : `It ran, but not a second time for the checks: ${r.error.message}` });
     const told = (id) => readCases(r.tests.find((t) => t.id === id));
     const x = caseRows({ visible, held, results: r.tests, told: told('adhy-cases'), toldHeld: told('adhy-cases-other') });
-    return put({ ...x, lost: !held.length && x.rows.every((y) => y.is === 'ok') ? LOST : null });
+    return put({ ...x, lost: !seen && !held.length && x.rows.every((y) => y.is === 'ok') ? LOST : null });
   }
   return { res, first, look };
 }

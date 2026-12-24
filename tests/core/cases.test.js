@@ -98,3 +98,14 @@ test('the sentence over the cases', () => {
   assert.equal(of(true, true, false), 'Two cases are right, one is not');
   assert.equal(of(false, false), 'Neither case is right yet');
 });
+
+// A task with checks only ("It prints four lines"): its rows are counted like cases, so all right is said to be all right.
+test('a task with checks and no cases says how many of them are right', () => {
+  const visible = [{ id: 'a', name: 'It prints two lines', code: 'x' }, { id: 'b', name: 'It uses //', code: 'x' }];
+  const open = caseRows({ visible, held: [], told: [] });
+  assert.deepEqual(open.rows.map((r) => [r.kind, r.is, r.ok]), [['check', 'open', undefined], ['check', 'open', undefined]]);
+  const some = caseRows({ visible, held: [], results: [passed('a'), failed('b')], told: [] });
+  assert.equal(some.head, 'One check is right, one is not');
+  const all = caseRows({ visible, held: [{ id: 'h', name: 'h', code: 'x' }], results: [passed('a'), passed('b'), passed('h')], told: [] });
+  assert.deepEqual([all.right, all.head], [true, 'Both checks are right']);
+});

@@ -98,7 +98,7 @@ function Hints({ item, k, onOpen, children }) {
     <div class="d-ways">${n < hints.length && html`<button type="button" class="d-key" data-testid="desk-hint" onClick=${() => onOpen(n + 1)}><span>${n ? 'Another hint' : 'Show me a hint'}</span></button>`}${children}</div>`;
 }
 
-const Context = ({ item }) => item.context_md && item.kind !== 'trace' && html`<${Md} class="d-block" src=${item.context_md} />`;
+export const Context = ({ item }) => item.context_md && item.kind !== 'trace' && html`<${Md} class="d-block" src=${item.context_md} />`;
 
 // ── a program to write or to mend ──────────────────────────────────────────────────────────────────────────────────
 const lines = (code) => String(code).replace(/\s+$/, '').split('\n');
@@ -264,7 +264,7 @@ export function Script({ code, item, desk, open, move, waiting }) {
       onPoint=${(n) => api.current?.point(n)} onLine=${(n, error) => { api.current?.show(n); api.current?.goTo(n, error?.col); }} />
   </div>`;
 }
-const NoScript = ({ desk, move, done, scene }) => { useFacts(desk, move, { 'data-words-only': true, 'data-done': done }); return html`<${Scene} of="beside" ...${scene} />`; };
+export const NoScript = ({ desk, move, done, scene }) => { useFacts(desk, move, { 'data-words-only': true, 'data-done': done }); return html`<${Scene} of="beside" ...${scene} />`; };
 
 function TaskQuestion({ row, item, k, desk, words, scene, profiles, comesBack, onAnswered }) {
   const [, redraw] = useState(0);

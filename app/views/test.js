@@ -16,8 +16,10 @@ import { ItemBody } from './items.js';
 import { CodeTask } from './codetask.js';
 import { Modal } from './ui.js';
 import { setCtx, openTutor, setCheckMode } from './tutor.js';
-import { RunnerHead, Runner, ResultView, NextLink, Dots } from './runner.js';
+import { RunnerHead, Runner, ResultView, NextLink, nextWay, Dots } from './runner.js';
 import { courseOfTopic, go, onwardFrom } from '../learner.js';
+import { topicOnDesk } from './desk/frame.js';
+import { DeskIntro } from './desk/paper-end.js';
 import { Button, Chip, Field, Textarea } from './kit.js';
 
 const courseOfPaper = (content, p) => courseOfTopic(content, p.manifest.topics[0]?.id) || getState().settings.course;
@@ -74,13 +76,14 @@ export function StartPaper({ obId }) {
   }, [obId]);
   if (err) return html`<div class="page v2-page narrow"><h1 class="display">Not ready yet</h1><p class="lede">${err}</p><p><${NextLink} courseId=${courseId} primary /></p></div>`;
   if (!ready) return html`<div class="page v2-page narrow"><p class="muted">Getting it ready…</p></div>`;
+  if (ready.res.manifest.topics.every((t) => topicOnDesk(content.courses.courses[courseId], t.id))) return html`<${DeskIntro} ...${introOf({ ...ready, courseId, content })} courseId=${courseId} model=${ready.model} onStart=${() => begin(ready)} />`;
   return html`<${Intro} ...${ready} courseId=${courseId} content=${content} onStart=${() => begin(ready)} />`;
 }
 
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 // What is coming, how long it honestly takes, and that nothing about it is a race.
-function Intro({ ob, res, lookup, model, courseId, content, onStart }) {
+function introOf({ ob, res, lookup, model, courseId, content }) {
   const topics = res.manifest.topics;
   const minutes = Math.max(1, Math.round(Object.values(topicMinutes(res.manifest, lookup)).reduce((a, b) => a + b, 0)));
   const what = (t) => {
@@ -97,6 +100,10 @@ function Intro({ ob, res, lookup, model, courseId, content, onStart }) {
   const lead = ob.kind === 'unit' ? (writing ? 'Lesson by lesson, in the order you learned them: a few questions, and where the lesson teaches you to write something, you write it.' : 'Lesson by lesson, in the order you learned them: a few questions on each.')
     : ob.chance ? `The test before this one did not ask enough about ${model.info[id].title} to say what you can do. This is one short go, once.`
       : second ? 'You can read this. Writing it is the next step, with a new task.' : 'A few new questions on the part to go back to.';
+  return { ob, topics, minutes, what, second, title, lead, practise, unit };
+}
+function Intro({ onStart, courseId, model, ...rest }) {
+  const { ob, topics, minutes, what, second, title, lead, practise } = introOf({ courseId, model, ...rest });
   return html`<div class="page v2-page narrow intro-page" data-testid="paper-intro">
     <p class="kicker">${ob.kind === 'unit' ? 'The end of the unit' : second ? 'Second try' : 'One more go'}</p>
     <h1 class="display">${title}</h1>
@@ -265,7 +272,7 @@ export function ResultPage({ attempt, retry, only }) {
   const { p, a, model, courseId } = r;
   // a unit paper of the new rule, and a second try, are told as the learner's work, lesson by lesson
   const theirWork = isUnitPaper2(p) || p.kind === 'lab-check';
-  if (p.status !== 'done' && isGentle(p)) return html`<${PartDone} p=${p} model=${model} lookup=${r.lookup} partNo=${p.parts.reduce((n, x, i) => (x.submittedDay != null ? i : n), 0)} courseId=${courseId} next=${html`<${NextLink} courseId=${courseId} />`} />`;
+  if (p.status !== 'done' && isGentle(p)) return html`<${PartDone} p=${p} model=${model} lookup=${r.lookup} partNo=${p.parts.reduce((n, x, i) => (x.submittedDay != null ? i : n), 0)} courseId=${courseId} way=${nextWay(courseId)} next=${html`<${NextLink} courseId=${courseId} />`} />`;
   if (p.status !== 'done') return html`<${ResultView} title="Part done" score="Saved" takeaway="The rest of this test is planned for your next study day." primary=${html`<${NextLink} courseId=${courseId} primary />`} />`;
   if (retry) return html`<${ReviewPass} key=${attempt} r=${r} only=${only} />`;
   const lost = a._losses;
@@ -278,11 +285,13 @@ export function ResultPage({ attempt, retry, only }) {
   const { n, ahead } = p.analysisDone || !fix ? onwardFrom(courseId, p.manifest.topics.map((t) => t.id), { peek: true, analysed: attempt }) : { n: null, ahead: null };
   const on = (to) => (e) => { e.preventDefault(); finishAnalysis(p, a); go(courseId, to); };
   const to = ahead ? ahead.href : `#/next/${courseId}`;
+  const way = { words: ahead ? ahead.label : n?.item && n.copy?.title ? `Next: ${n.copy.title}` : 'Go on', href: to, onClick: on(to), testid: 'result-next' };
+  const others = [...(pendingQ.length ? [{ words: 'Try the missed questions again', href: `#/analysis/${attempt}/retry`, testid: 'retry-missed' }] : []), ...(ahead ? [{ words: earlierWords(n), href: `#/next/${courseId}`, onClick: on(`#/next/${courseId}`), testid: 'result-plan' }] : [])];
   const next = html`<${Button} variant=${r.pending.length ? 'quiet' : 'primary'} size=${r.pending.length ? 'md' : 'lg'} data-testid="result-next" href=${to} iconRight=${r.pending.length ? null : 'arrow'} iconSize=${15} onClick=${on(to)}>${ahead ? ahead.label : r.pending.length ? 'Skip to what’s next' : 'Next'}</${Button}>
     ${ahead && html`<${Button} variant="quiet" data-testid="result-plan" href=${`#/next/${courseId}`} onClick=${on(`#/next/${courseId}`)}>${earlierWords(n)}</${Button}>`}`;
   const flags = p.flags || [];
   const more = flags.length > 0 && html`<section class="flags"><p class="small muted">You flagged ${flags.length} question${flags.length > 1 ? 's' : ''}.</p>${flags.map((f) => html`<${Button} variant="ghost" size="sm" onClick=${() => { setCtx({ topic: r.lookup[f.item]?.topic, section: 'Flagged question', item: f.item, check: false, beat: null, beatTitle: '' }); openTutor({ text: `I flagged a test question (${f.reason}). ` }); }}>Ask about question ${p.parts.flatMap((x) => x.items).indexOf(f.item) + 1}</${Button}>`)}</section>`;
-  if (theirWork) return html`<${UnitResult} p=${p} model=${model} courseId=${courseId} E=${r.E} lookup=${r.lookup} title=${`${p.kind === 'lab-check' ? 'Second try' : paperTitle(p, model)} · how it went`} next=${next} seen=${() => finishAnalysis(p, a)} more=${html`${pendingQ.length > 0 && html`<p><${Button} variant="quiet" data-testid="retry-missed" href=${`#/analysis/${attempt}/retry`}>Try the same missed questions again</${Button}></p>`}${more}`} />`;
+  if (theirWork) return html`<${UnitResult} p=${p} model=${model} courseId=${courseId} E=${r.E} lookup=${r.lookup} title=${`${p.kind === 'lab-check' ? 'Second try' : paperTitle(p, model)} · how it went`} next=${next} way=${way} others=${others} seen=${() => finishAnalysis(p, a)} more=${html`${pendingQ.length > 0 && html`<p><${Button} variant="quiet" data-testid="retry-missed" href=${`#/analysis/${attempt}/retry`}>Try the same missed questions again</${Button}></p>`}${more}`} />`;
   return html`<${ResultView} title=${`${paperTitle(p, model)} · result`} score=${`${a.score.correct} of ${a.score.items} right`} takeaway=${takeaway}
     primary=${r.pending.length ? html`<${Button} variant="primary" size="lg" data-testid="retry-missed" href=${`#/analysis/${attempt}/retry`}>Retry missed</${Button}>` : next}
     secondary=${r.pending.length ? next : null} more=${more} />`;

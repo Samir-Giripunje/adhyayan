@@ -12,37 +12,44 @@ import { setCtx } from './tutor.js';
 import { RunnerHead } from './runner.js';
 import { Button } from './kit.js';
 import { submitPart, FlagModal } from './test.js';
+import { courseOfTopic } from '../learner.js';
+import { topicOnDesk } from './desk/frame.js';
+import { DeskPaper } from './desk/paper.js';
 
 export const written = (item, value) => typeof value === 'string' && value.trim() !== '' && value.trim() !== String(item.code).trim();
 
-export function UnitRunner({ p, partNo, lookup, model }) {
-  const { content } = useStore();
+// A part of a paper while it is open: what was answered, where the learner is, and handing it in. The page he sees is
+// UnitRunner below, or the desk's own (app/views/desk/paper.js). over: the desk has one stop more, after the last
+// question, where he looks everything over.
+export function usePart({ p, partNo, lookup, over = false }) {
   const part = p.parts[partNo];
   const key = `paper:${p.attempt}:${partNo}`;
   const saved = getDraft(key) || {};
   const items = part.items.map((id) => lookup[id]).filter(Boolean);
   const [answers, setAnswers] = useState(saved.answers || {});
   const [meta, setMeta] = useState(saved.meta || {});
-  const [cur, setCur] = useState(Math.min(saved.cur || 0, items.length - 1));
-  const [flag, setFlag] = useState(false);
-  const [confirm, setConfirm] = useState(false);
+  const [cur, setCur] = useState(Math.min(saved.cur || 0, items.length - (over ? 0 : 1)));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
   const enter = useRef(now());
-  const it = items[cur];
-  useEffect(() => { setDraft(key, { answers, meta, cur }); }, [answers, meta, cur]);
+  const it = items[cur] || null;
+  const given = useRef(false); // handed in: nothing of it is kept as a draft any more
+  const said = useRef({});
+  Object.assign(said.current, { answers, meta, cur });
+  const keep = () => { if (!given.current) setDraft(key, { ...said.current }); };
+  useEffect(keep, [answers, meta, cur]);
   useEffect(() => { setCtx({ topic: null, section: 'Test', beat: null, beatTitle: '', item: null, check: true }); }, []);
+  const spent = (m) => (it ? { ...m, [it.id]: { ...(m[it.id] || {}), ms: (m[it.id]?.ms || 0) + (now() - enter.current) } } : m);
   const stamp = (i) => { const id = it?.id; const ms = now() - enter.current; enter.current = now(); if (id) setMeta((m) => ({ ...m, [id]: { ...(m[id] || {}), ms: (m[id]?.ms || 0) + ms, visited: true } })); setCur(i); window.scrollTo?.(0, 0); };
-  const setAns = (id, v) => { setAnswers((a) => ({ ...a, [id]: v })); setMeta((m) => ({ ...m, [id]: { ...(m[id] || {}), changes: (m[id]?.changes || 0) + 1 } })); };
+  // (kept at once: what he typed last comes just before he leaves the page)
+  const setAns = (id, v) => { said.current.answers = { ...said.current.answers, [id]: v }; keep(); setAnswers((a) => ({ ...a, [id]: v })); setMeta((m) => ({ ...m, [id]: { ...(m[id] || {}), changes: (m[id]?.changes || 0) + 1 } })); };
   const onCode = (id) => (rec) => setMeta((m) => ({ ...m, [id]: { ...(m[id] || {}), code: rec } }));
   const done = (x) => (x.class === 'code' ? written(x, answers[x.id]) : isAnswered(x, answers[x.id]));
   const unrun = items.filter((x) => x.class === 'code' && written(x, answers[x.id]) && meta[x.id]?.code?.ran !== answers[x.id]);
   const answeredN = items.filter(done).length;
-  const last = cur >= items.length - 1;
   const laterParts = p.manifest.topics.length > p.parts.reduce((a, x) => a + x.topics.length, 0);
-  const submit = () => (answeredN < items.length || unrun.length ? setConfirm(true) : handIn());
   const handIn = async () => {
-    setConfirm(false); setBusy(true); setProblem(null);
+    setBusy(true); setProblem(null);
     const records = {};
     for (const x of items.filter((y) => y.class === 'code' && written(y, answers[y.id]))) {
       const kept = meta[x.id]?.code;
@@ -50,10 +57,30 @@ export function UnitRunner({ p, partNo, lookup, model }) {
       if (c.unavailable) { setBusy(false); setProblem('Python could not start, so your code can’t be tried yet. Nothing is lost: hand it in again in a moment.'); return; }
       records[x.id] = { correct: !!c.correct, checks: c.checks, error: c.error || null };
     }
-    const m = { ...meta, [it.id]: { ...(meta[it.id] || {}), ms: (meta[it.id]?.ms || 0) + (now() - enter.current) } };
-    submitPart(p, partNo, part, lookup, answers, m, { code: records });
+    given.current = true;
+    submitPart(p, partNo, part, lookup, answers, spent(meta), { code: records });
     location.hash = `#/analysis/${p.attempt}`;
   };
+  return { p, items, answers, meta, cur, it, stamp, setAns, onCode, done, unrun, answeredN, laterParts, busy, problem, handIn };
+}
+
+export function UnitRunner(props) {
+  const { content } = useStore();
+  const { p, model } = props;
+  const courseId = courseOfTopic(content, p.manifest.topics[0]?.id);
+  const desk = p.manifest.topics.every((t) => topicOnDesk(content.courses.courses[courseId], t.id));
+  return desk ? html`<${OnDesk} ...${props} courseId=${courseId} model=${model} />` : html`<${OnPage} ...${props} />`;
+}
+const OnDesk = (props) => html`<${DeskPaper} part=${usePart({ ...props, over: true })} courseId=${props.courseId} model=${props.model} />`;
+
+function OnPage({ p, partNo, lookup, model }) {
+  const { content } = useStore();
+  const { items, answers, cur, it, stamp, setAns, onCode, unrun, answeredN, laterParts, busy, problem, ...part } = usePart({ p, partNo, lookup });
+  const [flag, setFlag] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const last = cur >= items.length - 1;
+  const submit = () => (answeredN < items.length || unrun.length ? setConfirm(true) : handIn());
+  const handIn = () => { setConfirm(false); return part.handIn(); };
   // where the learner is: which lesson of the paper, and which question of it
   const lessonNo = p.manifest.topics.findIndex((t) => t.id === it.topic);
   const entry = p.manifest.topics[lessonNo];

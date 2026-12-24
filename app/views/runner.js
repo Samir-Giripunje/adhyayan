@@ -154,7 +154,7 @@ export function ResultView({ title, score, takeaway, primary, secondary, more, t
 }
 
 // The way on after `after`, as words and an address: what NextLink shows, and the end of a practice on the desk.
-function nextWay(courseId, after) {
+export function nextWay(courseId, after) {
   const { n, ahead } = courseId ? onwardFrom(courseId, after) : { n: null, ahead: null };
   return {
     n, ahead,

@@ -117,7 +117,7 @@
   .d-page .d-option[aria-checked="true"] { background: var(--own-soft); box-shadow: inset 0 0 0 1.5px var(--own); }
   .d-option[aria-checked="true"]::before { box-shadow: inset 0 0 0 5px var(--own); }
   .d-page .d-option:disabled:not([aria-checked="true"]) { opacity: .55; }
-  .d-page .d-option[data-verdict="right"] { background: var(--mark-soft); box-shadow: inset 0 0 0 1.5px var(--mark-line); }
+  .d-page .d-option[data-verdict="right"] { background: var(--mark-soft); box-shadow: inset 0 0 0 1.5px var(--mark-line); opacity: 1; }
   .d-option[data-verdict="right"]::before { background: var(--mark); box-shadow: none; mask: var(--ic-tick) center / contain no-repeat; }
   .d-page .d-option[data-verdict="wrong"] { background: var(--bad-soft); box-shadow: inset 0 0 0 1.5px var(--bad-line); }
   .d-option[data-verdict="wrong"]::before { background: var(--bad); box-shadow: none; mask: var(--ic-ne) center / contain no-repeat; }

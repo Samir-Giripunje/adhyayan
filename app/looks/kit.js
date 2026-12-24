@@ -59,6 +59,10 @@ export const Name = ({ name, repr, type, odd }) => html`<li class="d-name" data-
 // How far he is: one bead per screen. list: 'past' (done, or behind him) · 'here' · 'ahead'
 export const Beads = ({ list }) => html`<ol class="d-beads" aria-hidden="true">${list.map((is, i) => html`<li key=${i} data-is=${is}></li>`)}</ol>`;
 
+// The questions of a test by their number. done: answered (nothing says whether it is right) · here: the one he is at
+export const Num = ({ n, done, here }) => html`<b class="d-num" data-done=${on(done)} data-here=${on(here)}><span>${n}</span></b>`;
+export const Numbers = ({ list, label }) => html`<ol class="d-numbers" aria-label=${label} data-many=${on(list.length > 9)}>${list.map((x) => html`<li key=${x.n}><button type="button" aria-current=${x.here ? 'step' : undefined} aria-label=${`${x.title}${x.done ? ', answered' : ''}`} title=${x.title} data-testid=${`desk-number-${x.n}`} onClick=${x.onClick}><${Num} ...${x} /></button></li>`)}</ol>`;
+
 // A drawing only one look may have. of: which picture ('unit': the unit, small · 'rest': under a
 // short result · 'beside': beside words that have no program, where he is in the lesson).
 export function Scene({ of, ...rest }) {

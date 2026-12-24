@@ -224,7 +224,7 @@ export function caseRows({ visible, held = [], results = null, told, toldHeld })
     const says = i === 0 ? open.find((t) => !looksAtText(t)) || own : first ? null : own;
     return { ...r, say: r.kept || (says ? why(says) : '') };
   });
-  const checkRow = (t, other) => ({ kind: 'check', key: `${other ? 'h' : 't'}-${t.id}`, name: t.name, is: !results ? 'open' : passed(t) ? 'ok' : 'ne', say: results && !passed(t) ? why(t) : '' });
+  const checkRow = (t, other) => ({ kind: 'check', key: `${other ? 'h' : 't'}-${t.id}`, name: t.name, ok: results ? passed(t) : undefined, is: !results ? 'open' : passed(t) ? 'ok' : 'ne', say: results && !passed(t) ? why(t) : '' });
   if (!cases.length) rows = plain.map((t) => checkRow(t));
   else if (rows.every((r) => r.is === 'ok')) rows = [...rows, ...open.map((t) => checkRow(t))];
   if (!results) return { rows, right: false, head: '', more: '', is: 'idle' };
