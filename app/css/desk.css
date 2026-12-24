@@ -177,6 +177,7 @@
 /* The same picture, where a look's own sizes would undo it (desk.css's layer gives way to a look's). */
 @layer looks {
 :root[data-look] {
+  .d-page .d-picture[data-code] > .d-drawing { padding-inline: 8px; }
   .d-page .d-picture[data-fit] > .d-picture-printed { display: flex; flex-direction: column; height: 92px; max-height: none; overflow: hidden; }
   .d-page .d-picture[data-fit] > .d-picture-printed > .d-rows { flex: 1; min-height: 0; overflow: auto; }
   /* beside its drawing the program has a narrow column: no room is spent round it */
@@ -186,12 +187,14 @@
   .d-page .d-picture[data-fit="beside"][data-asks] { grid-template-rows: auto auto minmax(132px, 1fr) minmax(0, max-content) 0 auto auto auto; }
   .d-page .d-picture[data-fit="beside"][data-asks] > .d-picture-printed { display: none; }
   .d-page .d-picture[data-fit="under"] > .d-pause { max-height: none; }
-  .d-page .d-picture[data-fit="beside"] > :is(.d-listing, .d-picture-printed, .d-pause) { margin-left: 12px; margin-right: 0; }
-  .d-page .d-picture[data-fit="beside"] > .d-listing { font-size: var(--fs-code); line-height: 26px; }
+  .d-page .d-picture[data-fit="beside"] > :is(.d-listing, .d-picture-printed, .d-pause) { margin-left: 8px; margin-right: 0; }
+  .d-page .d-picture[data-fit="beside"] > .d-listing { font-size: 13px; line-height: 26px; }
   .d-page .d-picture[data-fit="beside"] > .d-listing li { min-height: 26px; padding-right: 6px; }
-  .d-page .d-picture[data-fit="beside"] > .d-listing li::before { width: 28px; }
   .d-page .d-picture[data-fit="beside"] > .d-listing li::after { display: none; }
-  .d-page .d-picture[data-fit="beside"] > .d-listing code { margin-left: 10px; }
+  .d-page .d-picture[data-fit="beside"] > .d-listing code { margin-left: 6px; }
+  /* a wide drawing leaves its program a narrow column: smaller margins and a narrower gutter give the lines their room */
+  .d-page .d-picture[data-fit="beside"] > .d-drawing { margin-inline: 8px; }
+  .d-page .d-picture[data-fit="beside"] > .d-listing li::before { width: 22px; }
   .d-page .d-picture[data-fit] .d-picture-says { min-height: 2.9em; }
   .d-page .d-picture[data-fit] > .d-in-words { max-height: none; }
   .d-page .d-picture[data-fit] > .d-in-words[open] { max-height: 30vh; overflow: auto; }

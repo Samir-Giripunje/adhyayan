@@ -67,7 +67,7 @@ const tag = (x, y, w, h) => `M${x + 9} ${y}H${x + w - 4}q4 0 4 4V${y + h - 4}q0 
 // the layout is the same at every step: the drawing's own size is the largest it ever gets
 function useLayoutOf(block) {
   const fonts = useFonts();
-  return useMemo(() => (block.kind === 'memory' ? layoutMemory(block.spec, { measure: (t, f) => (fonts ? measure : approxMeasure)(t, f?.mono ? { ...f, size: 13, weight: 600 } : f), width: 680, tag: 14 }) : null), [block, fonts]);
+  return useMemo(() => (block.kind === 'memory' ? layoutMemory(block.spec, { measure: (t, f) => (fonts ? measure : approxMeasure)(t, f?.mono ? { ...f, size: 13, weight: 600 } : f), width: 680, tag: 14, tight: !!block.spec.code }) : null), [block, fonts]);
 }
 
 function Memory({ block, at, room, L }) {

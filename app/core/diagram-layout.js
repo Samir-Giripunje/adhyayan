@@ -647,7 +647,8 @@ const MODULE_FRAME = /^(global|globals|<module>|__main__|module)$/i;
 export const memoryLabels = (spec) => ({ ...MEMORY_LABELS, ...(spec?.labels || {}) });
 export const frameName = (name, spec) => (MODULE_FRAME.test(String(name ?? '').trim()) ? memoryLabels(spec).module : name);
 // tag: the room a drawing needs round a name (the lesson desk draws names as tags)
-export function layoutMemory(spec, { measure = approxMeasure, width = 680, tag = 0 } = {}) {
+// tight: narrow lanes and margins, for a drawing that shares its panel with its program and has to stay readable there
+export function layoutMemory(spec, { measure = approxMeasure, width = 680, tag = 0, tight = false } = {}) {
   const snaps = spec.steps || [];
   // objects keep one place across every step (positions from the union), so a step changes arrows, not the layout
   const objs = new Map();
@@ -686,7 +687,7 @@ export function layoutMemory(spec, { measure = approxMeasure, width = 680, tag =
   const FW = Math.max(120, ...allFrames.map(frameW));
   const cols = [order.filter((id) => col[id] === 0).map((id) => objs.get(id)), order.filter((id) => col[id] === 1).map((id) => objs.get(id))];
   const CW = cols.map((c) => (c.length ? Math.max(...c.map(objW)) : 0));
-  const M = 14, HEAD = 26, LANE = width < 460 ? 44 : 68;
+  const M = tight ? 8 : 14, HEAD = 26, LANE = tight ? 40 : width < 460 ? 44 : 68;
   const x0 = M, xc0 = M + FW + LANE, xc1 = xc0 + CW[0] + (CW[1] ? LANE - 10 : 0);
   const objH = (o) => HEAD + Math.max(1, (o.fields || []).length) * ROW + (o.fields?.length ? 4 : -ROW + 10);
   const place = {};
@@ -768,7 +769,7 @@ export function layoutMemory(spec, { measure = approxMeasure, width = 680, tag =
     for (const g of ghosts) changed.add(g.key);
     return { frames, ghosts, objects, arrows, changed: [...changed], bottom: Math.max(y, ...objects.map((o) => o.y + o.h + 14)) };
   });
-  const loopRoom = steps.some((s) => s.arrows.some((a) => a.loop)) ? 34 : 0;
+  const loopRoom = steps.some((s) => s.arrows.some((a) => a.loop)) ? (tight ? 26 : 34) : 0;
   const H = Math.ceil(Math.max(80, ...steps.map((s) => s.bottom)) + M - 8);
   return { kind: 'memory', width: W + loopRoom, height: H, labels: memoryLabels(spec), columns: { frames: { x: x0, w: FW }, objects: { x: xc0, w: (CW[1] ? xc1 + CW[1] : xc0 + CW[0]) - xc0 } }, steps };
 }

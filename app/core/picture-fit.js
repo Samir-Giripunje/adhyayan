@@ -3,7 +3,7 @@
 export const SMALLEST = 12;                 // px: no word of the drawing is drawn smaller
 export const TYPE_PX = 13;                  // the smallest type set in a drawing (css: .d-mem)
 export const LEAST = SMALLEST / TYPE_PX;    // so it may be scaled down this far
-const CODE_WIDE = 240;                      // px: the least a program beside its drawing is read in
+const CODE_WIDE = 190;                      // px: the least a program beside its drawing is read in
 const CODE_WANT = 400;                      // px: beside it, the drawing is not enlarged at the program's cost below this
 const CODE_SHORT = 5;                       // lines: fewer under a drawing, and it goes beside instead
 const CODE_ENOUGH = 10;                     // lines: a program under its drawing never asks for more
