@@ -101,7 +101,7 @@ function OnIt({ s, les, L, topic, ctx, stage, root, look, light, back, onward, l
     });
   const lit = litKey(move, facts);
   useEffect(() => { if (move === 'next') les.setDone(s); }, [move]);
-  useFacts({ root, stage }, move, { 'data-running': facts.running, 'data-end': facts.how && !facts.stale ? facts.how : null, 'data-done': isDone, 'data-ready': own.ready, 'data-words-only': !files.length && !docked && !board.pieces.length });
+  useFacts({ root, stage }, move, { 'data-running': facts.running, 'data-end': facts.how && !facts.stale ? facts.how : null, 'data-done': isDone, 'data-ready': own.ready, 'data-words-only': !files.length && !docked && !board.pieces.length, 'data-failed': shell.failed });
 
   // ── the words ──
   const box = useRef();

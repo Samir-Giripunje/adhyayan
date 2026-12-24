@@ -253,6 +253,13 @@
   .d-page .d-callout .d-callout-name { display: flex; align-items: center; gap: 9px; margin-bottom: 4px; color: var(--mark); font-size: var(--fs-small); font-weight: 600; }
   .d-callout:is([data-is="misconception"], [data-is="warning"]) .d-callout-name { color: var(--bad); }
   .d-page .d-callout h3 { margin-bottom: 4px; font: 600 var(--fs-text)/1.4 var(--font-text); letter-spacing: 0; }
+  .d-page .d-help:not([open]) { padding-block: 7px; background: none; box-shadow: inset 3px 0 0 var(--line); }
+  .d-page .d-help summary.d-callout-name { margin: 0; cursor: pointer; list-style: none; color: var(--ink-2); }
+  .d-page .d-help summary::after { content: "Show"; margin-left: auto; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+  .d-page .d-help[open] summary { margin-bottom: 6px; color: var(--mark); }
+  .d-page .d-help[open] summary::after { content: "Hide"; }
+  .d-page:is([data-end="error"], [data-failed]) .d-help:not([open]) { background: var(--raise); box-shadow: inset 3px 0 0 var(--mark-line), 0 0 0 1px var(--mark-line); }
+  .d-page:is([data-end="error"], [data-failed]) .d-help:not([open]) summary { color: var(--mark); }
 
   .d-page .d-systems figcaption { margin-bottom: 8px; font-weight: 600; }
   .d-system-list { display: flex; gap: 2px; border-bottom: 1px solid var(--line-2); }

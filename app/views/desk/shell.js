@@ -1,7 +1,8 @@
 // The terminals on the desk, where the result stands on other screens: a tab for each this screen works with (and for
 // one that is still open from before), and the shell itself. What a terminal knows and does is app/views/terminal.js.
-import { html, useRef, useEffect } from '../../lib.js';
+import { html, useRef, useState, useEffect } from '../../lib.js';
 import * as term from '../../term.js';
+import { looksFailed } from '../../core/failed.js';
 import { Ic, Key, Surface, on } from '../../looks/kit.js';
 import { Pane, useTerminals } from '../terminal.js';
 
@@ -17,7 +18,13 @@ export function useShell({ courseId, wants, onEntered, before }) {
   heard.current = onEntered;
   const tabs = useRef([]);
   tabs.current = T.tabs;
-  useEffect(() => term.onEvent((e) => { if (e.type === 'entered') { const t = tabs.current.find((x) => x.id === e.id); if (t) heard.current(t, e.line); } }), []);
+  // failed: what the last line entered printed reads like an error (the shell itself does not say how a command ended)
+  const [failed, setFailed] = useState(false);
+  const since = useRef(null);         // { id, text } of the last line entered
+  useEffect(() => term.onEvent((e) => {
+    if (e.type === 'entered') { since.current = { id: e.id, text: '' }; setFailed(false); const t = tabs.current.find((x) => x.id === e.id); if (t) heard.current(t, e.line); }
+    if (e.type === 'data' && since.current?.id === e.id) { since.current.text = (since.current.text + e.data).slice(-4000); if (looksFailed(since.current.text)) setFailed(true); }
+  }), []);
 
   async function open(w, byHand = true) {
     press.current = byHand;
@@ -34,7 +41,7 @@ export function useShell({ courseId, wants, onEntered, before }) {
 
   const rows = [...wants.map((w) => ({ ...w, tab: has(T.tabs, w) || null })), ...T.tabs.filter((t) => !wants.some((w) => has([t], w))).map((t) => ({ name: t.name, folder: t.folder, tab: t }))];
   return {
-    ...T, rows, api, press, open,
+    ...T, rows, api, press, open, failed,
     async send(line) {
       const at = has(T.tabs, line.to);
       if (at?.busy) { T.show(at.id); return 'busy'; }
@@ -68,7 +75,7 @@ export function Shell({ shell, asked, busy }) {
     <div class="d-shell-notes">
       ${shell.asking && html`<${Note} data-testid="shell-ask"><p><b>${shell.asking.running}</b> is still running in <b>${tab.name}</b>. Closing this terminal stops it.</p><button type="button" class="d-link" data-testid="shell-ask-close" onClick=${() => shell.shut(tab.id, true)}>Stop it and close</button><button type="button" class="d-link" onClick=${shell.keep}>Keep it</button></${Note}>`}
       ${shell.closed && html`<${Note} data-testid="shell-closed"><p>${term.CLOSED}</p></${Note}>`}
-      ${busy && busy.name === tab?.name && tab.busy && html`<${Note} data-testid="shell-busy"><p><b>${tab.running}</b> is still running here, so a new command would not run. Stop it first: click into the terminal and press <kbd>Ctrl</kbd> <kbd>C</kbd>.</p></${Note}>`}
+      ${busy && busy.name === tab?.name && tab.busy && html`<${Note} data-testid="shell-busy"><p><b>${tab.running}</b> is still running here, so a new command would not run. Wait until the line with your folder's name comes back. To stop it instead, click into the terminal and press <kbd>Ctrl</kbd> <kbd>C</kbd>.</p></${Note}>`}
       ${tab?.notice && html`<${Note} data-testid="shell-notice"><p>${tab.notice}</p></${Note}>`}
       ${shell.held && html`<${Note} data-testid="shell-held"><p>${shell.held.message}</p><button type="button" class="d-link" onClick=${shell.heard}>OK</button></${Note}>`}
       ${tab?.ended && html`<${Note} data-testid="shell-ended"><p>This terminal has ended. Your files are as they were.</p><button type="button" class="d-link" data-testid="shell-again" onClick=${shell.again}>Open it again</button></${Note}>`}
