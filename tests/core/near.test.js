@@ -5,9 +5,11 @@ import assert from 'node:assert/strict';
 import { nearParams, nearState, nearVars, nearReach, nearWords, cellOf, leafAt, clampDot, distText, sideText } from '../../app/core/near.js';
 import { checkVisual, visualStates, GENERIC_KINDS } from '../../app/core/vstate.js';
 import { visualChecks } from '../../app/core/stock.js';
-import { places } from '../near-places.js';
+import { readFileSync } from 'node:fs';
 
-const PARAMS = { places: places(), start: [3, 3.8], controls: ['around', 'size', 'split'] };
+const SCENE = JSON.parse(readFileSync(new URL('../fixtures/near-cells/scene.json', import.meta.url), 'utf8'));
+
+const PARAMS = { places: SCENE.places, start: [3, 3.8], controls: ['around', 'size', 'split'] };
 const P = nearParams(PARAMS);
 const at = (dot, more = {}) => ({ at: dot, around: false, split: false, size: 1, ...more });
 const read = (s) => nearVars(P, s);

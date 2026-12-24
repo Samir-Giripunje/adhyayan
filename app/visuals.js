@@ -338,6 +338,9 @@ function HashRingBody({ P, onState }) {
 // (a ring in the warning colour), looked at but too far (small, solid), not looked at (a faint speck).
 const NC_U = 100;                                      // drawing units in a km
 const NC_DOT = { given: 6.5, far: 5.5, out: 3, missed: 7.5 };
+// A nearest place this close (km) is under the dot, so a glass shows it large: under 100 m always, and under 200 m when
+// it is missed, which is the moment the lesson is about.
+const NC_CLOSE = 0.1, NC_CLOSE_MISSED = 0.2;
 const ncSizeName = (km) => (km < 1 ? `${Math.round(km * 1000)} m` : `${km} km`);
 
 function NearCells({ params = {}, onState }) {
@@ -380,7 +383,7 @@ function NearCellsBody({ P, onState }) {
     return [q.x / NC_U, P.height - q.y / NC_U];
   };
   const down = (e) => {
-    if (e.button) return;
+    if (e.button || e.target.closest('.nc-glass')) return;
     const at = kmAt(e);
     const onDot = !!e.target.closest('.nc-you');
     if (!onDot && (at[0] < 0 || at[1] < 0 || at[0] > P.width || at[1] > P.height)) return;
@@ -431,13 +434,30 @@ function NearCellsBody({ P, onState }) {
   const reach = Math.max(Math.hypot(px - dx, py - dy) + 42, 80);
   const tx = clamp(dx + vx * reach, tw / 2 + 2, W - tw / 2 - 2), ty = clamp(dy + vy * reach, 18, H - 18);
 
+  // A place a few metres off lies under you at this scale. A round glass in the far corner shows the ground round you
+  // large: the lines of the squares, which side is asked, and the nearest place beside you.
+  const glass = near.d < (fate === 'missed' ? NC_CLOSE_MISSED : NC_CLOSE) ? (() => {
+    const R = Math.round(Math.min(W, H) * 0.17), span = Math.max(0.06, near.d * 1.7), k = R / (span * NC_U);
+    const cx = dx < W / 2 ? W - R - 10 : R + 10, cy = dy < H / 2 ? H - R - 10 : R + 10;
+    const gx = (x) => cx + (X(x) - dx) * k, gy = (y) => cy + (Y(y) - dy) * k;
+    const seen = P.places.map((p, i) => [p, st.states[i], i]).filter(([p]) => Math.hypot(p[0] - s.at[0], p[1] - s.at[1]) < span * 1.15);
+    const lines = s.split ? P.leaves.map((l) => `M${gx(l.x0)} ${gy(l.y0)}H${gx(l.x1)}V${gy(l.y1)}H${gx(l.x0)}Z`).join('')
+      : [...Array(Math.ceil(P.width / s.size - 1e-9) + 1)].map((_, i) => `M${gx(Math.min(i * s.size, P.width))} ${gy(0)}V${gy(P.height)}`).join('')
+        + [...Array(Math.ceil(P.height / s.size - 1e-9) + 1)].map((_, j) => `M${gx(0)} ${gy(Math.min(j * s.size, P.height))}H${gx(P.width)}`).join('');
+    const [qx, qy] = [gx(nearP[0]), gy(nearP[1])];
+    const far = Math.hypot(cx - dx, cy - dy), [ex, ey] = [(cx - dx) / far, (cy - dy) / far];
+    // the distance, above or below the place so that it stays in the glass
+    const wy = qy > cy + 6 ? qy + 38 : qy - 22;
+    return { R, cx, cy, gx, gy, k, seen, lines, qx, qy, wy, stem: `M${dx + ex * 24} ${dy + ey * 24}L${cx - ex * R} ${cy - ey * R}` };
+  })() : null;
+
   const order = { out: 0, far: 1, given: 2, missed: 3 };
   const shown = P.places.map((p, i) => [p, st.states[i], i]).sort((a, b) => order[a[1]] - order[b[1]]);
 
   return html`<div class="gv nc" data-testid="near-cells" data-x=${s.at[0]} data-y=${s.at[1]} data-moved=${s.moved ? '' : undefined}>
     <div class="nc-lay">
       <div class="nc-map">
-        <svg ref=${svg} class="nc-svg" viewBox=${`-22 -22 ${W + 44} ${H + 66}`} preserveAspectRatio="xMidYMid meet" role="group"
+        <div class="nc-plot"><svg ref=${svg} class="nc-svg" viewBox=${`-12 -12 ${W + 24} ${H + 56}`} preserveAspectRatio="xMidYMid meet" role="group"
           aria-label=${`A map ${P.width} km wide and ${P.height} km high with ${P.places.length} places. Your dot is ${s.at[0]} km across and ${s.at[1]} km up, with a circle of ${sideText(P.radius)} round it.`}
           onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
           <rect class="nc-ground" x="0" y="0" width=${W} height=${H} />
@@ -447,27 +467,44 @@ function NearCellsBody({ P, onState }) {
             ${st.rects.map((r) => html`<rect class="nc-asked-edge" x=${X(r.x0)} y=${Y(r.y1)} width=${X(r.x1 - r.x0)} height=${(r.y1 - r.y0) * NC_U} />`)}
             <clipPath id=${id}><rect x="0" y="0" width=${W} height=${H} /></clipPath>
             <circle class="nc-circle" clip-path=${`url(#${id})`} cx=${dx} cy=${dy} r=${P.radius * NC_U} />
-            <circle class="nc-you-disc" cx=${dx} cy=${dy} r="22" />
+            <circle class="nc-you-disc" cx=${dx} cy=${dy} r="17" />
             ${shown.map(([p, state, i]) => html`<circle key=${i} class="nc-place" data-state=${state} cx=${X(p[0])} cy=${Y(p[1])} r=${NC_DOT[state]} />`)}
             ${st.given && st.given.i !== near.i && html`<path class="nc-to-given" d=${`M${dx} ${dy}L${X(P.places[st.given.i][0])} ${Y(P.places[st.given.i][1])}`} />`}
           </g>
           <g class="nc-you" data-testid="nc-you" tabindex="0" role="application" aria-label="Your dot. Arrow keys move it 100 metres, with Shift 500 metres. Home puts it back." transform=${`translate(${dx} ${dy})`} onKeyDown=${key}>
-            <circle class="nc-you-hit" r="33" />
-            <circle class="nc-you-halo" r="33" />
-            <circle class="nc-you-casing" r="22" />
-            <circle class="nc-you-edge" r="22" />
-            ${Math.hypot(px - dx, py - dy) > 14 && html`<circle class="nc-you-core" r="3" />`}
-            ${!s.moved && html`<g class="nc-arrows" aria-hidden="true">${['nc-arrows-under', 'nc-arrows-over'].map((c) => html`<path class=${c} d="M-11 -40L0 -53L11 -40M-11 40L0 53L11 40M-40 -11L-53 0L-40 11M40 -11L53 0L40 11" />`)}</g>`}
+            <circle class="nc-you-hit" r="34" />
+            <circle class="nc-you-halo" r="29" />
+            <circle class="nc-you-casing" r="17" />
+            <circle class="nc-you-edge" r="17" />
+            <circle class="nc-you-core" r="2.5" />
+            ${!s.moved && html`<g class="nc-arrows" aria-hidden="true">${['nc-arrows-under', 'nc-arrows-over'].map((c) => html`<path class=${c} d="M-11 -44L0 -57L11 -44M-11 44L0 57L11 44M-44 -11L-57 0L-44 11M44 -11L57 0L44 11" />`)}</g>`}
           </g>
             <g class="nc-nearest" aria-hidden="true" data-fate=${fate === 'missed' ? 'missed' : undefined}>
-              <path class="nc-to-near" d=${`M${dx} ${dy}L${X(nearP[0])} ${Y(nearP[1])}`} />
-              <circle class="nc-ring" cx=${X(nearP[0])} cy=${Y(nearP[1])} r="13" />
+            <path class="nc-to-near" d=${`M${dx} ${dy}L${X(nearP[0])} ${Y(nearP[1])}`} />
+            ${!glass && html`<circle class="nc-ring" cx=${X(nearP[0])} cy=${Y(nearP[1])} r="12" />
               <path class="nc-lead" d=${`M${px + vx * 12} ${py + vy * 12}L${tx} ${ty}`} />
               <rect class="nc-tag" x=${tx - tw / 2} y=${ty - 15} width=${tw} height="30" rx="8" />
-              <text class="nc-tag-word" x=${tx} y=${ty + 7} text-anchor="middle">${word}</text>
+              <text class="nc-tag-word" x=${tx} y=${ty + 7} text-anchor="middle">${word}</text>`}
+          </g>
+          ${glass && html`<g class="nc-glass" data-testid="nc-glass" aria-hidden="true" data-fate=${fate === 'missed' ? 'missed' : undefined}>
+            <path class="nc-glass-stem" d=${glass.stem} />
+            <clipPath id=${`${id}-g`}><circle cx=${glass.cx} cy=${glass.cy} r=${glass.R} /></clipPath>
+            <circle class="nc-glass-ground" cx=${glass.cx} cy=${glass.cy} r=${glass.R} />
+            <g clip-path=${`url(#${id}-g)`}>
+              ${st.rects.map((r) => html`<rect class="nc-asked nc-glass-asked" x=${glass.gx(r.x0)} y=${glass.gy(r.y1)} width=${(r.x1 - r.x0) * NC_U * glass.k} height=${(r.y1 - r.y0) * NC_U * glass.k} />`)}
+              <path class="nc-glass-lines" d=${glass.lines} />
+              <path class="nc-to-near" d=${`M${glass.cx} ${glass.cy}L${glass.qx} ${glass.qy}`} />
+              ${glass.seen.map(([p, state, i]) => html`<circle key=${i} class="nc-glass-place" data-state=${state} cx=${glass.gx(p[0])} cy=${glass.gy(p[1])} r=${NC_DOT[state] * 1.7} />`)}
+              <circle class="nc-glass-you" cx=${glass.cx} cy=${glass.cy} r="13" />
+              <circle class="nc-you-core" cx=${glass.cx} cy=${glass.cy} r="4" />
+              <text class="nc-glass-word" x=${glass.cx} y=${glass.cy + (glass.qy > glass.cy + 6 ? -22 : 36)} text-anchor="middle">you</text>
+              <text class="nc-glass-word nc-glass-dist" x=${glass.qx} y=${glass.wy} text-anchor="middle">${word}</text>
             </g>
-          <g class="nc-scale" aria-hidden="true" transform=${`translate(${W - NC_U - 60} ${H + 28})`}><path d=${`M0 -7V7M0 0H${NC_U}M${NC_U} -7V7`} /><text x=${NC_U + 12} y="6">1 km</text></g>
-        </svg>
+            <circle class="nc-glass-rim" cx=${glass.cx} cy=${glass.cy} r=${glass.R} />
+          </g>`}
+          <g class="nc-scale" aria-hidden="true" transform=${`translate(${W - NC_U - 60} ${H + 24})`}><path d=${`M0 -7V7M0 0H${NC_U}M${NC_U} -7V7`} /><text x=${NC_U + 12} y="6">1 km</text></g>
+        </svg></div>
+        <ul class="nc-key" aria-label="What the places look like">${[['given', 'given'], ['missed', 'missed'], ['far', 'looked at, too far'], ['out', 'not looked at']].map(([state, name]) => html`<li key=${state}><svg viewBox="-9 -9 18 18" aria-hidden="true"><circle class="nc-place" data-state=${state} r=${NC_DOT[state] * (state === 'out' ? 1 : 0.9)} /></svg>${name}</li>`)}</ul>
       </div>
       <div class="nc-side">
         <p class="nc-hint" data-testid="nc-hint" data-gone=${s.moved ? '' : undefined}>Drag the dot, or use the arrow keys</p>
@@ -481,10 +518,9 @@ function NearCellsBody({ P, onState }) {
           <div data-read="cells"><dt>Squares asked</dt><dd>${st.cells}</dd></div>
           <div data-read="looked"><dt>Places looked at</dt><dd>${st.looked}</dd></div>
           <div data-read="found" data-short=${st.found < st.near ? '' : undefined}><dt>Within ${sideText(P.radius)}: given</dt><dd>${st.found} <small>of ${st.near}</small></dd></div>
-          <div data-read="nearest" data-short=${fate === 'missed' ? '' : undefined}><dt>Nearest of all</dt><dd>${distText(near.d)}, ${fate}</dd>${other && html`<dd class="nc-other">${other}</dd>`}</div>
+          <div data-read="nearest" data-short=${fate === 'missed' ? '' : undefined}><dt>Nearest of all</dt><dd>${distText(near.d)}, ${fate}</dd>${other && html`<dd class="nc-other">${other.replace(/ (k?m)$/, '\u00a0$1')}</dd>`}</div>
           ${s.split && html`<div data-read="own"><dt>Your square is</dt><dd>${ownSide} wide</dd></div>`}
         </dl>
-        <ul class="nc-key" aria-label="What the places look like">${[['given', 'given'], ['missed', 'missed'], ['far', 'looked at, too far'], ['out', 'not looked at']].map(([state, name]) => html`<li key=${state}><svg viewBox="-9 -9 18 18" aria-hidden="true"><circle class="nc-place" data-state=${state} r=${NC_DOT[state] * (state === 'out' ? 1 : 0.9)} /></svg>${name}</li>`)}</ul>
         <button type="button" class="nc-again" data-testid="nc-again" disabled=${atStart && !s.moved} onClick=${reset}>Start again</button>
         <p class="sr-only" aria-live="polite" data-testid="nc-said">${said}</p>
       </div>
