@@ -62,7 +62,7 @@ describe('a lesson in steps, on the lesson page', () => {
     for (const id of ['a', 'c']) await turn.locator(`[data-option="${id}"]`).click();
     await page.getByTestId('turn-check').click();
     assert.equal(await turn.getAttribute('data-state'), 'wrong');
-    assert.equal(await page.getByTestId('turn-show').count(), 0, 'the solution comes after two tries');
+    assert.equal(await page.getByTestId('turn-show').count(), 1, 'after a wrong try he may ask to be shown');
     await d.both('not yet');
     await page.getByTestId('turn-again').click();
     for (const id of ['b', 'd', 'g']) await turn.locator(`[data-option="${id}"]`).click();

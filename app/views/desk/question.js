@@ -4,13 +4,15 @@
 //
 //   a guess    asked before the answer is on the page. Never wrong: his guess and the answer stand side by side.
 //              With a program beside it the run gives the answer, so there is no key to press: he runs it.
-//   a question checked when he asks for it. Not right: the reason, and another go; after two, "Show me".
+//   a question checked when he asks for it. Not right: what is wrong about this try (too low or high, how many stand
+//              right, the content's own reply to it) and another go, never the answer or the explanation, which holds it.
+//              "Show me" is there from the first wrong try.
 import { noteFor, unopened, answerRows } from '../../core/items.js';
 import { html, Md, useRef, useState, useEffect } from '../../lib.js';
 import { Ic, Key, Mark, on } from '../../looks/kit.js';
 import { ChoiceMd } from './choice.js';
 import { cleanTurn, cleanGuess, freshTurn, cleanOpen, freshOpen } from '../../core/kept.js';
-import { gradeTurn, answerOfTurn, initialTurn, isTyped, moveItem, fmtAmount, snap, normOutput, fmtNum, withUnit } from '../../core/turn.js';
+import { gradeTurn, answerOfTurn, initialTurn, isTyped, typedBand, moveItem, fmtAmount, snap, normOutput, fmtNum, withUnit } from '../../core/turn.js';
 import { pyTokens } from '../../core/codehtml.js';
 import { unmark as plain } from '../../core/util.js';
 import { getState } from '../../store.js';
@@ -139,11 +141,20 @@ function notYet(block, v, g) {
     const extra = v.filter((id) => !all.some((o) => o.id === id)).length;
     return `You have ${v.length - extra} of the ${all.length} that belong here${extra ? `, and ${extra === 1 ? 'one that does not' : `${extra} that do not`}` : ''}.`;
   }
-  if (block.form === 'number') return isTyped(block) ? (g.wrong ? 'Not quite.' : `Not quite: ${fmtAmount(g.value)}${gap(s.unit)} is too ${g.value < s.answer ? 'low' : 'high'}.`) : `It is ${+v < s.answer ? 'more' : 'less'} than ${withUnit(s, v)}.`;
-  if (block.form === 'order') return `${right} of ${marks.length} stand in the right place.`;
+  if (block.form === 'number') return isTyped(block) ? `Not quite: ${fmtAmount(g.value)}${gap(s.unit)} is too ${g.value < typedBand(s)[0] ? 'low' : 'high'}.` : `It is ${+v < s.answer ? 'more' : 'less'} than ${withUnit(s, v)}.`;
+  if (block.form === 'order') return right ? `${right} of ${marks.length} stand in the right place.` : `None of the ${marks.length} stands in its place yet.`;
   if (block.form === 'sort') return `${right} of ${marks.length} are in the right group.`;
   if (block.form === 'fill') return marks.length > 1 ? `${right} of ${marks.length} gaps are right.` : 'That does not fit yet.';
-  return 'It prints something else.';
+  return s.options ? 'It prints something else.' : otherLines(v, s.answer);
+}
+// Where a printed answer of several lines first goes another way, said without printing what stands there.
+function otherLines(v, answer) {
+  const mine = normOutput(v).split('\n'), theirs = normOutput(answer).split('\n');
+  const at = mine.findIndex((l, i) => l !== theirs[i]);
+  if (theirs.length === 1 && mine.length === 1) return 'It prints something else.';
+  if (at < 0) return 'Right as far as it goes, but it prints more.';
+  if (at >= theirs.length) return 'It stops sooner than that.';
+  return at ? `The first ${at === 1 ? 'line is' : `${at} lines are`} right; line ${at + 1} is not.` : 'The first line is already different.';
 }
 const TODO = { sort: 'Give each one its group.', fill: 'Fill every gap.', output: 'Say what it prints.', number: 'Type a number.' };
 const keepRight = (block, v, marks) => (block.form === 'pick' ? (S(block).multi ? v.filter((id) => marks[id] !== false) : '') : ['sort', 'fill'].includes(block.form) ? Object.fromEntries(Object.entries(v || {}).filter(([k]) => marks[k] === true)) : v);
@@ -182,7 +193,7 @@ export function Question({ block, rec: saved, onChange, guess = false, byRun = f
   const change = over ? null : (v) => onChange({ ...rec, v, s: 'idle' });
   const marks = s === 'wrong' || over ? g.marks || {} : null;
   const mine = block.form === 'pick' && !S(block).multi ? S(block).options.find((o) => o.id === rec.v)?.why_md : null;
-  const why = s === 'wrong' ? (mine ? null : g.wrong?.why_md || (['number', 'order'].includes(block.form) ? block.explain_md : null)) : null;
+  const why = s === 'wrong' && !mine ? g.wrong?.why_md : null;
   return html`<div class="d-block d-question" data-is=${guess ? 'guess' : 'turn'} data-form=${block.form} data-turn=${block.id} data-state=${s} data-asked=${on(asked)} data-closed=${on(over)} data-testid=${guess ? 'desk-guess' : 'desk-turn'}>${head()}${children}
     <${Answer} block=${block} v=${rec.v} set=${change} marks=${marks} label=${plain(block.prompt_md)} onEnter=${guess ? undefined : check} />
     <div class="d-reply" aria-live="polite">
@@ -194,7 +205,7 @@ export function Question({ block, rec: saved, onChange, guess = false, byRun = f
       ${guess ? html`<${Key} name="hand" lit=${lit} place="answer" disabled=${!g.complete} data-testid="guess-lock" onClick=${() => onChange({ ...rec, s: 'locked' })}>See the answer</${Key}><button type="button" class="d-quiet" data-testid="guess-skip" onClick=${() => onChange({ ...rec, s: 'skipped' })}>Skip, just show me</button>`
       : s === 'wrong' ? html`<${Key} name="hand" lit=${lit} place="answer" data-testid="turn-again" onClick=${() => onChange({ ...rec, s: 'idle', v: keepRight(block, rec.v, g.marks || {}) })}>Try again</${Key}>`
       : html`<${Key} name="hand" lit=${lit} place="answer" disabled=${!g.complete} data-testid="turn-check" onClick=${check}>Check</${Key}>`}
-      ${!guess && rec.n >= 2 && html`<button type="button" class="d-quiet" data-testid="turn-show" onClick=${() => onChange({ ...rec, s: 'shown', v: answerOfTurn(block) })}>Show me</button>`}
+      ${!guess && rec.n >= 1 && html`<button type="button" class="d-quiet" data-testid="turn-show" onClick=${() => onChange({ ...rec, s: 'shown', v: answerOfTurn(block) })}>Show me</button>`}
       ${!guess && !g.complete && s === 'idle' && html`<span class="d-soft">${TODO[block.form] || (S(block).multi ? 'Choose one or more.' : 'Choose one.')}</span>`}
     </div>`}
   </div>`;

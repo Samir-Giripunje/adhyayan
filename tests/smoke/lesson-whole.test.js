@@ -71,6 +71,7 @@ const walk = (look, theme, size) => async () => {
   assert.equal(await page.locator('.d-after').count(), 0);
   await d.type('tn-four-reads', '23');
   assert.match(await d.turn('tn-four-reads').innerText(), /The miss pays for the cache check too/);
+  assert.doesNotMatch(await d.turn('tn-four-reads').innerText(), /3 \+ 21 = 24/, 'a wrong try does not print the answer');
   await d.turn('tn-four-reads').getByTestId('turn-again').click();
   await d.type('tn-four-reads', '24 ms');
   assert.equal(await d.state('tn-four-reads'), 'right');
@@ -84,7 +85,7 @@ const walk = (look, theme, size) => async () => {
   assert.equal(await d.turn('tn-ratio-typed').getByTestId('turn-check').isDisabled(), true);
   await typed.fill('25');
   await typed.press('Enter');
-  assert.match(await d.turn('tn-ratio-typed').innerText(), /Not quite\.\s+That is the share of misses\./);
+  assert.match(await d.turn('tn-ratio-typed').innerText(), /Not quite: 25% is too low\.\s+That is the share of misses\./);
   await page.getByTestId('desk-back').click();
   await d.title('What a hit and a miss cost');
   await d.next('Hit ratio: hits out of all reads');
