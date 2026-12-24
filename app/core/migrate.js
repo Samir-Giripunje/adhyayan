@@ -242,15 +242,3 @@ export function reanchorBlock(anchor, reanchor) {
   const to = anchor?.block && reanchor?.blocks?.[anchor.topic]?.[anchor.block];
   return to ? { ...anchor, block: to, moved_from: anchor.block } : anchor;
 }
-
-export function placeBridges(blocks, bridges) {
-  const live = bridges.filter((b) => b.status !== 'reverted');
-  const out = [];
-  for (const b of blocks) {
-    out.push({ kind: 'block', id: b.id });
-    for (const br of live.filter((x) => x.anchor.block === b.id)) out.push({ kind: 'bridge', id: br.id });
-  }
-  const placed = new Set(out.map((x) => x.id));
-  for (const br of live) if (!placed.has(br.id)) out.push({ kind: 'bridge', id: br.id, orphan: true });
-  return out;
-}

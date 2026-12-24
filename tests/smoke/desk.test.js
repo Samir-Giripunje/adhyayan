@@ -134,32 +134,6 @@ test('a loop: Stop by key and by keyboard, a switch in the middle, no old mark a
   await d.end();
 });
 
-test('in a course that is on its way here, a unit that says "page": "desk" has its lessons here and the others keep the page they had', { timeout: 60000 }, async () => {
-  const d = await openDesk('house', 'light');
-  const { page } = d;
-  const open = (flag) => page.evaluate(async (f) => {
-    const store = await import('./app/store.js');
-    const { courses } = store.getContent();
-    const id = courses.ids[0];
-    const c = courses.courses[id];
-    const { unit } = c.course.placements['py-running-python'];
-    store.replaceCourses({ ...courses, courses: { ...courses.courses, [id]: { ...c, units: { ...c.units, [unit]: { ...c.units?.[unit], page: f }, 'another-unit': { page: 'desk' } } } } });
-    location.hash = '#/home';
-    await new Promise((r) => { setTimeout(r, 150); });
-    location.hash = `#/c/${id}/t/py-running-python`;
-    return id;
-  }, flag);
-  const id = await open('desk');
-  await page.locator('.d-page[data-ready]').waitFor();
-  await page.getByTestId('desk-next').click();
-  await page.waitForFunction((x) => location.hash.startsWith(`#/c/${x}/t/py-running-python/`), id);
-  await page.locator('.d-page').waitFor();
-  await open(undefined);
-  await page.locator('.d-page').waitFor({ state: 'detached' });
-  await page.locator('h1').first().waitFor();
-  await d.end();
-});
-
 test('the guard bites: a part one look has forgotten is found', { timeout: 60000 }, async () => {
   const d = await openDesk('code', 'dark');
   const { page } = d;

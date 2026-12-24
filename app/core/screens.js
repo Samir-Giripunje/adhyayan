@@ -2,7 +2,7 @@
 // FORMATS) and `screens`; a topic with `flow` stays a flow lesson and is untouched. Pure: the shape, the block ids the
 // tutor and notes anchor to, the page layout, the reveal rule the Referee runs (a screen must not show the answer to
 // its own question), the text the tutor and the critic read, and the learner's carried answers. The gates (G1 rows)
-// are in app/core/stock.js (screenChecks); the page is app/views/screens.js.
+// are in app/core/stock.js (screenChecks); the page is app/views/desk/page.js.
 //
 // topic: { format, screens: [screen], recall?: [turn] (1–3, no marks, before screen 1, skippable), recap?, deeper?,
 //          visual_fit, … }
@@ -334,21 +334,6 @@ export function carriedText(block, rec) {
     case 'open': { const a = String(v?.text ?? '').trim(); const b = String(v?.again ?? '').trim(); return a ? (b ? `${a}\n\nThen: ${b}` : a) : null; }
     default: return null;
   }
-}
-
-// ── a compact history of carried answers (app batch 5, item 1) ──────────────────────────────────────────────────────────
-// rows: [{ id, label, text (the learner's answer, or null when not answered yet), where }]. Each row gets `line` (the answer
-// on one line, cut at `max` characters), `long` (it does not fit on one line, so it opens to its full text) and `open`
-// (the latest `openLast` answered rows start open; the rest start folded to their one line). A short answer is only a line.
-export const CARRIED_LINE = 70, CARRIED_OPEN = 2;
-export function compactCarried(rows, { max = CARRIED_LINE, openLast = CARRIED_OPEN } = {}) {
-  const answered = rows.filter((r) => r.text);
-  const latest = new Set(answered.slice(-openLast).map((r) => r.id));
-  return rows.map((r) => {
-    const flat = String(r.text ?? '').replace(/\s+/g, ' ').trim();
-    const long = r.text != null && (flat.length > max || /\n/.test(String(r.text).trim()));
-    return { ...r, line: flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat, long, open: long && latest.has(r.id) };
-  });
 }
 
 // ── text for the tutor and the critic ──────────────────────────────────────────────────────────────────────────────

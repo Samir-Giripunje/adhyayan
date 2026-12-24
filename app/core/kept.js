@@ -141,7 +141,7 @@ export const sitKey = (L, sit) => L.steps[sit.from] ? L.steps[sit.from].key : `s
 export function restoreScreens(raw, L, finished, carried = null) {
   const d = isObj(raw) ? raw : {};
   const N = L.steps.length;
-  const turns = {}, skips = {}, cells = {}, pics = {}, recall = {}, jumped = {}, sitRecaps = {}, opened = {};
+  const turns = {}, skips = {}, cells = {}, pics = {}, recall = {}, sitRecaps = {}, opened = {};
   const keep = (into, k, block, saved, guess) => { if (block && isObj(saved) && saved.sig === turnSig(block)) { const c = cleanAny(block, saved, guess); if (c) into[k] = { ...c, sig: saved.sig }; } };
   for (const s of L.steps) {
     const k = s.key;
@@ -157,7 +157,6 @@ export function restoreScreens(raw, L, finished, carried = null) {
       if (x) cells[c.id] = { ...x, sig: cellSig(c) };
     }
     for (const p of picsOf(s)) { const ps = isObj(d.pics) ? d.pics[p.id] : null; if (isObj(ps) && ps.sig === picSig(p)) { const x = cleanPics(p, ps); if (x) pics[p.id] = { ...x, sig: ps.sig }; } }
-    if (isObj(d.jumped) && d.jumped[k] === true) jumped[k] = true;
     for (const x of s.blocks) if (folds(x.block) && isObj(d.opened) && d.opened[x.id] === foldSig(x.block)) opened[x.id] = d.opened[x.id];
   }
   for (const r of L.recall) keep(recall, r.block.id, r.block, isObj(d.recall) ? d.recall[r.block.id] : null, true);
@@ -167,5 +166,5 @@ export function restoreScreens(raw, L, finished, carried = null) {
   let recap = d.recap === true && at === N + 1;
   let recallDone = !L.recall.length || d.recallDone === true || at > 1;
   if (finished) { at = N + 1; recap = true; recallDone = true; }
-  return { at, recallDone, recall, turns, skips, jumped, cells, pics, opened, recap, sitRecaps, all: d.all === true };
+  return { at, recallDone, recall, turns, skips, cells, pics, opened, recap, sitRecaps };
 }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { migrateStrata, migrateProgress, exposure, paidKeys, payOnce, reanchor, placeBridges, topicMinutes } from '../../app/core/migrate.js';
+import { migrateStrata, migrateProgress, exposure, paidKeys, payOnce, reanchor, topicMinutes } from '../../app/core/migrate.js';
 import { fold } from '../../app/core/rules.js';
 import { canonicalJson } from '../../app/core/compile.js';
 import { at, readJson, sha256, loadCourseBundle, code } from '../../tools/node.mjs';
@@ -125,20 +125,9 @@ test('F7: importing Strata progress keeps XP, receipts and exposure; no key pays
   assert.deepEqual(p.events.map((e) => e.seq), [1, 2, 3, 4]);
 });
 
-test('F8: a bridge at (embeddings, intermediate, b-metrics, after_block 3) lands after the mapped block and survives revert, reapply and revision', () => {
+test('F8: a bridge at (embeddings, intermediate, b-metrics, after_block 3) moves to the mapped block', () => {
   const anchor = reanchor({ topic: 'embeddings', layer: 'intermediate', beat: 'b-metrics', after_block: 3 }, out.migration);
   assert.deepEqual(anchor, { topic: 'emb-metrics', block: 'blk-emb-metrics-04' });
   const blocks = out.topics['emb-metrics'].parts[0].beats[0].blocks;
-  const bridge = { id: 'br-1-why-normalise', anchor, status: 'live' };
-  const pos = (seq) => seq.findIndex((x) => x.id === bridge.id);
-  const placed = placeBridges(blocks, [bridge]);
-  assert.equal(placed[pos(placed) - 1].id, 'blk-emb-metrics-04');
-  assert.equal(pos(placeBridges(blocks, [{ ...bridge, status: 'reverted' }])), -1);
-  const reapplied = placeBridges(blocks, [{ ...bridge, status: 'live' }]);
-  assert.equal(reapplied[pos(reapplied) - 1].id, 'blk-emb-metrics-04');
-  const revised = [...blocks, { id: 'blk-emb-metrics-09', block: { type: 'prose', md: 'new KC beat' } }, { id: 'blk-emb-metrics-10', block: { type: 'prose', md: 'more' } }];
-  const after = placeBridges(revised, [bridge]);
-  assert.equal(after[pos(after) - 1].id, 'blk-emb-metrics-04');
-  assert.equal(pos(after), pos(placed));
   assert.deepEqual(reanchor({ topic: 'embeddings', layer: 'intermediate', beat: 'b-metrics', after_block: -1 }, out.migration).block, blocks[blocks.length - 1].id);
 });

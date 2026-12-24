@@ -96,7 +96,7 @@ export function draftOf(raw, L) {
   const place = raw.place === 'open' ? OPENING : raw.place === 'recap' ? 'recap' : L.steps.some((s) => s.key === raw.place) ? raw.place : was >= N ? 'recap' : L.steps[was].key;
   const at = place === 'recap' ? N + 1 : L.steps.find((s) => s.key === place).n;
   return {
-    at, place, recallDone: true, recap: raw.recap === true, all: false,
+    at, place, recallDone: true, recap: raw.recap === true,
     turns: { ...(isObj(raw.turns) ? raw.turns : {}), ...(isObj(raw.guess) ? { [OPENING]: raw.guess } : {}) },
     cells: by('cells'), pics: by('pics'), opened: by('opened'),
     past: L.steps.filter((s) => s.n < at).map((s) => s.key),

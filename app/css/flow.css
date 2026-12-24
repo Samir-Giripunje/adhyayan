@@ -7,55 +7,17 @@
   @keyframes fl-in { from { opacity: 0; transform: translateY(12px); } }
 
   /* ── header, and the progress rail that stays under the top bar while the lesson scrolls ── */
-  .fl-head h1 { margin-bottom: 0; }
-  .fl-head-row { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); }
-  .fl-head-row .kicker { margin: 0 0 var(--sp-1_5); }
-  .fl-all { white-space: nowrap; font-size: var(--fs-md); }
-  .fl-rail { --rail-pad: var(--sp-2_5); position: sticky; top: var(--topbar-h); z-index: var(--z-sticky); display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-3) calc(var(--sp-2) * -1) 0; padding: var(--rail-pad) var(--sp-2); background: var(--bg-0); border-bottom: 1px solid var(--line); }
-  .fl-segs { flex: 1 1 auto; height: 6px; }
-  .fl-rail-n { flex: none; min-width: 5ch; text-align: right; font: var(--fw-medium) var(--fs-xs)/1 var(--mono); color: var(--text-3); }
   /* in a flow lesson the marigold button is the page's next move, so the lesson column keeps it lit */
-  .fl-page .lesson-col .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent-text); box-shadow: var(--edge-accent); }
-  .fl-page .lesson-col .btn.primary:disabled { background: var(--bg-2); color: var(--text-3); border-color: var(--line); box-shadow: none; }
-  @media (hover: hover) {
-    .fl-page .lesson-col .btn.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
-  }
 
   /* ── parts ── */
-  .fl-col { margin-top: var(--sp-8); }
-  .fl-part { margin: 0 0 var(--sp-12); scroll-margin-top: calc(var(--topbar-h) + var(--sp-12)); }
-  .fl-enter { animation: fl-in var(--dur-3) var(--ease-out) both; }
-  .fl-part > .block-wrap + .block-wrap, .fl-step > .block-wrap, .fl-step > .bridge { margin-top: var(--sp-5); }
-  .fl-step > .fl-step-title + .block-wrap { margin-top: 0; }
-  .fl-part > .block-wrap + .block-wrap.is-joined, .fl-step > .block-wrap + .block-wrap.is-joined { margin-top: 0; }
   [data-part-heading] { scroll-margin-top: calc(var(--topbar-h) + var(--sp-12)); }
   [data-part-heading]:focus:not(:focus-visible) { outline: none; }
 
   /* the opening: the question, a little larger than the body */
-  .fl-hook .md { font-size: var(--fs-xl); line-height: var(--lh-lg); color: var(--text); max-width: 60ch; }
-  .fl-hook .md p:last-child { margin-bottom: 0; }
-  .fl-opening > .block-wrap + .block-wrap { margin-top: var(--sp-6); }
-  .fl-answer { margin: var(--sp-6) 0 0; }
-  .fl-answer .md p:last-child { margin-bottom: 0; }
 
-  /* a step */
-  .fl-step-kicker { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); }
-  .fl-k-try .fl-step-kicker { color: var(--accent-text); }
-  .fl-k-worked .fl-step-kicker { color: var(--ramp-4); }
-  .fl-k-worked .worked-head .kicker { display: none; } /* the step already says Worked example */
-  .fl-step-title { margin: 0 0 var(--sp-3); font: var(--fw-semibold) var(--fs-2xl)/var(--lh-2xl) var(--display); letter-spacing: var(--tr-2xl); color: var(--text); text-wrap: balance; }
-  .fl-text .md p:last-child { margin-bottom: 0; }
-  .fl-text .md ol, .fl-text .md ul { margin: 0 0 var(--sp-4); padding-left: var(--sp-6); }
-  .fl-text .md li + li { margin-top: var(--sp-2); }
-  .fl-card { padding: var(--sp-6) var(--sp-7) var(--sp-7); }
-  .fl-card .fl-step-title { font-size: var(--fs-xl); line-height: var(--lh-xl); }
-  .fl-card .dg-card { box-shadow: none; }
+  /* a step */ /* the step already says Worked example */
 
   /* Continue, under the last part that is out */
-  .fl-next { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3) var(--sp-5); margin: calc(var(--sp-4) * -1) 0 var(--sp-12); padding-top: var(--sp-6); border-top: 1px solid var(--line); }
-  .fl-next .btn { min-width: 176px; justify-content: center; }
-  .fl-next-title { margin: 0; flex: 1 1 220px; min-width: 0; font-size: var(--fs-md); line-height: var(--lh-md); color: var(--text-2); }
-  .fl-next-k { display: block; font: var(--fw-semibold) var(--fs-2xs)/var(--lh-2xs) var(--mono); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--text-3); }
 
   /* ── the cards you act in: the guess, a turn, the recap ── */
   .fl-guess, .fl-turn, .fl-recap { position: relative; padding: var(--sp-5) var(--sp-6) var(--sp-6); border-radius: var(--r-md); background: var(--bg-2); border: 1px solid var(--line); box-shadow: var(--e1); font-size: var(--fs-base); line-height: var(--lh-base); }
@@ -64,7 +26,7 @@
   .fl-kicker { display: flex; align-items: center; gap: var(--sp-1_5); margin: 0 0 var(--sp-2); font: var(--fw-semibold) var(--fs-2xs)/var(--lh-2xs) var(--mono); letter-spacing: var(--tr-caps); text-transform: uppercase; color: var(--accent-text); }
   .fl-turn .fl-kicker { color: var(--text-3); }
   .fl-recap .fl-kicker { color: var(--st-done); }
-  .lesson-col .fl-prompt, .fl-prompt { font: var(--fw-semibold) var(--fs-lg)/var(--lh-lg) var(--sans); color: var(--text); max-width: none; }
+  .fl-prompt { font: var(--fw-semibold) var(--fs-lg)/var(--lh-lg) var(--sans); color: var(--text); max-width: none; }
   .fl-prompt p { margin: 0; }
   .fl-turn-body { margin-top: var(--sp-4); }
   .fl-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-5); }
@@ -157,7 +119,7 @@
   .fl-sort-why { grid-column: 1 / -1; padding: 0; }
 
   /* fill: the sentence with its blanks */
-  .lesson-col .fl-fill, .fl-fill { margin: 0; font-size: var(--fs-lg); line-height: 2.1; }
+  .fl-fill { margin: 0; font-size: var(--fs-lg); line-height: 2.1; }
   .fl-fill.code { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--code-bg); color: var(--code-ink); font: var(--fs-md)/2.1 var(--mono); white-space: pre-wrap; overflow-x: auto; }
   .fl-fill.code code { background: none; border: 0; padding: 0; color: inherit; font-size: inherit; }
   .fl-slot-wrap { display: inline-flex; align-items: center; gap: var(--sp-1_5); vertical-align: baseline; margin: 0 var(--sp-0_5); }
@@ -207,7 +169,7 @@
   .fl-recap-body:focus-visible { box-shadow: var(--focus-ring); border-radius: var(--r-sm); }
   .fl-recap-body { display: grid; gap: var(--sp-5); margin-top: var(--sp-5); padding-top: var(--sp-5); border-top: 1px solid var(--line); }
   .fl-recap.is-open .fl-recap-body { animation: fl-in var(--dur-3) var(--ease-out) both; }
-  .lesson-col .fl-recap-line, .fl-recap-line { font-size: var(--fs-base); line-height: var(--lh-base); max-width: none; }
+  .fl-recap-line { font-size: var(--fs-base); line-height: var(--lh-base); max-width: none; }
   .fl-recap-line p { margin: 0; }
   .fl-points { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); counter-reset: pt; font-size: var(--fs-base); line-height: var(--lh-base); }
   .fl-points li { position: relative; padding-left: var(--sp-10); counter-increment: pt; }
@@ -220,21 +182,15 @@
   /* ── phones ── */
   @media (max-width: 640px) {
     .fl-chips { grid-template-columns: repeat(var(--cols-phone), minmax(0, 1fr)); }
-    .fl-rail { --rail-pad: var(--sp-2); }
-    .fl-hook .md { font-size: var(--fs-lg); }
     .fl-guess, .fl-turn, .fl-recap { padding: var(--sp-4) var(--sp-4) var(--sp-5); }
-    .fl-card { padding: var(--sp-4) var(--sp-4) var(--sp-5); }
-    .fl-part { margin-bottom: var(--sp-10); }
-    .fl-next .btn { flex: 1 1 100%; }
     .fl-sort li { grid-template-columns: minmax(0, 1fr); }
     .fl-sort-seg { justify-self: stretch; display: flex; }
     .fl-sort-seg .seg-btn { flex: 1; }
     .fl-stat { padding: var(--sp-2_5) var(--sp-3); }
     .fl-stat dd { font-size: var(--fs-xl); }
-    .fl-step-title { font-size: var(--fs-xl); line-height: var(--lh-xl); }
     .worked .fl-turn { padding: var(--sp-3) var(--sp-3) var(--sp-4); }
     .worked.has-turn .worked-last { padding-left: var(--sp-5); }
-    .lesson-col .fl-fill, .fl-fill { font-size: var(--fs-base); line-height: 2; }
+    .fl-fill { font-size: var(--fs-base); line-height: 2; }
   }
 }
 
@@ -321,7 +277,6 @@
   .cc-solution .fl-actions { margin-top: var(--sp-2); }
   .cc-passed { display: flex; align-items: center; gap: var(--sp-1_5); margin: var(--sp-3) 0 0; color: var(--st-done); }
   .cc-cap { margin-top: var(--sp-3); }
-  .fl-step > .fl-block .cc { margin: 0; }
   @media (max-width: 640px) {
     .cc { padding: var(--sp-4) var(--sp-4) var(--sp-5); }
     .cc-editor .CodeMirror { font-size: var(--fs-sm); }
@@ -348,11 +303,6 @@
 }
 
 /* Text inside the cards reads at body size, without the lesson column's paragraph gaps. */
-@layer screens {
-  .lesson-col .fl-fb .md, .lesson-col .fl-recap .md, .lesson-col .fl-guess-why, .lesson-col .fl-turn .opt-why .md { font-size: var(--fs-base); line-height: var(--lh-base); max-width: none; }
-  .lesson-col .fl-guess .md p, .lesson-col .fl-turn .md p, .lesson-col .fl-recap .md p { margin: 0; }
-  .lesson-col .fl-guess .md p + p, .lesson-col .fl-turn .md p + p, .lesson-col .fl-recap .md p + p { margin-top: var(--sp-2); }
-}
 
 /* The style guide's "Lesson flow" section (app/views/styleguide.js). */
 @layer screens {
