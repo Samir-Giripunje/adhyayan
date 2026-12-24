@@ -123,7 +123,7 @@ test('S-generate: an empty question bank keeps Add papers, which goes to the cha
     // the bank stands at the end of the course and has its own page; its key leads to the box with the cursor in it
     await page.locator('[data-testid="course-section"][data-kind="question-bank"] a').click();
     await page.getByTestId('add-papers').click();
-    await page.waitForFunction(() => { const r = document.querySelector('[data-testid="change-box"]').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; });
+    await page.waitForFunction(() => { const r = document.querySelector('[data-testid="change-box"]')?.getBoundingClientRect(); return !!r && r.top >= 0 && r.top < innerHeight; });
     await assertNoJargon(page, 'Path · empty bank');
     assertNoErrors(s.errors);
   } finally { await s.close(); }
