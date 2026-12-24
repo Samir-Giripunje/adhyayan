@@ -47,8 +47,8 @@ export function FinishedView({ courseId, topicId }) {
         ${say.more.length > 0 && html`<button type="button" class="lk-word" data-testid="more-points" aria-expanded=${all} onClick=${() => setAll(!all)}>${all ? 'Show fewer' : `Show ${say.more.length} more`}</button>`}
       </div>
       <div class="pg-ways-end">
-        ${practise && html`<a class="lk-key pg-wide" data-testid="practise-first" href=${practise} onClick=${open(practise)}><span>Practise first</span><${Ic} n="box" /></a>`}
         <div><a class="lk-key lit pg-wide" data-testid="continue" href=${href} onClick=${open(href)}><span>${next ? `Next: ${next}` : nextButton(n)}</span><${Ic} n="right" /></a><i class="lk-perch" data-perch></i></div>
+        ${practise && html`<a class="lk-key pg-wide" data-testid="practise-first" href=${practise} onClick=${open(practise)}><span>Practise first</span><${Ic} n="box" /></a>`}
         <a class="lk-word pg-enough" data-testid="enough" href="#/" onClick=${open('#/')}>That is enough for ${tonight(new Date().getHours())}</a>
       </div>
     </${Panel}>
