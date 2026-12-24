@@ -92,7 +92,7 @@
   .change-cannot ul { margin: var(--sp-1) 0 var(--sp-2_5); padding-left: var(--sp-5); }
   .change-preview .kept { display: flex; align-items: center; gap: var(--sp-1_5); color: var(--mark); font-weight: 500; margin: var(--sp-2_5) 0 var(--sp-1); }
   .change-box { padding: var(--sp-5) var(--sp-6); }
-  .change-box h2 { margin: 0 0 var(--sp-3); }
+  .change-box h2 { margin: 0 0 var(--sp-4); }
 
   /* ── "You": the five doors, and what is behind the one he opened ── */
   .pg-you > :is(.pg-top, .pg-doors, .pg-tab) { position: relative; max-width: 1240px; margin-inline: auto; }

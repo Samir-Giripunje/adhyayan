@@ -74,6 +74,11 @@
 
   .change-box { background: var(--panel); border-radius: var(--r-panel); box-shadow: 0 0 0 1.2px var(--line), var(--shadow); }
   .change-box h2 { font: var(--w-title) var(--fs-h2)/1.2 var(--font-title); }
+  /* what would change, as a list on the wall: a round sign before each line */
+  .change-lines { gap: 0; margin: var(--sp-3) 0; }
+  .change-lines .cl { align-items: flex-start; gap: var(--sp-3); padding: var(--sp-2_5) 0; border-top: 1px solid var(--line-2); color: var(--ink); }
+  .change-lines .cl-mark { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--raise); box-shadow: var(--ring-line); font: 600 var(--fs-small)/1 var(--font-text); }
+  .change-lines :is(.cl-add, .cl-section) .cl-mark { background: var(--key); color: var(--key-ink); box-shadow: none; }
   :is(.mixed-line, .pg-beside) a { color: var(--mark); }
   /* a unit alone in its row spreads out: its room at the left, its lessons beside it */
   .pg-room:last-child:nth-child(odd) { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; align-items: start; padding: 0; }

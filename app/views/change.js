@@ -114,7 +114,7 @@ export function ChangePreview({ change, asked, onApply, onCancel }) {
   const empty = change.state === 'empty' || !p?.lines?.length;
   return html`<${Modal} title=${empty ? 'Nothing to change' : 'Here’s the change'} onClose=${onCancel}>
     <div class="change-preview" data-testid="change-preview">
-      ${change.reply && html`<p class="lede small" data-content>${change.reply}</p>`}
+      ${change.reply && html`<p data-content>${change.reply}</p>`}
       ${!empty && html`<ul class="change-lines">${p.lines.map((l) => html`<li class=${cx('cl', `cl-${l.kind}`)} data-kind=${l.kind}><span class="cl-mark" aria-hidden="true">${{ add: '+', remove: '−', move: '↕', deadline: '◷', section: '+', revise: '✎', check: '!' }[l.kind] || '•'}</span><span data-content>${l.text}</span></li>`)}</ul>`}
       ${!empty && p.time && html`<p class="small muted" data-testid="change-time">${p.time}</p>`}
       ${(change.cannot || []).length > 0 && html`<div class="change-cannot small" data-testid="change-cannot"><p class="muted">Not changed:</p><ul>${change.cannot.map((x) => html`<li data-content>${x}</li>`)}</ul></div>`}
