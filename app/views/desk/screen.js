@@ -51,6 +51,9 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const turn = s.turn?.block || null;
   const then = s.then?.block || null;
 
+  // what a later screen starts his file from: where no solution says what this screen changes, that does
+  const fileAfter = mine ? L.steps.slice(s.i + 1).flatMap((x) => x.blocks || []).map((x) => x.block).find((b) => b.type === 'code_cell' && b.mine && b.file === cell.file && b.code !== cell.code)?.code : undefined;
+
   // ── the program, its run, and the lesson's look at it ──
   const api = apiRef;
   const rec = (cell && les.cell(cell)) || (cell ? freshCell(cell) : null);
@@ -263,7 +266,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
     : bare_ ? html`<${Scene} of="beside" ...${scene} />`
     : html`<div class="d-desk" data-compares=${on(shown === 'file' && !trial && cell.check?.output != null)} data-shows=${shown === 'file' ? 'file' : shown?.startsWith('given') ? 'given' : shown === 'prompt' ? 'prompt' : 'picture'}>
       ${cell && program.ready && html`<${Program} api=${api} program=${program} cell=${cell} mine=${mine} play=${play} running=${running} stale=${text.stale} lit=${wanted_ ? null : lit} hidden=${shown !== 'file'}
-        steps=${walk} onSteps=${() => setWalk(!walk)} onRun=${start} onStop=${run.stop} onTyped=${typed} news=${news}
+        steps=${walk} onSteps=${() => setWalk(!walk)} onRun=${start} onStop=${run.stop} onTyped=${typed} news=${news} after=${fileAfter}
         onFresh=${!mine && !cell.readonly && !trial && text.changed ? () => taken(() => program.take(cell.code)) : null}>${shown === 'file' && row}</${Program}>
       ${shown === 'file' && (other ? html`<${Other} ...${other} mine=${program.now()} onTake=${() => taken(other.take)} onClose=${() => { setOther(null); setDiffers(false); }} />`
       : html`<${Result} play=${play} stale=${text.stale} file=${cell.file} told=${told} idle=${idle} want=${trial ? null : cell.check?.output ?? null} notes=${cell.check?.notes} cell=${cell} res=${check.res}

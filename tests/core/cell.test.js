@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { cellIssues, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, lockNote, withVariant, variantLines, cellRun, valuesOnly, everyTests, whitespaceIssues, showsWhitespace, folds, foldSummary, foldIssues, saysOnlyOutput, testSays, sameSaid } from '../../app/core/cell.js';
+import { cellIssues, changeAt, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, lockNote, withVariant, variantLines, cellRun, valuesOnly, everyTests, whitespaceIssues, showsWhitespace, folds, foldSummary, foldIssues, saysOnlyOutput, testSays, sameSaid } from '../../app/core/cell.js';
 import { CELL_FIX, CELL_TESTS, CELL_RUN, CELL_TRACEBACK, CELL_TYPE_ERROR, CELL_AVERAGE } from '../../app/core/demo-lesson.js';
 import { lessonCellJobs, judge, runPython } from '../../tools/stock-check.mjs';
 import { lessonCellFailures } from '../../tools/referee.mjs';
@@ -517,4 +517,14 @@ test('a test’s own message is shown when it is a sentence for a learner, and s
   for (const m of ['assertion failed', 'It should be true that: x == 2', 'Could not read your code: run it again.', 'TypeError: nope happened here', 'got {x} instead', 'nope', '']) assert.equal(testSays(m), '', m);
   assert.ok(sameSaid('Count the empty list too.', 'count the empty list too'));
   assert.ok(!sameSaid('Count the empty list.', 'Return 0 instead.'));
+});
+
+test('where the change of a screen stands in the file', () => {
+  const block = { code: 'a = 1\nprint(a)\nprint("end")\n', solution: 'a = 1\nprint(a + 1)\nprint("end")\n' };
+  assert.equal(changeAt(block, block.code), 2);
+  assert.equal(changeAt(block, `# his note\n\n${block.code}`), 4, 'found by what the line says');
+  assert.equal(changeAt(block, 'nothing alike'), 1, 'never past the end');
+  assert.equal(changeAt({ code: block.code }, block.code), null, 'no solution, no place');
+  assert.equal(changeAt({ code: block.code, solution: block.code }, block.code), null);
+  assert.equal(changeAt({ code: 'x = 1\n', solution: 'x = 1\ny = 2\n' }, 'x = 1\n'), 2, 'something added at the end');
 });

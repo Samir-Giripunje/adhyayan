@@ -93,7 +93,8 @@ export function Result({ play, stale, file, idle, told, want, notes, cell, res, 
   useLayoutEffect(() => {
     const el = box.current?.querySelector('.d-printed');
     if (!el || !play?.arrived) return undefined;
-    if (!error && play.rec.end.how !== 'stopped') { el.scrollTop = 0; return undefined; }
+    // A run he typed into stays where he was, at its end.
+    if (!error && play.rec.end.how !== 'stopped' && !play.rec.asked) { el.scrollTop = 0; return undefined; }
     // … and stays at its end while the page finds its room (his guess comes in below it), until he scrolls himself
     let ends = true;
     const down = () => { if (ends) el.scrollTop = el.scrollHeight; };

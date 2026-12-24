@@ -3,7 +3,7 @@ import { html, useMemo, useRef, useEffect } from '../../lib.js';
 import { Ic, Key, Surface, mac, on, useLook } from '../../looks/kit.js';
 import { fates, loopAt, caughtUp } from '../../core/run-record.js';
 import { ProgramText, chipsOf } from './editor.js';
-import { lockedLines, lockedAt } from '../../core/cell.js';
+import { lockedLines, lockedAt, changeAt } from '../../core/cell.js';
 
 const NONE = { fates: new Map(), chips: [], error: null, loop: null, at: 0, ended: false };
 
@@ -42,7 +42,7 @@ const DEAF_MS = 600; // so long after a run ended by itself the key does nothing
 // news: something about his file that he should know (page.js). children: the row of tabs.
 // sample: a script that belongs to a question. He may change it, and nothing of it is kept.
 // text: a file that is no program (notes, a table, settings): there is nothing to run. still: it is run in the terminal.
-export function Program({ api, program, cell, mine, sample, text, still, play, running, stale, lit, steps, onSteps, onRun, onStop, onTyped, onFresh, news, hidden, closed, children }) {
+export function Program({ api, program, cell, after, mine, sample, text, still, play, running, stale, lit, steps, onSteps, onRun, onStop, onTyped, onFresh, news, hidden, closed, children }) {
   const look = useLook();
   const { file, readonly } = cell;
   const moment = useMemo(() => momentOf(play, { stale, look }), [play, play?.at, play?.printed, play?.arrived, play?.rec.paused && caughtUp(play), stale, look]);
@@ -59,6 +59,19 @@ export function Program({ api, program, cell, mine, sample, text, still, play, r
     el.addEventListener('keydown', mark, true);
     return () => { el.removeEventListener('wheel', mark); el.removeEventListener('keydown', mark, true); };
   }, []);
+  // A long file opens where this screen's change is: once, and never after he has scrolled, typed or run it.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || hidden || !program.ready || play || text || still || sample) return undefined;
+    let live = true;
+    (document.fonts?.ready || Promise.resolve()).then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!live || his.current || !api.current) return;
+      opened.current = true;
+      const n = changeAt(cell, program.now(), cell.solution ?? after);
+      if (n) api.current.peek(n);
+    })));
+    return () => { live = false; };
+  }, [program.ready, hidden]);
   useEffect(() => {
     const at = moment.at || (moment.ended ? Infinity : 0); // ran to the end: the end is shown, with its word
     if (!at || (his.current && !moment.error)) return;

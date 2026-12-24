@@ -5,10 +5,11 @@ import { useState, useRef } from '../../lib.js';
 import * as py from '../../py.js';
 import { gradeCell, cellRun, variantsOf, withVariant, variantLines, valuesOnly, lockedLines, lockedAt, hasCheck, programOf } from '../../core/cell.js';
 import { givenOf } from '../../core/given.js';
+import { ownRows } from '../../core/run-record.js';
 import { normOutput } from '../../core/turn.js';
 
 // What the program printed, as one text (what went to the error stream is not its answer).
-export const printedOf = (rec) => { const t = rec.rows.filter((r) => !r.err).map((r) => r.text); return t.length ? `${t.join('\n')}\n` : ''; };
+export const printedOf = (rec) => { const t = ownRows(rec).map((r) => r.text); return t.length ? `${t.join('\n')}\n` : ''; };
 
 export const checks = (cell) => !!cell && !cell.readonly && hasCheck(cell);
 

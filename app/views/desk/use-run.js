@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from '../../lib.js';
 import * as py from '../../py.js';
 import { pyReady } from '../../py-open.js';
-import { newRecord, newPlay, take } from '../../core/run-record.js';
+import { newRecord, newPlay, take, answer } from '../../core/run-record.js';
 import { keepRun } from '../pages/ran.js';
 
 const DRAW_MS = 66;  // while a program goes on and on: this often is enough for numbers and the last lines
@@ -78,7 +78,7 @@ export function useRun() {
       show();
     },
     more() { L.play.rec.paused = null; L.handle?.more(); show(); },
-    send(text) { L.play.rec.typed.push(text); L.play.rec.waiting = null; L.handle?.send(text); show(); },
+    send(text) { const { rec } = L.play; rec.typed.push(text); rec.waiting = null; answer(rec, text); L.handle?.send(text); show(); },
     forget() { L.turn++; L.play = null; L.handle?.stop(); show(); },
   };
 }

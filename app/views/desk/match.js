@@ -4,6 +4,7 @@ import { html, Md, useState, useEffect, useMemo } from '../../lib.js';
 import { on } from '../../looks/kit.js';
 import { compareOutput, noteWords } from '../../core/result.js';
 import { printedOf } from './use-check.js';
+import { ownRows } from '../../core/run-record.js';
 
 const KEEP = 6; // so many agreeing lines are shown; more of them fold into one
 
@@ -19,7 +20,7 @@ export function Marked({ text, marks }) {
 
 // How each line stands. over: the run has ended (before that a missing line is only not there yet).
 export function rowsNow(want, rec, shown, over) {
-  const have = rec ? rec.rows.filter((r) => !r.err).slice(0, over ? undefined : shown) : [];
+  const have = rec ? ownRows(rec, over ? undefined : shown) : [];
   const c = compareOutput(want, rec ? (over ? printedOf(rec) : have.length ? `${have.map((r) => r.text).join('\n')}\n` : '') : '');
   return {
     ...c,

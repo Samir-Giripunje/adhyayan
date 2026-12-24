@@ -157,6 +157,20 @@ export const refPrelude = (solution) => [
   `ref = __adhy_ref(${JSON.stringify(String(solution ?? ''))}, "<reference>")`,
   'del __adhy_ref',
 ].join('\n');
+// Where the change this screen asks for stands in `text` (1-based), or null when nobody can say. `after`: the file
+// once it is done (the solution, or what a later screen starts from). A long file opens there instead of at line 1. The
+// line is found by what it says, so lines he added above do not move it.
+export function changeAt(block, text, after = block.solution) {
+  if (after == null || block.readonly) return null;
+  const start = srcLines(block.code), want = srcLines(after), have = srcLines(text);
+  let i = 0;
+  while (i < start.length && i < want.length && start[i].trimEnd() === want[i].trimEnd()) i++;
+  if (i >= start.length && i >= want.length) return null;
+  const at = Math.min(i, start.length - 1);
+  const near = have.flatMap((l, k) => (l.trim() && l.trimEnd() === start[at].trimEnd() ? [k] : [])).sort((a, b) => Math.abs(a - at) - Math.abs(b - at))[0];
+  return Math.min(near ?? at, have.length - 1) + 1;
+}
+
 // What one run of the cell needs: the prelude (when tests compare with ref) and the tests to run.
 export function cellRun(block, code, variant = null) {
   const every = everyTests(block);

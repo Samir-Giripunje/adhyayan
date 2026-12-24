@@ -228,6 +228,16 @@ export function createEditor(host, { value, label, onChange, onCaret, readonly =
       if (b.top - room < s.top) cm.scrollTo(null, line < 2 ? 0 : whole(b.top - room));
       else if (b.bottom + room > s.top + s.clientHeight) cm.scrollTo(null, Math.min(most, whole(b.bottom + room - s.clientHeight)));
     },
+    // Puts a line in the middle of the view, unless it is there already. The cursor stays where it is.
+    peek(n) {
+      const line = Math.max(0, Math.min(cm.lineCount() - 1, n - 1));
+      const s = cm.getScrollInfo();
+      const b = box(line + 1);
+      if (b.top >= s.top && b.bottom + 40 <= s.top + s.clientHeight) return;
+      const most = Math.max(0, s.height - s.clientHeight);
+      const l = cm.lineAtHeight(Math.max(0, b.top - s.clientHeight / 2), 'local');
+      cm.scrollTo(null, Math.min(most, cm.heightAtLine(l, 'local')));
+    },
     // His cursor goes to where Python stopped.
     goTo(n, col = 0) {
       cm.focus();
