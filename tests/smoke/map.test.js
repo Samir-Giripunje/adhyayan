@@ -125,7 +125,7 @@ test('the drawer’s Open goes to the lesson; Ask Diya opens the tutor with this
     await panel.waitFor({ state: 'detached' });
     await page.locator('[data-node-key="lesson:emb-features"]').click();
     await page.getByTestId('drawer-open').click();
-    await page.locator('[data-testid="lesson"][data-topic="emb-features"]').waitFor();
+    await page.locator('.d-page[data-topic="emb-features"]').waitFor();
     assertNoErrors(s.errors);
   } finally { await s.close(); }
 });

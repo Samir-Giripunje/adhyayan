@@ -7,7 +7,7 @@ import { Scene, on } from '../../looks/kit.js';
 import { move as nextMove, litKey, ticks as ticksOf, done as programDone, openStep } from '../../core/move.js';
 import { caughtUp } from '../../core/run-record.js';
 import { deskOf, phaseOf, promptShown, isReading } from '../../core/stops.js';
-import { hasCheck, freshCell, afterRun, solutionReady } from '../../core/cell.js';
+import { cellFile, hasCheck, freshCell, afterRun, solutionReady } from '../../core/cell.js';
 import { givenOf } from '../../core/given.js';
 import { gradeTurn, isTyped, snap } from '../../core/turn.js';
 import { carriedTurns, carriedText } from '../../core/screens.js';
@@ -27,7 +27,7 @@ import { cleanTurn, cleanGuess, freshTurn } from '../../core/kept.js';
 import { Program, onAndOn } from './program.js';
 import { Result } from './result.js';
 import { Prompt } from './prompt.js';
-import { Picture, picturePhase, tapping } from './picture.js';
+import { Picture, PictureAsks, picturePhase, tapping } from './picture.js';
 import { Tool, useTried } from './tool.js';
 import { Faults, faultsOf, faultsOpen } from './fault.js';
 import { Asks, Pad } from './asks.js';
@@ -46,7 +46,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const { state } = useStore();
   const blocks = s.blocks.map((x) => x.block);
   const desk = useMemo(() => deskOf({ blocks }), [s]);
-  const own = desk.find((x) => x.kind === 'file')?.block || null;
+  const own = useMemo(() => { const b = desk.find((x) => x.kind === 'file')?.block; return b ? (b.file ? b : { ...b, file: cellFile(b) }) : null; }, [desk]);
   const cell = trial ? { id: `${s.key}-${trial.id}`, type: 'code_cell', file: trial.file, code: trial.code } : own;
   const typing = desk.find((x) => x.kind === 'prompt')?.block || null;
   const pictures = desk.filter((x) => x.kind === 'picture');
@@ -275,6 +275,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
       ${bare_ ? html`<${Told} board=${board} ctx=${ctx} more=${more} />` : html`${s.text && html`<${Item} id=${s.text.id} ...${ctx}><${Block} block=${{ type: 'prose', md: s.text.md }} /></${Item}>`}
       <${ScreenBlocks} blocks=${s.blocks} beside=${onDesk} ctx=${ctx} more=${more} />`}
       ${pictures.map((p) => { const q = tapping(p.block, les.pic(p.block), (x) => les.setPic(p.block, x)); return q && html`<div class="d-block" key=${`${p.id}-q`}>${ask(q.turn, q.rec, q.set, false)}</div>`; })}
+      ${pictures.filter((p) => p.id === shown).map((p) => html`<${PictureAsks} key=${`${p.id}-w`} block=${p.block} state=${les.pic(p.block)} onState=${(x) => les.setPic(p.block, x)} move=${move} lit=${lit} />`)}
       ${pictures.filter((p) => faultsOf(p.block)).map((p) => html`<${Faults} key=${`${p.id}-f`} block=${p.block} state=${les.pic(p.block)} onState=${(x) => les.setPic(p.block, x)} />`)}
       ${cell && !trial && html`<${Help} cell=${cell} rec=${rec} mine=${mine} done=${isDone || facts.passed === true} onRec=${(r) => les.setCell(cell, r)}
         onTake=${() => (mine ? setOther({ title: `${cell.file}, one way to write it`, text: cell.solution, words: 'Copy into my file', take: () => program.take(cell.solution) }) : taken(() => program.take(cell.solution)))} />`}
@@ -294,7 +295,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
         todo=${step && !isDone && !facts.checking ? step.md : null} onMore=${run.more} onSend=${run.send} onPoint=${(n) => api.current?.point(n)}
         onLine=${(n, error) => { api.current?.show(n); api.current?.goTo(n, error?.col); }} />`)}
       ${shown === 'file' && !other && html`<${Scene} of="rest" ...${scene} play=${play?.arrived && !text.stale ? play : null} />`}`}
-      ${pictures.map((p) => html`<${Picture} key=${p.id} block=${p.block} state=${les.pic(p.block)} onState=${(x) => les.setPic(p.block, x)} lit=${wanted_ ? null : lit} move=${move} shown=${shown === p.id}>${shown === p.id && row}</${Picture}>`)}
+      ${pictures.map((p) => html`<${Picture} key=${p.id} block=${p.block} state=${les.pic(p.block)} onState=${(x) => les.setPic(p.block, x)} lit=${wanted_ ? null : lit} shown=${shown === p.id}>${shown === p.id && row}</${Picture}>`)}
       ${tools.map((t) => html`<${Tool} key=${t.id} block=${t.block} tried=${tried_} shown=${shown === t.id} lit=${move === 'try'}>${shown === t.id && row}</${Tool}>`)}
       ${shown === 'prompt' && html`<${Prompt} prompt=${prompt} asked=${facts.asks} place=${typing ? 'type' : undefined}>${row}</${Prompt}>`}
       ${tabs.filter((t) => t.is === 'given' && t.id === shown).map((t) => html`<${Given} key=${t.id} g=${t.g}>${row}</${Given}>`)}
@@ -305,7 +306,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
 export function Given({ g, children }) {
   return html`<section class="d-given d-surface" aria-label=${g.name}>${children}
     ${g.note_md && html`<p class="d-given-say"><${Md} inline src=${g.note_md} /></p>`}
-    <${Block} block=${{ type: 'code', code: g.code.replace(/\n$/, ''), name: undefined, kind: g.name.endsWith('.py') ? 'python' : 'file', lang: g.name.split('.').pop() }} /></section>`;
+    <${Block} block=${{ type: 'code', code: g.code.replace(/\n$/, ''), bare: true, kind: g.name.endsWith('.py') ? 'python' : 'file', lang: g.name.split('.').pop() }} /></section>`;
 }
 
 // Hints, one at a time, and one way to write it when they were not enough. Never in the way: a word until it is wanted.

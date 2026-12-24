@@ -2,6 +2,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { useApp, assertNoErrors, assertNoJargon, assertLayout, isolateDesk, readJson, watchRequests, WAIT_MS, THEMES } from './harness.js';
 import { fakeBridge, closeBridges } from './fake-bridge.js';
+import { finishLesson as toTheEnd } from './desk-open.js';
 import { dayIndex, nextStudyDay, weekdaySet } from '../../app/core/cal.js';
 
 const C = 'python-decorators';
@@ -80,10 +81,7 @@ async function settled(page, where) {
 const onLesson = (page, t) => page.locator(`.d-page[data-topic="${t}"]`);
 // To the end of the lesson, and from its lamp on to the next step.
 async function finishLesson(page, t) {
-  await page.waitForFunction((x) => document.querySelector(`.d-page[data-topic="${x}"][data-ready]`) && location.hash.endsWith(`/${document.querySelector('.d-page').dataset.stop}`), t);
-  await page.evaluate((h) => { location.hash = h; }, `#/c/${C}/t/${t}/end`);
-  await page.locator('.d-page[data-stop="end"][data-ready]').waitFor();
-  await page.getByTestId('desk-next').click();
+  await toTheEnd(page, C, t);
   await page.getByTestId('finished').getByTestId('continue').click();
 }
 

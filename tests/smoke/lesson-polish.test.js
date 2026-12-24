@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import { useApp, openScreen, assertNoErrors, assertLayout } from './harness.js';
 import { demoScreens } from '../../app/core/demo-screens.js';
 import { screenParts } from '../../app/core/screens.js';
-import { picturesTopic } from '../../app/core/demo-pictures.js';
 import { flowLesson } from '../content.mjs';
 
 const app = useApp();
@@ -78,24 +77,4 @@ describe('lesson polish', () => {
       } finally { await s.close(); }
     });
   }
-
-  test('a stepped picture opens its question above the step bar', async () => {
-    const t = picturesTopic(flowLesson());
-    const s = await openScreen(app, 'light', ROUTE, { old: true, setup: serve(t), viewport: { width: 1440, height: 800 } });
-    const { page } = s;
-    try {
-      await page.getByTestId('flow-show-all').click();
-      const pic = page.locator('figure#dg-default-made-once');
-      await pic.getByTestId('dg-next-line').evaluate((e) => e.scrollIntoView({ block: 'end' }));
-      const q = pic.getByTestId('dg-pause');
-      // pressed where it is, as a learner presses a button they can see: a click that scrolls first would hide the fault
-      for (let i = 0; i < 12 && !(await q.count()); i++) { await pic.getByTestId('dg-next-line').evaluate((e) => e.click()); await page.waitForTimeout(150); }
-      await q.waitFor();
-      await page.waitForFunction(() => {
-        const r = document.querySelector('.dg-pause').getBoundingClientRect(), bar = document.querySelector('.stepbar').getBoundingClientRect();
-        return r.top >= 0 && r.bottom <= bar.top + 1;
-      });
-      assertNoErrors(s.errors);
-    } finally { await s.close(); }
-  });
 });

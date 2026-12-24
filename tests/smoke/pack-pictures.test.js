@@ -64,15 +64,10 @@ describe('pictures from an installed course file', () => {
     const seen = [];
     page.on('response', (r) => { if (r.url().includes('/atlas/assets/')) seen.push(r.status()); });
     try {
-      await page.goto(`${app.base}/index.html#/c/${SD}/t/sd-cache-basics`);
-      await page.locator('[data-testid="lesson"][data-flow]').waitFor();
-      const g = page.getByTestId('guess-skip').first();
-      if (await g.count()) await g.click();
-      const all = page.getByTestId('flow-show-all');
-      if ((await all.getAttribute('aria-pressed')) !== 'true') await all.click();
-      const img = page.locator('#dg-cache-picture img.dg-img');
-      await img.scrollIntoViewIfNeeded();
-      await page.waitForFunction(() => { const i = document.querySelector('#dg-cache-picture img.dg-img'); return i?.complete && i.naturalWidth > 0; });
+      await page.goto(`${app.base}/index.html#/c/${SD}/t/sd-cache-basics/4`); // the opening, then the steps: the third
+      await page.locator('.d-page[data-ready]').waitFor();
+      const img = page.locator('.d-drawing img.dg-img');
+      await page.waitForFunction(() => { const i = document.querySelector('.d-drawing img.dg-img'); return i?.complete && i.naturalWidth > 0; });
       assert.equal(await img.getAttribute('src'), SRC);
       assert.deepEqual(await img.evaluate((i) => [i.naturalWidth, i.naturalHeight]), [320, 120]);
       assert.deepEqual(seen, [200]);

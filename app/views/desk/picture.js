@@ -15,6 +15,7 @@ import { turnSig, cleanTurn, freshTurn, cleanPics, pauseDone } from '../../core/
 import { phaseOf } from '../../core/stops.js';
 import { faultsOf } from './fault.js';
 import { useLinked } from './linked.js';
+import { quietMotion } from '../../motion.js';
 import { Question } from './question.js';
 
 const COUNT = { memory: 'Step', sequence: 'Message', flow: 'Arrow' };
@@ -106,9 +107,22 @@ export function useRoom(ref) {
   return room;
 }
 
-// lit: the key (or the question's key) is his next move. shown: it stands in front (false: another tab does)
+// What a picture asks on the way, before it goes on. It stands among the words, as every question does, so that the
+// picture keeps its room while he thinks about it.
+export function PictureAsks({ block, state, onState, move, lit }) {
+  const { asking, pics } = pictureAt(block, state);
+  const box = useRef();
+  const before = asking?.before;
+  useEffect(() => { if (before != null) box.current.scrollIntoView({ block: 'nearest', behavior: quietMotion() ? 'auto' : 'smooth' }); }, [before]);
+  if (!asking) return null;
+  return html`<div class="d-block d-pause" ref=${box}>${asking.turn
+    ? html`<${Question} key=${before} block=${asking.turn} rec=${pics.pauses[before]} guess=${!!asking.guess} asked=${move === 'guess'} lit=${lit === 'answer'} onChange=${(r) => onState({ ...pics, pauses: { ...pics.pauses, [before]: { ...r, sig: turnSig(asking.turn) } } })} />`
+    : html`<div class="d-callout d-block" data-is="tip"><${Md} src=${asking.note_md} /></div>`}</div>`;
+}
+
+// lit: the key is his next move. shown: it stands in front (false: another tab does)
 // again: it is shown again beside later words: it can be walked through, but nothing in it is changed.
-export function Picture({ block, state, onState, lit, move, shown = true, again, children }) {
+export function Picture({ block, state, onState, lit, shown = true, again, children }) {
   const p = pictureAt(block, state);
   const box = useRef();
   const room = useRoom(box);
@@ -138,19 +152,15 @@ export function Picture({ block, state, onState, lit, move, shown = true, again,
   const ran = useMemo(() => new Set(memory ? spec.steps.slice(0, p.at).map((x) => x.line).filter(Boolean) : []), [block, p.at]);
   const prints = memory && spec.steps.some((x) => (x.output || []).length);
   const lines = useMemo(() => diagramText(block, cut), [block, cut]);
-  const { asking } = p;
   const tap = tapping(block, state, onState);
   const resting = p.stepped && !p.leads && state?.free == null; // it may be walked through, and need not be
-  const rec = asking && p.pics.pauses[asking.before];
   const drawn = block.kind === 'chart' && spec.series?.length > 1 ? 34 : 0;
-  return html`<${Surface} name="picture" data-kind=${block.kind} data-code=${on(memory && spec.code)} data-asks=${on(asking)} data-large=${on(large)} aria-label=${block.title} data-testid="desk-picture" hidden=${!shown}>${children}
+  return html`<${Surface} name="picture" data-kind=${block.kind} data-code=${on(memory && spec.code)} data-large=${on(large)} aria-label=${block.title} data-testid="desk-picture" hidden=${!shown}>${children}
     <h2 class="d-picture-name">${block.title}</h2>
     ${memory && spec.code && html`<${Listing} code=${spec.code} line=${step.line} ran=${ran} />`}
     <div class="d-drawing" ref=${box}>${room.w > 0 && (memory ? html`<${Memory} block=${block} at=${p.at} room=${room} />` : html`<${Body} block=${block} at=${p.leads || state?.free != null ? p.at : -1} width=${Math.min(room.w, 960)} room=${room} tb=${tap?.tb} cut=${cut} ...${linked} fault=${pics?.fault ?? null} onFault=${faults && !again ? (id) => onState({ ...pics, fault: id }) : null} />`)}</div>
     ${prints && html`<div class="d-printed d-picture-printed" data-testid="desk-picture-printed"><p class="d-printed-name" data-extra><span>Printed</span></p>
       ${(step.output || []).length ? html`<ol class="d-rows">${step.output.map((l, i) => html`<li key=${i} data-new=${on(i >= (spec.steps[p.at - 1]?.output || []).length)}><span>${l}</span></li>`)}</ol>` : html`<p class="d-soft">Printed nothing yet</p>`}</div>`}
-    ${asking && (asking.turn ? html`<div class="d-pause"><${Question} block=${asking.turn} rec=${rec} guess=${!!asking.guess} asked=${move === 'guess'} lit=${lit === 'answer'} onChange=${(r) => onState({ ...p.pics, pauses: { ...p.pics.pauses, [asking.before]: { ...r, sig: turnSig(asking.turn) } } })} /></div>`
-      : html`<div class="d-pause"><div class="d-callout d-block" data-is="tip"><${Md} src=${asking.note_md} /></div></div>`)}
     <footer class="d-picture-foot">
       ${p.stepped && !resting ? html`<button type="button" class="d-quiet d-step-back" disabled=${p.at <= 0} data-testid="desk-step-back" onClick=${back}><${Ic} n="left" />Step back</button>
         <p class="d-picture-says" aria-live="polite"><span class="d-picture-count">${COUNT[block.kind] || 'Step'} ${p.at + 1} of ${p.frames.length}</span> <span>${f?.caption}</span></p>

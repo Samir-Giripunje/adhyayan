@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { useApp, openScreen, assertNoErrors, assertNoJargon } from './harness.js';
 import { walkedProgress, openWith, EMB } from './state.js';
 import { answer } from './answer.js';
+import { finishLesson } from './desk-open.js';
 import { loadCourse } from '../core/course-fixtures.js';
 
 const c = loadCourse(EMB);
@@ -51,7 +52,8 @@ test('practice: every option of a multi-answer miss gets its sentence; first go 
   const s = await openScreen(app, 'light', `#/c/${EMB}/t/emb-features`);
   const { page } = s;
   try {
-    await page.getByTestId('lesson-practice').click();
+    await finishLesson(page, EMB, 'emb-features');
+    await page.getByTestId('practise-first').click();
     await page.getByTestId('practice-runner').waitFor();
     let multis = 0, asked = 0, missed = 0;
     const go = async (miss) => {

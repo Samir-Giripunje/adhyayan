@@ -134,7 +134,7 @@ test('a loop: Stop by key and by keyboard, a switch in the middle, no old mark a
   await d.end();
 });
 
-test('a unit that says "page": "desk" has its lessons here, every other unit keeps the page it had', { timeout: 60000 }, async () => {
+test('in a course that is on its way here, a unit that says "page": "desk" has its lessons here and the others keep the page they had', { timeout: 60000 }, async () => {
   const d = await openDesk('house', 'light');
   const { page } = d;
   const open = (flag) => page.evaluate(async (f) => {
@@ -143,7 +143,7 @@ test('a unit that says "page": "desk" has its lessons here, every other unit kee
     const id = courses.ids[0];
     const c = courses.courses[id];
     const { unit } = c.course.placements['py-running-python'];
-    store.replaceCourses({ ...courses, courses: { ...courses.courses, [id]: { ...c, units: { ...c.units, [unit]: { ...c.units?.[unit], page: f } } } } });
+    store.replaceCourses({ ...courses, courses: { ...courses.courses, [id]: { ...c, units: { ...c.units, [unit]: { ...c.units?.[unit], page: f }, 'another-unit': { page: 'desk' } } } } });
     location.hash = '#/home';
     await new Promise((r) => { setTimeout(r, 150); });
     location.hash = `#/c/${id}/t/py-running-python`;

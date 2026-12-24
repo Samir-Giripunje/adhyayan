@@ -41,7 +41,7 @@ async function answerAll(page, { fail = () => false } = {}) {
   return n;
 }
 
-const SCREENS = ['lesson', 'practice-runner', 'check-runner', 'recall-runner', 'fixup', 'fixup-runner', 'revision', 'result', 'lab', 'test-runner', 'tryit', 'project', 'path', 'home'];
+const SCREENS = ['desk', 'finished', 'practice-runner', 'check-runner', 'recall-runner', 'fixup', 'fixup-runner', 'revision', 'result', 'lab', 'test-runner', 'tryit', 'project', 'path', 'home'];
 const screen = async (page) => {
   // a page change with a view transition swaps the DOM a frame later (app/motion.js marks it on <html>)
   await page.waitForFunction(() => !document.documentElement.hasAttribute('data-route-pending'));
@@ -113,7 +113,13 @@ describe('step 11 · the vertical slice through the v2 flow · light', () => {
           if (id === 'revision') { tested = true; break; }
           if (id === 'project') { note('the unit’s project offered after its lessons (left for later)'); await page.getByTestId('project-later').click(); await page.getByTestId('project').waitFor({ state: 'detached' }); await settled(page); continue; }
           if (id === 'tryit') { note(`hands-on task offered after its lesson: ${await page.getByTestId('activity-page').getAttribute('data-section')} (skipped for now)`); await page.getByTestId('tryit-skip').click(); id = await screen(page); }
-          if (id === 'lesson') { await page.getByTestId('lesson-practice').click(); id = await screen(page); }
+          if (id === 'desk') {
+            const { topic } = await page.locator('.d-page').evaluate((el) => ({ topic: el.dataset.topic }));
+            await finishLesson(page, SD, topic);
+            await page.getByTestId('practise-first').or(page.getByTestId('continue')).first().click();
+            await page.getByTestId('finished').waitFor({ state: 'detached' });
+            id = await screen(page);
+          }
           if (id === 'fixup') { await page.getByTestId('fixup-start').click(); id = await screen(page); }
           if (/runner/.test(id)) { await answerAll(page); id = await screen(page); }
           if (id === 'result') { const moment = page.getByTestId('unit-moment'); if (await moment.count()) await moment.click(); }

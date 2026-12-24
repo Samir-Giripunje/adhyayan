@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readJson, useApp, openScreen } from './harness.js';
 import { guarded, SIZES } from './desk-open.js';
+import { demoTopic } from '../../app/core/demo-lesson.js';
+import { flowLesson } from '../content.mjs';
 
 const app = useApp();
 const messages = [['a', 'b', 'POST /orders', 1], ['b', 'c', 'save it', 2], ['c', 'b', 'saved', 2], ['b', 'a', '201 Created', 3], ['a', 'b', 'GET /orders/1', 4], ['b', 'a', 'the order', 4], ['a', 'b', 'GET /me', 5], ['b', 'a', 'the name', 5]]
@@ -73,5 +75,55 @@ test('text and picture light each other; a fault is placed, guessed and kept', a
   await box.waitFor();
   assert.equal(await box.getAttribute('data-fault'), 'f-late');
   assert.deepEqual(await box.locator('.d-fault-end').allInnerTexts(), ['one order', 'no order', 'one order'], 'what he found out stays');
+  await d.end();
+});
+
+test('a picture that asks on the way: a guess is never marked, a question is, and his place and answers come back after a reload', async () => {
+  const demo = demoTopic(flowLesson());
+  const d = guarded(await openScreen(app, 'light', `#/c/system-design/t/${demo.id}/3`, { viewport: SIZES[0], look: 'code', setup: (c) => c.route(`**/atlas/topics/${demo.id}/topic.json`, (r) => r.fulfill({ json: demo })) }));
+  const { page } = d;
+  page.setDefaultTimeout(12000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const at = (n) => page.waitForFunction((x) => document.querySelector('.d-picture-count')?.textContent.trim() === x, `Step ${n} of 6`);
+  const on = () => page.getByTestId('desk-step').click();
+  await at(1);
+  assert.equal(await page.getByTestId('desk-step-back').isDisabled(), true);
+  await on();
+  const pause = page.locator('.d-pause');
+  await pause.waitFor();
+  await at(1); // it stops before step 2
+  assert.match(await page.getByTestId('desk-step').innerText(), /Skip this one/);
+  if (process.env.PICS) for (const l of ['house', 'code']) { await d.look(l); await page.screenshot({ path: `${process.env.PICS}/pause-guess-${l}.png` }); }
+  await d.both('a guess on the way');
+  await pause.locator('[data-option="a"]').click();
+  await pause.getByTestId('guess-lock').click();
+  assert.equal(await pause.getByTestId('desk-guess').getAttribute('data-state'), 'locked');
+  assert.match(await page.getByTestId('desk-step').innerText(), /Next step/);
+  await on();
+  await at(2);
+  await on();
+  await pause.locator('[data-option="b"]').click();
+  await pause.getByTestId('turn-check').click();
+  assert.equal(await pause.getByTestId('desk-turn').getAttribute('data-state'), 'wrong');
+  if (process.env.PICS) for (const l of ['house', 'code']) { await d.look(l); await page.screenshot({ path: `${process.env.PICS}/pause-wrong-${l}.png` }); }
+  await d.both('a question on the way, not yet');
+  await pause.getByTestId('turn-again').click();
+  await pause.locator('[data-option="a"]').click();
+  await pause.getByTestId('turn-check').click();
+  assert.equal(await pause.getByTestId('desk-turn').getAttribute('data-state'), 'right');
+  await on();
+  await at(3);
+  assert.equal(await pause.count(), 0);
+  await page.getByTestId('desk-step-back').click();
+  await at(2);
+  await page.reload();
+  await at(2);
+  await on();
+  await at(3); // an answered question does not stop him again
+  await page.getByTestId('desk-step-back').click();
+  await page.getByTestId('desk-step-back').click();
+  await at(1);
+  await on();
+  await at(2);
   await d.end();
 });

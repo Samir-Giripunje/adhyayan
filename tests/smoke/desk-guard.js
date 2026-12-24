@@ -40,7 +40,7 @@ export function guard({ plain }) {
     if (before === after) bad(`.${name} is not drawn`);
   }
   const FACTS = ['data-is', 'data-done', 'data-lit', 'data-going', 'data-asked', 'data-closed', 'data-old', 'data-type', 'data-tail'];
-  const USUAL = ['ahead', 'past', 'yours', 'practice', 'idle', 'now', 'run', 'never', 'prompt', 'file', 'example', 'picture', 'guess', 'turn', 'tip', 'thing', 'open']; // a part may simply look like this
+  const USUAL = ['ahead', 'past', 'yours', 'practice', 'idle', 'now', 'run', 'never', 'prompt', 'file', 'example', 'picture', 'guess', 'turn', 'tip', 'thing', 'open', 'given', 'number']; // a part may simply look like this
   const told = new Set(); // (a part with a mark in front says it with the mark)
   for (const fact of FACTS) for (const el of all(`[${fact}]`)) {
     const value = el.getAttribute(fact);
