@@ -293,30 +293,56 @@
   .qs-drain { margin: 0; }
   .qs-readout .readout-row { align-items: baseline; }
 
-  /* the hash ring (app/visuals.js): each server owns the coloured arc that ends at it; a moved key gets a halo */
+  /* the hash ring (app/visuals.js): each server owns the coloured piece that ends at its point; its letter stands in the
+     piece, so no share is told by colour alone. A moved key gets a halo, the key being followed a walk clockwise. */
   .gv-ring { --c: var(--series-1); }
   .hr-wrap { display: flex; flex-wrap: wrap; gap: var(--sp-4) var(--sp-5); align-items: center; justify-content: center; }
-  .hr-svg { flex: 0 1 320px; min-width: 260px; height: auto; display: block; overflow: visible; font-family: var(--sans); }
+  .hr-svg { flex: 1 1 360px; max-width: 540px; min-width: 300px; height: auto; display: block; font-family: var(--sans); }
   .hr-ring { fill: none; stroke: var(--line-2); stroke-width: 2; }
-  .hr-arc { fill: none; stroke: var(--c); stroke-width: 7; stroke-linecap: round; opacity: .55; }
   .hr-c0 { --c: var(--series-1); } .hr-c1 { --c: var(--series-2); } .hr-c2 { --c: var(--series-3); } .hr-c3 { --c: var(--series-4); }
-  .hr-c4 { --c: var(--tint-1); } .hr-c5 { --c: var(--tint-5); } .hr-c6 { --c: var(--tint-4); } .hr-c7 { --c: var(--tint-3); }
-  .hr-dot { fill: var(--c); stroke: var(--bg-2); stroke-width: 1.5; }
-  .hr-halo { fill: none; stroke: var(--text); stroke-width: 2; }
-  .hr-key.is-moved .hr-klabel { fill: var(--text); font-weight: 700; }
-  .hr-klabel { font-family: var(--mono); font-size: var(--fs-xs); fill: var(--text-3); }
-  .hr-server rect { fill: var(--c); stroke: var(--bg-2); stroke-width: 2; }
-  .hr-server.is-off rect { fill: var(--bg-2); stroke: var(--c); stroke-dasharray: 3 2.5; stroke-width: 1.5; }
+  .hr-c4 { --c: var(--hr-fifth, var(--rose)); } .hr-c5 { --c: var(--hr-sixth, var(--teal)); } .hr-c6 { --c: var(--tint-1); } .hr-c7 { --c: var(--tint-3); }
+  .hr-arc { fill: none; stroke: var(--c); stroke-width: 30; }
+  .hr-was { fill: none; stroke: var(--c); stroke-width: 6; opacity: .7; }
+  .hr-cut { stroke: var(--bg-1); stroke-width: 2.5; }
+  .hr-in { font-size: var(--fs-lg); font-weight: 800; fill: var(--bg-1); }
+  .hr-server rect { fill: var(--bg-1); stroke: var(--c); stroke-width: 4; }
+  .hr-server circle { fill: var(--c); stroke: var(--bg-1); stroke-width: 1.5; }
+  .hr-server.is-off rect, .hr-server.is-off circle { fill: var(--bg-1); stroke: var(--c); stroke-dasharray: 3 2.5; stroke-width: 1.5; }
   .hr-slabel { font-size: var(--fs-md); font-weight: 700; fill: var(--text); }
   .hr-server.is-off .hr-slabel { fill: var(--text-3); font-weight: 600; }
-  .hr-side { flex: 1 1 250px; display: grid; gap: var(--sp-3); align-content: start; min-width: 0; }
-  .hr-toggles { display: flex; flex-wrap: wrap; gap: var(--sp-1_5); align-items: center; }
-  .hr-tog { display: inline-flex; align-items: center; gap: var(--sp-1_5); min-height: 32px; padding: var(--sp-1) var(--sp-2_5); border: 1px solid var(--line-2); border-radius: var(--r-pill); background: var(--bg-1); color: var(--text-2); font: var(--fw-semibold) var(--fs-sm) var(--sans); cursor: pointer; }
-  .hr-tog i { width: 10px; height: 10px; border-radius: var(--r-2xs); border: 1.5px dashed var(--c); }
+  .hr-key { cursor: pointer; outline: 0; }
+  .hr-hit { fill: transparent; }
+  .hr-tether { stroke: var(--line-2); stroke-width: 1.5; }
+  .hr-dot { fill: var(--c); stroke: var(--bg-1); stroke-width: 1.5; }
+  .hr-halo { fill: none; stroke: var(--text); stroke-width: 2; }
+  .hr-key.is-moved .hr-klabel { fill: var(--text); font-weight: 700; }
+  .hr-key.is-chosen .hr-dot { stroke: var(--text); stroke-width: 3.5; }
+  .hr-key.is-chosen .hr-klabel { fill: var(--text); font-weight: 800; }
+  .hr-key:focus-visible .hr-hit { stroke: var(--accent); stroke-width: 2.5; }
+  .hr-klabel { font-family: var(--mono); font-size: var(--fs-base); fill: var(--text-2); }
+  .hr-walk > path { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-dasharray: 6 4; }
+  .hr-pick circle { fill: var(--bg-1); stroke: var(--text); stroke-width: 3; }
+  .hr-pick text { font-size: var(--fs-md); font-weight: 800; fill: var(--text); }
+  .hr-skip circle { fill: var(--bg-1); stroke: var(--text-3); stroke-width: 1.5; }
+  .hr-skip path { stroke: var(--text-2); stroke-width: 2.5; }
+  .hr-mid-key { font: var(--fw-semibold) var(--fs-lg) var(--mono); fill: var(--text-2); }
+  .hr-mid-on { font-size: var(--fs-xl); font-weight: 800; fill: var(--text); }
+  .hr-mid-hint { font-size: var(--fs-sm); fill: var(--text-3); }
+  .hr-side { flex: 1 1 250px; display: grid; gap: var(--sp-3); align-content: center; min-width: 0; }
+  .hr-toggles { display: grid; gap: var(--sp-2); }
+  .hr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-1) var(--sp-2); }
+  .hr-tog { justify-self: start; display: inline-flex; align-items: center; gap: var(--sp-1_5); min-height: 32px; padding: var(--sp-1) var(--sp-2_5); border: 1px solid var(--line-2); border-radius: var(--r-pill); background: var(--bg-1); color: var(--text-2); font: var(--fw-semibold) var(--fs-base) var(--sans); cursor: pointer; }
+  .hr-tog i { width: 12px; height: 12px; border-radius: var(--r-2xs); border: 1.5px dashed var(--c); }
   .hr-tog.on { color: var(--text); border-color: var(--line-strong); }
   .hr-tog.on i { background: var(--c); border-style: solid; }
   .hr-tog .small { font-weight: var(--fw-medium); }
-  .hr-moved { margin: 0; }
+  .hr-pct { display: flex; align-items: baseline; gap: var(--sp-1_5); justify-content: end; white-space: nowrap; }
+  .hr-pct b { font-size: var(--fs-lg); }
+  .hr-bar { grid-column: 1 / -1; position: relative; display: block; height: 10px; border-radius: var(--r-2xs); background: var(--bg-2); }
+  .hr-bar i { position: absolute; inset: 0 auto 0 0; border-radius: var(--r-2xs); background: var(--c); }
+  .hr-bar u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); }
+  .hr-kept, .hr-moved { margin: 0; }
+  .hr-side > .btn { justify-self: start; }
   .hr-readout dd { white-space: nowrap; }
 
   /* quorum boxes (app/visuals.js): copies of one value, a column each, its box over its two keys. New and old differ by

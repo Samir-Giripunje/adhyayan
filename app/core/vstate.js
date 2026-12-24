@@ -102,7 +102,8 @@ export function visualStates(widget, params = {}) {
     }
     case 'hash-ring': {
       const P = ringParams(params);
-      return { initial: ringVars(P, P.servers.map((x) => x.id)), reachable: ringLayouts(P).map((on) => ringVars(P, on)) };
+      const chosen = ['', ...P.keys.map((k) => k.id)];
+      return { initial: ringVars(P, P.servers.map((x) => x.id)), reachable: ringLayouts(P).flatMap((on) => { const v = ringVars(P, on); return chosen.map((c) => ({ ...v, chosen_key: c })); }) };
     }
     case 'quorum-boxes': {
       const P = quorumParams(params);

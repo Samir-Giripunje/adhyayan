@@ -512,6 +512,8 @@
   .d-tool .d-picture-more { padding-top: 10px; }
   .d-page .d-tool-stage { margin: 0 20px 14px; padding: 14px 18px; border-radius: var(--r-box); background: var(--print); }
   .d-by-row { gap: 4px; }
+  /* the ring's fifth and sixth server: this look's --rose and --teal are its first and its amber, so a grey and the amber */
+  .d-tool .gv-ring { --hr-fifth: var(--ink-2); --hr-sixth: var(--own-ink); }
   /* copies: amber is what he sets (where the save went), blue is what the read asks; the board is printed like output */
   .d-tool .gv-quorum { --qb-got: var(--own-ink); --qb-ask: var(--syn-name); --qb-miss: var(--bad); }
   .d-page .d-tool[data-kind="quorum-boxes"] > .d-tool-stage { padding: 0; background: none; }

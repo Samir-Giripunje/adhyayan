@@ -27,7 +27,7 @@ test('the demo widgets: every task starts false and one reachable state makes it
   const hit = (t) => states.filter((s) => t(s));
   assert.ok(hit((s) => s.answered === 75).length > 0);
   assert.ok(hit((s) => s.grows === 1 && s.workers < 10).length > 0);
-  assert.equal(visualStates('hash-ring', D.RING.params).reachable.length, 15);
+  assert.equal(visualStates('hash-ring', D.RING.params).reachable.length, 15 * 13, 'each set of servers, with no key chosen and with each of the twelve');
 });
 
 test('the pictures that keep the learner\'s state, and their text versions', () => {
