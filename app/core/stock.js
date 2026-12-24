@@ -536,6 +536,8 @@ export function fileIssues(screens) {
       if (f?.code != null && (typeof f.code !== 'string' || f.code.length > 20000)) out.push(`${at}: a file's code is text of at most 20,000 characters`);
       if (f?.open != null && f.open !== true) out.push(`${at}: open is true or left out`);
       if (f?.open) front++;
+      if (f?.look === 'if-there' && (f.code != null || f.open != null)) out.push(`${at}: a file with look "if-there" is never made and never in front: leave out code and open`);
+      if (f?.from != null && (f.look !== 'if-there' || typeof f.from !== 'string' || !f.from.trim() || f.from.length > 60)) out.push(`${at}: from says in at most 60 characters where a file with look "if-there" comes from`);
     }
     if (front > 1) out.push(`${at}: only one file can be in front (open)`);
   });

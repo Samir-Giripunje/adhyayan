@@ -93,13 +93,13 @@ export function mdBlocks(md, terminal = null) {
 
 // The files on the desk: [{ folder, name, code, open, look }].
 //   the unit file may name them (capstone.files, the shape a lesson's screen has, and `look: true` for one that is only
-//   looked at); otherwise they are read from the task: the program he writes, the files it gives him to start from, and
+//   looked at, or `look: 'if-there'` with `from` for one he may not have: project.js shows it only when it exists); otherwise they are read from the task: the program he writes, the files it gives him to start from, and
 //   a file "in the tab beside it".
 export function projectFiles(capstone) {
   const md = String(capstone?.prompt_md || '');
   const good = (f) => { try { folderList(f.folder); return validPath(f.name); } catch { return false; } };
   if (Array.isArray(capstone?.files) && capstone.files.length) {
-    return capstone.files.flatMap((f) => { try { return [{ ...lessonPath(f.path, [capstone.terminal?.folder]), code: f.code ?? null, open: !!f.open, look: !!f.look }]; } catch { return []; } });
+    return capstone.files.flatMap((f) => { try { return [{ ...lessonPath(f.path, [capstone.terminal?.folder]), code: f.code ?? null, open: !!f.open, look: f.look === 'if-there' ? f.look : !!f.look, ...(f.from ? { from: f.from } : {}) }]; } catch { return []; } });
   }
   const folder = /\bnew folder `([\w-]+)`/i.exec(md)?.[1] || 'reports';
   const starters = [...md.matchAll(/^\*\*`([\w-]+\.\w+)`\*\*\s*\n+```\w*\n([\s\S]*?)\n```/gm)].map((m) => ({ name: m[1], code: `${m[2]}\n` }));

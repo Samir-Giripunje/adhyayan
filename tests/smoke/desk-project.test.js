@@ -19,14 +19,15 @@ const CAPSTONE = {
   prompt_md: `Two tools read your program.\n\n**Set up.** Make an environment.\n\n1. Open the folder.\n2. Then:\n\n\`\`\`bash send mac-linux\npython3 -m venv .venv\nsource .venv/bin/activate\n\`\`\`\n\n\`\`\`bash windows\npy -m venv .venv\n.venv\\Scripts\\activate\n\`\`\`\n\n3. The name in brackets shows that it is on.\n\n**Step 1. Serve it.** In one window:\n\n\`\`\`bash send\npython3 serve.py\n\`\`\`\n\nand in a second one:\n\n\`\`\`bash send "lent 2"\npython3 lent.py\n\`\`\`\n\n**Step 2. Change it.** Add a line of your own.`,
 };
 
-async function open(look, theme, size, shell) {
-  const setup = (context) => context.route(new RegExp(`/courses/${C}/units/${U}\\.json$`), (r) => r.fulfill({ json: { ...unit, capstone: CAPSTONE } }));
+async function open(look, theme, size, shell, { capstone = CAPSTONE, before } = {}) {
+  const setup = (context) => context.route(new RegExp(`/courses/${C}/units/${U}\\.json$`), (r) => r.fulfill({ json: { ...unit, capstone } }));
   const d = guarded(await openScreen(app, theme, '?dev=1#/dev/run', { viewport: size, setup }));
   const { page } = d;
   page.setDefaultTimeout(12000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.evaluate(async (id) => (await import('./app/store.js')).setSetting('look', id), look);
   await onTheDesk(page, C, U);
+  await before?.(page);
   await likeTheApp({ shell })(page);
   await page.evaluate((h) => { location.hash = h; }, `#/c/${C}/u/${U}/project`);
   await page.locator('.d-page[data-ready]').waitFor();
@@ -98,5 +99,29 @@ describe('a project with a terminal', { concurrency: true }, () => {
     assert.equal(await page.locator('.d-system').count(), 2, 'they choose their computer');
     await d.all('no terminal in the app');
     await d.end();
+  });
+  test('a file of an earlier project has its tab only where the learner has it, and nothing is made', { timeout: 60000 }, async () => {
+    const capstone = { ...CAPSTONE, terminal: undefined, prompt_md: 'Write it in `lent.py`. Read your `log.py`, if you have it.', files: [{ path: 'lent/lent.py', open: true }, { path: 'dbwork/log.py', look: 'if-there', from: 'your log from unit 8' }] };
+    const tab = 'desk-tab-dbwork/log.py';
+    const kept = (page) => page.evaluate(async () => (await import('./app/files.js')).readFile('log.py', { folder: 'dbwork' }));
+    const without = await open('house', 'dark', SIZES[1], false, { capstone });
+    await without.page.getByTestId('desk-tab-lent/lent.py').waitFor();
+    for (const look of LOOKS) {
+      await without.look(look);
+      assert.equal(await without.page.getByTestId(tab).count(), 0);
+      assert.doesNotMatch(await without.page.locator('.d-desk').innerText(), /log\.py|nothing here/);
+    }
+    assert.equal(await kept(without.page), null, 'nothing was made');
+    await without.end();
+    const having = await open('house', 'dark', SIZES[1], false, { capstone, before: (page) => page.evaluate(async () => (await import('./app/files.js')).saveFile('log.py', 'minutes = [450, 510]\n', { folder: 'dbwork' })) });
+    for (const look of LOOKS) {
+      await having.look(look);
+      await having.page.getByTestId(tab).click();
+      await having.page.getByText('This is your log from unit 8, as it is now.').waitFor();
+      assert.match(await having.page.locator('.d-desk').innerText(), /minutes = \[450, 510\]/);
+      if (process.env.SHOTS) await having.page.screenshot({ path: `${process.env.SHOTS}/if-there-${look}.png` });
+      await having.page.getByTestId('desk-tab-lent/lent.py').click();
+    }
+    await having.end();
   });
 });

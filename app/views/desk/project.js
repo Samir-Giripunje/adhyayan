@@ -33,11 +33,12 @@ const PROUD = 'That is a program of your own. Nobody gave you the numbers, and n
 const Text = ({ md }) => { const list = useMemo(() => mdBlocks(md), [md]); return html`<${Blocks} list=${list} />`; };
 
 // A file of his from a lesson, only to look at: what is in it now.
-function LookAt({ folder, name, children }) {
+function LookAt({ folder, name, look, from, children }) {
   const [file, setFile] = useState(undefined);
   useEffect(() => { readFile(name, { folder }).then(setFile, () => setFile(null)); }, [name]);
   if (file === undefined) return html`<section class="d-given d-surface" aria-label=${name}>${children}</section>`;
-  const g = file?.text?.trim() ? { name, code: file.text, note_md: 'Your file from the lessons, as it is now. Here it is only to look at.' } : { name, code: '# nothing here yet', note_md: `There is no \`${name}\` in your folder \`${folder}\` yet. You write it in the lessons of this unit; you can do the project without it.` };
+  const whose = look !== 'if-there' ? 'Your file from the lessons' : from ? `This is ${from}` : 'Your file from an earlier project';
+  const g = file?.text?.trim() || look === 'if-there' ? { name, code: file?.text || '', note_md: `${whose}, as it is now. Here it is only to look at.` } : { name, code: '# nothing here yet', note_md: `There is no \`${name}\` in your folder \`${folder}\` yet. You write it in the lessons of this unit; you can do the project without it.` };
   return html`<${Given} g=${g}>${children}</${Given}>`;
 }
 
@@ -45,6 +46,17 @@ export function DeskProject(props) {
   const [over, setOver] = useState(false); // finished just now: the end page
   const place = usePlace(props.courseId, !props.c.units[props.unitId].capstone.terminal);
   return over ? html`<${ProjectEnd} ...${props} />` : place && html`<${Work} key=${String(place.shell)} ...${props} inApp=${place.shell} onOver=${() => setOver(true)} />`;
+}
+
+// The files that have a tab: all of them, save those with look 'if-there' that are not on his computer. Only read.
+function useThere(files) {
+  const [there, setThere] = useState([]);
+  useEffect(() => {
+    let live = true;
+    Promise.all(files.filter((f) => f.look === 'if-there').map((f) => readFile(f.name, { folder: f.folder }).then((x) => x && f.key, () => null))).then((keys) => live && setThere(keys));
+    return () => { live = false; };
+  }, [files]);
+  return useMemo(() => files.filter((f) => f.look !== 'if-there' || there.includes(f.key)), [files, there]);
 }
 
 // inApp: the project's commands go to a terminal on this page
@@ -66,6 +78,7 @@ function Work({ courseId, unitId, c, model, E, inApp, onOver }) {
   const parts = useMemo(() => projectSteps(task), [task]);
   const files = useMemo(() => projectFiles({ ...capstone, prompt_md: task }).map((f) => ({ ...f, key: `${f.folder}/${f.name}` })), [capstone]);
   const mine = useMemo(() => files.filter((f) => !f.look), [files]);
+  const standing = useThere(files);
   const text = useMemo(() => { const of = (md) => mdBlocks(md, capstone.terminal);
     // A long opening shows what the project is, its first paragraph; the rest is one press away, so step 1 is in sight
     const [first = '', ...rest] = paragraphs(parts.lead);
@@ -139,10 +152,10 @@ function Work({ courseId, unitId, c, model, E, inApp, onOver }) {
   const bar = { courseId, topicId, ask: true, place: { no: null, name: 'The project of this unit' }, up: { href: room, unit: unit.title.split(':')[0], n: u?.n } };
 
   // ── the right side ──
-  const names = tabNames(files); // (many files: whose they are is said only where one of them is not his)
-  const tabs = [...files.map((f, i) => ({ id: f.key, name: names[i], is: f.look ? 'look' : 'yours', bare: files.length > 2 && !f.look })), ...(mine.length ? [{ id: 'prompt', name: '>>>', is: 'prompt' }] : [])];
+  const names = tabNames(standing); // (many files: whose they are is said only where one of them is not his)
+  const tabs = [...standing.map((f, i) => ({ id: f.key, name: names[i], is: f.look ? 'look' : 'yours', bare: standing.length > 2 && !f.look })), ...(mine.length ? [{ id: 'prompt', name: '>>>', is: 'prompt' }] : [])];
   const row = html`<${Tabs} tabs=${tabs} shown=${own.front} wanted=${wanted} onShow=${own.show} folder=${own.folder} file=${own.at >= 0 ? own.file : null} onOpen=${own.onOpen} onVersion=${own.onVersion} />`;
-  const look_ = files.find((f) => f.look && f.key === own.front);
+  const look_ = standing.find((f) => f.look && f.key === own.front);
   const boxes = at.work(lit === 'run' ? next : null, () => false);
   // where the app has no terminal the commands are for his own one: said once, before the first of them
   const ownShell = !inApp && lines.length > 0 && html`<div class="d-block d-own-shell" data-testid="own-shell">Type these in your own computer’s terminal (Terminal on a Mac or Linux, Command Prompt on Windows), in the folder <code>${lines[0].to.folder}</code>.</div>`;
