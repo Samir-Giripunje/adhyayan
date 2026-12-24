@@ -5,10 +5,10 @@ import * as term from '../../term.js';
 import { Ic, Key, Surface, on } from '../../looks/kit.js';
 import { Pane, useTerminals } from '../terminal.js';
 
-// wants: [{ name, folder, shell }] this screen's terminals, its own first
+// wants: [{ name, folder, shell }] this screen's terminals, its own first · before(): done first when he opens one
 // → { rows, front, api, open(w), send(line) → 'sent' | 'busy' | 'no', busy, … useTerminals }
 //   busy: { name, running, text } a line was not put there, because a program is still running in that terminal
-export function useShell({ courseId, wants, onEntered }) {
+export function useShell({ courseId, wants, onEntered, before }) {
   const has = (tabs, w) => tabs.find((t) => t.name === w.name && t.folder === w.folder);
   const T = useTerminals(courseId, (tabs) => (wants[0] ? has(tabs, wants[0]) : null) || tabs.find((t) => wants.some((w) => has([t], w))) || null);
   const api = useRef(null);
@@ -21,7 +21,7 @@ export function useShell({ courseId, wants, onEntered }) {
 
   async function open(w, byHand = true) {
     press.current = byHand;
-    try { T.show((await term.open(courseId, w)).id); if (byHand) api.current?.focus(); } catch (e) { if (e.code !== 'closed_by_you') console.warn(e.message); }
+    try { if (byHand) await before?.(); T.show((await term.open(courseId, w)).id); if (byHand) api.current?.focus(); } catch (e) { if (e.code !== 'closed_by_you') console.warn(e.message); }
   }
   // Once he has opened a terminal, the next screens open theirs with the screen. The first one waits for him: the app
   // may have to ask him first, and that question belongs to something he pressed.

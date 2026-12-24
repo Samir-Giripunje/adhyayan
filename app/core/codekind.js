@@ -204,3 +204,19 @@ export function inlineKind(text) {
   if (/^[\p{L}\p{N}_'’ ,.:!?…()/≤≥×÷#%-]+$/u.test(t)) return say('plain');
   return say('plain', false);
 }
+
+// What stands after ``` in a text: the language, then a file's name, or, for commands, what they are for:
+//   ```bash send              each line can be put into the page's terminal (a project's task; a lesson says it with fields)
+//   ```bash send "dbwork 2"   … into a second one of that name, in the same folder
+//   ```bash send mac-linux    … on that system; the box right after it, ```bash windows, is the same work on another
+export const SYSTEM_WORDS = ['mac', 'linux', 'mac-linux', 'windows', 'windows-cmd', 'windows-ps'];
+export function fenceWords(info) {
+  const [lang = '', ...rest] = String(info || '').trim().split(/\s+/).filter(Boolean);
+  const after = rest.join(' ');
+  if (lang !== 'bash') return { lang, name: after };
+  const send = rest[0] === 'send';
+  const system = SYSTEM_WORDS.find((w) => rest[send ? 1 : 0] === w) || null;
+  if (!send && !system) return { lang, name: after };
+  const tab = send ? /"([^"]+)"\s*$/.exec(after)?.[1] || null : null;
+  return { lang, name: '', ...(send ? { send } : {}), ...(system ? { system } : {}), ...(tab ? { tab } : {}) };
+}

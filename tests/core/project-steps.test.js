@@ -1,6 +1,7 @@
 // A project's task taken apart for the desk: its words, its steps, its files, and his next move.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { workLines } from '../../app/core/work.js';
 import { paragraphs, projectSteps, projectFiles, mdBlocks, projectMove, stepsDone, stepNow, asksWords } from '../../app/core/project-steps.js';
 
 const TASK = `You have built a ticket report. Now build your own.
@@ -94,4 +95,32 @@ test('the next move: write, run, and say that the step is done', () => {
   assert.equal(projectMove({ how: 'error', all: true }), 'next');
   assert.equal(stepNow(stepsDone([1, 2, 3], { steps: { 0: true } })), 1);
   assert.equal(stepNow(stepsDone([1], { steps: { 0: true } })), null);
+});
+
+test('commands for the terminal: the words after ``` say so, and one box for each computer is one choice', () => {
+  const at = { name: 'dbwork', folder: 'dbwork' };
+  const md = 'Go:\n```bash send\npython3 serve.py\n```\nand in a second one:\n\n```bash send "dbwork 2"\npython3 add.py\n```\n\n```bash send mac-linux\nsource .venv/bin/activate\n```\n\n```bash windows-cmd\nactivate.bat\n```\n\n```bash windows-ps\nActivate.ps1\n```\n\n```bash notes.sh\nls\n```';
+  const b = mdBlocks(md, at);
+  assert.deepEqual(b.map((x) => x.type), ['prose', 'code', 'prose', 'code', 'systems', 'code']);
+  assert.deepEqual(b[1], { type: 'code', lang: 'bash', code: 'python3 serve.py', send: true });
+  assert.deepEqual(b[3].terminal, { name: 'dbwork 2', folder: 'dbwork' });
+  assert.deepEqual(b[4].variants.map((v) => [v.system, !!v.blocks[0].send]), [['mac-linux', true], ['windows-cmd', false], ['windows-ps', false]]);
+  assert.equal(b[5].name, 'notes.sh');
+  assert.ok(!mdBlocks(md).some((x) => x.send), 'without a terminal on the project they are boxes to read');
+  assert.deepEqual(workLines({ terminal: at }, b, 'windows-cmd').map((l) => `${l.to.name}: ${l.text}`), ['dbwork: python3 serve.py', 'dbwork 2: python3 add.py', 'dbwork: activate.bat']);
+});
+
+test('the next move where the project runs in a terminal', () => {
+  const t = (f) => projectMove({ shell: true, ...f });
+  assert.equal(t({ sent: true, line: true }), 'type');
+  assert.equal(t({ line: true, empty: true }), 'run');
+  assert.equal(t({ empty: true, ran: true }), 'edit');
+  assert.equal(t({}), 'edit');
+  assert.equal(t({ ran: true }), 'answer');
+  assert.equal(t({ all: true }), 'next');
+});
+
+test('a file is in the folder of the project’s terminal', () => {
+  const f = projectFiles({ prompt_md: 'x', terminal: { folder: 'reports/kit' }, files: [{ path: 'reports/kit/src/a.py' }, { path: 'dbwork/b.py' }] });
+  assert.deepEqual(f.map((x) => [x.folder, x.name]), [['reports/kit', 'src/a.py'], ['dbwork', 'b.py']]);
 });

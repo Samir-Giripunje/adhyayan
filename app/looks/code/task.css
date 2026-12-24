@@ -178,7 +178,7 @@
   .d-stage[data-is="done"]:not([data-open]) .d-stage-title { color: var(--ink-2); }
   .d-stage-body { padding: 0 18px 18px 52px; font-size: 16px; animation: code-rise .3s var(--ease); }
   .d-page .d-stage-body .d-block { margin: 0 0 14px; }
-  .d-page .d-stage-body .md ol { counter-reset: do; padding: 0; list-style: none; }
+  .d-page .d-stage-body .md ol { counter-reset: do var(--from, 0); padding: 0; list-style: none; }
   .d-page .d-stage-body .md ol > li { counter-increment: do; position: relative; margin: 0 0 7px; padding-left: 30px; list-style: none; }
   .d-stage-body .md ol > li::before { content: counter(do); position: absolute; left: 0; top: 0; color: var(--ink-3); font: 500 13.5px/1.9 var(--font-code); }
   .d-page .d-stage-body ol ~ p { margin-top: 14px; color: var(--ink-2); font-size: 15px; }

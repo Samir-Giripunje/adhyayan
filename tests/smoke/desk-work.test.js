@@ -1,64 +1,14 @@
 // The lesson screens that are worked on in files and a terminal, in both looks: every state is drawn and can be read,
-// the next move is always one, and a line reaches the shell only by the learner's Enter. The files are the page's own
-// store under the name of a disk; the shell behind the bridge is a small one that only knows how to answer. Real shells:
-// tests/core/terminal.test.js.
+// the next move is always one, and a line reaches the shell only by the learner's Enter.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { useApp } from './harness.js';
 import { openDesk, LOOKS, SIZES } from './desk-open.js';
+import { likeTheApp } from './like-the-app.js';
 
 const app = useApp();
 const TOPIC = JSON.parse(readFileSync(new URL('../fixtures/desk/work.json', import.meta.url), 'utf8'));
-
-// A folder on the disk and a terminal, as the desktop app has them.
-const likeTheApp = ({ shell }) => async (page) => page.evaluate(async (withShell) => {
-  const files = await import('./app/files.js');
-  files.useStore({ ...files.browserStore(), kind: 'disk', dir: '/home/ravi/Adhyayan/python' });
-  if (!withShell) return;
-  const on = new Set();
-  const tell = (e) => { for (const f of on) f(e); };
-  const tabs = [];
-  const typed = (window.__typed = []);
-  const out = (t, data) => { t.backlog += data; tell({ type: 'data', id: t.id, data }); };
-  const prompt = (t) => `${t.folder} $ `;
-  const state = (t, running) => { Object.assign(t, { busy: !!running, running: running || null }); tell({ type: 'state', id: t.id, busy: t.busy, running: t.running }); };
-  const seen = ({ backlog, line, ...t }) => t;
-  const by = (id) => tabs.find((t) => t.id === id);
-  const acts = {
-    offered: () => true,
-    list: () => tabs.map(seen),
-    open: ({ name, folder }) => {
-      const had = tabs.find((t) => t.name === name && t.folder === folder && !t.ended);
-      if (had) return { ...seen(had), reused: true };
-      const t = { id: `t${tabs.length + 1}`, name, folder, path: `/home/ravi/Adhyayan/python/${folder}`, shell: 'zsh', busy: false, running: null, ended: false, notice: null, line: '', backlog: '' };
-      t.backlog = prompt(t);
-      tabs.push(t);
-      tell({ type: 'tabs', tabs: tabs.map(seen) });
-      return seen(t);
-    },
-    attach: ({ id }) => ({ backlog: by(id).backlog }),
-    insert: ({ id, text }) => { const t = by(id); t.line += text; out(t, text); },
-    write: ({ id, data }) => {
-      const t = by(id);
-      if (data === '\x03') { out(t, `^C\r\n${prompt(t)}`); state(t, null); return; }
-      if (!/\r/.test(data)) { t.line += data; out(t, data); return; }
-      typed.push(`${t.name}: ${t.line}`);
-      const { line } = t;
-      t.line = '';
-      if (/serve/.test(line)) { out(t, '\r\nListening on port 8791\r\n'); state(t, 'serve.py'); } else if (line === 'exit') { t.ended = true; tell({ type: 'exit', id, code: 0 }); } else out(t, `\r\nsaid ${line.split(' ').length} words\r\n${prompt(t)}`);
-    },
-    close: ({ id, force }) => {
-      const t = by(id);
-      if (t.busy && !force) return { closed: false, running: t.running };
-      tabs.splice(tabs.indexOf(t), 1);
-      tell({ type: 'tabs', tabs: tabs.map(seen) });
-      return { closed: true };
-    },
-    resize: () => {}, detach: () => {}, ack: () => {},
-  };
-  window.adhyDesktop = { platform: 'darwin', terminal: { call: async (act, a) => ({ ok: await acts[act](a || {}) }), on: (f) => { on.add(f); return () => on.delete(f); } } };
-}, shell);
 
 const start = async (look, theme, size, shell = true) => {
   const d = await openDesk({ app, topic: TOPIC, look, theme, size, before: likeTheApp({ shell }) });
@@ -100,6 +50,7 @@ async function walk(theme, size) {
   await page.getByTestId('work-step-done').click();
   await page.getByTestId('desk-send').first().click();
   await page.getByTestId('shell-tab-client').waitFor();
+  await d.move('type');
   await enter();
   await page.locator('.d-send-row[data-is="ran"]').waitFor();
   await d.both('two terminals, one line of two done');

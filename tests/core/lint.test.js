@@ -30,10 +30,10 @@ test('status variants: a drafted unit must carry its drafted fields', () => {
   assert.ok(v('topic', { ...topic, status: 'stocked' }).length > 0);
 });
 
-test('the 25 lints are registered with the phases of Appendix F.6', () => {
-  assert.equal(Object.keys(LINTS).length, 25);
+test('the 26 lints are registered with the phases of Appendix F.6', () => {
+  assert.equal(Object.keys(LINTS).length, 26);
   const byPhase = (p) => Object.entries(LINTS).filter(([, x]) => x[0] === p).map(([id]) => id);
-  assert.deepEqual(byPhase('U'), ['L4', 'L16', 'L22']);
+  assert.deepEqual(byPhase('U'), ['L4', 'L16', 'L22', 'L26']);
   assert.deepEqual(byPhase('T'), ['L7', 'L8', 'L18', 'L23']);
   assert.deepEqual(Object.entries(LINTS).filter(([, x]) => x[1] === 'warn').map(([id]) => id), ['L19', 'L20', 'L22', 'L24']);
 });

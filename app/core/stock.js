@@ -4,6 +4,7 @@ import { lessonDiagrams, diagramIssues, visualFitIssues, flowVisuals, notOwn } f
 import { turnIssues, turnText, GUESS_FORMS } from './turn.js';
 import { cellIssues, isTask, whitespaceIssues, foldIssues } from './cell.js';
 import { givenOf, givenIssues } from './given.js';
+import { mdBlocks } from './project-steps.js';
 import { lessonPath, screenFolders, fileKey } from './files.js';
 import { isScreens, screenShaped, SCREEN_TOPIC, sittingRecaps, FORMATS, FORMAT_IDS, SCREEN_CAPS, SCREEN_BLOCKS, SCREEN_LAYOUTS, SYSTEMS, LEARNER_SYSTEMS, covers, screenSlug, sittingsOf, sittingAt, formatAdvice, SCREEN_SANITY, screenParts, screenWords, revealIssues, carriedTurns, screenBlocks, screensText } from './screens.js';
 
@@ -567,6 +568,24 @@ export function terminalIssues(screens) {
     }
   });
   return out;
+}
+
+// A project's files and terminal (the unit file's capstone): the same rules as a screen's, over the commands of its task
+// (```bash send). What is said about a screen is said about the project.
+export function projectIssues(capstone) {
+  if (!capstone) return [];
+  if (!capstone.terminal && /^[ \t]*```bash[ \t]+send\b/m.test(String(capstone.prompt_md || ''))) return ['a box with send needs a terminal on the project (capstone.terminal)'];
+  const md = mdBlocks(capstone.prompt_md, capstone.terminal);
+  const flat = md.flatMap((b) => (b.type === 'systems' ? b.variants.flatMap((v) => v.blocks) : [b]));
+  const out = [...terminalIssues([{ terminal: capstone.terminal, blocks: flat }]), ...fileIssues([{ files: capstone.files, terminal: capstone.terminal }])];
+  for (const b of md) {
+    if (b.type !== 'systems') continue;
+    const has = b.variants.map((v) => v.system);
+    if (!LEARNER_SYSTEMS.every((mine) => has.some((s) => covers(s, mine)))) out.push(`the commands for ${has.join(' and ')} leave another computer without its own: write one box after the other, for Mac and Linux and for Windows`);
+    if (b.variants.some((v) => v.blocks.some((x) => x.send)) && !b.variants[0].blocks.some((x) => x.send)) out.push('the first of the boxes for different computers says send, the others follow it');
+  }
+  if (/^[ \t]+```bash[ \t]+send\b/m.test(String(capstone.prompt_md || ''))) out.push('a box with send begins at the margin, not inside a list');
+  return out.map((m) => m.replace(/^screen 1[^:]*: /, ''));
 }
 
 export function screenChecks(topic, { bench = [], caseStudy = false } = {}) {

@@ -1,0 +1,62 @@
+// Where things stand on the desk, in both looks: what a screen without a program is about stands on the right, and the
+// words name it; where there is nothing to look at Code shows the learner's own file; a notice covers nothing in use.
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { useApp } from './harness.js';
+import { openDesk, LOOKS, SIZES } from './desk-open.js';
+
+const app = useApp();
+const T = JSON.parse(readFileSync(new URL('../fixtures/desk/topic.json', import.meta.url), 'utf8'));
+const TOPIC = { ...T, screens: [T.screens[2], T.screens[3], { id: 's-words', title: 'Only words', md: 'There is nothing to look at here.', blocks: [] }] };
+const OWN = '# My week\nmon = 45\nprint("Monday:", mon)\n';
+
+async function walk(theme, size) {
+  const d = await openDesk({ app, topic: TOPIC, look: 'house', theme, size, before: (page) => page.evaluate(async (t) => (await import('./app/files.js')).saveFile('report.py', t, { folder: 'reports' }), OWN) });
+  const { page } = d;
+  const board = page.getByTestId('desk-board');
+  await d.go(1);
+  for (const look of LOOKS) {
+    await d.look(look);
+    assert.equal(await board.locator('table').count(), 1, `${look}: the table stands on the right`);
+    assert.equal(await page.locator('.d-read table').count(), 0, `${look}: and nowhere else`);
+    await d.check(`a table, ${look}`);
+  }
+  await d.go(2);
+  for (const look of LOOKS) {
+    await d.look(look);
+    assert.deepEqual([await board.locator('.d-piece').count(), await board.locator('table').count()], [2, 2], `${look}: the two tables that follow each other, and the worked example`);
+    assert.match(await page.locator('.d-read').innerText(), /Without a program\.[\s\S]*If you use spreadsheets/, `${look}: the words stay on the left`);
+    assert.equal(await page.getByTestId('desk-over').count(), 2, 'each thing is named among the words');
+    await page.getByTestId('desk-over').last().click();
+    await page.waitForFunction(() => { const b = document.querySelector('[data-testid=desk-board]').getBoundingClientRect(); const p = [...document.querySelectorAll('.d-piece')].at(-1).getBoundingClientRect(); return p.top < b.bottom - 60 && p.bottom > b.top + 60; });
+    await d.check(`two things, ${look}`);
+  }
+  await d.go(3);
+  assert.equal(await page.locator('.d-page').getAttribute('data-move'), 'next');
+  await d.look('code');
+  await page.locator('.d-file-now').waitFor();
+  assert.match(await page.locator('.d-file-now').innerText(), /report\.py[\s\S]*mon = 45/);
+  await d.check('nothing to look at, code');
+  await d.look('house');
+  assert.equal(await page.locator('.d-file-now').count(), 0);
+  await d.check('nothing to look at, house');
+
+  // a notice: over the lesson's name, on nothing that is pressed or read
+  await page.evaluate(async () => (await import('./app/store.js')).emit('project.finish', { course: 'x', unit: 'y', title: 'z' }));
+  await page.getByTestId('xp-toast').waitFor();
+  const lies = () => page.evaluate(() => {
+    const t = document.querySelector('.toast').getBoundingClientRect();
+    return [...document.querySelectorAll('.d-page :is(a, button, [role=radio], .d-count, .CodeMirror)')].filter((x) => { const r = x.getBoundingClientRect(); return r.width && r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top; }).map((x) => x.className || x.textContent);
+  });
+  assert.equal(await page.locator('.toasts[data-in-bar]').count(), 1);
+  assert.deepEqual(await lies(), []);
+  await page.getByTestId('xp-toast').waitFor({ state: 'detached' });
+  assert.equal(await page.locator('[data-noticed]').count(), 0, 'the name is back');
+  await d.end();
+}
+
+describe('where things stand on the desk', { concurrency: true }, () => {
+  test('at 1280 by night', { timeout: 60000 }, () => walk('dark', SIZES[0]));
+  test('at 1440 by day', { timeout: 60000 }, () => walk('light', SIZES[1]));
+});

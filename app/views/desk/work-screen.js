@@ -9,13 +9,10 @@ import { litKey } from '../../core/move.js';
 import { phaseOf } from '../../core/stops.js';
 import { screenFolders } from '../../core/files.js';
 import { stepNow } from '../../core/project-steps.js';
-import { workSteps, workLines, terminalsOf, lineRun, tabFor, tabNames, workMove } from '../../core/work.js';
+import { workSteps, workLines, terminalsOf, tabFor, tabNames, workMove } from '../../core/work.js';
 import { blockKind, joinsAbove } from '../../core/codekind.js';
-import { filesWhere } from '../../files.js';
-import { offered } from '../../term.js';
 import { hashOf } from '../turns.js';
 import { mySystem } from '../systems.js';
-import { guessSystem } from '../../core/screens.js';
 import { screenTabs } from '../files.js';
 import { Item } from '../flow.js';
 import { Words, Block } from './words.js';
@@ -25,34 +22,12 @@ import { Stages, bringStep } from './stages.js';
 import { Seam, useFacts } from './task.js';
 import { Tabs } from './tabs.js';
 import { useOwnFiles, OwnFiles } from './own-files.js';
-import { useShell, Shell } from './shell.js';
+import { Shell } from './shell.js';
+import { usePlace, useLines, thisSystem, mayHold } from './use-lines.js';
 
 const NONE = [];
-// The computer the app's own terminal runs on: known, not chosen. On Windows PowerShell, unless he has said Command Prompt.
-const thisSystem = (mine) => { const s = guessSystem(); return s.startsWith('windows') ? (mine === 'windows-cmd' ? mine : 'windows-ps') : s; };
-const plain = (t) => String(t ?? '').replace(/\s+$/gm, '').trim();
-
 // Is this a screen of that kind? One with a program of its own is an ordinary screen: its check belongs to that program.
 export const isWork = (s) => !!(s.screen.files?.length || s.screen.terminal) && !s.blocks.some((x) => x.block.type === 'code_cell' || x.block.type === 'diagram');
-
-// What this computer has: a folder on the disk for his files, and a terminal in the app. Asked again for every screen;
-// the answer of the last one is used meanwhile, so nothing is drawn twice.
-const known = new Map();
-function usePlace(courseId, sample) {
-  const [place, setPlace] = useState(() => (sample ? { files: false, shell: false } : known.get(courseId) || null));
-  useEffect(() => {
-    if (sample) return undefined;
-    let live = true;
-    Promise.all([filesWhere().catch(() => null), offered(courseId)]).then(([where, shell]) => {
-      const now = { files: where?.kind === 'disk', shell };
-      const was = known.get(courseId);
-      known.set(courseId, now);
-      if (live && !(was && was.files === now.files && was.shell === now.shell)) setPlace(now);
-    });
-    return () => { live = false; };
-  }, []);
-  return place;
-}
 
 export function WorkScreen(props) {
   const place = usePlace(props.les.courseId, props.sample);
@@ -81,29 +56,12 @@ function OnIt({ s, les, L, topic, ctx, stage, root, look, light, back, onward, l
 
   // ── his files ──
   const files = useMemo(() => (place.files ? screenTabs(s.screen.files, screenFolders(s.screen)) : NONE), [s]);
-  const names = useMemo(() => tabNames(files), [files]);
   const own = useOwnFiles({ files, open: (files.find((f) => f.open) || files[0])?.key, desk: { api: apiRef, root, look, light, plain: !!state.settings.plain }, runs: !place.shell });
-  // a box is one line only while his file really holds that text as he comes; a file of his own is another one
-  const [same, setSame] = useState(NONE);
-  useEffect(() => { if (own.ready) setSame(files.filter((f, i) => plain(own.programs[i].now()) === plain(f.code))); }, [own.ready]);
 
   // ── the terminal ──
-  const [sent, setSent] = useState(null);       // the line that stands there and waits for Enter
-  const [busy, setBusy] = useState(null);
-  const [entered, setEntered] = useState(false);
-  const shell = useShell({ courseId, wants, onEntered(tab, text) {
-    const l = lineRun(lines, tab.name, text, les.work(s, sig).ran) || (sent?.to.name === tab.name ? sent : null);
-    setEntered(true);
-    setBusy(null);
-    if (l) save({ ran: { ...les.work(s, sig).ran, [l.id]: true } });
-    if (sent?.to.name === tab.name) setSent(null);
-  } });
-  const send = async (l) => {
-    setBusy(null);
-    const how = await shell.send(l);
-    if (how === 'sent') setSent(l);
-    if (how === 'busy') setBusy(l.to);
-  };
+  const names = useMemo(() => tabNames(files), [files]);
+  const at = useLines({ courseId, lines, wants, own, names, system: place.shell ? system : null, ran: () => les.work(s, sig).ran, onRan: (id) => save({ ran: { ...les.work(s, sig).ran, [id]: true } }) });
+  const { shell, sent, busy, entered, same } = at;
 
   // ── the questions ──
   const turn = s.turn?.block || null;
@@ -115,12 +73,11 @@ function OnIt({ s, les, L, topic, ctx, stage, root, look, light, back, onward, l
   // ── his next move ──
   const [open, setOpen] = useState(() => stepNow(done));
   const inStep = open != null && !all ? new Set(steps[open].parts.map((p) => p.block)) : null;
-  const mayHold = (b, box) => b === box || (b.type === 'systems' && b.variants.some((v) => v.blocks?.includes(box)));
   const here = (l) => (steps.length && !all ? !!inStep && [...inStep].some((b) => mayHold(b, l.block)) : true);
   // a step brings its own things to the front: the file its box stands for, and the terminal its lines go to
   const openAt = (i) => {
     setOpen(i);
-    setBusy(null);
+    at.clear();
     if (i == null) return;
     const has = steps[i].parts.map((p) => p.block);
     const file = has.map((b) => tabFor(b, same)).find(Boolean);
@@ -149,15 +106,11 @@ function OnIt({ s, les, L, topic, ctx, stage, root, look, light, back, onward, l
   const mark = (i, yes) => {
     save({ steps: { ...les.work(s, sig).steps, [i]: yes } });
     if (!yes) return;
-    const at = stepNow(steps.map((_, k) => k === i || done[k]));
-    openAt(at);
-    requestAnimationFrame(() => bringStep(box.current, box.current?.querySelector(at == null ? '.d-stages ~ .block-wrap' : `[data-testid="work-step-${at + 1}"]`)));
+    const to = stepNow(steps.map((_, k) => k === i || done[k]));
+    openAt(to);
+    requestAnimationFrame(() => bringStep(box.current, box.current?.querySelector(to == null ? '.d-stages ~ .block-wrap' : `[data-testid="work-step-${to + 1}"]`)));
   };
-  const work = {
-    send, system: place.shell ? system : null,
-    tab: (b) => { const f = tabFor(b, same); return f && { name: names[files.indexOf(f)], show: () => own.show(f.key) }; },
-    lines: (b) => (place.shell ? lines.filter((l) => l.block === b).map((l) => ({ ...l, is: sent?.id === l.id ? 'sent' : kept.ran[l.id] ? 'ran' : 'todo', lit: lit === 'run' && next?.id === l.id, waits: l.late && !answered })) : null),
-  };
+  const work = at.work(lit === 'run' ? next : null, (l) => l.late && !answered);
   const firstBox = !place.shell && lines.length ? blocks.find((b) => mayHold(b, lines[0].block)) : null;
   const draw = (list) => list.map((p, i) => {
     const near = list.map((x) => x.block);

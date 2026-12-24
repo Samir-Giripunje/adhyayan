@@ -5,6 +5,8 @@ import { isScreens, screenShaped, SCREEN_TOPIC, SITTING_MINUTES, sittingMinutes,
 import { sectionSchema } from '../kinds/index.js';
 import { unitNumbers } from './util.js';
 
+import { projectIssues } from './stock.js';
+
 export const SCHEMA_BASE = 'https://adhyayan.local/schemas/';
 export const SCHEMA_NAMES = ['defs', 'course', 'architect', 'unit', 'topic', 'item', 'items', 'blueprint', 'set', 'event', 'analysis', 'sheet', 'job', 'admission',
   'migration', 'intent', 'sources', 'candidates', 'course-pass', 'sketch', 'findings', 'diff', 'progress', 'visual-fallback', 'expect', 'forecast', 'profiles',
@@ -36,6 +38,7 @@ export const LINTS = {
   L23: ['T', 'block', 'every item kind has a registered renderer'],
   L24: ['S', 'warn', `each sitting of a screen lesson stays under about ${SITTING_MINUTES} minutes; its screens and sittings are within its format's usual range (warnings only: content is never cut to fit)`],
   L25: ['S', 'block', 'every placed topic has an entry in a stage plan (architect/)'],
+  L26: ['U', 'block', 'a project\'s files and terminal can be opened, and each of its commands can be put there'],
 };
 
 export function createValidator(Ajv, schemas, strataSchema) {
@@ -308,6 +311,9 @@ const phaseU = {
     }
     const detail = pcts.every((p) => p === pcts[0]) ? `${pcts[0]}% × ${pcts.length}` : pcts.map((p) => `${p}%`).join(', ');
     return row('L4', f, detail);
+  },
+  L26(m, b, units) {
+    return row('L26', units.flatMap((u) => projectIssues(b.units[u].capstone).map((message) => ({ target: u, message }))));
   },
   L16(m, b, units) {
     const stocked = units.filter((u) => b.units[u].status === 'stocked');

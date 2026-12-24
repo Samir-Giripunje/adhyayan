@@ -3,7 +3,7 @@ export const { html, render, h, useState, useEffect, useRef, useMemo, useCallbac
 export * from './core/util.js';
 import { keepNumbered } from './core/util.js';
 import { boxHtml, inlineHtml } from './core/codehtml.js';
-import { kindOf } from './core/codekind.js';
+import { kindOf, fenceWords } from './core/codekind.js';
 
 export const cx = (...xs) => xs.filter(Boolean).join(' ');
 export const uid = (p = 'x') => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -82,7 +82,7 @@ export function mdToHtml(src, inline = false, cache = true) {
     const [, indent, lang, name, raw] = m;
     const code = indent ? raw.split('\n').map((l) => (l.startsWith(indent) ? l.slice(indent.length) : l.replace(/^[ \t]+/, ''))).join('\n') : raw;
     const lead = parts[i - 1].trim().split(/\n\s*\n/).at(-1) || '';
-    const k = kindOf({ lang: lang || 'text', code, name: name.trim() || null }, { before: parts[i - 1].trim() ? null : before, lead });
+    const k = kindOf({ lang: lang || 'text', code, name: fenceWords(`${lang} ${name}`).name || null }, { before: parts[i - 1].trim() ? null : before, lead });
     before = k.kind;
     return `\n${indent}${put(boxHtml(code, k))}\n`;
   }).join('');
@@ -93,6 +93,8 @@ export function mdToHtml(src, inline = false, cache = true) {
   out = window.DOMPurify.sanitize(out, { USE_PROFILES: { html: true, mathMl: true, svg: true }, ADD_ATTR: ['data-term', 'target'] });
   // in a table a long name may go on in the next line, between its words: NoFee|Post|Invoice
   out = out.replace(/<t[dh]\b[^>]*>[\s\S]*?<\/t[dh]>/g, (cell) => cell.replace(/[A-Za-z]{12,}(?![^<]*>)/g, (name) => name.replace(/([a-z])(?=[A-Z][a-z])/g, '$1<wbr>')));
+  // a list that goes on after a box: "3. …" says so to the sheets, which draw the numbers themselves
+  out = out.replace(/<ol start="(\d{1,3})"/g, (m, n) => `${m} style="--from: ${n - 1}"`);
   out = out.replace(/<a /g, '<a target="_blank" rel="noopener" ');
   if (cache) mdCache.set(key, out);
   return out;

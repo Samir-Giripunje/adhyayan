@@ -1,18 +1,24 @@
 // A project's task as the desk shows it: a few words first, then its steps one after the other, each to be marked as
 // done by the learner, and the files it works with. The task is written as one text (the unit file's
 // capstone.prompt_md); its bold headings say where a step begins. Pure; tests/core/project-steps.test.js.
-import { validPath, folderList } from './files.js';
+import { validPath, folderList, lessonPath } from './files.js';
+import { fenceWords } from './codekind.js';
 
-// The paragraphs of a text. A fence is never cut, whatever stands in it.
+// The paragraphs of a text. A fence is never cut, whatever stands in it; one that begins at the margin is a paragraph of
+// its own, with or without an empty line around it.
 export function paragraphs(md) {
   const out = [];
   let now = [];
   let fence = null;
   const end = () => { if (now.length) out.push(now.join('\n')); now = []; };
   for (const line of String(md || '').replace(/\r\n?/g, '\n').split('\n')) {
-    const mark = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
-    if (fence) { now.push(line); if (mark && mark[0] === fence[0] && mark.length >= fence.length) fence = null; continue; }
-    if (mark) { fence = mark; now.push(line); continue; }
+    const [, before, mark] = /^(\s*)(`{3,}|~{3,})/.exec(line) || [];
+    if (fence) {
+      now.push(line);
+      if (mark && mark[0] === fence.mark[0] && mark.length >= fence.mark.length) { if (fence.own) end(); fence = null; }
+      continue;
+    }
+    if (mark) { fence = { mark, own: !before }; if (fence.own) end(); now.push(line); continue; }
     if (line.trim()) now.push(line); else end();
   }
   end();
@@ -62,16 +68,23 @@ export function projectSteps(md) {
 
 // A text in the parts the desk draws: words, and every fence as a piece of code of its own. A fence inside a list
 // belongs to its line and stays with it.
-export function mdBlocks(md) {
+// terminal: the page's own (capstone.terminal), for commands that go to it. Boxes for one system after another stand as
+// one, and he sees his.
+export function mdBlocks(md, terminal = null) {
   const out = [];
   for (const p of paragraphs(md)) {
     const f = /^(`{3,}|~{3,})([^\n`]*)\n([\s\S]*?)\n?\1`*\s*$/.exec(p);
     if (f) {
-      const [lang, ...name] = f[2].trim().split(/\s+/);
+      const { lang, name, send, system, tab } = fenceWords(f[2]);
       const above = out.at(-1);
       const file = /^\*\*`([^`]+)`\*\*$/.exec(above?.md || '')?.[1]; // its name, on a line of its own, goes onto the box
       if (file) out.pop();
-      out.push({ type: 'code', lang: lang || 'text', code: f[3], ...(file || name.length ? { name: file || name.join(' ') } : {}) });
+      const box = { type: 'code', lang: lang || 'text', code: f[3], ...(file || name ? { name: file || name } : {}), ...(send && terminal ? { send } : {}), ...(send && tab && terminal ? { terminal: { name: tab, folder: terminal.folder } } : {}) };
+      if (!system) { out.push(box); continue; }
+      const same = above?.type === 'systems' ? above.variants : null;
+      if (same?.at(-1).system === system) same.at(-1).blocks.push(box);
+      else if (same && !same.some((v) => v.system === system)) same.push({ system, blocks: [box] });
+      else out.push({ type: 'systems', variants: [{ system, blocks: [box] }] });
     } else if (out.at(-1)?.type === 'prose' && !/^\*\*`[^`]+`\*\*$/.test(p)) out.at(-1).md += `\n\n${p}`;
     else out.push({ type: 'prose', md: p });
   }
@@ -86,7 +99,7 @@ export function projectFiles(capstone) {
   const md = String(capstone?.prompt_md || '');
   const good = (f) => { try { folderList(f.folder); return validPath(f.name); } catch { return false; } };
   if (Array.isArray(capstone?.files) && capstone.files.length) {
-    return capstone.files.map((f) => { const [folder, ...name] = String(f.path).split('/'); return { folder, name: name.join('/'), code: f.code ?? null, open: !!f.open, look: !!f.look }; }).filter(good);
+    return capstone.files.flatMap((f) => { try { return [{ ...lessonPath(f.path, [capstone.terminal?.folder]), code: f.code ?? null, open: !!f.open, look: !!f.look }]; } catch { return []; } });
   }
   const folder = /\bnew folder `([\w-]+)`/i.exec(md)?.[1] || 'reports';
   const starters = [...md.matchAll(/^\*\*`([\w-]+\.\w+)`\*\*\s*\n+```\w*\n([\s\S]*?)\n```/gm)].map((m) => ({ name: m[1], code: `${m[2]}\n` }));
@@ -107,7 +120,11 @@ export const stepNow = (done) => { const i = done.indexOf(false); return i < 0 ?
 
 // His next move. f: the program's facts (own-files.js), and
 //   all: every step is done · ran: the program has run to its end since this step was opened · empty: nothing is written
+// and, where the app has a terminal and the project asks for it (shell), nothing runs here: he runs it there.
+//   sent: a line stands there and waits for his Enter · line: the open step has a line still to be put there
+//   ran: an Enter went to the terminal since this step was opened
 export function projectMove(f) {
+  if (f.shell) return f.sent ? 'type' : f.all ? 'next' : f.line ? 'run' : f.empty || !f.ran ? 'edit' : 'answer';
   if (f.waiting) return 'type';
   if (f.running) return 'run';
   if (f.how === 'error' && f.fresh && !f.stale) return 'line';

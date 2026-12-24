@@ -98,4 +98,5 @@ async function promptShown(id, ms = 3000) {
     attach(id).then((a) => { seen += a.backlog; if (/[$>] /.test(seen)) { clearTimeout(t); done(); } }).catch(done);
   });
   stop();
+  await new Promise((r) => setTimeout(r, 150)); // the prompt stands there a moment before the shell itself reads the line
 }

@@ -161,7 +161,7 @@ test('the guard bites: a part one look has forgotten is found', { timeout: 60000
   assert.ok(await forget('.d-table') > 0);
   assert.deepEqual(await found(), ['.d-table is not drawn']);
   assert.ok(await forget('.d-unknown') > 0);
-  assert.deepEqual(await found(), ['.d-table is not drawn', '.d-unknown is not drawn']);
+  assert.deepEqual((await found()).sort(), ['.d-table is not drawn', '.d-unknown is not drawn']);
   // a new kind of block that nobody has drawn in either look
   await page.evaluate(() => { document.querySelector('.d-table').insertAdjacentHTML('afterend', '<div class="d-block d-brand-new">Words</div>'); });
   assert.ok((await found()).includes('.d-brand-new is not drawn'));

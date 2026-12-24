@@ -1,5 +1,5 @@
 // A unit's project on the desk its lessons have: what is made on the left, one step after the other, and his own real
-// file on the right. Nobody checks it: he says himself when a step is done. When all of them are, he goes through a short
+// file on the right, with a terminal under it when the project asks for one (capstone.terminal) and the app has one. Nobody checks it: he says himself when a step is done. When all of them are, he goes through a short
 // list, lays a good answer beside his own, and finishes. Nothing waits for it: it can be left at any moment, and the file
 // and the marks stay.
 import { html, Md, useState, useEffect, useLayoutEffect, useRef, useMemo } from '../../lib.js';
@@ -10,11 +10,13 @@ import { unitTestState, testLine, needWords } from '../../core/unittest.js';
 import { projectKey, projectState, projectText, answerSeen, closingHref, closingText } from '../../core/project.js';
 import { projectSteps, projectFiles, mdBlocks, stepsDone, stepNow, projectMove, asksWords } from '../../core/project-steps.js';
 import { litKey } from '../../core/move.js';
+import { workLines, terminalsOf, tabFor, tabNames } from '../../core/work.js';
 import { readFile } from '../../files.js';
 import { courseNext } from '../stepbar.js';
 import { testHrefFor } from '../coursemap.js';
 import { go } from '../../learner.js';
 import { setCtx } from '../tutor.js';
+import { mySystem } from '../systems.js';
 import { useDesk, Frame } from './frame.js';
 import { Words, Blocks } from './words.js';
 import { Tabs } from './tabs.js';
@@ -25,6 +27,8 @@ import { Seam, Sides, useFacts } from './task.js';
 import { useOwnFiles, OwnFiles } from './own-files.js';
 import { Ending } from './ending.js';
 import { Stages, bringStep } from './stages.js';
+import { Shell } from './shell.js';
+import { usePlace, useLines, thisSystem, mayHold } from './use-lines.js';
 
 const PROUD = 'That is a program of your own. Nobody gave you the numbers, and nobody gave you the lines.';
 
@@ -41,10 +45,13 @@ function LookAt({ folder, name, children }) {
 
 export function DeskProject(props) {
   const [over, setOver] = useState(false); // finished just now: the end page
-  return over ? html`<${ProjectEnd} ...${props} />` : html`<${Work} ...${props} onOver=${() => setOver(true)} />`;
+  const place = usePlace(props.courseId, !props.c.units[props.unitId].capstone.terminal);
+  return over ? html`<${ProjectEnd} ...${props} />` : place && html`<${Work} key=${String(place.shell)} ...${props} inApp=${place.shell} onOver=${() => setOver(true)} />`;
 }
 
-function Work({ courseId, unitId, c, model, E, onOver }) {
+// inApp: the project's commands go to a terminal on this page
+function Work({ courseId, unitId, c, model, E, inApp, onOver }) {
+  const { state } = useStore();
   const desk = useDesk(courseId);
   const { look } = desk;
   const unit = c.units[unitId];
@@ -52,7 +59,7 @@ function Work({ courseId, unitId, c, model, E, onOver }) {
   const { story } = useCourseStory(courseId);
   const u = story.units.find((x) => x.id === unitId);
   const key = projectKey(courseId, unitId);
-  const [work, setWork] = useState(() => ({ text: '', open: false, checks: {}, steps: {}, notes: {}, ...(getDraft(key) || {}) }));
+  const [work, setWork] = useState(() => ({ text: '', open: false, checks: {}, steps: {}, notes: {}, ran: {}, ...(getDraft(key) || {}) }));
   const latest = useRef(work);
   const save = (patch) => { const next = { ...latest.current, ...patch }; latest.current = next; setWork(next); setDraft(key, next); };
   useEffect(() => () => flush(), []);
@@ -61,6 +68,11 @@ function Work({ courseId, unitId, c, model, E, onOver }) {
   const parts = useMemo(() => projectSteps(task), [task]);
   const files = useMemo(() => projectFiles({ ...capstone, prompt_md: task }).map((f) => ({ ...f, key: `${f.folder}/${f.name}` })), [capstone]);
   const mine = useMemo(() => files.filter((f) => !f.look), [files]);
+  const text = useMemo(() => { const of = (md) => mdBlocks(md, capstone.terminal); return { lead: of(parts.lead), steps: parts.steps.map((s) => of(s.md)), after: of(parts.after) }; }, [parts]);
+  const system = inApp ? thisSystem(state.settings?.system) : null;
+  const blocks = useMemo(() => [...text.lead, ...text.steps.flat(), ...text.after], [text]);
+  const lines = useMemo(() => workLines(capstone, blocks, system || mySystem(state.settings)), [blocks, system]);
+  const wants = useMemo(() => (inApp ? terminalsOf(capstone, lines, system) : []), [lines]);
   const finished = projectState(E, courseId, unitId) === 'done';
   const marks = stepsDone(parts.steps, work);
   const done = finished ? marks.map(() => true) : marks;
@@ -69,13 +81,27 @@ function Work({ courseId, unitId, c, model, E, onOver }) {
   const [side, setSide] = useState('project');
   const [told, setTold] = useState(!marks.some(Boolean) && !finished); // the first words stand open until a step is done
 
-  const own = useOwnFiles({ files: mine, open: (mine.find((f) => f.open) || mine[0])?.key, desk });
+  const own = useOwnFiles({ files: mine, open: (mine.find((f) => f.open) || mine[0])?.key, desk, runs: !inApp });
+  const at = useLines({ courseId, lines, wants, own, names: useMemo(() => tabNames(mine), [mine]), system, ran: () => latest.current.ran || {}, onRan: (id) => save({ ran: { ...latest.current.ran, [id]: true } }) });
   const prompt = usePrompt();
+  const count = inApp ? at.entered : own.facts.runs;
   const since = useRef(0); // the runs there had been when this step was opened
-  const setOpen = (i) => { since.current = own.facts.runs; setFront(i); };
-  const move = projectMove({ ...own.facts, all, ran: open != null && own.facts.runs > since.current });
+  const setOpen = (i) => {
+    since.current = count;
+    at.clear();
+    setFront(i);
+    // a step brings its own things to the front: the file its box stands for, and the terminal its lines go to
+    const file = i != null && text.steps[i].map((b) => tabFor(b, at.same)).find(Boolean);
+    if (file) own.show(file.key);
+    const to = i != null && inApp && lines.find((l) => text.steps[i].some((b) => mayHold(b, l.block)))?.to;
+    const tab = to && at.shell.tabs.find((t) => t.name === to.name);
+    if (tab) at.shell.show(tab.id);
+  };
+  const next = inApp && !all && open != null ? lines.find((l) => !(work.ran || {})[l.id] && text.steps[open].some((b) => mayHold(b, l.block))) || null : null;
+  const nextTab = next && at.shell.tabs.find((t) => t.name === next.to.name);
+  const move = projectMove({ ...own.facts, all, ran: open != null && count > since.current, shell: inApp, sent: !!at.sent || !!nextTab?.busy, line: !!next });
   const lit = side === 'project' || all ? litKey(move, own.facts) : null;
-  const wanted = own.at < 0 && ['run', 'edit', 'line'].includes(move) && !own.running ? (own.ran >= 0 ? mine[own.ran] : mine[0])?.key : null;
+  const wanted = !inApp && own.at < 0 && ['run', 'edit', 'line'].includes(move) && !own.running ? (own.ran >= 0 ? mine[own.ran] : mine[0])?.key : null;
   useFacts(desk, move, { 'data-running': own.running, 'data-end': own.facts.how && !own.facts.stale ? own.facts.how : null, 'data-done': all, 'data-ready': own.ready }, wanted ? 'tab' : move);
   useEffect(() => { setCtx({ topic: null, course: courseId, layer: null, beat: null, beatTitle: '', section: `Project · ${title}`, selection: '' }); document.title = title; }, []);
 
@@ -85,11 +111,11 @@ function Work({ courseId, unitId, c, model, E, onOver }) {
     const steps = { ...latest.current.steps, [i]: yes };
     save({ steps });
     if (!yes) return;
-    const next = stepNow(stepsDone(parts.steps, { steps }));
+    const to = stepNow(stepsDone(parts.steps, { steps }));
     setTold(false);
-    setOpen(next);
+    setOpen(to);
     // the step that comes next is brought to the top of the words, in one go with the card that closes
-    requestAnimationFrame(() => { const el = box.current?.querySelector(next == null ? '.d-proud' : `[data-testid="project-step-${next + 1}"]`); bringStep(box.current, el, next == null ? 200 : 90); });
+    requestAnimationFrame(() => { const el = box.current?.querySelector(to == null ? '.d-proud' : `[data-testid="project-step-${to + 1}"]`); bringStep(box.current, el, to == null ? 200 : 90); });
   };
 
   const room = `#/c/${courseId}/u/${unitId}`;
@@ -110,9 +136,16 @@ function Work({ courseId, unitId, c, model, E, onOver }) {
   const bar = { courseId, topicId, ask: true, place: { no: null, name: 'The project of this unit' }, up: { href: room, unit: unit.title.split(':')[0], n: u?.n } };
 
   // ── the right side ──
-  const tabs = [...files.map((f) => ({ id: f.key, name: f.name, is: f.look ? 'look' : 'yours' })), ...(mine.length ? [{ id: 'prompt', name: '>>>', is: 'prompt' }] : [])];
+  const names = tabNames(files); // (many files: whose they are is said only where one of them is not his)
+  const tabs = [...files.map((f, i) => ({ id: f.key, name: names[i], is: f.look ? 'look' : 'yours', bare: files.length > 2 && !f.look })), ...(mine.length ? [{ id: 'prompt', name: '>>>', is: 'prompt' }] : [])];
   const row = html`<${Tabs} tabs=${tabs} shown=${own.front} wanted=${wanted} onShow=${own.show} folder=${own.folder} file=${own.at >= 0 ? own.file : null} onOpen=${own.onOpen} onVersion=${own.onVersion} />`;
   const look_ = files.find((f) => f.look && f.key === own.front);
+  const boxes = at.work(lit === 'run' ? next : null, () => false);
+  // where the app has no terminal the commands are for his own one: said once, before the first of them
+  const ownShell = !inApp && lines.length > 0 && html`<div class="d-block d-own-shell" data-testid="own-shell">Type these in your own computer’s terminal (Terminal on a Mac or Linux, Command Prompt on Windows), in the folder <code>${lines[0].to.folder}</code>.</div>`;
+  const firstBox = ownShell && blocks.find((b) => mayHold(b, lines[0].block));
+  const draw = (list) => { const i = list.indexOf(firstBox); return i < 0 ? html`<${Blocks} list=${list} work=${boxes} />` : html`<${Blocks} list=${list.slice(0, i)} work=${boxes} />${ownShell}<${Blocks} list=${list.slice(i)} work=${boxes} />`; };
+  const dock = inApp && html`<${Shell} shell=${at.shell} asked=${move === 'type'} busy=${at.busy} />`;
   const scene = { courseId, topicId, at: open ?? parts.steps.length, done: (i) => done[i], L: { steps: parts.steps.map((s, i) => ({ key: i, title: s.title })) } };
 
   return html`<${Frame} desk=${desk} bar=${bar} testid="project" facts=${{ 'data-page': 'project', 'data-unit': unitId }}>
@@ -120,21 +153,21 @@ function Work({ courseId, unitId, c, model, E, onOver }) {
       left=${finished ? html`<span></span>` : html`<button type="button" class="d-quiet d-back" data-testid="project-later" onClick=${later}>Leave it for later</button>`}
       top=${html`<${Sides} list=${sides} shown=${side} onShow=${setSide} />`}>
       ${side === 'answer' ? html`<p class="d-block">One good way, not the only one. Look for what yours does differently, and why.</p><${Text} md=${answer} />`
-      : html`${told ? html`<${Text} md=${parts.lead} />` : html`<p class="d-block d-lead-shut"><button type="button" class="d-quiet" aria-expanded="false" data-testid="project-lead" onClick=${() => setTold(true)}><${Ic} n="down" />What you are making</button></p>`}
-        <${Stages} name="project" steps=${parts.steps} done=${done} open=${open} onOpen=${setOpen} onDone=${mark} lit=${lit === 'answer'} body=${(i) => html`<${Text} md=${parts.steps[i].md} />
+      : html`${told ? draw(text.lead) : html`<p class="d-block d-lead-shut"><button type="button" class="d-quiet" aria-expanded="false" data-testid="project-lead" onClick=${() => setTold(true)}><${Ic} n="down" />What you are making</button></p>`}
+        <${Stages} name="project" steps=${parts.steps} done=${done} open=${open} onOpen=${setOpen} onDone=${mark} lit=${lit === 'answer'} body=${(i) => html`${draw(text.steps[i])}
           ${asksWords(parts.steps[i]) && html`<textarea class="d-blank d-lines" rows="4" aria-label="Your words" placeholder="Your words, saved as you type" data-testid="project-note" value=${work.notes[i] || ''} onInput=${(e) => save({ notes: { ...latest.current.notes, [i]: e.target.value } })}></textarea>`}`} />
         ${all && html`<div class="d-block d-proud" data-testid="project-all"><${Md} src=${capstone.done_md || PROUD} /></div>
           ${checklist.length > 0 && html`<fieldset class="d-block d-points" data-testid="project-checklist"><legend>${finished ? 'What you looked at' : 'Look at yours once more, and tick what is so'}</legend>
             ${checklist.map((line, i) => html`<label key=${i}><input type="checkbox" checked=${!!work.checks[i]} onChange=${(e) => save({ checks: { ...latest.current.checks, [i]: e.target.checked } })} /><span><${Md} inline src=${line} /></span></label>`)}</fieldset>`}
-          ${parts.after && html`<${Text} md=${parts.after} />`}`}
+          ${parts.after && draw(text.after)}`}
         ${work.text?.trim() && html`<div class="d-block d-own"><h3>What you wrote here before</h3><p>${work.text}</p></div>`}
         ${!all && answer && !work.open && html`<p class="d-block d-more-ways"><button type="button" class="d-link" data-testid="project-peek" onClick=${compare}>Stuck? See a good answer</button></p>`}`}
     </${Words}><${Seam} />
-    ${mine.length ? html`<div class="d-desk" data-shows=${own.at >= 0 ? 'file' : look_ ? 'given' : 'prompt'}>
-      <${OwnFiles} own=${own} row=${row} lit=${wanted || lit === 'next' || lit === 'answer' ? null : lit} idle=${open === 0 && own.facts.empty ? 'Write your first line up there, then press Run.' : 'Press Run whenever you want to see what it does.'} rest=${html`<${Scene} of="rest" ...${scene} play=${own.play?.arrived && !own.facts.stale ? own.play : null} />`} />
+    ${mine.length ? html`<div class="d-desk" data-shows=${own.at >= 0 ? 'file' : look_ ? 'given' : 'prompt'} data-shell=${dock && own.at >= 0 ? '' : undefined}>
+      <${OwnFiles} own=${own} row=${row} lit=${wanted || lit === 'next' || lit === 'answer' ? null : lit} lower=${dock || null} idle=${open === 0 && own.facts.empty ? 'Write your first line up there, then press Run.' : 'Press Run whenever you want to see what it does.'} rest=${html`<${Scene} of="rest" ...${scene} play=${own.play?.arrived && !own.facts.stale ? own.play : null} />`} />
       ${look_ && html`<${LookAt} key=${look_.key} ...${look_}>${row}</${LookAt}>`}
       ${own.front === 'prompt' && html`<${Prompt} prompt=${prompt}>${row}</${Prompt}>`}
-    </div>` : html`<${Scene} of="beside" ...${scene} />`}
+    </div>` : dock ? html`<div class="d-desk" data-shows="shell" data-shell>${dock}</div>` : html`<${Scene} of="beside" ...${scene} />`}
   </${Frame}>`;
 }
 

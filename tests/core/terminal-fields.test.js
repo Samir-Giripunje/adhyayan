@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { terminalIssues, fileIssues } from '../../app/core/stock.js';
+import { terminalIssues, fileIssues, projectIssues } from '../../app/core/stock.js';
 import { lessonPath, screenFolders } from '../../app/core/files.js';
 import { needs040App } from '../../bridge/pack.mjs';
 import { validator } from '../../tools/node.mjs';
@@ -73,4 +73,29 @@ test('a screen’s files: plain paths below the learner’s folder, each once', 
   assert.equal(fileIssues(screen([{ path: 'a/b.py', open: true }, { path: 'a/c.py', open: true }])).length, 1);
   assert.deepEqual(lessonPath('reports/src/ticketkit/__init__.py'), { folder: 'reports', name: 'src/ticketkit/__init__.py' });
   assert.deepEqual(lessonPath('shop/api/app.py', screenFolders({ terminal: { folder: 'shop/api' } })), { folder: 'shop/api', name: 'app.py' });
+});
+
+// ── a unit's project ──
+const project = (md, x = {}) => ({ prompt_md: md, terminal: { name: 'lent', folder: 'lent' }, ...x });
+const MAC = '```bash send mac-linux\npython3 -m venv .venv\n```';
+const WIN = '```bash windows\npy -m venv .venv\n```';
+
+test('a project takes a terminal, and the pack with it asks for the new app', async () => {
+  const unit = JSON.parse(readFileSync(new URL('../schemas/unit.valid.json', import.meta.url), 'utf8'));
+  const validate = await validator();
+  assert.deepEqual(validate('unit', { ...unit, capstone: { ...project('Do it.'), uses: [] } }).filter((e) => /terminal/.test(e)), []);
+  assert.ok(validate('unit', { ...unit, capstone: { ...project('Do it.'), uses: [], terminal: { folder: '../x' } } }).some((e) => /terminal/.test(e)));
+  assert.equal(needs040App('unit', { capstone: project('x') }), true);
+});
+
+test('the commands of a project: what can be sent, where to, and one box for every computer', () => {
+  assert.deepEqual(projectIssues(project(`Set it up:\n\n${MAC}\n\n${WIN}\n\nThen:\n\n\`\`\`bash send "lent 2"\npython -m mypy lent.py\n\`\`\``)), []);
+  assert.deepEqual(projectIssues(project('Only words.', { terminal: undefined })), []);
+  assert.deepEqual(projectIssues(undefined), []);
+  assert.match(projectIssues(project(MAC, { terminal: undefined })).join(), /needs a terminal on the project/);
+  assert.match(projectIssues(project(MAC)).join(), /another computer/);
+  assert.match(projectIssues(project(`${WIN}\n\n${MAC}`)).join(), /the first of the boxes/);
+  assert.match(projectIssues(project('```bash send\n# start it\n```')).join(), /comment/);
+  assert.match(projectIssues(project('1. Run it:\n\n   ```bash send\n   ls\n   ```')).join(), /margin/);
+  assert.match(projectIssues(project('x', { files: [{ path: '../up.py' }] })).join(), /not a file the app can open/);
 });
