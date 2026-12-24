@@ -193,9 +193,15 @@
   .d-page[data-page="task"][data-words-only] { grid-template-columns: minmax(0, 1fr) 0 0; }
   .d-page[data-page="task"][data-words-only] > :is(.d-scene, .d-seam) { display: none; }
   .d-page[data-page="task"][data-words-only] :is(.d-read, .d-foot, .d-sides) { box-sizing: border-box; width: min(100%, 820px); margin-inline: auto; }
-  /* nothing to run (data-no-run): the program has the desk */
-  .d-page .d-desk[data-no-run][data-shows="file"] { grid-template-rows: var(--h-head) minmax(0, 1fr); }
+  /* nothing to run (data-no-run): the program is as high as its lines, and the tasks stand under it as the route */
+  .d-page .d-desk[data-no-run][data-shows="file"] { grid-template-rows: var(--h-head) minmax(0, calc(var(--text-h, 78px) + 32px)) auto minmax(0, 1fr); }
   .d-page .d-desk[data-no-run][data-shows="file"] .d-text { grid-row: 2; }
+  .d-page .d-desk[data-no-run][data-shows="file"] .d-note { grid-row: 3; }
+  .d-page .d-desk[data-no-run][data-shows="script"] { grid-template-rows: minmax(0, max-content) minmax(0, 1fr); }
+  .d-page .d-desk[data-no-run][data-shows="script"] .d-script { grid-area: 1 / 1 / 2 / -1; }
+  .d-page .d-desk[data-no-run][data-shows="script"] .d-scene-rest { grid-area: 2 / 1 / 3 / -1; }
+  .d-page .d-desk[data-no-run] .d-scene-rest { grid-area: 4 / 1 / 5 / -1; display: flex; min-height: 0; container-type: size; }
+  .d-page .d-desk[data-no-run] .d-lines-of { --room: calc(100cqh - var(--h-head) - 32px); --row: clamp(23px, calc(var(--room) / var(--n)), 42px); }
   .d-page[data-page="task"] .d-read .d-ways { background: var(--ground); outline-color: var(--ground); }
   .d-names-now { display: flex; align-items: baseline; gap: 18px; margin: 0 18px; padding: 14px 0 16px; border-top: 1px solid var(--line); font-size: 13.5px; }
   .d-names-now > span { flex: none; }

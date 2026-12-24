@@ -91,3 +91,12 @@ export const boardOfItem = (item, md, code, taken) => {
     ...(item.context_md && item.kind !== 'trace' ? [{ id: `${item.id}-context`, block: { type: 'prose', md: item.context_md } }] : [])];
   return taken ? { pieces: [], words: list } : boardOf(list);
 };
+
+// Choices that are only the programs' names say which programs there are: no row of links to them above the choices.
+const bare = (s) => String(s || '').replace(/[*`]/g, '').replace(/\.?\s*$/, '').trim();
+export function namedByChoices(board, item) {
+  const names = board.pieces.map((p) => bare(p.name));
+  const said = (item.options || []).map((o) => bare(o.md));
+  return board.pieces.length > 1 && said.length === names.length && said.every((s) => names.includes(s))
+    ? { ...board, words: board.words.filter((x) => !x.piece) } : board;
+}

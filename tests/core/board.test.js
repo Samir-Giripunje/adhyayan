@@ -66,3 +66,14 @@ test('several programs that each have a name keep it on their piece, and the nam
   assert.deepEqual(b.pieces.map((p) => p.title), ['Script A', 'Script B']);
   assert.ok(!b.words.some((w) => /Script [AB]\*\*/.test(w.block?.md || '')));
 });
+
+test('choices that are only the programs\' names stand in their order, with no links to the programs above them', async () => {
+  const { displayOptions } = await import('../../app/core/items.js');
+  const { namedByChoices } = await import('../../app/core/board.js');
+  const item = { id: 'q', kind: 'single', options: ['C', 'A', 'D', 'B'].map((n) => ({ id: n.toLowerCase(), md: `Script ${n}` })) };
+  for (const seed of [undefined, 'x', 'y']) assert.deepEqual(displayOptions(item, seed).map((o) => o.md), ['Script A', 'Script B', 'Script C', 'Script D']);
+  const piece = (name) => ({ name });
+  const board = { pieces: ['Script A', 'Script B', 'Script C', 'Script D'].map(piece), words: [{ block: {} }, { piece: {} }, { piece: {} }] };
+  assert.equal(namedByChoices(board, item).words.length, 1);
+  assert.equal(namedByChoices(board, { options: [{ md: 'It fails' }, { md: 'It works' }] }), board);
+});

@@ -16,7 +16,7 @@ import { litKey } from '../../core/move.js';
 import { promptShown } from '../../core/stops.js';
 import { pyLines } from '../../core/codehtml.js';
 import { unmark } from '../../core/util.js';
-import { isProgram, taskFile, taskTitle, taskBody, askedIn, besideOf, taskMove, questionMove, solutionParts, sameProgram, headingOf, saysNothing } from '../../core/task.js';
+import { isProgram, taskFile, taskTitle, taskBody, rowTitles, askedIn, besideOf, taskMove, questionMove, solutionParts, sameProgram, headingOf, saysNothing } from '../../core/task.js';
 import { canRun } from '../../core/alone.js';
 import { useDesk, Frame } from './frame.js';
 import { useProgram } from './use-program.js';
@@ -33,6 +33,7 @@ import { Given } from './screen.js';
 import { Tabs } from './tabs.js';
 import { ItemForm, leftToDo, startOf } from './form.js';
 import { Board, Told, useItemBoard } from './board.js';
+import { namedByChoices } from '../../core/board.js';
 
 const LOOK_MS = 4000;
 const KEEP_TRIES = 12;
@@ -233,7 +234,7 @@ function TaskProgram({ row, item, k, runRef, desk, words, prompt, topic, answere
     <div class="d-desk" data-cases data-shows=${front === 'file' ? 'file' : front === 'prompt' ? 'prompt' : 'given'}>
       ${program.ready && html`<${Program} api=${api} program=${program} cell=${cell} mine=${false} play=${play} running=${running} stale=${text.stale} lit=${wanted ? null : lit} hidden=${front !== 'file'}
         steps=${walk} onSteps=${() => setWalk(!walk)} onRun=${start} onStop=${run.stop} onTyped=${(t) => { program.typed(t); know(); }} onFresh=${text.changed ? () => take(starter) : null}>${front === 'file' && row_}</${Program}>`}
-      ${front === 'file' && (show ? html`<${Cases} rows=${show.rows} file=${file} sentence=${sentence} old=${text.stale && !!res?.rows} onPoint=${(n) => api.current?.point(n)} />`
+      ${front === 'file' && (show ? html`<${Cases} rows=${show.rows} file=${file} starter=${programOf(item)} sentence=${sentence} old=${text.stale && !!res?.rows} onPoint=${(n) => api.current?.point(n)} />`
       : html`<${Result} play=${play} stale=${text.stale} file=${file} idle=${idle} want=${null} cell=${cell} res=${mine && { play, busy: mine.busy, lost: mine.lost }} onMore=${run.more} onSend=${run.send}
         onPoint=${(n) => api.current?.point(n)} onLine=${(n, error) => { api.current?.show(n); api.current?.goTo(n, error?.col); }} />`)}
       ${front === 'prompt' && html`<${Prompt} prompt=${prompt}>${row_}</${Prompt}>`}
@@ -243,9 +244,9 @@ function TaskProgram({ row, item, k, runRef, desk, words, prompt, topic, answere
 
 // ── a question ─────────────────────────────────────────────────────────────────────────────────────────────────────
 // The script it is about stands on the desk. It can be run once the question is answered: then it shows why.
-export function Script({ code, item, desk, open, move, waiting }) {
+export function Script({ code, item, desk, open, move, waiting, scene }) {
   const { api } = desk;
-  const cell = useMemo(() => ({ type: 'code_cell', file: /\.py$/.test(item.file || '') ? item.file : 'script.py', code, given: item.given }), [item]);
+  const cell = useMemo(() => ({ type: 'code_cell', file: /\.py$/.test(item.file || '') ? item.file : 'script.py', code, given: item.given, run: item.run }), [item]);
   const keep = useRef(code);
   const program = useProgram({ cell, kept: { get: () => keep.current, set: (t) => { keep.current = t; } } });
   const run = useRun();
@@ -264,6 +265,7 @@ export function Script({ code, item, desk, open, move, waiting }) {
   return html`<div class="d-desk" data-shows="file" data-reads data-no-run=${runs ? null : ''}>
     ${program.ready && html`<${Program} api=${api} program=${program} cell=${open && runs ? cell : { ...cell, readonly: true }} key=${open ? 'open' : 'closed'} noRun=${!runs} mine=${false} sample play=${play} running=${running} stale=${stale} lit=${null} steps=${walk} onSteps=${() => setWalk(!walk)}
       onRun=${start} onStop=${run.stop} closed=${!open} onTyped=${(t) => { program.typed(t); setStale(!!play && t !== play.rec.code); }}><${Tabs} tabs=${tabs} shown="file" onShow=${() => {}} /></${Program}>`}
+    ${!runs && scene && html`<${Scene} of="rest" ...${scene} still />`}
     ${runs && html`<${Result} play=${play} stale=${stale} file=${cell.file} idle=${open ? 'Now you can run it, and change it, and see for yourself.' : waiting} want=${null} cell=${cell} res=${null} onMore=${run.more} onSend=${run.send}
       onPoint=${(n) => api.current?.point(n)} onLine=${(n, error) => { api.current?.show(n); api.current?.goTo(n, error?.col); }} />`}
   </div>`;
@@ -308,7 +310,7 @@ function TaskQuestion({ row, item, k, desk, words, scene, profiles, comesBack, o
   const say = res && (res.correct ? (item.kind === 'multi' ? 'Every one is right.' : 'Right.') : res.skipped ? 'Here is how it goes.' : res.partial > 0 ? `Not yet: ${Math.round(res.partial * 100)}% of it is right.` : 'Not yet.');
   const sides = [{ id: 'problem', name: 'Question', ic: 'box' }, ...(item.hints?.length ? [{ id: 'hints', name: 'Hints', ic: 'hint' }] : [])];
   return html`<${Words} ...${words} ...${titleOf(item, heading, side)} kicker=${side === 'hints' ? null : words.kicker} asked=${move === 'guess' && side === 'problem'} lit=${move === 'next'} box=${box} top=${html`<${Sides} list=${sides} shown=${side} onShow=${setSide} />`}>
-      ${side === 'hints' ? html`<${Hints} item=${{ ...item, hints: item.hints.slice(0, 2) }} k=${k} onOpen=${(n) => { k.hints = n; again(); }} />` : html`<${Told} board=${board} />
+      ${side === 'hints' ? html`<${Hints} item=${{ ...item, hints: item.hints.slice(0, 2) }} k=${k} onOpen=${(n) => { k.hints = n; again(); }} />` : html`<${Told} board=${namedByChoices(board, item)} />
       <div class="d-block d-asked" data-item=${item.id} data-kind=${item.kind} data-state=${res ? (res.correct ? 'right' : 'wrong') : 'open'}>
         <${ItemForm} item=${item} profiles=${profiles} v=${k.v} set=${res ? null : (v) => { k.v = v; again(); }} res=${res} seed=${row.seed} onEnter=${check} />
         ${res && html`<div class="d-verdict" data-is=${res.correct ? 'ok' : 'wait'} data-testid="verdict" role="status"><${Mark} is=${res.correct ? 'ok' : 'wait'} /><div>
@@ -322,7 +324,7 @@ function TaskQuestion({ row, item, k, desk, words, scene, profiles, comesBack, o
           ${item.solution_md && item.class !== 'judged' && html`<button type="button" class="d-quiet" data-testid="runner-showme" onClick=${() => give({ correct: false, skipped: true })}>Not sure? Show me</button>`}</div>`}
       </div>`}
     </${Words}><${Seam} />
-    ${code ? html`<${Script} code=${code} item=${item} desk=${desk} open=${!!res} move=${move} waiting="Answer first, from reading it. Then you can run it and see." />` : html`<${NoScript} desk=${desk} move=${move} done=${!!res} scene=${scene} board=${board} />`}`;
+    ${code ? html`<${Script} code=${code} item=${item} desk=${desk} scene=${scene} open=${!!res} move=${move} waiting="Answer first, from reading it. Then you can run it and see." />` : html`<${NoScript} desk=${desk} move=${move} done=${!!res} scene=${scene} board=${board} />`}`;
 }
 
 // The heading over a question: his own question, when it can stand there. Else the kind of task where that says something
@@ -421,6 +423,7 @@ export function DeskRun({ courseId, title, queue, at, go, answered, onAnswered, 
   // question, so it is not counted or listed a second time, and while it is asked its own place is the one that is lit.
   const firsts = queue.map((r, i) => ({ r, i })).filter((x) => !x.r.again);
   const own = row.again ? firsts.findIndex(({ r }) => r.item.id === (row.orig || row.item).id || (row.slot != null && r.slot === row.slot && r.topic === row.topic)) : firsts.findIndex((x) => x.i === at);
+  const rows = rowTitles(firsts.map(({ r }) => r.item), (x) => askedIn(x, 64)).map(unmark);
   const bar = {
     courseId, topicId, ask: true,
     up: { href: unit ? `#/c/${courseId}/u/${unit.id}` : `#/c/${courseId}`, unit: unit ? unit.title.split(':')[0] : story.title, n: unit?.n },
@@ -428,10 +431,10 @@ export function DeskRun({ courseId, title, queue, at, go, answered, onAnswered, 
     way: {
       label: 'The tasks', words: row.again ? 'Once more' : `${own + 1} of ${firsts.length}`,
       beads: firsts.map(({ r }, k) => (k === own ? 'here' : answered[r.key] ? 'past' : 'ahead')),
-      list: firsts.map(({ r, i }, k) => ({ key: r.key, title: unmark(askedIn(r.item, 64)), kind: 'screen', is: k === own ? 'here' : i < at ? 'past' : 'ahead', here: k === own, done: !!answered[r.key], onClick: i <= far.current || answered[r.key] ? () => go(i) : null })),
+      list: firsts.map(({ r, i }, k) => ({ key: r.key, title: rows[k], kind: 'screen', is: k === own ? 'here' : i < at ? 'past' : 'ahead', here: k === own, done: !!answered[r.key], onClick: i <= far.current || answered[r.key] ? () => go(i) : null })),
     },
   };
-  const scene = { courseId, topicId, at: Math.max(0, own), done: (k) => !!answered[firsts[k]?.r.key], L: { of: firsts.length === 1 ? 'task' : 'tasks', name: typeof kind === 'string' ? kind : 'The tasks', steps: firsts.map(({ r }) => ({ key: r.key, title: unmark(askedIn(r.item, 64)) })) } };
+  const scene = { courseId, topicId, at: Math.max(0, own), done: (k) => !!answered[firsts[k]?.r.key], L: { of: firsts.length === 1 ? 'task' : 'tasks', name: typeof kind === 'string' ? kind : 'The tasks', steps: firsts.map(({ r }, k) => ({ key: r.key, title: rows[k] })) } };
   const give = (r, meta) => onAnswered(row, r, meta);
   const shared = { key: row.key, row, item, k, runRef, desk, words, prompt, scene, later: later && row.ctx !== 'exit', comesBack, answered: answered[row.key], onAnswered: give, topic: courses.atlas.topics[topicId], profiles: courses.profiles };
   return html`<${Frame} desk=${desk} bar=${bar} testid=${testid} facts=${{ 'data-page': 'task', 'data-item': item.id, 'data-kind': item.kind, ...facts }}>

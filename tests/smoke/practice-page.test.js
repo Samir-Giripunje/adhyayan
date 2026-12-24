@@ -124,3 +124,27 @@ for (const look of LOOKS) {
     await close();
   });
 }
+
+const scripts = ['A', 'B', 'C', 'D'];
+const FOUR = { id: 'p-four', kind: 'multi', prompt_md: scripts.map((n) => `**Script ${n}**\n\n\`\`\`python\nprint("${n}")\nprint(x)\n\`\`\``).join('\n\n') + '\n\nWhich of them print before they stop?', solution_md: 'All.', hints: ['Read the first line.'],
+  options: ['C', 'A', 'D', 'B'].map((n) => ({ id: n.toLowerCase(), md: `Script ${n}`, correct: true })) };
+const SHORT = { id: 'p-short', kind: 'single', prompt_md: 'Which line catches it?\n\n```python\ntry:\n    {}["cake"]\n```', solution_md: 'The first.', hints: ['Which error?'],
+  options: [{ id: 'a', md: '`except KeyError:`', correct: true }, { id: 'b', md: '`except ValueError:`' }] };
+
+for (const look of LOOKS) {
+  test(`four programs and a short one that cannot run, ${look}: names in their order, no links, no empty pane`, async () => {
+    const { page, errors, close } = await practice(look, SIZES[0], [[FOUR], [SHORT]]);
+    await page.locator('.d-option').first().waitFor();
+    assert.deepEqual(await page.locator('.d-option').allInnerTexts(), scripts.map((n) => `Script ${n}`));
+    assert.equal(await page.getByTestId('desk-over').count(), 0);
+    await page.evaluate(() => window.__go(1));
+    await page.locator('.d-page[data-item="p-short"] .CodeMirror').waitFor();
+    await page.waitForTimeout(600);
+    const at = await page.evaluate(() => { const b = (s) => document.querySelector(s)?.getBoundingClientRect(); return { code: b('.d-desk .d-text'), rest: b('.d-desk .d-scene-rest'), desk: b('.d-desk'), run: !!document.querySelector('[data-testid=desk-run]') }; });
+    assert.equal(at.run, false);
+    assert.ok(at.code.height < 160, `the program is as high as its lines (${at.code.height})`);
+    assert.ok(at.rest?.height > at.desk.height * 0.6, 'the look has the rest of the desk');
+    assert.deepEqual(errors, []);
+    await close();
+  });
+}

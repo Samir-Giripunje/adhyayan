@@ -278,9 +278,12 @@
   .d-page:not([data-end], [data-running]) .d-desk[data-long][data-shows="file"]:not(:has(.d-said .d-printed:not(.d-ready))) .d-said { min-height: 0; overflow: hidden; container-type: size; padding-block: 6px; }
   .d-page:not([data-end], [data-running]) .d-desk[data-long][data-shows="file"] .d-printed.d-ready { display: none; }
   @container (height < 96px) { .d-sentence { display: none; } }
-  .d-page .d-desk[data-no-run][data-shows="file"] { grid-template-rows: minmax(0, 1fr); } /* nothing to run: the program has the desk */
+  /* nothing to run (data-no-run): the program is as high as its lines, and the unit's room has the rest */
+  .d-page .d-desk[data-no-run][data-shows="file"] { grid-template-rows: minmax(0, calc(var(--h-head) + var(--text-h, 84px) + 24px)) minmax(0, 1fr); }
+  .d-page .d-desk[data-no-run][data-shows="script"] { grid-template-rows: minmax(0, max-content) minmax(0, 1fr); }
+  .d-page .d-desk[data-no-run][data-shows="file"] .d-program { grid-template-rows: var(--h-head) minmax(0, 1fr) auto; }
   .d-scene-rest { display: none; }
-  .d-desk[data-spare] .d-scene-rest { display: block; min-height: 0; contain: size; overflow: hidden; border-radius: var(--r-panel); box-shadow: 0 0 0 1.2px var(--line), var(--shadow); animation: house-come .5s ease-out; }
+  .d-desk:is([data-spare], [data-no-run]) .d-scene-rest { display: block; min-height: 0; contain: size; overflow: hidden; border-radius: var(--r-panel); box-shadow: 0 0 0 1.2px var(--line), var(--shadow); animation: house-come .5s ease-out; }
   .d-scene-rest :is(.hs-nook, canvas) { display: block; width: 100%; height: 100%; }
 
   /* ── his program ── */

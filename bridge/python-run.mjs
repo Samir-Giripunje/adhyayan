@@ -24,6 +24,7 @@ import { dirname, join, sep, delimiter } from 'node:path';
 import { PythonError, pythonEnv, alive } from './python-home.mjs';
 import { makeFolder, venvProblem } from './terminal.mjs';
 import { closedDir, folderList, pathList, validPath } from '../app/core/files.js';
+import { runOf } from '../app/core/command.js';
 
 export const PAUSE_LINES = 5000;
 export const PAUSE_CHARS = 1_000_000;
@@ -294,10 +295,8 @@ if __name__ == "__main__":
     const target = join(real(cwd), file);
     const env = pythonEnv({ PYTHONPATH: side(), ADHY_RUN: `3\n${trace ? 1 : 0}\n${target}`, ...using.extra });
     const began = Date.now();
-    // a module of a package is run as one runs it from the folder above, `python3 -m stall.receipt`, so that its
-    // neighbours' names work
-    const module = !mine && !starter && file.includes('/') && /^[A-Za-z_]\w*\/[A-Za-z_]\w*\.py$/.test(file);
-    const child = start(using.exe, starter ? [starter] : module ? ['-m', file.slice(0, -3).replace('/', '.')] : [file], { cwd, env, stdio: ['pipe', 'pipe', 'pipe', 'pipe'] });
+    // (app/core/command.js: the line over the result says the same)
+    const child = start(using.exe, runOf(file, { starter, mine }).split(' '), { cwd, env, stdio: ['pipe', 'pipe', 'pipe', 'pipe'] });
     const streams = [child.stdout, child.stderr, child.stdio[3]].filter(Boolean);
     const ran = new Set();
     let error = null, partial = false, done = false, spoke = false, longTimer = null, killTimer = null, waiting = null, waitTimer = null, ended = false;

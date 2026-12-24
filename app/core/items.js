@@ -211,6 +211,14 @@ export function shownCode(item) {
 
 // ── how a choice is laid out ── the same order for the same learner and question
 export const AR = { a: 'Both true, and R explains A', b: 'Both true, but R does not explain A', c: 'A is true, R is false', d: 'A is false, R is true' };
+// Choices that are nothing but the names of things that have their own order (A, B, C, D; Script A to D) stand in it.
+const LETTERED = /^[*`\s]*((?:[A-Z][a-z]+ )?)([A-Z])[*`\s.]*$/;
+export function lettered(options) {
+  const all = (options || []).map((o) => LETTERED.exec(o.md || ''));
+  return all.length > 1 && all.every((m) => m && m[1] === all[0][1]) ? all.map((m) => m[2]) : null;
+}
 export function displayOptions(item, seed) {
+  const at = lettered(item.options);
+  if (at) return item.options.map((o, i) => [at[i], o]).sort((a, b) => a[0].localeCompare(b[0])).map((x) => x[1]);
   return item.kind === 'assert_reason' ? item.options : shuffle(item.options, rng(seed ? `opts:${seed}:${item.id}` : `opts:${item.id}`));
 }

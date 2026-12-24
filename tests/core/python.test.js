@@ -522,3 +522,9 @@ test('the bridge: no website, no program without the key, and no unofficial cour
     assert.equal(preflight.status, 403);
   } finally { server.close(); server.closeAllConnections(); }
 });
+
+// The web's Python is written inside a script, and this computer's tests may have no Pyodide to start it with.
+test('the worker of the web\'s Python is a script that can be read', async () => {
+  const { execFileSync } = await import('node:child_process');
+  execFileSync(process.execPath, ['--check', new URL('../../app/py-worker.js', import.meta.url).pathname], { stdio: 'pipe' });
+});

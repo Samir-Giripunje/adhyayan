@@ -235,6 +235,9 @@ def __adhy_run(prelude, code, tests, file="<your code>", depth=1000, given="[]",
                     mine = os.path.join(shelf.dir, *file.split("/"))
                     exec(shelf.program(run), ns)
                 else:
+                    # a module of a package is run as python3 -m runs it (app/core/command.js)
+                    if file.count("/") == 1 and file.endswith(".py"):
+                        ns["__package__"] = file.split("/")[0]
                     exec(compile(code, file, "exec"), ns)
             except BaseException as e:
                 frames = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == mine]
