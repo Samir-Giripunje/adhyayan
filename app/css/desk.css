@@ -87,6 +87,23 @@
   /* a picture under its program: the drawing keeps room to be read, and a longer program scrolls above it */
   .d-page .d-picture[data-code] > .d-listing { flex: 0 1 auto; min-height: 6lh; overflow: auto; }
   .d-page .d-picture[data-code] > .d-drawing { flex: 1 1 26rem; }
+  /* A picture of names and values with its program (core/picture-fit.js): the drawing has a box of its own, the same at
+     every step, large enough to read. Under the program, what comes and goes stands above it and is taken from the
+     program; where there is no height for that, the program stands beside it. */
+  .d-page .d-picture[data-fit="under"] > .d-listing { order: 1; flex: 1 1 0; min-height: 3lh; }
+  .d-page .d-picture[data-fit="under"] > .d-pause { order: 2; flex: 0 1 auto; min-height: 0; }
+  .d-page .d-picture[data-fit="under"] > .d-drawing { order: 3; flex: none; }
+  .d-page .d-picture[data-fit="under"] > :is(.d-picture-printed, .d-picture-foot, .d-picture-more, .d-in-words) { order: 4; }
+  .d-page .d-picture[data-fit="beside"]:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto auto; }
+  .d-page .d-picture[data-fit="beside"] > * { grid-column: 1 / -1; }
+  .d-page .d-picture[data-fit="beside"] > .d-picture-name { grid-row: 2; }
+  .d-page .d-picture[data-fit="beside"] > .d-listing { grid-area: 3 / 1; min-height: 0; }
+  .d-page .d-picture[data-fit="beside"] > .d-pause { grid-area: 4 / 1; min-height: 0; overflow: auto; }
+  .d-page .d-picture[data-fit="beside"] > .d-picture-printed { grid-area: 5 / 1; }
+  .d-page .d-picture[data-fit="beside"] > .d-drawing { grid-area: 3 / 2 / 6 / 3; }
+  .d-page .d-picture[data-fit="beside"] > .d-picture-foot { grid-row: 6; }
+  .d-page .d-picture[data-fit="beside"] > .d-picture-more { grid-row: 7; }
+  .d-page .d-picture[data-fit="beside"] > .d-in-words { grid-row: 8; }
   .d-drawing { display: grid; place-items: safe center; overflow: auto; }
   .d-drawing > * { max-width: 100%; }
   .d-page .d-picture[data-large] { inset: 0; z-index: var(--z-popover); }
@@ -156,3 +173,27 @@
 }
 /* a surface behind another tab keeps its state, not its place: over every look */
 @layer utilities { .d-page [hidden] { display: none; } }
+
+/* The same picture, where a look's own sizes would undo it (desk.css's layer gives way to a look's). */
+@layer looks {
+:root[data-look] {
+  .d-page .d-picture[data-fit] > .d-picture-printed { display: flex; flex-direction: column; height: 92px; max-height: none; overflow: hidden; }
+  .d-page .d-picture[data-fit] > .d-picture-printed > .d-rows { flex: 1; min-height: 0; overflow: auto; }
+  /* beside its drawing the program has a narrow column: no room is spent round it */
+  .d-page .d-picture[data-fit="beside"] > .d-drawing { min-height: 0; }
+  /* a question it stops at has the column: the program keeps some lines, and the printed lines wait */
+  .d-page .d-picture[data-fit="beside"] > .d-pause { max-height: none; margin-top: 8px; padding-inline: 0; }
+  .d-page .d-picture[data-fit="beside"][data-asks] { grid-template-rows: auto auto minmax(132px, 1fr) minmax(0, max-content) 0 auto auto auto; }
+  .d-page .d-picture[data-fit="beside"][data-asks] > .d-picture-printed { display: none; }
+  .d-page .d-picture[data-fit="under"] > .d-pause { max-height: none; }
+  .d-page .d-picture[data-fit="beside"] > :is(.d-listing, .d-picture-printed, .d-pause) { margin-left: 12px; margin-right: 0; }
+  .d-page .d-picture[data-fit="beside"] > .d-listing { font-size: var(--fs-code); line-height: 26px; }
+  .d-page .d-picture[data-fit="beside"] > .d-listing li { min-height: 26px; padding-right: 6px; }
+  .d-page .d-picture[data-fit="beside"] > .d-listing li::before { width: 28px; }
+  .d-page .d-picture[data-fit="beside"] > .d-listing li::after { display: none; }
+  .d-page .d-picture[data-fit="beside"] > .d-listing code { margin-left: 10px; }
+  .d-page .d-picture[data-fit] .d-picture-says { min-height: 2.9em; }
+  .d-page .d-picture[data-fit] > .d-in-words { max-height: none; }
+  .d-page .d-picture[data-fit] > .d-in-words[open] { max-height: 30vh; overflow: auto; }
+}
+}

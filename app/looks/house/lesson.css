@@ -364,9 +364,9 @@
   .d-listing li:is([data-ran], [data-now])::before { color: var(--mark); }
   .d-drawing { padding: 18px 22px; }
   .d-mem text { font-family: var(--font-code); font-size: 13px; fill: var(--ink); }
-  .d-page .d-mem :is(.d-mem-head, .d-mem-note, .d-mem-type) { font-family: var(--font-text); font-size: 12.5px; fill: var(--ink-2); }
+  .d-page .d-mem :is(.d-mem-head, .d-mem-note, .d-mem-type) { font-family: var(--font-text); font-size: 13px; fill: var(--ink-2); }
   .d-mem-title { font-weight: 600; }
-  .d-page .d-mem .d-mem-type { font-size: 11px; fill: var(--ink-3); }
+  .d-page .d-mem .d-mem-type { font-size: 13px; fill: var(--ink-3); }
   .d-mem-frame > rect { fill: var(--well); stroke: var(--line); }
   .d-mem-frame[data-now] > rect { stroke: var(--mark-line); }
   .d-mem-frame[data-gone] { opacity: .5; }
@@ -412,7 +412,7 @@
   .d-drawing .dg-hpart .dg-box { fill: var(--raise); }
   .d-drawing .dg-hpart.is-lit .dg-box { fill: color-mix(in srgb, var(--key) 18%, var(--raise)); }
   .d-drawing .dg-grid text { font-size: 12px; fill: var(--ink-2); }
-  .d-drawing .dg-atitle { font-size: 12.5px; fill: var(--ink-2); }
+  .d-drawing .dg-atitle { font-size: 13px; fill: var(--ink-2); }
   .d-drawing .dg-img { border-radius: var(--r-box); }
 
   /* a traceback beside its program: paper, because Python is speaking, and under it the program on its dark ground */
