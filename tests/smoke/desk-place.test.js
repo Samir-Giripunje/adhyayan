@@ -8,7 +8,18 @@ import { openDesk, LOOKS, SIZES } from './desk-open.js';
 
 const app = useApp();
 const T = JSON.parse(readFileSync(new URL('../fixtures/desk/topic.json', import.meta.url), 'utf8'));
-const TOPIC = { ...T, screens: [T.screens[2], T.screens[3], { id: 's-words', title: 'Only words', md: 'There is nothing to look at here.', blocks: [] }] };
+const TOPIC = { ...T, screens: [T.screens[2], T.screens[3], { id: 's-words', title: 'Only words', md: 'There is nothing to look at here. Not even `open("/Users/you/Adhyayan/python/reports/pathlab/data/days.txt", encoding="utf-8")`, long as it is.', blocks: [] },
+  { id: 's-ask', title: 'A question about a request with a title that is far longer than the key it stands on', md: 'One line is asked.', turn: { type: 'turn', form: 'choice', prompt_md: 'Which is faster?', options: [{ id: 'a', md: 'Memory' }, { id: 'b', md: 'Disk' }], answer: 'a', why_md: 'Memory is near.' }, blocks: [] }] };
+// the guide stands on no word and on nothing to press
+const under = (page) => page.evaluate(() => {
+  const g = document.querySelector('.d-guide'); if (!g?.getClientRects().length || !g.hasAttribute('data-here')) return [];
+  const b = g.getBoundingClientRect(), hits = [], range = document.createRange();
+  const over = (r) => r.width > 1 && r.left < b.right - 3 && r.right > b.left + 3 && r.top < b.bottom - 3 && r.bottom > b.top + 5;
+  const walk = document.createTreeWalker(document.querySelector('.d-page'), NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) { if (!n.data.trim() || n.parentElement.closest('.d-guide, .d-scene, [hidden]')) continue; range.selectNodeContents(n); if ([...range.getClientRects()].some(over)) hits.push(n.data.trim().slice(0, 30)); }
+  for (const el of document.querySelectorAll('.d-page :is(button, a[href], input)')) if (over(el.getBoundingClientRect())) hits.push(el.className);
+  return hits;
+});
 const OWN = '# My week\nmon = 45\nprint("Monday:", mon)\n';
 
 async function walk(theme, size) {
@@ -41,6 +52,16 @@ async function walk(theme, size) {
   await d.look('house');
   assert.equal(await page.locator('.d-file-now').count(), 0);
   await d.check('nothing to look at, house');
+  for (const look of LOOKS) {
+    await d.look(look);
+    const m = await page.evaluate(() => { const c = document.querySelector('.d-read p code'), key = document.querySelector('.d-foot .d-key'), w = key.querySelector('span'); return { code: c.getBoundingClientRect().right - document.querySelector('.d-read p').getBoundingClientRect().right, key: key.offsetHeight, one: w.offsetHeight < 34, cut: w.scrollWidth > w.clientWidth, title: key.title }; });
+    assert.ok(m.code <= 1, `${look}: long code stays in the column of the words (${m.code})`);
+    assert.ok(m.key < 50 && m.one && m.cut && /far longer than the key/.test(m.title), `${look}: the way on is one line, its whole name under the pointer (${JSON.stringify(m)})`);
+  }
+  await d.go(4);
+  for (const look of LOOKS) { await d.look(look); await page.waitForTimeout(700); assert.deepEqual(await under(page), [], `${look}: the guide covers nothing`); }
+  assert.match(await page.locator('.d-named').innerText(), /question/i);
+  await d.go(3);
 
   // a notice: over the lesson's name, on nothing that is pressed or read
   await page.evaluate(async () => (await import('./app/store.js')).emit('project.finish', { course: 'x', unit: 'y', title: 'z' }));

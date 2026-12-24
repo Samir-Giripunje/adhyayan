@@ -69,6 +69,7 @@ export default {
   guide: {
     Drawn: () => html`<${Defs} /><svg viewBox="0 0 46 42" dangerouslySetInnerHTML=${{ __html: DIYA }}></svg>`,
     flame: { x: 35, y: 14 },
+    size: { w: 46, h: 42 },
     // r: the place on the page. → where her left upper corner goes, and her size
     stand: {
       run: (r) => ({ x: r.right + 13, y: r.top + r.height / 2 - 21, s: 1 }),
@@ -78,7 +79,7 @@ export default {
       line: (r) => ({ x: r.right + 14, y: r.top + r.height / 2 - 21, s: 0.76 }),
       answer: (r) => ({ x: r.right + 12, y: r.top + r.height / 2 - 21, s: 0.95 }),
       step: (r) => ({ x: r.left - 56, y: r.top + r.height / 2 - 20, s: 0.95 }),
-      try: (r) => ({ x: r.right + 60 > innerWidth ? r.left - 52 : r.right + 6, y: r.top + r.height / 2 - 24, s: 0.85 }),
+      try: (r) => ({ x: r.right + 66 > innerWidth ? r.left - 52 : r.right + 12, y: r.top + r.height / 2 - 24, s: 0.85 }),
       tab: (r) => ({ x: r.right + 6, y: r.top + r.height / 2 - 21, s: 0.85 }),
       type: (r) => ({ x: r.right - 56, y: r.top + r.height / 2 - 22, s: 0.9 }),
     },

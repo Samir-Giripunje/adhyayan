@@ -5,7 +5,7 @@
 // focused (and the other way round), zooms to a full-screen Overlay, and carries a text version.
 import { pyLines } from '../core/codehtml.js';
 import { html, useState, useEffect, useLayoutEffect, useRef, useMemo, cx, Icon, Md, iconPaths } from '../lib.js';
-import { layoutDiagram, FONT, approxMeasure } from '../core/diagram-layout.js';
+import { layoutDiagram, FONT, TALL, bigOf, approxMeasure } from '../core/diagram-layout.js';
 import { playSteps, stepTargets, stepOfKey, diagramText, KIND_WORD, PLAYABLE, steppedFrom, pauseBefore, keepsState, veilCut, veiledKeys } from '../core/diagram.js';
 import { parseTraceback, sourceOf, sourceLines, baseName, readTarget, targetKey, labelKey } from '../core/traceback.js';
 import { Button, IconButton, Overlay } from './kit.js';
@@ -80,16 +80,18 @@ function GraphSvg({ L, ctx }) {
     </g>`)}
     ${L.nodes.map((n, k) => {
       const stack = Math.min(2, Math.max(0, (n.count || 1) - 1));
-      const tx = arch ? n.x + 54 : n.x + n.w / 2;
+      const side = arch && !L.tall;                   // the sign beside the name, or over it
+      const tile = L.tall ? { x: n.x + (n.w - TALL.tile) / 2, y: n.y + TALL.top, s: TALL.tile } : { x: n.x + 12, y: n.y + (n.h - 30) / 2, s: 30 };
+      const tx = side ? n.x + 54 : n.x + n.w / 2;
       const textH = n.lines.length * 18 + (n.sub ? 16 : 0);
-      const ty = n.y + (n.h - textH) / 2 + 14;
+      const ty = arch && L.tall ? tile.y + tile.s + 8 + 14 : n.y + (n.h - textH) / 2 + 14;
       return html`<g ...${itemProps(n.key, ctx, k)} class=${cx('dg-item dg-node', arch && `t-${n.type}`, n.shape === 'pill' && 'pill', ctx.lit.has(n.key) && 'is-lit')} key=${n.key}>
         ${Array.from({ length: stack }, (_, s) => html`<rect class="dg-box dg-stack" x=${n.x + 4 * (stack - s)} y=${n.y - 4 * (stack - s)} width=${n.w} height=${n.h} rx=${n.shape === 'pill' ? n.h / 2 : 10} />`)}
         <rect class="dg-box" x=${n.x} y=${n.y} width=${n.w} height=${n.h} rx=${n.shape === 'pill' ? n.h / 2 : 10} />
-        ${arch && html`<rect class="dg-tile" x=${n.x + 12} y=${n.y + (n.h - 30) / 2} width="30" height="30" rx="8" /><g class="dg-icon" transform=${`translate(${n.x + 17},${n.y + (n.h - 30) / 2 + 5}) scale(0.833)`} dangerouslySetInnerHTML=${{ __html: iconPaths(n.type) }} />`}
-        ${Lines({ x: tx, y: ty, lines: n.lines, lh: 18, cls: 'dg-label', anchor: arch ? 'start' : 'middle' })}
-        ${n.sub && html`<text class="dg-sub" x=${tx} y=${ty + n.lines.length * 18 - 1} text-anchor=${arch ? 'start' : 'middle'}>${n.sub}</text>`}
-        ${n.count > 1 && html`<text class="dg-count" x=${n.x + n.w - 12} y=${n.y + n.h / 2 + 4} text-anchor="end">×${n.count}</text>`}
+        ${arch && html`<rect class="dg-tile" x=${tile.x} y=${tile.y} width=${tile.s} height=${tile.s} rx=${tile.s * 0.27} /><g class="dg-icon" transform=${`translate(${tile.x + tile.s / 6},${tile.y + tile.s / 6}) scale(${tile.s / 36})`} dangerouslySetInnerHTML=${{ __html: iconPaths(n.type) }} />`}
+        ${Lines({ x: tx, y: ty, lines: n.lines, lh: 18, cls: 'dg-label', anchor: side ? 'start' : 'middle' })}
+        ${n.sub && html`<text class="dg-sub" x=${tx} y=${ty + n.lines.length * 18 - 1} text-anchor=${side ? 'start' : 'middle'}>${n.sub}</text>`}
+        ${n.count > 1 && html`<text class="dg-count" x=${n.x + n.w - (side ? 12 : 9)} y=${side ? n.y + n.h / 2 + 4 : n.y + 18} text-anchor="end">×${n.count}</text>`}
         ${n.step && html`<${Badge} x=${n.x} y=${n.y} n=${n.step} />`}
       </g>`;
     })}
@@ -207,13 +209,12 @@ function MemorySvg({ L, ctx, snap }) {
 // What a screen reader is told of a picture that is holding its later steps back (its own description tells the whole story).
 const veiledAlt = (block) => `${block.title}. A picture in steps: what comes after the question is hidden until you answer it.`;
 
-// room { w, h }: the drawing fills it (up to BIG times its size; what is too tall for it scrolls), as on the lesson desk.
-const BIG = 1.42;
+// room { w, h }: the drawing fills it (up to bigOf times its size; what is too tall for it scrolls), as on the lesson desk.
 function DiagramSvg({ block, width, room, play, hotKeys, onHover, zoom, svgRef, fault = null, onFault = null, cut = null }) {
   const fonts = useFonts();
   const L = useMemo(() => {
-    try { return layoutDiagram(block, { width: Math.max(260, room ? Math.min(680, width) : width), measure: fonts ? measure : approxMeasure }); } catch (e) { return { error: e.message }; }
-  }, [block, Math.round(width / 4), fonts]);
+    try { return layoutDiagram(block, { width: Math.max(260, room ? Math.min(680, width) : width), measure: fonts ? measure : approxMeasure, room }); } catch (e) { return { error: e.message }; }
+  }, [block, Math.round(width / 4), room && Math.round(room.h / 8), fonts]);
   const frames = useMemo(() => playSteps(block), [block]);
   const targets = useMemo(() => stepTargets(block), [block]);
   if (L.error) return html`<p class="small warn-text">This diagram could not be drawn (${L.error}).</p>`;
@@ -227,7 +228,7 @@ function DiagramSvg({ block, width, room, play, hotKeys, onHover, zoom, svgRef, 
   const past = new Set(frame ? frames.slice(0, play).flatMap((f) => f.keys) : []);
   const ctx = { lit, past, veil, stepOf: (k) => stepOfKey(block, k), hover: onHover || (() => {}), fault, onFault, skip: new Set(fp?.skip || []) };
   const snap = block.kind === 'memory' ? (frame ? frame.snapshot : L.steps.length - 1) : 0;
-  const scale = room ? Math.min(BIG, width / L.width, Math.max(1, room.h / L.height)) : zoom ? 1 : Math.min(1, width / L.width);
+  const scale = room ? Math.min(bigOf(L), width / L.width, Math.max(1, room.h / L.height)) : zoom ? 1 : Math.min(1, width / L.width);
   const dim = lit.size > 0 && block.kind !== 'memory';
   const svg = html`<svg ref=${svgRef} class=${cx('dg-svg', `dg-${block.kind}`, dim && 'dg-dim', L.compact && 'dg-compact', fault && 'has-fault')} viewBox=${`0 0 ${L.width} ${L.height}`} width=${Math.round(L.width * scale)} height=${Math.round(L.height * scale)} role="img" aria-label=${alt} data-scale=${scale.toFixed(2)} data-targets=${targets.size}>
     <title>${block.title}</title><desc>${alt}</desc>

@@ -293,7 +293,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
     </${Words}>
     <div class="d-seam" role="separator" aria-orientation="vertical" aria-label="Width of the words" tabindex="0" ...${seam}></div>
     ${bare_ && board.pieces.length ? html`<${Board} board=${board} ctx=${ctx} more=${more} askable=${!sample} scene=${scene} />`
-    : asks ? html`<${Asks} box=${asksBox} ctx=${ctx} askable=${!sample} scene=${scene} form=${turn.form}>${questions}</${Asks}>`
+    : asks ? html`<${Asks} box=${asksBox} ctx=${ctx} askable=${!sample} scene=${scene} form=${turn.form} name=${guess ? 'Your guess' : 'The question'}>${questions}</${Asks}>`
     : again ? html`<${Showing} entries=${shownAgain} from=${{ title: again.title, href: hrefOf(again), back: s.i - again.i }} les=${les} topic=${topic} ctx=${ctx} sample=${sample} scene=${scene} />`
     : bare_ ? html`<${Scene} of="beside" ...${scene} />`
     : html`<div class="d-desk" data-compares=${on(shown === 'file' && !trial && cell.check?.output != null)} data-shows=${shown === 'file' ? 'file' : shown?.startsWith('given') ? 'given' : shown === 'prompt' ? 'prompt' : tools.some((t) => t.id === shown) ? 'tool' : 'picture'}>

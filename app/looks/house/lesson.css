@@ -223,11 +223,10 @@
   .d-page .d-code button.d-fold { padding: 10px 18px; border: 1px dashed var(--line-2); }
   .d-page .d-code button.d-fold:hover { background: var(--raise); }
 
-  /* the way on: a long name takes two lines, and Diya always has her place beside it */
+  /* the way on: Diya always has her place beside it */
   .d-foot { gap: 62px; }
   .d-foot > * { flex: none; }
   .d-page .d-foot .d-key { flex: 0 1 auto; min-width: 0; }
-  .d-page .d-foot[data-long] .d-key { font-size: 15px; line-height: 1.2; white-space: normal; text-align: start; }
 
   /* a ruled sheet; the first row stands on the raised band */
   .d-page :is(.d-table table, .d-compare table, :is(.d-read, .d-pieces, .d-tool-rows) .md table) { display: table; width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; border: 0; border-radius: var(--r-box); overflow: hidden; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--fs-ui); line-height: 1.45; }
@@ -509,6 +508,7 @@
   .d-desk[data-shows="board"] { grid-template-rows: minmax(0, 1fr); }
   .d-desk[data-shows="board"][data-spare] { grid-template-rows: auto minmax(0, 1fr); }
   .d-board { padding: 1.2px; }
+  .d-name-row { display: none; } /* it hangs there by itself: the name over it is Code's */
   .d-pieces { padding: 22px 24px 26px; scroll-padding: 22px; }
   .d-page .d-pieces:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--mark-line); border-radius: var(--r-panel); }
   .d-piece + .d-piece { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
@@ -549,7 +549,7 @@
   .d-page .d-graph-at text { fill: var(--ink); font-weight: 600; }
   .d-handles { gap: 8px 36px; padding: 6px 22px 14px; }
   .d-handle-name { color: var(--ink-2); font-size: var(--fs-ui); }
-  .d-handle-name[data-place] { margin-right: 56px; } /* Diya stands between the name and its number */
+  .d-handle-name[data-place] { margin-right: 62px; } /* Diya stands between the name and its number */
   .d-handle output { font: var(--w-title) var(--fs-h2)/1.2 var(--font-title); font-variant-numeric: tabular-nums; }
   .d-page .d-handle input { height: 30px; outline: 0; }
   .d-handle input:focus-visible::-webkit-slider-thumb { outline: 2.5px solid var(--mark-line); outline-offset: 3px; }
@@ -611,7 +611,7 @@
   .d-page .d-asks .d-question { margin: 0; padding: 0; background: none; box-shadow: none; }
   .d-page .d-asks .d-question[data-asked] { background: radial-gradient(closest-side, var(--trace-wash), transparent) right -90px top -70px / 260px 200px no-repeat; }
   .d-question[data-is="turn"][data-closed] h2 { color: var(--ink-2); }
-  .d-page .d-asks .d-question h2 { padding-right: 62px; font: var(--w-title) var(--fs-h2)/1.35 var(--font-title); }
+  .d-page .d-asks .d-question h2 { min-height: 48px; padding-right: 62px; font: var(--w-title) var(--fs-h2)/1.35 var(--font-title); }
   .d-page .d-asks .d-option { background: var(--raise); padding: 12px 16px; font-size: var(--fs-text); }
   .d-page .d-asks .d-option:not(:disabled):hover { background: var(--raise-2); }
   .d-page .d-asks .d-option[aria-checked="true"] { background: var(--trace-wash); }

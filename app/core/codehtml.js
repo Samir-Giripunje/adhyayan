@@ -108,6 +108,10 @@ export function boxHtml(code, k, opts = {}) {
 }
 
 // Code in a sentence: the text between the ticks, and the author's mark after them ('py' | 'text' | null).
+// A long piece of code in a narrow place goes on in the next line after a space (that is the browser's own), a dot, a
+// slash, a bracket or a comma; only a piece without any of these is cut (the sheets: overflow-wrap). html: painted or escaped code.
+export const breakable = (html) => String(html).replace(/(<[^>]*>|&[a-z#0-9]+;)|([./(,\\])(?=[^\s<])/g, (m, whole) => (whole ? m : `${m}<wbr>`)).replace(/(\d\.)<wbr>(?=\d)/g, '$1');
+
 export function inlineHtml(text, mark = null, CM) {
   const python = mark ? mark === 'py' : inlineKind(text).kind === 'python';
   return python ? { python, html: pyHtml(text, CM) } : { python, html: esc(text) };

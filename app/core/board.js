@@ -35,11 +35,15 @@ export const isToLookAt = (b) => ['code', 'table', 'compare', 'worked_example'].
 const NAMES = { python: 'The code', printed: 'The printed lines', error: 'The error', session: 'The terminal', shell: 'The commands', file: 'The file' };
 const nameOf = (x) => ({ table: 'The table', compare: 'The table', worked_example: 'The example', systems: 'The commands' })[x.block.type] || x.role?.name || (x.role?.kind === 'file' && x.role.format === 'text' ? 'The text' : NAMES[x.role?.kind]) || 'The text';
 
+// what a look may draw its ground by: 'python' (a program), 'words' (another text), 'table' or 'steps'
+const kindIn = (x) => ({ table: 'table', compare: 'table', worked_example: 'steps', systems: 'words' })[x.block.type] || (x.role?.kind === 'python' ? 'python' : 'words');
+
 // "It prints:" and "mypy says:" between a piece of code and what came of it: a label, not an explanation. It goes along.
 const label = (b) => b?.type === 'prose' && /^[^\n]{1,40}:$/.test(mdOf(b).trim()) && mdOf(b).trim().split(/\s+/).length <= 4;
 
 // entries: [{ id, block }], a screen's text and blocks in their order
 // → { pieces: [{ n, name, parts: [entry] }]   what stands on the right; n: its number, when there are several
+//               title: its own name, if it has one; is: python | words | table | steps
 //     words:  [entry | { piece }] }           what stays on the left; { piece }: here one was taken out, and the words
 //                                             show the way to it (there are several, or they end in a colon)
 // An entry gets what the page needs to draw it: role and joins (core/codekind.js) and, cut out of a text, its part.
@@ -54,7 +58,7 @@ export function boardOf(entries) {
     if (label(x.block) && isToLookAt(blocks[i - 1]) && isToLookAt(blocks[i + 1])) pieces.at(-1).parts.push(x);
     else if (!isToLookAt(x.block)) words.push(x);
     else if (said || (i && isToLookAt(blocks[i - 1]))) pieces.at(-1).parts.push(x);
-    else { const piece = { n: null, name: nameOf(x), parts: [x] }; pieces.push(piece); words.push({ piece }); }
+    else { const piece = { n: null, name: nameOf(x), title: x.block.type === 'compare' && x.block.title ? x.block.title : null, is: kindIn(x), parts: [x] }; pieces.push(piece); words.push({ piece }); }
   });
   if (pieces.length > 1) pieces.forEach((p, i) => { p.n = i + 1; });
   const led = (i) => /:[*_]*\s*$/.test(mdOf(words[i - 1]?.block));

@@ -2,7 +2,7 @@ const P = window.htmPreact;
 export const { html, render, h, useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect } = P;
 export * from './core/util.js';
 import { keepNumbered } from './core/util.js';
-import { boxHtml, inlineHtml } from './core/codehtml.js';
+import { boxHtml, inlineHtml, breakable } from './core/codehtml.js';
 import { kindOf, fenceWords } from './core/codekind.js';
 
 export const cx = (...xs) => xs.filter(Boolean).join(' ');
@@ -59,7 +59,7 @@ export function mdToHtml(src, inline = false, cache = true) {
       const short = m.length - 2 <= INLINE_CODE_WHOLE;
       const { python, html: painted } = inlineHtml(inner, mark);
       const names = [short && 'nw', python && 'cm-s-read'].filter(Boolean).join(' ');
-      return put(`<code${names ? ` class="${names}"` : ''}>${painted}</code>`);
+      return put(`<code${names ? ` class="${names}"` : ''}>${short ? painted : breakable(painted)}</code>`);
     });
     // a line that is only "9." is a number, not the start of a list
     s = s.replace(/^([ \t]*\d+)([.)])[ \t]*$/gm, '$1\\$2');

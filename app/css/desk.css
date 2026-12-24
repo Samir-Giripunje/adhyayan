@@ -80,6 +80,9 @@
   .d-page :is(.d-prompt, .d-picture, .d-tool, .d-other, .d-given) { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .d-page :is(.d-prompt, .d-picture, .d-tool, .d-other, .d-given) > * { flex: none; }
   .d-page :is(.d-talk, .d-drawing, .d-other .d-listing, .d-given .d-code) { flex: 1 1 0; min-height: 0; }
+  .d-page :not(pre) > code:not(.nw) { overflow-wrap: anywhere; } /* long code among the words stays in their column */
+  /* the way on is one line: a title too long for it is cut, and shown whole under the pointer (words.js) */
+  .d-foot .d-key > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .d-page .code-block.in-md pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
   /* a line of code in the words: too long for its box, it goes on two characters further in than it began */
   .d-l { display: block; position: relative; min-height: 1lh; overflow: hidden; padding-left: calc((var(--in) + 2) * 1ch); text-indent: calc((var(--in) + 2) * -1ch); overflow-wrap: anywhere; }

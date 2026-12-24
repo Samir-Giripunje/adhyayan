@@ -4,7 +4,7 @@
 import { html, useRef, useMemo } from '../../lib.js';
 import { Scene, Surface, on } from '../../looks/kit.js';
 import { padValues, padSay } from '../../core/pad.js';
-import { useShort } from './board.js';
+import { useShort, Names } from './board.js';
 import { useKeyInView } from './words.js';
 
 const ROWS = 3;
@@ -18,14 +18,14 @@ export function Pad({ text, onText, onTake }) {
     </div>`;
 }
 
-export function Asks({ box: given, askable, ctx, scene, form, children }) {
+export function Asks({ box: given, askable, ctx, scene, form, name = 'The question', children }) {
   const own = useRef();
   const box = given || own;
   const desk = useRef();
   useShort(desk, box, [children]);
   useKeyInView(box);
   return html`<div class="d-desk" data-shows="asks" ref=${desk}>
-    <${Surface} name="asks" data-form=${form} aria-label="The question">
+    <${Surface} name="asks" data-form=${form} aria-label=${name}><${Names} list=${[{ name, is: 'asks' }]} />
       <div class="d-asks-box" ref=${box} data-testid="desk-asks" data-askable=${on(askable)} data-beat=${ctx?.beat?.id} data-beat-title=${ctx?.beat?.title}><div>${children}</div></div>
     </${Surface}>
     ${scene && html`<${Scene} of="rest" ...${scene} />`}

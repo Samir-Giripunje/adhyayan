@@ -54,3 +54,8 @@ test('a question whose script is on the right keeps the message it stops with am
   assert.equal(board.pieces.length, 0);
   assert.match(board.words[0].block.md, /```text\nZeroDivisionError/);
 });
+
+test('a piece says what it is, and a table its own name', () => {
+  const at = (block) => boardOf([{ id: 'x', block }]).pieces[0];
+  assert.deepEqual([at({ type: 'compare', title: 'Nines', columns: ['a'], rows: [['1']] }), at({ type: 'code', lang: 'python', code: 'a = 1' }), at({ type: 'table', rows: [['1']] })].map((p) => [p.is, p.title]), [['table', 'Nines'], ['python', null], ['table', null]]);
+});

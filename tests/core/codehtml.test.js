@@ -24,3 +24,10 @@ test('the schema lets an author state a block\'s kind and a file\'s name', async
   assert.deepEqual(props.kind.enum, (await import('../../app/core/codekind.js')).KINDS);
   assert.equal(props.name.type, 'string');
 });
+
+test('long code may go on in the next line after a dot, a slash or a bracket, never inside a number or a tag', async () => {
+  const { breakable } = await import('../../app/core/codehtml.js');
+  assert.equal(breakable('print(kit.timefmt)'), 'print(<wbr>kit.<wbr>timefmt)');
+  assert.equal(breakable('3.14 + 2.5'), '3.14 + 2.5');
+  assert.equal(breakable('<span class="a.b">/Users/you</span>&quot;x'), '<span class="a.b">/<wbr>Users/<wbr>you</span>&quot;x');
+});

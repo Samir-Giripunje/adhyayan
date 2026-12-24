@@ -1,7 +1,7 @@
 // The right side of a screen, a question or a test question that has no program and no picture: what it is about, large
 // enough to work with. What goes there is decided in app/core/board.js. The words on the left keep a small way to each
 // piece where it was taken out (Told); several pieces have numbers, and the one he reads about comes into view.
-import { html, useRef, useEffect, useLayoutEffect, useMemo } from '../../lib.js';
+import { html, Md, useRef, useState, useEffect, useLayoutEffect, useMemo } from '../../lib.js';
 import { Ic, Scene, Surface, on } from '../../looks/kit.js';
 import { quietMotion } from '../../motion.js';
 import { boardOf, boardOfItem } from '../../core/board.js';
@@ -39,12 +39,18 @@ export function useShort(desk, box, deps) {
   }, deps);
 }
 
+// What stands on the desk has its name over it, as a file or a picture has. Several: a press brings one into view.
+export const Names = ({ list, at }) => html`<div class="d-name-row" data-extra>${list.map((x, i) => (list.length > 1
+  ? html`<button type="button" key=${i} class="d-named" data-is=${x.is === 'python' ? 'python' : undefined} data-front=${on(String(i + 1) === at)} data-testid="desk-named" onClick=${() => show(i + 1)}><${Md} inline src=${x.name} /></button>`
+  : html`<p key=${i} class="d-named" data-is=${x.is === 'python' ? 'python' : undefined} data-front><${Md} inline src=${x.name} /></p>`))}</div>`;
+
 // The pieces, one under the other. beat, askable: as the words have them, so that what is marked here can be asked about.
 // scene: what a look draws in the room that is left under a short board
 // head: a line over them, when they come from another screen
 export function Board({ board, ctx, more, askable, scene, head }) {
   const { pieces } = board;
   const box = useRef();
+  const [front, setFront] = useState('1');
   // he reads on: the piece his words have come to is in view
   useEffect(() => {
     const words = box.current.closest('.d-page')?.querySelector('.d-read');
@@ -56,6 +62,7 @@ export function Board({ board, ctx, more, askable, scene, head }) {
       const past = [...words.querySelectorAll('.d-over')].filter((el) => end || el.getBoundingClientRect().top < line.top + line.height * 0.5).at(-1)?.dataset.no || '1';
       if (at !== null && at !== past) box.current.querySelector(`.d-piece[data-no="${past}"]`)?.scrollIntoView({ block: 'nearest', behavior: quietMotion() ? 'auto' : 'smooth' });
       at = past;
+      setFront(past);
     };
     look();
     words.addEventListener('scroll', look, { passive: true });
@@ -63,8 +70,8 @@ export function Board({ board, ctx, more, askable, scene, head }) {
   }, [board]);
   const desk = useRef();
   useShort(desk, box, [board]);
-  return html`<div class="d-desk" data-shows="board" ref=${desk}>
-    <${Surface} name="board" aria-label=${pieces.map((p) => p.name).join(', ')}>${head}
+  return html`<div class="d-desk" data-shows="board" data-piece=${pieces.length > 1 ? 'several' : pieces[0].is} ref=${desk}>
+    <${Surface} name="board" aria-label=${pieces.map((p) => p.name).join(', ')}><${Names} list=${pieces.map((p) => ({ name: p.title || p.name, is: p.is }))} at=${front} />${head}
       <div class="d-pieces" ref=${box} tabindex="0" data-testid="desk-board" data-askable=${on(askable)} data-beat=${ctx?.beat?.id} data-beat-title=${ctx?.beat?.title}><div>
         ${pieces.map((p, i) => html`<section key=${i} class="d-piece" data-no=${i + 1} aria-label=${p.name}>${p.n && html`<b class="d-piece-no" aria-hidden="true">${p.n}</b>`}
           ${p.parts.map((x, k) => html`<${Held} key=${k} x=${x} ctx=${ctx}>${drawn(x, (y) => ({ ...more?.(y), opened: true }))}</${Held}>`)}</section>`)}

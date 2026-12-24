@@ -187,13 +187,15 @@ function orderLayers(nodes, dag, layer, groups) {
 }
 
 const ARCH_ICON = 30;
+export const TALL = { tile: 46, top: 14 };  // a node that stands: its sign above its name (TALL.tile the sign's box, top the space over it)
 
-function sizeNode(n, kind, measure, horizontal) {
-  const maxW = horizontal ? 150 : 168;
+function sizeNode(n, kind, measure, horizontal, tall) {
+  const maxW = tall ? 104 : horizontal ? 150 : 168;
   const lines = wrapText(n.label, maxW, FONT.label, measure);
   const sub = n.sub ? String(n.sub) : '';
   const textW = Math.max(widest(lines, FONT.label, measure), sub ? measure(sub, FONT.sub) : 0);
   const textH = lines.length * LH.label + (sub ? LH.sub + 2 : 0);
+  if (tall && kind === 'architecture') return { lines, sub, w: Math.ceil(Math.max(96, textW + 24 + (n.count > 1 ? 20 : 0))), h: TALL.top + TALL.tile + 8 + textH + 14, textW };
   if (kind === 'architecture') {
     const w = Math.max(116, 14 + ARCH_ICON + 10 + textW + 16 + (n.count > 1 ? 26 : 0));
     return { lines, sub, w: Math.ceil(w), h: Math.max(56, textH + 24), textW };
@@ -202,14 +204,15 @@ function sizeNode(n, kind, measure, horizontal) {
   return { lines, sub, w: Math.ceil(Math.max(84, textW + 2 * padX)), h: Math.max(42, textH + 20), textW };
 }
 
-function placeGraph(g, spec, kind, measure, orient) {
+// tall: for a picture of few boxes in a large room: the sign over the name, and the words on the arrows in short lines
+function placeGraph(g, spec, kind, measure, orient, tall = false) {
   const H = orient === 'LR';
   const groups = (kind === 'architecture' ? spec.zones : spec.groups) || [];
   const { layers, chains } = orderLayers(g.nodes, g.dag, g.layer, groups);
-  const sized = Object.fromEntries(g.nodes.map((n) => [n.id, { ...n, ...sizeNode(n, kind, measure, H) }]));
+  const sized = Object.fromEntries(g.nodes.map((n) => [n.id, { ...n, ...sizeNode(n, kind, measure, H, tall) }]));
   const labelBox = (e) => {
     if (!e.label) return null;
-    const lines = wrapText(e.label, 130, FONT.edge, measure);
+    const lines = wrapText(e.label, tall ? 70 : 130, FONT.edge, measure, tall ? 3 : 2);
     return { lines, w: Math.ceil(widest(lines, FONT.edge, measure) + 14), h: lines.length * LH.edge + 7 };
   };
   const lbl = Object.fromEntries(g.edges.map((e) => [e.i, labelBox(e)]));
@@ -227,7 +230,7 @@ function placeGraph(g, spec, kind, measure, orient) {
   const GPAD_ = 14, GLABEL_ = 22;
   const gapAfter = layers.map((_, li) => {
     if (li === layers.length - 1) return 0;
-    let need = H ? 64 : 52;
+    let need = H ? (tall ? 54 : 64) : 52;
     for (const e of g.edges) {
       const chain = chains.get(e.pairOf ?? e.i) || [];
       const a = g.layer[chain[0]], b = g.layer[chain[chain.length - 1]];
@@ -235,7 +238,7 @@ function placeGraph(g, spec, kind, measure, orient) {
       const box = lbl[e.i];
       if (!box) continue;
       const twin = g.edges.find((x) => x.pairOf === (e.pairOf ?? e.i) || (e.pairOf != null && x.i === e.pairOf));
-      need = Math.max(need, H ? box.w + 34 : (twin ? 2 * box.h + 20 : box.h + 34));
+      need = Math.max(need, H ? box.w + (tall ? 26 : 34) : (twin ? 2 * box.h + 20 : box.h + 34));
     }
     // top to bottom: the next layer's group label and the groups' padding sit in this gap too
     if (!H) need += (layers[li].some((id) => groupOf[id] != null) ? GPAD_ : 0) + (layers[li + 1].some((id) => groupOf[id] != null) ? GPAD_ + GLABEL_ : 0);
@@ -360,13 +363,25 @@ function placeGraph(g, spec, kind, measure, orient) {
   }
   const width = Math.ceil(Math.max(...all.map((b) => b.x + b.w)) + M);
   const height = Math.ceil(Math.max(...all.map((b) => b.y + b.h)) + M);
-  return { kind, orient, width, height, nodes: nodeOut, edges: edgeOut, groups: groupOut };
+  return { kind, orient, tall, width, height, nodes: nodeOut, edges: edgeOut, groups: groupOut };
 }
 const shiftPath = (d, dx, dy) => d.replace(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g, (_, x, y) => `${r1(+x + dx)},${r1(+y + dy)}`);
 
-export function layoutGraph(spec, { kind = 'flow', measure = approxMeasure, width = 680, orient } = {}) {
+// How far a picture is enlarged in the room it has: one of few boxes further, for it has nothing else to show.
+export const BIG = 1.42;
+const FEW = 5;
+export const bigOf = (L) => ((L.nodes?.length || 9) <= FEW ? 1.62 : BIG);
+export const scaleIn = (L, room) => Math.min(bigOf(L), room.w / L.width, room.h / L.height);
+
+// room: { w, h } the picture has a whole pane to itself. One of few boxes then stands in it as large as it can.
+export function layoutGraph(spec, { kind = 'flow', measure = approxMeasure, width = 680, orient, room } = {}) {
   const g = buildGraph(spec);
   const want = orient || spec.direction || 'LR';
+  if (room && g.nodes.length <= FEW) {
+    const plain = layoutGraph(spec, { kind, measure, width, orient });
+    const tall = placeGraph(g, spec, kind, measure, plain.orient, true);
+    return scaleIn(tall, room) > scaleIn(plain, room) * 1.04 ? tall : plain;
+  }
   const a = placeGraph(g, spec, kind, measure, want);
   if (orient || spec.direction === 'TB' || a.width <= width) return a;
   const b = placeGraph(g, spec, kind, measure, want === 'LR' ? 'TB' : 'LR');

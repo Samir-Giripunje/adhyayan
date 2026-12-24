@@ -3,7 +3,7 @@
 import { html, Md, useMemo, useState, useRef, useEffect } from '../../lib.js';
 import { useStore, setSetting } from '../../store.js';
 import { Ic, Key, Mark, Surface, on } from '../../looks/kit.js';
-import { codeHtml, pyLines } from '../../core/codehtml.js';
+import { codeHtml, pyLines, esc, breakable } from '../../core/codehtml.js';
 import { kindOf, blockKind, joinsAbove, kindLabel, copyText } from '../../core/codekind.js';
 import { folds, foldSummary } from '../../core/cell.js';
 import { SYSTEMS, LEARNER_SYSTEMS, covers, variantFor, mySystem } from '../../core/screens.js';
@@ -49,7 +49,7 @@ function Code({ block, role, joins, opened, onOpen, work }) {
 // lines: [{ id, text, is: 'todo' | 'sent' | 'ran', lit, waits }]   waits: it would give the guess away, so the guess first
 const Lines = ({ lines, block, onSend }) => html`<figure class="d-block d-sends">
   <ol>${lines.map((l) => html`<li key=${l.id} class="d-send-row" data-is=${l.is === 'todo' ? undefined : l.is}>
-    <code>${l.text}</code>
+    <code dangerouslySetInnerHTML=${{ __html: breakable(esc(l.text)) }}></code>
     <button type="button" class="d-send" data-lit=${on(l.lit)} data-place=${l.lit ? 'run' : undefined} disabled=${l.waits} data-testid="desk-send" title=${l.waits ? 'Make your guess first' : 'Puts this line into the terminal. You press Enter.'} aria-label=${`Put into the terminal: ${l.text}`} onClick=${() => onSend(l)}>
       <${Ic} n=${l.is === 'ran' ? 'tick' : 'into'} /><span data-extra>${l.waits ? 'after your guess' : l.is === 'sent' ? 'now press Enter' : l.is === 'ran' ? 'again' : 'to the terminal'}</span></button></li>`)}</ol>
   ${block.caption_md && html`<figcaption><${Md} inline src=${block.caption_md} /></figcaption>`}
@@ -168,10 +168,10 @@ export function Words({ children, title, titleIs, kicker, top, back, onward, lit
     <div class="d-read" ref=${box} tabindex="-1" data-testid=${testid} data-askable=${on(askable)} data-diagram-scope data-beat=${beat?.id} data-beat-title=${beat?.title}>
       ${kicker && html`<p class="d-kicker">${kicker}</p>`}<h1 data-place=${asked ? 'guess' : undefined} data-is=${titleIs}>${title}</h1>${children}
     </div>
-    <nav class="d-foot" aria-label=${ways} data-long=${on(String(onward.words || '').length > 32)}><i class="d-way-on" data-extra aria-hidden="true"></i>
+    <nav class="d-foot" aria-label=${ways}><i class="d-way-on" data-extra aria-hidden="true"></i>
       ${left ?? (typeof back === 'function' ? html`<button type="button" class="d-quiet d-back" data-testid="desk-back" onClick=${back}><${Ic} n="left" />Back</button>`
       : html`<a class="d-quiet d-back" href=${back || undefined} aria-disabled=${back ? undefined : 'true'} data-testid="desk-back"><${Ic} n="left" />Back</a>`)}
-      <${Key} name="onward" href=${onward.href} onClick=${onward.onClick} after=${onward.sign || 'right'} lit=${lit} place="next" disabled=${onward.no} data-testid=${onward.testid || 'desk-next'}>${onward.words}</${Key}>
+      <${Key} name="onward" href=${onward.href} onClick=${onward.onClick} after=${onward.sign || 'right'} lit=${lit} place="next" disabled=${onward.no} title=${String(onward.words || '').length > 24 ? onward.words : undefined} data-testid=${onward.testid || 'desk-next'}>${onward.words}</${Key}>
     </nav>
   </${Surface}>`;
 }

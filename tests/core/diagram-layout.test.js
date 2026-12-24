@@ -178,3 +178,15 @@ test('item 2: a chart annotation can name a data point; the app reads its value 
   assert.equal(resolveAnnotation(bars, { x: 'end' }).y, 9);
   assert.equal(resolveAnnotation(bars, { x: 1 }).y, 5);
 });
+
+test('a picture of few boxes with a pane to itself stands taller and larger; one of many boxes, and one in the words, stay as they were', async () => {
+  const { layoutGraph, scaleIn, TALL } = await import('../../app/core/diagram-layout.js');
+  const spec = { nodes: [{ id: 'a', type: 'client', label: 'Browser' }, { id: 'b', type: 'cdn', label: 'Edge site' }, { id: 'c', type: 'server', label: 'Origin' }], edges: [{ from: 'a', to: 'b', label: 'asks for a cover' }, { from: 'b', to: 'c', label: "fetches what's missing" }] };
+  const room = { w: 712, h: 540 };
+  const small = layoutGraph(spec, { kind: 'architecture' }), large = layoutGraph(spec, { kind: 'architecture', room });
+  assert.ok(!small.tall && large.tall && scaleIn(large, room) > scaleIn(small, room) * 1.04);
+  assert.ok(large.nodes[0].h > TALL.tile + TALL.top && large.width * scaleIn(large, room) <= room.w);
+  const boxes = layoutBoxes(large);
+  boxes.forEach((x, i) => boxes.slice(i + 1).forEach((y) => assert.ok(!boxesOverlap(x, y), `${x.name} and ${y.name}`)));
+  assert.ok(!layoutGraph(chain(7), { room }).tall);
+});

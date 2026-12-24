@@ -23,6 +23,27 @@ function findPlace(root, name) {
   return null;
 }
 
+// She never stands on a word or on something he can press. What lies under her box, given in px of the window:
+const KEYS = 'button, a[href], input, select, textarea, summary, [role="radio"], [role="slider"]';
+function lies(root, box) {
+  const over = (r, by = 0) => r.width > 1 && r.height > 1 && r.left < box.right - by && r.right > box.left + by && r.top < box.bottom - by && r.bottom > box.top + by;
+  for (const el of all(root, KEYS)) if (over(el.getBoundingClientRect(), 1)) return true;
+  // only the words of the boxes that she touches are looked at
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeType === 3 ? (n.data.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT)
+    : n.matches('.d-guide, [data-light], .d-scene, script, style') || n.hidden || (n.getClientRects().length && getComputedStyle(n).display !== 'contents' && !over(n.getBoundingClientRect()) && getComputedStyle(n).overflow !== 'visible') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP) });
+  const range = document.createRange();
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) { range.selectNodeContents(n); for (const r of range.getClientRects()) if (over(r, 1)) return true; }
+  return false;
+}
+
+// Where she may stand instead, best first: on the upper edge of the surface, from its right end to its left; then at the
+// edge of the window beside the place.
+function* elsewhere(p, size, r, el) {
+  const top = el.closest('.d-surface')?.getBoundingClientRect();
+  if (top) for (let x = top.right - size.w * p.s - 14; x > Math.max(top.left, top.right - 420); x -= 22) yield { ...p, x, y: top.top - size.h * p.s + 6 };
+  yield { ...p, x: innerWidth - size.w * p.s * 0.8 - 2, y: r.top + r.height / 2 - size.h * p.s / 2, s: p.s * 0.8 };
+}
+
 // The guide stays while the screens of a lesson change, so she flies from the last screen's Next to the new screen's
 // first move. follow(move): called by the screen after every drawing.
 export function useStage(root, { look, light }) {
@@ -32,7 +53,15 @@ export function useStage(root, { look, light }) {
   // Where a look's guide stands for that move, or null when the place is out of sight
   function spot(G, name) {
     const found = G?.stand[name] && findPlace(root.current, name);
-    return found ? { ...G.stand[name](found.r, found.right), name } : null;
+    if (!found) return null;
+    const p = G.stand[name](found.r, found.right);
+    const size = G.size;
+    if (!size) return { ...p, name };
+    const free = (q) => !lies(root.current, { left: q.x + 2 * q.s, top: q.y + 4 * q.s, right: q.x + (size.w - 2) * q.s, bottom: q.y + size.h * q.s });
+    if (free(p)) return { ...p, name };
+    let q = p;
+    for (q of elsewhere(p, size, found.r, found.el)) if (free(q)) break;
+    return { ...q, name };
   }
   function stand({ jump = false } = {}) {
     const host = root.current;
