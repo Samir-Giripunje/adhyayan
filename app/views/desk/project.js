@@ -81,13 +81,6 @@ function Work({ courseId, unitId, c, model, E, onOver }) {
 
   const box = useRef();
   useLayoutEffect(() => { box.current?.scrollTo({ top: 0 }); }, [side]);
-  // the key that is his next move is in view, also on a low window
-  useEffect(() => {
-    const el = move === 'answer' && box.current?.querySelector('[data-testid="project-step-done"]');
-    if (!el) return;
-    const by = el.getBoundingClientRect().bottom + 34 - box.current.getBoundingClientRect().bottom;
-    if (by > 0) box.current.scrollBy({ top: by, behavior: 'smooth' });
-  }, [move === 'answer', open]);
   const mark = (i, yes) => {
     const steps = { ...latest.current.steps, [i]: yes };
     save({ steps });

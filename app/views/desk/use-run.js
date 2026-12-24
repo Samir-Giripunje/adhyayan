@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from '../../lib.js';
 import * as py from '../../py.js';
 import { pyReady } from '../../py-open.js';
 import { newRecord, newPlay, take } from '../../core/run-record.js';
+import { keepRun } from '../pages/ran.js';
 
 const DRAW_MS = 66;  // while a program goes on and on: this often is enough for numbers and the last lines
 
@@ -48,7 +49,9 @@ export function useRun() {
       if (L.play !== play) return;
       take(rec, e);
       if (e.type === 'long') show();
-      if (e.type === 'end') ended?.(play);
+      if (e.type !== 'end') return;
+      if (mine) keepRun(file, rec); // home and the finished lesson show what his file last printed
+      ended?.(play);
     });
     if (play.arrived || play.wanted) L.handle.stop();
   }

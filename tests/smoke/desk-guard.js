@@ -15,6 +15,9 @@ export function guard({ plain }) {
   const out = [];
   const bad = (what) => { if (!out.includes(what)) out.push(what); };
 
+  // Taking a name away can roll a part back to its top: afterwards it stands where the learner had it.
+  const rolled = all('*').filter((el) => el.scrollTop > 0).map((el) => [el, el.scrollTop]);
+
   // ── drawn ──
   const SEEN = ['display', 'color', 'background-color', 'background-image', 'box-shadow', 'border-top-width', 'border-left-width', 'border-bottom-width', 'border-top-color', 'border-top-left-radius', 'padding-left', 'padding-top', 'margin-bottom',
     'font-family', 'font-size', 'font-weight', 'line-height', 'text-decoration-line', 'text-decoration-style', 'opacity', 'mask-image', 'clip-path', 'stroke', 'stroke-width', 'stroke-dasharray', 'fill', 'animation-name', 'gap'];
@@ -37,12 +40,12 @@ export function guard({ plain }) {
     if (before === after) bad(`.${name} is not drawn`);
   }
   const FACTS = ['data-is', 'data-done', 'data-lit', 'data-going', 'data-asked', 'data-closed', 'data-old', 'data-type', 'data-tail'];
-  const USUAL = ['ahead', 'past', 'yours', 'practice', 'idle', 'now', 'run', 'never', 'prompt', 'file', 'picture', 'guess', 'tip', 'thing', 'open']; // a part may simply look like this
-  const told = new Set(); // (the sentence over the result says it with its mark)
+  const USUAL = ['ahead', 'past', 'yours', 'practice', 'idle', 'now', 'run', 'never', 'prompt', 'file', 'example', 'picture', 'guess', 'tip', 'thing', 'open']; // a part may simply look like this
+  const told = new Set(); // (a part with a mark in front says it with the mark)
   for (const fact of FACTS) for (const el of all(`[${fact}]`)) {
     const value = el.getAttribute(fact);
     const key = `${[...el.classList].find((c) => c.startsWith('d-')) || el.parentElement.className || el.tagName}[${fact}="${value}"]`;
-    if (told.has(key) || !seen(el) || el.matches('.d-sentence, .d-verdict, tr') || (['data-is', 'data-type'].includes(fact) && USUAL.includes(value))) continue;
+    if (told.has(key) || !seen(el) || el.matches('.d-sentence, .d-verdict, tr') || el.querySelector(':scope > .d-mark') || (['data-is', 'data-type'].includes(fact) && USUAL.includes(value))) continue;
     told.add(key);
     const before = picture(el);
     el.removeAttribute(fact);
@@ -59,6 +62,8 @@ export function guard({ plain }) {
     el.classList.add(mark);
     if (before === after) bad(`a line that ${mark.replace('-', ' ')} is not drawn`);
   }
+
+  for (const [el, top] of rolled) el.scrollTop = top;
 
   // ── said ──
   const words = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
@@ -81,7 +86,8 @@ export function guard({ plain }) {
   if (lit.length > 1) bad(`${lit.length} keys are lit`);
   for (const el of lit) {
     const r = el.getBoundingClientRect();
-    if (!el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))) bad(`the lit key “${el.textContent}” cannot be clicked`);
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (!el.contains(top)) bad(`the lit key “${el.textContent}” cannot be clicked: ${top ? `.${top.getAttribute('class')} lies on it` : 'it is out of sight'}`);
   }
   if (page.dataset.end === 'error') {
     const line = get('.is-stop');

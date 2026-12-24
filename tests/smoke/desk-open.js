@@ -6,7 +6,8 @@ import { guard } from './desk-guard.js';
 export const LOOKS = ['house', 'code'];
 // Parts that only hold others, or only mark a place: nothing to draw.
 export const PLAIN = ['d-page', 'd-run', 'd-ground', 'd-surface', 'd-where-name', 'd-back', 'd-option', 'd-onward', 'd-rows', 'd-long', 'd-block', 'd-niche-edge', 'd-niche-face', 'd-beside', 'd-spot', 'd-editor', 'd-loop', 'd-prose', 'd-small', 'd-scene', 'd-count', 'd-sun', 'd-soft', 'd-guide', 'd-text', 'd-program', 'd-result', 'd-command', 'd-loop-tip', 'd-loop-arc', 'd-loop-down', 'd-seam',
-  'd-way-place', 'd-options', 'd-reply', 'd-step', 'd-step-back', 'd-slip-word', 'd-hand', 'd-code-name', 'd-folder-place', 'd-stage-title', 'd-stage-body', 'd-shell-tab', 'd-sends', 'd-shell-notes']; // a word Python does not know gets the plain colour: a name has it already
+  'd-way-place', 'd-options', 'd-reply', 'd-step', 'd-step-back', 'd-slip-word', 'd-hand', 'd-code-name', 'd-folder-place', 'd-stage-title', 'd-stage-body', 'd-shell-tab', 'd-sends', 'd-shell-notes',
+  'd-asked', 'd-sort', 'd-item-words', 'd-grid', 'd-one-answer', 'd-typed']; // a word Python does not know gets the plain colour: a name has it already
 
 export const SIZES = [{ width: 1280, height: 720 }, { width: 1440, height: 900 }];
 
@@ -40,6 +41,13 @@ export async function openDesk({ app, topic: TOPIC, look, theme, size = SIZES[0]
     await page.waitForFunction((e) => document.querySelector('.d-page').dataset.end === e, end);
     await page.waitForTimeout(60);
   };
+  return guarded(got);
+}
+
+// A page of the desk with the guard at hand: look(id) turns it, check(where) looks at it, both(where) in either look,
+// end() says everything that was found on the way in one go.
+export function guarded(got) {
+  const { page } = got;
   got.look = async (id) => {
     await page.getByTestId(`look-${id}`).click();
     await page.waitForFunction((l) => document.documentElement.dataset.look === l && !('turning' in document.documentElement.dataset), id);
@@ -49,7 +57,7 @@ export async function openDesk({ app, topic: TOPIC, look, theme, size = SIZES[0]
     const found = await page.evaluate(guard, { plain: PLAIN });
     got.wrong.push(...found.map((x) => `${where}: ${x}`));
   };
-  // everything the guard found on the way, said in one go
+  got.both = async (where) => { for (const l of LOOKS) { await got.look(l); await got.check(`${where}, ${l}`); } };
   got.wrong = [];
   got.end = async () => {
     assert.deepEqual(got.wrong, [], `\n  ${got.wrong.join('\n  ')}`);
@@ -59,3 +67,10 @@ export async function openDesk({ app, topic: TOPIC, look, theme, size = SIZES[0]
   return got;
 }
 
+// Puts the unit of the test content on the desk, as a unit file that says "page": "desk" does.
+export const onTheDesk = (page, courseId, unitId) => page.evaluate(async ([c, u]) => {
+  const store = await import('./app/store.js');
+  const { courses } = store.getContent();
+  const course = courses.courses[c];
+  store.replaceCourses({ ...courses, courses: { ...courses.courses, [c]: { ...course, units: { ...course.units, [u]: { ...course.units[u], page: 'desk' } } } } });
+}, [courseId, unitId]);

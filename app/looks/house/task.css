@@ -27,6 +27,7 @@
 
   /* ── his tries: each version he ran, with its lamps ── */
   .d-tries li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; margin-bottom: 8px; padding: 11px 14px 10px 16px; border-radius: var(--r-box); background: var(--well); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--fs-small); }
+  .d-tries li[data-is="ok"] { box-shadow: var(--ring-mark); }
   .d-tries pre { margin: 0; overflow: hidden; font: 400 var(--fs-small)/1.65 var(--font-code); white-space: pre-wrap; overflow-wrap: anywhere; }
   .d-try-signs { display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: start; gap: 5px; max-width: 124px; padding-top: 2px; }
   .d-try-signs .d-mark { width: 20px; height: 20px; }
@@ -84,7 +85,7 @@
   .d-option small { margin-left: auto; color: var(--mark); font: 500 14px var(--font-text); white-space: nowrap; }
   .d-page .d-asked .d-item[data-verdict="right"] { box-shadow: var(--ring-mark); }
   .d-page .d-asked .d-item[data-verdict="wrong"] { box-shadow: var(--ring-bad); }
-  .d-right-one { margin-top: 12px; }
+  .d-right-one { padding-top: 12px; }
   .d-page .d-paper { width: fit-content; min-width: 200px; max-width: 100%; margin-top: 5px; padding: 9px 18px 16px; border-radius: var(--r-paper) var(--r-paper) 0 0; background: var(--print); color: var(--print-ink); font: 400 var(--fs-small)/var(--lh-print) var(--font-code); white-space: pre-wrap; mask: var(--torn); }
   .d-right-one b { margin-left: 10px; font-family: var(--font-code); }
   .d-in-order { counter-reset: place; margin-top: 6px; }

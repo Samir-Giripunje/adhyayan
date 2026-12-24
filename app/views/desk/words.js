@@ -1,6 +1,6 @@
 // The left side: the lesson's own words, block by block. A new kind of block is one entry in BLOCKS and one drawn shape
 // in each look's sheet (app/looks/README.md says how; tests/smoke/desk.test.js fails when a shape is missing).
-import { html, Md, useMemo, useState } from '../../lib.js';
+import { html, Md, useMemo, useState, useRef, useEffect } from '../../lib.js';
 import { useStore, setSetting } from '../../store.js';
 import { Ic, Key, Mark, Surface, on } from '../../looks/kit.js';
 import { codeHtml, pyLines } from '../../core/codehtml.js';
@@ -138,9 +138,27 @@ export function ScreenBlocks({ blocks, beside, ctx, more }) {
   return blocks.map((x, i) => (beside(x.block) ? null : html`<${Item} key=${x.id} id=${x.id} ...${ctx}><${Block} block=${x.block} role=${x.block.type === 'code' ? blockKind(list, i) : undefined} joins=${joinsAbove(list, i)} ...${more?.(x)} /></${Item}>`));
 }
 
+// A key among the words that becomes his next move (he has chosen, he has written) comes into view, no further than it
+// must. Going from one lit key to the next moves nothing: there is something to read before it.
+function useKeyInView(box) {
+  const had = useRef({});
+  useEffect(() => {
+    const el = box.current?.querySelector('.d-key[data-lit]');
+    const title = box.current?.querySelector('h1')?.textContent;
+    const before = had.current;
+    had.current = { lit: !!el, title };
+    if (!el || before.lit !== false || before.title !== title) return; // (another page opens at its top)
+    const by = el.getBoundingClientRect().bottom + 34 - box.current.getBoundingClientRect().bottom;
+    if (by > 0) box.current.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+}
+
 // The panel: what is read, and under it Back (or what stands in its place: left) and the way on. onward: { words, href | onClick }
 // top: a row of tabs over them. kicker: a word over the title. titleIs: 'question', when the title is one. asked: his next move is the question itself (the guide stands at the title)
-export function Words({ children, title, titleIs, kicker, top, back, onward, lit, asked, left, askable = true, box, testid = 'desk-words', beat, label = 'The lesson', ways = 'Screens' }) {
+export function Words({ children, title, titleIs, kicker, top, back, onward, lit, asked, left, askable = true, box: given, testid = 'desk-words', beat, label = 'The lesson', ways = 'Screens' }) {
+  const own = useRef();
+  const box = given || own;
+  useKeyInView(box);
   return html`<${Surface} name="words" aria-label=${label}>${top}
     <div class="d-read" ref=${box} tabindex="-1" data-testid=${testid} data-askable=${on(askable)} data-diagram-scope data-beat=${beat?.id} data-beat-title=${beat?.title}>
       ${kicker && html`<p class="d-kicker">${kicker}</p>`}<h1 data-place=${asked ? 'guess' : undefined} data-is=${titleIs}>${title}</h1>${children}
