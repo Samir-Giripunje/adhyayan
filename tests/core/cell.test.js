@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { cellIssues, changeAt, cellFile, firstDiff, sameLine, gradeCell, failLine, tracebackParts, freshCell, cleanCell, afterRun, solutionReady, cellTried, isTask, cellText, cellWords, cellFeedbackWords, lockedLines, lockedAt, lockNote, withVariant, variantLines, cellRun, valuesOnly, everyTests, whitespaceIssues, showsWhitespace, folds, foldSummary, foldIssues, saysOnlyOutput, testSays, sameSaid } from '../../app/core/cell.js';
 import { CELL_FIX, CELL_TESTS, CELL_RUN, CELL_TRACEBACK, CELL_TYPE_ERROR, CELL_AVERAGE } from '../../app/core/demo-lesson.js';
+import { judged } from '../../app/core/said.js';
 import { lessonCellJobs, judge, runPython } from '../../tools/stock-check.mjs';
 import { lessonCellFailures } from '../../tools/referee.mjs';
 import { validator } from '../../tools/node.mjs';
@@ -527,4 +528,15 @@ test('where the change of a screen stands in the file', () => {
   assert.equal(changeAt({ code: block.code }, block.code), null, 'no solution, no place');
   assert.equal(changeAt({ code: block.code, solution: block.code }, block.code), null);
   assert.equal(changeAt({ code: 'x = 1\n', solution: 'x = 1\ny = 2\n' }, 'x = 1\n'), 2, 'something added at the end');
+});
+
+test('a check that stops in its own code is never answered with Python\'s words about it', () => {
+  const failed = (raised, extra = {}) => ({ passed: false, failed: { id: 't', name: 'the verdict', raised, message: `${raised.type}: ${raised.message}`, ...extra } });
+  const none = judged({ g: failed({ type: 'AttributeError', message: "'NoneType' object has no attribute 'split'", line: null }), block: {} });
+  assert.equal(none.python, null);
+  assert.equal(none.md, 'Still missing: the verdict.');
+  assert.equal(judged({ g: failed({ type: 'NameError', message: "name 'week' is not defined", line: null }), block: {} }).md, 'Your program has no `week` yet.');
+  assert.equal(judged({ g: failed({ type: 'AttributeError', message: 'x', line: null }, { fail_md: 'Give it a return.' }), block: {} }).md, 'Give it a return.');
+  const his = judged({ g: failed({ type: 'TypeError', message: 'bad', line: 3 }), block: {} });
+  assert.match(his.python, /TypeError: bad/, 'a line of his own: Python\'s message is about his code');
 });

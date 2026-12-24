@@ -362,6 +362,14 @@ export function firstDiff(expected, got) {
 // locked: false when a locked line was changed }.
 export const gradeCell = (block, run, more = {}) => answered(block, graded(block, run, more));
 // A check that stopped the program is told by its error: advice written for another mistake would mislead.
+// The check's own code stopped, not a line of his (a call gave None and the check used it, or a name is not there yet).
+// Python's words about that are about the check, so he is never shown them; checkSaid says which part is missing where
+// Python names it, and '' where it does not.
+export const checkStopped = (test) => !!test?.raised && test.raised.line == null;
+export function checkSaid(test) {
+  const name = test.raised.type === 'NameError' && /^name '(\w+)' is not defined/.exec(test.raised.message || '')?.[1];
+  return name ? `Your program has no \`${name}\` yet.` : '';
+}
 export const stoppedIn = (test) => !!test?.raised || /^[A-Z]\w*(Error|Exception): /.test(String(test?.message || ''));
 function graded(block, run, more) {
   const r = run || {};

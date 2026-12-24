@@ -4,7 +4,7 @@
 //   → { is, head, line?, more, md? }    is: idle | wait | run | ok | stop | bad      line: the number in the headline
 // md: more, in the lesson's own words (Markdown). What a check found is said by judged() below.
 import { sentence } from './result.js';
-import { stoppedIn, testSays, tracebackParts } from './cell.js';
+import { stoppedIn, testSays, tracebackParts, checkStopped, checkSaid } from './cell.js';
 import { insideOf, caughtUp } from './run-record.js';
 
 const big = (n) => n.toLocaleString('en-US');
@@ -65,8 +65,9 @@ export function judged({ g, rows = null, block }) {
   if (g.passed) return { is: 'ok', head: rows ? agreeing(rows.length) : 'It does what it should', md: block.success_md || '' };
   if (g.locked) return { is: 'wait', head: 'One of the grey lines was changed', md: 'They are given, and the rest of the program needs them as they were. **Start over** puts them back.' };
   if (g.variant) return { is: 'wait', head: 'It works for these values, not yet for others', md: otherValues(g), data: g.variant.lines, python: g.error ? tracebackParts(g.error).last : null };
-  const own = g.failed && !stoppedIn(g.failed) ? g.failed.fail_md || testSays(g.failed.message) : '';
-  const python = g.failed?.raised ? tracebackParts(g.failed.raised).last : null;
+  const inCheck = checkStopped(g.failed);
+  const own = !g.failed ? '' : inCheck ? g.failed.fail_md || checkSaid(g.failed) : !stoppedIn(g.failed) ? g.failed.fail_md || testSays(g.failed.message) : '';
+  const python = g.failed?.raised && !inCheck ? tracebackParts(g.failed.raised).last : null;
   if (g.diff) {
     const { line, expected, got } = g.diff;
     const which = NTH[line] ? `The ${NTH[line]} line` : `Line ${line}`;
