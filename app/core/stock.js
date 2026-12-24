@@ -551,6 +551,9 @@ export function terminalIssues(screens) {
     tab(s?.terminal);
     for (const b of s?.blocks || []) {
       if (b?.terminal && b.send !== true) out.push(`${at}: a block's terminal is only where its lines are sent: it needs send: true`);
+      const sent = [b, ...(b?.type === 'systems' ? (b.variants || []).flatMap((v) => v?.blocks || []) : [])].filter((x) => x?.after_guess);
+      if (sent.some((x) => x.send !== true)) out.push(`${at}: after_guess says when lines may be sent: it needs send: true`);
+      if (sent.length && s.guess !== true) out.push(`${at}: after_guess waits for a guess, and this screen has none (guess: true)`);
       if (b?.send !== true) continue;
       tab(b.terminal);
       if (b.type !== 'code' || b.lang !== 'bash') { out.push(`${at}: send is only for a bash code block`); continue; }

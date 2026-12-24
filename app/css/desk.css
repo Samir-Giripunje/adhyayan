@@ -39,6 +39,8 @@
   .d-ic[data-ic="bang"] { --ic: var(--ic-bang); }
   .d-ic[data-ic="box"] { --ic: var(--ic-box); }
   .d-ic[data-ic="fire"] { --ic: var(--ic-fire); }
+  .d-ic[data-ic="shell"] { --ic: var(--ic-shell); }
+  .d-ic[data-ic="into"] { --ic: var(--ic-into); rotate: 180deg; scale: 1 -1; }
   .d-ic[data-ic="up"] { --ic: var(--ic-left); rotate: 90deg; }
   .d-ic[data-ic="down"] { --ic: var(--ic-left); rotate: -90deg; }
 
@@ -90,6 +92,23 @@
   .d-folder-place, .d-way-place { position: relative; }
   .d-page .d-menu { position: absolute; z-index: var(--z-popover); }
   .d-desk > :has(.d-menu) { z-index: var(--z-raised); }
+
+  .d-tabs[data-many] .d-tab-list { overflow: auto hidden; scrollbar-width: none; }
+
+  /* the terminal: its tabs, what it has to say, and the shell in all the room that is left */
+  .d-shell { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .d-shell > * { flex: none; }
+  .d-page .d-shell-pane { box-sizing: content-box; flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; }
+  .d-shell-tabs { display: flex; align-items: center; min-width: 0; }
+  .d-shell-tab { display: flex; align-items: center; min-width: 0; white-space: nowrap; }
+  .d-shell-where { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .d-send-row { display: flex; align-items: center; }
+  .d-page .d-send-row code { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .d-page .d-send { flex: none; display: inline-flex; align-items: center; }
+  /* one row at a time says its word: the one that is next, one that waits, and the one under the pointer */
+  .d-send span { display: none; }
+  .d-send:is([data-lit], :disabled, :focus-visible) span, .d-send-row[data-is="sent"] .d-send span { display: inline; }
+  @media (hover: hover) { .d-send:hover span { display: inline; } }
 
   /* the result: the sentence stays, the print scrolls under it, and the line that names an error stays at its foot */
   .d-said { display: flex; flex-direction: column; }

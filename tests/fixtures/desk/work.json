@@ -1,0 +1,41 @@
+{
+  "id": "py-running-python",
+  "title": "Work in a terminal",
+  "status": "drafted",
+  "size": "standard",
+  "screens": [
+    {
+      "id": "s-steps", "title": "Start a small server",
+      "md": "One terminal is for the server, one for everything else.\n\n**1. Write the program.** This is `serve.py`:",
+      "files": [
+        { "path": "shopwork/serve.py", "code": "print(\"Listening on port 8791\")\n", "open": true },
+        { "path": "shopwork/week_prices.py", "code": "PRICES = [40, 55]\n" },
+        { "path": "shopwork/week_tools.py", "code": "def total(x):\n    return sum(x)\n" },
+        { "path": "shopwork/test_week_tools.py", "code": "def test_total():\n    assert 1 == 1\n" }
+      ],
+      "terminal": { "name": "shop", "folder": "shopwork" },
+      "blocks": [
+        { "type": "code", "lang": "python", "code": "print(\"Listening on port 8791\")\n" },
+        { "type": "prose", "md": "Read it once.\n\n**2. Start it.** In the terminal `shop`:" },
+        { "type": "code", "lang": "bash", "code": "python3 serve.py", "send": true, "caption_md": "It runs until you stop it." },
+        { "type": "prose", "md": "**3. Ask it something** from a second terminal:" },
+        { "type": "code", "lang": "bash", "code": "curl -s http://127.0.0.1:8791/prices\ncurl -s http://127.0.0.1:8791/this/is/a/very/long/address/that/has/to/fit/on/its/line/or/be/scrolled", "send": true, "terminal": { "name": "client", "folder": "shopwork" } }
+      ]
+    },
+    {
+      "id": "s-guess", "title": "What does the shell cut?",
+      "md": "You type this to `show.py`:",
+      "files": [{ "path": "shopwork/show.py", "code": "import sys\n\nprint(sys.argv)\n", "open": true }],
+      "terminal": { "name": "shop", "folder": "shopwork" },
+      "blocks": [{ "type": "code", "lang": "bash", "code": "python3 show.py lunch with Meena", "send": true, "after_guess": true }],
+      "guess": true,
+      "turn": { "type": "turn", "id": "tn-cut", "form": "pick", "prompt_md": "How many items are in the list?",
+        "spec": { "options": [
+          { "id": "a", "md": "4: the file name and three words", "why_md": "Each space is a cut.", "correct": true },
+          { "id": "b", "md": "2: the file name and one text", "why_md": "The line is cut before the program sees it." }
+        ] },
+        "explain_md": "The list shows where the line was cut." },
+      "after_md": "Three of those pieces were one lunch in your head."
+    }
+  ]
+}

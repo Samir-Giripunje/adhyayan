@@ -16,6 +16,7 @@ import { useDesk, Frame } from './frame.js';
 import { lessonWay } from './bar.js';
 import { Block } from './words.js';
 import { LessonScreen } from './screen.js';
+import { WorkScreen, isWork } from './work-screen.js';
 import { TurnRound } from './turns-round.js';
 import { TRIALS } from './trials.js';
 
@@ -74,7 +75,8 @@ export function LessonDesk({ courseId, courseTitle, topicId, topic, L, wanted, b
     way: lessonWay({ stops, at, to, done: (x) => (x.kind === 'screen' ? les.isDone(x.s) : x.kind === 'recall' ? les.st.recallDone : false) }),
   };
   return html`<${Frame} desk=${desk} bar=${bar} facts=${{ 'data-topic': topicId, 'data-stop': stop.at, 'data-kind': stop.kind }}>
-    ${s ? html`<${LessonScreen} key=${`${s.key}/${trial?.id || ''}`} s=${s} ...${shared} trial=${trial} prompt=${prompt} look=${look} light=${light} lead=${lead} tutor=${tutor} apiRef=${api} />`
+    ${s && isWork(s) && !trial ? html`<${WorkScreen} key=${s.key} s=${s} ...${shared} look=${look} light=${light} lead=${lead} tutor=${tutor} apiRef=${api} />`
+    : s ? html`<${LessonScreen} key=${`${s.key}/${trial?.id || ''}`} s=${s} ...${shared} trial=${trial} prompt=${prompt} look=${look} light=${light} lead=${lead} tutor=${tutor} apiRef=${api} />`
     : html`<${TurnRound} key=${stop.at} stop=${stop} ...${shared} courseId=${courseId} orphans=${orphans} away=${unit ? `#/c/${courseId}/u/${unit.id}` : `#/c/${courseId}`} />`}
   </${Frame}>`;
 }

@@ -30,6 +30,15 @@ test('send is for bash, and is true or absent', () => {
   assert.ok(block({ type: 'code', lang: 'python', code: 'x = 1' }));
 });
 
+test('lines that would give the guess away wait for it: only where there are lines to send, and a guess', () => {
+  assert.ok(block(code({ after_guess: true })));
+  assert.ok(!block(code({ after_guess: false })));
+  const inside = (x) => ({ type: 'systems', variants: [{ system: 'mac-linux', blocks: [code(x)] }] });
+  assert.deepEqual(terminalIssues([screen({ guess: true, blocks: [code({ after_guess: true }), inside({ after_guess: true })] })]), []);
+  assert.match(terminalIssues([screen({ blocks: [inside({ after_guess: true })] })]).join(), /this screen has none/);
+  assert.match(terminalIssues([screen({ guess: true, blocks: [code({ after_guess: true, send: undefined })] })]).join(), /needs send: true/);
+});
+
 test('the screen takes a terminal', async () => {
   const validate = await validator();
   const errors = validate('topic', { screens: [screen(), screen({ terminal: { folder: '..' } })] }).filter((e) => e.startsWith('/screens/') && e.includes('terminal'));

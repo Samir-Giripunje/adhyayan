@@ -1,6 +1,7 @@
 // The terminal on a page. mountTerminal(element, { id }) puts one tab's pane into an element and keeps it fitted;
-// TerminalDock is the tabs, the notices and the asking before a running program is ended. All colour and type come
-// from the --term-* roles (app/css/tokens.css), so each look dresses the same parts.
+// useTerminals(course) is what every page with terminals has to know and do (which are open, which is in front, what one
+// has to say, the asking before a running program is ended); TerminalDock draws it in the plainest way (#/dev/terminal),
+// app/views/desk/shell.js in the looks. All colour and type come from the --term-* roles (app/css/tokens.css).
 import { html, useState, useEffect, useRef } from '../lib.js';
 import * as term from '../term.js';
 import { Button } from './kit.js';
@@ -60,6 +61,14 @@ export function mountTerminal(el, { id, focus = true } = {}) {
   const put = (data) => x.write(data, () => term.ack(id, data.length).catch(() => {}));
   stop = term.onEvent((e) => { if (e.type === 'data' && e.id === id && !gone) { if (x) put(e.data); else early.push(e.data); } });
 
+  // the line the cursor stands on, whole also when it is wider than the window
+  const lineNow = () => {
+    const b = x.buffer.active;
+    let y = b.baseY + b.cursorY;
+    let text = b.getLine(y)?.translateToString(true) || '';
+    while (y > 0 && b.getLine(y)?.isWrapped) text = `${b.getLine(--y).translateToString(false)}${text}`;
+    return text;
+  };
   const refit = () => {
     if (!x || gone || !el.clientWidth || !el.clientHeight) return;
     try { fit.fit(); } catch { /* not laid out yet */ }
@@ -82,7 +91,7 @@ export function mountTerminal(el, { id, focus = true } = {}) {
     x.loadAddon(fit);
     x.open(el);
     linkAddresses(x);
-    x.onData((d) => { if (!replaying) term.write(id, d).catch(() => {}); });
+    x.onData((d) => { if (!replaying) term.write(id, d, { line: lineNow }).catch(() => {}); });
     x.onResize(({ cols, rows }) => term.resize(id, cols, rows).catch(() => {}));
     x.attachCustomKeyEventHandler((e) => {
       if (e.type !== 'keydown') return true;
@@ -127,63 +136,85 @@ export function mountTerminal(el, { id, focus = true } = {}) {
   };
 }
 
-function Pane({ id }) {
+// focus: the keys go to it as soon as it stands (not when the page opened it by itself). api: a ref to the mounted pane
+export function Pane({ id, focus = true, api, class: klass = 'term-pane', ...rest }) {
   const box = useRef(null);
   useEffect(() => {
-    const pane = mountTerminal(box.current, { id });
-    pane.ready.catch(() => {}); // refused: the dock says so
+    const pane = mountTerminal(box.current, { id, focus });
+    pane.ready.catch(() => {}); // refused: the page says so
     box.current.terminalPane = pane;
-    return () => pane.destroy();
+    if (api) api.current = pane;
+    return () => { pane.destroy(); if (api?.current === pane) api.current = null; };
   }, [id]);
-  return html`<div class="term-pane" data-testid="term-pane" ref=${box}></div>`;
+  return html`<div class=${klass} data-testid="term-pane" ref=${box} ...${rest}></div>`;
 }
 
-// The terminals that are open, one tab each. `course` is needed to start one again after its shell has ended.
-export function TerminalDock({ course }) {
+// → { tabs, tab, show(id), asking, shut(id, force), keep(), again(), closed, held, heard(), ready }
+//   tab: the one in front · asking: { id, running } closing it would end a program · closed: the learner said no to the
+//   app's question · held: an Enter that was not sent, and why
+// front(tabs, shown): which one stands in front when none was chosen (the newest)
+export function useTerminals(course, front = (tabs) => tabs.at(-1)) {
   const [tabs, setTabs] = useState([]);
+  const [ready, setReady] = useState(false);
   const [shown, setShown] = useState(null);
-  const [asking, setAsking] = useState(null); // { id, running }
+  const [asking, setAsking] = useState(null);
   const [closed, setClosed] = useState(term.closedByYou());
-  const [held, setHeld] = useState(null); // { id, message }: an Enter that was not sent
+  const [held, setHeld] = useState(null);
   useEffect(() => {
     const stop = term.onEvent((e) => {
       if (e.type === 'held') setHeld(e);
+      else if (e.type === 'entered') setHeld(null);
       else if (e.type === 'tabs') setTabs(e.tabs);
       else if (e.type === 'show') setShown(e.id);
       else if (e.type === 'closed') setClosed(true);
       else if (e.type === 'state') setTabs((ts) => ts.map((t) => (t.id === e.id ? { ...t, busy: e.busy, running: e.running } : t)));
       else if (e.type === 'exit') setTabs((ts) => ts.map((t) => (t.id === e.id ? { ...t, ended: true, busy: false, code: e.code } : t)));
     });
-    term.list().then(setTabs).catch(() => {});
+    term.list().then((l) => { setTabs(l); setReady(true); }).catch(() => {});
     return stop;
   }, []);
-  const tab = tabs.find((t) => t.id === shown) || tabs.at(-1) || null;
-  const shutNote = closed && html`<div class="term-note" data-testid="term-closed">${term.CLOSED}</div>`;
-  if (!tab) return shutNote ? html`<div class="term-dock" data-testid="term-dock">${shutNote}</div>` : null;
+  const tab = tabs.find((t) => t.id === shown) || front(tabs) || null;
   const shut = async (id, force) => {
     const r = await term.close(id, { force }).catch(() => ({ closed: true }));
     setAsking(r.closed ? null : { id, running: r.running });
   };
-  const again = async () => { try { setShown((await term.open(course, { name: tab.name, folder: tab.folder })).id); } catch (e) { console.warn(e.message); } };
+  return {
+    tabs, tab, ready, closed,
+    asking: asking?.id === tab?.id ? asking : null,
+    held: held && held.id === tab?.id ? held : null,
+    show: (id) => { setShown(id); setAsking(null); },
+    shut: (id, force = false) => { setShown(id); return shut(id, force); },
+    keep: () => setAsking(null),
+    heard: () => setHeld(null),
+    again: async () => { try { setShown((await term.open(course, { name: tab.name, folder: tab.folder })).id); } catch (e) { console.warn(e.message); } },
+  };
+}
+
+// The terminals that are open, one tab each. `course` is needed to start one again after its shell has ended.
+export function TerminalDock({ course }) {
+  const T = useTerminals(course);
+  const { tabs, tab } = T;
+  const shutNote = T.closed && html`<div class="term-note" data-testid="term-closed">${term.CLOSED}</div>`;
+  if (!tab) return shutNote ? html`<div class="term-dock" data-testid="term-dock">${shutNote}</div>` : null;
   return html`<div class="term-dock" data-testid="term-dock">
     <div class="term-tabs" role="tablist">
       ${tabs.map((t) => html`<span class=${`term-tab ${t.id === tab.id ? 'is-on' : ''}`} key=${t.id}>
-        <button type="button" role="tab" aria-selected=${t.id === tab.id} data-testid=${`term-tab-${t.name}`} onClick=${() => { setShown(t.id); setAsking(null); }}>
+        <button type="button" role="tab" aria-selected=${t.id === tab.id} data-testid=${`term-tab-${t.name}`} onClick=${() => T.show(t.id)}>
           <span class=${`term-dot ${t.busy ? 'is-busy' : ''}`} aria-hidden="true"></span>${t.name}${t.busy && html`<span class="term-running">${t.running} is running</span>`}${t.ended && html`<span class="term-running">ended</span>`}
         </button>
-        <button type="button" class="term-shut" aria-label=${`Close ${t.name}`} data-testid=${`term-close-${t.name}`} onClick=${() => { setShown(t.id); shut(t.id, false); }}>×</button>
+        <button type="button" class="term-shut" aria-label=${`Close ${t.name}`} data-testid=${`term-close-${t.name}`} onClick=${() => T.shut(t.id)}>×</button>
       </span>`)}
       <span class="term-where" data-testid="term-where">${tab.path}</span>
     </div>
-    ${asking?.id === tab.id && html`<div class="term-note" role="alertdialog" data-testid="term-ask">
-      <span><b>${asking.running}</b> is still running in <b>${tab.name}</b>. Closing this terminal stops it.</span>
-      <${Button} size="sm" data-testid="term-ask-close" onClick=${() => shut(tab.id, true)}>Stop it and close<//>
-      <${Button} size="sm" variant="ghost" onClick=${() => setAsking(null)}>Keep it<//>
+    ${T.asking && html`<div class="term-note" role="alertdialog" data-testid="term-ask">
+      <span><b>${T.asking.running}</b> is still running in <b>${tab.name}</b>. Closing this terminal stops it.</span>
+      <${Button} size="sm" data-testid="term-ask-close" onClick=${() => T.shut(tab.id, true)}>Stop it and close<//>
+      <${Button} size="sm" variant="ghost" onClick=${T.keep}>Keep it<//>
     </div>`}
     ${shutNote}
     ${tab.notice && html`<div class="term-note" data-testid="term-notice">${tab.notice}</div>`}
-    ${held?.id === tab.id && html`<div class="term-note" role="status" data-testid="term-held"><span>${held.message}</span><${Button} size="sm" variant="ghost" onClick=${() => setHeld(null)}>OK<//></div>`}
+    ${T.held && html`<div class="term-note" role="status" data-testid="term-held"><span>${T.held.message}</span><${Button} size="sm" variant="ghost" onClick=${T.heard}>OK<//></div>`}
     <${Pane} key=${tab.id} id=${tab.id} />
-    ${tab.ended && html`<div class="term-note" data-testid="term-ended"><span>This terminal has ended. Your files are as they were.</span><${Button} size="sm" onClick=${again}>Open it again<//></div>`}
+    ${tab.ended && html`<div class="term-note" data-testid="term-ended"><span>This terminal has ended. Your files are as they were.</span><${Button} size="sm" onClick=${T.again}>Open it again<//></div>`}
   </div>`;
 }

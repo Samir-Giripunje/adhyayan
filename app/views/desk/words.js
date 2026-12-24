@@ -20,7 +20,9 @@ function Copy({ text }) {
 
 // Code that is read, not run. What it IS decides how it looks: Python, something printed, an error, typed lines, a file.
 // role: { kind, format, name } · joins: it was printed by the block right above, and hangs on it
-function Code({ block, role, joins, opened, onOpen }) {
+// work: what a screen with files and a terminal does with its boxes (work-screen.js): work.tab(block) is the tab that
+// holds this very text, work.lines(block) are the lines of it that can be put into a terminal
+function Code({ block, role, joins, opened, onOpen, work }) {
   const k = role || kindOf(block);
   // line by line: a line too long for its box goes on under itself, two characters further in, never at the margin
   const inside = useMemo(() => {
@@ -28,6 +30,10 @@ function Code({ block, role, joins, opened, onOpen }) {
     const lines = k.kind === 'python' && !block.show_whitespace ? pyLines(block.code) : codeHtml(block.code, k, { ws: block.show_whitespace }).split('\n');
     return lines.map((l, i) => `<span class="d-l" style="--in:${/^ */.exec(raw[i] || '')[0].length}">${l}</span>`).join('');
   }, [block, k.kind]);
+  const tab = work?.tab(block);
+  const lines = work?.lines(block);
+  if (tab) return html`<div class="d-block d-in-tab"><button type="button" class="d-tab-link" data-testid="desk-in-tab" onClick=${tab.show}><${Ic} n="file" /><span>In the tab <code>${tab.name}</code></span></button></div>`;
+  if (lines?.length) return html`<${Lines} lines=${lines} block=${block} onSend=${work.send} />`;
   const copy = copyText(block.code, k.kind);
   const folded = folds(block) && !opened;
   const says = kindLabel(k, block.code);
@@ -39,6 +45,16 @@ function Code({ block, role, joins, opened, onOpen }) {
     ${block.caption_md && html`<figcaption><${Md} inline src=${block.caption_md} /></figcaption>`}
   </figure>`;
 }
+
+// Lines for the terminal: each has its own button that puts it there, and he presses Enter himself.
+// lines: [{ id, text, is: 'todo' | 'sent' | 'ran', lit, waits }]   waits: it would give the guess away, so the guess first
+const Lines = ({ lines, block, onSend }) => html`<figure class="d-block d-sends">
+  <ol>${lines.map((l) => html`<li key=${l.id} class="d-send-row" data-is=${l.is === 'todo' ? undefined : l.is}>
+    <code>${l.text}</code>
+    <button type="button" class="d-send" data-lit=${on(l.lit)} data-place=${l.lit ? 'run' : undefined} disabled=${l.waits} data-testid="desk-send" title=${l.waits ? 'Make your guess first' : 'Puts this line into the terminal. You press Enter.'} aria-label=${`Put into the terminal: ${l.text}`} onClick=${() => onSend(l)}>
+      <${Ic} n=${l.is === 'ran' ? 'tick' : 'into'} /><span data-extra>${l.waits ? 'after your guess' : l.is === 'sent' ? 'now press Enter' : l.is === 'ran' ? 'again' : 'to the terminal'}</span></button></li>`)}</ol>
+  ${block.caption_md && html`<figcaption><${Md} inline src=${block.caption_md} /></figcaption>`}
+</figure>`;
 
 // ticks: true, false, or null for a step nothing can check (app/core/move.js). now: the step he is at
 const Steps = ({ block, ticks = [], now }) => html`<ol class="d-block d-steps" data-testid="desk-steps" data-one=${on(block.items.length === 1)}>
@@ -65,10 +81,11 @@ const Callout = ({ block }) => html`<aside class="d-block d-callout" data-is=${b
   ${block.title && html`<h3><${Md} inline src=${block.title} /></h3>`}<${Md} src=${block.md} />
 </aside>`;
 
-// What differs by computer: his own is open, and the page remembers which that is.
-function Systems({ block }) {
+// What differs by computer: his own is open, and the page remembers which that is. Where the terminal is the app's own,
+// the app knows the computer (work.system), and the others are not shown.
+function Systems({ block, work }) {
   const { state } = useStore();
-  const mine = mySystem(state.settings);
+  const mine = work?.system || mySystem(state.settings);
   const cur = variantFor(block, mine);
   const pick = (v) => { if (!covers(v.system, mine)) setSetting('system', LEARNER_SYSTEMS.find((m) => covers(v.system, m)) || mine); };
   const move = (e, i) => {
@@ -82,8 +99,8 @@ function Systems({ block }) {
   };
   return html`<figure class="d-block d-systems">
     ${block.title && html`<figcaption><${Md} inline src=${block.title} /></figcaption>`}
-    <div class="d-system-list" role="tablist" aria-label="Your computer">${block.variants.map((v, i) => html`<button type="button" key=${v.system} class="d-system" role="tab" aria-selected=${v === cur} tabindex=${v === cur ? 0 : -1} data-system=${v.system} onClick=${() => pick(v)} onKeyDown=${(e) => move(e, i)}>${SYSTEMS[v.system] || v.system}</button>`)}</div>
-    ${cur && html`<div class="d-system-says" role="tabpanel">${cur.md && html`<${Prose} block=${cur} />`}<${Blocks} list=${cur.blocks || []} /></div>`}
+    ${!work?.system && html`<div class="d-system-list" role="tablist" aria-label="Your computer">${block.variants.map((v, i) => html`<button type="button" key=${v.system} class="d-system" role="tab" aria-selected=${v === cur} tabindex=${v === cur ? 0 : -1} data-system=${v.system} onClick=${() => pick(v)} onKeyDown=${(e) => move(e, i)}>${SYSTEMS[v.system] || v.system}</button>`)}</div>`}
+    ${cur && html`<div class="d-system-says" role=${work?.system ? undefined : 'tabpanel'}>${cur.md && html`<${Prose} block=${cur} />`}<${Blocks} list=${cur.blocks || []} work=${work} /></div>`}
   </figure>`;
 }
 
@@ -112,7 +129,7 @@ export const BLOCKS = { prose: Prose, code: Code, steps: Steps, table: Table, co
 export const Block = (props) => { const Shape = BLOCKS[props.block.type] || Unknown; return html`<${Shape} ...${props} />`; };
 
 // Blocks one after another. A code block has to know its neighbours: a print hangs on the program that printed it.
-export const Blocks = ({ list }) => list.map((b, i) => html`<${Block} key=${i} block=${b} role=${b.type === 'code' ? blockKind(list, i) : undefined} joins=${joinsAbove(list, i)} />`);
+export const Blocks = ({ list, work }) => list.map((b, i) => html`<${Block} key=${i} block=${b} work=${work} role=${b.type === 'code' ? blockKind(list, i) : undefined} joins=${joinsAbove(list, i)} />`);
 
 // The blocks of a screen that stand among its words, each in the wrapper that notes, Ask Diya and the marker pen read.
 // more(x): what a block gets from the page (ticks, his answers, whether it is open).

@@ -43,12 +43,18 @@ def unix(cols, rows, argv):
         signal.signal(signal.SIGPIPE, signal.SIG_DFL)
         if hasattr(signal, "SIGXFSZ"):
             signal.signal(signal.SIGXFSZ, signal.SIG_DFL)
-        size(0, cols, rows)
+        # The other side gives the terminal its size, and may already have given it a newer one (the page has fitted it):
+        # the shell only waits until there is one, and never sets it back to the first.
+        for _ in range(200):
+            if any(fcntl.ioctl(0, termios.TIOCGWINSZ, b"\0" * 8)):
+                break
+            time.sleep(0.005)
         try:
             os.execv(argv[0], argv)
         except OSError as e:
             os.write(2, f"The shell {argv[0]} could not start: {e}\r\n".encode())
             os._exit(127)
+    size(fd, cols, rows)
     os.write(2, f"pid {pid}\n".encode())
     for f in (0, 1, fd):
         os.set_blocking(f, False)

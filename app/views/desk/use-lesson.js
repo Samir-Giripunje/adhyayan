@@ -21,7 +21,9 @@ export function useLesson({ courseId, topicId, L, finished = false, keep = true 
     const done = {};
     for (const s of L.steps) if (isObj(raw?.done) && raw.done[s.key] === jobSig(s)) done[s.key] = raw.done[s.key];
     // a finished lesson is opened to look back at it: from its beginning, not at its last page
-    return { ...restoreScreens(raw, L, finished), done, stop: finished && raw?.stop === 'end' ? '1' : raw?.stop ?? (finished ? '1' : null) };
+    // what he did on a screen that is worked on in files and a terminal (work-screen.js)
+    const work = isObj(raw?.work) ? raw.work : {};
+    return { ...restoreScreens(raw, L, finished), done, work, stop: finished && raw?.stop === 'end' ? '1' : raw?.stop ?? (finished ? '1' : null) };
   };
   const [st, setSt] = useState(read);
   const now = useRef(st);
@@ -57,6 +59,9 @@ export function useLesson({ courseId, topicId, L, finished = false, keep = true 
     setOpened: (x, yes) => save((c) => { const opened = { ...c.opened }; if (yes) opened[x.id] = foldSig(x.block); else delete opened[x.id]; return { opened }; }),
     isDone: (s) => !!st.done[s.key],
     setDone: (s) => { if (!now.current.done[s.key]) put('done', s.key, jobSig(s)); },
+    // sig: what the screen's steps and lines are; another text of the screen begins anew
+    work: (s, sig) => { const w = now.current.work[s.key]; return w?.sig === sig ? w : { sig, steps: {}, ran: {} }; },
+    setWork: (s, rec) => put('work', s.key, rec),
     shown: (name) => now.current.sitRecaps?.[name] === true,
     show: (name) => put('sitRecaps', name, true),
   };

@@ -4,7 +4,7 @@
 // and the marks stay.
 import { html, Md, useState, useEffect, useLayoutEffect, useRef, useMemo } from '../../lib.js';
 import { useStore, emit, getDraft, setDraft, flush, todayIndex } from '../../store.js';
-import { Ic, Key, Scene, on } from '../../looks/kit.js';
+import { Ic, Scene } from '../../looks/kit.js';
 import { useCourseStory } from '../../looks/data.js';
 import { unitTestState, testLine, needWords } from '../../core/unittest.js';
 import { projectKey, projectState, projectText, answerSeen, closingHref, closingText } from '../../core/project.js';
@@ -24,6 +24,7 @@ import { Given } from './screen.js';
 import { Seam, Sides, useFacts } from './task.js';
 import { useOwnFiles, OwnFiles } from './own-files.js';
 import { Ending } from './ending.js';
+import { Stages, bringStep } from './stages.js';
 
 const PROUD = 'That is a program of your own. Nobody gave you the numbers, and nobody gave you the lines.';
 
@@ -36,19 +37,6 @@ function LookAt({ folder, name, children }) {
   if (file === undefined) return html`<section class="d-given d-surface" aria-label=${name}>${children}</section>`;
   const g = file?.text?.trim() ? { name, code: file.text, note_md: 'Your file from the lessons, as it is now. Here it is only to look at.' } : { name, code: '# nothing here yet', note_md: `There is no \`${name}\` in your folder \`${folder}\` yet. You write it in the lessons of this unit; you can do the project without it.` };
   return html`<${Given} g=${g}>${children}</${Given}>`;
-}
-
-// The steps as cards, one open at a time.
-function Steps({ steps, done, open, onOpen, onDone, lit, notes, onNote, box }) {
-  return html`<ol class="d-block d-stages" data-testid="project-steps">${steps.map((s, i) => html`
-    ${s.group && html`<li class="d-stage-group" key=${`g${i}`}><h2><${Md} inline src=${s.group} /></h2></li>`}
-    <li class="d-stage" key=${i} data-is=${done[i] ? 'done' : 'todo'} data-open=${on(open === i)} data-testid=${`project-step-${i + 1}`} style=${`--i:${i}`}>
-      <h3><button type="button" class="d-stage-head" aria-expanded=${open === i} onClick=${() => onOpen(open === i ? null : i)}><b class="d-stage-no"><span>${i + 1}</span></b><span class="d-stage-title"><${Md} inline src=${s.title} /></span>${done[i] && html`<span class="sr-only">, done</span>`}</button></h3>
-      ${open === i && html`<div class="d-stage-body"><${Text} md=${s.md} />
-        ${asksWords(s) && html`<textarea class="d-blank d-lines" rows="4" aria-label="Your words" placeholder="Your words, saved as you type" data-testid="project-note" value=${notes[i] || ''} onInput=${(e) => onNote(i, e.target.value)}></textarea>`}
-        <div class="d-ways">${done[i] ? html`<button type="button" class="d-quiet" data-testid="project-step-open" onClick=${() => onDone(i, false)}><${Ic} n="undo" />I am not done with it after all</button>`
-          : html`<${Key} name="hand" lit=${lit === 'answer'} place="answer" data-testid="project-step-done" onClick=${() => onDone(i, true)}>This step is done</${Key}>`}</div></div>`}
-    </li>`)}</ol>`;
 }
 
 export function DeskProject(props) {
@@ -108,7 +96,7 @@ function Work({ courseId, unitId, c, model, E, onOver }) {
     setTold(false);
     setOpen(next);
     // the step that comes next is brought to the top of the words, in one go with the card that closes
-    requestAnimationFrame(() => { const el = box.current?.querySelector(next == null ? '.d-proud' : `[data-testid="project-step-${next + 1}"]`); if (el) box.current.scrollBy({ top: Math.min(el.getBoundingClientRect().top - box.current.getBoundingClientRect().top - (next == null ? 200 : 90), 1e4), behavior: 'smooth' }); });
+    requestAnimationFrame(() => { const el = box.current?.querySelector(next == null ? '.d-proud' : `[data-testid="project-step-${next + 1}"]`); bringStep(box.current, el, next == null ? 200 : 90); });
   };
 
   const room = `#/c/${courseId}/u/${unitId}`;
@@ -140,7 +128,8 @@ function Work({ courseId, unitId, c, model, E, onOver }) {
       top=${html`<${Sides} list=${sides} shown=${side} onShow=${setSide} />`}>
       ${side === 'answer' ? html`<p class="d-block">One good way, not the only one. Look for what yours does differently, and why.</p><${Text} md=${answer} />`
       : html`${told ? html`<${Text} md=${parts.lead} />` : html`<p class="d-block d-lead-shut"><button type="button" class="d-quiet" aria-expanded="false" data-testid="project-lead" onClick=${() => setTold(true)}><${Ic} n="down" />What you are making</button></p>`}
-        <${Steps} steps=${parts.steps} done=${done} open=${open} onOpen=${setOpen} onDone=${mark} lit=${lit} notes=${work.notes} onNote=${(i, v) => save({ notes: { ...latest.current.notes, [i]: v } })} />
+        <${Stages} name="project" steps=${parts.steps} done=${done} open=${open} onOpen=${setOpen} onDone=${mark} lit=${lit === 'answer'} body=${(i) => html`<${Text} md=${parts.steps[i].md} />
+          ${asksWords(parts.steps[i]) && html`<textarea class="d-blank d-lines" rows="4" aria-label="Your words" placeholder="Your words, saved as you type" data-testid="project-note" value=${work.notes[i] || ''} onInput=${(e) => save({ notes: { ...latest.current.notes, [i]: e.target.value } })}></textarea>`}`} />
         ${all && html`<div class="d-block d-proud" data-testid="project-all"><${Md} src=${capstone.done_md || PROUD} /></div>
           ${checklist.length > 0 && html`<fieldset class="d-block d-points" data-testid="project-checklist"><legend>${finished ? 'What you looked at' : 'Look at yours once more, and tick what is so'}</legend>
             ${checklist.map((line, i) => html`<label key=${i}><input type="checkbox" checked=${!!work.checks[i]} onChange=${(e) => save({ checks: { ...latest.current.checks, [i]: e.target.checked } })} /><span><${Md} inline src=${line} /></span></label>`)}</fieldset>`}

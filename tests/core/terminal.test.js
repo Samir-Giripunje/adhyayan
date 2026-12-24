@@ -146,6 +146,11 @@ describe('with real shells', { skip: !archive && 'needs macOS or Linux and npm r
     assert.equal(readFileSync(join(t.path, 'from-terminal.txt'), 'utf8'), 'terminal-wrote\n');
   });
 
+  test('the size the page gives at once, while the shell is still starting, is the one that stays', async () => {
+    const tabs = await Promise.all(['size1', 'size2', 'size3'].map((name) => T.open({ folder: 'mycommand', name, cols: 200, rows: 40 }).then((t) => { T.attach(t.id); T.resize(t.id, 61, 17); return t; })));
+    for (const t of tabs) { await until(t.id, /\$ /); assert.match(await run(t, 'stty size'), /17 61/); await T.close(t.id, { force: true }); }
+  });
+
   test('input(), the >>> prompt, Ctrl+C and arrow keys work as in any terminal', async () => {
     const t = await open({ folder: 'mycommand' });
     assert.equal(t.reused, true);
