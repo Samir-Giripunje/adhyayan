@@ -540,8 +540,8 @@ test('the content folder: ADHY_CONTENT (or a --content folder) moves course cont
 });
 
 test('a course file needs app 0.2.0 when it holds a flow lesson, and 0.1.0 when it holds none', async () => {
-  const { appVersion, NEEDS_APP } = await import('../../bridge/pack.mjs');
-  assert.match(appVersion(), /^0\.5\.\d+$/, 'this app is a 0.5 release, which reads the lesson desk');
+  const { appVersion, newerThan, NEEDS_APP } = await import('../../bridge/pack.mjs');
+  assert.ok(!newerThan(NEEDS_APP.desk, appVersion()), `this app (${appVersion()}) is at least ${NEEDS_APP.desk}, the release that reads the lesson desk`);
   assert.deepEqual(NEEDS_APP, { base: '0.1.0', flow: '0.2.0', screens: '0.3.0', assets: '0.3.1', path: '0.4.0', desk: '0.5.0' });
   const old = collectCourse(rootWith([PD]), PD).manifest;
   assert.equal(old.needs.app, '0.1.0', 'no flow lesson: the older app still opens it');

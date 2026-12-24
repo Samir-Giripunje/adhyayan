@@ -190,16 +190,21 @@ test('start() in packaged mode: an empty library, progress saved in the temp hom
 });
 
 test('stopChildren stops a whole process group (a child and the process it started), SIGKILL after the grace', async () => {
-  const script = "const { spawn } = require('node:child_process'); const g = spawn(process.execPath, ['-e', 'process.on(\"SIGTERM\", () => {}); setInterval(() => {}, 1000)'], { stdio: 'ignore' }); console.log(g.pid); process.on('SIGTERM', () => {}); setInterval(() => {}, 1000);";
-  const c = spawn(process.execPath, ['-e', script], { detached: true, stdio: ['ignore', 'pipe', 'ignore'] });
-  const grand = await new Promise((r) => c.stdout.once('data', (d) => r(+String(d).trim())));
-  assert.ok(alive(c.pid) && alive(grand));
-  const t0 = Date.now();
-  await stopChildren([c], { graceMs: 300, killWaitMs: 2000 });
-  for (let i = 0; i < 20 && alive(grand); i++) await new Promise((r) => setTimeout(r, 50));
-  assert.equal(alive(c.pid), false);
-  assert.equal(alive(grand), false, 'the grandchild in the same group is gone too');
-  assert.ok(Date.now() - t0 < 4000);
+  // The process that was started ignores SIGTERM and says its pid once it does, so no signal can come too early.
+  const stubborn = "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000); console.log(process.pid);";
+  // both ignore SIGTERM; or the leader obeys it and leaves the other behind
+  for (const leader of ["process.on('SIGTERM', () => {}); ", '']) {
+    const script = `${leader}require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(stubborn)}], { stdio: ['ignore', 'inherit', 'ignore'] }); setInterval(() => {}, 1000);`;
+    const c = spawn(process.execPath, ['-e', script], { detached: true, stdio: ['ignore', 'pipe', 'ignore'] });
+    const grand = await new Promise((r) => c.stdout.once('data', (d) => r(+String(d).trim())));
+    assert.ok(alive(c.pid) && alive(grand));
+    const t0 = Date.now();
+    await stopChildren([c], { graceMs: 300, killWaitMs: 2000 });
+    for (let i = 0; i < 20 && alive(grand); i++) await new Promise((r) => setTimeout(r, 50));
+    assert.equal(alive(c.pid), false);
+    assert.equal(alive(grand), false, 'the grandchild in the same group is gone too');
+    assert.ok(Date.now() - t0 < 4000);
+  }
   await stopChildren([], {});
 });
 

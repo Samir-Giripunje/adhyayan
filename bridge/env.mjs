@@ -29,12 +29,13 @@ export const unpacked = (p) => String(p).replace(/([\\/])app\.asar([\\/])/, '$1a
 export async function stopChildren(children, { graceMs = 10e3, killWaitMs = 2000 } = {}) {
   const list = [...children].filter((c) => c && c.pid && c.exitCode == null && c.signalCode == null);
   if (!list.length) return;
-  const gone = (c) => new Promise((r) => { if (c.exitCode != null || c.signalCode != null) r(); else c.once('close', r); });
   const signal = (c, sig) => { try { process.kill(-c.pid, sig); } catch { try { c.kill(sig); } catch { /* already gone */ } } };
-  const waitAll = (ms) => { let t; return Promise.race([Promise.all(list.map(gone)), new Promise((r) => { t = setTimeout(r, ms); })]).finally(() => clearTimeout(t)); };
+  // Still there: the leader, or anything left in its group after the leader has gone (Windows has no groups to ask).
+  const there = (c) => { if (c.exitCode == null && c.signalCode == null) return true; if (process.platform === 'win32') return false; try { process.kill(-c.pid, 0); return true; } catch { return false; } };
+  const waitAll = async (ms) => { const until = Date.now() + ms; while (list.some(there) && Date.now() < until) await new Promise((r) => setTimeout(r, 20)); };
   for (const c of list) signal(c, 'SIGTERM');
   await waitAll(graceMs);
-  const left = list.filter((c) => c.exitCode == null && c.signalCode == null);
+  const left = list.filter(there);
   for (const c of left) signal(c, 'SIGKILL');
   if (left.length) await waitAll(killWaitMs);
 }

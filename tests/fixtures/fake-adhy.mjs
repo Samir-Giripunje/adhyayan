@@ -52,7 +52,10 @@ if (cmd === 'architect') {
   if (mode === 'early' || mode === 'early-bounded') {
     console.log(`outline ready: ${id} · the plan is final; the last critic round runs alongside the first lesson and only records findings`);
     console.log('5 critic (codex) · last round: its findings are recorded, not applied');
-    await sleep(25 * step);
+    // FAKE_HOLD_CRITIC: the last critic round goes on until the test has seen what it wants and creates desk/fake-critic-done,
+    // so what happens "while the architect is still running" does not depend on how fast the machine is.
+    if (process.env.FAKE_HOLD_CRITIC) while (!existsSync(join(root, 'desk', 'fake-critic-done')) && !stopping) await sleep(20);
+    else await sleep(25 * step);
     appendFileSync(join(root, 'desk', 'fake-adhy-args.jsonl'), `${JSON.stringify(['architect-exit'])}\n`);
   }
   console.log(`\nadhy architect · ${id}: 1 stages, 1 units, 2 topics (2/0/0), route 2, scope field`);

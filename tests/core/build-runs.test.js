@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { alive, setup, client, until, args, argsOf } from './build-fixture.js';
 
@@ -39,7 +39,9 @@ test('Try again after a failed build is a fresh attempt (saved outputs are not r
 });
 
 test('first lesson sooner: the worker starts at the architect\'s "outline ready" line, while its last critic round still runs, with one slot left for that critic; never before the line', async () => {
+  process.env.FAKE_HOLD_CRITIC = '1'; // (the architect ends when this test says so)
   const { root, server, lines } = setup('early');
+  delete process.env.FAKE_HOLD_CRITIC;
   const call = await client(server);
   try {
     await call('POST', '/build', { body: { goal: 'Python decorators' } });
@@ -52,6 +54,7 @@ test('first lesson sooner: the worker starts at the architect\'s "outline ready"
     assert.deepEqual(log, ['architect', 'stock', 'worker'], 'stock and worker started while the architect was still running');
     const worker = argsOf(root).find((a) => a[0] === 'worker');
     assert.equal(worker[worker.indexOf('--concurrency') + 1], '3', 'the architect\'s last critic call holds one of the four job slots');
+    writeFileSync(join(root, 'desk', 'fake-critic-done'), '');
     const done = await until(call, (b) => b.stocking === 'done' && !b.finishing);
     // the architect ends on its own, before or after the sections begin: only that it outlived the worker's start counts
     const order = argsOf(root).map((a) => a[0]);
