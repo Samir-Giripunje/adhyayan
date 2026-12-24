@@ -10,6 +10,7 @@ import { CELL_FIX, CELL_TESTS, CELL_RUN, CELL_TRACEBACK, CELL_TYPE_ERROR, CELL_A
 import { judged } from '../../app/core/said.js';
 import { lessonCellJobs, judge, runPython } from '../../tools/stock-check.mjs';
 import { lessonCellFailures } from '../../tools/referee.mjs';
+import { FLOW_CAPS } from '../../app/core/lesson.js';
 import { ticks } from '../../app/core/move.js';
 import { validator } from '../../tools/node.mjs';
 import { code } from '../../tools/node.mjs';
@@ -556,4 +557,10 @@ test('a step with once: done, undone again, and the check still finds the screen
   const facts = { how: 'done', tests: { more: false, back: true }, held: ['more'], passed: true };
   assert.deepEqual(ticks(blocks[0].items, facts), [true, true]);
   assert.deepEqual(cleanCell(block, { code: 'x', s: 'ran', held: ['more', 3] }).held, ['more']);
+});
+
+test('the schema lets a long file be stored in a code cell', () => {
+  const at = JSON.parse(readFileSync(new URL('../../topic-schema.json', import.meta.url))).$defs.block_code_cell.properties;
+  const report = Array.from({ length: FLOW_CAPS.mine.cell_lines }, () => 'x'.repeat(FLOW_CAPS.mine.cell_width)).join('\n');
+  assert.ok(at.code.maxLength >= report.length && at.solution.maxLength >= report.length);
 });
