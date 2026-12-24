@@ -166,7 +166,7 @@ for (const theme of THEMES) {
         const first = (await card.locator('.ec-first b').innerText()).trim();
         await card.getByTestId('sample-lesson').click();
         await page.locator('.d-page[data-ready]').waitFor();
-        assert.equal(await page.locator('h1').innerText(), first);
+        assert.equal(await page.locator('.d-where-name').innerText(), first);
         await page.getByTestId('sample-note').waitFor();
         assert.equal(await page.getByTestId('ask-diya').count(), 0);
         let asked = 0;

@@ -32,8 +32,8 @@ export function Frame({ desk, bar, facts, children, testid = 'desk' }) {
   const { look, light, root, api, stage } = desk;
   return html`<main class="d-page" ref=${root} data-desk data-time=${light} data-testid=${testid} ...${facts}>
     <i class="d-ground" aria-hidden="true"><i data-light></i></i>
-    <${Bar} ...${bar} look=${look} onLook=${(id) => turnTo(id, { host: root.current, editor: api.current, from: stage.flameOf(id) })} />
+    <${Bar} ...${bar} look=${look} plain=${desk.plain} onLook=${(id) => turnTo(id, { host: root.current, editor: api.current, from: stage.flameOf(id) })} />
     ${children}
-    <div class="d-guide" aria-hidden="true">${look.guide && html`<${look.guide.Drawn} />`}</div>
+    <div class="d-guide" aria-hidden="true">${look.guide && !desk.plain && html`<${look.guide.Drawn} />`}</div>
   </main>`;
 }

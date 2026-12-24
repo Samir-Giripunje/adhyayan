@@ -191,30 +191,28 @@ test('a big course (System design) folds far-away units into summary nodes that 
   } finally { await s.close(); }
 });
 
-test('Diya: in the step bar and the doubt window; plain mode swaps it for the plain "Ask a question" button', async () => {
+test('Diya: beside the lesson and in the doubt window; plain mode has the plain "Ask a question" and no Diya', async () => {
   const p = practiced();
-  const s = await openWith(app, 'dark', `${PATH}/t/emb-cosine`, p);
+  const at = async (progress, theme) => { const s = await openWith(app, theme, `${PATH}/t/emb-cosine`, progress); await s.page.locator('.d-page[data-ready]').waitFor(); return s; };
+  const s = await at(p, 'dark');
   try {
-    await s.page.getByTestId('lesson').waitFor();
-    const ask = s.page.getByTestId('step-ask');
-    assert.equal(await ask.locator('svg.diya').count(), 1);
+    const ask = s.page.getByTestId('ask-diya');
     assert.equal((await ask.innerText()).trim(), 'Ask Diya');
     assert.match(await ask.getAttribute('aria-label'), /ask a question/i);
+    assert.ok(await s.page.locator('.d-guide').evaluate((el) => el.children.length > 0), 'she stands on the page');
     await ask.click();
     await s.page.locator('aside.tutor .tutor-head svg.diya').waitFor();
     assert.equal(await s.page.locator('aside.tutor .tutor-head svg.diya').getAttribute('data-state'), 'off', 'not connected: an unlit wick');
     assertNoErrors(s.errors);
   } finally { await s.close(); }
-  const plain = { ...p, settings: { ...p.settings, plain: true } };
-  const q = await openWith(app, 'light', `${PATH}/t/emb-cosine`, plain);
+  const q = await at({ ...p, settings: { ...p.settings, plain: true } }, 'light');
   try {
-    await q.page.getByTestId('lesson').waitFor();
-    const ask = q.page.getByTestId('step-ask');
+    const ask = q.page.getByTestId('ask-diya');
     assert.equal((await ask.innerText()).trim(), 'Ask a question');
-    assert.equal(await q.page.locator('svg.diya').count(), 0, 'no Diya anywhere in plain mode');
+    assert.equal(await q.page.locator('.d-guide').evaluate((el) => el.children.length), 0);
     await ask.click();
     await q.page.locator('aside.tutor').waitFor();
-    assert.equal(await q.page.locator('svg.diya').count(), 0);
+    assert.equal(await q.page.locator('svg.diya').count(), 0, 'no Diya anywhere in plain mode');
     assert.equal(await q.page.locator('aside.tutor').getAttribute('aria-label'), 'Ask a question');
     assertNoErrors(q.errors);
   } finally { await q.close(); }

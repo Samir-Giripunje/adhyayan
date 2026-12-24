@@ -31,7 +31,8 @@ export function World({ of, ...rest }) {
 // The guide of the look, if it has one.
 export function Guide(props) {
   const { Guide: G } = usePages();
-  return G ? html`<${G} ...${props} />` : null;
+  const { state } = useStore();
+  return G && !state.settings.plain ? html`<${G} ...${props} />` : null;
 }
 
 export function BrandMark() {

@@ -1,7 +1,7 @@
 // The bar over the desk: where he is (the unit; the lesson, the practice, the test), how far, the way to any part of it,
 // the look, the light, Ask Diya.
 import { html } from '../../lib.js';
-import { openTutor } from '../tutor.js';
+import { openTutor, askWords } from '../tutor.js';
 import { SunKey } from '../../looks/theme.js';
 import { DESK_LOOKS } from '../../looks/desk.js';
 import { Beads, Ic, Niche, Numbers, Scene, on } from '../../looks/kit.js';
@@ -9,7 +9,7 @@ import { useCard } from './tabs.js';
 
 // up: { href, unit, n }   place: { no: 'Lesson 1', name }
 // way: { beads: ['past' | 'here' | 'ahead' | …], words: '3 of 14', label, list: [{ key, title, is, kind, done, here, href | onClick }] }
-export function Bar({ up, place, way, look, onLook, courseId, topicId, ask = true }) {
+export function Bar({ up, place, way, look, onLook, courseId, topicId, ask = true, plain = false }) {
   const card = useCard();
   return html`<header class="d-bar">
     <a class="d-up" href=${up.href} data-testid="desk-up"><${Scene} of="unit" courseId=${courseId} topicId=${topicId} /><${Ic} n="left" /><span>${look.voice.up(up.unit, up.n)}</span></a>
@@ -22,7 +22,7 @@ export function Bar({ up, place, way, look, onLook, courseId, topicId, ask = tru
     </div>
     <span class="d-looks" role="radiogroup" aria-label="Look">${DESK_LOOKS.map((l) => html`<button type="button" key=${l.id} role="radio" aria-checked=${l.id === look.id} data-testid=${`look-${l.id}`} onClick=${() => l.id !== look.id && onLook(l.id)}>${l.name}</button>`)}</span>
     <span class="d-sun"><${SunKey} /></span>
-    ${ask && html`<button type="button" class="d-ask" data-testid="ask-diya" onClick=${() => openTutor()}><${Ic} n="lamp" data-extra />Ask Diya</button>`}
+    ${ask && html`<button type="button" class="d-ask" data-testid="ask-diya" aria-label=${askWords(plain).label} onClick=${() => openTutor()}>${!plain && html`<${Ic} n="lamp" data-extra />`}${askWords(plain).text}</button>`}
   </header>`;
 }
 

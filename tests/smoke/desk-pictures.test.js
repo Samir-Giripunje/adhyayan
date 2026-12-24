@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readJson, useApp, openScreen } from './harness.js';
 import { guarded, SIZES } from './desk-open.js';
+import { picturesTopic } from '../../app/core/demo-pictures.js';
 import { demoTopic } from '../../app/core/demo-lesson.js';
 import { flowLesson } from '../content.mjs';
 
@@ -125,5 +126,78 @@ test('a picture that asks on the way: a guess is never marked, a question is, an
   await at(1);
   await on();
   await at(2);
+  await d.end();
+});
+
+// The other pictures and tools, on the demo that has one of each: calls that end, a traceback whose lines are the answers,
+// a queue and a ring to try things with.
+const LONG = 'print(team, "tickets on average, per working day, over the last full week of the quarter so far:", average(counts))';
+const SHORT = 'print(team, average(counts))';
+const carets = (line) => `${' '.repeat(4 + line.indexOf('average('))}${'^'.repeat('average(counts)'.length)}`;
+const PICTURES = JSON.parse(JSON.stringify(picturesTopic(flowLesson()), (k, v) => (typeof v !== 'string' || !v.includes(SHORT) ? v
+  : v.includes('Traceback') ? v.replace(`    ${SHORT}\n${carets(SHORT)}`, `    ${LONG}\n${carets(LONG)}`) : v.replace(SHORT, LONG))));
+test('calls that end, a traceback that takes a tap, a queue and a ring', { timeout: 90000 }, async () => {
+  const route = `#/c/system-design/t/${PICTURES.id}/`;
+  const d = guarded(await openScreen(app, 'dark', `${route}4`, { viewport: SIZES[0], look: 'house', setup: (c) => c.route(`**/atlas/topics/${PICTURES.id}/topic.json`, (r) => r.fulfill({ json: PICTURES })) }));
+  const { page } = d;
+  page.setDefaultTimeout(12000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const go = async (n) => { await page.evaluate((h) => { location.hash = h; }, route + n); await page.locator(`.d-page[data-stop="${n}"][data-ready]`).waitFor(); };
+  const step = page.getByTestId('desk-step');
+  await step.waitFor();
+  for (let i = 0; i < 3; i++) await step.click();
+  assert.equal(await page.locator('.d-mem-frame[data-gone]').count(), 1, 'the call that ended stays for one step, as an outline');
+  await d.both('a call that ended');
+  await step.click(); // it asks
+  await page.getByTestId('guess-skip').click();
+  await step.click();
+  if (await page.locator('.d-picture-count').innerText() !== 'Step 6 of 7') await step.click();
+  assert.equal(await page.locator('.d-mem-frame[data-gone]').count(), 0);
+
+  await go(5);
+  const turn = page.getByTestId('desk-turn');
+  await page.locator('.d-drawing [data-key="tb:e2"]').hover();
+  assert.match(await page.locator('.d-drawing .tb-line.is-lit').innerText(), /15\s+item, amount = parse\(row\)/);
+  await page.locator('.d-drawing [data-key="tb:e1"]').click();
+  assert.equal(await turn.locator('[data-option="a"]').getAttribute('aria-checked'), 'true', 'a tap picks the answer');
+  await page.getByTestId('turn-check').click();
+  assert.equal(await turn.getAttribute('data-state'), 'wrong');
+  await d.both('the wrong entry');
+  await page.getByTestId('turn-again').click();
+  await turn.locator('[data-option="c"]').click();
+  assert.match(await page.locator('.d-drawing [data-key="tb:e3"]').getAttribute('class'), /is-picked/, 'an answer lights the entry');
+  await page.getByTestId('turn-check').click();
+  assert.equal(await turn.getAttribute('data-state'), 'right');
+
+  await go(6);
+  for (const look of ['house', 'code']) {
+    await d.look(look);
+    const line = page.locator('.d-drawing .tb-line[data-key="src:tickets.py:7"]');
+    await line.scrollIntoViewIfNeeded();
+    const at = await line.evaluate((el) => { const pane = el.closest('.tb-code'); pane.scrollLeft = pane.scrollWidth; const a = el.querySelector('.tb-t').getBoundingClientRect(), p = pane.getBoundingClientRect(); const r = { long: pane.scrollWidth > pane.clientWidth + 1, end: a.right <= p.right + 1 }; pane.scrollLeft = 0; return r; });
+    assert.equal(at.end, true, `${look}: a long line can be read to its end: ${JSON.stringify(at)}`);
+  }
+  await page.locator('.d-drawing button[data-key="src:tickets.py:3"]').click();
+  await page.getByTestId('turn-check').click();
+  assert.equal(await turn.getAttribute('data-state'), 'right', 'a line of the program is an answer too');
+
+  const tool = page.getByTestId('desk-tool');
+  const has = (...words) => page.waitForFunction((w) => w.every((x) => document.querySelector('[data-testid="desk-tool"]').innerText.includes(x)), words).catch(async () => assert.fail(`${words} in: ${await tool.innerText()}`));
+  await go(8);
+  await has('15,600 jobs', '390 s', '780 s');
+  const workers = (n) => tool.getByTestId('desk-handle').fill(String(n));
+  await workers(75);
+  await has('9,000 jobs', '60 s', '69.2 s');
+  await page.getByTestId('desk-tool-answer').click();
+  await d.both('the fewest workers');
+  await workers(10);
+  await has('never: stays at 16,800');
+  await workers(9);
+  await has('never: grows by 2 a second');
+  await go(9);
+  await has('0 of 12');
+  await tool.getByRole('button', { name: /^D/ }).click();
+  await has('3 of 12', '9 of 12', 'u5 C → D');
+  await d.both('a server more');
   await d.end();
 });

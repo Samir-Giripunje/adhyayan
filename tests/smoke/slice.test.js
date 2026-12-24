@@ -4,6 +4,7 @@ import { readdirSync, existsSync } from 'node:fs';
 import { useApp, openScreen, assertNoErrors, assertNoJargon, readJson, ROOT, asWritten } from './harness.js';
 import { answer, startPaper } from './answer.js';
 import { CONTENT } from '../content.mjs';
+import { finishLesson } from './desk-open.js';
 
 const app = useApp();
 const SD = 'system-design';

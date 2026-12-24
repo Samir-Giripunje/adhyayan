@@ -149,7 +149,7 @@ export async function assertNoJargon(page, where) {
 
 export async function primaryButtons(page) {
   return page.evaluate(() => [...document.querySelectorAll('.app-body .btn.primary, .app-body .lk-key.lit')]
-    .filter((b) => b.offsetParent && !b.closest('details:not([open])')).map((b) => b.innerText.trim()));
+    .filter((b) => b.offsetParent && !b.disabled && !b.closest('details:not([open])')).map((b) => b.innerText.trim()));
 }
 
 export async function assertLayout(page, where) {
