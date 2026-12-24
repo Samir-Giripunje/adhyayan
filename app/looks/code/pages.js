@@ -7,7 +7,8 @@ import { html, cx, Md } from '../../lib.js';
 import { go } from '../../learner.js';
 import { numberWord, cap } from '../../core/house.js';
 import { pyLines } from '../../core/codehtml.js';
-import { lastRun, when } from '../../views/pages/ran.js';
+import { lastRun } from '../../views/pages/ran.js';
+import { Lines, Printed } from './made.js';
 
 const two = (n) => String(n).padStart(2, '0');
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -98,9 +99,8 @@ function FinishedWorld({ view, unit, topicId, topic, say, file }) {
     <div class="cd-right">
     ${file != null && html`<section class="cd-panel cd-made" aria-label="What you made">
       <header><h2><i class="cd-file" aria-hidden="true"></i>What you made</h2><span>report.py · yours</span></header>
-      <ol class="cd-code">${pyLines(file.replace(/\n$/, '')).map((l, k) => html`<li key=${k}><code class="cm-s-read" dangerouslySetInnerHTML=${{ __html: l || ' ' }}></code></li>`)}</ol>
-      ${ran && html`<div class="cd-printed" data-testid="made-printed"><p>${ran.how === 'done' ? `It printed, when you ran it ${when(ran.at)}${ran.printed > ran.rows.length ? ` (the last ${ran.rows.length} of ${ran.printed} lines)` : ''}:` : ran.how === 'error' ? `It stopped with ${ran.error || 'an error'} when you ran it ${when(ran.at)}:` : `It was stopped when you ran it ${when(ran.at)}:`}</p>
-        ${ran.rows.length ? html`<pre>${ran.rows.map((r, k) => html`<span key=${k} data-is=${r.err ? 'error' : 'out'}>${r.text || ' '}</span>`)}</pre>` : html`<pre><span class="cd-com">nothing</span></pre>`}</div>`}
+      <${Lines} text=${file} />
+      ${ran && html`<${Printed} ran=${ran} />`}
     </section>`}
     ${names.length > 0 && html`<section class="cd-panel cd-names" aria-label="Names you now know">
       <header><h2>Names you now know</h2></header>

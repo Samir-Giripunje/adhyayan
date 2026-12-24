@@ -31,7 +31,7 @@ export const Again = ({ item, children }) => html`<${Md} class="d-block" src=${i
 // place: what the bar says · kicker, title: the heading · says: paragraphs (markdown, or drawn already)
 // visits: [{ title, say, words, href, onClick, more: [another way] }], what is worth going back to · onward: the lit way on
 // others: [{ words, href, onClick, testid }], quieter ways; the first stands at the foot
-// scene: { steps: [{ key, title }], end }, when there are no answers: what was gone through, drawn by the look
+// scene: { steps: [{ key, title }], end, made: his own file it is about }, when there are no answers: drawn by the look
 // answers: [{ key, is: 'ok' | 'ne' | 'wait', title, say, key?: a way to the lesson, more?: () => what opens }] · name: what the list is
 export function Ending({ courseId, topicId, place, kicker, title, says = [], visits = [], onward, others = [], answers = [], name = 'Your answers', scene = null, children, facts, visitsName = 'Worth a second visit', testid = 'result' }) {
   const desk = useDesk(courseId);
@@ -52,6 +52,6 @@ export function Ending({ courseId, topicId, place, kicker, title, says = [], vis
       ${rest.length > 0 && html`<p class="d-block d-more-ways">${rest.map((o) => quiet(o))}</p>`}
     </${Words}><${Seam} />
     ${answers.length > 0 && html`<${Answers} name=${name} rows=${answers} />`}
-    ${!answers.length && scene && html`<${Scene} of="beside" courseId=${courseId} topicId=${topicId} L=${{ steps: scene.steps }} at=${scene.steps.length} done=${() => true} end=${scene.end} />`}
+    ${!answers.length && scene && html`<${Scene} of="beside" courseId=${courseId} topicId=${topicId} made=${scene.made} L=${{ steps: scene.steps }} at=${scene.steps.length} done=${() => true} end=${scene.end} />`}
   </${Frame}>`;
 }

@@ -246,6 +246,12 @@
   .toast .count-up { font-variant-numeric: tabular-nums; }
   .toast.disk-note { pointer-events: auto; max-width: min(460px, calc(100vw - 2 * var(--sp-5))); }
   .toast.disk-note > span { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+  /* in a bar (app/views/notices.js puts it there): one line where nobody presses, and the name it stands over steps back */
+  .toasts[data-in-bar] { flex-direction: row; align-items: center; }
+  .toasts[data-in-bar] .toast { padding: var(--sp-1) var(--sp-3); font-size: var(--fs-sm); line-height: 1.3; box-shadow: none; }
+  .toasts[data-in-bar] .disk-note > span { flex-wrap: nowrap; }
+  .toasts[data-in-bar] .disk-note :is(a, button) { flex: none; min-height: 0; height: auto; }
+  [data-noticed] { opacity: 0; }
 
   /* ── Tooltip (and the glossary popover) ─────────────────────────────────────────────────────────── */
   .tip-host { position: relative; display: inline-flex; }

@@ -162,7 +162,7 @@ function ProjectEnd({ courseId, unitId, c, model, E }) {
     says=${[`Nobody filled in blanks for you: you took a task from nothing to the end.${state.settings.plain ? '' : ' That is the real thing.'}`,
       own && `Your \`${own.name}\` stays in your \`${own.folder}\` folder. Open it whenever you like, change it, and run it again.`, about]}
     visits=${again.map((m) => ({ title: model.info[m.id].title, say: 'One more practice of it, before the test.', words: 'Practise', href: `#/practice/topic/${courseId}/${m.id}`, onClick: to(`#/practice/topic/${courseId}/${m.id}`) }))}
-    onward=${ways[0]} others=${ways.slice(1)} scene=${{ steps: steps.map((s, i) => ({ key: i, title: s.title.replace(/`/g, '') })), end: 'end of the project' }} />`;
+    onward=${ways[0]} others=${ways.slice(1)} scene=${{ steps: steps.map((s, i) => ({ key: i, title: s.title.replace(/`/g, '') })), end: 'end of the project', made: own && { name: own.name, folder: own.folder } }} />`;
 }
 
 // The last page of a course's last project: a few words, and the way back.

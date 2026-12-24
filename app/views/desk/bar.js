@@ -13,7 +13,7 @@ export function Bar({ up, place, way, look, onLook, courseId, topicId, ask = tru
   const card = useCard();
   return html`<header class="d-bar">
     <a class="d-up" href=${up.href} data-testid="desk-up"><${Scene} of="unit" courseId=${courseId} topicId=${topicId} /><${Ic} n="left" /><span>${look.voice.up(up.unit, up.n)}</span></a>
-    <p class="d-where">${place.no && html`<span class="d-where-no" data-extra>${place.no}</span>`}<span class="d-where-name">${place.name}</span></p>
+    <p class="d-where" data-notices>${place.no && html`<span class="d-where-no" data-extra>${place.no}</span>`}<span class="d-where-name">${place.name}</span></p>
     <div class="d-way-place" ref=${card.box}>${way?.numbers && html`<${Numbers} list=${way.numbers} label=${way.label} />`}${way && !way.numbers && html`<button type="button" class="d-way" aria-haspopup="true" aria-expanded=${card.open} data-testid="desk-way" onClick=${() => card.set(!card.open)}>
         <${Beads} list=${way.beads} /><span class="d-count">${way.words}</span><${Ic} n="list" data-extra />
       </button>

@@ -133,11 +133,8 @@
   .d-long > .d-rows { content-visibility: auto; contain-intrinsic-size: auto calc(var(--n) * var(--lh-print)); }
 
   :root:has(.d-page) { overflow: hidden; } /* what lies behind this page does not scroll */
-  /* the app's own floating help and notes: this page has its own key for the first, and its Next stands under the second */
+  /* the app's own floating help: this page has its own key for it */
   :root:has(.d-page) .fab { display: none; }
-  /* a note never lies on the words: it stands in the bar, at its right end, and goes by itself */
-  :root:has(.d-page) .toasts { left: auto; right: 12px; top: 6px; bottom: auto; }
-  :root:has(.d-page) .toast { --stays: 6s; animation: desk-go var(--dur-4) var(--stays) forwards; }
 
   .d-guide { position: fixed; left: 0; top: 0; pointer-events: none; transform-origin: 0 0; }
   .d-page :has(> [data-light]) { overflow: clip; }
@@ -152,4 +149,3 @@
 }
 /* a surface behind another tab keeps its state, not its place: over every look */
 @layer utilities { .d-page [hidden] { display: none; } }
-@keyframes desk-go { to { opacity: 0; visibility: hidden; } }

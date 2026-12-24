@@ -1,3 +1,4 @@
+import { useNoticePlace } from './views/notices.js';
 import { html, render, useState, useEffect, useLayoutEffect, useRef, useMemo, cx, Icon } from './lib.js';
 import { loadContent } from './content.js';
 import { setContent, useStore, onCelebrate, getState, getDerived, getContent, flush, todayIndex } from './store.js';
@@ -138,7 +139,9 @@ function Celebrations() {
   }), []);
   useEffect(() => { if (!moment) return undefined; const t = setTimeout(() => setMoment(null), 4500); return () => clearTimeout(t); }, [moment]);
   // The number counts up (600 ms) for the eye; screen readers get the final line once, from the live region.
-  return html`<div class="toasts"><${DiskNote} />${toast && html`<${Toast} tone="xp" data-testid="xp-toast" aria-hidden="true" title=${html`+<${CountUp} key=${toast.id} to=${toast.xp} /> XP`}>${toast.label}</${Toast}>`}
+  const { note } = useDisk();
+  const place = useNoticePlace(!!toast || !!DISK_NOTES[note]);
+  return html`<div class="toasts" ref=${place}><${DiskNote} />${toast && html`<${Toast} tone="xp" data-testid="xp-toast" aria-hidden="true" title=${html`+<${CountUp} key=${toast.id} to=${toast.xp} /> XP`}>${toast.label}</${Toast}>`}
       <span class="sr-only" aria-live="polite">${toast ? `+${toast.xp} XP · ${toast.label}` : ''}</span></div>
     <${Overlay} open=${!!moment} onClose=${() => setMoment(null)} variant="modal" label=${moment ? 'Unit test passed' : 'Unit test'} rootClass="unit-moment" class="um-card"
       rootProps=${{ 'data-testid': 'unit-moment', onClick: () => setMoment(null) }}>

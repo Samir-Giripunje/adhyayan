@@ -320,6 +320,18 @@
 
   /* ── beside words alone: the lesson as a program, and the bead where he is ── */
   .d-scene-beside { grid-area: 2 / 3; display: flex; flex-direction: column; justify-content: center; min-height: 0; margin: 12px 12px 12px 4px; padding: 20px 0; overflow: hidden; border-radius: var(--r-panel); background: linear-gradient(var(--hair), transparent 40%), var(--panel); box-shadow: var(--shadow); }
+  .d-scene-beside:has(.d-file-now) { justify-content: stretch; padding: 0; }
+  .d-file-now { flex: 1; display: grid; grid-template: var(--h-head) minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; }
+  .d-file-now[data-ran] { grid-template-rows: var(--h-head) minmax(0, 1fr) fit-content(52%); }
+  .d-file-head { display: flex; align-items: center; gap: 10px; padding: 0 18px; background: var(--raise); color: var(--own-ink); font: 500 14px var(--font-code); }
+  .d-file-head b { color: var(--ink); font-weight: 600; }
+  .d-file-head span { margin-left: auto; color: var(--ink-3); font: 400 13.5px var(--font-text); }
+  .d-page .d-file-now .cd-code { margin: 0; padding: 14px 0 18px; overflow: auto; border-left: 3px solid var(--own); border-radius: 0; }
+  .d-page .d-file-now .cd-code code { padding: 0; background: none; color: var(--deep-ink); font: inherit; }
+  .d-page .d-file-now .cd-printed { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; margin: 0; border-top: 1px solid var(--line); background: var(--panel); }
+  .d-page .d-file-now .cd-printed p { padding: 13px 18px 9px; color: var(--ink-2); font: 400 14px var(--font-text); }
+  .d-page .d-file-now .cd-printed pre { max-height: none; margin: 0 18px 18px; padding: 13px 18px; background: var(--print); color: var(--print-ink); font: 400 var(--fs-code)/var(--lh-code) var(--font-code); }
+  .d-page .d-file-now .cd-printed .cd-com { color: var(--ink-3); }
   .d-lines-of { --row: clamp(23px, calc((100vh - 190px) / var(--n)), 34px); --all: calc(var(--n) * var(--row)); --over: max(0px, calc(var(--all) - 100vh + 150px)); transform: translateY(clamp(var(--over) / -2, var(--all) / 2 - (var(--at) + .5) * var(--row), var(--over) / 2)); position: relative; width: min(560px, 82%); margin: 0 auto; font-size: 15.5px; }
   /* a lesson of many screens moves past, and the line he reads stays in view */
   .d-lines-of li { flex: none; counter-increment: screen; position: relative; display: flex; align-items: center; height: var(--row); padding-left: 66px; color: var(--ink-3); white-space: nowrap; }
