@@ -542,6 +542,18 @@
   .d-graph[data-kind="queue"] ~ .d-worth { border-radius: 0 0 var(--r-box) var(--r-box); }
   .d-graph[data-kind="queue"] ~ .d-worth div { justify-content: flex-end; box-shadow: inset 0 1px 0 var(--hair); }
   .d-tool-answer { gap: 14px; }
+  /* a queue with a bound: red is where it stops, the line it may not pass and the stretch where jobs are turned away */
+  .d-graph-roof .d-roof-line { fill: none; stroke: var(--bad); stroke-width: 1.5; stroke-dasharray: 3 5; }
+  .d-graph-roof .d-roof-full { fill: none; stroke: var(--bad); stroke-width: 5; }
+  .d-page .d-graph-roof text { fill: var(--bad); font-weight: 650; }
+  /* the workers one by one: a filled one runs, an amber outline waits for the next step */
+  .d-crew { gap: 6px 14px; margin: 1px 20px 0; padding: 8px 18px; background: var(--print); font: 500 14px/1.4 var(--font-code); color: var(--ink-2); }
+  .d-crew-row { gap: 3px; }
+  .d-crew-row i { border-radius: 2px; background: var(--syn-name); }
+  .d-crew-row i[data-held] { background: none; box-shadow: inset 0 0 0 1.5px var(--own); }
+  .d-crew-bar { border-radius: 4px; background: linear-gradient(var(--syn-name) 0 0) left / var(--at) 100% no-repeat, var(--raise-2); }
+  .d-crew-says b { color: var(--ink); }
+  .d-crew-says b[data-held] { color: var(--own-ink); }
   /* row by row: printed lines; the newest has the lime edge of what has just run */
   .d-page .d-tool-rows { margin: 0 20px; border-radius: var(--r-box) var(--r-box) 0 0; background: var(--print); }
   .d-page .d-tool-rows table { border-radius: 0; background: none; box-shadow: none; }
@@ -748,6 +760,9 @@
     .d-worth div { flex-direction: row-reverse; align-items: baseline; justify-content: space-between; gap: 12px; padding-block: 8px 4px; }
     .d-graph[data-kind="queue"] ~ .d-worth div { flex-direction: column-reverse; align-items: stretch; gap: 0; }
     .d-tool-sum { padding-block: 5px; }
+    .d-graph[data-kind="queue"] ~ .d-worth:has(> :nth-child(4)) div { padding-block: 4px 2px; }
+    .d-graph[data-kind="queue"] ~ .d-worth:has(> :nth-child(4)) dd { font-size: 1.25rem; }
+    .d-graph[data-kind="queue"] ~ .d-crew { margin-top: 0; padding-block: 2px 4px; font-size: 13px; }
     .d-worth dd { font-size: 1.375rem; }
     .d-page .d-graph { padding-top: 4px; }
     .d-handles { padding-block: 10px 8px; }

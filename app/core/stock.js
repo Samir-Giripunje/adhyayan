@@ -257,17 +257,19 @@ export function lessonFullText(t) {
 
 // The diagram gate (G6 in the Referee) and the visual_fit tag, as G1 rows so stock-check and validate show them.
 // ctx.later: terms a later lesson introduces; ctx.validate: schema check for one diagram; ctx.exists, ctx.bytes: image files.
-// The quorum boxes a lesson shows, wherever they stand: their params and whether each task can be done.
-const quorumBlocks = (x, out = []) => {
+// The tools whose params are checked here, wherever a lesson shows them: the quorum boxes, and a queue with a limit
+// or a cap. Their params, and whether each task can be done.
+const checkedTool = (x) => x.widget === 'quorum-boxes' || (x.widget === 'queue-sim' && (x.params?.limit != null || x.params?.cap != null));
+const toolBlocks = (x, out = []) => {
   if (x && typeof x === 'object') {
-    if (x.type === 'visual' && x.widget === 'quorum-boxes') out.push(x);
-    Object.values(x).forEach((v) => quorumBlocks(v, out));
+    if (x.type === 'visual' && checkedTool(x)) out.push(x);
+    Object.values(x).forEach((v) => toolBlocks(v, out));
   }
   return out;
 };
 
 export function visualChecks(topic, ctx = {}) {
-  const tools = quorumBlocks(topic);
+  const tools = toolBlocks(topic);
   const wrong = tools.flatMap((b) => checkVisual(b));
   const ds = lessonDiagrams(topic);
   const own = isScreens(topic) || isFlow(topic) || isV2(topic) ? lessonFullText(topic) : blocksOf(topic).map((x) => [x.block.md, x.block.problem_md, x.block.title].map(mdText).join(' ')).join('\n');
@@ -284,7 +286,7 @@ export function visualChecks(topic, ctx = {}) {
     if (widgets.length > FLOW_CAPS.widgets) fit.push(`${widgets.length} widgets in the flow (steps ${widgets.map((x) => x.step).join(', ')}; at most ${FLOW_CAPS.widgets})`);
   }
   return [
-    ...(tools.length ? [check('tool', !wrong.length, wrong.length ? wrong.join(' · ') : `${tools.length} quorum-boxes tool(s): params and tasks hold`)] : []),
+    ...(tools.length ? [check('tool', !wrong.length, wrong.length ? wrong.join(' · ') : `${tools.length} tool(s): params and tasks hold`)] : []),
     check('diagram', !issues.length, issues.length ? issues.slice(0, 8).join(' · ') : ds.length ? `${ds.length} diagram(s) lay out and pass the gate` : 'no diagrams'),
     check('visual-fit', !fit.length, fit.length ? fit.join(' · ') : topic.visual_fit ? `visual_fit ${topic.visual_fit.kind}: ${topic.visual_fit.why}` : 'no visual_fit tag'),
   ];
