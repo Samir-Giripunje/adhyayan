@@ -233,14 +233,14 @@
   .d-page .d-foot[data-long] .d-key { font-size: 14.5px; line-height: 1.2; white-space: normal; text-align: start; }
 
   /* a table is a listing: hair lines, the head small and quiet, no frame */
-  .d-page :is(.d-table table, .d-compare table, .d-read .md table) { display: table; width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; border: 0; border-radius: var(--r-box); overflow: hidden; background: var(--panel); font-size: 15.5px; line-height: 1.45; }
-  .d-page .d-read :is(th, td) { padding: 8px 14px; border: 0; text-align: left; vertical-align: top; }
-  .d-page .d-read thead th { padding: 9px 14px 6px; color: var(--ink-3); font-size: 12.5px; font-weight: 600; }
-  .d-page .d-read :is(td, tbody th) { border-top: 1px solid var(--hair); }
-  .d-page .d-read .md table:not(:last-child) { margin-bottom: .95em; }
-  .d-page .d-read table:has(th:nth-child(4)) { font-size: 14px; }
-  .d-page .d-read table:has(th:nth-child(4)) :is(th, td) { padding-inline: 8px; }
-  .d-page .d-read tbody tr:hover :is(td, th) { background: var(--hair); }
+  .d-page :is(.d-table table, .d-compare table, :is(.d-read, .d-pieces) .md table) { display: table; width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; border: 0; border-radius: var(--r-box); overflow: hidden; background: var(--panel); font-size: 15.5px; line-height: 1.45; }
+  .d-page :is(.d-read, .d-pieces) :is(th, td) { padding: 8px 14px; border: 0; text-align: left; vertical-align: top; }
+  .d-page :is(.d-read, .d-pieces) thead th { padding: 9px 14px 6px; color: var(--ink-3); font-size: 12.5px; font-weight: 600; }
+  .d-page :is(.d-read, .d-pieces) :is(td, tbody th) { border-top: 1px solid var(--hair); }
+  .d-page :is(.d-read, .d-pieces) .md table:not(:last-child) { margin-bottom: .95em; }
+  .d-page :is(.d-read, .d-pieces) table:has(th:nth-child(4)) { font-size: 14px; }
+  .d-page :is(.d-read, .d-pieces) table:has(th:nth-child(4)) :is(th, td) { padding-inline: 8px; }
+  .d-page :is(.d-read, .d-pieces) tbody tr:hover :is(td, th) { background: var(--hair); }
   .d-page .d-compare figcaption { margin-bottom: 7px; color: var(--ink-2); font-size: 15px; font-weight: 600; }
   .d-page .d-compare tbody th { color: var(--ink-3); font-size: 14.5px; font-weight: 600; }
   .d-page .d-compare :is(td, th) + :is(td, th) { border-left: 1px dashed var(--line-2); }
@@ -302,14 +302,14 @@
 
   .d-read { animation: code-come .28s ease-out; }
   .d-page .d-read:focus-visible { outline: 0; }
-  .d-page .d-read :is(blockquote) { margin: 0 0 16px; padding: 2px 0 2px 18px; border: 0; border-left: 3px solid var(--line-2); background: none; color: var(--ink-2); }
-  .d-page .d-read .md :is(ul, ol) { margin: 0 0 16px; padding-left: 1.4em; }
-  .d-page .d-read .md ul { list-style: none; }
-  .d-page .d-read .md ul > li { position: relative; }
-  .d-page .d-read .md ul > li::before { content: ""; position: absolute; left: -1.15em; top: .75em; width: 9px; height: 2px; background: var(--ink-3); }
-  .d-page .d-read .md ol { list-style: decimal; }
-  .d-page .d-read .md li { margin: 0 0 6px; padding: 0; }
-  .d-page .d-read .d-prose h3 { margin: 22px 0 8px; font-size: 1.1875rem; }
+  .d-page :is(.d-read, .d-pieces) :is(blockquote) { margin: 0 0 16px; padding: 2px 0 2px 18px; border: 0; border-left: 3px solid var(--line-2); background: none; color: var(--ink-2); }
+  .d-page :is(.d-read, .d-pieces) .md :is(ul, ol) { margin: 0 0 16px; padding-left: 1.4em; }
+  .d-page :is(.d-read, .d-pieces) .md ul { list-style: none; }
+  .d-page :is(.d-read, .d-pieces) .md ul > li { position: relative; }
+  .d-page :is(.d-read, .d-pieces) .md ul > li::before { content: ""; position: absolute; left: -1.15em; top: .75em; width: 9px; height: 2px; background: var(--ink-3); }
+  .d-page :is(.d-read, .d-pieces) .md ol { list-style: decimal; }
+  .d-page :is(.d-read, .d-pieces) .md li { margin: 0 0 6px; padding: 0; }
+  .d-page :is(.d-read, .d-pieces) .d-prose h3 { margin: 22px 0 8px; font-size: 1.1875rem; }
 
   /* a screen that is done: the line over the foot runs to its end, and the bead with it, to Next */
   .d-foot { position: relative; }
@@ -334,6 +334,39 @@
   .d-lines-of .d-ran { counter-increment: none; color: var(--mark); font: 500 13px var(--font-code); }
   .d-lines-of .d-ran::before { content: none; }
   .d-lines-of .d-ran::after { bottom: 50%; background: var(--mark-line); }
+
+  /* ── what a screen without a program is about ── on the ground a program has, with its margin; the print hangs under it */
+  .d-board { grid-area: 1 / 1 / -1 / -1; }
+  .d-board > .d-niche { display: none; }
+  /* a short one stands in the middle, larger: there is nothing else to look at here */
+  .d-desk[data-shows="board"] { background: radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 1.5px) 0 0 / 24px 24px, var(--panel); }
+  .d-desk[data-spare] .d-board { --fs-code: 17.5px; --lh-code: 29px; justify-content: center; }
+  .d-desk[data-spare] .d-pieces { flex: 0 1 auto; padding: 30px 44px 64px; font-size: 1.0625rem; }
+  .d-page .d-desk[data-spare] .d-pieces .d-code pre { padding-block: 22px 24px; }
+  .d-pieces { padding: 26px 28px 30px; scroll-padding: 26px; }
+  .d-page .d-pieces:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--mark-line); }
+  .d-piece + .d-piece { margin-top: 26px; padding-top: 26px; border-top: 1px solid var(--line); }
+  .d-pieces .block-wrap + .block-wrap { margin-top: 18px; }
+  .d-pieces .block-wrap > :last-child, .d-pieces .block-wrap > .d-block { margin-bottom: 0; }
+  .d-page .d-pieces .block-wrap + .block-wrap:has(> .d-code[data-joins]) { margin-top: 0; }
+  .d-page .d-pieces .d-code[data-joins] { margin-top: 0; }
+  .d-page .d-pieces .d-code pre { padding: 16px 20px 18px; }
+  .d-page .d-pieces .d-code[data-kind="python"] pre { padding-left: 0; }
+  .d-page .d-pieces .d-code[data-joins] pre { padding-left: calc(var(--gut) - 3px); }
+  .d-page .d-pieces .block-wrap:has(> .d-code > figcaption) + .block-wrap > .d-code[data-joins] { margin-top: 12px; }
+  .d-page .d-pieces .block-wrap:has(> .d-code > figcaption) .d-code pre, .d-page .d-pieces .block-wrap:has(> .d-code > figcaption) + .block-wrap > .d-code[data-joins] pre { border-radius: var(--r-box); }
+  .d-pieces .d-l::after { color: var(--deep-ink-3); font-size: 13.5px; }
+  .d-piece:has(> .d-piece-no) { padding-left: 42px; }
+  .d-piece-no { position: absolute; left: 0; top: 0; }
+  .d-piece + .d-piece .d-piece-no { top: 26px; }
+  .d-page :is(.d-piece-no, .d-over b) { display: grid; place-items: center; width: 26px; height: 24px; border-radius: 6px; background: var(--mark-soft); color: var(--mark); font: 600 13.5px var(--font-code); }
+  .d-page .d-pieces .d-worked { padding: 2px 4px; background: none; }
+  .d-page .d-pieces .d-systems { padding: 0; background: none; }
+  /* the way over to it, where it was taken out of the words */
+  .d-page .d-over { display: inline-flex; align-items: center; gap: 9px; margin: -4px 0; padding: 4px 10px 4px 0; border-radius: 8px; color: var(--ink-2); font-size: 15px; font-weight: 600; }
+  .d-page .d-over b { width: 24px; height: 22px; font-size: 12.5px; }
+  .d-page .d-over:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+  .d-over .d-ic { width: 14px; height: 14px; color: var(--mark); }
 
   /* ── >>> ── the same dark ground as his program: what he types and what comes back are one text */
   .d-page :is(.d-prompt, .d-picture, .d-given) { grid-area: 1 / 1 / -1 / -1; }

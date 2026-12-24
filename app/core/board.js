@@ -1,0 +1,62 @@
+// What a screen or a question is ABOUT, when it has no program to run and no picture: a piece of code and what it
+// printed, a table, a worked example, the commands to type. That stands on the right, where the program stands on other
+// screens; the words that explain it stay on the left. This is the one place that decides it, by the kind of block, for
+// lessons, practice and tests and for every look. Pure; tests/core/board.test.js.
+import { blockKind, joinsAbove } from './codekind.js';
+import { paragraphs, mdBlocks } from './project-steps.js';
+
+const mdOf = (b) => (Array.isArray(b?.md) ? b.md.join('\n') : String(b?.md || ''));
+const TABLE = /^\|.*\|[ \t]*\n\|[ :|-]+\|[ \t]*(\n|$)/;
+const cells = (row) => row.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
+
+// A table written in Markdown → a table block
+const tableOf = (p) => { const [head, , ...rows] = p.trim().split('\n').map(cells); return { type: 'table', head, rows }; };
+
+// The words of a block in parts: a fence or a table on its own is something to look at, also when it was written into the text
+function parts(entry) {
+  const md = mdOf(entry.block);
+  if (entry.block.type !== 'prose' || !/^(`{3,}|~{3,}|\|)/m.test(md)) return [entry];
+  const out = mdBlocks(md).flatMap((b) => {
+    if (b.type !== 'prose') return [b];
+    const list = [];
+    for (const p of paragraphs(b.md)) {
+      if (TABLE.test(p)) list.push(tableOf(p));
+      else if (list.at(-1)?.type === 'prose') list.at(-1).md += `\n\n${p}`;
+      else list.push({ type: 'prose', md: p });
+    }
+    return list;
+  });
+  return out.length < 2 ? [{ ...entry, block: out[0] || entry.block }] : out.map((block, k) => ({ ...entry, block, part: k }));
+}
+
+const holdsCode = (b) => (b.variants || []).some((v) => (v.blocks || []).some((x) => x.type === 'code') || /^`{3}/m.test(mdOf(v)));
+export const isToLookAt = (b) => ['code', 'table', 'compare', 'worked_example'].includes(b?.type) || (b?.type === 'systems' && holdsCode(b));
+
+const NAMES = { python: 'The code', printed: 'The printed lines', error: 'The error', session: 'The terminal', shell: 'The commands', file: 'The file' };
+const nameOf = (x) => ({ table: 'The table', compare: 'The table', worked_example: 'The example', systems: 'The commands' })[x.block.type] || x.role?.name || (x.role?.kind === 'file' && x.role.format === 'text' ? 'The text' : NAMES[x.role?.kind]) || 'The text';
+
+// entries: [{ id, block }], a screen's text and blocks in their order
+// → { pieces: [{ n, name, parts: [entry] }]   what stands on the right; n: its number, when there are several
+//     words:  [entry | { piece }] }           what stays on the left; { piece }: here one was taken out, and the words
+//                                             show the way to it (there are several, or they end in a colon)
+// An entry gets what the page needs to draw it: role and joins (core/codekind.js) and, cut out of a text, its part.
+export function boardOf(entries) {
+  const list = entries.flatMap(parts);
+  const blocks = list.map((x) => x.block);
+  const pieces = [];
+  const words = [];
+  list.forEach((entry, i) => {
+    const x = entry.block.type === 'code' ? { ...entry, role: blockKind(blocks, i), joins: joinsAbove(blocks, i) } : entry;
+    if (!isToLookAt(x.block)) words.push(x);
+    else if (i && isToLookAt(blocks[i - 1])) pieces.at(-1).parts.push(x);
+    else { const piece = { n: null, name: nameOf(x), parts: [x] }; pieces.push(piece); words.push({ piece }); }
+  });
+  if (pieces.length > 1) pieces.forEach((p, i) => { p.n = i + 1; });
+  const led = (i) => /:[*_]*\s*$/.test(mdOf(words[i - 1]?.block));
+  return { pieces, words: words.filter((x, i) => !x.piece || pieces.length > 1 || led(i)) };
+}
+
+// The same for a question of a practice or a test: its text, the code it is about, and what goes with it.
+export const boardOfItem = (item, md, code) => boardOf([{ id: `${item.id}-text`, block: { type: 'prose', md } },
+  ...(code ? [{ id: `${item.id}-code`, block: { type: 'code', lang: 'python', kind: 'python', code } }] : []),
+  ...(item.context_md && item.kind !== 'trace' ? [{ id: `${item.id}-context`, block: { type: 'prose', md: item.context_md } }] : [])]);

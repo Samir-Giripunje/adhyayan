@@ -18,7 +18,7 @@ import { useDesk, Frame } from './frame.js';
 import { useProgram } from './use-program.js';
 import { useRun } from './use-run.js';
 import { useCases } from './use-cases.js';
-import { Words, Block } from './words.js';
+import { Words } from './words.js';
 import { Program } from './program.js';
 import { Result } from './result.js';
 import { Cases } from './cases.js';
@@ -26,6 +26,7 @@ import { Given } from './screen.js';
 import { Tabs } from './tabs.js';
 import { ItemForm, leftToDo } from './form.js';
 import { Seam, useFacts, useFresh, useRunKeys, NoScript, Context } from './task.js';
+import { Told, useItemBoard } from './board.js';
 import { Answers } from './ending.js';
 
 const FEW = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
@@ -48,18 +49,19 @@ function Unclear({ p, item }) {
 function PaperQuestion({ part, item, desk, words, scene, profiles }) {
   const { p, answers } = part;
   const { md, code, below } = useMemo(() => besideOf(item), [item]);
+  const board = useItemBoard(item, md, below);
   const v = answers[item.id] ?? emptyResponse(item);
   const ready = isAnswered(item, answers[item.id]);
   const move = ready ? 'next' : 'guess';
   return html`<${Words} ...${words} asked=${move === 'guess'} lit=${move === 'next'}>
-      <${Md} class="d-block" src=${md} />${below && html`<${Block} block=${{ type: 'code', lang: 'python', kind: 'python', code: below }} />`}<${Context} item=${item} />
+      <${Told} board=${board} />
       <div class="d-block d-asked" data-item=${item.id} data-kind=${item.kind} data-state="open">
         <${ItemForm} item=${item} profiles=${profiles} v=${v} set=${(x) => part.setAns(item.id, x)} res=${null} seed=${p.attempt} onEnter=${words.onward.onClick} />
         ${!ready && leftToDo(item) && html`<p class="d-soft d-left-to-do">${leftToDo(item)}</p>`}
       </div>
       <${Unclear} p=${p} item=${item} />
     </${Words}><${Seam} />
-    ${code ? html`<${Reading} code=${code} desk=${desk} move=${move} />` : html`<${NoScript} desk=${desk} move=${move} scene=${scene} />`}`;
+    ${code ? html`<${Reading} code=${code} desk=${desk} move=${move} />` : html`<${NoScript} desk=${desk} move=${move} scene=${scene} board=${board} />`}`;
 }
 // The script a question is about: to read, not to run. Running it would answer the question.
 function Reading({ code, desk, move }) {

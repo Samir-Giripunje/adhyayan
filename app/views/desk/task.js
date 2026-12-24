@@ -31,6 +31,7 @@ import { Prompt } from './prompt.js';
 import { Given } from './screen.js';
 import { Tabs } from './tabs.js';
 import { ItemForm, leftToDo, startOf } from './form.js';
+import { Board, Told, useItemBoard } from './board.js';
 
 const LOOK_MS = 4000;
 const KEEP_TRIES = 12;
@@ -264,7 +265,12 @@ export function Script({ code, item, desk, open, move, waiting }) {
       onPoint=${(n) => api.current?.point(n)} onLine=${(n, error) => { api.current?.show(n); api.current?.goTo(n, error?.col); }} />
   </div>`;
 }
-export const NoScript = ({ desk, move, done, scene }) => { useFacts(desk, move, { 'data-words-only': true, 'data-done': done }); return html`<${Scene} of="beside" ...${scene} />`; };
+// Without one: what the question is about, or what the look has for such a place.
+export const NoScript = ({ desk, move, done, scene, board }) => {
+  const has = board.pieces.length > 0;
+  useFacts(desk, move, { 'data-words-only': !has, 'data-done': done });
+  return has ? html`<${Board} board=${board} scene=${scene} />` : html`<${Scene} of="beside" ...${scene} />`;
+};
 
 function TaskQuestion({ row, item, k, desk, words, scene, profiles, comesBack, onAnswered }) {
   const [, redraw] = useState(0);
@@ -272,6 +278,7 @@ function TaskQuestion({ row, item, k, desk, words, scene, profiles, comesBack, o
   k.t0 ||= now();
   if (!('v' in k)) k.v = startOf(item, emptyResponse(item));
   const { md, code, below } = useMemo(() => besideOf(item), [item]);
+  const board = useItemBoard(item, md, below);
   const [side, setSide] = useState('problem');
   const res = k.res || null;
   const ready = isAnswered(item, k.v);
@@ -297,7 +304,7 @@ function TaskQuestion({ row, item, k, desk, words, scene, profiles, comesBack, o
   const say = res && (res.correct ? (item.kind === 'multi' ? 'Every one is right.' : 'Right.') : res.skipped ? 'Here is how it goes.' : res.partial > 0 ? `Not yet: ${Math.round(res.partial * 100)}% of it is right.` : 'Not yet.');
   const sides = [{ id: 'problem', name: 'Question', ic: 'box' }, ...(item.hints?.length ? [{ id: 'hints', name: 'Hints', ic: 'hint' }] : [])];
   return html`<${Words} ...${words} title=${side === 'hints' ? 'Hints' : heading ? html`<${Md} inline src=${heading} />` : taskTitle(item)} titleIs=${side !== 'hints' && heading ? 'question' : undefined} kicker=${side === 'hints' ? null : words.kicker} asked=${move === 'guess' && side === 'problem'} lit=${move === 'next'} box=${box} top=${html`<${Sides} list=${sides} shown=${side} onShow=${setSide} />`}>
-      ${side === 'hints' ? html`<${Hints} item=${{ ...item, hints: item.hints.slice(0, 2) }} k=${k} onOpen=${(n) => { k.hints = n; again(); }} />` : html`${!heading && html`<${Md} class="d-block" src=${md} />`}${below && html`<${Block} block=${{ type: 'code', lang: 'python', kind: 'python', code: below }} />`}<${Context} item=${item} />
+      ${side === 'hints' ? html`<${Hints} item=${{ ...item, hints: item.hints.slice(0, 2) }} k=${k} onOpen=${(n) => { k.hints = n; again(); }} />` : html`${(heading ? item.context_md : true) && html`<${Told} board=${heading ? { ...board, words: board.words.slice(1) } : board} />`}
       <div class="d-block d-asked" data-item=${item.id} data-kind=${item.kind} data-state=${res ? (res.correct ? 'right' : 'wrong') : 'open'}>
         <${ItemForm} item=${item} profiles=${profiles} v=${k.v} set=${res ? null : (v) => { k.v = v; again(); }} res=${res} seed=${row.seed} onEnter=${check} />
         ${res && html`<div class="d-verdict" data-is=${res.correct ? 'ok' : 'wait'} data-testid="verdict" role="status"><${Mark} is=${res.correct ? 'ok' : 'wait'} /><div>
@@ -311,7 +318,7 @@ function TaskQuestion({ row, item, k, desk, words, scene, profiles, comesBack, o
           ${item.solution_md && item.class !== 'judged' && html`<button type="button" class="d-quiet" data-testid="runner-showme" onClick=${() => give({ correct: false, skipped: true })}>Not sure? Show me</button>`}</div>`}
       </div>`}
     </${Words}><${Seam} />
-    ${code ? html`<${Script} code=${code} item=${item} desk=${desk} open=${!!res} move=${move} waiting="Answer first, from reading it. Then you can run it and see." />` : html`<${NoScript} desk=${desk} move=${move} done=${!!res} scene=${scene} />`}`;
+    ${code ? html`<${Script} code=${code} item=${item} desk=${desk} open=${!!res} move=${move} waiting="Answer first, from reading it. Then you can run it and see." />` : html`<${NoScript} desk=${desk} move=${move} done=${!!res} scene=${scene} board=${board} />`}`;
 }
 
 // ── a few sentences of his own ── Nobody marks them: he lays them beside a good answer and ticks what his says.
@@ -338,9 +345,10 @@ function TaskWritten({ row, item, k, runRef, desk, words, scene, later, onAnswer
   const move = over ? 'next' : d.stage === 'compare' || d.text.trim() ? 'answer' : 'guess';
   const result = d.stage === 'done' ? selfCheck(item, ticked) : null;
   const heading = asHeading(item.prompt_md);
+  const board = useItemBoard(item, item.prompt_md);
   const sides = [{ id: 'problem', name: 'Question', ic: 'box' }, ...(item.hints?.length ? [{ id: 'hints', name: 'Hints', ic: 'hint' }] : [])];
   return html`<${Words} ...${words} title=${side === 'hints' ? 'Hints' : heading ? html`<${Md} inline src=${heading} />` : taskTitle(item)} titleIs=${side !== 'hints' && heading ? 'question' : undefined} kicker=${side === 'hints' ? null : words.kicker} asked=${move === 'guess' && side === 'problem'} lit=${move === 'next'} box=${box} top=${html`<${Sides} list=${sides} shown=${side} onShow=${setSide} />`}>
-      ${side === 'hints' ? html`<${Hints} item=${item} k=${k} onOpen=${(n) => { k.hints = n; redraw((x) => x + 1); }} />` : html`${!heading && html`<${Md} class="d-block" src=${item.prompt_md} />`}<${Context} item=${item} />
+      ${side === 'hints' ? html`<${Hints} item=${item} k=${k} onOpen=${(n) => { k.hints = n; redraw((x) => x + 1); }} />` : html`${(heading ? item.context_md : true) && html`<${Told} board=${heading ? { ...board, words: board.words.slice(1) } : board} />`}
       <div class="d-block d-asked" data-item=${item.id} data-kind=${item.kind} data-stage=${d.stage}>
         ${d.stage === 'write' ? html`<textarea class="d-blank d-lines" rows="8" aria-label="Your answer" data-testid="written-text" value=${d.text} onInput=${(e) => save({ text: e.target.value })}></textarea>
           <p class="d-soft">Say it as you would to a friend. Nobody marks it: you compare it with a good answer yourself.</p>
@@ -352,7 +360,7 @@ function TaskWritten({ row, item, k, runRef, desk, words, scene, later, onAnswer
           ${d.stage === 'compare' && html`<div class="d-ways"><${Key} name="hand" lit place="answer" data-testid="written-done" onClick=${() => finish('done')}>I have ticked what I said</${Key}><button type="button" class="d-quiet" data-testid="written-edit" onClick=${() => save({ stage: 'write' })}>Change my answer</button></div>`}
           ${over && html`<div class="d-verdict" data-is=${result && !result.missed.length ? 'ok' : 'wait'} data-testid="written-note" role="status"><${Mark} is=${result && !result.missed.length ? 'ok' : 'wait'} /><p>${result ? (result.missed.length ? html`<b>Take with you what was missing.</b> It is the part worth saying next time.` : html`<b>You said every point.</b>`) : html`<b>Read it slowly, and see how it gets there.</b>`}${!(result && result.done) && later ? ' It comes back in a later practice.' : ''}</p></div>`}`}
       </div>`}
-    </${Words}><${Seam} /><${NoScript} desk=${desk} move=${move} done=${over} scene=${scene} />`;
+    </${Words}><${Seam} /><${NoScript} desk=${desk} move=${move} done=${over} scene=${scene} board=${board} />`;
 }
 
 // ── the run of tasks ───────────────────────────────────────────────────────────────────────────────────────────────

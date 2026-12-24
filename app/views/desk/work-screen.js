@@ -19,6 +19,7 @@ import { guessSystem } from '../../core/screens.js';
 import { screenTabs } from '../files.js';
 import { Item } from '../flow.js';
 import { Words, Block } from './words.js';
+import { Board, Told, useBoard } from './board.js';
 import { Question } from './question.js';
 import { Stages, bringStep } from './stages.js';
 import { Seam, useFacts } from './task.js';
@@ -58,7 +59,7 @@ export function WorkScreen(props) {
   return place && html`<${OnIt} key=${`${place.files}/${place.shell}`} ...${props} place=${place} />`;
 }
 
-function OnIt({ s, les, L, topic, ctx, stage, root, look, light, back, onward, lead: before, tutor, apiRef, place }) {
+function OnIt({ s, les, L, topic, ctx, stage, root, look, light, back, onward, lead: before, tutor, apiRef, sample, place }) {
   const { state } = useStore();
   const system = place.shell ? thisSystem(state.settings?.system) : mySystem(state.settings);
   const { courseId } = les;
@@ -69,6 +70,8 @@ function OnIt({ s, les, L, topic, ctx, stage, root, look, light, back, onward, l
   const blocks = useMemo(() => parts.map((p) => p.block), [parts]);
   const lines = useMemo(() => workLines(s.screen, blocks, system), [s, blocks, system]);
   const wants = useMemo(() => terminalsOf(s.screen, lines, system), [s, lines, system]);
+  const alone = !place.files && !place.shell; // (a browser: the words, and beside them what they are about)
+  const board = useBoard(alone && !steps.length && !lines.length ? parts : [], [parts, alone]);
   const sig = useMemo(() => hashOf([steps.map((x) => x.title), workLines(s.screen, blocks, 'mac').map((l) => l.id)]), [s]);
   const kept = les.work(s, sig);
   const save = (patch) => les.setWork(s, { ...les.work(s, sig), ...patch });
@@ -139,7 +142,7 @@ function OnIt({ s, les, L, topic, ctx, stage, root, look, light, back, onward, l
     });
   const lit = litKey(move, facts);
   useEffect(() => { if (move === 'next') les.setDone(s); }, [move]);
-  useFacts({ root, stage }, move, { 'data-running': facts.running, 'data-end': facts.how && !facts.stale ? facts.how : null, 'data-done': isDone, 'data-ready': own.ready, 'data-words-only': !files.length && !place.shell });
+  useFacts({ root, stage }, move, { 'data-running': facts.running, 'data-end': facts.how && !facts.stale ? facts.how : null, 'data-done': isDone, 'data-ready': own.ready, 'data-words-only': !files.length && !place.shell && !board.pieces.length });
 
   // ── the words ──
   const box = useRef();
@@ -167,10 +170,10 @@ function OnIt({ s, les, L, topic, ctx, stage, root, look, light, back, onward, l
 
   const row = files.length > 0 && html`<${Tabs} tabs=${files.map((f, i) => ({ id: f.key, name: names[i], is: 'yours', bare: files.length > 1 }))} shown=${own.front} onShow=${own.show} folder=${own.folder} file=${own.file} onOpen=${own.onOpen} onVersion=${own.onVersion} />`;
   const dock = place.shell && html`<${Shell} shell=${shell} asked=${move === 'type'} busy=${busy} />`;
-  const screenDone = (i) => les.isDone(L.steps[i]);
+  const scene = { courseId, topicId: topic.id, L, at: s.i, done: (i) => les.isDone(L.steps[i]) };
   return html`<${Words} title=${s.title} back=${back} onward=${onward} lit=${lit === 'next'} box=${box} beat=${ctx.beat}>
       ${before}
-      ${draw(lead)}
+      ${board.pieces.length ? html`<${Told} board=${board} ctx=${ctx} />` : draw(lead)}
       ${steps.length > 0 && html`<${Stages} name="work" steps=${steps} done=${done} open=${open} onOpen=${openAt} onDone=${mark} lit=${lit === 'answer' && !all} body=${(i) => draw(steps[i].parts)} />`}
       ${turn && all && html`<${Item} id=${s.turn.id} ...${ctx}>${ask(turn, false)}</${Item}>`}
       ${turn && all && s.after && answered && after(s.after, 'desk-after')}
@@ -180,5 +183,5 @@ function OnIt({ s, les, L, topic, ctx, stage, root, look, light, back, onward, l
     <${Seam} />
     ${files.length || dock ? html`<div class="d-desk" data-shows=${files.length ? 'work' : 'shell'} data-shell=${dock ? '' : undefined}>
       ${files.length ? html`<${OwnFiles} own=${own} row=${row} lit=${lit} idle=${null} lower=${dock || null} />` : dock}
-    </div>` : html`<${Scene} of="beside" L=${L} at=${s.i} done=${screenDone} courseId=${courseId} topicId=${topic.id} />`}`;
+    </div>` : board.pieces.length ? html`<${Board} board=${board} ctx=${ctx} askable=${!sample} scene=${scene} />` : html`<${Scene} of="beside" ...${scene} />`}`;
 }

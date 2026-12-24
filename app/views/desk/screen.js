@@ -20,6 +20,7 @@ import { useCheck, checks, sameStart } from './use-check.js';
 import { typedDone } from './use-prompt.js';
 import { useSpare, seam } from './stage.js';
 import { Words, ScreenBlocks, Block } from './words.js';
+import { Board, Told, useBoard } from './board.js';
 import { Question } from './question.js';
 import { Program, onAndOn } from './program.js';
 import { Result } from './result.js';
@@ -45,6 +46,8 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const pictures = desk.filter((x) => x.kind === 'picture');
   const mine = !!cell?.mine && !sample;
   const onDesk = (b) => b.type === 'code_cell' || b.type === 'diagram';
+  const bare_ = !desk.length && !trial; // no program and no picture: what the screen is about stands there instead
+  const board = useBoard(bare_ ? [s.text && { id: s.text.id, block: { type: 'prose', md: s.text.md } }, ...s.blocks] : [], [s, bare_]);
   const turn = s.turn?.block || null;
   const then = s.then?.block || null;
 
@@ -202,7 +205,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
     const el = root.current;
     for (const [k, v] of Object.entries({
       'data-move': move, 'data-running': running, 'data-end': end && !text.stale ? (asGiven ? 'given' : end.how) : null, 'data-right': end && !text.stale && facts.passed === true,
-      'data-words-only': !desk.length && !trial, 'data-done': isDone || (facts.program && program_), 'data-just-done': !was.current && (isDone || program_), 'data-ready': !cell || program.ready,
+      'data-words-only': bare_ && !board.pieces.length, 'data-done': isDone || (facts.program && program_), 'data-just-done': !was.current && (isDone || program_), 'data-ready': !cell || program.ready,
     })) setFact(el, k, v);
     stage.follow(wanted_ ? 'tab' : move);
   });
@@ -241,12 +244,12 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const more = (x) => (x.block.type === 'steps' ? { ticks: marks, now: nowAt } : x.block.type === 'carried' ? { rows: carried(x.block) } : x.block.type === 'code' ? { opened: les.opened(x), onOpen: (v) => les.setOpened(x, v) } : {});
   const ask = (b, record, set, isGuess, extra = {}) => html`<${Question} block=${b} rec=${record} guess=${isGuess} onChange=${set} asked=${move === 'guess'} lit=${lit === 'answer'} tutor=${tutor && { packet: { ...tutor.packet, section: s.title } }} ...${extra} />`;
 
-  const screenDone = (i) => les.isDone(L.steps[i]);
+  const scene = { courseId: les.courseId, topicId: topic.id, L, at: s.i, done: (i) => les.isDone(L.steps[i]) };
 
   return html`<${Words} title=${s.title} back=${back} onward=${onward} lit=${lit === 'next'} box=${box} askable=${!sample} beat=${ctx.beat}>
       ${lead}
-      ${s.text && html`<${Item} id=${s.text.id} ...${ctx}><${Block} block=${{ type: 'prose', md: s.text.md }} /></${Item}>`}
-      <${ScreenBlocks} blocks=${s.blocks} beside=${onDesk} ctx=${ctx} more=${more} />
+      ${bare_ ? html`<${Told} board=${board} ctx=${ctx} more=${more} />` : html`${s.text && html`<${Item} id=${s.text.id} ...${ctx}><${Block} block=${{ type: 'prose', md: s.text.md }} /></${Item}>`}
+      <${ScreenBlocks} blocks=${s.blocks} beside=${onDesk} ctx=${ctx} more=${more} />`}
       ${pictures.map((p) => { const q = tapping(p.block, les.pic(p.block), (x) => les.setPic(p.block, x)); return q && html`<div class="d-block" key=${`${p.id}-q`}>${ask(q.turn, q.rec, q.set, false)}</div>`; })}
       ${cell && !trial && html`<${Help} cell=${cell} rec=${rec} mine=${mine} done=${isDone || facts.passed === true} onRec=${(r) => les.setCell(cell, r)}
         onTake=${() => (mine ? setOther({ title: `${cell.file}, one way to write it`, text: cell.solution, words: 'Copy into my file', take: () => program.take(cell.solution) }) : taken(() => program.take(cell.solution)))} />`}
@@ -256,7 +259,8 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
       ${thenAfter && html`<${Item} id=${s.then.after.id} ...${ctx}><div class="d-block d-after"><${Md} src=${s.then.after.md} /></div></${Item}>`}
     </${Words}>
     <div class="d-seam" role="separator" aria-orientation="vertical" aria-label="Width of the words" tabindex="0" ...${seam}></div>
-    ${!desk.length && !trial ? html`<${Scene} of="beside" L=${L} at=${s.i} done=${screenDone} courseId=${les.courseId} topicId=${topic.id} />`
+    ${bare_ && board.pieces.length ? html`<${Board} board=${board} ctx=${ctx} more=${more} askable=${!sample} scene=${scene} />`
+    : bare_ ? html`<${Scene} of="beside" ...${scene} />`
     : html`<div class="d-desk" data-compares=${on(shown === 'file' && !trial && cell.check?.output != null)} data-shows=${shown === 'file' ? 'file' : shown?.startsWith('given') ? 'given' : shown === 'prompt' ? 'prompt' : 'picture'}>
       ${cell && program.ready && html`<${Program} api=${api} program=${program} cell=${cell} mine=${mine} play=${play} running=${running} stale=${text.stale} lit=${wanted_ ? null : lit} hidden=${shown !== 'file'}
         steps=${walk} onSteps=${() => setWalk(!walk)} onRun=${start} onStop=${run.stop} onTyped=${typed} news=${news}
@@ -265,7 +269,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
       : html`<${Result} play=${play} stale=${text.stale} file=${cell.file} told=${told} idle=${idle} want=${trial ? null : cell.check?.output ?? null} notes=${cell.check?.notes} cell=${cell} res=${check.res}
         todo=${step && !isDone && !facts.checking ? step.md : null} onMore=${run.more} onSend=${run.send} onPoint=${(n) => api.current?.point(n)}
         onLine=${(n, error) => { api.current?.show(n); api.current?.goTo(n, error?.col); }} />`)}
-      ${shown === 'file' && !other && html`<${Scene} of="rest" courseId=${les.courseId} topicId=${topic.id} L=${L} at=${s.i} done=${screenDone} play=${play?.arrived && !text.stale ? play : null} />`}`}
+      ${shown === 'file' && !other && html`<${Scene} of="rest" ...${scene} play=${play?.arrived && !text.stale ? play : null} />`}`}
       ${pictures.map((p) => html`<${Picture} key=${p.id} block=${p.block} state=${les.pic(p.block)} onState=${(x) => les.setPic(p.block, x)} lit=${wanted_ ? null : lit} move=${move} shown=${shown === p.id}>${shown === p.id && row}</${Picture}>`)}
       ${shown === 'prompt' && html`<${Prompt} prompt=${prompt} asked=${facts.asks} place=${typing ? 'type' : undefined}>${row}</${Prompt}>`}
       ${tabs.filter((t) => t.is === 'given' && t.id === shown).map((t) => html`<${Given} key=${t.id} g=${t.g}>${row}</${Given}>`)}

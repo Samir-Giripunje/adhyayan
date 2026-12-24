@@ -1,0 +1,37 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { boardOf, boardOfItem, isToLookAt } from '../../app/core/board.js';
+
+const text = (md, id = 't') => ({ id, block: { type: 'prose', md } });
+const code = (c, more = {}, id = 'c') => ({ id, block: { type: 'code', lang: 'python', code: c, ...more } });
+const shape = ({ pieces, words }) => [pieces.map((p) => [p.n, p.name, p.parts.map((x) => x.block.type).join('+')]), words.map((x) => (x.piece ? `→${x.piece.n ?? ''}` : x.block.md || x.block.type))];
+
+test('a program and what it printed go to the right as one piece, the words stay', () => {
+  const b = boardOf([text('Two notes.'), code('print(1)'), code('1', { lang: 'text' }), text('Read the second.')]);
+  assert.deepEqual(shape(b), [[[null, 'The code', 'code+code']], ['Two notes.', 'Read the second.']]);
+  assert.equal(b.pieces[0].parts[1].role.kind, 'printed');
+  assert.equal(b.pieces[0].parts[1].joins, true);
+});
+test('words that end in a colon show the way to the one piece', () => {
+  assert.deepEqual(shape(boardOf([text('Here is its shape:'), code('x = 1'), text('So.')]))[1], ['Here is its shape:', '→', 'So.']);
+});
+test('several pieces are numbered, and each leaves its number among the words', () => {
+  const b = boardOf([text('One.'), code('a = 1'), text('Two.'), { id: 'w', block: { type: 'compare', columns: [], rows: [] } }, text('Three.')]);
+  assert.deepEqual(shape(b), [[[1, 'The code', 'code'], [2, 'The table', 'compare']], ['One.', '→1', 'Two.', '→2', 'Three.']]);
+});
+test('a fence or a table written into the text counts too; a fence in a list belongs to its line', () => {
+  const b = boardOf([text('It says:\n\n```error\nNameError: x\n```\n\nThen:\n\n| a | b |\n|---|---|\n| `x` | 2 |\n\n1. type\n   ```\n   ls\n   ```')]);
+  assert.deepEqual(shape(b), [[[1, 'The error', 'code'], [2, 'The table', 'table']], ['It says:', '→1', 'Then:', '→2', '1. type\n   ```\n   ls\n   ```']]);
+  assert.deepEqual(b.pieces[1].parts[0].block, { type: 'table', head: ['a', 'b'], rows: [['`x`', '2']] });
+});
+test('commands go to the right; how to open a window, a callout and a formula stay with the words', () => {
+  const sys = (blocks) => ({ type: 'systems', variants: [{ system: 'mac', md: 'Press.', blocks }] });
+  assert.equal(isToLookAt(sys([{ type: 'code', lang: 'bash', code: 'ls' }])), true);
+  assert.equal(isToLookAt(sys(undefined)), false);
+  for (const type of ['callout', 'math', 'carried', 'steps', 'prose']) assert.equal(isToLookAt({ type }), false);
+});
+test('nothing to look at: no piece, and every word stays', () => assert.deepEqual(shape(boardOf([text('Only words.')])), [[], ['Only words.']]));
+test('a question: its sample, its code and what goes with it', () => {
+  const b = boardOfItem({ id: 'q', kind: 'single', context_md: 'More.' }, 'This came:\n\n```error\nNameError: x\n```\n\nWhy?', 'print(x)');
+  assert.deepEqual(shape(b), [[[1, 'The error', 'code'], [2, 'The code', 'code']], ['This came:', '→1', 'Why?', '→2', 'More.']]);
+});
