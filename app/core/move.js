@@ -53,16 +53,21 @@ export function asksFor(step) {
   const md = String(step?.md || '');
   return /^\W*(answer|guess|make your guess|before you press)\b/i.test(md) ? 'guess' : /^\W*(press|click) \W*run\b/i.test(md) ? 'run' : 'edit';
 }
-// Steps after the last one that is checked: "change it, and run again". Nobody can say what came of them, but a second,
-// different program that ran shows that he did them.
-const loose = (steps) => { const l = steps || []; return l.length > 1 && !l.at(-1).when; };
+// Steps after the last one that is checked. Nobody can say what came of them. Where one asks for another change
+// ("change it, and run again"), a second, different program that ran shows that he did them. Where none does ("read the
+// last line", "run again and type stop") no run could ever show it, so nothing waits for them.
+const CHANGES = /(^|[.:;!?,]\s+|\b(then|now|and)\s+)\W*(change|add|delete|remove|put|write|replace|mend|fix|rename|move|take|give|set|make (?!your guess))\b/i;
+const tail = (steps) => (steps || []).slice((steps || []).findLastIndex((s) => s.when) + 1);
+const loose = (steps) => (steps || []).length > 1 && tail(steps).some((s) => CHANGES.test(String(s.md || '')));
+// How many steps at the end a finished screen leaves as they are: it cannot say that he did them.
+const unseen = (steps) => (loose(steps) || tail(steps).length === (steps || []).length ? 0 : tail(steps).length);
 
 // One entry per step: true (ticked), false (still to do), null (nothing can check it: a number, never a tick). A step
 // is ticked only while everything checked before it is. Steps follow each other, so one that nothing can check goes with
 // the next one that can be: he could not have done the second without the first.
 // Once the screen is finished its ticks stay, whatever he tries after that.
 export function ticks(steps, f) {
-  if (f.finished || (loose(steps) && !f.prompt && f.tried > 1 && done(steps, f))) return (steps || []).map(() => true);
+  if (f.finished || (loose(steps) && !f.prompt && f.tried > 1 && done(steps, f))) return (steps || []).map((s, i) => (i < steps.length - unseen(steps) ? true : null));
   let all = true;
   const list = (steps || []).map((s) => {
     // answering is something he did, whether a check was written for it or not
@@ -119,6 +124,7 @@ export function openStep(steps, f) {
   const t = ticks(steps, f);
   const i = t.findIndex((x) => x === false);
   if (i < 0) { // the rest cannot be checked: it goes on after what is ticked, or after the first run
+    if (unseen(steps) && (f.finished || done(steps, f))) return null; // … and is never held against him
     const last = Math.max(t.lastIndexOf(true), f.how && asksFor(steps?.[0]) === 'run' ? 0 : -1);
     return t.includes(null) ? steps[last + 1] || null : null;
   }
