@@ -13,9 +13,10 @@ function Beside({ L, at, done, end, made, near }) {
   if (file === undefined) return null;
   if (file) return html`<${FileNow} file=${file} />`;
   const ran = L.steps.filter((_, i) => done(i)).length;
-  return html`<div class="cd-route"><p class="d-file-head"><i class="cd-lines"></i><b>${L.name || 'This lesson'}</b><span>${ran ? `${ran} of ${L.steps.length} ${L.say || 'done'}` : `${L.steps.length} ${L.of || 'screens'}`}</span></p>
+  const quiet = !L.of && at > 0 && at < L.steps.length - 1; // a screen in the middle: the lesson's own list, not an ending's
+  return html`<div class="cd-route" data-quiet=${quiet ? '' : undefined}><p class="d-file-head"><i class="cd-lines"></i><b>${L.name || 'This lesson'}</b><span>${ran ? `${ran} of ${L.steps.length} ${L.say || 'done'}` : `${L.steps.length} ${L.of || 'screens'}`}</span></p>
   <div class="cd-route-in"><ol class="d-lines-of" style=${`--n:${L.steps.length + (end ? 1 : 0)};--at:${Math.min(at, L.steps.length)}`}>
-    ${at >= 0 && html`<b></b>`}${L.steps.map((s, i) => html`<li key=${s.key} data-done=${done(i) ? '' : undefined} data-here=${i === at ? '' : undefined}><span title=${s.title}>${s.title}</span></li>`)}
+    ${at >= 0 && html`<b></b>`}${L.steps.map((s, i) => html`<li key=${s.key} data-done=${done(i) ? '' : undefined} data-here=${i === at ? '' : undefined} style=${quiet ? `--len:${s.title.length}` : undefined}><span title=${s.title}>${s.title}</span></li>`)}
     ${end && html`<li class="d-ran"><span>${typeof end === 'string' ? end : 'end of the lesson'}</span></li>`}
   </ol></div></div>`;
 }

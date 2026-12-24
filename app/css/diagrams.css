@@ -70,6 +70,25 @@
   .dg-axis { stroke: var(--line-strong); stroke-width: 1; }
   .dg-atitle { font-size: var(--fs-xs); font-weight: var(--fw-semibold); fill: var(--text-2); }
   .dg-series { --sc: var(--series-1); }
+  .dg-series.s-1, .dg-sw.s-1, .dg-tip-sw.s-1 { --sc: var(--series-2); }
+  .dg-series.s-2, .dg-sw.s-2, .dg-tip-sw.s-2 { --sc: var(--series-3); }
+  .dg-series.s-3, .dg-sw.s-3, .dg-tip-sw.s-3 { --sc: var(--series-4); }
+  /* told apart by more than colour: lines by their dashes, bars solid, hollow, dashed; the legend shows the same */
+  .dg-series.s-1 .dg-line { stroke-dasharray: 8 5; }
+  .dg-series.s-2 .dg-line { stroke-dasharray: 2 5; }
+  .dg-series.s-3 .dg-line { stroke-dasharray: 11 4 2 4; }
+  .dg-series:is(.s-1, .s-2, .s-3) .dg-bar { fill: color-mix(in oklab, var(--sc) 26%, transparent); stroke: var(--sc); stroke-width: 2; }
+  .dg-series.s-2 .dg-bar { stroke-dasharray: 5 3; }
+  .dg-series.s-3 .dg-bar { stroke-dasharray: 2 3; }
+  .dg-legend:not([data-type="bar"]) .dg-sw { width: 24px; }
+  .dg-legend:not([data-type="bar"]) .dg-sw.s-1 { background: repeating-linear-gradient(90deg, var(--sc) 0 7px, transparent 7px 10px); }
+  .dg-legend:not([data-type="bar"]) .dg-sw.s-2 { background: repeating-linear-gradient(90deg, var(--sc) 0 3px, transparent 3px 7px); }
+  .dg-legend:not([data-type="bar"]) .dg-sw.s-3 { background: repeating-linear-gradient(90deg, var(--sc) 0 10px, transparent 10px 13px, var(--sc) 13px 16px, transparent 16px 19px); }
+  .dg-legend[data-type="bar"] .dg-sw { width: 12px; height: 12px; border-radius: var(--r-2xs); }
+  .dg-legend[data-type="bar"] .dg-sw:is(.s-1, .s-2, .s-3) { background: color-mix(in oklab, var(--sc) 26%, transparent); border: 2px solid var(--sc); }
+  .dg-legend[data-type="bar"] .dg-sw.s-2 { border-style: dashed; }
+  .dg-legend[data-type="bar"] .dg-sw.s-3 { border-style: dotted; }
+  .dg-leader { stroke: var(--text-3); stroke-width: 1; }
   .dg-tip-sw { --sc: var(--series-1); fill: var(--sc); }
   .dg-line { fill: none; stroke: var(--sc); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .dg-area { fill: color-mix(in oklab, var(--sc) 11%, transparent); }

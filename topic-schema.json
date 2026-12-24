@@ -1126,7 +1126,8 @@
               "options": { "type": "array", "minItems": 2, "maxItems": 4, "items": { "type": "string", "minLength": 1 } },
               "accept": { "type": "array", "items": { "type": "string", "minLength": 1 } },
               "numeric": { "type": "boolean" },
-              "tolerance": { "type": "number", "minimum": 0 }
+              "tolerance": { "type": "number", "minimum": 0 },
+              "why_md": { "type": "string", "minLength": 1, "description": "Shown when this gap is not right. It never states the answer." }
             },
             "additionalProperties": false
           }

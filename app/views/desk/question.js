@@ -98,13 +98,19 @@ function Words({ src }) {
 function Fill({ block, v, set, marks }) {
   const s = S(block);
   const at = v || {};
+  // what was found right stays marked while he mends the others, until he changes it
+  const found = useRef({});
+  if (marks) found.current = Object.fromEntries(Object.entries(marks).filter(([, ok]) => ok).map(([k]) => [k, at[k]]));
   const slot = (k) => {
     const b = (s.blanks || []).find((x) => String(x.id) === k) || {};
     const put = (e) => set?.({ ...at, [k]: e.target.value });
-    const props = { class: 'd-blank', 'aria-label': `Gap ${k}`, 'data-verdict': verdict(marks, k), disabled: !set, 'data-blank': k };
-    if (b.options) return html`<select ...${props} value=${at[k] ?? ''} onChange=${put}><option value="" disabled>choose</option>${b.options.map((o) => html`<option key=${o} value=${o}>${o}</option>`)}</select>`;
+    const is = verdict(marks, k) || (k in found.current && found.current[k] === at[k] ? 'right' : undefined);
+    const props = { class: 'd-blank', 'aria-label': is ? `Gap ${k}, ${is === 'right' ? 'right' : 'not right yet'}` : `Gap ${k}`, 'data-verdict': is, disabled: !set, 'data-blank': k };
+    // a tick or a cross beside the gap: which is which does not rest on the colour of its edge
+    const mark = is && html`<span class="d-gap-mark" data-is=${is} aria-hidden="true"></span>`;
+    if (b.options) return html`<span class="d-gap"><select ...${props} value=${at[k] ?? ''} onChange=${put}><option value="" disabled>choose</option>${b.options.map((o) => html`<option key=${o} value=${o}>${o}</option>`)}</select>${mark}</span>`;
     const wide = Math.max(8, String(b.answer ?? '').length + 3, String(at[k] ?? '').length + 1);
-    return html`<input ...${props} style=${`width:${wide + 2}ch`} value=${at[k] ?? ''} autocomplete="off" spellcheck=${false} onInput=${put} />`;
+    return html`<span class="d-gap"><input ...${props} style=${`width:${wide + 2}ch`} value=${at[k] ?? ''} autocomplete="off" spellcheck=${false} onInput=${put} />${mark}</span>`;
   };
   const bits = pieces(s.text);
   if (!s.code) return html`<p class="d-fill">${bits.map((p, i) => (i % 2 ? slot(p) : p.split('\n').map((l, j) => html`${j ? html`<br />` : ''}<${Words} src=${l} />`)))}</p>`;
@@ -144,7 +150,11 @@ function notYet(block, v, g) {
   if (block.form === 'number') return isTyped(block) ? `Not quite: ${fmtAmount(g.value)}${gap(unitFor(g.value, s.unit))} is too ${g.value < typedBand(s)[0] ? 'low' : 'high'}.` : `It is ${+v < s.answer ? 'more' : 'less'} than ${withUnit(s, v)}.`;
   if (block.form === 'order') return right ? `${right} of ${marks.length} stand in the right place.` : `None of the ${marks.length} stands in its place yet.`;
   if (block.form === 'sort') return `${right} of ${marks.length} are in the right group.`;
-  if (block.form === 'fill') return marks.length > 1 ? `${right} of ${marks.length} gaps are right.` : 'That does not fit yet.';
+  if (block.form === 'fill') {
+    if (marks.length < 2) return 'That does not fit yet.';
+    const wrong = marks.length - right;
+    return right ? `${right} of ${marks.length} gaps ${right === 1 ? 'is' : 'are'} right. Change ${wrong === 1 ? 'the one' : 'the ones'} marked ≠.` : `Not yet: none of the ${marks.length} gaps is right.`;
+  }
   return s.options ? 'It prints something else.' : otherLines(v, s.answer);
 }
 // Where a printed answer of several lines first goes another way, said without printing what stands there.
@@ -194,11 +204,16 @@ export function Question({ block, rec: saved, onChange, guess = false, byRun = f
   const marks = s === 'wrong' || over ? g.marks || {} : null;
   const mine = block.form === 'pick' && !S(block).multi ? S(block).options.find((o) => o.id === rec.v)?.why_md : null;
   const why = s === 'wrong' && !mine ? g.wrong?.why_md : null;
-  return html`<div class="d-block d-question" data-is=${guess ? 'guess' : 'turn'} data-form=${block.form} data-turn=${block.id} data-state=${s} data-asked=${on(asked)} data-closed=${on(over)} data-testid=${guess ? 'desk-guess' : 'desk-turn'}>${head()}${children}
+  // the content's own word on a gap that is not right, where it has one
+  const gapWhys = s === 'wrong' && block.form === 'fill' ? (S(block).blanks || []).filter((b) => b.why_md && marks[String(b.id)] === false) : [];
+  // what was said about a try is brought into view with the keys under it
+  const said = useRef();
+  useEffect(() => { if (s === 'wrong') said.current?.querySelector('.d-ways')?.scrollIntoView({ block: 'nearest' }); }, [s, rec.n]);
+  return html`<div ref=${said} class="d-block d-question" data-is=${guess ? 'guess' : 'turn'} data-form=${block.form} data-turn=${block.id} data-state=${s} data-asked=${on(asked)} data-closed=${on(over)} data-testid=${guess ? 'desk-guess' : 'desk-turn'}>${head()}${children}
     <${Answer} block=${block} v=${rec.v} set=${change} marks=${marks} label=${plain(block.prompt_md)} onEnter=${guess ? undefined : check} />
     <div class="d-reply" aria-live="polite">
       ${guess && g.complete && byRun && next && html`<p class="d-guess-said"><${Md} inline src=${next} /></p>`}
-      ${s === 'wrong' && html`<div class="d-verdict" data-is="wait"><${Mark} is="wait" /><p><b>${notYet(block, rec.v, g)}</b>${why && html` <${Md} inline src=${why} />`}</p></div>`}
+      ${s === 'wrong' && html`<div class="d-verdict" data-is="wait"><${Mark} is="wait" /><div><p><b>${notYet(block, rec.v, g)}</b>${why && html` <${Md} inline src=${why} />`}</p>${gapWhys.map((b) => html`<p key=${b.id}><${Md} inline src=${b.why_md} /></p>`)}</div></div>`}
       ${over && html`<div class="d-verdict" data-is="ok"><${Mark} is="ok" /><p><b>${s === 'right' ? 'Right.' : `The answer${isTyped(block) ? `: ${fmtAmount(S(block).answer)}${gap(unitFor(S(block).answer, S(block).unit))}` : ''}.`}</b> ${s === 'right' && mine && html`<${Md} inline src=${unopened(mine)} /> `}${block.explain_md && html`<${Md} inline src=${s === 'right' ? unopened(block.explain_md) : block.explain_md} />`}</p></div>`}
     </div>
     ${!over && !(guess && byRun) && html`<div class="d-ways">
@@ -227,7 +242,7 @@ function Written({ block, rec: saved, onChange, asked, lit, tutor }) {
     ${done && html`<div class="d-model"><h3>One good answer</h3><${Md} src=${s.model_md} />${s.pushback?.model_md && html`<${Md} src=${s.pushback.model_md} />`}</div>
       <fieldset class="d-points"><legend>Tick what yours says too</legend>
         ${(s.rubric || []).map((r) => html`<label key=${r.id} data-point=${r.id}><input type="checkbox" data-testid="open-tick" checked=${!!rec.v.ticks[r.id]} onChange=${(e) => set({ ticks: { ...rec.v.ticks, [r.id]: e.target.checked } })} /><span><${Md} inline src=${r.md} /></span></label>`)}
-        <p class="d-soft">${met === (s.rubric || []).length ? 'Yours says all of it.' : `${met} of ${(s.rubric || []).length}. What is missing is worth reading once more above.`}</p>
+        <p class="d-soft">${met === (s.rubric || []).length ? 'Yours says all of it.' : `${met} of ${(s.rubric || []).length}. The points left unticked are the ones to say next time.`}</p>
       </fieldset>`}
     ${done && tutor && html`<${TutorCheck} block=${block} rec=${rec} onChange=${onChange} tutor=${tutor} />`}
     <div class="d-ways">

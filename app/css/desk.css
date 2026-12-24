@@ -177,6 +177,14 @@
   .d-page .d-talk li[data-answer] { display: flex; flex-wrap: wrap; column-gap: .6em; padding-left: 0; }
   .d-page .d-talk li[data-answer] .d-sign { position: static; white-space: pre-wrap; }
   .d-page .d-blank { max-width: 100%; }
+  /* a tick or a "not this" on the corner of a gap that was looked at, the same signs the choices carry. It takes no room
+     of its own, so a line of code does not break for it */
+  .d-gap { position: relative; display: inline-block; max-width: 100%; }
+  .d-gap-mark { position: absolute; top: -8px; right: -8px; width: 18px; height: 18px; border-radius: var(--r-round); background: var(--ink-3); outline: 1.5px solid var(--bg-1); pointer-events: none; }
+  .d-gap-mark::after { content: ""; position: absolute; inset: 2px; background: var(--bg-1); mask: var(--ic-tick) center / contain no-repeat; }
+  .d-gap-mark[data-is="right"] { background: var(--mark); }
+  .d-gap-mark[data-is="wrong"] { background: var(--bad); }
+  .d-gap-mark[data-is="wrong"]::after { mask-image: var(--ic-ne); }
   .d-page .d-lines { display: block; width: 100%; resize: vertical; }
   /* a page to write on (a "Try it", a project of words): the box fills it, and scrolls by itself */
   .d-write { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
@@ -276,4 +284,31 @@
   .d-page .d-picture[data-fit] > .d-in-words { max-height: none; }
   .d-page .d-picture[data-fit] > .d-in-words[open] { max-height: 30vh; overflow: auto; }
 }
+}
+
+/* what an earlier screen showed, under the question that has the desk; where there is no room for both, a key that
+   opens it. (In the looks' layer: it sets aside their spacing for a board that has the desk to itself.) */
+@layer looks {
+  .d-page .d-asks { position: relative; }
+  .d-page .d-earlier { margin-top: 12px; border-top: 1px solid var(--line); }
+  .d-page .d-earlier .d-from { min-height: 0; margin: 0; padding: 6px 0; border: 0; }
+  .d-page .d-earlier .d-pieces-again > .block-wrap, .d-page .d-earlier .d-pieces-again figure { margin: 0; }
+  .d-page .d-earlier .d-pieces-again > * + * { margin-top: 8px; }
+  .d-page .d-earlier figcaption { margin-bottom: 4px; }
+  .d-page .d-earlier .d-pieces-again table { line-height: 1.3; font-size: var(--fs-md); }
+  .d-page .d-earlier .d-pieces-again :is(th, td) { padding: 3px 9px; border: 0; text-align: left; vertical-align: top; }
+  .d-page .d-earlier .d-pieces-again :is(td, tbody th) { border-top: 1px solid var(--line); }
+  .d-page .d-earlier .d-pieces-again :is(td, th) + :is(td, th) { border-left: 1px solid var(--line); }
+  .d-page .d-earlier[data-small] { border-top: 0; margin-top: 10px; }
+  .d-page .d-earlier-over { position: absolute; inset: 0; z-index: var(--z-lesson); overflow: auto; padding: 16px 30px 24px; background: var(--bg-1); border-radius: var(--r-panel); }
+  .d-page:has(.d-earlier-over) .d-guide { visibility: hidden; } /* (she stands over the desk, and would stand over the table) */
+}
+/* "Last time" is folded: the screen's own words and question come first, and it opens when he wants it */
+@layer looks {
+  .d-page details.d-last-time > summary { display: flex; align-items: center; gap: 9px; cursor: pointer; list-style: none; }
+  .d-page details.d-last-time > summary::-webkit-details-marker { display: none; }
+  .d-page details.d-last-time > summary::before { content: '▸'; color: var(--ink-3); transition: rotate var(--soft); }
+  .d-page details.d-last-time[open] > summary::before { rotate: 90deg; }
+  .d-page details.d-last-time > summary h2 { margin: 0; }
+  .d-page details.d-last-time[open] > summary { margin-bottom: 8px; }
 }

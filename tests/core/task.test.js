@@ -169,3 +169,36 @@ test('the tab carries the name the words give the program', () => {
   assert.equal(fileNamed({ prompt_md: '`plan.py` imports `calendar`.\n\n```python\nimport calendar\n```' }), null);
   assert.equal(fileNamed({ prompt_md: '`jars.py`:\n\n```python\nx\n```', given: [{ name: 'jars.py' }] }), null);
 });
+
+// ── natural sentences are headings (small-0-6c) ──
+const AFTER = (q, before = 'A shop sells tickets to a concert, and the queue at its door is long.') => headingOf(`${before} Each sale takes one call to the server, and every call is counted at the gate.\n\n${q}`);
+
+test('ordinary words do not take a question’s heading away', () => {
+  for (const q of [
+    'How long until the first byte arrives?',
+    'How many requests a second is that at the peak?',
+    'At most how many calls pass, counting one at the first instant and one at the last?',
+    'What does the node that holds the key do?',
+    'Which design stops a second charge, so that a retry is safe?',
+    'How long does each write now take?',
+    'Which change fixes the program so that it prints `5`?',
+    'If the next calls all arrive at the same instant, how many pass?',
+    'Which shard key keeps both routing and load simple?',
+  ]) assert.equal(AFTER(q).head, q, q);
+});
+
+test('a question that points back stays under the words it points at', () => {
+  for (const q of [
+    'What does it print?', 'Which of these two is faster?', 'Which line does that?', 'What would you change at that count?',
+    'What does the second place cost?', 'Under the second plan, which statement is true?', 'What do you tell her?',
+    'What does a second sale cost the two shops?', 'What else has to change?', 'What is true now?', 'What do you say, in two or three sentences?',
+  ]) assert.equal(AFTER(q).head, null, q);
+});
+
+test('a question after a sentence that ends in a quotation is found', () => {
+  for (const end of ['"…it is fair."', '“it is fair.”', '**“it is fair.”**']) {
+    const q = 'Which figure would you ask for first?';
+    assert.equal(AFTER(q, `The team writes: ${end}`).head, q, end);
+    assert.equal(headingOf(`A long story about a shop and its queue, told at some length so that it is not a short prompt. The team writes: ${end} ${q}`).head, q, end);
+  }
+});

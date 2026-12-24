@@ -406,6 +406,11 @@
   .d-lines-of li::before { content: counter(screen); position: absolute; left: 0; width: 30px; color: var(--ink-3); font: 500 12px var(--font-code); text-align: right; opacity: .8; }
   .d-lines-of li::after { content: ""; position: absolute; left: 46px; top: 0; bottom: 0; width: 2px; background: var(--line-2); }
   .d-lines-of span { overflow: hidden; text-overflow: ellipsis; }
+  /* Beside words that are being read, in the middle of a lesson, the lines are drawn and not written: a second column of
+     titles would pull the eye. The line he is on keeps its name, and any other gives its own when pointed at. */
+  .cd-route[data-quiet] li { --len: 20; } /* each line says how long its own title is */
+  .cd-route[data-quiet] li:not([data-here], .d-ran) span { width: min(100%, calc(var(--len) * 1ch)); height: 8px; border-radius: 4px; background: var(--line-2); color: transparent; white-space: nowrap; }
+  .cd-route[data-quiet] li:not([data-here], .d-ran) span:hover { width: auto; height: auto; background: none; color: var(--ink-2); }
   .d-lines-of [data-done] { color: var(--ink-2); }
   .d-lines-of [data-done]::after { background: var(--mark); }
   .d-lines-of [data-here] { color: var(--ink); font-weight: 600; }
@@ -422,6 +427,9 @@
      What is short is set as large as the words; the ground under it is empty paper. */
   .d-name-row { flex: none; display: flex; align-items: flex-end; gap: 2px; height: var(--h-head); padding: 0 10px 0 8px; overflow: hidden; background: var(--raise); }
   .d-page .d-named { flex: 0 1 auto; min-width: 0; max-width: 100%; height: 36px; padding: 0 16px; overflow: hidden; border-radius: 10px 10px 0 0; color: var(--ink-2); font: 500 14px/36px var(--font-code); text-overflow: ellipsis; white-space: nowrap; }
+  /* a name that only names (no other tab beside it) takes two lines sooner than lose its end */
+  .d-page p.d-named { height: auto; min-height: 36px; padding-block: 8px; line-height: 20px; white-space: normal; }
+  .d-name-row:has(> p.d-named) { height: auto; min-height: var(--h-head); padding-top: 8px; }
   .d-page button.d-named:hover { background: var(--raise-2); color: var(--ink); }
   .d-page .d-named[data-front] { background: var(--panel); color: var(--ink); }
   .d-page .d-named[data-is="python"][data-front] { background: var(--deep); color: var(--deep-ink); }
@@ -549,6 +557,8 @@
   /* ── a question that has the desk ── */
   .d-asks { grid-area: 1 / 1 / -1 / -1; }
   .d-asks-box { padding: 0 0 30px; border-top: 1px solid var(--hair); }
+  .d-page .d-asks .d-earlier { margin-inline: 32px; }
+  .d-asks-box:has(> div > .d-earlier:not([data-small])) { padding-bottom: 8px; }
   .d-page .d-asks .d-option { padding: 13px 16px; font-size: var(--fs-text); }
   .d-page .d-asks .block-wrap { margin: 0; }
   .d-page .d-asks .block-wrap + .block-wrap { margin-top: 22px; }

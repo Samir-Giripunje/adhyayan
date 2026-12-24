@@ -213,7 +213,12 @@ export function createPythonHome({ home, pin, archive, platform = process.platfo
     if (!m.compiled && !compiling) {
       compiling = compile(exe, dir, platform);
       compiling.done.then(async (ok) => {
-        if (ok && current()?.sha256 === m.sha256) await writeFile(join(dir, MARKER), `${JSON.stringify({ ...m, compiled: true }, null, 2)}\n`);
+        if (!ok || current()?.sha256 !== m.sha256) return;
+        // Whole or not at all: read halfway it would say there is no Python here, and a newer build would be swapped in
+        // under a program that is running.
+        const next = join(dir, `${MARKER}.${process.pid}.tmp`);
+        await writeFile(next, `${JSON.stringify({ ...m, compiled: true }, null, 2)}\n`);
+        await rename(next, join(dir, MARKER)).catch(() => rm(next, { force: true }));
       }).catch(() => {});
     }
     return { exe, dir, version: m.version };

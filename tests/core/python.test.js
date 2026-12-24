@@ -105,6 +105,29 @@ describe('the runtime folder', { skip: !unix && 'the fake python is a shell scri
     assert.deepEqual(readdirSync(rt), ['python-3.13']);
   });
 
+  // The note of which build is here is written again once the library is compiled, while the app is in use. Read halfway,
+  // it said there was no Python, and a newer build was swapped in under the learner's running program.
+  test('the note of the build here is whole at every moment, also while it is written again', async () => {
+    const a = fakeArchive();
+    for (let round = 0; round < 10; round++) {
+      const home = tmp('adhy-rt-');
+      let compiled;
+      const h = make(home, a, { compile: () => ({ done: new Promise((r) => { compiled = r; }), stop() {} }) });
+      await h.prepare();
+      compiled(true); // the library is done while the app is in use: the note is written again now
+      const note = join(h.dir, MARKER);
+      // many reads between two turns of the loop: the file system's threads write meanwhile
+      for (let turns = 0, seen = {}; !seen.compiled; turns++) {
+        assert.ok(turns < 1000, 'the note is written again');
+        for (let i = 0; i < 500 && !seen.compiled; i++) {
+          const text = readFileSync(note, 'utf8');
+          try { seen = JSON.parse(text); } catch { assert.fail(`round ${round}: the note was read as ${JSON.stringify(text)}`); }
+        }
+        await new Promise((r) => setImmediate(r));
+      }
+    }
+  });
+
   test('too little room, a damaged archive, a Python the computer will not start: said plainly, nothing half-done stays', async () => {
     const a = fakeArchive();
     const cases = [
