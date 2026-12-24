@@ -121,16 +121,16 @@ export function ScreenBlocks({ blocks, beside, ctx, more }) {
   return blocks.map((x, i) => (beside(x.block) ? null : html`<${Item} key=${x.id} id=${x.id} ...${ctx}><${Block} block=${x.block} role=${x.block.type === 'code' ? blockKind(list, i) : undefined} joins=${joinsAbove(list, i)} ...${more?.(x)} /></${Item}>`));
 }
 
-// The panel: what is read, and under it Back and the way on. onward: { words, href | onClick }
+// The panel: what is read, and under it Back (or what stands in its place: left) and the way on. onward: { words, href | onClick }
 // top: a row of tabs over them. kicker: a word over the title. titleIs: 'question', when the title is one. asked: his next move is the question itself (the guide stands at the title)
-export function Words({ children, title, titleIs, kicker, top, back, onward, lit, asked, askable = true, box, testid = 'desk-words', beat, label = 'The lesson', ways = 'Screens' }) {
+export function Words({ children, title, titleIs, kicker, top, back, onward, lit, asked, left, askable = true, box, testid = 'desk-words', beat, label = 'The lesson', ways = 'Screens' }) {
   return html`<${Surface} name="words" aria-label=${label}>${top}
     <div class="d-read" ref=${box} tabindex="-1" data-testid=${testid} data-askable=${on(askable)} data-diagram-scope data-beat=${beat?.id} data-beat-title=${beat?.title}>
       ${kicker && html`<p class="d-kicker">${kicker}</p>`}<h1 data-place=${asked ? 'guess' : undefined} data-is=${titleIs}>${title}</h1>${children}
     </div>
     <nav class="d-foot" aria-label=${ways} data-long=${on(String(onward.words || '').length > 32)}><i class="d-way-on" data-extra aria-hidden="true"></i>
-      ${typeof back === 'function' ? html`<button type="button" class="d-quiet d-back" data-testid="desk-back" onClick=${back}><${Ic} n="left" />Back</button>`
-      : html`<a class="d-quiet d-back" href=${back || undefined} aria-disabled=${back ? undefined : 'true'} data-testid="desk-back"><${Ic} n="left" />Back</a>`}
+      ${left ?? (typeof back === 'function' ? html`<button type="button" class="d-quiet d-back" data-testid="desk-back" onClick=${back}><${Ic} n="left" />Back</button>`
+      : html`<a class="d-quiet d-back" href=${back || undefined} aria-disabled=${back ? undefined : 'true'} data-testid="desk-back"><${Ic} n="left" />Back</a>`)}
       <${Key} name="onward" href=${onward.href} onClick=${onward.onClick} after=${onward.sign || 'right'} lit=${lit} place="next" disabled=${onward.no} data-testid=${onward.testid || 'desk-next'}>${onward.words}</${Key}>
     </nav>
   </${Surface}>`;

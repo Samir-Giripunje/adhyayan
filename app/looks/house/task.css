@@ -95,6 +95,28 @@
   .d-page .d-grid small { display: block; padding: 3px 2px 0; color: var(--mark); font: 500 14px var(--font-code); }
   .d-parts > li { padding: 14px 0; border-top: 1px solid var(--line); }
 
+  /* ── the end: what came of it, and every answer with its lamp ── */
+  .d-page .d-visits { margin-bottom: 1em; }
+  .d-visits li { display: flex; align-items: center; gap: 18px; margin-bottom: 8px; padding: 14px 18px; border-radius: var(--r-box); background: var(--well); box-shadow: inset 0 0 0 1px var(--line); line-height: 1.55; }
+  .d-visits p { flex: 1; }
+  .d-page .d-visits .d-link { color: var(--mark); font-size: var(--fs-ui); white-space: nowrap; }
+  .d-page .d-more-ways { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 22px; color: var(--ink-2); font-size: var(--fs-ui); }
+  .d-more-ways .d-link:hover { color: var(--ink); }
+  .d-answers { grid-row: 1 / -1; display: grid; grid-template: var(--h-head) minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; padding: 1.2px; }
+  .d-page .d-answers-name { display: flex; align-items: center; gap: 10px; height: var(--h-head); padding-left: 16px; border-bottom: 1px solid var(--line); font: 600 var(--fs-small) var(--font-text); }
+  .d-page .d-answers .d-said { padding: 8px 24px 20px; }
+  .d-answered { display: grid; grid-template-columns: 27px minmax(0, 1fr) auto auto; align-items: center; gap: 4px 16px; padding: 13px 0; }
+  .d-answered + .d-answered { border-top: 1px solid var(--line); }
+  .d-answered > .d-mark { width: 27px; height: 27px; }
+  .d-answered[data-is="ok"] > .d-mark { animation: house-kindle .5s ease-out backwards; animation-delay: calc(min(var(--i, 0), 12) * .07s + .15s); }
+  .d-page .d-answered h3 { font: 600 var(--fs-ui)/1.5 var(--font-text); text-wrap: pretty; }
+  .d-answered-says .d-soft { font-size: var(--fs-small); line-height: 1.5; }
+  .d-page .d-see { gap: 7px; padding: 7px 11px; color: var(--ink-3); font-size: var(--fs-small); }
+  .d-page .d-see:hover { color: var(--ink); }
+  .d-see .d-ic { width: 12px; height: 12px; }
+  .d-answered-more { grid-column: 2 / -1; margin: 8px 0 6px; padding: 16px 20px; border-radius: var(--r-box); background: var(--well); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--fs-ui); line-height: 1.6; animation: house-rise .3s var(--ease); }
+  .d-page .d-answered-more h4.d-block-name { margin: 16px 0 6px; font: 600 var(--fs-ui) var(--font-title); }
+
   @media (max-width: 1340px) { .d-cases { grid-template-columns: minmax(196px, .46fr) minmax(0, 1fr); gap: 14px; } .d-case-card { padding-inline: 16px; } .d-case-facts > div { grid-template-columns: 104px minmax(0, 1fr); gap: 8px; } }
   @media (max-height: 799px) { .d-page .d-case { min-height: 40px; margin-bottom: 2px; } .d-case-card { padding-block: 11px 12px; } .d-page .d-case-say { margin-top: 9px; padding-top: 9px; } .d-case-say::before { top: 9px; } }
 }

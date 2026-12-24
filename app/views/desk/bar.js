@@ -14,13 +14,12 @@ export function Bar({ up, place, way, look, onLook, courseId, topicId, ask = tru
   return html`<header class="d-bar">
     <a class="d-up" href=${up.href} data-testid="desk-up"><${Scene} of="unit" courseId=${courseId} topicId=${topicId} /><${Ic} n="left" /><span>${look.voice.up(up.unit, up.n)}</span></a>
     <p class="d-where">${place.no && html`<span class="d-where-no" data-extra>${place.no}</span>`}<span class="d-where-name">${place.name}</span></p>
-    ${way && html`<div class="d-way-place" ref=${card.box}>
-      <button type="button" class="d-way" aria-haspopup="true" aria-expanded=${card.open} data-testid="desk-way" onClick=${() => card.set(!card.open)}>
+    <div class="d-way-place" ref=${card.box}>${way && html`<button type="button" class="d-way" aria-haspopup="true" aria-expanded=${card.open} data-testid="desk-way" onClick=${() => card.set(!card.open)}>
         <${Beads} list=${way.beads} /><span class="d-count">${way.words}</span><${Ic} n="list" data-extra />
       </button>
       ${card.open && html`<nav class="d-list d-surface" aria-label=${way.label} data-testid="desk-list"><${Niche} /><ol>${way.list.map((s) => html`<li key=${s.key} data-is=${s.is} data-kind=${s.kind} data-done=${on(s.done)}><a href=${s.href} aria-current=${s.here ? 'page' : undefined} aria-disabled=${s.href || s.onClick ? undefined : 'true'} role=${s.href ? undefined : 'button'} tabindex=${s.href || !s.onClick ? undefined : 0}
-        onClick=${() => { if (!s.href && !s.onClick) return; card.set(false); s.onClick?.(); }} onKeyDown=${(e) => { if (!s.href && s.onClick && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); card.set(false); s.onClick(); } }}><span>${s.title}</span></a></li>`)}</ol></nav>`}
-    </div>`}
+        onClick=${() => { if (!s.href && !s.onClick) return; card.set(false); s.onClick?.(); }} onKeyDown=${(e) => { if (!s.href && s.onClick && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); card.set(false); s.onClick(); } }}><span>${s.title}</span></a></li>`)}</ol></nav>`}`}
+    </div>
     <span class="d-looks" role="radiogroup" aria-label="Look">${DESK_LOOKS.map((l) => html`<button type="button" key=${l.id} role="radio" aria-checked=${l.id === look.id} data-testid=${`look-${l.id}`} onClick=${() => l.id !== look.id && onLook(l.id)}>${l.name}</button>`)}</span>
     <span class="d-sun"><${SunKey} /></span>
     ${ask && html`<button type="button" class="d-ask" onClick=${() => openTutor()}><${Ic} n="lamp" data-extra />Ask Diya</button>`}

@@ -1,7 +1,7 @@
 // The practice page's own decisions: what stands as the heading, which program goes to the desk, what his next move is.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { taskFile, forFile, taskTitle, asHeading, besideOf, taskMove, questionMove, solutionParts, sameProgram, afterVerdict } from '../../app/core/task.js';
+import { taskFile, forFile, taskTitle, asHeading, besideOf, taskMove, questionMove, solutionParts, sameProgram, afterVerdict, askedIn, answerRow } from '../../app/core/task.js';
 
 test('a task without a file of its own runs as practice.py, and a check that reads the program looks there', () => {
   assert.equal(taskFile({}), 'practice.py');
@@ -54,4 +54,12 @@ test('"Right." is said once', () => {
   assert.equal(afterVerdict('Right. The name is `rent`.'), 'The name is `rent`.');
   assert.equal(afterVerdict('**Yes.** It is.'), 'It is.');
   assert.equal(afterVerdict('Right-hand sides come first.'), 'Right-hand sides come first.');
+});
+
+test('the list at the end names what was asked, in one line', () => {
+  assert.equal(askedIn({ prompt_md: 'The printer is set to 8 copies. Which line asks whether `copies` is 5?' }), 'Which line asks whether `copies` is 5?');
+  assert.equal(askedIn({ prompt_md: 'Fill every `?` with a value:\n\n```python\nx = 1\n```' }), 'Fill every `?` with a value.');
+  assert.equal(askedIn({ prompt_md: 'One of the lines is slower. Why?' }), 'One of the lines is slower. Why?');
+  assert.equal(askedIn({ title: 'Seconds on a clock', prompt_md: 'x?' }), 'Seconds on a clock');
+  assert.deepEqual([answerRow({ id: 'a', prompt_md: 'Why?' }, { correct: true }).is, answerRow({ id: 'a', prompt_md: 'Why?' }, { correct: false }).is, answerRow({ id: 'a', kind: 'code', prompt_md: 'Do.' }, null).say], ['ok', 'ne', 'Left for later. It comes back in a later practice.']);
 });

@@ -382,7 +382,7 @@ function gradedEvent(E, g, info, day, t) {
   (E.lastGraded ||= {})[`${g.ref}|${g.item}`] = { correct: g.correct, day };
   if (E.sets[g.ref]) E.sets[g.ref].answers[g.item] = { correct: g.correct, ...(g.tries ? { tries: g.tries } : {}) };
   // a lesson's own quick-check question asked inside a practice: the practice's score counts it
-  if (g.ctx === 'exit' && E.sets[g.in]) (E.sets[g.in].exits ||= {})[`${g.topic}:${g.slot}`] = { topic: g.topic, slot: g.slot, correct: g.correct };
+  if (g.ctx === 'exit' && E.sets[g.in]) (E.sets[g.in].exits ||= {})[`${g.topic}:${g.slot}`] = { topic: g.topic, slot: g.slot, item: g.item, correct: g.correct };
   if (g.ctx === 'paper') {
     const p = E.papers[g.ref];
     if (p) p.graded[g.item] = g;

@@ -1,0 +1,49 @@
+// After the work: what came of it. On the left in words, with the one way on; on the right every answer with its sign,
+// and each of them opens, so he can look again at the question and at why it is so. The end of a practice, of a quick
+// check, of a part of a test and of the test: the same page, on the desk he worked at.
+import { html, Md, useState } from '../../lib.js';
+import { Ic, Key, Mark, Surface, on } from '../../looks/kit.js';
+import { useCourseStory } from '../../looks/data.js';
+import { useDesk, Frame } from './frame.js';
+import { Words, Block } from './words.js';
+import { Seam, useFacts } from './task.js';
+
+function Row({ r, i }) {
+  const [open, setOpen] = useState(false);
+  return html`<li class="d-answered" style=${`--i:${i}`} data-is=${r.is} data-topic=${r.topic} data-testid=${r.testid || 'desk-answered'}>
+    <${Mark} is=${r.is} /><div class="d-answered-says"><h3><${Md} inline src=${r.title} /></h3>${r.say && html`<p class="d-soft"><${Md} inline src=${r.say} /></p>`}</div>
+    ${r.key && html`<${Key} class="d-small" name="visit" href=${r.key.href} onClick=${r.key.onClick} data-testid=${r.key.testid}>${r.key.words}</${Key}>`}
+    ${r.more && html`<button type="button" class="d-quiet d-see" aria-expanded=${open} data-testid="desk-see" onClick=${() => setOpen(!open)}>${open ? 'Close' : 'See it'}<${Ic} n=${open ? 'up' : 'down'} /></button>`}
+    ${open && html`<div class="d-answered-more">${r.more()}</div>`}
+  </li>`;
+}
+
+// The question once more, and how it is worked out.
+export const Again = ({ item, children }) => html`<${Md} class="d-block" src=${item.prompt_md} />
+  ${item.code && !['code', 'debug'].includes(item.kind) && !item.prompt_md.includes(item.code.trim()) && html`<${Block} block=${{ type: 'code', lang: 'python', kind: 'python', code: item.code.trimEnd() }} />`}
+  ${children}${item.solution_md && html`<h4 class="d-block-name">How it goes</h4><${Md} class="d-block" src=${item.solution_md} />`}`;
+
+// place: what the bar says · kicker, title: the heading · says: paragraphs (markdown, or drawn already)
+// visits: [{ title, say, words, href, onClick }], what is worth going back to · onward: the lit way on
+// others: [{ words, href, onClick, testid }], quieter ways; the first stands at the foot
+// answers: [{ key, is: 'ok' | 'ne' | 'wait', title, say, key?: a way to the lesson, more?: () => what opens }] · name: what the list is
+export function Ending({ courseId, topicId, place, kicker, title, says = [], visits = [], onward, others = [], answers = [], name = 'Your answers', children, testid = 'result' }) {
+  const desk = useDesk(courseId);
+  const { story } = useCourseStory(courseId);
+  const unit = story.units.find((u) => u.lessons.some((l) => l.id === topicId));
+  useFacts(desk, 'next', { 'data-done': true, 'data-words-only': !answers.length });
+  const [first, ...rest] = others;
+  const quiet = (o, foot) => html`<a class=${foot ? 'd-quiet d-back' : 'd-link'} href=${o.href} onClick=${o.onClick} data-testid=${o.testid}>${o.words}</a>`;
+  const bar = { courseId, topicId, ask: true, place, up: { href: unit ? `#/c/${courseId}/u/${unit.id}` : `#/c/${courseId}`, unit: unit ? unit.title.split(':')[0] : story.title, n: unit?.n } };
+  return html`<${Frame} desk=${desk} bar=${bar} testid=${testid} facts=${{ 'data-page': 'ending' }}>
+    <${Words} title=${html`<span data-testid="score">${title}</span>`} kicker=${kicker} label="What came of it" ways="Go on" askable=${false} lit onward=${onward} left=${first ? quiet(first, true) : html`<span></span>`}>
+      ${says.filter(Boolean).map((s, i) => (typeof s === 'string' ? html`<${Md} key=${i} class="d-block" src=${s} />` : html`<div key=${i} class="d-block">${s}</div>`))}
+      ${visits.length > 0 && html`<h2 class="d-block-name">Worth a second visit</h2><ul class="d-visits" data-testid="revisit">${visits.map((v) => html`<li key=${v.href}><p><b>${v.title}.</b> ${v.say && html`<${Md} inline src=${v.say} />`}</p><a class="d-link" href=${v.href} onClick=${v.onClick} data-testid="revisit-link">${v.words}</a></li>`)}</ul>`}
+      ${children}
+      ${rest.length > 0 && html`<p class="d-block d-more-ways">${rest.map((o) => quiet(o))}</p>`}
+    </${Words}><${Seam} />
+    ${answers.length > 0 && html`<div class="d-desk" data-shows="answers"><${Surface} name="answers" aria-label=${name} data-testid="answers">
+      <h2 class="d-answers-name"><${Ic} n="box" />${name}</h2><ol class="d-said">${answers.map((r, i) => html`<${Row} key=${r.id} r=${r} i=${i} />`)}</ol>
+    </${Surface}></div>`}
+  </${Frame}>`;
+}

@@ -113,6 +113,28 @@
   .d-page .d-grid small { display: block; padding: 3px 2px 0; color: var(--mark); font: 500 13px var(--font-code); }
   .d-parts > li { padding: 14px 0; border-top: 1px dashed var(--line-2); }
 
+  /* ── the end: what came of it, and every answer as a row of the table ── */
+  .d-page .d-visits { margin-bottom: 18px; }
+  .d-visits li { display: flex; align-items: center; gap: 18px; margin-bottom: 8px; padding: 12px 16px; border-left: 3px solid var(--own); border-radius: 0 10px 10px 0; background: var(--panel); font-size: 16px; line-height: 1.55; }
+  .d-visits p { flex: 1; }
+  .d-page .d-visits .d-link { color: var(--own-ink); font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .d-page .d-more-ways { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 22px; font-size: 15px; }
+  .d-page :is(.d-more-ways, .d-block) > .d-link { color: var(--ink-2); }
+  .d-page .d-more-ways .d-link:hover { color: var(--ink); }
+  .d-answers { grid-area: 1 / 1 / -1 / -1; display: flex; flex-direction: column; min-height: 0; }
+  .d-page .d-answers-name { display: flex; align-items: center; gap: 9px; height: var(--h-head); padding-left: 16px; background: var(--raise); font: 600 14px var(--font-text); letter-spacing: 0; }
+  .d-page .d-answers .d-said { flex: 1; padding: 6px 18px 20px; }
+  .d-answered { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; align-items: center; gap: 2px 14px; padding: 10px 0; }
+  .d-answered + .d-answered { border-top: 1px solid var(--hair); }
+  .d-answered > .d-mark { margin: 0; animation-delay: calc(min(var(--i, 0), 12) * .05s + .1s); animation-fill-mode: backwards; }
+  .d-page .d-answered h3 { font: 600 15.5px/1.5 var(--font-text); letter-spacing: 0; text-wrap: pretty; }
+  .d-answered-says .d-soft { font-size: 14px; line-height: 1.5; }
+  .d-page .d-see { gap: 7px; padding: 6px 10px; color: var(--ink-3); font-size: 14px; }
+  .d-page .d-see:hover { color: var(--ink); }
+  .d-see .d-ic { width: 12px; height: 12px; }
+  .d-answered-more { grid-column: 2 / -1; margin: 8px 0 6px; padding: 14px 18px; border-radius: var(--r-box); background: var(--raise); font-size: 15.5px; line-height: 1.6; animation: code-rise .3s var(--ease); }
+  .d-page .d-answered-more h4.d-block-name { margin: 14px 0 5px; font: 600 14px var(--font-text); letter-spacing: 0; }
+
   @media (max-height: 760px) { .d-sides { margin-top: 12px; } .d-page .d-sides + .d-read { padding-top: 13px; } .d-page .d-case { min-height: 36px; padding-block: 7px; } }
 }
 }

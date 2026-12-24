@@ -33,6 +33,18 @@ export function taskWords(item, max = 58) {
   return `${text.slice(0, text.lastIndexOf(' ', max))} …`;
 }
 
+// What a task asks, in one line: the sentence with the question in it, else its first one. Names in it stay code.
+export function askedIn(item, max = 110) {
+  if (item.title) return item.title;
+  const text = String(item.prompt_md || '').replace(/```[\s\S]*?(```|$)/g, ' ').replace(/^\s*[|>#].*$/gm, ' ').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+  const all = text.match(/(?:`[^`]*`|[^.!?`]|[.](?=\S))+[.!?]?/g)?.map((s) => s.trim()).filter(Boolean) || [];
+  const q = all.findIndex((s) => s.endsWith('?'));
+  const one = (q > 0 && all[q].length < 16 ? `${all[q - 1]} ${all[q]}` : all[q]) || all[0] || taskWords(item); // ("Why?" alone says nothing)
+  if (one.length <= max) return one.replace(/:$/, '.');
+  const cut = one.slice(0, one.lastIndexOf(' ', max));
+  return `${(cut.match(/`/g) || []).length % 2 ? cut.slice(0, cut.lastIndexOf('`')).trimEnd() : cut} …`;
+}
+
 // The one program a question is about stands on the desk, beside the words, as every program does; the words keep the
 // rest. A question that shows several, or a piece that is not a whole program, keeps them among its words.
 //   → { md, code }   code: null when nothing goes to the desk
@@ -67,7 +79,21 @@ export function taskMove(f) {
 export const questionMove = ({ answered, ready }) => (answered ? 'next' : ready ? 'answer' : 'guess');
 
 // The verdict says "Right." itself: a reason that begins with the same word says it once more.
-export const afterVerdict = (md) => String(md || '').replace(/^\s*(?:\*\*)?(?:Right|Correct|Yes|Exactly)(?:\*\*)?\s*[.!](?:\*\*)?\s+/, '');
+export const afterVerdict = (md) => String(md || '').replace(/^\s*(?:\*\*)?(?:Right|Correct|Yes|Exactly)(?:\*\*)?\s*[.!:](?:\*\*)?\s+/, '');
+
+// One line of "Your answers" at the end of a practice. was: { correct, mended, tried, written }
+//   correct: at the first go · mended: put right later in the same sitting · correct null: he compared it himself
+const COUNTS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+export const answersName = (n) => (n === 1 ? 'Your answer' : `Your ${(COUNTS[n] || String(n)).toLowerCase()} answers`);
+export function answerRow(item, was) {
+  const title = askedIn(item);
+  const code = isProgram(item);
+  if (was?.written) return { id: item.id, is: 'wait', title, say: 'You compared it with a good answer yourself.' };
+  if (!was || was.correct == null) return { id: item.id, is: 'wait', title, say: code ? 'Left for later. It comes back in a later practice.' : 'Not answered.' };
+  if (was.correct) return { id: item.id, is: 'ok', title, say: code ? 'Your program is right with every set of values.' : 'Right the first time.' };
+  if (was.mended) return { id: item.id, is: 'ok', title, say: 'Not at the first go, then right.' };
+  return { id: item.id, is: 'ne', title, say: 'Not yet. It comes back in a later practice.' };
+}
 
 export const hasGiven = (item) => givenOf(item).length > 0;
 // The program of a good answer, and what is said about it.
