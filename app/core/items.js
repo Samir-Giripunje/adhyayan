@@ -192,8 +192,8 @@ export function unopened(md) {
   if (m[3] === ',' && (!rest || LEANS.test(rest))) return text;
   return rest.charAt(0).toUpperCase() + rest.slice(1);
 }
-// picked: the learner chose this option themselves
-export const noteFor = (md, picked) => (picked ? String(md || '') : unopened(md));
+// picked: the learner chose this option themselves. said: the page already says "Right." for them, so the note does not
+export const noteFor = (md, picked, said = false) => (picked && !said ? String(md || '') : unopened(md));
 export const optionVerdict = (correct, picked) => (correct ? (picked ? 'Right pick' : 'You missed this one') : picked ? 'Not one of them' : 'Rightly left out');
 
 // A program the question's own text already shows in a code block is not drawn a second time.

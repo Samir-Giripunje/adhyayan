@@ -33,7 +33,7 @@ function ChoiceR({ item, value, set, res, locked, seed }) {
       <button class="opt-btn" data-option=${o.id} disabled=${locked} aria-pressed=${picked} onClick=${() => set(multi ? (picked ? value.filter((x) => x !== o.id) : [...(value || []), o.id]) : o.id)}>
         <span class="opt-mark">${res && o.correct ? html`<${Tick} /><span class="sr-only">${multi ? '' : String.fromCharCode(65 + i)} right answer</span>` : multi ? (picked ? html`<${Icon} name="check" size=${12} />` : '') : String.fromCharCode(65 + i)}</span>
         <${Md} src=${item.kind === 'assert_reason' && /^[abcd]$/.test(o.id) && !o.md ? AR[o.id] : o.md} inline /></button>
-      ${res && (multi || picked || o.correct) && html`<div class="opt-why">${multi && html`<b class="opt-verdict">${optionVerdict(!!o.correct, picked)}.</b>`}<${Md} src=${noteFor(o.why_md, picked)} /></div>`}</div>`;
+      ${res && (multi || picked || o.correct) && html`<div class="opt-why">${multi && html`<b class="opt-verdict">${optionVerdict(!!o.correct, picked)}.</b>`}<${Md} src=${noteFor(o.why_md, picked, multi || res.correct)} /></div>`}</div>`;
   })}</div>`;
 }
 

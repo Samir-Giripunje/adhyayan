@@ -5,7 +5,7 @@
 //   a guess    asked before the answer is on the page. Never wrong: his guess and the answer stand side by side.
 //              With a program beside it the run gives the answer, so there is no key to press: he runs it.
 //   a question checked when he asks for it. Not right: the reason, and another go; after two, "Show me".
-import { noteFor } from '../../core/items.js';
+import { noteFor, unopened } from '../../core/items.js';
 import { html, Md, useRef, useState, useEffect } from '../../lib.js';
 import { Ic, Key, Mark, on } from '../../looks/kit.js';
 import { ChoiceMd, cleanTurn, cleanGuess, freshTurn, fmtNum, withUnit } from '../turns.js';
@@ -188,7 +188,7 @@ export function Question({ block, rec: saved, onChange, guess = false, byRun = f
     <div class="d-reply" aria-live="polite">
       ${guess && g.complete && byRun && next && html`<p class="d-guess-said"><${Md} inline src=${next} /></p>`}
       ${s === 'wrong' && html`<div class="d-verdict" data-is="wait"><${Mark} is="wait" /><p><b>${notYet(block, rec.v, g)}</b>${why && html` <${Md} inline src=${why} />`}</p></div>`}
-      ${over && html`<div class="d-verdict" data-is="ok"><${Mark} is="ok" /><p><b>${s === 'right' ? 'Right.' : `The answer${isTyped(block) ? `: ${fmtAmount(S(block).answer)}${gap(S(block).unit)}` : ''}.`}</b> ${s === 'right' && mine && html`<${Md} inline src=${mine} /> `}${block.explain_md && html`<${Md} inline src=${block.explain_md} />`}</p></div>`}
+      ${over && html`<div class="d-verdict" data-is="ok"><${Mark} is="ok" /><p><b>${s === 'right' ? 'Right.' : `The answer${isTyped(block) ? `: ${fmtAmount(S(block).answer)}${gap(S(block).unit)}` : ''}.`}</b> ${s === 'right' && mine && html`<${Md} inline src=${unopened(mine)} /> `}${block.explain_md && html`<${Md} inline src=${s === 'right' ? unopened(block.explain_md) : block.explain_md} />`}</p></div>`}
     </div>
     ${!over && !(guess && byRun) && html`<div class="d-ways">
       ${guess ? html`<${Key} name="hand" lit=${lit} place="answer" disabled=${!g.complete} data-testid="guess-lock" onClick=${() => onChange({ ...rec, s: 'locked' })}>See the answer</${Key}><button type="button" class="d-quiet" data-testid="guess-skip" onClick=${() => onChange({ ...rec, s: 'skipped' })}>Skip, just show me</button>`

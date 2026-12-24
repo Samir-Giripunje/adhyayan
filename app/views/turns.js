@@ -3,7 +3,7 @@
 // turn only to say "Right." or to show the answer. A wrong check gets the reason and another go; after two, "Show me".
 // Styles: app/css/flow.css. Every form is in the style guide (#/dev/kit?dev=1, "Lesson flow").
 import { html, useState, useEffect, useRef, Md, mdToHtml, cx, Icon } from '../lib.js';
-import { optionVerdict, noteFor } from '../core/items.js';
+import { optionVerdict, noteFor, unopened } from '../core/items.js';
 import { gradeTurn, recased, answerOfTurn, initialTurn, snap, normOutput, normText, isTyped, fmtAmount, moveItem, orderMoved, ORDER_HINT } from '../core/turn.js';
 import { OpenTurn, cleanOpen } from './open.js';
 import { Button, IconButton, Segmented, Select, Input, Textarea } from './kit.js';
@@ -392,7 +392,7 @@ function Checked({ block, rec, onChange, lead = false, testid = 'turn', kicker =
         : html`<div class="fl-fb wrong" tabindex="-1" data-testid="turn-wrong"><p class="fl-fb-head"><${Icon} name="loop" size=${15} /><span>${ownWhy === 'box' ? 'Not this one.' : wrongLine(block, r.v, g)}</span></p>
         ${typedWhy && html`<${Md} src=${typedWhy} class="fl-fb-md" />`}</div>`)}
       ${r.s === 'right' && html`<div class="fl-fb right" tabindex="-1"><p class="fl-fb-head"><span class="fl-tick"><${Tick} /></span><span>Right.</span></p>
-        ${chosenWhy && html`<${Md} src=${chosenWhy} class="fl-fb-md" />`}${block.explain_md && html`<${Md} src=${block.explain_md} class="fl-fb-md" />`}</div>`}
+        ${chosenWhy && html`<${Md} src=${unopened(chosenWhy)} class="fl-fb-md" />`}${block.explain_md && html`<${Md} src=${unopened(block.explain_md)} class="fl-fb-md" />`}</div>`}
       ${r.s === 'shown' && html`<div class="fl-fb shown" tabindex="-1"><p class="fl-label">The answer${isTyped(block) ? `: ${fmtAmount(s.answer)}${unitGap(s.unit)}` : ''}</p>${block.explain_md ? html`<${Md} src=${block.explain_md} class="fl-fb-md" />` : html`<p class="fl-fb-md">It is filled in above.</p>`}</div>`}
     </div>
     ${(r.s === 'idle' || r.s === 'wrong') && html`<div class="fl-actions">

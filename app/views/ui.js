@@ -57,7 +57,7 @@ export function Question({ q, ctx = 'lesson', topic, layer, mode = 'instant', va
           <button class="opt-btn" disabled=${locked} aria-pressed=${chosen} onClick=${() => setChoice(q.kind === 'mcq' ? o.id : chosen ? cur.filter((x) => x !== o.id) : [...(cur || []), o.id])}>
             <span class="opt-mark">${res && o.correct ? html`<${Tick} /><span class="sr-only">${q.kind === 'mcq' ? o.id.toUpperCase() : ''} right answer</span>` : q.kind === 'mcq' ? o.id.toUpperCase() : html`<${Icon} name=${chosen ? 'check' : 'dot'} size=${12} />`}</span><${Md} src=${o.md} inline />
           </button>
-          ${showWhy && html`<div class="opt-why"><${Md} src=${noteFor(o.why_md, chosen)} /></div>`}
+          ${showWhy && html`<div class="opt-why"><${Md} src=${noteFor(o.why_md, chosen, res.correct)} /></div>`}
         </div>`;
       })}
     </div>` : null}

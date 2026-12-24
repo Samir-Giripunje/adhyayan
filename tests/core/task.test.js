@@ -1,5 +1,5 @@
 // The practice page's own decisions: what stands as the heading, which program goes to the desk, what his next move is.
-import { unopened, noteFor } from '../../app/core/items.js';
+import { unopened, noteFor, gradeItem } from '../../app/core/items.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { taskFile, forFile, taskTitle, asHeading, besideOf, taskMove, questionMove, solutionParts, sameProgram, askedIn, answerRow, taskWords } from '../../app/core/task.js';
@@ -85,4 +85,20 @@ test('a right option\'s "Right." is left out for a learner who did not pick it, 
   assert.equal(unopened('**Exactly.** **Two** names.'), '**Two** names.');
   assert.equal(unopened('Right.'), '');
   for (const kept of ['Yes, but only once.', 'Yes, and it looks absurd.', 'Right signs, wrong order.', 'Yes it does.', '**Right. All of it.** More.', 'Yes.py is a file.']) assert.equal(unopened(kept), kept);
+});
+
+test('when the page says "Right." itself, the note of the chosen option does not say it again', () => {
+  assert.equal(noteFor('Right. Line 8 reads it twice.', true, true), 'Line 8 reads it twice.');
+  assert.equal(noteFor('Right. Line 8 reads it twice.', true, false), 'Right. Line 8 reads it twice.');
+  assert.equal(noteFor('Right. Line 8 reads it twice.', false, false), 'Line 8 reads it twice.');
+});
+
+test('a printed answer of several lines counts typed on several lines or with spaces, an error line too', () => {
+  const item = { kind: 'predict_output', answer: { value: 'True\nFalse' } };
+  for (const typed of ['True\nFalse', 'True False', ' True\r\nFalse\n']) assert.equal(gradeItem(item, typed).correct, true, typed);
+  assert.equal(gradeItem(item, 'TrueFalse').correct, false);
+  const err = { kind: 'predict_output', answer: { value: "start\nNameError: name 'total' is not defined" } };
+  for (const typed of ["start\nNameError: name 'total' is not defined", "start NameError: name 'total' is not defined"]) assert.equal(gradeItem(err, typed).correct, true, typed);
+  const call = { kind: 'predict_output', answer: { value: '2\nTypeError: f() takes 1 argument' } };
+  for (const typed of ['2\nTypeError: f() takes 1 argument', '2 TypeError: f() takes 1 argument']) assert.equal(gradeItem(call, typed).correct, true, typed);
 });
