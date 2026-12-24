@@ -45,7 +45,7 @@ export function ProjectPaper({ courseId, unitId, c, model, E, onOver }) {
   useFacts(desk, move, { 'data-done': finished });
   const onward = finished ? { words: desk.look.voice.back(story, u), href: room, testid: 'project-room' }
     : !ready || (side === 'project' && answer) ? { words: 'Compare with a good answer', onClick: compare, no: !written && !work.open, testid: 'project-compare' }
-      : { words: desk.look.voice.project, sign: desk.look.voice.projectSign, onClick: finish, testid: 'project-finish' };
+      : { ...desk.look.voice.project(courseId), onClick: finish, testid: 'project-finish' };
   const sides = work.open && answer ? [{ id: 'project', name: 'The project', ic: 'box' }, { id: 'answer', name: 'A good answer', ic: 'hint' }] : [];
   const bar = { courseId, topicId: model.units[unitId].route.at(-1), ask: true, place: { no: null, name: 'The project of this unit' }, up: { href: room, unit: unit.title.split(':')[0], n: u?.n } };
   return html`<${Frame} desk=${desk} bar=${bar} testid="project" facts=${{ 'data-page': 'project', 'data-unit': unitId, 'data-words': '' }}>

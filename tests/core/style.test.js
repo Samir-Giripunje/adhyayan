@@ -140,7 +140,7 @@ test('hover styles only where the pointer can hover (no sticky hover on touch)',
 test('every token used is defined', () => {
   const css = [...FILES.map(read), ...LOOK_FILES.map(readLook)].join('\n');
   const defined = new Set([...css.matchAll(/(--[a-z0-9_-]+)\s*:/gi)].map((m) => m[1]));
-  const runtime = new Set(['--tint', '--lc', '--cc', '--c', '--h', '--em', '--em-size', '--span', '--zoom', '--sbw', '--ov-width', '--cols', '--words', '--ed', '--rows', '--in', '--y', '--n', '--round', '--text-h', '--at', '--right', '--from']); // set per element or from JS
+  const runtime = new Set(['--tint', '--lc', '--cc', '--c', '--h', '--em', '--em-size', '--span', '--zoom', '--sbw', '--ov-width', '--cols', '--words', '--ed', '--rows', '--in', '--y', '--n', '--round', '--text-h', '--at', '--right', '--from', '--house-w', '--house-h']); // set per element or from JS
   const used = [...new Set([...css.matchAll(/var\((--[a-z0-9_-]+)/gi)].map((m) => m[1]))];
   assert.deepEqual(used.filter((u) => !defined.has(u) && !runtime.has(u)), []);
 });

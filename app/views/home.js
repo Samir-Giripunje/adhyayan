@@ -166,7 +166,7 @@ export function HomePage() {
   const settings = state.settings;
   if (!ids.length) {
     // nobody has started a course: the street, with a house for each, and above it the box that asks what to learn
-    const Street = viewOf('StreetView', settings);
+    const Street = viewOf('StreetView');
     return html`<${Street} first lit=${!typed} ids=${content.courses.ids} started=${[]} heading="What do you want to learn?">${{
       top: html`<p class="lede">Type a subject. You get a step-by-step course, from the basics to interview level.</p><${GoalBox} courses=${explore} onTyped=${setTyped} />`,
       bottom: html`<div class="page v2-page home-more"><${UpdatesLine} />
@@ -176,7 +176,7 @@ export function HomePage() {
     }}</${Street}>`;
   }
   const [first, ...rest] = ids;
-  const Home = viewOf('HomeView', settings);
+  const Home = viewOf('HomeView');
   return html`<${Home} courseId=${first}><div class="page v2-page home-more">
     <${UpdatesLine} />
     ${(rest.length > 0 || mine) && html`<section class="other-courses my-courses" data-testid="my-courses"><h2 class="h-sm">Your courses</h2>

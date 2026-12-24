@@ -1,33 +1,41 @@
-// The small picture beside a lesson's last screen: the unit's room as it is lit now. The next lesson page draws it
-// with viewOf('Nook', settings) and { courseId, topicId }; a look without one gets the plain building.
-import { html, useState } from '../../lib.js';
+// The small picture beside a lesson: the unit's room as it is lit now. { courseId, topicId }.
+import { html, useRef, useState } from '../../lib.js';
 import { roomLamps } from '../../core/house.js';
 import { useCourseStory, unitOfLesson } from '../data.js';
-import { Building } from '../plain/building.js';
-import { ROOMS, scene } from './art.js';
-import { Picture } from './pictures.js';
+import { scene } from './art.js';
+import { houseOf } from './houses.js';
+import { highWall } from './high.js';
+import { Picture, useSize } from './pictures.js';
 import { useLight, Defs } from './common.js';
-import { drawable } from './home.js';
+
+// A small room is fitted to its place, never cut: in a wide place its walls go on at both sides, in a tall one the high wall
+// shows. A place the size of a sign shows the middle of the room.
+function whole(R, { w, h }) {
+  if (R.w === 1000 || h < 160) return null;
+  const W = Math.min(Math.max(R.w, (104 * w) / h), R.w * 2.1), H = (W * h) / w;
+  return `${(R.w - W) / 2} ${106 - H} ${W} ${H}`;
+}
 
 // burn: 'all' shows the room with every lamp lit (the sign of the unit) · a number is how bright this lesson's lamp is:
 // tall: a high place, so the room is seen from a step back (R.tall in art.js, where the room has one).
 // when it grows, the new light comes up over the old one. children: what is drawn over the room, in its own measures.
 export function Nook({ courseId, topicId, cover, tall, burn, children }) {
-  const view = useCourseStory(courseId);
+  const view = useCourseStory(courseId), holder = useRef(), size = useSize(holder);
   const { story } = view;
   const th = useLight();
   const unit = unitOfLesson(view, topicId) || story.here;
   if (!unit) return null;
-  const R = drawable(courseId, story) ? ROOMS[unit.n] : null;
-  if (!R) return html`<div class="hs-nook"><${Building} story=${story} /></div>`;
+  const H = houseOf(courseId, story), R = H?.rooms[unit.n];
+  if (!R) return null;
   const floor = R.w === 1000 ? 700 : 104, h = R.w * 0.62;
   const mine = unit.lessons.findIndex((l) => l.id === topicId);
   const lit = (b) => roomLamps(unit, R.lamps.length).map((v, i) => (b === 'all' ? 1 : typeof b === 'number' && i === mine ? Math.max(v, b) : v));
-  const viewBox = tall && R.tall ? R.tall : `0 ${floor - h + h * 0.06} ${R.w} ${h}`;
+  const fit = cover && size && whole(R, size);
+  const viewBox = fit || (tall && R.tall ? R.tall : `0 ${floor - h + h * 0.06} ${R.w} ${h}`);
   const par = cover ? 'xMidYMid slice' : undefined;
-  const pic = (b, over) => html`<${Picture} key=${`${b}${over ? '+' : ''}`} name=${`nook|${unit.n}|${th}|${lit(b).join('_')}`} viewBox=${viewBox} par=${par} draw=${() => scene(unit.n, th, lit(b))} over=${over} />`;
+  const pic = (b, over) => html`<${Picture} key=${`${b}${over ? '+' : ''}`} name=${`nook|${H.key}|${unit.n}|${th}|${lit(b).join('_')}`} viewBox=${viewBox} par=${par} draw=${() => scene(R, th, lit(b), fit ? highWall(R, unit.n, +fit.split(' ')[1] - 14) : undefined)} over=${over} />`;
   const [first, setFirst] = useState(burn);
   if (typeof burn === 'number' ? burn < first : burn !== first) setFirst(burn);
-  return html`<div class="hs-nook" data-testid="nook" data-unit=${unit.id}><${Defs} />
-    ${pic(first)}${burn !== first && pic(burn, true)}${children?.({ R, viewBox, par })}</div>`;
+  return html`<div class="hs-nook" ref=${holder} data-testid="nook" data-unit=${unit.id}><${Defs} />
+    ${size && pic(first)}${size && burn !== first && pic(burn, true)}${children?.({ R, viewBox, par })}</div>`;
 }

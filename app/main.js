@@ -38,7 +38,6 @@ import { connectDisk } from './disk.js';
 import { DesktopWelcome, AppUpdate } from './views/desktop.js';
 import { LibraryPage } from './views/library.js';
 import { applyLook, viewOf } from './looks/index.js';
-import { FramePage } from './views/frame.js';
 import { startedCourses } from './learner.js';
 import { ExplorePage, loadCatalog } from './views/catalog.js';
 
@@ -63,7 +62,6 @@ function route(r) {
   if (!a) return html`<${HomePage} />`;
   if (a === 'street') return html`<${StreetRoute} />`;
   if (a === 'lamp' && b && c) return html`<${LampRoute} key=${`${b}/${c}`} courseId=${b} topicId=${c} />`;
-  if (a === 'dev' && b === 'frame' && isDev()) return html`<${FramePage} />`;
   if (a === 'preview') return html`<${PreviewPage} key=${b} id=${b} />`;
   if (a === 'build') return html`<${BuildPage} key=${b} id=${b} />`;
   if (a === 'next') return html`<${NextRedirect} key=${b} courseId=${b} />`;
@@ -116,18 +114,18 @@ const Missing = () => html`<${Nowhere} title="This course is not here">It may ha
 function RoomRoute({ courseId, unitId }) {
   const { content, state } = useStore();
   if (!content.courses.courses[courseId]) return html`<${Missing} />`;
-  const Room = viewOf('RoomView', state.settings);
+  const Room = viewOf('RoomView');
   return html`<${Room} courseId=${courseId} unitId=${unitId} />`;
 }
 function LampRoute({ courseId, topicId }) {
   const { content, state } = useStore();
   if (!content.courses.courses[courseId]) return html`<${Missing} />`;
-  const Done = viewOf('FinishedView', state.settings);
+  const Done = viewOf('FinishedView');
   return html`<${Done} courseId=${courseId} topicId=${topicId} />`;
 }
 function StreetRoute() {
   const { content, state } = useStore();
-  const Street = viewOf('StreetView', state.settings);
+  const Street = viewOf('StreetView');
   return html`<${Street} ids=${content.courses.ids} started=${startedCourses()} />`;
 }
 

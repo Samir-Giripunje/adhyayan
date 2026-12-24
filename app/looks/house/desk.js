@@ -2,6 +2,7 @@
 import { html } from '../../lib.js';
 import { getContent } from '../../store.js';
 import { Nook } from './nook.js';
+import { wordsOf } from './houses.js';
 import { DIYA, Defs } from './common.js';
 import { fates } from '../../core/run-record.js';
 
@@ -48,8 +49,7 @@ export default {
     end: 'Light the lamp',
     endSign: 'lamp',
     back: () => 'Back to the room',
-    project: 'Light the stove',
-    projectSign: 'fire',
+    project: (courseId) => { const w = wordsOf(courseId); return { words: w.finish, sign: w.sign }; },
     idle: 'Press Run. Each line lights up when Python comes to it.',
     round: (n) => (n ? html`round <b>${n.toLocaleString('en-US')}</b>` : 'round and round'),
     rounds: (n) => (n ? html`stopped in round <b>${n.toLocaleString('en-US')}</b>` : 'stopped while it went round'),

@@ -3,7 +3,8 @@
 import { html } from '../../lib.js';
 import { homeLead, numberWord } from '../../core/house.js';
 import { litWords } from '../rows.js';
-import { HomeWorld, drawable } from './home.js';
+import { HomeWorld } from './home.js';
+import { wordsOf } from './houses.js';
 import { UnitWorld, shortSide } from './room.js';
 import { FinishedWorld } from './finished.js';
 import { StreetWorld, CourseWorld } from './street.js';
@@ -29,15 +30,14 @@ export const voice = {
   intoUnit: () => 'Look into the room',
   files: 'Your files',
   fileSays: (name, lines) => `${lines} ${lines === 1 ? 'line' : 'lines'}`,
-  home: (view) => (drawable(view.courseId, view.story) ? 'The whole house' : 'Home'),
+  home: () => 'The whole house',
   short: shortSide,
-  unitLead: (unit, story) => (unit.lit || unit.half
-    ? `${litWords(unit)}${unit.project ? (unit.project.state === 'done' ? ' The stove is burning too.' : ' The stove waits for your project.') : ''}`
+  unitLead: (unit, story, courseId) => (unit.lit || unit.half
+    ? `${litWords(unit)}${unit.project ? ` ${wordsOf(courseId)[unit.project.state === 'done' ? 'done' : 'open']}` : ''}`
     : `Unit ${unit.n} of ${story.units.length}. This room is not lit yet: ${numberWord(unit.total)} lessons will light it.`),
   away: (here) => `You are looking ahead. Your lamp stands in ${here.title}.`,
   awayKey: 'Back to your lamp',
   testNote: 'Opens the door to the next room',
   finished: (say) => ({ title: say.title, after: say.after, which: '' }),
-  drawn: drawable,
   goIn: 'Go in',
 };

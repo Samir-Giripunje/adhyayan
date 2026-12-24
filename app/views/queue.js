@@ -1,5 +1,5 @@
 import { html, useState, useEffect, cx, Icon } from '../lib.js';
-import { useStore, emit, setSetting, now, adoption, activeCourse, getState } from '../store.js';
+import { useStore, emit, setSetting, adoption, activeCourse, getState } from '../store.js';
 import { evidenceState } from '../core/evidence.js';
 import { practicePool } from '../core/assemble.js';
 import { workerStatus, summary as queueSummary, totals } from '../core/jobs.js';

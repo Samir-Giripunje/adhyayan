@@ -1,5 +1,5 @@
 import { html, useState, useEffect, useRef, Md, cx, Icon, relTime, download } from '../lib.js';
-import { emit, useStore, exportProgress, importProgress, resetProgress, now } from '../store.js';
+import { emit, useStore, exportProgress, importProgress, resetProgress } from '../store.js';
 import { LAYER_META } from '../core/rules.js';
 import { validators } from '../content.js';
 import { topicStats, AUTHORING_MINIMUMS } from '../core/legacy.js';

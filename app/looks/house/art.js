@@ -1,4 +1,5 @@
-/* The House's drawings: rooms, the house of a course with 21 units in 6 stages, the colours of the four lights.
+/* The House's drawings: the kit every room is drawn with, the colours of the four lights, and Python's 21 rooms.
+   The houses they stand in: houses.js.
    Made from council-app/designs/final/rooms (kit, room-01 to room-21, house). These colours are part of the pictures
    of this look; no shared component takes its colours from here (tests/core/looks.test.js). */
 /* ═══ rooms/kit.js: what every room is drawn with. A room is drawn ONCE, in its true colours (hex);
@@ -44,13 +45,14 @@ function shell(c,w,{wall,low,floor='#b57a4c',pat='s',tint}){const X=-300,W=w+600
  return s+B(X,91.6,W,2.6,c('#f0e2c4'),0,' opacity=".7"')+B(X,94,W,300,c(floor))+S_(`M${X} 97.4H${X+W}M${X} 101.600H${X+W}M${X} 108H${X+W}M${X} 118H${X+W}`,c('#6b4630'),.6,' opacity=".45"')}
 /* lamps. pend(x,y,size,colour): a lamp on a wire. Any other lamp gives body(c) and flame() itself */
 const pend=(x,y,s=1,f='#e0a43a',r=0)=>({x,y:y+2,r,body:c=>S_(`M${x} -900V${y-8*s}`,c('#2a2a2e'),.9*s)+D(`M${x-10*s} ${y}Q${x-9*s} ${y-9*s} ${x} ${y-9*s}Q${x+9*s} ${y-9*s} ${x+10*s} ${y}z`,c(f))+E(x,y,10*s,1.6*s,c('#7d5a2a')),flame:()=>E(x,y+.2,9*s,1.6*s,'#fff6da')});
-/* a room in two lights: the dark drawing, and over it the lit one, seen only where its lamps burn. v = one number 0…1 for each lamp */
+/* a room in two lights: the dark drawing, and over it the lit one, seen only where its lamps burn. v = one number 0…1 for each lamp.
+   high(c, m): what more hangs on the wall when the room is seen up to where the house cuts it off (high.js) */
 let ids=0;const ROOMS=[null],ROOM=(n,r)=>{ROOMS[n]=r};
-function scene(n,th,v){const R=ROOMS[n],nt=th!=='day',L=R.lamps,W=R.w,big=W===1000,id='m'+(++ids),bodies=c=>L.map(l=>l.body?l.body(c):'').join('');v=Array.isArray(v)?v:L.map(()=>v);const any=v.some(x=>x>0);
+function scene(R,th,v,high=()=>''){const nt=th!=='day',L=R.lamps,W=R.w,big=W===1000,id='m'+(++ids),bodies=c=>L.map(l=>l.body?l.body(c):'').join('');v=Array.isArray(v)?v:L.map(()=>v);const any=v.some(x=>x>0);
  const half=big?.55:.75,full=v.every(x=>x===1);const box=big?'x="-1000" y="-1000" width="3000" height="2200"':`x="-300" y="-400" width="${W+600}" height="760"`;
- const dk=nt?'nd':'ds',lt=nt?'nl':'dl',a=R.draw(pal(dk),dk)+bodies(pal(dk));if(!any)return`<g class="dark">${a}</g>`;
+ const dk=nt?'nd':'ds',lt=nt?'nl':'dl',a=R.draw(pal(dk),dk)+high(pal(dk),dk)+bodies(pal(dk));if(!any)return`<g class="dark">${a}</g>`;
  return`<g class="dark">${a}</g><mask id="${id}" maskUnits="userSpaceOnUse" ${box}><rect ${box} fill="#fff" opacity="${(big?v.filter(x=>x===1).length*.045:full?.12:0).toFixed(2)}"/>${L.map((l,i)=>v[i]?`<circle data-lamp="${i+1}" cx="${l.x}" cy="${l.y}" r="${n1((l.r||Math.max(W*.72,116))*(v[i]===1?1:half+(1-half)*v[i]))}" fill="url(#hole)" opacity="${v[i]}"/>`:'').join('')}</mask>
- <g class="lit" mask="url(#${id})">${R.draw(pal(lt),lt)+bodies(pal(lt))}</g><g class="flames">${L.map((l,i)=>v[i]?`<g data-lamp="${i+1}" opacity="${v[i]}">${nt?O(l.x,l.y+(big?0:1),big?l.r*.42:26,'url(#halo)'):''}${l.flame?l.flame():''}</g>`:'').join('')}</g>`}
+ <g class="lit" mask="url(#${id})">${R.draw(pal(lt),lt)+high(pal(lt),lt)+bodies(pal(lt))}</g><g class="flames">${L.map((l,i)=>v[i]?`<g data-lamp="${i+1}" opacity="${v[i]}">${nt?O(l.x,l.y+(big?0:1),big?l.r*.42:26,'url(#halo)'):''}${l.flame?l.flame():''}</g>`:'').join('')}</g>`}
 const LIGHTDEFS=`<radialGradient id="hole"><stop offset="0" stop-color="#fff"/><stop offset=".36" stop-color="#fff" stop-opacity=".92"/><stop offset=".7" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
 <radialGradient id="halo"><stop offset="0" stop-color="#ffe2a4" stop-opacity=".62"/><stop offset=".35" stop-color="#ffcf87" stop-opacity=".2"/><stop offset="1" stop-color="#ffcf87" stop-opacity="0"/></radialGradient>
 <linearGradient id="winN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e2738"/><stop offset="1" stop-color="#2b5a6c"/></linearGradient><linearGradient id="winD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe0ec"/><stop offset="1" stop-color="#f7edd2"/></linearGradient>`;
@@ -296,25 +298,6 @@ ROOM(21,{w:150,lamps:[pend(26,20,.8,'#f4ecd8')],draw(c,m){const nt=night(m),st=[
  +B(12,74,38,21,c('#a9683f'),3)+S_('M25 74v-4q0 -2 2 -2h8q2 0 2 2v4',c('#6b4630'),2)+B(19,74,3.5,21,c('#7d4a2c'))+B(40,74,3.5,21,c('#7d4a2c'))+G(31,85,1,-8,B(-6,-4,12,8,c('#c8413a'),1)+S_('M-3 0h6',c('#f6eed9'),1.2))+G(26.5,90,1,6,B(-3.5,-2.5,7,5,c('#4b6fa5'),.6))
  +B(8,34,34,24,c('#6b4630'),1)+B(10,36,30,20,c('#a9cbd0'))+D('M13 42q5 -4 10 -1t5 5t-7 3t-8 -7zM30 41q5 -1 7 3t-4 7t-6 -4t3 -6z',c('#8fae6b'))+S_('M17 46Q25 38 34 47',c('#c8413a'),1.1,' stroke-dasharray="1.5 1.5"')}});
 
-/* The house: 6 floors (one for each stage), 21 rooms, a stair for each exam. th = 'night' or 'day'; st.unit(n) = one number 0…1, or one for each lamp; st.exam(i).
-   With only = i just floor i is drawn (its rooms and stair): the lit strips that are faded in over the dark house. */
-const FLOORS=[[1,2,3],[4,5,6,7],[8,9,10,11,12],[13,14,15],[16,17],[18,19,20,21]],FH=104,SL=22,PLACE={};
-FLOORS.forEach((f,i)=>{const x0=i>=4?150:0,wid=(750-x0)/f.length;f.forEach((n,j)=>{PLACE[n]={x:x0+j*wid,y:-(i+1)*(FH+SL)+SL,w:wid}})});
-const floorTop=i=>-(i+1)*(FH+SL)+SL;
-function roomIn(n,th,v,w){const R=ROOMS[n],id='rc'+(++ids);return`<clipPath id="${id}"><rect width="${n1(w)}" height="${FH}"/></clipPath><g clip-path="url(#${id})">${R.w===1000?`<svg width="${n1(w)}" height="104" viewBox="${R.view||'0 284 1000 416'}" preserveAspectRatio="xMidYMax slice">${scene(n,th,v)}</svg>`:`<g transform="translate(${n1((w-R.w)/2)} 0)">${scene(n,th,v)}</g>`}</g>`}
-function house(th,st,only){const nt=th!=='day',c=pal(nt?'nd':'ds'),cream=nt?'#2c4a59':'#e9ebe3',cream2=nt?'#203a48':'#cfd8d6',wallC=nt?'#1a323f':'#dfe4de',edge=nt?'#3d6071':'#ffffff',top=floorTop,tx=759,tw=86;let s='';
- const stair=(i)=>{const y=top(i),v=st.exam(i),id='st'+(++ids),fl=C=>B(tx+8,y,tw-16,FH,C('#d8b98a'))+N(8,k=>B(tx+8+k*(tw-16)/8,y+FH-(k+1)*FH/8.6,(tw-16)/8+.4,(k+1)*FH/8.6,C(k%2?'#a9693f':'#b8764a')))+S_(`M${tx+12} ${y+FH-40}L${tx+tw-12} ${y+FH-40-78}`,C('#5a3420'),2)+B(tx+18,y+14,14,20,nt?'#1c4054':'#cfe6ee',7);
-  return`<clipPath id="${id}"><rect x="${tx+8}" y="${y}" width="${tw-16}" height="${FH}"/></clipPath><g clip-path="url(#${id})">${fl(c)}${v?`<mask id="${id}m" maskUnits="userSpaceOnUse" x="${tx}" y="${y}" width="${tw}" height="${FH}"><circle cx="${tx+43}" cy="${y+26}" r="96" fill="url(#hole)"/></mask><g mask="url(#${id}m)">${fl(pal(nt?'nl':'dl'))}</g>${nt?O(tx+52,y+22,24,'url(#halo)'):''}${O(tx+52,y+22,3.5,'#fff6da')}`:''}</g>`};
- const room=n=>{const p=PLACE[n];return`<g class="room" data-u="${n}" transform="translate(${n1(p.x)} ${p.y})">${roomIn(n,th,st.unit(n),p.w)}${B(p.w-2.5,0,5,FH,wallC)}</g>`};
- if(only!=null)return FLOORS[only].map(room).join('')+stair(only);
- s+=B(-9,top(3)-SL,768,-top(3)+SL,wallC)+B(141,top(5)-SL,618,top(3)-top(5),wallC)+D(`M${tx} 0V${top(5)-62}q0 -30 43 -30t43 30V0z`,cream2)+B(tx+tw-5,top(5)-62,5,-top(5)+62,edge,0,' opacity=".3"');
- FLOORS.forEach((f,i)=>s+=stair(i));for(let n=1;n<=21;n++)s+=room(n);
- FLOORS.forEach((f,i)=>{const y=top(i),x=i>=4?133:-17,w=i>=4?634:784;s+=B(x,y-SL,w,SL,cream)+B(x,y-SL,w,2.4,edge,0,' opacity=".6"')+B(x,y-2,w,4,nt?'#0c1b25':'#a9b9bd',0,' opacity=".55"')+`<text class="stname" data-stage="${i}" x="${x+22}" y="${y-6.2}">${i+1}<tspan dx="8">${st.title?st.title(i):''}</tspan></text>`});
- s+=B(-9,top(3)-SL,9,-top(3)+SL,cream2)+B(141,top(5)-SL,9,2*(FH+SL),cream2)+B(750,top(5)-SL,9,-top(5)+SL,cream2);
- const ty=top(3)-SL,ry=top(5)-SL;
- s+=S_(`M-10 ${ty-26}H134`,edge,2.4)+N(13,k=>S_(`M${-8+k*12} ${ty-26}V${ty}`,cream,1.6))+plant(c,18,ty,1.7)+plant(c,46,ty,1.2,1)+D(`M78 ${ty}l4 -20h26l4 20M80 ${ty-20}l-6 -20`,'none',` stroke="${edge}" stroke-width="2.4" stroke-linecap="round"`)+B(116,ty-14,14,14,c('#c8704a'),1)+plant(c,123,ty-10,.9);
- s+=B(141,ry-12,618,12,cream)+B(141,ry-12,618,2.2,edge,0,' opacity=".6"')+B(196,ry-54,64,34,cream2,5)+B(196,ry-54,64,5,edge,2,' opacity=".5"')+[204,226,246].map(x=>B(x,ry-22,4,12,cream2)).join('')+S_(`M640 ${ry-12}v-52M628 ${ry-58}h24M631 ${ry-50}h18M634 ${ry-42}h12`,edge,1.8)+plant(c,330,ry-11,1.5)+plant(c,366,ry-11,1.1,1)+plant(c,560,ry-11,1.3);
- return s+B(-26,0,890,12,cream2)+B(-26,0,890,2.4,edge,0,' opacity=".5"')}
-
-export { ROOMS, scene, house, roomIn, pal, LIGHTDEFS, PLACE, FLOORS, FH, SL, floorTop, rnd, rr, O, B, D, S_, N, n1 };
+const FH=104,SL=22;
+export { ROOMS, scene, pal, LIGHTDEFS, FH, SL, rnd, rr, O, B, D, S_, N, n1, E, T, G, shell, pend, pane, night, table, books, plant, mug, frame };
 export const resetSeed = (n) => { seed = n; };

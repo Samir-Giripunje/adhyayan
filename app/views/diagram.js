@@ -2,7 +2,7 @@
 // colour is a CSS variable (app/css/diagrams.css), so a theme change needs no re-render. The frame around it, its keys and
 // its questions are the desk's (app/views/desk/picture.js).
 import { pyLines } from '../core/codehtml.js';
-import { html, useState, useEffect, useMemo, cx } from '../lib.js';
+import { html, useState, useEffect, useMemo, cx, iconPaths } from '../lib.js';
 import { layoutDiagram, TALL, bigOf, approxMeasure } from '../core/diagram-layout.js';
 import { playSteps, stepTargets, stepOfKey, veiledKeys } from '../core/diagram.js';
 import { parseTraceback, sourceOf, sourceLines, baseName, labelKey } from '../core/traceback.js';

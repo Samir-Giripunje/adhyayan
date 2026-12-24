@@ -1,5 +1,5 @@
-// The House: home, a unit's room and the street, on a course with no drawn house (the plain building stands in), and
-// the keyboard and reduced motion (LOOK.md 10).
+// The House: home, a unit's room and the street, on a course whose house nobody drew (it gets a furnished one), and the
+// keyboard and reduced motion (LOOK.md 10).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useApp, openScreen, assertNoErrors, THEMES } from './harness.js';
@@ -25,8 +25,8 @@ for (const theme of THEMES) {
     await page.keyboard.press('Escape');
     await page.getByTestId('all-units-list').waitFor({ state: 'detached' });
 
-    // a window of the plain building is a button: Enter goes into that unit's room
-    const win = page.locator('.pb-win').first();
+    // a room of the house is a button: Enter goes into it
+    const win = page.locator('.hs-door').first();
     await win.focus();
     await page.keyboard.press('Enter');
     await page.getByTestId('room').waitFor();

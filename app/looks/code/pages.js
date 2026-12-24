@@ -3,7 +3,7 @@
 // beside them; a finished lesson is a listing that ran to its last line, with the names he now knows. There is no guide:
 // the lit key and the lime line are enough. Every fact drawn here comes from the story (app/core/house.js) or the course
 // (its units' outcomes, a lesson's screens and glossary); nothing is made up.
-import { html, cx, Md } from '../../lib.js';
+import { html, Md } from '../../lib.js';
 import { go } from '../../learner.js';
 import { numberWord, cap } from '../../core/house.js';
 import { pyLines } from '../../core/codehtml.js';
@@ -172,6 +172,5 @@ export const voice = {
       after: say.lit ? `. ${last ? `That was the last lesson of unit ${unit.n}.` : `${unit.lit} of the ${unit.total} lessons in unit ${unit.n} are done.`}${say.points.length ? ' What you can do now:' : ''}` : say.half ? '. Its practice finishes it.' : '. Read the lesson to run it.',
     };
   },
-  drawn: () => false,
   goIn: 'Open',
 };

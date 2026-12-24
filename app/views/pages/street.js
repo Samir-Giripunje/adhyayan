@@ -14,8 +14,8 @@ export function StreetView({ ids, started, heading = 'Your courses', children, f
   const { voice } = usePages();
   const th = useLight();
   const root = useRef();
-  // His own courses come first, and among them one the look has drawn.
-  const rank = (h) => (h.open ? 2 : 0) + (voice.drawn(h.id, h.story) ? 1 : 0);
+  // His own courses come first, and among them the longest.
+  const rank = (h) => (h.open ? 1000 : 0) + h.story.units.length;
   const courses = ids.map((id) => ({ id, ...storyFor(content, derived, id), open: started.includes(id) })).sort((a, b) => rank(b) - rank(a));
   return html`<div class=${`pg-page pg-street ${first ? 'home first' : ''}`} data-testid=${first ? 'home-first' : 'street'} ref=${root}>
     <${World} of="street" th=${th} />
@@ -26,7 +26,7 @@ export function StreetView({ ids, started, heading = 'Your courses', children, f
         const href = h.open ? '#/' : `#/preview/${h.id}`;
         const enter = (e) => { e?.preventDefault(); go(h.id, href); };
         const st = h.story;
-        return html`<li key=${h.id} data-course=${h.id} data-testid="house" data-is=${h.open ? 'open' : 'closed'} class=${voice.drawn(h.id, st) ? 'big' : ''}>
+        return html`<li key=${h.id} data-course=${h.id} data-testid="house" data-is=${h.open ? 'open' : 'closed'} class=${st.units.length > 8 ? 'big' : ''}>
           <div class="pg-front"><${World} of="course" id=${h.id} story=${st} th=${th} />
             <button type="button" class="pg-frontdoor" aria-label=${`${st.title}: go in`} tabindex="-1" onClick=${enter}></button></div>
           <div class="pg-sign"><h2>${st.title}</h2><p>${st.units.length} ${st.units.length === 1 ? 'unit' : 'units'}. ${st.lit ? `${st.lit} of ${st.total} lessons done.` : st.started ? 'Begun.' : 'Not begun.'}</p>

@@ -141,7 +141,7 @@ function Work({ courseId, unitId, c, model, E, inApp, onOver }) {
   const onward = !all || finished ? { words: look.voice.back(story, u), href: room, testid: 'project-room' }
     : !seen ? { words: answer ? 'Compare with a good answer' : 'Finish the project', onClick: answer ? compare : finish, testid: answer ? 'project-compare' : 'project-finish' }
     : side === 'project' && answer && !work.compared ? { words: 'Compare with a good answer', onClick: () => { save({ compared: true }); setSide('answer'); }, testid: 'project-compare' }
-    : { words: look.voice.project, sign: look.voice.projectSign, onClick: finish, testid: 'project-finish' };
+    : { ...look.voice.project(courseId), onClick: finish, testid: 'project-finish' };
   const bar = { courseId, topicId, ask: true, place: { no: null, name: 'The project of this unit' }, up: { href: room, unit: unit.title.split(':')[0], n: u?.n } };
 
   // ── the right side ──

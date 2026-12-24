@@ -2,7 +2,7 @@
 // and each of them opens, so he can look again at the question and at why it is so. The end of a practice, of a quick
 // check, of a part of a test and of the test: the same page, on the desk he worked at.
 import { html, Md, useState } from '../../lib.js';
-import { Ic, Key, Mark, Num, Scene, Surface, on } from '../../looks/kit.js';
+import { Ic, Key, Mark, Num, Scene, Surface } from '../../looks/kit.js';
 import { useCourseStory, unitOfLesson } from '../../looks/data.js';
 import { useDesk, Frame } from './frame.js';
 import { Words, Block } from './words.js';

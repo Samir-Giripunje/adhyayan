@@ -33,7 +33,7 @@ export function UnitView({ courseId, unitId }) {
       <div class="pg-in">
         <nav class="pg-trail"><a class="lk-word pg-back" href="#/" onClick=${open('#/')}><${Ic} n="house" />${voice.home(view)}</a>${stage && html`<span class="pg-stage" data-extra>${stage.title ? `Stage ${stage.n} · ${stage.title}` : `Stage ${stage.n}`}</span>`}</nav>
         <h1><span class="pg-n" data-extra>Unit ${unit.n} · </span>${unit.title}</h1>
-        <p class="pg-lead">${voice.unitLead(unit, story)}</p>
+        <p class="pg-lead">${voice.unitLead(unit, story, courseId)}</p>
         ${about && html`<p class="pg-about" data-extra><span>By its end you can</span> <${Md} src=${about[0].toLowerCase() + about.slice(1)} inline /></p>`}
       </div>
       <${Rows} view=${view} rows=${rows} />

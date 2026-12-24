@@ -4,7 +4,7 @@
 @layer tokens {
   :root[data-look="house"] {
     --font-title: 'Eczar Variable', 'Eczar fallback', Georgia, serif; --font-text: var(--sans); --font-code: var(--mono); --w-title: 500;
-    --fs-h1: 2.1875rem; --fs-h2: 1.40625rem; --fs-text: 1.09375rem; --fs-ui: 1rem; --fs-small: .9375rem; --fs-code: 1rem; --fs-note: .90625rem; --fs-tag: .84375rem; --fs-lead: 1.1875rem; --fs-card: 1.8125rem; --fs-greet: clamp(2.75rem, 3.72vw, 4rem); --fs-stname: 1.667cqw; --fs-brand: 1.4375rem;
+    --fs-h1: 2.1875rem; --fs-h2: 1.40625rem; --fs-text: 1.09375rem; --fs-ui: 1rem; --fs-small: .9375rem; --fs-code: 1rem; --fs-note: .90625rem; --fs-tag: .84375rem; --fs-lead: 1.1875rem; --fs-card: 1.8125rem; --fs-greet: clamp(2.75rem, 3.72vw, 4rem);  --fs-brand: 1.4375rem;
     --lh-text: 1.62; --lh-code: 28px;
     --r-panel: 14px; --r-inner: 13px; --r-box: 11px; --r-key: 11px; --r-small: 7px; --r-bulb: 50%; --r-paper: 5px;
     --gap: 12px; --pad-x: 36px; --pad-y: 28px; --h-head: 48px; --h-foot: 70px; --h-run: 60px;
@@ -62,8 +62,8 @@
     --stname:#cddadd;--door-hover:rgb(255 220 160 / .07);--plate:#0d1a23;--plate-edge:#6f8b98;--plate-ink:#e6ecea;
     color-scheme: dark;
   }
-  @media (max-height: 799px) { :root[data-look="house"] { --fs-h1: 1.8125rem; --fs-h2: 1.28125rem; --fs-text: 1.03125rem; --fs-ui: .96875rem; --fs-code: .96875rem; --lh-text: 1.52; --lh-code: 26px; --pad-x: 30px; --pad-y: 18px; --h-head: 44px; --h-foot: 60px; --h-run: 54px; --fs-card: 1.625rem; --fs-stname: 1.844cqw; } }
-  @media (min-width: 1700px) and (min-height: 940px) { :root[data-look="house"] { --fs-h1: 2.5rem; --fs-h2: 1.5625rem; --fs-text: 1.1875rem; --fs-ui: 1.09375rem; --fs-small: 1rem; --fs-code: 1.09375rem; --lh-code: 31px; --pad-x: 48px; --pad-y: 36px; --fs-card: 2.0625rem; --fs-lead: 1.3125rem; --fs-stname: 1.6cqw; } }
+  @media (max-height: 799px) { :root[data-look="house"] { --fs-h1: 1.8125rem; --fs-h2: 1.28125rem; --fs-text: 1.03125rem; --fs-ui: .96875rem; --fs-code: .96875rem; --lh-text: 1.52; --lh-code: 26px; --pad-x: 30px; --pad-y: 18px; --h-head: 44px; --h-foot: 60px; --h-run: 54px; --fs-card: 1.625rem;  } }
+  @media (min-width: 1700px) and (min-height: 940px) { :root[data-look="house"] { --fs-h1: 2.5rem; --fs-h2: 1.5625rem; --fs-text: 1.1875rem; --fs-ui: 1.09375rem; --fs-small: 1rem; --fs-code: 1.09375rem; --lh-code: 31px; --pad-x: 48px; --pad-y: 36px; --fs-card: 2.0625rem; --fs-lead: 1.3125rem;  } }
 }
 
 @layer screens {
@@ -86,11 +86,11 @@
 
   /* ── home ── */
   .hs-sky { object-fit: cover; }
-  .hs-house { position: absolute; right: 2.6vw; bottom: 5.2vh; height: 89vh; width: 89vh; container-type: size; max-width: 62vw; max-height: 62vw; }
+  .hs-house { position: absolute; right: 2.6vw; bottom: 5.2vh; --one: min(89vh / var(--house-h, 1), 62vw / var(--house-w, 1)); height: calc(var(--one) * var(--house-h, 1)); width: calc(var(--one) * var(--house-w, 1)); container-type: size; --fs-stname: max(11px, 100cqw * 15 / var(--house-w, 1)); }
   .hs-house.zoom { will-change: transform, opacity; transform-origin: 0 0; transition: transform var(--zoom-go) cubic-bezier(.6, .05, .25, 1); }
   .hs-full { opacity: 0; transition: opacity var(--lamp-on) ease-out; }
   .hs-full.show { opacity: 1; }
-  .hs-stname { position: absolute; font: 600 var(--fs-stname)/1 var(--font-text); color: var(--stname); white-space: nowrap; transform: translateY(-.8em); pointer-events: none; display: flex; gap: var(--sp-2); }
+  .hs-stname { position: absolute; font: 600 var(--fs-stname)/1 var(--font-text); color: var(--stname); white-space: nowrap; transform: translateY(-50%); pointer-events: none; display: flex; gap: var(--sp-2); }
   .hs-door { position: absolute; border: 0; background: none; border-radius: var(--r-small); cursor: pointer; }
   .hs-door:focus-visible { outline: 2.5px solid var(--key); outline-offset: -2px; }
   @media (hover: hover) { .hs-door:hover { outline: 2.5px solid var(--key); outline-offset: -2px; background: var(--door-hover); } }
@@ -102,8 +102,6 @@
   .hs-foot { position: fixed; z-index: var(--z-raised); left: clamp(40px, 4.6vw, 96px); bottom: var(--sp-6); display: flex; gap: var(--sp-2_5); }
   .lk-key.lk-quiet { height: 40px; font-weight: 500; padding: 0 var(--sp-4); }
   .lk-key[aria-pressed="true"] { color: var(--mark); box-shadow: var(--ring-mark); }
-  .hs-plain { position: absolute; right: 4vw; bottom: 6vh; width: min(44vw, 640px); display: flex; flex-direction: column; align-items: center; gap: var(--sp-4); }
-  .hs-plain .pb { max-height: 72vh; width: 100%; }
   .home-more { position: relative; max-width: 1120px; margin: 0 auto; padding: var(--sp-8) var(--sp-8) 0; }
 
   /* all the units */
@@ -124,8 +122,6 @@
   .hs-file-keys { margin-left: auto; display: flex; align-items: center; gap: var(--sp-4); }
   .hs-file-text { overflow: auto; min-height: 0; background: var(--well); }
   .hs-file-text .code-block { border: 0; border-radius: 0; background: transparent; }
-  .hs-plainroom { position: absolute; left: 600px; right: 4vw; bottom: 8vh; top: 12vh; display: grid; place-items: end center; }
-  .hs-plainroom .pb { max-width: 100%; max-height: 100%; width: min(100%, 560px); }
 
   /* ── the street ── */
   .hs-over { position: relative; }
@@ -133,18 +129,8 @@
   /* ── Diya, who shows the way ── */
   .lk-ask { position: relative; }
   .lk-ask > .lk-perch { position: absolute; right: var(--sp-3); top: var(--sp-1); }
-  .fr-room { display: inline-flex; align-items: center; gap: var(--sp-2_5); }
-  .fr-thumb { display: block; width: 74px; height: 36px; overflow: hidden; border-radius: var(--r-small); }
-  .fr-thumb .hs-nook { width: 74px; height: 36px; aspect-ratio: auto; border-radius: 0; }
-  .fr-bar .fr-wicks { width: 230px; flex: none; }
-  .fr-of { font-size: var(--fs-small); color: var(--ink-2); white-space: nowrap; }
-  .fr-list { position: absolute; right: var(--sp-6); top: 56px; width: 380px; max-height: 70vh; z-index: var(--z-popover); }
-  .fr-list ol { list-style: none; margin: 0; padding: var(--sp-2) 0; }
-  .fr-list li { display: flex; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4); font-size: var(--fs-small); color: var(--ink-2); }
-  .fr-list li[aria-current] { color: var(--ink); background: var(--raise); }
   .lk-cmd { font: 400 var(--fs-note) var(--font-code); color: var(--ink-3); background: none; border: 0; padding: 0; }
   .lk-key kbd { font: 500 var(--fs-note)/1 var(--font-text); opacity: .75; background: none; border: 0; }
-  .fr-nook { max-width: 340px; margin-top: var(--sp-4); }
   /* the finished moment: the panel stands in the middle, and its keys are always in sight */
   .hs-lines { margin: 0; padding: var(--sp-3) 0; list-style: none; counter-reset: ln; background: var(--well); overflow: auto; min-height: 0; }
   .hs-lines li { counter-increment: ln; display: flex; gap: var(--sp-4); line-height: var(--lh-code); }
@@ -152,31 +138,9 @@
   .hs-lines code { font: 400 var(--fs-code)/var(--lh-code) var(--font-code); white-space: pre; color: var(--ink); background: none; border: 0; padding: 0; }
   /* the room beside a lesson's last screen */
   .hs-nook { position: relative; width: 100%; aspect-ratio: 1.61; border-radius: var(--r-box); overflow: hidden; }
-  .hs-nook .pb { width: 100%; height: 100%; }
   .hs-diya { position: absolute; left: 0; top: 0; width: 46px; height: 42px; z-index: var(--z-fab); pointer-events: none; opacity: 0; transform-origin: 0 0; transition: transform var(--fly) cubic-bezier(.6, .05, .25, 1), opacity var(--soft); }
   .hs-diya.on { opacity: 1; }
   .hs-diya svg { width: 100%; height: 100%; overflow: visible; display: block; }
   :root[data-look="house"][data-theme="light"] .hs-diya .halo { opacity: 0; }
 
-  /* ── a plain building, for a course without a drawn house ── */
-  .pb { overflow: visible; }
-  .pb-wall { fill: var(--raise); stroke: var(--line-2); }
-  .pb-roof { fill: var(--line-2); }
-  .pb-ground { fill: var(--line); }
-  .pb-win { fill: var(--well); stroke: var(--line-2); stroke-width: 1.5; }
-  .pb-win[role="button"] { cursor: pointer; }
-  .pb-win.on { fill: var(--key); stroke: var(--key-2); }
-  .pb-win.half { fill: var(--trace-wash); stroke: var(--key-2); }
-  .pb-win:focus-visible { stroke: var(--mark-line); stroke-width: 3; }
-
-}
-
-/* the lesson frame's own places (the developer page, and the lesson page to come) */
-@layer screens {
-  .fr-page { position: fixed; inset: 0; z-index: var(--z-drawer); background: linear-gradient(var(--ground-2), var(--ground) 45%); display: flex; flex-direction: column; }
-  .fr-bar { flex: none; color: var(--ink); }
-  .fr-wicks { width: 230px; }
-  .fr-desk { flex: 1; margin: 0 14px 14px; }
-  .fr-res { flex: 1; padding: var(--sp-4) var(--sp-6); }
-  .fr-page .lk-code .lk-perch { position: absolute; right: var(--sp-4); bottom: var(--sp-2); }
 }
