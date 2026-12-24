@@ -51,6 +51,7 @@ export default {
     round: (n) => (n ? html`round <b>${n.toLocaleString('en-US')}</b>` : 'round and round'),
     rounds: (n) => (n ? html`stopped in round <b>${n.toLocaleString('en-US')}</b>` : 'stopped while it went round'),
     printedBy: (n) => `line ${n}`,
+    case: (c) => c.name,
   },
 
   // The unit's own room: small in the bar with all its lamps lit, as its sign; under a short result, and beside words

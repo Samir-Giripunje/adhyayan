@@ -51,7 +51,8 @@ export function Key({ name, icon, after, kbd, lit, place, href, children, ...res
 export const Mark = ({ is }) => html`<i class="d-mark" data-is=${is} aria-hidden="true"></i>`;
 
 // A name that points at a value: day → 'Fri'
-export const Name = ({ name, repr, type }) => html`<li class="d-name">
+// odd: it holds something else than it should
+export const Name = ({ name, repr, type, odd }) => html`<li class="d-name" data-odd=${on(odd)}>
   <b class="d-name-tag">${name}</b><i class="d-name-wire"></i><span class="d-name-value" data-type=${type === 'str' ? 'text' : 'number'}>${repr}</span>
 </li>`;
 

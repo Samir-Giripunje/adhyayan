@@ -1,0 +1,102 @@
+/* THE HOUSE at a practice task: three tabs over the words, and the cases as a row of lamps. A lamp is lit when the
+   program is right with those values; the one he looks at is told on a card of its own, and what Python wrote is paper. */
+@layer looks {
+:root[data-look="house"] {
+  /* left out here, and why: the card tells the case in full, so the list only names it */
+  .d-case-head,
+  .d-case-cell,
+  .d-case-title,
+  .d-hints .d-ic { display: none; }
+
+  /* ── the tabs over the words ── */
+  .d-sides { flex: none; display: flex; gap: 4px; height: var(--h-head); padding: 0 10px 0 8px; border-bottom: 1px solid var(--line); }
+  .d-page .d-side { position: relative; display: flex; align-items: center; gap: 10px; padding: 0 13px; color: var(--ink-2); font: 500 var(--fs-small) var(--font-text); white-space: nowrap; }
+  .d-page .d-side:hover { color: var(--ink); }
+  .d-page .d-side[aria-selected="true"] { color: var(--ink); }
+  .d-side[aria-selected="true"]::after { content: ""; position: absolute; left: 7px; right: 7px; bottom: -1px; height: 2.5px; border-radius: 3px 3px 0 0; background: var(--mark-line); }
+  .d-side small { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--raise); color: var(--ink-2); font: 600 12.5px/20px var(--font-text); text-align: center; }
+  .d-page .d-sides + .d-read { mask: linear-gradient(transparent, #000 14px calc(100% - 22px), transparent); }
+  .d-page .d-kicker { margin: -4px 0 4px; color: var(--mark); font-size: var(--fs-small); font-weight: 600; }
+  .d-page .d-read h1[data-is="question"] { padding-right: 58px; font-size: 1.5rem; line-height: 1.4; }
+  .d-page h1[data-is="question"] code { font-size: .8em; }
+  .d-page .d-block-name { margin: 26px 0 8px; font-size: var(--fs-h2); }
+
+  .d-hints { counter-reset: hint; }
+  .d-hints li { position: relative; margin-bottom: 8px; padding: 11px 16px 11px 46px; border-radius: var(--r-box); background: var(--well); box-shadow: inset 0 0 0 1px var(--line); line-height: 1.55; animation: house-rise .35s var(--ease); }
+  .d-hints li::before { content: ""; position: absolute; left: 15px; top: 15px; width: 19px; height: 19px; background: var(--mark); mask: var(--ic-hint) center / contain no-repeat; }
+
+  /* ── his tries: each version he ran, with its lamps ── */
+  .d-tries li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; margin-bottom: 8px; padding: 11px 14px 10px 16px; border-radius: var(--r-box); background: var(--well); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--fs-small); }
+  .d-tries pre { margin: 0; overflow: hidden; font: 400 var(--fs-small)/1.65 var(--font-code); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .d-try-signs { display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: start; gap: 5px; max-width: 124px; padding-top: 2px; }
+  .d-try-signs .d-mark { width: 20px; height: 20px; }
+  .d-try-signs .d-mark::before { width: 12px; height: 12px; }
+  .d-page .d-tries .d-quiet { justify-self: start; margin: -2px 0 -4px -10px; padding: 5px 10px; font-size: var(--fs-small); }
+  .d-tries .d-ic { width: 15px; height: 15px; }
+
+  /* ── the cases ── */
+  .d-cases { display: grid; grid-template-columns: minmax(232px, .46fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .d-page .d-case { display: grid; grid-template-columns: 27px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 46px; margin-bottom: 4px; padding: 6px 12px 6px 10px; border-radius: 10px; color: var(--ink-2); font-size: var(--fs-small); }
+  .d-page .d-case:hover { background: var(--trace-wash); }
+  .d-page .d-case[aria-pressed="true"] { background: var(--raise); box-shadow: var(--ring-line); color: var(--ink); }
+  .d-case .d-mark { width: 27px; height: 27px; }
+  .d-page .d-case .d-case-name { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+  .d-case[data-is="ok"] .d-mark { animation: house-kindle .5s ease-out backwards; }
+  li:nth-child(2) > .d-case .d-mark { animation-delay: .09s; }
+  li:nth-child(3) > .d-case .d-mark { animation-delay: .18s; }
+  li:nth-child(n + 4) > .d-case .d-mark { animation-delay: .27s; }
+  .d-case-word { color: var(--mark); font-size: 14px; }
+  .d-case[data-is="ne"] .d-case-word { color: var(--bad); }
+  .d-mark[data-is="open"] { --sign: var(--ic-lamp); color: var(--ink-3); }
+
+  .d-case-card { min-width: 0; padding: 15px 20px 16px; border-radius: var(--r-box); background: var(--well); box-shadow: inset 0 0 0 1px var(--line); }
+  .d-case-facts > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: baseline; gap: 12px; padding: 3px 0; }
+  .d-case-facts dt { color: var(--ink-2); font-size: var(--fs-small); }
+  .d-page .d-case-facts code { display: inline-block; max-width: 100%; padding: 0; background: none; box-shadow: none; font: 400 var(--fs-code)/1.55 var(--font-code); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .d-page .d-case-facts .d-case-came code { margin-left: -9px; padding: 1px 9px 2px; border-radius: 4px; background: var(--print); color: var(--print-ink); }
+  .d-case-came mark { background: rgb(190 70 40 / .3); box-shadow: 0 1.5px 0 var(--paper-bad); }
+  .d-case-came .d-soft { color: var(--print-ink-2); font-family: var(--font-text); }
+  .d-case-line { display: block; }
+  .d-case-broke { color: var(--paper-bad); font-weight: 700; }
+  .d-case-names { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 11px; font-size: var(--fs-small); }
+  .d-case-names > span { width: 96px; }
+  .d-case-names ul { flex: 1; display: flex; flex-wrap: wrap; gap: 7px 20px; }
+  .d-name[data-odd] .d-name-value { background: var(--panel); box-shadow: var(--ring-bad); color: var(--bad); }
+  .d-name[data-odd] .d-name-wire { background: var(--bad-line); }
+  .d-page .d-case-say { position: relative; margin-top: 13px; padding: 12px 0 1px 36px; border-top: 1px solid var(--line); line-height: 1.5; animation: house-rise .35s var(--ease); }
+  .d-case-say::before { content: ""; position: absolute; left: 0; top: 13px; width: 24px; height: 22px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 42'%3E%3Cpath d='M35 1.5c4.6 5.5 6.4 8.7 6.4 12.2a6.4 6.4 0 0 1-12.8 0c0-3.5 1.8-6.7 6.4-12.2z' fill='%23ff9f3f'/%3E%3Cpath d='M35 6.5c2.9 3.7 4 5.7 4 8a4 4 0 0 1-8 0c0-2.3 1.1-4.3 4-8z' fill='%23ffe08d'/%3E%3Cpath d='M2 23.5h26.5c2.7 0 4.7-3.9 7.7-3.9 2.4 0 4.2 1.5 6.8 3.9-1.7 9.5-9.5 14.3-20.5 14.3S3.6 33 2 23.5z' fill='%23b9603c'/%3E%3Cpath d='M2 23.5h26.5c2.7 0 4.7-3.9 7.7-3.9 2.4 0 4.2 1.5 6.8 3.9-.3 1.7-.8 3-1.5 4.3C30 30 14 30 3.2 27.7c-.5-1.3-.9-2.7-1.2-4.2z' fill='%23dc8a5c'/%3E%3C/svg%3E") center / contain no-repeat; }
+  .d-case-say + .d-case-say { border-top: 0; margin-top: 0; padding-top: 6px; }
+  .d-case-say + .d-case-say::before { display: none; }
+
+  .d-checks li { display: grid; grid-template-columns: 27px minmax(0, 1fr); align-items: center; gap: 0 12px; margin-bottom: 6px; padding: 8px 14px 8px 10px; border-radius: 10px; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--fs-ui); line-height: 1.45; }
+  .d-cases + .d-checks { margin-top: 14px; }
+  .d-checks .d-mark { width: 27px; height: 27px; }
+  .d-page .d-checks .d-case-say { grid-column: 2; margin: 3px 0 0; padding: 0 0 2px; border: 0; color: var(--ink-2); }
+  .d-checks .d-case-say::before { display: none; }
+
+  /* ── the forms a question has only here ── on the open page, not on a card: the question is the page */
+  .d-page .d-asked :is(.d-option, .d-item) { background: var(--well); box-shadow: inset 0 0 0 1px var(--line); }
+  .d-page .d-asked .d-option:not(:disabled):hover { background: var(--raise); }
+  .d-page .d-asked .d-option[aria-checked="true"] { background: var(--trace-wash); box-shadow: var(--ring-mark); }
+  .d-page .d-asked .d-option[data-verdict="right"] { background: var(--trace-wash); box-shadow: var(--ring-mark); opacity: 1; }
+  .d-page .d-asked .d-option[data-verdict="right"]::before { background: var(--key); box-shadow: none; mask: var(--ic-tick) center / 17px no-repeat; }
+  .d-page .d-asked .d-option[data-verdict="wrong"] { background: var(--well); box-shadow: var(--ring-bad); }
+  .d-option small { margin-left: auto; color: var(--mark); font: 500 14px var(--font-text); white-space: nowrap; }
+  .d-page .d-asked .d-item[data-verdict="right"] { box-shadow: var(--ring-mark); }
+  .d-page .d-asked .d-item[data-verdict="wrong"] { box-shadow: var(--ring-bad); }
+  .d-right-one { margin-top: 12px; }
+  .d-page .d-paper { width: fit-content; min-width: 200px; max-width: 100%; margin-top: 5px; padding: 9px 18px 16px; border-radius: var(--r-paper) var(--r-paper) 0 0; background: var(--print); color: var(--print-ink); font: 400 var(--fs-small)/var(--lh-print) var(--font-code); white-space: pre-wrap; mask: var(--torn); }
+  .d-right-one b { margin-left: 10px; font-family: var(--font-code); }
+  .d-in-order { counter-reset: place; margin-top: 6px; }
+  .d-in-order > li { counter-increment: place; padding: 5px 0 5px 34px; position: relative; font-size: var(--fs-ui); }
+  .d-in-order > li::before { content: counter(place); position: absolute; left: 0; top: 5px; width: 23px; height: 23px; border-radius: 50%; background: var(--key); color: var(--key-ink); font: 600 13px/23px var(--font-text); text-align: center; }
+  .d-page .d-in-order .d-why { padding: 0; }
+  .d-page .d-grid .d-blank { width: 100%; min-width: 64px; }
+  .d-page .d-grid small { display: block; padding: 3px 2px 0; color: var(--mark); font: 500 14px var(--font-code); }
+  .d-parts > li { padding: 14px 0; border-top: 1px solid var(--line); }
+
+  @media (max-width: 1340px) { .d-cases { grid-template-columns: minmax(196px, .46fr) minmax(0, 1fr); gap: 14px; } .d-case-card { padding-inline: 16px; } .d-case-facts > div { grid-template-columns: 104px minmax(0, 1fr); gap: 8px; } }
+  @media (max-height: 799px) { .d-page .d-case { min-height: 40px; margin-bottom: 2px; } .d-case-card { padding-block: 11px 12px; } .d-page .d-case-say { margin-top: 9px; padding-top: 9px; } .d-case-say::before { top: 9px; } }
+}
+@keyframes house-kindle { from { background: var(--raise); box-shadow: 0 0 0 7px var(--trace-wash); } }
+}

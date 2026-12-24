@@ -28,10 +28,12 @@
 @import url('../looks/house/icons.css');
 @import url('../looks/house/desk.css');
 @import url('../looks/house/lesson.css');
+@import url('../looks/house/task.css');
 @import url('../looks/house/pages.css');
 @import url('../looks/code/pages.css');
 @import url('../looks/code/icons.css');
 @import url('../looks/code/desk.css');
 @import url('../looks/code/lesson.css');
+@import url('../looks/code/task.css');
 @import url('terminal.css');
 @import url('utilities.css');

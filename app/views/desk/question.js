@@ -60,7 +60,7 @@ function Slider({ block, v, set, label }) {
   </div>`;
 }
 
-function Order({ block, v, set, marks }) {
+export function Order({ block, v, set, marks }) {
   const list = Array.isArray(v) && v.length ? v : initialTurn(block);
   const host = useRef();
   const back = useRef(null);

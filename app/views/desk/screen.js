@@ -276,7 +276,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
 }
 
 // A file that belongs to the program: it is read here, never changed.
-function Given({ g, children }) {
+export function Given({ g, children }) {
   return html`<section class="d-given d-surface" aria-label=${g.name}>${children}
     ${g.note_md && html`<p class="d-given-say"><${Md} inline src=${g.note_md} /></p>`}
     <${Block} block=${{ type: 'code', code: g.code.replace(/\n$/, ''), name: undefined, kind: g.name.endsWith('.py') ? 'python' : 'file', lang: g.name.split('.').pop() }} /></section>`;

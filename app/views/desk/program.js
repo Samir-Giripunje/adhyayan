@@ -40,7 +40,8 @@ export const onAndOn = (play) => !!play && !play.arrived && !(play.rec.waiting &
 const DEAF_MS = 600; // so long after a run ended by itself the key does nothing: he meant Stop, and it says Run by now
 
 // news: something about his file that he should know (page.js). children: the row of tabs.
-export function Program({ api, program, cell, mine, play, running, stale, lit, steps, onSteps, onRun, onStop, onTyped, onFresh, news, hidden, children }) {
+// sample: a script that belongs to a question. He may change it, and nothing of it is kept.
+export function Program({ api, program, cell, mine, sample, play, running, stale, lit, steps, onSteps, onRun, onStop, onTyped, onFresh, news, hidden, closed, children }) {
   const look = useLook();
   const { file, readonly } = cell;
   const moment = useMemo(() => momentOf(play, { stale, look }), [play, play?.at, play?.printed, play?.arrived, play?.rec.paused && caughtUp(play), stale, look]);
@@ -67,12 +68,12 @@ export function Program({ api, program, cell, mine, play, running, stale, lit, s
   if (turned.current.running !== running) turned.current = { running, at: performance.now() };
   const press = () => { if (running) onStop(); else if (performance.now() - turned.current.at > DEAF_MS || !play) onRun(); };
 
-  return html`<${Surface} name="program" data-own=${on(mine)} aria-label="Your program" hidden=${hidden}>${children}
-    <span class="d-saved" role="status">${readonly ? '' : program.saved ? html`<${Ic} n="tick" />Saved` : 'Saving…'}</span>
-    <div class="d-text" ref=${host}><${ProgramText} api=${api} value=${program.first} label=${readonly ? `${file}, an example` : `${file}, your program`} onChange=${onTyped} moment=${moment}
+  return html`<${Surface} name="program" data-own=${on(mine)} data-sample=${on(sample)} aria-label=${sample ? 'The script' : 'Your program'} hidden=${hidden}>${children}
+    <span class="d-saved" role="status">${readonly || sample ? '' : program.saved ? html`<${Ic} n="tick" />Saved` : 'Saving…'}</span>
+    <div class="d-text" ref=${host}><${ProgramText} api=${api} value=${program.first} label=${readonly || sample ? `${file}, an example` : `${file}, your program`} onChange=${onTyped} moment=${moment}
       readonly=${!!readonly} spaces=${!!cell.show_whitespace} locked=${lockedLines(cell).length ? (code) => lockedAt(cell, code) : null} /></div>
     <${Key} name="run" icon=${running ? 'stop' : 'play'} kbd=${running ? (mac ? '⌘ .' : 'Ctrl .') : (mac ? '⌘ ↵' : 'Ctrl ↵')} lit=${lit === 'run'} place="run"
-      data-going=${on(running)} data-testid="desk-run" onClick=${press}>${running ? 'Stop' : 'Run'}</${Key}>
+      data-going=${on(running)} disabled=${closed} data-testid="desk-run" onClick=${press}>${running ? 'Stop' : 'Run'}</${Key}>
     ${onFresh && html`<button type="button" class="d-quiet d-fresh" data-testid="desk-fresh" disabled=${running} onClick=${onFresh}><${Ic} n="undo" />Start over</button>`}
     <button type="button" class="d-switch" role="switch" aria-checked=${steps} onClick=${onSteps}>Show the steps</button>
     ${(program.note || news) && html`<div class="d-note" role="status" data-testid="desk-note">${program.note ? html`<p>${program.note}</p>` : news}</div>`}

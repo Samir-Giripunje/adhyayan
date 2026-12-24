@@ -1,0 +1,82 @@
+// A practice task, a quick-check question or a test question as the desk shows it: its heading, the program that stands
+// beside it, and his next move. Pure; tests/core/task.test.js.
+import { shownCode } from './items.js';
+import { givenOf } from './given.js';
+
+export const isProgram = (item) => ['code', 'debug'].includes(item?.kind);
+export const TASK_FILE = 'practice.py';
+export const taskFile = (item) => item?.file || TASK_FILE;
+
+// A check may read the program back by the name it ran under. Tasks without a file of their own ran as "<your code>",
+// which this computer's Python cannot use as a file name; here they run as practice.py, and the check looks there.
+export const forFile = (test) => ({ ...test, code: String(test.code).replace(/(['"])<your code>\1/g, '__file__') });
+
+const bare = (code) => String(code ?? '').split('\n').filter((l) => l.trim() && !l.trim().startsWith('#')).length;
+const ASK = {
+  numeric: 'Work it out', estimate: 'About how much?', trace: 'Fill in the table', order: 'Put them in order', match: 'What belongs together?',
+  multi: 'Which of these?', single: 'Which one?', case: 'Which is best?', pattern_id: 'Which pattern is it?', assert_reason: 'Two statements',
+  complexity: 'How does it grow?', passage: 'Read, then answer', explain: 'In your own words', design: 'Design it',
+};
+// The heading: the author's own title when there is one, else what he is to do, in two or three words.
+export function taskTitle(item) {
+  if (item.title) return item.title;
+  if (isProgram(item)) return `${item.kind === 'debug' ? 'Mend' : bare(item.code) ? 'Finish' : 'Write'} ${item.file || 'the script'}`;
+  if (item.kind === 'predict_output') return /print|output|show|display/i.test(item.prompt_md || '') ? 'What does it print?' : 'What comes out?';
+  return ASK[item.kind] || 'Your turn';
+}
+// A short question is its own heading: nothing is said twice, and nothing stands over it that says less.
+export const asHeading = (md) => { const t = String(md || '').trim(); return t.length <= 130 && !/\n|```|^[-*|#>]/.test(t) ? t : null; };
+// The first words of a task, for the list of them.
+export function taskWords(item, max = 58) {
+  const text = String(item.prompt_md || '').replace(/```[\s\S]*?(```|$)/g, ' ').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
+  if (text.length <= max) return text;
+  return `${text.slice(0, text.lastIndexOf(' ', max))} …`;
+}
+
+// The one program a question is about stands on the desk, beside the words, as every program does; the words keep the
+// rest. A question that shows several, or a piece that is not a whole program, keeps them among its words.
+//   → { md, code }   code: null when nothing goes to the desk
+const trimmed = (code) => (code ? String(code).replace(/\s+$/, '') : null);
+const FENCE = /(^|\n)```(?:python|py)[^\n]*\n([\s\S]*?)\n?```[ \t]*(?=\n|$)/g;
+export function besideOf(item) {
+  const md = String(item.prompt_md || '');
+  if (isProgram(item)) return { md, code: null };
+  const own = trimmed(shownCode(item));
+  const inside = [...md.matchAll(FENCE)];
+  if (own) return inside.length ? { md, code: null, below: own } : { md, code: own };
+  const code = inside.length === 1 ? trimmed(inside[0][2]) : null;
+  if (!code || /^\s/.test(code) || />>>|^\s*\.\.\.\s*$/m.test(code)) return { md, code: null };
+  const [all, lead] = inside[0];
+  const at = inside[0].index;
+  const before = md.slice(0, at).trimEnd().replace(/:$/, ', on the right.');
+  return { md: `${before}${lead}\n${md.slice(at + all.length).trimStart()}`.trim(), code };
+}
+
+// ── his next move ── (the same words as app/core/move.js, for a page without steps)
+// A program: changed, stale, running, checking, how, fresh as there; right: every case is.
+export function taskMove(f) {
+  if (f.waiting) return 'type';
+  if (f.running) return 'run';
+  if (f.checking) return 'wait';
+  if (f.how === 'error' && f.fresh && !f.stale) return 'line';
+  if (f.right) return 'next';
+  if (f.how === 'error' && !f.stale) return 'line';
+  if (!f.changed) return 'edit';
+  return f.how && !f.stale && f.how !== 'broken' && f.how !== 'ended' ? 'edit' : 'run';
+}
+export const questionMove = ({ answered, ready }) => (answered ? 'next' : ready ? 'answer' : 'guess');
+
+// The verdict says "Right." itself: a reason that begins with the same word says it once more.
+export const afterVerdict = (md) => String(md || '').replace(/^\s*(?:\*\*)?(?:Right|Correct|Yes|Exactly)(?:\*\*)?\s*[.!](?:\*\*)?\s+/, '');
+
+export const hasGiven = (item) => givenOf(item).length > 0;
+// The program of a good answer, and what is said about it.
+export function solutionParts(item) {
+  const md = String(item?.solution_md || '');
+  const m = [...md.matchAll(FENCE)][0];
+  if (!m) return { code: null, says: md };
+  const after = md.slice(m.index + m[0].length).trim();
+  return { code: m[2], says: `${md.slice(0, m.index).trimEnd().replace(/:$/, '.')}\n\n${after}`.trim() };
+}
+const squeeze = (code) => String(code ?? '').split('\n').map((l) => l.replace(/#.*$/, '').replace(/\s+/g, '').replace(/'/g, '"')).filter(Boolean).join('\n');
+export const sameProgram = (a, b) => !!a && !!b && squeeze(a) === squeeze(b);

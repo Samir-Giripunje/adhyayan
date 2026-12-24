@@ -8,7 +8,7 @@ import { printedOf } from './use-check.js';
 const KEEP = 6; // so many agreeing lines are shown; more of them fold into one
 
 // Letters that differ are marked only while most of the line agrees; else it is simply another line.
-function Marked({ text, marks }) {
+export function Marked({ text, marks }) {
   const odd = marks.reduce((n, [a, b]) => n + b - a, 0);
   if (!marks.length || odd * 2 > text.length) return text;
   const out = [];

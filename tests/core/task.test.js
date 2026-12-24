@@ -1,0 +1,57 @@
+// The practice page's own decisions: what stands as the heading, which program goes to the desk, what his next move is.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { taskFile, forFile, taskTitle, asHeading, besideOf, taskMove, questionMove, solutionParts, sameProgram, afterVerdict } from '../../app/core/task.js';
+
+test('a task without a file of its own runs as practice.py, and a check that reads the program looks there', () => {
+  assert.equal(taskFile({}), 'practice.py');
+  assert.equal(taskFile({ file: 'bill.py' }), 'bill.py');
+  assert.equal(forFile({ id: 'a', code: "import linecache\n_src = ''.join(linecache.getlines('<your code>'))" }).code, "import linecache\n_src = ''.join(linecache.getlines(__file__))");
+});
+
+test('a heading: the author\'s own, else what he is to do; a short question is its own', () => {
+  assert.equal(taskTitle({ title: 'Seconds on a clock', kind: 'code' }), 'Seconds on a clock');
+  assert.equal(taskTitle({ kind: 'code', file: 'bill.py', code: '' }), 'Write bill.py');
+  assert.equal(taskTitle({ kind: 'debug', file: 'bill.py', code: 'x = 1' }), 'Mend bill.py');
+  assert.equal(taskTitle({ kind: 'code', code: 'x = 1' }), 'Finish the script');
+  assert.equal(asHeading('What does the script print?'), 'What does the script print?');
+  assert.equal(asHeading('Read it.\n\n```python\nx = 1\n```'), null);
+  assert.equal(asHeading('x'.repeat(200)), null);
+});
+
+test('the one whole program of a question goes to the desk; several, or a piece of one, stay among the words', () => {
+  const one = besideOf({ kind: 'single', prompt_md: 'What happens here:\n\n```python\nrent = 900\nprint(Rent)\n\n```\n\nThink first.' });
+  assert.equal(one.code, 'rent = 900\nprint(Rent)');
+  assert.match(one.md, /^What happens here, on the right\.\s+Think first\.$/);
+  assert.equal(besideOf({ kind: 'single', prompt_md: 'A:\n\n```python\na = 1\n```\n\nB:\n\n```python\nb = 1\n```' }).code, null);
+  assert.equal(besideOf({ kind: 'single', prompt_md: 'In the loop:\n\n```python\n    total += 1\n```' }).code, null);
+  assert.equal(besideOf({ kind: 'single', prompt_md: 'At the prompt:\n\n```python\n>>> 7 // 2\n```' }).code, null);
+});
+
+test('his next move: write, run, look, go on', () => {
+  assert.equal(taskMove({ changed: false }), 'edit');
+  assert.equal(taskMove({ changed: true }), 'run');
+  assert.equal(taskMove({ changed: true, running: true }), 'run');
+  assert.equal(taskMove({ changed: true, running: true, waiting: true }), 'type');
+  assert.equal(taskMove({ changed: true, how: 'done', checking: true }), 'wait');
+  assert.equal(taskMove({ changed: true, how: 'done' }), 'edit');
+  assert.equal(taskMove({ changed: true, how: 'done', stale: true }), 'run');
+  assert.equal(taskMove({ changed: true, how: 'error' }), 'line');
+  assert.equal(taskMove({ changed: true, how: 'done', right: true }), 'next');
+  assert.deepEqual([{}, { ready: true }, { ready: true, answered: true }].map(questionMove), ['guess', 'answer', 'next']);
+});
+
+test('our way of writing it stands beside his only when it is another one', () => {
+  const item = { solution_md: 'Whole hours first:\n\n```python\nhours = minutes // 60\nprint(hours)\n```\n\nThe rest is `%`.' };
+  const { code, says } = solutionParts(item);
+  assert.equal(code, 'hours = minutes // 60\nprint(hours)');
+  assert.equal(says, 'Whole hours first.\n\nThe rest is `%`.');
+  assert.ok(sameProgram(code, 'hours=minutes//60   # whole\n\nprint( hours )'));
+  assert.ok(!sameProgram(code, 'print(minutes // 60)'));
+});
+
+test('"Right." is said once', () => {
+  assert.equal(afterVerdict('Right. The name is `rent`.'), 'The name is `rent`.');
+  assert.equal(afterVerdict('**Yes.** It is.'), 'It is.');
+  assert.equal(afterVerdict('Right-hand sides come first.'), 'Right-hand sides come first.');
+});

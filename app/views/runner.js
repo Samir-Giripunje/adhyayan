@@ -20,6 +20,8 @@ import { bankRowsFor } from './section.js';
 import { PractiseAgain } from './practise-again.js';
 import { StepBar } from './stepbar.js';
 import { Diya } from './diya.js';
+import { DeskRun } from './desk/task.js';
+import { topicOnDesk } from './desk/frame.js';
 import { Button, Segments, Meter, StateNode, Card, Loading, Skeleton, SkeletonText, EmptyState } from './kit.js';
 
 export function Dots({ level = 2 }) {
@@ -103,13 +105,19 @@ export function Runner({ title, rows, mode = 'practice', onAnswer, onDone, leave
   useEffect(() => onTutorOpened(() => { if (row && !answered[row.key]) assisted.current[row.key] = true; }), [row?.key, answered]);
   if (!row) return html`<div class="page runner-page"><p class="muted">Nothing to answer here.</p></div>`;
   const item = row.item;
-  const onAnswered = (r, meta) => {
-    setAnswered({ ...answered, [row.key]: r });
+  const answer = (at, r, meta) => {
+    setAnswered((a) => ({ ...a, [at.key]: r }));
     // rows to ask again at the end of the run (a missed question coming back)
-    const add = onAnswer(row, r, { ...meta, assisted: !!assisted.current[row.key] || meta.hints > 0 }) || [];
-    if (add.length) setQueue([...queue, ...add]);
+    const add = onAnswer(at, r, { ...meta, assisted: !!assisted.current[at.key] || meta.hints > 0 }) || [];
+    if (add.length) setQueue((q) => [...q, ...add]);
   };
+  const onAnswered = (r, meta) => answer(row, r, meta);
   const next = () => (i + 1 < queue.length ? setI(i + 1) : onDone());
+  // the tasks of a unit whose file says "page": "desk" stand on the desk its lessons have (app/views/desk/task.js)
+  const courseId = courseOfTopic(content, item.topic);
+  if (rows.every((r) => topicOnDesk(content.courses.courses[courseId], r.topic || r.item.topic))) {
+    return html`<${DeskRun} courseId=${courseId} title=${title} queue=${queue} at=${i} go=${setI} answered=${answered} onAnswered=${answer} onDone=${onDone} runRef=${ref} later=${later} comesBack=${later || !!row.again} testid=${testid} />`;
+  }
   // the questions that come back are counted on their own, so the count of the practice never moves
   const firstGoCount = queue.filter((x) => !x.again).length;
   return html`<div class=${cx('page', 'runner-page', isCode(item) && 'is-code', isWritten(item) && 'is-written')} data-testid=${testid}>

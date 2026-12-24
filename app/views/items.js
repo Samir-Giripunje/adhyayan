@@ -14,7 +14,7 @@ import { Tick, ticked } from './ui.js';
 import { CodeBox, shownKind } from './code.js';
 
 export const KIND_LABEL = { single: 'Single choice', multi: 'Multiple correct', numeric: 'Numerical', passage: 'Passage', assert_reason: 'Assertion–Reason', match: 'Match the columns', order: 'Put in order', predict_output: 'Predict the output', trace: 'Trace the table', complexity: 'Complexity', estimate: 'Estimate', pattern_id: 'Name the pattern', case: 'Your call', debug: 'Debug', code: 'Code', design: 'Design', explain: 'Explain' };
-const AR = { a: 'Both true, and R explains A', b: 'Both true, but R does not explain A', c: 'A is true, R is false', d: 'A is false, R is true' };
+export const AR = { a: 'Both true, and R explains A', b: 'Both true, but R does not explain A', c: 'A is true, R is false', d: 'A is false, R is true' };
 
 export function Rung({ n }) {
   return html`<span class="rung-pips" title=${`Rung L${n}`}>${[1, 2, 3, 4, 5].map((i) => html`<i class=${cx(i <= n && 'on', `r${i}`)}></i>`)}<small>L${n}</small></span>`;

@@ -15,6 +15,7 @@ export default {
     round: (n, from) => html`back to line ${from}${n ? html` · round <b>${n.toLocaleString('en-US')}</b>` : ', again and again'}`,
     rounds: (n) => (n ? html`stopped in round <b>${n.toLocaleString('en-US')}</b>` : 'stopped while it went round'),
     printedBy: (n) => `L${n}`,
+    case: (c) => `Case ${c.n}`,
   },
 
   // Beside words that have no program: the lesson itself as a program, one line for each screen. Lime runs down the lines
