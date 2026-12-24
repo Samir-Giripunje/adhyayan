@@ -43,3 +43,12 @@ test('stopped: how much he saw and how much Python had printed stand in one sent
   assert.match(stopped(60, 60), /It had printed 60 lines\./);
   assert.match(stopped(60, undefined), /It had printed 60 lines\./);
 });
+
+test('a line that was never printed is not there yet; what a check without words looks for is said to be missing', async () => {
+  const { judged } = await import('../../app/core/said.js');
+  const of = (diff) => judged({ g: { passed: false, diff }, block: {} }).head;
+  assert.equal(of({ line: 1, expected: '450.0', got: '' }), 'The first line is not there yet');
+  assert.equal(of({ line: 1, expected: '450.0', got: '450' }), 'The first line is not finished yet');
+  assert.equal(of({ line: 1, expected: '450.0', got: '7' }), 'The first line is different');
+  assert.equal(judged({ g: { passed: false, failed: { name: 'afternoon is a name for 20' } }, block: {} }).md, 'Still missing: afternoon is a name for 20.');
+});

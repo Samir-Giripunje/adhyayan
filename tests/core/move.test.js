@@ -119,6 +119,14 @@ test('the prompt: guess, type, and Next when every line has been typed', () => {
   assert.equal(move([], { ...f, passed: true }), 'next');
 });
 
+test('a file he mended before he came here is mended', () => {
+  const steps = [{ md: 'Go to line 2.' }, { md: 'Change it back.' }, { md: 'Press **Run**. All three lines are back.', when: 'mended' }];
+  const f = { ...F, how: 'done', tests: {} };
+  assert.deepEqual(ticks(steps, { ...f, passed: true }), [true, true, true]);
+  assert.equal(move(steps, { ...f, passed: true }), 'next');
+  assert.deepEqual(ticks(steps, { ...f, passed: undefined }), [null, null, false]); // nothing says it is right: he breaks it here first
+});
+
 test('a program that is meant to end with an error is done when it has', () => {
   assert.equal(done([], { ...F, wants: 'error', how: 'error' }), true);
   assert.equal(done([], { ...F, wants: 'error', how: 'error', unread: true }), true);

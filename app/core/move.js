@@ -30,7 +30,8 @@ export function holds(when, f) {
     case 'ran': return ran || (!!f.running && !f.stale && !f.starting);
     case 'failed': return ran && f.how === 'error';
     case 'stopped': return ran && f.how === 'stopped';
-    case 'mended': return ran && f.how === 'done' && !!f.failedBefore;
+    // he may have mended it a screen earlier: a program the lesson's check finds right is mended
+    case 'mended': return ran && f.how === 'done' && (!!f.failedBefore || f.passed === true);
     case 'guessed': return !!f.guessed;
     default: return (ran || !!f.prompt) && f.tests?.[when] === true;
   }

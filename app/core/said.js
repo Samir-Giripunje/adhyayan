@@ -70,9 +70,9 @@ export function judged({ g, rows = null, block }) {
   if (g.diff) {
     const { line, expected, got } = g.diff;
     const which = NTH[line] ? `The ${NTH[line]} line` : `Line ${line}`;
-    const head = got == null ? `${which} is not there yet` : expected == null ? `${which} is one too many`
+    const head = got == null || (!got.trim() && expected?.trim()) ? `${which} is not there yet` : expected == null ? `${which} is one too many`
       : expected.startsWith(got.trimEnd()) ? `${which} is not finished yet` : `${which} is different`;
     return { is: 'wait', head, md: own, python };
   }
-  return { is: 'wait', head: rows ? `${agreeing(rows.length)}, but the job is not done yet` : 'Not there yet', md: own || (python ? `Tried with a check, *${g.failed.name}*, Python stopped.` : `${g.failed.name}: not yet.`), python };
+  return { is: 'wait', head: rows ? `${agreeing(rows.length)}, but the job is not done yet` : 'Not there yet', md: own || (python ? `Tried with a check, *${g.failed.name}*, Python stopped.` : `Still missing: ${g.failed.name}.`), python };
 }
