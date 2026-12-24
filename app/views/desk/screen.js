@@ -14,7 +14,7 @@ import { carriedTurns, carriedText } from '../../core/screens.js';
 import { readVersion, keepCopy } from '../../files.js';
 import { onEngine } from '../../py.js';
 import { Item } from '../flow.js';
-import { useProgram } from './use-program.js';
+import { useProgram, fileNews } from './use-program.js';
 import { useRun } from './use-run.js';
 import { useCheck, checks, sameStart } from './use-check.js';
 import { typedDone } from './use-prompt.js';
@@ -168,10 +168,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   }, [program.ready]);
   const taken = async (f) => { if (await f()) { setOther(null); setDiffers(false); run.forget(); } };
   const beside = () => setOther({ title: `${cell.file}, as this screen starts from it`, text: cell.code, words: 'Copy into my file', take: () => program.take(cell.code) });
-  const news = program.news === 'both' ? html`<p>This file was changed outside the app while you were typing here. Which text do you want? The other one is kept.</p><button type="button" class="d-link" data-testid="desk-keep-mine" onClick=${program.mine}>Mine, on this page</button><button type="button" class="d-link" data-testid="desk-take-theirs" onClick=${program.theirs}>The one from outside</button>`
-    : program.news === 'changed' ? html`<p>This file was changed outside the app. Its newer text is here now; Undo brings yours back.</p>`
-    : program.news === 'gone' ? html`<p>Your file is no longer in its folder. It is made again when you type or press Run.</p>`
-    : differs && !other && !isDone && !play ? html`<p>Your ${cell.file} prints something else than this screen starts from.</p><button type="button" class="d-link" data-testid="desk-beside" onClick=${beside}>See it beside yours</button><button type="button" class="d-link" data-testid="desk-copy-in" onClick=${() => taken(() => program.take(cell.code))}>Copy into my file</button>` : null;
+  const news = fileNews(program) || (differs && !other && !isDone && !play ? html`<p>Your ${cell.file} prints something else than this screen starts from.</p><button type="button" class="d-link" data-testid="desk-beside" onClick=${beside}>See it beside yours</button><button type="button" class="d-link" data-testid="desk-copy-in" onClick=${() => taken(() => program.take(cell.code))}>Copy into my file</button>` : null);
 
   // ── run ──
   async function start() {

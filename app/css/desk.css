@@ -38,6 +38,7 @@
   .d-ic[data-ic="ne"] { --ic: var(--ic-ne); }
   .d-ic[data-ic="bang"] { --ic: var(--ic-bang); }
   .d-ic[data-ic="box"] { --ic: var(--ic-box); }
+  .d-ic[data-ic="fire"] { --ic: var(--ic-fire); }
   .d-ic[data-ic="up"] { --ic: var(--ic-left); rotate: 90deg; }
   .d-ic[data-ic="down"] { --ic: var(--ic-left); rotate: -90deg; }
 

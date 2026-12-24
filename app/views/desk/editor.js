@@ -30,12 +30,12 @@ export function chipsOf(fates, unread) {
 const SPACES = { name: 'leading-spaces', token(t) { if (t.sol() && t.match(/^[ \t]+/)) return 'ws-lead'; t.skipToEnd(); return null; } };
 
 // readonly: an example, to run and to read. spaces: show the leading spaces. locked: text → the lines (from 0) that are
-// given and cannot be changed, or null when one of them is gone (app/core/cell.js lockedAt).
-export function createEditor(host, { value, label, onChange, onCaret, readonly = false, spaces = false, locked = null }) {
+// given and cannot be changed, or null when one of them is gone (app/core/cell.js lockedAt). mode: Python, or null for a text.
+export function createEditor(host, { value, label, onChange, onCaret, readonly = false, spaces = false, locked = null, mode = PY_MODE }) {
   const CM = window.CodeMirror;
   ensurePythonMode(CM);
   const cm = CM(host, {
-    value, mode: PY_MODE, theme: 'dark desk', lineNumbers: true, indentUnit: 4, tabSize: 4, matchBrackets: true,
+    value, mode, theme: 'dark desk', lineNumbers: true, indentUnit: 4, tabSize: 4, matchBrackets: true,
     // every line is in the page, so every mark has its line; long lines wrap, so no mark is ever off to the right
     viewportMargin: Infinity, lineWrapping: true, screenReaderLabel: label, scrollbarStyle: 'native', cursorScrollMargin: 30,
     readOnly: readonly,
@@ -242,12 +242,12 @@ export function createEditor(host, { value, label, onChange, onCaret, readonly =
 }
 
 // api: a ref that gets the editor. The rest is createEditor's. moment: { fates, chips, error, loop, at, ended, look } (see draw above).
-export function ProgramText({ api, value, label, onChange, moment, readonly, spaces, locked }) {
+export function ProgramText({ api, value, label, onChange, moment, readonly, spaces, locked, mode }) {
   const host = useRef();
   const told = useRef(onChange);
   told.current = onChange;
   useLayoutEffect(() => {
-    const ed = createEditor(host.current, { value, label, readonly, spaces, locked, onChange: (...a) => told.current(...a) });
+    const ed = createEditor(host.current, { value, label, readonly, spaces, locked, mode, onChange: (...a) => told.current(...a) });
     api.current = ed;
     const sized = new ResizeObserver(() => ed.measure());
     sized.observe(host.current);

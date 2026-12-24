@@ -1,0 +1,119 @@
+// A project's task as the desk shows it: a few words first, then its steps one after the other, each to be marked as
+// done by the learner, and the files it works with. The task is written as one text (the unit file's
+// capstone.prompt_md); its bold headings say where a step begins. Pure; tests/core/project-steps.test.js.
+import { validPath, folderList } from './files.js';
+
+// The paragraphs of a text. A fence is never cut, whatever stands in it.
+export function paragraphs(md) {
+  const out = [];
+  let now = [];
+  let fence = null;
+  const end = () => { if (now.length) out.push(now.join('\n')); now = []; };
+  for (const line of String(md || '').replace(/\r\n?/g, '\n').split('\n')) {
+    const mark = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
+    if (fence) { now.push(line); if (mark && mark[0] === fence[0] && mark.length >= fence.length) fence = null; continue; }
+    if (mark) { fence = mark; now.push(line); continue; }
+    if (line.trim()) now.push(line); else end();
+  }
+  end();
+  return out;
+}
+
+const STEP = /^\*\*Step (\d+)\.\s*([^*]*?)\*\*\s*/;
+// Something to do before step 1 or after the last one is a step too; what only explains stays with the words.
+const DO = /^\*\*(Set up|First, see it|Before you finish|Afterwards|Now make it yours)\b([^*]*)\*\*\s*/;
+const OPTIONAL = /^(\*|_)*If you (like|took|want)\b/;
+const bare = (s) => s.replace(/[.:,]\s*$/, '').trim();
+
+// "**Step 3.** `print(track)` shows the title: …" has no name of its own: a short first sentence is taken for one.
+function named(rest) {
+  const first = /^([^\n]*?[^\s.])\.(?=\s|$)/.exec(rest)?.[1];
+  return first && first.length <= 64 && !/\be\.g$/.test(first) ? { title: first, rest: rest.slice(first.length + 1).trim() } : null;
+}
+
+// → { lead, steps: [{ title, md, group? }], after }
+//   lead: the words before the first step · group: a heading that stands over some steps · after: what is not part of it
+export function projectSteps(md) {
+  const parts = paragraphs(md);
+  const lead = [];
+  const steps = [];
+  const after = [];
+  let group = null;
+  let over = false; // past the last step: files to copy, extras
+  const last = parts.findLastIndex((p) => STEP.test(p) || DO.test(p));
+  parts.forEach((p, i) => {
+    const step = STEP.exec(p);
+    const heads = /^\*\*[^*`]+\*\*$/.test(p) && STEP.test(parts[i + 1] || ''); // a heading over the steps that follow
+    const extra = !step && !heads && DO.exec(p);
+    if (step || (extra && (steps.length || /^(Set up|First, see it)/.test(extra[1])))) {
+      const rest = p.slice((step || extra)[0].length).trim();
+      const own = bare(step ? step[2] : extra[1] + extra[2]);
+      const first = own ? null : named(rest);
+      const title = own || first?.title || `Step ${step[1]}`;
+      const text = first ? first.rest : rest;
+      steps.push({ title, md: [text && /^[a-z]/.test(text) && extra ? text[0].toUpperCase() + text.slice(1) : text].filter(Boolean), ...(group ? { group } : {}) });
+      group = null;
+    } else if (!steps.length) lead.push(p);
+    else if (heads) group = bare(p.slice(2, -2));
+    else if (over || (i > last && (/^\*\*/.test(p) || OPTIONAL.test(p)))) { over = true; after.push(p); } else steps.at(-1).md.push(p);
+  });
+  return { lead: lead.join('\n\n'), steps: steps.map((s) => ({ ...s, md: s.md.join('\n\n') })), after: after.join('\n\n') };
+}
+
+// A text in the parts the desk draws: words, and every fence as a piece of code of its own. A fence inside a list
+// belongs to its line and stays with it.
+export function mdBlocks(md) {
+  const out = [];
+  for (const p of paragraphs(md)) {
+    const f = /^(`{3,}|~{3,})([^\n`]*)\n([\s\S]*?)\n?\1`*\s*$/.exec(p);
+    if (f) {
+      const [lang, ...name] = f[2].trim().split(/\s+/);
+      const above = out.at(-1);
+      const file = /^\*\*`([^`]+)`\*\*$/.exec(above?.md || '')?.[1]; // its name, on a line of its own, goes onto the box
+      if (file) out.pop();
+      out.push({ type: 'code', lang: lang || 'text', code: f[3], ...(file || name.length ? { name: file || name.join(' ') } : {}) });
+    } else if (out.at(-1)?.type === 'prose' && !/^\*\*`[^`]+`\*\*$/.test(p)) out.at(-1).md += `\n\n${p}`;
+    else out.push({ type: 'prose', md: p });
+  }
+  return out;
+}
+
+// The files on the desk: [{ folder, name, code, open, look }].
+//   the unit file may name them (capstone.files, the shape a lesson's screen has, and `look: true` for one that is only
+//   looked at); otherwise they are read from the task: the program he writes, the files it gives him to start from, and
+//   a file "in the tab beside it".
+export function projectFiles(capstone) {
+  const md = String(capstone?.prompt_md || '');
+  const good = (f) => { try { folderList(f.folder); return validPath(f.name); } catch { return false; } };
+  if (Array.isArray(capstone?.files) && capstone.files.length) {
+    return capstone.files.map((f) => { const [folder, ...name] = String(f.path).split('/'); return { folder, name: name.join('/'), code: f.code ?? null, open: !!f.open, look: !!f.look }; }).filter(good);
+  }
+  const folder = /\bnew folder `([\w-]+)`/i.exec(md)?.[1] || 'reports';
+  const starters = [...md.matchAll(/^\*\*`([\w-]+\.\w+)`\*\*\s*\n+```\w*\n([\s\S]*?)\n```/gm)].map((m) => ({ name: m[1], code: `${m[2]}\n` }));
+  const beside = [...md.matchAll(/`([\w-]+\.py)` in the tab beside it/g)].map((m) => m[1]);
+  const own = [/(?:write it in|program is|Write one new file,|Keep your program,) `([\w-]+\.py)`/i, /\bIn `([\w-]+\.py)`/, /`([\w-]+\.py)`/].map((re) => re.exec(md)?.[1]).find((n) => n && !beside.includes(n)) || (/\bPython\b|\bscript\b|\bprogram\b/.test(md) ? 'project.py' : null);
+  const list = [...(own && !starters.some((s) => s.name === own) ? [{ name: own, code: null }] : []), ...starters, ...beside.map((name) => ({ name, code: null, look: true }))];
+  return list.map((f, i) => ({ folder, name: f.name, code: f.code, open: f.name === own || (!own && !i), look: !!f.look })).filter(good);
+}
+
+// A step that asks for words of his own gets a place to write them.
+export const asksWords = (step) => /\b(few sentences|in a sentence|in one sentence|write down|answer each)\b/i.test(`${step.title} ${step.md}`);
+
+// ── how far he is ──
+// kept: what the draft holds, { steps: { 0: true } }
+export const stepsDone = (steps, kept) => steps.map((_, i) => !!kept?.steps?.[i]);
+// The step in front: the first that is not done.
+export const stepNow = (done) => { const i = done.indexOf(false); return i < 0 ? null : i; };
+
+// His next move. f: the program's facts (own-files.js), and
+//   all: every step is done · ran: the program has run to its end since this step was opened · empty: nothing is written
+export function projectMove(f) {
+  if (f.waiting) return 'type';
+  if (f.running) return 'run';
+  if (f.how === 'error' && f.fresh && !f.stale) return 'line';
+  if (f.all) return 'next';
+  if (f.how === 'error' && !f.stale) return 'line';
+  if (f.empty) return 'edit';
+  if (f.how && !f.stale && f.how !== 'broken') return f.ran ? 'answer' : 'edit';
+  return 'run';
+}

@@ -5,7 +5,7 @@ import { html, useState, useEffect, useRef } from '../../lib.js';
 import { Ic, Niche, mac, on } from '../../looks/kit.js';
 import { filesWhere, listVersions, showFolder, BROWSER_NOTE } from '../../files.js';
 
-const TAG = { yours: 'yours', practice: 'practice', example: 'example', given: 'given' };
+const TAG = { yours: 'yours', practice: 'practice', example: 'example', given: 'given', look: 'to look at' };
 const when = (at) => {
   const d = new Date(at);
   const today = d.toDateString() === new Date().toDateString();
@@ -36,13 +36,13 @@ function Folder({ name, file, onVersion, onOpen }) {
   useEffect(() => {
     if (!card.open) return;
     filesWhere().then(setWhere, () => setWhere(null));
-    if (file) listVersions(file).then(setOld, () => setOld([])); else setOld([]);
+    if (file) listVersions(file, { folder: name }).then(setOld, () => setOld([])); else setOld([]);
   }, [card.open]);
   return html`<div class="d-folder-place" ref=${card.box}>
     <button type="button" class="d-folder" aria-haspopup="true" aria-expanded=${card.open} data-testid="desk-folder" onClick=${() => card.set(!card.open)}><${Ic} n="folder" />${name}</button>
     ${card.open && html`<div class="d-menu d-surface" data-testid="desk-folder-menu"><${Niche} />
-      ${where?.kind === 'disk' && html`<p class="d-menu-say">Your files are in a real folder on this computer:</p><p class="d-path">${where.path}</p>
-        <button type="button" class="d-menu-row" data-testid="desk-show-folder" onClick=${async () => { card.set(false); await onOpen?.(); showFolder().catch(() => {}); }}><${Ic} n="folder" /><span>${mac ? 'Show in Finder' : 'Show the folder'}</span></button>`}
+      ${where?.kind === 'disk' && html`<p class="d-menu-say">Your files are in a real folder on this computer:</p><p class="d-path">${name === 'reports' ? where.path : where.path.replace(/reports$/, name)}</p>
+        <button type="button" class="d-menu-row" data-testid="desk-show-folder" onClick=${async () => { card.set(false); await onOpen?.(); showFolder({ folder: name }).catch(() => {}); }}><${Ic} n="folder" /><span>${mac ? 'Show in Finder' : 'Show the folder'}</span></button>`}
       ${where?.kind === 'browser' && html`<p class="d-menu-say">${BROWSER_NOTE}</p>`}
       ${file && old && html`<p class="d-menu-head">Earlier versions of ${file}</p>
         ${old.length ? html`<ul class="d-versions">${old.slice(0, 12).map((v) => html`<li key=${v.id}><button type="button" class="d-menu-row" onClick=${() => { onVersion(v, when(v.at)); card.set(false); }}><${Ic} n="clock" /><span>${when(v.at)}</span></button></li>`)}</ul>` : html`<p class="d-menu-say">None yet. The app keeps one each time you run a changed file.</p>`}`}

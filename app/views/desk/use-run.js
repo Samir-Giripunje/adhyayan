@@ -32,7 +32,7 @@ export function useRun() {
   }
 
   // ended: called with the play the moment Python has ended, often long before the page has shown all of it
-  async function start({ file, code, mine, steps, given = [], starter, ended }) {
+  async function start({ file, folder, code, mine, steps, given = [], starter, ended }) {
     const turn = ++L.turn;
     L.handle?.stop();
     L.handle = null;
@@ -44,7 +44,7 @@ export function useRun() {
     follow(play);
     await pyReady();
     if (turn !== L.turn) return;
-    L.handle = py.startRun({ file, code, where: mine ? 'mine' : 'practice', given, starter, trace: true }, (e) => {
+    L.handle = py.startRun({ file, folder, code, where: mine ? 'mine' : 'practice', given, starter, trace: true }, (e) => {
       if (L.play !== play) return;
       take(rec, e);
       if (e.type === 'long') show();

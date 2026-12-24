@@ -15,6 +15,8 @@ import { splitDiagrams } from '../core/tutor.js';
 import { parseFlowchart } from '../core/mermaid.js';
 import { ConceptMap } from './unit.js';
 import { PractiseAgain } from './practise-again.js';
+import { onDesk } from './desk/frame.js';
+import { DeskProject, DeskLastPage } from './desk/project.js';
 
 // What the picture says, for a screen reader: its arrows in words.
 const spoken = (src) => {
@@ -36,6 +38,7 @@ export function ProjectPage({ courseId, unitId }) {
   if (!capstone?.prompt_md || !model?.units[unitId]) {
     return html`<div class="page v2-page narrow"><${EmptyState} title="We couldn't find that project" action=${html`<${Button} href="#/">Go home</${Button}>`} /></div>`;
   }
+  if (onDesk(c, unitId)) return html`<${DeskProject} courseId=${courseId} unitId=${unitId} c=${c} model=${model} E=${derived.E} />`;
   return html`<${Project} courseId=${courseId} unitId=${unitId} c=${c} model=${model} E=${derived.E} unit=${unit} plain=${!!state.settings.plain} />`;
 }
 
@@ -133,6 +136,7 @@ export function ProjectLastPage({ courseId, unitId }) {
   // too early (or no such page): the project is where to be
   useEffect(() => { if (!ready) location.replace(`#/c/${courseId}/u/${unitId}/project`); else window.scrollTo(0, 0); }, [ready]);
   if (!ready) return null;
+  if (onDesk(c, unitId)) return html`<${DeskLastPage} courseId=${courseId} unitId=${unitId} c=${c} model=${derived.models[courseId]} />`;
   const { title, body } = closingText(capstone);
   return html`<div class="page narrow pj-last" data-testid="project-last-page">
     <article data-content>

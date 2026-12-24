@@ -2,7 +2,7 @@
 // and each of them opens, so he can look again at the question and at why it is so. The end of a practice, of a quick
 // check, of a part of a test and of the test: the same page, on the desk he worked at.
 import { html, Md, useState } from '../../lib.js';
-import { Ic, Key, Mark, Surface, on } from '../../looks/kit.js';
+import { Ic, Key, Mark, Scene, Surface, on } from '../../looks/kit.js';
 import { useCourseStory } from '../../looks/data.js';
 import { useDesk, Frame } from './frame.js';
 import { Words, Block } from './words.js';
@@ -26,13 +26,17 @@ export const Again = ({ item, children }) => html`<${Md} class="d-block" src=${i
 // place: what the bar says · kicker, title: the heading · says: paragraphs (markdown, or drawn already)
 // visits: [{ title, say, words, href, onClick }], what is worth going back to · onward: the lit way on
 // others: [{ words, href, onClick, testid }], quieter ways; the first stands at the foot
+// scene: { steps: [{ key, title }], end }, when there are no answers: what was gone through, drawn by the look
 // answers: [{ key, is: 'ok' | 'ne' | 'wait', title, say, key?: a way to the lesson, more?: () => what opens }] · name: what the list is
-export function Ending({ courseId, topicId, place, kicker, title, says = [], visits = [], onward, others = [], answers = [], name = 'Your answers', children, testid = 'result' }) {
+export function Ending({ courseId, topicId, place, kicker, title, says = [], visits = [], onward, others = [], answers = [], name = 'Your answers', scene = null, children, testid = 'result' }) {
   const desk = useDesk(courseId);
   const { story } = useCourseStory(courseId);
   const unit = story.units.find((u) => u.lessons.some((l) => l.id === topicId));
   useFacts(desk, 'next', { 'data-done': true, 'data-words-only': !answers.length });
-  const [first, ...rest] = others;
+  // two long names do not fit side by side at the foot: then the quiet one stands among the others
+  const foot = others.length > 0 && String(others[0].words).length + String(onward.words).length <= 48;
+  const first = foot ? others[0] : null;
+  const rest = foot ? others.slice(1) : others;
   const quiet = (o, foot) => html`<a class=${foot ? 'd-quiet d-back' : 'd-link'} href=${o.href} onClick=${o.onClick} data-testid=${o.testid}>${o.words}</a>`;
   const bar = { courseId, topicId, ask: true, place, up: { href: unit ? `#/c/${courseId}/u/${unit.id}` : `#/c/${courseId}`, unit: unit ? unit.title.split(':')[0] : story.title, n: unit?.n } };
   return html`<${Frame} desk=${desk} bar=${bar} testid=${testid} facts=${{ 'data-page': 'ending' }}>
@@ -45,5 +49,6 @@ export function Ending({ courseId, topicId, place, kicker, title, says = [], vis
     ${answers.length > 0 && html`<div class="d-desk" data-shows="answers"><${Surface} name="answers" aria-label=${name} data-testid="answers">
       <h2 class="d-answers-name"><${Ic} n="box" />${name}</h2><ol class="d-said">${answers.map((r, i) => html`<${Row} key=${r.id} r=${r} i=${i} />`)}</ol>
     </${Surface}></div>`}
+    ${!answers.length && scene && html`<${Scene} of="beside" courseId=${courseId} topicId=${topicId} L=${{ steps: scene.steps }} at=${scene.steps.length} done=${() => true} end=${scene.end} />`}
   </${Frame}>`;
 }

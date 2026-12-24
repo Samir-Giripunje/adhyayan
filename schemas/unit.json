@@ -123,6 +123,28 @@
           "type": "string",
           "minLength": 1
         },
+        "done_md": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Said once every step is done, before the learner compares. Without it the page says it in general words."
+        },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "description": "The learner's files this project works with, as tabs of the app's editor, for a unit with page: desk. Without it the page reads them from the words of the task.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": { "type": "string", "minLength": 3, "description": "The folder below ~/Adhyayan/python/, then the file: hire/hire.py." },
+              "code": { "type": "string", "description": "What the file is made with, once, if there is none." },
+              "open": { "type": "boolean" },
+              "look": { "type": "boolean", "description": "A file of an earlier lesson that is only to be looked at." }
+            },
+            "required": ["path"],
+            "additionalProperties": false
+          }
+        },
         "checklist": {
           "type": "array",
           "items": {

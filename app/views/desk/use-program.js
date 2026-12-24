@@ -1,13 +1,13 @@
 // The text of the program on the desk, and where it is kept. His own file is a real file (app/filedoc.js): made when he
 // first types or runs it, saved shortly after he types and before every run, never written over when something else has
 // changed it. A practice program belongs to its screen and is kept with his place in the lesson.
-import { useState, useRef, useEffect } from '../../lib.js';
+import { html, useState, useRef, useEffect } from '../../lib.js';
 import { filesWhere, keepCopy, readVersion } from '../../files.js';
 import { openDoc } from '../../filedoc.js';
 
 const SAVE_MS = 450;
 
-// cell: the screen's program, or null. kept: { get() → text or undefined, set(text) } for a practice program.
+// cell: the screen's program, or null; cell.folder: where his own file stands (reports, when it says nothing). kept: { get() → text or undefined, set(text) } for a practice program.
 // → { ready, first, saved, note, news, where, had, now(), typed(text), save() → may it run?, onOther(f), take(text),
 //     bring(id), mine(), theirs() }
 //   note: something about saving · where: { kind: 'disk' | 'browser', path } · had: the file was there before this screen
@@ -17,6 +17,7 @@ export function useProgram({ cell, kept }) {
   const file = cell?.file || 'main.py';
   const starter = String(cell?.code ?? '');
   const mine = !!cell?.mine;
+  const folder = cell?.folder || undefined;
   const [view, setView] = useState({ ready: false, first: '', saved: true, note: '', news: '', where: null, had: false });
   const me = useRef({ text: '', timer: 0, other: null, dirty: false, doc: null });
   const M = me.current;
@@ -31,7 +32,7 @@ export function useProgram({ cell, kept }) {
       say({ ready: true, first });
       return () => { clearTimeout(M.timer); if (M.dirty) save(); };
     }
-    const doc = openDoc({ path: file, code: starter });
+    const doc = openDoc({ folder, path: file, code: cell.code ?? null });
     M.doc = doc;
     let rev = null;
     const off = doc.on((s) => {
@@ -61,7 +62,7 @@ export function useProgram({ cell, kept }) {
   // Another text for his file, because he asked for it: what stood there is kept among the earlier versions first.
   async function put(text) {
     if (!(await save())) return false;
-    try { await keepCopy(file); } catch (e) { say({ note: `Nothing was changed: ${e.message}.` }); return false; }
+    try { await keepCopy(file, { folder }); } catch (e) { say({ note: `Nothing was changed: ${e.message}.` }); return false; }
     other(text);
     M.doc.edit(text);
     return (await M.doc.flush()).ok;
@@ -89,9 +90,14 @@ export function useProgram({ cell, kept }) {
       return save();
     },
     async bring(id) {
-      try { return await put((await readVersion(file, id)).text); } catch (e) { say({ note: `Nothing was changed: ${e.message}.` }); return false; }
+      try { return await put((await readVersion(file, id, { folder })).text); } catch (e) { say({ note: `Nothing was changed: ${e.message}.` }); return false; }
     },
     mine: () => M.doc.keepMine(),
     theirs: () => M.doc.takeTheirs(),
   };
 }
+
+// What he should know about his own file: something outside the app changed it, or it is gone.
+export const fileNews = (program) => (program.news === 'both' ? html`<p>This file was changed outside the app while you were typing here. Which text do you want? The other one is kept.</p><button type="button" class="d-link" data-testid="desk-keep-mine" onClick=${program.mine}>Mine, on this page</button><button type="button" class="d-link" data-testid="desk-take-theirs" onClick=${program.theirs}>The one from outside</button>`
+  : program.news === 'changed' ? html`<p>This file was changed outside the app. Its newer text is here now; Undo brings yours back.</p>`
+  : program.news === 'gone' ? html`<p>Your file is no longer in its folder. It is made again when you type or press Run.</p>` : null);

@@ -11,6 +11,9 @@ export default {
     next: (title) => html`<span class="d-soft">Next:</span> ${title}`,
     end: 'Finish the lesson',
     endSign: 'tick',
+    back: (story, unit) => (unit?.n ? `Back to unit ${unit.n}` : 'Back to the unit'),
+    project: 'Finish the project',
+    projectSign: 'tick',
     idle: 'Press Run, and watch the dot go down your lines. What they print comes here.',
     round: (n, from) => html`back to line ${from}${n ? html` · round <b>${n.toLocaleString('en-US')}</b>` : ', again and again'}`,
     rounds: (n) => (n ? html`stopped in round <b>${n.toLocaleString('en-US')}</b>` : 'stopped while it went round'),
@@ -29,7 +32,7 @@ export default {
     },
     beside: ({ L, at, done, end }) => html`<ol class="d-lines-of" style=${`--n:${L.steps.length + (end ? 1 : 0)};--at:${Math.min(at, L.steps.length)}`}>
       ${at >= 0 && html`<b></b>`}${L.steps.map((s, i) => html`<li key=${s.key} data-done=${done(i) ? '' : undefined} data-here=${i === at ? '' : undefined}><span>${s.title}</span></li>`)}
-      ${end && html`<li class="d-ran"><span>end of the lesson</span></li>`}
+      ${end && html`<li class="d-ran"><span>${typeof end === 'string' ? end : 'end of the lesson'}</span></li>`}
     </ol>`,
   },
 
