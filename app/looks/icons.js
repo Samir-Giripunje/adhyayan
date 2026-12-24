@@ -12,6 +12,7 @@ const ICONS = {
   box: '<path d="M3 6.500 10 3l7 3.500v7.500L10 17.500 3 14zM3 6.500l7 3.500 7-3.500M10 10v7.500"/>',
   file: '<path d="M5 2.700h6.500L15 6.300v11H5zM11.300 2.900v3.600h3.500"/>', star: '<path d="M10 3l2 4.600 5 .5-3.700 3.300 1 4.900-4.300-2.500-4.300 2.500 1-4.900L3 8.100l5-.5z"/>',
   street: '<path d="M2.500 16.500V8L6 5l3.500 3v8.500M11.500 16.500V4h6v12.500M2 16.500h16M14.500 7.500v.1M14.500 11v.1M6 11v.1"/>',
+  find: '<circle cx="8.800" cy="8.800" r="5.300"/><path d="M12.800 12.800 17 17"/>', about: '<circle cx="10" cy="10" r="7"/><path d="M10 9.200v4.500M10 6.300v.1"/>', menu: '<path d="M4.500 10v.1M10 10v.1M15.500 10v.1" stroke-width="2.600"/>',
   close: '<path d="M5 5l10 10M15 5 5 15"/>',
 };
 export const Ic = ({ n }) => html`<svg class="lk-ic" viewBox="0 0 20 20" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: ICONS[n] || ICONS.right }}></svg>`;

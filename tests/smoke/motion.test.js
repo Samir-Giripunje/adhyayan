@@ -77,7 +77,7 @@ test('never inside a run: going into recall or a practice set switches at once; 
   } finally { await s.close(); }
 });
 
-test('lists rise in once: catalogue cards, outline rows and map nodes animate on first render, then never replay', async () => {
+test('lists rise in once: catalogue cards animate on first render, then never replay', async () => {
   const s = await openScreen(app, 'light', '#/');
   const { page } = s;
   try {
@@ -89,16 +89,6 @@ test('lists rise in once: catalogue cards, outline rows and map nodes animate on
     assert.equal(await page.locator('.explore-grid.enter-on').count(), 0, 'the enter class is gone, so re-renders do not replay it');
     assertNoErrors(s.errors);
   } finally { await s.close(); }
-  for (const view of ['outline', 'map']) {
-    const p = await openWith(app, 'light', `#/c/${EMB}`, practiced(), { view, viewport: { width: 1440, height: 900 } });
-    try {
-      await p.page.getByTestId(view === 'map' ? 'course-map' : 'course-outline').waitFor();
-      assert.ok(await anims(p.page, '.enter-on .enter-item') > 0, `${view}: items rise in`);
-      await p.page.emulateMedia({ reducedMotion: 'reduce' });
-      assert.equal(await anims(p.page, '.enter-item'), 0, `${view}: nothing moves under reduced motion`);
-      assertNoErrors(p.errors);
-    } finally { await p.close(); }
-  }
 });
 
 // The parts themselves, on a page of their own: draw(kit, html) runs in the page.

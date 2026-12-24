@@ -3,7 +3,7 @@
 // beside them; a finished lesson is a listing that ran to its last line, with the names he now knows. There is no guide:
 // the lit key and the lime line are enough. Every fact drawn here comes from the story (app/core/house.js) or the course
 // (its units' outcomes, a lesson's screens and glossary); nothing is made up.
-import { html, Md } from '../../lib.js';
+import { html, Md, useEffect, useRef } from '../../lib.js';
 import { go } from '../../learner.js';
 import { numberWord, cap } from '../../core/house.js';
 import { pyLines } from '../../core/codehtml.js';
@@ -125,7 +125,25 @@ function CourseWorld({ id, story }) {
   </div>`;
 }
 
-export const worlds = { home: HomeWorld, unit: UnitWorld, finished: FinishedWorld, street: StreetWorld, course: CourseWorld };
+// The outline of the program: its stages, and a line for each unit; the one under his eyes is marked.
+function PlanWorld({ view, seen, onUnit }) {
+  const { story } = view, here = hereOf(story), list = useRef();
+  useEffect(() => { const box = list.current, el = box?.querySelector('[data-seen]'); if (el) box.scrollTop = el.offsetTop - box.clientHeight / 2; }, [seen]);
+  return html`<nav class="cd-outline" aria-label="The units of the course" ref=${list}>${story.stages.map((s) => html`<section key=${s.id}><p class="cd-com"># ${s.title || `stage ${s.n}`}</p>
+    ${s.units.map((u) => html`<button type="button" key=${u.id} data-content data-unit=${u.id} data-is=${stateOf(u, here)} data-seen=${seen === u.id ? '' : undefined} onClick=${() => onUnit(u)}><span class="cd-ln">${two(u.n)}</span><i class="cd-dot" aria-hidden="true"></i><span class="cd-title">${u.title}</span></button>`)}</section>`)}</nav>`;
+}
+
+// What a unit is for, as the note under a definition says it.
+const Q = '"'.repeat(3);
+function DocWorld({ view, unit }) {
+  const about = view.course?.units?.[unit.id]?.outcome;
+  return about ? html`<span class="cd-doc"><i>${Q}</i>By its end you can <${Md} src=${about[0].toLowerCase() + about.slice(1)} inline /><i>${Q}</i></span>` : null;
+}
+
+// Where a step stands in the program, over the panel that tells about it.
+const SignWorld = ({ unit }) => html`<p class="cd-com cd-sign"># unit ${two(unit.n)} · ${unit.title}</p>`;
+
+export const worlds = { home: HomeWorld, unit: UnitWorld, finished: FinishedWorld, street: StreetWorld, course: CourseWorld, ground: StreetWorld, plan: PlanWorld, room: DocWorld, sign: SignWorld };
 export const Guide = null;
 
 // The sign of the app: a listing whose first line runs.
@@ -173,4 +191,7 @@ export const voice = {
     };
   },
   goIn: 'Open',
+  back: 'Home',
+  planName: 'The outline of the program',
+  courseLead: (story, left) => (!story.started ? `${plural(story.units.length, 'unit')}, ${plural(story.total, 'lesson')}. Nothing has run yet.` : story.finished ? `All ${story.total} lessons ran.` : `${story.lit} of ${plural(story.total, 'lesson')} done.${left ? ` The rest takes about ${left}.` : ''}`),
 };

@@ -5,7 +5,7 @@ import { html, useRef, useLayoutEffect, useState } from '../../lib.js';
 import { LIGHTDEFS } from './art.js';
 
 const cache = new Map();
-const KEEP = 40;
+const KEEP = 64;
 let fontStyle = null;
 
 // Text inside a drawing uses the code font; a picture cannot reach the page's fonts, so the font goes inside it.
@@ -27,8 +27,8 @@ async function paint(body, { viewBox, par = 'xMidYMid meet', w, h }) {
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   try {
     const img = new Image();
-    img.src = url;
-    await img.decode();
+    // the load, not decode(): decode() also fails when the page is being left, and then says the picture is broken
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error('a drawing could not be read')); img.src = url; });
     const c = document.createElement('canvas');
     c.width = Math.round(w * dpr);
     c.height = Math.round(h * dpr);

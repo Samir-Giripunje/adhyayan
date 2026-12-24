@@ -48,9 +48,8 @@ async function openTask(app, theme, s, setup) {
 
 // open from the path → Skip for now → shown as skipped → open it again → (do it) → done on the path
 async function skipThenOpen(page, s) {
-  const node = page.locator(`[data-testid="activity-node"][data-section="${s.id}"]`);
+  const node = page.locator(`[data-step="activity:${s.id}"]`);
   await node.waitFor();
-  assert.equal(await node.getAttribute('data-kind'), 'try-it');
   await node.locator('a').click();
   await page.locator(`.d-page[data-section="${s.id}"]`).waitFor();
   assert.equal(await page.locator('.d-page').getAttribute('data-format'), s.tryit.format);
@@ -58,7 +57,7 @@ async function skipThenOpen(page, s) {
   await page.getByTestId('tryit-skip').click();
   await page.getByTestId('path').waitFor();
   assert.equal(await node.getAttribute('data-state'), 'skipped');
-  assert.match(await node.innerText(), /Skipped · open it any time/);
+  assert.match(await node.innerText(), /skipped/);
   await node.locator('a').click();
   await page.getByTestId('tryit-unskip').waitFor();
 }
@@ -67,7 +66,7 @@ async function backToPathDone(page, s) {
   await page.locator('.d-page[data-done]').waitFor();
   await page.evaluate((c) => { location.hash = `#/c/${c}`; }, s.course);
   await page.getByTestId('path').waitFor();
-  assert.equal(await page.locator(`[data-testid="activity-node"][data-section="${s.id}"]`).getAttribute('data-state'), 'done');
+  assert.equal(await page.locator(`[data-step="activity:${s.id}"]`).getAttribute('data-state'), 'done');
 }
 
 for (const theme of THEMES) {
@@ -92,7 +91,7 @@ for (const theme of THEMES) {
       await sc.both('written task, what the AI said');
       assert.equal(calls.length, 1);
       await backToPathDone(page, s);
-      await page.locator(`[data-testid="activity-node"][data-section="${s.id}"] a`).click();
+      await page.locator(`[data-step="activity:${s.id}"] a`).click();
       await page.getByTestId('tryit-revise').click();
       await page.getByTestId('tryit-text').fill('It prints quit three times. Fix it with lambda label=label, or with a factory function.');
       await page.getByTestId('tryit-submit').click();
@@ -172,7 +171,7 @@ test('S-tryit switch: hands-on tasks off in You → Settings folds them on the p
   const sc = await openTask(app, 'light', s);
   const { page } = sc;
   try {
-    const node = page.locator(`[data-testid="activity-node"][data-section="${s.id}"]`);
+    const node = page.locator(`[data-step="activity:${s.id}"]`);
     assert.equal(await node.getAttribute('data-state'), 'todo');
     await page.evaluate(() => { location.hash = '#/you/settings'; });
     const sw = page.locator(`[data-testid="handson-switch"][data-course="${SD}"] input`);
@@ -182,9 +181,9 @@ test('S-tryit switch: hands-on tasks off in You → Settings folds them on the p
     await sw.evaluate((el) => el.click());
     await page.evaluate((c) => { location.hash = `#/c/${c}`; }, SD);
     await page.getByTestId('path').waitFor();
-    assert.equal(await node.getAttribute('data-state'), 'off');
-    assert.equal(await node.locator('details[open]').count(), 0, 'folded');
-    assert.match(await node.locator('summary').innerText(), /Hands-on task · turned off/);
+    assert.equal(await node.count(), 0, 'no step of the way');
+    assert.match(await page.getByTestId('tasks-off').first().innerText(), /turned off in your settings/);
+    assert.equal(await page.getByTestId('tasks-off').getByRole('link', { name: s.title }).count(), 1, 'and still there to open');
     await assertNoJargon(page, 'path with hands-on off');
     await page.evaluate(() => { location.hash = '#/you/settings'; });
     await sw.waitFor({ state: 'attached' });
@@ -214,7 +213,7 @@ test('S-tryit Next: after a lesson’s practice, Next offers its hands-on task b
     await page.getByTestId('tryit-skip').click();
     await page.getByTestId('path').waitFor();
     assert.match(await page.getByTestId('path-next').getByTestId('next-line').innerText(), /^Done for today\. Next time: Lesson \d+ · /, 'skipped: Next moves on');
-    assert.equal(await page.locator(`[data-testid="activity-node"][data-section="${s.id}"]`).getAttribute('data-state'), 'skipped');
+    assert.equal(await page.locator(`[data-step="activity:${s.id}"]`).getAttribute('data-state'), 'skipped');
     assertNoErrors(sc.errors);
   } finally { await sc.close(); }
 });

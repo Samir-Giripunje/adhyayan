@@ -27,8 +27,8 @@ const fakeBridge = (mode = 'ok', o = {}) => bridgeFor(app, open, SD, { mode, fro
 
 // A lesson not written yet is not on the path. Its unit ends with one quiet line saying how many are being written,
 // with a way to ask for them; a unit with nothing written yet is counted in the line at the end of the course.
-const row = (page, t) => page.locator(`li.topic-node[data-topic="${t}"]`);
-const written = (t) => (page) => page.locator(`li.topic-node[data-topic="${t}"] a.tn-title`).waitFor({ timeout: 30000 });
+const row = (page, t) => page.locator(`[data-step="lesson:${t}"]`);
+const written = (t) => (page) => page.locator(`[data-step="lesson:${t}"] a.pg-stepname`).waitFor({ timeout: 30000 });
 const line = (page, unit = U) => page.locator(`[data-testid="more-line"][data-unit="${unit}"]`);
 const lineSays = (page, re, unit = U) => line(page, unit).filter({ hasText: re }).waitFor({ timeout: 20000 });
 const ask = (page, unit = U) => line(page, unit).getByTestId('generate-unit').click();
@@ -37,7 +37,6 @@ const IN_U = UNWRITTEN.filter((t) => unitOf(t) === U);
 async function startCourse(page) {
   await page.getByTestId('start-course').click();
   await page.getByTestId('path').waitFor();
-  await page.getByTestId('view-outline').click().catch(() => {});
 }
 
 for (const theme of THEMES) {

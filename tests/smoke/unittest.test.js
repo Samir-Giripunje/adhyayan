@@ -16,10 +16,7 @@ const all = Object.fromEntries(Object.values(c.items).flat().map((x) => [x.id, x
 const app = useApp();
 
 const drawer = async (page) => {
-  await page.getByTestId('view-outline').click();
-  const fold = page.locator(`details[data-unit-fold="${U}"]`);
-  if (await fold.count() && !(await fold.evaluate((e) => e.open))) await fold.locator('> summary').click();
-  await page.locator(`.unit-block[data-unit="${U}"]`).getByTestId('unit-test-node').getByTestId('row-details').click();
+  await page.locator(`[data-testid="course-unit"][data-unit="${U}"] [data-step="test"]`).getByTestId('row-details').click();
   await page.getByTestId('topic-drawer').waitFor();
   return page.getByTestId('topic-drawer');
 };

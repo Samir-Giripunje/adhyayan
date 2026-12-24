@@ -184,24 +184,6 @@ for (const theme of THEMES) {
       } finally { await s.close(); }
     });
 
-    test('course path: ticks, the current topic, unit tests as nodes, later levels folded; one Next', async () => {
-      const s = await openWith(app, theme, `#/c/${EMB}`, practiced().progress);
-      try {
-        await s.page.getByTestId('path').waitFor();
-        assert.deepEqual((await s.page.locator('.level-name .ln').allTextContents()).map((x) => x.replace(/^✓ /, '')), ['Basics', 'Core', 'Advanced']);
-        assert.ok(await s.page.locator('.topic-node.done').count() >= 1);
-        assert.equal(await s.page.locator('.topic-node.current').count(), 1);
-        assert.ok(await s.page.getByTestId('unit-test-node').count() >= 1);
-        assert.equal(await s.page.getByTestId('continue').count(), 1, 'one Continue');
-        await s.page.getByTestId('course-tools').click();
-        await s.page.getByTestId('practice-anything').click();
-        await s.page.locator('.pick-topics a').first().waitFor();
-        await s.page.keyboard.press('Escape');
-        await check(s.page, 'Path');
-        assertNoErrors(s.errors);
-      } finally { await s.close(); }
-    });
-
     test('lesson → its end → practice runner → result; one question at a time; score, takeaway, Next', async () => {
       const s = await openScreen(app, theme, `#/c/${EMB}/t/emb-keyword-gap`);
       const { page } = s;

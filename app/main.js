@@ -4,7 +4,7 @@ import { Nowhere } from './views/chrome/nowhere.js';
 import { DEV_MENU } from './views/chrome/dev-menu.js';
 import { html, render, useState, useEffect, useLayoutEffect, cx } from './lib.js';
 import { loadContent } from './content.js';
-import { setContent, useStore, flush } from './store.js';
+import { setContent, useStore, flush, isAdopted } from './store.js';
 import { isDev } from './dev.js';
 import { courseOfRoute } from './core/py-course.js';
 import { openCourse } from './py-open.js';
@@ -29,8 +29,6 @@ import { HandsOnPage } from './views/practice.js';
 import { ForkPage, SketchPage, IntakePage } from './views/intake.js';
 import { PlacementPage } from './views/placement.js';
 import { NotebookPage } from './views/notebook.js';
-import { CourseMapPage } from './views/course.js';
-import { UnitPage } from './views/unit.js';
 import { ProjectPage, ProjectLastPage } from './views/project.js';
 import { SheetsPage } from './views/sheets.js';
 import { QueuePage, QueueSignal } from './views/queue.js';
@@ -53,7 +51,7 @@ function MockBanner() {
 }
 
 // The screens that fill the window with the house: the bar lies over them, see-through.
-export const isHousePage = (r) => !r[0] || r[0] === 'street' || r[0] === 'lamp' || (r[0] === 'c' && r[2] === 'u' && !r[4] && !isDev());
+export const isHousePage = (r) => !r[0] || r[0] === 'street' || r[0] === 'lamp' || (r[0] === 'c' && r[2] === 'u' && !r[4]) || (r[0] === 'c' && r[1] && (!r[2] || r[2] === 'path') && isAdopted(r[1]));
 
 const DEV_ROUTES = new Set(['queue', 'notebook', 'new', 'sketch', 'dev', 'sheets']);
 
@@ -71,10 +69,9 @@ function route(r) {
   if (a === 'c' && c === 'u' && e === 'lab') return html`<${HandsOnPage} key=${d} courseId=${b} unitId=${d} />`;
   if (a === 'c' && c === 'u' && e === 'project' && g === 'last') return html`<${ProjectLastPage} key=${d} courseId=${b} unitId=${d} />`;
   if (a === 'c' && c === 'u' && e === 'project') return html`<${ProjectPage} key=${d} courseId=${b} unitId=${d} />`;
-  if (a === 'c' && c === 'u' && isDev()) return html`<${UnitPage} key=${d} courseId=${b} unitId=${d} />`;
   if (a === 'c' && c === 'u' && !e) return html`<${RoomRoute} key=${`${b}/${d}`} courseId=${b} unitId=${d} />`;
   if (a === 'c' && c === 'a' && d) return html`<${ActivityPage} key=${d} courseId=${b} sectionId=${d} />`;
-  if (a === 'c') return html`<${PathPage} key=${b} courseId=${b} change=${d === 'change'} />`;
+  if (a === 'c') return html`<${PathPage} key=${b} courseId=${b} at=${d ? decodeURIComponent(d) : null} />`;
   if (a === 'check') return html`<${CheckPage} key=${c} courseId=${b} topicId=${c} />`;
   if (a === 'more') return html`<${MorePage} key=${c} courseId=${b} topicId=${c} />`;
   if (a === 'practice' && b === 'start') return html`<${PracticeStart} key=${c} courseId=${c} />`;
@@ -103,7 +100,6 @@ function route(r) {
     if (a === 'new') return html`<${IntakePage} />`;
     if (a === 'sketch') return html`<${SketchPage} key=${b} id=${b} />`;
     if (a === 'sheets') return html`<${SheetsPage} key=${b || 'problems'} tab=${b || 'problems'} />`;
-    if (a === 'dev' && b === 'map') return html`<${CourseMapPage} key=${c} courseId=${c} />`;
     if (a === 'dev' && b === 'run') return html`<${DevRunPage} />`;
     if (a === 'dev' && b === 'desk') return html`<${DeskPage} at=${c} trial=${d} />`;
   }

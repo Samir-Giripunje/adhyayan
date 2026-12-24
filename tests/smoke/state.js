@@ -28,9 +28,9 @@ export function withSkipped(progress, course, ids) {
   return { ...progress, seq: progress.seq + ids.length, events: [...progress.events, ...skips] };
 }
 
-export async function openWith(app, theme, hash, progress, { viewport = { width: 1280, height: 900 }, view, setup } = {}) {
+export async function openWith(app, theme, hash, progress, { viewport = { width: 1280, height: 900 }, setup } = {}) {
   const context = await app.browser.newContext({ colorScheme: theme, viewport });
-  await isolateDesk(context, { view });
+  await isolateDesk(context);
   if (setup) await setup(context);
   await context.addInitScript((p) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('adhy.progress.v1', p); sessionStorage.setItem('seeded', '1'); } }, JSON.stringify(progress));
   const page = await context.newPage();

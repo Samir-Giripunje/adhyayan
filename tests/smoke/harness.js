@@ -99,10 +99,10 @@ async function fromCdnCache(route) {
   } catch { await route.abort().catch(() => {}); /* offline, or the page closed while this request was in flight */ }
 }
 
-export async function openScreen(app, theme, hash, { viewport = { width: 1280, height: 900 }, setup, view, look } = {}) {
+export async function openScreen(app, theme, hash, { viewport = { width: 1280, height: 900 }, setup, look } = {}) {
   const context = await app.browser.newContext({ colorScheme: theme, viewport });
   if (look) await wear(look)(context);
-  await isolateDesk(context, { view });
+  await isolateDesk(context);
   if (setup) await setup(context);
   const page = await context.newPage();
   page.setDefaultTimeout(WAIT_MS);
@@ -164,15 +164,11 @@ export async function assertLayout(page, where) {
   assert.deepEqual(r.hits, [], `${where}: the doubt button covers content`);
 }
 
-// The course page opens on the map on desktop (Lamplight phase 2). Most path tests read outline rows, so a context
-// starts with the outline picked, as a learner would after one click on the Map / Outline switch. The map's own
-// tests (map.test.js) pass `view: null` to see the real default.
-export async function isolateDesk(context, { view = 'outline' } = {}) {
+export async function isolateDesk(context) {
   // While something is being written or built the page asks the local app how it goes every 1.5 s; the tests ask it to
   // look every 100 ms (app/core/poll.js), so each state shows as soon as it is true. The idle poll stays at 15 s, and the
   // states and their order are the app's own.
   await context.addInitScript(() => { window.__adhyTestPoll = { live: 100 }; });
-  if (view) await context.addInitScript((v) => { try { if (!sessionStorage.getItem('view-seeded')) { const u = JSON.parse(localStorage.getItem('adhy.ui.v1') || '{}'); localStorage.setItem('adhy.ui.v1', JSON.stringify({ ...u, pathView: v })); sessionStorage.setItem('view-seeded', '1'); } } catch { /* storage blocked */ } }, view);
   await context.route(/^https:\/\/(unpkg\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net)\//, fromCdnCache);
   await context.route('**/tutor-bridge.json', (route) => route.fulfill({ json: { url: null } }));
   await context.route('**/desk/queue.json', async (route) => {

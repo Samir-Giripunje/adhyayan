@@ -5,7 +5,7 @@ import { emitMany, useStore, setSetting, setNote, getState, setReadOnly } from '
 import { reanchor, reanchorBlock } from '../core/migrate.js';
 import { lessonLayout, finishEvents } from '../core/lesson.js';
 import { ShortTag } from './more.js';
-import { useCourse } from './course.js';
+import { useCourse } from './use-course.js';
 import { setCtx, setCheckMode } from './tutor.js';
 import { go } from '../learner.js';
 import { Button, EmptyState } from './kit.js';

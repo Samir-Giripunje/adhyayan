@@ -132,7 +132,7 @@ describe('step 11 · the vertical slice through the v2 flow · light', () => {
       assert.ok(done.actions.some((a) => a.kind === 'repair' && a.target === FAIL), JSON.stringify(done.actions));
       await page.goto(`${app.base}/index.html#/c/${SD}`);
       await page.getByTestId('path').waitFor();
-      assert.ok(await page.locator('.topic-node.done').count() >= U0_ROUTE.length, 'the unit’s topics are ticked on the path');
+      assert.ok(await page.locator('[data-testid="step"][data-kind="lesson"][data-is="done"]').count() >= U0_ROUTE.length, 'the unit’s topics are ticked on the path');
       const fix = await page.evaluate(async (course) => { const l = await import('./app/learner.js'); return l.nextFor(course).plan.items.filter((x) => x.kind === 'repair').map((x) => x.action.target); }, SD);
       assert.ok(fix.length >= 1 && fix.every((t) => t === FAIL), `the fix-up is on the plan: ${fix.join(', ')}`);
       await page.goto(`${app.base}/index.html#/`);

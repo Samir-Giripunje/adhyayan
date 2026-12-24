@@ -27,8 +27,14 @@ export function rowsOf(view, unit, links, voice = {}) {
     const done = unit.project.state === 'done';
     rows.push({ key: 'project', kind: 'project', mark: '*', icon: 'fire', lamp: done ? 1 : 0, title: unit.project.title === 'Your project' ? 'Your project' : `Project: ${unit.project.title}`, href: links.project, cur: at?.spot === 'project', note: done ? 'Done' : unit.project.state === 'later' ? 'Not done yet. Open it any time' : 'Make something of your own', state: done, side: done ? null : unit.project.state === 'later' ? 'left for later' : 'waiting for you' });
   }
-  for (const a of unit.activities) rows.push({ key: `activity:${a.id}`, kind: 'activity', mark: '+', icon: 'star', lamp: a.state === 'done' ? 1 : 0, title: a.title, href: links.activity(a), note: a.state === 'done' ? 'Done' : a.state === 'waiting' ? 'Not ready yet' : a.state === 'skipped' ? 'Skipped. Open it any time' : '', state: true });
-  if (unit.lessons.length) rows.push({ key: 'test', kind: 'test', mark: 'T', icon: 'door', lamp: unit.test === 'passed' ? 1 : 0, title: 'Unit test', href: links.test, cur: at?.spot === 'test', note: unit.test === 'passed' ? 'Done: passed' : unit.test === 'taken' ? 'Taken. Some lessons come back' : voice.testNote || 'Opens the door to the next room', state: unit.test === 'passed', side: unit.test === 'passed' ? null : unit.test === 'taken' ? 'take it again' : lessonsDone ? 'ready' : 'after the lessons' });
+  for (const a of unit.activities) {
+    const row = { key: `activity:${a.id}`, kind: 'activity', mark: '+', icon: 'star', lamp: a.state === 'done' ? 1 : 0, title: a.title, href: links.activity(a), note: a.state === 'done' ? 'Done' : a.state === 'waiting' ? 'Not ready yet' : a.state === 'skipped' ? 'Skipped. Open it any time' : '', state: true };
+    // a task stands right after the lesson it belongs to; one of the whole unit after its lessons
+    let at = rows.findIndex((r) => r.key === `lesson:${a.after}`) + 1;
+    while (at && rows[at]?.kind === 'activity') at++;
+    rows.splice(at || rows.length, 0, row);
+  }
+  if (unit.lessons.length) rows.push({ key: 'test', kind: 'test', mark: 'T', icon: 'door', lamp: unit.test === 'passed' ? 1 : 0, title: 'Unit test', href: links.test, asks: links.test.includes('/path/test:'), cur: at?.spot === 'test', note: unit.test === 'passed' ? 'Done: passed' : unit.test === 'taken' ? 'Taken. Some lessons come back' : voice.testNote || 'Opens the door to the next room', state: unit.test === 'passed', side: unit.test === 'passed' ? null : unit.test === 'taken' ? 'take it again' : lessonsDone ? 'ready' : 'after the lessons' });
   return rows;
 }
 
@@ -47,11 +53,12 @@ function side(r) {
   ];
 }
 
-export function Rows({ view, rows }) {
+// onAsk: what a row does that is told about before it opens (a unit's test that is not ready).
+export function Rows({ view, rows, onAsk = null }) {
   // The facts stand on each row (promise 2): what it is, and how far he is in it. A look draws a lamp or a line from them.
   const is = (r) => (r.cur ? 'here' : r.lamp === 1 ? 'done' : r.lamp === 0.5 ? 'half' : 'todo');
   return html`<ol class="lk-lamps lk-scroll">${rows.map((r) => html`<li key=${r.key} class=${cx(r.lamp === 1 && 'on', r.cur && 'cur')} data-kind=${r.kind} data-is=${is(r)} data-mark=${r.mark}>
-    <a class="lk-row" data-row=${r.key} aria-current=${r.cur ? 'step' : undefined} href=${r.href} onClick=${(e) => { e.preventDefault(); go(view.courseId, r.href); }}>
+    <a class="lk-row" data-row=${r.key} aria-current=${r.cur ? 'step' : undefined} href=${r.href} onClick=${(e) => { e.preventDefault(); if (r.asks && onAsk) onAsk(r); else go(view.courseId, r.href); }}>
       ${r.icon ? html`<span class=${cx('lk-bulb', r.lamp === 1 && 'on')}><${Ic} n=${r.icon} /></span>` : html`<span class=${cx('lk-bulb', r.lamp === 1 ? 'on' : r.lamp === 0.5 && 'half')}><span>${r.lamp === 1 ? html`<${Ic} n="tick" />` : r.mark}</span></span>`}
       <span class="lk-text"><b>${r.title}</b>${r.note && html`<small class=${cx('lk-note', r.state && 'lk-state')}>${r.note}</small>`}${r.line && html`<small class="lk-line" data-extra><${Md} src=${r.line} inline /></small>`}</span>
       <span class="lk-side" data-extra>${side(r)}</span>

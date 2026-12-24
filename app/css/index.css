@@ -18,7 +18,7 @@
 @import url('looks-parts.css');
 @import url('diagrams.css');
 @import url('screens-chrome.css');
-@import url('screens-path.css');
+@import url('places.css');
 @import url('screens-learn.css');
 @import url('screens-content.css');
 @import url('flow.css');
@@ -31,9 +31,11 @@
 @import url('../looks/house/lesson.css');
 @import url('../looks/house/task.css');
 @import url('../looks/house/pages.css');
+@import url('../looks/house/places.css');
 @import url('../looks/code/parts.css');
 @import url('../looks/code/chrome.css');
 @import url('../looks/code/pages.css');
+@import url('../looks/code/places.css');
 @import url('../looks/code/icons.css');
 @import url('../looks/code/desk.css');
 @import url('../looks/code/lesson.css');

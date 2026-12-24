@@ -3,13 +3,13 @@ import { useStore, emit, setSetting, isAdopted, diffStatuses, todayIndex } from 
 import { parseChips, intentFor, matchCatalogue, architectCommand, courseIdFor, LEVELS, TARGETS, DEPTHS, BUDGETS, WEEKDAYS } from '../core/intake.js';
 import { classifyFinding, withDepth } from '../core/diffs.js';
 import { closedForm, components, courseShape } from '../core/closedform.js';
-import { forecastLabel } from './course.js';
 import { setCtx } from './tutor.js';
 import { Button, Chip, Card, Segmented, Field, Input, Textarea } from './kit.js';
 
 const DRAFT = 'adhy.intake.v1';
 const DAY_LABEL = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
 const BIND = { time: 'time binds', tests: 'tests bind', reviews: 'reviews bind', ceiling: 'the KC ceiling binds', guard: 'the evidence guard binds' };
+const forecastLabel = (f) => (f?.source === 'gate' ? 'model estimate' : 'estimate (§14 arithmetic)');
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const readDraft = () => { try { return JSON.parse(sessionStorage.getItem(DRAFT)) || null; } catch { return null; } };
 const writeDraft = (d) => { try { sessionStorage.setItem(DRAFT, JSON.stringify(d)); } catch { /* private mode */ } };

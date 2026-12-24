@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { taskFile, forFile, taskTitle, asHeading, besideOf, taskMove, questionMove, solutionParts, sameProgram, askedIn, answerRow, taskWords } from '../../app/core/task.js';
 import { unmark } from '../../app/core/util.js';
-import { stripMd } from '../../app/core/mapview.js';
+import { stripMd } from '../../app/core/step.js';
 
 test('a task without a file of its own runs as practice.py, and a check that reads the program looks there', () => {
   assert.equal(taskFile({}), 'practice.py');

@@ -1,0 +1,96 @@
+/* How the places around the lessons are laid out, in every look: the page of a whole course, the panel of one step, "You",
+   what there is to learn, and a course one has not begun. Only sizes and places, and only by the names of the looks'
+   tokens; how each look draws them stands in app/looks/<look>/places.css. */
+@layer screens {
+  /* ── the whole course: its small drawing stays at the left, the units run down at the right ── */
+  .pg-whole-course { display: grid; grid-template-columns: clamp(280px, 25vw, 400px) minmax(0, 1fr); gap: clamp(28px, 3vw, 52px); align-items: start; }
+  .pg-plan { position: sticky; display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-4); }
+  .pg-floors { display: flex; flex-direction: column; min-width: 0; }
+  .pg-tools { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+  .pg-find { position: relative; display: block; width: 300px; }
+  .pg-find .lk-ic { position: absolute; left: var(--sp-3); top: 50%; translate: 0 -50%; color: var(--ink-3); pointer-events: none; }
+  .pg-find input { width: 100%; height: 40px; padding: 0 var(--sp-3) 0 38px; border-radius: var(--r-key); }
+  .pg-nextrow > .lk-face { flex-direction: row; align-items: center; gap: var(--sp-5); }
+  .pg-nextrow-say { flex: 1; min-width: 0; }
+  .pg-nextrow-say p { margin: 0; }
+  .pg-beam { display: flex; align-items: center; gap: var(--sp-3); }
+  .pg-beam h2 { margin: 0; min-width: 0; }
+  .pg-beam small { margin-left: auto; white-space: nowrap; }
+  .pg-rooms { list-style: none; margin: 0; padding: 0; }
+  .pg-room { min-width: 0; scroll-margin-top: 96px; }
+  .pg-room-in { display: block; text-decoration: none; color: inherit; }
+  .pg-steplist { list-style: none; margin: 0; padding: 0; }
+  .pg-stepline { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--sp-2_5); }
+  .pg-stepname { min-width: 0; color: inherit; text-decoration: none; }
+  a.pg-stepname::before { content: ''; position: absolute; inset: 0; border-radius: var(--r-small); }
+  a.pg-stepname:focus-visible { outline: none; }
+  a.pg-stepname:focus-visible::before { outline: 2px solid var(--focus); outline-offset: -1px; }
+  .pg-stepsays { white-space: nowrap; display: inline-flex; align-items: center; gap: var(--sp-2); }
+  .pg-stepline .pg-more-about { position: relative; width: 30px; height: 30px; }
+  .pg-stepline .pg-more-about .lk-ic { width: 16px; height: 16px; }
+  .pg-beside { margin: 0; font-size: var(--fs-note); color: var(--ink-2); }
+  .pg-endings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
+  .pg-endings li { display: flex; flex-direction: column; gap: 2px; }
+  .pg-none { margin: 0; padding: var(--sp-6) 0; color: var(--ink-2); }
+
+  /* ── the panel of one step ── */
+  .about-step { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+  .ab-head { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4) var(--sp-4) 0 var(--sp-6); }
+  .ab-head .ab-close { margin-left: auto; }
+  .ab-where, .ab-quiet, .ab-unit { color: var(--ink-2); }
+  .ab-body { flex: 1; overflow: auto; min-height: 0; padding: 0 var(--sp-6) var(--sp-5); font-size: var(--fs-ui); line-height: 1.55; }
+  .ab-body h2 { margin: var(--sp-1_5) 0 var(--sp-2); font: var(--w-title) var(--fs-card)/1.2 var(--font-title); }
+  .ab-body p { margin: 0 0 var(--sp-3); }
+  .ab-part h3 { margin: var(--sp-4) 0 var(--sp-1_5); font: 600 var(--fs-ui)/1.4 var(--font-text); }
+  .ab-body h2:focus { outline: none; }
+  .ab-facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-4); }
+  .ab-foot { flex: none; display: flex; flex-wrap: wrap; gap: var(--sp-2_5); align-items: center; padding: var(--sp-3) var(--sp-6); border-top: 1px solid var(--line); }
+  .ab-part ul { margin: 0; padding-left: 1.15em; }
+  .ab-part li { margin-bottom: var(--sp-1_5); }
+  .ab-short { display: flex; flex-direction: column; gap: 2px; }
+  .ab-short small { color: var(--ink-2); font-size: var(--fs-note); }
+
+  /* practice anything: his lessons by unit, in columns */
+  .any-units { columns: 2; column-gap: var(--sp-8); }
+  .any-units section { break-inside: avoid; margin-bottom: var(--sp-5); }
+  .any-units h4 { display: flex; gap: var(--sp-2); margin: 0 0 var(--sp-1_5); }
+  .any-units h4 span { color: var(--ink-3); }
+  .any-units ul { list-style: none; margin: 0; padding: 0; }
+  .any-units li a { display: block; padding: var(--sp-1_5) var(--sp-2_5); border-radius: var(--r-small); color: var(--ink); text-decoration: none; line-height: 1.35; }
+  @media (hover: hover) { .any-units li a:hover { background: var(--raise); } }
+
+  /* a lesson that is not written yet: what is happening with it, and the key that asks for it */
+  .lstate { display: inline-flex; align-items: center; gap: var(--sp-2_5); }
+  .lstate-label { white-space: nowrap; }
+  .lstate-writing { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--ink-2); }
+  .lstate-failed { color: var(--bad); }
+  .gen-btn.btn.sm { position: relative; min-height: 0; padding: var(--sp-1) var(--sp-3); font-size: var(--fs-note); }
+  .gen-note { flex-basis: 100%; margin: var(--sp-1) 0 0; color: var(--ink-2); font-size: var(--fs-note); }
+  .more-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); margin: 0; font-size: var(--fs-note); color: var(--ink-2); }
+  .more-line .gen-unit { font-size: var(--fs-note); }
+  .mixed-line { margin: 0; font-size: var(--fs-note); }
+  .type-tag.short-tag { width: fit-content; color: var(--mark); border-color: currentColor; }
+  .next-prompt .np-topic { font: var(--w-title) var(--fs-lead)/1.35 var(--font-title); margin: 2px 0 var(--sp-2_5); }
+  .next-prompt .np-line { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-1); }
+  .next-prompt .btn-row { gap: var(--sp-2_5) var(--sp-4); margin-top: var(--sp-5); }
+
+  /* the course tools, and the box that changes the course */
+  .tools-pop { width: 320px; }
+  .change-row { display: flex; gap: var(--sp-2); align-items: center; }
+  .change-field { flex: 1; min-width: 0; margin: 0; }
+  .change-row .change-attach { width: 44px; height: 44px; }
+  .change-files { list-style: none; padding: 0; margin: var(--sp-2_5) 0 0; display: flex; flex-wrap: wrap; gap: var(--sp-1_5); }
+  .change-files .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .change-form > p { margin: var(--sp-2) 0 0; }
+  .course-building { margin: 0 0 var(--sp-3); }
+  .change-lines { list-style: none; padding: 0; margin: var(--sp-1) 0 var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-2); }
+  .change-lines .cl { display: flex; gap: var(--sp-2_5); align-items: baseline; line-height: 1.5; }
+  .cl-mark { flex: none; width: 18px; text-align: center; font-weight: 600; color: var(--ink-3); }
+  :is(.cl-add, .cl-section) .cl-mark { color: var(--mark); }
+  .cl-check .cl-mark { color: var(--bad); }
+  .change-cannot p { margin: 0; }
+  .change-cannot ul { margin: var(--sp-1) 0 var(--sp-2_5); padding-left: var(--sp-5); }
+  .change-preview .kept { display: flex; align-items: center; gap: var(--sp-1_5); color: var(--mark); font-weight: 500; margin: var(--sp-2_5) 0 var(--sp-1); }
+  .change-box { padding: var(--sp-5) var(--sp-6); }
+  .change-box h2 { margin: 0 0 var(--sp-3); }
+}

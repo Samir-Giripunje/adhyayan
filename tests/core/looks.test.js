@@ -22,7 +22,7 @@ test('the look follows the setting; the pages are one for every look, each look 
   const worlds = (src) => src.match(/export const worlds = \{([^}]*)\}/)[1].split(',').map((x) => x.split(':')[0].trim()).sort();
   const voice = (src) => [...src.slice(src.indexOf('export const voice')).matchAll(/^  (\w+):/gm)].map((m) => m[1]).sort();
   const house = read('app/looks/house/pages.js'), code = read('app/looks/code/pages.js');
-  assert.deepEqual(worlds(house), ['course', 'finished', 'home', 'street', 'unit']);
+  assert.deepEqual(worlds(house), ['course', 'finished', 'ground', 'home', 'plan', 'room', 'sign', 'street', 'unit']);
   assert.deepEqual(worlds(code), worlds(house));
   assert.deepEqual(voice(code), voice(house));
   // a shared page asks no look its name

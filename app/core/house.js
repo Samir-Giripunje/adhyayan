@@ -74,7 +74,7 @@ export function courseStory({ model, E, path, next = null, review = null, title 
       project: hasProject ? { title: projectName === 'Your project' ? 'Your project' : projectName, state: pstate } : null,
       test: tstate,
       canPractise: lessons.some((l) => l.lamp > 0),
-      activities: (onPath.get(u)?.nodes || []).filter((x) => x.type === 'activity' && x.state !== 'off').map((x) => ({ id: x.id, title: x.title, state: x.state, kind: x.kind })),
+      activities: (onPath.get(u)?.nodes || []).filter((x) => x.type === 'activity' && x.state !== 'off').map((x) => ({ id: x.id, title: x.title, state: x.state, kind: x.kind, after: x.at?.at === 'topic' ? x.at.id : null })),
       done: has && onRoute.every((l) => l.lamp === 1),
     };
   });

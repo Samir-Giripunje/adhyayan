@@ -8,11 +8,12 @@ import { wordsOf } from './houses.js';
 import { UnitWorld, shortSide } from './room.js';
 import { FinishedWorld } from './finished.js';
 import { StreetWorld, CourseWorld } from './street.js';
+import { Ground, PlanWorld, RoomSign } from './plan.js';
 import { Diya } from './common.js';
 import { Nook } from './nook.js';
 import { useCourseStory } from '../data.js';
 
-export const worlds = { home: HomeWorld, unit: UnitWorld, finished: FinishedWorld, street: StreetWorld, course: CourseWorld };
+export const worlds = { home: HomeWorld, unit: UnitWorld, finished: FinishedWorld, street: StreetWorld, course: CourseWorld, ground: Ground, plan: PlanWorld, room: RoomSign, sign: RoomSign };
 export const Guide = Diya;
 export const Mark = null;
 
@@ -40,4 +41,7 @@ export const voice = {
   testNote: 'Opens the door to the next room',
   finished: (say) => ({ title: say.title, after: say.after, which: '' }),
   goIn: 'Go in',
+  back: 'The house',
+  planName: 'The house, a room for each unit',
+  courseLead: (story, left) => (!story.started ? `${story.units.length} rooms, and a lamp for each of the ${story.total} lessons. None is lit yet.` : story.finished ? `All ${story.total} lamps are lit.` : `${story.lit} of ${story.total} lamps are lit.${left ? ` The lessons still to come take about ${left}.` : ''}`),
 };

@@ -2,11 +2,12 @@
 // the addresses the story's places open. Views of every look draw from this.
 import { deskLayout, draftOf, screenKeys } from '../core/desk-layout.js';
 import { useMemo } from '../lib.js';
-import { useStore, getDraft } from '../store.js';
-import { nextFor, useRecordPlan, metKcs } from '../learner.js';
+import { useStore, getDraft, todayIndex } from '../store.js';
+import { nextFor, useRecordPlan, metKcs, testHrefFor } from '../learner.js';
 import { courseStory } from '../core/house.js';
 import { projectState } from '../core/project.js';
 import { unitTest } from '../core/next.js';
+import { unitTestState } from '../core/unittest.js';
 
 export function storyFor(content, derived, courseId) {
   const n = nextFor(courseId);
@@ -50,6 +51,9 @@ export function useCourseStory(courseId) {
 export const unitOfLesson = ({ story, course }, topicId) => story.units.find((u) => u.lessons.some((l) => l.id === topicId)) || story.units.find((u) => u.id === course?.course.placements[topicId]?.unit) || null;
 
 // Where each row of a unit leads. A place that "what's next" points at opens that very step.
+// The address of the page of all lessons with the panel of one step open (step: core/step.js nodeKey).
+export const aboutHref = (courseId, step) => `#/c/${courseId}/path/${step}`;
+
 export function unitLinks(view, unit) {
   const { story, n, courseId, E } = view;
   const at = story.current && story.current.unit === unit.id ? story.current : null;
@@ -59,7 +63,8 @@ export function unitLinks(view, unit) {
     lesson: (l) => (l.unwritten ? `#/c/${courseId}` : at?.spot === 'lesson' && at.id === l.id ? n.href : `#/c/${courseId}/t/${l.id}`),
     practice: here('practice', met.length ? `#/practice/topic/${courseId}/${met[met.length - 1].id}` : null),
     project: `#/c/${courseId}/u/${unit.id}/project`,
-    test: here('test', `#/c/${courseId}`),
+    // one that is ready or begun is opened; any other is told about first, in its panel (views/pages/about.js)
+    test: here('test', (['due', 'started'].includes(unitTestState(n.model, E, unit.id, todayIndex()).status) && testHrefFor(n, E, courseId, unit.id)) || aboutHref(courseId, `test:${unit.id}`)),
     activity: (a) => `#/c/${courseId}/a/${a.id}`,
   };
 }

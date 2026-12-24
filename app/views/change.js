@@ -89,7 +89,7 @@ export function ChangeBox({ courseId }) {
   const state = c?.state;
   const showPreview = state === 'ready' || state === 'empty';
   return html`<section class="change-box" data-testid="change-box" data-state=${state || (offline ? 'offline' : 'idle')}>
-    <h2 class="h-sm">Change this course</h2>
+    <h2>Change this course</h2>
     ${state === 'thinking' || state === 'cancelling' ? html`<p class="build-line" data-testid="change-thinking" role="status"><span class="build-dot" aria-hidden="true"></span>${state === 'cancelling' ? 'Stopping…' : c.files?.length || c.links?.length ? 'Reading your request and your papers. This can take a few minutes.' : 'Reading your request…'} ${state === 'thinking' && html`<${Button} variant="quiet" class="small" type="submit" data-testid="change-stop" disabled=${asked} onClick=${() => act(cancelCourseChange)}>Cancel</${Button}>`}</p>`
       : BUILDING.has(state) ? html`<p class="build-line" data-testid="change-applying" role="status"><span class="build-dot" aria-hidden="true"></span>${state === 'applying' ? 'Updating your course…' : 'Updating your course. New lessons appear as they are written.'}</p>`
       : html`<form class="change-form" onSubmit=${send} data-testid="change-form">

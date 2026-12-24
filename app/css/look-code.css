@@ -10,6 +10,8 @@
     --display: var(--font-title);
     --fs-h1: 2.0625rem;
     --fs-h2: 1rem;
+    --fs-lead: 1.125rem;
+    --fs-card: 1.5rem;
     --fs-text: 1.0625rem;
     --fs-ui: .96875rem;
     --fs-small: .90625rem;

@@ -82,7 +82,7 @@ for (const theme of THEMES) {
       const more = page.getByTestId('more-line').first();
       await more.waitFor();
       assert.match(await more.innerText(), /more lessons? (is|are) being written/);
-      assert.equal(await page.getByTestId('unwritten').count(), 0);
+      assert.equal(await page.locator('[data-unwritten]').count(), 0);
       await assertNoJargon(page, 'Path · not written yet');
       assertNoErrors(s.errors);
     } finally { await s.close(); }
@@ -148,7 +148,7 @@ test('S-build: a lesson not written yet is passed over, not waited for', async (
     await page.getByTestId('path').waitFor();
     // the gap does not stop anyone: what comes next is a written lesson, and the gap is one quiet line
     assert.match(await page.getByTestId('path-next').getByTestId('next-line').innerText(), /^Done for today\. Next time: Lesson \d+ · /);
-    assert.equal(await page.locator(`li.topic-node[data-topic="${upcoming}"]`).count(), 0);
+    assert.equal(await page.locator(`[data-step="lesson:${upcoming}"]`).count(), 0);
     assert.ok(await page.getByTestId('more-line').count() > 0);
     await assertNoJargon(page, 'Path · a lesson not written');
     assertNoErrors(s.errors);

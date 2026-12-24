@@ -47,7 +47,7 @@ export function Diya({ root, deps = [] }) {
 }
 
 // The night or morning behind the house (the picture of the mock, drawn once per size).
-export function skyBody(th, { village = true } = {}) {
+export function skyBody(th, { village = true, moon = 0 } = {}) {
   const n = th === 'night', mt = 0;
   resetSeed(77);
   const st = N(110, () => { const y = Math.pow(rnd(), 1.5) * 560, x = rr(0, 1440); return x < 470 && y < 180 ? '' : O(x, y, rnd() < .12 ? 1.5 : rr(.5, 1), n ? '#cfe0e8' : '#ffffff', ` opacity="${(.25 + rnd() * .6 * (1 - y / 700)).toFixed(2)}"`); });
@@ -55,7 +55,7 @@ export function skyBody(th, { village = true } = {}) {
   const palm = (x, y, s, f) => S_(`M${x} ${y}q${-8 * s} ${-70 * s} ${6 * s} ${-128 * s}`, f, 5 * s) + [-2.9, -2.4, -1.9, -1.2, -.7, -.2, .15, 3.3].map((a) => { const X = x + 6 * s, Y = y - 128 * s, l = 52 * s; return D(`M${n1(X)} ${n1(Y)}Q${n1(X + Math.cos(a) * l * .55)} ${n1(Y + Math.sin(a) * l * .55 - 14 * s)} ${n1(X + Math.cos(a) * l)} ${n1(Y + Math.sin(a) * l + 10 * s)}Q${n1(X + Math.cos(a) * l * .5)} ${n1(Y + Math.sin(a) * l * .5)} ${n1(X)} ${n1(Y)}`, f); }).join('');
   const c = n ? { a: '#07121b', b: '#12303f', d: '#1f4a59', h1: '#15323f', h2: '#102733', h3: '#0b1d27', gr: '#081720', t: '#0a1a23', t2: '#0e222d' } : { a: '#a9cbd9', b: '#d3e2e2', d: '#f5ead0', h1: '#b9cfcb', h2: '#a3c0b8', h3: '#8caea3', gr: '#7b9e92', t: '#7d9f94', t2: '#93b1a7' };
   return `<linearGradient id="skg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.a}"/><stop offset=".62" stop-color="${c.b}"/><stop offset=".9" stop-color="${c.d}"/></linearGradient><radialGradient id="moonl"><stop offset="0" stop-color="${n ? '#9fc4cf' : '#fff7da'}" stop-opacity="${n ? .34 : .95}"/><stop offset=".4" stop-color="${n ? '#9fc4cf' : '#fff7da'}" stop-opacity="${n ? .1 : .4}"/><stop offset="1" stop-color="${n ? '#9fc4cf' : '#fff7da'}" stop-opacity="0"/></radialGradient><radialGradient id="spill"><stop offset="0" stop-color="${n ? '#ffca80' : '#fff6d0'}" stop-opacity=".42"/><stop offset="1" stop-color="#ffca80" stop-opacity="0"/></radialGradient>
-  <rect width="1440" height="900" fill="url(#skg)"/>${n ? st : ''}${O(n ? 668 : 690, mt + (n ? 118 : 128), n ? 300 : 380, 'url(#moonl)')}${n ? O(668, mt + 118, 30, '#eaf0e4') + O(657, mt + 110, 6, '#d3ded5') + O(678, mt + 129, 4.5, '#d3ded5') + O(674, mt + 107, 3, '#d3ded5') : O(690, mt + 128, 36, '#fffbe8')}
+  <rect width="1440" height="900" fill="url(#skg)"/>${n ? st : ''}<g transform="translate(${moon} ${moon && 60})">${O(n ? 668 : 690, mt + (n ? 118 : 128), n ? 300 : 380, 'url(#moonl)')}${n ? O(668, mt + 118, 30, '#eaf0e4') + O(657, mt + 110, 6, '#d3ded5') + O(678, mt + 129, 4.5, '#d3ded5') + O(674, mt + 107, 3, '#d3ded5') : O(690, mt + 128, 36, '#fffbe8')}</g>
   ${D('M0 668Q160 560 330 622T640 590T980 640T1440 560V900H0z', c.h1)}${D('M0 726Q210 640 430 700T860 690T1440 660V900H0z', c.h2)}
   ${village ? [[92, 752], [110, 748], [186, 741], [268, 741], [286, 744], [372, 752], [468, 760], [486, 757]].map(([x, y], i) => B(x - 9, y - 9, 20, 22, c.h3) + D(`M${x - 12} ${y - 8}l13 -9l13 9z`, c.h3) + B(x - 2, y - 2, 4, 5, n ? (i % 3 ? '#d9b06a' : '#20404f') : '#dfe9e0', .5, n ? ' opacity=".7"' : '')).join('') : ''}
   ${D('M0 790Q260 728 560 776T1440 752V900H0z', c.h3)}${tree(30, 806, 1.5, c.t2)}${tree(118, 812, 1, c.t2)}${village ? palm(566, 826, 1.15, c.t) : ''}${tree(520, 836, .9, c.t)}${tree(612, 838, .7, c.t2)}${D('M0 846Q420 806 760 836T1440 832V900H0z', c.gr)}<ellipse cx="752" cy="850" rx="230" ry="17" fill="url(#spill)" opacity="${n ? .85 : .6}"/>`;

@@ -40,7 +40,7 @@ for (const theme of THEMES) for (const size of SIZES) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.getByTestId('continue-card').waitFor();
     const unit = await page.locator('.pg-into').getAttribute('href');
-    const pages = [['home', '#/', 'continue-card'], ['unit', unit, 'room'], ['finished', `#/lamp/${EMB}/emb-features`, 'finished'], ['street', '#/street', 'street']];
+    const pages = [['home', '#/', 'continue-card'], ['unit', unit, 'room'], ['finished', `#/lamp/${EMB}/emb-features`, 'finished'], ['street', '#/street', 'street'], ['course', `#/c/${EMB}`, 'path']];
     for (const [name, hash, id] of pages) {
       await page.evaluate((h) => { location.hash = h; }, hash);
       await page.getByTestId(id).first().waitFor();

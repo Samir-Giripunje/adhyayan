@@ -10,7 +10,7 @@ import { stopWith } from '../core/stops.js';
 import { PROVIDERS, buildPacket, recentMistakes, isolationViolation, tutorStatus, tutorSetting, splitDiagrams } from '../core/tutor.js';
 import { useTutorBridge, refreshTutor, streamTutor, requestPatch, getBridge, liveOf } from '../tutor-client.js';
 import { TutorChip, resetLabel } from './tutor-settings.js';
-import { ConceptMap } from './unit.js';
+import { ConceptMap } from './concept-map.js';
 import { Diya } from './diya.js';
 import { Overlay, IconButton, Button, Chip, Tabs, Textarea, Popover } from './kit.js';
 

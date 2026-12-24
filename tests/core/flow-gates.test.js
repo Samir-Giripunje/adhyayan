@@ -264,7 +264,7 @@ test('old-shape lessons keep their rows: an answer-first lesson gets no flow row
 });
 
 test('the course map\'s one line for a flow lesson is the first sentence of its answer', async () => {
-  const { answerLine } = await import('../../app/core/mapview.js');
+  const { answerLine } = await import('../../app/core/step.js');
   assert.equal(answerLine(cache), 'A cache hit is a read the cache answers from memory; a cache miss is one it must pass on to the slower database.');
 });
 

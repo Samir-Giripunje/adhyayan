@@ -159,16 +159,16 @@ test('S-activities: activities render where they are anchored (after a lesson, a
   try {
     await page.getByTestId('start-course').click();
     await page.getByTestId('path').waitFor();
-    const rows = (u) => page.locator(`.unit-block[data-unit="${u}"] .topic-list > li`).evaluateAll((els) => els.map((e) => e.dataset.topic || e.dataset.section || e.dataset.testid));
+    const rows = (u) => page.locator(`[data-testid="course-unit"][data-unit="${u}"] [data-testid="step"]`).evaluateAll((els) => els.map((e) => e.dataset.step.replace(/^(lesson|activity):/, '')));
     const first = await rows(unit);
     assert.equal(first[first.indexOf(S.topics[0]) + 1], build.id, 'the build task sits right after its lesson');
-    assert.deepEqual(first.slice(first.indexOf('unit-test-node')).slice(0, 2), ['unit-test-node', S.cases.id], 'the unit activity follows the unit test');
+    assert.deepEqual(first.slice(-2), [S.cases.id, 'test'], 'the unit’s own activity stands at its end, before the test');
     const last = [...stage.units].reverse()[0];
     assert.ok((await rows(last)).includes(S.mocks.id), 'the stage activity follows the stage’s last unit');
     assert.deepEqual(await page.getByTestId('course-section').evaluateAll((els) => els.map((e) => e.dataset.section)), [S.bank.id], 'only end-anchored activities are in the end block');
-    const node = page.locator(`[data-testid="activity-node"][data-section="${build.id}"]`);
+    const node = page.locator(`[data-step="activity:${build.id}"]`);
     assert.equal(await node.getAttribute('data-state'), 'todo');
-    assert.match(await node.innerText(), /about 15 min/);
+    assert.match(await node.innerText(), /15 min/);
     await assertNoJargon(page, 'path with anchored activities');
     await node.locator('a').click();
     await page.getByTestId('activity-page').waitFor();
@@ -189,7 +189,7 @@ test('S-activities: activities render where they are anchored (after a lesson, a
     assert.equal(events.filter((e) => e.type === 'graded' || e.type === 'study.encounter').length, 0, 'a build task never touches grading');
     await page.evaluate((c) => { location.hash = `#/c/${c}`; }, SD);
     await page.getByTestId('path').waitFor();
-    assert.equal(await page.locator(`[data-testid="activity-node"][data-section="${build.id}"]`).getAttribute('data-state'), 'done');
+    assert.equal(await page.locator(`[data-step="activity:${build.id}"]`).getAttribute('data-state'), 'done');
     assertNoErrors(s.errors);
   } finally { await s.close(); }
 });

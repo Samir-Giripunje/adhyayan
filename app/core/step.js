@@ -1,33 +1,14 @@
-// View-model helpers for the course map (Lamplight phase 2): the roadmap-style spine of levels and units, lessons
-// fanned left and right off each unit, activities and the unit test as their own shapes, and the topic drawer.
-// Pure: they read a coursePath() result and never decide what the learner should do next.
-import { tagOf, shapeOf, hrefOf, hoursOf } from './steps.js';
+// What the panel of one step says (app/views/pages/about.js): a lesson, a task, a project or a unit's test. Pure: it reads a
+// coursePath() result and never decides what the learner should do next.
+import { tagOf, shapeOf, hrefOf } from './steps.js';
 import { lessonLayout } from './lesson.js';
 import { unmark } from './util.js';
 
 export const VIEW_KEY = 'adhy.ui.v1';
-export const PHONE_MAX = 760;
-
-// A node's stable key: the same in the map, the outline and the step bar.
+// A step's stable key.
 export const nodeKey = (n) => `${n.type}:${n.id}`;
 
-// Map on desktop, outline on a phone, unless the learner picked one (a saved choice always wins).
-export function defaultView(width, saved = null) {
-  if (saved === 'map' || saved === 'outline') return saved;
-  return width != null && width < PHONE_MAX ? 'outline' : 'map';
-}
-
-// Units that start open on the map. A small course shows everything; a big one opens the level you are in (or the
-// last level once every topic is done) and folds the rest into one summary node per unit.
-export const SMALL_COURSE = 6;
-export function defaultOpen(path) {
-  const units = path.levels.flatMap((l) => l.units);
-  if (units.length <= SMALL_COURSE) return new Set(units.map((u) => u.id));
-  const lv = path.levels.find((l) => l.current) || path.levels[path.levels.length - 1];
-  return new Set((lv?.units || []).map((u) => u.id));
-}
-
-// Topics that are done but have a question due for recall today: they show violet "needs review" on the map.
+// Topics that are done but have a question due for recall today: their panel says so.
 export function reviewTopics(model, plan) {
   const due = new Set((plan?.items || []).filter((x) => x.kind === 'review').flatMap((x) => x.kcs || []));
   if (!due.size) return new Set();
@@ -46,46 +27,11 @@ function viewNode(n, unit, { formatOf, review }) {
   return { ...base, title: n.title, kind: n.kind, shape: shapeOf(n), state: n.state, anchor: n.at?.at === 'topic' ? n.at.id : null };
 }
 
-// Lessons with the activities that follow them, split into two columns: the first half on the left, the rest on the
-// right, so the path still reads top to bottom, left then right. Everything that hangs off the unit itself (the unit
-// test, a unit-wide task) goes on the spine below the unit.
-export function splitUnit(nodes) {
-  const clusters = [];
-  const foot = [];
-  for (const n of nodes) {
-    if (n.type === 'lesson') clusters.push([n]);
-    else if (n.type === 'activity' && n.anchor && clusters.length && clusters[clusters.length - 1][0].id === n.anchor) clusters[clusters.length - 1].push(n);
-    else if (n.type === 'activity' && n.anchor && clusters.some((c) => c[0].id === n.anchor)) clusters.find((c) => c[0].id === n.anchor).push(n);
-    else foot.push(n);
-  }
-  const half = Math.ceil(clusters.length / 2);
-  return { left: clusters.slice(0, half).flat(), right: clusters.slice(half).flat(), foot };
-}
-
-// The whole map: levels → units, each with its left/right/foot nodes, its progress, and whether it is folded.
-// `open`: the unit ids shown in full (defaultOpen() unless the learner opened or folded some).
-export function mapModel(path, { formatOf = () => null, review = new Set(), open = null } = {}) {
-  const shown = open || defaultOpen(path);
-  let n = 0;
-  const order = [];
-  let current = null;
-  const levels = path.levels.map((l) => {
-    const units = l.units.map((u) => {
-      n += 1;
-      const nodes = u.nodes.filter((x) => !(x.type === 'activity' && x.state === 'off')).map((x) => viewNode(x, u, { formatOf, review }));
-      const { left, right, foot } = splitUnit(nodes);
-      const done = u.topics.filter((t) => t.state === 'done').length;
-      const here = nodes.find((x) => x.shape === 'current');
-      if (here && !current) current = here.key;
-      const collapsed = !shown.has(u.id);
-      const unit = { id: u.id, n, title: u.title, level: l.name, more: u.more || 0, done, total: u.topics.length, hours: hoursOf(u.nodes), current: !!here, collapsed, left, right, foot, dots: nodes.map((x) => ({ key: x.key, shape: x.shape, type: x.type })) };
-      order.push(`unit:${u.id}`);
-      if (!collapsed) for (const x of [...left, ...right, ...foot]) order.push(x.key);
-      return unit;
-    });
-    return { name: l.name, done: l.done, total: l.total, current: l.current, units, hours: hoursOf(l.units.flatMap((u) => u.nodes)) };
-  });
-  return { levels, order, current };
+// Every step of the course by its key, each with its unit: { …, unitTitle, unitN }.
+export function stepsOf(path, { formatOf = () => null, review = new Set() } = {}) {
+  const out = {};
+  path.levels.flatMap((l) => l.units).forEach((u, i) => { for (const x of u.nodes) { const s = viewNode(x, u, { formatOf, review }); out[x.type === 'test' ? `test:${u.id}` : s.key] = { ...s, unitTitle: u.title, unitN: i + 1 }; } });
+  return out;
 }
 
 // Where a node opens: a written lesson, a task, or a unit test that is ready (`testHref`). Null when there is nothing
@@ -162,14 +108,3 @@ export function doneKeys(path) {
   return path.levels.flatMap((l) => l.units.flatMap((u) => u.nodes.filter((n) => shapeOf(n) === 'done').map(nodeKey)));
 }
 
-// Zoom: a few fixed steps, so text stays crisp.
-export const ZOOMS = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.15, 1.3];
-export function stepZoom(z, dir) {
-  if (dir > 0) return ZOOMS.find((x) => x > z + 1e-6) ?? ZOOMS[ZOOMS.length - 1];
-  return [...ZOOMS].reverse().find((x) => x < z - 1e-6) ?? ZOOMS[0];
-}
-// The largest zoom step at which something `w × h` (at zoom 1) fits a `vw × vh` box; at least the smallest step.
-export function fitZoom(w, h, vw, vh) {
-  const best = ZOOMS.filter((z) => w * z <= vw && (h == null || h * z <= vh));
-  return best.length ? Math.min(1, best[best.length - 1]) : ZOOMS[0];
-}

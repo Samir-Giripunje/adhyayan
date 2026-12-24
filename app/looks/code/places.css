@@ -1,0 +1,99 @@
+/* Code's drawing of the places around the lessons (layout: app/css/places.css). The whole course is one long listing:
+   stages are its comments, units its definitions with a line that says what they are for, lessons its numbered lines on
+   the rail that lime runs down as far as he is. The outline at the left is the editor's. */
+@layer looks {
+:root[data-look="code"] {
+  .pg-course { padding: 26px var(--page-x) 72px; }
+  .pg-course > :is(.pg-top, .pg-whole-course) { max-width: 1240px; margin-inline: auto; }
+  .pg-course .pg-top { margin-bottom: 26px; }
+  .pg-course .pg-top h1 { font-size: 2.125rem; line-height: 1.14; }
+  .pg-course .pg-top .pg-lead { margin: 8px 0 18px; color: var(--ink-2); font-size: var(--fs-ui); }
+  .pg-find input { border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); font: 400 var(--fs-small)/1 var(--font-code); }
+  .pg-find input::placeholder { color: var(--ink-3); }
+
+  /* the outline */
+  .pg-plan { top: calc(var(--h-bar) + 18px); }
+  .cd-outline { position: relative; width: 100%; max-height: calc(100vh - var(--h-bar) - 110px); overflow: auto; padding: 14px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow); scrollbar-width: thin; }
+  .cd-outline section + section { margin-top: 14px; }
+  .cd-outline .cd-com { margin: 0 0 4px 8px; }
+  .cd-outline button { display: grid; grid-template-columns: 24px 24px minmax(0, 1fr); align-items: center; width: 100%; min-height: 30px; padding: 3px 8px 3px 0; border: 0; border-radius: 8px; background: none; color: var(--ink-2); text-align: left; cursor: pointer; }
+  .cd-outline button:hover { background: var(--hover); color: var(--ink); }
+  .cd-outline .cd-ln { text-align: right; }
+  .cd-outline .cd-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cd-outline [data-is="done"] .cd-dot { background: var(--key); border-color: var(--key); }
+  .cd-outline [data-is="begun"] .cd-dot { background: linear-gradient(90deg, var(--key) 50%, var(--panel) 50%); border-color: var(--key); }
+  .cd-outline [data-is="here"] .cd-dot { background: var(--key); border-color: var(--key); box-shadow: var(--mark-halo); }
+  .cd-outline [data-is="here"] .cd-ln { color: var(--mark); font-weight: 600; }
+  .cd-outline [data-seen] { background: var(--mark-soft); color: var(--ink); }
+
+  .pg-nextrow { background: none; box-shadow: none; padding: 0; overflow: visible; margin-bottom: 30px; }
+  .pg-nextrow > .lk-face { padding: 16px 18px 16px 22px; border: 1px solid var(--line); border-left: 3px solid var(--key); border-radius: 4px var(--r-panel) var(--r-panel) 4px; background: var(--panel); box-shadow: var(--shadow); }
+  .pg-nextrow .pg-kicker { margin: 0 0 8px; }
+  .pg-nextrow-say > p:first-of-type { font: 600 1.125rem/1.3 var(--font-title); color: var(--ink); }
+
+  /* a stage: a comment over its units */
+  .pg-floor { padding-bottom: 34px; }
+  .pg-beam { margin-bottom: 14px; }
+  .pg-beam h2 { font: 500 var(--fs-ui)/1.3 var(--font-code); letter-spacing: 0; color: var(--ink-2); }
+  .pg-beam h2::before { content: '# '; color: var(--ink-3); }
+  .pg-beamno { display: none; }
+  .pg-beam::after { content: ''; order: 1; flex: 1; height: 1px; background: var(--line); }
+  .pg-beam small { order: 2; margin: 0; font: 400 var(--fs-note)/1 var(--font-code); color: var(--ink-3); }
+  .pg-rooms { display: flex; flex-direction: column; gap: 16px; }
+
+  /* a unit: its definition, the note under it, its lines */
+  .pg-room { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow); overflow: hidden; padding-bottom: 10px; color: var(--ink); }
+  .pg-room[data-is="here"] { border-color: var(--key-2); }
+  .pg-room-in { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; align-items: baseline; padding: 16px 22px 12px 0; }
+  .pg-room-in .pg-world, .pg-room-in .cd-doc { grid-column: 2 / -1; grid-row: 2; }
+  .cd-doc { margin-top: 5px; font: 400 var(--fs-small)/1.5 var(--font-text); color: var(--ink-2); }
+  .cd-doc i { font: 400 var(--fs-note)/1 var(--font-code); color: var(--syn-text); }
+  .pg-roomname { grid-column: 1 / 3; display: grid; grid-template-columns: 58px minmax(0, 1fr); align-items: baseline; font: 620 1.1875rem/1.3 var(--font-title); letter-spacing: -.01em; }
+  .pg-roomno { justify-self: end; padding-right: 22px; font: 400 var(--fs-note)/1 var(--font-code); letter-spacing: 0; color: var(--ink-3); }
+  .pg-room[data-is="here"] .pg-roomno { color: var(--mark); font-weight: 600; }
+  .pg-roomsays { grid-column: 3; font: 400 var(--fs-note)/1 var(--font-code); color: var(--ink-3); white-space: nowrap; padding-left: 16px; }
+  .pg-room[data-is="done"] .pg-roomsays { color: var(--mark); }
+  .pg-room-in:hover { background: var(--hover); }
+
+  .pg-stepline { grid-template-columns: 36px 22px minmax(0, 1fr) auto auto; column-gap: 0; min-height: 36px; padding: 2px 14px 2px 0; font-size: var(--fs-small); line-height: 1.35; }
+  .pg-stepline::before { content: attr(data-mark); text-align: right; padding-right: 6px; font: 400 var(--fs-note)/1 var(--font-code); color: var(--ink-3); }
+  .pg-stepline::after { content: ''; position: absolute; left: 46px; top: 0; bottom: 0; width: 2px; background: var(--line); }
+  .pg-stepline:first-child::after { top: 50%; }
+  .pg-stepline:last-child::after { bottom: 50%; }
+  .pg-stepline[data-is="done"]::after { background: var(--key); }
+  .pg-stepline .lk-bulb { justify-self: center; width: 10px; height: 10px; border-radius: 50%; border: 1.6px solid var(--ink-3); background: var(--panel); box-shadow: none; position: relative; z-index: 1; }
+  .pg-stepline .lk-bulb > * { display: none; }
+  .pg-stepline[data-is="done"] .lk-bulb { background: var(--key); border-color: var(--key); }
+  .pg-stepline[data-is="half"] .lk-bulb { background: linear-gradient(90deg, var(--key) 50%, var(--panel) 50%); border-color: var(--key); }
+  .pg-stepline[data-is="here"] .lk-bulb { width: 13px; height: 13px; background: var(--key); border-color: var(--key); box-shadow: var(--mark-halo); }
+  .pg-stepname { padding-left: 14px; }
+  .pg-stepline[data-is="here"] { background: var(--mark-soft); font-weight: 600; }
+  .pg-stepline[data-is="here"]::before { color: var(--mark); }
+  .pg-stepline:not([data-is="here"]):hover { background: var(--hover); }
+  .pg-stepline[data-kind="project"] .pg-stepname { color: var(--own-ink); }
+  .pg-stepline[data-kind="practice"] { margin-top: 8px; }
+  .pg-stepline[data-kind="practice"]::after { top: -8px; }
+  .pg-stepline[data-kind="test"] .lk-bulb { border-radius: 3px; }
+  .pg-stepline[data-unwritten] .pg-stepname { color: var(--ink-3); }
+  .pg-stepsays { padding: 0 8px 0 14px; font: 400 var(--fs-note)/1 var(--font-code); color: var(--ink-3); }
+  .pg-room > :is(.pg-beside, .more-line, .mixed-line) { margin: 8px 22px 0 72px; font-size: var(--fs-note); }
+
+  .change-box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow); }
+  .change-box h2 { font: 500 var(--fs-ui)/1.3 var(--font-code); letter-spacing: 0; color: var(--ink-2); }
+  .change-box h2::before { content: '# '; color: var(--ink-3); }
+  :is(.mixed-line, .pg-beside) a { color: var(--link); }
+  .pg-stepline[data-kind="practice"]:has(+ [data-is="done"])::after { background: var(--key); }
+  .pg-stepline[data-fresh] .lk-bulb { animation: cd-lit var(--soft) var(--ease) .3s both; }
+  @keyframes cd-lit { from { background: var(--panel); scale: .4; } }
+
+  .about-step .cd-sign { flex: none; margin: 0; padding: 16px 24px; border-bottom: 1px solid var(--line); }
+  .ab-unit { display: none; }
+  .ab-part h3 { margin-bottom: 10px; font: 500 var(--fs-small)/1.4 var(--font-code); color: var(--ink-2); }
+  .ab-part h3::before { content: '# '; color: var(--ink-3); }
+  .ab-part li::marker { color: var(--key-2); }
+  .ab-facts b { color: var(--mark); font-weight: 600; }
+
+  .any-units h4 { font: 600 var(--fs-ui)/1.35 var(--font-text); padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .any-units h4 span { font: 400 var(--fs-note)/1.7 var(--font-code); }
+}
+}
