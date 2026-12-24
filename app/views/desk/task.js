@@ -16,7 +16,7 @@ import { litKey } from '../../core/move.js';
 import { promptShown } from '../../core/stops.js';
 import { pyLines } from '../../core/codehtml.js';
 import { unmark } from '../../core/util.js';
-import { isProgram, taskFile, taskTitle, taskBody, rowTitles, askedIn, besideOf, taskMove, questionMove, solutionParts, sameProgram, headingOf, saysNothing } from '../../core/task.js';
+import { isProgram, taskFile, taskTitle, taskBody, rowTitles, askedIn, besideOf, taskMove, questionMove, solutionParts, sameProgram, headingOf, saysNothing, fileNamed } from '../../core/task.js';
 import { canRun } from '../../core/alone.js';
 import { useDesk, Frame } from './frame.js';
 import { useProgram } from './use-program.js';
@@ -246,7 +246,7 @@ function TaskProgram({ row, item, k, runRef, desk, words, prompt, topic, answere
 // The script it is about stands on the desk. It can be run once the question is answered: then it shows why.
 export function Script({ code, item, desk, open, move, waiting, scene }) {
   const { api } = desk;
-  const cell = useMemo(() => ({ type: 'code_cell', file: /\.py$/.test(item.file || '') ? item.file : 'script.py', code, given: item.given, run: item.run }), [item]);
+  const cell = useMemo(() => ({ type: 'code_cell', file: /\.py$/.test(item.file || '') ? item.file : fileNamed(item) || 'script.py', code, given: item.given, run: item.run }), [item]);
   const keep = useRef(code);
   const program = useProgram({ cell, kept: { get: () => keep.current, set: (t) => { keep.current = t; } } });
   const run = useRun();
@@ -283,7 +283,7 @@ function TaskQuestion({ row, item, k, desk, words, scene, profiles, comesBack, o
   k.t0 ||= now();
   if (!('v' in k)) k.v = startOf(item, emptyResponse(item));
   const { md, code, below } = useMemo(() => besideOf(item), [item]);
-  const { head: heading, rest } = headingOf(md);
+  const { head: heading, rest } = headingOf(md, { beside: !!code });
   const board = useItemBoard(item, rest, below, !!code);
   const [side, setSide] = useState('problem');
   const res = k.res || null;
@@ -309,8 +309,11 @@ function TaskQuestion({ row, item, k, desk, words, scene, profiles, comesBack, o
   const because = res?.correct && item.kind !== 'multi' && item.options?.find((o) => o.id === k.v)?.why_md;
   const say = res && (res.correct ? (item.kind === 'multi' ? 'Every one is right.' : 'Right.') : res.skipped ? 'Here is how it goes.' : res.partial > 0 ? `Not yet: ${Math.round(res.partial * 100)}% of it is right.` : 'Not yet.');
   const sides = [{ id: 'problem', name: 'Question', ic: 'box' }, ...(item.hints?.length ? [{ id: 'hints', name: 'Hints', ic: 'hint' }] : [])];
-  return html`<${Words} ...${words} ...${titleOf(item, heading, side)} kicker=${side === 'hints' ? null : words.kicker} asked=${move === 'guess' && side === 'problem'} lit=${move === 'next'} box=${box} top=${html`<${Sides} list=${sides} shown=${side} onShow=${setSide} />`}>
-      ${side === 'hints' ? html`<${Hints} item=${{ ...item, hints: item.hints.slice(0, 2) }} k=${k} onOpen=${(n) => { k.hints = n; again(); }} />` : html`<${Told} board=${namedByChoices(board, item)} />
+  const asked = move === 'guess' && side === 'problem';
+  const titled = titleOf(item, heading, side);
+  const told = html`<${Told} board=${namedByChoices(board, item)} />`;
+  return html`<${Words} ...${words} ...${titled} kicker=${side === 'hints' ? null : words.kicker} asked=${asked} lit=${move === 'next'} box=${box} top=${html`<${Sides} list=${sides} shown=${side} onShow=${setSide} />`}>
+      ${side === 'hints' ? html`<${Hints} item=${{ ...item, hints: item.hints.slice(0, 2) }} k=${k} onOpen=${(n) => { k.hints = n; again(); }} />` : html`${titled.titleIs === 'none' ? html`<div class="d-lead" data-place=${asked ? 'guess' : undefined}>${told}</div>` : told}
       <div class="d-block d-asked" data-item=${item.id} data-kind=${item.kind} data-state=${res ? (res.correct ? 'right' : 'wrong') : 'open'}>
         <${ItemForm} item=${item} profiles=${profiles} v=${k.v} set=${res ? null : (v) => { k.v = v; again(); }} res=${res} seed=${row.seed} onEnter=${check} />
         ${res && html`<div class="d-verdict" data-is=${res.correct ? 'ok' : 'wait'} data-testid="verdict" role="status"><${Mark} is=${res.correct ? 'ok' : 'wait'} /><div>
@@ -319,12 +322,29 @@ function TaskQuestion({ row, item, k, desk, words, scene, profiles, comesBack, o
           ${why && html`<div data-testid="verdict-why"><${Md} src=${why} /></div>`}
           ${more && (k.sol ? html`<${Md} src=${worked} />` : html`<p><button type="button" class="d-link" data-testid="desk-worked" onClick=${() => { k.sol = true; again(); }}>How to work it out</button></p>`)}
         </div></div>`}
-        ${!res && html`<div class="d-ways"><${Key} name="hand" lit=${move === 'answer'} place="answer" disabled=${!ready} data-testid="runner-check" onClick=${check}>Check</${Key}>
+        ${!res && html`<${Ways}><${Key} name="hand" lit=${move === 'answer'} place="answer" disabled=${!ready} data-testid="runner-check" onClick=${check}>Check</${Key}>
           ${!ready && html`<span class="d-soft">${leftToDo(item)}</span>`}
-          ${item.solution_md && item.class !== 'judged' && html`<button type="button" class="d-quiet" data-testid="runner-showme" onClick=${() => give({ correct: false, skipped: true })}>Not sure? Show me</button>`}</div>`}
+          ${item.solution_md && item.class !== 'judged' && html`<button type="button" class="d-quiet" data-testid="runner-showme" onClick=${() => give({ correct: false, skipped: true })}>Not sure? Show me</button>`}</${Ways}>`}
       </div>`}
     </${Words}><${Seam} />
     ${code ? html`<${Script} code=${code} item=${item} desk=${desk} scene=${scene} open=${!!res} move=${move} waiting="Answer first, from reading it. Then you can run it and see." />` : html`<${NoScript} desk=${desk} move=${move} done=${!!res} scene=${scene} board=${board} />`}`;
+}
+
+// The row with Check stays in reach at the foot of the column. It has a ground of its own only while words really pass
+// under it (data-held); where it stands at its own place it lies on the panel like the rest.
+function Ways({ children }) {
+  const row = useRef(), mark = useRef();
+  useLayoutEffect(() => {
+    const el = row.current, box = el.closest('.d-read');
+    const look = () => el.toggleAttribute('data-held', mark.current.getBoundingClientRect().top - el.getBoundingClientRect().bottom > parseFloat(getComputedStyle(el).marginBottom) + 2);
+    const sized = new ResizeObserver(look);
+    sized.observe(box);
+    for (const x of box.querySelectorAll('.d-block, h1')) sized.observe(x);
+    box.addEventListener('scroll', look, { passive: true });
+    look();
+    return () => { sized.disconnect(); box.removeEventListener('scroll', look); };
+  });
+  return html`<div class="d-ways" ref=${row}>${children}</div><i class="d-ways-at" ref=${mark} aria-hidden="true"></i>`;
 }
 
 // The heading over a question: his own question, when it can stand there. Else the kind of task where that says something

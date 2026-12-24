@@ -148,3 +148,33 @@ for (const look of LOOKS) {
     await close();
   });
 }
+
+const LEAD = { id: 'p-lead', kind: 'single', prompt_md: 'A script loops over days, and for each day an inner loop goes through the hours of that day. The inner loop runs `break` on hour 9 of day 1. What happens next?', solution_md: 'The first.', hints: ['Which loop?'],
+  options: [{ id: 'a', md: 'The outer loop goes on', correct: true }, { id: 'b', md: 'Both loops end' }] };
+const TESTS = { id: 'p-tests', kind: 'single', prompt_md: 'How many tests does pytest collect from this file?\n\n`test_bikes.py`:\n\n```python\ndef test_price():\n    pass\n\n\ndef check_late():\n    pass\n```', solution_md: 'One.', hints: ['Which names?'],
+  options: [{ id: 'a', md: '1', correct: true }, { id: 'b', md: '2' }] };
+const TWO = { id: 'p-two', kind: 'predict_output', prompt_md: 'You run `python3 use.py`. What does it print?\n\n```python bench.py\nprint("bench")\n\n\nprint("done")\n```\n\n```python use.py\nimport bench\n```', answer: 'bench', solution_md: 'Both lines.', hints: ['Import runs it.'] };
+
+for (const look of LOOKS) {
+  test(`a question with no heading, a file of tests, two files, ${look}`, async () => {
+    const { page, errors, close } = await practice(look, SIZES[1], [[LEAD], [TESTS], [TWO]]);
+    await page.locator('.d-lead').waitFor();
+    assert.equal(await page.locator('.d-lead[data-place="guess"]').count(), 1, 'the guide stands by the first words');
+    const sizes = await page.evaluate(() => [getComputedStyle(document.querySelector('.d-lead p')).fontSize, getComputedStyle(document.querySelector('.d-option')).fontSize].map(parseFloat));
+    assert.ok(sizes[0] > sizes[1], `the first words lead (${sizes})`);
+    assert.equal(await page.locator('.d-ways[data-held]').count(), 0, 'no ground behind the row where nothing passes under it');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.d-ways')).backgroundColor), 'rgba(0, 0, 0, 0)');
+    await page.evaluate(() => window.__go(1));
+    await page.locator('.d-page[data-item="p-tests"] .CodeMirror').waitFor();
+    assert.match(await page.locator('.d-desk').innerText(), /test_bikes\.py/);
+    assert.equal(await page.getByTestId('desk-run').count(), 0);
+    await page.evaluate(() => window.__go(2));
+    await page.locator('.d-page[data-item="p-two"] .d-pieces .d-code').first().waitFor();
+    const two = await page.evaluate(() => [...document.querySelectorAll('.d-pieces .d-code')].map((c) => ({ name: c.querySelector('.d-code-name').textContent, width: c.querySelector('pre').getBoundingClientRect().width, lines: c.querySelectorAll('.d-l').length })));
+    assert.deepEqual(two.map((c) => c.name), ['bench.py', 'use.py']);
+    assert.equal(two[0].width, two[1].width, 'two files are drawn as equals');
+    assert.equal(two[0].lines, 4, 'the blank lines of a program stay');
+    assert.deepEqual(errors, []);
+    await close();
+  });
+}

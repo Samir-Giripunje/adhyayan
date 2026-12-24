@@ -56,7 +56,7 @@ function Unclear({ part, item }) {
 export function PaperQuestion({ part, item, desk, words, scene, profiles, top, children }) {
   const { p, answers } = part;
   const { md, code, below } = useMemo(() => besideOf(item), [item]);
-  const { head: heading, rest } = headingOf(md);
+  const { head: heading, rest } = headingOf(md, { beside: !!code });
   const board = useItemBoard(item, rest, below, !!code);
   const v = answers[item.id] ?? emptyResponse(item);
   const ready = isAnswered(item, answers[item.id]);

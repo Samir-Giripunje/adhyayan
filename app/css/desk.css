@@ -96,8 +96,10 @@
   .d-page .d-code[data-kind="error"] .d-l::before { content: none; }
   .d-page[data-page="task"] .d-read .d-asked { display: contents; } /* so the row can stay at the foot of the column however far down the question starts */
   .d-page[data-page="task"] .d-read .d-asked > :first-child { margin-top: 20px; }
-  .d-page[data-page="task"] .d-read .d-ways { position: sticky; bottom: 14px; z-index: var(--z-raised); padding-block: 8px; background: var(--panel); outline: 6px solid var(--panel); }
-  .d-page[data-page="task"] .d-read .d-ways::after { content: ""; position: absolute; inset: calc(100% + 4px) -6px auto; height: 16px; background: inherit; }
+  .d-page[data-page="task"] .d-read .d-ways { position: sticky; bottom: 0; z-index: var(--z-raised); padding-block: 8px; }
+  /* only while words pass under it (data-held): a ground that belongs to the panel, across it, with a soft upper edge */
+  .d-page[data-page="task"] .d-read .d-ways[data-held]::before { content: ""; position: absolute; z-index: var(--z-below); inset: -20px calc(var(--ways-end, var(--pad-x)) * -1) -28px calc(var(--pad-x) * -1); background: color-mix(in srgb, var(--ways-ground, var(--panel)) 93%, transparent); backdrop-filter: blur(10px); mask: linear-gradient(transparent, black 20px); }
+  .d-ways-at { display: block; height: 0; }
   /* the way on is one line: a title too long for it is cut, and shown whole under the pointer (words.js) */
   .d-foot .d-key > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .d-page .code-block.in-md pre code { white-space: pre-wrap; overflow-wrap: anywhere; }

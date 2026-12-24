@@ -18,6 +18,8 @@
   .d-side small { color: var(--mark); font: 600 12px var(--font-code); }
   .d-page .d-kicker { width: fit-content; margin: 0 0 6px; padding: 2px 10px; border-radius: 99px; background: var(--own-soft); color: var(--own-ink); font-size: 12.5px; font-weight: 600; }
   .d-page .d-read h1[data-is="question"] { font-size: 1.375rem; line-height: 1.45; }
+  /* no heading (views/desk/task.js): the first words lead, and in House Diya stands beside them */
+  .d-page .d-lead > .block-wrap:first-child .d-prose p:first-child { font-size: 1.1875rem; line-height: 1.55; }
   .d-page h1[data-is="question"] code { font-size: .84em; }
   .d-page .d-block-name { margin: 26px 0 8px; font-size: 1.1875rem; }
 

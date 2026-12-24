@@ -98,8 +98,10 @@ export function taskBody(item) {
 export function rowTitles(items, title = (x) => askedIn(x)) {
   const rows = items.map(title);
   return rows.map((row, i) => {
-    if (!isProgram(items[i]) || rows.indexOf(row) === rows.lastIndexOf(row)) return row;
+    if (rows.indexOf(row) === rows.lastIndexOf(row)) return row;
     const opens = taskWords({ prompt_md: items[i].prompt_md?.replace(/`/g, '\u0001') }).replace(/\u0001/g, '`').replace(/[.:]$/, '');
+    // two questions that ask alike are told apart by how they open, which comes first: a narrow list cuts the end
+    if (!isProgram(items[i])) return row.startsWith(opens) ? row : `${opens}. ${row}`;
     return opens.startsWith(row) ? opens : `${row} · ${opens}`;
   });
 }
@@ -116,21 +118,35 @@ export function standsAlone(q) {
   const t = String(q).replace(/`[^`]*`/g, ' code ').toLowerCase();
   return !LEANS.test(t) && !/^\s*(and|but|or|so|now|also)\b/.test(t) && (t.match(/[a-z_']+/g) || []).filter((w) => !EMPTY.has(w)).length > 1;
 }
-export function headingOf(md) {
+// A question the words begin with is the heading, also with "this" in it: nothing stood before it. With a program beside
+// them, "What does this print?" is one wherever it stands.
+const FIRST = /^((?:`[^`\n]*`|[^.!?`\n]|[.](?=\S))+\?)(?=\s|$)/;
+const PRINTS = /(?:^|[.!?]["')*]?[ \t]+|\n\n)(What does (?:this(?: program| script| code)?|it) print\?)(?=\s|$)/;
+const saysSomething = (q) => !/\bone\?$/.test(q) && (q.replace(/`[^`]*`/g, ' code ').toLowerCase().match(/[a-z_']+/g) || []).some((w) => !EMPTY.has(w));
+// (only where it stood is closed up: the blank lines inside a program are its own)
+function without(t, at, q) {
+  const before = t.slice(0, at), after = t.slice(at + q.length).replace(/^[ \t]+/, '');
+  return (/\n[ \t]*$/.test(before) && after.startsWith('\n') ? `${before.trimEnd()}\n\n${after.replace(/^\n+/, '')}` : before + after).trim();
+}
+export function headingOf(md, { beside = false } = {}) {
   const t = String(md || '').trim();
   const whole = asHeading(t);
   if (whole) return { head: whole, rest: '' };
+  const first = FIRST.exec(t)?.[1];
+  if (first && first.length <= 110 && !/^([-*|#>]|\d+\.)/.test(first) && saysSomething(first)) return { head: first, rest: t.slice(first.length).trim() };
+  const prose = t.replace(/```[\s\S]*?(```|$)/g, (f) => ' '.repeat(f.length));
+  const prints = (beside || /(^|\n)```(python|py)\b/.test(t)) && PRINTS.exec(prose); // (several programs stand beside it too)
+  if (prints) return { head: prints[1], rest: without(t, prints.index + prints[0].indexOf(prints[1]), prints[1]) };
   const m = TAIL.exec(t);
   const q = m?.[1].trim();
   const fits = (x) => x && x.length <= 110 && !/^([-*|#>]|\d+\.)/.test(x) && standsAlone(x);
   if (fits(q)) return { head: q, rest: t.slice(0, t.lastIndexOf(q)).trimEnd() };
   if (q) return { head: null, rest: t };
   // the question may come first, the program or what it printed after it: the last question in the text outside them
-  const prose = t.replace(/```[\s\S]*?(```|$)/g, (f) => ' '.repeat(f.length));
   const asked = [...prose.matchAll(ASKS)].at(-1);
   if (!asked || !fits(asked[1].trim())) return { head: null, rest: t };
   const at = asked.index + asked[0].indexOf(asked[1]);
-  return { head: asked[1].trim(), rest: `${t.slice(0, at)}${t.slice(at + asked[1].length).replace(/^[ \t]+/, '')}`.replace(/\n{3,}/g, '\n\n').trim() };
+  return { head: asked[1].trim(), rest: without(t, at, asked[1]) };
 }
 // the headings that name only the kind of question, which its choices show by themselves
 export const saysNothing = (item) => !item.title && ['single', 'multi', 'case', 'pattern_id', 'assert_reason', 'predict_output'].includes(item.kind);
@@ -144,13 +160,12 @@ export function taskWords(item) {
 export function askedIn(item, max = 110) {
   if (item.title) return item.title;
   if (isProgram(item)) return taskTitle(item);
-  const tail = headingOf(besideOf(item).md), own = tail.rest ? tail.head : null; // (a short prompt that is all heading is cut to its question below)
+  const { md, code } = besideOf(item), tail = headingOf(md, { beside: !!code }), own = tail.rest ? tail.head : null; // (a short prompt that is all heading is cut to its question below)
   if (own && !own.includes('\n') && own.length <= max && standsAlone(own)) return own;
   const text = String(item.prompt_md || '').replace(/```[\s\S]*?(```|$)/g, ' ').replace(/^\s*[|>#].*$/gm, ' ').replace(/^\s*\*\*[^*\n]+\*\*\s*$/gm, ' ') /* a name over a program */.replace(/`[^`]*`|\*\*/g, (m) => (m === '**' ? '' : m)).replace(/\s+/g, ' ').trim();
   const all = text.match(/(?:`[^`]*`|[^.!?`]|[.](?=\S))+[.!?]?/g)?.map((s) => s.trim()).filter(Boolean) || [];
   const q = all.findIndex((s) => s.endsWith('?'));
   let one = (q > 0 && all[q].length < 16 ? `${all[q - 1]} ${all[q]}` : all[q]) || all.findLast((s) => !/^(Type|Give|Write|Enter|Round|Answer|Use|Model)\b|^\(/.test(s)) || all[0] || taskWords(item); // ("Why?" alone says nothing)
-  if (q >= 0 && !standsAlone(one)) one = all[0]; // a question that leans on what came before it: the opening words
   return one.replace(/:$/, '.'); // whole: a narrow list clips it by its own styles
 }
 
@@ -171,6 +186,15 @@ export function besideOf(item) {
   const at = inside[0].index;
   const before = md.slice(0, at).trimEnd().replace(/:$/, ', on the right.');
   return { md: `${before}${lead}\n${md.slice(at + all.length).trimStart()}`.trim(), code };
+}
+
+// The name the words give the program, just before it or where they say what it is saved as: its tab carries that name.
+export function fileNamed(item) {
+  const md = String(item.prompt_md || ''), at = md.search(/(^|\n)```(python|py)\b/);
+  const before = at < 0 ? md : md.slice(0, at);
+  const saved = /\bsaved as `(\w+\.py)`/.exec(md)?.[1];
+  const named = saved || [...before.matchAll(/(?:^|\n)[ \t]*`(\w+\.py)`[:.]?[ \t]*(?=\n|$)/g)].at(-1)?.[1];
+  return named && !(item.given || []).some((g) => (g.name || g) === named) ? named : null;
 }
 
 // ── his next move ── (the same words as app/core/move.js, for a page without steps)

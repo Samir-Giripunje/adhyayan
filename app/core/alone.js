@@ -97,9 +97,16 @@ export function alone(code, beside = []) {
   return what ? { why: 'name', what } : null;
 }
 
+// Nothing but test_ functions, with the helpers and imports they need: run as a script it prints nothing. pytest runs those.
+export function onlyTests(code) {
+  const top = bare(code).split('\n').filter((l) => l.trim() && !/^[\s)\]}]/.test(l));
+  return top.some((l) => /^(async\s+)?def\s+test_/.test(l)) && top.every((l) => /^(@|import\s|from\s|(async\s+)?def\s|class\s)/.test(l));
+}
+
 // Run is offered unless the program cannot run by itself and the question is not about that.
 const SAID = { syntax: /SyntaxError|IndentationError/, module: /ModuleNotFoundError|ImportError/, name: /NameError|is not defined|UnboundLocalError/ };
 export function canRun(code, item) {
+  if (onlyTests(code)) return false;
   const no = alone(code, [...(item.given || []).map((g) => g.name || g), item.file || '']);
   return !no || !!SAID[no.why]?.test([item.prompt_md, item.solution_md, item.answer, ...(item.options || []).map((o) => `${o.md} ${o.why_md || ''}`), ...(item.accept || [])].join(' '));
 }

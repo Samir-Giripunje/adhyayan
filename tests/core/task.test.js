@@ -2,7 +2,7 @@
 import { unopened, noteFor, gradeItem, answerRows } from '../../app/core/items.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { taskFile, forFile, taskTitle, asHeading, besideOf, taskMove, questionMove, solutionParts, sameProgram, askedIn, answerRow, taskWords, headingOf, saysNothing, taskBody, rowTitles } from '../../app/core/task.js';
+import { fileNamed, taskFile, forFile, taskTitle, asHeading, besideOf, taskMove, questionMove, solutionParts, sameProgram, askedIn, answerRow, taskWords, headingOf, saysNothing, taskBody, rowTitles } from '../../app/core/task.js';
 import { unmark } from '../../app/core/util.js';
 import { stripMd } from '../../app/core/mapview.js';
 
@@ -148,4 +148,24 @@ test('two tasks of one list headed alike are told apart by the sentence each ope
   const task = (opening) => ({ kind: 'code', prompt_md: `${opening} Write a \`while\` loop.`, code: '' });
   const rows = rowTitles([task('A trolley takes sacks.'), task('A trip uses litres.')]);
   assert.equal(new Set(rows).size, 2);
+});
+
+test('a question the words begin with is the heading, and so is "What does this print?" over a program beside them', () => {
+  const file = '`test_bikes.py`, on the right. The shop keeps its four checks of the price of a bicycle and of late returns in it, one under another.';
+  assert.deepEqual(headingOf(`How many tests does pytest collect from this file?\n\n${file}`), { head: 'How many tests does pytest collect from this file?', rest: file });
+  assert.equal(headingOf(`Which one?\n\n${file}`).head, null);
+  const code = 'Read it.\n\n```python a.py\ndef f():\n    pass\n\n\nprint(1)\n```';
+  const got = headingOf(`The shop runs this.\n\nWhat does it print? Type it as Python prints it.\n\n${code}`);
+  assert.equal(got.head, 'What does it print?');
+  assert.equal(got.rest, `The shop runs this.\n\nType it as Python prints it.\n\n${code}`); // the two blank lines of the program stay
+  const later = `${file} What does this print? Type it as Python prints it.`;
+  assert.equal(headingOf(later, { beside: true }).head, 'What does this print?');
+  assert.equal(headingOf(later).head, null);
+});
+
+test('the tab carries the name the words give the program', () => {
+  assert.equal(fileNamed({ prompt_md: 'How many?\n\n`test_bikes.py`:\n\n```python\ndef test_a():\n    pass\n```' }), 'test_bikes.py');
+  assert.equal(fileNamed({ prompt_md: 'The code is saved as `note.py`, and the line below is typed.' }), 'note.py');
+  assert.equal(fileNamed({ prompt_md: '`plan.py` imports `calendar`.\n\n```python\nimport calendar\n```' }), null);
+  assert.equal(fileNamed({ prompt_md: '`jars.py`:\n\n```python\nx\n```', given: [{ name: 'jars.py' }] }), null);
 });
