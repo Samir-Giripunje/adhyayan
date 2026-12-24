@@ -7,6 +7,8 @@
 //            (data-is, data-kind, data-mark).
 //   said     Can every word be read? Only what is marked data-extra (or hidden from everyone) may be left out.
 //   holds    One next thing: one lit key, in sight and clickable. Nothing runs off the side of the window.
+//   reads    Every piece of code, coloured or plain, the worlds' too, stands out from the ground it really stands on by at
+//            least 4.5 to 1 (WCAG AA): a dark code well by day takes the night's colours, never the day's.
 export function pagesGuard({ plain }) {
   const page = document.querySelector('.pg-page');
   if (!page) return ['there is no page'];
@@ -72,6 +74,53 @@ export function pagesGuard({ plain }) {
     const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     if (!el.contains(at)) bad(`the next thing “${el.textContent.trim()}” cannot be clicked: ${at?.className || at?.tagName} lies on it`);
   }
+  // ── reads ──
+  // [r, g, b, a] (0–255, alpha 0–1) of a computed colour, or null when it is none the page can tell
+  function colourOf(text) {
+    let m = text.match(/^rgba?\(([^)]+)\)$/);
+    if (m) { const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p[3] ?? 1]; }
+    m = text.match(/^color\(srgb ([^)]+)\)$/);
+    if (m) { const p = m[1].split(/[\s/]+/).filter(Boolean).map(Number); return [p[0] * 255, p[1] * 255, p[2] * 255, p[3] ?? 1]; }
+    return null;
+  }
+  const over = (top, under) => { const a = top[3]; return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a)).concat(1); };
+  const lum = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+  // The ground under an element: its own and its ancestors' background colours laid over each other until one is opaque.
+  // null when a picture or a gradient lies under it before that: there the ground cannot be told from colours alone.
+  function groundOf(el) {
+    const layers = [];
+    for (let e = el; e; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      const c = colourOf(s.backgroundColor);
+      if (c && c[3] > 0) { layers.push(c); if (c[3] >= 1) break; }
+      else if (s.backgroundImage !== 'none') return null;
+    }
+    let g = [255, 255, 255, 1];
+    for (const c of layers.reverse()) g = c[3] >= 1 ? c : over(c, g);
+    return g;
+  }
+
+  function readsBadly(page, seen) {
+    const out = [];
+    const words = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
+    while (words.nextNode()) {
+      const t = words.currentNode.data.trim();
+      const el = words.currentNode.parentElement;
+      if (!t || !el.closest('code, pre') || !seen(el)) continue;
+      const ground = groundOf(el);
+      const ink = colourOf(getComputedStyle(el).color);
+      if (!ground || !ink) continue;
+      const k = contrast(over(ink, ground), ground);
+      if (k < 4.5) {
+        const what = `code “${t.slice(0, 24)}” is ${k.toFixed(1)} to 1 on its ground (${el.className || el.tagName.toLowerCase()} in ${el.closest('[class]')?.closest('section, figure, li, div')?.className || '?'}); it needs 4.5`;
+        if (!out.includes(what)) out.push(what);
+      }
+    }
+    return out;
+  }
+  for (const what of readsBadly(page, seen)) bad(what);
   still.remove();
   return out;
 }

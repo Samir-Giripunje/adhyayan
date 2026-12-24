@@ -59,8 +59,8 @@ for (const theme of THEMES) for (const size of SIZES) {
   });
 }
 
-test('his program on home: Run runs it as the lesson page does; the card shows what it printed, the main card the names it left', { timeout: 120000 }, async () => {
-  const s = await openWith(app, THEMES[0], '#/', started().progress, { viewport: SIZES[1] });
+for (const theme of THEMES) test(`his program on home: Run runs it as the lesson page does; the card shows what it printed, the main card the names it left; every code well reads (${theme})`, { timeout: 120000 }, async () => {
+  const s = await openWith(app, theme, '#/', started().progress, { viewport: SIZES[1] });
   const { page } = s;
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.evaluate(async () => { const f = await import('/app/files.js'); await f.makeFile('report.py', '# three days\nmon = 450\ntue = 510\nprint("Total:", mon + tue)\n'); });
@@ -79,13 +79,25 @@ test('his program on home: Run runs it as the lesson page does; the card shows w
   assert.deepEqual(await page.locator('.pg-names dd').allInnerTexts(), ['450', '510']);
   for (const l of LOOKS) {
     await look(page, l);
-    assert.deepEqual(await page.evaluate(pagesGuard, { plain: PLAIN }), [], `home with a run, ${l}`);
+    assert.deepEqual(await page.evaluate(pagesGuard, { plain: PLAIN }), [], `home with a run, ${l}, ${theme}`);
   }
+  const unit = await page.locator('.pg-into').getAttribute('href');
   // the finished lesson shows under What you made what it printed
   await page.evaluate((h) => { location.hash = h; }, `#/lamp/${EMB}/emb-features`);
   await page.getByTestId('made-printed').waitFor();
   assert.match(await page.getByTestId('made-printed').innerText(), /It printed, when you ran it just now:\s*Total: 960/);
-  assert.deepEqual(await page.evaluate(pagesGuard, { plain: PLAIN }), [], 'finished with a run, code');
+  // with his file and its run, every page in both looks: each piece of code stands out from its ground
+  for (const [hash, id] of [[`#/lamp/${EMB}/emb-features`, 'finished'], [unit, 'room'], ['#/street', 'street']]) {
+    if (!hash) continue;
+    await page.evaluate((h) => { location.hash = h; }, hash);
+    await page.getByTestId(id).first().waitFor();
+    for (const l of LOOKS) {
+      await look(page, l);
+      await page.waitForTimeout(300);
+      assert.deepEqual(await page.evaluate(pagesGuard, { plain: PLAIN }), [], `${id} with his file and a run, ${l}, ${theme}`);
+    }
+    await look(page, 'code');
+  }
   await page.evaluate(() => { location.hash = '#/'; });
   // the run is kept for the file as it stands; a changed file has no run to show
   await page.reload();
@@ -137,7 +149,7 @@ test('a first visit in Code: the street of programs, with the goal box and one l
   await s.close();
 });
 
-test('the guard bites: a part a look forgets, words it hides and a second lit key are all found', { timeout: 60000 }, async () => {
+test('the guard bites: a part a look forgets, words it hides, a second lit key and code that cannot be read are all found', { timeout: 60000 }, async () => {
   const s = await openWith(app, THEMES[0], '#/', started().progress, { viewport: SIZE });
   const { page } = s;
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -148,10 +160,13 @@ test('the guard bites: a part a look forgets, words it hides and a second lit ke
     st.textContent = ':root[data-look="code"] .pg-where { display: none !important }';
     document.querySelector('.pg-hello').classList.add('pg-forgotten');
     document.querySelector('.pg-into').classList.add('lk-key', 'lit');
+    // a code well by day that kept the day's colours: dark blue on near-black
+    document.querySelector('.pg-lead').insertAdjacentHTML('afterend', '<pre style="background:#0a0d0e"><code><span style="color:#1d4e89">print</span></code></pre>');
   });
   const found = await page.evaluate(pagesGuard, { plain: PLAIN });
   assert.ok(found.some((f) => /pg-where is not shown/.test(f)), found.join('\n'));
   assert.ok(found.some((f) => /pg-forgotten is not drawn/.test(f)), found.join('\n'));
   assert.ok(found.some((f) => /2 next things/.test(f)), found.join('\n'));
+  assert.ok(found.some((f) => /code “print” is [0-9.]+ to 1 on its ground/.test(f)), found.join('\n'));
   await s.close();
 });
