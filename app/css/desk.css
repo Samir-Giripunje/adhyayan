@@ -84,6 +84,9 @@
   /* a line of code in the words: too long for its box, it goes on two characters further in than it began */
   .d-l { display: block; position: relative; min-height: 1lh; overflow: hidden; padding-left: calc((var(--in) + 2) * 1ch); text-indent: calc((var(--in) + 2) * -1ch); overflow-wrap: anywhere; }
   .d-l::before { content: "↳"; position: absolute; left: calc(var(--in) * 1ch); top: 1lh; text-indent: 0; opacity: .5; }
+  /* a picture under its program: the drawing keeps room to be read, and a longer program scrolls above it */
+  .d-page .d-picture[data-code] > .d-listing { flex: 0 1 auto; min-height: 6lh; overflow: auto; }
+  .d-page .d-picture[data-code] > .d-drawing { flex: 1 1 26rem; }
   .d-drawing { display: grid; place-items: safe center; overflow: auto; }
   .d-drawing > * { max-width: 100%; }
   .d-page .d-picture[data-large] { inset: 0; z-index: var(--z-popover); }

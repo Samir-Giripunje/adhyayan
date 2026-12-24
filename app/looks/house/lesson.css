@@ -234,6 +234,11 @@
   .d-page :is(.d-read, .d-pieces) :is(th, td) { padding: 9px 14px; border: 0; text-align: left; vertical-align: top; }
   .d-page :is(.d-read, .d-pieces) thead th { background: var(--raise); font-weight: 600; }
   .d-page :is(.d-read, .d-pieces) .md table:not(:last-child) { margin-bottom: .95em; }
+  /* a table with code in it keeps inside the words' column: the letters a step smaller, and a long name may break */
+  .d-page :is(.d-read, .d-pieces) table:has(th:nth-child(3)):has(code) { font-size: 14px; }
+  .d-page :is(.d-read, .d-pieces) table:has(th:nth-child(3)):has(code) :is(th, td) { padding-inline: 9px; }
+  .d-page :is(.d-read, .d-pieces) table code { white-space: pre-wrap; }
+  .d-page :is(.d-read, .d-pieces) table th code { overflow-wrap: anywhere; }
   .d-page :is(.d-read, .d-pieces) table:has(th:nth-child(4)) { font-size: 14.5px; }
   .d-page :is(.d-read, .d-pieces) table:has(th:nth-child(4)) :is(th, td) { padding-inline: 8px; }
   .d-page :is(.d-read, .d-pieces) :is(td, tbody th) { border-top: 1px solid var(--line); }

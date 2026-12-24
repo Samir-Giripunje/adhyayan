@@ -87,7 +87,15 @@ function Memory({ block, at, room }) {
 // The program of the picture: the line that has just run is lit, what ran before it is quieter.
 function Listing({ code, line, ran }) {
   const lines = useMemo(() => pyLines(code), [code]);
-  return html`<ol class="d-listing cm-s-dark cm-s-desk">${lines.map((l, i) => html`<li key=${i} data-now=${on(line === i + 1)} data-ran=${on(ran.has(i + 1))}><code dangerouslySetInnerHTML=${{ __html: l || ' ' }}></code></li>`)}</ol>`;
+  // where the program is longer than its room, the line that has just run stays in view
+  const list = useRef();
+  useLayoutEffect(() => {
+    const el = list.current, li = el?.children[line - 1];
+    if (!li) return;
+    const top = li.offsetTop - el.offsetTop, bottom = top + li.offsetHeight;
+    if (top < el.scrollTop || bottom > el.scrollTop + el.clientHeight) el.scrollTop = Math.max(0, top - el.clientHeight / 2);
+  }, [line]);
+  return html`<ol ref=${list} class="d-listing cm-s-dark cm-s-desk">${lines.map((l, i) => html`<li key=${i} data-now=${on(line === i + 1)} data-ran=${on(ran.has(i + 1))}><code dangerouslySetInnerHTML=${{ __html: l || ' ' }}></code></li>`)}</ol>`;
 }
 
 function useRoom(ref) {
