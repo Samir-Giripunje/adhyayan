@@ -34,13 +34,14 @@ export function taskWords(item, max = 58) {
   return `${text.slice(0, text.lastIndexOf(' ', max))} …`;
 }
 
-// What a task asks, in one line: the sentence with the question in it, else its first one. Names in it stay code.
+// What a task asks, in one line: the sentence with the question in it, else the last one that is about the work and not about how to type it. Names in it stay code.
 export function askedIn(item, max = 110) {
   if (item.title) return item.title;
+  if (isProgram(item)) return taskTitle(item);
   const text = String(item.prompt_md || '').replace(/```[\s\S]*?(```|$)/g, ' ').replace(/^\s*[|>#].*$/gm, ' ').replace(/`[^`]*`|\*\*/g, (m) => (m === '**' ? '' : m)).replace(/\s+/g, ' ').trim();
   const all = text.match(/(?:`[^`]*`|[^.!?`]|[.](?=\S))+[.!?]?/g)?.map((s) => s.trim()).filter(Boolean) || [];
   const q = all.findIndex((s) => s.endsWith('?'));
-  const one = (q > 0 && all[q].length < 16 ? `${all[q - 1]} ${all[q]}` : all[q]) || all[0] || taskWords(item); // ("Why?" alone says nothing)
+  const one = (q > 0 && all[q].length < 16 ? `${all[q - 1]} ${all[q]}` : all[q]) || all.findLast((s) => !/^(Type|Give|Write|Enter|Round|Answer|Use|Model)\b|^\(/.test(s)) || all[0] || taskWords(item); // ("Why?" alone says nothing)
   if (one.length <= max) return one.replace(/:$/, '.');
   const cut = one.slice(0, one.lastIndexOf(' ', max));
   return `${(cut.match(/`/g) || []).length % 2 ? cut.slice(0, cut.lastIndexOf('`')).trimEnd() : cut} …`;

@@ -80,7 +80,7 @@
   .d-page .d-asked .d-option:not(:disabled):hover { background: var(--raise); }
   .d-page .d-asked .d-option[aria-checked="true"] { background: var(--trace-wash); box-shadow: var(--ring-mark); }
   .d-page .d-asked .d-option[data-verdict="right"] { background: var(--trace-wash); box-shadow: var(--ring-mark); opacity: 1; }
-  .d-page .d-asked .d-option[data-verdict="right"]::before { background: var(--key); box-shadow: none; mask: var(--ic-tick) center / 17px no-repeat; }
+  .d-page .d-asked .d-option[data-verdict="right"]::before { background: var(--mark); box-shadow: none; mask: var(--ic-tick) center / 17px no-repeat; }
   .d-page .d-asked .d-option[data-verdict="wrong"] { background: var(--well); box-shadow: var(--ring-bad); }
   .d-option small { margin-left: auto; color: var(--mark); font: 500 14px var(--font-text); white-space: nowrap; }
   .d-page .d-asked .d-item[data-verdict="right"] { box-shadow: var(--ring-mark); }

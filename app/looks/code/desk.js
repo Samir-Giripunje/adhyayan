@@ -12,10 +12,12 @@ function Beside({ L, at, done, end, made, near }) {
   const file = near === null ? null : found;
   if (file === undefined) return null;
   if (file) return html`<${FileNow} file=${file} />`;
-  return html`<ol class="d-lines-of" style=${`--n:${L.steps.length + (end ? 1 : 0)};--at:${Math.min(at, L.steps.length)}`}>
+  const ran = L.steps.filter((_, i) => done(i)).length;
+  return html`<div class="cd-route"><p class="d-file-head"><i class="cd-lines"></i><b>${L.name || 'This lesson'}</b><span>${ran ? `${ran} of ${L.steps.length} ${L.say || 'done'}` : `${L.steps.length} ${L.of || 'screens'}`}</span></p>
+  <div class="cd-route-in"><ol class="d-lines-of" style=${`--n:${L.steps.length + (end ? 1 : 0)};--at:${Math.min(at, L.steps.length)}`}>
     ${at >= 0 && html`<b></b>`}${L.steps.map((s, i) => html`<li key=${s.key} data-done=${done(i) ? '' : undefined} data-here=${i === at ? '' : undefined}><span>${s.title}</span></li>`)}
     ${end && html`<li class="d-ran"><span>${typeof end === 'string' ? end : 'end of the lesson'}</span></li>`}
-  </ol>`;
+  </ol></div></div>`;
 }
 
 export default {

@@ -12,7 +12,7 @@ import { caughtUp } from '../../core/run-record.js';
 import { said } from '../../core/said.js';
 import { pyLines } from '../../core/codehtml.js';
 import { litKey } from '../../core/move.js';
-import { taskFile, taskTitle, taskWords, askedIn, besideOf, taskMove } from '../../core/task.js';
+import { taskFile, taskTitle, askedIn, besideOf, taskMove } from '../../core/task.js';
 import { PAPER_TITLE } from '../../core/next.js';
 import { unmark } from '../../core/util.js';
 import { useDesk, Frame } from './frame.js';
@@ -40,10 +40,12 @@ function Unclear({ part, item }) {
   const { p } = part;
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
+  const box = useRef(null);
+  useEffect(() => { if (open) { box.current?.scrollIntoView({ block: 'nearest' }); box.current?.querySelector('textarea').focus({ preventScroll: true }); } }, [open]);
   const kept = (p.flags || []).filter((f) => f.item === item.id).at(-1);
   if (!open) return html`<p class="d-block d-unclear">${kept ? html`<span class="d-soft" data-testid="note-kept">Your note is kept. You can ask Diya about it when the test is handed in.</span>` : html`<button type="button" class="d-link" data-testid="flag-fab" onClick=${() => setOpen(true)}>Is something unclear here? Leave a note</button>`}</p>`;
   const keep = () => { part.note(item.id, text); setOpen(false); };
-  return html`<div class="d-block d-unclear" data-testid="flag-form"><label><span class="d-soft">What is unclear? You can ask Diya about it when the test is handed in.</span><textarea class="d-blank d-lines" rows="2" value=${text} onInput=${(e) => setText(e.target.value)}></textarea></label>
+  return html`<div class="d-block d-unclear" data-testid="flag-form" ref=${box}><label><span class="d-soft">What is unclear? You can ask Diya about it when the test is handed in.</span><textarea class="d-blank d-lines" rows="2" value=${text} onInput=${(e) => setText(e.target.value)}></textarea></label>
     <div class="d-ways"><button type="button" class="d-key" data-testid="flag-save" onClick=${keep}><span>Keep the note</span></button><button type="button" class="d-quiet" onClick=${() => setOpen(false)}>Leave it</button></div></div>`;
 }
 
@@ -181,7 +183,7 @@ export function DeskPaper({ part, courseId, model }) {
     onward: !it ? { words: busy ? 'Trying your programs …' : part.laterParts ? 'Hand in this part' : 'Hand it in', sign: 'tick', onClick: () => !busy && part.handIn(), no: busy, testid: 'submit-test' }
       : { words: cur + 1 < items.length ? 'Next question' : 'Look it over', onClick: () => stamp(cur + 1), testid: 'test-next' },
   };
-  const scene = { courseId, topicId, at: cur, done: (i) => items[i] && part.done(items[i]), L: { steps: items.map((x) => ({ key: x.id, title: x.title || taskWords(x, 44) })) } };
+  const scene = { courseId, topicId, at: cur, done: (i) => items[i] && part.done(items[i]), L: { of: items.length === 1 ? 'question' : 'questions', name: title, say: 'answered', steps: items.map((x) => ({ key: x.id, title: unmark(askedIn(x, 64)) })) } };
   const shared = { part, desk, words, model, scene, profiles: getContent().courses.profiles };
   return html`<${Frame} desk=${desk} bar=${bar} testid="test-runner" facts=${{ 'data-page': 'test', 'data-item': it?.id || null }}>
     ${!it ? html`<${LookOver} ...${shared} />` : isCode(it) ? html`<${PaperProgram} key=${it.id} ...${shared} item=${it} />` : html`<${PaperQuestion} key=${it.id} ...${shared} item=${it} />`}

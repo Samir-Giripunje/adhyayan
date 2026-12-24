@@ -34,7 +34,7 @@ export function UnwrittenDesk({ courseId, topicId, title, kcs = [], sample, prev
   // the lessons around it, so that he sees where it will stand
   const around = unit?.lessons || [];
   const n = around.findIndex((l) => l.id === topicId) + 1;
-  const L = { steps: [...around.map((l) => ({ key: l.id, title: l.title })), ...(n ? [] : [{ key: topicId, title }])] };
+  const L = { of: 'lessons', name: unit ? unit.title.split(':')[0] : story.title, steps: [...around.map((l) => ({ key: l.id, title: l.title })), ...(n ? [] : [{ key: topicId, title }])] };
   const can = !sample && canAsk(state);
   useEffect(() => { document.title = title; }, [title]);
   useLayoutEffect(() => {

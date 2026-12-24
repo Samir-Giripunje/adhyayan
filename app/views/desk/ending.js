@@ -32,7 +32,7 @@ export const Again = ({ item, children }) => html`<${Md} class="d-block" src=${i
 // place: what the bar says · kicker, title: the heading · says: paragraphs (markdown, or drawn already)
 // visits: [{ title, say, words, href, onClick, more: [another way] }], what is worth going back to · onward: the lit way on
 // others: [{ words, href, onClick, testid }], quieter ways; the first stands at the foot
-// scene: { steps: [{ key, title }], end, made: his own file it is about }, when there are no answers: drawn by the look
+// scene: { steps: [{ key, title }], at: how many are done (all, when it is not said), end, made: his own file it is about }, when there are no answers: drawn by the look
 //   (neither: the lessons of the unit) · move: 'next', the way on is lit; 'answer', a key of the page is; 'guess', none
 // answers: [{ key, is: 'ok' | 'ne' | 'wait', title, say, key?: a way to the lesson, more?: () => what opens }] · name: what the list is
 export function Ending({ courseId, topicId, place, kicker, title, says = [], visits = [], onward, others = [], answers = [], name = 'Your answers', scene = null, children, facts, visitsName = 'Worth a second visit', testid = 'result', label = 'What came of it', move = 'next' }) {
@@ -57,7 +57,7 @@ export function Ending({ courseId, topicId, place, kicker, title, says = [], vis
       ${rest.length > 0 && html`<p class="d-block d-more-ways">${rest.map((o) => quiet(o))}</p>`}
     </${Words}><${Seam} />
     ${answers.length > 0 && html`<${Answers} name=${name} rows=${answers} />`}
-    ${!answers.length && (scene ? html`<${Scene} of="beside" courseId=${courseId} topicId=${topicId} made=${scene.made} L=${{ steps: scene.steps }} at=${scene.steps.length} done=${() => true} end=${scene.end} />`
-    : around.length > 0 && html`<${Scene} of="beside" courseId=${courseId} topicId=${topicId} L=${{ steps: around.map((l) => ({ key: l.id, title: l.title })) }} at=${around.findIndex((l) => l.id === topicId)} done=${(i) => around[i]?.lamp === 1} />`)}
+    ${!answers.length && (scene ? html`<${Scene} of="beside" courseId=${courseId} topicId=${topicId} made=${scene.made} L=${{ of: 'parts', name: scene.name || place?.name, steps: scene.steps }} at=${scene.at ?? scene.steps.length} done=${(i) => i < (scene.at ?? scene.steps.length)} end=${scene.end} />`
+    : around.length > 0 && html`<${Scene} of="beside" courseId=${courseId} topicId=${topicId} L=${{ of: 'lessons', name: unit ? unit.title.split(':')[0] : story.title, steps: around.map((l) => ({ key: l.id, title: l.title })) }} at=${around.findIndex((l) => l.id === topicId)} done=${(i) => around[i]?.lamp === 1} />`)}
   </${Frame}>`;
 }

@@ -15,7 +15,8 @@ import { said } from '../../core/said.js';
 import { litKey } from '../../core/move.js';
 import { promptShown } from '../../core/stops.js';
 import { pyLines } from '../../core/codehtml.js';
-import { isProgram, taskFile, taskTitle, taskWords, besideOf, taskMove, questionMove, solutionParts, sameProgram, asHeading } from '../../core/task.js';
+import { unmark } from '../../core/util.js';
+import { isProgram, taskFile, taskTitle, askedIn, besideOf, taskMove, questionMove, solutionParts, sameProgram, asHeading } from '../../core/task.js';
 import { useDesk, Frame } from './frame.js';
 import { useProgram } from './use-program.js';
 import { useRun } from './use-run.js';
@@ -413,10 +414,10 @@ export function DeskRun({ courseId, title, queue, at, go, answered, onAnswered, 
     way: {
       label: 'The tasks', words: row.again ? 'Once more' : `${at + 1} of ${first}`,
       beads: queue.map((r, i) => (i === at ? 'here' : answered[r.key] ? 'past' : 'ahead')),
-      list: queue.map((r, i) => ({ key: r.key, title: r.item.title || taskWords(r.item), kind: 'screen', is: i === at ? 'here' : i < at ? 'past' : 'ahead', here: i === at, done: !!answered[r.key], onClick: i <= far.current || answered[r.key] ? () => go(i) : null })),
+      list: queue.map((r, i) => ({ key: r.key, title: unmark(askedIn(r.item, 64)), kind: 'screen', is: i === at ? 'here' : i < at ? 'past' : 'ahead', here: i === at, done: !!answered[r.key], onClick: i <= far.current || answered[r.key] ? () => go(i) : null })),
     },
   };
-  const scene = { courseId, topicId, at, done: (i) => !!answered[queue[i]?.key], L: { steps: queue.map((r) => ({ key: r.key, title: r.item.title || taskWords(r.item, 44) })) } };
+  const scene = { courseId, topicId, at, done: (i) => !!answered[queue[i]?.key], L: { of: queue.length === 1 ? 'task' : 'tasks', name: typeof kind === 'string' ? kind : 'The tasks', steps: queue.map((r) => ({ key: r.key, title: unmark(askedIn(r.item, 64)) })) } };
   const give = (r, meta) => onAnswered(row, r, meta);
   const shared = { key: row.key, row, item, k, runRef, desk, words, prompt, scene, later: later && row.ctx !== 'exit', comesBack, answered: answered[row.key], onAnswered: give, topic: courses.atlas.topics[topicId], profiles: courses.profiles };
   return html`<${Frame} desk=${desk} bar=${bar} testid=${testid} facts=${{ 'data-page': 'task', 'data-item': item.id, 'data-kind': item.kind, ...facts }}>

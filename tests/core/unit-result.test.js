@@ -18,6 +18,7 @@ test('each lesson goes into its group, and a wrong answer says what to look at',
   assert.match(verdictWords(g, true).head, /yours/);
   assert.equal(verdictWords([g[1]]).head, 'Here is where to go next.');
   assert.equal(verdictWords([g[0]]).head, 'You have it.');
+  assert.equal(verdictWords([g[0], g[1], g[1], g[1]]).head, 'One of 4 lessons held.', 'when most of it did not hold, it does not say that much of it did');
 });
 
 test('the answers and checks of all parts come together', () => {

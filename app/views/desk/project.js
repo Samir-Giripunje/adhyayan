@@ -155,7 +155,7 @@ function Work({ courseId, unitId, c, model, E, inApp, onOver }) {
   const firstBox = ownShell && blocks.find((b) => mayHold(b, lines[0].block));
   const draw = (list) => { const i = list.indexOf(firstBox); return i < 0 ? html`<${Blocks} list=${list} work=${boxes} />` : html`<${Blocks} list=${list.slice(0, i)} work=${boxes} />${ownShell}<${Blocks} list=${list.slice(i)} work=${boxes} />`; };
   const dock = inApp && html`<${Shell} shell=${at.shell} asked=${move === 'type'} busy=${at.busy} />`;
-  const scene = { courseId, topicId, at: open ?? parts.steps.length, done: (i) => done[i], L: { steps: parts.steps.map((s, i) => ({ key: i, title: s.title })) } };
+  const scene = { courseId, topicId, at: open ?? parts.steps.length, done: (i) => done[i], L: { of: 'steps', name: 'The project', steps: parts.steps.map((s, i) => ({ key: i, title: s.title })) } };
 
   return html`<${Frame} desk=${desk} bar=${bar} testid="project" facts=${{ 'data-page': 'project', 'data-unit': unitId }}>
     <${Words} title=${side === 'answer' ? 'A good answer' : title} label="The project" ways="Go on" askable=${false} box=${box} lit=${lit === 'next' && !finished} onward=${onward}

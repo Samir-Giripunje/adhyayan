@@ -123,7 +123,7 @@
   .d-option[aria-checked="true"]::before { background: var(--key); box-shadow: var(--ring-dot); }
   .d-page .d-option:disabled:not([aria-checked="true"]) { opacity: .6; }
   .d-page .d-option[data-verdict="right"] { background: var(--trace-wash); box-shadow: var(--ring-mark); opacity: 1; }
-  .d-option[data-verdict="right"]::before { background: var(--key); box-shadow: none; mask: var(--ic-tick) center / 17px no-repeat; }
+  .d-option[data-verdict="right"]::before { background: var(--mark); box-shadow: none; mask: var(--ic-tick) center / 17px no-repeat; }
   .d-page .d-option[data-verdict="wrong"] { background: var(--panel); box-shadow: var(--ring-bad); }
   .d-option[data-verdict="wrong"]::before { background: var(--bad); box-shadow: var(--ring-bad); mask: var(--ic-ne) center / 17px no-repeat; }
   .d-page [data-chips] { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }

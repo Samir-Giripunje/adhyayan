@@ -18,7 +18,7 @@ export function DeskProbe({ part, item, courseId, place, no, most, sure, onSure,
     label: 'The question', ways: 'Go on', askable: false, testid: 'desk-words', title: no === 1 ? 'Know some of this already?' : 'What do you know already?', left: html`<a class="d-quiet d-back" href=${`#/c/${courseId}`} data-testid="placement-leave">Leave it</a>`,
     onward: { words: said ? 'Next question' : 'I don’t know this', onClick: onNext, testid: 'placement-next' },
   };
-  const scene = { courseId, topicId: item.topic, at: no - 1, done: (i) => i < no - 1, L: { steps: Array.from({ length: most }, (_, i) => ({ key: i, title: `Question ${i + 1}` })) } };
+  const scene = { courseId, topicId: item.topic, at: no - 1, done: (i) => i < no - 1, L: { of: 'questions', name: 'What do you know already?', say: 'answered', steps: Array.from({ length: most }, (_, i) => ({ key: i, title: `Question ${i + 1}` })) } };
   return html`<${Frame} desk=${desk} bar=${bar} testid="placement" facts=${{ 'data-page': 'test', 'data-item': item.id }}>
     <${PaperQuestion} key=${item.id} part=${part} item=${item} desk=${desk} words=${words} scene=${scene} profiles=${getContent().courses.profiles}
       top=${no === 1 && html`<p class="d-block">A few questions, and no answers until the end. What you know well, you can skip. If you are guessing, say so: a guess never skips a lesson.</p>`}>

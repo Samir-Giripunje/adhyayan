@@ -62,6 +62,7 @@ test('"Right." is said once', () => {
 test('the list at the end names what was asked, in one line', () => {
   assert.equal(askedIn({ prompt_md: 'The printer is set to 8 copies. Which line asks whether `copies` is 5?' }), 'Which line asks whether `copies` is 5?');
   assert.equal(askedIn({ prompt_md: 'Fill every `?` with a value:\n\n```python\nx = 1\n```' }), 'Fill every `?` with a value.');
+  assert.equal(askedIn({ kind: 'order', prompt_md: 'Tarragon is a recipe site. Put these costs in order. Type no units.' }), 'Put these costs in order.');
   assert.equal(askedIn({ prompt_md: 'One of the lines is slower. Why?' }), 'One of the lines is slower. Why?');
   assert.equal(askedIn({ title: 'Seconds on a clock', prompt_md: 'x?' }), 'Seconds on a clock');
   assert.deepEqual([answerRow({ id: 'a', prompt_md: 'Why?' }, { correct: true }).is, answerRow({ id: 'a', prompt_md: 'Why?' }, { correct: false }).is, answerRow({ id: 'a', kind: 'code', prompt_md: 'Do.' }, null).say], ['ok', 'ne', 'Left for later. It comes back in a later practice.']);

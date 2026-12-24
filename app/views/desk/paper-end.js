@@ -119,7 +119,7 @@ export function DeskResult({ p, model, courseId, E, lookup, way, others, seen, s
   if (asked.length && asked.every((x) => p.graded[x.id]?.blank) && p.kind === 'unit' && uid) {
     return html`<${Ending} courseId=${courseId} topicId=${topicId} place=${place} title="Nothing was answered yet." says=${[html`<p data-testid="takeaway">So nothing was counted. The test is here when you are ready.</p>`]} facts=${{ 'data-done': null }}
       onward=${to(courseId, 'Take the test', `#/test/start/${encodeURIComponent(`unit:${uid}`)}`, 'take-test', seen)} others=${[to(courseId, 'Not now', `#/next/${courseId}`, 'result-next', seen)]}
-      scene=${{ steps: groups.map((g) => ({ key: g.id, title: g.title })) }} />`;
+      scene=${{ at: 0, steps: groups.map((g) => ({ key: g.id, title: g.title })) }} />`;
   }
   const words = verdictWords(groups, asked.some((x) => !p.graded[x.id]?.correct));
   const lesson = (id) => `#/c/${courseId}/t/${id}`;
@@ -154,5 +154,5 @@ export function DeskPartDone({ p, model, lookup, partNo, courseId, way, timed = 
   return html`<${Ending} courseId=${courseId} topicId=${p.manifest.topics[0].id} place=${placeOf(model, p.kind, p.meta?.unit)} kicker="Part handed in" title="Saved." facts=${{ 'data-done': null }}
     says=${[html`<p data-testid="takeaway">${timed ? 'The rest of this test waits for your next study day.' : 'This is a good place to stop, if you like: nothing runs out.'} Still to come: ${left.map((t) => model.info[t.id].title).join(', ')}.</p>`]}
     onward=${timed ? to(courseId, way.label, way.href, 'result-next') : on} others=${[timed ? on : to(courseId, way.label, way.href, 'result-next')]}
-    answers=${tasks.map(row)} name="What your programs did" scene=${{ steps: p.manifest.topics.map((t) => ({ key: t.id, title: model.info[t.id].title })) }} />`;
+    answers=${tasks.map(row)} name="What your programs did" scene=${{ at: p.manifest.topics.length - left.length, steps: [...p.manifest.topics.filter((t) => !left.includes(t)), ...left].map((t) => ({ key: t.id, title: model.info[t.id].title })) }} />`;
 }

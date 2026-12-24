@@ -68,8 +68,9 @@ export const GROUPS = [
 // `missed`: something was answered wrong, even where the lesson as a whole held.
 export function verdictWords(groups, missed = false) {
   const keys = new Set(groups.map((g) => g.group));
+  const held = groups.filter((g) => g.group === 'write' || g.group === 'know').length;
   if (!keys.has('next') && !keys.has('back')) return missed ? { head: groups.length > 1 ? 'Most of it held.' : 'You have it.', line: 'What you missed is under “Your answers”, with why. The unit comes back once in a while, so that it stays.' }
     : { head: groups.length > 1 ? 'This unit is yours.' : 'You have it.', line: 'Everything held. It comes back once in a while, so that it stays.' };
-  if (keys.has('write') || keys.has('know')) return { head: keys.has('back') ? 'Much of it is yours.' : 'Most of it is yours.', line: keys.has('back') ? 'Below is what to go back to, and how.' : 'What is left is writing, and there is a clear way there.' };
+  if (keys.has('write') || keys.has('know')) return { head: !keys.has('back') ? 'Most of it is yours.' : held * 2 >= groups.length ? 'Much of it is yours.' : `${held === 1 ? 'One' : held} of ${groups.length} lessons held.`, line: keys.has('back') ? 'Below is what to go back to, and how.' : 'What is left is writing, and there is a clear way there.' };
   return { head: 'Here is where to go next.', line: 'Nothing is lost: each lesson below has its own way on.' };
 }
