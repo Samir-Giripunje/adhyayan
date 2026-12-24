@@ -45,7 +45,7 @@ export const POST_2 = [
       + S_('M27 24Q50 18 74 24', c('#23292e'), 1.3) + S_('M74 24Q84 15 93 16', c('#23292e'), 1.3) + S_('M105 18Q114 17 121 26', c('#23292e'), 1.3) + S_('M93 16l2.600 -2.600M93 16l3 1.600M105 18l-2.800 -2.200M105 18l-2.600 2.400', c('#e0a43a'), 0.9)
       + brd(27, 24, '5') + brd(74, 24, '5') + brd(121, 26, '4', true)
       + E(50.5, 37.5, 46, 19, 'none', ` stroke="${c('#ffc940')}" stroke-width="2" stroke-dasharray="4 3"`) + E(97.5, 38.5, 46, 19, 'none', ` stroke="${c('#dff1f6')}" stroke-width="2" stroke-dasharray="1 3.4"`) + plate(c, 99, 64, 'read from 2', 5, '#dff1f6')
-      + who(c, 130, 95, 0.7, { skin: '#e2b591', hair: '#5a3420', style: 'long', top: '#c8553d', skirt: '#38558a', L: '-8 -15', R: '9 -28' }) + who(c, 84, 95, 0.7, { skin: '#8d5a3c', hair: '#1f1a18', style: 'short', top: '#e0a43a', legs: '#2f3f4c', L: '-10 -28', R: '8 -15' })
+      + who(c, 130, 95, 0.7, { skin: '#e2b591', hair: '#5a3420', style: 'long', top: '#c8553d', skirt: '#38558a', L: '-8 -15', R: '9 -28' }) + who(c, 71, 95, 0.7, { skin: '#8d5a3c', hair: '#1f1a18', style: 'short', top: '#e0a43a', legs: '#2f3f4c', L: '-10 -28', R: '8 -15' })
       + B(8, 74, 40, 21, c('#8a5433'), 1) + B(6, 70, 44, 5, c('#c08a55'), 1) + plate(c, 28, 84, 'written on 2', 5, '#ffd98f') + letter(c, 18, 67, 0.8, '#fbf3df', -6) + letter(c, 36, 66.6, 0.8, '#cfe0dc', 5);
   } },
 
