@@ -62,6 +62,11 @@ export function boardOf(entries) {
 }
 
 // The same for a question of a practice or a test: its text, the code it is about, and what goes with it.
-export const boardOfItem = (item, md, code) => boardOf([{ id: `${item.id}-text`, block: { type: 'prose', md } },
-  ...(code ? [{ id: `${item.id}-code`, block: { type: 'code', lang: 'python', kind: 'python', code } }] : []),
-  ...(item.context_md && item.kind !== 'trace' ? [{ id: `${item.id}-context`, block: { type: 'prose', md: item.context_md } }] : [])]);
+// taken: the right side already has the question's program (core/task.js besideOf), so nothing is moved out of the words:
+// the message it stops with, or a table, would have nowhere to show.
+export const boardOfItem = (item, md, code, taken) => {
+  const list = [{ id: `${item.id}-text`, block: { type: 'prose', md } },
+    ...(code ? [{ id: `${item.id}-code`, block: { type: 'code', lang: 'python', kind: 'python', code } }] : []),
+    ...(item.context_md && item.kind !== 'trace' ? [{ id: `${item.id}-context`, block: { type: 'prose', md: item.context_md } }] : [])];
+  return taken ? { pieces: [], words: list } : boardOf(list);
+};

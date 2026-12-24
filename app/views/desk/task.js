@@ -278,7 +278,7 @@ function TaskQuestion({ row, item, k, desk, words, scene, profiles, comesBack, o
   k.t0 ||= now();
   if (!('v' in k)) k.v = startOf(item, emptyResponse(item));
   const { md, code, below } = useMemo(() => besideOf(item), [item]);
-  const board = useItemBoard(item, md, below);
+  const board = useItemBoard(item, md, below, !!code);
   const [side, setSide] = useState('problem');
   const res = k.res || null;
   const ready = isAnswered(item, k.v);

@@ -49,7 +49,7 @@ function Unclear({ p, item }) {
 function PaperQuestion({ part, item, desk, words, scene, profiles }) {
   const { p, answers } = part;
   const { md, code, below } = useMemo(() => besideOf(item), [item]);
-  const board = useItemBoard(item, md, below);
+  const board = useItemBoard(item, md, below, !!code);
   const v = answers[item.id] ?? emptyResponse(item);
   const ready = isAnswered(item, answers[item.id]);
   const move = ready ? 'next' : 'guess';
