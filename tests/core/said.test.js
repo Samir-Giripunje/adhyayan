@@ -36,3 +36,10 @@ test('a program that goes on: only "while True" is said to never end by itself; 
   assert.match(said({ play: going(job, true), loop: { from: 1, to: 2 } }).more, /ten seconds.*nothing is lost/);
   assert.match(said({ play: going('sum(range(10**9))\nprint(1)', true) }).more, /ten seconds/, 'one long line, no loop');
 });
+
+test('stopped: how much he saw and how much Python had printed stand in one sentence, when they are far apart', () => {
+  const stopped = (printed, saw) => { const p = played('while True:\n    print(1)', [line(1), out('1\n'.repeat(printed), 2), end('stopped', { why: 'user', lines: printed })]); p.saw = saw; return said({ play: p }).more; };
+  assert.match(stopped(5000, 200), /You had seen 200 lines of it\. Python is much faster than this page can show: it had already printed 5,000\./);
+  assert.match(stopped(60, 60), /It had printed 60 lines\./);
+  assert.match(stopped(60, undefined), /It had printed 60 lines\./);
+});

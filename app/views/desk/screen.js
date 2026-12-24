@@ -6,7 +6,7 @@ import { useStore } from '../../store.js';
 import { Scene, on } from '../../looks/kit.js';
 import { move as nextMove, litKey, ticks as ticksOf, done as programDone, openStep } from '../../core/move.js';
 import { caughtUp } from '../../core/run-record.js';
-import { deskOf, phaseOf, promptShown } from '../../core/stops.js';
+import { deskOf, phaseOf, promptShown, isReading } from '../../core/stops.js';
 import { hasCheck, freshCell, afterRun, solutionReady } from '../../core/cell.js';
 import { givenOf } from '../../core/given.js';
 import { gradeTurn } from '../../core/turn.js';
@@ -92,11 +92,12 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const end = play?.arrived ? play.rec.end : null;
   const seen = check.res?.play === play ? check.res : null;
   const graded = !!cell && checks(cell);
+  const reading = !trial && isReading(s, own) && !graded;
   const asGiven = end?.how === 'error' && !text.changed && !graded && !trial;       // the lesson's own program ends that way
   const tried = useRef(new Set()); // the different programs he has run here
   if (end && end.how !== 'broken') tried.current.add(bare(play.rec.code));
   const facts = {
-    program: !!cell || !!typing, prompt: !!typing, running,
+    program: !!cell || !!typing, prompt: !!typing, running, reading,
     checking: graded && !!end && end.how === 'done' && (!seen || seen.busy),
     how: end ? (end.how === 'stopped' && end.why !== 'user' ? 'ended' : end.how) : null,
     wants: cell?.raises || asGiven ? 'error' : cell?.endless ? 'stopped' : 'done',
@@ -122,7 +123,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const nowAt = marks.findIndex((t) => t !== true);
 
   useEffect(() => { if (program_ && !trial) les.setDone(s); }, [program_]);
-  useEffect(() => { if (!facts.program && move === 'next') les.setDone(s); }, [move]);
+  useEffect(() => { if ((!facts.program || reading) && move === 'next') les.setDone(s); }, [move]);
   useEffect(() => { if (end?.how === 'error') setFailed(true); }, [end]);
   // After an error the broken line comes first, for a moment, or until he does something himself.
   useEffect(() => {
@@ -233,6 +234,7 @@ export function LessonScreen({ s, les, L, topic, ctx, trial, prompt, stage, root
   const idle = move === 'edit' ? (facts.asks ? 'First the change, then your guess, then Run.' : byRun && chosen ? 'Your guess is made. Make the change, then press Run, and compare.' : 'Make your change up there, then press Run.')
     : facts.asks ? 'Make your guess first, then press Run. It makes the answer easier to remember.'
     : byRun && chosen && !closed ? 'Your guess is made. Press Run, and compare.'
+    : reading ? 'This screen is for reading. Run works whenever you want it.'
     : cell?.endless ? 'This program has no end: Run, watch, then Stop.' : null;
   const carried = (b) => (b.turns || []).map((id) => {
     const c = carriedTurns(topic).find((x) => x.turn.id === id);

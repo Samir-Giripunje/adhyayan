@@ -63,6 +63,7 @@ export function useRun() {
     stop() {
       const { play } = L;
       if (!play || play.arrived) return;
+      play.saw = play.printed;
       play.steps = false;
       play.wanted = true;
       // Python in the page prints so fast that it was ended for its many lines before the page could show them. What he

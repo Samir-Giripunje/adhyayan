@@ -131,3 +131,13 @@ test('an answer he gave is ticked, also where no check was written for it', () =
   assert.deepEqual(ticks(steps, { guessed: true }), [null, null, false]);
   assert.deepEqual(ticks(steps, { guessed: true, how: 'error', unread: true }), [true, null, false]);
 });
+
+test('a screen that is only read: Next from the start, also after he ran the program or changed it', () => {
+  const f = { ...F, reading: true };
+  assert.equal(move([], f), 'next');
+  assert.equal(litKey(move([], f), f), 'next');
+  assert.equal(move([], { ...f, changed: true, how: 'done' }), 'next');
+  assert.equal(move([], { ...f, running: true }), 'run');
+  assert.equal(move([], { ...f, how: 'error', fresh: true }), 'line');
+  assert.equal(move([], { ...f, how: 'error' }), 'next');
+});

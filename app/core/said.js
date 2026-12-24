@@ -1,5 +1,6 @@
 // The sentence over a result, in two parts: a headline and one line more. The words are app/core/result.js's; here they
 // are only split, and shortened where a long program would make them a list of numbers.
+// (play.saw: the lines that stood on the page when he pressed Stop)
 //   → { is, head, line?, more, md? }    is: idle | wait | run | ok | stop | bad      line: the number in the headline
 // md: more, in the lesson's own words (Markdown). What a check found is said by judged() below.
 import { sentence } from './result.js';
@@ -26,7 +27,7 @@ export function said({ play, stale, idle, loop }) {
   const e = rec.end;
   const [head, ...rest] = sentence(e, { code: rec.code, mine: rec.mine }).split(/(?<=\.) /);
   const out = { is: { done: 'ok', stopped: 'stop' }[e.how] || 'bad', head: head.replace(/\.$/, ''), more: rest.join(' '), line: e.how === 'error' ? e.error?.line || null : null };
-  if (e.how === 'stopped') out.more = [out.more, e.why === 'user' && play.printed ? `It had printed ${lines(play.printed)}.` : ''].filter(Boolean).join(' ');
+  if (e.how === 'stopped') out.more = [out.more, e.why === 'user' ? printedBy(play) : ''].filter(Boolean).join(' ');
   const inside = e.how === 'error' && !e.error.unread && insideOf(e.error.traceback);
   if (inside) {
     // in a function: which one, and who called it; "lines 1 to 9, 14 to 22 … ran" helps nobody here
@@ -35,6 +36,13 @@ export function said({ play, stale, idle, loop }) {
     out.more = [e.error.from && e.error.from !== e.error.line ? `called from line ${e.error.from}` : '', play.printed ? `${lines(play.printed)} had been printed by then` : 'nothing had been printed yet'];
   }
   return out;
+}
+
+// How much it had printed when he stopped it. The page shows a loop slowly enough to follow, and Python does not wait for
+// the page: where the two numbers are far apart, that is said, or the second one looks like a mistake.
+function printedBy({ printed, saw }) {
+  if (!printed) return '';
+  return saw && printed > saw * 1.5 + 20 ? `You had seen ${lines(saw)} of it. Python is much faster than this page can show: it had already printed ${big(printed)}.` : `It had printed ${lines(printed)}.`;
 }
 
 // ── what the lesson says about a run it has looked at ──────────────────────────────────────────────────────────────

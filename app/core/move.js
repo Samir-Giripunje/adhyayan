@@ -18,6 +18,7 @@
 //   passed    the lesson's check as a whole: true | false | null (not known yet) | undefined (there is none)
 //   question  the question that follows, or stands alone: 'open' | 'ready' | 'wrong' | 'done' | null
 //   picture   a picture has steps left ('step'), or its own question is open ('open' | 'ready' | 'wrong') | null
+//   reading   the program is only carried along: nothing on the screen asks for a run, an answer or a change
 //   first     'picture' when the picture stands before the program
 //   finished  everything this screen asked for has been done once. That stays: he may try more, and Next goes on waiting
 //   fresh     Python stopped a moment ago, and he has not touched anything since: the broken line comes first
@@ -91,7 +92,7 @@ export function move(steps, f) {
   if (f.how === 'error' && f.fresh && !f.stale) return 'line';
   if (f.first === 'picture' && !f.how && looking(f.picture)) return looking(f.picture);
   const after = () => looking(f.picture) || asking(f.question) || 'next';
-  if (!f.program || f.finished) return after();
+  if (!f.program || f.reading || f.finished) return after();
   if (done(steps, f)) return after();                          // also after an error the screen asked for
   if (f.prompt) return f.asks ? 'guess' : 'type';
   if (f.how === 'error' && !f.stale) return 'line';

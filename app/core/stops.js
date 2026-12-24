@@ -54,3 +54,12 @@ export function promptShown(topic, i) {
   const at = (topic.screens || []).findIndex((s) => (s.introduces || []).some((t) => /^(python prompt|repl)$/i.test(t)));
   return at < 0 || i >= at;
 }
+
+// Do the words of a screen ask for a run? "Run it and compare" does; "Press Run if you want to see it once more" and
+// "you can open it next week and run it again" do not.
+export const asksToRun = (md) => String(md ?? '').replace(/[*_`]/g, '').split(/(?<=[.!?:])\s+|\n+/).some((x) => /\b(press|click) run\b|(^|[,;:] |\b(then|now|and) )run\b|\b(before|when) you (press )?run\b/i.test(x) && !/\bif you\b|\byou (can|could|may|change)\b/i.test(x));
+
+// A screen that is only read, though his program stands beside it: no step, no question, no check, and no word that asks
+// for a run. Next is the lit key from the start; Run stays quiet, and works.
+export const isReading = (screen, cell) => !!cell && !cell.raises && !cell.endless && !screen.turn && !screen.then && !screen.blocks.some((x) => x.block.type === 'steps')
+  && !asksToRun([screen.text?.md, ...screen.blocks.map((x) => x.block.md)].filter(Boolean).join('\n'));

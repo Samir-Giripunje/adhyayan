@@ -1,5 +1,6 @@
 // Code at the lesson desk: what design 3, "the program made visible", needs beside its sheet (desk.css).
 import { html } from '../../lib.js';
+import { Name } from '../kit.js';
 
 export default {
   id: 'code',
@@ -18,7 +19,13 @@ export default {
 
   // Beside words that have no program: the lesson itself as a program, one line for each screen. Lime runs down the lines
   // that are done, and the bead stands at the one he reads.
+  // Under a short result: what the names hold now that the program is over, as it is when it stands at >>> afterwards. A
+  // program without names has nothing to show there.
   scenes: {
+    rest: ({ play }) => {
+      const names = play?.rec.end.how === 'done' ? Object.entries(play.rec.names).filter(([, v]) => v.repr.length <= 44).slice(0, 8) : [];
+      return names.length > 0 && html`<div class="d-names-now"><span class="d-soft">At the end</span><ul>${names.map(([name, v]) => html`<${Name} key=${name} name=${name} ...${v} />`)}</ul></div>`;
+    },
     beside: ({ L, at, done, end }) => html`<ol class="d-lines-of" style=${`--n:${L.steps.length + (end ? 1 : 0)};--at:${Math.min(at, L.steps.length)}`}>
       ${at >= 0 && html`<b></b>`}${L.steps.map((s, i) => html`<li key=${s.key} data-done=${done(i) ? '' : undefined} data-here=${i === at ? '' : undefined}><span>${s.title}</span></li>`)}
       ${end && html`<li class="d-ran"><span>end of the lesson</span></li>`}
