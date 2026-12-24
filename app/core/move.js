@@ -38,7 +38,10 @@ export function holds(when, f) {
 }
 
 // The same for one step: with `once`, what held once stays (f.held, kept with the learner's place).
-const stepHolds = (s, f) => (s.once && !!f.held?.includes(s.when)) || holds(s.when, f);
+// And the step that asks for the slip (`failed`) holds once the program that stopped here runs again, where a later step
+// asks for that (`mended`): the two can never hold at the same run.
+const stepHolds = (s, f, steps) => (s.once && !!f.held?.includes(s.when)) || holds(s.when, f)
+  || (s.when === 'failed' && !!f.failedBefore && holds('mended', f) && steps.some((x) => x.when === 'mended'));
 
 // What a step asks for: a run, a change to the program, or an answer. A step with a check says it itself; the others are
 // read as he reads them, by their first words.
@@ -63,7 +66,7 @@ export function ticks(steps, f) {
   const list = (steps || []).map((s) => {
     // answering is something he did, whether a check was written for it or not
     if (!s.when) return all && f.guessed && asksFor(s) === 'guess' && (f.how || !/\brun\b/i.test(s.md)) ? true : null;
-    all &&= stepHolds(s, f);
+    all &&= stepHolds(s, f, steps);
     return all;
   });
   // not one that plainly asks for a change, while the program is as the screen gave it: a later step that holds then
@@ -81,7 +84,7 @@ export function done(steps, f) {
   if (f.prompt) return f.passed === true;
   if (loose(steps) && !(f.tried > 1)) return false;
   let checked = 0;
-  for (const s of steps || []) if (s.when) { checked++; if (!stepHolds(s, f)) return false; }
+  for (const s of steps || []) if (s.when) { checked++; if (!stepHolds(s, f, steps)) return false; }
   if (checked) return true;
   return !!f.how && !f.stale && !f.asks && (f.how === (f.wants || 'done') || (f.wants === 'error' && f.unread));
 }

@@ -166,4 +166,8 @@ test('a slip on his own file: it stopped once, and now it passes', () => {
   const mended = { program: true, how: 'done', passed: true, failedBefore: true, held: ['failed'] };
   assert.deepEqual(ticks(steps, mended), [true, true]);
   assert.equal(done(steps, mended), true);
+  // the same without `once`
+  const plain = [{ md: steps[0].md, when: 'failed' }, steps[1]];
+  assert.equal(done(plain, untouched), false);
+  assert.equal(done(plain, { ...mended, held: [] }), true);
 });
