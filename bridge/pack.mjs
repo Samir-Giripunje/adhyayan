@@ -74,7 +74,7 @@ const holds = (x, test) => !!x && typeof x === 'object' && ((!Array.isArray(x) &
 export function needs040App(schema, data) {
   if (!data || typeof data !== 'object') return false;
   if (schema === 'items') return Array.isArray(data) && data.some(ITEM_040);
-  if (schema === 'unit') return ['title', 'answer_md', 'closing_md', 'checklist'].some((k) => data.capstone?.[k] != null);
+  if (schema === 'unit') return ['title', 'answer_md', 'closing_md', 'checklist', 'done_md', 'files', 'terminal'].some((k) => data.capstone?.[k] != null);
   if (schema !== 'topic') return false;
   if (data.unit_test != null || data.edition != null) return true;
   if ((data.screens || []).some((s) => (s?.blocks || []).length > 4 || (s?.blocks || []).some((b) => (b?.block?.type ?? b?.type) === 'prose'))) return true;
