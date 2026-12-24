@@ -18,7 +18,7 @@ export function StreetView({ ids, started, heading = 'Your courses', children, f
   const rank = (h) => (h.open ? 1000 : 0) + h.story.units.length;
   const courses = ids.map((id) => ({ id, ...storyFor(content, derived, id), open: started.includes(id) })).sort((a, b) => rank(b) - rank(a));
   return html`<div class="pg-page pg-street" data-first=${first ? '' : undefined} data-testid=${first ? 'home-first' : 'street'} ref=${root}>
-    <${World} of="street" th=${th} />
+    <${World} of="street" th=${th} first=${first} />
     <div class="pg-over">
       ${heading && html`<h1>${heading}</h1>`}
       ${first && children?.top}

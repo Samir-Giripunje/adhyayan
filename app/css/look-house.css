@@ -23,7 +23,7 @@
     --shadow:0 16px 30px -18px rgb(38 66 80 / .5),0 1px 3px rgb(38 66 80 / .16);--shadow-pop:0 0 0 1px var(--line-2),0 26px 50px -20px rgb(38 66 80 / .6);--veil:rgb(70 95 106 / .5);
     --fall:rgb(255 251 225 / .55);--rim:rgb(255 255 255 / 1);--pool:rgb(255 251 225 / .5);
     --bg-0:var(--ground-2);--bg-1:var(--panel);--bg-2:var(--well);--bg-3:var(--raise);
-    --stname:#3a4e57;--door-hover:rgb(255 255 255 / .18);--plate:#fff;--plate-edge:#5f7882;--plate-ink:#22343c;
+    --stname:#263841;--ink-land:var(--ink);--mark-land:#553200;--door-hover:rgb(255 255 255 / .18);--plate:#fff;--plate-edge:#5f7882;--plate-ink:#22343c;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
@@ -38,7 +38,7 @@
     --shadow:0 18px 40px -18px rgb(0 0 0 / .75),0 2px 6px rgb(0 0 0 / .3);--shadow-pop:0 0 0 1px var(--line-2),0 26px 60px -18px rgb(0 0 0 / .8);--veil:rgb(5 12 18 / .72);
     --fall:rgb(122 80 38 / .6);--rim:rgb(255 214 150 / .85);--pool:rgb(120 78 38 / .5);
     --bg-0:var(--ground-2);--bg-1:var(--panel);--bg-2:var(--raise);--bg-3:var(--raise-2);
-    --stname:#cddadd;--door-hover:rgb(255 220 160 / .07);--plate:#0d1a23;--plate-edge:#6f8b98;--plate-ink:#e6ecea;
+    --stname:#cddadd;--ink-land:var(--ink-2);--mark-land:var(--mark);--door-hover:rgb(255 220 160 / .07);--plate:#0d1a23;--plate-edge:#6f8b98;--plate-ink:#e6ecea;
       color-scheme: dark;
     }
   }
@@ -53,7 +53,7 @@
     --shadow:0 18px 40px -18px rgb(0 0 0 / .75),0 2px 6px rgb(0 0 0 / .3);--shadow-pop:0 0 0 1px var(--line-2),0 26px 60px -18px rgb(0 0 0 / .8);--veil:rgb(5 12 18 / .72);
     --fall:rgb(122 80 38 / .6);--rim:rgb(255 214 150 / .85);--pool:rgb(120 78 38 / .5);
     --bg-0:var(--ground-2);--bg-1:var(--panel);--bg-2:var(--raise);--bg-3:var(--raise-2);
-    --stname:#cddadd;--door-hover:rgb(255 220 160 / .07);--plate:#0d1a23;--plate-edge:#6f8b98;--plate-ink:#e6ecea;
+    --stname:#cddadd;--ink-land:var(--ink-2);--mark-land:var(--mark);--door-hover:rgb(255 220 160 / .07);--plate:#0d1a23;--plate-edge:#6f8b98;--plate-ink:#e6ecea;
     color-scheme: dark;
   }
   @media (max-height: 799px) { :root[data-look="house"] { --fs-h1: 1.8125rem; --fs-h2: 1.28125rem; --fs-text: 1.03125rem; --fs-ui: .96875rem; --fs-code: .96875rem; --lh-text: 1.52; --lh-code: 26px; --pad-x: 30px; --pad-y: 18px; --h-head: 44px; --h-foot: 60px; --h-run: 54px; --fs-card: 1.625rem;  } }

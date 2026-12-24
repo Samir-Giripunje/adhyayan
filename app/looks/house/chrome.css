@@ -19,7 +19,7 @@
   .streak-chip b { font-weight: 600; color: var(--ink); }
   .streak-chip .lk-ic { color: var(--mark); width: 17px; height: 17px; }
   .streak-chip .sc-xp { font: inherit; color: inherit; }
-  .streak-chip .sc-sep { color: var(--ink-3); }
+  .streak-chip .sc-sep { color: inherit; }
   .you-btn { height: 38px; padding: 0 var(--sp-3) 0 var(--sp-2_5); border: 0; border-radius: var(--r-key); background: var(--raise); box-shadow: var(--key-rest); color: var(--ink); font: 600 var(--fs-small)/1 var(--font-text); }
   .you-avatar { width: auto; height: auto; border: 0; background: none; color: var(--ink-2); }
   .you-dot { top: 5px; left: 22px; background: var(--key); outline-color: var(--raise); }

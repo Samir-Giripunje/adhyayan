@@ -200,6 +200,9 @@
   .pg-plot-say { gap: var(--sp-2); padding: var(--sp-5) 0 var(--sp-6); }
   .pg-plot-name { font: var(--w-title) var(--fs-h2)/1.2 var(--font-title); color: var(--ink); }
   .pg-plot-goal { color: var(--ink-2); }
+  /* words that stand straight on the hills, with no panel under them: the full ink by day */
+  :is(.pg-plot-say, .pg-firstlesson, .pg-also, .pg-ways, .streak-chip) { --ink-2: var(--ink-land); }
+  .pg-part-head { --ink-2: var(--ink-land); --mark: var(--mark-land); }
   .pg-page .pg-plot .pg-plot-facts { display: block; }
   .pg-plot-say > .pg-go { padding-top: var(--sp-2); }
   .pg-plot[data-is="away"] .pg-plot-front::after { background: linear-gradient(180deg, var(--raise) 0 2px, var(--ground-2) 2px 9px, var(--ground) 9px); }
