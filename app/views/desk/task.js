@@ -307,6 +307,8 @@ function TaskQuestion({ row, item, k, desk, words, scene, profiles, comesBack, o
   const more = worked && worked !== why;
   // what the right answer he gave says for itself: it stands beside "Right."
   const because = res?.correct && item.kind !== 'multi' && item.options?.find((o) => o.id === k.v)?.why_md;
+  // a short reason is said at once after a right answer: it tells a lucky one from an understood one
+  const brief = res?.correct && !because && more && worked.split(/\s+/).length <= 50 && !worked.includes('```');
   const say = res && (res.correct ? (item.kind === 'multi' ? 'Every one is right.' : 'Right.') : res.skipped ? 'Here is how it goes.' : res.partial > 0 ? `Not yet: ${Math.round(res.partial * 100)}% of it is right.` : 'Not yet.');
   const sides = [{ id: 'problem', name: 'Question', ic: 'box' }, ...(item.hints?.length ? [{ id: 'hints', name: 'Hints', ic: 'hint' }] : [])];
   const asked = move === 'guess' && side === 'problem';
@@ -320,7 +322,7 @@ function TaskQuestion({ row, item, k, desk, words, scene, profiles, comesBack, o
           <p><b>${say}</b>${because && html` <${Md} inline src=${unopened(because)} />`}${!res.correct && comesBack && ' It comes back later, so it sticks.'}</p>
           ${res.commonWrong && html`<${Md} src=${res.commonWrong.why_md} />`}
           ${why && html`<div data-testid="verdict-why"><${Md} src=${why} /></div>`}
-          ${more && (k.sol ? html`<${Md} src=${worked} />` : html`<p><button type="button" class="d-link" data-testid="desk-worked" onClick=${() => { k.sol = true; again(); }}>How to work it out</button></p>`)}
+          ${more && (brief ? html`<div data-testid="verdict-why"><${Md} src=${unopened(worked)} /></div>` : k.sol ? html`<${Md} src=${worked} />` : html`<p><button type="button" class="d-link" data-testid="desk-worked" onClick=${() => { k.sol = true; again(); }}>How to work it out</button></p>`)}
         </div></div>`}
         ${!res && html`<${Ways}><${Key} name="hand" lit=${move === 'answer'} place="answer" disabled=${!ready} data-testid="runner-check" onClick=${check}>Check</${Key}>
           ${!ready && html`<span class="d-soft">${leftToDo(item)}</span>`}

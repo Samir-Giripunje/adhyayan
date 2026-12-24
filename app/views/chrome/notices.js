@@ -28,7 +28,7 @@ function unitCompleted(p) {
 }
 
 // Once, when progress first moves to (or comes back from) the files on this computer (app/disk.js).
-const DISK_NOTES = { saved: 'Your progress is now saved on this computer.', loaded: 'Your progress was loaded from this computer.', merged: 'Your progress from this browser and from this computer are now together.' };
+const DISK_NOTES = { saved: 'Your progress is now saved on this computer.', merged: 'Your progress from this browser and from this computer are now together.' };
 function DiskNote() {
   const { note } = useDisk();
   useEffect(() => { if (!note) return undefined; const t = setTimeout(dismissNote, 9000); return () => clearTimeout(t); }, [note]);

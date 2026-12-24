@@ -78,8 +78,8 @@ for (const theme of THEMES) {
       const two = await browser(theme, b, '#/');
       try {
         await two.page.getByTestId('continue-card').waitFor();
-        await two.page.getByTestId('disk-note').waitFor();
-        assert.match(await two.page.getByTestId('disk-note').innerText(), /Your progress was loaded from this computer\./);
+        // nothing is said of it: that the progress is here is no news to him
+        assert.equal(await two.page.getByTestId('disk-note').count(), 0);
         const s = await stored(two.page);
         // Every saved event came back, in order, into this browser's storage too (the page may add its own after them).
         assert.deepEqual(s.events.slice(0, saved.length).map((e) => e.id), saved.map((e) => e.id));

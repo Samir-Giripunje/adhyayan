@@ -568,6 +568,11 @@
   .d-page .d-pad textarea { outline: 0; font-family: var(--font-code); font-size: 1rem; caret-color: var(--deep-own); }
   .d-page .d-pad-sum { margin-right: 6px; padding: 1px 10px; border-radius: 6px; color: var(--deep-run); font: 600 1rem/1.6 var(--font-code); }
   .d-page .d-pad-sum:not(:disabled):hover { background: var(--deep-run-wash); }
+  /* by day a place to write on paper: a black box on the light page read as something that had not loaded */
+  .d-page[data-time="day"] .d-pad { border: 1px solid var(--line-2); background: linear-gradient(90deg, transparent 60%, var(--raise) 60%), repeating-linear-gradient(transparent 0 calc(var(--row) - 1px), var(--line) calc(var(--row) - 1px) var(--row)) 0 8px, var(--panel); color: var(--ink); }
+  .d-page[data-time="day"] .d-pad textarea { caret-color: var(--mark); }
+  .d-page[data-time="day"] .d-pad-sum { color: var(--mark); }
+  .d-page[data-time="day"] .d-pad-sum:not(:disabled):hover { background: var(--mark-soft); }
 
   .d-page :is(.d-prompt, .d-picture, .d-given) { grid-area: 1 / 1 / -1 / -1; }
   .d-page :is(.d-prompt, .d-picture, .d-given, .d-other) > .d-niche { display: none; }
