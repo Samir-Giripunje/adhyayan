@@ -151,7 +151,7 @@
   .pg-file .lk-file { display: inline-flex; align-items: center; gap: 9px; color: var(--ink); text-decoration: none; font: 600 var(--fs-small)/1 var(--font-code); }
   .pg-file .lk-file .lk-ic { width: 15px; height: 15px; color: var(--ink-2); }
   .pg-file .lk-file:hover b { text-decoration: underline; text-underline-offset: 3px; }
-  .pg-file-says { font: 400 var(--fs-note)/1 var(--font-code); color: var(--own-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pg-file-says { font: 400 var(--fs-note)/1.35 var(--font-code); color: var(--own-ink); }
   .pg-file .pg-run { grid-column: 3; height: 32px; padding: 0 12px; gap: 7px; border-radius: 8px; background: var(--mark-soft); color: var(--mark); font: 600 var(--fs-small)/1 var(--font-text); }
   .pg-file .pg-run:hover { background: var(--key); color: var(--key-ink); }
   .pg-file .pg-run .lk-ic { width: 13px; height: 13px; }
